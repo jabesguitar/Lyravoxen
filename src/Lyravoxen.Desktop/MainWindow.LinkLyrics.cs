@@ -302,6 +302,7 @@ public partial class MainWindow
             _currentVideo.Cues.Count > 0 || _cues.Count > 0 ||
             _lyricsEditorHasUnsavedChanges ||
             preview.Availability != LyricsAvailability.Synced ||
+            !LyricsPreviewService.HasExactSourceIdentityForVideo(preview, videoId) ||
             !preview.ArtistMatches ||
             string.IsNullOrWhiteSpace(preview.FoundTrack) ||
             preview.Cues.Count < 2)
@@ -460,10 +461,15 @@ public partial class MainWindow
 
             var found = preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library;
             var lines = preview.Preview.Length > 0 ? "\n" + string.Join(" / ", preview.Preview.Split('\n').Take(3)) : "";
+            var requiresReview = LyricsPreviewService.RequiresSyncReviewForVideo(preview, videoId);
+            var reviewMessage = requiresReview
+                ? LyricsPreviewService.BuildSyncReviewMessage(preview, videoId)
+                : "";
             LinkLyricsStatusText.Text = preview.Availability == LyricsAvailability.NotFound
                 ? "❌ Não achei a letra no catálogo. Use ⚡ Cadastro rápido na aba Cadastrar letra."
-                : preview.Headline + lines + SavedProfileNote(preview);
-            UrlLyricsHintText.Text = preview.Headline;
+                : (requiresReview ? reviewMessage : preview.Headline) + lines + SavedProfileNote(preview);
+            UrlLyricsHintText.Text = requiresReview ? reviewMessage : preview.Headline;
+            if (requiresReview) PublishAiPreparationMessage(reviewMessage);
             if (found && !SavedLyricsOptOutActiveForCurrentVideo &&
                 string.IsNullOrWhiteSpace(MusicArtistBox.Text) && !string.IsNullOrWhiteSpace(preview.FoundArtist))
             {
@@ -475,12 +481,14 @@ public partial class MainWindow
             if (found)
             {
                 _currentCatalogLyrics = preview;
-                UseCatalogLyricsButton.Content = preview.Availability switch
-                {
-                    LyricsAvailability.Synced => "✅ Usar esta letra sincronizada",
-                    LyricsAvailability.Library => "📚 Usar letra salva na biblioteca",
-                    _ => "📝 Usar o texto e marcar por toque"
-                };
+                UseCatalogLyricsButton.Content = requiresReview
+                    ? "⚠ Revisar candidata (NeedsReview)"
+                    : preview.Availability switch
+                    {
+                        LyricsAvailability.Synced => "✅ Usar sincronização de identidade exata",
+                        LyricsAvailability.Library => "📚 Usar letra salva na biblioteca",
+                        _ => "📝 Usar o texto e marcar por toque"
+                    };
                 UseCatalogLyricsButton.Visibility = Visibility.Visible;
             }
         }

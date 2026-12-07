@@ -1496,23 +1496,23 @@ public partial class MainWindow : Window
                 Composer = _history.FirstOrDefault(v => v.VideoId == videoId)?.Composer ?? "",
                 Artist = _history.FirstOrDefault(v => v.VideoId == videoId)?.Artist ?? ""
             });
-            var equivalentSource = !ignoreSavedLyricsForVideo && preparedLyricsPreview is
-                { Availability: LyricsAvailability.Library, CueCount: > 0, SourceVideoId.Length: > 0 } &&
-                preparedLyricsPreview.SourceVideoId != videoId
+            var requiresSyncReview = !ignoreSavedLyricsForVideo &&
+                LyricsPreviewService.RequiresSyncReviewForVideo(preparedLyricsPreview, videoId);
+            var equivalentSource = requiresSyncReview && !string.IsNullOrWhiteSpace(preparedLyricsPreview?.SourceVideoId)
                 ? _library.SelectMany(folder => folder.Videos).FirstOrDefault(item =>
-                    !item.IsOffline && item.VideoId == preparedLyricsPreview.SourceVideoId && item.Cues.Count > 0)
-                    ?? _permanentLyrics?.Find(preparedLyricsPreview.SourceVideoId, "")
+                    !item.IsOffline && item.VideoId == preparedLyricsPreview!.SourceVideoId && item.Cues.Count > 0)
+                    ?? _permanentLyrics?.Find(preparedLyricsPreview!.SourceVideoId, "")
                 : null;
             var appliedEquivalentSavedLyrics = false;
-            if (equivalentSource is not null && _currentVideo.Cues.Count == 0)
+            if (requiresSyncReview && _currentVideo.Cues.Count == 0)
             {
-                // A ficha de outra gravação é apenas uma candidata. Não copiar cues para a faixa
-                // atual: título/autor/letra parecidos não comprovam identidade de áudio ou timing.
-                // O operador poderá revisar a candidata sem alterar a ficha Validated de origem.
-                AppLog.Info("Candidata de sincronização entre gravações requer revisão: destino " +
-                    videoId + "; origem " + equivalentSource.VideoId + ".");
+                var sourceLabel = equivalentSource is null ? "" :
+                    string.Join(" — ", new[] { equivalentSource.TrackName, equivalentSource.Artist }
+                        .Where(value => !string.IsNullOrWhiteSpace(value)));
                 _currentVideo.SyncReviewMessage =
-                    "Existe uma sincronização salva para outra gravação desta música. Confira a origem e aprove manualmente; nenhuma timeline externa foi aplicada.";
+                    LyricsPreviewService.BuildSyncReviewMessage(preparedLyricsPreview!, videoId) +
+                    (sourceLabel.Length > 0 ? " Ficha de origem: " + sourceLabel + "." : "");
+                AppLog.Info(_currentVideo.SyncReviewMessage);
             }
             if (keepEditorDraftForSameSong && _currentVideo is not null) _lyricsTimelineDraftOwner = _currentVideo;
             // Se já existia uma ficha online incompleta, aproveita os dados da cópia salva.
@@ -1626,6 +1626,15 @@ public partial class MainWindow : Window
                         ? $"Player preparado com {_cues.Count} frases de uma ficha sincronizada equivalente. A letra acompanhará a reprodução; o cadastro original foi preservado."
                         : $"Player preparado com {_cues.Count} frases salvas. A letra acompanhará a reprodução automaticamente."
                 : "Player preparado sem sincronização automática confiável. A música tocará normalmente, sem associar tempos de outra letra.";
+            if (!string.IsNullOrWhiteSpace(_currentVideo.SyncReviewMessage))
+            {
+                var reviewMessage = _currentVideo.SyncReviewMessage;
+                StatusText.Text = reviewMessage;
+                LinkLyricsStatusText.Text = reviewMessage;
+                UrlLyricsHintText.Text = reviewMessage;
+                ManualSyncProgressText.Text = reviewMessage;
+                PublishAiPreparationMessage(reviewMessage);
+            }
             return true;
         }
         catch (Exception ex)

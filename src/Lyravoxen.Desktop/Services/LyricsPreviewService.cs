@@ -526,8 +526,42 @@ internal static class LyricsPreviewService
 
     /// <summary>Quanto o nome encontrado combina com o digitado, de 0 a 4 (3 ou mais = é a mesma música).</summary>
 
-    public static bool IsSafeAutomaticMatch(LyricsPreview preview) =>
+    public static bool HasExactSourceIdentityForVideo(LyricsPreview? preview, string? targetVideoId) =>
+        preview is not null &&
+        !string.IsNullOrWhiteSpace(targetVideoId) &&
+        !string.IsNullOrWhiteSpace(preview.SourceVideoId) &&
+        string.Equals(preview.SourceVideoId, targetVideoId, StringComparison.Ordinal);
+
+    public static bool IsExactSavedTimelineForVideo(LyricsPreview? preview, string? targetVideoId) =>
+        preview is { Availability: LyricsAvailability.Library, CueCount: > 0 } &&
+        HasExactSourceIdentityForVideo(preview, targetVideoId);
+
+    /// <summary>Catalog or saved cues without the exact source VideoId are review candidates, never auto-applied.</summary>
+    public static bool RequiresSyncReviewForVideo(LyricsPreview? preview, string? targetVideoId) =>
+        preview is { CueCount: > 0 } &&
+        preview.Availability is LyricsAvailability.Library or LyricsAvailability.Synced &&
+        !HasExactSourceIdentityForVideo(preview, targetVideoId);
+
+    public static string BuildSyncReviewMessage(LyricsPreview preview, string? targetVideoId)
+    {
+        var sourceLabel = string.Join(" — ", new[] { preview.FoundTrack, preview.FoundArtist }
+            .Where(value => !string.IsNullOrWhiteSpace(value)));
+        if (sourceLabel.Length == 0) sourceLabel = preview.VideoTitle ?? "";
+        if (sourceLabel.Length == 0) sourceLabel = "gravação candidata";
+        var sourceIdentity = string.IsNullOrWhiteSpace(preview.SourceVideoId)
+            ? "a origem não informa um VideoId"
+            : "o VideoId de origem é " + preview.SourceVideoId;
+        var targetIdentity = string.IsNullOrWhiteSpace(targetVideoId)
+            ? "o destino ainda não tem VideoId confirmado"
+            : "o destino é " + targetVideoId;
+        return "⚠ NEEDS REVIEW: a sincronização de " + sourceLabel + " não comprova a mesma gravação: " +
+            sourceIdentity + " e " + targetIdentity +
+            ". Nenhum cue será aplicado automaticamente. Compare a versão e confirme manualmente se os tempos correspondem.";
+    }
+
+    public static bool IsSafeAutomaticMatch(LyricsPreview preview, string? targetVideoId) =>
         preview.Availability == LyricsAvailability.Synced &&
+        HasExactSourceIdentityForVideo(preview, targetVideoId) &&
         preview.ArtistMatches &&
         double.IsFinite(preview.MatchScore) && preview.MatchScore >= 6.0 &&
         preview.CandidateCount > 0 &&
