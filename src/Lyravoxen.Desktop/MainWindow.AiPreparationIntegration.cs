@@ -72,7 +72,11 @@ public partial class MainWindow
         }
 
         var status = e.Status;
-        if (status.Mode != _aiPreparationMode) return;
+        var isCurrentLocalAudio = _currentVideo is not null &&
+            !string.IsNullOrWhiteSpace(_currentVideo.LocalPath) &&
+            string.Equals(status.VideoId, GetCurrentAiPreparationIdentity(), StringComparison.OrdinalIgnoreCase);
+        if (status.Mode != _aiPreparationMode && !isCurrentLocalAudio) return;
+
         var stage = status.Stage switch
         {
             AiPreparationStage.Received => "Recebida",
@@ -100,9 +104,19 @@ public partial class MainWindow
             (string.IsNullOrWhiteSpace(status.Message) ? "" : " — " + status.Message);
         PublishAiPreparationMessage(message);
 
+        if (status.Priority == AiPreparationPriority.CurrentPlayback &&
+            string.Equals(status.VideoId, GetCurrentAiPreparationIdentity(), StringComparison.OrdinalIgnoreCase))
+        {
+            LinkLyricsStatusText.Text = message;
+            UrlLyricsHintText.Text = message;
+        }
+
         if (status.Priority == AiPreparationPriority.NextTrack &&
             string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), status.VideoId, StringComparison.OrdinalIgnoreCase))
             NextLyricsText.Text = message;
+
+        if (status.Priority == AiPreparationPriority.Request)
+            RefreshRequestsWindow();
     }
 
     private void PublishAiPreparationMessage(string message)
@@ -110,6 +124,8 @@ public partial class MainWindow
         _lastAiPreparationMessage = message;
         if (_aiPreparationStatusText is not null)
             _aiPreparationStatusText.Text = message;
+        if (LyricsEditorStatus is not null)
+            LyricsEditorStatus.Text = message;
     }
 
     private Task<LyricsPreview> PrepareAiLyricsAsync(
