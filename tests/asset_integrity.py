@@ -56,6 +56,12 @@ def main() -> int:
     if "LyravoxenSplash_Compact.png" not in splash_script:
         raise AssertionError("script de splash não gera o arquivo declarado no csproj.")
 
+    desktop_project = (ROOT / "src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj").read_text(encoding="utf-8")
+    for package in ("Whisper.net", "Whisper.net.Runtime", "Whisper.net.Runtime.NoAvx"):
+        expected = '<PackageReference Include="' + package + '" Version="1.8.1" />'
+        if expected not in desktop_project:
+            raise AssertionError(f"runtime Whisper desalinhado ou ausente: {package} 1.8.1")
+
     whisper_diagnostics = (ROOT / "src/Lyravoxen.Desktop/Services/WhisperDiagnostics.cs").read_text(encoding="utf-8")
     for token in ("RuntimeOptions.LoadedLibrary", "Avx.IsSupported", "Avx2.IsSupported", "Fma.IsSupported", "IsF16CSupported()", "X86Base.CpuId(1, 0).Ecx", "1 << 29", "DescribeRuntime"):
         if token not in whisper_diagnostics:
