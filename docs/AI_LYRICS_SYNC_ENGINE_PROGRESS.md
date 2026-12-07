@@ -1328,3 +1328,10 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 
 ### Comando exato de retomada
 Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recomeçar**. Primeiro consultar os resultados dos CIs #2604 (Principal) e #2607 (Equipe) e o conteúdo de AGENTS.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md e os documentos AI. Corrigir apenas falhas comprovadas, sem pushes em sequência que cancelem os workflows. Prosseguir com o fluxo visual NeedsReview para correspondências entre VideoIds diferentes, timeline única exata por VideoId nas três áreas, auditoria Whisper.NET Runtime.NoAvx vs WhisperX Python, ASR separado de forced alignment, shadow mode turbo-lyrics/turbo-roformer, Pedidos scroll/offline, failover posição+volume e controle remoto Liravox. Espelhar correções nas branches Principal e Equipe mantendo layouts separados. Atualizar documentação antes/depois. Não tocar main, não fazer merge, não misturar Android/APK/DeX/ArteMica/quizzes. Manter 92/100 até critérios ponderados validados e não liberar instalador antes do teste físico PC/Holyrics.
+
+
+## Pré-registro — correção dos CIs Windows Principal/Equipe #2604/#2607 (2026-12-07)
+- Logs dos runs 47869145023 e 47869768944 confirmam cloud-worker-tests success e build failure nas duas variantes.
+- Erros de compilação idênticos: CS0103 `Keyboard` em `MainWindow.Requests.cs`; CS1061 propriedade `LibraryVideo.SyncReviewMessage` ausente em `MainWindow.xaml.cs`.
+- Lote corretivo planejado: qualificar a referência de Keyboard e acrescentar propriedade transitória não serializada para a mensagem NeedsReview em LibraryVideo. Aplicação seletiva nas duas branches, sem alterar XAML/layout, fichas originais, cues ou perfis Validated.
+- Nenhum código alterado neste pré-registro; progresso ponderado permanece 92/100. Build, testes e aceitação física ainda pendentes.
