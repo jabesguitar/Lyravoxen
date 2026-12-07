@@ -133,6 +133,68 @@ Assert(!WordCueTimelineValidator.IsValid(exactOverlapBoundary, double.NaN) &&
        !WordCueTimelineValidator.IsValid(exactOverlapBoundary, 0.5001),
     "validador rejeita parâmetros de sobreposição não finitos ou acima do teto seguro");
 
+
+static bool RejectWhisperX(string json)
+{
+    try
+    {
+        WhisperXForcedAlignmentClient.ParseWorkerOutput(json, "Graça e paz");
+        return false;
+    }
+    catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidDataException or
+        InvalidOperationException or FormatException or ArgumentException)
+    {
+        return true;
+    }
+}
+
+var validWhisperXJson = """
+{
+  "protocol_version": 1,
+  "status": "ok",
+  "engine": "whisperx",
+  "language_code": "pt",
+  "alignment_model": "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
+  "duration_seconds": 3.0,
+  "resources": { "cpu_percent": 24.5, "ram_mb": 512.0, "elapsed_seconds": 1.25 },
+  "words": [
+    { "start": 0.10, "end": 0.42, "word": "Graça", "score": 0.91 },
+    { "start": 0.48, "end": 0.72, "word": "e", "score": 0.88 },
+    { "start": 0.80, "end": 1.10, "word": "paz", "score": 0.93 }
+  ]
+}
+""";
+var validWhisperX = WhisperXForcedAlignmentClient.ParseWorkerOutput(validWhisperXJson, "Graça e paz");
+Assert(validWhisperX.Words.Count == 3 && Math.Abs(validWhisperX.LexicalCoverage - 1d) < 0.0001 &&
+       validWhisperX.AlignmentModel == "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
+    "parser WhisperX aceita contrato v1 válido e preserva modelo/timeline");
+Assert(validWhisperX.Resources?.CpuPercent == 24.5 && validWhisperX.Resources.RamMb == 512.0,
+    "parser WhisperX preserva telemetria válida sem convertê-la em confiança acústica");
+
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"protocol_version\": 1", "\"protocol_version\": 2")),
+    "parser WhisperX rejeita versão de protocolo incompatível");
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"status\": \"ok\"", "\"status\": \"error\"")),
+    "parser WhisperX rejeita status de worker diferente de ok");
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"language_code\": \"pt\"", "\"language_code\": \"en\"")),
+    "parser WhisperX rejeita idioma fora do contrato pt-BR");
+Assert(RejectWhisperX(validWhisperXJson.Replace("jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", "unapproved/model")),
+    "parser WhisperX rejeita modelo de alinhamento não aprovado");
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"duration_seconds\": 3.0", "\"duration_seconds\": 0")),
+    "parser WhisperX rejeita duração não positiva");
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"cpu_percent\": 24.5", "\"cpu_percent\": -1")),
+    "parser WhisperX rejeita telemetria negativa em vez de inventar zero");
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"words\": [", "\"unexpected_words\": [")),
+    "parser WhisperX rejeita resposta sem lista de palavras");
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"start\": 0.48", "\"start\": 0.30")),
+    "parser WhisperX rejeita sobreposição temporal acima do limite");
+Assert(RejectWhisperX("{ malformed json }"),
+    "parser WhisperX rejeita JSON sintaticamente inválido");
+
+var invalidScoreJson = validWhisperXJson.Replace("\"score\": 0.91", "\"score\": 1.5");
+var invalidScoreResult = WhisperXForcedAlignmentClient.ParseWorkerOutput(invalidScoreJson, "Graça e paz");
+Assert(invalidScoreResult.Words[0].AlignmentScore is null,
+    "parser WhisperX descarta score bruto fora de 0..1 sem tratá-lo como confiança");
+
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 var media = Path.Combine(root, "Media");
 Directory.CreateDirectory(root);
