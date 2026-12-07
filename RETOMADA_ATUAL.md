@@ -477,3 +477,15 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - Causa: a função auxiliar `live()` pertence ao contexto Node.js do teste e foi chamada incorretamente dentro de `page.evaluate`, que executa no contexto do navegador.
 - Correção isolada: calcular `const finalOfflineState = live()` no Node e passar esse objeto serializável para `page.evaluate(state => render(state), finalOfflineState)`. Nenhuma lógica do aplicativo, fluxo de download, layout ou funcionalidade foi modificada por essa correção.
 - Commits de correção do teste: Principal `dad77c3`; Equipe `5d26213`. Aguardar novas execuções CI antes de declarar aprovado.
+
+
+## 2026-12-07 — Preparação da integração do motor IA nas variantes Windows (Equipe)
+
+- Pedido do usuário: concluir a integração do motor IA nos layouts Windows Principal e Equipe e nos respectivos controles remotos, preservando integralmente os layouts aprovados; entregar instalável e portable de cada variante.
+- Etapa em andamento: auditoria comparativa e preparação do porte seletivo. Nenhuma implementação de IA foi aplicada ainda nesta etapa documental.
+- Bases protegidas: Principal usa o layout aprovado da variante esquerda; Equipe usa o layout aprovado da variante direita. Não substituir os respectivos XAMLs nem copiar o controle remoto antigo do branch do motor IA.
+- Evidência inicial: o painel IA `MainWindow.AiQuickPanel.cs` existe no branch `feature/ai-lyrics-sync-engine`, mas não está nas duas branches de integração. O projeto IA também contém serviços/modelos de WhisperX e recursos de preparação que precisam ser mapeados individualmente antes de copiar.
+- Controle remoto: os arquivos remotos da Equipe nas branches de integração correspondem à referência `feature/equipe-layout-right-sidebar`; o controle remoto do motor IA é anterior e não será usado como base. A Principal será comparada com suas referências aprovadas antes do porte.
+- Próximas ações: mapear dependências e pontos de integração do painel/engine; portar seletivamente nas duas variantes; integrar IA no controle remoto atual sem alterar suas áreas; habilitar CI nas branches de integração; executar build e gerar os quatro artefatos.
+- Restrições: não alterar `main`, não fazer merge, não declarar 100% de IA (a validação acústica real e o aceite físico continuam pendentes), não declarar artefatos antes de existirem.
+
