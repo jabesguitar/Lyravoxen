@@ -75,7 +75,7 @@ public partial class MainWindow
             Foreground = new SolidColorBrush(Color.FromRgb(38, 198, 184)),
             Margin = new Thickness(0, 0, 10, 0)
         });
-        var aiModeSelector = new ComboBox
+        var aiModeSelector = new System.Windows.Controls.ComboBox
         {
             Width = 290,
             MinHeight = 30,
@@ -83,7 +83,7 @@ public partial class MainWindow
             Foreground = Brushes.White,
             ToolTip = "Escolha onde a IA pode procurar letras e sincronizações."
         };
-        aiModeSelector.Items.Add(new ComboBoxItem { Content = "Offline — somente biblioteca e perfis locais" });
+        aiModeSelector.Items.Add(new System.Windows.Controls.ComboBoxItem { Content = "Offline — somente biblioteca e perfis locais" });
         aiModeSelector.Items.Add(new ComboBoxItem { Content = "Híbrido — local primeiro, internet se necessário" });
         aiModeSelector.Items.Add(new ComboBoxItem { Content = "Online — descoberta externa permitida" });
         aiModeRow.Children.Add(aiModeSelector);
