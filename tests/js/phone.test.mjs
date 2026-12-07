@@ -36,6 +36,7 @@ function handle(c,a){
    case 'lyricsdiscard':S.lyricsState.unsaved=false;S.log.push(['lyricsdiscard','']);return 'Rascunho descartado.';
    case 'lyricsrepeat':S.lyricsState.unsaved=true;S.log.push(['lyricsrepeat','']);return 'Ocorrência repetida.';
    case 'lyricsmove':S.lyricsState.selected=Math.max(0,Math.min(S.lyricsState.items.length-1,S.lyricsState.selected+(parseInt(a)||1)));S.lyricsState.unsaved=true;S.log.push(['lyricsmove',a]);return 'Ocorrência movida.';
+   case 'aiopen': return 'Assistente IA aberto dentro do layout atual do Lyravoxen.';
    case 'state': return 'Bíblia: pronta\n▶ Próxima: '+(S.next?'preparada':'nenhuma preparada')+' · 📥 '+S.requests.length+' pedidos';
    case 'livejson': return JSON.stringify(live());
    case 'reqpick':{const [id,rep]=a.split('|');const r=S.requests.find(x=>x.id===id);if(!r)return 'Esse pedido não está mais na lista.';
@@ -441,7 +442,15 @@ ok(lastCall('lyricsclear')!==undefined,'limpar projeção continua disponível q
 S.lyricsState.synchronized=false; await page.evaluate(()=>pollLive());
 await page.waitForFunction(()=>!document.getElementById('lyrics-search-title').disabled);
 
-// 13) PIN trocado no computador: volta a pedir
+// 13) A aba IA do controle remoto envia o comando para abrir o espaço integrado no desktop.
+ok(page_html.includes('id="t-ai"') && page_html.includes('id="p-ai"') && page_html.includes("act('aiopen')"), 'controle remoto contém a aba IA e o comando de abertura');
+await page.click('#t-ai');
+await page.waitForFunction(()=>document.getElementById('p-ai').style.display==='block');
+await page.click('#p-ai button'); await page.waitForTimeout(250);
+ok(lastCall('aiopen')!==undefined, 'aba IA do celular envia aiopen ao computador');
+await page.click('#t-live');
+
+// 14) PIN trocado no computador: volta a pedir
 S.pin='7777'; await page.click('#t-live'); await page.waitForFunction(()=>document.getElementById('pinbox').style.display==='block',null,{timeout:6000});
 ok(true,'PIN trocado: celular volta a pedir o PIN');
 await page.screenshot({path:'/tmp/shot_phone_pin.png'});
