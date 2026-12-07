@@ -163,7 +163,7 @@ def sha256_file(path):
 
 
 def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
-    """Run worker with periodic process-tree CPU/RSS sampling."""
+    """Run one worker while periodically sampling process-tree CPU and RSS."""
     try:
         import psutil
     except ImportError:
@@ -172,41 +172,76 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
     started = time.perf_counter()
     process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE, text=True)
-    observed = {}
+    stdout = stderr = ""
     peak_rss = None
     cpu_samples = []
-    try:
-        root = psutil.Process(process.pid) if psutil is not None else None
-    except (psutil.Error, OSError) if psutil is not None else (OSError,):
-        root = None
+    sampling_error = None
 
-    if root is not None:
+    def collect_sample(root_probe):
+        nonlocal peak_rss
         try:
-            root.cpu_percent(interval=None)
-        except (psutil.Error, OSError):
-            root = None
+            processes = [root_probe] + root_probe.children(recursive=True)
+            total_rss = 0
+            total_cpu = 0.0
+            for child in processes:
+                try:
+                    memory = child.memory_info().rss
+                    times = child.cpu_times()
+                    total_rss += memory
+                    total_cpu += times.user + times.system
+                except (psutil.Error, OSError):
+                    continue
+            peak_rss = total_rss if peak_rss is None else max(peak_rss, total_rss)
+            cpu_samples.append((time.perf_counter(), total_cpu))
+        except (psutil.Error, OSError) as exc:
+            return str(exc)
+        return None
+
+    root_probe = None
+    if psutil is not None:
+        try:
+            root_probe = psutil.Process(process.pid)
+            collect_sample(root_probe)
+        except (psutil.Error, OSError) as exc:
+            sampling_error = str(exc)
 
     try:
-        stdout, stderr = process.communicate(
-            input=json.dumps(request, ensure_ascii=False),
-            timeout=timeout_seconds,
-        )
-    except subprocess.TimeoutExpired:
-        process.kill()
-        process.communicate()
-        raise
+        if root_probe is None:
+            stdout, stderr = process.communicate(
+                input=json.dumps(request, ensure_ascii=False), timeout=timeout_seconds)
+        else:
+            payload = json.dumps(request, ensure_ascii=False)
+            process.stdin.write(payload)
+            process.stdin.close()
+            deadline = started + timeout_seconds
+            while process.poll() is None:
+                sampling_error = collect_sample(root_probe) or sampling_error
+                if time.perf_counter() >= deadline:
+                    process.kill()
+                    process.communicate()
+                    raise subprocess.TimeoutExpired(command, timeout_seconds)
+                time.sleep(sample_interval_seconds)
+            stdout = process.stdout.read()
+            stderr = process.stderr.read()
     finally:
         elapsed = max(0.0, time.perf_counter() - started)
 
+    cpu_percent = None
+    if len(cpu_samples) >= 2:
+        wall = cpu_samples[-1][0] - cpu_samples[0][0]
+        cpu_delta = cpu_samples[-1][1] - cpu_samples[0][1]
+        if wall > 0 and math.isfinite(cpu_delta) and cpu_delta >= 0:
+            cpu_percent = round(cpu_delta / wall * 100.0, 2)
+
     return subprocess.CompletedProcess(command, process.returncode, stdout, stderr), {
         "elapsed_seconds": round(elapsed, 3),
-        "peak_ram_mb": peak_rss,
-        "cpu_percent_sampled": round(statistics.mean(cpu_samples), 2) if cpu_samples else None,
+        "peak_ram_mb": round(peak_rss / (1024 * 1024), 2) if peak_rss is not None else None,
+        "cpu_percent_sampled": cpu_percent,
         "sampling_interval_seconds": sample_interval_seconds,
-        "sampling_method": "periodic_process_tree",
-        "peak_metrics_status": "not_measured" if peak_rss is None else "measured"
+        "sampling_method": "periodic_process_tree" if root_probe is not None else "unavailable",
+        "sampling_error": sampling_error,
+        "peak_metrics_status": "measured" if peak_rss is not None else "not_measured"
     }
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
