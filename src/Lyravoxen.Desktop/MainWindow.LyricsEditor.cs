@@ -212,6 +212,8 @@ public partial class MainWindow
                 LyricsEditorStatus.Text = _catalogPlaybackVideoId == _currentVideo?.VideoId
                     ? "Sincronização do catálogo carregada automaticamente no Ao Vivo. Marque Conferir / editar se esta versão precisar de correção."
                     : "Esta faixa já tem letra sincronizada salva. O Ao Vivo usa essa versão automaticamente; edição e busca ficam protegidas.";
+            else if (!string.IsNullOrWhiteSpace(_currentVideo?.SyncReviewMessage))
+                LyricsEditorStatus.Text = _currentVideo.SyncReviewMessage;
             else if (LyricsEditorStatus.Text.StartsWith("Esta faixa já tem letra sincronizada", StringComparison.Ordinal))
                 LyricsEditorStatus.Text = "Esta música ainda não tem sincronização salva. Pesquise ou cole a letra para montar os blocos.";
         }

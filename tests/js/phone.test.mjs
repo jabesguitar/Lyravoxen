@@ -17,9 +17,9 @@ const S={pin:'1234',now:null,next:null,manual:false,chapter:3,biblePreview:{refe
            {id:'r2',name:'<img src=x onerror="window.__xss=1">',group:'<b>x</b>',videoId:'REQ00000002',lyrics:'❌ Letra não encontrada no catálogo. Será preciso cadastrar.'}],
  log:[],checkingUntil:0,lyricsState:{track:'Canção de teste',title:'Canção de teste',composer:'Autor teste',artist:'Grupo teste',playing:true,mode:'manual',selected:0,canMark:true,hasSourceText:true,synchronized:false,preview:'Verso de teste',unsaved:true,items:[{index:0,section:'Verso 1 · ocorrência 1',text:'Verso de teste',time:'00:10',status:'Marcado',selected:true},{index:1,section:'Coro · ocorrência 1',text:'Coro de teste',time:'--:--',status:'Pendente',selected:false}]},tap:{active:false,marked:0,total:0,nextLine:''},recent:[{id:'REC00000001',title:'Aleluia <b>x</b> — Coral',lyrics:'sync'}],hasText:false,hasCues:true,namesRev:0,queue:[],autoAdvance:false,canFetchText:false};
 const live=()=>({biblePreview:S.biblePreview,bibleBooks:S.bibleBooks,bibleNavigation:{book:S.bibleNavigation.book,bookNumber:S.bibleNavigation.bookNumber,chapter:S.chapter||S.bibleNavigation.chapter,chapterCount:S.bibleNavigation.chapterCount,verse:S.bibleNavigation.verse,verseCount:S.bibleNavigation.verseCount},queue:S.queue.map((q,i)=>({i,id:q.id,title:q.title,lyrics:'🔎 Verificando se tem letra…'})),autoAdvance:S.autoAdvance,canFetchText:S.canFetchText,now:{title:S.now?S.now.title:'',state:S.now?S.now.state:'parada',line:S.now?S.now.line:'',next:S.now?S.now.nextLine:'',manual:!!(S.now&&S.manual),cues:S.now?12:0,hasCues:S.hasCues,hasText:S.hasText},tap:S.tap,recent:S.recent,
- next:S.next?{videoId:S.next.videoId,title:S.next.title,status:Date.now()<S.checkingUntil?'checking':S.next.status,headline:Date.now()<S.checkingUntil?'🔎 Verificando se tem letra…':S.next.headline,preview:Date.now()<S.checkingUntil?[]:S.next.preview,track:S.next.track,artist:S.next.artist,canConfirm:Date.now()>=S.checkingUntil&&S.next.status==='synced'&&!S.next.rejected,rejected:!!S.next.rejected,namesRev:S.namesRev,warning:S.next.warning}:null,
+ next:S.next?{videoId:S.next.videoId,title:S.next.title,status:Date.now()<S.checkingUntil?'checking':S.next.status,headline:Date.now()<S.checkingUntil?'🔎 Verificando se tem letra…':S.next.headline,preview:Date.now()<S.checkingUntil?[]:S.next.preview,track:S.next.track,artist:S.next.artist,autoSync:!!S.next.autoSync,canConfirm:Date.now()>=S.checkingUntil&&S.next.status==='synced'&&!S.next.rejected&&!S.next.autoSync,rejected:!!S.next.rejected,namesRev:S.namesRev,warning:S.next.warning}:null,
  requestCount:S.requests.length,requests:S.requests.map(r=>({id:r.id,name:r.name,group:r.group,lyrics:r.lyrics,offline:!!r.offline,offlinePending:!!r.offlinePending,offlineStatus:r.offlineStatus||""}))});
-const mkNext=(videoId,title,status)=>({videoId,title,status,headline:status==='synced'?'✅ Letra sincronizada no catálogo: Grande é o Senhor — Adhemar.':status==='library'?'✅ Letra já cadastrada na sua biblioteca (12 frases sincronizadas).':'❌ Letra não encontrada no catálogo. Será preciso cadastrar.',
+const mkNext=(videoId,title,status)=>({videoId,title,status,autoSync:false,headline:status==='synced'?'✅ Letra sincronizada no catálogo: Grande é o Senhor — Adhemar.':status==='library'?'✅ Letra já cadastrada na sua biblioteca (12 frases sincronizadas).':'❌ Letra não encontrada no catálogo. Será preciso cadastrar.',
   preview:status==='notfound'?[]:['Grande é o Senhor','E digno de louvor','Na cidade do nosso Deus','Seu santo monte'],track:status==='notfound'?'':'Grande é o Senhor',artist:status==='notfound'?'':'Adhemar',warning:status==='notfound'?'sem letra cadastrada: não vai projetar':''});
 function handle(c,a){
   S.log.push([c,a]);
@@ -618,8 +618,25 @@ ok(errors.length===0,'sem erros de JavaScript: '+errors.join('|'));
 
 // captura bonita da aba ao vivo (estado de exemplo)
 S.pin='1234'; S.now={title:'Grande é o Senhor — Adhemar',state:'tocando',line:'Grande é o Senhor\ne digno de louvor',nextLine:'Na cidade do nosso Deus'};
+S.next=mkNext('FOREIGN00001','Santo — Fernandinho','needsreview');
+S.next.headline='⚠ NEEDS REVIEW: a sincronização de outra gravação não comprova a mesma gravação. Nenhum cue será aplicado automaticamente.';
+S.next.warning='NeedsReview: origem sem VideoId exato';
+S.checkingUntil=0;
+S.requests=[{id:'r9',name:'Reconstrução',group:'Jovens',lyrics:'⚠ NEEDS REVIEW: origem sem VideoId exato; não aplicada automaticamente.'}];
+await page.evaluate(()=>{localStorage.setItem('lyra-pin','1234');}); await page.goto(base); await page.click('#t-live'); await page.waitForSelector('#app',{state:'visible'});
+await page.waitForFunction(()=>document.getElementById('nstatus').textContent.includes('NEEDS REVIEW'));
+ok((await text('nstatus')).includes('NEEDS REVIEW'),'Ao Vivo remoto mostra NeedsReview para origem sem VideoId exato');
+ok((await text('playbtn')).includes('sem letra automática'),'controle remoto não anuncia projeção automática para candidata NeedsReview');
+await liveTab('requests');
+await page.waitForFunction(()=>document.getElementById('reqlist').textContent.includes('NEEDS REVIEW'));
+ok((await text('reqlist')).includes('NEEDS REVIEW'),'Pedidos remoto mantém visível o aviso NeedsReview');
+S.next=mkNext('EXACT000001','Santo — Fernandinho','synced'); S.next.autoSync=true; S.checkingUntil=0; S.requests=[];
+await page.goto(base); await page.click('#t-live'); await page.waitForSelector('#app',{state:'visible'});
+await page.waitForFunction(()=>document.getElementById('confirmbox').style.display==='none');
+ok((await text('nstatus')).includes('Sincronização salva pronta'),'controle remoto indica sincronização de identidade exata pronta');
+ok(await page.locator('#confirmbox').evaluate(el=>getComputedStyle(el).display==='none'),'controle remoto não pede confirmação novamente para identidade exata');
 S.next=mkNext('REQ00000009','Santo — Fernandinho','synced'); S.checkingUntil=0; S.requests=[{id:'r9',name:'Reconstrução',group:'Jovens',lyrics:'🟡 Letra só em texto (sem tempos)'}];
-await page.evaluate(()=>{localStorage.setItem('lyra-pin','1234');}); await page.goto(base); await page.click('#t-live'); await page.waitForSelector('#confirmbox',{state:'visible'});
+await page.goto(base); await page.click('#t-live'); await page.waitForSelector('#confirmbox',{state:'visible'});
 await page.waitForTimeout(500); await page.screenshot({path:'/tmp/shot_phone_live.png',fullPage:true});
 await browser.close(); server.close();
 console.log(`celular: ${pass} ok, ${fail} falhas`); process.exit(fail?1:0);
