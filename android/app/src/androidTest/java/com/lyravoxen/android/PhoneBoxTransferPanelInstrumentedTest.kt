@@ -18,6 +18,7 @@ import com.lyravoxen.android.data.PhoneBoxAndroidKeyStoreIdentityProvider
 import com.lyravoxen.android.data.PhoneBoxPeerIdentityBundle
 import com.lyravoxen.android.data.PhoneBoxPeerIdentityStore
 import com.lyravoxen.android.data.PhoneBoxInternalStorageCatalog
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
