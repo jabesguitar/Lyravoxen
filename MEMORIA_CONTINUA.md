@@ -428,3 +428,14 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - Não pontuar esse lote; progresso permanece 92/100. Os 6 pontos acústicos exigem três gravações pt-BR reais autorizadas, letras exatas e anotações humanas independentes. Os 2 pontos restantes exigem PC Windows/Holyrics e projeção real.
 - Pendências para próxima sessão: obter 3 gravações autorizadas distintas musicalmente e letras exatas; rodar duas vezes cada no WhisperX CPU/offline português; coletar referências independentes com seção/ocorrência/camada; avaliar cobertura/omissões/extras/mediana/P95/drift/estabilidade/CPU/RAM/duração; depois aceite físico no Windows com áudio local, pause/resume/seek/troca, projeção palavra a palavra e Holyrics QuickPresentation/permissões/fallback.
 - Restrições: main intocada, sem merge; não misturar Android/APK/DeX/PhoneBox; NeedsReview e aprovação humana mantidos.
+
+
+### Atualização de estado — pacote pronto para teste real (2026-12-06)
+
+- HEAD documental: `19a013c81506198d1687f32cd39d50c1de2b7540`; código: `0a33b0218f3e26391e6d9f3a22ff84543575fef3`.
+- Run #2331 `47728527771`: completed/success; PID sentinel validado após saída normal do pai.
+- Run #2332 `47728745464`: completed/success; Restore, Build, validação PowerShell, assets WhisperX, Test cue timeline, portable ZIP, instalador e uploads aprovados.
+- Artefatos #2332: installer `16021320963`; Windows x64 `16020557142`; portable ZIP `16020267588`; todos não expirados na última consulta.
+- Preparação do WhisperX continua opt-in e requer internet na etapa inicial para ambiente/modelo. Modelo não está dentro do pacote. A verificação offline gera manifesto e é pré-requisito do runner.
+- Prontidão de software/compilação: sem pendência conhecida neste HEAD. Validação real ainda não feita: 6 pontos musicais e 2 pontos de aceite físico continuam 0 concedidos.
+- Não alegar precisão musical com CI verde. Não modificar main, não fazer merge, não tocar em Android/APK/DeX/PhoneBox; manter NeedsReview e aprovação humana.
