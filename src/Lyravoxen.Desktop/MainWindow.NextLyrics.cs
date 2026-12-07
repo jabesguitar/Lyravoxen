@@ -72,19 +72,27 @@ public partial class MainWindow
     {
         try
         {
-            var preview = await LyricsPreviewService.CheckAsync(videoId, _library, force);
-            if (token != _nextLyricsToken) return null; // outra música foi preparada enquanto verificava
+            var preview = await PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack, force);
+            if (token != _nextLyricsToken) return null;
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
             var automaticCatalogSync = preview is
                 { Availability: LyricsAvailability.Synced, ArtistMatches: true, Cues.Count: >= 2 };
             NextLyricsText.Text = preview.Headline +
-                (string.IsNullOrWhiteSpace(preview.VideoTitle) ? "" : "\nVídeo: " + preview.VideoTitle) +
-                (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
+                (string.IsNullOrWhiteSpace(preview.VideoTitle) ? "" : "
+Vídeo: " + preview.VideoTitle) +
+                (preview.Preview.Length > 0 ? "
+
+Prévia da letra:
+" + preview.Preview : "") +
                 (automaticCatalogSync
-                    ? "\n\n✅ Sincronização reconhecida: será carregada automaticamente ao tocar."
+                    ? "
+
+✅ IA: letra sincronizada preparada automaticamente."
                     : IsLyricsCandidate(preview)
-                        ? "\n\nConfira a versão e clique em Confirmar letra para salvar."
+                        ? "
+
+Confira a versão e clique em Confirmar letra para salvar."
                         : "");
             return preview;
         }
@@ -101,19 +109,14 @@ public partial class MainWindow
     /// poderão alimentar a reprodução automaticamente; sugestões externas continuam exigindo conferência.</summary>
     private async Task<LyricsPreview?> GetPreparedLyricsPreviewForPlaybackAsync(string videoId)
     {
-        if (_nextLyricsVideoId == videoId && _nextLyrics is not null)
-            return _nextLyrics;
-
+        if (_nextLyricsVideoId == videoId && _nextLyrics is not null) return _nextLyrics;
         if (_nextLyricsLookupVideoId == videoId && _nextLyricsLookupTask is not null)
         {
             var pending = await _nextLyricsLookupTask;
             if (pending is not null) return pending;
         }
-
-        if (LyricsPreviewService.Cached(videoId) is { } cached)
-            return cached;
-
-        var preview = await LyricsPreviewService.CheckAsync(videoId, _library);
+        if (LyricsPreviewService.Cached(videoId) is { } cached) return cached;
+        var preview = await PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack);
         if (YouTubeLink.TryGetVideoId(_nextVideoUrl) == videoId)
         {
             _nextLyrics = preview;
@@ -236,12 +239,11 @@ public partial class MainWindow
         try
         {
             await _lyricsGate.WaitAsync();
-            try { await LyricsPreviewService.CheckAsync(videoId, _library); }
+            try { await PrepareAiLyricsAsync(videoId, AiPreparationPriority.Request); }
             finally { _lyricsGate.Release(); }
         }
         catch (Exception ex) { AppLog.Error("Verificação de letra do pedido falhou", ex); }
         finally { _lyricsQueued.Remove(videoId); }
-        // O resultado (inclusive "erro", guardado por 2 minutos) já está no cache: redesenha sem repetir a consulta.
         RefreshRequestsWindow();
     }
 
