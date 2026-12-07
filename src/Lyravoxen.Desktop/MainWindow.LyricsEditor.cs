@@ -238,7 +238,7 @@ public partial class MainWindow
         }
 
         if (_liveRecognition is not null)
-            await StopAutoRecognitionAsync(savePartial: true);
+            _ = StopAutoRecognitionAsync(savePartial: false);
 
         var stagedCues = (cues ?? Enumerable.Empty<LyricCue>())
             .Select(CloneLyricCue)
@@ -1443,15 +1443,28 @@ public partial class MainWindow
             WorkspaceTabs.SelectedIndex = 0;
             return;
         }
+        var saveTargetVideo = _currentVideo;
         if (CurrentVideoHasSavedSynchronization() && !SavedLyricsReviewModeActiveForCurrentVideo)
         {
-            StatusText.Text = "Esta gravação já possui sincronização salva. A reprodução usa essa letra automaticamente; o salvamento manual fica bloqueado para proteger a versão sincronizada.";
+            if (_liveRecognition is not null)
+                await StopAutoRecognitionAsync(savePartial: true);
+            if (!ReferenceEquals(_currentVideo, saveTargetVideo)) return;
+            if (_manualDraftWordCues.Count > 0 && await SaveAiSyncDraftProfileAsync())
+            {
+                ResetAiWordDraft();
+                StatusText.Text = "Perfil IA salvo para revisão. A sincronização já salva foi preservada sem alteração.";
+            }
+            else
+            {
+                StatusText.Text = "Esta gravação já possui sincronização salva. A reprodução usa essa letra automaticamente; o salvamento manual fica bloqueado para proteger a versão sincronizada.";
+            }
             UpdateLyricsEditorAvailability();
             return;
         }
 
         if (_liveRecognition is not null)
-            _ = StopAutoRecognitionAsync(savePartial: false);
+            await StopAutoRecognitionAsync(savePartial: true);
+        if (!ReferenceEquals(_currentVideo, saveTargetVideo)) return;
         _automaticLyricsActive = false;
         _manualDraftActive = false;
 
