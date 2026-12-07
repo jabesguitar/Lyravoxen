@@ -2067,3 +2067,29 @@ Global 59,75%; crédito desta conversa 0,00 p.p. até pacote funcional integralm
 
 ### Instrução direta ao próximo chat
 Não responder apenas com diagnóstico, planejamento ou pedido para o usuário repetir o comando. Começar verificando GitHub e Actions; continuar a execução em lotes. CI ativa = preparar próximo lote e testes, aguardar conclusão, auditar, então enviar o próximo commit. Nunca cancelar uma CI verde-em-potencial por push concorrente. Manter progresso real e deixar novo comando integral no final.
+
+
+## COMANDO DE RETOMADA ATUAL — 07/12/2026 — PBOX-6R / RUN #903
+
+```text
+CONTINUE O PROJETO EXISTENTE LYRAVOXEN ANDROID/DeX EXATAMENTE DO ESTADO REAL DO GITHUB. NÃO RECOMECE, NÃO DESCARTE IMPLEMENTAÇÕES E NÃO REPITA BUILDS APROVADOS SEM NECESSIDADE.
+
+Repo: https://github.com/jabesguitar/Lyravoxen
+PR atual: #138 — PBOX-6R — integrate paired PhoneBox local send/receive UI
+Branch: feature/android-phonebox-pboxr-transfer-ui-integrated
+HEAD corrigido: 46cdaaa386c798c28e5f135b0556e91c7c5bf97a
+CI #903: https://github.com/jabesguitar/Lyravoxen/actions/runs/47845631376
+Estado da última consulta: IN_PROGRESS. Primeiro consulte o estado final deste run; não envie novo commit de código enquanto estiver ativo.
+
+PR #136 / PBOX-6P/N/M foi aprovada no run #901 (47662747466), SHA a10fe42e9d0d46878675e9b2d1887796290a79c6. PR #138 run #902 (47662855014) falhou apenas na compilação de androidTest: assertDoesNotExist não existe na versão Compose usada. Correção aplicada no SHA acima, trocando as verificações de ausência por onAllNodesWithText(...).assertCountEquals(0), mantendo ambas as assertions. Validar #903 antes de qualquer outra alteração de código.
+
+Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_COMPLETION_ROADMAP.md, docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md, docs/ANDROID_FEATURE_PARITY.md, docs/ANDROID_FUNCTIONAL_TEST_PLAN.md, docs/ANDROID_USER_REQUIREMENTS_MASTER.md e docs/CONTINUITY_AND_QUALITY_PROTOCOL.md. Consulte HEADs, PRs, workflow runs, jobs, logs, relatórios XML, artifacts e hashes diretamente no GitHub; se documento e GitHub divergirem, o estado real do GitHub prevalece.
+
+REGRAS: não alterar main; não fazer merge automático; preservar PRs anteriores e branches empilhadas; não misturar Windows/PC, ArteMica ou quizzes; minSdk 23; targetSdk 35; sem root/Shizuku, sem cleartext, sem downgrade TLS, sem trust-all/TOFU, sem permissões amplas e sem APIs pagas não autorizadas. Não remover assertions ou controles de segurança para tornar CI verde.
+
+REGRA PERMANENTE WINDOWS → DeX, solicitada pelo usuário em 07/12/2026: toda funcionalidade, recurso, fluxo, comportamento ou atualização funcional implementada na versão Windows do Lyravoxen, inclusive mudanças feitas depois da criação do DeX e o recurso chamado pelo usuário de “MyA”, deve também ser portada para a versão Android DeX. A cada atualização Windows, registrar a origem e implementar/testar o equivalente Android/DeX. Não copiar cegamente código Windows; preservar arquitetura Android. O layout desktop DeX já preparado pode e deve continuar se for melhor para monitor, touch, teclado e mouse. Se reutilizar qualquer UI Windows, usar somente o layout novo/atual; o layout antigo está obsoleto e proibido. Esta regra não autoriza modificar agora Windows/main nem fazer merge; executar a paridade nas branches Android/DeX.
+
+PhoneBox: manter pareamento explícito, AndroidKeyStore, mTLS TLS 1.2/1.3, pin SHA-256, peer confirmado, consentimento, listener one-shot IPv4 privado, SAF staging limitado, verificação tamanho/SHA-256, armazenamento interno e recibo positivo antes de Delivered. Arquivo original não pode ser movido/excluído e staging parcial não pode aparecer no catálogo.
+
+Progresso global registrado: 62,25%; não alterar sem pesos oficiais e gates completos. Próximo: fechar #903; corrigir eventual falha; concluir PBOX-6R; avançar lotes DeX de entrada/multi-display/integração; atualizar memória, build index, roadmap, matriz de paridade e novo comando. Não declarar concluído no primeiro CI verde; validar APK, XML, hashes e homologação física aplicável.
+```
