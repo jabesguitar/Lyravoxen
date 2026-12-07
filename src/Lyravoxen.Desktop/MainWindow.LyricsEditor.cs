@@ -240,7 +240,7 @@ public partial class MainWindow
         }
 
         if (_liveRecognition is not null)
-            _ = StopAutoRecognitionAsync(savePartial: false);
+            await StopAutoRecognitionAsync(savePartial: true);
 
         var stagedCues = (cues ?? Enumerable.Empty<LyricCue>())
             .Select(CloneLyricCue)
@@ -1438,7 +1438,7 @@ public partial class MainWindow
         }
     }
 
-    private void SaveLyricsEditor_Click(object sender, RoutedEventArgs e)
+    private async void SaveLyricsEditor_Click(object sender, RoutedEventArgs e)
     {
         if (_currentVideo is null)
         {
@@ -1530,6 +1530,9 @@ public partial class MainWindow
             ? "Cadastro salvo. A letra-fonte, a ordem e a sincronização foram gravadas na biblioteca."
             : $"Cadastro salvo parcialmente. {unmarked} cartões ainda não têm tempo; você poderá completá-los e salvar novamente.";
         StatusText.Text = $"Cadastro salvo para {MusicTrackBox.Text}: {_cues.Count} frases. A música continuou no mesmo ponto.";
+
+        if (await SaveAiSyncDraftProfileAsync())
+            ResetAiWordDraft();
     }
 
 
