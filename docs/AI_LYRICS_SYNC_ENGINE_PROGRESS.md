@@ -1363,3 +1363,11 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Foi encontrado outro caminho de aplicação automática: resultados LRCLIB `LyricsAvailability.Synced` não carregam `SourceVideoId`, mas `IsSafeAutomaticMatch`, `TryAutoApplyLiveLyrics` e `TryApplyCatalogSynchronizedLyrics` permitem salvar/aplicar seus cues no VideoId atual com base em título/intérprete. Isso não comprova identidade da gravação.
 - A1 também passará a tratar resultados sincronizados externos sem SourceVideoId como NeedsReview: manter a prévia, oferecer revisão manual e impedir autoaplicação/autoSync. Só permitir automático quando a origem declarar exatamente o VideoId de destino e os demais gates de qualidade forem atendidos.
 - Em Pedidos, a confirmação manual criará uma ficha separada para o VideoId solicitado e preservará a ficha de origem e perfis Validated. Sem aprovação explícita, não copiar cues.
+
+
+## A1 — validação inicial (2026-12-07)
+- Implementação de identidade exata e NeedsReview enviada às duas branches.
+- Principal #2613 / run 47874261798: falha somente na etapa de checks estáticos \`csharp_lint.py\`; build ignorado.
+- Equipe #2614 / run 47874661183: falha somente na etapa de checks estáticos \`csharp_lint.py\`; build ignorado.
+- Correção registrada: alinhar lint à arquitetura de identidade centralizada; exibir NeedsReview no status existente do Ao Vivo; ocultar confirmação remota quando a timeline já tem identidade exata; atualizar Ajuda e testar o controle móvel.
+- Progresso funcional ponderado continua **92/100**. A1 não está concluído.

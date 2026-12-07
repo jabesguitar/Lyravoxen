@@ -3366,3 +3366,14 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Foi encontrado outro caminho de aplicação automática: resultados LRCLIB `LyricsAvailability.Synced` não carregam `SourceVideoId`, mas `IsSafeAutomaticMatch`, `TryAutoApplyLiveLyrics` e `TryApplyCatalogSynchronizedLyrics` permitem salvar/aplicar seus cues no VideoId atual com base em título/intérprete. Isso não comprova identidade da gravação.
 - A1 também passará a tratar resultados sincronizados externos sem SourceVideoId como NeedsReview: manter a prévia, oferecer revisão manual e impedir autoaplicação/autoSync. Só permitir automático quando a origem declarar exatamente o VideoId de destino e os demais gates de qualidade forem atendidos.
 - Em Pedidos, a confirmação manual criará uma ficha separada para o VideoId solicitado e preservará a ficha de origem e perfis Validated. Sem aprovação explícita, não copiar cues.
+
+
+### A1 — resultado da primeira validação e correção (2026-12-07)
+- Commit A1: \`5f75ac18345e03b5d41b9ec3152bbd4feb2b9f62\`. CI Principal #2613 (run 47874261798) falhou em \`tests/csharp_lint.py\`; a compilação foi ignorada, portanto não há aprovação de build deste HEAD.
+- As verificações estáticas ainda procuram expressões da implementação anterior. A correção deve validar a arquitetura atual por \`HasExactSourceIdentityForVideo\`, \`IsExactSavedTimelineForVideo\`, \`RequiresSyncReviewForVideo\`, \`BuildSyncReviewMessage\` e \`autoSync = exactSourceTimeline\`.
+- A auditoria também identificou que \`SyncReviewMessage\` é preenchida no carregamento, mas ainda não aparece no status visual do editor/Ao Vivo. Exibir a mensagem na linha de status já existente, sem alterar layout.
+- Quando \`exactSourceTimeline\` for verdadeiro, o controle remoto deve ocultar Confirmar letra (\`canConfirm=false\)); não pedir confirmação novamente para sincronização de identidade exata.
+- Atualizar a Ajuda para explicar que fichas e resultados sem VideoId de origem exato permanecem NeedsReview, sem aplicação automática. Acrescentar teste da apresentação NeedsReview no controle remoto.
+- Equipe recebeu o mesmo commit A1: \`503673574af0c3f2b7f8dff61cc5dd41255206db\`. CI Equipe #2614 (run 47874661183) também falhou somente em \`tests/csharp_lint.py\`; build ignorado.
+- Próxima ação: corrigir os checks estáticos e os pontos de apresentação acima nas duas branches, sem alterar player, ASR, layouts ou perfis Validated.
+- Progresso oficial permanece **92/100**. Nenhum ponto é creditado por commit sem validação ponderada.
