@@ -168,8 +168,7 @@ require("src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
 require("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
         "root.TryGetProperty(\"volume\", out var volumeElement)",
         "_lastYoutubeVolume = Math.Clamp(volumePercent / 100d, 0d, 1d)",
-        "LocalAudioPlayer.Volume = volume;",
-        "player.setVolume(")
+        "LocalAudioPlayer.Volume = volume;")
 require("src/Lyravoxen.Desktop/YouTubePlayerPage.cs",
         "double startVolume = 1d", "player.getVolume()", "resumeVolume")
 require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
