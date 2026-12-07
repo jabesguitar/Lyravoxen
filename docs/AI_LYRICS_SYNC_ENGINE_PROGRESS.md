@@ -1,5 +1,11 @@
 
 
+## Nova frente — Assistente IA visual (2026-12-07)
+- Requisito solicitado: adicionar geração de imagem e vídeo à aba IA que hoje pesquisa/navega. Opção de workflows JSON com fluxo simples e amigável, sem edição manual. Preparação de runtime pelo app.
+- Não implementado ainda. Preservar motor musical, navegação WebView2 e layouts. Modelos candidatos: FLUX.1 Schnell, Wan2.2 TI2V-5B e LTX-2.5; avaliar qualidade, VRAM, licenças e distribuição. ComfyUI tem API documentada mas GPL-3.0.
+- Nenhum ponto somado ao 92/100 da engine musical.
+
+
 ## 2026-12-07 — Registro final dos artefatos D1 e pendências de aceite
 - D1 validado por CI nas duas branches, runs #2687/#2688 completed/success, com seis artifacts não expirados. IDs, tamanhos e SHA dos builds documentados no início deste arquivo.
 - Pacotes podem ser usados para teste físico orientado, mas CI não é aceite físico. Permanecem pendentes os 6 pontos acústicos e 2 pontos físicos.
