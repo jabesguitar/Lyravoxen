@@ -1,5 +1,11 @@
 
 
+## Verificação do modelo atualmente usado pelo WhisperX (2026-12-07)
+- O worker fixado utiliza `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`. O model card oficial do Hugging Face declara Apache-2.0, fine-tuning para português com Common Voice 6.1 e entrada de áudio a 16 kHz. O benchmark informado pelo autor é fala Common Voice, não canto PT-BR; não usar o WER publicado como prova de sincronismo musical.
+- Model card: https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-portuguese
+- Consequência: o alinhador existente é tecnicamente legítimo e redistribuível sob Apache-2.0 com avisos, mas sua adequação para canto precisa de corpus real. A nova comparação com MFA PT-BR deve ser controlada e usar as mesmas gravações, letra exata, duas anotações humanas e adjudicação.
+
+
 ## Descoberta de modelo PT-BR adicional — MFA (2026-12-07)
 - O repositório oficial `MontrealCorpusTools/mfa-models` contém modelo acústico `Portuguese MFA acoustic model v2.0.0` e dicionário separado `Portuguese (Brazil) MFA dictionary v2.0.0`. Isso é mais específico para PT-BR do que o modelo acústico português genérico.
 - Model card do acústico: idioma Portuguese, dialeto não especificado, GMM-HMM, MFCC + pitch, treinado em 2022-03-25, licença CC BY 4.0, compatível com MFA 2.0.0. O README declara que foi treinado em fala lida/ambiente de baixo ruído e que condições divergentes podem exigir ajuste de beam; isso é uma limitação importante para canto, reverb, backing vocals e instrumentos.
