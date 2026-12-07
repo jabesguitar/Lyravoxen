@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="../../src/Lyravoxen.Desktop/Models/WordCue.cs" Link="WordCue.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueAligner.cs" Link="WordCueAligner.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricOccurrenceIndexer.cs" Link="LyricOccurrenceIndexer.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueTimelineValidator.cs" Link="WordCueTimelineValidator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WhisperXForcedAlignmentClient.cs" Link="WhisperXForcedAlignmentClient.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WorkerProcessLifecycle.cs" Link="WorkerProcessLifecycle.cs" />
