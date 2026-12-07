@@ -14,7 +14,9 @@ public enum SyncProfileStatus
 /// </summary>
 public sealed class SyncProfile
 {
-    public int SchemaVersion { get; set; } = 1;
+    public int SchemaVersion { get; set; } = 2;
+    /// <summary>Expected lyric word count used to prevent validating incomplete word timelines.</summary>
+    public int ExpectedWordCount { get; set; }
     public string ProfileId { get; set; } = Guid.NewGuid().ToString("N");
     public string CompositionKey { get; set; } = "";
     public string ArrangementFingerprint { get; set; } = "";
