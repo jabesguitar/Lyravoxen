@@ -29,7 +29,7 @@ internal class PhoneBoxInternalStorageCatalog(
      * Symlinks, directories, final files and unrelated hidden files are never touched.
      * Call only when no receive session is active.
      */
-    fun cleanupAbandonedPartials(): Int {
+    fun cleanupAbandonedPartials(): Int = PhoneBoxInternalStagingLeaseRegistry.withLock {
         val stagingPattern = Regex("^\\..+\\.[A-Za-z0-9_-]{1,64}\\.partial$")
         var removed = 0
         root.listFiles().orEmpty().forEach { candidate ->
@@ -37,9 +37,11 @@ internal class PhoneBoxInternalStorageCatalog(
             val canonical = runCatching { candidate.canonicalFile }.getOrNull() ?: return@forEach
             if (canonical != lexical || canonical.parentFile != root || !canonical.isFile) return@forEach
             if (!stagingPattern.matches(canonical.name)) return@forEach
+            val uri = canonical.toURI().toString()
+            if (PhoneBoxInternalStagingLeaseRegistry.isActiveLocked(uri)) return@forEach
             if (canonical.delete()) removed++
         }
-        return removed
+        removed
     }
 
     fun list(): List<PhoneBoxInternalStoredFile> =

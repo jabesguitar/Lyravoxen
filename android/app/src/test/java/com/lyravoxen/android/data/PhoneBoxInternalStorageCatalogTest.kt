@@ -57,6 +57,31 @@ class PhoneBoxInternalStorageCatalogTest {
     }
 
     @Test
+    fun cleanupDoesNotDeleteAnActiveStagingLeaseFromAnotherPanelInstance() {
+        val root = tempDirectory()
+        try {
+            val provider = PhoneBoxInternalDocumentProvider(root)
+            val stagingName = PhoneBoxTransferIntegrityVerifier.stagingName("active-song.mp3", "tx_active")!!
+            val uri = provider.createDocument(
+                PhoneBoxTransferDestination.INTERNAL_URI, "application/octet-stream", stagingName
+            )!!
+            provider.openOutputStream(uri)!!.use { it.write(byteArrayOf(1, 2, 3)) }
+
+            // A separate catalog represents another panel instance refreshing during the session.
+            val refreshedCatalog = PhoneBoxInternalStorageCatalog(root)
+            assertEquals(0, refreshedCatalog.cleanupAbandonedPartials())
+            assertTrue(File(root, stagingName).exists())
+
+            // Once the owner ends the session, the tracked staging file can be deleted.
+            assertTrue(provider.deleteDocument(uri))
+            assertFalse(File(root, stagingName).exists())
+            assertEquals(0, refreshedCatalog.cleanupAbandonedPartials())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun renameAndDeleteAreLimitedToDirectAppPrivateFiles() {
         val root = tempDirectory()
         try {
