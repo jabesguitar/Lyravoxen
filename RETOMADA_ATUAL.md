@@ -500,3 +500,37 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - O painel visual IA do branch do motor depende de controles do XAML antigo que não existem no layout atual. A integração visual deverá ser feita seletivamente no espaço atual, sem substituir o XAML aprovado.
 - O controle remoto atual das duas variantes permanece preservado; a integração de ações IA no controle ainda não foi concluída.
 - Próxima etapa: validar CI, adaptar a UI IA às duas janelas atuais, conectar handlers/serviços e adicionar comandos IA ao controle remoto atualizado; depois gerar os quatro pacotes.
+
+
+## 2026-12-07 — REGRA BLOQUEANTE: layout novo é a única base autorizada; integração IA sem regressão
+
+### Decisão explícita do usuário
+- O layout novo aprovado de cada variante é a única interface-base válida: Principal (feature/ai-sync-original-left, navegação à esquerda) e Equipe (feature/ai-sync-equipe-right, navegação à direita).
+- É proibido alterar, substituir, restaurar, reaproveitar ou voltar ao layout antigo para integrar qualquer funcionalidade. O layout novo só poderá ser modificado mediante solicitação explícita do usuário para mudança, renovação ou criação de layout.
+- Esta regra vale para todas as conversas futuras, agentes, lotes, branches, commits, builds, instaladores e portables. Deve ser lida antes de qualquer alteração Windows.
+- A IA já existente deve ser reutilizada. Não recriar o motor, não reiniciar o projeto e não usar o painel antigo como fonte de XAML. Adaptar a integração da IA ao layout novo, preservando integralmente geometria, dimensões, posições, abas, ícones, margens e comportamento visual aprovados.
+- O painel/controles antigos só podem ser removidos depois de mapear dependências e comprovar que nenhum serviço, modelo ou fluxo do motor IA depende deles. Remover referências obsoletas sem apagar serviços/modelos úteis do motor.
+- Integrar também a IA no controle remoto ATUAL, preservando o visual, os comandos e as áreas existentes. Não copiar nem restaurar o controle remoto antigo do branch IA.
+- Instalação, dependências, preparação e inicialização necessárias devem ficar incorporadas ao instalador/aplicativo. O usuário não deve precisar executar PowerShell nem comandos manuais.
+
+### Correção de rumo e dificuldade identificada
+- O erro de abordagem foi tentar portar o painel IA dependente do XAML antigo antes de adaptar sua camada visual aos XAMLs novos já aprovados.
+- A dificuldade real é de integração de dependências e contratos: o painel antigo referencia controles/nomes ausentes no layout novo; é necessário separar motor/serviços/modelos da camada visual antiga e conectar os serviços a entradas e estados compatíveis com a interface atual.
+- Isso não justifica recriar a IA, refazer o layout ou executar novamente etapas já concluídas. O trabalho deve ser uma adaptação seletiva, com testes de integração e build.
+
+### Estado comprovado nesta atualização
+- Principal run #2358 (47740037463): cloud-worker-tests concluído com SUCCESS; job build ainda em andamento, empacotando Portable ZIP. Nenhum artefato estava publicado na consulta.
+- Equipe run #2359 (47740043104): cloud-worker-tests concluído com SUCCESS; job build ainda em andamento, upload do pacote Windows em execução. Nenhum artefato estava publicado na consulta.
+- Esses testes validam serviço offline, Help coverage, verificações estáticas C#, Cloudflare Worker, formulário público e página remota móvel. Não validam sincronização acústica por IA nem integração visual da IA nos layouts novos.
+- A entrada visual IA ainda não está integrada aos layouts novos e os comandos IA no controle remoto atual ainda estão pendentes. Portanto, esses builds em andamento não devem ser apresentados como entrega IA pronta.
+
+### Próxima execução obrigatória — sem reiniciar o projeto
+1. Preservar os XAMLs atuais e comparar seus SHAs antes/depois de cada lote.
+2. Isolar/reutilizar motor, serviços e modelos IA já portados; remover dependência do painel/XAML antigo.
+3. Integrar entrada e painel IA discretos nas duas interfaces atuais, sem mudança de geometria não autorizada.
+4. Integrar comandos/estado IA no controle remoto atual nas duas variantes.
+5. Incorporar instalação/preparação/recursos necessários no instalador e no aplicativo; sem comandos PowerShell para o usuário.
+6. Rodar CI completa, revisar diffs de XAML/controle remoto, confirmar quatro artefatos reais e só então liberar teste do usuário.
+7. Registrar resultados, dificuldades e SHAs reais neste arquivo e em MEMORIA_CONTINUA.md.
+
+Próxima ação: concluir a integração seletiva do motor IA no layout novo e no controle remoto atual; não pedir ao usuário para executar PowerShell. Não declarar concluído nem enviar pacote sem a IA acessível no aplicativo.
