@@ -212,8 +212,8 @@ archive_path=os.path.join(D,'Services','PermanentLyricsArchive.cs')
 archive_text=open(archive_path,encoding='utf-8').read()
 if 'FindEquivalentSavedVideo' not in preview_text or 'SourceVideoId = video.VideoId' not in preview_text:
     problems.append('Pedidos: prévia da Biblioteca deve identificar a ficha-fonte da letra salva')
-if 'GetPreparedLyricsPreviewForPlaybackAsync(videoId)' not in main_text or 'preparedLyricsPreview.SourceVideoId != videoId' not in main_text:
-    problems.append('Ao Vivo: preparação pode consultar equivalências, mas só pode aplicar timeline do VideoId exato')
+if 'GetPreparedLyricsPreviewForPlaybackAsync(videoId)' not in main_text or 'RequiresSyncReviewForVideo(preparedLyricsPreview, videoId)' not in main_text or 'BuildSyncReviewMessage(preparedLyricsPreview!, videoId)' not in main_text:
+    problems.append('Ao Vivo: candidatos de outra gravação precisam aparecer como NeedsReview; nunca copiar cues sem VideoId exato')
 if 'Correspondência ambígua nunca projeta' in main_text or 'FindEquivalentSavedVideo' not in main_text:
     problems.append('Ao Vivo: manter descoberta de candidatas; exigir revisão para gravações diferentes')
 if 'SyncReviewMessage' not in main_text or 'Candidata de sincronização de gravação diferente encontrada' not in main_text:
@@ -226,8 +226,8 @@ remote_server_path=os.path.join(D,'Services','RemoteControlServer.cs')
 remote_server_text=open(remote_server_path,encoding='utf-8').read()
 if 'ApplySavedRequestLyricsPreviewForRemote(request, videoId);' not in next_lyrics_text or 'ApplySavedRequestLyricsPreviewForRemote(request, videoId);' not in remote_queue_text:
     problems.append('Controle remoto: pedido preparado diretamente deve receber a sincronização salva inequívoca')
-if 'autoSync = preview is { Availability: LyricsAvailability.Library, CueCount: > 0 }' not in next_lyrics_text or 'nx.autoSync' not in remote_server_text:
-    problems.append('Controle remoto: indicar sincronização salva pronta e não pedir confirmação novamente')
+if 'autoSync = exactSourceTimeline' not in next_lyrics_text or 'HasExactSourceIdentityForVideo(preview, nextId)' not in next_lyrics_text or 'nx.autoSync' not in remote_server_text:
+    problems.append('Controle remoto: autoSync só pode ser verdadeiro quando a origem declara exatamente o VideoId de destino')
 if 'r.synchronized?' not in remote_server_text:
     problems.append('Controle remoto: pedidos com sincronização salva devem ser identificados antes de preparar')
 if 'LyricsPreviewService.LibraryMatch(id, _library)' not in next_lyrics_text or '_permanentLyrics?.Find(id, item.Url)' not in next_lyrics_text:
@@ -378,12 +378,16 @@ if 'TryApplyCatalogSynchronizedLyrics(videoId, preparedLyricsPreview)' not in ma
     problems.append('Ao Vivo: a prévia sincronizada da próxima precisa entrar no motor de cues antes de iniciar o player')
 if 'TryApplyCatalogSynchronizedLyrics(videoId, preview)' not in link_text:
     problems.append('Ao Vivo: uma sincronização LRCLIB confirmada precisa ser aplicada automaticamente após a verificação')
+if 'HasExactSourceIdentityForVideo(preview, videoId)' not in link_text or 'Revisar candidata (NeedsReview)' not in link_text:
+    problems.append('Ao Vivo: catálogo sem VideoId exato deve exibir candidata NeedsReview, não aplicar automaticamente')
+if 'candidateNeedsReview' not in requests_text or 'Revisar candidata e salvar neste pedido' not in requests_text or 'MessageBox.Show(_requestsWindow ?? this' not in requests_text:
+    problems.append('Pedidos: candidata de outra gravação exige confirmação explícita e ficha independente')
 if 'preview.ArtistMatches' not in link_text or 'preview.Cues.Count < 2' not in link_text:
     problems.append('Ao Vivo: só aplicar automaticamente sincronização temporizada com intérprete/versão confirmados')
 if '_catalogPlaybackVideoId = videoId' not in link_text or 'Usar sincronização do catálogo' not in link_text:
     problems.append('Ao Vivo: identificar sincronização do catálogo separadamente da ficha salva para permitir conferência')
-if 'Sincronização reconhecida: será carregada automaticamente ao tocar.' not in next_text:
-    problems.append('Próxima música: informar que sincronização de catálogo confirmada será aplicada sem Confirmar letra')
+if 'IsSafeAutomaticMatch(preview, videoId)' not in next_text or 'RequiresSyncReviewForVideo(preview, videoId)' not in next_text or 'BuildSyncReviewMessage(preview, videoId)' not in next_text:
+    problems.append('Próxima música: catálogo sem identidade exata precisa de NeedsReview; somente VideoId exato pode autoaplicar cues')
 
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
