@@ -384,3 +384,12 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - CI #2280 / run 47701274348 continua sendo a evidência terminal para o último código validado `a809c82407d5593856d1a27cd67c5aac7c9ccccd`; confirma build/testes/artefatos e não precisão acústica.
 - Progresso ponderado oficial permanece 92/100. Necessário: execução externa no PC autorizado com 3 gravações reais e depois teste físico de playback/projeção.
 - Limite metodológico: dois passes independentes feitos pelo mesmo operador não equivalem necessariamente a dois anotadores independentes; registrar identidade de anotadores anonimizadas e adjudicação.
+
+
+## Lote 61 — telemetria de recursos em revisão (2026-12-06)
+
+- Auditoria identificou que `align.py` informa RSS ao final, embora o protocolo peça RAM pico. Não interpretar RSS final como pico.
+- Iniciada alteração em `tools/whisperx-aligner/run_validation_batch.py` para diferenciar métricas do worker e medições externas do runner.
+- A implementação requer validação adicional: sampling process tree, stdout/stderr, encerramento por timeout e ausência de psutil. Não marcar lote concluído nem aceitar os campos de pico antes de testes Windows/CI.
+- Progresso oficial permanece 92/100. Os 6 pontos acústicos e 2 físicos continuam bloqueados por evidência real.
+- Branch exclusiva `feature/ai-lyrics-sync-engine`; `main` não alterada.
