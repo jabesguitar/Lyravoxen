@@ -1,8 +1,17 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using Lyravoxen.Offline;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
+
+if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker")
+{
+    Console.WriteLine("worker-ready");
+    Console.Error.WriteLine("worker-error");
+    await Task.Delay(Timeout.InfiniteTimeSpan);
+    return;
+}
 
 static void Assert(bool condition, string message)
 {
@@ -194,6 +203,45 @@ var invalidScoreJson = validWhisperXJson.Replace("\"score\": 0.91", "\"score\": 
 var invalidScoreResult = WhisperXForcedAlignmentClient.ParseWorkerOutput(invalidScoreJson, "Graça e paz");
 Assert(invalidScoreResult.Words[0].AlignmentScore is null,
     "parser WhisperX descarta score bruto fora de 0..1 sem tratá-lo como confiança");
+
+
+var workerExecutable = Environment.ProcessPath ?? throw new InvalidOperationException("Caminho do processo de teste indisponível.");
+var workerStart = new ProcessStartInfo
+{
+    FileName = workerExecutable,
+    UseShellExecute = false,
+    RedirectStandardOutput = true,
+    RedirectStandardError = true,
+    CreateNoWindow = true
+};
+var currentCommandLine = Environment.GetCommandLineArgs();
+if (string.Equals(Path.GetFileNameWithoutExtension(workerExecutable), "dotnet", StringComparison.OrdinalIgnoreCase))
+    workerStart.ArgumentList.Add(currentCommandLine[0]);
+workerStart.ArgumentList.Add("--offline-test-whisperx-worker");
+using (var workerProcess = new Process { StartInfo = workerStart })
+{
+    Assert(workerProcess.Start(), "inicia processo fixture para teste de encerramento");
+    var readyTask = workerProcess.StandardOutput.ReadLineAsync();
+    var errorOutputTask = workerProcess.StandardError.ReadToEndAsync();
+    string? ready;
+    try
+    {
+        ready = await readyTask.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+    catch
+    {
+        await WorkerProcessLifecycle.TerminateTreeAsync(workerProcess);
+        await WorkerProcessLifecycle.ObserveAsync(readyTask);
+        await WorkerProcessLifecycle.ObserveAsync(errorOutputTask);
+        throw;
+    }
+    var remainingOutputTask = workerProcess.StandardOutput.ReadToEndAsync();
+    var terminated = await WorkerProcessLifecycle.TerminateTreeAsync(workerProcess);
+    await WorkerProcessLifecycle.ObserveAsync(remainingOutputTask);
+    await WorkerProcessLifecycle.ObserveAsync(errorOutputTask);
+    Assert(ready == "worker-ready", "fixture de worker inicia e confirma canal stdout");
+    Assert(terminated && workerProcess.HasExited, "cancelamento encerra worker e aguarda saída do processo");
+}
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 var media = Path.Combine(root, "Media");
