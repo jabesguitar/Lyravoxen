@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/WordCue.cs" Link="WordCue.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueAligner.cs" Link="WordCueAligner.cs" />
     <ProjectReference Include="../../src/Lyravoxen.Offline/Lyravoxen.Offline.csproj" />
   </ItemGroup>
 </Project>

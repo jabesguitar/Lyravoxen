@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using Lyravoxen.Offline;
+using Lyravoxen.Models;
+using Lyravoxen.Services;
 
 static void Assert(bool condition, string message)
 {
@@ -27,6 +29,48 @@ static byte[] MakeWav()
     bytes[44] = 1; bytes[45] = 2; bytes[46] = 3; bytes[47] = 4;
     return bytes;
 }
+
+
+var accentAlignment = WordCueAligner.AlignLine("Graça e paz", new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.32, Text = "Graca" },
+    new WordCue { StartSeconds = 0.40, EndSeconds = 0.48, Text = "e" },
+    new WordCue { StartSeconds = 0.55, EndSeconds = 0.82, Text = "paz" }
+});
+Assert(accentAlignment.MatchedWordCount == 3 && accentAlignment.Cues[0].Text == "Graça",
+    "alinhador lexical PT-BR normaliza acentos sem alterar a letra de referência");
+Assert(Math.Abs(accentAlignment.Cues[0].StartSeconds - 0.10) < 0.0001 &&
+       Math.Abs(accentAlignment.Cues[2].EndSeconds - 0.82) < 0.0001,
+    "alinhador preserva timestamps originais dos tokens reconhecidos");
+
+var missingWordAlignment = WordCueAligner.AlignLine("Graça e paz", new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.32, Text = "Graça" },
+    new WordCue { StartSeconds = 0.55, EndSeconds = 0.82, Text = "paz" }
+});
+Assert(missingWordAlignment.ExpectedWordCount == 3 && missingWordAlignment.MatchedWordCount == 2,
+    "alinhador registra omissão sem fabricar timestamp para palavra ausente");
+
+var fuzzyAlignment = WordCueAligner.AlignLine("maravilhoso", new[]
+{
+    new WordCue { StartSeconds = 1.0, EndSeconds = 1.6, Text = "maravilhso" }
+});
+Assert(fuzzyAlignment.MatchedWordCount == 1 && fuzzyAlignment.LexicalSimilarity >= 0.82,
+    "alinhador aceita erro ortográfico longo somente acima do limiar fuzzy");
+
+var shortFuzzyAlignment = WordCueAligner.AlignLine("de", new[]
+{
+    new WordCue { StartSeconds = 2.0, EndSeconds = 2.1, Text = "da" }
+});
+Assert(shortFuzzyAlignment.MatchedWordCount == 0,
+    "alinhador não aplica correspondência fuzzy em palavras curtas");
+
+var invalidCueAlignment = WordCueAligner.AlignLine("Graça", new[]
+{
+    new WordCue { StartSeconds = double.NaN, EndSeconds = 0.4, Text = "Graça" }
+});
+Assert(invalidCueAlignment.MatchedWordCount == 0,
+    "alinhador ignora tokens com timestamps inválidos");
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 var media = Path.Combine(root, "Media");
