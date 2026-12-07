@@ -2516,3 +2516,14 @@ APK: 17.748.435 bytes; SHA-256 `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a
 - #906 run 47848018112, SHA 924ec19e6c3929aaa4061a023cb0f98198b97db8: SUCCESS; 356 unit +125 instrumented =481/481; APK artifact 16073747291, 18,027,904 bytes, SHA-256 7bac7d34de00ada2115c601a1e38b3b21d7c365425559edc3fb504deb3bc6430; reports artifact 16073378346.
 - #907 run 47850716109, SHA 8eeed9956128948fd737000a3675ae525a1ceab5: FAILURE; 355/356 unit, única falha regex cleanupRemovesOnlyPhoneBoxPartialFiles... esperava 1 e recebeu 0. Reports artifact 16072743471. Sem APK.
 - Fix regex commit cf5a181c83debec0c24f675393f914c14d4f4966. #908 run 47851549518: compile/unit SUCCESS; instrumentação secundária em andamento; APK e upload pendentes.
+
+ 
+## Continuidade adicional — PRs #139–#141 / CI #908–#910 — 07/12/2026
+
+- PR #139 PBOX-6S, HEAD cf5a181c83debec0c24f675393f914c14d4f4966, CI #908 run 47851549518: compile/unit SUCCESS; instrumentação secondary-display em andamento na última consulta; APK pendente.
+- PR #140 PBOX-6T, HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a, CI #909 run 47853146906: em execução.
+- PR #141 PBOX-6U, HEAD 565c2535a04e58b8a8024de12a87183cc21615f1, CI #910 run 47853194870: queued na última consulta.
+- O workflow android-build.yml usa concurrency group independente por ref e run ID, com cancel-in-progress=false; os três gates podem ser acompanhados em paralelo, sem cancelar o run anterior.
+- Todos os PRs permanecem open/draft/not merged. A sequência é #139 → #140 → #141; documentação fica empilhada após PBOX-6U.
+- Branch documental feature/android-continuity-pbox6s-20261207 foi atualizada com commit 52638dfd88d07bcf5b1026a7259a70afb222779c, incluindo roadmap, implementation log, functional test plan e matriz Windows→DeX.
+- Progresso global funcional segue 62,25%, meta 75,00%, gap 12,75 p.p. Sem crédito antecipado; DeX sem percentual aprovado.

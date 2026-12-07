@@ -4546,3 +4546,14 @@ Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (34
 2. Se #908 SUCCESS, abrir PR draft #140 de PBOX-6T contra branch PR #139, executar CI completo e auditar XML/APK.
 3. Depois do gate #140, abrir PR draft #141 de PBOX-6U contra branch PBOX-6T, validar o novo teste de cache lifecycle e CI completo.
 4. Consolidar documentação/paridade Windows→DeX e atualizar todos os registros após os gates; só depois reconciliar pesos oficiais e progresso.
+
+ 
+## Continuidade adicional — PRs #139–#141 / CI #908–#910 — 07/12/2026
+
+- PR #139 PBOX-6S, HEAD cf5a181c83debec0c24f675393f914c14d4f4966, CI #908 run 47851549518: compile/unit SUCCESS; instrumentação secondary-display em andamento na última consulta; APK pendente.
+- PR #140 PBOX-6T, HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a, CI #909 run 47853146906: em execução.
+- PR #141 PBOX-6U, HEAD 565c2535a04e58b8a8024de12a87183cc21615f1, CI #910 run 47853194870: queued na última consulta.
+- O workflow android-build.yml usa concurrency group independente por ref e run ID, com cancel-in-progress=false; os três gates podem ser acompanhados em paralelo, sem cancelar o run anterior.
+- Todos os PRs permanecem open/draft/not merged. A sequência é #139 → #140 → #141; documentação fica empilhada após PBOX-6U.
+- Branch documental feature/android-continuity-pbox6s-20261207 foi atualizada com commit 52638dfd88d07bcf5b1026a7259a70afb222779c, incluindo roadmap, implementation log, functional test plan e matriz Windows→DeX.
+- Progresso global funcional segue 62,25%, meta 75,00%, gap 12,75 p.p. Sem crédito antecipado; DeX sem percentual aprovado.
