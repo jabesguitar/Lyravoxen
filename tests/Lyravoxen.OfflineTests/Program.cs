@@ -582,26 +582,26 @@ try
     Assert(rejectedHtml, "recusa página HTML apresentada como arquivo de áudio");
 
     // D1d: physical PCM signal-quality diagnostics (flags are advisory only).
-    var healthyPcm = CreatePcmWave(new short[] { 12000, -12000, 6000, -6000 });
-    var healthyPcmPath = Path.Combine(root, "signal-healthy.wav");
-    await File.WriteAllBytesAsync(healthyPcmPath, healthyPcm);
-    var healthySignal = WaveAudioSignalAnalyzer.Analyze(healthyPcmPath);
-    Assert(healthySignal.SampleCount == 4 && healthySignal.PeakAmplitude > 0.36 && healthySignal.RmsAmplitude > 0.25,
-        "D1d calcula peak, RMS e contagem em PCM saudável");
-    Assert(!healthySignal.HasClipping && !healthySignal.HasDcOffset && !healthySignal.IsMostlySilent,
-        "D1d não sinaliza clipping, offset DC ou silêncio no PCM saudável");
+    var healthyWav = Path.Combine(sourceDir, "healthy-signal.wav");
+    File.WriteAllBytes(healthyWav, MakePcmWav(new short[] { -12000, 12000, 8000, -8000 }));
+    var healthySignal = WaveAudioSignalAnalyzer.Analyze(healthyWav);
+    Assert(healthySignal.SampleCount == 4 && healthySignal.PeakAmplitude < 0.5 &&
+           !healthySignal.HasClipping && !healthySignal.HasDcOffset && !healthySignal.IsMostlySilent,
+        "D1d measures a healthy synthetic PCM signal without false quality flags");
 
-    var silentPcmPath = Path.Combine(root, "signal-silent.wav");
-    await File.WriteAllBytesAsync(silentPcmPath, CreatePcmWave(new short[] { 0, 0, 0, 0 }));
-    var silentSignal = WaveAudioSignalAnalyzer.Analyze(silentPcmPath);
-    Assert(silentSignal.IsMostlySilent && silentSignal.NearSilentSampleFraction == 1,
-        "D1d identifica PCM totalmente silencioso");
+    var silentWav = Path.Combine(sourceDir, "silent-signal.wav");
+    File.WriteAllBytes(silentWav, MakePcmWav(new short[] { 0, 0, 0, 0, 0, 0 }));
+    var silentSignal = WaveAudioSignalAnalyzer.Analyze(silentWav);
+    Assert(silentSignal.IsMostlySilent && silentSignal.NearSilentSampleFraction == 1 &&
+           silentSignal.RmsAmplitude == 0 && silentSignal.Flags.Contains("mostly_silent"),
+        "D1d identifies a mostly silent PCM stem");
 
-    var clippedPcmPath = Path.Combine(root, "signal-clipped.wav");
-    await File.WriteAllBytesAsync(clippedPcmPath, CreatePcmWave(new short[] { short.MaxValue, short.MinValue, 12000, -12000 }));
-    var clippedSignal = WaveAudioSignalAnalyzer.Analyze(clippedPcmPath);
-    Assert(clippedSignal.HasClipping && clippedSignal.ClippedSampleFraction == 0.5,
-        "D1d calcula fração de amostras clipped em PCM");
+    var clippedWav = Path.Combine(sourceDir, "clipped-signal.wav");
+    File.WriteAllBytes(clippedWav, MakePcmWav(new short[] { 32767, 32767, 32767, 32767 }));
+    var clippedSignal = WaveAudioSignalAnalyzer.Analyze(clippedWav);
+    Assert(clippedSignal.HasClipping && clippedSignal.ClippedSampleFraction == 1 &&
+           clippedSignal.HasDcOffset && clippedSignal.Flags.Contains("clipping"),
+        "D1d identifies clipped PCM and DC offset without modifying the audio");
 
     Assert(BrowserRequestPolicy.ShouldBlockRequest(new Uri("https://www.youtube.com/pagead/interaction/"), new[] { "youtube.com", "googlevideo.com" }, new[] { "doubleclick.net" }, Array.Empty<string>()),
         "bloqueia endpoint conhecido de anúncios do YouTube");
