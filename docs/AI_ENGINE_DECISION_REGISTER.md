@@ -143,12 +143,11 @@ Em caso de conflito, preservar a decisão mais recente e explícita do usuário,
 ## Atualização 2026-12-07 — telemetria estatística WhisperX e CIs recentes
 - Os arquivos compartilhados `tools/whisperx-aligner/run_validation_batch.py`, `tests/whisperx_evaluator_tests.py` e `tools/whisperx-aligner/align.py` foram conferidos nas duas branches e possuem blobs idênticos. O runner agora agrega min/mediana/P95/máximo de cada fase globalmente e por gravação; campos null são contados como ausentes, nunca como zero. O resumo vazio não inventa gravações nem estatísticas.
 - Testes determinísticos cobrem distribuição global/por caso, P95, ausências e lote vazio.
-- Equipe HEAD de código/testes atual: `d13bac184779d1de3301e020a303ced18536fa65`. CI #2578 / run 47837330656 terminou com cloud e build em `success`; link https://github.com/jabesguitar/Lyravoxen/actions/runs/47837330656.
-- Artefatos não expirados do #2578:
-  - Lyravoxen-Equipe-Windows-x64 — ID 16066828047 — sha256:c3b3d670096ddcc80b06daca724b92545d36a0b83a79acc5e461401a67c3b102
-  - Lyravoxen-Equipe-Windows-x64-portable — ID 16066768071 — sha256:9aa51c90c94d9e9f2a1a4c5b3ccdefb7ae17beb400d8de5a338f7f9e3ca8cac6
-  - Lyravoxen-Equipe-Installer-Windows-x64 — ID 16068720418 — sha256:a1185e199d27483a22ecbaa2dbe87a7377dc3b0bccc77583e33a4aaf0667cc12
-- CI #2579 / run 47838503426 foi iniciado após o teste adicional de lote vazio. Cloud-worker-tests passou em todos os passos (incluindo mobile remoto); job build está em andamento. Não declarar #2579 completo até build e três uploads terminarem.
+- Principal HEAD de código/testes: `36bb805d706fb0757bdba72d6d40cdbdddbd11f6`. CI #2577 / run 47837322878 terminou com `cloud-worker-tests=success` e `build=success`. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47837322878.
+- Artefatos não expirados:
+  - Lyravoxen-Principal-Windows-x64 — ID 16066763097 — sha256:805eeddf2f4ddc0c335f68ec4bd08f7ec37f28d30f35ba226161cd3f19cb7185
+  - Lyravoxen-Principal-Windows-x64-portable — ID 16068925764 — sha256:c21e6dfec8c634de98d71812b2141d5e2e27b3576d8f52d74cf75333e8e43d1b
+  - Lyravoxen-Principal-Installer-Windows-x64 — ID 16068630605 — sha256:38f58250cf2f648e416c879b2014215ac5b4007bad77409a504c69ef03798272
 - O CI #2577 Principal e #2578 Equipe já verificaram o código de telemetria e compilaram as duas variantes. A alteração mais recente do teste de lote vazio na Equipe está sob validação adicional no #2579.
 - Progresso do motor permanece **92/100**. Métricas de tempo, testes sintéticos e CI não provam precisão acústica em canto real. Permanecem os 6 pontos dependentes de três gravações pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas, e os 2 pontos de aceite físico Windows/Holyrics.
 - O setup de IA de canto já está integrado no aplicativo: Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente. A preparação inicial requer internet e espaço em disco; depois o modelo deve ser verificado offline. O teste acústico ainda depende dos arquivos reais autorizados.
@@ -176,19 +175,59 @@ Em caso de conflito, preservar a decisão mais recente e explícita do usuário,
 - Lyravoxen-Equipe-Installer-Windows-x64 — ID 16068781282 — sha256:c291864a98da49cf8cdb40cfed7a868dac32ef63dc8e10355206e1e9e00dbb33
 
 ### HEAD atual e CI adicional
-- Branch desta documentação: `feature/ai-sync-equipe-right`; HEAD de código/testes atual: `d13bac184779d1de3301e020a303ced18536fa65`.
+- Branch desta documentação: `feature/ai-sync-original-left`; HEAD de código/testes atual: `86952f5c4a9365e818032fb7919516a4946cecd0`.
 - A Principal espelhou o teste adicional de lote vazio para manter os arquivos de teste idênticos. CI #2580 / run 47839545917 está em andamento; não declarar concluído até a suíte e o build terminarem.
 
 
 ## Resultado final da validação estatística e publicação — 2026-12-07
-- Branch: `feature/ai-sync-equipe-right`; HEAD de código/testes: `d13bac184779d1de3301e020a303ced18536fa65`.
-- CI #2579 / run 47838503426: `cloud-worker-tests=success` e `build=success`. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47838503426.
+- Branch: `feature/ai-sync-original-left`; HEAD de código/testes: `86952f5c4a9365e818032fb7919516a4946cecd0`.
+- CI #2580 / run 47839545917: `cloud-worker-tests=success` e `build=success`. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47839545917.
 - Os testes incluem validação de tempos por fase, agregação global e por gravação (min/mediana/P95/máximo), contabilização explícita de null e caso de batch vazio sem fabricar valores. Os três arquivos Python comuns (`align.py`, `run_validation_batch.py`, `whisperx_evaluator_tests.py`) possuem blobs idênticos nas duas branches.
 - Artefatos publicados e não expirados:
-  - Lyravoxen-Equipe-Windows-x64 — ID 16067979486 — sha256:56d9c2d990c1a1bdd8214466688bef06c49983a0dbf944dd7a5ba6e55173127a
-  - Lyravoxen-Equipe-Windows-x64-portable — ID 16067198908 — sha256:1c85b006abd4990b36cadccf03f51dcabe403fc82a4108a21442e93638312a49
-  - Lyravoxen-Equipe-Installer-Windows-x64 — ID 16068781282 — sha256:c291864a98da49cf8cdb40cfed7a868dac32ef63dc8e10355206e1e9e00dbb33
+  - Lyravoxen-Principal-Windows-x64 — ID 16067189002 — sha256:62e3c72b5b04b3ad9fbbc00a05e117ddb93d9f1fe4aab6c881a3f2f99e4150f9
+  - Lyravoxen-Principal-Windows-x64-portable — ID 16068437066 — sha256:9a23851d879bfe4c982a719401b571e29ea9fdc3d92c3f2f051720d749ca350e
+  - Lyravoxen-Principal-Installer-Windows-x64 — ID 16068702325 — sha256:5bbbae3cedcfd564a4422e65cb9cf16e561226e85c99ae8d48e2e8894bb6c664
 - Ambos os layouts passaram em cloud CI e build Windows após a cobertura adicional de estatísticas: Principal #2580 e Equipe #2579. Nenhum layout antigo foi reintroduzido; o Assistente IA continua integrado ao workspace atual.
 - O setup de preparação de canto permanece integrado no app: Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente. Primeira preparação requer internet e espaço em disco; execução de validação posterior exige modelo offline verificado.
 - Progresso oficial do motor IA permanece **92/100**. Os 6 pontos acústicos continuam condicionados a três gravações pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas. Os 2 pontos finais dependem de aceite físico no Windows/Holyrics. CI/build não substituem esses testes.
 - Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
+
+
+## Auditoria de regressão com evidências do PC — 2026-12-07
+
+### Relato reproduzível recebido do operador
+- Capturas recebidas em 07/12/2026: Ao Vivo, Pedidos recebidos, Assistente IA/Pesquisa, diagnóstico Whisper e exemplos de letras divergentes entre player e projeção.
+- O relatório local de 07/12/2026 registra, para a faixa “SÊ EXALTADO — Marilyn”, YouTube em reprodução e zero frases temporizadas carregadas. O relatório registra falha ao inicializar Whisper.NET nativo (WhisperFactory.FromPath) com whisper.dll presente, e AVX disponível / AVX2 ausente. Isso comprova falha do componente Whisper.NET naquele PC, mas não prova que seja o mesmo worker Python WhisperX; diagnosticar os dois runtimes separadamente.
+- O mesmo relatório mostra Holyrics API Local 127.0.0.1:8091 recusando conexões às 12:58:49 e respondendo às 13:01:10. Tratar como intermitência da integração Holyrics; não confundir com a seleção da letra ou com o motor de alinhamento.
+- O relatório registra uma reutilização por equivalência de sincronização entre os IDs de vídeo M0phH2a8iFw e MPkdHkjIR7g. Investigar a proveniência da ficha e comprovar que a regra de equivalência seja inequívoca no fluxo da sessão; nunca reutilizar sincronização de outra gravação apenas por título/intérprete.
+
+### Causas estruturais confirmadas no código auditado
+- AiPreparationCoordinator é o coordenador de descoberta de letra/cache/perfil, não o motor de forced alignment completo. No caminho comum, Ready pode significar que o serviço devolveu LyricsAvailability.Synced/Library; não garante nova execução de alinhamento palavra a palavra.
+- tools/whisperx-aligner/align.py executa forced alignment com uma letra de referência fornecida. Esse worker não faz ASR completo de letra desconhecida por si só; separar descoberta/transcrição de letra do alinhamento temporal.
+- MainWindow.NextLyrics.cs só informa preparação pronta para sincronização salva ou para catálogo que já possui tempos e metadados aceitáveis. A geração de tempos a partir do áudio cantado continua sendo uma etapa distinta.
+- A janela Pedidos é criada dinamicamente em MainWindow.Requests.cs, com ScrollViewer externo contendo StackPanel mutável; RefreshRequestsWindow limpa e recria todos os filhos. Corrigir rolagem/refresh sem alterar ações ou dados dos pedidos; preservar posição lógica e foco após atualização. Confirmar medida/viewport WPF com janela em Grid/altura limitada e CanContentScroll adequado.
+- O Assistente IA fica embutido no workspace novo. A pesquisa externa e a preparação de canto devem permanecer separadas; não restaurar janela antiga.
+
+### Política de integração reafirmada
+- Na carga direta em Ao Vivo, player inicia sem aguardar IA; submetê-la em paralelo. Preparar Next e Requests em segundo plano e reaproveitar o mesmo job por identidade; não exigir abrir IA nem selecionar resultado manualmente no caso inequívoco.
+- Uma sincronização Validated só pode ser aplicada se a identidade da gravação e da letra satisfizer os gates existentes. Fichas de outro VideoId não são intercambiáveis automaticamente por semelhança de título/letra; candidates de transposição/arranjo entram em NeedsReview.
+- Preservar cues manuais, perfil Validated e rascunhos do operador. Não fazer overwrite silencioso.
+- Distinguir explicitamente: letra pesquisada, gravação identificada, alinhamento de palavra concluído, timeline salva em revisão e sincronização validada. O status Ready não pode ser usado como sinônimo de qualquer uma dessas fases sem qualificação.
+
+### Tecnologias em avaliação — continuam em shadow mode
+- turbo-lyrics (MIT; checkpoints de modelo mantêm licença própria): candidato para ASR de vocal cantado e forced alignment por CTC, com gate de rejeição. Benchmark público recuperado em canto de musical alemão e hardware Apple M5 Pro; não extrapolar para português brasileiro ou Xeon/i5 de menor capacidade.
+- turbo-roformer (MIT no código; pesos/modelo têm termos próprios): candidato opcional para separação vocal/instrumental. Referência pública mede aproximadamente 2,4 GB de RAM e execução abaixo/ao redor do tempo real em 8-core Ryzen moderno; não habilitar por padrão em PC de 4 núcleos e memória desconhecida.
+- WhisperX continua baseline atual. Comparar em shadow mode: (A) WhisperX em mix original; (B) WhisperX em stems vocais, se separação tiver consentimento e hardware; (C) turbo-lyrics em vocal stem. Promover somente com 3 gravações pt-BR autorizadas, verdade-terreno anotada independentemente, cobertura/omissões/extras, median/P95/drift, CPU/RAM/tempo e repetibilidade.
+- Não adotar stable-ts como dependência central sem confirmar manutenção atual; não depender de Demucs arquivado; não copiar código AGPL sem avaliação jurídica/licença.
+
+### Próximas correções, sem atribuir percentual antes de validar
+1. A1/A2: auditar fonte e ID da gravação, remover o reaproveitamento indevido de outra gravação do fluxo atual, carregar cues salvos por ID exato e verificar fallback para arquivo permanente; preservar equivalência apenas como sugestão NeedsReview.
+2. B1/B2: separar diagnóstico Whisper.NET nativo do worker Python; verificar arquitetura/ABI/CRT/ISA da DLL e empacotamento. Não exigir AVX2; prover worker CPU compatível/whisper.cpp baseline sem AVX2 quando aplicável. Implementar ASR da letra desconhecida separado do forced aligner com referência.
+3. C1/C2: integrar a timeline única nas rotas Live/Next/Requests e corrigir janela Pedidos dinâmica com scroll/foco estáveis.
+4. D1/D2: pesquisa geral no workspace IA (web externo e biblioteca local) sem controlar reprodução; sincronização automática invisível no coordenador; progresso técnico e configuração do motor no espaço próprio, sem layout antigo.
+5. E1: executar CI nas duas variantes e teste físico no PC com a mesma gravação em Ao Vivo, Pedido e Próxima; verificar letra/timeline única, pause/seek/resume e projeção Holyrics.
+
+### Limites desta auditoria
+- Nenhum código funcional foi alterado neste registro de auditoria. Nenhuma compilação foi iniciada por esta conversa. Nenhum PR foi aberto e nenhum merge/alteração em main foi feito.
+- Os CIs #2580 (Principal) e #2579 (Equipe) validam os commits informados na retomada anterior; não demonstram execução do Whisper no PC do operador, transcrição correta de canto pt-BR ou projeção física.
+- O percentual oficial permanece 92/100 até que a metodologia existente de validação real conceda os 6 pontos acústicos e os 2 pontos de aceite físico.
