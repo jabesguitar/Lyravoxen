@@ -191,3 +191,43 @@ Em caso de conflito, preservar a decisão mais recente e explícita do usuário,
 - O setup de preparação de canto permanece integrado no app: Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente. Primeira preparação requer internet e espaço em disco; execução de validação posterior exige modelo offline verificado.
 - Progresso oficial do motor IA permanece **92/100**. Os 6 pontos acústicos continuam condicionados a três gravações pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas. Os 2 pontos finais dependem de aceite físico no Windows/Holyrics. CI/build não substituem esses testes.
 - Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
+
+
+## Auditoria de regressão com evidências do PC — 2026-12-07
+
+### Relato reproduzível recebido do operador
+- Capturas recebidas em 07/12/2026: Ao Vivo, Pedidos recebidos, Assistente IA/Pesquisa, diagnóstico Whisper e exemplos de letras divergentes entre player e projeção.
+- O relatório local de 07/12/2026 registra, para a faixa “SÊ EXALTADO — Marilyn”, YouTube em reprodução e zero frases temporizadas carregadas. O relatório registra falha ao inicializar Whisper.NET nativo (WhisperFactory.FromPath) com whisper.dll presente, e AVX disponível / AVX2 ausente. Isso comprova falha do componente Whisper.NET naquele PC, mas não prova que seja o mesmo worker Python WhisperX; diagnosticar os dois runtimes separadamente.
+- O mesmo relatório mostra Holyrics API Local 127.0.0.1:8091 recusando conexões às 12:58:49 e respondendo às 13:01:10. Tratar como intermitência da integração Holyrics; não confundir com a seleção da letra ou com o motor de alinhamento.
+- O relatório registra uma reutilização por equivalência de sincronização entre os IDs de vídeo M0phH2a8iFw e MPkdHkjIR7g. Investigar a proveniência da ficha e comprovar que a regra de equivalência seja inequívoca no fluxo da sessão; nunca reutilizar sincronização de outra gravação apenas por título/intérprete.
+
+### Causas estruturais confirmadas no código auditado
+- AiPreparationCoordinator é o coordenador de descoberta de letra/cache/perfil, não o motor de forced alignment completo. No caminho comum, Ready pode significar que o serviço devolveu LyricsAvailability.Synced/Library; não garante nova execução de alinhamento palavra a palavra.
+- tools/whisperx-aligner/align.py executa forced alignment com uma letra de referência fornecida. Esse worker não faz ASR completo de letra desconhecida por si só; separar descoberta/transcrição de letra do alinhamento temporal.
+- MainWindow.NextLyrics.cs só informa preparação pronta para sincronização salva ou para catálogo que já possui tempos e metadados aceitáveis. A geração de tempos a partir do áudio cantado continua sendo uma etapa distinta.
+- A janela Pedidos é criada dinamicamente em MainWindow.Requests.cs, com ScrollViewer externo contendo StackPanel mutável; RefreshRequestsWindow limpa e recria todos os filhos. Corrigir rolagem/refresh sem alterar ações ou dados dos pedidos; preservar posição lógica e foco após atualização. Confirmar medida/viewport WPF com janela em Grid/altura limitada e CanContentScroll adequado.
+- O Assistente IA fica embutido no workspace novo. A pesquisa externa e a preparação de canto devem permanecer separadas; não restaurar janela antiga.
+
+### Política de integração reafirmada
+- Na carga direta em Ao Vivo, player inicia sem aguardar IA; submetê-la em paralelo. Preparar Next e Requests em segundo plano e reaproveitar o mesmo job por identidade; não exigir abrir IA nem selecionar resultado manualmente no caso inequívoco.
+- Uma sincronização Validated só pode ser aplicada se a identidade da gravação e da letra satisfizer os gates existentes. Fichas de outro VideoId não são intercambiáveis automaticamente por semelhança de título/letra; candidates de transposição/arranjo entram em NeedsReview.
+- Preservar cues manuais, perfil Validated e rascunhos do operador. Não fazer overwrite silencioso.
+- Distinguir explicitamente: letra pesquisada, gravação identificada, alinhamento de palavra concluído, timeline salva em revisão e sincronização validada. O status Ready não pode ser usado como sinônimo de qualquer uma dessas fases sem qualificação.
+
+### Tecnologias em avaliação — continuam em shadow mode
+- turbo-lyrics (MIT; checkpoints de modelo mantêm licença própria): candidato para ASR de vocal cantado e forced alignment por CTC, com gate de rejeição. Benchmark público recuperado em canto de musical alemão e hardware Apple M5 Pro; não extrapolar para português brasileiro ou Xeon/i5 de menor capacidade.
+- turbo-roformer (MIT no código; pesos/modelo têm termos próprios): candidato opcional para separação vocal/instrumental. Referência pública mede aproximadamente 2,4 GB de RAM e execução abaixo/ao redor do tempo real em 8-core Ryzen moderno; não habilitar por padrão em PC de 4 núcleos e memória desconhecida.
+- WhisperX continua baseline atual. Comparar em shadow mode: (A) WhisperX em mix original; (B) WhisperX em stems vocais, se separação tiver consentimento e hardware; (C) turbo-lyrics em vocal stem. Promover somente com 3 gravações pt-BR autorizadas, verdade-terreno anotada independentemente, cobertura/omissões/extras, median/P95/drift, CPU/RAM/tempo e repetibilidade.
+- Não adotar stable-ts como dependência central sem confirmar manutenção atual; não depender de Demucs arquivado; não copiar código AGPL sem avaliação jurídica/licença.
+
+### Próximas correções, sem atribuir percentual antes de validar
+1. A1/A2: auditar fonte e ID da gravação, remover o reaproveitamento indevido de outra gravação do fluxo atual, carregar cues salvos por ID exato e verificar fallback para arquivo permanente; preservar equivalência apenas como sugestão NeedsReview.
+2. B1/B2: separar diagnóstico Whisper.NET nativo do worker Python; verificar arquitetura/ABI/CRT/ISA da DLL e empacotamento. Não exigir AVX2; prover worker CPU compatível/whisper.cpp baseline sem AVX2 quando aplicável. Implementar ASR da letra desconhecida separado do forced aligner com referência.
+3. C1/C2: integrar a timeline única nas rotas Live/Next/Requests e corrigir janela Pedidos dinâmica com scroll/foco estáveis.
+4. D1/D2: pesquisa geral no workspace IA (web externo e biblioteca local) sem controlar reprodução; sincronização automática invisível no coordenador; progresso técnico e configuração do motor no espaço próprio, sem layout antigo.
+5. E1: executar CI nas duas variantes e teste físico no PC com a mesma gravação em Ao Vivo, Pedido e Próxima; verificar letra/timeline única, pause/seek/resume e projeção Holyrics.
+
+### Limites desta auditoria
+- Nenhum código funcional foi alterado neste registro de auditoria. Nenhuma compilação foi iniciada por esta conversa. Nenhum PR foi aberto e nenhum merge/alteração em main foi feito.
+- Os CIs #2580 (Principal) e #2579 (Equipe) validam os commits informados na retomada anterior; não demonstram execução do Whisper no PC do operador, transcrição correta de canto pt-BR ou projeção física.
+- O percentual oficial permanece 92/100 até que a metodologia existente de validação real conceda os 6 pontos acústicos e os 2 pontos de aceite físico.
