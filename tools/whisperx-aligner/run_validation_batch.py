@@ -514,7 +514,7 @@ def main():
                 with (run_dir / "predicted_words.csv").open("w", encoding="utf-8", newline="") as stream:
                     writer = csv.DictWriter(
                         stream,
-                        fieldnames=("word", "start", "end", "section_id", "occurrence_id", "layer")
+                        fieldnames=("word", "start", "end", "score", "section_id", "occurrence_id", "layer")
                     )
                     writer.writeheader()
                     for word in response.get("words", []):
@@ -522,6 +522,7 @@ def main():
                             "word": word.get("word", ""),
                             "start": word.get("start", ""),
                             "end": word.get("end", ""),
+                            "score": word.get("score", ""),
                             "section_id": "",
                             "occurrence_id": "",
                             "layer": "lead"
