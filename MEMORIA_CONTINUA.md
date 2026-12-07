@@ -3449,3 +3449,22 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - Causa: a função auxiliar `live()` pertence ao contexto Node.js do teste e foi chamada incorretamente dentro de `page.evaluate`, que executa no contexto do navegador.
 - Correção isolada: calcular `const finalOfflineState = live()` no Node e passar esse objeto serializável para `page.evaluate(state => render(state), finalOfflineState)`. Nenhuma lógica do aplicativo, fluxo de download, layout ou funcionalidade foi modificada por essa correção.
 - Commits de correção do teste: Principal `dad77c3`; Equipe `5d26213`. Aguardar novas execuções CI antes de declarar aprovado.
+
+
+---
+
+## Regra permanente aprovada — versões Windows Principal + Equipe (06/12/2026)
+
+- Pedido explícito do usuário: toda alteração futura no Lyravoxen Windows deve manter a versão Principal/Original (navegação à esquerda) e a versão Equipe (navegação à direita), sem alterar a geometria aprovada de cada layout.
+- A mudança funcional deve ser portada para as duas variantes; não entregar apenas uma, salvo impedimento documentado ou autorização do usuário.
+- Entrega padrão obrigatória: quatro artefatos por ciclo — Principal instalável + Principal portable + Equipe instalável + Equipe portable.
+- Preservar dimensões, alturas/larguras, margens, espaçamentos, proporções, alinhamentos, ordem e posição dos controles. Não trocar XAMLs entre variantes; integrar funcionalidades seletivamente.
+- “Principal” é a versão original do produto, não a branch Git `main`. Não alterar `main`, não fazer merge automático e não misturar Android/ArteMica/quizzes.
+- Branches oficiais de trabalho desta etapa: `feature/ai-sync-original-left` e `feature/ai-sync-equipe-right`.
+- Política completa: `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`.
+- Artefatos-alvo:
+  - `Lyravoxen-Principal-Installer-Windows-x64`
+  - `Lyravoxen-Principal-Windows-x64-portable`
+  - `Lyravoxen-Equipe-Installer-Windows-x64`
+  - `Lyravoxen-Equipe-Windows-x64-portable`
+- Antes de declarar entrega completa, confirmar CI verde para os SHAs corretos, os quatro artefatos reais, revisão de diff dos layouts e documentação atualizada. Não inventar resultados.
