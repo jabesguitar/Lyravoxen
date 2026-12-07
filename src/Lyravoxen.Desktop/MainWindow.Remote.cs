@@ -260,7 +260,45 @@ public partial class MainWindow
     /// <summary>Volume ("+10", "-10", "mute") e avançar/voltar (segundos) no player do YouTube, pelo celular.</summary>
     private async Task<string> RemotePlayerActionAsync(string command, string argument)
     {
-        if (_isLocalAudioPlaying) return "Volume e avançar/voltar pelo celular só funcionam com música do YouTube.";
+        if (_isLocalAudioPlaying)
+        {
+            if (command == "seek")
+            {
+                if (!double.TryParse(argument, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var localSeconds) ||
+                    Math.Abs(localSeconds) > 120 || !LocalAudioPlayer.NaturalDuration.HasTimeSpan)
+                    return "Valor de avanço/retrocesso inválido ou áudio offline sem duração disponível.";
+                var duration = LocalAudioPlayer.NaturalDuration.TimeSpan.TotalSeconds;
+                var target = Math.Clamp(LocalAudioPlayer.Position.TotalSeconds + localSeconds, 0d, Math.Max(0d, duration - 0.1d));
+                LocalAudioPlayer.Position = TimeSpan.FromSeconds(target);
+                _lastKnownPlaybackSeconds = target;
+                PersistCurrentPlaybackPosition(target, force: true);
+                return "Posição offline ajustada para " +
+                    TimeSpan.FromSeconds(target).ToString(@"mm\:ss") + ".";
+            }
+
+            if (argument == "mute")
+            {
+                var muted = LocalAudioPlayer.Volume > 0.001d;
+                var nextVolume = muted ? 0d : Math.Clamp(_lastYoutubeVolume > 0.001d ? _lastYoutubeVolume : 0.8d, 0d, 1d);
+                OfflineVolumeSlider.Value = nextVolume;
+                LocalAudioPlayer.Volume = nextVolume;
+                _lastYoutubeVolume = nextVolume;
+                return muted ? "Som offline desligado." :
+                    "Som offline ligado (" + Math.Round(nextVolume * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%).";
+            }
+
+            if (!int.TryParse(argument, System.Globalization.NumberStyles.AllowLeadingSign,
+                System.Globalization.CultureInfo.InvariantCulture, out var offlineStep) || Math.Abs(offlineStep) > 50)
+                return "Valor inválido.";
+            var adjustedOfflineVolume = Math.Clamp(LocalAudioPlayer.Volume + offlineStep / 100d, 0d, 1d);
+            OfflineVolumeSlider.Value = adjustedOfflineVolume;
+            LocalAudioPlayer.Volume = adjustedOfflineVolume;
+            _lastYoutubeVolume = adjustedOfflineVolume;
+            return "Volume offline " + Math.Round(adjustedOfflineVolume * 100d)
+                .ToString(System.Globalization.CultureInfo.InvariantCulture) + "%.";
+        }
+
         if (YoutubePlayer.CoreWebView2 is null) return "Nenhuma música carregada.";
         const string guard = "if(typeof player==='undefined'||!player||typeof player.getVolume!=='function')return 'sem player';";
         string script;
