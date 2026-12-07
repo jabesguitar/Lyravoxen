@@ -310,4 +310,50 @@ public partial class MainWindow
         return video;
     }
 
+    private static string SavedProfileNote(LyricsPreview preview) =>
+        preview.SavedProfileCandidates.Count == 0
+            ? ""
+            : "\n\n🧠 Existem " + preview.SavedProfileCandidates.Count +
+              " perfil(is) local(is) desta composição. A gravação/arranjo precisa ser confirmado antes de aplicar os tempos.";
+
+    private string PreparationStateText(string videoId)
+    {
+        var latest = _aiPreparation.StatusFeed.Snapshot().FirstOrDefault(item =>
+            string.Equals(item.VideoId, videoId, StringComparison.OrdinalIgnoreCase) &&
+            item.Mode == _aiPreparationMode);
+        if (latest is not null)
+        {
+            var stage = latest.Stage switch
+            {
+                AiPreparationStage.Received => "Recebida",
+                AiPreparationStage.Queued => "Na fila inteligente",
+                AiPreparationStage.Identifying => "Identificando música",
+                AiPreparationStage.LookingUpProfile => "Consultando perfis",
+                AiPreparationStage.FindingLyrics => "Procurando letra",
+                AiPreparationStage.Aligning => "Sincronizando",
+                AiPreparationStage.Saving => "Salvando preparação",
+                AiPreparationStage.SavingProfile => "Salvando perfil",
+                AiPreparationStage.Ready => "Preparação disponível",
+                AiPreparationStage.NeedsReview => "Precisa conferir",
+                AiPreparationStage.Failed => "Falha na preparação",
+                AiPreparationStage.Cancelled => "Cancelada",
+                _ => "Preparando"
+            };
+            return "IA: " + stage;
+        }
+
+        if (!_aiPreparation.TryGetStatus(videoId, _aiPreparationMode, out var running, out var priority))
+            return "🔎 Verificando se tem letra…";
+        var label = priority switch
+        {
+            AiPreparationPriority.CurrentPlayback => "música atual",
+            AiPreparationPriority.NextTrack => "próxima música",
+            AiPreparationPriority.Request => "pedido",
+            _ => "biblioteca"
+        };
+        return running
+            ? "⏳ IA preparando agora (" + label + ")…"
+            : "🕒 Na fila inteligente (" + label + ")…";
+    }
+
 }
