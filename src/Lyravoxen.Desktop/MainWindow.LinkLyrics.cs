@@ -405,7 +405,11 @@ public partial class MainWindow
 
             LinkLyricsStatusText.Text = "🔎 IA: procurando letra e perfil exato…";
             UrlLyricsHintText.Text = LinkLyricsStatusText.Text;
-            var preview = await PrepareAiLyricsAsync(videoId, AiPreparationPriority.CurrentPlayback);
+            var track = MusicTrackBox.Text.Trim();
+            var artist = MusicArtistBox.Text.Trim();
+            var preview = track.Length > 0
+                ? await LyricsPreviewService.SearchByNamesAsync(track, artist, _library, _aiPreparationMode)
+                : await PrepareAiLyricsAsync(videoId, AiPreparationPriority.CurrentPlayback);
             if (token != _linkCheckToken || _currentVideo?.VideoId != videoId) return;
 
             if (preview.Availability == LyricsAvailability.NotFound &&
