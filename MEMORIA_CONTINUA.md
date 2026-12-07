@@ -3352,3 +3352,11 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Correção planejada: helper de identidade exata/foreign timeline; NeedsReview visível no Ao Vivo/Próxima Música/controle remoto; `autoSync` somente quando `SourceVideoId == VideoId`; manter a candidata identificada sem aplicar seus cues; preservar fichas originais e perfis Validated. Incluir teste automatizado da correspondência exata versus candidata de outro VideoId.
 - Escopo: apenas fluxo de identidade e apresentação. Não alterar layouts Principal/Equipe, player, motor ASR, assets ou áreas não relacionadas.
 - Nenhum código deste lote alterado ainda; progresso ponderado permanece 92/100.
+
+
+## 2026-12-07 — Resultado CI Principal #2612 após correção mínima
+- Run `47871921676`, commit de código `d9fbf97744c169c65a04a60c5024d982e7faa298`: cloud-worker-tests SUCCESS e build SUCCESS.
+- A estabilização restrita de `tests/js/phone.test.mjs` removeu a falha de visibilidade após abrir IA; teste mobile remote passou.
+- Etapas comprovadas: C# static checks, paridade de layout IA, asset integrity, WhisperX evaluator diagnostics, Cloudflare Worker, formulário de pedidos, mobile remote, dotnet publish Windows x64, verificação de assets publicados, teste CueTimeline, portable ZIP, Windows build e instalador: SUCCESS.
+- Artifacts: `Lyravoxen-Principal-Windows-x64` (ID 16083607941), `Lyravoxen-Principal-Windows-x64-portable` (ID 16082789933), `Lyravoxen-Principal-Installer-Windows-x64` (ID 16081954800). ZIP do instalador inspecionado e contém `Lyravoxen-Setup-Windows-x64.exe` (62.439.718 bytes).
+- Não houve teste físico Windows/Holyrics/projeção. Artefatos são candidatos para teste local, não liberação final. Progresso oficial permanece 92/100.
