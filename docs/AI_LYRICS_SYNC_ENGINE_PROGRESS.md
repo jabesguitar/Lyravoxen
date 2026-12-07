@@ -1335,3 +1335,11 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Erros de compilação idênticos: CS0103 `Keyboard` em `MainWindow.Requests.cs`; CS1061 propriedade `LibraryVideo.SyncReviewMessage` ausente em `MainWindow.xaml.cs`.
 - Lote corretivo planejado: qualificar a referência de Keyboard e acrescentar propriedade transitória não serializada para a mensagem NeedsReview em LibraryVideo. Aplicação seletiva nas duas branches, sem alterar XAML/layout, fichas originais, cues ou perfis Validated.
 - Nenhum código alterado neste pré-registro; progresso ponderado permanece 92/100. Build, testes e aceitação física ainda pendentes.
+
+
+## 2026-12-07 — Resultado CI Equipe #2611 após correção mínima
+- Run `47871157403`, HEAD `addf6dffff7c31392d07aa46ec70d15bfb0c5be6`: cloud-worker-tests SUCCESS e build SUCCESS.
+- Etapas comprovadas: C# static checks, paridade de layout IA, asset integrity, WhisperX evaluator diagnostics, testes Cloudflare Worker, formulários e mobile remote SUCCESS; dotnet publish Windows x64 SUCCESS; verificação de assets publicados SUCCESS; teste CueTimeline SUCCESS; portable ZIP, build Windows e instalador enviados como artifacts.
+- Artifacts: `Lyravoxen-Equipe-Installer-Windows-x64` (ID 16081164592), `Lyravoxen-Equipe-Windows-x64` (ID 16081054796), `Lyravoxen-Equipe-Windows-x64-portable` (ID 16080679983). São artefatos CI para teste físico, não liberação final.
+- Correção mínima compilou; não houve teste físico do Windows, Holyrics ou projeção real. Não declarar produto final nem alterar progresso ponderado.
+- Progresso oficial permanece 92/100.
