@@ -654,3 +654,18 @@ Próxima ação: concluir a integração seletiva do motor IA no layout novo e n
   - Lyravoxen-Equipe-Installer-Windows-x64 — ID 16045934141 — sha256:6457d34b4117b2d55a09ee4ea1c551ee435102d396fc0e6ce4de694f6226dc1d
 - O novo lote de telemetria por fase foi incluído nesse build. A validação de nuvem confirmou os testes de diagnóstico WhisperX/CTC e os testes novos de tempos por fase.
 - Limite inalterado: build aprovado não valida precisão em canto real nem aceite físico Windows/Holyrics. Motor segue 92/100 até fechar os gates acústico e físico.
+
+
+## Atualização 2026-12-07 — telemetria estatística WhisperX e CIs recentes
+- Os arquivos compartilhados `tools/whisperx-aligner/run_validation_batch.py`, `tests/whisperx_evaluator_tests.py` e `tools/whisperx-aligner/align.py` foram conferidos nas duas branches e possuem blobs idênticos. O runner agora agrega min/mediana/P95/máximo de cada fase globalmente e por gravação; campos null são contados como ausentes, nunca como zero. O resumo vazio não inventa gravações nem estatísticas.
+- Testes determinísticos cobrem distribuição global/por caso, P95, ausências e lote vazio.
+- Equipe HEAD de código/testes atual: `d13bac184779d1de3301e020a303ced18536fa65`. CI #2578 / run 47837330656 terminou com cloud e build em `success`; link https://github.com/jabesguitar/Lyravoxen/actions/runs/47837330656.
+- Artefatos não expirados do #2578:
+  - Lyravoxen-Equipe-Windows-x64 — ID 16066828047 — sha256:c3b3d670096ddcc80b06daca724b92545d36a0b83a79acc5e461401a67c3b102
+  - Lyravoxen-Equipe-Windows-x64-portable — ID 16066768071 — sha256:9aa51c90c94d9e9f2a1a4c5b3ccdefb7ae17beb400d8de5a338f7f9e3ca8cac6
+  - Lyravoxen-Equipe-Installer-Windows-x64 — ID 16068720418 — sha256:a1185e199d27483a22ecbaa2dbe87a7377dc3b0bccc77583e33a4aaf0667cc12
+- CI #2579 / run 47838503426 foi iniciado após o teste adicional de lote vazio. Cloud-worker-tests passou em todos os passos (incluindo mobile remoto); job build está em andamento. Não declarar #2579 completo até build e três uploads terminarem.
+- O CI #2577 Principal e #2578 Equipe já verificaram o código de telemetria e compilaram as duas variantes. A alteração mais recente do teste de lote vazio na Equipe está sob validação adicional no #2579.
+- Progresso do motor permanece **92/100**. Métricas de tempo, testes sintéticos e CI não provam precisão acústica em canto real. Permanecem os 6 pontos dependentes de três gravações pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas, e os 2 pontos de aceite físico Windows/Holyrics.
+- O setup de IA de canto já está integrado no aplicativo: Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente. A preparação inicial requer internet e espaço em disco; depois o modelo deve ser verificado offline. O teste acústico ainda depende dos arquivos reais autorizados.
+- Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
