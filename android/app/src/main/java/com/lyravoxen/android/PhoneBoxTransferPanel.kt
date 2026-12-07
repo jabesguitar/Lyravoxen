@@ -56,6 +56,7 @@ import com.lyravoxen.android.data.PhoneBoxPeerEndpoint
 import com.lyravoxen.android.data.PhoneBoxPeerEndpointPolicy
 import com.lyravoxen.android.data.PhoneBoxPeerIdentityBundle
 import com.lyravoxen.android.data.PhoneBoxPeerIdentityStore
+import com.lyravoxen.android.data.PhoneBoxSafReadGrantPolicy
 import com.lyravoxen.android.data.PhoneBoxStagingOutcome
 import com.lyravoxen.android.data.PhoneBoxTransferDestination
 import com.lyravoxen.android.data.PhoneBoxTransferReceiver
@@ -146,13 +147,13 @@ internal fun PhoneBoxTransferPanel(
     ) { uri ->
         if (uri != null) {
             selectedUri = uri
-            selectedUriGrantPersisted = runCatching {
+            val persistedGrant = PhoneBoxSafReadGrantPolicy.retainReadPermission {
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
-                true
-            }.getOrDefault(false)
+            }
+            selectedUriGrantPersisted = persistedGrant
             scope.launch {
                 val metadata = withContext(Dispatchers.IO) {
                     phoneBoxDisplayName(context, uri) to (
@@ -161,12 +162,14 @@ internal fun PhoneBoxTransferPanel(
                             ?: "application/octet-stream"
                     )
                 }
-                selectedFileName = metadata.first
-                selectedMimeType = metadata.second
-                status = if (selectedUriGrantPersisted) {
+                if (selectedUri == uri) {
+                    selectedFileName = metadata.first
+                    selectedMimeType = metadata.second
+                    status = if (persistedGrant) {
                     "Arquivo selecionado com permissão de leitura persistente. Revise o dispositivo e confirme o envio."
                 } else {
-                    "Arquivo selecionado. Este provedor não confirmou permissão persistente; mantenha o documento acessível até concluir o envio."
+                        "Arquivo selecionado. Este provedor não confirmou permissão persistente; mantenha o documento acessível até concluir o envio."
+                    }
                 }
             }
         }
