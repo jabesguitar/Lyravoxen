@@ -35,14 +35,16 @@ public static class LyricOccurrenceIndexer
 
         foreach (Match match in Regex.Matches(lyrics, @"[\p{L}\p{N}]+"))
         {
+            // When moving to a later line, count blank lines we crossed. This handles LF and
+            // CRLF consistently; the current token line itself is never blank.
             while (lineIndex + 1 < lineStarts.Count && lineStarts[lineIndex + 1] <= match.Index)
+            {
+                var previousLineStart = lineStarts[lineIndex];
+                var previousLineEnd = lineStarts[lineIndex + 1];
+                if (string.IsNullOrWhiteSpace(lyrics.AsSpan(previousLineStart, previousLineEnd - previousLineStart)))
+                    stanzaIndex++;
                 lineIndex++;
-
-            var lineStart = lineStarts[lineIndex];
-            var lineEnd = lineIndex + 1 < lineStarts.Count ? lineStarts[lineIndex + 1] : lyrics.Length;
-            var lineText = lyrics.AsSpan(lineStart, lineEnd - lineStart);
-            if (string.IsNullOrWhiteSpace(lineText))
-                stanzaIndex++;
+            }
 
             var normalized = Normalize(match.Value);
             if (normalized.Length == 0)
