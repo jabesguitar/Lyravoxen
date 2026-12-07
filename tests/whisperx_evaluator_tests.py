@@ -6,6 +6,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "whisperx-aligner"))
 import evaluate_alignment as evaluator  # noqa: E402
+import annotations_to_json as converter  # noqa: E402
+import tempfile
+import csv
 
 
 def require(condition, message):
@@ -50,9 +53,24 @@ def test_occurrence_and_layer_isolation():
     require(len(groups) == 3, "ocorrências e camadas devem permanecer isoladas")
 
 
+def test_csv_score_roundtrip():
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "predicted.csv"
+        with path.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=("word", "start", "end", "score", "section_id", "occurrence_id", "layer"))
+            writer.writeheader()
+            writer.writerow({"word": "louva", "start": 0.1, "end": 0.5, "score": 0.87,
+                             "section_id": "verse", "occurrence_id": "1", "layer": "lead"})
+        words = converter.read_words(path, "predicted")
+        require(words[0]["score"] == 0.87, "conversor CSV/JSON deve preservar score acústico")
+        require(words[0]["occurrence_id"] == "1", "conversor deve preservar identidade da ocorrência")
+
+
+
 def main():
     test_score_validation_and_distribution()
     test_occurrence_and_layer_isolation()
+    test_csv_score_roundtrip()
     print("OK: scores CTC validados, ausências preservadas e ocorrências/camadas isoladas.")
 
 
