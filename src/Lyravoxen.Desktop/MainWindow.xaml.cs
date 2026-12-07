@@ -1394,7 +1394,7 @@ public partial class MainWindow : Window
                 // A prévia preparada é reaproveitada; se não existir, consulta biblioteca e catálogo.
                 preparedLyricsPreview = isPreparedNext
                     ? await GetPreparedLyricsPreviewForPlaybackAsync(videoId)
-                    : await LyricsPreviewService.CheckAsync(videoId, _library);
+                    : await PrepareAiLyricsAsync(videoId, AiPreparationPriority.CurrentPlayback);
 
                 // Uma sincronização do catálogo só pode alimentar o Ao Vivo quando o próprio
                 // resolvedor encontrou cues associados exatamente a este VideoId.
