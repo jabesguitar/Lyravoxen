@@ -124,7 +124,7 @@ public partial class MainWindow
             i = index,
             id = item.VideoId,
             title = QueueLabel(item),
-            lyrics = LyricsPreviewService.Cached(item.VideoId)?.Headline ?? "🔎 Verificando se tem letra…"
+            lyrics = LyricsPreviewService.Cached(item.VideoId)?.Headline ?? PreparationStateText(item.VideoId)
         };
     }).ToList();
 
