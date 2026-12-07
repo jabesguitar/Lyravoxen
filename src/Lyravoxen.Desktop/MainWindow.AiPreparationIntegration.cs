@@ -296,7 +296,7 @@ public partial class MainWindow
     private bool TryAutoApplyLiveLyrics(
         string videoId, LibraryVideo targetVideo, string manualLyricsSnapshot, LyricsPreview preview)
     {
-        if (!LyricsPreviewService.IsSafeAutomaticMatch(preview) ||
+        if (!LyricsPreviewService.IsSafeAutomaticMatch(preview, videoId) ||
             !ReferenceEquals(_currentVideo, targetVideo) ||
             !string.Equals(targetVideo.VideoId, videoId, StringComparison.Ordinal) ||
             !string.IsNullOrWhiteSpace(manualLyricsSnapshot) ||
@@ -325,7 +325,7 @@ public partial class MainWindow
     private LibraryVideo? SaveAutomaticLyricsPreview(
         string videoId, string url, LyricsPreview preview, LibraryVideo? targetVideo = null)
     {
-        if (!LyricsPreviewService.IsSafeAutomaticMatch(preview) ||
+        if (!LyricsPreviewService.IsSafeAutomaticMatch(preview, videoId) ||
             string.IsNullOrWhiteSpace(preview.PlainText) || preview.Cues.Count < 2)
             return null;
         var video = targetVideo ?? _library.SelectMany(folder => folder.Videos)

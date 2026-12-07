@@ -290,6 +290,51 @@ Check(sourcePreview.SourceVideoId == "saved-video-001",
 
 Check(sourcePreview.SourceVideoId == "saved-video-001" && sourcePreview.CueCount == 1,
     "prévia mantém o VideoId da ficha salva que forneceu os tempos");
+Check(LyricsPreviewService.HasExactSourceIdentityForVideo(sourcePreview, "saved-video-001") &&
+      LyricsPreviewService.IsExactSavedTimelineForVideo(sourcePreview, "saved-video-001"),
+    "identidade exata: cues salvos só podem ser reutilizados no mesmo VideoId");
+Check(!LyricsPreviewService.IsExactSavedTimelineForVideo(sourcePreview, "target-video-002") &&
+      LyricsPreviewService.RequiresSyncReviewForVideo(sourcePreview, "target-video-002"),
+    "gravação diferente: ficha salva é NeedsReview e não pode ser aplicada automaticamente");
+var catalogCandidate = new LyricsPreview
+{
+    Availability = LyricsAvailability.Synced,
+    FoundTrack = "Estamos de Pé",
+    FoundArtist = "Marcus Sales",
+    ArtistMatches = true,
+    MatchScore = 8.0,
+    CandidateCount = 1,
+    PlainText = "Estamos de pé para te adorar",
+    Cues = new List<LyricCue>
+    {
+        new() { Seconds = 3.0, Text = "Estamos de pé" },
+        new() { Seconds = 7.0, Text = "para te adorar" }
+    }
+};
+Check(LyricsPreviewService.RequiresSyncReviewForVideo(catalogCandidate, "target-video-002") &&
+      !LyricsPreviewService.IsSafeAutomaticMatch(catalogCandidate, "target-video-002"),
+    "catálogo sem VideoId de origem exige NeedsReview e não pode autoaplicar cues");
+var exactCatalogCandidate = new LyricsPreview
+{
+    Availability = LyricsAvailability.Synced,
+    SourceVideoId = "target-video-002",
+    ArtistMatches = true,
+    MatchScore = 8.0,
+    CandidateCount = 1,
+    PlainText = "Estamos de pé para te adorar",
+    Cues = new List<LyricCue>
+    {
+        new() { Seconds = 3.0, Text = "Estamos de pé" },
+        new() { Seconds = 7.0, Text = "para te adorar" }
+    }
+};
+Check(LyricsPreviewService.IsSafeAutomaticMatch(exactCatalogCandidate, "target-video-002"),
+    "catálogo só pode autoaplicar quando declara o VideoId exato e passa os gates de qualidade");
+var identityReviewMessage = LyricsPreviewService.BuildSyncReviewMessage(sourcePreview, "target-video-002");
+Check(identityReviewMessage.Contains("NEEDS REVIEW", StringComparison.Ordinal) &&
+      identityReviewMessage.Contains("saved-video-001", StringComparison.Ordinal) &&
+      identityReviewMessage.Contains("target-video-002", StringComparison.Ordinal),
+    "NeedsReview identifica a origem e o destino sem alterar a ficha original");
 
 var ambiguousSavedA = new LibraryVideo
 {

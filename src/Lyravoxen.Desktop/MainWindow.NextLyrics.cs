@@ -79,7 +79,7 @@ public partial class MainWindow
             if (token != _nextLyricsToken) return null;
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
-            if (_nextTyped is null && LyricsPreviewService.IsSafeAutomaticMatch(preview))
+            if (_nextTyped is null && LyricsPreviewService.IsSafeAutomaticMatch(preview, videoId))
             {
                 var automaticallySaved = SaveAutomaticLyricsPreview(videoId, _nextVideoUrl ?? "", preview);
                 if (automaticallySaved is not null)
@@ -93,14 +93,16 @@ public partial class MainWindow
                     return _nextLyrics;
                 }
             }
-            var automaticCatalogSync = preview is
-                { Availability: LyricsAvailability.Synced, ArtistMatches: true, Cues.Count: >= 2 };
-            NextLyricsText.Text = preview.Headline + SavedProfileNote(preview) +
+            var automaticCatalogSync = LyricsPreviewService.IsSafeAutomaticMatch(preview, videoId);
+            var identityReview = LyricsPreviewService.RequiresSyncReviewForVideo(preview, videoId)
+                ? "\n\n" + LyricsPreviewService.BuildSyncReviewMessage(preview, videoId)
+                : "";
+            NextLyricsText.Text = preview.Headline + SavedProfileNote(preview) + identityReview +
                 (string.IsNullOrWhiteSpace(preview.VideoTitle) ? "" : "\nVídeo: " + preview.VideoTitle) +
                 (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
                 (automaticCatalogSync
-                    ? "\n\nSincronização reconhecida: será carregada automaticamente ao tocar. Sincronização de catálogo confirmada será aplicada sem Confirmar letra."
-                    : IsLyricsCandidate(preview)
+                    ? "\n\nSincronização com identidade exata: será carregada automaticamente ao tocar."
+                    : IsLyricsCandidate(preview) && identityReview.Length == 0
                         ? "\n\nConfira a versão e clique em Confirmar letra para salvar."
                         : "");
             return preview;
@@ -170,6 +172,8 @@ public partial class MainWindow
             QueueLyricsCheck(videoId);
             return "🔎 Verificando se tem letra…";
         }
+        if (LyricsPreviewService.RequiresSyncReviewForVideo(cached, videoId))
+            return LyricsPreviewService.BuildSyncReviewMessage(cached, videoId);
         return cached.Headline + (cached.Preview.Length > 0 ? "\n" + cached.Preview.Replace("\n", " / ") : "");
     }
 
@@ -262,15 +266,20 @@ public partial class MainWindow
     // ----- Celular e computador: confirmar a letra, preparar músicas, estado ao vivo -----
 
     /// <summary>Aviso curto para quando se toca a próxima sem letra que role sozinha.</summary>
-    private string NextLyricsWarning() => _nextLyrics switch
+    private string NextLyricsWarning()
     {
-        null => "",
-        { Availability: LyricsAvailability.NotFound } => " (sem letra cadastrada: não vai projetar)",
-        { Availability: LyricsAvailability.PlainOnly } => " (letra sem tempos: não roda sozinha)",
-        { Availability: LyricsAvailability.Synced, ArtistMatches: false } => " (sincronização encontrada; intérprete/versão precisa de conferência)",
-        { Availability: LyricsAvailability.Library, CueCount: 0 } => " (letra sem tempos: não roda sozinha)",
-        _ => ""
-    };
+        if (LyricsPreviewService.RequiresSyncReviewForVideo(_nextLyrics, _nextLyricsVideoId))
+            return " (" + LyricsPreviewService.BuildSyncReviewMessage(_nextLyrics!, _nextLyricsVideoId) + ")";
+        return _nextLyrics switch
+        {
+            null => "",
+            { Availability: LyricsAvailability.NotFound } => " (sem letra cadastrada: não vai projetar)",
+            { Availability: LyricsAvailability.PlainOnly } => " (letra sem tempos: não roda sozinha)",
+            { Availability: LyricsAvailability.Synced, ArtistMatches: false } => " (sincronização encontrada; intérprete/versão precisa de conferência)",
+            { Availability: LyricsAvailability.Library, CueCount: 0 } => " (letra sem tempos: não roda sozinha)",
+            _ => ""
+        };
+    }
 
     /// <summary>Procura a letra da próxima pelo nome/autor digitados no celular (ou pelo título do vídeo, se vazios).</summary>
     private async Task<string> CheckNextLyricsFromRemoteAsync(string argument)
@@ -294,14 +303,21 @@ public partial class MainWindow
         _nextTyped = track.Length > 0 ? (videoId, track, artist) : null;
         _nextLyrics = preview;
         _nextLyricsVideoId = videoId;
-        var automaticCatalogSync = preview is
-            { Availability: LyricsAvailability.Synced, ArtistMatches: true, Cues.Count: >= 2 };
-        NextLyricsText.Text = preview.Headline + (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
+        var automaticCatalogSync = LyricsPreviewService.IsSafeAutomaticMatch(preview, videoId);
+        var identityReview = LyricsPreviewService.RequiresSyncReviewForVideo(preview, videoId)
+            ? LyricsPreviewService.BuildSyncReviewMessage(preview, videoId)
+            : "";
+        NextLyricsText.Text = preview.Headline +
+                              (identityReview.Length > 0 ? "\n\n" + identityReview : "") +
+                              (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
                               (automaticCatalogSync
                                   ? "\n\n✅ Será carregada automaticamente ao tocar."
-                                  : IsLyricsCandidate(preview) ? "\n\nÉ esta? Toque em ✅ Confirmar letra." : "");
+                                  : IsLyricsCandidate(preview) && identityReview.Length == 0
+                                      ? "\n\nÉ esta? Toque em ✅ Confirmar letra."
+                                      : "");
 
         var text = new System.Text.StringBuilder(preview.Headline);
+        if (identityReview.Length > 0) text.Append("\n\n").Append(identityReview);
         if (track.Length > 0) text.Append("\nProcurado: ").Append(track).Append(artist.Length > 0 ? " — " + artist : "");
         if (automaticCatalogSync) text.Append("\n\nSincronização pronta: ao tocar, o vídeo e a letra acompanham-se automaticamente.");
         else if (IsLyricsCandidate(preview)) text.Append("\n\nÉ esta? Toque em ✅ Confirmar letra.");
@@ -341,9 +357,18 @@ public partial class MainWindow
         if (_nextLyrics is null || _nextLyricsVideoId != videoId)
             return "Ainda verificando a letra. Espere alguns segundos e toque de novo.";
         var preview = _nextLyrics;
-        if (preview.Availability == LyricsAvailability.Library) return "Esta música já tem letra salva. É só tocar.";
-        if (!IsLyricsCandidate(preview) || string.IsNullOrWhiteSpace(preview.PlainText))
+        var requiresReview = LyricsPreviewService.RequiresSyncReviewForVideo(preview, videoId);
+        if (preview.Availability == LyricsAvailability.Library && !requiresReview)
+            return "Esta música já tem letra salva. É só tocar.";
+        if ((!IsLyricsCandidate(preview) && !requiresReview) ||
+            (string.IsNullOrWhiteSpace(preview.PlainText) && preview.Cues.Count == 0))
             return "Não há letra encontrada para confirmar. Digite música e autor e toque em Verificar.";
+        if (requiresReview &&
+            System.Windows.MessageBox.Show(this,
+                LyricsPreviewService.BuildSyncReviewMessage(preview, videoId) +
+                "\n\nSe confirmar, será criada uma ficha separada para este vídeo. A ficha original e perfis Validated não serão alterados.",
+                "Revisão de sincronização", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return "Revisão cancelada. A ficha original permanece intacta.";
 
         var typedTrack = _nextTyped is { } typed && typed.VideoId == videoId ? typed.Track : "";
         var typedArtist = _nextTyped is { } typedBoth && typedBoth.VideoId == videoId ? typedBoth.Artist : "";
@@ -370,7 +395,9 @@ public partial class MainWindow
         }
         video.TrackName = track;
         video.Artist = artist;
-        video.FullLyrics = preview.PlainText;
+        video.FullLyrics = string.IsNullOrWhiteSpace(preview.PlainText)
+            ? string.Join(Environment.NewLine, preview.Cues.Select(cue => cue.Text))
+            : preview.PlainText;
         video.SavedAt = DateTime.Now;
         video.Cues = preview.Cues.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList();
         SaveLibrary();
@@ -520,11 +547,15 @@ public partial class MainWindow
         _nextLyricsVideoId = videoId;
         _nextLyricsLookupVideoId = videoId;
         _nextLyricsLookupTask = null;
+        var requiresReview = LyricsPreviewService.RequiresSyncReviewForVideo(preview, videoId);
         NextLyricsText.Text = preview.Headline +
-            "\n\n✅ Sincronização salva pronta. Será projetada automaticamente ao tocar.";
+            (requiresReview
+                ? "\n\n" + LyricsPreviewService.BuildSyncReviewMessage(preview, videoId)
+                : "\n\n✅ Sincronização salva de identidade exata pronta. Será projetada automaticamente ao tocar.");
         NextLyricsText.Visibility = Visibility.Visible;
         AppLog.Info("Controle remoto: pedido " + request.Id +
-            " preparado com sincronização salva (" + preview.CueCount + " frases).");
+            (requiresReview ? " preparado com candidata NeedsReview (origem " + preview.SourceVideoId + ")." :
+                " preparado com sincronização salva exata (" + preview.CueCount + " frases)."));
     }
 
     private static string FirstFilled(params string?[] values) => values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? "";
@@ -545,7 +576,11 @@ public partial class MainWindow
         if (nextId is not null)
         {
             var preview = _nextLyricsVideoId == nextId ? _nextLyrics : null;
-            var status = preview is null ? "checking" : preview.Availability switch
+            var needsReview = preview is not null &&
+                LyricsPreviewService.RequiresSyncReviewForVideo(preview, nextId);
+            var exactSourceTimeline = preview is not null && preview.CueCount > 0 &&
+                LyricsPreviewService.HasExactSourceIdentityForVideo(preview, nextId);
+            var status = preview is null ? "checking" : needsReview ? "needsreview" : preview.Availability switch
             {
                 LyricsAvailability.Library => preview.CueCount > 0 ? "library" : "library-text",
                 LyricsAvailability.Synced => "synced",
@@ -561,12 +596,14 @@ public partial class MainWindow
                 videoId = nextId,
                 title = hint.Length > 0 ? hint : !string.IsNullOrWhiteSpace(preview?.VideoTitle) ? preview!.VideoTitle : "Próxima música",
                 status,
-                headline = preview?.Headline ?? "🔎 Verificando se tem letra…",
+                headline = needsReview
+                    ? LyricsPreviewService.BuildSyncReviewMessage(preview!, nextId)
+                    : preview?.Headline ?? "🔎 Verificando se tem letra…",
                 preview = (preview?.Preview ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries),
                 track = typedTrack.Length > 0 ? typedTrack : FirstFilled(preview?.FoundTrack, preview?.GuessTrack),
                 artist = typedTrack.Length > 0 ? typedArtist : FirstFilled(preview?.FoundArtist, preview?.GuessArtist),
-                autoSync = preview is { Availability: LyricsAvailability.Library, CueCount: > 0 },
-                canConfirm = preview is not null && IsLyricsCandidate(preview) &&
+                autoSync = exactSourceTimeline,
+                canConfirm = preview is not null && !needsReview && IsLyricsCandidate(preview) &&
                     !(preview.Availability == LyricsAvailability.Library && preview.CueCount > 0) &&
                     _nextRejectedVideoId != nextId,
                 rejected = _nextRejectedVideoId == nextId,
@@ -584,13 +621,26 @@ public partial class MainWindow
             var savedPreview = saved ?? (archived is { Cues.Count: > 0 }
                 ? LyricsPreviewService.FromSavedVideo(archived, item.Url)
                 : null);
+            var savedNeedsReview = LyricsPreviewService.RequiresSyncReviewForVideo(savedPreview, id);
+            var cachedNeedsReview = LyricsPreviewService.RequiresSyncReviewForVideo(cached, id);
+            var savedExact = savedPreview is not null &&
+                LyricsPreviewService.HasExactSourceIdentityForVideo(savedPreview, id);
+            var cachedExact = cached is not null &&
+                LyricsPreviewService.HasExactSourceIdentityForVideo(cached, id);
+            var requestLyrics = id is null
+                ? "Sem link de vídeo do YouTube"
+                : savedNeedsReview
+                    ? LyricsPreviewService.BuildSyncReviewMessage(savedPreview!, id)
+                    : savedPreview?.Headline ?? (cachedNeedsReview
+                        ? LyricsPreviewService.BuildSyncReviewMessage(cached!, id)
+                        : cached?.Headline ?? "🔎 Verificando se tem letra…");
             return new
             {
                 id = item.Id,
                 name = string.IsNullOrWhiteSpace(item.Name) ? "(sem nome)" : item.Name,
                 group = item.Group,
-                lyrics = id is null ? "Sem link de vídeo do YouTube" : savedPreview?.Headline ?? cached?.Headline ?? "🔎 Verificando se tem letra…",
-                synchronized = savedPreview is { CueCount: > 0 } || cached is { Availability: LyricsAvailability.Library, CueCount: > 0 },
+                lyrics = requestLyrics,
+                synchronized = savedExact || cachedExact,
                 offline = !string.IsNullOrWhiteSpace(item.OfflineLocalPath) &&
                     File.Exists(item.OfflineLocalPath) &&
                     (!item.OfflineExpiresAt.HasValue || item.OfflineExpiresAt.Value > DateTime.Now)

@@ -707,11 +707,20 @@ private void RebuildRequestsWindowContent()
                     Margin = new Thickness(0, 4, 0, 4)
                 };
                 var candidateContent = new System.Windows.Controls.StackPanel();
-                var state = candidate.Availability == LyricsAvailability.Synced
-                    ? "✅ SINCRONIZADA · " + candidate.CueCount + " tempos"
-                    : "🟡 SOMENTE TEXTO · sem tempos";
+                var candidateNeedsReview = LyricsPreviewService.RequiresSyncReviewForVideo(
+                    candidate, YouTubeLink.TryGetVideoId(request.Url));
+                var state = candidateNeedsReview
+                    ? "⚠ NEEDS REVIEW · " + candidate.CueCount + " tempos"
+                    : candidate.Availability == LyricsAvailability.Synced
+                        ? "✅ SINCRONIZADA · identidade exata"
+                        : "🟡 SOMENTE TEXTO · sem tempos";
                 candidateContent.Children.Add(RequestText(state, 10, true,
+                    candidateNeedsReview ? "#F3C969" :
                     candidate.Availability == LyricsAvailability.Synced ? "#43E0B1" : "#F3C969"));
+                if (candidateNeedsReview)
+                    candidateContent.Children.Add(RequestText(
+                        LyricsPreviewService.BuildSyncReviewMessage(candidate, YouTubeLink.TryGetVideoId(request.Url)),
+                        10, true, "#F3C969"));
                 candidateContent.Children.Add(RequestText(candidate.FoundTrack +
                     (string.IsNullOrWhiteSpace(candidate.FoundArtist) ? "" : " — " + candidate.FoundArtist),
                     13, true, "#FFFFFF"));
@@ -722,9 +731,11 @@ private void RebuildRequestsWindowContent()
                 var candidateActions = new System.Windows.Controls.WrapPanel();
                 var selectedCandidate = candidate;
                 candidateActions.Children.Add(RequestButton(
-                    candidate.Availability == LyricsAvailability.Synced
-                        ? "Usar letra sincronizada neste pedido"
-                        : "Salvar texto e sincronizar por estrofe",
+                    candidateNeedsReview
+                        ? "Revisar candidata e salvar neste pedido"
+                        : candidate.Availability == LyricsAvailability.Synced
+                            ? "Usar sincronização de identidade exata"
+                            : "Salvar texto e sincronizar por estrofe",
                     () => SaveRequestLyricsCandidate(request, workspace, selectedCandidate)));
                 candidateContent.Children.Add(candidateActions);
                 card.Child = candidateContent;
@@ -850,6 +861,14 @@ private void RebuildRequestsWindowContent()
             System.Windows.MessageBox.Show(_requestsWindow ?? this,
                 "O intérprete retornado pelo catálogo não corresponde claramente ao intérprete informado no pedido. Deseja usar esta versão mesmo assim?",
                 "Conferir versão da letra", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+
+        var candidateNeedsReview = LyricsPreviewService.RequiresSyncReviewForVideo(candidate, videoId);
+        if (candidateNeedsReview &&
+            System.Windows.MessageBox.Show(_requestsWindow ?? this,
+                LyricsPreviewService.BuildSyncReviewMessage(candidate, videoId) +
+                "\n\nSe confirmar, será criada uma ficha independente para este vídeo. A ficha original e perfis Validated não serão alterados.",
+                "Revisão de sincronização", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
 
         var librarySync = LyricsPreviewService.LibraryMatch(videoId, _library);
@@ -1444,6 +1463,8 @@ private void RebuildRequestsWindowContent()
                 requestSavedPreview = LyricsPreviewService.FromSavedVideo(equivalentSaved, request.Name);
         }
 
+        var requestNeedsReview = requestSavedPreview is not null &&
+            LyricsPreviewService.RequiresSyncReviewForVideo(requestSavedPreview, videoId);
         if (requestSavedPreview is { CueCount: > 0, Availability: LyricsAvailability.Library })
         {
             _nextLyricsToken++;
@@ -1453,15 +1474,21 @@ private void RebuildRequestsWindowContent()
             _nextLyricsLookupTask = null;
             NextLyricsText.Visibility = Visibility.Visible;
             NextLyricsText.Text = requestSavedPreview.Headline +
-                "\n\n✅ A sincronização salva será usada automaticamente ao tocar.";
-            message = "Próxima preparada: sincronização salva encontrada por título e intérprete.";
+                (requestNeedsReview
+                    ? "\n\n" + LyricsPreviewService.BuildSyncReviewMessage(requestSavedPreview, videoId)
+                    : "\n\n✅ Sincronização salva de identidade exata pronta. Será projetada automaticamente ao tocar.");
+            message = requestNeedsReview
+                ? "Próxima preparada com candidata de outra gravação; exige NeedsReview."
+                : "Próxima preparada: sincronização salva encontrada por identidade exata.";
         }
 
         StatusText.Text = "Próxima música preparada a partir do pedido" +
                           (string.IsNullOrWhiteSpace(request.Group) ? "." : " de " + request.Group + ".") +
-                          (message.Contains("sincronizada salva reconhecida", StringComparison.OrdinalIgnoreCase)
-                              ? " A letra sincronizada já está pronta para tocar."
-                              : "");
+                          (requestNeedsReview
+                              ? "\n" + LyricsPreviewService.BuildSyncReviewMessage(requestSavedPreview!, videoId)
+                              : message.Contains("sincronizada salva reconhecida", StringComparison.OrdinalIgnoreCase)
+                                  ? " A letra sincronizada já está pronta para tocar."
+                                  : "");
         RemoveRequest(request);
     }
 
