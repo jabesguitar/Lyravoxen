@@ -3810,3 +3810,11 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Artifacts: `Lyravoxen-Equipe-Installer-Windows-x64` (ID 16081164592), `Lyravoxen-Equipe-Windows-x64` (ID 16081054796), `Lyravoxen-Equipe-Windows-x64-portable` (ID 16080679983). São artefatos CI para teste físico, não liberação final.
 - Correção mínima compilou; não houve teste físico do Windows, Holyrics ou projeção real. Não declarar produto final nem alterar progresso ponderado.
 - Progresso oficial permanece 92/100.
+
+
+## Pré-registro Lote A1 — NeedsReview por identidade de gravação (2026-12-07)
+- Auditoria confirmou que `LyricsPreviewService.FromLibrary` preserva `SourceVideoId` da ficha original; `LoadVideoAsync` já evita copiar cues quando a origem difere do VideoId de destino. A mensagem `SyncReviewMessage` é preenchida, mas não é apresentada visualmente.
+- Falhas de fluxo identificadas: `NextLyricsWarning` não sinaliza `SourceVideoId` divergente; `BuildLiveJson` considera qualquer preview Library com cues como `autoSync=true`; o JSON dos pedidos também pode marcar cache Library equivalente como sincronizado; o fluxo de pedidos prepara uma candidata de outra gravação e a UI anuncia sincronização pronta.
+- Correção planejada: helper de identidade exata/foreign timeline; NeedsReview visível no Ao Vivo/Próxima Música/controle remoto; `autoSync` somente quando `SourceVideoId == VideoId`; manter a candidata identificada sem aplicar seus cues; preservar fichas originais e perfis Validated. Incluir teste automatizado da correspondência exata versus candidata de outro VideoId.
+- Escopo: apenas fluxo de identidade e apresentação. Não alterar layouts Principal/Equipe, player, motor ASR, assets ou áreas não relacionadas.
+- Nenhum código deste lote alterado ainda; progresso ponderado permanece 92/100.
