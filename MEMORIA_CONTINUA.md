@@ -3057,3 +3057,19 @@ Próxima ação: concluir a integração seletiva do motor IA no layout novo e n
 - Os ZIPs são resultados de build do estado desses commits, não uma entrega da integração IA na interface. A entrada visual IA e a integração no controle remoto atual ainda não foram concluídas; não apresentar esses pacotes como versão IA pronta para teste.
 - O usuário solicitou não usar PowerShell: toda preparação/instalação necessária deve estar no instalador/aplicativo. O instalador ainda não foi publicado por esses runs.
 - Próxima ação: finalizar integração da IA nas duas interfaces novas e nos controles remotos atuais; ajustar workflow para completar o job build e publicar os instaladores; executar novamente e verificar os quatro artefatos.
+
+
+## 2026-12-07 — Lote rápido de integração IA: entrada no desktop e no controle remoto atual
+
+- Regra mantida: layout novo é a única base; não substituir XAML, não alterar dimensões/estrutura e não restaurar interface antiga. Alteração visual somente por pedido explícito do usuário. Nesta etapa foram adicionados apenas pontos de acesso funcionais.
+- Principal: adicionado botão compacto `✨ IA` na barra de ações existente da aba Ao Vivo, ligado ao método já existente `OpenAiQuickPanel_Click` em `MainWindow.AiQuickPanel.cs`.
+- Equipe: mesmo ponto de acesso `✨ IA`, mantendo a variante com navegação lateral direita.
+- Controle remoto atual das duas variantes: adicionada aba `✨ IA`, painel de orientação e comando `aiopen`; o handler desktop abre o assistente existente no computador. A navegação JS foi atualizada para mostrar/ocultar corretamente o painel `p-ai` e destacar a aba.
+- Reutilização confirmada: `MainWindow.AiQuickPanel.cs`, `AiPreparationCoordinator`, `LiveAudioTranscriptionService` e `WhisperXSetupService` já existem nas branches. Não houve recriação do motor.
+- Commits Principal: XAML `2a44e6c`; comando remoto `937c3dd`; aba remota `5dc5598`; correção da navegação remota `8f33746`.
+- Commits Equipe: XAML `ef32abc`; comando remoto `b8dead3`; aba remota `78f43ab`; correção da navegação remota `ecbf2aa`.
+- Integridade visual: os XAMLs-base eram `934509533f443ac2d51e3bafd818d571fdd1041e` (Principal) e `3acbd41a6b4e46116b6b016cc00f068bd4d7dcd0` (Equipe). As mudanças foram inserções pontuais, sem substituição do layout. Conferir diff final e geometria no teste visual.
+- CI dos commits finais de código: Principal run `47741605957`; Equipe run `47741612991`. No momento do registro, ambos estavam `pending`; build, testes e artefatos ainda não confirmados.
+- Limite desta entrega parcial: a aba remota abre o assistente na tela do PC; não executa o alinhamento completo remotamente no navegador. A UI IA continua sendo uma janela auxiliar aberta pelo botão do layout atual. Integração remota mais profunda de estados/ações de preparação ainda precisa de validação/implementação.
+- Preparação: `WhisperXSetupService` e o script `ai/whisperx-aligner/prepare_whisperx_pt.ps1` já são empacotados pelo projeto e executados pelo próprio aplicativo; o usuário não precisa abrir PowerShell. A preparação do modelo permanece iniciada pela interface IA e exige conexão na primeira instalação. Não afirmar que o modelo já vem pré-instalado no instalador.
+- Próximas ações: validar CI final; corrigir falhas concretas; revisar diff de XAML e HTML remoto; finalizar integração de estado/ação IA necessária no controle remoto; confirmar o empacotamento dos quatro artefatos antes de pedir teste ao usuário.
