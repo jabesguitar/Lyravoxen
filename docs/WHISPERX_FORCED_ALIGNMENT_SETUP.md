@@ -110,3 +110,10 @@ A preparação tenta instalar Python 3.11 e FFmpeg para o usuário via WinGet qu
 - A preparação verifica disponibilidade do ambiente, não precisão musical. Todo resultado continua NeedsReview.
 O assistente também registra o caminho absoluto de ffmpeg.exe em ffmpeg.path e o cliente injeta esse diretório no PATH do worker. Isso permite usar o FFmpeg instalado pelo WinGet mesmo que o processo principal do Lyravoxen tenha iniciado antes da instalação.
 Ajuste do provisionamento FFmpeg: usar o pacote WinGet Gyan.FFmpeg (sem --scope explícito), cujo manifesto cria o alias de comando ffmpeg. O pacote Gyan.FFmpeg.Shared não é mais usado. A instalação segue via WinGet com validação do executável localizado.
+
+
+## Estado do pacote final — 2026-12-06
+
+O Run #2332 / `47728745464` compilou e publicou com sucesso o instalador Windows x64 (`16021320963`), o build x64 (`16020557142`) e o portable ZIP (`16020267588`). O workflow verificou explicitamente a presença dos assets `align.py`, `prepare_whisperx_pt.ps1` e `verify_model.py` no pacote. A preparação do WhisperX/modelo não é parte do build e deve ser feita uma vez no PC de teste; requer internet para instalação/cache inicial e espaço livre de vários GB. Depois execute `-OfflineVerify -HashModelFiles`; somente então o runner aceita o manifesto offline.
+
+A compilação CI não executa alinhamento de canto nem valida precisão acústica. O motor permanece experimental/opt-in e os resultados permanecem NeedsReview.
