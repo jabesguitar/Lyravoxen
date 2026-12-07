@@ -57,7 +57,7 @@ def main() -> int:
         raise AssertionError("script de splash não gera o arquivo declarado no csproj.")
 
     worker = (ROOT / "tools/whisperx-aligner/align.py").read_text(encoding="utf-8")
-    for token in ('HF_HUB_OFFLINE", "1"', 'TRANSFORMERS_OFFLINE", "1"', "protocolVersion"):
+    for token in ('os.environ["HF_HUB_OFFLINE"] = "1"', 'os.environ["TRANSFORMERS_OFFLINE"] = "1"', 'request.get("protocolVersion")'):
         if token not in worker:
             raise AssertionError(f"worker WhisperX não contém proteção/contrato obrigatório: {token}")
 
