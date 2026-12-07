@@ -4417,3 +4417,11 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Equipe #2706 / run 47909761801: OfflineTests e C# static checks passaram; Playwright Chromium estava em instalação na última consulta, antes dos testes de formulário/móvel.
 - Os cinco arquivos funcionais/testes do C7a foram comparados por blob SHA e estão idênticos nas duas branches.
 - Nenhum teste de áudio real, WhisperX com canto, Holyrics ou PC físico foi executado.
+
+
+## Preparação do sublote C7b — falha de pipe/BrokenPipe do worker (07/12/2026)
+- Proposta técnica do agente, ainda não implementada e sem atribuição de escopo histórico ao C7 original: tratar IOException quando o worker fecha stdin/stdout antes de concluir.
+- Auditoria após C7a: AlignAsync protege cancelamento/timeout e observa as tarefas de stream, mas não possui tratamento específico para falha de pipe (IOException). Um worker que fecha stdin inesperadamente pode deixar a operação falhar sem executar a mesma rotina de encerramento.
+- Escopo planejado: tratar IOException no ciclo de comunicação; encerrar a árvore do worker via WorkerProcessLifecycle; observar stdout/stderr; lançar erro de domínio claro sem expor stderr sensível; preservar exceção original como InnerException.
+- Teste planejado: processo fixture fecha stdin e continua vivo; o processo pai confirma BrokenPipe ao escrever, chama o mesmo helper de encerramento e confirma que o worker termina. Sem rede, PowerShell, modelos ou áudio.
+- Gate: não enviar C7b enquanto C7a #2705/#2706 estiverem ativos; aguardar builds Windows terminais nas duas variantes.
