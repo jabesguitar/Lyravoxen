@@ -418,3 +418,15 @@ if 'IsSafeAutomaticMatch(preview, videoId)' not in next_text or 'RequiresSyncRev
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
 print('csharp_lint: verificações estáticas, continuidade e regressões atuais passaram.')
+
+# Assistente IA: the scope selector is a WPF control even though this project
+# also references Windows Forms. Keep the type explicit to avoid CS0104.
+ai_panel = ROOT / "src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs"
+if ai_panel.is_file():
+    ai_source = ai_panel.read_text(encoding="utf-8")
+    if "var searchScopeSelector = new System.Windows.Controls.ComboBox" not in ai_source:
+        problems.append("Assistente IA: search scope selector must explicitly use the WPF ComboBox")
+    if "var searchScopeSelector = new ComboBox" in ai_source:
+        problems.append("Assistente IA: unqualified ComboBox reintroduces WPF/WinForms CS0104 ambiguity")
+else:
+    problems.append("Assistente IA: MainWindow.AiQuickPanel.cs is missing")
