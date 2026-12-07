@@ -1,0 +1,83 @@
+<!-- Read AGENTS.md before modifying this project. It is the continuity and safety source of truth. -->
+# D1 — Separação vocal / stems
+
+## Objetivo
+Preparar separação vocal local e intercambiável para melhorar a análise de canto, sem substituir o áudio original nem o WhisperX. A primeira entrega é somente um contrato de integridade; nenhum modelo neural é provisionado ou chamado.
+
+## Estado
+- Contrato de manifesto: `VocalSeparationManifest`.
+- Validador independente: `VocalStemManifestValidator`.
+- Testes sintéticos de contrato em `tests/Lyravoxen.OfflineTests`.
+- Sem UI, XAML, alteração de player/roteador, integração ao alinhador ou download de pesos.
+- Resultados de separação ainda não são consumidos pelo fluxo de sincronismo.
+
+## Contrato
+Cada execução futura deverá fixar:
+- schema version, engine ID/version e model ID/revision;
+- SPDX separado para código e pesos;
+- SHA-256 do modelo e do áudio original;
+- duração, sample rate e canais da origem;
+- cada stem com tipo, caminho relativo confinado, SHA-256, tamanho, duração, sample rate, canais e encoding.
+
+O validador rejeita: versão desconhecida, metadados incompletos, hash malformado, hash da origem divergente, arquivos ausentes, path traversal, stem duplicado, duração divergente em mais de 50 ms, sample rate diferente, canais inválidos e formatos fora da allowlist WAV/FLAC. Duração e timeline da origem são preservadas; não há resampling ou ajuste silencioso.
+
+## Política de stems
+- Obrigatórios para o primeiro adaptador: vocals + instrumental.
+- Stems opcionais futuros: drums, bass e other; cada engine declara capacidades.
+- Todos os stems precisam ter a mesma duração de origem (tolerância técnica de 50 ms, sem truncar/pad automaticamente).
+- A timeline original não muda; timestamps de análise são relativos ao áudio original.
+- Separação é uma fonte alternativa de análise, nunca substituição destrutiva do áudio.
+- Comparar alinhamento sobre mistura original e vocal stem. Divergência material, clipping, perda de palavras ou instabilidade mantém NeedsReview.
+
+## Tecnologias e licença
+### Demucs
+Código: MIT no repositório oficial. Isso não autoriza automaticamente redistribuir pesos. A licença/proveniência dos pesos deve ser aprovada por checkpoint; a relação com MUSDB18-HQ requer análise legal. Sem inclusão automática nos instaladores.
+- Windows é suportado em 64 bits; GPU NVIDIA exige PyTorch CUDA e VRAM. CPU é fallback, potencialmente lento.
+- Demucs documenta que CPU pode levar aproximadamente 1,5x duração do áudio para uma faixa de 4 minutos, estimativa do upstream, não benchmark Lyravoxen.
+- Múltiplos jobs podem multiplicar a RAM: manter concorrência 1 por padrão.
+
+### UVR / MDX-Net
+Candidato para investigação inicial: os modelos treinados pela equipe UVR têm declaração pública de uso por terceiros sob MIT com crédito. A validação ainda deve ser feita checkpoint por checkpoint, guardando a URL oficial, licença do arquivo de pesos, revisão/hash e avisos. Não generalizar essa declaração a modelos de terceiros distribuídos pela GUI.
+
+### BS-RoFormer / MelBand RoFormer
+A arquitetura/código pode usar licença MIT, mas isso não determina a licença de pesos. Checkpoints sem licença explícita e proveniência ficam BLOCKED; não baixar nem redistribuir.
+
+## Recursos e compatibilidade
+Não há requisito de GPU para o contrato nem para a aplicação-base.
+- CPU: perfil conservador, um worker de cada vez, limites de threads e memória monitorados.
+- NVIDIA CUDA: habilitar só quando a GPU e VRAM forem detectadas e combinação runtime/modelo for suportada.
+- AMD/Intel GPU: sem suporte presumido; fallback CPU até adapter/runtime validado.
+- x64 Windows 10/11: validação alvo; não afirmar suporte físico antes de CI e ensaio em máquinas reais.
+- RAM/VRAM/armazenamento: calcular a partir do manifesto exato do checkpoint e runtime; não usar estimativas genéricas como gate de instalação.
+- Não baixar modelos grandes antes de exibir tamanho, espaço livre, licença, dispositivo, versão e consentimento.
+
+## Fluxo de execução futuro
+1. Validar entrada local e origem autorizada.
+2. Criar pasta temporária exclusiva e manifesto imutável.
+3. Iniciar worker isolado, sem shell, com timeout/cancelamento e árvore de processo monitorada.
+4. Desligar rede por padrão após provisionamento do runtime/modelo.
+5. Gerar vocals + instrumental (e stems declarados).
+6. Validar arquivo, hash, duração, sample rate, canais, encoding, clipping e ausência de NaN/Inf.
+7. Comparar áudio original e stems; salvar saída sem sobrescrever.
+8. Expor relatório de qualidade/recursos e estado NeedsReview.
+9. Passar o stem para o alinhador apenas em experimento explícito e comparável; preservar o resultado original.
+
+## Critérios de testes seguintes
+- WAV sintético válido e WAV com duração divergente.
+- Hash alterado/truncado e arquivos ausentes.
+- FLAC/WAV aceitos; MP3 comprimido rejeitado como stem de produção inicial.
+- Path traversal, symlink/junction, reparse point e nomes duplicados.
+- Canal/sample rate/duração incompatíveis.
+- silêncio inesperado, clipping, NaN/Inf e áudio vazio.
+- cancelamento, timeout, worker pendurado, BrokenPipe e limpeza.
+- original nunca sobrescrito; outputs nunca substituídos sem consentimento.
+- comparação original vs stem com métricas de alinhamento e detecção de regressão.
+- benchmark por hardware real: CPU/RAM/VRAM/pico observado/tempo/tamanho do output.
+
+## Decisões e pendências
+- Mantido o WhisperX atual como baseline; nenhum motor foi substituído.
+- Demucs permanece experimental enquanto pesos e licenças não forem aprovados.
+- UVR/MDX é candidato de pesquisa, sem integração aprovada.
+- BS-RoFormer com weights sem licença é bloqueado.
+- Não existe evidência acústica PT-BR nem aceite Windows/Holyrics gerada por este lote.
+- Próximas etapas: D1b worker/fixtures de áudio, D1c comparação controlada original vs vocals, D2 fonemas/refrões/repetições/drift, E1 router e NeedsReview.
