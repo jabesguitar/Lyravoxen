@@ -216,9 +216,6 @@ def summarize_process_samples(samples, sample_interval_seconds, elapsed_seconds)
     }
 def terminate_worker_tree(process, process_group_id=None, grace_seconds=1.0):
     """Terminate a worker and its descendants without waiting indefinitely."""
-    if process.poll() is not None:
-        return
-
     if sys.platform == "win32":
         try:
             subprocess.run(
@@ -238,13 +235,18 @@ def terminate_worker_tree(process, process_group_id=None, grace_seconds=1.0):
         import os
         import signal
         target_group = process_group_id if process_group_id is not None else process.pid
+        group_exists = True
         try:
             os.killpg(target_group, signal.SIGTERM)
-        except (ProcessLookupError, PermissionError, OSError):
+        except ProcessLookupError:
+            group_exists = False
+        except (PermissionError, OSError):
             pass
-        try:
-            process.wait(timeout=max(0.1, grace_seconds))
-        except subprocess.TimeoutExpired:
+        if group_exists:
+            try:
+                process.wait(timeout=max(0.1, grace_seconds))
+            except subprocess.TimeoutExpired:
+                pass
             try:
                 os.killpg(target_group, signal.SIGKILL)
             except (ProcessLookupError, PermissionError, OSError):
