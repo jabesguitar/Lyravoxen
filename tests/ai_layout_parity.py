@@ -151,6 +151,22 @@ require("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
         "AiWorkspaceHost.Children.Add(root)", "WorkspaceTabs.SelectedItem = AiWorkspaceTab",
         "private bool _aiWorkspaceInitialized", "using Brush = System.Windows.Media.Brush;", "TryFindResource(\"Accent\")",
         "setupStatus.Visibility = Visibility.Visible", "setupBar.Visibility = Visibility.Visible")
+
+ai_browser = read("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs")
+for token in ('searchScopeSelector.Items.Add("Música e letras")',
+              'searchScopeSelector.Items.Add("Pesquisa geral")',
+              'searchScopeSelector.SelectedIndex = 0',
+              'var suffix = searchScopeSelector.SelectedIndex == 0 ? " música letra" : ""',
+              'Uri.TryCreate(target, UriKind.Absolute, out var uri)',
+              'uri.Scheme == Uri.UriSchemeHttp',
+              'uri.Scheme == Uri.UriSchemeHttps',
+              'browser.CoreWebView2.GoBack()',
+              'browser.CoreWebView2.GoForward()',
+              'browser.CoreWebView2?.Reload()',
+              'addressBar.KeyDown',
+              'goButton.Click'):
+    if token not in ai_browser:
+        raise AssertionError(f"Assistente IA: falta integração de navegação/pesquisa: {token}")
 legacy_ai_panel = read("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs")
 for forbidden in ("private Window? _aiQuickPanel", "var panel = new Window", "new Window", "panel.Show();", "panel.Content = root;"):
     if forbidden in legacy_ai_panel:
