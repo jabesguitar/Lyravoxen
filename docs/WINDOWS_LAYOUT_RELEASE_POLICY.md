@@ -68,3 +68,15 @@ Essas branches preservam os respectivos XAMLs de referência. Antes de qualquer 
 - [ ] Nenhum merge em `main` sem autorização explícita.
 
 **Regra final:** o padrão de entrega do Lyravoxen Windows passa a ser sempre o par Principal + Equipe, cada um com instalador + portable. Uma entrega com apenas uma versão ou apenas um formato é parcial e deve ser identificada como tal.
+
+
+## Regra absoluta de preservação do layout novo (07/12/2026)
+
+1. O layout novo aprovado de cada variante é a única base de interface autorizada. Principal = feature/ai-sync-original-left; Equipe = feature/ai-sync-equipe-right.
+2. Nenhuma alteração de layout é permitida sem solicitação explícita do usuário para mudança, renovação ou criação de layout. A integração de recursos não é autorização para redesenhar, substituir, restaurar ou alterar a geometria.
+3. É proibido usar XAML ou painel antigo como base. Reutilizar o motor IA existente (serviços, modelos, processamento e contratos) e adaptar somente a camada de integração para os controles atuais.
+4. Não recriar a IA nem recomeçar etapas concluídas. Mapear dependências, separar código funcional de UI obsoleta e portar seletivamente.
+5. Integrar IA também ao controle remoto atual, preservando layout, navegação, comandos e áreas existentes. Não restaurar arquivos remotos antigos do branch IA.
+6. Remover painel/arquivos antigos apenas após análise de referências e dependências. A remoção da UI obsoleta não pode apagar serviços/modelos úteis.
+7. Dependências, preparação e inicialização devem ser incorporadas ao instalador/aplicativo. O usuário não deve depender de PowerShell ou configuração manual.
+8. Registrar esta regra nos documentos RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md e obedecê-la em todas as conversas/commits futuros.
