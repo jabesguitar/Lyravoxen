@@ -42,7 +42,7 @@ public static class LyricOccurrenceIndexer
             {
                 var previousLineStart = lineStarts[lineIndex];
                 var previousLineEnd = lineStarts[lineIndex + 1];
-                var isBlankLine = string.IsNullOrWhiteSpace(lyrics.AsSpan(previousLineStart, previousLineEnd - previousLineStart));
+                var isBlankLine = lyrics.AsSpan(previousLineStart, previousLineEnd - previousLineStart).Trim().IsEmpty;
                 if (isBlankLine && !insideBlankLineRun)
                     stanzaIndex++;
                 insideBlankLineRun = isBlankLine;
