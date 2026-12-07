@@ -146,3 +146,14 @@ A auditoria identificou que o worker retorna CPU média do processo e RSS observ
 - Não pontuar esse lote; progresso permanece 92/100. Os 6 pontos acústicos exigem três gravações pt-BR reais autorizadas, letras exatas e anotações humanas independentes. Os 2 pontos restantes exigem PC Windows/Holyrics e projeção real.
 - Pendências para próxima sessão: obter 3 gravações autorizadas distintas musicalmente e letras exatas; rodar duas vezes cada no WhisperX CPU/offline português; coletar referências independentes com seção/ocorrência/camada; avaliar cobertura/omissões/extras/mediana/P95/drift/estabilidade/CPU/RAM/duração; depois aceite físico no Windows com áudio local, pause/resume/seek/troca, projeção palavra a palavra e Holyrics QuickPresentation/permissões/fallback.
 - Restrições: main intocada, sem merge; não misturar Android/APK/DeX/PhoneBox; NeedsReview e aprovação humana mantidos.
+
+## Lote 64 — score acústico por palavra e benchmark de motores alternativos (2026-12-07)
+
+- O runner `run_validation_batch.py` agora preserva o campo `score` CTC por palavra no CSV previsto. O conversor `annotations_to_json.py` preserva esse valor no JSON de avaliação e rejeita scores não finitos ou fora de [0,1].
+- `evaluate_alignment.py` reporta distribuição de score (quantidade disponível/ausente, mediana, P05/P95 e contagens abaixo de 0,3/0,5/0,6), globalmente, por grupo e por palavra pareada. Esses limites são somente faixas diagnósticas, não gates de aprovação.
+- O score CTC não é probabilidade calibrada de confiança e não pode aprovar automaticamente uma sincronização. A relação entre score e erro temporal precisa ser medida com referência humana independente em gravações cantadas pt-BR.
+- Teste determinístico `tests/whisperx_evaluator_tests.py` cobre preservação do score, ausência como NÃO MEDIDO, rejeição de valor fora de faixa e isolamento de ocorrência/camada.
+- Pesquisa documentada em `docs/AI_SINGING_ALIGNMENT_TECH_RESEARCH.md`: turbo-lyrics é candidato para shadow benchmark por VAD/packing de regiões vocais, emissões CTC compartilhadas, curinga entre linhas e gate de qualidade. Benchmarks publicados são de uma música em alemão e hardware específico; não provam precisão pt-BR/Windows.
+- turbo-roformer: código MIT, porém pesos de terceiros com termos próprios; fast path publicado depende de Linux x86-64/AVX512-BF16 e Windows usa caminho FP32 sem benchmark publicado. Não empacotar pesos nem ativar separação por padrão sem licença e benchmark.
+- Decisão atual: WhisperX continua motor padrão e fallback; alternativas somente em modo sombra, sem alterar cues nem perfis. NeedsReview e aprovação humana permanecem obrigatórios.
+- Limite: não há gravações autorizadas pt-BR e anotações independentes disponíveis nesta execução. Nenhum resultado acústico novo foi medido; progresso ponderado não aumenta por pesquisa, código de avaliação ou CI.
