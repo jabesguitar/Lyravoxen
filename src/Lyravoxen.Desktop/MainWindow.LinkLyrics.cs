@@ -375,6 +375,8 @@ public partial class MainWindow
     private async Task CheckCurrentVideoLyricsAsync(string videoId)
     {
         var token = ++_linkCheckToken;
+        var manualLyricsSnapshot = ManualLyricsBox.Text;
+        var targetVideo = _currentVideo;
         try
         {
             _currentCatalogLyrics = null;
@@ -429,6 +431,17 @@ public partial class MainWindow
                 !string.IsNullOrWhiteSpace(preview.PlainText) &&
                 await TryApplyValidatedYouTubeProfileAsync(videoId, preview.PlainText, token))
                 return;
+
+            if (targetVideo is not null &&
+                TryAutoApplyLiveLyrics(videoId, targetVideo, manualLyricsSnapshot, preview))
+            {
+                const string autoSaved = "IA: correspondência segura confirmada; letra e sincronização salvas na biblioteca.";
+                LinkLyricsStatusText.Text = autoSaved;
+                UrlLyricsHintText.Text = autoSaved;
+                StatusText.Text = autoSaved;
+                PublishAiPreparationMessage(autoSaved);
+                return;
+            }
 
             if (preview.Availability == LyricsAvailability.Synced &&
                 TryApplyCatalogSynchronizedLyrics(videoId, preview))
