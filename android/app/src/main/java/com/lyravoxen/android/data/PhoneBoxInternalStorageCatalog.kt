@@ -30,7 +30,7 @@ internal class PhoneBoxInternalStorageCatalog(
      * Call only when no receive session is active.
      */
     fun cleanupAbandonedPartials(): Int {
-        val stagingPattern = Regex("^\\\\..+\\\\.[A-Za-z0-9_-]{1,64}\\\\.partial$")
+        val stagingPattern = Regex("^\\..+\\.[A-Za-z0-9_-]{1,64}\\.partial$")
         var removed = 0
         root.listFiles().orEmpty().forEach { candidate ->
             val lexical = candidate.absoluteFile
