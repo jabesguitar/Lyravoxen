@@ -1846,7 +1846,7 @@ try
         CreateNoWindow = true
     };
     batchGuardStart.ArgumentList.Add("-c");
-    batchGuardStart.ArgumentList.Add("""
+    batchGuardStart.ArgumentList.Add(""""
     import importlib.util, pathlib, sys, tempfile
     script = pathlib.Path(sys.argv[1])
     spec = importlib.util.spec_from_file_location("batch_runner", script)
@@ -1920,7 +1920,7 @@ try
     assert telemetry["elapsed_seconds"] >= 0.6
     print("batch resource sampling contract passed")
     print("batch input/output guards passed")
-    """);
+    """");
     batchGuardStart.ArgumentList.Add(batchRunner);
     using var batchGuardProcess = Process.Start(batchGuardStart);
     if (batchGuardProcess is null)
