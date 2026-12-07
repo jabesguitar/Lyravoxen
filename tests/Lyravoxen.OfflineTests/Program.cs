@@ -581,28 +581,27 @@ try
     catch (InvalidDataException) { rejectedHtml = true; }
     Assert(rejectedHtml, "recusa página HTML apresentada como arquivo de áudio");
 
-    // D1d: physical PCM signal-quality diagnostics (flags are advisory only).
-    var healthyWav = Path.Combine(sourceDir, "healthy-signal.wav");
-    File.WriteAllBytes(healthyWav, MakePcmWav(new short[] { -12000, 12000, 8000, -8000 }));
+    // D1d: streaming PCM diagnostics with the same fixture helper used by Principal.
+    var healthyWav = Path.Combine(root, "signal-healthy.wav");
+    await File.WriteAllBytesAsync(healthyWav, MakePcmWav(new short[] { -12000, 12000, 8000, -8000 }));
     var healthySignal = WaveAudioSignalAnalyzer.Analyze(healthyWav);
     Assert(healthySignal.SampleCount == 4 && healthySignal.PeakAmplitude < 0.5 &&
            !healthySignal.HasClipping && !healthySignal.HasDcOffset && !healthySignal.IsMostlySilent,
-        "D1d measures a healthy synthetic PCM signal without false quality flags");
+        "D1d measures healthy PCM without false quality flags");
 
-    var silentWav = Path.Combine(sourceDir, "silent-signal.wav");
-    File.WriteAllBytes(silentWav, MakePcmWav(new short[] { 0, 0, 0, 0, 0, 0 }));
+    var silentWav = Path.Combine(root, "signal-silent.wav");
+    await File.WriteAllBytesAsync(silentWav, MakePcmWav(new short[] { 0, 0, 0, 0, 0, 0 }));
     var silentSignal = WaveAudioSignalAnalyzer.Analyze(silentWav);
     Assert(silentSignal.IsMostlySilent && silentSignal.NearSilentSampleFraction == 1 &&
            silentSignal.RmsAmplitude == 0 && silentSignal.Flags.Contains("mostly_silent"),
-        "D1d identifies a mostly silent PCM stem");
+        "D1d identifies silent PCM");
 
-    var clippedWav = Path.Combine(sourceDir, "clipped-signal.wav");
-    File.WriteAllBytes(clippedWav, MakePcmWav(new short[] { 32767, 32767, 32767, 32767 }));
+    var clippedWav = Path.Combine(root, "signal-clipped.wav");
+    await File.WriteAllBytesAsync(clippedWav, MakePcmWav(new short[] { 32767, 32767, 32767, 32767 }));
     var clippedSignal = WaveAudioSignalAnalyzer.Analyze(clippedWav);
     Assert(clippedSignal.HasClipping && clippedSignal.ClippedSampleFraction == 1 &&
            clippedSignal.HasDcOffset && clippedSignal.Flags.Contains("clipping"),
-        "D1d identifies clipped PCM and DC offset without modifying the audio");
-
+        "D1d identifies clipped PCM and DC offset");
     Assert(BrowserRequestPolicy.ShouldBlockRequest(new Uri("https://www.youtube.com/pagead/interaction/"), new[] { "youtube.com", "googlevideo.com" }, new[] { "doubleclick.net" }, Array.Empty<string>()),
         "bloqueia endpoint conhecido de anúncios do YouTube");
     Assert(BrowserRequestPolicy.ShouldBlockRequest(new Uri("https://www.youtube.com/api/stats/ads"), new[] { "youtube.com", "googlevideo.com" }, Array.Empty<string>(), Array.Empty<string>()),
