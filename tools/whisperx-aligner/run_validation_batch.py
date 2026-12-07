@@ -61,6 +61,34 @@ def register_unique_audio_hash(seen_hashes, digest, case_id):
     seen_hashes[digest] = case_id
 
 
+TIMING_FIELDS = (
+    "imports_seconds", "audio_load_seconds", "model_load_seconds",
+    "alignment_seconds", "postprocess_seconds", "worker_total_seconds"
+)
+
+
+def validate_timings(timings, prefix="worker"):
+    """Validate optional phase timings without treating missing measurements as zero."""
+    if timings is None:
+        return {}
+    if not isinstance(timings, dict):
+        raise ValueError(f"{prefix}: timings must be an object")
+    validated = {}
+    for field in TIMING_FIELDS:
+        value = timings.get(field)
+        if value is None:
+            validated[field] = None
+            continue
+        try:
+            number = float(value)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{prefix}: timings.{field} must be numeric") from exc
+        if not math.isfinite(number) or number < 0:
+            raise ValueError(f"{prefix}: timings.{field} must be finite and non-negative")
+        validated[field] = round(number, 3)
+    return validated
+
+
 def validate_worker_response(response, case_id, run_index):
     prefix = f"{case_id} run {run_index}"
     if not isinstance(response, dict):
@@ -100,6 +128,7 @@ def validate_worker_response(response, case_id, run_index):
                 raise ValueError(f"{prefix}: words[{index}].score must be numeric") from exc
             if not math.isfinite(score) or score < 0 or score > 1:
                 raise ValueError(f"{prefix}: words[{index}].score must be between zero and one")
+    validate_timings(response.get("timings", {}), prefix)
     resources = response.get("resources", {})
     if not isinstance(resources, dict):
         raise ValueError(f"{prefix}: resources must be an object")
@@ -535,6 +564,7 @@ def main():
                     "audio_sha256": audio_sha256,
                     "lyrics_sha256": lyrics_sha256,
                     "audio_duration_seconds": response.get("duration_seconds"),
+                    "timings": validate_timings(response.get("timings", {}), f"{case_id} run {run_index}"),
                     "resources": {
                         "worker_reported": response.get("resources", {}),
                         "runner_observed": observed_resources
@@ -564,7 +594,7 @@ def main():
             "environment": environment,
             "results": results,
             "repeatability": repeatability,
-            "note": "Predicted CSV files require manual section_id/occurrence_id annotation before comparison. Outputs may contain protected lyrics/audio-derived content; keep them outside Git."
+            "note": "Predicted CSV files require manual section_id/occurrence_id annotation before comparison. Phase timings separate imports, audio loading, model loading, alignment and post-processing; worker_total_seconds includes worker startup. Outputs may contain protected lyrics/audio-derived content; keep them outside Git."
         }
         (args.output_dir / "batch_summary.json").write_text(
             json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
