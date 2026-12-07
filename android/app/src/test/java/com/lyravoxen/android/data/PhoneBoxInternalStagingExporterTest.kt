@@ -6,6 +6,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
+import java.io.IOException
 import java.io.OutputStream
 import java.security.MessageDigest
 
@@ -204,6 +205,56 @@ class PhoneBoxInternalStagingExporterTest {
         assertArrayEquals(byteArrayOf(9), File(renameRoot, "tx_rename.bin").readBytes())
 
         listOf(cancelRoot, incompleteRoot, integrityRoot, closeRoot, renameRoot).forEach { it.deleteRecursively() }
+    }
+
+    @Test fun internalExporterDeletesCreatedPartialIfOutputStreamCannotBeOpened() {
+        val payload = "cannot open".toByteArray()
+        class CannotOpenProvider : PhoneBoxDocumentProvider {
+            var deleted = false
+            override fun createDocument(parentTreeUri: String, mimeType: String, displayName: String) =
+                "internal-staging://created/$displayName"
+            override fun openOutputStream(documentUri: String): OutputStream? = null
+            override fun renameDocument(documentUri: String, newDisplayName: String): String? = null
+            override fun deleteDocument(documentUri: String): Boolean {
+                deleted = documentUri.startsWith("internal-staging://created/")
+                return deleted
+            }
+        }
+        val provider = CannotOpenProvider()
+        val root = tempDirectory()
+        try {
+            assertThrows(IllegalStateException::class.java) {
+                PhoneBoxInternalStagingExporter(root, provider) { 4096L }.beginAuthorized(grant(payload))
+            }
+            assertTrue(provider.deleted)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test fun sessionDeletesInternalStagingWhenOutputWriteThrows() {
+        val payload = "write failure".toByteArray()
+        class TrackingProvider : PhoneBoxDocumentProvider {
+            var deleted = false
+            override fun createDocument(parentTreeUri: String, mimeType: String, displayName: String) = "internal://staging"
+            override fun openOutputStream(documentUri: String): OutputStream? = null
+            override fun renameDocument(documentUri: String, newDisplayName: String): String? = null
+            override fun deleteDocument(documentUri: String): Boolean { deleted = true; return true }
+        }
+        val provider = TrackingProvider()
+        val session = PhoneBoxStagingSession(
+            provider,
+            "internal://staging",
+            "write.bin",
+            object : OutputStream() {
+                override fun write(value: Int) { throw IOException("simulated internal write failure") }
+                override fun write(buffer: ByteArray, offset: Int, length: Int) { throw IOException("simulated internal write failure") }
+            },
+            PhoneBoxTransferIntegrityVerifier(payload.size.toLong(), sha(payload), 4096),
+            cleanupOnAbort = true
+        )
+        assertThrows(IOException::class.java) { session.write(payload) }
+        assertTrue(provider.deleted)
     }
 
     @Test fun internalAbortPathsCleanOnlyTheCurrentPartialDocument() {
