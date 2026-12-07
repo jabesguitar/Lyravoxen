@@ -945,6 +945,9 @@
   </TabControl>
  </Grid>
  </TabItem>
+ <TabItem x:Name="AiWorkspaceTab" Header="✨ Assistente IA">
+  <Grid x:Name="AiWorkspaceHost" Margin="8"/>
+ </TabItem>
 </TabControl>
   <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="38" Height="38" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="58,0,0,62" Stretch="Uniform" Opacity="0.92" IsHitTestVisible="False">
    <Image.Effect><DropShadowEffect Color="{DynamicResource Color_13C8E4}" BlurRadius="18" ShadowDepth="0" Opacity="0.62"/></Image.Effect>
