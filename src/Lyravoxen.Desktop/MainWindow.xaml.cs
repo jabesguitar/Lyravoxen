@@ -1956,6 +1956,7 @@ public partial class MainWindow : Window
             return;
         }
         _manualDraftCues.Clear();
+        ResetAiWordDraft();
         _manualDraftProjectionActive = true;
         _liveTranscriptBuffer.Clear();
         _unmatchedTranscriptBlocks = 0;
@@ -2042,6 +2043,8 @@ public partial class MainWindow : Window
             _unmatchedTranscriptBlocks = 0;
             _liveTranscriptBuffer.Clear();
             var matchedIndex = match;
+            if (matchedIndex >= 0 && matchedIndex < _manualDraftLines.Count)
+                CaptureAiWordCues(_manualDraftLines[matchedIndex], e.WordCues);
             var estimatedSeconds = Math.Max(0, e.AudioStartSeconds + 0.5);
             double? lastCueSeconds = _manualDraftCues.Count > 0 ? _manualDraftCues[^1].Seconds : null;
 
