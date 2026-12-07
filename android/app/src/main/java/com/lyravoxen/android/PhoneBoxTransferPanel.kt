@@ -56,6 +56,7 @@ import com.lyravoxen.android.data.PhoneBoxPeerEndpoint
 import com.lyravoxen.android.data.PhoneBoxPeerEndpointPolicy
 import com.lyravoxen.android.data.PhoneBoxPeerIdentityBundle
 import com.lyravoxen.android.data.PhoneBoxPeerIdentityStore
+import com.lyravoxen.android.data.PhoneBoxSafReadGrantPolicy
 import com.lyravoxen.android.data.PhoneBoxStagingOutcome
 import com.lyravoxen.android.data.PhoneBoxTransferDestination
 import com.lyravoxen.android.data.PhoneBoxTransferReceiver
@@ -118,10 +119,10 @@ internal fun PhoneBoxTransferPanel(
     var detectedIpv4 by remember { mutableStateOf<List<String>>(emptyList()) }
     var receiveQuotaBytes by remember { mutableStateOf(0L) }
     var sendLimitBytes by remember { mutableStateOf(0L) }
-    var selectedUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var selectedUriGrantPersisted by rememberSaveable { mutableStateOf(false) }
-    var selectedFileName by rememberSaveable { mutableStateOf("") }
-    var selectedMimeType by rememberSaveable { mutableStateOf("application/octet-stream") }
+    var selectedUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedFileName by remember { mutableStateOf("") }
+    var selectedMimeType by remember { mutableStateOf("application/octet-stream") }
+    var resolvingSelectedFile by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
@@ -137,7 +138,7 @@ internal fun PhoneBoxTransferPanel(
     val localEndpoint = parsePhoneBoxPrivateEndpoint(localIpv4, localPort)
     val remoteEndpoint = parsePhoneBoxPrivateEndpoint(remoteIpv4, remotePort)
     val sendEnabled = !loading && !busy && identity != null && selectedPeer != null &&
-        selectedUri != null && remoteEndpoint != null && sendLimitBytes > 0L
+        selectedUri != null && !resolvingSelectedFile && remoteEndpoint != null && sendLimitBytes > 0L
     val receiveEnabled = !loading && !busy && identity != null && selectedPeer != null &&
         localEndpoint != null && receiveQuotaBytes > 0L
 
@@ -146,27 +147,31 @@ internal fun PhoneBoxTransferPanel(
     ) { uri ->
         if (uri != null) {
             selectedUri = uri
-            selectedUriGrantPersisted = runCatching {
+            resolvingSelectedFile = true
+            val persistedGrant = PhoneBoxSafReadGrantPolicy.retainReadPermission {
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
-                true
-            }.getOrDefault(false)
+            }
             scope.launch {
                 val metadata = withContext(Dispatchers.IO) {
                     phoneBoxDisplayName(context, uri) to (
-                        context.contentResolver.getType(uri)
+                        runCatching { context.contentResolver.getType(uri) }
+                            .getOrNull()
                             ?.takeIf { it.isNotBlank() }
                             ?: "application/octet-stream"
                     )
                 }
-                selectedFileName = metadata.first
-                selectedMimeType = metadata.second
-                status = if (selectedUriGrantPersisted) {
-                    "Arquivo selecionado com permissão de leitura persistente. Revise o dispositivo e confirme o envio."
-                } else {
-                    "Arquivo selecionado. Este provedor não confirmou permissão persistente; mantenha o documento acessível até concluir o envio."
+                if (selectedUri == uri) {
+                    selectedFileName = metadata.first
+                    selectedMimeType = metadata.second
+                    resolvingSelectedFile = false
+                    status = if (persistedGrant) {
+                        "Arquivo selecionado com permissão de leitura persistente. Revise o dispositivo e confirme o envio."
+                    } else {
+                        "Arquivo selecionado. Este provedor não confirmou permissão persistente; mantenha o documento acessível até concluir o envio."
+                    }
                 }
             }
         }

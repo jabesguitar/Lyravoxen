@@ -24,6 +24,10 @@ class PhoneBoxSafStagingExporterTest {
             renamedTo = newDisplayName
             return renameResult
         }
+        override fun deleteDocument(documentUri: String): Boolean {
+            deleted = true
+            return true
+        }
     }
 
     private fun sha256(data: ByteArray) =
