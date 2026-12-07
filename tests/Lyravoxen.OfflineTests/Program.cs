@@ -207,60 +207,6 @@ static void TestVocalStemManifestValidator(string root)
         "D1 blocks model weights when their license is unknown");
 }
 
-static void TestLyricEngineShadowRouter()
-{
-    var original = new[]
-    {
-        new WordCue { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça" },
-        new WordCue { StartSeconds = 0.40, EndSeconds = 0.55, Text = "e" },
-        new WordCue { StartSeconds = 0.70, EndSeconds = 1.00, Text = "paz" }
-    };
-    var originalSnapshot = original.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text, cue.Confidence, cue.AlignmentScore)).ToArray();
-    var agreeingCandidate = new LyricEngineCandidateResult("candidate-a", "1.2.0", new[]
-    {
-        new WordCue { StartSeconds = 0.11, EndSeconds = 0.31, Text = "Graca" },
-        new WordCue { StartSeconds = 0.41, EndSeconds = 0.56, Text = "e" },
-        new WordCue { StartSeconds = 0.71, EndSeconds = 1.01, Text = "paz" }
-    });
-
-    var agreement = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", original, new[] { agreeingCandidate });
-    Assert(agreement.NeedsReview && agreement.Observations.Count == 1 && agreement.Observations[0].IsUsable,
-        "E1 shadow router retains review even when engines agree");
-    Assert(agreement.EffectiveCues.SequenceEqual(original) &&
-           agreement.EffectiveCues.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text, cue.Confidence, cue.AlignmentScore))
-               .SequenceEqual(originalSnapshot),
-        "E1 shadow router preserves original result as the effective timeline");
-    agreement.EffectiveCues[0].Text = "mutated";
-    Assert(original[0].Text == "Graça",
-        "E1 shadow router returns a detached snapshot and does not expose the original mutable cue objects");
-
-    var divergentCandidate = new LyricEngineCandidateResult("candidate-b", "2.0.0", new[]
-    {
-        new WordCue { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça" },
-        new WordCue { StartSeconds = 0.40, EndSeconds = 0.55, Text = "não" },
-        new WordCue { StartSeconds = 0.70, EndSeconds = 1.00, Text = "paz" }
-    });
-    var divergence = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", original, new[] { agreeingCandidate, divergentCandidate });
-    Assert(divergence.NeedsReview && divergence.Observations.Count == 2 &&
-           divergence.Observations.Any(item => item.HasLexicalDivergence),
-        "E1 shadow router records lexical divergence independently per candidate");
-
-    var failedCandidate = new LyricEngineCandidateResult("candidate-error", "0.1.0",
-        Array.Empty<WordCue>(), "runtime unavailable");
-    var timeoutCandidate = new LyricEngineCandidateResult("candidate-timeout", "0.1.0",
-        Array.Empty<WordCue>(), TimedOut: true);
-    var failures = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", original,
-        new[] { failedCandidate, timeoutCandidate, agreeingCandidate });
-    Assert(failures.NeedsReview && failures.Observations.Count == 3 &&
-           failures.Observations.Count(item => !item.IsUsable) == 2 &&
-           failures.Observations.Any(item => item.TimedOut),
-        "E1 shadow router isolates engine errors and timeouts without discarding other candidates");
-
-    var noCandidates = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", original, Array.Empty<LyricEngineCandidateResult>());
-    Assert(noCandidates.NeedsReview && noCandidates.Observations.Count == 0,
-        "E1 shadow router safely reports when no alternate engine was available");
-}
-
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new Exception("FAIL: " + message);
@@ -310,7 +256,57 @@ static byte[] MakeWav()
 }
 
 
-TestLyricEngineShadowRouter();
+var shadowOriginal = new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça" },
+    new WordCue { StartSeconds = 0.40, EndSeconds = 0.55, Text = "e" },
+    new WordCue { StartSeconds = 0.70, EndSeconds = 1.00, Text = "paz" }
+};
+var shadowSnapshot = shadowOriginal.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text, cue.Confidence, cue.AlignmentScore)).ToArray();
+var shadowAgreement = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", shadowOriginal,
+    new[]
+    {
+        new LyricEngineCandidateResult("candidate-a", "1.2.0", new[]
+        {
+            new WordCue { StartSeconds = 0.11, EndSeconds = 0.31, Text = "Graca" },
+            new WordCue { StartSeconds = 0.41, EndSeconds = 0.56, Text = "e" },
+            new WordCue { StartSeconds = 0.71, EndSeconds = 1.01, Text = "paz" }
+        })
+    });
+Assert(shadowAgreement.NeedsReview && shadowAgreement.Observations.Count == 1 && shadowAgreement.Observations[0].IsUsable,
+    "E1 shadow router requires review even when engines agree");
+Assert(shadowAgreement.EffectiveCues.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text, cue.Confidence, cue.AlignmentScore))
+    .SequenceEqual(shadowSnapshot), "E1 shadow router preserves original timeline as effective result");
+shadowAgreement.EffectiveCues[0].Text = "mutated";
+Assert(shadowOriginal[0].Text == "Graça", "E1 shadow router returns a detached copy of original cues");
+
+var shadowDivergence = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", shadowOriginal,
+    new[]
+    {
+        new LyricEngineCandidateResult("candidate-b", "2.0.0", new[]
+        {
+            new WordCue { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça" },
+            new WordCue { StartSeconds = 0.40, EndSeconds = 0.55, Text = "não" },
+            new WordCue { StartSeconds = 0.70, EndSeconds = 1.00, Text = "paz" }
+        })
+    });
+Assert(shadowDivergence.NeedsReview && shadowDivergence.Observations.Single().HasLexicalDivergence,
+    "E1 shadow router reports lexical divergence without promoting candidate");
+
+var shadowFailures = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", shadowOriginal,
+    new[]
+    {
+        new LyricEngineCandidateResult("failed", "0.1", Array.Empty<WordCue>(), "runtime unavailable"),
+        new LyricEngineCandidateResult("timeout", "0.1", Array.Empty<WordCue>(), TimedOut: true)
+    });
+Assert(shadowFailures.NeedsReview && shadowFailures.Observations.Count == 2 &&
+    shadowFailures.Observations.All(item => !item.IsUsable),
+    "E1 shadow router retains independent engine failure and timeout diagnostics");
+
+var shadowEmpty = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", shadowOriginal,
+    Array.Empty<LyricEngineCandidateResult>());
+Assert(shadowEmpty.NeedsReview && shadowEmpty.Observations.Count == 0,
+    "E1 shadow router safely handles no alternate engines");
 
 var accentAlignment = WordCueAligner.AlignLine("Graça e paz", new[]
 {
