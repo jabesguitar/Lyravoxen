@@ -57,7 +57,7 @@ for relative in [
 require("src/Lyravoxen.Desktop/Services/LiveAudioTranscriptionService.cs",
         "await foreach (var segment in _segments.ReadAllAsync())",
         "_segments.Complete()", "await _worker.ConfigureAwait(false)",
-        "Todos os segmentos capturados foram processados");
+        "if (_automaticLyricsStopping) return");
 require("tests/Lyravoxen.TimelineTests/Program.cs",
         "encerramento drena todos os segmentos completos",
         "fila vazia concluída encerra sem bloquear");
