@@ -42,6 +42,14 @@ def valid(items, label):
             raise ValueError(f"{label}[{index}] has invalid word/timing")
         if start < 0 or end <= start:
             raise ValueError(f"{label}[{index}] has invalid interval")
+        score = None
+        if item.get("score") is not None:
+            try:
+                score = float(item["score"])
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"{label}[{index}].score must be numeric") from exc
+            if not math.isfinite(score) or score < 0 or score > 1:
+                raise ValueError(f"{label}[{index}].score must be finite and between 0 and 1")
         identity = {}
         for field in IDENTITY_FIELDS:
             value = item.get(field)
@@ -50,7 +58,7 @@ def valid(items, label):
             identity[field] = value.strip() if isinstance(value, str) else ""
         result.append({
             "word": word, "norm": norm(word), "start": start, "end": end,
-            **identity
+            "score": score, **identity
         })
     return result
 
@@ -120,6 +128,21 @@ def summarize(values):
     return {
         "median_absolute_error_ms": round(statistics.median(values), 2) if values else None,
         "p95_absolute_error_ms": round(percentile(values, .95), 2) if values else None
+    }
+
+
+def summarize_scores(values, total_count=None):
+    """Diagnostic CTC score distribution; values are not calibrated confidence probabilities."""
+    scores = [float(value) for value in values if value is not None]
+    return {
+        "available_count": len(scores),
+        "missing_count": max(0, total_count - len(scores)) if total_count is not None else None,
+        "median": round(statistics.median(scores), 4) if scores else None,
+        "p05": round(percentile(scores, .05), 4) if scores else None,
+        "p95": round(percentile(scores, .95), 4) if scores else None,
+        "below_0_3_count": sum(value < .3 for value in scores),
+        "below_0_5_count": sum(value < .5 for value in scores),
+        "below_0_6_count": sum(value < .6 for value in scores)
     }
 
 
@@ -199,7 +222,7 @@ def main():
         errors = []
         start_errors, end_errors, midpoint_errors = [], [], []
         signed_midpoint_errors, reference_midpoints = [], []
-        grouped_errors = defaultdict(lambda: {"start": [], "end": [], "midpoint": [], "signed_midpoint": [], "reference_midpoints": []})
+        grouped_errors = defaultdict(lambda: {"start": [], "end": [], "midpoint": [], "signed_midpoint": [], "reference_midpoints": [], "scores": []})
         for i, j in pairs:
             start_error = (pred[j]["start"] - ref[i]["start"]) * 1000
             end_error = (pred[j]["end"] - ref[i]["end"]) * 1000
@@ -220,6 +243,8 @@ def main():
             group_error["midpoint"].append(midpoint_error)
             group_error["signed_midpoint"].append(signed_midpoint_error)
             group_error["reference_midpoints"].append(reference_midpoint)
+            if pred[j]["score"] is not None:
+                group_error["scores"].append(pred[j]["score"])
             errors.append({
                 "reference_index": i,
                 "predicted_index": j,
@@ -227,14 +252,15 @@ def main():
                 "identity": {field: ref[i][field] or None for field in IDENTITY_FIELDS},
                 "start_error_ms": round(start_error, 2),
                 "end_error_ms": round(end_error, 2),
-                "midpoint_abs_error_ms": round(midpoint_error, 2)
+                "midpoint_abs_error_ms": round(midpoint_error, 2),
+                "alignment_score": round(pred[j]["score"], 4) if pred[j]["score"] is not None else None
             })
 
         for group in groups:
             key = tuple(group["identity"].get(field) or "" for field in IDENTITY_FIELDS)
             values = grouped_errors.get(key, {
                 "start": [], "end": [], "midpoint": [],
-                "signed_midpoint": [], "reference_midpoints": []
+                "signed_midpoint": [], "reference_midpoints": [], "scores": []
             })
             group["metrics"] = {
                 "start": summarize(values["start"]),
@@ -243,7 +269,8 @@ def main():
                 "signed_midpoint_drift_ms_per_minute": drift_ms_per_minute(
                     values["reference_midpoints"], values["signed_midpoint"]
                 ),
-                "within_tolerance_words": sum(value <= tolerance for value in values["midpoint"])
+                "within_tolerance_words": sum(value <= tolerance for value in values["midpoint"]),
+                "alignment_score": summarize_scores(values["scores"], group["matched_words"])
             }
 
         report = {
@@ -264,7 +291,11 @@ def main():
                     reference_midpoints, signed_midpoint_errors
                 ),
                 "within_tolerance_words": sum(x <= tolerance for x in midpoint_errors),
-                "tolerance_ms": tolerance
+                "tolerance_ms": tolerance,
+                "predicted_alignment_score": summarize_scores([item["score"] for item in pred], len(pred)),
+                "matched_alignment_score": summarize_scores(
+                    [pred[j]["score"] for _, j in pairs], len(pairs)
+                )
             },
             "resources": resources,
             "grouping": {
@@ -277,7 +308,8 @@ def main():
                 "Repeated sections are isolated only when section_id and occurrence_id are supplied consistently in both reference and prediction.",
                 "Vocal layers are isolated only when layer is supplied consistently; ad-libs/backing vocals require independent annotations.",
                 "A group with missing identity fields uses the empty identity and is treated as one legacy sequence.",
-                "This evaluator does not establish musical accuracy unless the reference annotation is independent and reviewed."
+                "This evaluator does not establish musical accuracy unless the reference annotation is independent and reviewed.",
+                "CTC alignment score distributions are diagnostic only; they are not calibrated confidence probabilities and thresholds require real pt-BR singing benchmarks."
             ]
         }
         output = json.dumps(report, ensure_ascii=False, indent=2)
