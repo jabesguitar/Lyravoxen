@@ -10,6 +10,7 @@ import unicodedata
 import math
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -172,12 +173,20 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
     started = time.perf_counter()
     process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE, text=True)
-    stdout = stderr = ""
+    stdout_parts, stderr_parts = [], []
+    def drain(stream, chunks):
+        for chunk in iter(lambda: stream.read(4096), ""):
+            chunks.append(chunk)
+    stdout_thread = threading.Thread(target=drain, args=(process.stdout, stdout_parts), daemon=True)
+    stderr_thread = threading.Thread(target=drain, args=(process.stderr, stderr_parts), daemon=True)
+    stdout_thread.start()
+    stderr_thread.start()
     peak_rss = None
     cpu_samples = []
     sampling_error = None
+    root_probe = None
 
-    def collect_sample(root_probe):
+    def collect_sample():
         nonlocal peak_rss
         try:
             processes = [root_probe] + root_probe.children(recursive=True)
@@ -185,9 +194,8 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
             total_cpu = 0.0
             for child in processes:
                 try:
-                    memory = child.memory_info().rss
+                    total_rss += child.memory_info().rss
                     times = child.cpu_times()
-                    total_rss += memory
                     total_cpu += times.user + times.system
                 except (psutil.Error, OSError):
                     continue
@@ -197,32 +205,28 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
             return str(exc)
         return None
 
-    root_probe = None
     if psutil is not None:
         try:
             root_probe = psutil.Process(process.pid)
-            collect_sample(root_probe)
+            collect_sample()
         except (psutil.Error, OSError) as exc:
             sampling_error = str(exc)
 
     try:
-        if root_probe is None:
-            stdout, stderr = process.communicate(
-                input=json.dumps(request, ensure_ascii=False), timeout=timeout_seconds)
-        else:
-            payload = json.dumps(request, ensure_ascii=False)
-            process.stdin.write(payload)
-            process.stdin.close()
-            deadline = started + timeout_seconds
-            while process.poll() is None:
-                sampling_error = collect_sample(root_probe) or sampling_error
-                if time.perf_counter() >= deadline:
-                    process.kill()
-                    process.communicate()
-                    raise subprocess.TimeoutExpired(command, timeout_seconds)
-                time.sleep(sample_interval_seconds)
-            stdout = process.stdout.read()
-            stderr = process.stderr.read()
+        payload = json.dumps(request, ensure_ascii=False)
+        process.stdin.write(payload)
+        process.stdin.close()
+        deadline = started + timeout_seconds
+        while process.poll() is None:
+            if root_probe is not None:
+                sampling_error = collect_sample() or sampling_error
+            if time.perf_counter() >= deadline:
+                process.kill()
+                process.wait()
+                raise subprocess.TimeoutExpired(command, timeout_seconds)
+            time.sleep(sample_interval_seconds)
+        stdout_thread.join()
+        stderr_thread.join()
     finally:
         elapsed = max(0.0, time.perf_counter() - started)
 
@@ -233,7 +237,7 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
         if wall > 0 and math.isfinite(cpu_delta) and cpu_delta >= 0:
             cpu_percent = round(cpu_delta / wall * 100.0, 2)
 
-    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr), {
+    return subprocess.CompletedProcess(command, process.returncode, "".join(stdout_parts), "".join(stderr_parts)), {
         "elapsed_seconds": round(elapsed, 3),
         "peak_ram_mb": round(peak_rss / (1024 * 1024), 2) if peak_rss is not None else None,
         "cpu_percent_sampled": cpu_percent,
