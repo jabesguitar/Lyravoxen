@@ -189,3 +189,10 @@ Auditoria GitHub:
 - Não houve substituição integral de Program.cs ou csproj; os deltas foram acrescentados aos arquivos próprios da Equipe.
 - CI ainda não disparada para estes commits. A CI D1d #2736 continuava ativa na última leitura, então não empilhar push na branch Equipe antes de encerrar o run.
 - Paridade de código/testes proposta concluída no working tree Git, mas aceitação depende de CI e inspeção de diff; não declarar D2-B/E1-A concluídos/validados.
+
+## D2-B/E1-A na Equipe — preservação dos testes D1d (07/12/2026)
+- Portagem seletiva inicial dos serviços e testes D2-B/E1-A executada nos commits já registrados nesta seção.
+- Revisão comparativa identificou que a cópia de blocos de teste não incluía as assertions de sinal PCM D1d específicas da Equipe. Para não regredir D1d, foram restauradas as três assertions (sinal saudável, silêncio e clipping) com helper self-contained `BuildD1dPcmWav` local ao bloco novo, preservando também as fixtures e helper existentes da Equipe.
+- Commit corretivo de testes: `73402237d1ffc7c8f905a307a0cfab1e7294fa7b`.
+- Inspeção estática pós-edição: delimitadores de bloco equilibrados; testes D1d, D2-B e E1-A presentes; helper auto-contido presente. Isso não substitui compilação.
+- CI #2736 ainda estava em andamento na última observação; não iniciar novo push/re-run até terminar por causa de cancel-in-progress.
