@@ -1,5 +1,10 @@
 
 
+## Atualização CI #2687/#2688 (2026-12-07)
+- Runs nas duas variantes passaram até o estágio de Playwright/controle remoto móvel; C# lint e AI parity passaram. O job cloud ainda não estava terminal na última consulta, então aguardar antes de classificar o build.
+- Próxima ação: consultar jobs, build e IDs dos quatro pacotes ao concluir. Não distribuir artifacts intermediários; manter 92/100.
+
+
 ## Continuação — estado atual do CI #2685/#2686 (2026-12-07)
 - A verificação de WPF ComboBox foi movida para antes do encerramento de `tests/csharp_lint.py`; usa `ROOT_DIR` existente e não depende de novo import. Commits atuais: Principal `e241aee180746c1696f760a0336a1958a195fc7d`; Equipe `8d27ab4f4c2c3e50b16ea241593f758c68cdaebf`.
 - Runs #2685/#2686 são a primeira validação dessa versão final do teste; confirmar cloud-worker-tests, Build, timeline, Portable, Windows x64 e Installer, com IDs reais dos artefatos.
