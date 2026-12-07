@@ -325,8 +325,8 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 .request-lyrics-panel .request-candidate{border:1px solid rgba(49,113,164,.45);border-radius:10px;padding:9px;margin:7px 0;background:rgba(9,30,62,.75)}
 .request-lyrics-panel .request-candidate-title{font-weight:750;margin-bottom:4px}
 .request-lyrics-panel .request-candidate-preview{font-size:12px;color:var(--muted);white-space:pre-wrap;max-height:100px;overflow:auto;margin:6px 0}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px}
-.tabs button{font-size:13px;padding:10px 4px;min-height:42px;white-space:nowrap}
+.tabs{display:grid;width:100%;min-width:0;box-sizing:border-box;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.tabs button{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;font-size:13px;padding:10px 4px;min-height:42px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .subtabs{display:grid;gap:5px;margin:8px 0}
 .live-subtabs{grid-template-columns:repeat(5,minmax(0,1fr))}
 .lyrics-subtabs{grid-template-columns:repeat(3,minmax(0,1fr))}
