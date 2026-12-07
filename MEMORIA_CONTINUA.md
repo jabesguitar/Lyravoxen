@@ -946,3 +946,10 @@ public partial class MainWindow
 - C7b agora está terminalmente aprovado nas duas variantes: Principal #2709 success e Equipe #2710 success. Ambos têm três artefatos.
 - Os artefatos C7b expiram em 07/03/2027. Ainda não substituem teste físico em Windows real, projeção Holyrics nem evidência acústica PT-BR.
 - Motor musical continua 92/100. Não conceder pontos por testes sintéticos de contrato/processo; NeedsReview permanece.
+
+
+## Lacunas de continuidade documental verificadas nesta sessão (07/12/2026)
+- Conforme AGENTS.md, foram consultados MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/RETOMADA_CONTINUIDADE_LYRAVOXEN_2026-12-01.md, docs/HISTORICO_CADASTRO_LETRAS.md e os documentos de aceite WhisperX/layout.
+- docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md não foi encontrado (404). Não reconstruir nem presumir seu conteúdo; registrar como pendência documental para o responsável do projeto.
+- docs/CONTINUITY_AND_QUALITY_PROTOCOL.md também permanece ausente (404), conforme auditoria anterior. AGENTS.md continua sendo o protocolo normativo disponível.
+- Esta lacuna não bloqueou os lotes de robustez do worker WhisperX, que foram limitados a serviços de sincronismo/testes e não alteraram a UI/layout.
