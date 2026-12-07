@@ -3388,21 +3388,46 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Nenhum progresso funcional ponderado será creditado por ajustes de teste/UI até validação dos critérios. Oficial permanece 92/100.
 
 
-## Resultado CI Windows #2629 — 2026-12-07
-- Branch \`feature/ai-sync-original-left\`; HEAD validado \`581966e8688f1c30808b7a48a6586d570bd16786\`; run \`47878433491\`: completed/success.
-- cloud-worker-tests SUCCESS: protocolo de continuidade, mídia offline, cobertura da Ajuda, C# static checks, paridade IA, assets/worker, diagnóstico WhisperX, Cloudflare Worker, formulário de Pedidos e teste mobile remoto.
-- Build SUCCESS: Restore, toolchain Rust/adblock, build WPF, verificação de assets publicados, empacotamento adblock/uBlock, Test cue timeline, portable ZIP, Windows x64 e instalador.
-- Artefatos (não expirados):
-  - Principal Windows x64 — ID \`16086252264\` — SHA-256 \`42e01d81648cfccddccb63e6240865e149244e5a20508c73f07f2a9ca52a23f9\`
-  - Principal portable — ID \`16086118512\` — SHA-256 \`eb617d15d41326bc124e578fb961cc5b7927cdd2095bf83732f5ffc7f8323513\`
-  - Principal installer — ID \`16085818084\` — SHA-256 \`6a1c7bf91e20440a51bb4ef13cb30bde13a69ec2fa9a87ee63f94f08a92a859b\`
-- Pacotes são candidatos para teste físico; não há aceite PC/Holyrics. Progresso funcional permanece 92/100.
+## Fechamento A1 — identidade musical e recuperação dos CIs (2026-12-07)
 
+### Estado validado
+- Branch Principal: `feature/ai-sync-original-left`.
+- HEAD funcional validado: `581966e8688f1c30808b7a48a6586d570bd16786`.
+- CI Principal #2629 / run `47878433491`: concluído SUCCESS.
+- CI Equipe #2630 / run `47878459015`: concluído SUCCESS; HEAD funcional Equipe `ff74ad9bd45267dea7b9cec069e1cddf4169e449`.
+- Ambos passaram cloud-worker-tests, build Windows, verificação de assets publicados, Test cue timeline, portable ZIP e installer Inno Setup. Os artefatos foram publicados no Actions; isso não substitui teste físico.
 
-## Retomada após CI #2629/#2630 — próximo lote Pedidos (2026-12-07)
-- Principal #2629 / run \`47878433491\`: completed/success, HEAD \`581966e8688f1c30808b7a48a6586d570bd16786\`. Artefatos Windows, portable e installer publicados com hashes registrados no histórico.
-- Equipe #2630 / run \`47878459015\`: completed/success, HEAD \`ff74ad9bd45267dea7b9cec069e1cddf4169e449\`. Artefatos Windows, portable e installer publicados com hashes registrados no histórico.
-- Os dois CIs passaram em cloud-worker-tests e build, inclusive Test cue timeline e mobile remote. Isso não substitui teste físico.
-- Próximo lote já pré-registrado: reduzir discretamente a janela Pedidos de 920x760 para 860x680 (mínimo 680x500), manter todas as fontes/conteúdo/ações, reforçar rolagem com PreviewMouseWheel e foco; atualizar Ajuda e lint. Aplicar nas duas branches, sem alterar layout global.
-- Depois do lote: CIs completos nas duas variantes; testar rolagem real com muitos pedidos, atualização assíncrona, foco, download offline e troca de faixa sem interromper música atual.
-- Progresso oficial: 92/100; não pontuar sem evidência funcional ponderada. Não liberar até PC/Holyrics.
+### Falhas diagnosticadas e correções comprovadas
+- CIs iniciais Principal #2604 / run `47869145023` e Equipe #2607 / run `47869768944` falharam na compilação:
+  - `Keyboard` não resolvido em `MainWindow.Requests.cs`: adicionado `using System.Windows.Input;` nas duas branches.
+  - `LibraryVideo.SyncReviewMessage` ausente nos HEADs daqueles runs: o modelo atual contém a propriedade transitória com `[System.Text.Json.Serialization.JsonIgnore]`, sem persistir a mensagem no arquivo da biblioteca.
+- #2613/#2614: o lint ainda exigia o comportamento antigo de equivalência entre gravações; atualizado para exigir identidade exata e NeedsReview.
+- #2615/#2616: a verificação de paridade esperava a assinatura antiga de `IsSafeAutomaticMatch`; atualizada para a assinatura com VideoId.
+- #2622: o teste remoto Principal chamava `liveTab` sem declarar o helper; helper restaurado.
+- #2624: fixture de timeline tinha inicialização duplicada de `CueCount`; duplicações removidas.
+- Runs intermediários substituídos por commits posteriores não contam como validação final.
+
+### A1 — implementado e validado automaticamente
+- Aplicação automática exige origem com `SourceVideoId` exatamente igual ao VideoId de destino e os demais gates de qualidade.
+- Candidatos `Synced` de catálogo sem identidade exata, ou fichas `Library` de outra gravação, ficam em `NeedsReview`.
+- `AiPreparationCoordinator`: previews locais exatos recebem `SourceVideoId = video.VideoId`; cache e resultado final usam `RequiresSyncReviewForVideo` para classificar corretamente NeedsReview.
+- Ao Vivo, Próxima Música e Pedidos não declaram sincronização pronta sem cues e identidade exata.
+- Confirmação manual em Próxima Música/Pedidos cria ficha independente para o VideoId de destino; cues são copiados somente após confirmação; texto completo tem fallback derivado dos cues.
+- Fichas originais e perfis `Validated` permanecem preservados.
+- `SyncReviewMessage` é transitório e não altera o formato persistido da biblioteca.
+- Testes de timeline cobrem identidade exata versus divergente e os gates de aplicação automática; teste móvel cobre o fluxo NeedsReview.
+
+### Artefatos Actions (não equivalem a aceite físico)
+- Principal: Windows x64 `16086252264`; portable `16086118512`; installer `16085818084`.
+- Equipe: Windows x64 `16085193620`; portable `16084998993`; installer `16084854911`.
+- Runs: https://github.com/jabesguitar/Lyravoxen/actions/runs/47878433491 e https://github.com/jabesguitar/Lyravoxen/actions/runs/47878459015.
+
+### Pontuação e limites
+- Progresso ponderado permanece **92/100**. A correção A1 fecha uma regressão de identidade e melhora a cobertura; não credita pontos adicionais fora dos itens ponderados.
+- Permanecem 6 pontos de validação acústica com gravações pt-BR autorizadas e anotação humana independente, e 2 pontos de aceite físico Windows/Holyrics.
+- Nenhum instalador é declarado concluído para uso real até teste físico no PC. Não houve teste físico nesta etapa.
+
+### Próxima etapa
+- B1: confirmar DLL Whisper.NET publicada e carregada, registrar RuntimeOptions.LoadedLibrary e capacidades AVX/AVX2/FMA/F16C.
+- Achado de compatibilidade: documentação Whisper.NET 1.9.1 lista Windows 11/Server 2022; 1.8.1 documenta runtime com Visual C++ 2019 e expõe RuntimeOptions.LoadedLibrary. Avaliar 1.8.1 com runtime CPU e NoAvx; ainda não aplicado.
+- Depois: A2 timeline compartilhada; B2 separação ASR/forced alignment e shadow mode; C1/C2 Pedidos/offline/controle remoto; D1/D2 Assistente IA; E1 aceite físico.

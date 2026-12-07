@@ -1387,3 +1387,21 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Ambas as variantes publicaram três artefatos Windows (app, portable, installer); IDs e SHA-256 estão no histórico desta branch. Cues/timeline, mobile remote, offline media, Help coverage e AI parity passaram.
 - Próxima alteração aprovada pelo usuário: janela Pedidos ligeiramente menor (sem reduzir fonte), rolagem confiável e foco preservado; manter as funções Baixar offline, Preparar próxima, Abrir, Descartar, IP blocklist, link local/online e WhatsApp.
 - Teste físico da janela Pedidos e Holyrics ainda pendente. Progresso funcional 92/100.
+
+
+## A1 — fechamento automatizado nas duas variantes (2026-12-07)
+
+- Principal #2629 / run `47878433491` / HEAD `581966e8688f1c30808b7a48a6586d570bd16786`: SUCCESS.
+- Equipe #2630 / run `47878459015` / HEAD `ff74ad9bd45267dea7b9cec069e1cddf4169e449`: SUCCESS.
+- Ambos passaram cloud-worker-tests, build, asset verification, timeline tests e empacotamento Windows.
+- A1: automação somente por VideoId exato; catalog candidate sem SourceVideoId e saved cues de outro VideoId ficam NeedsReview; confirmação manual cria ficha independente.
+- `AiPreparationCoordinator` agora define SourceVideoId em preview local exato e classifica resultados de cache/final como NeedsReview quando a identidade não é exata.
+- As fichas originais e perfis Validated são preservados.
+- Artefatos Actions: Principal Windows 16086252264, portable 16086118512, installer 16085818084; Equipe Windows 16085193620, portable 16084998993, installer 16084854911.
+- A1 está validado por CI, não por teste físico.
+- Progresso ponderado permanece **92/100**; os 6 pontos acústicos e 2 pontos físicos permanecem em aberto.
+
+### B1 — achado de compatibilidade pendente
+- Whisper.NET 1.9.1 documenta Windows 11/Server 2022; isso não atende com segurança o requisito do produto Windows 10/11.
+- Whisper.NET 1.8.1 documenta dependência do Visual C++ 2019 e contém `RuntimeOptions.LoadedLibrary`; o loader possui `Cpu` e `CpuNoAvx`.
+- Próximo teste: avaliar pacote 1.8.1 com runtime CPU e NoAvx, log de AVX/AVX2/FMA/F16C, caminho da DLL carregada e smoke test nativo. Ainda não alterar versão até preparar e executar os dois CIs.

@@ -1100,3 +1100,48 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Próximo lote já pré-registrado: reduzir discretamente a janela Pedidos de 920x760 para 860x680 (mínimo 680x500), manter todas as fontes/conteúdo/ações, reforçar rolagem com PreviewMouseWheel e foco; atualizar Ajuda e lint. Aplicar nas duas branches, sem alterar layout global.
 - Depois do lote: CIs completos nas duas variantes; testar rolagem real com muitos pedidos, atualização assíncrona, foco, download offline e troca de faixa sem interromper música atual.
 - Progresso oficial: 92/100; não pontuar sem evidência funcional ponderada. Não liberar até PC/Holyrics.
+
+
+## Retomada oficial — A1 validado / B1 próximo (2026-12-07)
+
+### Repositório e branches
+- Repo: https://github.com/jabesguitar/Lyravoxen
+- Principal: `feature/ai-sync-original-left` — HEAD funcional `581966e8688f1c30808b7a48a6586d570bd16786`.
+- Equipe: `feature/ai-sync-equipe-right` — HEAD funcional `ff74ad9bd45267dea7b9cec069e1cddf4169e449`.
+- Não tocar `main`; não fazer merge; manter Principal e Equipe separados; espelhar somente correções funcionais.
+
+### Último CI terminal
+| Variante | CI | Run | Resultado |
+|---|---:|---|---|
+| Principal | #2629 | 47878433491 | SUCCESS |
+| Equipe | #2630 | 47878459015 | SUCCESS |
+
+Build Windows, asset verification, Test cue timeline, portable e installer concluídos. Artefatos Actions: Principal 16086252264 / 16086118512 / 16085818084; Equipe 16085193620 / 16084998993 / 16084854911. Não declarar aceite físico.
+
+### Etapa concluída
+- A1 identidade musical: automação somente com `SourceVideoId == target VideoId`; catálogo sem origem exata e fichas de gravação diferente ficam NeedsReview.
+- `AiPreparationCoordinator` diferencia cache/revisão e marca origem exata em previews da biblioteca.
+- Confirmação manual salva ficha separada para o destino e preserva a origem e perfis Validated.
+- Testes de timeline e teste remoto passaram nos dois layouts.
+
+### Falhas históricas já corrigidas
+- #2604/#2607: `Keyboard` sem using e `SyncReviewMessage` ausente nos HEADs daqueles runs. Using adicionado; propriedade transitória `JsonIgnore` presente no modelo atual.
+- #2613/#2614: lint com expectativas antigas; #2615/#2616: paridade com assinatura antiga; #2622: helper `liveTab` ausente; #2624: CueCount duplicado. Todas corrigidas antes dos CIs finais #2629/#2630.
+
+### Progresso oficial
+- **92/100**, sem crédito adicional por correção de regressão.
+- 6 pontos acústicos dependem de três gravações cantadas reais, autorizadas, letras exatas e anotações humanas independentes.
+- 2 pontos finais dependem de teste físico Windows, áudio, projeção e Holyrics.
+
+### Próxima execução — B1
+1. Investigar e registrar runtime nativo Whisper.NET: `RuntimeOptions.LoadedLibrary`, DLL carregada, AVX/AVX2/FMA/F16C.
+2. Verificar compatibilidade Windows 10: 1.9.1 documenta Windows 11/Server 2022; avaliar 1.8.1 com runtime CPU e NoAvx, sem aplicar downgrade sem CI.
+3. Confirmar DLLs no publish e teste que carregue realmente o runtime NoAvx.
+4. Separar explicitamente Whisper.NET native ASR de WhisperX Python forced alignment.
+5. Manter turbo-lyrics/turbo-roformer em shadow mode.
+6. Prosseguir A2/C1/C2/D1/D2/E1 sem regressões.
+
+### Restrições
+- Não misturar Android/APK/DeX/PhoneBox, ArteMica ou quizzes.
+- Não remover o workspace IA atual nem restaurar layout antigo.
+- Não liberar instalador como concluído antes de teste físico no PC.

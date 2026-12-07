@@ -331,3 +331,21 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - A projeção automática deve continuar em blocos configuráveis de 1 a 10 linhas (preferência de uso 3–5), avançando sem repetir linhas antigas. A preparação da próxima faixa deve ocorrer em segundo plano sem interromper a música atual.
 - CI #2629 Principal e #2630 Equipe passaram integralmente; hashes e artefatos estão no histórico/retomada. Não há validação física.
 - Próximo ajuste de UI é explicitamente limitado à janela Pedidos: 860x680, mínimo 680x500, scroll wheel explícito, foco/offset preservados, sem reduzir fontes ou retirar conteúdo/ações. Layout Principal/Equipe não será redesenhado.
+
+
+## Registro de decisão — identidade musical A1 (2026-12-07)
+
+- Decisão aplicada: nenhuma timeline sincronizada é autoaplicada por título/intérprete, sem origem ou por equivalência entre gravações.
+- Gate automático: `SourceVideoId` deve ser exatamente igual ao VideoId de destino, além dos gates de qualidade existentes.
+- Candidatos de catálogo sem SourceVideoId e fichas Library de outro VideoId permanecem NeedsReview. O status também é aplicado ao cache e ao AiPreparationCoordinator.
+- Confirmação manual cria uma ficha independente no VideoId de destino; não modifica a ficha de origem nem perfil Validated.
+- A mensagem `SyncReviewMessage` é transitória (`JsonIgnore`) e não altera o schema persistido.
+- Evidência: Principal #2629 run 47878433491 e Equipe #2630 run 47878459015, ambos SUCCESS; Test cue timeline aprovado nas duas variantes.
+- Artefatos Actions publicados; nenhum aceite físico foi declarado.
+
+## Registro de achado — runtime Whisper.NET / Windows 10 (2026-12-07)
+
+- Whisper.NET 1.9.1 documenta Windows 11/Server 2022; risco para requisito Windows 10.
+- Whisper.NET 1.8.1 expõe `RuntimeOptions.LoadedLibrary` e a seleção `Cpu` / `CpuNoAvx`; documentação NuGet da versão 1.8.1 indica Visual C++ 2019.
+- Próxima avaliação proposta: pacote Whisper.NET 1.8.1, runtime CPU + NoAvx, registrar capacidades AVX/AVX2/FMA/F16C e confirmar DLL efetivamente carregada.
+- Estado: achado documentado, alteração de pacote ainda não aplicada. Manter NoAvx como fallback para CPU sem AVX2; validar Windows 10 em PC físico.
