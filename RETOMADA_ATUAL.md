@@ -1649,3 +1649,10 @@ Build Windows, asset verification, Test cue timeline, portable e installer concl
 - Escopo planejado: tratar IOException no ciclo de comunicação; encerrar a árvore do worker via WorkerProcessLifecycle; observar stdout/stderr; lançar erro de domínio claro sem expor stderr sensível; preservar exceção original como InnerException.
 - Teste planejado: processo fixture fecha stdin e continua vivo; o processo pai confirma BrokenPipe ao escrever, chama o mesmo helper de encerramento e confirma que o worker termina. Sem rede, PowerShell, modelos ou áudio.
 - Gate: não enviar C7b enquanto C7a #2705/#2706 estiverem ativos; aguardar builds Windows terminais nas duas variantes.
+
+
+## C7b — BrokenPipe / IOException (Principal implementada; CI pendente)
+- Principal commit 177d92fdb920b226360aa53c4722864572116119: WhisperXForcedAlignmentClient captura IOException durante escrita/leitura de streams; termina a árvore do worker, observa stdout/stderr e retorna InvalidOperationException de domínio com a IOException original como InnerException. Não expõe stderr no texto da exceção.
+- OfflineTests adiciona fixture que fecha stdin e permanece ativo; o teste tenta escrever 1 MiB, confirma IOException, encerra o processo e verifica saída.
+- CI Principal #2707 / run 47911059978 no SHA acima estava executando Test offline media service; resultado ainda não confirmado.
+- Não espelhado na Equipe até confirmar C7a #2706 terminal. Preservar execução em andamento.
