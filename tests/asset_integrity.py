@@ -56,6 +56,14 @@ def main() -> int:
     if "LyravoxenSplash_Compact.png" not in splash_script:
         raise AssertionError("script de splash não gera o arquivo declarado no csproj.")
 
+    whisper_diagnostics = (ROOT / "src/Lyravoxen.Desktop/Services/WhisperDiagnostics.cs").read_text(encoding="utf-8")
+    for token in ("RuntimeOptions.LoadedLibrary", "Avx.IsSupported", "Avx2.IsSupported", "Fma.IsSupported", "F16c.IsSupported", "DescribeRuntime"):
+        if token not in whisper_diagnostics:
+            raise AssertionError(f"diagnóstico Whisper não informa runtime/ISA exigidos: {token}")
+    live_whisper = (ROOT / "src/Lyravoxen.Desktop/Services/LiveAudioTranscriptionService.cs").read_text(encoding="utf-8")
+    if "WhisperDiagnostics.DescribeRuntime()" not in live_whisper:
+        raise AssertionError("inicialização real do Whisper não registra o runtime selecionado.")
+
     worker = (ROOT / "tools/whisperx-aligner/align.py").read_text(encoding="utf-8")
     for token in ('os.environ["HF_HUB_OFFLINE"] = "1"', 'os.environ["TRANSFORMERS_OFFLINE"] = "1"', 'request.get("protocolVersion")'):
         if token not in worker:
@@ -71,6 +79,9 @@ def main() -> int:
         )
         for relative in published_files:
             require_file(output / relative, "asset publicado")
+        native_whisper = list(output.rglob("whisper.dll"))
+        if not native_whisper:
+            raise AssertionError("publish Windows não contém a DLL nativa whisper.dll.")
 
     print("OK: ícone ICO/PNG, splash source, worker WhisperX e referências csproj íntegros.")
     if args.published:
