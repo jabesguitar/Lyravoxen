@@ -208,3 +208,12 @@ Critérios de aceite previstos:
 6. Paridade funcional Principal/Equipe deve ser verificada sem alterar XAML/layout.
 
 Status desta etapa: apenas pré-registro; sem implementação e sem CI própria.
+
+## E1-A — roteador shadow-mode implementado na Principal (07/12/2026)
+- Serviço criado: `src/Lyravoxen.Desktop/Services/LyricEngineShadowRouter.cs`.
+- Compile Include adicionado ao projeto OfflineTests.
+- Testes adicionados a `tests/Lyravoxen.OfflineTests/Program.cs` para acordo sem promoção, preservação/cópia isolada da timeline original, divergência lexical, falha/timeout de candidato e ausência de engines alternativas.
+- Commits funcionais: router `3b26aa084ebd0fe4fbdba3a29b4a2290d483e450`; inclusão no csproj `854eecc72b1b29b061ec1a7b77c396d5063cab5d`; testes `36e2a8f42dc2aa3a36c51b10738b92e851e0a1fb`. Blob final de Program.cs: `a1f1eb0952fad5f4b867ab9c71db2609a22fa9df`.
+- O serviço não executa engines, não baixa modelos, não promove resultados nem modifica o original. Cada candidato é observado isoladamente e NeedsReview é sempre true.
+- Limitação: consome resultados já produzidos; ainda não está integrado à execução de processos reais nem à UI.
+- Nenhum build local .NET foi possível nesta sessão; CI D2-A #2739 já estava ativa durante a edição. Não declarar E1-A validado até CI específica após conclusão segura da rodada.
