@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics.X86;
@@ -40,6 +41,18 @@ internal static class WhisperDiagnostics
         }
         catch (Exception ex) { AppLog.Error("Falha ao enumerar DLLs Whisper", ex); }
 
+        var loadedNativeModules = new List<string>();
+        try
+        {
+            using var process = Process.GetCurrentProcess();
+            foreach (ProcessModule module in process.Modules)
+            {
+                if (module.ModuleName.Contains("whisper", StringComparison.OrdinalIgnoreCase) ||
+                    module.ModuleName.Contains("ggml", StringComparison.OrdinalIgnoreCase))
+                    loadedNativeModules.Add(module.FileName);
+            }
+        }
+        catch (Exception ex) { AppLog.Error("Falha ao enumerar módulos nativos carregados do Whisper", ex); }
         var text = new StringBuilder();
         text.AppendLine("Runtime nativo selecionado: " + (RuntimeOptions.LoadedLibrary?.ToString() ?? "não identificado"));
         text.AppendLine("Versão gerenciada Whisper.net: " + (typeof(WhisperFactory).Assembly.GetName().Version?.ToString() ?? "desconhecida"));
@@ -48,11 +61,20 @@ internal static class WhisperDiagnostics
         text.AppendLine("CPU ISA: AVX=" + (Avx.IsSupported ? "sim" : "não") +
             "; AVX2=" + (Avx2.IsSupported ? "sim" : "não") +
             "; FMA=" + (Fma.IsSupported ? "sim" : "não") +
-            "; F16C=" + (F16c.IsSupported ? "sim" : "não"));
+            "; F16C=" + (IsF16CSupported() ? "sim" : "não"));
         text.AppendLine("DLL whisper.dll encontradas: " + nativeFiles.Count);
+        text.AppendLine("Módulos nativos Whisper/ggml carregados: " + loadedNativeModules.Count);
+        foreach (var file in loadedNativeModules)
+            text.AppendLine(" + carregado: " + file);
         foreach (var file in nativeFiles)
             text.AppendLine(" - " + Path.GetRelativePath(baseDir, file));
         return text.ToString();
+    }
+    private static bool IsF16CSupported()
+    {
+        // F16C is CPUID leaf 1, ECX bit 29; .NET 8 does not expose a dedicated F16C intrinsic class.
+        return X86Base.IsSupported && Avx.IsSupported &&
+            (X86Base.CpuId(1, 0).GetElement(2) & (1 << 29)) != 0;
     }
     private static bool IsNativeLoadFailure(Exception ex)
     {
