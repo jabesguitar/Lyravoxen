@@ -1496,15 +1496,16 @@ public partial class MainWindow : Window
                     !item.IsOffline && item.VideoId == preparedLyricsPreview.SourceVideoId && item.Cues.Count > 0)
                     ?? _permanentLyrics?.Find(preparedLyricsPreview.SourceVideoId, "")
                 : null;
-            var appliedEquivalentSavedLyrics = equivalentSource is not null && _currentVideo.Cues.Count == 0;
-            if (appliedEquivalentSavedLyrics)
+            var appliedEquivalentSavedLyrics = false;
+            if (equivalentSource is not null && _currentVideo.Cues.Count == 0)
             {
-                // Cria um snapshot somente para esta reprodução. A ficha-fonte da Biblioteca
-                // não é editada, duplicada nem sobrescrita automaticamente.
-                _currentVideo = CreateEquivalentSavedPlaybackSnapshot(
-                    _currentVideo, equivalentSource!, videoId, url, preparedLyricsPreview!.VideoTitle);
-                AppLog.Info("Sincronização salva por equivalência segura: vídeo " + videoId +
-                    " reutiliza temporariamente a ficha " + equivalentSource!.VideoId + ".");
+                // A ficha de outra gravação é apenas uma candidata. Não copiar cues para a faixa
+                // atual: título/autor/letra parecidos não comprovam identidade de áudio ou timing.
+                // O operador poderá revisar a candidata sem alterar a ficha Validated de origem.
+                AppLog.Info("Candidata de sincronização entre gravações requer revisão: destino " +
+                    videoId + "; origem " + equivalentSource.VideoId + ".");
+                _currentVideo.SyncReviewMessage =
+                    "Existe uma sincronização salva para outra gravação desta música. Confira a origem e aprove manualmente; nenhuma timeline externa foi aplicada.";
             }
             if (keepEditorDraftForSameSong && _currentVideo is not null) _lyricsTimelineDraftOwner = _currentVideo;
             // Se já existia uma ficha online incompleta, aproveita os dados da cópia salva.
