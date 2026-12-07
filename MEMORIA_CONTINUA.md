@@ -3550,3 +3550,13 @@ Próxima ação: concluir a integração seletiva do motor IA no layout novo e n
 - Limite desta entrega parcial: a aba remota abre o assistente na tela do PC; não executa o alinhamento completo remotamente no navegador. A UI IA continua sendo uma janela auxiliar aberta pelo botão do layout atual. Integração remota mais profunda de estados/ações de preparação ainda precisa de validação/implementação.
 - Preparação: `WhisperXSetupService` e o script `ai/whisperx-aligner/prepare_whisperx_pt.ps1` já são empacotados pelo projeto e executados pelo próprio aplicativo; o usuário não precisa abrir PowerShell. A preparação do modelo permanece iniciada pela interface IA e exige conexão na primeira instalação. Não afirmar que o modelo já vem pré-instalado no instalador.
 - Próximas ações: validar CI final; corrigir falhas concretas; revisar diff de XAML e HTML remoto; finalizar integração de estado/ação IA necessária no controle remoto; confirmar o empacotamento dos quatro artefatos antes de pedir teste ao usuário.
+
+
+## 2026-12-07 — Correção responsiva das quatro abas principais (Equipe)
+
+- Evidência da falha: workflow `47741674085`, job móvel `146374111679`; 210 verificações aprovadas e uma falha: as quatro abas principais não permaneceram na mesma linha em viewport de 360 px.
+- Causa localizada no CSS embutido em `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`: a grade tinha quatro colunas, mas os itens não limitavam explicitamente largura/mínimo/tamanho de caixa, permitindo que regras globais de botões causassem estouro.
+- Correção aplicada seletivamente: `.tabs` agora ocupa 100% com `min-width:0` e `box-sizing:border-box`; cada botão recebe `width:100%`, `min-width:0`, `max-width:100%`, `box-sizing:border-box`, `overflow:hidden` e `text-overflow:ellipsis`. Mantidas as quatro colunas e a ordem das abas; sem alteração do layout desktop.
+- Commit real: `4c5a40406a33cf28e3b00396cb00ad511d0c9086` na branch `feature/ai-sync-equipe-right`.
+- Estado após o commit: CI disparada automaticamente pelo push; aguardando resultado. A correção ainda não é considerada validada até o teste Playwright passar.
+- Próxima ação: validar o run desse SHA; se aprovado, repetir a verificação de build e artefatos. A integração funcional completa do motor IA continua pendente e não é declarada concluída.
