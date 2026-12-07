@@ -145,6 +145,15 @@ public static class WhisperXForcedAlignmentClient
             if (cancellationToken.IsCancellationRequested) throw;
             throw new TimeoutException("O alinhamento WhisperX excedeu o limite configurado e foi interrompido.");
         }
+        catch (IOException ex)
+        {
+            var terminated = await WorkerProcessLifecycle.TerminateTreeAsync(process).ConfigureAwait(false);
+            await WorkerProcessLifecycle.ObserveAsync(stdoutTask).ConfigureAwait(false);
+            await WorkerProcessLifecycle.ObserveAsync(stderrTask).ConfigureAwait(false);
+            if (!terminated)
+                throw new InvalidOperationException("Não foi possível confirmar o encerramento do worker WhisperX após uma falha de comunicação.", ex);
+            throw new InvalidOperationException("O worker WhisperX encerrou o canal de comunicação antes de concluir o alinhamento.", ex);
+        }
         if (process.ExitCode != 0)
             throw new InvalidOperationException("Worker WhisperX falhou: " + Limit(stderr + Environment.NewLine + stdout, 4000));
         return ParseWorkerOutput(stdout, referenceLyrics);

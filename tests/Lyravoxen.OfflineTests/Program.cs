@@ -13,6 +13,15 @@ if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker")
     return;
 }
 
+if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
+{
+    Console.OpenStandardInput().Dispose();
+    Console.WriteLine("worker-ready");
+    Console.Error.WriteLine("worker-error");
+    await Task.Delay(Timeout.InfiniteTimeSpan);
+    return;
+}
+
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new Exception("FAIL: " + message);
@@ -241,6 +250,55 @@ using (var workerProcess = new Process { StartInfo = workerStart })
     await WorkerProcessLifecycle.ObserveAsync(errorOutputTask);
     Assert(ready == "worker-ready", "fixture de worker inicia e confirma canal stdout");
     Assert(terminated && workerProcess.HasExited, "cancelamento encerra worker e aguarda saída do processo");
+}
+
+
+var brokenPipeStart = new ProcessStartInfo
+{
+    FileName = workerExecutable,
+    UseShellExecute = false,
+    RedirectStandardInput = true,
+    RedirectStandardOutput = true,
+    RedirectStandardError = true,
+    CreateNoWindow = true
+};
+if (string.Equals(Path.GetFileNameWithoutExtension(workerExecutable), "dotnet", StringComparison.OrdinalIgnoreCase))
+    brokenPipeStart.ArgumentList.Add(currentCommandLine[0]);
+brokenPipeStart.ArgumentList.Add("--offline-test-whisperx-worker-close-stdin");
+using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
+{
+    Assert(brokenPipeWorker.Start(), "inicia fixture que fecha stdin para simular BrokenPipe");
+    var readyTask = brokenPipeWorker.StandardOutput.ReadLineAsync();
+    var errorOutputTask = brokenPipeWorker.StandardError.ReadToEndAsync();
+    string? ready;
+    try
+    {
+        ready = await readyTask.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+    catch
+    {
+        await WorkerProcessLifecycle.TerminateTreeAsync(brokenPipeWorker);
+        await WorkerProcessLifecycle.ObserveAsync(readyTask);
+        await WorkerProcessLifecycle.ObserveAsync(errorOutputTask);
+        throw;
+    }
+    var brokenPipeDetected = false;
+    try
+    {
+        await brokenPipeWorker.StandardInput.WriteAsync(new string('x', 1024 * 1024));
+        await brokenPipeWorker.StandardInput.FlushAsync();
+    }
+    catch (IOException)
+    {
+        brokenPipeDetected = true;
+    }
+    var remainingOutputTask = brokenPipeWorker.StandardOutput.ReadToEndAsync();
+    var stopped = await WorkerProcessLifecycle.TerminateTreeAsync(brokenPipeWorker);
+    await WorkerProcessLifecycle.ObserveAsync(remainingOutputTask);
+    await WorkerProcessLifecycle.ObserveAsync(errorOutputTask);
+    Assert(ready == "worker-ready", "fixture BrokenPipe confirma que stdin foi fechado");
+    Assert(brokenPipeDetected, "cliente detecta IOException quando worker fecha stdin");
+    Assert(stopped && brokenPipeWorker.HasExited, "falha de pipe permite encerrar e aguardar worker");
 }
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
