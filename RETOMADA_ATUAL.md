@@ -1587,3 +1587,12 @@ Auditoria GitHub:
 - B2 ainda sem corpus real: faltam 3 gravações cantadas PT-BR autorizadas, 2 anotações independentes por gravação, 2 execuções por gravação (6 execuções), adjudicação e medições comparativas; falta aceite físico Windows/Holyrics/projeção.
 - Progresso funcional permanece 92/100. Não acrescentar pontos por CI sintética.
 - Próximas etapas: D1d Equipe seletiva após confirmar os mesmos testes e referências locais; D2 com ocorrências/refrões/ordem/drift e contrato explícito sem inventar tempo; E1 router com comparação, preservação do original e NeedsReview obrigatório. Não reivindicar fonemas PT-BR até existir um motor implementado e avaliado. Não baixar modelos/weights antes de licença, hash, runtime e compatibilidade.
+
+
+## D1d — portagem de código e regressão Equipe (07/12/2026)
+- Pré-registro documental desta etapa está nos quatro documentos da Equipe, com commits prévios 340e1fae (memória), 15bb365c (retomada), 0bc55e90 (progresso) e 93d36cd1 (arquitetura).
+- Portado somente WaveAudioSignalAnalyzer.cs da implementação Principal (blob de origem 4c51c11d) para Equipe: commit 6713ba1821cb09cf0d16bee5befb9b00c988fc7f.
+- Adicionado Compile Include ao OfflineTests: commit 6a426a050f3e8060086ee3c6facde0d883f8d869.
+- Adicionadas assertions independentes para PCM saudável, silencioso e clipping: commit be6c46215d0f0af1153a87ac0e5bc770bf32364c.
+- A CI completa ainda não foi acionada/verificada. Não declarar D1d Equipe concluída até confirmar cloud tests, build Windows e artefatos desta execução.
+- Próxima ação: revisar arquivo/testes e atualizar os quatro documentos com resultado; depois disparar validação apenas da Equipe, evitando concorrência. O workflow atual possui cancel-in-progress=true.
