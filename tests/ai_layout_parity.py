@@ -48,6 +48,9 @@ require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
         "AiPreparationModeStore.Save", "AiPreparationPriority.NextTrack",
         "AiPreparationPriority.Request", "PrepareAiLyricsAsync",
         "PrepareLocalAudioAsync", "TryApplyValidatedYouTubeProfileAsync",
+        "TryAutoApplyLiveLyrics", "SaveAutomaticLyricsPreview",
+        "LyricsPreviewService.IsSafeAutomaticMatch", "SavedProfileNote",
+        "PreparationStateText", "tempos de frase existentes foram preservados",
         "ValidatedSyncProfileApplicator.TryCreatePhraseCuesForSourceVideo",
         "ValidatedSyncProfileApplicator.TryCreatePhraseCues")
 require("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
@@ -61,10 +64,14 @@ require("src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs",
 require("src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
         "PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack",
         "PrepareAiLyricsAsync(videoId, AiPreparationPriority.Request",
-        "SearchByNamesAsync(track, artist, _library, _aiPreparationMode)")
+        "SearchByNamesAsync(track, artist, _library, _aiPreparationMode)",
+        "LyricsPreviewService.IsSafeAutomaticMatch(preview)",
+        "SaveAutomaticLyricsPreview(videoId")
 require("src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs",
         "SearchLocalByNames(", "AiPreparationMode mode",
         "IsSafeAutomaticMatch(")
+require("src/Lyravoxen.Desktop/MainWindow.RemoteQueue.cs",
+        "PreparationStateText(item.VideoId)")
 require("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
         "Offline — somente biblioteca e perfis locais",
         "Híbrido — local primeiro, internet se necessário",
