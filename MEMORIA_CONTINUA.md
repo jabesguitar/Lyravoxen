@@ -862,3 +862,12 @@ public partial class MainWindow
 - Equipe #2704 / run 47907788199, SHA 2139cd200afaa8765e5b5e0034e60406c6d51496: job cloud-worker-tests **completed / success**; job build Windows estava em Restore na última consulta. Sem artefatos Equipe C6b publicados ainda.
 - No cloud Equipe: OfflineTests, Help coverage, C# static checks, layout parity, assets, evaluator, Worker Cloudflare, Playwright form e mobile page passaram.
 - A atualização é somente Markdown; não dispara build por paths-ignore. Não enviar código à Equipe enquanto #2704 estiver ativo.
+
+
+## C7a — encerramento/cancelamento de worker C# (Principal em validação; 07/12/2026)
+- Implementação Principal commit 72c233ef2279e915e1b41e4a541edf43f6137169: novo WorkerProcessLifecycle.cs com encerramento bounded da árvore do processo (5 s) e observação segura de tarefas de stdout/stderr; WhisperXForcedAlignmentClient agora inclui a drenagem de stdout/stderr dentro do escopo de timeout/cancelamento e invoca o helper; WhisperXSetupService reutiliza o helper quando a preparação é cancelada.
+- Teste OfflineTests lança uma instância fixture do próprio executável, aguarda sinal de prontidão, encerra a árvore e confirma saída do processo; nenhum PowerShell, rede, modelo ou áudio é usado.
+- CI Principal #2705 / run 47909480518, SHA 72c233ef2279e915e1b41e4a541edf43f6137169: o passo OfflineTests terminou success; C# static checks estava ativo na última consulta. Build Windows ainda não iniciado.
+- Equipe ainda não recebeu C7a porque C6b #2704 permanece executando build Windows/instalador. Espelhar somente após #2704 terminal para não cancelar execução útil.
+- Limite: TerminateTreeAsync é best-effort, limitado a 5 s e depende da capacidade do SO de matar a árvore enquanto o processo raiz ainda está ativo; não alegar garantia universal contra descendente órfão se o processo raiz já tiver terminado.
+- C7a não altera o motor acústico, parser, limiares, layouts ou status NeedsReview. Pontuação musical permanece 92/100.
