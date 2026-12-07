@@ -1920,7 +1920,7 @@ try
         "class PartialProbe(FakeProbe):",
         "    def children(self, recursive=True): return [VanishingChild()]",
         "class PartialPsutil:",
-        "    class Error(Exception): pass",
+        "    Error = FakePsutil.Error",
         "    Process = lambda self, pid: PartialProbe()",
         "with fallback_patch.dict(sys.modules, {'psutil': PartialPsutil()}):",
         "    partial_result, partial_metrics = module.run_worker([sys.executable, str(sampler_script)], {}, 5, 0.05)",
