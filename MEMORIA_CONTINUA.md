@@ -3117,3 +3117,20 @@ Próxima ação: concluir a integração seletiva do motor IA no layout novo e n
 - CI 2568 / 47759052756: jobs de nuvem em execução na última consulta. C# static checks, paridade IA, integridade de assets e testes do avaliador passaram; Playwright mobile ainda estava em execução. Build Windows e artefatos ainda não confirmados.
 - O CI anterior #2562 identificou a ambiguidade Brush depois da correção do ponto e vírgula; esta alteração é a correção correspondente. Não considerar os pacotes anteriores como aprovados.
 - Progresso oficial permanece 92/100. A avaliação acústica pt-BR e o aceite físico continuam sem evidência.
+
+## 2026-12-07 — CI #2568 concluído e artefatos Windows publicados
+- Branch: `feature/ai-sync-original-left` (Principal — navegação à esquerda).
+- Run GitHub Actions: 47759052756 — https://github.com/jabesguitar/Lyravoxen/actions/runs/47759052756
+- HEAD de código validado: `f5fcf245330fc9688f90d27185a8f1f5846a4145`.
+- Resultado final: jobs `cloud-worker-tests` e `build` concluídos com `success`.
+- Testes de nuvem concluídos: protocolo de continuidade, testes offline, Help coverage, C# static checks, paridade do layout IA, integridade de assets/worker, testes do avaliador WhisperX/CTC, Cloudflare Worker, formulário público e teste mobile remoto.
+- Build concluído: geração de ícone/splash, restore, compilação .NET e motor nativo, verificação dos recursos publicados e payload do worker IA, cue timeline, ZIP portable e instalador Inno Setup. Os três uploads foram concluídos.
+- Artefatos publicados (não expirados na consulta de 2026-12-07; expiração indicada pelo GitHub: 2027-03-07):
+- Lyravoxen-Principal-Windows-x64 — artifact ID 16033905113 — sha256:8e79944649bc772552b7dc698883c254ddd3dfd5ab4910e34b2ce87cbcb04704
+- Lyravoxen-Principal-Installer-Windows-x64 — artifact ID 16033735996 — sha256:2d41ef9dd0e0dffc9c87ee20f9d6a74f64ef99042da403451c04bd92b18091f0
+- Lyravoxen-Principal-Windows-x64-portable — artifact ID 16033453618 — sha256:49a323d9e5451b233fe41e72f9b8527e09d3caf0dbb8fc7676e111f2446cb2ea
+- Escopo visual mantido: somente o workspace IA embutido no layout atual; nenhuma janela Assistente IA separada. Principal conserva navegação à esquerda; Equipe conserva navegação à direita.
+- Histórico de correções que levou ao verde: (1) ponto e vírgula no retorno remoto `aiopen`; (2) alias `using Brush = System.Windows.Media.Brush;` para eliminar ambiguidade WPF/System.Drawing. Os testes de paridade impedem regressão para a janela antiga.
+- **Limite da validação:** CI e artefatos aprovados não equivalem a precisão acústica validada em gravações reais nem a aceite físico no Windows/Holyrics. Progresso oficial do motor permanece **92/100**. Os 6 pontos acústicos dependem de pelo menos três gravações pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas; os 2 pontos finais dependem do teste físico com áudio real, pausa/retomada/seek, troca de faixa, projeção palavra a palavra e integração/contingência Holyrics.
+- Próxima etapa: obter os três conjuntos de áudio/letra/anotação, executar benchmark reprodutível e comparar WhisperX com candidatos em shadow mode (sem trocar o padrão de produção); em seguida fazer aceite físico no PC Windows/Holyrics. Não ativar turbo-lyrics ou qualquer modelo externo como padrão sem validação pt-BR, recursos e licenças.
+- Nenhuma alteração em `main`, nenhum merge e nenhum PR criado por este lote.
