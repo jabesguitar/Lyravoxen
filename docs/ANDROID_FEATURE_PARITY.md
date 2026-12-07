@@ -1120,3 +1120,12 @@ PR #139 HEAD cf5a181c83debec0c24f675393f914c14d4f4966; CI #908 em instrumentaç�
 - Todos os PRs permanecem open/draft/not merged. A sequência é #139 → #140 → #141; documentação fica empilhada após PBOX-6U.
 - Branch documental feature/android-continuity-pbox6s-20261207 foi atualizada com commit 52638dfd88d07bcf5b1026a7259a70afb222779c, incluindo roadmap, implementation log, functional test plan e matriz Windows→DeX.
 - Progresso global funcional segue 62,25%, meta 75,00%, gap 12,75 p.p. Sem crédito antecipado; DeX sem percentual aprovado.
+
+ 
+## Atualização de continuidade — 07/12/2026
+
+- PBOX-6S PR #139 / CI #908 SUCCESS: 359 unit +125 instrumented =484/484, APK SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59.
+- PBOX-6T PR #140 / CI #909: instrumentação secondary-display em andamento após compile/unit success.
+- PBOX-6U PR #141 / CI #910: tentativa inicial falhou antes do compile por plugin com.android.application:9.1.1 não resolvido; retry somente do job falho, attempt 2 em andamento.
+- PBOX-6V branch feature/android-phonebox-pbox6v-startup-cleanup-instrumentation HEAD eed6ff3cb91b675d8c1b5f54adc7c025e0d9c508 adiciona teste instrumentado de limpeza no startup/refresh do painel, preservando arquivos finais e hidden não relacionados; ainda sem PR/CI.
+- Progresso global permanece 62,25%, alvo 75%, gap 12,75 p.p.; não atribuir crédito até pesos e gates oficiais.

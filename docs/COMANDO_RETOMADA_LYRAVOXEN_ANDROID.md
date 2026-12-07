@@ -2124,3 +2124,12 @@ PR #140 PBOX-6T HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a, CI #909 run 47853
 PR #141 PBOX-6U HEAD 565c2535a04e58b8a8024de12a87183cc21615f1, CI #910 run 47853194870 queued.
 Workflow tem concurrency independente por run; acompanhar todos sem cancelar.
 Branch documental feature/android-continuity-pbox6s-20261207. HEAD documental atual d80fc05fdcf187b9773308ce68a1366dbf7bb48c.
+
+ 
+## Último estado para retomada — 07/12/2026
+
+PR #139 PBOX-6S: CI #908 SUCCESS, 484/484; APK artifact 16075695198, 18,027,907 bytes, SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59.
+PR #140 PBOX-6T: CI #909 run 47853146906; compile/unit success, instrumentação secundária em andamento.
+PR #141 PBOX-6U: CI #910 run 47853194870; tentativa 1 falhou antes do compile por resolução transitória do Android Gradle Plugin 9.1.1; retry apenas do job falho (attempt 2) em andamento.
+PBOX-6V branch feature/android-phonebox-pbox6v-startup-cleanup-instrumentation HEAD eed6ff3cb91b675d8c1b5f54adc7c025e0d9c508; teste instrumentado de startup cleanup preparado.
+PR #142 documentação draft; branch feature/android-continuity-pbox6s-20261207.
