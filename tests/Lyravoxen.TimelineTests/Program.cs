@@ -1902,6 +1902,19 @@ try
         "assert telemetry['peak_ram_mb'] == 3.0 and telemetry['peak_metrics_status'] == 'measured'",
         "assert telemetry['elapsed_seconds'] >= 0.6",
         "print('batch resource sampling contract passed')",
+        "from unittest.mock import patch as fallback_patch",
+        "real_import = __import__",
+        "def import_without_psutil(name, *args, **kwargs):",
+        "    if name == 'psutil': raise ImportError('psutil unavailable for contract test')",
+        "    return real_import(name, *args, **kwargs)",
+        "with fallback_patch('builtins.__import__', side_effect=import_without_psutil):",
+        "    fallback_result, fallback_metrics = module.run_worker([sys.executable, str(sampler_script)], {}, 5, 0.05)",
+        "assert fallback_result.returncode == 0",
+        "assert fallback_metrics['peak_metrics_status'] == 'not_measured'",
+        "assert fallback_metrics['cpu_metrics_status'] == 'not_measured'",
+        "assert fallback_metrics['peak_ram_mb'] is None and fallback_metrics['cpu_percent_sampled'] is None",
+        "assert fallback_metrics['sampling_method'] == 'unavailable'",
+        "print('missing psutil fallback contract passed')",
         "print('batch input/output guards passed')"
     }));
     batchGuardStart.ArgumentList.Add(batchRunner);
