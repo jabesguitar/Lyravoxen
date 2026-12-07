@@ -1830,3 +1830,10 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Equipe #2706 / run 47909761801: OfflineTests e C# static checks passaram; Playwright Chromium estava em instalação na última consulta, antes dos testes de formulário/móvel.
 - Os cinco arquivos funcionais/testes do C7a foram comparados por blob SHA e estão idênticos nas duas branches.
 - Nenhum teste de áudio real, WhisperX com canto, Holyrics ou PC físico foi executado.
+
+
+## C7b — BrokenPipe / IOException (Principal implementada; CI pendente)
+- Principal commit 177d92fdb920b226360aa53c4722864572116119: WhisperXForcedAlignmentClient captura IOException durante escrita/leitura de streams; termina a árvore do worker, observa stdout/stderr e retorna InvalidOperationException de domínio com a IOException original como InnerException. Não expõe stderr no texto da exceção.
+- OfflineTests adiciona fixture que fecha stdin e permanece ativo; o teste tenta escrever 1 MiB, confirma IOException, encerra o processo e verifica saída.
+- CI Principal #2707 / run 47911059978 no SHA acima estava executando Test offline media service; resultado ainda não confirmado.
+- Não espelhado na Equipe até confirmar C7a #2706 terminal. Preservar execução em andamento.
