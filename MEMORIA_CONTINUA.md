@@ -3861,3 +3861,44 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Próximo lote já pré-registrado: reduzir discretamente a janela Pedidos de 920x760 para 860x680 (mínimo 680x500), manter todas as fontes/conteúdo/ações, reforçar rolagem com PreviewMouseWheel e foco; atualizar Ajuda e lint. Aplicar nas duas branches, sem alterar layout global.
 - Depois do lote: CIs completos nas duas variantes; testar rolagem real com muitos pedidos, atualização assíncrona, foco, download offline e troca de faixa sem interromper música atual.
 - Progresso oficial: 92/100; não pontuar sem evidência funcional ponderada. Não liberar até PC/Holyrics.
+
+
+## Fechamento A1 — identidade musical e recuperação dos CIs (2026-12-07)
+
+### Estado validado
+- Branch Equipe: `feature/ai-sync-equipe-right`.
+- HEAD funcional validado: `ff74ad9bd45267dea7b9cec069e1cddf4169e449`.
+- CI Equipe #2630 / run `47878459015`: concluído SUCCESS.
+- CI Principal #2629 / run `47878433491`: concluído SUCCESS; HEAD funcional Principal `581966e8688f1c30808b7a48a6586d570bd16786`.
+- Ambos passaram cloud-worker-tests, build Windows, asset verification, Test cue timeline, portable ZIP e installer Inno Setup. Artefatos e hashes já registrados nesta branch; publicação não substitui teste físico.
+
+### Falhas diagnosticadas e correções comprovadas
+- CIs iniciais Principal #2604 / run `47869145023` e Equipe #2607 / run `47869768944` falharam na compilação:
+  - `Keyboard` não resolvido em `MainWindow.Requests.cs`: adicionado `using System.Windows.Input;` nas duas branches.
+  - `LibraryVideo.SyncReviewMessage` ausente nos HEADs daqueles runs: modelo atual contém a propriedade transitória com `[System.Text.Json.Serialization.JsonIgnore]`.
+- #2613/#2614: lint com expectativas antigas de equivalência; atualizado para exigir identidade exata e NeedsReview.
+- #2615/#2616: teste de paridade esperava assinatura antiga; atualizado.
+- #2622: helper `liveTab` ausente no teste remoto Principal; restaurado.
+- #2624: fixture com `CueCount` duplicado; duplicações removidas.
+- Runs intermediários substituídos por commits posteriores não contam como validação final.
+
+### A1 — implementado e validado automaticamente
+- Autoaplicação exige `SourceVideoId` exatamente igual ao VideoId de destino e os gates de qualidade.
+- Resultados de catálogo sem identidade exata e fichas de outra gravação ficam NeedsReview.
+- `AiPreparationCoordinator`: previews locais exatos recebem `SourceVideoId = video.VideoId`; cache e resultado final sem identidade exata são NeedsReview.
+- Ao Vivo, Próxima Música e Pedidos não declaram sincronização pronta sem cues e identidade exata.
+- Confirmação manual em Próxima Música/Pedidos cria ficha independente no destino e copia cues somente após confirmação; texto completo tem fallback derivado dos cues.
+- Fichas originais e perfis `Validated` preservados; `SyncReviewMessage` é transitório/JsonIgnore.
+- Testes de timeline e teste móvel passaram nas duas variantes.
+
+### Artefatos Actions
+- Equipe Windows x64 `16085193620`; portable `16084998993`; installer `16084854911`.
+- Principal Windows x64 `16086252264`; portable `16086118512`; installer `16085818084`.
+- Runs: https://github.com/jabesguitar/Lyravoxen/actions/runs/47878459015 e https://github.com/jabesguitar/Lyravoxen/actions/runs/47878433491.
+- Artefatos são candidatos para teste; não houve aceite físico Windows/Holyrics.
+
+### Pontuação e próximos lotes
+- Progresso ponderado permanece **92/100**; A1 fecha regressão de identidade, sem creditar pontos fora dos itens ponderados.
+- Permanecem 6 pontos acústicos (três gravações pt-BR autorizadas com anotação humana independente) e 2 pontos físicos Windows/Holyrics.
+- Próximo: A2 timeline compartilhada; B1 runtime Whisper.NET; B2 ASR/forced alignment e shadow mode; C1/C2 Pedidos/offline/controle remoto; D1/D2 Assistente IA; E1 teste físico.
+- Lote C1 já pré-registrado: janela Pedidos 860x680, mínimo 680x500, scroll wheel/foco preservados, sem reduzir fonte ou retirar ações.

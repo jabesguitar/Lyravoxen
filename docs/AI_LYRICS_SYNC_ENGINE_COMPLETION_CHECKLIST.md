@@ -520,3 +520,19 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - Artefatos: installer `16021320963`; Windows x64 `16020557142`; portable ZIP `16020267588`.
 - A compilação está pronta para teste externo. Não há crédito adicional por essa confirmação; total permanece 92/100.
 - Pendência real: seis pontos de validação acústica e dois de aceite físico, somente após as evidências previstas nesta checklist.
+
+
+## Evidência adicional — A1 identidade musical (2026-12-07)
+
+- A1 automatizado passou nas duas variantes: Principal #2629 run 47878433491 SUCCESS; Equipe #2630 run 47878459015 SUCCESS.
+- Cobertura: SourceVideoId exato obrigatório para autoaplicar; resultados Synced sem origem exata e fichas Library de outra gravação ficam NeedsReview; confirmação manual cria ficha independente.
+- AiPreparationCoordinator: preview local exato recebe SourceVideoId; cache e resultado final sem identidade exata são NeedsReview.
+- Test cue timeline, cloud-worker-tests, asset verification e build Windows passaram.
+- Artefatos Actions: Equipe 16085193620 / 16084998993 / 16084854911; Principal 16086252264 / 16086118512 / 16085818084.
+- Não pontuar além de 92/100 por essa correção. Permanecem os 6 pontos acústicos e 2 pontos físicos.
+- Aceite físico Windows/Holyrics continua pendente.
+
+### B1 — requisito técnico pendente
+- Avaliar Whisper.NET 1.8.1 com runtimes CPU e NoAvx para Windows 10 e CPUs AVX sem AVX2.
+- Confirmar DLL nativa publicada e efetivamente carregada; registrar RuntimeOptions.LoadedLibrary e CPU flags.
+- Separar logs de Whisper.NET native ASR e WhisperX Python forced alignment.

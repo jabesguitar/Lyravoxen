@@ -866,3 +866,43 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Próximo lote já pré-registrado: reduzir discretamente a janela Pedidos de 920x760 para 860x680 (mínimo 680x500), manter todas as fontes/conteúdo/ações, reforçar rolagem com PreviewMouseWheel e foco; atualizar Ajuda e lint. Aplicar nas duas branches, sem alterar layout global.
 - Depois do lote: CIs completos nas duas variantes; testar rolagem real com muitos pedidos, atualização assíncrona, foco, download offline e troca de faixa sem interromper música atual.
 - Progresso oficial: 92/100; não pontuar sem evidência funcional ponderada. Não liberar até PC/Holyrics.
+
+
+## Retomada oficial — A1 validado / A2 e B1 próximos (2026-12-07)
+
+### Repositório e branches
+- Repo: https://github.com/jabesguitar/Lyravoxen
+- Principal: `feature/ai-sync-original-left` — HEAD funcional `581966e8688f1c30808b7a48a6586d570bd16786`.
+- Equipe: `feature/ai-sync-equipe-right` — HEAD funcional `ff74ad9bd45267dea7b9cec069e1cddf4169e449`.
+- Não tocar `main`; não fazer merge; manter layouts separados.
+
+### Últimos CIs terminais
+| Variante | CI | Run | Resultado |
+|---|---:|---|---|
+| Principal | #2629 | 47878433491 | SUCCESS |
+| Equipe | #2630 | 47878459015 | SUCCESS |
+
+Build Windows, asset verification, Test cue timeline, portable e installer concluídos. Artefatos e hashes registrados no histórico. Isso não substitui teste físico.
+
+### A1 concluído em software
+- Autoaplicação só com VideoId de origem idêntico ao destino.
+- Catálogo sem SourceVideoId exato e ficha de outra gravação ficam NeedsReview.
+- AiPreparationCoordinator marca cache/final como NeedsReview quando a identidade não é exata e define SourceVideoId em previews locais exatos.
+- Confirmação manual salva ficha independente e preserva origem/perfis Validated.
+- Testes de timeline e remote mobile passaram nas duas variantes.
+
+### Próximas etapas
+1. A2: provar que Ao Vivo, Pedidos e Próxima Música resolvem a mesma timeline exata por VideoId.
+2. B1: verificar DLL Whisper.NET publicada/carregada, RuntimeOptions.LoadedLibrary e AVX/AVX2/FMA/F16C; avaliar compatibilidade Win10.
+3. B2: separar Whisper.NET native ASR de WhisperX Python forced alignment; manter turbo-lyrics/turbo-roformer em shadow mode.
+4. C1/C2: Pedidos/offline, scroll/foco, janela 860x680 (mín. 680x500), download/validade e failover posição/volume.
+5. D1/D2: workspace IA novo, pesquisa externa/offline independentes.
+6. E1: compilar/testar ambos e executar aceite físico Windows/Holyrics.
+
+### Achado B1 pendente
+- Whisper.NET 1.9.1 documenta Windows 11/Server 2022; risco para Windows 10.
+- Whisper.NET 1.8.1 documenta Visual C++ 2019 e expõe `RuntimeOptions.LoadedLibrary`; avaliar 1.8.1 com runtimes CPU e NoAvx. Ainda não aplicado.
+- Sem aceite físico; não liberar instalador como conclusão.
+
+### Progresso
+- **92/100**. Não aumentar sem evidência ponderada. Restam 6 pontos acústicos e 2 pontos físicos.

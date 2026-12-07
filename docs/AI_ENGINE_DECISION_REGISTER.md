@@ -331,3 +331,20 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - A projeção automática deve continuar em blocos configuráveis de 1 a 10 linhas (preferência de uso 3–5), avançando sem repetir linhas antigas. A preparação da próxima faixa deve ocorrer em segundo plano sem interromper a música atual.
 - CI #2629 Principal e #2630 Equipe passaram integralmente; hashes e artefatos estão no histórico/retomada. Não há validação física.
 - Próximo ajuste de UI é explicitamente limitado à janela Pedidos: 860x680, mínimo 680x500, scroll wheel explícito, foco/offset preservados, sem reduzir fontes ou retirar conteúdo/ações. Layout Principal/Equipe não será redesenhado.
+
+
+## Registro de decisão — identidade musical A1 (2026-12-07)
+
+- Autoaplicação de cues exige `SourceVideoId` exatamente igual ao VideoId de destino, além dos gates de qualidade.
+- Candidatos Synced sem SourceVideoId exato e fichas Library de outra gravação permanecem NeedsReview; a regra alcança Ao Vivo, Próxima Música, Pedidos e cache do AiPreparationCoordinator.
+- Confirmação manual cria ficha independente para o destino; não modifica a origem nem perfis Validated.
+- `SyncReviewMessage` é transitório (`JsonIgnore`), sem alteração do schema persistido.
+- Evidência: Principal #2629 run 47878433491 e Equipe #2630 run 47878459015, ambos SUCCESS; timeline tests aprovados nas duas variantes.
+- Nenhum aceite físico declarado.
+
+## Registro de achado — Whisper.NET / Windows 10 (2026-12-07)
+
+- Whisper.NET 1.9.1 documenta Windows 11/Server 2022; risco para Windows 10.
+- Whisper.NET 1.8.1 expõe `RuntimeOptions.LoadedLibrary` e a seleção `Cpu`/`CpuNoAvx`; documentação indica Visual C++ 2019.
+- Avaliação proposta: pacote 1.8.1 com runtime CPU e NoAvx; registrar CPU flags e DLL realmente carregada.
+- Estado: achado documentado, alteração de pacote ainda não aplicada.

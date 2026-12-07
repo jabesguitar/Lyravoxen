@@ -1381,3 +1381,20 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Ambas as variantes publicaram três artefatos Windows (app, portable, installer); IDs e SHA-256 estão no histórico desta branch. Cues/timeline, mobile remote, offline media, Help coverage e AI parity passaram.
 - Próxima alteração aprovada pelo usuário: janela Pedidos ligeiramente menor (sem reduzir fonte), rolagem confiável e foco preservado; manter as funções Baixar offline, Preparar próxima, Abrir, Descartar, IP blocklist, link local/online e WhatsApp.
 - Teste físico da janela Pedidos e Holyrics ainda pendente. Progresso funcional 92/100.
+
+
+## A1 — fechamento automatizado nas duas variantes (2026-12-07)
+
+- Principal #2629 / run `47878433491` / HEAD `581966e8688f1c30808b7a48a6586d570bd16786`: SUCCESS.
+- Equipe #2630 / run `47878459015` / HEAD `ff74ad9bd45267dea7b9cec069e1cddf4169e449`: SUCCESS.
+- Ambas passaram cloud-worker-tests, build, asset verification, Test cue timeline, mobile remote, portable e installer.
+- A1: autoaplicação somente com `SourceVideoId` idêntico ao destino; catálogo sem origem exata e ficha de outra gravação ficam NeedsReview; confirmação manual cria ficha independente.
+- `AiPreparationCoordinator` define SourceVideoId em preview local exato e classifica cache/resultado final sem identidade exata como NeedsReview.
+- Fichas originais e perfis Validated preservados.
+- Artefatos Equipe Windows 16085193620, portable 16084998993, installer 16084854911; Principal Windows 16086252264, portable 16086118512, installer 16085818084.
+- Não houve teste físico. Progresso ponderado permanece **92/100**.
+
+### B1 — achado de compatibilidade pendente
+- Whisper.NET 1.9.1 documenta Windows 11/Server 2022; risco para requisito Windows 10.
+- Whisper.NET 1.8.1 expõe `RuntimeOptions.LoadedLibrary` e seleção `Cpu`/`CpuNoAvx`, com Visual C++ 2019.
+- Próximo teste: avaliar pacote 1.8.1 com runtimes CPU e NoAvx, registrar AVX/AVX2/FMA/F16C, caminho da DLL carregada e smoke test nativo. Ainda não alterar versão antes dos CIs.

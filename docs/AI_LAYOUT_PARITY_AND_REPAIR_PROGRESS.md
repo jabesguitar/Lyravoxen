@@ -253,3 +253,20 @@ Trabalhar somente nas branches Principal e Equipe. Ler este arquivo, `AI_LYRICS_
 - O setup de preparação de canto permanece integrado no app: Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente. Primeira preparação requer internet e espaço em disco; execução de validação posterior exige modelo offline verificado.
 - Progresso oficial do motor IA permanece **92/100**. Os 6 pontos acústicos continuam condicionados a três gravações pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas. Os 2 pontos finais dependem de aceite físico no Windows/Holyrics. CI/build não substituem esses testes.
 - Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
+
+
+## Fechamento A1 — paridade funcional Principal/Equipe (2026-12-07)
+
+- Principal `feature/ai-sync-original-left`, HEAD funcional `581966e8688f1c30808b7a48a6586d570bd16786`, CI #2629 run 47878433491 SUCCESS.
+- Equipe `feature/ai-sync-equipe-right`, HEAD funcional `ff74ad9bd45267dea7b9cec069e1cddf4169e449`, CI #2630 run 47878459015 SUCCESS.
+- Correções espelhadas: identidade exata, NeedsReview, bloqueio de autoSync sem VideoId exato, confirmação manual independente e status do AiPreparationCoordinator.
+- Layouts permanecem separados; nenhum XAML foi copiado entre variantes.
+- Testes cloud, build Windows, asset integrity, timeline, mobile remote, portable e installer passaram em ambas.
+- Artefatos Equipe: Windows 16085193620; portable 16084998993; installer 16084854911.
+- Artefatos Principal: Windows 16086252264; portable 16086118512; installer 16085818084.
+- Não houve teste físico Windows/Holyrics; progresso permanece 92/100.
+
+### Próximo lote
+- A2: validar a mesma faixa e timeline exata em Ao Vivo/Pedidos/Próxima Música.
+- B1: resolver compatibilidade Whisper.NET/Windows 10 e confirmar DLL carregada.
+- C1 mantém a janela Pedidos 860x680, mínimo 680x500, sem reduzir fontes ou remover ações.
