@@ -1249,3 +1249,13 @@ minSdk23 and targetSdk35 confirmed in android/app/build.gradle.kts. This is arti
 - Workflow android-build.yml usa concurrency independente por ref e run ID, cancel-in-progress=false; acompanhar todos os gates sem cancelar os anteriores.
 - Todos os PRs continuam abertos/draft/sem merge. Documentação empilhada após PBOX-6U.
 - Progresso global funcional 62,25%, meta 75,00%, gap 12,75 p.p.; sem crédito antecipado. DeX sem percentual aprovado.
+
+ 
+## Atualização após gates #908–#910 — 07/12/2026
+
+- #908 / PR #139 PBOX-6S: SUCCESS. Auditoria dos XMLs: 359 unitários +125 instrumentados =484/484, zero failures/errors/skips. APK artifact 16075695198, 18.027.907 bytes, SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59; reports artifact 16075400760.
+- #909 / PR #140 PBOX-6T: ainda IN_PROGRESS; compilação/unit success e instrumentação secondary-display em andamento na última consulta.
+- #910 / PR #141 PBOX-6U: primeira tentativa falhou antes de compilar por resolução transitória do plugin com.android.application 9.1.1 no android/build.gradle.kts:1. Nenhum APK/teste foi gerado. Solicitado rerun apenas do job falho; attempt 2 está em andamento na etapa de compile.
+- PBOX-6V preparado na branch feature/android-phonebox-pbox6v-startup-cleanup-instrumentation, HEAD eed6ff3cb91b675d8c1b5f54adc7c025e0d9c508: teste instrumentado para confirmar que refresh inicial do painel limpa apenas PhoneBox .partial e preserva arquivos finais/hidden não relacionados. Ainda sem PR/CI próprio.
+- PR #142 documentação permanece draft, sem merge. A branch documental será atualizada novamente com o resultado final dos CIs.
+- Progresso funcional global permanece 62,25%, meta 75,00%, gap 12,75 p.p.; sem crédito por testes/builds/documentação isolados.

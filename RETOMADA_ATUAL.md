@@ -3575,3 +3575,13 @@ Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (34
 - Todos os PRs permanecem open/draft/not merged. A sequência é #139 → #140 → #141; documentação fica empilhada após PBOX-6U.
 - Branch documental feature/android-continuity-pbox6s-20261207 foi atualizada com commit 52638dfd88d07bcf5b1026a7259a70afb222779c, incluindo roadmap, implementation log, functional test plan e matriz Windows→DeX.
 - Progresso global funcional segue 62,25%, meta 75,00%, gap 12,75 p.p. Sem crédito antecipado; DeX sem percentual aprovado.
+
+ 
+## Atualização após gates #908–#910 — 07/12/2026
+
+- #908 / PR #139 PBOX-6S: SUCCESS. Auditoria dos XMLs: 359 unitários +125 instrumentados =484/484, zero failures/errors/skips. APK artifact 16075695198, 18.027.907 bytes, SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59; reports artifact 16075400760.
+- #909 / PR #140 PBOX-6T: ainda IN_PROGRESS; compilação/unit success e instrumentação secondary-display em andamento na última consulta.
+- #910 / PR #141 PBOX-6U: primeira tentativa falhou antes de compilar por resolução transitória do plugin com.android.application 9.1.1 no android/build.gradle.kts:1. Nenhum APK/teste foi gerado. Solicitado rerun apenas do job falho; attempt 2 está em andamento na etapa de compile.
+- PBOX-6V preparado na branch feature/android-phonebox-pbox6v-startup-cleanup-instrumentation, HEAD eed6ff3cb91b675d8c1b5f54adc7c025e0d9c508: teste instrumentado para confirmar que refresh inicial do painel limpa apenas PhoneBox .partial e preserva arquivos finais/hidden não relacionados. Ainda sem PR/CI próprio.
+- PR #142 documentação permanece draft, sem merge. A branch documental será atualizada novamente com o resultado final dos CIs.
+- Progresso funcional global permanece 62,25%, meta 75,00%, gap 12,75 p.p.; sem crédito por testes/builds/documentação isolados.
