@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     private bool _manualDraftCuesPendingSave;
     private bool _manualDraftProjectionActive;
     private LiveAudioTranscriptionService? _liveRecognition;
+    private bool _whisperModelConsentGranted;
     private readonly BibleReaderService _bibleReader = new();
     private readonly List<string> _bibleFavorites = new();
     private readonly List<string> _bibleHistory = new();
@@ -1911,6 +1912,22 @@ public partial class MainWindow : Window
             StatusText.Text = "Carregue e inicie a música na aba Ao vivo antes de ativar o reconhecimento automático.";
             WorkspaceTabs.SelectedIndex = 0;
             return;
+        }
+
+        if (!LiveAudioTranscriptionService.IsModelInstalled && !_whisperModelConsentGranted)
+        {
+            var consent = System.Windows.MessageBox.Show(
+                this,
+                "O modelo Whisper gratuito ainda não está instalado. O Lyravoxen fará um download único para este computador. Depois, o reconhecimento poderá funcionar localmente sem internet. Deseja baixar agora?",
+                "Instalar modelo local de IA",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+            if (consent != MessageBoxResult.Yes)
+            {
+                StatusText.Text = "Download do modelo cancelado pelo operador. A reprodução continua normalmente.";
+                return;
+            }
+            _whisperModelConsentGranted = true;
         }
 
         if (_lyricsEditorCards.Count == 0)
