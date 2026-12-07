@@ -2,6 +2,7 @@ using System.IO;
 using System.Net;
 using System.Windows;
 using System.Windows.Threading;
+using System.Windows.Media;
 using Lyravoxen.Models;
 using Lyravoxen.Offline;
 using Lyravoxen.Services;
@@ -550,7 +551,9 @@ public partial class MainWindow
 
             var buttons = new System.Windows.Controls.WrapPanel { Margin = new Thickness(0, 5, 0, 0) };
             var item = request;
-            buttons.Children.Add(RequestButton("▶ Preparar próxima", () => PrepareRequestAsNext(item)));
+            var prepareNextButton = RequestButton("▶ Preparar próxima", () => PrepareRequestAsNext(item));
+            prepareNextButton.Tag = item.Id;
+            buttons.Children.Add(prepareNextButton);
             buttons.Children.Add(RequestButton("⬇ Baixar offline", () => ImportOfflineForRequest(item)));
             buttons.Children.Add(RequestButton("Abrir link", () => OpenRequest(item)));
             buttons.Children.Add(RequestButton("Descartar pedido", () => RemoveRequest(item)));
