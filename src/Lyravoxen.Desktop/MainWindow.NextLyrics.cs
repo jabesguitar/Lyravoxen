@@ -72,7 +72,10 @@ public partial class MainWindow
     {
         try
         {
-            var preview = await PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack, force);
+            var typed = _nextTyped is { } selected && selected.VideoId == videoId ? selected : ((string VideoId, string Track, string Artist)?)null;
+            var preview = typed is { Track.Length: > 0 }
+                ? await LyricsPreviewService.SearchByNamesAsync(typed.Value.Track, typed.Value.Artist, _library, _aiPreparationMode)
+                : await PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack, force);
             if (token != _nextLyricsToken) return null;
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
@@ -108,7 +111,10 @@ public partial class MainWindow
             if (pending is not null) return pending;
         }
         if (LyricsPreviewService.Cached(videoId) is { } cached) return cached;
-        var preview = await PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack);
+        var typed = _nextTyped is { } selected && selected.VideoId == videoId ? selected : ((string VideoId, string Track, string Artist)?)null;
+        var preview = typed is { Track.Length: > 0 }
+            ? await LyricsPreviewService.SearchByNamesAsync(typed.Value.Track, typed.Value.Artist, _library, _aiPreparationMode)
+            : await PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack);
         if (YouTubeLink.TryGetVideoId(_nextVideoUrl) == videoId)
         {
             _nextLyrics = preview;
@@ -264,8 +270,8 @@ public partial class MainWindow
 
         LyricsPreview preview;
         if (LyricsPreviewService.LibraryMatch(videoId, _library) is { } saved) preview = saved;
-        else if (track.Length == 0) preview = await LyricsPreviewService.CheckAsync(videoId, _library, force: true);
-        else preview = await LyricsPreviewService.SearchByNamesAsync(track, artist);
+        else if (track.Length == 0) preview = await PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack, force: true);
+        else preview = await LyricsPreviewService.SearchByNamesAsync(track, artist, _library, _aiPreparationMode);
 
         if (YouTubeLink.TryGetVideoId(_nextVideoUrl) != videoId || token != _nextLyricsToken)
             return "A próxima música mudou durante a verificação. Verifique de novo.";
@@ -302,7 +308,9 @@ public partial class MainWindow
         var artist = parsed.Artist;
         if (!parsed.Confident)
         {
-            var order = await LyricsPreviewService.ResolveOrderAsync(parsed.PartA, parsed.PartB);
+            bool? order = _aiPreparationMode == AiPreparationMode.Offline
+                ? null
+                : await LyricsPreviewService.ResolveOrderAsync(parsed.PartA, parsed.PartB);
             if (order == true) { track = parsed.PartA; artist = parsed.PartB; }
         }
         if (YouTubeLink.TryGetVideoId(_nextVideoUrl) != videoId) return "A próxima música mudou. Tente de novo.";
