@@ -1,5 +1,26 @@
 
 
+## RETOMADA — auditoria de CI/IA (07/12/2026 16:43 BRT)
+
+### Situação verificada
+- Último HEAD documental anterior à auditoria: `d9236e69a5d0392f9659303e2371ea93f4f56c04`. Novo commit documental da auditoria: `0ef6409cfd7be05f0279d9a72f8cf54a781c3c69` (MEMORIA_CONTINUA blob SHA `eeaf94d42bc3fbe504193a1497346bf1d1419a50`). Nenhum código foi alterado neste registro.
+- Último SHA de código/teste conhecido: `b711480172a0fcd4dbff121e9835500e42ce6e08`.
+- Runs #2691/#2692 queued em SHAs anteriores e retornam zero jobs. Runs #2693/#2694 startup_failure na Equipe e zero jobs; nenhum artefato.
+- Workflow Windows build ativo; concurrency cancel-in-progress=true. Evitar pushes concorrentes.
+- Status público GitHub Actions consultado em 07/12/2026 estava operacional; causa específica dos startup_failure não determinada.
+- docs/CONTINUITY_AND_QUALITY_PROTOCOL.md ausente (404) na branch.
+- Motor musical 92/100; B2 acústico real e aceite físico Windows/Holyrics ainda não executados.
+- Gerenciador AI upgrade e runtime visual/serviços de workflow não comprovados como implementados.
+
+### Próximo passo obrigatório
+1. Verificar detalhes de fila/runners no GitHub Actions para #2691/#2692 e histórico de startup_failure #2693/#2694.
+2. Quando o gatilho puder ser executado sem alterar HEAD nem cancelar execução, rodar workflow_dispatch uma vez por branch e confirmar o SHA exato.
+3. Só entregar quatro artefatos Windows (Principal/Equipe instalável + portable) quando existirem em runs aprovados correspondentes às variantes atuais.
+4. Executar B2 no PC com três gravações autorizadas PT-BR, letras exatas, duas anotações independentes e adjudicação; depois validar Windows 10/11 e projeção Holyrics.
+
+Não marcar TESTAR REAL verde enquanto qualquer gate estiver faltando.
+
+
 ## Estado operacional final desta sessão — validação pendente de runner (2026-12-07)
 - Comando de retomada salvo em `docs/COMANDO_RETOMADA_IA_MULTIMODAL_E_SYNC.md` nas duas branches.
 - Último código/teste Principal: `b711480172a0fcd4dbff121e9835500e42ce6e08`; Equipe: `5e23bfc1c5488ec9207cbc782434519a37cfbb7c`. HEADs de branch atuais são posteriores por commits exclusivamente documentais: Principal `87c3d47303b50b126d9292f3bc24ca6b84fd9273`; Equipe `b03518fba64eec71f9f093419e24fb6362a13e3b`.
