@@ -240,7 +240,8 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
         "sampling_interval_seconds": sample_interval_seconds,
         "sampling_method": "periodic_process_tree" if root_probe is not None else "unavailable",
         "sampling_error": sampling_error,
-        "peak_metrics_status": "measured" if peak_rss is not None else "not_measured"
+        "peak_metrics_status": "measured" if peak_rss is not None else "not_measured",
+        "sampling_note": "CPU/RAM are process-tree samples at the configured interval; short-lived peaks between samples can be missed."
     }
 
 def main():
