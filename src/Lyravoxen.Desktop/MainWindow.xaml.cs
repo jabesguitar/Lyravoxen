@@ -103,6 +103,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitializeAiPreparationIntegration();
         InitializeLyricsEditor();
         ThemeToggleButton.Content = App.IsLightTheme ? "☾" : "☀";
         ThemeToggleButton.ToolTip = App.IsLightTheme ? "Mudar para modo escuro" : "Mudar para modo claro";
@@ -4485,6 +4486,7 @@ public partial class MainWindow : Window
             }
             _cues.Clear();
             _cues.AddRange(CueTimeline.Normalize(video.Cues));
+            _ = PrepareLocalAudioProfileAsync(video);
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
             if (!keepSameSongDraft)
