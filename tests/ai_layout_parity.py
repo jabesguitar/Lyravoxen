@@ -131,5 +131,23 @@ require("src/Lyravoxen.Desktop/MainWindow.xaml",
         'x:Name="LyricsEditorStatus"', 'x:Name="LyricsSaveStateText"',
         'x:Name="ValidateAiSyncProfileButton"', 'Click="OpenAiQuickPanel_Click"')
 
+require("src/Lyravoxen.Desktop/MainWindow.xaml",
+        'x:Name="NavAiButton"', 'x:Name="AiWorkspaceTab"', 'x:Name="AiWorkspaceHost"')
+require("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
+        "AiWorkspaceHost.Children.Add(root)", "WorkspaceTabs.SelectedItem = AiWorkspaceTab",
+        "private bool _aiWorkspaceInitialized")
+legacy_ai_panel = read("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs")
+for forbidden in ("private Window? _aiQuickPanel", "var panel = new Window", "panel.Show();", "panel.Content = root;"):
+    if forbidden in legacy_ai_panel:
+        raise AssertionError(f"assistente IA ainda abre janela separada: {forbidden}")
+require("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+        "private void NavigateAi_Click", "SetSidebarButtonState(NavAiButton, selected == 6)",
+        "SetSidebarButtonState(NavHelpButton, selected == 5)")
+require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
+        'case "aiopen":', "OpenAiQuickPanel_Click(this, new RoutedEventArgs())",
+        "layout atual do Lyravoxen")
+require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
+        'id="p-ai"', "act('aiopen')", "layout atual do Lyravoxen")
+
 print("OK: paridade estrutural do motor IA conectada ao layout atual.")
 print("OK: modos Offline/Híbrido/Online, fila por prioridade, perfis exatos, revisão humana e projeção por palavra.")
