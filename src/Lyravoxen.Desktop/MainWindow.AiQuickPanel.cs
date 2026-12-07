@@ -31,7 +31,6 @@ public partial class MainWindow
 
         // The assistant is hosted inside the active Lyravoxen workspace, never in a detached legacy window.
         var background = Brushes.Transparent;
-        var panelSurface = TryFindResource("Panel") as Brush ?? new SolidColorBrush(Color.FromRgb(11, 36, 80));
         var inputSurface = TryFindResource("Brush_071A3B") as Brush ?? new SolidColorBrush(Color.FromRgb(7, 26, 59));
         var previewSurface = TryFindResource("Brush_020A18") as Brush ?? new SolidColorBrush(Color.FromRgb(2, 10, 24));
         var accent = TryFindResource("Accent") as Brush ?? new SolidColorBrush(Color.FromRgb(0, 217, 245));
@@ -162,10 +161,35 @@ public partial class MainWindow
             Foreground = muted,
             Margin = new Thickness(0, 4, 0, 0)
         };
+        var setupStatus = new TextBlock
+        {
+            Text = "A preparação ainda não foi iniciada.",
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = textBrush,
+            Margin = new Thickness(0, 8, 0, 6),
+            Visibility = Visibility.Collapsed
+        };
+        var setupBar = new System.Windows.Controls.ProgressBar
+        {
+            Height = 12,
+            IsIndeterminate = true,
+            Margin = new Thickness(0, 0, 0, 8),
+            Visibility = Visibility.Collapsed
+        };
+        var cancelSetup = new Button
+        {
+            Content = "Cancelar preparação",
+            MinHeight = 34,
+            HorizontalAlignment = WpfHorizontalAlignment.Right,
+            Visibility = Visibility.Collapsed
+        };
         var setupPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
         setupPanel.Children.Add(offlineStatus);
         setupPanel.Children.Add(setupButton);
         setupPanel.Children.Add(setupHint);
+        setupPanel.Children.Add(setupStatus);
+        setupPanel.Children.Add(setupBar);
+        setupPanel.Children.Add(cancelSetup);
         offlineGrid.Children.Add(setupPanel);
 
         setupButton.Click += async (_, _) =>
@@ -178,46 +202,18 @@ public partial class MainWindow
             if (confirmation != MessageBoxResult.Yes) return;
 
             using var setupCancellation = new CancellationTokenSource();
-            var setupDialog = new Window
-            {
-                Title = "Preparação da IA de canto",
-                Owner = this,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                Width = 560,
-                Height = 230,
-                ResizeMode = ResizeMode.NoResize,
-                ShowInTaskbar = false,
-                Background = panelSurface,
-                Foreground = textBrush
-            };
-            var setupRoot = new StackPanel { Margin = new Thickness(18) };
-            var setupStatus = new TextBlock
-            {
-                Text = "Iniciando preparação automática...",
-                TextWrapping = TextWrapping.Wrap,
-                Foreground = Brushes.White,
-                Margin = new Thickness(0, 0, 0, 12)
-            };
-            var setupBar = new System.Windows.Controls.ProgressBar
-            {
-                Height = 12,
-                IsIndeterminate = true,
-                Margin = new Thickness(0, 0, 0, 14)
-            };
-            var cancelSetup = new Button
-            {
-                Content = "Cancelar preparação",
-                MinHeight = 36,
-                HorizontalAlignment = WpfHorizontalAlignment.Right
-            };
+            setupStatus.Text = "Iniciando preparação automática...";
+            setupStatus.Visibility = Visibility.Visible;
+            setupBar.IsIndeterminate = true;
+            setupBar.Value = 0;
+            setupBar.Visibility = Visibility.Visible;
+            cancelSetup.Content = "Cancelar preparação";
+            cancelSetup.Visibility = Visibility.Visible;
+            cancelSetup.IsEnabled = true;
             RoutedEventHandler cancelHandler = (_, _) => setupCancellation.Cancel();
+            RoutedEventHandler? closeSetupHandler = null;
             cancelSetup.Click += cancelHandler;
-            setupRoot.Children.Add(setupStatus);
-            setupRoot.Children.Add(setupBar);
-            setupRoot.Children.Add(cancelSetup);
-            setupDialog.Content = setupRoot;
             setupButton.IsEnabled = false;
-            setupDialog.Show();
 
             var setupProgress = new Progress<string>(message => setupStatus.Text = message);
             try
@@ -231,7 +227,14 @@ public partial class MainWindow
                 setupButton.Content = "↻ Verificar / reparar IA de canto";
                 cancelSetup.Content = "Fechar";
                 cancelSetup.Click -= cancelHandler;
-                cancelSetup.Click += (_, _) => setupDialog.Close();
+                if (closeSetupHandler is not null) cancelSetup.Click -= closeSetupHandler;
+                closeSetupHandler = (_, _) =>
+                {
+                    setupStatus.Visibility = Visibility.Collapsed;
+                    setupBar.Visibility = Visibility.Collapsed;
+                    cancelSetup.Visibility = Visibility.Collapsed;
+                };
+                cancelSetup.Click += closeSetupHandler;
             }
             catch (OperationCanceledException)
             {
@@ -239,7 +242,14 @@ public partial class MainWindow
                 setupBar.IsIndeterminate = false;
                 cancelSetup.Content = "Fechar";
                 cancelSetup.Click -= cancelHandler;
-                cancelSetup.Click += (_, _) => setupDialog.Close();
+                if (closeSetupHandler is not null) cancelSetup.Click -= closeSetupHandler;
+                closeSetupHandler = (_, _) =>
+                {
+                    setupStatus.Visibility = Visibility.Collapsed;
+                    setupBar.Visibility = Visibility.Collapsed;
+                    cancelSetup.Visibility = Visibility.Collapsed;
+                };
+                cancelSetup.Click += closeSetupHandler;
             }
             catch (Exception ex)
             {
@@ -247,7 +257,14 @@ public partial class MainWindow
                 setupBar.IsIndeterminate = false;
                 cancelSetup.Content = "Fechar";
                 cancelSetup.Click -= cancelHandler;
-                cancelSetup.Click += (_, _) => setupDialog.Close();
+                if (closeSetupHandler is not null) cancelSetup.Click -= closeSetupHandler;
+                closeSetupHandler = (_, _) =>
+                {
+                    setupStatus.Visibility = Visibility.Collapsed;
+                    setupBar.Visibility = Visibility.Collapsed;
+                    cancelSetup.Visibility = Visibility.Collapsed;
+                };
+                cancelSetup.Click += closeSetupHandler;
             }
             finally
             {
