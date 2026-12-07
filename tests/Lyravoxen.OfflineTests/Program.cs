@@ -581,23 +581,45 @@ try
     catch (InvalidDataException) { rejectedHtml = true; }
     Assert(rejectedHtml, "recusa página HTML apresentada como arquivo de áudio");
 
-    // D1d: streaming PCM diagnostics with the same fixture helper used by Principal.
+    // D1d: build standard 16-bit mono PCM fixtures locally; do not depend on helpers from the other layout.
+    static byte[] BuildD1dPcmWav(short[] samples)
+    {
+        var dataLength = samples.Length * sizeof(short);
+        var bytes = new byte[44 + dataLength];
+        "RIFF"u8.CopyTo(bytes.AsSpan(0, 4));
+        BitConverter.GetBytes(bytes.Length - 8).CopyTo(bytes, 4);
+        "WAVE"u8.CopyTo(bytes.AsSpan(8, 4));
+        "fmt "u8.CopyTo(bytes.AsSpan(12, 4));
+        BitConverter.GetBytes(16).CopyTo(bytes, 16);
+        BitConverter.GetBytes((short)1).CopyTo(bytes, 20);
+        BitConverter.GetBytes((short)1).CopyTo(bytes, 22);
+        BitConverter.GetBytes(8000).CopyTo(bytes, 24);
+        BitConverter.GetBytes(16000).CopyTo(bytes, 28);
+        BitConverter.GetBytes((short)2).CopyTo(bytes, 32);
+        BitConverter.GetBytes((short)16).CopyTo(bytes, 34);
+        "data"u8.CopyTo(bytes.AsSpan(36, 4));
+        BitConverter.GetBytes(dataLength).CopyTo(bytes, 40);
+        for (var index = 0; index < samples.Length; index++)
+            BitConverter.GetBytes(samples[index]).CopyTo(bytes, 44 + index * sizeof(short));
+        return bytes;
+    }
+
     var healthyWav = Path.Combine(root, "signal-healthy.wav");
-    await File.WriteAllBytesAsync(healthyWav, MakePcmWav(new short[] { -12000, 12000, 8000, -8000 }));
+    await File.WriteAllBytesAsync(healthyWav, BuildD1dPcmWav(new short[] { -12000, 12000, 8000, -8000 }));
     var healthySignal = WaveAudioSignalAnalyzer.Analyze(healthyWav);
     Assert(healthySignal.SampleCount == 4 && healthySignal.PeakAmplitude < 0.5 &&
            !healthySignal.HasClipping && !healthySignal.HasDcOffset && !healthySignal.IsMostlySilent,
         "D1d measures healthy PCM without false quality flags");
 
     var silentWav = Path.Combine(root, "signal-silent.wav");
-    await File.WriteAllBytesAsync(silentWav, MakePcmWav(new short[] { 0, 0, 0, 0, 0, 0 }));
+    await File.WriteAllBytesAsync(silentWav, BuildD1dPcmWav(new short[] { 0, 0, 0, 0, 0, 0 }));
     var silentSignal = WaveAudioSignalAnalyzer.Analyze(silentWav);
     Assert(silentSignal.IsMostlySilent && silentSignal.NearSilentSampleFraction == 1 &&
            silentSignal.RmsAmplitude == 0 && silentSignal.Flags.Contains("mostly_silent"),
         "D1d identifies silent PCM");
 
     var clippedWav = Path.Combine(root, "signal-clipped.wav");
-    await File.WriteAllBytesAsync(clippedWav, MakePcmWav(new short[] { 32767, 32767, 32767, 32767 }));
+    await File.WriteAllBytesAsync(clippedWav, BuildD1dPcmWav(new short[] { 32767, 32767, 32767, 32767 }));
     var clippedSignal = WaveAudioSignalAnalyzer.Analyze(clippedWav);
     Assert(clippedSignal.HasClipping && clippedSignal.ClippedSampleFraction == 1 &&
            clippedSignal.HasDcOffset && clippedSignal.Flags.Contains("clipping"),
