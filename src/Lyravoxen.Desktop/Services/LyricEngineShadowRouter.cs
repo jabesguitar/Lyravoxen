@@ -131,6 +131,18 @@ public static class LyricEngineShadowRouter
                 continue;
             }
 
+            // The underlying LCS comparator uses O(n*m) memory; bound work before invoking it.
+            if ((long)originalSnapshot.Count * candidate.Cues.Count > 4_000_000L)
+            {
+                observations.Add(new LyricEngineObservation(
+                    candidate.EngineId, candidate.EngineVersion, false,
+                    candidate.Cues.Count, 0, originalSnapshot.Count,
+                    candidate.Cues.Count, true, false,
+                    "Combined timeline size exceeds the safe comparison allocation limit.", false));
+                reasons.Add($"Engine '{candidate.EngineId}' exceeded the safe comparison size limit.");
+                continue;
+            }
+
             var comparison = VocalAlignmentComparisonService.Compare(originalSnapshot, candidate.Cues);
             if (!comparison.IsComparable)
             {
