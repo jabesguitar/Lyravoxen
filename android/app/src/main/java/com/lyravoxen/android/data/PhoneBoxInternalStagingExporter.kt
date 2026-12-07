@@ -43,9 +43,14 @@ internal class PhoneBoxInternalDocumentProvider(
     override fun createDocument(parentTreeUri: String, mimeType: String, displayName: String): String? {
         if (parentTreeUri != PhoneBoxTransferDestination.INTERNAL_URI) return null
         if (!validName(displayName) || !validMimeType(mimeType)) return null
-        val file = safeChild(displayName) ?: return null
-        if (file.exists() || !file.createNewFile()) return null
-        return file.toURI().toString().also(createdStagingUris::add)
+        return PhoneBoxInternalStagingLeaseRegistry.withLock {
+            val file = safeChild(displayName) ?: return@withLock null
+            if (file.exists() || !file.createNewFile()) return@withLock null
+            val uri = file.toURI().toString()
+            createdStagingUris.add(uri)
+            PhoneBoxInternalStagingLeaseRegistry.registerLocked(uri)
+            uri
+        }
     }
 
     override fun openOutputStream(documentUri: String): OutputStream? {
@@ -65,29 +70,35 @@ internal class PhoneBoxInternalDocumentProvider(
             }
     }
 
-    override fun deleteDocument(documentUri: String): Boolean {
-        if (documentUri !in createdStagingUris) return false
-        val file = resolve(documentUri) ?: return false
-        if (!file.isFile || !file.name.endsWith(".partial", ignoreCase = true)) return false
-        val deleted = file.delete()
-        if (deleted) {
+    override fun deleteDocument(documentUri: String): Boolean =
+        PhoneBoxInternalStagingLeaseRegistry.withLock {
+            if (documentUri !in createdStagingUris) return@withLock false
+            val file = resolve(documentUri)
+            val deleted = file != null && file.isFile &&
+                file.name.endsWith(".partial", ignoreCase = true) && file.delete()
+            if (deleted) {
+                createdStagingUris.remove(documentUri)
+                openedStagingUris.remove(documentUri)
+            }
+            // Release the lease after the owning session ends. If deletion failed, a later
+            // idle sweep may retry, but it still applies canonical-path and symlink checks.
+            PhoneBoxInternalStagingLeaseRegistry.releaseLocked(documentUri)
+            deleted
+        }
+
+    override fun renameDocument(documentUri: String, newDisplayName: String): String? =
+        PhoneBoxInternalStagingLeaseRegistry.withLock {
+            if (!validName(newDisplayName)) return@withLock null
+            if (documentUri !in createdStagingUris || documentUri !in openedStagingUris) return@withLock null
+            val source = resolve(documentUri) ?: return@withLock null
+            val target = safeChild(newDisplayName) ?: return@withLock null
+            if (!source.isFile || target.exists()) return@withLock null
+            if (!source.renameTo(target)) return@withLock null
             createdStagingUris.remove(documentUri)
             openedStagingUris.remove(documentUri)
+            PhoneBoxInternalStagingLeaseRegistry.releaseLocked(documentUri)
+            target.toURI().toString()
         }
-        return deleted
-    }
-
-    override fun renameDocument(documentUri: String, newDisplayName: String): String? {
-        if (!validName(newDisplayName)) return null
-        if (documentUri !in createdStagingUris || documentUri !in openedStagingUris) return null
-        val source = resolve(documentUri) ?: return null
-        val target = safeChild(newDisplayName) ?: return null
-        if (!source.isFile || target.exists()) return null
-        if (!source.renameTo(target)) return null
-        createdStagingUris.remove(documentUri)
-        openedStagingUris.remove(documentUri)
-        return target.toURI().toString()
-    }
 
     private fun resolve(documentUri: String): File? {
         val parsed = runCatching { URI(documentUri) }.getOrNull() ?: return null
