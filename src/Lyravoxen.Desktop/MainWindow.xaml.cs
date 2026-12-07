@@ -4746,6 +4746,7 @@ public partial class MainWindow : Window
     private void NavigateNext_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = 2;
     private void NavigateBible_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = 3;
     private void NavigateLibrary_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = 4;
+    private void NavigateAi_Click(object sender, RoutedEventArgs e) => OpenAiQuickPanel_Click(sender, e);
     private void NavigateHelp_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = Math.Min(5, WorkspaceTabs.Items.Count - 1);
 
     private void WorkspaceTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -4762,7 +4763,8 @@ public partial class MainWindow : Window
         SetSidebarButtonState(NavNextButton, selected == 2);
         SetSidebarButtonState(NavBibleButton, selected == 3);
         SetSidebarButtonState(NavLibraryButton, selected == 4);
-        SetSidebarButtonState(NavHelpButton, selected >= 5);
+        SetSidebarButtonState(NavAiButton, selected == 6);
+        SetSidebarButtonState(NavHelpButton, selected == 5);
     }
 
     private static void SetSidebarButtonState(System.Windows.Controls.Button button, bool selected)
