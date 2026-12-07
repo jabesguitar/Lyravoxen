@@ -1371,3 +1371,11 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Equipe #2614 / run 47874661183: falha somente na etapa de checks estáticos \`csharp_lint.py\`; build ignorado.
 - Correção registrada: alinhar lint à arquitetura de identidade centralizada; exibir NeedsReview no status existente do Ao Vivo; ocultar confirmação remota quando a timeline já tem identidade exata; atualizar Ajuda e testar o controle móvel.
 - Progresso funcional ponderado continua **92/100**. A1 não está concluído.
+
+
+## A1 — regressão de CI e Pedidos (2026-12-07)
+- Equipe #2624: cloud-worker-tests SUCCESS; build falhou com CS1912: \`CueCount\` inicializado duas vezes em cada fixture de catálogo. Correção planejada: remover apenas as duas linhas extras no início dos objetos, mantendo a inicialização original.
+- Principal #2626: workflow com job cloud-worker-tests em andamento; não declarar compilação/build até confirmar job Windows.
+- Janela Pedidos: usa ScrollViewer vertical e refresh assíncrono que recria os controles, preservando offset/foco. Solicitação do usuário: corrigir a rolagem que travou e reduzir ligeiramente a janela, mantendo fonte, conteúdo e ações. Testar chegada de pedidos, pré-checagem IA, atualização de bloqueios e foco.
+- Nova diretriz de aceitação: regressão de qualquer funcionalidade pré-IA bloqueia conclusão; IA não substitui nem altera fluxos já aprovados.
+- Progresso ponderado oficial: 92/100, sem alteração.
