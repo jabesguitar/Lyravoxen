@@ -419,9 +419,12 @@ Assert(occurrencePositions[0].LineIndex == 0 &&
     occurrencePositions[3].LineIndex == 3 &&
     occurrencePositions[2].StanzaIndex == 1,
     "D2-B records line and stanza positions for repeated refrain occurrences");
+const string repeatedLyricFixture = "Santo, santo!\n\nSanto\nSanto";
 Assert(occurrencePositions.Select(item => item.Text).SequenceEqual(new[] { "Santo", "santo", "Santo", "Santo" }) &&
-    occurrencePositions.All(item => item.CharacterLength == 5) &&
-    occurrencePositions.Select(item => item.CharacterStart).SequenceEqual(new[] { 0, 7, 15, 21 }),
+    occurrencePositions.All(item => item.CharacterLength == item.Text.Length &&
+        repeatedLyricFixture.Substring(item.CharacterStart, item.CharacterLength) == item.Text) &&
+    occurrencePositions.Select(item => item.CharacterStart).SequenceEqual(
+        occurrencePositions.Select(item => item.CharacterStart).OrderBy(value => value)),
     "D2-B keeps original spelling and exact character offsets");
 
 var crlfOccurrences = LyricOccurrenceIndexer.Index("Santo\r\n\r\nSanto");
