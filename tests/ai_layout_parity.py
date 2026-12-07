@@ -1,0 +1,81 @@
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src" / "Lyravoxen.Desktop"
+
+def read(relative: str) -> str:
+    path = ROOT / relative
+    if not path.is_file():
+        raise AssertionError(f"arquivo obrigatório ausente: {relative}")
+    return path.read_text(encoding="utf-8")
+
+def require(relative: str, *tokens: str) -> None:
+    content = read(relative)
+    missing = [token for token in tokens if token not in content]
+    if missing:
+        raise AssertionError(f"{relative}: faltam integrações: {', '.join(missing)}")
+
+# Núcleo do motor: as tecnologias permanecem presentes no layout novo.
+for relative in [
+    "Services/AiPreparationCoordinator.cs",
+    "Services/AiPreparationModeStore.cs",
+    "Services/AiPreparationStatusFeed.cs",
+    "Services/LyricsPreviewService.cs",
+    "Services/LiveAudioTranscriptionService.cs",
+    "Services/WhisperDiagnostics.cs",
+    "Services/WhisperModelManager.cs",
+    "Services/WhisperXForcedAlignmentClient.cs",
+    "Services/WhisperXSetupService.cs",
+    "Services/WordCueAligner.cs",
+    "Services/WordCuePlaybackClock.cs",
+    "Services/WordCueTimelineValidator.cs",
+    "Services/SyncProfileStore.cs",
+    "Services/ValidatedSyncProfileApplicator.cs",
+    "Models/SyncProfile.cs",
+    "Models/WordCue.cs",
+    "Models/WordCueProjectionAdapter.cs",
+    "Integration/HolyricsWordSlideBuilder.cs",
+]:
+    if not (SRC / relative).is_file():
+        raise AssertionError(f"serviço/modelo do motor ausente: {relative}")
+
+require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
+        "AiPreparationCoordinator", "AiPreparationModeStore.Load()",
+        "AiPreparationModeStore.Save", "AiPreparationPriority.NextTrack",
+        "AiPreparationPriority.Request", "PrepareAiLyricsAsync",
+        "PrepareLocalAudioAsync", "TryApplyValidatedYouTubeProfileAsync",
+        "ValidatedSyncProfileApplicator.TryCreatePhraseCuesForSourceVideo",
+        "ValidatedSyncProfileApplicator.TryCreatePhraseCues")
+require("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+        "InitializeLyricsEditor();\n        InitializeAiPreparationIntegration();",
+        "PrepareLocalAudioProfileAsync(video);")
+require("src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs",
+        "PrepareAiLyricsAsync(videoId, AiPreparationPriority.Background)",
+        "PrepareAiLyricsAsync(videoId, AiPreparationPriority.CurrentPlayback)",
+        "TryApplyValidatedYouTubeProfileAsync")
+require("src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
+        "PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack",
+        "PrepareAiLyricsAsync(videoId, AiPreparationPriority.Request")
+require("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
+        "Offline — somente biblioteca e perfis locais",
+        "Híbrido — local primeiro, internet se necessário",
+        "Online — descoberta externa permitida",
+        "AttachAiPreparationControls")
+require("src/Lyravoxen.Desktop/MainWindow.AiSyncProfiles.cs",
+        "SaveAiSyncDraftProfileAsync", "ValidateAiSyncProfile_Click",
+        "SyncProfileStatus.NeedsReview", "SyncProfileStatus.Validated",
+        "ExpectedWordCount")
+require("src/Lyravoxen.Desktop/MainWindow.HolyricsWordSlides.cs",
+        "HolyricsWordSlideBuilder.Build", "QueueHolyricsWordSequenceAsync",
+        "UpdateHolyricsWordSlide")
+require("src/Lyravoxen.Desktop/ProjectionWindow.xaml.cs",
+        "ShowLyricWithWordHighlight", "HasWordHighlight")
+require("src/Lyravoxen.Desktop/Integration/HolyricsClient.cs",
+        "SupportsWordCueSlidesAsync", "ShowWordCueSequenceAsync", "GoToSlideAsync")
+require("src/Lyravoxen.Desktop/MainWindow.xaml",
+        'x:Name="LyricsEditorStatus"', 'x:Name="LyricsSaveStateText"',
+        'x:Name="ValidateAiSyncProfileButton"', 'Click="OpenAiQuickPanel_Click"')
+
+print("OK: paridade estrutural do motor IA conectada ao layout atual.")
+print("OK: modos Offline/Híbrido/Online, fila por prioridade, perfis exatos, revisão humana e projeção por palavra.")
