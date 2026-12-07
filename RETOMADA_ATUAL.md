@@ -1,3 +1,16 @@
+## EM ANDAMENTO — correção mínima dos CIs Windows #2604/#2607 (2026-12-07)
+
+- Branches protegidas: Principal `feature/ai-sync-original-left`; Equipe `feature/ai-sync-equipe-right`.
+- HEADs documentais de partida: Principal `5e4292f9ac420720c5c171e5cc6b4faa99437255`; Equipe `8016765ac0ff4c3df5e56239241a1500476bbc9f`. Os commits de código imediatamente anteriores registrados nos históricos são Principal `292526fe89747c0f35dcddcb2de677842f10b4b4` e Equipe `28d63a83937b98aadc30fb7541e604f1947147a0`.
+- CI #2604 / run `47869145023`: cloud-worker-tests success; build failure. CI #2607 / run `47869768944`: cloud-worker-tests success; build failure.
+- Falhas idênticas comprovadas: CS0103 `Keyboard` sem namespace em `MainWindow.Requests.cs`; CS1061 `LibraryVideo.SyncReviewMessage` ausente em `MainWindow.xaml.cs`.
+- Correção planejada, sem alteração de layout: qualificar `System.Windows.Input.Keyboard`; declarar `SyncReviewMessage` como propriedade transitória com JsonIgnore em `Models/LibraryFolder.cs` para preservar dados serializados e permitir o fluxo NeedsReview já iniciado.
+- Não alterar outros avisos nem ampliar escopo sem falha demonstrada. Não tocar main, não fazer merge, não alterar layouts/XAML, não misturar Android/APK/DeX/ArteMica/quizzes.
+- Etapa atual: pré-registro documental. Próxima ação: implementar as duas correções mínimas nas duas branches e executar a validação completa.
+- Progresso ponderado oficial: 92/100, inalterado. Sem teste físico Windows/Holyrics e sem evidência acústica real; não liberar instaladores como conclusão.
+
+---
+
 > Antes de continuar, leia `AGENTS.md` e siga o protocolo obrigatório. Consulte também `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`.
 
 # RETOMADA ATUAL — política permanente Windows Principal + Equipe (06/12/2026)
