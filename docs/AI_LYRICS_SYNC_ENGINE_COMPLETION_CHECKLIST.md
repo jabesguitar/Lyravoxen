@@ -472,3 +472,11 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - O teste de hashes impede arquivos byte-a-byte idênticos; hashes diferentes não garantem por si só gravações musicalmente distintas (ex.: mesma faixa reencodificada). A distinção musical/independência dos casos continua sujeita a confirmação humana.
 - Progresso ponderado permanece 92/100. Não atribuir pontos por hardening/CI.
 - main observada e não alterada: af1707305fc6851628fcf070f5a19b26b2471134.
+
+
+## Lote 60 — prontidão do aceite real (2026-12-06)
+
+- Auditoria estática confirmou que o pipeline já está implementado: runner de lote, conversor CSV→JSON, avaliador com `--require-identities`, modelo pt fixado e manifesto offline.
+- O runner emite section_id/occurrence_id vazios para anotação humana deliberada; converter/avaliar requerem identidade completa no modo de aceite. Não automatizar classificação de refrão/camada.
+- Não foi possível executar WhisperX real: este contexto não contém três gravações autorizadas, suas letras exatas e referências humanas independentes. O teste físico Windows/Holyrics também não foi realizado.
+- Nenhum ponto novo concedido; total ponderado permanece 92/100. Lote 59 não repetido.
