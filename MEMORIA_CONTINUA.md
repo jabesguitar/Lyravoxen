@@ -3802,3 +3802,11 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Escopo mínimo planejado: qualificar Keyboard com System.Windows.Input; adicionar SyncReviewMessage transitória e não persistida em LibraryVideo para satisfazer o fluxo NeedsReview já existente; não tocar XAML/layout, sincronização/cues, perfis Validated, player, pedidos offline, Whisper ou Android.
 - Arquivos planejados: src/Lyravoxen.Desktop/MainWindow.Requests.cs; src/Lyravoxen.Desktop/Models/LibraryFolder.cs; aplicar seletivamente nas duas branches. Testes: build Windows e suíte já configurada em cada CI; somente declarar resultados após logs terminais.
 - Situação antes da implementação: pré-registro documental; nenhum código alterado, nenhum teste novo executado, nenhuma porcentagem alterada. Progresso oficial permanece 92/100.
+
+
+## 2026-12-07 — Resultado CI Equipe #2611 após correção mínima
+- Run `47871157403`, HEAD `addf6dffff7c31392d07aa46ec70d15bfb0c5be6`: cloud-worker-tests SUCCESS e build SUCCESS.
+- Etapas comprovadas: C# static checks, paridade de layout IA, asset integrity, WhisperX evaluator diagnostics, testes Cloudflare Worker, formulários e mobile remote SUCCESS; dotnet publish Windows x64 SUCCESS; verificação de assets publicados SUCCESS; teste CueTimeline SUCCESS; portable ZIP, build Windows e instalador enviados como artifacts.
+- Artifacts: `Lyravoxen-Equipe-Installer-Windows-x64` (ID 16081164592), `Lyravoxen-Equipe-Windows-x64` (ID 16081054796), `Lyravoxen-Equipe-Windows-x64-portable` (ID 16080679983). São artefatos CI para teste físico, não liberação final.
+- Correção mínima compilou; não houve teste físico do Windows, Holyrics ou projeção real. Não declarar produto final nem alterar progresso ponderado.
+- Progresso oficial permanece 92/100.
