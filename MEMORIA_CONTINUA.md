@@ -1,3 +1,10 @@
+## 2026-12-07 — Pré-registro multimídia do Assistente IA
+- Pedido novo: ampliar Assistente IA para pesquisa + criação de imagem/vídeo de alta qualidade, adicionar workflows JSON acessíveis, e evitar exigir PowerShell ou configuração manual do operador.
+- Estado existente: Biblioteca offline, pesquisa WebView2 e preparação Whisper/WhisperX musical; não há ainda geração visual. Preservar os modos e serviços musicais.
+- Arquitetura proposta em estudo: UI interna no Assistente IA, backend visual separado, runtime local gerenciado pelo app, detecção GPU/VRAM, modelos baixados sob demanda, workflows JSON prontos/importáveis/exportáveis. Não empacotar modelos gigantes no installer-base.
+- Licenças: ComfyUI GPL-3.0; FLUX.1 Schnell Apache-2.0; Wan2.2 TI2V-5B Apache-2.0 (720p/24fps, 24GB VRAM para perfil 720p); LTX-2.5 usa pesos em LTX-2.x Community License. Revisar a distribuição antes de embutir runtime/weights. Apenas APIs documentadas e interoperabilidade legal.
+- Motor musical permanece 92/100. D1 CI #2687/#2688 SUCCESS e artefatos listados abaixo.
+
 
 
 ## 2026-12-07 — Registro final dos artefatos D1 e pendências de aceite
