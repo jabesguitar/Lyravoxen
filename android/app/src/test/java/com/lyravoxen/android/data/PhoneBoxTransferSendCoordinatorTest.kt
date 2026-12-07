@@ -7,7 +7,6 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 
 class PhoneBoxTransferSendCoordinatorTest {
     private fun tempDirectory(): File =
@@ -118,7 +117,7 @@ class PhoneBoxTransferSendCoordinatorTest {
             )
             assertEquals(PhoneBoxTransferSendOutcome.Rejected("PEER_PIN_REQUIRED"), noPin)
             assertTrue(noPinInput.closed)
-            assertFalse(cache.listFiles()!!.any { it.name.endsWith(".ready") || it.name.endsWith(".part") })
+            assertEquals(0, cache.listFiles()!!.size)
         } finally {
             cache.deleteRecursively()
         }
