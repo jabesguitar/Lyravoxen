@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "id": "faixa_01",
+      "audio": "audio/faixa_01.wav",
+      "lyrics_file": "lyrics/faixa_01.txt"
+    },
+    {
+      "id": "faixa_02",
+      "audio": "audio/faixa_02.wav",
+      "lyrics_file": "lyrics/faixa_02.txt"
+    },
+    {
+      "id": "faixa_03",
+      "audio": "audio/faixa_03.wav",
+      "lyrics_file": "lyrics/faixa_03.txt"
+    }
+  ]
+}

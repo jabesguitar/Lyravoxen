@@ -569,3 +569,16 @@ Próxima ação: concluir a integração seletiva do motor IA no layout novo e n
 - Commit real: `4c5a40406a33cf28e3b00396cb00ad511d0c9086` na branch `feature/ai-sync-equipe-right`.
 - Estado após o commit: CI disparada automaticamente pelo push; aguardando resultado. A correção ainda não é considerada validada até o teste Playwright passar.
 - Próxima ação: validar o run desse SHA; se aprovado, repetir a verificação de build e artefatos. A integração funcional completa do motor IA continua pendente e não é declarada concluída.
+
+
+## 2026-12-07 — Paridade IA e correção de encerramento do reconhecimento
+
+- Branch de trabalho: `feature/ai-sync-equipe-right`. Branch complementar: `feature/ai-sync-original-left`.
+- CI final aprovado: Principal run `47753620010` / SHA `9910de3a5043d58224125aae61da57f3d134ca38`; Equipe run `47753633993` / SHA `d0691083cc323e2a8e0ad0e8350c9f685b899552`. Ambos passaram nos jobs de testes e build Windows e publicaram executável, portable e instalador.
+- Auditoria: os 22 arquivos relevantes de serviço/modelo do motor antigo estão presentes nas duas branches novas. A integração compartilhada e a revisão de perfis foram alinhadas entre Principal e Equipe; os XAMLs atuais foram preservados.
+- Correção crítica: o encerramento anterior podia cancelar o worker antes de drenar os segmentos e remover o handler de transcrição antes da entrega dos eventos finais. Criada `LiveAudioSegmentQueue`; o serviço agora conclui a captura, faz flush do bloco parcial, drena a fila e aguarda o worker. A janela mantém handler/estado ativos e entrega cada callback ao Dispatcher antes de salvar o perfil NeedsReview.
+- Testes: fila drenável, ordem dos segmentos, bloco final e fila vazia; testes de paridade verificam a ordem segura de encerramento. C# static checks, paridade IA e Test cue timeline passaram nos dois CIs.
+- Progresso oficial do motor permanece 92/100. Restam 6 pontos de avaliação acústica em três gravações reais pt-BR autorizadas com referência independente e 2 pontos de aceite físico Windows/Holyrics/projeção. Não creditar esses pontos por CI sintético.
+- Artefatos Principal: IDs `16031760579`, `16031037674`, `16030628182`. Artefatos Equipe: IDs `16031188501`, `16031671190`, `16030784867`.
+- A branch histórica `feature/ai-lyrics-sync-engine` ainda existe; está sem proteção e sem PR aberto. A exclusão não foi executada porque a conexão GitHub disponível não oferece ação de apagar branch. Não declarar exclusão.
+- Próxima ação: teste acústico real no PC e aceite físico de projeção/Holyrics. Não alterar `main`, não fazer merge automático.
