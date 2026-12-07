@@ -1513,3 +1513,11 @@ Build Windows, asset verification, Test cue timeline, portable e installer concl
 - Limite deliberado: nesta etapa só WAV PCM terá metadados físicos verificados. FLAC ficará bloqueado até implementação e testes de parser FLAC STREAMINFO; não declarar FLAC validado. Nenhum modelo/engine neural será baixado, instalado ou executado. WhisperX permanece baseline. Nenhuma UI/XAML/player/Holyrics/layout será tocada.
 - Ordem: registrar este pré-registro primeiro nas duas branches; implementar Principal; validar diff/testes/CI; espelhar Equipe; CI Equipe. Evitar commits paralelos por `cancel-in-progress`.
 - Pendências que não serão marcadas como concluídas por este lote: separador neural real, comparação acústica original-vocals, D2, E1, B2 PT-BR, teste físico Windows/Holyrics. Pontuação permanece 92/100.
+
+
+## D1b — portagem na Equipe aguardando CI (07/12/2026)
+- Commit funcional Equipe: `dd08c973b66b949880b5eb863b52a3f3d165ca8a`. Delta funcional portado seletivamente e sem alterar XAML/layout: `WaveAudioMetadataReader.cs`, `VocalStemManifestValidator.cs`, include no OfflineTests csproj e novos casos no Program.cs.
+- Os arquivos de teste/validador foram comparados com Principal: o delta D1b foi aplicado sem substituir conteúdo preexistente da Equipe. Validator blob `f3bebbfc274c1797970496f1d95b4160eda78b5b`; Program blob `e8965638a3368419efb8f605f7e06c2762a0a733`; csproj blob `1a84a24cf8e0e123a8af50cabb53472c2e72bccf`.
+- CI Equipe ainda não foi observada na última consulta. Aguardar run no SHA exato antes de qualquer outro push; validar OfflineTests, C# lint, cloud, build Windows e três artefatos.
+- Principal #2725 SUCCESS no SHA `c8a746f77284a5f536af2c9d4be16c45df5e5e58`, com três artefatos; não repetir Principal.
+- Score funcional permanece 92/100; D1b ainda não adiciona precisão acústica, separação neural nem evidência real. Próximo lote D1c só após a CI Equipe aprovar.
