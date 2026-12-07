@@ -63,6 +63,22 @@ static void TestVocalStemManifestValidator(string root)
     Assert(!traversalResult.IsValid && traversalResult.Issues.Any(issue => issue.Code == "path_traversal"),
         "D1 rejects stem paths that escape the output directory");
 
+    var duplicateStem = manifest with
+    {
+        Stems = new[] { manifest.Stems[0], manifest.Stems[0] }
+    };
+    var duplicateResult = VocalStemManifestValidator.Validate(duplicateStem, source, outputDir);
+    Assert(!duplicateResult.IsValid && duplicateResult.Issues.Any(issue => issue.Code == "duplicate_stem"),
+        "D1 rejects duplicate stem types in one separation manifest");
+
+    var wrongSampleRate = manifest with
+    {
+        Stems = new[] { manifest.Stems[0] with { SampleRate = 16000 } }
+    };
+    var sampleRateResult = VocalStemManifestValidator.Validate(wrongSampleRate, source, outputDir);
+    Assert(!sampleRateResult.IsValid && sampleRateResult.Issues.Any(issue => issue.Code == "sample_rate_mismatch"),
+        "D1 rejects stems whose sample rate differs from the source");
+
     var wrongHash = manifest with
     {
         Stems = new[] { manifest.Stems[0] with { Sha256 = new string('0', 64) } }
