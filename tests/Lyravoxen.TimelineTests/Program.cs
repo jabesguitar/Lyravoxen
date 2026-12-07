@@ -1891,6 +1891,36 @@ try
         else:
             raise AssertionError("invalid worker response was accepted")
     assert module.lcs_pairs([{"word": "!!!"}], [{"word": "???"}]) == []
+    import os, textwrap, time
+    sampler = root / "sampler_child.py"
+    sampler.write_text(textwrap.dedent("""
+        import json,sys,time
+        sys.stdin.read()
+        print(json.dumps({"child":"ready"}), flush=True)
+        time.sleep(0.7)
+    """))
+    from unittest.mock import patch
+    real_popen = module.subprocess.Popen
+    class FakeProbe:
+        pid = 321
+        def cpu_percent(self, interval=None): return 0.0
+        def children(self, recursive=True): return []
+        def memory_info(self):
+            class Info: rss = 1024 * 1024
+            return Info()
+        def cpu_times(self):
+            class Times: user = time.perf_counter(); system = 0.0
+            return Times()
+    class FakePsutil:
+        class Error(Exception): pass
+        Process = lambda self, pid: FakeProbe()
+    with patch.object(module.subprocess, "Popen", side_effect=lambda *a, **k: real_popen(*a, **k)), patch.dict(sys.modules, {"psutil": FakePsutil()}):
+        completed, observed = module.run_worker([sys.executable, str(sampler)], {"probe": True}, 5, 0.05)
+    assert completed.returncode == 0 and json.loads(completed.stdout)["child"] == "ready"
+    assert observed["sampling_method"] == "periodic_process_tree"
+    assert observed["peak_ram_mb"] == 1.0 and observed["peak_metrics_status"] == "measured"
+    assert observed["elapsed_seconds"] >= 0.5
+    print("batch resource sampling contract passed")
     print("batch input/output guards passed")
     """);
     batchGuardStart.ArgumentList.Add(batchRunner);
