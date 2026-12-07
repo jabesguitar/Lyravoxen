@@ -283,6 +283,11 @@ var uniqueSavedMatch = LyricsPreviewService.FindEquivalentSavedVideo(
 Check(ReferenceEquals(uniqueSavedMatch, savedEquivalent),
     "pedido preparado encontra uma única ficha sincronizada salva por título e intérprete");
 var sourcePreview = LyricsPreviewService.FromSavedVideo(savedEquivalent);
+Check(sourcePreview.SourceVideoId != "target-video-002",
+    "identidade: timeline de origem diferente continua identificada como candidata, não como timeline do alvo");
+Check(sourcePreview.SourceVideoId == "saved-video-001",
+    "identidade: ID da ficha original permanece imutável para revisão");
+
 Check(sourcePreview.SourceVideoId == "saved-video-001" && sourcePreview.CueCount == 1,
     "prévia mantém o VideoId da ficha salva que forneceu os tempos");
 
