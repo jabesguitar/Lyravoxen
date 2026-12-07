@@ -3541,3 +3541,15 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Esses artefatos são builds de validação intermediária; não são ainda o conjunto final porque os lotes A2/A3/D1 permanecem pendentes. Não orientar o usuário a testar esta revisão antes da próxima CI consolidada.
 - Limite da evidência: CI comprova restore/build/publish e presença da DLL; não comprova execução física do Whisper em Windows 10 nem seleção real de backend em CPU sem AVX/AVX2. Isso exige relatório de diagnóstico no computador.
 - Progresso ponderado permanece 92/100; sem creditar validação acústica ou física.
+
+
+## A2/A3 — implementação aplicada; CIs de regressão em execução (2026-12-07)
+
+- A2: LoadVideoAsync agora direciona a reprodução direta Ao Vivo para PrepareAiLyricsAsync com prioridade CurrentPlayback; as entradas Próxima/Pedidos continuam usando o mesmo coordenador e convergem para a timeline ativa _cues. O AiPreparationCoordinator mantém _lookup padrão em LyricsPreviewService.CheckAsync e _onlineLookup em CheckOnlineAsync; portanto a busca local/online legada continua como camada de descoberta, com IA adicional e cache/single-flight. O teste estático antigo foi atualizado para validar ambos os contratos.
+- A3: CloudTickAsync importa mensagens com deferUiRefresh=true; depois do lote, salva uma vez, atualiza o contador uma vez e agenda uma atualização/precheck coalescida. ImportMessageText mantém o comportamento imediato para outras origens. HandleSongRequestAsync também usa a agenda coalescida.
+- A3: adicionada proteção para callback Loaded verificar identidade de Window/ScrollViewer/Panel antes de restaurar rolagem/foco; ao fechar, flags de refresh pendente/queued são limpas. Metadados de pedidos limitados a duas consultas simultâneas com SemaphoreSlim, sem bloquear o Dispatcher.
+- Testes estáticos adicionados para caminho IA CurrentPlayback, preservação de CheckAsync/CheckOnlineAsync no coordenador, batching cloud, coalescing, callback obsoleto e limite de concorrência.
+- Principal commits A2/A3: MainWindow.xaml.cs `b3d0f3a` (consultar SHA completo no histórico); Requests `c4b7a13`; NextLyrics `7d0d6e5`; csharp_lint correção/asserções `dbdcc17d29520bd83b6f74f8ddf1d5a23fb05911`. CI Principal #2661 / run 47886581434 em execução.
+- Equipe commits A2/A3: MainWindow.xaml.cs `b3d0f3a` equivalente; Requests `c4b7a13` equivalente; NextLyrics `7d0d6e5` equivalente; csharp_lint `9deb5c2fcd9d4a9dc79f58495b469fc1fed6f1aa`. CI Equipe ainda aguardando disparo/confirmação.
+- O primeiro CI da Principal falhou somente porque o teste estático antigo exigia LyricsPreviewService.CheckAsync diretamente no MainWindow.xaml.cs. A inspeção confirmou que o coordenador IA chama CheckAsync/CheckOnlineAsync internamente. Teste corrigido para validar a camada correta; nenhuma funcionalidade foi removida.
+- Progresso ponderado permanece 92/100 até CI verde, áudio real e aceite físico.
