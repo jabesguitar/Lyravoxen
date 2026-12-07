@@ -2,11 +2,12 @@ package com.lyravoxen.android
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -92,8 +93,8 @@ class PhoneBoxTransferPanelInstrumentedTest {
 
             // The listener is created only by the dialog's confirm action, never by opening it.
             compose.onNodeWithTag("phonebox-transfer-cancel-receive-confirmation").performClick()
-            compose.onNodeWithText("Confirmar recebimento").assertDoesNotExist()
-            compose.onNodeWithText("Aguardando conexão do dispositivo pareado…").assertDoesNotExist()
+            compose.onAllNodesWithText("Confirmar recebimento").assertCountEquals(0)
+            compose.onAllNodesWithText("Aguardando conexão do dispositivo pareado…").assertCountEquals(0)
         } finally {
             runCatching { store.remove(identity.fingerprint, userConfirmed = true) }
             KeyStore.getInstance("AndroidKeyStore").apply {
