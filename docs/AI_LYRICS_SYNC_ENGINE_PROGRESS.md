@@ -1839,3 +1839,8 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Principal #2709 / run 47912022714, SHA f612b45ec3e076f974de4f778e6d50a1c36b0650: job cloud-worker-tests completed/success. OfflineTests passou incluindo os três asserts BrokenPipe; C# static checks, Help, layout parity, assets, evaluator, Cloudflare Worker, formulário e mobile Playwright passaram. Build Windows em execução.
 - Equipe #2710 / run 47912476277, SHA 8529bd6a6987675ea3664358c7cad87b5c66759c: job cloud-worker-tests completed/success; os mesmos asserts BrokenPipe e gates cloud passaram. Build Windows em execução.
 - O código C7b está espelhado. Não declarar o lote aprovado integralmente até ambos os jobs Windows terminarem e artefatos serem confirmados.
+
+
+### Precisão do escopo dos testes C7b
+- Os asserts BrokenPipe exercitam a fixture de processo: confirmam que um processo filho encerrado fecha o pipe, a escrita do processo pai gera IOException e WorkerProcessLifecycle conclui o cleanup. O catch IOException do AlignAsync está integrado e compilado, mas não foi exercitado por um teste end-to-end chamando AlignAsync com worker falso.
+- Não descrever esse teste como benchmark WhisperX, teste com áudio, ou prova de precisão acústica.
