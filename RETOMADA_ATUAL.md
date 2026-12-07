@@ -1091,3 +1091,12 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - HEADs no início do lote: Principal \`86b8b2d327c2a0ee4add8bc8613749280f155ed3\`; Equipe \`cdd0559b7f449b61b9f3e5b4758fb2186017101b\`. Não tocar \`main\`, não fazer merge, layouts separados.
 - Próximo: corrigir o erro de compilação confirmado; testar scroll/foco com atualizações; atualizar Ajuda; executar CI completo nas duas variantes. Sem liberação antes de teste físico Windows/Holyrics.
 - Progresso oficial permanece 92/100.
+
+
+## Retomada após CI #2629/#2630 — próximo lote Pedidos (2026-12-07)
+- Principal #2629 / run \`47878433491\`: completed/success, HEAD \`581966e8688f1c30808b7a48a6586d570bd16786\`. Artefatos Windows, portable e installer publicados com hashes registrados no histórico.
+- Equipe #2630 / run \`47878459015\`: completed/success, HEAD \`ff74ad9bd45267dea7b9cec069e1cddf4169e449\`. Artefatos Windows, portable e installer publicados com hashes registrados no histórico.
+- Os dois CIs passaram em cloud-worker-tests e build, inclusive Test cue timeline e mobile remote. Isso não substitui teste físico.
+- Próximo lote já pré-registrado: reduzir discretamente a janela Pedidos de 920x760 para 860x680 (mínimo 680x500), manter todas as fontes/conteúdo/ações, reforçar rolagem com PreviewMouseWheel e foco; atualizar Ajuda e lint. Aplicar nas duas branches, sem alterar layout global.
+- Depois do lote: CIs completos nas duas variantes; testar rolagem real com muitos pedidos, atualização assíncrona, foco, download offline e troca de faixa sem interromper música atual.
+- Progresso oficial: 92/100; não pontuar sem evidência funcional ponderada. Não liberar até PC/Holyrics.

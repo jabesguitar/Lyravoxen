@@ -1379,3 +1379,11 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Janela Pedidos: usa ScrollViewer vertical e refresh assíncrono que recria os controles, preservando offset/foco. Solicitação do usuário: corrigir a rolagem que travou e reduzir ligeiramente a janela, mantendo fonte, conteúdo e ações. Testar chegada de pedidos, pré-checagem IA, atualização de bloqueios e foco.
 - Nova diretriz de aceitação: regressão de qualquer funcionalidade pré-IA bloqueia conclusão; IA não substitui nem altera fluxos já aprovados.
 - Progresso ponderado oficial: 92/100, sem alteração.
+
+
+## Validação de referência Windows — CI #2629/#2630 (2026-12-07)
+- Principal #2629 / run \`47878433491\`, HEAD \`581966e8688f1c30808b7a48a6586d570bd16786\`: cloud-worker-tests SUCCESS e build SUCCESS.
+- Equipe #2630 / run \`47878459015\`, HEAD \`ff74ad9bd45267dea7b9cec069e1cddf4169e449\`: cloud-worker-tests SUCCESS e build SUCCESS.
+- Ambas as variantes publicaram três artefatos Windows (app, portable, installer); IDs e SHA-256 estão no histórico desta branch. Cues/timeline, mobile remote, offline media, Help coverage e AI parity passaram.
+- Próxima alteração aprovada pelo usuário: janela Pedidos ligeiramente menor (sem reduzir fonte), rolagem confiável e foco preservado; manter as funções Baixar offline, Preparar próxima, Abrir, Descartar, IP blocklist, link local/online e WhatsApp.
+- Teste físico da janela Pedidos e Holyrics ainda pendente. Progresso funcional 92/100.
