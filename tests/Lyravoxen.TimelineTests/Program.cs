@@ -1893,12 +1893,12 @@ try
     assert module.lcs_pairs([{"word": "!!!"}], [{"word": "???"}]) == []
     import textwrap, time
     sampler_script = root / "sampler_child.py"
-    sampler_script.write_text(textwrap.dedent(""""
+    sampler_script.write_text(textwrap.dedent("""""
         import json,sys,time
         sys.stdin.read()
         print(json.dumps({"probe":"ok"}), flush=True)
         time.sleep(0.8)
-    """"))
+    """""))
     from unittest.mock import patch
     class FakeProbe:
         def children(self, recursive=True): return []
