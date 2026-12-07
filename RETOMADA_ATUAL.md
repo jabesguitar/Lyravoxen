@@ -1166,3 +1166,14 @@ Build Windows, asset verification, Test cue timeline, portable e installer concl
 - Preservar player, layouts, XAMLs, comandos remotos, biblioteca offline, Holyrics e todos os comportamentos existentes. Não duplicar nem reconstruir o motor de timeline.
 - Critério: demonstrar que o VideoId exato usa os cues da ficha exata; origem diferente fica candidata NeedsReview; confirmação manual salva ficha independente; após carregar a faixa, Ao Vivo/Próxima/Pedidos consomem a mesma lista ativa de cues, sem timeline paralela ou reset indevido.
 - Não alterar main, não fazer merge, não misturar Android/DeX/ArteMica/quizzes. Progresso ponderado continua 92/100 até validação acústica e física.
+
+
+## B1 — instrumentação do runtime Whisper em validação (2026-12-07)
+
+- Implementado nas duas variantes: o diagnóstico existente agora informa RuntimeOptions.LoadedLibrary, versão gerenciada Whisper.net, Windows/arquitetura e AVX/AVX2/FMA/F16C; lista DLLs whisper.dll presentes no pacote. A tela Diagnóstico existente exibe os dados e a inicialização real de LiveAudioTranscriptionService registra o relatório em AppLog.
+- O verificador asset_integrity agora exige os campos de diagnóstico e, durante publish, confirma que ao menos uma whisper.dll nativa foi empacotada. Isso verifica presença, não comprova sozinho o caminho da DLL carregada nem o funcionamento em hardware real.
+- Commits Principal: de30132590a07ddfcde08d09a9cac64251bd688d (WhisperDiagnostics), 4efe599ab3b0d2b3e2d8c2064880c5c73248b96e (LiveAudioTranscriptionService), 774c3071bca196ef1725039d857a33ea1fa25a47 (MainWindow.Diagnostics), ed1c5bffc3f579a2f2b0df87d402cb27a0419c90 (asset_integrity).
+- Commits Equipe: 571d7ddffa271415b500c781bff8ee2962a20ba9 (WhisperDiagnostics), a441a67a48c68be8e1d2c355969382dede477b31 (LiveAudioTranscriptionService), e18a13a943522d91d97dcd58d81788687671fbb6 (MainWindow.Diagnostics), 47d5d9fada1760a46dd1b64d056fc8f341c2418c (asset_integrity).
+- CI Principal run 47881326865: cloud-worker-tests SUCCESS; build Windows ainda em andamento no passo Build native adblock engine. CI Equipe run 47881367327: todos os passos de cloud-worker-tests observados concluídos, mas estado terminal ainda não confirmado; build ainda não iniciado.
+- Não foi alterada ainda a versão NuGet. Evidência externa: 1.9.1 declara Windows 11/Server 2022 como requisito tanto para CPU como NoAvx; 1.8.1 documenta Windows x86/x64 e Visual C++ 2019 sem aquele requisito mínimo explícito. Avaliar downgrade 1.8.1 + runtime CPU e NoAvx como candidato; ainda não aplicado nem validado.
+- Progresso funcional permanece 92/100. Sem teste de áudio cantado real ou validação física, não creditar pontos acústicos/físicos.
