@@ -68,7 +68,9 @@ require("src/Lyravoxen.Desktop/MainWindow.AiSyncProfiles.cs",
         "ExpectedWordCount")
 require("src/Lyravoxen.Desktop/MainWindow.HolyricsWordSlides.cs",
         "HolyricsWordSlideBuilder.Build", "QueueHolyricsWordSequenceAsync",
-        "UpdateHolyricsWordSlide")
+        "UpdateHolyricsWordSlide", "A projeção local é independente do Holyrics")
+require("src/Lyravoxen.Desktop/Services/SyncProfileStore.cs",
+        "MinimumWordCoverage = 0.90", "HasDraftWordCoverage")
 require("src/Lyravoxen.Desktop/ProjectionWindow.xaml.cs",
         "ShowLyricWithWordHighlight", "HasWordHighlight")
 require("src/Lyravoxen.Desktop/Integration/HolyricsClient.cs",
