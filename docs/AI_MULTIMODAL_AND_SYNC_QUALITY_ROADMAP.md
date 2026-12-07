@@ -1,5 +1,13 @@
 
 
+## Auditoria de consistência do motor — achado para correção após CI #2689/#2690 (2026-12-07)
+- Em `MainWindow.AiSyncProfiles.cs`, a versão persistida como engine para o caminho ASR declara `whisper.net-1.9.1-token-timestamps`, mas o `.csproj` das duas variantes fixa Whisper.NET 1.8.1. Corrigir o identificador para 1.8.1 para que cache/diagnóstico não atribua versão falsa.
+- Quando `forcedAlignmentUsed` é true, o perfil substitui os tempos pelos cues WhisperX, mas `SyncProfile.Confidence` continua escolhendo a média de similaridade dos alinhamentos manuais anteriores quando `_manualDraftWordAlignmentCount > 0`. O perfil pode, portanto, salvar métrica textual que não corresponde ao conjunto final de cues. Corrigir para usar `forcedAlignmentResult.LexicalCoverage` quando o WhisperX foi realmente aceito; manter o valor explicitamente descrito como cobertura/similaridade lexical, nunca confiança acústica.
+- Melhorar `ReferenceDescription` para distinguir cobertura de quantidade de palavras (`Words.Count / ExpectedWordCount`) de similaridade lexical retornada pelo worker. Não alterar limiares nem promover NeedsReview.
+- Adicionar guard estático em `tests/csharp_lint.py` para impedir divergência entre versão do pacote e engine version, e garantir que o caminho forced-alignment use sua própria cobertura lexical.
+- Não enviar esta correção enquanto #2689 Principal e #2690 Equipe estiverem em execução, para não cancelar CI. Os dois runs cobrem a bateria nova de testes lexicais adicionada nas branches.
+
+
 ## Correção de verificação do runtime ComfyUI (2026-12-07)
 - Correção metodológica: a API de GitHub Releases consultada para `Comfy-Org/ComfyUI_windows_portable` não existe/retorna 404; portanto não manter uma afirmação de que esse repositório publicou uma release/tag/IDs próprios.
 - A documentação oficial vigente está em `Comfy-Org/ComfyUI/docs/installation.md` e fornece links de download direto via `https://github.com/Comfy-Org/ComfyUI/releases/latest/download/...` para NVIDIA, AMD, Intel e NVIDIA legacy cu126. A mesma documentação alerta que Portable não é recomendado para usuários comuns e recomenda Comfy Desktop; também descreve Python 3.13/CUDA 13 para o pacote NVIDIA atual e a variante cu126/Python 3.12 para NVIDIA GTX 10 ou mais antiga.
