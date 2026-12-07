@@ -38,6 +38,8 @@ jobs:
         run: python tests/help_coverage.py
       - name: C# static checks
         run: python tests/csharp_lint.py
+      - name: Validate AI technology parity in current layout
+        run: python tests/ai_layout_parity.py
       - name: Extract and test Cloudflare Worker
         working-directory: tests/js
         run: |
