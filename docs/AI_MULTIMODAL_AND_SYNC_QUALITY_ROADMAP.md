@@ -1,0 +1,161 @@
+# Lyravoxen — IA multimodal e excelência de sincronismo
+## Pesquisa técnica, backlog executável e critérios de qualidade
+Data do registro: 2026-12-07
+Escopo: Windows Principal `feature/ai-sync-original-left` e Equipe `feature/ai-sync-equipe-right`.
+
+> Este documento registra o que foi pesquisado, o que é proposta e o que ainda precisa ser implementado/validado. Um repositório público ou uma licença permissiva não prova, por si só, qualidade, compatibilidade ou precisão em português brasileiro cantado.
+
+## 1. Regras de continuidade e escopo
+- Não alterar `main`, não fazer merge e não fechar PR.
+- Não misturar Android/DeX/PhoneBox, ArteMica ou quizzes.
+- Não alterar XAMLs, geometria, tema ou identidade visual das duas variantes sem autorização específica.
+- Preservar pesquisa musical/geral WebView2, Biblioteca offline, Ao Vivo, Próxima Música, Pedidos, timeline por VideoId, controle remoto, projeção e fallback.
+- A IA visual é um subsistema isolado; não pode substituir, atualizar ou contaminar Whisper.NET/WhisperX.
+- Toda mudança funcional aplicável deve ser espelhada nas duas branches, mas os layouts permanecem independentes.
+- NeedsReview continua sendo revisão humana; jamais promovê-lo automaticamente a Validated.
+- Não inventar evidências, builds, testes, percentuais ou medições.
+- Não exigir PowerShell, Python manual, terminal ou edição manual de JSON do usuário. Preparação/diagnóstico devem ser feitos pela UI do aplicativo.
+- Engenharia reversa somente de código aberto e documentação pública, protocolos documentados e formatos de arquivo autorizados. Não quebrar DRM, autenticação, paywall, licença, proteção de acesso ou APIs privadas.
+
+## 2. Situação comprovada no início deste registro
+- D1 Windows CI #2687 Principal e #2688 Equipe: terminal `completed/success`.
+- Cada run publicou três artefatos: Windows x64, Portable ZIP e Installer EXE. IDs/tamanhos e SHAs estão registrados em `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e `docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md`.
+- Motor de sincronismo musical: 92/100. Restam 6 pontos de evidência acústica real e 2 pontos de aceite físico Windows/Holyrics/projeção. Builds verdes não adicionam esses pontos.
+- Assistente IA existente: Biblioteca offline e pesquisa online WebView2; não é chatbot geral nem gerador visual. Geração de imagem/vídeo ainda não está implementada.
+- Últimos HEADs antes deste documento: Principal `a64526058907426475137f31d6d9367d36875be2`; Equipe `395dbb0e49488c4bc0b544fde060bd24a6a5ffd4`.
+
+## 3. Pesquisa open-source — sincronismo musical
+As ferramentas abaixo são candidatas a experimentos/adaptadores; não são automaticamente aprovadas para produção. Não criar um segundo pipeline sem provar ganho mensurável.
+
+| Tecnologia | Uso potencial | Licença verificada no repositório | Decisão |
+|---|---|---|---|
+| WhisperX — https://github.com/m-bain/whisperX | ASR + alinhamento forçado palavra/segmento e diarização | BSD-2-Clause | Manter como referência e pipeline existente; melhorar PT-BR cantado com avaliação humana |
+| stable-ts — https://github.com/jianfch/stable-ts | estabilização de timestamps, regrouping e refinamento | MIT | Adaptador experimental offline para comparar drift; não substituir WhisperX sem benchmark |
+| Montreal Forced Aligner — https://github.com/MontrealCorpusTools/Montreal-Forced-Aligner | alinhamento de fonemas com dicionário/modelo acústico | MIT | Experimento separado para PT-BR; exige modelo/dicionário compatível e preparação |
+| whisper-timestamped — https://github.com/linto-ai/whisper-timestamped | timestamps por palavra e estimativa de confiança | AGPL-3.0 | Apenas avaliação isolada; não incorporar ao produto sem revisão de obrigações AGPL |
+| whisper.cpp — https://github.com/ggml-org/whisper.cpp | inferência local quantizada e CPUs sem AVX/GPUs diversas | MIT | Referência de fallback/benchmark; Whisper.NET atual permanece até prova de compatibilidade e ganho |
+| Demucs — https://github.com/facebookresearch/demucs | separação vocal/acompanhamento para melhorar áudio difícil | MIT | Experimento opt-in: comparar alinhamento com vocal isolado e original; custo alto de RAM/CPU/GPU |
+| librosa — https://github.com/librosa/librosa | DSP, onset, chroma, energia, análise de áudio | ISC | Ferramentas de diagnóstico/feature extraction, não alinhador por si só |
+| Spotify Basic Pitch — https://github.com/spotify/basic-pitch | transcrição de notas/instrumentos polifônicos em MIDI | Apache-2.0 | Complementar para estrutura musical e apoio de beat/bar detection, nunca substituir letra |
+| FFmpeg — https://github.com/FFmpeg/FFmpeg | normalização, conversão, resampling, canais e extração de áudio | LGPL/GPL conforme build/opções | Padronizar entrada e documentar build flags/licenças; validar áudio original sem alteração destrutiva |
+
+### Estratégia de sincronismo a atingir
+1. Preservar letra original e metadados exatamente como inseridos; nenhuma normalização destrutiva.
+2. Detectar idioma, sample rate, canais, clipping, silêncio, ruído, clipping, duração e loudness; registrar o relatório.
+3. Separar vocal somente quando a avaliação de qualidade indicar benefício; manter a trilha original como referência de tempo.
+4. Rodar ASR para hipótese de letra/transcrição, mas usar a letra cadastrada como ground truth quando o usuário a fornece.
+5. Alinhar a letra conhecida com forced alignment PT-BR; quando não houver modelo compatível, usar alinhamento híbrido por fonemas/sílabas + energia/onsets, marcado como baixa confiança.
+6. Combinar timestamps de WhisperX, stable-ts e MFA apenas em modo experimental, comparando por erro absoluto e drift; não fazer média cega entre alinhadores.
+7. Detectar repetições de refrão, versos duplicados, vocalizações, melismas, backing vocals e palavras não pronunciadas. Não inventar timestamps para trechos ausentes.
+8. Refinar fronteiras por energia, espectrograma, fonemas e onsets, respeitando duração mínima/máxima configurável e pausas musicais.
+9. Modelar drift por seção e ocorrência: verso, refrão, ponte, intro/outro; detectar saltos de andamento, rubato e mudanças de versão.
+10. Exibir confiança por palavra/linha/seção, origem do timestamp, divergência entre motores e justificativa de NeedsReview.
+11. Oferecer editor de correção humana com ajuste de palavra, bloco, seção, deslocamento global e comparação A/B; registrar quem/como/quando revisou.
+12. Reutilizar timeline por VideoId quando a origem é idêntica; não aplicar automaticamente sincronismo de gravação diferente.
+13. Fallback explícito para sincronismo legado e modo manual; manter sincronismo palavra a palavra e projeção.
+14. Guardar resultados em cache por hash do áudio + hash da letra + versão do modelo + parâmetros; invalidar quando qualquer elemento mudar.
+15. Manter execução reprodutível: seeds/configuração, versão de modelos, CPU/GPU, tempos, memória, logs e checksum.
+
+### Métricas obrigatórias para 6 pontos acústicos
+- 3 gravações reais autorizadas em PT-BR, cobrindo pelo menos estilos/andamentos diferentes.
+- Letra exata de cada gravação; duas anotações humanas independentes e adjudicação de divergências.
+- Duas execuções por gravação com mesmo conjunto de parâmetros e relatório de reprodutibilidade.
+- Cobertura de palavras alinhadas; omissões; extras; inserções; substituições; palavras fora de ordem.
+- Erro absoluto por palavra/linha: mediana, P95, máximo e distribuição; drift acumulado e por seção/ocorrência.
+- Avaliação separada de início/fim de palavra e sincronismo visual percebido.
+- CPU, RAM, GPU/VRAM, duração de preparação/alinhamento e estabilidade em hardware alvo.
+- Limiares de aprovação devem ser definidos antes de observar resultados; anotar qualquer exceção e justificar.
+- NeedsReview só vira Validated após adjudicação humana explícita. Sem dados reais, manter 92/100.
+
+## 4. Pesquisa open-source — imagem e vídeo
+| Tecnologia | Função | Licença/observação | Decisão |
+|---|---|---|---|
+| ComfyUI — https://github.com/Comfy-Org/ComfyUI | grafo de execução, API HTTP/WebSocket e workflows JSON | GPL-3.0 | Runtime separado, baixado pelo app; análise de conformidade GPL antes de redistribuição |
+| ComfyUI Windows Portable — https://github.com/Comfy-Org/ComfyUI_windows_portable | pacotes Windows oficiais NVIDIA/AMD/Intel | pacotes multi-GB; releases publicam hashes | Download sob demanda, validar hash/arquitetura e espaço livre; não embutir no installer base |
+| ComfyUI workflow_templates — https://github.com/Comfy-Org/workflow_templates | templates oficiais de workflows | MIT | Pode servir de base para presets com aviso de copyright/licença e validação de schema |
+| Wan2.2 — https://github.com/Wan-Video/Wan2.2 | texto/imagem para vídeo, incluindo TI2V-5B | Apache-2.0 no repo; pesos e dependências também devem ser verificados | Candidato de vídeo local; alto consumo de VRAM/disco |
+| LTX-2 — https://github.com/Lightricks/LTX-2 | vídeo e áudio generativos | código Apache-2.0; pesos podem ter licença separada | Candidato avançado após revisão de pesos e hardware |
+| FLUX.1 — https://github.com/black-forest-labs/flux | imagem e edição | licença varia por checkpoint; Schnell Apache-2.0, dev não comercial | Não presumir licença uniforme; selecionar apenas checkpoint permitido |
+| FLUX.2 Klein | geração/edição de imagem | verificar model card/licença do peso exato e memória antes da adoção | Candidato, não aprovado como default até confirmar licença/VRAM |
+| FFmpeg | mux/demux, codec, thumbnails, áudio e vídeo final | LGPL/GPL conforme build | Utilitário de mídia com configuração de build documentada |
+
+### Regras do Assistente IA multimídia
+- Preservar pesquisa WebView2 e Biblioteca offline.
+- Criar áreas internas Imagem e Vídeo no painel existente, sem alteração de layout global.
+- Separar modo Local e Online. Local usa recursos do PC; Online é opcional, com provedor, credencial, termos e custos claramente apresentados.
+- Detectar GPU vendor/model, VRAM, RAM, CPU, AVX e espaço livre antes de oferecer modelo.
+- Perfis Econômico/Equilibrado/Alta qualidade só podem aparecer quando suportados pelo hardware detectado.
+- Não prometer geração local em CPU/GPUs incompatíveis; não instalar modelos automaticamente sem espaço suficiente e consentimento.
+- O app gerencia download, verificação SHA-256, extração segura, instalação, health-check, start/stop, atualização, reparo e logs; nenhum terminal externo.
+- O servidor local deve escutar somente loopback (`127.0.0.1`), nunca LAN; usar porta efêmera, token local quando suportado, timeout e encerramento controlado.
+- Bloquear caminhos ZIP traversal, symlinks não permitidos, payloads arbitrários, nós customizados desconhecidos e workflows com endpoints externos sem consentimento.
+- JSON é formato de workflow; usuário interage com Importar/Exportar/Restaurar padrão. Mostrar nome, descrição, miniatura, versão e requisitos, sem obrigar edição manual.
+- Presets incluídos no installer/portable devem ser pequenos; runtime e pesos ficam fora do pacote base, em diretório gerenciado sob AppData/ProgramData.
+- Galeria de projetos com prompt, seed, modelo, versão, parâmetros, data, outputs e reexecução; guardar metadados sem alterar outputs.
+- Fila com cancelar, progresso real, ETA somente quando calculável, retry, histórico e tratamento de falha.
+- Salvar outputs em diretório escolhido; nunca sobrescrever arquivos sem confirmação.
+- Licenças de runtime, pesos, templates, nós e dependências devem ser registradas individualmente em `THIRD_PARTY_NOTICES`.
+
+## 5. Melhorias transversais da IA
+- Um catálogo de modelos com capabilities, licença, tamanho, hardware mínimo/recomendado, hash, versão e origem.
+- Um roteador que seleciona motor pela tarefa (ASR, forced alignment, vocal separation, imagem, vídeo) sem cruzar subsistemas.
+- Observabilidade: logs estruturados, correlation ID, etapa, duração, consumo, erro, retries, cache hits e versões.
+- Segurança: paths confinados, validação de URL, allowlist de hosts, proteção SSRF, validação de arquivos, limites de tamanho, timeout, cancelamento e sanitização de HTML/logs.
+- Offline-first para operações locais; nenhuma chamada de serviço remoto silenciosa.
+- Atualizações atômicas com rollback; nunca deixar o app parcialmente instalado.
+- Testes de contrato e golden fixtures; não usar testes sintéticos como substitutos de aceite real.
+- Diagnóstico exportável em arquivo compactado sem segredos, PINs, tokens, dados pessoais ou conteúdo de letras não autorizado.
+- Compatibilidade Windows 10/11 e CPU antiga; feature detection e fallback explícito.
+
+## 6. Critério “10/10” — escala auditável
+A escala 1–10 não é uma nota subjetiva. Cada dimensão só pode receber 10/10 quando todos os itens forem comprovados:
+1. Precisão: métricas pré-definidas atingidas em corpus representativo e adjudicado.
+2. Robustez: casos difíceis, ruído, variação de andamento, repetições e falhas tratados.
+3. Desempenho: benchmark reproduzível em hardware mínimo e recomendado.
+4. Compatibilidade: Windows 10/11 e máquinas alvo, incluindo sem AVX quando aplicável.
+5. UX: fluxo completo, acessível, Ajuda/F1, estados vazios/erro/cancelamento e sem controles fictícios.
+6. Segurança: auditoria de inputs, localhost, paths, rede, atualização e dependências.
+7. Privacidade/offline: comportamento de rede transparente, dados locais e export seguro.
+8. Recuperação: cancelamento, retry, cache, rollback, retomada de tarefas e não corrupção.
+9. Testabilidade: testes unitários/contrato/integração e evidência real versionada.
+10. Manutenibilidade: documentação, arquitetura isolada, licenças, observabilidade e compatibilidade.
+
+Estado atual de nota: **não atribuído** até que o scorecard por feature seja implementado com evidência. Não afirmar 10/10 por intenção, CI verde ou checklist escrito.
+
+## 7. Lotes e critérios de saída
+### Lote S — sincronismo musical (prioridade máxima)
+- Auditar implementação existente; comparar sem substituir WhisperX.
+- Adicionar benchmark stable-ts/MFA e experimento Demucs somente em harness separado.
+- Melhorar relatório de diagnóstico, confidence e cache.
+- Validar B2 com três gravações e humanos.
+- Corrigir Ao Vivo/Próxima Música/Pedidos/VideoId/timeline/projeção/fallback sem regressão.
+- Fechar 6 pontos acústicos e 2 físicos apenas com evidência.
+
+### Lote V — multimídia
+- Runtime adapter e manifesto de versões/hashes/licenças.
+- Provisionamento ComfyUI oficial gerenciado pelo app.
+- Presets seguros de imagem e vídeo.
+- UI interna, fila, progresso, cancelamento, outputs e histórico.
+- Import/export JSON, validação de schema e allowlist.
+- Testar com hardware detectado e modelos realmente instalados; não simular geração.
+
+### Lote Q — qualidade e compatibilidade
+- Testes unitários, contratos, static lint, Help/F1, asset integrity, paridade funcional e CI Windows.
+- Verificar instalador e portable nas duas variantes.
+- Testar regressão de todas as funcionalidades anteriores à IA.
+- Teste real no Windows 10 e CPUs antigas, além do hardware alvo.
+
+## 8. Próximas ações e limites externos
+1. Implementar S e V em commits pequenos e espelhados; não enviar push enquanto CI correspondente estiver ativa.
+2. Construir e validar os pacotes atualizados em ambas as branches.
+3. Para os 6 pontos acústicos, são indispensáveis as gravações autorizadas, letras exatas e anotações humanas; nenhum agente pode inventar essa evidência.
+4. Para os 2 pontos físicos, é indispensável execução em máquinas/saídas reais Windows/Holyrics/projeção; CI não comprova.
+5. Quando houver novos pacotes, entregar os caminhos de Actions e IDs de artefatos; o usuário não executará PowerShell.
+6. Atualizar este documento, `MEMORIA_CONTINUA.md`, `RETOMADA_ATUAL.md` e `docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md` em cada lote.
+
+## 9. Engenharia reversa — limites e método
+Permitido: estudar repositórios open source, issues, commits, documentação, licenças, protocolos públicos, formatos JSON, exemplos de workflow e resultados de benchmark. Implementar adaptadores interoperáveis e testes próprios.
+Não permitido: descompilar binários proprietários para copiar código, contornar login/assinatura/DRM, extrair chaves, usar endpoints privados, remover limites de serviço ou violar termos/licenças. Se um produto não documenta sua API, não será integrado por engenharia reversa invasiva.
+
+---
+Registro de propostas e descobertas; implementação e aceite são acompanhados separadamente.
