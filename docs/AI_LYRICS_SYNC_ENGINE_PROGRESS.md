@@ -2101,3 +2101,8 @@ Status desta etapa: apenas pré-registro; sem implementação e sem CI própria.
 - Progress score permanece 92/100. Nenhum incremento autorizado: checklist de validação ponderada, evidências acústicas e aceite físico continuam pendentes.
 - Próxima sequência operacional: reconsultar #2736 e #2739; corrigir somente falhas concretas dos logs; quando ambas estiverem terminais, espelhar D2-A/D2-B/E1-A seletivamente na Equipe; validar cada branch sem concorrência; avançar D2-C; criar S1 runner mantendo métricas ausentes até corpus real; implementar V1 registry local sem downloads; definir contrato fonético D2-D sem alegar cobertura não medida.
 - Não confundir commits de implementação da Principal com SHAs efetivamente validados pelas CIs pendentes.
+
+## E1-A — validação da timeline original antes dos candidatos (07/12/2026)
+- Revisão adicional encontrou cenário em que uma timeline original inválida ainda permitia tentar comparar candidatos. O roteador agora bloqueia a comparação de todos os candidatos quando a origem está inválida, registra cada observação como não utilizável e preserva NeedsReview.
+- Commit: 12d6d123fe655f48009b690d28c8e9c52947b071.
+- Esta é uma correção baseada em inspeção estática; ainda requer testes de regressão e CI. Não declarar E1-A validado.
