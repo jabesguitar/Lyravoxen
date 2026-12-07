@@ -98,13 +98,26 @@ public partial class MainWindow
         searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var query = new TextBox
         {
             MinHeight = 40,
             FontSize = 15,
             VerticalContentAlignment = VerticalAlignment.Center,
-            ToolTip = "Nome da música, intérprete ou trecho da letra"
+            ToolTip = "Música, intérprete, trecho da letra ou assunto para pesquisa geral"
         };
+        var searchScopeSelector = new ComboBox
+        {
+            MinHeight = 40,
+            Width = 148,
+            FontSize = 12,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(4, 2, 4, 2),
+            ToolTip = "Escopo da pesquisa online: preserve a busca musical ou pesquise assuntos gerais."
+        };
+        searchScopeSelector.Items.Add("Música e letras");
+        searchScopeSelector.Items.Add("Pesquisa geral");
+        searchScopeSelector.SelectedIndex = 0;
         var localSearch = new Button
         {
             Content = "⌕ Buscar offline",
@@ -120,9 +133,11 @@ public partial class MainWindow
             Margin = new Thickness(4, 2, 2, 2),
             Padding = new Thickness(14, 6, 14, 6)
         };
-        Grid.SetColumn(localSearch, 1);
-        Grid.SetColumn(onlineSearch, 2);
+        Grid.SetColumn(searchScopeSelector, 1);
+        Grid.SetColumn(localSearch, 2);
+        Grid.SetColumn(onlineSearch, 3);
         searchRow.Children.Add(query);
+        searchRow.Children.Add(searchScopeSelector);
         searchRow.Children.Add(localSearch);
         searchRow.Children.Add(onlineSearch);
         Grid.SetRow(searchRow, 1);
@@ -301,17 +316,50 @@ public partial class MainWindow
         var onlineTab = new TabItem { Header = "🌐 Pesquisa online" };
         var onlineGrid = new Grid { Margin = new Thickness(8) };
         onlineGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        onlineGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         onlineGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         var onlineHint = new TextBlock
         {
-            Text = "A pesquisa online usa o navegador incorporado. Ela exige conexão; os resultados que você salvar na biblioteca poderão ser reutilizados offline.",
+            Text = "Navegador integrado: pesquise assuntos gerais ou músicas e letras, ou digite um endereço HTTP/HTTPS. A navegação exige conexão.",
             TextWrapping = TextWrapping.Wrap,
             Foreground = muted,
             Margin = new Thickness(0, 0, 0, 8)
         };
+        Grid.SetRow(onlineHint, 0);
         onlineGrid.Children.Add(onlineHint);
+
+        var navigationRow = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+        navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var backButton = new Button { Content = "Voltar", MinHeight = 34, Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+        var forwardButton = new Button { Content = "Avançar", MinHeight = 34, Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+        var refreshButton = new Button { Content = "Atualizar", MinHeight = 34, Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+        var addressBar = new TextBox
+        {
+            MinHeight = 34,
+            FontSize = 13,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            ToolTip = "Digite um endereço HTTP/HTTPS ou termos para pesquisar na web."
+        };
+        var goButton = new Button { Content = "Ir", MinHeight = 34, Padding = new Thickness(14, 4, 14, 4), Margin = new Thickness(4, 0, 0, 0) };
+        Grid.SetColumn(backButton, 0);
+        Grid.SetColumn(forwardButton, 1);
+        Grid.SetColumn(refreshButton, 2);
+        Grid.SetColumn(addressBar, 3);
+        Grid.SetColumn(goButton, 4);
+        navigationRow.Children.Add(backButton);
+        navigationRow.Children.Add(forwardButton);
+        navigationRow.Children.Add(refreshButton);
+        navigationRow.Children.Add(addressBar);
+        navigationRow.Children.Add(goButton);
+        Grid.SetRow(navigationRow, 1);
+        onlineGrid.Children.Add(navigationRow);
+
         var browser = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(2, 10, 24) };
-        Grid.SetRow(browser, 1);
+        Grid.SetRow(browser, 2);
         onlineGrid.Children.Add(browser);
         onlineTab.Content = onlineGrid;
 
@@ -362,17 +410,51 @@ public partial class MainWindow
                 : matches.Count + " resultado(s) local(is). Nenhuma conexão com a internet foi usada.";
         }
 
+        var browserEventsAttached = false;
+        async Task EnsureBrowserAsync()
+        {
+            await browser.EnsureCoreWebView2Async();
+            if (browserEventsAttached) return;
+            browserEventsAttached = true;
+            browser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
+            browser.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            browser.CoreWebView2.NavigationCompleted += (_, args) =>
+            {
+                addressBar.Text = browser.Source?.ToString() ?? addressBar.Text;
+                backButton.IsEnabled = browser.CoreWebView2.CanGoBack;
+                forwardButton.IsEnabled = browser.CoreWebView2.CanGoForward;
+                refreshButton.IsEnabled = true;
+                if (!args.IsSuccess)
+                    onlineHint.Text = "A navegação não foi concluída: " + args.WebErrorStatus + ".";
+            };
+        }
+
+        async Task NavigateAddressAsync(string value)
+        {
+            var target = value.Trim();
+            if (target.Length == 0) return;
+            await EnsureBrowserAsync();
+            if (Uri.TryCreate(target, UriKind.Absolute, out var uri) &&
+                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            {
+                addressBar.Text = uri.ToString();
+                browser.CoreWebView2.Navigate(uri.ToString());
+                return;
+            }
+
+            addressBar.Text = target;
+            browser.CoreWebView2.Navigate("https://www.google.com/search?q=" + Uri.EscapeDataString(target));
+        }
+
         async Task SearchOnlineAsync()
         {
             var term = query.Text.Trim();
             if (term.Length == 0) return;
+            var suffix = searchScopeSelector.SelectedIndex == 0 ? " música letra" : "";
             tabs.SelectedItem = onlineTab;
             try
             {
-                await browser.EnsureCoreWebView2Async();
-                browser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
-                browser.CoreWebView2.Settings.IsStatusBarEnabled = false;
-                browser.CoreWebView2.Navigate("https://www.google.com/search?q=" + Uri.EscapeDataString(term + " música letra"));
+                await NavigateAddressAsync(term + suffix);
             }
             catch (Exception ex)
             {
@@ -382,11 +464,28 @@ public partial class MainWindow
 
         localSearch.Click += (_, _) => SearchOffline();
         onlineSearch.Click += async (_, _) => await SearchOnlineAsync();
+        goButton.Click += async (_, _) => await NavigateAddressAsync(addressBar.Text);
+        addressBar.KeyDown += async (_, args) =>
+        {
+            if (args.Key != Key.Enter) return;
+            args.Handled = true;
+            await NavigateAddressAsync(addressBar.Text);
+        };
+        backButton.Click += (_, _) =>
+        {
+            if (browser.CoreWebView2?.CanGoBack == true) browser.CoreWebView2.GoBack();
+        };
+        forwardButton.Click += (_, _) =>
+        {
+            if (browser.CoreWebView2?.CanGoForward == true) browser.CoreWebView2.GoForward();
+        };
+        refreshButton.Click += (_, _) => browser.CoreWebView2?.Reload();
         query.KeyDown += async (_, args) =>
         {
             if (args.Key != Key.Enter) return;
             args.Handled = true;
-            SearchOffline();
+            if (tabs.SelectedItem == onlineTab) await SearchOnlineAsync();
+            else SearchOffline();
         };
         loadLocal.Click += async (_, _) =>
         {
