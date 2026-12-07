@@ -1,3 +1,29 @@
+
+
+## Pesquisa complementar de modelos visuais — 2026-12-07
+
+### Imagem
+- Adicionar **Tongyi-MAI/Z-Image-Turbo** como candidato prioritário para perfil equilibrado/mais acessível: 6B, Apache-2.0 no model card oficial e indicação de que cabe em GPU de 16 GB; não confundir a latência de H800 com velocidade de GPU doméstica. Fonte oficial: https://huggingface.co/Tongyi-MAI/Z-Image-Turbo e https://github.com/Tongyi-MAI/Z-Image.
+- Manter **FLUX.2 Klein 4B** como candidato de qualidade/edição, sujeito à verificação do model card e arquivos de peso exatos. Guias independentes recentes apontam cerca de 13 GB de VRAM, mas isso não é benchmark do Lyravoxen e deve ser medido em hardware real.
+- FLUX.2 Klein 9B/FLUX.2 dev e outros checkpoints com licença não comercial não podem ser default de produto sem autorização/licença específica. A licença do código do repositório FLUX não substitui a licença do checkpoint.
+- Avaliar HiDream-O1-Image (MIT), GLM-Image (MIT), LongCat-Image (Apache-2.0) e Qwen-Image 2512 (Apache-2.0) somente após validação do model card, encoder/VAE, espaço total, VRAM e compatibilidade ComfyUI. Qwen-Image-2.1 tem licença de pesquisa/não comercial e não deve ser padrão de distribuição comercial.
+
+### Vídeo
+- Manter **Wan2.2 TI2V-5B** como perfil local inicial de menor porte dentro da família Wan; o template oficial exige o modelo 5B, UMT5 XXL e VAE. Medir footprint completo e VRAM com offload antes de oferecer.
+- Adicionar **LongCat-Video** (https://github.com/meituan-longcat/LongCat-Video) como candidato de alta qualidade/continuação longa: repo e pesos sob MIT segundo o projeto, 13.6B, T2V/I2V/continuação, declara 720p/30fps; requer CUDA e instalação complexa. Não assumir que roda em GPU comum nem que gera em minutos em qualquer máquina.
+- **LTX-2.5** permanece candidato para áudio+vídeo nativos, mas código Apache-2.0 não significa que os pesos estejam irrestritos; validar a licença de cada peso/encoder e condições de uso antes de qualquer download/distribuição.
+- **MiniMax H3** e **HunyuanVideo** só entram em matriz comparativa após revisão da licença comunitária e restrições territoriais/receita; não são defaults.
+
+### Matriz por hardware (proposta, a confirmar por detecção/benchmark)
+- Sem GPU dedicada ou VRAM baixa: oferecer pesquisa e edição simples, não prometer geração local de vídeo. Considerar geração de imagem de baixo consumo/CPU apenas se um modelo e backend realmente suportarem.
+- 8–12 GB VRAM: modo experimental/quantizado com offload, resoluções e duração reduzidas; não anunciar 720p ou qualidade máxima sem teste.
+- 16 GB VRAM: testar Z-Image-Turbo e FLUX.2 Klein 4B quantizado; vídeo curto em offload só se os requisitos medidos forem atendidos.
+- 24 GB VRAM: avaliar Wan2.2 TI2V-5B 720p com offload e maior qualidade de imagem; não prometer velocidade específica.
+- 32 GB+ VRAM ou múltiplas GPUs: avaliar LTX-2.5/LongCat e modelos maiores, conforme requisitos oficiais.
+- Esta matriz é uma política de detecção a implementar, não garantia de compatibilidade. O aplicativo deve calcular espaço total de pesos, encoder, VAE, cache e temporários antes do download.
+
+### Nota de rigor
+As tabelas de VRAM e rankings de blogs servem apenas para descobrir candidatos. O critério final será model card oficial + licença + teste reprodutível em Windows + qualidade de saída avaliada por prompts de referência. Não atribuir 10/10 sem teste cego comparativo e relatório de hardware.
 # Lyravoxen — IA multimodal e excelência de sincronismo
 ## Pesquisa técnica, backlog executável e critérios de qualidade
 Data do registro: 2026-12-07
