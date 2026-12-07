@@ -1,3 +1,11 @@
+## 2026-12-07 — Pré-registro B2/C/E e expansão visual multimídia
+- Pedido do usuário: além da pesquisa musical/geral na aba IA, criar imagens e vídeos em alta qualidade; quer JSON disponível no ciclo de portable/EXE, com interface simples, e não fará comandos PowerShell.
+- Proposta do agente a investigar: preservar o navegador WebView2 e a preparação Whisper/WhisperX musical; adicionar área interna Imagem/Vídeo/Projetos no mesmo Assistente IA, sem mudar layouts externos.
+- Pré-requisitos técnicos: backend local gerenciado pelo app, modelos baixados quando desejados, detecção GPU/VRAM/disco; JSON como workflow exportável/importável e presets prontos incluídos; sem edição manual pelo usuário. Nenhum gerador visual foi implementado ainda.
+- Tecnologias pesquisadas: ComfyUI server (GPL-3.0; API HTTP/WebSocket documentada); FLUX.1 Schnell (Apache-2.0, 12B, pesos grandes); Wan2.2 TI2V-5B (Apache-2.0, texto/imagem para vídeo, 720p/24 fps, referência 24GB VRAM); LTX-2.5 (código Apache-2.0, pesos em LTX-2.x Community License). Revisar licenças antes de redistribuir runtime/weights. Pesquisa citada no docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md.
+- Engenharia reversa fica limitada a leitura de projetos abertos e APIs públicas/documentadas; sem contornar autenticação, DRM, licenças ou endpoints privados.
+- Prioridade atual da engine musical: concluir evidências B2/C/E; manter 92/100 até três gravações humanas e aceitação física Windows/Holyrics.
+
 
 
 ## 2026-12-07 — Registro final dos artefatos D1 e pendências de aceite
