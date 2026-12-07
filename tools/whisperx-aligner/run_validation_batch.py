@@ -163,6 +163,57 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+
+
+def sample_process_tree(root_probe, psutil_module):
+    """Return one best-effort aggregate process-tree RSS/CPU-time sample."""
+    try:
+        processes = [root_probe] + root_probe.children(recursive=True)
+        total_rss = 0
+        total_cpu = 0.0
+        for child in processes:
+            try:
+                total_rss += child.memory_info().rss
+                cpu = child.cpu_times()
+                total_cpu += cpu.user + cpu.system
+            except (psutil_module.Error, OSError):
+                continue
+        return {
+            "rss_bytes": total_rss,
+            "cpu_seconds": total_cpu,
+            "sampled_at": time.perf_counter()
+        }
+    except (psutil_module.Error, OSError):
+        return None
+
+
+def summarize_process_samples(samples, sample_interval_seconds, elapsed_seconds):
+    """Summarize independently collected samples; missing samples remain null."""
+    if not samples:
+        return {
+            "peak_ram_mb": None,
+            "cpu_percent_sampled": None,
+            "peak_metrics_status": "not_measured",
+            "sample_count": 0,
+            "sampling_interval_seconds": sample_interval_seconds,
+            "elapsed_seconds": round(elapsed_seconds, 3)
+        }
+    peak = max(item["rss_bytes"] for item in samples)
+    cpu = None
+    if len(samples) >= 2:
+        wall = samples[-1]["sampled_at"] - samples[0]["sampled_at"]
+        cpu_delta = samples[-1]["cpu_seconds"] - samples[0]["cpu_seconds"]
+        if wall > 0 and cpu_delta >= 0 and math.isfinite(cpu_delta):
+            cpu = round(cpu_delta / wall * 100.0, 2)
+    return {
+        "peak_ram_mb": round(peak / (1024 * 1024), 2),
+        "cpu_percent_sampled": cpu,
+        "peak_metrics_status": "sampled",
+        "sample_count": len(samples),
+        "sampling_interval_seconds": sample_interval_seconds,
+        "elapsed_seconds": round(elapsed_seconds, 3),
+        "sampling_note": "Process-tree sampling can miss short-lived peaks between intervals."
+    }
 def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
     """Run one worker with periodic best-effort process-tree CPU/RSS sampling."""
     try:
