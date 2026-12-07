@@ -214,6 +214,71 @@ def summarize_process_samples(samples, sample_interval_seconds, elapsed_seconds)
         "elapsed_seconds": round(elapsed_seconds, 3),
         "sampling_note": "Process-tree sampling can miss short-lived peaks between intervals."
     }
+def terminate_worker_tree(process, process_group_id=None, grace_seconds=1.0):
+    """Terminate a worker and its descendants without waiting indefinitely."""
+    if process.poll() is not None:
+        return
+
+    if sys.platform == "win32":
+        try:
+            subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, timeout=max(0.2, grace_seconds),
+                check=False
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        if process.poll() is None:
+            try:
+                process.kill()
+            except OSError:
+                pass
+    else:
+        import os
+        import signal
+        target_group = process_group_id if process_group_id is not None else process.pid
+        try:
+            os.killpg(target_group, signal.SIGTERM)
+        except (ProcessLookupError, PermissionError, OSError):
+            pass
+        try:
+            process.wait(timeout=max(0.1, grace_seconds))
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(target_group, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError, OSError):
+                pass
+        if process.poll() is None:
+            try:
+                process.kill()
+            except OSError:
+                pass
+
+    try:
+        process.wait(timeout=max(0.2, grace_seconds))
+    except subprocess.TimeoutExpired:
+        try:
+            process.kill()
+        except OSError:
+            pass
+        process.wait()
+
+
+def join_drain_threads(threads, streams, timeout_seconds=1.0):
+    """Wait a bounded time for pipe drainers, then close inherited pipe handles."""
+    deadline = time.monotonic() + max(0.1, timeout_seconds)
+    for thread in threads:
+        thread.join(timeout=max(0.0, deadline - time.monotonic()))
+    for thread, stream in zip(threads, streams):
+        if thread.is_alive():
+            try:
+                stream.close()
+            except (OSError, ValueError):
+                pass
+            thread.join(timeout=0.25)
+
+
 def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
     """Run one worker with periodic best-effort process-tree CPU/RSS sampling."""
     try:
@@ -222,10 +287,19 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
         psutil = None
 
     started = time.perf_counter()
-    process = subprocess.Popen(
-        command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE, text=True
-    )
+    popen_options = {
+        "stdin": subprocess.PIPE,
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+        "text": True
+    }
+    process_group_id = None
+    if sys.platform == "win32":
+        popen_options["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:
+        popen_options["start_new_session"] = True
+    process = subprocess.Popen(command, **popen_options)
+    process_group_id = process.pid if sys.platform != "win32" else None
     stdout_chunks, stderr_chunks = [], []
 
     def drain(stream, chunks):
@@ -294,19 +368,27 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
         while process.poll() is None:
             sample_tree()
             if time.perf_counter() >= deadline:
-                process.kill()
-                process.wait()
+                terminate_worker_tree(process, process_group_id, grace_seconds=0.75)
+                join_drain_threads(
+                    [stdout_thread, stderr_thread],
+                    [process.stdout, process.stderr],
+                    timeout_seconds=1.0
+                )
                 raise subprocess.TimeoutExpired(command, timeout_seconds)
             time.sleep(sample_interval_seconds)
         sample_tree()
-        stdout_thread.join()
-        stderr_thread.join()
+        join_drain_threads(
+            [stdout_thread, stderr_thread],
+            [process.stdout, process.stderr],
+            timeout_seconds=1.5
+        )
     except BaseException:
-        if process.poll() is None:
-            process.kill()
-        process.wait()
-        stdout_thread.join()
-        stderr_thread.join()
+        terminate_worker_tree(process, process_group_id, grace_seconds=0.75)
+        join_drain_threads(
+            [stdout_thread, stderr_thread],
+            [process.stdout, process.stderr],
+            timeout_seconds=1.0
+        )
         raise
     finally:
         elapsed = max(0.0, time.perf_counter() - started)
