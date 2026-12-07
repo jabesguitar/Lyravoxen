@@ -3606,3 +3606,15 @@ Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (34
 - PBOX-6U / PR #141 / CI #910 attempt 2: compile/unit success; instrumentação secondary-display em andamento.
 - PBOX-6V / PR #143 / CI #911: compile/unit success; instrumentação secondary-display em andamento.
 - PBOX-6S #908 também validado com 484/484; nenhum percentual funcional foi creditado sem peso oficial.
+
+ 
+## PBOX-6U — CI #910 concluído — 07/12/2026
+
+- PR #141 / PBOX-6U / run 47853194870 attempt 2: SUCCESS no HEAD 565c2535a04e58b8a8024de12a87183cc21615f1.
+- Auditoria independente: 369 unitários em 63 XMLs +125 instrumentados em 39 suites =494/494 PASS, zero failures/errors/skips.
+- APK artifact 16076260990; app-debug.apk 18.027.910 bytes; SHA-256 32e7c34736943d61dc7626c71b4d4cde7718120046e17621b3c68bacb3c9a464.
+- ZIP APK SHA-256 907c57a81be987a74d26fde66100526645cb96532f0896db6cbadef6e397f183.
+- Reports artifact 16076600455; ZIP SHA-256 de34ba8572b752cca851906d2df52c8aff3393bfb0a4b2c16a98561c7d3073ff.
+- CI #910 attempt 1 falhou por plugin 9.1.1 não resolvido antes do compile; attempt 2 repetiu apenas o job falho e passou.
+- PBOX-6V / PR #143 / CI #912: compile Kotlin em andamento após correção de import assertFalse no commit 2a20848989044890ad9fc975fc4bf3928199e5a5. CI #911 anterior falhou somente por esse import ausente.
+- Progresso global funcional segue 62,25%; meta 75%; gap 12,75 p.p.; sem crédito antecipado.
