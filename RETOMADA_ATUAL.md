@@ -432,3 +432,14 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - Não pontuar esse lote; progresso permanece 92/100. Os 6 pontos acústicos exigem três gravações pt-BR reais autorizadas, letras exatas e anotações humanas independentes. Os 2 pontos restantes exigem PC Windows/Holyrics e projeção real.
 - Pendências para próxima sessão: obter 3 gravações autorizadas distintas musicalmente e letras exatas; rodar duas vezes cada no WhisperX CPU/offline português; coletar referências independentes com seção/ocorrência/camada; avaliar cobertura/omissões/extras/mediana/P95/drift/estabilidade/CPU/RAM/duração; depois aceite físico no Windows com áudio local, pause/resume/seek/troca, projeção palavra a palavra e Holyrics QuickPresentation/permissões/fallback.
 - Restrições: main intocada, sem merge; não misturar Android/APK/DeX/PhoneBox; NeedsReview e aprovação humana mantidos.
+
+
+### Atualização de prontidão para teste real — 2026-12-06
+
+- HEAD documental confirmado: `19a013c81506198d1687f32cd39d50c1de2b7540`; último código funcional: `0a33b0218f3e26391e6d9f3a22ff84543575fef3`.
+- CI #2331 / Run `47728527771`: `completed / success` no SHA do código; teste PID sentinel após saída normal do pai aprovado.
+- CI #2332 / Run `47728745464`: `completed / success` no HEAD documental. Jobs/steps aprovados: Restore, Build, validação sintática do setup PowerShell, verificação dos assets WhisperX empacotados, Test cue timeline, ZIP portátil, instalador Inno Setup e uploads.
+- Artefatos do Run #2332, não expirados na consulta: instalador `16021320963` (53,290,439 bytes); Windows x64 `16020557142` (75,772,114 bytes); portable ZIP `16020267588` (75,806,655 bytes). Usar o instalador como primeira opção de teste.
+- O pacote está compilado e pronto para instalação. O provisionamento WhisperX/modelo pt é opt-in e ocorre na primeira preparação com internet; o modelo não está embutido no instalador. Após preparar, exigir OfflineVerify antes de executar o lote.
+- Não há pendência conhecida de compilação/CI neste HEAD. Permanecem exclusivamente as evidências que dependem do ambiente externo: 3 gravações autorizadas pt-BR + letras revisadas/anotação independente para os 6 pontos acústicos; PC Windows real + Holyrics/projeção para os 2 pontos físicos.
+- Não conceder pontos antes dessas evidências. Não commitar áudio/letras protegidas/dados pessoais. NeedsReview permanece obrigatório.
