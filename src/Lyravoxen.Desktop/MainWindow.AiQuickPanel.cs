@@ -17,7 +17,7 @@ namespace Lyravoxen;
 
 public partial class MainWindow
 {
-    private bool _aiWorkspaceInitialized
+    private bool _aiWorkspaceInitialized;
 
     private sealed record AiLocalSearchResult(LibraryVideo Video, string DisplayTitle, string Detail);
 
@@ -35,7 +35,7 @@ public partial class MainWindow
         var inputSurface = TryFindResource("Brush_071A3B") as Brush ?? new SolidColorBrush(Color.FromRgb(7, 26, 59));
         var previewSurface = TryFindResource("Brush_020A18") as Brush ?? new SolidColorBrush(Color.FromRgb(2, 10, 24));
         var accent = TryFindResource("Accent") as Brush ?? new SolidColorBrush(Color.FromRgb(0, 217, 245));
-        var muted = TryFindResource("TextMuted") as Brush ?? muted;
+        var muted = TryFindResource("TextMuted") as Brush ?? new SolidColorBrush(Color.FromRgb(177, 194, 205));
         var border = TryFindResource("Brush_245B88") as Brush ?? new SolidColorBrush(Color.FromRgb(36, 91, 136));
         var textBrush = TryFindResource("Brush_F2F6F8") as Brush ?? Brushes.White;
 
