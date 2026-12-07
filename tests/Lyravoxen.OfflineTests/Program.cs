@@ -323,6 +323,25 @@ Assert(outOfOrderAlignment.MatchedWordCount == 3 &&
        outOfOrderAlignment.Cues.Select(cue => cue.Text).SequenceEqual(new[] { "Graça", "e", "paz" }),
     "alinhador ordena tokens por tempo antes de associar a letra de referência");
 
+var lyricOccurrences = LyricOccurrenceIndexer.Index("Santo, Santo! Graça e graça.");
+Assert(lyricOccurrences.Count == 5 &&
+       lyricOccurrences.Select(item => item.WordIndex).SequenceEqual(new[] { 0, 1, 2, 3, 4 }),
+    "D2 assigns stable sequential identities to every lyric word occurrence");
+Assert(lyricOccurrences[0].OccurrenceNumber == 1 &&
+       lyricOccurrences[1].OccurrenceNumber == 2 &&
+       lyricOccurrences[2].OccurrenceNumber == 1 &&
+       lyricOccurrences[4].OccurrenceNumber == 2 &&
+       lyricOccurrences[2].NormalizedText == lyricOccurrences[4].NormalizedText,
+    "D2 distinguishes repeated occurrences while normalizing PT-BR accents");
+Assert("Santo, Santo! Graça e graça.".Substring(
+           lyricOccurrences[2].CharacterStart, lyricOccurrences[2].CharacterLength) == "Graça" &&
+       "Santo, Santo! Graça e graça.".Substring(
+           lyricOccurrences[4].CharacterStart, lyricOccurrences[4].CharacterLength) == "graça",
+    "D2 preserves exact source character spans and original lyric spelling");
+Assert(LyricOccurrenceIndexer.Index("   ").Count == 0 &&
+       LyricOccurrenceIndexer.Index(null).Count == 0,
+    "D2 handles empty lyric references without creating phantom occurrences");
+
 var exactOverlapBoundary = new[]
 {
     new WordCue { StartSeconds = 0.10, EndSeconds = 0.40, Text = "Graça" },
