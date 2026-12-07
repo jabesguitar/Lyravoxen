@@ -3360,3 +3360,9 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Etapas comprovadas: C# static checks, paridade de layout IA, asset integrity, WhisperX evaluator diagnostics, Cloudflare Worker, formulário de pedidos, mobile remote, dotnet publish Windows x64, verificação de assets publicados, teste CueTimeline, portable ZIP, Windows build e instalador: SUCCESS.
 - Artifacts: `Lyravoxen-Principal-Windows-x64` (ID 16083607941), `Lyravoxen-Principal-Windows-x64-portable` (ID 16082789933), `Lyravoxen-Principal-Installer-Windows-x64` (ID 16081954800). ZIP do instalador inspecionado e contém `Lyravoxen-Setup-Windows-x64.exe` (62.439.718 bytes).
 - Não houve teste físico Windows/Holyrics/projeção. Artefatos são candidatos para teste local, não liberação final. Progresso oficial permanece 92/100.
+
+
+### A1 — ampliação confirmada após auditoria (2026-12-07)
+- Foi encontrado outro caminho de aplicação automática: resultados LRCLIB `LyricsAvailability.Synced` não carregam `SourceVideoId`, mas `IsSafeAutomaticMatch`, `TryAutoApplyLiveLyrics` e `TryApplyCatalogSynchronizedLyrics` permitem salvar/aplicar seus cues no VideoId atual com base em título/intérprete. Isso não comprova identidade da gravação.
+- A1 também passará a tratar resultados sincronizados externos sem SourceVideoId como NeedsReview: manter a prévia, oferecer revisão manual e impedir autoaplicação/autoSync. Só permitir automático quando a origem declarar exatamente o VideoId de destino e os demais gates de qualidade forem atendidos.
+- Em Pedidos, a confirmação manual criará uma ficha separada para o VideoId solicitado e preservará a ficha de origem e perfis Validated. Sem aprovação explícita, não copiar cues.
