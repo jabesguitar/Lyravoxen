@@ -1,3 +1,18 @@
+
+
+## Requisito de usabilidade — execução pelo próprio Lyravoxen (registrado em 2026-12-07)
+
+O roteiro histórico acima contém comandos PowerShell para diagnóstico manual. A solicitação atual do usuário é não depender de terminal/PowerShell. Portanto, a implementação de produto deve substituir o procedimento operacional por um fluxo dentro do Assistente IA, sem apagar o método técnico histórico:
+
+1. Tela “Validação real do sincronismo” com seleção de três gravações autorizadas e respectivos arquivos de letra; não copiar esses arquivos para o repositório.
+2. Validar consentimento/origem, duração, formato, conteúdo e hashes; alertar se as gravações parecem cópias/reencodes da mesma música, deixando a independência final sob confirmação humana.
+3. Executar duas rodadas por gravação, com progressos e cancelamento reais, chamando o runner existente como biblioteca/processo gerenciado pelo app (não abrir terminal visível).
+4. Exportar automaticamente pacote de evidências em ZIP local com manifest, hashes, CSVs previstos, recursos, logs sanitizados e versão do motor; não incluir áudio/letras por padrão.
+5. Importar anotações humanas independentes e adjudicadas por CSV/JSON, validar identidade de seção/ocorrência/camada e gerar relatório final com cobertura, omissões, extras, mediana, P95, drift, CPU/RAM/tempo.
+6. Manter NeedsReview até aprovação explícita e registrar autor/data/método da adjudicação.
+7. Se o fluxo in-app ainda não existir, o status deve dizer “roteiro preparado — execução pendente”; não alegar que a avaliação real foi executada.
+
+**Dependência externa inevitável:** o Lyravoxen precisa receber/abrir três gravações reais autorizadas, letras exatas e duas anotações humanas independentes. Um agente remoto não tem como inventar ou validar esses dados. O teste físico também exige um Windows/saída Holyrics/projeção reais.
 # Roteiro de aceite real — WhisperX pt-BR
 
 Status: preparado, ainda NÃO EXECUTADO com gravações reais. Este roteiro não representa medição de precisão.
