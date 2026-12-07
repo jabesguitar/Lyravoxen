@@ -2537,3 +2537,13 @@ APK: 17.748.435 bytes; SHA-256 `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a
 - PBOX-6V preparado na branch feature/android-phonebox-pbox6v-startup-cleanup-instrumentation, HEAD eed6ff3cb91b675d8c1b5f54adc7c025e0d9c508: teste instrumentado para confirmar que refresh inicial do painel limpa apenas PhoneBox .partial e preserva arquivos finais/hidden não relacionados. Ainda sem PR/CI próprio.
 - PR #142 documentação permanece draft, sem merge. A branch documental será atualizada novamente com o resultado final dos CIs.
 - Progresso funcional global permanece 62,25%, meta 75,00%, gap 12,75 p.p.; sem crédito por testes/builds/documentação isolados.
+
+ 
+## Atualização de lotes e CIs — 07/12/2026 — PR #143
+
+- PR #139 / PBOX-6S / CI #908 SUCCESS: 359 unit +125 instrumented =484/484. APK 18.027.907 bytes; SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59.
+- PR #140 / PBOX-6T / CI #909: compile/unit SUCCESS; instrumentação secondary-display IN_PROGRESS.
+- PR #141 / PBOX-6U / CI #910 attempt 1: plugin resolution 9.1.1 failure before compile; only failed job retried. Attempt 2: compile stage SUCCESS; instrumentação secondary-display IN_PROGRESS.
+- PR #143 / PBOX-6V: branch feature/android-phonebox-pbox6v-startup-cleanup-instrumentation, HEAD eed6ff3cb91b675d8c1b5f54adc7c025e0d9c508; CI #911 run 47854729249 QUEUED. Teste instrumentado do startup/refresh sweep: remove só .partial PhoneBox e preserva final/hidden não relacionados.
+- PR #142 documentação segue draft, atualizada com este checkpoint. Todos os PRs #139–#143 permanecem draft/sem merge.
+- Progresso global 62,25%; meta 75%; gap 12,75 p.p.; sem crédito antecipado.
