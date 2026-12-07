@@ -3338,3 +3338,10 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Escopo mínimo planejado: qualificar Keyboard com System.Windows.Input; adicionar SyncReviewMessage transitória e não persistida em LibraryVideo para satisfazer o fluxo NeedsReview já existente; não tocar XAML/layout, sincronização/cues, perfis Validated, player, pedidos offline, Whisper ou Android.
 - Arquivos planejados: src/Lyravoxen.Desktop/MainWindow.Requests.cs; src/Lyravoxen.Desktop/Models/LibraryFolder.cs; aplicar seletivamente nas duas branches. Testes: build Windows e suíte já configurada em cada CI; somente declarar resultados após logs terminais.
 - Situação antes da implementação: pré-registro documental; nenhum código alterado, nenhum teste novo executado, nenhuma porcentagem alterada. Progresso oficial permanece 92/100.
+
+
+## 2026-12-07 — Pré-registro estabilização teste remoto CI #2609
+- Run `47871135864` no HEAD corretivo Principal: etapas cloud-worker até mobile test passaram; `tests/js/phone.test.mjs` falhou em 454 ao clicar `#t-live` porque o botão ficou invisível após o fluxo de abertura da aba IA. O log prova timeout de visibilidade, não falha de compilação C#.
+- A mesma etapa no CI Equipe `47871157403` passou; o teste remoto das branches diverge. O teste Principal altera o PIN durante cenários anteriores e não reafirma estado autenticado imediatamente antes do caso de troca de PIN após abrir IA. Correção planejada restrita ao harness de teste: reafirmar `pin='1234'`, localStorage e `show()` antes da navegação para Ao Vivo, então alterar servidor para `7777` e validar que a resposta 401 volta a pedir PIN.
+- Nenhum código de produto ou layout será alterado por este lote. A compilação Principal ficou skipped porque cloud-worker-tests falhou; Equipe concluiu cloud-worker-tests success e está em build Windows.
+- Sem percentual adicional: não é item funcional ponderado concluído.
