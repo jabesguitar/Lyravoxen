@@ -104,3 +104,10 @@ Não há requisito de GPU para o contrato nem para a aplicação-base.
 ## D1c — implementação Principal em validação; portagem Equipe pendente
 - Principal: commit `233fae2c8402974c7c0edfc3c08c69b4a2e00887`; CI #2727 `47930421114` em andamento. Não copiar código para Equipe antes da CI Principal terminar com sucesso.
 - Após aprovação, portar seletivamente `VocalAlignmentComparisonService.cs`, include no OfflineTests csproj e testes D1c para Equipe. Preservar arquivos/layout próprios. Não afirmar D1c concluído nas duas variantes até CI #2728 (ou próximo run real) e artefatos.
+
+
+## D1c — Principal aprovada; portagem Equipe iniciada (07/12/2026)
+- Principal D1c commit `233fae2c8402974c7c0edfc3c08c69b4a2e00887`, run #2727 / `47930421114` COMPLETED/SUCCESS, com três artefatos Windows registrados na Principal.
+- Próxima implementação Equipe: portar somente `VocalAlignmentComparisonService.cs`, adicionar seu Compile Include ao OfflineTests csproj e inserir as assertions D1c no Program.cs da Equipe. Não substituir arquivos inteiros; preservar o delta já feito em D1b e diferenças preexistentes.
+- Exigir CI Equipe com cloud tests, build Windows e três artefatos. Não marcar D1c concluído nas duas variantes antes desse run.
+- O comparador nunca aprova automaticamente; relatório sempre `RequiresHumanReview=true`. Sem áudio real/engine neural. Score permanece 92/100.
