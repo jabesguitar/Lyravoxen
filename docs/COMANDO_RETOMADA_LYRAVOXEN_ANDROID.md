@@ -2093,3 +2093,429 @@ PhoneBox: manter pareamento explícito, AndroidKeyStore, mTLS TLS 1.2/1.3, pin S
 
 Progresso global registrado: 62,25%; não alterar sem pesos oficiais e gates completos. Próximo: fechar #903; corrigir eventual falha; concluir PBOX-6R; avançar lotes DeX de entrada/multi-display/integração; atualizar memória, build index, roadmap, matriz de paridade e novo comando. Não declarar concluído no primeiro CI verde; validar APK, XML, hashes e homologação física aplicável.
 ```
+
+ 
+## COMANDO DE RETOMADA — PBOX-6S/T/U — 07/12/2026
+
+```text
+CONTINUE LYRAVOXEN ANDROID EXATAMENTE DO ESTADO ATUAL DO GITHUB. NÃO RECOMECE.
+Repo: https://github.com/jabesguitar/Lyravoxen
+Não alterar main, Windows, ArteMica ou quizzes. Não fazer merge. Manter PRs draft.
+
+PR #138 base PBOX-6R: branch feature/android-phonebox-pboxr-transfer-ui-integrated, HEAD 924ec19e6c3929aaa4061a023cb0f98198b97db8. CI #906 SUCCESS, 481/481, APK SHA-256 7bac7d34de00ada2115c601a1e38b3b21d7c365425559edc3fb504deb3bc6430.
+PR #139 PBOX-6S: branch feature/android-phonebox-pbox6s-saf-grants-staging-cleanup, HEAD cf5a181c83debec0c24f675393f914c14d4f4966. Acompanhar CI #908: https://github.com/jabesguitar/Lyravoxen/actions/runs/47851549518. Compile e unit SUCCESS; instrumentação secundária estava IN_PROGRESS; APK/upload pendentes.
+CI #907 falhou 355/356 por regex escapada excessivamente; correção enviada no commit cf5a181c... Não remover assertion.
+
+Após #908: se green, baixar XMLs/APK e calcular SHA-256 do APK extraído. Abrir PR draft #140 para PBOX-6T contra branch PR #139: feature/android-phonebox-pbox6t-transfer-recovery-verification, HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a. Testar SAF grant policy, metadados IO, races, falha de abertura/escrita, protocolo, symlink e garantir SAF não destrutivo.
+Depois de #140 green, abrir PR draft #141 PBOX-6U: feature/android-phonebox-pbox6u-send-cache-lifecycle, HEAD 565c2535a04e58b8a8024de12a87183cc21615f1. Validar limpeza de cache privado em falha mTLS, cancelamento, consentimento e pin ausentes.
+
+Branch documental: feature/android-continuity-pbox6s-20261207. Atualizar RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, BUILD_INDEX, FEATURE_PARITY, EXECUTION_QUEUE, PROGRESS_METRIC, COMANDO_RETOMADA e WINDOWS_TO_DEX_PARITY_MATRIX.md; não afirmar que foi atualizado antes do commit.
+
+Regras: SAF nunca apaga documentos do usuário. Só o exporter interno apaga URI temporária criada/rastreada por ele; sweep limitado ao diretório privado, nome .partial reconhecido, filho direto, arquivo regular e sem symlink. Preservar AndroidKeyStore, mTLS TLS1.2/1.3, SHA-256 pinning, pares confirmados, consentimento, IPv4 privado, limites e integrity/receipt. Sem cleartext fallback/trust-all/TOFU/downgrade/root/Shizuku obrigatório/APIs pagas. minSdk23, targetSdk35, compileSdk37.
+
+Progresso global oficial 62,25%; alvo 75,00%; gap 12,75 p.p. Não creditar PBOX-6S/T/U antes dos gates e pesos oficiais. DeX sem percentual aprovado. Regra Windows→DeX: auditar cada feature/change Windows e portar funcionalmente para Android DeX; MyA permanece sem mapeamento literal e não deve ser adivinhado.
+```
+
+ 
+## Estado mais recente de continuidade — 07/12/2026
+
+PR #139 PBOX-6S HEAD cf5a181c83debec0c24f675393f914c14d4f4966, CI #908 run 47851549518 em instrumentação após compile/unit SUCCESS.
+PR #140 PBOX-6T HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a, CI #909 run 47853146906 em execução.
+PR #141 PBOX-6U HEAD 565c2535a04e58b8a8024de12a87183cc21615f1, CI #910 run 47853194870 queued.
+Workflow tem concurrency independente por run; acompanhar todos sem cancelar.
+Branch documental feature/android-continuity-pbox6s-20261207. HEAD documental atual d80fc05fdcf187b9773308ce68a1366dbf7bb48c.
+
+ 
+## Último estado para retomada — 07/12/2026
+
+PR #139 PBOX-6S: CI #908 SUCCESS, 484/484; APK artifact 16075695198, 18,027,907 bytes, SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59.
+PR #140 PBOX-6T: CI #909 run 47853146906; compile/unit success, instrumentação secundária em andamento.
+PR #141 PBOX-6U: CI #910 run 47853194870; tentativa 1 falhou antes do compile por resolução transitória do Android Gradle Plugin 9.1.1; retry apenas do job falho (attempt 2) em andamento.
+PBOX-6V branch feature/android-phonebox-pbox6v-startup-cleanup-instrumentation HEAD eed6ff3cb91b675d8c1b5f54adc7c025e0d9c508; teste instrumentado de startup cleanup preparado.
+PR #142 documentação draft; branch feature/android-continuity-pbox6s-20261207.
+
+ 
+## Estado mais recente — 07/12/2026
+
+#139 PBOX-6S: CI #908 SUCCESS 484/484; APK SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59.
+#140 PBOX-6T: CI #909 compile/unit SUCCESS, instrumentação secondary-display IN_PROGRESS.
+#141 PBOX-6U: CI #910 attempt 1 falha ambiental plugin 9.1.1 antes de compile; attempt 2 compile SUCCESS, instrumentação IN_PROGRESS.
+#143 PBOX-6V: branch feature/android-phonebox-pbox6v-startup-cleanup-instrumentation HEAD eed6ff3cb91b675d8c1b5f54adc7c025e0d9c508; CI #911 run 47854729249 queued.
+#142 docs: branch feature/android-continuity-pbox6s-20261207; HEAD documental 60600e1ae97d2df79fe036769aa6b132a7ae2d92.
+
+ 
+## Estado mais recente — 07/12/2026
+
+#139 PBOX-6S CI #908 SUCCESS 484/484; APK SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59.
+#140 PBOX-6T CI #909 SUCCESS 491/491; APK SHA-256 e6724dc2c3be25cede329cfee56d7315303e53f3154ae199cbfaff0651e8bba1.
+#141 PBOX-6U CI #910 attempt 2 compile/unit SUCCESS; instrumentação secondary-display em andamento.
+#143 PBOX-6V CI #911 compile/unit SUCCESS; instrumentação secondary-display em andamento.
+Docs PR #142 branch feature/android-continuity-pbox6s-20261207, HEAD documental anterior 66cff4fa8c55425bd7eef96e93237a9563ee7036.
+
+ 
+## Estado mais recente — 07/12/2026
+
+#139 PBOX-6S CI #908 SUCCESS 484/484; APK SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59.
+#140 PBOX-6T CI #909 SUCCESS 491/491; APK SHA-256 e6724dc2c3be25cede329cfee56d7315303e53f3154ae199cbfaff0651e8bba1.
+#141 PBOX-6U CI #910 attempt 2 SUCCESS 494/494; APK SHA-256 32e7c34736943d61dc7626c71b4d4cde7718120046e17621b3c68bacb3c9a464.
+#143 PBOX-6V CI #912 run 47855907737; compile Kotlin em andamento após correção do import assertFalse commit 2a20848989044890ad9fc975fc4bf3928199e5a5.
+Docs PR #142 branch feature/android-continuity-pbox6s-20261207, HEAD documental dc8817be87451e655c9bd4f302f386389c3f4839.
+
+ 
+## Último estado para retomada — 07/12/2026
+
+#139 PBOX-6S CI #908 SUCCESS 484/484; APK SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59.
+#140 PBOX-6T CI #909 SUCCESS 491/491; APK SHA-256 e6724dc2c3be25cede329cfee56d7315303e53f3154ae199cbfaff0651e8bba1.
+#141 PBOX-6U CI #910 attempt 2 SUCCESS 494/494; APK SHA-256 32e7c34736943d61dc7626c71b4d4cde7718120046e17621b3c68bacb3c9a464.
+#143 PBOX-6V CI #912 compile/unit SUCCESS, instrumentação secundária em andamento; HEAD 2a20848989044890ad9fc975fc4bf3928199e5a5.
+#144 PBOX-6W CI #913 run 47857030547 em setup de emulator; HEAD 6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5.
+Docs PR #142 branch feature/android-continuity-pbox6s-20261207, HEAD documental 7c0246d47493375f8234eddbc761d8d797a8dea1.
+
+ 
+## Último estado para retomada — 07/12/2026
+
+#139 PBOX-6S CI #908 SUCCESS 484/484; APK SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59.
+#140 PBOX-6T CI #909 SUCCESS 491/491; APK SHA-256 e6724dc2c3be25cede329cfee56d7315303e53f3154ae199cbfaff0651e8bba1.
+#141 PBOX-6U CI #910 attempt 2 SUCCESS 494/494; APK SHA-256 32e7c34736943d61dc7626c71b4d4cde7718120046e17621b3c68bacb3c9a464.
+#143 PBOX-6V CI #912 SUCCESS 495/495; APK SHA-256 9f7ee88b6c6e8750227d86cc9384a1f8a073708f310e86707fffb860076db783.
+#144 PBOX-6W CI #913 compile/unit SUCCESS, instrumentação secundária em andamento; HEAD 6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5.
+Docs PR #142 branch feature/android-continuity-pbox6s-20261207, HEAD documental 6b37855b2208460657af9769150e064ed2cf6566.
+
+---
+# COMANDO CANÔNICO DE RETOMADA AUTOMÁTICA — 08/12/2026
+
+```text
+CONTINUE O LYRAVOXEN ANDROID/DeX DO ESTADO REAL MAIS RECENTE DO GITHUB. NÃO RECOMECE E NÃO EXIJA UMA MENSAGEM DE RETOMADA SEPARADA.
+
+REPOSITÓRIO: https://github.com/jabesguitar/Lyravoxen
+CHECKPOINT: docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md
+
+Quando o usuário enviar somente a última compilação/log, consulte o GitHub para identificar automaticamente PR, branch, SHA, run ID, resultado, artefatos e commits mais recentes. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, ANDROID_EXECUTION_QUEUE.md, ANDROID_CONVERSATION_PROGRESS_METRIC.md, ANDROID_BUILD_INDEX.md, ANDROID_COMPLETION_ROADMAP.md, ANDROID_IMPLEMENTATION_LOG.md, ANDROID_FEATURE_PARITY.md, ANDROID_FUNCTIONAL_TEST_PLAN.md, WINDOWS_TO_DEX_PARITY_MATRIX.md e este comando. Compare a informação enviada com o HEAD real; não presuma que o número da compilação enviada é o mais recente.
+
+ESTADO VALIDADO:
+- PR #144 PBOX-6W, branch feature/android-phonebox-pbox6w-active-staging-leases, SHA 6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5.
+- CI #913 run 47857030547 SUCCESS: 496 unitários +126 instrumentados =622/622; APK 18.027.903 bytes; SHA-256 9184f811fd6a7010c416e8147dccc3e9e1104e2fda1f94bab93da4e6e8d83291; artifact 16077347082.
+- PRs #138–#144 permanecem abertas/draft/sem merge. Não alterar main, não fazer merge e não alterar Windows.
+- Progresso funcional global 62,25%; meta 75%; gap 12,75 p.p.; DeX sem percentual oficial aprovado.
+
+PRÓXIMO LOTE: SYNC-J23. Portar do Windows commit 36ce1a22a0532e1944239c4afc31b1ba969c0edb a identidade de seção/ocorrência/camada de WordCue, validador de timeline, comparador LCS e indexador lexical para Kotlin Android. Preservar fallback legado sem identidade, rejeitar metadados incompletos quando identidade for usada, manter comparação diagnóstica sem aprovação automática. Basear branch Android no HEAD validado #144.
+
+REGRA WINDOWS→DeX: cada commit/alteração Windows posterior à criação do DeX deve ser inventariado e portado funcionalmente ao Android quando aplicável, inclusive MyA depois de localizar seu contrato. Usar apenas o layout Windows novo; nunca usar o layout antigo. Manter shell DesktopWorkspace/DeX Android quando for melhor, sem copiar WPF cegamente. Portar as funcionalidades de Principal/Original e Equipe, preservando seus comportamentos.
+
+PESQUISA: buscar repositórios open-source, documentação, benchmarks e engenharia reversa de protocolos/formatos públicos e legalmente acessíveis no Brasil e no mundo. Analisar licenças; não copiar código proprietário, não adotar copyleft incompatível sem aprovação, não usar APIs pagas, root ou Shizuku obrigatório. Medir RAM/CPU/bateria/latência e compatibilidade API 23.
+
+REGRAS: minSdk 23, targetSdk 35; preservar TLS 1.2/1.3, mTLS, AndroidKeyStore, pin SHA-256, consentimento, SAF não destrutivo, integrity/receipt e arquivos originais. Não cancelar CI ativa; cada CI valida somente o SHA exato. Não remover assertions para obter verde. Não contar commits/documentação/testes repetidos como progresso funcional. Não declarar homologação física com base em emulador.
+
+EXECUÇÃO: trabalhar em lotes grandes, em sequência ou em branches independentes quando CI ativa impedir push na mesma branch. Executar o máximo de ações seguras possível enquanto houver capacidade; nunca inventar resultados nem invalidar builds. Após cada marco, auditar XML, APK isolado, SHA-256, atualizar memória/retomada/fila/métrica/build index/roadmap/paridade e manter este comando atualizado. Antes do limite prático da conversa, consolidar o estado no GitHub e avisar quando o limite máximo desta conversa for alcançado.
+
+O usuário só precisa enviar a última compilação. Faça a contextualização, recuperação do estado e retomada automaticamente, sem pedir que ele escreva outro comando.
+```
+
+
+
+## Continuação do comando — SYNC-J23 em andamento (08/12/2026)
+
+- PR #145, branch `feature/android-sync-j23-occurrence-parity`, HEAD `fe267a4cdce225dedf28fd2e61080be521e8a02f`, base PR #144/PBOX-6W.
+- CI Android #914 / run `48094839798`: IN_PROGRESS na última consulta. Aguardar estado terminal, inspecionar logs, XML unitários/instrumentados, APK e SHA-256. Não declarar aprovação antes disso.
+- Implementação adiciona WordCue, validador, comparador LCS por seção/ocorrência/camada e fallback legado, indexador lexical e testes. É fundação diagnóstica; ainda não integra engine de alinhamento nem aprova perfis.
+- Próximos gaps Windows→Android: J19/J20 runtime lease/path guard/rollback; J21/J22 manifesto de corpus PT-BR com três gravações/lyrics, consentimento/direitos e SHA-256; fluxo local de aceite com duas execuções e anotações humanas; engine ASR/forced alignment Android ainda inexistente.
+- Pesquisa obrigatória registrada em `docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md`; whisper.cpp MIT é candidato ASR, ONNX Runtime/NNAPI/XNNPACK candidato CTC, wav2vec2 PT-BR Apache-2.0 é experimental e pesado, MMS-FA CC-BY-NC não será embarcado. DeX usa APIs oficiais Presentation/DisplayManager com shell próprio; não depender de root/Shizuku.
+- MyA não foi localizado como literal no código/documentação Windows; manter como item de identificação, sem adivinhar.
+- Regra de paridade: toda mudança Windows posterior à criação do DeX deve ser portada quando aplicável; somente layout Windows novo como referência; manter DesktopWorkspace/DeX quando melhor; nunca tocar Windows durante lotes Android.
+
+
+
+## Atualização adicional — AI-02 / PR #146 / CI #915 (08/12/2026)
+
+- PR #146: https://github.com/jabesguitar/Lyravoxen/pull/146
+- Branch: feature/android-ai-corpus-integrity-j21; HEAD: f8e2338a89f1aa4c7941aa9373df58b337c12317; base: PR #145 / SYNC-J23.
+- Run Android #915 / ID 48095756929: QUEUED na última consulta; não declarar build/teste até estado terminal.
+- Implementados contrato BenchmarkCorpusManifest schema 2, validador local de exatamente três gravações pt-BR, consentimento/direitos, caminhos e documentos distintos, SHA-256 streaming de áudio, hash de letra, UTF-8 estrito e limite de 4 MiB para arquivo de letra.
+- SafCorpusDocumentResolver percorre a árvore SAF segmento por segmento, sem concatenar caminhos arbitrários; a UI de seleção/permissão persistente ainda não foi implementada.
+- Testes com fake resolver cobrem corpus válido, hash duplicado, caminho repetido/traversal, hash divergente, consentimento/direitos ausentes, áudio vazio, UTF-8 inválido e schema/idioma incorretos.
+- CI #914 / run 48094839798 da PR #145 continua IN_PROGRESS na última consulta; os dois runs validam SHAs diferentes e não devem ser confundidos.
+- Novo roadmap completo: docs/ANDROID_AI_ENGINE_PARITY_ROADMAP.md. Pesquisa: docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md.
+- Próximos pacotes depois dos gates: AI-03 runtime/modelo seguro (J17-J20), AI-04/05 ASR + forced alignment local, AI-06 coordinator/cache/modos, AI-07 fingerprint, AI-08 integração produto e AI-09 aceite físico/acústico.
+
+
+
+## Resultado terminal — SYNC-J23 / PR #145 / CI #914 — 08/12/2026
+
+- Run #914 / ID `48094839798`: COMPLETED / SUCCESS; SHA `fe267a4cdce225dedf28fd2e61080be521e8a02f`.
+- XMLs auditados diretamente do artifact `16185035298`: 64 XML unitários =379 testes; 1 XML instrumentado =126 testes; total 505/505, 0 failures, 0 errors, 0 skipped.
+- APK artifact `16183114354`: ZIP 17.349.584 bytes; APK interno 18.060.679 bytes; SHA-256 APK `d50329fb079e6e3a9c7f2220a577ff8e9f5b6fe3636ad8f1bcbfd011b69f0475`; SHA-256 ZIP `71946f52c61c24a2910e85c560c0f0c1791d9f67af4dc50df5c32332cfc79e8b`.
+- Reports ZIP SHA-256 `ff6126cd146e7fa81c883ef25ea8403dde8acae0e3b31762fd0f4b4275bd52a0`.
+- Este gate valida a fundação J23 e o APK, não a precisão de sincronização em áudio cantado nem a integração com engine real. Homologação acústica/física permanece pendente.
+
+## Falha encontrada e correção rastreada — AI-02
+
+- CI #916 / run `48096054810`, SHA `42f6a2e41a4724ee3e8dbcce5bdd5512c0567ab0`: FAILURE em 1 de 385 testes unitários. A compilação Kotlin passou; falhou `VocalAlignmentComparisonServiceTest.normalizesAccentedPortugueseAndRejectsMultipleWords` na asserção de token com separador de pontuação.
+- Causa: normalização já preservava separadores como espaços para paridade com Windows, mas a validação ainda não rejeitava espaço gerado pela normalização.
+- Correção enviada: exigir `token.contains(' ')` além de whitespace original; aplicada em PR #146 commit `769dbdc199489c1b448210261c673c4cdd587484` e repetida no ramo empilhado PR #147 commit `3381e6460bad1dd51f408434c7931068cb11ac46`.
+- Runs #918 (PR #146, SHA #769dbd) e #919 (PR #147, SHA #3381e6) iniciados; aguardar resultados terminais. Não tratar #916 como aprovado nem esconder a falha.
+- PR #145 permanece base validada; a correção de paridade de pontuação está no follow-up #146/#147. Não mesclar PR #145 isoladamente antes de resolver a pilha completa.
+
+## Estado de pilha atual
+
+- PR #145 SYNC-J23: CI #914 SUCCESS 505/505; APK auditado.
+- PR #146 AI-02: branch `feature/android-ai-corpus-integrity-j21`, HEAD atualizado após correção #769dbd; run #918 em andamento.
+- PR #147 AI-03: branch `feature/android-ai-runtime-safety-j19-j20`, HEAD #3381e6; run #919 em andamento.
+- Runs antigos #915/#916/#917 validam SHAs anteriores; não usar como validação dos HEADs atuais.
+
+
+
+## Status de execução — AI-01/02/03 (08/12/2026)
+
+- AI-01 / SYNC-J23 PR #145: CI #914 SUCCESS, 379 unitários +126 instrumentados =505/505, APK 18.060.679 bytes, SHA-256 d50329fb079e6e3a9c7f2220a577ff8e9f5b6fe3636ad8f1bcbfd011b69f0475. Foundation validada; integração acústica ainda não.
+- AI-02 / PR #146: latest HEAD 769dbdc199489c1b448210261c673c4cdd587484; run #918/48096935178 IN_PROGRESS. Run #916 anterior falhou em um teste de token com hífen; correção adicionou validação do espaço produzido pela normalização. Aguardar #918.
+- AI-03 / PR #147: latest HEAD 3381e6460bad1dd51f408434c7931068cb11ac46; run #919/48096942789 IN_PROGRESS. Foundation de leases/path guard/promoção/rollback ainda não validada.
+- Run #915 valida SHA antigo do PR #146 e não substitui #918; run #917 valida SHA antigo do PR #147 e não substitui #919.
+- Progresso funcional oficial continua 62,25%; não atribuir pontos até integração e aceite ponderado.
+
+
+
+## Diferenças entre as duas branches Windows — auditoria de paridade (08/12/2026)
+
+- J17/J18: feature/ai-sync-original-left contém RuntimeModelPathGuard.cs e AsyncSemaphoreLease.cs; os mesmos arquivos não foram encontrados em feature/ai-sync-equipe-right. Android está portando a semântica segura de ambas: caminho canônico sem symlink/traversal e lease suspensivo/cancelável com liberação única. O registry Android é por processo; cross-process será necessário somente se o engine for movido a processo separado.
+- J19/J20: AtomicRuntimePromotion.cs difere entre Original e Equipe. A versão Original protege melhor pares de backup/manifesto durante limpeza e recuperação; a versão Equipe tem caminho de limpeza distinto. Android adotará a regra conservadora: não sobrescrever backup existente, não excluir backup incompleto, quarentenar runtime inválido e restaurar somente backup validado. Ainda falta adicionar manifesto/pares de arquivos e política de retenção validada.
+- J21/J22: BenchmarkCorpusManifest.cs possui blob idêntico nas duas branches Windows; Android AI-02 porta schema 2 para SAF e hashes em streaming.
+- J23: WordCue e VocalAlignmentComparisonService diferem entre branches; a identidade section/occurrence/layer foi encontrada na Equipe, não na Original. Android porta a capacidade mais completa e mantém fallback legado.
+- Builds Windows confirmados: Equipe #2998 / run 48089131301 SUCCESS (SHA 36ce1a22...); Principal #2996 / run 48087894135 SUCCESS (SHA dd241278...). Não alterar nenhuma das branches Windows. Manter a matriz por SHA, não assumir paridade automática entre os layouts.
+
+
+
+## AI-05 — CTC Viterbi / WordCue — PR #148 — 08/12/2026
+
+- PR #148: https://github.com/jabesguitar/Lyravoxen/pull/148
+- Branch: feature/android-ctc-viterbi-ai05; latest HEAD `effb69cde0b085ffb7f36c8274fc423801dbe2e1`; base PR #147 / runtime safety.
+- Run #938 / ID `48100000959` valida SHA anterior `cdb095aab3da1fd87b96a0c53953e79013663d9b`; o HEAD atual após comentário/semântica de score requer run subsequente #939 (aguardar). Não declarar CI final ainda.
+- CtcViterbiAligner recebe log-softmax por frame + sequência de tokens conhecida; implementa hold max(blank, token), STAR wildcard para gaps/ad-libs e backpointers bit-packed (1 bit/célula, teto 16 MiB). Não executa ASR nem reescreve letra.
+- CtcWordCueBuilder agrupa tokens em WordCue e exige sectionId/occurrenceId/layer; confidence=1.0 porque a letra é fornecida; alignmentScore armazena log-likelihood bruto médio, não probabilidade, conforme contrato Windows.
+- Nenhum modelo/peso foi incluído. Inferência ONNX, tokenizer/vocab, agrupamento por seção, gate acústico, NeedsReview e integração UI permanecem pendentes.
+- Referência de algoritmo: LoggeL/turbo-lyrics (MIT), sem Python/Torch/NumPy no APK; o modelo PT-BR wav2vec2 tem licença Apache-2.0 separada e permanece opcional/experimental, pesado e treinado para fala.
+
+## Estado consolidado dos gates atuais
+
+- SYNC-J23 PR #145 / CI #914: SUCCESS, 505/505 (379 unitários +126 instrumentados), APK SHA-256 d50329fb079e6e3a9c7f2220a577ff8e9f5b6fe3636ad8f1bcbfd011b69f0475.
+- AI-02 PR #146: CI #918 SUCCESS em SHA anterior; PR atual inclui guard local-only e teste de provedor remoto; run #924 / SHA 83e290d7f5cb23ca1edb3a655caf74bfae7297fc IN_PROGRESS. Run #923 falhou porque o FakeResolver não implementava isLocalOnly; correção incluída no #924.
+- AI-03 PR #147: CI #919 SUCCESS em SHA anterior; run #927 / SHA 424f3f931f76f7aef894958de43c3d8cdec33fd7 IN_PROGRESS para lease corrotina/cancelamento, API 23 e promoção/rollback. Runs #917 falhou antes da correção do normalizador; #920–#926 validam SHAs intermediários.
+- AI-05 PR #148: runs #928–#938 validam SHAs intermediários; acompanhar #939 para HEAD atual.
+- Não atribuir pontos de progresso funcional até gates terminais e integração. Percentual oficial continua 62,25%.
+
+
+
+## Atualização de auditoria — CI #927 e pilha AI-05/06/07 — 08/12/2026
+
+### AI-03 / PR #147 — gate integral aprovado no SHA atual da pilha
+- CI #927 / run `48098731178`, SHA `424f3f931f76f7aef894958de43c3d8cdec33fd7`: SUCCESS.
+- XMLs do artifact `16185711199`: 396 unitários +126 instrumentados =522/522; 0 failures, 0 errors, 0 skipped.
+- APK artifact `16185927698`: `app-debug.apk` 18.077.062 bytes; SHA-256 `497e865064c42fea544c59f3c9feb48545e4cdc0139e3378ba62cb3d57fc2464`.
+- ZIP APK SHA-256 `9caa0974e03849a9160f0ca017e41926426db37a83404bb7180be4820ad84558`; ZIP reports SHA-256 `8bd3aee2d414bb20c75e4531eb2eb34c667a5311c3e1dd452878a406e98ae6f8`.
+- Este SHA valida leases corrotina/API23, app graph, path guard, promoção/rollback e estados de falha sem runtime anterior. Não valida ainda o HEAD posterior do PR #147? O HEAD #424f3 é o gate #927; commits posteriores só devem ser contados após novo run.
+
+### AI-05 / PR #148 — CTC Viterbi
+- Run #928 / `48099353300` SUCCESS em SHA inicial `54c3e27974055b7ad5531ebebe039ba165ad46a0` (alinhador base, antes do WordCueBuilder).
+- Run #933 / `48099792799` SUCCESS em SHA `5d681ee64a923c70f90e884b0e70cb42e4d8c8c2` (confinamento monotônico do builder).
+- Run #936 / `48099907626` SUCCESS em SHA `82dd1d735c2f49a1ef6ab216b4ae9b82457c3f97` (score CTC bruto separado da probabilidade).
+- Run #937 falhou por indisponibilidade transitória de resolução do plugin Gradle 9.1.1; não é falha de teste do código. Runs #938/#939 ainda em andamento para o HEAD mais recente `effb69cde0b085ffb7f36c8274fc423801dbe2e1`. Aguardar #939 antes de declarar o PR integralmente validado.
+
+### AI-06 / PR #149 — modo e status feed
+- Run #940 / `48100577552`, SHA `6387993df2dbe2def28401fd75f5a7d963480361`: compilação/unitários SUCCESS; instrumentação secundária em andamento. Ainda sem gate integral.
+
+### AI-07 / PR #150 — single-flight
+- Run #941 / `48101657616`, SHA `fbebef13479a7dd2343ca0c30971231daadf8746`: setup de JDK/SDK concluído; instalação/validação do emulador em andamento. Aguardar XMLs e APK.
+
+### Falhas intermediárias documentadas, não ocultadas
+- AI-02 #923: falhou porque FakeResolver de teste não implementava a nova propriedade `isLocalOnly`; o teste/implementação foi corrigido antes do SHA mais recente #924.
+- AI-05 #932: teste de timeline esperava rejeição de overlap abaixo da tolerância; a asserção foi corrigida para usar overlap acima da tolerância e o builder passou a rejeitar tokens fora de ordem.
+- AI-05 #935: teste esperava probabilidade em `alignmentScore`; o contrato Windows define esse campo como score bruto. Implementado `meanPathLogProbability` e ajustado o teste para -0,2.
+- AI-05 #937: falha de resolução do plugin Gradle, sem evidência de erro de código.
+- Não usar runs intermediárias como validação do HEAD atual.
+
+### Progresso
+- Progresso funcional global Android permanece 62,25%; DeX permanece sem percentual oficial aprovado. Não creditar pontos por quantidade de PRs, commits ou CIs isoladas. Os pacotes AI-01/02/03/05/06/07 ainda precisam de integração funcional e peso oficial.
+
+
+
+## Gates integrais concluídos — AI-02 e AI-05 — 08/12/2026
+
+### AI-02 / PR #146 — CI #924 SUCCESS
+- SHA `83e290d7f5cb23ca1edb3a655caf74bfae7297fc`; run `48098495249`.
+- XMLs artifact `16185851716`: 386 unitários +126 instrumentados =512/512, 0 failures, 0 errors, 0 skipped.
+- APK artifact `16185876669`: 18.060.682 bytes; SHA-256 `a53e2e26340ce65346d755090db2c27ef46cd987e4e23225f4a2d21a5cde3189`.
+- ZIP APK SHA-256 `0540a8c3ecb32b5e06571bdd2be96daf386332797b739055c15f1a5054827dfa`; ZIP reports SHA-256 `c1ed1e335b3d36bc8e8ff06d19d818a430b9775be7410c2e94433eb84e140c7c`.
+- Confirma schema 2, hash streaming, validação de manifesto e rejeição fail-closed de providers SAF não locais. Não é ainda UI SAF nem corpus PT-BR de produção.
+
+### AI-05 / PR #148 — CI #939 SUCCESS
+- SHA `effb69cde0b085ffb7f36c8274fc423801dbe2e1`; run `48100024483`.
+- XMLs artifact `16187515104`: 407 unitários +126 instrumentados =533/533, 0 failures, 0 errors, 0 skipped.
+- APK artifact `16187620416`: 18.077.057 bytes; SHA-256 `2fa75d61898cce1a187f49f1a74e84af8d0bb28bb861e7cb963da6b100e2a49d`.
+- ZIP APK SHA-256 `9461e292a4a1209021615a6e581a2d0c00cbc7a2baf85ac9568d2549618bd159`; ZIP reports SHA-256 `b0bd769fd2888941d4723aa1a90d38b327ea659e1a9d7c11551e3554357c26c4`.
+- Confirma CTC Viterbi bit-packed, STAR, score bruto log-likelihood e conversão de tokens para WordCue com section/occurrence/layer. Ainda não há ONNX inference, tokenizer/model weights, integração pipeline/UI ou validação acústica real.
+
+### AI-06/AI-07 em validação
+- PR #149 / CI #940 / SHA `6387993df2dbe2def28401fd75f5a7d963480361`: compile + unit SUCCESS; 126 instrumentados em execução.
+- PR #150 / CI #941 / SHA `fbebef13479a7dd2343ca0c30971231daadf8746`: compile + unit SUCCESS; instrumentação secundária iniciada.
+- Aguardar os dois gates terminais e auditar XML/APK/hash. Não atualizar percentuais por estes resultados isoladamente.
+
+
+# RETOMADA AUTOMÁTICA CANÔNICA — 08/12/2026
+
+```text
+CONTINUE DO ESTADO REAL DO GITHUB. NÃO RECOMECE E NÃO PEÇA OUTRA MENSAGEM DE RETOMADA. Quando eu enviar apenas a última compilação, consulte automaticamente os PRs, HEADs, Actions, artifacts, XMLs e os documentos listados abaixo; contextualize e continue.
+
+REPO: https://github.com/jabesguitar/Lyravoxen
+PRs em pilha, todos draft/sem merge: #145 SYNC-J23; #146 AI-02 corpus; #147 AI-03 runtime safety; #148 AI-05 CTC Viterbi; #149 AI-06 mode/status; #150 AI-07 single-flight.
+Branch de documentação: feature/android-continuity-pbox6s-20261207.
+Branches Windows somente leitura: feature/ai-sync-equipe-right e feature/ai-sync-original-left.
+
+REGRAS:
+- Não alterar main, não fazer merge sem autorização e não modificar Windows/PC nesta trilha.
+- Android APK somente, minSdk 23, leve, sem root/Shizuku e sem APIs pagas.
+- Toda atualização feita no Windows, antes ou depois do DeX, deve ser auditada e portada também para DeX/Android. Registrar SHA e paridade.
+- Se aproveitar visual Windows, somente o layout novo: principal/esquerda e equipe/direita. Nunca usar layout antigo. Se o shell DeX próprio for superior, preservá-lo e integrar os recursos.
+- Não enfraquecer testes. Corrigir causa real, auditar XMLs/APK/hash.
+- Agrupar commits por lote coerente para evitar Actions redundantes; não cancelar CIs úteis. Continuar após o primeiro CI verde.
+- Ao se aproximar do limite da conversa, atualizar memória, fila, roadmap e este comando. Não declarar conclusão sem testes reais.
+
+LER ANTES DE ALTERAR: RETOMADA_ATUAL.md; MEMORIA_CONTINUA.md; docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md; docs/ANDROID_EXECUTION_QUEUE.md; docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md; docs/ANDROID_BUILD_INDEX.md; docs/ANDROID_COMPLETION_ROADMAP.md; docs/ANDROID_FEATURE_PARITY.md; docs/ANDROID_FUNCTIONAL_TEST_PLAN.md; docs/ANDROID_USER_REQUIREMENTS_MASTER.md; docs/WINDOWS_TO_DEX_PARITY_MATRIX.md; docs/ANDROID_AI_ENGINE_PARITY_ROADMAP.md; docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md; docs/CONTINUITY_AND_QUALITY_PROTOCOL.md; docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md; docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md. Confirmar os paths e HEADs atuais.
+
+GATES VERIFICADOS:
+- PR #145 / CI #914: 505/505; APK 18.060.679 bytes; SHA d50329fb079e6e3a9c7f2220a577ff8e9f5b6fe3636ad8f1bcbfd011b69f0475.
+- PR #147 / CI #927: 522/522; APK 18.077.062 bytes; SHA 497e865064c42fea544c59f3c9feb48545e4cdc0139e3378ba62cb3d57fc2464.
+- PR #146 / CI #924: 512/512; APK 18.060.682 bytes; SHA a53e2e26340ce65346d755090db2c27ef46cd987e4e23225f4a2d21a5cde3189.
+- PR #148 / CI #939: 533/533; APK 18.077.057 bytes; SHA 2fa75d61898cce1a187f49f1a74e84af8d0bb28bb861e7cb963da6b100e2a49d.
+- PR #149 / CI #940: compile/unit SUCCESS; instrumentação em andamento na última consulta.
+- PR #150 / CI #941: compile/unit SUCCESS; instrumentação em andamento na última consulta.
+CIs intermediárias não validam o HEAD mais novo. Auditar o run do SHA exato.
+
+TECNOLOGIAS:
+- Letra conhecida: CTC Viterbi (referência turbo-lyrics MIT), STAR wildcard, backpointers bit-packed; sem ASR reescrever a letra.
+- Letra desconhecida: ASR local separado com whisper.cpp/NDK.
+- ONNX Runtime e MCFL multi14 como candidatos leves, condicionados a licença dos pesos e benchmark de canto PT-BR.
+- TIFA/SOFA são singing-oriented, mas sem modelo PT-BR validado no catálogo auditado; não prometer ainda. HubertFA ONNX também sem modelo PT-BR listado.
+- Separação vocal sob demanda, nunca por padrão.
+- Preservar Device Guardian/Freeze Guardian, leases canceláveis, path guard, manifest/hash, recuperação fail-closed e backup seguro.
+- Referências e licenças: docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md.
+
+PRÓXIMAS AÇÕES:
+1. Concluir #940 e #941; baixar XMLs/APKs, contar unitários+instrumentados, conferir 0 falhas/erros/skips, tamanho e SHA-256.
+2. Revisar bases/HEADs/diffs da pilha #145–#150 sem merge; evitar divergência Principal/Equipe.
+3. AI-08 cache persistente; AI-09 pipeline local-first integrado a PreparedNextSongStore/AndroidLibraryStore e modos Offline/Hybrid/Online.
+4. ONNX/CTC inference, manifesto de modelo, tokenizer/vocab PT-BR, sample rate/frame step, SHA/licença, download opcional e NeedsReview; ASR whisper.cpp separado.
+5. Integrar WordCue por section/occurrence/layer e validar repetições, backing vocals, duetos, offsets, drift e instrumentais em gravações reais PT-BR.
+6. Continuar DeX: HOME/launcher, multi-display, hotplug, foco/teclado/mouse, taskbar, HDMI/USB-C e testes físicos.
+7. Atualizar todos os registros após cada lote/gate.
+
+MÉTRICA: Android global oficialmente 62,25%; DeX sem percentual oficial. Não transferir o percentual Android para DeX. Não creditar commits, PRs, documentação ou CI isolada; só pesos oficiais e gates funcionais completos.
+```
+
+
+
+## AI-06/AI-07 — último estado auditado — 08/12/2026
+- PR #149 / CI #940 SUCCESS, SHA 6387993df2dbe2def28401fd75f5a7d963480361: 413 unitários +126 instrumentados =539/539; APK 18.093.444 bytes; SHA-256 da00023e0eed322f6a0ff0ef7b5fc52066d8dafffb91069ddd3c61e11e893533. Artifact APK 16184984878; reports 16186339251.
+- PR #150 / CI #941: compile/unit SUCCESS; instrumentação em andamento; não fazer push no branch #150 até o run terminar.
+- Próximo passo obrigatório: baixar e auditar XML/APK/hash do #941; depois AI-08 cache persistente e AI-09 pipeline local-first.
+- Progresso oficial Android permanece 62,25%; DeX sem percentual oficial. Não atribuir pontos automáticos ao PR #149 sem reconciliação do checklist e integração funcional.
+
+
+# CHECKPOINT DE CONTINUIDADE — 08/12/2026 — AI-05 → AI-11
+
+## Estado real do GitHub
+- PR #145 SYNC-J23: HEAD `fe267a4cdce225dedf28fd2e61080be521e8a02f`; CI #914 SUCCESS, 505/505; APK 18.060.679 bytes; SHA-256 `d50329fb079e6e3a9c7f2220a577ff8e9f5b6fe3636ad8f1bcbfd011b69f0475`.
+- PR #146 AI-02: HEAD `83e290d7f5cb23ca1edb3a655caf74bfae7297fc`; CI #924 SUCCESS, 512/512; APK 18.060.682 bytes; SHA-256 `a53e2e26340ce65346d755090db2c27ef46cd987e4e23225f4a2d21a5cde3189`.
+- PR #147 AI-03: HEAD `424f3f931f76f7aef894958de43c3d8cdec33fd7`; CI #927 SUCCESS, 522/522; APK 18.077.062 bytes; SHA-256 `497e865064c42fea544c59f3c9feb48545e4cdc0139e3378ba62cb3d57fc2464`.
+- PR #148 AI-05: HEAD `effb69cde0b085ffb7f36c8274fc423801dbe2e1`; CI #939 SUCCESS, 533/533; APK 18.077.057 bytes; SHA-256 `2fa75d61898cce1a187f49f1a74e84af8d0bb28bb861e7cb963da6b100e2a49d`.
+- PR #149 AI-06: HEAD `d68837e094dc03a3e2e3bdfeb245e4c81a580a08`; CI #942 SUCCESS, 413 unitários +126 instrumentados =539/539; zero falhas/erros/skips; APK 18.093.455 bytes; SHA-256 `f180e31652cf54ad27ec6887aa0e6e69790a73ee756361a3ea65ac633c4ebbe4`. Artifact reports `16185873217`; APK `16185998181`.
+- PR #150 AI-07: HEAD atual `1103819ba75ce4dc910079bf93b19b1ed4648fb0`. CI #941 SUCCESS em SHA anterior `fbebef13479a7dd2343ca0c30971231daadf8746` com 423 unitários +126 instrumentados =549/549; APK 18.093.438 bytes; SHA-256 `8328ea3853746c10bacf8450ef543b0433e35f837431405a017b4983daab3d4b`. Run #944 em andamento no SHA intermediário `c6025819e5fa1dbdf55a1cca16ce71c3fbb5a951`; ainda falta CI do HEAD #1103819.
+- PR #152 AI-08: HEAD `ab05cec754c9733a49985e99667d38c8c84f167c`; CI #945: compilação passou, instrumentação secondary-display em andamento.
+- PR #153 AI-09: HEAD `b0652b1b992d71fe3d53379e10ca007d8ffe4ace`; CI #946: compilação em andamento.
+- PR #154 AI-10: HEAD `312a3f320f53e48f314a9b1f5faba7b839206cc4`; CI #947 em andamento.
+- PR #155 AI-11: HEAD `cb3c72eae774b8a89ffe8cd65e60b42320b6103d`; CI #948 em andamento.
+- PR #151 é duplicata de AI-07, foi fechada sem merge. CI #943 falhou na branch duplicada; não faz parte da pilha oficial e não substitui PR #150.
+- Todas as PRs acima permanecem draft/sem merge. Não mesclar nem fechar PRs de produção sem autorização.
+
+## Novas entregas desta sessão
+- AI-06: modo Offline/Hybrid/Online, persistência e status feed. Online desativa busca de letras na biblioteca local, mas mantém busca de perfis locais validados, como Windows.
+- AI-07: single-flight por vídeo/modo/fingerprint/revisão, prioridade CurrentPlayback > Next > Request > Background, concorrência limitada, waiter handles e cancelamento.
+- AI-08: cache privado AtomicFile, schema 2, TTL 30 dias, hash, modo, versão de engine, fingerprint, revisão, WordCue, metadados; só Ready/NeedsReview; force bypass.
+- AI-09: integração com AndroidLibraryStore e PreparedNextSongStore; ID YouTube validado, falha fechada para IDs ambíguos; perfis exigem fingerprint + revisão exatos. Provedores online e perfil real ainda são contratos injetados.
+- AI-10: seletor visual OFFLINE/HÍBRIDO/ONLINE e status feed na nova tela de letras. O painel salva preferência e observa status; ainda não inicia busca sozinho.
+- AI-11: manifesto de modelo, licenças permitidas, SHA-256, HTTPS, tamanho, idioma PT, sample rate/frame step, API/RAM e política CPU/XNNPACK/NNAPI. Catálogo de pesos de produção permanece vazio até aprovação PT-BR canto/licença/benchmark.
+- PR #151 fechada para evitar duas implementações duplicadas de AI-07; usar PR #150.
+
+## Pesquisa técnica atualizada
+- ONNX Runtime Android: pacote oficial Maven; CPU baseline, XNNPACK opcional e NNAPI opcional. NNAPI só API 27+; nunca assumir aceleração sem benchmark modelo/dispositivo.
+- whisper.cpp: ASR separado de forced alignment. Modelos tiny 75 MiB/base 142 MiB; Q5_1 tiny ~31 MB/base ~57 MB. Modelos são opcionais e não devem ser empacotados no APK base. O exemplo C++ Android atual usa minSdk 26; preservar minSdk 23 e validar qualquer build NDK antes.
+- CTC Viterbi implementado é algoritmo, não modelo acústico. Nenhum peso PT-BR singing está aprovado.
+- Fontes, limites e licenças em `docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md`.
+
+## Regra permanente Windows → DeX/Android — reforço obrigatório
+1. Toda mudança/tecnologia/feature feita na versão Windows, independentemente de ter sido criada antes ou depois do início do DeX, deve ser auditada e portada para o produto Android/DeX.
+2. Comparar as duas branches Windows `feature/ai-sync-original-left` e `feature/ai-sync-equipe-right`, registrar SHA e comportamento. Não modificar essas branches nesta trilha Android.
+3. Portar funcionalidades, algoritmos, correções, automações, IA, comandos, metadados e integrações; preservar diferenças de UI somente quando justificadas pelo shell DeX.
+4. Se reutilizar visual Windows, usar exclusivamente o layout novo: Principal com navegação à esquerda e Equipe com navegação à direita. Proibido recuperar layout legado.
+5. O shell desktop DeX próprio pode permanecer quando oferecer melhor experiência em monitor externo; nesse caso, portar todas as funções sem forçar o layout Windows.
+6. Para toda nova atualização Windows detectada em retomadas futuras, adicionar item na matriz `docs/WINDOWS_TO_DEX_PARITY_MATRIX.md`, com SHAs de origem, arquivos Android correspondentes, testes e pendências.
+7. Pesquisar repositórios globais/engenharia reversa quando necessário; nunca incorporar código/pesos sem licença compatível e sem validar API 23, RAM, ABI, segurança e desempenho.
+
+## Continuidade automática — comando canônico
+Quando o usuário enviar somente a última compilação/ação do GitHub, não pedir uma nova mensagem de retomada. Identificar o run e o PR, buscar o HEAD real da branch, verificar se a compilação corresponde ao HEAD atual, ler artifacts, XMLs, APK e hashes; depois ler os documentos de continuidade, contextualizar e seguir do último estado validado. Se o run enviado for antigo, consultar a execução mais recente e explicar a diferença. Não reiniciar nem repetir lotes concluídos.
+Executar o máximo de lotes coerentes e independentes que for seguro em cada conversa; continuar após o primeiro CI verde, sem aguardar confirmação intermediária para operações de leitura, auditoria, testes e commits Android permitidos. Não fazer merge, não alterar main, não tocar Windows/PC. Antes de encerrar, atualizar memória, fila, roadmap, métrica, índice de builds, matriz de paridade e comando canônico. Nesta sessão foi solicitado também um comando manual porque o usuário fará uma pausa.
+
+## Progresso
+- Android global oficial: permanece **62,25%**. Não houve reponderação aprovada; não somar commits, PRs, testes unitários ou documentação como pontos funcionais automaticamente.
+- DeX: percentual oficial ainda não calculado/aprovado. Não transferir o percentual Android para DeX.
+- Próxima meta: completar gates dos HEADs atuais #150/#152/#153/#154/#155; depois integrar pipeline real com providers licenciados, CTC ONNX e ASR opcional, validação acústica PT-BR e testes físicos DeX.
+
+
+# CHECKPOINT ADICIONAL — 08/12/2026 — AI-05 → AI-14 / últimas CIs
+
+## CIs auditadas por XML e APK
+- AI-06 / PR #149 / run #942 / SHA `d68837e094dc03a3e2e3bdfeb245e4c81a580a08`: 539 testes, 413 unitários +126 instrumentados, 0 falhas/erros/skips. APK 18.093.455 bytes, SHA-256 `f180e31652cf54ad27ec6887aa0e6e69790a73ee756361a3ea65ac633c4ebbe4`. Reports SHA-256 `1a49a9b1f7cd110227f688f2b21b06c1d7bfb39450eac819ac45023d88bde68b`.
+- AI-07 / PR #150 / run #944 / SHA intermediário `c6025819e5fa1dbdf55a1cca16ce71c3fbb5a951`: 549 testes, 423 unitários +126 instrumentados, 0 falhas/erros/skips. APK 18.093.445 bytes, SHA-256 `8a35dad7f8a1592649d5aa43b88241f3de3926b1cae3a5263c7e4e360521ccb6`. Reports SHA-256 `ade26ab9d875d000ec33df65d7fb0f67c207b35be38d5d2c8590077d2ff3b7b9`. O HEAD #150 posterior `1103819...` está incluído como base no CI #945 e teve ajuste documental final; #944 sozinho não valida esse HEAD exato.
+- AI-08 / PR #152 / run #945 / SHA `ab05cec754c9733a49985e99667d38c8c84f167c`: 554 testes, 426 unitários +128 instrumentados, 0 falhas/erros/skips. APK 18.109.824 bytes, SHA-256 `3443ffc753d496016e14717004d8a7b3fbc5cf9fde1b59d60e97553519d40a23`. Reports SHA-256 `3ec67177fc5d41bad049d3bddf15d0a7dc6fdfc8bd0a2c140c04423427233f6b`.
+- AI-10 / PR #154 / run #947 / SHA `312a3f320f53e48f314a9b1f5faba7b839206cc4`: 561 testes, 433 unitários +128 instrumentados, 0 falhas/erros/skips. APK 18.126.216 bytes, SHA-256 `d0b1c6f63a66c8d4e2909de04ce63cbc1fc58430f3ab6f86762d40dcde214522`. Reports SHA-256 `325f4f3b343473af23265788c43c96fbfd44ebaed0aa39033ec9294695d488a7`.
+- AI-11 / PR #155 / run #949 / SHA `cf7e89bd2bde4c9749064968551459b125f21a21`: 567 testes, 439 unitários +128 instrumentados, 0 falhas/erros/skips. APK 18.142.601 bytes, SHA-256 `e3b9dc6f35e7947246f050f4ab953f7f0524d14ac96d1ba9d6ef3b25463162a9`. Reports SHA-256 `2ccf6cb5eb1efba3d24e88d0ee2564cd1677578945ade091dc13a0fafaaa43af`. HEAD atual #155 `19fe2e98...` moveu as constantes MIB/GIB/MAX para antes do primeiro uso; run #951 valida esse SHA e está em andamento.
+
+## CIs pendentes / falhas rastreadas
+- AI-05 / PR #148: HEAD atual `c4fe36d7184afd8c61bab6d184b6ee8a450e0731`; runs #961/#962 em andamento. #956/#957 falharam no teste de memória porque o fixture repetia o mesmo token 1.000 vezes em 1.000 frames, o que passou a ser corretamente impossível após a regra CTC de blank obrigatório entre rótulos iguais. O fixture foi corrigido para 1.000 classes/labels distintos; não remover a regra de blank.
+- AI-09 / PR #153: HEAD atual `7d5208b254b160a95d1820106bea3e69385ae0a1`; runs #963/#964 em andamento. #946 compilou código principal mas falhou em teste UI PhoneBox por race; #952/#953 falharam na compilação AndroidTest por import Compose `assertExists` inexistente. O teste agora usa `fetchSemanticsNode()` e scrollIntoView antes de clicar; aguardar nova CI.
+- AI-11 / PR #155: HEAD `19fe2e98a67939b857332fef4db2963e2d41555d`; #949 passou no SHA anterior com 567/567; #951 em andamento no HEAD atual.
+- AI-12 / PR #156: HEAD `99942c6aa07140bd9ca60ceb557212b2c1ceabcb`; #960 compilou e está na instrumentação; #958 também em andamento no mesmo SHA. #955 é execução antiga SHA `7a2498...`.
+- AI-13 / PR #157: HEAD `1ad49c7b5556a5e30e6c767d1bdcb05ed1c64c99`; #959 em andamento.
+- AI-14 / PR #158: HEAD `5d4e4e1ce76a6e00bddf20d5d7b1cc8e8d67320f`; aguardando CI.
+- AI-10 / PR #154: #947 aprovado e auditado acima.
+- AI-11 #948 falhou por ordem de inicialização das constantes; correção está em HEAD 19fe e #949/#951 validam a correção.
+
+## Lotes AI-12 a AI-14
+- AI-12: instalador privado de modelo com streaming, limite de tamanho, SHA-256, manifesto, lease e promoção/rollback atômicos. Fonte de entrada é injetada (SAF ou futuro HTTPS); nenhuma rede é executada por esse instalador.
+- AI-13: manifesto CTC exige fingerprint SHA-256 do vocabulário, classCount e blankId; tokenizer BPE/SentencePiece é injetado e nunca substituído por split ingênuo.
+- AI-14: quality gate calibrável com média/pior score, taxa de tokens fracos e cobertura não-wildcard. Sem thresholds de dataset real não há aprovação; mesmo um gate aprovado exige revisão humana.
+- Não há pesos de produção aprovados; catálogo continua vazio. ASR PT-BR e singing alignment permanecem separados.
+
+## Próximas ações imediatas
+1. Fechar #961/#962 do CTC, corrigir sem remover o blank obrigatório e validar o SHA atual.
+2. Fechar #951/#958/#959/#963/#964; corrigir falhas com testes reproduzíveis.
+3. Abrir CI para AI-14 quando a PR #158 estiver pronta; auditar XML e APK de cada gate final.
+4. Portar a pipeline de áudio/encoder ONNX somente após modelo PT-BR e licença aprovados; calibrar qualidade com corpus de canto e vozes retidas.
+5. Executar testes físicos: Moto G32, Redmi Note 13, Moto G9 Play, Moto G7 Play e Samsung 2018; HDMI/USB-C, troca de display, áudio, memória/temperatura e continuidade de reprodução.
+
+
+
+---
+
+## COMANDO-PADRÃO DE RETOMADA (08/12/2026)
+
+**Não é necessário que o usuário cole este comando em novas conversas.** Ele enviará somente a última compilação do GitHub Actions. Ao recebê-la, consultar automaticamente os registros e o GitHub e seguir a regra de retomada automática descrita em RETOMADA_ATUAL.md.
+
+Se for necessário copiar um texto para outra ferramenta, usar:
+```text
+RETOMAR LYRAVOXEN ANDROID / DeX PELO ÚLTIMO CI ENVIADO
+O usuário enviou somente a última compilação. Identifique run, PR, branch e SHA; confira GitHub Actions e HEAD atual; leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e documentos oficiais de roadmap, build, paridade, testes, fila e progresso. Continue exatamente do estado real do GitHub. Não reinicie, não repita gates verdes, não altere main/Windows, não faça merge. Corrija falhas comprovadas, continue com lotes independentes, registre progresso auditável e atualize os documentos.
+```
+
+### Checkpoint atual 08/12/2026
+Últimos runs recebidos: #965 AI-14 SUCCESS; #964/#963 AI-09 SUCCESS; #962/#961 AI-05 SUCCESS; #960 AI-12 FAILURE. Os SHAs exatos, estado dos lotes, regras e fila estão em RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md. AI-12 #955 verde é SHA antigo, não valida o HEAD que falhou em #958/#960.
+
+Percentual oficial histórico encontrado: 62,25%; manter como referência histórica até novo recálculo pelos pesos aprovados. DeX sem percentual auditável aprovado. Não atribuir pontos apenas por CI verde, PR ou commit.
