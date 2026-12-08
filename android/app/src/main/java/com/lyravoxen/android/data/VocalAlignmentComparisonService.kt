@@ -41,6 +41,7 @@ object VocalAlignmentComparisonService {
     private const val MATCH: Byte = 1
     private const val SKIP_ORIGINAL: Byte = 2
     private const val SKIP_VOCAL: Byte = 3
+    private val nonAsciiAlphaNumeric = Regex("[^a-z0-9]+")
 
     fun compare(
         originalCues: List<WordCue>?,
@@ -173,7 +174,7 @@ object VocalAlignmentComparisonService {
         return decomposed
             .filterNot { Character.getType(it) == Character.NON_SPACING_MARK.toInt() }
             .lowercase(Locale.ROOT)
-            .filter { it.isLetterOrDigit() }
+            .let { nonAsciiAlphaNumeric.replace(it, " ").trim() }
     }
 
     private fun hasAnyOccurrenceIdentity(cue: WordCue) =
