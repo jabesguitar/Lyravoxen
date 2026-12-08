@@ -217,6 +217,48 @@ class AiPreparationCoordinatorTest {
         }
     }
 
+
+    @Test
+    fun cancelledRunningJobCanBeSubmittedAgainWithTheSameKey() = runBlocking {
+        val firstStarted = CompletableDeferred<Unit>()
+        val firstCancelled = CompletableDeferred<Unit>()
+        val calls = AtomicInteger()
+        val pipeline = object : AiPreparationPipeline {
+            override suspend fun execute(
+                request: AiPreparationRequest,
+                lookupPlan: AiPreparationLookupPlan,
+                publishStage: (AiPreparationStage, String?) -> Unit
+            ): AiPreparationOutcome {
+                if (calls.incrementAndGet() == 1) {
+                    firstStarted.complete(Unit)
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        firstCancelled.complete(Unit)
+                    }
+                }
+                return ready("second attempt")
+            }
+        }
+        val coordinator = AiPreparationCoordinator(this, pipeline, AiPreparationStatusFeed(), 1)
+        val first = coordinator.submit(request("retry-video"))
+        try {
+            firstStarted.await()
+            first.close()
+            firstCancelled.await()
+            val second = coordinator.submit(request("retry-video"))
+            try {
+                assertEquals("second attempt", second.await().message)
+                assertEquals(2, calls.get())
+            } finally {
+                second.close()
+            }
+        } finally {
+            first.close()
+            coordinator.close()
+        }
+    }
+
     @Test
     fun queuedJobIsRemovedWhenItsLastWaiterCloses() = runBlocking {
         val blockerStarted = CompletableDeferred<Unit>()
