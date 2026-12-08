@@ -2489,3 +2489,7 @@ O log confirma:
 Artefatos Principal: Windows x64 16213847209 (88.11 MB), portable 16214642850 (88.11 MB), installer 16213772354 (62.62 MB).
 
 A Equipe ainda precisa executar exatamente o mesmo teste offline estrito. O código de teste com grupos nativos Internet/Internet6 está preparado para ser aplicado na Equipe depois da validação do lote atual da Principal.
+
+
+## Pré-registro N2 — endurecer elegibilidade do benchmark humano/acústico (08/12/2026)
+Portagem da correção N2 da Principal: o avaliador deve rejeitar anotação humana vazia/inválida, anotadores repetidos, adjudicador sem identidade independente, RunId duplicado, engine sem identidade e execução sem timeline comparável. Métricas ficam nulas em qualquer falha. Arquivos: LyricSyncBenchmarkService.cs e OfflineTests/Program.cs. Preservar o layout Equipe (rail direito), sem alterações em XAML, player, Android ou main. Aguardar CI exata e artefatos desta branch. Score permanece 92/100; gate estrutural não prova benchmark acústico real.
