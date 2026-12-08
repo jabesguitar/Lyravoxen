@@ -1,58 +1,67 @@
 package com.lyravoxen.android.data
 
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.locks.ReentrantLock
-import kotlin.concurrent.withLock
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.sync.Semaphore
 
 /**
- * Process-wide lease registry for model/runtime directories. Promotion and recovery use the same
- * lock as acquire(), so a new inference lease cannot race a directory rename.
+ * Cancellation-safe runtime leases. acquire() suspends without blocking a worker thread; if a
+ * coroutine is cancelled while waiting, it never releases a permit owned by another operation.
+ * Promotion uses tryAcquireForMutation() and fails closed while any inference lease is active.
  */
 class EngineRuntimeLeaseRegistry {
-    private val lock = ReentrantLock()
-    private val activeLeases = mutableMapOf<String, Int>()
+    private val semaphores = ConcurrentHashMap<String, Semaphore>()
+    private val activeLeaseCounts = ConcurrentHashMap<String, AtomicInteger>()
 
-    fun acquire(runtimeId: String): Lease {
+    suspend fun acquire(runtimeId: String): Lease {
         require(runtimeId.isNotBlank()) { "Runtime ID is required." }
-        lock.withLock {
-            activeLeases[runtimeId] = (activeLeases[runtimeId] ?: 0) + 1
-        }
-        return Lease(this, runtimeId)
+        val semaphore = semaphoreFor(runtimeId)
+        semaphore.acquire()
+        return createLease(runtimeId, semaphore)
     }
 
-    fun activeLeaseCount(runtimeId: String): Int = lock.withLock {
-        activeLeases[runtimeId] ?: 0
+    fun tryAcquireForMutation(runtimeId: String): Lease? {
+        require(runtimeId.isNotBlank()) { "Runtime ID is required." }
+        val semaphore = semaphoreFor(runtimeId)
+        if (!semaphore.tryAcquire()) return null
+        return createLease(runtimeId, semaphore)
     }
+
+    fun activeLeaseCount(runtimeId: String): Int =
+        activeLeaseCounts[runtimeId]?.get() ?: 0
 
     fun isLeased(runtimeId: String): Boolean = activeLeaseCount(runtimeId) > 0
 
-    /**
-     * Executes a short filesystem mutation only while no runtime lease exists.
-     * The lock remains held throughout the mutation, preventing acquire() from racing it.
-     */
+    /** Runs a short filesystem mutation while holding the exclusive runtime permit. */
     fun <T : Any> withExclusiveMutation(runtimeId: String, action: () -> T): T? {
-        require(runtimeId.isNotBlank()) { "Runtime ID is required." }
-        return lock.withLock {
-            if ((activeLeases[runtimeId] ?: 0) > 0) null else action()
+        val lease = tryAcquireForMutation(runtimeId) ?: return null
+        return try {
+            action()
+        } finally {
+            lease.close()
         }
     }
 
-    private fun release(runtimeId: String) {
-        lock.withLock {
-            val count = activeLeases[runtimeId] ?: return
-            if (count <= 1) activeLeases.remove(runtimeId)
-            else activeLeases[runtimeId] = count - 1
+    private fun semaphoreFor(runtimeId: String): Semaphore =
+        semaphores.computeIfAbsent(runtimeId) { Semaphore(1) }
+
+    private fun createLease(runtimeId: String, semaphore: Semaphore): Lease {
+        val count = activeLeaseCounts.computeIfAbsent(runtimeId) { AtomicInteger(0) }
+        count.incrementAndGet()
+        return Lease {
+            count.decrementAndGet()
+            semaphore.release()
         }
     }
 
     class Lease internal constructor(
-        private val registry: EngineRuntimeLeaseRegistry,
-        private val runtimeId: String
+        private val releaseAction: () -> Unit
     ) : AutoCloseable {
         private val closed = AtomicBoolean(false)
 
         override fun close() {
-            if (closed.compareAndSet(false, true)) registry.release(runtimeId)
+            if (closed.compareAndSet(false, true)) releaseAction()
         }
     }
 }
