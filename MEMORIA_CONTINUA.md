@@ -5710,3 +5710,10 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Portar o mesmo orquestrador bounded desenvolvido e testado primeiro na Equipe: interface adapter, elegibilidade por capability/licença/hash, SHA-256 de áudio/letra, staging por engine, concorrência adaptativa por hardware, timeout, budget global, cancelamento e relatório shadow-only.
 - Arquivos previstos: AutonomousAlignmentOrchestrator.cs; OfflineTests/Program.cs; OfflineTests.csproj. Nenhuma alteração de UI/layout/player/cues/projeção.
 - Aguardar CI Equipe; portar sem copiar XAML. Validar os mesmos testes e build na Principal.
+
+
+## N7.1/N7.2 — primeira CI encontrou erro de compilação no fixture (08/12/2026)
+
+- Equipe run #3067 / 48178040272 falhou no build de OfflineTests: Program.cs linha 1644, CS7036, construtor AlignmentCandidate recebeu argumentos deslocados e não recebeu Metrics. Causa no fake adapter do teste, não no orquestrador em runtime.
+- Correção pontual planejada: adicionar EngineId como segundo argumento do AlignmentCandidate no fixture; revisar assinatura completa e rerodar CI. Nenhum score fake será usado como prova acústica; fixture serve apenas para scheduling e identidade.
+- Próxima ação: corrigir fixture na Equipe, validar, depois portar idêntico para Principal. Não iniciar N7.3 antes de N7.1/N7.2 compilarem nas duas variantes.
