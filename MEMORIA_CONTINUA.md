@@ -4808,3 +4808,11 @@ Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs
 - Fontes prioritárias e arquitetura detalhadas em `docs/AI_PLATFORM_AND_UPGRADE_ROADMAP.md`, incluindo Singhouse/lyricsync, turbo-lyrics, sherpa-onnx, whisper.cpp, faster-whisper, MMS_FA, Qwen3-ASR/utasub, MOSS-Music, Chromaprint/AcoustID, MelBand/BS-RoFormer, Demucs, ComfyUI, Wan2.1, FFmpeg, ONNX Runtime, OpenVINO, TUF e Sigstore/Cosign.
 - Plano de lotes S0-S7, M1-M9, C1-C6, P1-P4 e V1-V6. Estado, critérios e pendências no roadmap.
 - Preservar Principal `feature/ai-sync-original-left` e Equipe `feature/ai-sync-equipe-right`; não alterar main, não fazer merge, não tocar Android/APK. Validar CI/build em ambas. Score continua 92/100 até evidências reais.
+
+
+## Complemento — tecnologias brasileiras PT-BR (2026-12-08)
+- mVocalToolkit (Megageorgio) adicionado como candidato prioritário de adapter: API local, jobs com progresso/cancelamento, SOFA/HubertFA/TIFA, WFL-ASR/MCFL, mRefinerModel e catálogo dinâmico; MIT no código, engines/modelos com licenças separadas. https://github.com/Megageorgio/mVocalToolkit
+- UltraStarKaraokeMaker (walterfr, Fortaleza-CE) avaliado para Windows e pipeline local; código MIT, mas MMS_FA padrão CC-BY-NC 4.0. Não redistribuir peso NC sem autorização; alternativa Whisper documentada. https://github.com/walterfr/UltraStarKaraokeMaker
+- UFPAlign/FalaBrasil/UFPA adicionado como referência de fonemas/sílabas/palavras PT-BR; upstream Linux-only, portanto não instalar no Windows sem port próprio. https://github.com/falabrasil/ufpalign
+- Team-BRAPA/DiffSinger é síntese vocal PT-BR, não sincronizador; fica para futuro módulo de criação, condicionado à licença de cada voz/modelo. https://github.com/Team-BRAPA/BRAPA-DiffSinger
+- Catálogo de atualização recebeu mVocalToolkit, USKMaker e UFPAlign nas duas branches.
