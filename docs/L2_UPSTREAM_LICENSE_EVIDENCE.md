@@ -124,3 +124,12 @@ O workflow deve comparar tamanho e SHA-256 do ZIP com os valores acima antes de 
 - Fontes oficiais: https://common-voice.github.io/common-voice-docs/en/datasets/ e https://common-voice.github.io/common-voice-docs/en/datasets/data-rights/.
 - Para este checkpoint, registrar a proveniência do dataset de treino como Common Voice 6.1 / pt / CC0-1.0 declarado pela política oficial; preservar a identificação no catálogo. A licença do modelo treinado continua sendo Apache-2.0 conforme metadata do publisher, sem substituir a licença do dataset.
 - Ainda falta arquivar a página/metadata da versão histórica 6.1 e confirmar se algum subset/domain-specific usado pelo treinamento tinha licença diferente. Status dataset: provisoriamente CC0-1.0, pendente confirmação da revisão histórica exata.
+
+
+## L2e — licença do peso Whisper base correlacionada por hash (08/12/2026)
+
+- O peso ggml-base.bin usado pelo código tem tamanho 147,951,465 bytes e SHA-256 60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe.
+- A mesma combinação de tamanho/SHA-256 aparece no artefato ggml-base.bin do repositório ggerganov/whisper.cpp, cuja página do arquivo declara licença MIT.
+- A página do mirror sandrohanea/whisper.net classifica o repositório como model-specific e esclarece que a licença MIT do binding não se aplica automaticamente a todos os modelos. Para o arquivo específico, a correlação pelo SHA com o mirror ggerganov fornece evidência MIT adicional; preservar o aviso original e a atribuição ao projeto Whisper.
+- Fontes: https://huggingface.co/ggerganov/whisper.cpp/blob/fb5ed9369c26eaf08392504d8446da431e0fffb9/ggml-base.bin ; https://huggingface.co/sandrohanea/whisper.net/blob/main/classic/ggml-base.bin ; https://github.com/openai/whisper.
+- Status: MIT declarado pelo mirror com bytes idênticos; confirmar o SHA no download real v4 no ambiente de build e arquivar a licença/NOTICE efetivamente aplicável antes de marcar approved.
