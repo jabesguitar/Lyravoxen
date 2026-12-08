@@ -34,6 +34,9 @@ class AiModelArtifactInstallerTest {
         minimumSdk = 23,
         recommendedRamBytes = 256L * AiModelManifestValidator.MIB,
         quantized = true,
+        vocabularyFingerprint = "c".repeat(64),
+        classCount = 500,
+        blankId = 0,
         productionApproved = approved
     )
 
