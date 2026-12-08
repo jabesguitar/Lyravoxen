@@ -31,9 +31,10 @@ public partial class MainWindow
         var foreground = TryFindResource("Brush_F2F6F8") as Brush ?? Brushes.White;
 
         var root = new Grid { Margin = new Thickness(12) };
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+        // Equipe: rail interno à direita, acompanhando a navegação principal desta variante.
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -552,8 +553,9 @@ public partial class MainWindow
             sidebar.Children.Add(button);
         }
         Grid.SetRow(sidebar, 1);
+        Grid.SetColumn(sidebar, 2);
         root.Children.Add(sidebar);
-        Grid.SetColumn(workspace, 2);
+        Grid.SetColumn(workspace, 0);
         Grid.SetRow(workspace, 1);
         root.Children.Add(workspace);
         Grid.SetRow(status, 2);
