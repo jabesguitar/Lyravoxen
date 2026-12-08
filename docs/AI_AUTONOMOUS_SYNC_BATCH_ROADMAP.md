@@ -88,3 +88,10 @@ Iniciar N7.1 + N7.2 em shadow, depois N7.3–N7.5.
 - Equipe #3080 / run 48182790467 / SHA 0da4a7908dc48fbc3d6560592f56e0ef954ddffe — COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS.
 - U2a concluído como extensão aditiva de capabilities (SSE/SSE2/AVX-512F + métricas GC), construtor posicional preservado. Evidência é CI x64, não teste físico de CPUs antigas.
 - **U2b implementação liberada:** snapshot passivo de armazenamento para staging, sem criar diretórios. Capturar raiz de volume, diretório existente, volume pronto, espaço livre/total e falha de consulta como estado explícito. Tratar caminhos inexistentes e volumes removíveis/UNC sem derrubar o aplicativo. Arquivos: HardwareCapabilityService.cs e OfflineTests/Program.cs. Preservar csproj e todos os sistemas fora de escopo.
+
+
+## Resultado U2b — Equipe aprovada; portagem Principal pendente (08/12/2026)
+- Equipe #3082 / 48184125619 / SHA 5b095d39b1ddb21a508ebf1f77a0b039468b631e — COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS.
+- Artefatos Equipe: app x64 16228452151; portable 16229345329; installer 16226889056.
+- O snapshot de armazenamento é passivo, não cria diretórios e reporta raiz, existência, volume pronto, bytes livres/totais e motivo de falha. Testes validam caminho existente, caminho inexistente sem criação e caminho com NUL.
+- Próximo: portar seletivamente HardwareCapabilityService.cs e OfflineTests/Program.cs para Principal, sem copiar csproj. Só após CI Principal SUCCESS considerar U2b completo nas duas variantes.
