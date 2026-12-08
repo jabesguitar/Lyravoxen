@@ -162,6 +162,47 @@ class EngineRuntimeSafetyTest {
         }
     }
 
+
+    @Test
+    fun failedPromotionWithoutPreviousRuntimeDoesNotClaimRollback() {
+        val root = tempRoot()
+        try {
+            writeRuntime(File(root, "staging"), "valid")
+            val movingValidator = EngineRuntimeValidator { directory ->
+                directory.renameTo(File(root, "staging-moved"))
+            }
+            val result = AtomicEngineRuntimePromotion(root, EngineRuntimeLeaseRegistry())
+                .promote("engine", "staging", "active", "backup", movingValidator)
+
+            assertEquals(RuntimePromotionStatus.STAGING_MOVE_FAILED_NO_PREVIOUS_RUNTIME, result.status)
+            assertFalse(File(root, "active").exists())
+            assertTrue(File(root, "staging-moved").isDirectory)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun invalidPromotedRuntimeWithoutPreviousRuntimeIsQuarantined() {
+        val root = tempRoot()
+        try {
+            writeRuntime(File(root, "staging"), "valid")
+            var validationCount = 0
+            val validator = EngineRuntimeValidator {
+                validationCount++
+                validationCount == 1
+            }
+            val result = AtomicEngineRuntimePromotion(root, EngineRuntimeLeaseRegistry())
+                .promote("engine", "staging", "active", "backup", validator)
+
+            assertEquals(RuntimePromotionStatus.PROMOTED_RUNTIME_INVALID_NO_PREVIOUS_RUNTIME, result.status)
+            assertFalse(File(root, "active").exists())
+            assertTrue(root.listFiles().orEmpty().any { it.name.startsWith("active.invalid-") })
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     @Test
     fun rejectsInvalidStagingWithoutTouchingActiveRuntime() {
         val root = tempRoot()
