@@ -10,9 +10,22 @@ public static class AtomicRuntimePromotion
  {
   var staging=Path.GetFullPath(stagingDirectory); var active=Path.GetFullPath(activeDirectory);
   var stagingManifest=Path.GetFullPath(stagingManifestPath); var activeManifest=Path.GetFullPath(activeManifestPath);
-  var stagingParent=Path.GetDirectoryName(staging); var activeParent=Path.GetDirectoryName(active);
   var comparison=OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal;
-  if(!string.Equals(stagingParent,activeParent,comparison)) throw new InvalidOperationException("O runtime staging e o runtime ativo precisam estar na mesma pasta.");
+  var parents = new[]
+  {
+   Path.GetDirectoryName(staging),
+   Path.GetDirectoryName(active),
+   Path.GetDirectoryName(stagingManifest),
+   Path.GetDirectoryName(activeManifest)
+  };
+  var transactionParent = parents[0];
+  if(string.IsNullOrWhiteSpace(transactionParent) ||
+     parents.Any(parent => string.IsNullOrWhiteSpace(parent) || !string.Equals(transactionParent,parent,comparison)))
+   throw new InvalidOperationException("Runtime staging/ativo e manifestos precisam estar no mesmo diretório para promoção atômica.");
+  if(string.Equals(staging,active,comparison))
+   throw new InvalidOperationException("Runtime staging e runtime ativo não podem ser o mesmo caminho.");
+  if(string.Equals(stagingManifest,activeManifest,comparison))
+   throw new InvalidOperationException("Manifesto staging e manifesto ativo não podem ser o mesmo caminho.");
   if(!Directory.Exists(staging)) throw new DirectoryNotFoundException("O runtime staging não existe.");
   if(!File.Exists(stagingManifest)) throw new FileNotFoundException("O manifesto staging não existe.",stagingManifest);
   var suffix=Guid.NewGuid().ToString("N"); var backupDirectory=active+".rollback-"+suffix; var backupManifest=activeManifest+".rollback-"+suffix;
