@@ -1841,3 +1841,11 @@ Detalhes:
 
 ### Estado
 Requisitos ampliados e pesquisa técnica registrados; ainda não há implementação desses novos itens. Score de conclusão permanece 92/100; não adicionar pontos por documentação, repositórios descobertos ou CI.
+
+
+## 08/12/2026 — Expansão confirmada: agentes cooperativos e intervalos instrumentais
+- Usuário reiterou: não quer novas listas de tecnologias, quer fazê-las funcionar integradas, com agentes trocando evidências e arbitrando resultados; sincronismo automático deve iniciar em Ao Vivo, Próxima Música e Pedidos. A IA de chat deve ser multimodal real: pesquisa aprofundada, áudio, imagem e vídeo.
+- Novo requisito de palco: detectar trechos sem voz e oferecer três modos: (1) ocultar letras e retornar no canto; (2) manter fundo sem texto; (3) mostrar imagem/animação/vídeo escolhido durante instrumental. Retomar letra aproximadamente 1 s antes do próximo ataque vocal validado. Permitir seleção global/por música/por intervalo, preloading, fades e overrides/hotkeys.
+- Arquitetura registrada: Music Intelligence Orchestrator com agentes Intake/Discovery/Identity/Separation/Singing-ASR/Lyric-Verification/Multi-Aligner/Arrangement-Transfer/Vocal-Interval-Segmenter/Confidence-Arbiter/Projection. Evidências tipadas e jobs persistentes; conflito resulta REVIEW/REJECTED, não projeção.
+- Pesquisa nova: Qwen3-ASR declara canto + música com BGM e português; benchmark de canto publicado. Qwen3-ForcedAligner português é para texto-fala e precisa validação em canto. AutoKaraoke usa Qwen + MMS como segunda opinião e envelope vocal, mas GPL-3.0. Turbo Lyrics tem XLSR português e fluxo CPU. inaVAMOS classifica speech/music/other a 20ms, mas não distingue sozinho canto/instrumental; inaSpeechSegmenter rotula canto como música. Demucs separa stems. LangGraph opção de orquestração. ComfyUI ciclo completo /prompt → /ws → /history → /view.
+- Nenhuma nova dependência aprovada ou código alterado; integração ainda pendente. Score 92/100, sem pontos por pesquisa/documentação.
