@@ -2344,3 +2344,22 @@ O Lyravoxen já executa mVocalToolkit e Turbo-Lyrics em modo sombra, mas os resu
 
 ### Critério
 CI terminal exata nas duas variantes, quatro artefatos verificados e diff visual sem alterações de layout. O lote cria comparação shadow reproduzível, não comprova precisão acústica PT-BR nem acrescenta pontos ao score 92/100.
+
+
+## Pré-registro N4 — tornar o smoke de inferência Qwen3 robusto à variação textual (08/12/2026)
+
+### Falha observada
+Na CI Equipe #3043 (run `48162691833`, SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6`), os OfflineTests e C# static checks passaram, mas o passo `Verify real offline Qwen3 chat inference` falhou porque o smoke exigia a sequência literal `LYRAVOXEN_LOCAL_OK`; a inferência real respondeu `LYRAVOXEN OK.`. Isso indica variação de obediência ao formato exato, não ausência de inferência. O smoke foi bloqueado antes do Restore/Build e não publicou artefatos.
+
+### Correção planejada
+- Simplificar o prompt para solicitar a palavra-sentinela `LYRAVOXEN`.
+- Validar resposta não vazia, tamanho limitado e presença do identificador estável `LYRAVOXEN`, sem exigir sublinhados ou ausência de pontuação.
+- Aplicar a mesma validação ao histórico persistido para confirmar que a resposta real foi gravada.
+- Não relaxar as verificações de runtime/modelo SHA-256, servidor ativo, histórico user/assistant ou teste offline com saída de rede bloqueada.
+- Espelhar nas duas variantes e rerodar somente após os workflows atuais ficarem terminais.
+
+### Arquivo
+`tests/Lyravoxen.OfflineTests/Program.cs` em Principal e Equipe. Sem alteração no runtime do chat, modelo, UI, layout ou motor musical.
+
+### Critério
+Offline chat smoke passa em ambas as variantes; o build Windows prossegue e os quatro artefatos são verificados. A aprovação prova inferência local não vazia e persistência de histórico, não precisão geral de respostas. Score musical permanece 92/100.
