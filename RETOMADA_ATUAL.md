@@ -2190,3 +2190,28 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Nenhum XAML, recurso visual, posição de navegação, player, timeline, Main ou APK foi alterado. A variante Equipe mantém a lateral direita.
 - Status: código commitado, mas ainda não declarado aprovado. Aguardar Windows build, OfflineTests Ubuntu/NTFS, timeline e artefatos da própria branch Equipe.
 - Score musical permanece 92/100; as mudanças são confiabilidade do runtime, não evidência acústica.
+
+
+# RETOMADA — Estúdio IA conversacional + sincronismo prévio (08/12/2026)
+
+Plano integral: `docs/PLANO_RECONSTRUCAO_ESTUDIO_IA_E_SYNC_PREVIO_2026-12-08.md`.
+
+## CI e HEAD confirmados
+- Principal: `feature/ai-sync-original-left`, SHA `dd2412780f4f813c9d511c7ce34844ceb496a000`, Windows #2996/run `48087894135`, SUCCESS. Artefatos: Windows x64 `16183045244`; portable `16183085171`; installer `16181992122`.
+- Equipe: `feature/ai-sync-equipe-right`, SHA `36ce1a22a0532e1944239c4afc31b1ba969c0edb`, Windows #2998/run `48089131301`, SUCCESS. Artefatos: Windows x64 `16179484639`; portable `16180118510`; installer `16181242478`.
+- Nos dois runs, cloud-worker-tests e build SUCCESS. Isso não comprova aceite real de chat, geração, sincronismo, tremulação ou Holyrics.
+
+## Situação honesta
+- IA: Google embutido; Imagens/Vídeos sem geração comprovada; ComfyUI localhost:8188 indisponível; Projetos vazio; Motores sem prova de runtime ativo; Atualizações precisa explicitar hash/licença/instalação; botão IA encaminha incorretamente.
+- Sync: usuário demonstrou letra e gravação de canções diferentes associadas. Requisito não atendido. Playback instrumental exige referência cantada compatível e transferência temporal validada.
+- Pedidos: tremulação vertical reportada; causa ainda não diagnosticada.
+- Score 92/100. B2 acústico (6 pontos) e aceite físico Windows/Holyrics (2 pontos) pendentes.
+
+## Próxima sequência
+1. IA-0: mapear views, handlers, navegação, motores, contratos, persistência e estado dos runtimes.
+2. SYNC-0: rastrear as três entradas até fingerprint, identificação de versão, fonte da letra, ASR de canto, alinhamento, transferência playback, timeline e projeção.
+3. PED-0: reproduzir e isolar causa da tremulação.
+4. Registrar arquivos/diff mínimo e pré-registro; então implementar seletivamente nas duas branches.
+5. Atualizar Ajuda/testes, verificar CI e artefatos de ambas; manter B2/aceite físico separados.
+
+Proteções: preservar layouts Principal esquerda/Equipe direita; não alterar main, não fazer merge, não tocar Android/APK/DeX. Alterações visuais limitadas ao workspace IA solicitado; Ao Vivo/Próxima/Pedidos somente para integração mínima do sync e correção comprovada da tremulação. Não projetar letra ambígua nem elevar score por CI/testes sintéticos.
