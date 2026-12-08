@@ -904,7 +904,7 @@ var crlfOccurrences = LyricOccurrenceIndexer.Index("Santo\r\n\r\nSanto");
 Assert(crlfOccurrences.Count == 2 && crlfOccurrences[1].LineIndex == 2,
     "D2-B handles CRLF line boundaries without losing occurrence order");
 
-const string sectionedLyrics = "[Verso 1]\\r\\nSanto, santo!\\r\\n\\r\\n[Refrão]\\r\\nSanto, santo!\\r\\n\\r\\n[Refrão]\\r\\nSanto";
+const string sectionedLyrics = "[Verso 1]\r\nSanto, santo!\r\n\r\n[Refrão]\r\nSanto, santo!\r\n\r\n[Refrão]\r\nSanto";
 var sectionedOccurrences = LyricOccurrenceIndexer.Index(sectionedLyrics);
 Assert(sectionedOccurrences.Count == 5 &&
     sectionedOccurrences.Select(item => item.SectionIndex).SequenceEqual(new[] { 1, 1, 2, 2, 3 }) &&
