@@ -5711,3 +5711,10 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Reutilizar HardwareCapabilityService para o limite de paralelismo. Engines não elegíveis são skip com reason code. Sem engine fake em runtime; testes de infraestrutura podem usar fake adapter.
 - Arquivos previstos: src/Lyravoxen.Desktop/Services/AutonomousAlignmentOrchestrator.cs; tests/Lyravoxen.OfflineTests/Program.cs; tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj. Nenhum XAML/UI/layout/player/cues.
 - Após implementação, rodar CI nas duas variantes e inspecionar os logs antes de continuar N7.3/N7.4.
+
+
+## N7.1/N7.2 — primeira CI encontrou erro de compilação no fixture (08/12/2026)
+
+- Equipe run #3067 / 48178040272 falhou no build de OfflineTests: Program.cs linha 1644, CS7036, construtor AlignmentCandidate recebeu argumentos deslocados e não recebeu Metrics. Causa no fake adapter do teste, não no orquestrador em runtime.
+- Correção pontual planejada: adicionar EngineId como segundo argumento do AlignmentCandidate no fixture; revisar assinatura completa e rerodar CI. Nenhum score fake será usado como prova acústica; fixture serve apenas para scheduling e identidade.
+- Próxima ação: corrigir fixture na Equipe, validar, depois portar idêntico para Principal. Não iniciar N7.3 antes de N7.1/N7.2 compilarem nas duas variantes.

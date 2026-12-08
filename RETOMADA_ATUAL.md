@@ -1,5 +1,12 @@
 
 
+## N7.1/N7.2 — primeira CI encontrou erro de compilação no fixture (08/12/2026)
+
+- Equipe run #3067 / 48178040272 falhou no build de OfflineTests: Program.cs linha 1644, CS7036, construtor AlignmentCandidate recebeu argumentos deslocados e não recebeu Metrics. Causa no fake adapter do teste, não no orquestrador em runtime.
+- Correção pontual planejada: adicionar EngineId como segundo argumento do AlignmentCandidate no fixture; revisar assinatura completa e rerodar CI. Nenhum score fake será usado como prova acústica; fixture serve apenas para scheduling e identidade.
+- Próxima ação: corrigir fixture na Equipe, validar, depois portar idêntico para Principal. Não iniciar N7.3 antes de N7.1/N7.2 compilarem nas duas variantes.
+
+
 ## N7.1 + N7.2 — implementação inicial planejada (08/12/2026)
 
 - Escopo: criar AutonomousAlignmentOrchestrator.cs com interface adapter, request imutável, elegibilidade por canto/referência/word timestamps/idioma/licença/instalação/hash do código e modelo; hash SHA-256 exato de áudio e letra; staging por engine; concorrência limitada por hardware; timeout individual e budget global; cancelamento; validação de identidade do candidate; relatório shadow-only.
