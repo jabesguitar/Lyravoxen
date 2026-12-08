@@ -5751,3 +5751,12 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Equipe #3072 / run 48178824195: cloud-worker-tests SUCCESS 21/21; build estava em andamento no último check, mas o mesmo erro de namespace é esperado e será corrigido nas duas branches antes de nova validação.
 - Correção pontual planejada: adicionar using System.IO; no orquestrador em ambas as branches. Revisar também o gate de confiança dos hashes de engine/model para não aceitar autodeclaração do adapter como prova de proveniência; sem trust provider de manifesto, engine deve ficar inelegível.
 - N7.1/N7.2 ainda pendentes de build Windows SUCCESS nas duas variantes. Não iniciar N7.3.
+
+
+## 08/12/2026 — Correção N7 de namespace + trust gate enviada; nova CI ativa
+
+- Os runs #3071 Principal e #3072 Equipe falharam no build Windows por ausência de System.IO no novo orquestrador; cloud-worker-tests havia passado 21/21 em ambos. Causa corrigida adicionando using System.IO.
+- Endurecimento aplicado junto: IAlignmentEngineTrustProvider passa a ser obrigatório para tornar adapter elegível; hashes em formato SHA-256 declarados pelo próprio adapter não bastam. Sem provider confiável, engines são excluídas com reason code. Teste fake apenas valida o filtro.
+- Commits de correção: Equipe b21194adf84af5a17503b330775ae1559ef7ec0c; Principal 7f33eb048813cdb57f24dfd6c3e72354b63a9752.
+- Novas CIs: Equipe #3073 / run 48179854068; Principal #3074 / run 48179991322. Ambas estavam em cloud-worker-tests, sem falhas, no último check; builds Windows ainda não haviam começado.
+- N7.1/N7.2 continuam em validação, não declarar concluídos até ambos builds Windows SUCCESS. Não iniciar N7.3 ainda.
