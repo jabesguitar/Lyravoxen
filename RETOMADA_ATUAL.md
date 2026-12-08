@@ -1,20 +1,29 @@
+## 08/12/2026 — N7.1 implementação autorizada pelo protocolo do projeto
+N7.1 cria serviço isolado AutonomousAlignmentOrchestrator com adapters injetados, gates de capability/licença/idioma/singing/reference-lyrics, hashes SHA-256 exatos de áudio/letra, scheduling limitado, timeout/cancelamento, isolamento de erros e cache identity-aware com gravação atômica. Sem engine adapter real nesta etapa, sem WordCue gerado, sem promoção, sem UI/projeção. Testes fake provam só infraestrutura. N7.2 adaptará clients existentes após provar contratos; Qwen3-ASR e separação vocal automática seguem em N8.
 
 
 ## 08/12/2026 — Hardening N6 + J16 corrigido e CI concluída
 
-- Última validação #3065 / run 48175614579: `COMPLETED / SUCCESS`, SHA `8244d382550a47adf71aec04de26c4e9ed4074d8`; ambos jobs `cloud-worker-tests` e `build` SUCCESS. 
+- Última validação #3066 / run 48175843475: `COMPLETED / SUCCESS`, SHA `02945cc2cabebb5c21e5efe8cfa4ea075115108f`; ambos jobs `cloud-worker-tests` e `build` SUCCESS. 
 - J16: falha foi divergência histórica entre branches. Equipe tinha versão de AtomicRuntimePromotion que limpava backups quando ativo válido; Principal tinha versão que preserva rollback. Portada versão segura da Principal à Equipe (blob SHA comum `3ed2b9ec861a83a91e41e277ef3d5833aa1ccf11`). Teste atualizado para exigir `false` e preservar backup completo + manifests órfãos quando runtime ativo é válido.
 - Run intermediário #3063 Principal falhou em J16 antes de chegar ao N6; Equipe #3064 falhou pela implementação antiga; após sincronizar serviço e expectativa, #3065/#3066 passaram todos os testes e builds.
 - N6 provenance hardening: métrica agora requer producer identity/version/hash, evidence artifact SHA-256, benchmark manifest SHA-256, evaluation method/version e calibration report; policy recebe `IAlignmentEvidenceTrustProvider`. Sem provider confiável configurado, BLOCKED. Test provider é fake e só testa a lógica.
-- Commits: hardening Equipe `acd748c4343ed9cd8d6ff4d2ccc1660bab1b9ed1`, Principal `acd748c4343ed9cd8d6ff4d2ccc1660bab1b9ed1`; Equipe J16 `8244d382550a47adf71aec04de26c4e9ed4074d8`; Principal J16 `8244d382550a47adf71aec04de26c4e9ed4074d8`. CI final: Equipe `02945cc2cabebb5c21e5efe8cfa4ea075115108f`; Principal `8244d382550a47adf71aec04de26c4e9ed4074d8`.
+- Commits: hardening Equipe `93724c163e27591ef28b5ca95ecab02d5c6c807c`, Principal `acd748c4343ed9cd8d6ff4d2ccc1660bab1b9ed1`; Equipe J16 `05d11ccf61627894f94d067300f0af802a3bf3d3`; Principal J16 `05d11ccf61627894f94d067300f0af802a3bf3d3`. CI final: Equipe `02945cc2cabebb5c21e5efe8cfa4ea075115108f`; Principal `02945cc2cabebb5c21e5efe8cfa4ea075115108f`.
 - Artefatos da compilação final:
 | Artefato | ID | Bytes | SHA-256 |
 |---|---:|---:|---|
-| Lyravoxen-Principal-Windows-x64 | 16224562094 | 88136155 bytes | 7c92c86da0ed96da1986da13a6875c609ca1f1c923a6749aabde0f53f42c6ddb |
-| Lyravoxen-Principal-Windows-x64-portable | 16224317645 | 88133990 bytes | b3e2a1cbf9e6621f8b74ae881b38739994c66eb17130fcae436fc36c69a61b90 |
-| Lyravoxen-Principal-Installer-Windows-x64 | 16224472356 | 62635882 bytes | 7183daf7831e5113bad75bdaaea33d0e8140e6c1d294d4858d5cb44f622a2f13 |
+| Lyravoxen-Equipe-Windows-x64 | 16224337583 | 88157713 bytes | 8df11c9d310b628aa952080df995d90d354688d85fe0882e0271e669d58ea4b7 |
+| Lyravoxen-Equipe-Windows-x64-portable | 16224786767 | 88155503 bytes | 325ee5b2a8d17880b1af47e01e25a920258415c2961359557afc7bc0d3cd8568 |
+| Lyravoxen-Equipe-Installer-Windows-x64 | 16224192726 | 62649690 bytes | 33eb7ce28a2ee712659c64a8653a3b6561ca04d483f48830a8aa1ad7d223601b |
 - Nenhuma mudança de layout/XAML/UI; nenhuma aplicação automática de timeline. Score de sincronismo musical permanece 92/100, ainda dependente de corpus acústico cantado PT-BR e aceitação física.
 - Próximo trabalho: N7, orquestrador local-first em shadow, reusando EngineExecutorContract/WorkerProcessLifecycle/HardwareCapabilityService, com adapters elegíveis por capabilities/licenças, concorrência limitada, timeout/cancelamento, retries e cache idempotente. Antes de iniciar, verificar Actions quiescente. N8 será adapter real Qwen3-ASR e separação vocal automática licenciada; Turbo-Lyrics continua fora do fluxo automático até esse stem estar disponível.
+
+
+## 08/12/2026 — Divergência Principal/Equipe encontrada em AtomicRuntimePromotion
+
+- #3064 Equipe voltou a falhar em J16 após ajuste de teste. A inspeção direta dos branches identificou causa real: `AtomicRuntimePromotion.cs` não era igual. Equipe ainda apagava backups completos quando `isActiveValid()` retornava true; Principal já preservava rollback material e retornava false.
+- Teste sincronizado sozinho não bastava. Correção: portar implementação segura da Principal para Equipe, preservar material de rollback quando runtime ativo válido, e rodar nova CI. Não tocar N6 contracts nem UI/layout.
+- Esse achado evidencia que a sincronização entre branches precisa comparar serviços funcionais, não só arquivos N6 recém-criados.
 
 
 ## 08/12/2026 — CI 3063: falha antiga J16 identificada e expectativa alinhada à política atual
