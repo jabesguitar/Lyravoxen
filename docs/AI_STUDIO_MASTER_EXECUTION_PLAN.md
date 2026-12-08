@@ -455,3 +455,11 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Escopo inicial somente `tests/Lyravoxen.OfflineTests/Program.cs`; não alterar `AtomicRuntimePromotion.cs` neste lote. Se algum teste mostrar falha real, registrar e abrir lote corretivo separado antes de mudar produção.
 - Validar em Ubuntu e Windows/NTFS na Principal e Equipe, com os quatro artefatos portáteis/instaláveis correspondentes.
 - Não avançar score musical (92/100); os cenários são de confiabilidade de atualização/recuperação, não de precisão acústica.
+
+
+## J17 — validação de topologia dos caminhos de promoção atômica
+- Dependência: J16 aprovado nas duas variantes.
+- Fazer `AtomicRuntimePromotion.Promote` rejeitar antes de qualquer alteração quando diretório staging, diretório ativo, manifesto staging e manifesto ativo não compartilham o mesmo diretório-pai/volume, ou quando staging/active ou manifest staging/active colidem como caminho.
+- Cobrir manifestos staging/ativo externos e colisões com asserts de preservação de runtime/manifesto. Preservar caso válido e rollback já existentes.
+- Escopo mínimo: helper `AtomicRuntimePromotion.cs` e `tests/Lyravoxen.OfflineTests/Program.cs`; sem UI/layout/player/timeline. Portagem seletiva para Principal/Equipe.
+- CI deve executar OfflineTests em Ubuntu + Windows NTFS e gerar os três artefatos por variante. Score musical continua 92/100.
