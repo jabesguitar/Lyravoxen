@@ -3002,3 +3002,17 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - N2 final code/test SHA `94732c0820ec1b6cf26b98fd4bfbcb0720f2fb29`; Windows build #3042 / run `48162671876` SUCCESS. cloud-worker-tests e build SUCCESS; Windows x64 artifact `16219650925`, portable `16220180877`, installer `16220296423`.
 - N2 confirmou testes offline, C# static checks e build completos. A pontuação musical permanece 92/100.
 - N4 smoke robusto enviado no commit `878c03f6fc1f8b7e383ed46b8fe461749daf78e1`; Windows build #3045 / run `48163884066` em execução na última verificação. cloud-worker-tests SUCCESS; build Windows ainda em andamento. Não declarar N4 concluído até terminal e artefatos.
+
+
+## Resultado N3 — Principal (08/12/2026)
+- Primeira execução #3049 / `48165334637` falhou apenas na compilação WPF: `CultureInfo` sem namespace no novo painel. OfflineTests, C# static checks e cloud-worker-tests passaram. Correção: usar `System.Globalization.CultureInfo.InvariantCulture` e explicitar cues validados no comparador.
+- SHA corrigido `20f8a32037a02266d9413fe453734cd84545a9d6`; Windows build #3051 / run `48166408433` SUCCESS, cloud-worker-tests e build SUCCESS.
+- Artefatos: Windows x64 `16217419847`, portable `16218149502`, installer `16219878470`.
+- N3 integra comparação pareada mVocalToolkit × Turbo-Lyrics por SHA-256 do áudio e da letra no painel IA Musical. Comparação permanece diagnóstica; NeedsReview=true e CanPromote=false.
+
+## Pré-registro N5 — métricas de concordância entre anotadores humanos
+- O gate N2 já exige dois anotadores distintos, adjudicador independente e timelines válidas; falta quantificar a concordância entre os anotadores antes de usar a adjudicação como referência.
+- Para cada par não ordenado de anotações independentes, executar `VocalAlignmentComparisonService.Compare` usando identidade SectionId + OccurrenceId + Layer quando presente.
+- Expor no `LyricSyncBenchmarkRecordingResult` métricas: número de pares, matched/missing/extra, lexical agreement e mediana/P95/máximo das diferenças absolutas de fronteira (início/fim). Não usar as métricas para aprovar automaticamente ou descartar divergência legítima; comparabilidade impossível => inelegível e NeedsReview.
+- Registrar método e limites; nenhuma média de timestamps. Manter dados de pares e métricas reproduzíveis. Testar 2 e 3 anotadores, timelines iguais, diferença temporal, omissão/excesso lexical e ausência de interseção comparável.
+- Arquivos previstos: `LyricSyncBenchmarkService.cs`, `Program.cs`, documentação. Portar idêntico nas duas variantes. Score musical permanece 92/100; métricas de anotador não equivalem a benchmark PT-BR nem acrescentam pontos.
