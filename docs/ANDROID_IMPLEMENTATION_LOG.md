@@ -1606,3 +1606,14 @@ PBOX-6V PR #143 / CI #912: compile/unit SUCCESS, instrumentação secundária em
 
 PR #143 / CI #912 SUCCESS: 369 unit +126 instrumented =495/495, zero failures/errors/skips. APK artifact 16077466350, 18.027.909 bytes, SHA-256 9f7ee88b6c6e8750227d86cc9384a1f8a073708f310e86707fffb860076db783.
 PR #144 / CI #913 compile/unit SUCCESS; instrumentação secondary-display em andamento. PBOX-6W inclui PhoneBoxInternalStagingLeaseRegistry, lock compartilhado para criação/registro/promoção/exclusão/sweep e teste de proteção contra limpeza por outra instância.
+
+
+---
+
+## 08/12/2026 — PBOX-6W validado; paridade J23 identificada
+
+PR #144 adicionou `PhoneBoxInternalStagingLeaseRegistry` process-wide com lock compartilhado, registro imediato de staging, proteção contra sweep por outra instância, liberação em promoção/exclusão e recuperação de resíduos após process death. CI #913 SUCCESS: 496 unit +126 instrumented =622/622; APK 18.027.903 bytes; SHA-256 `9184f811fd6a7010c416e8147dccc3e9e1104e2fda1f94bab93da4e6e8d83291`.
+
+Na auditoria Windows→DeX, commit Windows J23 `36ce1a22a0532e1944239c4afc31b1ba969c0edb` introduziu SectionId, OccurrenceId e Layer em WordCue e comparação por ocorrência/camada. Android ainda não tem WordCue equivalente. Próxima implementação proposta: SYNC-J23 com modelo, validador, comparador e testes Kotlin.
+
+Ver `docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md` para o checkpoint completo, evidências de CI/APK, regra permanente Windows→DeX e próxima sequência.
