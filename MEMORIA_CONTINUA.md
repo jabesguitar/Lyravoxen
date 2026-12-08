@@ -5666,3 +5666,20 @@ Score funcional musical permanece 92/100 (não aumenta por contrato ou testes si
 - O código atual de AtomicRuntimePromotion.RecoverInterruptedPromotion retorna false imediatamente quando isActiveValid() é true, e seu comentário diz expressamente que NÃO remove material de rollback durante recovery para preservar pares em caso de falha de filesystem. A falha era o teste exigir limpeza de staleBackup e staleManifest, comportamento incompatível com a política implementada.
 - Equipe #3062 / 48174984870 estava em andamento no último estado consultado; conferir run/resultado antes do próximo push.
 - Escopo corretivo: somente Program.cs, caso J16 alterado para confirmar false e preservar diretório backup, manifesto e manifesto órfão quando runtime ativo válido. AtomicRuntimePromotion não é alterado. Portar idêntico às duas branches em commit consolidado. N6 provenance gate fica intacto.
+
+
+## 08/12/2026 — Hardening N6 + J16 corrigido e CI concluída
+
+- Última validação #3065 / run 48175614579: `COMPLETED / SUCCESS`, SHA `8244d382550a47adf71aec04de26c4e9ed4074d8`; ambos jobs `cloud-worker-tests` e `build` SUCCESS. 
+- J16: falha foi divergência histórica entre branches. Equipe tinha versão de AtomicRuntimePromotion que limpava backups quando ativo válido; Principal tinha versão que preserva rollback. Portada versão segura da Principal à Equipe (blob SHA comum `3ed2b9ec861a83a91e41e277ef3d5833aa1ccf11`). Teste atualizado para exigir `false` e preservar backup completo + manifests órfãos quando runtime ativo é válido.
+- Run intermediário #3063 Principal falhou em J16 antes de chegar ao N6; Equipe #3064 falhou pela implementação antiga; após sincronizar serviço e expectativa, #3065/#3066 passaram todos os testes e builds.
+- N6 provenance hardening: métrica agora requer producer identity/version/hash, evidence artifact SHA-256, benchmark manifest SHA-256, evaluation method/version e calibration report; policy recebe `IAlignmentEvidenceTrustProvider`. Sem provider confiável configurado, BLOCKED. Test provider é fake e só testa a lógica.
+- Commits: hardening Equipe `acd748c4343ed9cd8d6ff4d2ccc1660bab1b9ed1`, Principal `acd748c4343ed9cd8d6ff4d2ccc1660bab1b9ed1`; Equipe J16 `8244d382550a47adf71aec04de26c4e9ed4074d8`; Principal J16 `8244d382550a47adf71aec04de26c4e9ed4074d8`. CI final: Equipe `02945cc2cabebb5c21e5efe8cfa4ea075115108f`; Principal `8244d382550a47adf71aec04de26c4e9ed4074d8`.
+- Artefatos da compilação final:
+| Artefato | ID | Bytes | SHA-256 |
+|---|---:|---:|---|
+| Lyravoxen-Principal-Windows-x64 | 16224562094 | 88136155 bytes | 7c92c86da0ed96da1986da13a6875c609ca1f1c923a6749aabde0f53f42c6ddb |
+| Lyravoxen-Principal-Windows-x64-portable | 16224317645 | 88133990 bytes | b3e2a1cbf9e6621f8b74ae881b38739994c66eb17130fcae436fc36c69a61b90 |
+| Lyravoxen-Principal-Installer-Windows-x64 | 16224472356 | 62635882 bytes | 7183daf7831e5113bad75bdaaea33d0e8140e6c1d294d4858d5cb44f622a2f13 |
+- Nenhuma mudança de layout/XAML/UI; nenhuma aplicação automática de timeline. Score de sincronismo musical permanece 92/100, ainda dependente de corpus acústico cantado PT-BR e aceitação física.
+- Próximo trabalho: N7, orquestrador local-first em shadow, reusando EngineExecutorContract/WorkerProcessLifecycle/HardwareCapabilityService, com adapters elegíveis por capabilities/licenças, concorrência limitada, timeout/cancelamento, retries e cache idempotente. Antes de iniciar, verificar Actions quiescente. N8 será adapter real Qwen3-ASR e separação vocal automática licenciada; Turbo-Lyrics continua fora do fluxo automático até esse stem estar disponível.
