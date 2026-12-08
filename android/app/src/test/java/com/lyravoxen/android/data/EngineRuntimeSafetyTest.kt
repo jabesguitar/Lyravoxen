@@ -7,6 +7,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 
 class EngineRuntimeSafetyTest {
@@ -22,7 +26,7 @@ class EngineRuntimeSafetyTest {
     }
 
     @Test
-    fun leaseBlocksPromotionAndDoubleCloseIsSafe() {
+    fun leaseBlocksPromotionAndDoubleCloseIsSafe() = runBlocking {
         val root = tempRoot()
         try {
             writeRuntime(File(root, "staging"), "valid")
@@ -47,6 +51,27 @@ class EngineRuntimeSafetyTest {
         } finally {
             root.deleteRecursively()
         }
+    }
+
+
+    @Test
+    fun cancellationWhileWaitingDoesNotReleaseAnotherOperationsLease() = runBlocking {
+        val registry = EngineRuntimeLeaseRegistry()
+        val active = registry.acquire("runtime")
+        val waiting = async(start = CoroutineStart.UNDISPATCHED) {
+            registry.acquire("runtime")
+        }
+
+        waiting.cancelAndJoin()
+        assertEquals(1, registry.activeLeaseCount("runtime"))
+        assertTrue(registry.isLeased("runtime"))
+
+        active.close()
+        assertEquals(0, registry.activeLeaseCount("runtime"))
+        val mutation = registry.tryAcquireForMutation("runtime")
+        assertNotNull(mutation)
+        mutation!!.close()
+        assertEquals(0, registry.activeLeaseCount("runtime"))
     }
 
     @Test
