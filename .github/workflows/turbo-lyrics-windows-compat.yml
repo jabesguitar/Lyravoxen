@@ -1,0 +1,76 @@
+name: Turbo-Lyrics Windows CPU Compatibility
+
+on:
+  push:
+    branches:
+      - feature/ai-sync-equipe-right
+      - feature/ai-sync-original-left
+    paths:
+      - 'src/Lyravoxen.Desktop/Services/TurboLyricsLocalService.cs'
+      - 'src/Lyravoxen.Desktop/Services/TurboLyricsAlignmentParser.cs'
+      - '.github/workflows/turbo-lyrics-windows-compat.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: turbo-lyrics-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows-cpu-model-load:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install CPU dependencies and pinned turbo-lyrics source
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple "torch>=2.3,<3" "numpy>=1.26,<2" "soxr>=0.3" "faster-whisper>=1.1" "transformers>=4.40,<5"
+          python -m pip install --no-deps https://github.com/LoggeL/turbo-lyrics/archive/6b5229ff22b2fb6b2d8b35b542c282f034aff8f2.zip
+          python -m pip check
+
+      - name: Download pinned Portuguese checkpoint and load CTC model on Windows CPU
+        shell: pwsh
+        env:
+          HF_HOME: ${{ runner.temp }}\hf-home
+          HF_HUB_DISABLE_TELEMETRY: '1'
+        run: |
+          @'
+          from pathlib import Path
+          from huggingface_hub import snapshot_download
+          from turbo_lyrics import Transcriber
+
+          model_path = snapshot_download(
+              repo_id="jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
+              revision="634ac655299b",
+              local_dir=str(Path(__import__("os").environ["HF_HOME"]) / "pt-model"),
+              allow_patterns=[
+                  "config.json",
+                  "preprocessor_config.json",
+                  "special_tokens_map.json",
+                  "tokenizer_config.json",
+                  "vocab.json",
+                  "pytorch_model.bin",
+              ],
+          )
+          engine = Transcriber(
+              threads=2,
+              align_models={"pt": model_path},
+              local_files_only=True,
+              align_precision="fp32",
+          )
+          model = engine.aligner.model("pt")
+          assert len(model.processor.tokenizer.get_vocab()) > 0
+          print("WINDOWS_CPU_TURBO_LYRICS_MODEL_LOAD_OK")
+          print(engine.info())
+          '@ | python -

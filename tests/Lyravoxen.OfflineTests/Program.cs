@@ -39,6 +39,8 @@ static void TestTurboLyricsAlignmentParser(string root)
         audio_path = audio,
         data = new
         {
+            source = "reference",
+            alignment = "ctc-reference",
             gate = new { passed = true, reasons = Array.Empty<string>(), metrics = new { mean_score = 0.91 } },
             vad = new { duration_s = 4.0 }
         },
