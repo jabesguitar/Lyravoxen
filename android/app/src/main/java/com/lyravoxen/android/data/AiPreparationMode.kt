@@ -12,7 +12,8 @@ enum class AiPreparationMode {
 }
 
 data class AiPreparationLookupPlan(
-    val allowLocalLookup: Boolean,
+    val allowLocalLyricsLookup: Boolean,
+    val allowLocalProfileLookup: Boolean,
     val allowNetworkLookup: Boolean,
     val localFirst: Boolean
 )
@@ -21,17 +22,20 @@ data class AiPreparationLookupPlan(
 object AiPreparationModePolicy {
     fun plan(mode: AiPreparationMode): AiPreparationLookupPlan = when (mode) {
         AiPreparationMode.Offline -> AiPreparationLookupPlan(
-            allowLocalLookup = true,
+            allowLocalLyricsLookup = true,
+            allowLocalProfileLookup = true,
             allowNetworkLookup = false,
             localFirst = true
         )
         AiPreparationMode.Hybrid -> AiPreparationLookupPlan(
-            allowLocalLookup = true,
+            allowLocalLyricsLookup = true,
+            allowLocalProfileLookup = true,
             allowNetworkLookup = true,
             localFirst = true
         )
         AiPreparationMode.Online -> AiPreparationLookupPlan(
-            allowLocalLookup = false,
+            allowLocalLyricsLookup = false,
+            allowLocalProfileLookup = true,
             allowNetworkLookup = true,
             localFirst = false
         )
