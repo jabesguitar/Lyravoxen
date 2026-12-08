@@ -142,3 +142,11 @@ Estado do código auditado:
 - L1 inventário preliminar: registrar manifests e artefatos conhecidos, lacunas de lock/SBOM, pesos e licenças exatas. Arquivo planejado: docs/L1_COMPONENT_INVENTORY_PRELIMINARY.md, somente evidências observadas; sem aprovar redistribuição ou adicionar dependências.
 - Evidências atuais: NuGet direto com versões fixadas no csproj; Python lock com versões, mas sem hashes; Cargo.toml sem Cargo.lock versionado; FFmpeg instalado por Chocolatey sem versão/hash fixados no workflow; uBlock Origin Lite com release fixada, mas download de LICENSE é warning não bloqueante; Qwen3/llama.cpp e Whisper têm hashes/refs fixados em código, mas licenças de pesos/runtime ainda precisam ser confirmadas.
 - Depois do inventário: L2 coletar licenças oficiais e transitivas; L3 auditar FFmpeg/codec e redistribuição; L4 notices; L5 trust gate; L6 CI gate. Não mexer no pacote para distribuição até revisão.
+
+
+## Continuidade após portagem U2b Principal e L1 preliminar (08/12/2026)
+- U2b Equipe está aprovado no run #3082 / 48184125619 / SHA 5b095d39b1ddb21a508ebf1f77a0b039468b631e; artefatos app/portable/installer foram publicados.
+- Portagem Principal enviada em SHA a23555ca4192eaf3d7f0718d2c7706bdc007c4d5. Run #3083 / 48185155456 estava IN_PROGRESS na última consulta, job cloud-worker-tests executando Test mobile remote page; nenhum resultado terminal ou artefato ainda. Não declarar U2b duplo concluído.
+- Criado docs/L1_COMPONENT_INVENTORY_PRELIMINARY.md nas duas branches. L1 parcial: NuGet direto, Python lock, Cargo.toml, Turbo-Lyrics/PT checkpoint, Whisper model, Qwen3/llama.cpp, uBlock, FFmpeg e artefatos observados. Bloqueadores registrados: Cargo.lock ausente, NuGet transitive lock/SBOM ausentes, Python lock sem hashes, FFmpeg sem versão/hash, licença de extensão não bloqueante, pesos/licenças por confirmar, SHA-256 de pacotes finais pendente.
+- Próxima ação: concluir #3083; se SUCCESS, U2b duplo aprovado. Depois L2 coletar licenças upstream exatas; L3 fixar Cargo/FFmpeg; L4 SBOM/notices; L5 trust integration; L6 gate de release. U2c GPU só após escolher provider confiável sem dependência obrigatória; U3 só após medir requisitos reais de cada engine.
+- Nenhuma alteração em main, layouts, player, projeção, cues, trust gates ou score funcional musical. Não aumentar 92/100 com testes de infraestrutura.
