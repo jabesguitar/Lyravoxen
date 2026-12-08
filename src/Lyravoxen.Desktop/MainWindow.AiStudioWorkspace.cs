@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -155,6 +155,7 @@ public partial class MainWindow
             Grid.SetRow(setupPanel, 3);
             grid.Children.Add(setupPanel);
             CancellationTokenSource? setupCancellation = null;
+            cancelSetup.Click += CancelSetup;
             setupButton.Click += async (_, _) =>
             {
                 if (System.Windows.MessageBox.Show("Preparar ou reparar o ambiente local de IA de canto? A primeira instalação baixa dependências e modelos.", "Preparar IA de canto", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
@@ -165,7 +166,6 @@ public partial class MainWindow
                 cancelSetup.Visibility = Visibility.Visible;
                 setupButton.IsEnabled = false;
                 setupStatus.Text = "Preparando Python, FFmpeg e alinhador...";
-                cancelSetup.Click += CancelSetup;
                 try
                 {
                     await WhisperXSetupService.PrepareAsync(new Progress<string>(message => setupStatus.Text = message), setupCancellation.Token);
@@ -311,7 +311,7 @@ public partial class MainWindow
             addressBar.KeyDown += async (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; await NavigateAsync(addressBar.Text); } };
             backButton.Click += async (_, _) => { await EnsureBrowserAsync(); if (browser.CoreWebView2.CanGoBack) browser.CoreWebView2.GoBack(); };
             forwardButton.Click += async (_, _) => { await EnsureBrowserAsync(); if (browser.CoreWebView2.CanGoForward) browser.CoreWebView2.GoForward(); };
-            refreshButton.Click += async (_, _) => { await EnsureBrowserAsync(); browser.CoreWebView2.Reload(); };
+            refreshButton.Click += async (_, _) => { await EnsureBrowserAsync(); browser.CoreWebView2?.Reload(); };
             return grid;
         }
 
@@ -458,7 +458,7 @@ public partial class MainWindow
 
         AiWorkspaceHost.Children.Clear();
         AiWorkspaceHost.Children.Add(root);
-        _aiStudioBuilt = true;
+        _aiWorkspaceInitialized = true;
         WorkspaceTabs.SelectedItem = AiWorkspaceTab;
         ShowPanel("music");
     }
