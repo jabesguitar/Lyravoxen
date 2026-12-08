@@ -1253,3 +1253,10 @@ Pedido: avançar benchmark S1 sem inventar corpus ou resultados. Proposta técni
 
 ### Regra de continuidade
 - Antes de cada lote: AGENTS.md e os documentos centrais de continuidade/política; pré-registro no histórico e retomada antes de editar implementação. Depois de cada marco: atualizar os quatro documentos. Preserve todo o histórico anterior, acrescente esta seção e não reescreva o passado.
+
+
+## PRÉ-REGISTRO — lotes D2-D / E1-B / S1-B / V1-B (2026-12-08)
+Pedido do usuário: avançar lotes maiores e preparar teste acústico PT-BR real sem reiniciar nem modificar layouts.
+Escopo desta implementação: contratos e serviços internos sem UI/XAML; evidência fonética versionada e fail-closed; execução local por processo sem shell, timeout/cancelamento e saída limitada; registry local persistente com escrita atômica e histórico/rollback de manifesto; validador de manifesto para corpus PT-BR de exatamente três gravações, consentimento e SHA-256.
+Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs`, `src/Lyravoxen.Desktop/Services/EngineExecutorContract.cs`, `src/Lyravoxen.Desktop/Services/PersistentTechnologyEngineRegistry.cs`, `src/Lyravoxen.Desktop/Services/BenchmarkCorpusManifest.cs`; OfflineTests csproj/Program.cs. A execução do engine não é uma sandbox de segurança do Windows e requer política de isolamento OS para produção. O rollback desta etapa reverte manifesto, não payload instalado. Nenhuma métrica de produção será calculada sem anotações/adjudicação e seis execuções reais.
+
