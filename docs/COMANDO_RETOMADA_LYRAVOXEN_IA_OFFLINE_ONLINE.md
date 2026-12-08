@@ -46,3 +46,13 @@ Ao usuário enviar a última compilação/execução GitHub Actions, localizar o
 - Próximo lote: propagar SectionLabel até o resultado de alinhamento e cobrir refrões repetidos em teste de parser end-to-end.
 - Em seguida: smoke test de inferência real do chat local Qwen3, incluindo histórico e execução sem internet após instalação; depois Qwen3-ASR/ForcedAligner e orquestração com mVocalToolkit/Turbo-Lyrics.
 - Não alterar main, não fazer merge, não misturar variantes nem alterar geometria. Score musical permanece 92/100 até evidência acústica PT-BR e aceite físico Windows/Holyrics.
+
+
+## Retomada 08/12/2026 — estado após SYNC-S2
+- Principal #3030 / run 48154056945 / SHA ecd2dddea32cd561a63c2ac963a445dd5fa892dc: SUCCESS. Chat local Qwen3 gerou LYRAVOXEN_LOCAL_OK com runtime/modelo SHA verificados e histórico recuperado.
+- Equipe #3032 / run 48154776947 / SHA f8579665b2c4e6f21c339794c51bdd7729cfcb29: cloud-worker-tests SUCCESS; confirmar conclusão final do build e artefatos.
+- Turbo-Lyrics Windows CPU: Principal run 48152625495 SUCCESS; Equipe run 48152679925 SUCCESS.
+- Próximo lote SYNC-S3 pré-registrado: adicionar identidade de ocorrência a WordCue; propagar via Turbo-Lyrics/mVocalToolkit; comparação por WordIndex/SectionIndex e teste de omissão de ocorrência repetida. Não promover automaticamente.
+- Próximo teste offline: repetir chat com saída externa bloqueada após download e verificação de runtime/modelo.
+- Depois: orquestração real dos motores, Qwen3-ASR/ForcedAligner, separação vocal e pacote de atualização offline com rollback.
+- Score musical permanece 92/100 até benchmark acústico PT-BR e aceite físico Windows/Holyrics.

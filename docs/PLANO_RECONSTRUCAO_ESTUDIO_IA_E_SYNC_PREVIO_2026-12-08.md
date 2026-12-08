@@ -447,3 +447,17 @@ A retomada SYNC-S1 implementa a identidade estrutural de seções no indexador d
 Pesquisa global adicionada em docs/AI_SYNC_GLOBAL_TECHNOLOGY_RESEARCH_2026-12-08.md. Prioridade técnica candidata: Qwen3-ASR 0.6B (canto/música com BGM e Português, Apache-2.0) para transcrição independente; Qwen3-ForcedAligner 0.6B (Português, mas documentado para fala) somente como candidato de timestamps a validar em canto; Turbo-Lyrics/mVocalToolkit como candidatos independentes; ensemble CTC e separação vocal com licenças/pesos revisados. Não incorporar código GPL/AGPL nem pesos NC sem decisão/licença compatível.
 
 Lacunas confirmadas: motores de alinhamento ainda estão em modo sombra e separados; não há separador neural real consumido pelo fluxo; Qwen3-ASR/ForcedAligner ainda não executam no aplicativo; chat local carece de inferência real automatizada com persistência/offline; atualização offline assinada e rollback pendentes. Não alterar geometria Principal/Equipe. Score permanece 92/100 até benchmark acústico PT-BR autorizado e aceite físico Windows/Holyrics.
+
+
+## Adendo — resultados de 08/12/2026 e pré-registro SYNC-S3
+
+Principal SYNC-S1/SYNC-S2 aprovado em CI #3027 (48152625433), SHA 925e463. Equipe SYNC-S1/SYNC-S2 aprovado em CI #3029 (48152824936), SHA 1d591898. Ambos os Windows builds e cloud-worker-tests concluíram SUCCESS.
+
+Turbo-Lyrics Windows CPU model-load foi validado nas duas variantes: Principal run 48152625495 e Equipe run 48152679925. Os logs confirmam ambiente isolado, checkpoint carregado em CPU, FFmpeg WAV decode e rejeição de silêncio.
+
+Chat Qwen3 local teve inferência real na Principal, run #3030 (48154056945): runtime e modelo verificados por SHA-256, llama-server local, resposta LYRAVOXEN_LOCAL_OK e histórico recuperado. A rede ainda não foi bloqueada durante a inferência; teste offline estrito permanece pendente. Equipe run #3032 está em validação final no momento deste adendo.
+
+### SYNC-S3 — pré-registro
+Transportar WordIndex/OccurrenceNumber/LineIndex/StanzaIndex/SectionIndex/SectionLabel para WordCue a partir da letra de referência, nos parsers Turbo-Lyrics e mVocalToolkit. Atualizar VocalAlignmentComparisonService para comparar por identidade explícita quando disponível, mantendo LCS como fallback legado; preservar metadados em LyricEngineShadowRouter.CloneCue. Adicionar teste em que a primeira de duas palavras iguais é omitida, verificando que a segunda ocorrência não é deslocada. Não habilitar promoção automática; NeedsReview permanece obrigatório até benchmark cantado PT-BR e aceite físico.
+
+Score musical permanece 92/100. Chat offline, atualização offline e sincronização acústica têm critérios separados; não somar pontos sem checklist ponderado e evidência.

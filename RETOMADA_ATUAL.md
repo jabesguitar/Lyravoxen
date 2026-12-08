@@ -2767,3 +2767,31 @@ Pesquisa global registrada em docs/AI_SYNC_GLOBAL_TECHNOLOGY_RESEARCH_2026-12-08
 Lacunas: mVocalToolkit e Turbo-Lyrics continuam separados em modo sombra; não há separador neural integrado; Qwen3-ASR/ForcedAligner ainda não executam no app; chat local precisa smoke test de inferência real/histórico/offline; atualização por pacote offline e rollback pendentes; corpus cantado PT-BR e aceite físico Windows/Holyrics pendentes.
 
 Score musical oficial permanece 92/100; nenhuma pontuação adicional por CI sintética, pesquisa ou parser. Próximas etapas: fechar CI dos dois SHAs; propagar SectionLabel até a prévia de alinhamento; criar smoke test real do chat local; depois integrar pipeline de múltiplas IAs e stems.
+
+
+## 08/12/2026 — SYNC-S2 e chat local com inferência real
+
+### Validações concluídas na Principal
+- SYNC-S1/SYNC-S2: run #3027, ID 48152625433, SHA 925e4633330eb1782ba96919916a31ce3ed4cfad, cloud-worker-tests SUCCESS e Windows build SUCCESS. A prévia Turbo-Lyrics carrega SectionIndex/SectionLabel para cada ocorrência, inclusive refrão repetido.
+- Turbo-Lyrics Windows CPU: run #23, ID 48152625495, SUCCESS. O log confirma criação do ambiente Python isolado, instalação do lock, carregamento do checkpoint CTC em CPU, decodificação WAV por FFmpeg e rejeição do controle negativo de silêncio.
+- Chat Qwen3 local: run #3030, ID 48154056945, SHA ecd2dddea32cd561a63c2ac963a445dd5fa892dc, cloud-worker-tests SUCCESS e build SUCCESS.
+- O smoke test executou o LocalChatRuntimeService real. Runtime llama.cpp: SHA-256 19dacdc381efc6791e5100e12ffa7708591a4c2ef22fac3149d135e0e036df26, 25.640.500 bytes. Modelo Qwen3-0.6B Q4_K_M: SHA-256 b0638f08417a2d3c8652760462eb5407c6e30173cf9608ad0820757a281eea0e, 396.704.416 bytes. O servidor local gerou LYRAVOXEN_LOCAL_OK e o teste recuperou pergunta/resposta do histórico.
+- Esta execução baixou e verificou os artefatos antes da inferência. Ainda não bloqueou a rede durante a inferência; um smoke complementar com firewall/saída externa bloqueada continua pendente.
+
+### Equipe
+- SYNC-S1/SYNC-S2: run #3029, ID 48152824936, SHA 1d5918984037722f0c746e55c74da3837ebdd2d3, cloud-worker-tests SUCCESS e Windows build SUCCESS.
+- Turbo-Lyrics Windows CPU: run #24, ID 48152679925, SUCCESS; carregamento do modelo, FFmpeg e controle negativo de silêncio aprovados.
+- Chat Qwen3 local: run #3032, ID 48154776947, SHA f8579665b2c4e6f21c339794c51bdd7729cfcb29. Cloud-worker-tests SUCCESS; o smoke de inferência real e histórico avançou para as etapas finais do build. Resultado final e artefatos devem ser confirmados antes de marcar a variante como concluída.
+- Falha intermediária #3031: duplicidade de DataRoot no shim de testes. Corrigida preservando o caminho WhisperX original como fallback e permitindo override pelo ambiente de teste.
+
+### SYNC-S3 — pré-registro do próximo lote
+Objetivo: transportar identidade de ocorrência até WordCue e comparar motores por WordIndex/SectionIndex, em vez de depender apenas de LCS textual quando há palavras repetidas.
+- WordCue receberá metadados opcionais e compatíveis com arquivos antigos: WordIndex, OccurrenceNumber, LineIndex, StanzaIndex, SectionIndex e SectionLabel.
+- TurboLyricsAlignmentParser e MVocalToolkitResultParser preencherão esses campos somente quando a sequência lexical da letra de referência coincidir exatamente e a contagem de cues for válida.
+- VocalAlignmentComparisonService usará identidade explícita quando ambos os timelines a possuírem; o LCS permanece como fallback legado e nunca autoriza promoção.
+- LyricEngineShadowRouter.CloneCue deve preservar todos os metadados.
+- Teste obrigatório: quando duas palavras iguais aparecem em ocorrências distintas e uma engine omite a primeira, a comparação deve associar a segunda ocorrência ao WordIndex correto, sem deslocar o refrão.
+- NeedsReview e bloqueio de promoção permanecem ativos. Este lote não habilita projeção automática.
+
+### Pontuação e pendências
+Score musical oficial permanece 92/100. SYNC-S1/SYNC-S2, carregamento de modelo e chat local não substituem benchmark acústico cantado PT-BR nem aceite físico Windows/Holyrics. Pendentes: rede bloqueada durante inferência local; orquestração real entre mVocalToolkit/Turbo-Lyrics/Qwen3; Qwen3-ASR/ForcedAligner executados no app; separação vocal real; pacote offline de atualização com hash/compatibilidade/rollback; benchmark PT-BR autorizado.
