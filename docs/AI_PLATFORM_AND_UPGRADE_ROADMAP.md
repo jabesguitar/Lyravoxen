@@ -257,3 +257,9 @@ A imagem criada em 2026-12-08 é uma visão conceitual, não screenshot da aplic
 
 ## Paridade visual Principal/Equipe do Estúdio IA (2026-12-08)
 - Principal mantém rail de ferramentas IA à esquerda; Equipe mantém rail à direita, alinhado à navegação principal da variante. Workspace central permanece amplo em ambas; não trocar posição dos botões principais.
+
+
+## Bancada de teste mVocalToolkit no Estúdio IA (2026-12-08)
+- Aba IA Musical recebeu bancada isolada: consultar modelos Portuguese, selecionar áudio local, colar letra, escolher modelo, solicitar alinhamento, consultar estado do job e cancelar.
+- Primeiro uso de modelo não instalado exige confirmação, pois o mVocalToolkit pode baixar pesos sob demanda. O cliente só usa loopback local.
+- Resultado do mVocalToolkit NÃO é importado automaticamente para a projeção; permanece teste isolado até parser/conversor de saída, validação lexical/acústica, revisão e testes PT-BR. Não conectar ao Ao Vivo antes disso.
