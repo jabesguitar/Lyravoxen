@@ -8,7 +8,7 @@ data class CtcTokenSpan(
     val startFrame: Int,
     val endFrameExclusive: Int,
     val meanPathProbability: Float,
-    val meanPathLogProbability: Float = 0.0f
+    val meanPathLogProbability: Float
 )
 
 data class CtcAlignmentResult(
