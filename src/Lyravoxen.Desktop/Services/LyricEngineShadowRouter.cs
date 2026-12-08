@@ -213,7 +213,10 @@ public static class LyricEngineShadowRouter
             EndSeconds = cue.EndSeconds,
             Text = cue.Text,
             Confidence = cue.Confidence,
-            AlignmentScore = cue.AlignmentScore
+            AlignmentScore = cue.AlignmentScore,
+            SectionId = cue.SectionId,
+            OccurrenceId = cue.OccurrenceId,
+            Layer = cue.Layer
         };
     }
 }

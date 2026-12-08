@@ -408,7 +408,7 @@ static void TestTurboLyricsAlignmentParser(string root)
 {
     var audio = Path.Combine(root, "turbo-lyrics-fixture.wav");
     File.WriteAllBytes(audio, MakeWav());
-    var lyrics = "Graça e paz\nSanto, Santo";
+    var lyrics = "[Verso 1]\nGraça e paz\n[Refrão]\nSanto, Santo";
     var payload = System.Text.Json.JsonSerializer.Serialize(new
     {
         engine = "turbo-lyrics",
@@ -470,6 +470,13 @@ static void TestTurboLyricsAlignmentParser(string root)
         sectionedPreview.OccurrenceCues.Select(item => item.SectionIndex).SequenceEqual(new[] { 1, 1, 2, 2, 3 }) &&
         sectionedPreview.OccurrenceCues.Select(item => item.SectionLabel).SequenceEqual(new[] { "Verso 1", "Verso 1", "Refrão", "Refrão", "Refrão" }),
         "SYNC-S2 carries section identity through the alignment parser for repeated chorus passes");
+    Assert(sectionedPreview.Words[0].SectionId == "verso1" &&
+        sectionedPreview.Words[0].OccurrenceId == "verso1_01" &&
+        sectionedPreview.Words[2].SectionId == "refrao" &&
+        sectionedPreview.Words[2].OccurrenceId == "refrao_01" &&
+        sectionedPreview.Words[4].OccurrenceId == "refrao_02" &&
+        sectionedPreview.Words.All(word => word.Layer == "lead"),
+        "SYNC-S3 Turbo-Lyrics propagates stable repeated-section identity into WordCue");
 
     var invalidModePayload = sectionedPayload.Replace("\"alignment\":\"ctc-reference\"", "\"alignment\":\"transcription\"", StringComparison.Ordinal);
     var invalidModePreview = TurboLyricsAlignmentParser.Parse(invalidModePayload, sectionedLyrics, audio, 4.0);
@@ -559,6 +566,10 @@ static void TestMVocalToolkitResultParser(string root)
     Assert(preview.Words.Count == 5 && preview.Phonemes.Count == 2 && preview.Engine == "tifa" &&
            Math.Abs((preview.Agreement ?? 0) - 0.91) < 0.0001,
         "C1 mVocalToolkit parser preserves word/phoneme tiers and engine diagnosis metrics");
+    Assert(preview.Words[0].SectionId == "verso1" && preview.Words[0].OccurrenceId == "verso1_01" &&
+        preview.Words[3].SectionId == "refrao" && preview.Words[3].OccurrenceId == "refrao_01" &&
+        preview.Words[4].OccurrenceId == "refrao_01" && preview.Words.All(word => word.Layer == "lead"),
+        "SYNC-S3 mVocalToolkit propagates section occurrence and lead-layer identity into WordCue");
     var wrongAudio = MVocalToolkitResultParser.Parse(raw, Path.Combine(root, "different.wav"), lyrics, 4.0);
     Assert(!wrongAudio.AudioIdentityMatched && !wrongAudio.CanReview,
         "C1 mVocalToolkit parser blocks results associated with a different audio path");
@@ -670,6 +681,56 @@ static void TestVocalStemManifestValidator(string root)
     var repeatedComparison = VocalAlignmentComparisonService.Compare(repeatedOriginal, repeatedVocal);
     Assert(repeatedComparison.MatchedWordCount == 2 && repeatedComparison.MissingFromVocalCount == 1,
         "D1c preserves ordered repeated-chorus occurrences");
+
+    var occurrenceOriginal = new[]
+    {
+        new WordCue { StartSeconds = 10.0, EndSeconds = 10.3, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_01", Layer = "lead" },
+        new WordCue { StartSeconds = 40.0, EndSeconds = 40.3, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_02", Layer = "lead" }
+    };
+    var occurrenceVocal = new[]
+    {
+        new WordCue { StartSeconds = 40.1, EndSeconds = 40.4, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_02", Layer = "lead" }
+    };
+    var occurrenceComparison = VocalAlignmentComparisonService.Compare(occurrenceOriginal, occurrenceVocal);
+    Assert(occurrenceComparison.IsComparable && occurrenceComparison.MatchedWordCount == 1 &&
+           occurrenceComparison.MissingFromVocalCount == 1 &&
+           occurrenceComparison.WordDeltas.Single().OriginalIndex == 1 &&
+           occurrenceComparison.WordDeltas.Single().VocalIndex == 0,
+        "J23 pairs the second repeated chorus by occurrence identity instead of matching the first identical word");
+
+    var wrongLayer = new[]
+    {
+        new WordCue { StartSeconds = 40.1, EndSeconds = 40.4, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_02", Layer = "backing_1" }
+    };
+    var layerComparison = VocalAlignmentComparisonService.Compare(occurrenceOriginal, wrongLayer);
+    Assert(!layerComparison.IsComparable,
+        "J23 does not cross-match a lead vocal word with a backing vocal layer");
+
+    var shadowIdentity = LyricEngineShadowRouter.Evaluate(
+        "mVocalToolkit",
+        "1.0",
+        occurrenceOriginal,
+        new[] { new LyricEngineCandidateResult("turbo-lyrics", "0.1.0", occurrenceVocal) });
+    Assert(shadowIdentity.EffectiveCues.Count == 2 &&
+        shadowIdentity.EffectiveCues[1].SectionId == "chorus" &&
+        shadowIdentity.EffectiveCues[1].OccurrenceId == "chorus_02" &&
+        shadowIdentity.EffectiveCues[1].Layer == "lead",
+        "J23 shadow router preserves section occurrence identity when cloning cues");
+
+
+    var incompleteIdentity = new[]
+    {
+        new WordCue { StartSeconds = 40.1, EndSeconds = 40.4, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_02" }
+    };
+    var incompleteIdentityComparison = VocalAlignmentComparisonService.Compare(occurrenceOriginal, incompleteIdentity);
+    Assert(!incompleteIdentityComparison.IsComparable &&
+           incompleteIdentityComparison.Issues.Any(issue => issue.Contains("section_id", StringComparison.Ordinal)),
+        "J23 rejects partially identified timelines instead of silently falling back to sequence matching");
 
     var invalidComparison = VocalAlignmentComparisonService.Compare(
         new[]

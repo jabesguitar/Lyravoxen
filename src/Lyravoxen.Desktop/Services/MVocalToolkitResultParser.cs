@@ -52,14 +52,29 @@ public static class MVocalToolkitResultParser
         var words = ParseWords(GetArray(tiers, "words"), duration, issues);
         var phonemes = ParsePhonemes(GetArray(tiers, "phones"), duration, issues);
 
-        var expectedTokens = LyricOccurrenceIndexer.Index(expectedLyrics).Select(x => x.NormalizedText).ToArray();
+        var expectedOccurrences = LyricOccurrenceIndexer.Index(expectedLyrics);
+        var expectedTokens = expectedOccurrences.Select(x => x.NormalizedText).ToArray();
         var returnedTextTokens = LyricOccurrenceIndexer.Index(GetString(item, "text") ?? "").Select(x => x.NormalizedText).ToArray();
         var returnedWordTokens = LyricOccurrenceIndexer.Index(string.Join(" ", words.Select(x => x.Text)))
             .Select(x => x.NormalizedText).ToArray();
-        var lexicalMatch = expectedTokens.Length > 0 &&
+        var lexicalSequenceMatch = expectedTokens.Length > 0 &&
             expectedTokens.SequenceEqual(returnedTextTokens) &&
             expectedTokens.SequenceEqual(returnedWordTokens);
-        if (!lexicalMatch) issues.Add("A letra enviada, o texto retornado e a sequência de palavras alinhadas não coincidem.");
+        var occurrenceMappingValid = lexicalSequenceMatch && expectedOccurrences.Count == words.Count;
+        var lexicalMatch = lexicalSequenceMatch && occurrenceMappingValid;
+        if (!lexicalMatch)
+            issues.Add("A letra enviada, o texto retornado e as palavras alinhadas não coincidem em sequência e quantidade de cues.");
+        var layer = GetString(item, "layer") ?? GetString(GetObject(item, "data"), "layer") ?? "lead";
+        if (string.IsNullOrWhiteSpace(layer)) layer = "lead";
+        if (occurrenceMappingValid)
+        {
+            for (var index = 0; index < words.Count; index++)
+            {
+                words[index].SectionId = expectedOccurrences[index].SectionId;
+                words[index].OccurrenceId = expectedOccurrences[index].OccurrenceId;
+                words[index].Layer = layer.Trim();
+            }
+        }
         foreach (var word in words) word.Confidence = lexicalMatch ? 1.0 : 0.0;
 
         var wordTimelineValid = words.Count > 0 && WordCueTimelineValidator.IsValid(words);

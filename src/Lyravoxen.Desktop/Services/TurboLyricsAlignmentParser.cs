@@ -149,6 +149,18 @@ public static class TurboLyricsAlignmentParser
         var occurrenceMappingValid = lexicalMatch && expectedOccurrences.Count == words.Count;
         if (lexicalMatch && !occurrenceMappingValid)
             issues.Add("A quantidade de cues não corresponde às ocorrências lexicais da letra.");
+        var layer = GetString(data, "layer");
+        if (string.IsNullOrWhiteSpace(layer)) layer = GetString(root, "layer");
+        if (string.IsNullOrWhiteSpace(layer)) layer = "lead";
+        if (occurrenceMappingValid)
+        {
+            for (var index = 0; index < words.Count; index++)
+            {
+                words[index].SectionId = expectedOccurrences[index].SectionId;
+                words[index].OccurrenceId = expectedOccurrences[index].OccurrenceId;
+                words[index].Layer = layer.Trim();
+            }
+        }
         var occurrenceCues = occurrenceMappingValid
             ? expectedOccurrences.Select((occurrence, index) => new TurboLyricsOccurrenceCue(
                 occurrence.WordIndex, occurrence.OccurrenceNumber, occurrence.LineIndex,

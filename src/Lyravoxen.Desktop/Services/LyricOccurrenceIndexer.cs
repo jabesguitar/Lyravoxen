@@ -19,7 +19,9 @@ public sealed record LyricWordOccurrence(
     int LineIndex = 0,
     int StanzaIndex = 0,
     int SectionIndex = 0,
-    string? SectionLabel = null);
+    string? SectionLabel = null,
+    string SectionId = "",
+    string OccurrenceId = "");
 
 public static class LyricOccurrenceIndexer
 {
@@ -38,8 +40,13 @@ public static class LyricOccurrenceIndexer
         var lineIsSectionHeader = new bool[lineStarts.Count];
         var lineSectionIndexes = new int[lineStarts.Count];
         var lineSectionLabels = new string?[lineStarts.Count];
+        var lineSectionIds = new string[lineStarts.Count];
+        var lineOccurrenceIds = new string[lineStarts.Count];
+        var sectionOccurrenceCounts = new Dictionary<string, int>(StringComparer.Ordinal);
         var activeSectionIndex = 0;
         string? activeSectionLabel = null;
+        var activeSectionId = "section";
+        var activeOccurrenceId = "section_01";
 
         for (var index = 0; index < lineStarts.Count; index++)
         {
@@ -51,10 +58,18 @@ public static class LyricOccurrenceIndexer
             {
                 activeSectionIndex++;
                 activeSectionLabel = label;
+                activeSectionId = Normalize(label);
+                if (activeSectionId.Length == 0) activeSectionId = "section";
+                sectionOccurrenceCounts.TryGetValue(activeSectionId, out var previousSectionOccurrence);
+                var sectionOccurrenceNumber = previousSectionOccurrence + 1;
+                sectionOccurrenceCounts[activeSectionId] = sectionOccurrenceNumber;
+                activeOccurrenceId = $"{activeSectionId}_{sectionOccurrenceNumber:D2}";
                 lineIsSectionHeader[index] = true;
             }
             lineSectionIndexes[index] = activeSectionIndex;
             lineSectionLabels[index] = activeSectionLabel;
+            lineSectionIds[index] = activeSectionId;
+            lineOccurrenceIds[index] = activeOccurrenceId;
         }
 
         var lineIndex = 0;
@@ -96,7 +111,9 @@ public static class LyricOccurrenceIndexer
                 lineIndex,
                 stanzaIndex,
                 lineSectionIndexes[lineIndex],
-                lineSectionLabels[lineIndex]));
+                lineSectionLabels[lineIndex],
+                lineSectionIds[lineIndex],
+                lineOccurrenceIds[lineIndex]));
         }
 
         return occurrences;

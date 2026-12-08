@@ -13,6 +13,12 @@ public sealed class WordCue
     public double Confidence { get; set; } = 1.0;
     /// <summary>Score bruto informado pelo backend acústico; não é probabilidade nem substitui revisão humana.</summary>
     public double? AlignmentScore { get; set; }
+    /// <summary>Stable musical section identity, normalized from the lyric header.</summary>
+    public string SectionId { get; set; } = "";
+    /// <summary>Concrete occurrence of that section, distinct across repeated choruses.</summary>
+    public string OccurrenceId { get; set; } = "";
+    /// <summary>Vocal layer identity; reference lyrics default to lead.</summary>
+    public string Layer { get; set; } = "";
 
     public bool IsValid =>
         double.IsFinite(StartSeconds) &&
