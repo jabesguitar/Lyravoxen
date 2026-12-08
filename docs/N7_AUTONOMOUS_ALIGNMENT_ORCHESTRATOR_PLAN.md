@@ -68,3 +68,16 @@ Sincronização manual palavra/timestamp não é o caminho normal desejado. O Ly
 
 ## Próxima etapa
 Após N7, N8 cria adapter real Qwen3-ASR para arquivo/mixagem (não chat), escolhe separador vocal mantido/licenciado e adiciona manifesto de provenance, para que Turbo-Lyrics/mVocalToolkit possam operar sem seleção manual de stem. N9 faz refinamento acústico; N10 calibra e só então permite promoção automática.
+
+
+## Auditoria de reutilização e refinamento do gate — 08/12/2026
+
+- `EngineExecutorContract` já faz execução de processos com ArgumentList (sem shell), timeout, cancelamento e captura de saída limitada; `WorkerProcessLifecycle` já encerra árvore de processos. Não duplicar estes componentes.
+- `HardwareCapabilityService.GetLocalProfile()` expõe CPU, AVX/AVX2/FMA, logical processors e memória disponível; N7 usa isto para o grau de paralelismo.
+- `MVocalToolkitClient` oferece status/capability via loopback, Align, GetJob e Cancel; manter endpoint loopback-only.
+- `WhisperXForcedAlignmentClient` executa worker Python local opcional, sem rede, com modelo português configurado. Não presumir canto nativo.
+- `TurboLyricsLocalService` requer stem vocal WAV. `VocalStemManifestValidator` apenas valida stems fornecidos e não chama separador. Logo Turbo permanece desabilitado no fluxo automático até N8 instalar/verificar separador vocal licenciado.
+- `LyricEngineShadowRouter` e `LyricEngineShadowComparisonService` são comparação diagnóstica apenas, nunca promovem.
+- `LocalAudioFingerprintService` contém cache de fingerprints e identidade de arranjo; `SyncProfileStore` preserva revision da letra. N7 não deve assumir que chroma/fingerprint de arranjo é SHA exato do arquivo; calcular hash de bytes em paralelo ou usar o fingerprint de conteúdo claramente identificado.
+- O gate N6 usa métricas fornecidas pelo bundle e um calibration id, então não é ainda uma cadeia criptograficamente verificável. Antes de qualquer produção: adicionar proveniência vinculada ao hash da ferramenta/modelo, corpus/holdout id, método/versão e assinatura/hash do relatório calculado pelo harness; até isso existir, o gate permanece shadow-only. Um adapter não pode se autodeclarar calibrated apenas preenchendo um score.
+- N7 deve ser primeiro um orquestrador fake-free de infraestrutura: interfaces adapters, eligibility filter, bounded scheduling, cache identity e lifecycle/retry reporting. Testes fakes provam só scheduling/cancellation/cache, nunca qualidade musical.
