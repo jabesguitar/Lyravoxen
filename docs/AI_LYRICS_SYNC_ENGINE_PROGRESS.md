@@ -2219,3 +2219,9 @@ Na CI Equipe #3043 (run `48162691833`, SHA `f948bee57ba3b04dcbf6271f1816ce6d6f21
 
 ### Critério
 Offline chat smoke passa em ambas as variantes; o build Windows prossegue e os quatro artefatos são verificados. A aprovação prova inferência local não vazia e persistência de histórico, não precisão geral de respostas. Score musical permanece 92/100.
+
+
+## Resultado N2 + N4 — Equipe (08/12/2026)
+- N2 inicial SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6`; run #3043 / `48162691833`: cloud-worker-tests SUCCESS e OfflineTests Windows SUCCESS, mas build parou no smoke Qwen3 por assertion excessivamente literal (`LYRAVOXEN_LOCAL_OK` vs resposta `LYRAVOXEN OK.`). Falha era do teste de formato, não dos testes N2.
+- N4 ajustou o smoke para validar resposta não vazia/limitada e presença do sentinela `LYRAVOXEN`, mantendo hash, inferência local e histórico. SHA `d0299e08d42ac42a8e3e45c5be323ff9f0c6ba71`; Windows build #3044 / run `48163479605` SUCCESS em cloud-worker-tests e build.
+- Artefatos: Windows x64 `16219341497`, portable `16220261454`, installer `16217258193`. A paridade de chat offline agora tem evidência de CI nesta branch para o smoke atual. Score musical permanece 92/100.
