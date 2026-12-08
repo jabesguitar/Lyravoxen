@@ -5811,3 +5811,9 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - A matriz e o registro de licenças foram espelhados na Equipe; commits documentais de pré-registro U/L estão no histórico Git das duas branches.
 - U2b agora é a próxima implementação: diagnóstico passivo de volume/staging (raiz, existência da pasta, volume pronto, espaço livre/total, erro/estado desconhecido), sem criar pastas nem assumir volume do áudio. Arquivos previstos: HardwareCapabilityService.cs e OfflineTests/Program.cs; não alterar csproj ou scheduler.
 - U2c: contrato/provider opcional GPU/backend, sem dependência obrigatória; U3: orçamento por engine/modelo após evidência de memória; U4: fallback CPU baseline; L1–L6: SBOM/licenças/notices/gates. Score funcional permanece 92/100, sem evidência acústica real nova.
+
+
+## Artefatos CI U2a — quatro pacotes verificados (08/12/2026)
+- Principal run 48182783230: app x64 artifact 16226863065 (88,144,242 bytes); portable 16227402399 (88,142,051 bytes); installer 16227374421 (62,644,938 bytes). Todos não expirados.
+- Equipe run 48182790467: app x64 artifact 16228521050 (88,169,398 bytes); portable 16227563971 (88,167,654 bytes); installer 16228336365 (62,658,388 bytes). Todos não expirados.
+- O workflow produziu os três artefatos por variante. O padrão de release completo considera quatro pacotes (Principal instalável/portable e Equipe instalável/portable); os nomes reais da CI publicam também o app x64 separado, e o portable é um ZIP.
