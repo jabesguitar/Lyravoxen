@@ -5771,3 +5771,10 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Preservar N7 trust provider e a regra de que uma engine com licença/hash/proveniência desconhecida é inelegível. Não tocar main/layout/player/projeção nesta fase.
 - Status: #3074 Principal validado; CI Equipe #3073 / 48179854068 ainda precisa ser consultada. Execução #3074 corresponde a Principal; a branch Equipe não apareceu na busca de branches desta consulta e seu run correspondente foi consultado separadamente.
 - Nenhum percentual funcional recalculado. Testes de infraestrutura não provam precisão acústica musical.
+
+
+## Correção documental posterior — validação dupla #3073/#3074 (08/12/2026)
+- Run #3073 Equipe / SHA b21194adf84af5a17503b330775ae1559ef7ec0c e #3074 Principal / SHA 7f33eb048813cdb57f24dfd6c3e72354b63a9752 terminaram COMPLETED/SUCCESS; ambos jobs cloud-worker-tests e build SUCCESS.
+- Na Principal, a política universal foi registrada em docs/HARDWARE_COMPATIBILITY_MATRIX.md e docs/AI_ENGINE_LICENSE_REGISTRY.md, com roadmap atualizado; docs/RETOMADA_ATUAL.md e MEMORIA_CONTINUA atualizados.
+- Commits documentais: da66c461c01ceebd83df0386ac78a122c6d366c0, b5df182531cd202e11e70d8e5c0b1b0feef2f390, 36d075e5465444692a10c7909ea111438a0b4484, 48b1d00772899f840c522f12c91047c94641ccd6 e 37631d09322c8eacd8caca6083fac3491d3c5a1a.
+- Alteração funcional de hardware continua pendente; esses documentos descrevem proposta e estado observado. Próxima etapa U1 deve auditar todos os consumidores de HardwareCapabilityService, os contratos de engine e o trust provider antes de escrever código.
