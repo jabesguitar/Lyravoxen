@@ -1623,6 +1623,32 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
 }
 
 
+
+static void TestWhisperRuntimeSelectionPolicy()
+{
+    var full = WhisperRuntimeSelectionPolicy.Decide(Architecture.X64, true, true, true, true, false);
+    Assert(full.ApplyRuntimeOrder && !full.CpuNoAvxOnly,
+        "U4b x64 completo prioriza CPU otimizado e mantém NoAvx como fallback");
+
+    var missingAvx = WhisperRuntimeSelectionPolicy.Decide(Architecture.X64, false, true, true, true, false);
+    var missingAvx2 = WhisperRuntimeSelectionPolicy.Decide(Architecture.X64, true, false, true, true, false);
+    var missingFma = WhisperRuntimeSelectionPolicy.Decide(Architecture.X64, true, true, false, true, false);
+    var missingF16c = WhisperRuntimeSelectionPolicy.Decide(Architecture.X64, true, true, true, false, false);
+    Assert(missingAvx.ApplyRuntimeOrder && missingAvx.CpuNoAvxOnly &&
+           missingAvx2.ApplyRuntimeOrder && missingAvx2.CpuNoAvxOnly &&
+           missingFma.ApplyRuntimeOrder && missingFma.CpuNoAvxOnly &&
+           missingF16c.ApplyRuntimeOrder && missingF16c.CpuNoAvxOnly,
+        "U4b qualquer ISA x86 ausente seleciona somente CpuNoAvx");
+
+    var arm64 = WhisperRuntimeSelectionPolicy.Decide(Architecture.Arm64, false, false, false, false, false);
+    Assert(!arm64.ApplyRuntimeOrder && arm64.ReasonCode == "non_x86_architecture_default_order",
+        "U4b ARM64 preserva a ordem padrão do Whisper.net");
+
+    var loaded = WhisperRuntimeSelectionPolicy.Decide(Architecture.X64, false, false, false, false, true);
+    Assert(!loaded.ApplyRuntimeOrder && loaded.ReasonCode == "runtime_already_loaded",
+        "U4b não altera seleção após runtime nativo já carregado");
+}
+
 static void TestHardwareCapabilitySnapshot(string root)
 {
     var profile = HardwareCapabilityService.GetLocalProfile();
@@ -1710,6 +1736,7 @@ var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.Ne
 Directory.CreateDirectory(root);
 TestInterruptedRuntimePromotionRecovery(root);
 TestRuntimeDependencyLockContract(root);
+TestWhisperRuntimeSelectionPolicy();
 TestHardwareCapabilitySnapshot(root);
 TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);

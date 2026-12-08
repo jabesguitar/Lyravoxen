@@ -14,16 +14,47 @@ namespace Lyravoxen.Services;
 /// </summary>
 internal static class WhisperDiagnostics
 {
+    private static readonly object RuntimeSelectionLock = new();
+    private static string _runtimeSelectionReason = "not_evaluated";
+
     public static WhisperFactory CreateFactory(string modelPath)
     {
         try
         {
+            ConfigureRuntimeSelectionBeforeFirstFactory();
             return WhisperFactory.FromPath(modelPath);
         }
         catch (Exception ex) when (IsNativeLoadFailure(ex))
         {
             AppLog.Error("Falha ao carregar o whisper", ex);
             throw new InvalidOperationException(Explain(), ex);
+        }
+    }
+
+
+    private static void ConfigureRuntimeSelectionBeforeFirstFactory()
+    {
+        lock (RuntimeSelectionLock)
+        {
+            if (RuntimeOptions.LoadedLibrary.HasValue)
+            {
+                _runtimeSelectionReason = "runtime_already_loaded";
+                return;
+            }
+
+            var profile = HardwareCapabilityService.GetLocalProfile();
+            var decision = WhisperRuntimeSelectionPolicy.Decide(
+                RuntimeInformation.ProcessArchitecture,
+                profile.Avx, profile.Avx2, profile.Fma, profile.F16C,
+                runtimeAlreadyLoaded: false);
+            _runtimeSelectionReason = decision.ReasonCode;
+
+            if (!decision.ApplyRuntimeOrder)
+                return;
+
+            RuntimeOptions.RuntimeLibraryOrder = decision.CpuNoAvxOnly
+                ? new List<RuntimeLibrary> { RuntimeLibrary.CpuNoAvx }
+                : new List<RuntimeLibrary> { RuntimeLibrary.Cpu, RuntimeLibrary.CpuNoAvx };
         }
     }
 
@@ -54,6 +85,7 @@ internal static class WhisperDiagnostics
         }
         catch (Exception ex) { AppLog.Error("Falha ao enumerar módulos nativos carregados do Whisper", ex); }
         var text = new StringBuilder();
+        text.AppendLine("Política de seleção Whisper: " + _runtimeSelectionReason);
         text.AppendLine("Runtime nativo selecionado: " + (RuntimeOptions.LoadedLibrary?.ToString() ?? "não identificado"));
         text.AppendLine("Versão gerenciada Whisper.net: " + (typeof(WhisperFactory).Assembly.GetName().Version?.ToString() ?? "desconhecida"));
         text.AppendLine("Sistema operacional: " + RuntimeInformation.OSDescription);
