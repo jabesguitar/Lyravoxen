@@ -1899,3 +1899,15 @@ Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs
 - Branch exclusiva desta correção: `feature/ai-sync-equipe-right`. Não tocar main, Principal, Android/APK/DeX nem alterar a posição do rail direito.
 - Próximo passo: implementar o diff mínimo, disparar uma CI e esperar resultado terminal no SHA exato; não empilhar commits enquanto build útil estiver em execução. Depois de build verde, continuar B: converter o resultado real mVocalToolkit para timeline em área experimental, com parser e gate de confiança; ainda não conectar à projeção até validação lexical/acústica.
 - Progresso musical oficial continua 92/100; nenhuma pontuação nova sem corpus real, anotações independentes e aceite físico.
+
+
+## RETOMADA EXATA — CI #2939 após A0 adicional (2026-12-08)
+- Branch: `feature/ai-sync-equipe-right`.
+- Run #2938 `47993036782`, SHA `f619bbe960976dc6ba99672467dcb2ab79c57a6e`: cloud-worker-tests SUCCESS completo; build FAILURE apenas por cinco CS0176 remanescentes em `MainWindow.AiStudioWorkspace.cs` linhas 554,570,584,595,651. Sem artefatos.
+- Correção commitada: `f20e556589672b9a0350632c6cd095d04f78aba4` (qualifica as cinco propriedades como `System.Windows.HorizontalAlignment.Left`).
+- CI exata #2939 Run `47994097925`: última leitura, cloud-worker-tests em progresso; build depende dessa etapa. Consultar run/jobs pelo SHA exato antes de qualquer nova alteração. Não empilhar commits: workflow tem cancel-in-progress por branch.
+- Todos os testes cloud até #2939 já passaram até C# static checks, AI parity, assets, WhisperX evaluator e Worker; Playwright Chromium já instalado. Formulário público estava em execução na última leitura.
+- Se #2939 passar: auditar artefatos e teste de timeline; depois portar A0 seletivamente para `feature/ai-sync-original-left`, uma alteração por vez e aguardar CI. Se falhar: buscar logs do job build e corrigir exclusivamente os erros reais.
+- Próximo lote B: integrar resultado real mVocalToolkit. Contrato upstream confirmado: `JobInfo.result.items[].label.tiers` com intervalos start/end/text/confidence e arquivos em `files`; status terminal `done`, não `completed`. O cliente já envia `input.items`, model/language/output e consulta /jobs/{id}?wait=1; UI ainda não converte resultado para timeline, não importa automaticamente. Criar parser/validador + preview isolado/NeedsReview; sem projeção automática.
+- Progresso musical continua 92/100. Três gravações autorizadas com anotações independentes e aceite físico Windows/Holyrics ainda faltam.
+- Preservar layout Equipe azul/rail direito; não tocar main, Android/APK/DeX, nem variante Principal nesta etapa.
