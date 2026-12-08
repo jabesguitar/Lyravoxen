@@ -314,6 +314,11 @@ public partial class MainWindow
         new[]
         {
             new HelpItem("Assistente IA", "A aba reúne biblioteca offline, pesquisa online em navegador integrado e preparação de letras/sincronização. A pesquisa geral usa o navegador embutido; não exige API paga."),
+            new HelpItem("CHAT LOCAL", "Conversa com um modelo Qwen3 GGUF executado pelo llama.cpp neste computador. Após a preparação inicial e a verificação SHA-256 do runtime/modelo, o chat envia as mensagens somente para 127.0.0.1 e continua sem internet. O modelo Qwen3-0.6B Q4_K_M é um perfil leve de compatibilidade, com capacidade inferior a modelos maiores; não possui conhecimento externo atualizado nem consulta a web."),
+            new HelpItem("Preparar motor e modelo local", "Baixa uma vez o runtime CPU x64 do llama.cpp e o modelo Qwen3-0.6B Q4_K_M (aproximadamente 420 MB no total), retoma downloads interrompidos, verifica SHA-256 e instala em LocalChat dentro da pasta de dados do Lyravoxen. A primeira preparação exige internet; depois, a inferência é local."),
+            new HelpItem("Enviar mensagem", "Envia a pergunta ao servidor local em 127.0.0.1:11444/v1/chat/completions. Não chama ChatGPT, API paga ou serviço remoto. As últimas mensagens são mantidas no histórico local."),
+            new HelpItem("Parar motor", "Encerra o processo llama-server local. O histórico da conversa permanece salvo neste computador."),
+
             new HelpItem("⌕ Buscar offline", "Pesquisa títulos, intérpretes e trechos de letras já salvos na biblioteca deste computador. Não usa internet."),
             new HelpItem("🌐 Buscar online", "Abre a pesquisa no navegador integrado. Escolha Música e letras para preservar a busca musical ou Pesquisa geral para pesquisar qualquer assunto sem acrescentar termos musicais."),
             new HelpItem("Música e letras", "Escopo padrão da busca online. Acrescenta o contexto musical ao termo pesquisado para encontrar músicas, intérpretes e letras."),
