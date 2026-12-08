@@ -53,9 +53,9 @@ Selecionar tecnologias de sincronização musical local, inferência IA no dispo
 - Preservar mouse/teclado, hotplug, display removido, retomada, estado por display e layout adaptativo.
 
 ### Projetos comunitários avaliados
-- Dextop: https://github.com/NarYuki/Dextop — workspace/virtual display com runtime privilegiado. Não adotar como dependência, pois o requisito do Lyravoxen é não exigir serviço privilegiado.
-- MagicDesk: https://github.com/mekhontsev/magicdesk — Android 14/15+, managed desktop dependente de serviço privilegiado/Shizuku/root. Não atende à compatibilidade universal nem ao requisito sem privilégios.
-- XDesk: https://github.com/n2ray/xdesk — GPL-3.0. Não incorporar sem análise/aceite explícito de obrigações copyleft.
+- Dextop: https://github.com/NarYuki/Dextop — GPL-3.0-or-later; Android 13+, e a própria documentação informa que a maioria dos dispositivos exige Android 14+ para desktop utilizável. Desde 1.5 inclui runtime de acesso privilegiado integrado, sem app/serviço externo obrigatório; root/Stellar/Shizuku são opções compatíveis, não requisitos universais. Ainda depende de APIs ocultas e comportamento OEM. Usar como referência de UX/diagnóstico, não como dependência nem fonte de código: licença GPL-3.0 e cobertura Android 13+ não atendem à base API 23.
+- MagicDesk: https://github.com/mekhontsev/magicdesk — GPL-3.0; ARM64 Android 14+, managed Desktop Android 15+ e desktop nativo gerenciado usa Shizuku/provedor compatível/root. O console User/Linux pode funcionar sem esses privilégios, mas não é a base de shell DeX do Lyravoxen. Não incorporar código GPL-3.0 nem depender desses requisitos.
+- XDesk: https://github.com/n2ray/xdesk — GPL-3.0; não exige root e explora fluxo phone-first/monitor externo, mas a documentação alerta que vídeo/áudio/input via Wi-Fi não são criptografados. Referência de UX apenas; não incorporar código GPL-3.0.
 - FranCastLauncher: https://github.com/wochgn/FranCastLauncher — exige Shizuku para operações de lançamento cross-display. Pode servir de referência de UX, mas não como dependência de produção.
 - Decisão: não importar launcher/desktop completo de terceiros. Reaproveitar conceitos públicos e APIs oficiais; manter o DeX do Lyravoxen independente.
 
@@ -84,3 +84,11 @@ A referência correta é MahmoudAshraf/mms-300m-1130-forced-aligner, e não um p
 - https://huggingface.co/MahmoudAshraf/mms-300m-1130-forced-aligner
 - https://huggingface.co/Project42/mms-300m-align
 - https://github.com/deskpai/ctc_forced_aligner
+
+
+## Correção de compatibilidade de projetos DeX
+A leitura atual dos READMEs mostrou que Dextop 1.5+ possui runtime privilegiado embutido e não exige necessariamente Shizuku/root, ao contrário da anotação preliminar. Ainda assim, requer Android 13+ (a maioria dos aparelhos Android 14+) e usa APIs ocultas/OEM, além de GPL-3.0-or-later. Portanto é referência de arquitetura/UX e diagnóstico, não dependência/código para a base Android API 23. MagicDesk e XDesk também são GPL-3.0; MagicDesk managed Desktop exige Android 15+ e acesso privilegiado, enquanto XDesk alerta que transporte Wi-Fi não é criptografado. Fontes verificadas:
+- https://github.com/NarYuki/Dextop
+- https://github.com/mekhontsev/magicdesk
+- https://github.com/n2ray/xdesk
+- https://github.com/wochgn/FranCastLauncher
