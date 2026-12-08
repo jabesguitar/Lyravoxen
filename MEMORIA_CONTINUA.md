@@ -4761,3 +4761,13 @@ Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs
 - Proposta limitada: tornar a espera determinística aguardando o texto `Sincronização salva pronta` em `#nstatus` antes de verificar o estado do botão; aplicar o mesmo ajuste no teste das duas branches. Nenhum código de produto, XAML, launch screen ou layout será alterado.
 - HEAD Equipe atual após correção de imports: `8ffb741af63f3d33ecc36215eb886d40dba95281`; ainda sem CI associada a esse SHA na auditoria. Principal #2824/run `47970855211` passou cloud e build no SHA `718671c4f63bc66c40380d2deea559f886eef933`.
 - Score permanece 92/100. A correção de teste não é evidência acústica nem aceite físico.
+
+
+## CI #2828 — correção do teste remoto e build Equipe aprovado (2026-12-08)
+- HEAD validado: `77e75e4c1364e5e2ff93fbb93efc2aee85dcaaa9`.
+- Run `47977289282` / #2828: `cloud-worker-tests` SUCCESS e `build` SUCCESS. A espera Playwright agora aguarda o texto de status em `#nstatus` antes de validar o `confirmbox`; o teste remoto móvel passou.
+- Artefatos Equipe não expirados: Windows x64 ID `16131695872` (88,028,715 bytes); portable ID `16131277285` (88,026,725 bytes); instalador ID `16131720834` (62,553,197 bytes).
+- Não houve alteração em XAML, layout, launch/splash ou código de produto nesta correção; apenas `tests/js/phone.test.mjs` foi alterado, após pré-registro nos quatro documentos.
+- O workflow ainda executa `tools/New-Splash.ps1` e gera `LyravoxenSplash_Compact.png`; o `.csproj` referencia esse splash. Também existem os assets `LyravoxenSplash_Windows_1920x1080.png` e `Lyravoxen_SplashScreen_Logo_Oficial_1080x1920.png`, não usados pelo `.csproj`. A escolha da tela de abertura Windows permanece pendente de confirmação do usuário; portanto, estes artefatos provam build/CI, mas não devem ser chamados de versão visual final até resolver esse item.
+- SHA-256 dos artefatos não calculado; não inventar.
+- Score permanece 92/100. Sem benchmark acústico real e teste físico Windows/Holyrics.
