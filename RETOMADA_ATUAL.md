@@ -2928,3 +2928,13 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Decisão de implementação: não forçar SetForegroundWindow nem alterar estilo HWND cegamente. Documentação Microsoft confirma que Windows pisca a barra quando um processo não pode assumir o foreground; documentação Holyrics confirma suporte nativo a projeção e apresentação de versículos, mas a semântica exata de ShowVerse/quick_presentation ainda requer validação da versão instalada. Fontes: Microsoft SetForegroundWindow https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow ; Holyrics Features https://holyrics.com.br/tips/features.html .
 - Aceite: CI Worker + Windows build nas duas variants; testes focados; comparar arquivos comuns; gerar artefatos de ambas. Teste físico pendente com Holyrics, duas telas, barra de tarefas e troca rápida de versículos.
 - Métrica de sincronismo musical permanece 92/100; estes lotes não representam evidência acústica.
+
+
+## Atualização 08/12/2026 — Lotes B/H registrados; U4b portagem Principal pendente
+- A execução Equipe #3089 (run 48190725609, SHA a906b6fff07fec957beb1c02ff9421eef08a9faf) está IN_PROGRESS; não enviar push à branch Equipe até o término para não cancelar a validação.
+- O Lote B/H foi pré-registrado no documento temático em ambas as variantes e as notas foram acrescentadas à retomada/memória nas duas branches.
+- Diagnóstico de Bíblia: seleção aguarda 110 ms; HolyricsClient faz consulta/fechamento/WM_CLOSE/140 ms em cada projeção de versículo e depois ShowVerse quick_presentation=true. Candidato forte para o lag, não causa única comprovada.
+- Código U4b já existe na Equipe, mas ausente na Principal: WhisperRuntimeSelectionPolicy.cs, integração de ordem antes da primeira WhisperFactory em WhisperDiagnostics, link no csproj de testes e quatro grupos de casos sintéticos (x64 completo, cada uma das quatro flags ausente, ARM64, runtime já carregado). A portagem Principal foi pré-autorizada pelo roteiro existente; deve ser feita após confirmar o run da Equipe, preservando diferenças de projeto e sem mexer em layout.
+- O build #3087 ainda é última execução funcional enviada pelo usuário na Principal; não validar HEAD documental ou funcional atual pelo run anterior.
+- A rotina BringToFrontAsync referenciada pela Bíblia não foi encontrada na árvore C#/XAML da Principal; tratar como chamada órfã/possível resolução parcial pendente, não removê-la até checar build e histórico de referência.
+- Próxima ação: esperar/confirmar conclusão #3089; portar U4b para Principal, registrar pré-commit específico, executar testes CI Principal; depois aplicar portagem funcional de Bíblia/Holyrics nas duas branches em série.
