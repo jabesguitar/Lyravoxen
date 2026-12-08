@@ -409,3 +409,10 @@ SYNC-S3 pré-registrado: transportar metadados de ocorrência para WordCue e usa
 SYNC-S3 será port de paridade. A Equipe já tem SectionId/OccurrenceId/Layer em WordCue e comparação por identidade; falta propagar esses IDs nos parsers e preservar no shadow router. LyricOccurrenceIndexer fornecerá SectionId/OccurrenceId estáveis derivados de SectionLabel/SectionIndex. A Principal receberá o mesmo contrato. O teste J23 de omissão da primeira palavra repetida e divergência de camada será obrigatório nas duas variantes.
 
 Principal run #3033 (48155987376) falhou na sintaxe de RemoteAddress do firewall, não no modelo. Run #3034 usa CIDR válidos e está em andamento. A Equipe receberá o mesmo teste após aprovação na Principal.
+
+
+## Resultado offline estrito Principal — 08/12/2026
+
+Run #3035 (48157631054) SUCCESS. O teste confirmou regras de bloqueio externo para llama-server.exe, dotnet.exe e pwsh.exe, probe externo bloqueado e inferência Qwen3 local concluída com LYRAVOXEN_LOCAL_OK. A Equipe ainda precisa repetir o mesmo teste.
+
+SYNC-S3 está em execução na Principal, commit 167307eb, run #3036. O lote propaga SectionId/OccurrenceId/Layer do indexador para os parsers Turbo-Lyrics/mVocalToolkit, preserva identidade no shadow router e adiciona teste de repetição de refrão. Aguardar CI antes de replicar na Equipe.

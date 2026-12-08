@@ -2473,3 +2473,19 @@ Implementação SYNC-S3:
 
 ### Correção do teste offline estrito
 Principal run #3033 / 48155987376 falhou apenas na criação da regra de firewall: o Windows rejeitou a notação de intervalo IP usada em RemoteAddress. O smoke não chegou à inferência. O run #3034 usa CIDR válidos e está em andamento. Após aprovação na Principal, aplicar a mesma regra na Equipe.
+
+
+## Resultado Principal #3035 — inferência Qwen3 com saída externa bloqueada
+
+A Principal concluiu run #3035 / 48157631054 / SHA 63af0dd14080f7eeb6b4e2a35cca2f2e17074789 com SUCCESS nos jobs cloud-worker-tests e build.
+
+O log confirma:
+- OFFLINE_EGRESS_BLOCK_ACTIVE para llama-server.exe, dotnet.exe e pwsh.exe.
+- OFFLINE_NETWORK_EGRESS_BLOCKED_OK.
+- LOCAL_CHAT_INFERENCE_OK: LYRAVOXEN_LOCAL_OK.
+- Runtime e Qwen3-0.6B foram verificados por SHA-256 antes do bloqueio.
+- O histórico local foi recuperado pelo smoke harness.
+
+Artefatos Principal: Windows x64 16213847209 (88.11 MB), portable 16214642850 (88.11 MB), installer 16213772354 (62.62 MB).
+
+A Equipe ainda precisa executar exatamente o mesmo teste offline estrito. O código de teste com grupos nativos Internet/Internet6 está preparado para ser aplicado na Equipe depois da validação do lote atual da Principal.

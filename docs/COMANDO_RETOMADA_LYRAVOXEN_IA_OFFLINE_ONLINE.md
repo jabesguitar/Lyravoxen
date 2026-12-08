@@ -64,3 +64,11 @@ Ao usuário enviar a última compilação/execução GitHub Actions, localizar o
 - Principal #3033 falhou apenas na notação de RemoteAddress; #3034 valida CIDR. Repetir na Equipe após aprovação.
 - Não marcar operação offline estrita como concluída antes do firewall test passar.
 - Score musical permanece 92/100.
+
+
+## Retomada 08/12/2026 — offline e SYNC-S3
+- Principal #3035 / run 48157631054 SUCCESS: bloqueio de saída externa para llama-server.exe/dotnet.exe/pwsh.exe, probe externo bloqueado e inferência local Qwen3 aprovada (LYRAVOXEN_LOCAL_OK).
+- Artefatos Principal: Windows 16213847209; portable 16214642850; installer 16213772354.
+- Equipe ainda precisa repetir o teste offline estrito.
+- SYNC-S3 está em validação na Principal: commit 167307eb, Windows build #3036 e Turbo-Lyrics CPU #26 em andamento. Replicar na Equipe após aprovação.
+- Contrato: SectionId/OccurrenceId/Layer; parser mapping por referência; comparator por ocorrência; shadow router preserva campos; NeedsReview permanece obrigatório.
