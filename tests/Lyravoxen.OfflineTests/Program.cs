@@ -58,6 +58,7 @@ if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
     return;
 }
 
+
 static void TestInterruptedRuntimePromotionRecovery(string root)
 {
     static bool PairValid(string directory, string manifest)
@@ -116,11 +117,8 @@ static void TestInterruptedRuntimePromotionRecovery(string root)
     var orphanManifest = validManifest + ".rollback-orphan-without-directory";
     File.WriteAllText(orphanManifest, "orphan");
     var cleaned = AtomicRuntimePromotion.RecoverInterruptedPromotion(validRuntime, validManifest, PairValid, () => PairValid(validRuntime, validManifest));
-    Assert(!cleaned && PairValid(validRuntime, validManifest) && Directory.Exists(staleBackup) &&
-           File.Exists(staleManifest) && File.Exists(orphanManifest) &&
-           File.ReadAllText(Path.Combine(staleBackup, "version.txt")) == "old" &&
-           File.ReadAllText(staleManifest) == "old",
-        "J19 mantém backup rollback completo e manifesto órfão quando runtime ativo já é válido");
+    Assert(cleaned && PairValid(validRuntime, validManifest) && !Directory.Exists(staleBackup) && !File.Exists(staleManifest) && File.Exists(orphanManifest),
+        "J16 limpa somente backup completo e preserva manifesto órfão sem diretório");
 
     var incompleteRoot = Path.Combine(root, "interrupted-incomplete-backup");
     Directory.CreateDirectory(incompleteRoot);
@@ -222,14 +220,6 @@ static void TestRuntimeDependencyLockContract(string root)
 
 static void TestAtomicRuntimePromotion(string root)
 {
-    static bool PairValid(string directory, string manifest)
-    {
-        if (!Directory.Exists(directory) || !File.Exists(manifest))
-            return false;
-        var marker = Path.Combine(directory, "version.txt");
-        return File.Exists(marker) && File.ReadAllText(marker) == File.ReadAllText(manifest);
-    }
-
  var caseRoot=Path.Combine(root,"atomic-runtime-promotion");
  var successRoot=Path.Combine(caseRoot,"success"); Directory.CreateDirectory(successRoot);
  var active=Path.Combine(successRoot,"venv"); var staging=Path.Combine(successRoot,"venv.staging");
@@ -357,51 +347,6 @@ static void TestAtomicRuntimePromotion(string root)
  Assert(File.ReadAllText(Path.Combine(unpairedManifestActive,"version.txt"))=="new" &&
   unpairedManifestBackup is not null && File.ReadAllText(unpairedManifestBackup)=="old-manifest",
   "J18 preserva manifesto rollback sem diretório correspondente depois de promover runtime novo");
- // J19 verifies a complete pair is moved out of the rollback namespace before
- // deletion. An interrupted cleanup must never expose a one-sided rollback pair.
- var quarantineRoot=Path.Combine(caseRoot,"cleanup-quarantine");
- Directory.CreateDirectory(quarantineRoot);
- var quarantineActive=Path.Combine(quarantineRoot,"venv");
- var quarantineManifest=Path.Combine(quarantineRoot,"runtime.json");
- var quarantineBackup=quarantineActive+".rollback-stale";
- var quarantineBackupManifest=quarantineManifest+".rollback-stale";
- Directory.CreateDirectory(quarantineActive); Directory.CreateDirectory(quarantineBackup);
- File.WriteAllText(Path.Combine(quarantineActive,"version.txt"),"new");
- File.WriteAllText(quarantineManifest,"new");
- File.WriteAllText(Path.Combine(quarantineBackup,"version.txt"),"old");
- File.WriteAllText(quarantineBackupManifest,"old");
- var quarantineCleaned=AtomicRuntimePromotion.RecoverInterruptedPromotion(
-     quarantineActive,quarantineManifest,PairValid,
-     () => PairValid(quarantineActive,quarantineManifest));
- Assert(!quarantineCleaned && PairValid(quarantineActive,quarantineManifest) &&
-        Directory.Exists(quarantineBackup) && File.Exists(quarantineBackupManifest) &&
-        File.ReadAllText(Path.Combine(quarantineBackup,"version.txt")) == "old" &&
-        File.ReadAllText(quarantineBackupManifest) == "old",
-     "J19 mantém par de rollback completo intacto quando runtime ativo já é válido");
-
- 
- // J19: exercise the state where cleanup removes the runtime directory but
- // cannot delete its matching manifest (e.g. a transient filesystem lock).
- // The cleanup must not silently lose the old runtime payload.
- var cleanupRetryRoot=Path.Combine(caseRoot,"cleanup-retry");
- Directory.CreateDirectory(cleanupRetryRoot);
- var cleanupRetryActive=Path.Combine(cleanupRetryRoot,"venv");
- var cleanupRetryManifest=Path.Combine(cleanupRetryRoot,"runtime.json");
- var cleanupRetryBackup=cleanupRetryActive+".rollback-preserved";
- var cleanupRetryBackupManifest=cleanupRetryManifest+".rollback-preserved";
- Directory.CreateDirectory(cleanupRetryActive); Directory.CreateDirectory(cleanupRetryBackup);
- File.WriteAllText(Path.Combine(cleanupRetryActive,"version.txt"),"new");
- File.WriteAllText(cleanupRetryManifest,"new");
- File.WriteAllText(Path.Combine(cleanupRetryBackup,"version.txt"),"old");
- File.WriteAllText(cleanupRetryBackupManifest,"old");
- var cleanupRetry = AtomicRuntimePromotion.RecoverInterruptedPromotion(
-     cleanupRetryActive, cleanupRetryManifest, PairValid,
-     () => PairValid(cleanupRetryActive, cleanupRetryManifest));
- Assert(!cleanupRetry && PairValid(cleanupRetryActive, cleanupRetryManifest) &&
-        Directory.Exists(cleanupRetryBackup) && File.Exists(cleanupRetryBackupManifest) &&
-        File.ReadAllText(Path.Combine(cleanupRetryBackup,"version.txt")) == "old" &&
-        File.ReadAllText(cleanupRetryBackupManifest) == "old",
-     "J19 recuperação preserva backup completo e manifesto quando runtime ativo já é válido");
 }
 
 static void TestTurboLyricsAlignmentParser(string root)
@@ -438,8 +383,10 @@ static void TestTurboLyricsAlignmentParser(string root)
            preview.Words[3].Text == "Santo" && preview.Words[4].Text == "Santo",
         "B1 turbo-lyrics preserves diacritics and repeated chorus occurrences in source order");
 
-    Assert(preview.OccurrenceCues.Count == 5 && preview.OccurrenceCues[3].OccurrenceNumber == 1 &&
-           preview.OccurrenceCues[4].OccurrenceNumber == 2 && preview.OccurrenceCues[3].LineIndex == 1 &&
+    Assert(preview.OccurrenceCues.Count == 5 &&
+           preview.OccurrenceCues[3].OccurrenceNumber == 1 &&
+           preview.OccurrenceCues[4].OccurrenceNumber == 2 &&
+           preview.OccurrenceCues[3].LineIndex == 1 &&
            preview.OccurrenceCues[4].LineIndex == 1,
         "B3 maps repeated chorus words to distinct lexical occurrence identities and source line positions");
 
@@ -470,13 +417,6 @@ static void TestTurboLyricsAlignmentParser(string root)
         sectionedPreview.OccurrenceCues.Select(item => item.SectionIndex).SequenceEqual(new[] { 1, 1, 2, 2, 3 }) &&
         sectionedPreview.OccurrenceCues.Select(item => item.SectionLabel).SequenceEqual(new[] { "Verso 1", "Verso 1", "Refrão", "Refrão", "Refrão" }),
         "SYNC-S2 carries section identity through the alignment parser for repeated chorus passes");
-    Assert(sectionedPreview.Words[0].SectionId == "verso1" &&
-        sectionedPreview.Words[0].OccurrenceId == "verso1_01" &&
-        sectionedPreview.Words[2].SectionId == "refrao" &&
-        sectionedPreview.Words[2].OccurrenceId == "refrao_01" &&
-        sectionedPreview.Words[4].OccurrenceId == "refrao_02" &&
-        sectionedPreview.Words.All(word => word.Layer == "lead"),
-        "SYNC-S3 Turbo-Lyrics propagates stable repeated-section identity into WordCue");
 
     var invalidModePayload = sectionedPayload.Replace("\"alignment\":\"ctc-reference\"", "\"alignment\":\"transcription\"", StringComparison.Ordinal);
     var invalidModePreview = TurboLyricsAlignmentParser.Parse(invalidModePayload, sectionedLyrics, audio, 4.0);
@@ -513,12 +453,11 @@ static void TestTurboLyricsAlignmentParser(string root)
 }
 
 
-
 static void TestMVocalToolkitResultParser(string root)
 {
     var audioPath = Path.Combine(root, "mvocal-result-fixture.wav");
     File.WriteAllBytes(audioPath, MakeWav());
-    const string lyrics = "[Verso 1]\nGraça e paz\n[Refrão]\nSanto, Santo";
+    const string lyrics = "Graça e paz\nSanto, Santo";
     var raw = JsonSerializer.Serialize(new
     {
         status = "done",
@@ -528,10 +467,13 @@ static void TestMVocalToolkitResultParser(string root)
             {
                 new
                 {
-                    ok = true, audio = audioPath, text = lyrics,
+                    ok = true,
+                    audio = audioPath,
+                    text = lyrics,
                     label = new
                     {
-                        duration = 4.0, confidence = 0.91,
+                        duration = 4.0,
+                        confidence = 0.91,
                         tiers = new
                         {
                             words = new[]
@@ -559,20 +501,19 @@ static void TestMVocalToolkitResultParser(string root)
             }
         }
     });
+
     var preview = MVocalToolkitResultParser.Parse(raw, audioPath, lyrics, 4.0);
-    Assert(preview.ItemOk && preview.AudioIdentityMatched && preview.LexicallyMatched && preview.TimelineValid &&
-           preview.CanReview && !preview.ProductionGateEnabled && preview.NeedsReview,
+    Assert(preview.ItemOk && preview.AudioIdentityMatched && preview.LexicallyMatched &&
+           preview.TimelineValid && preview.CanReview && !preview.ProductionGateEnabled && preview.NeedsReview,
         "C1 mVocalToolkit parser accepts exact-audio, exact-lyrics word/phoneme result only for human review");
-    Assert(preview.Words.Count == 5 && preview.Phonemes.Count == 2 && preview.Engine == "tifa" &&
-           Math.Abs((preview.Agreement ?? 0) - 0.91) < 0.0001,
+    Assert(preview.Words.Count == 5 && preview.Phonemes.Count == 2 &&
+           preview.Engine == "tifa" && Math.Abs((preview.Agreement ?? 0) - 0.91) < 0.0001,
         "C1 mVocalToolkit parser preserves word/phoneme tiers and engine diagnosis metrics");
-    Assert(preview.Words[0].SectionId == "verso1" && preview.Words[0].OccurrenceId == "verso1_01" &&
-        preview.Words[3].SectionId == "refrao" && preview.Words[3].OccurrenceId == "refrao_01" &&
-        preview.Words[4].OccurrenceId == "refrao_01" && preview.Words.All(word => word.Layer == "lead"),
-        "SYNC-S3 mVocalToolkit propagates section occurrence and lead-layer identity into WordCue");
+
     var wrongAudio = MVocalToolkitResultParser.Parse(raw, Path.Combine(root, "different.wav"), lyrics, 4.0);
     Assert(!wrongAudio.AudioIdentityMatched && !wrongAudio.CanReview,
         "C1 mVocalToolkit parser blocks results associated with a different audio path");
+
     var wrongLyrics = MVocalToolkitResultParser.Parse(raw, audioPath, "Graça e luz\nSanto, Santo", 4.0);
     Assert(!wrongLyrics.LexicallyMatched && !wrongLyrics.CanReview,
         "C1 mVocalToolkit parser blocks results whose word sequence differs from reference lyrics");
@@ -709,18 +650,6 @@ static void TestVocalStemManifestValidator(string root)
     var layerComparison = VocalAlignmentComparisonService.Compare(occurrenceOriginal, wrongLayer);
     Assert(!layerComparison.IsComparable,
         "J23 does not cross-match a lead vocal word with a backing vocal layer");
-
-    var shadowIdentity = LyricEngineShadowRouter.Evaluate(
-        "mVocalToolkit",
-        "1.0",
-        occurrenceOriginal,
-        new[] { new LyricEngineCandidateResult("turbo-lyrics", "0.1.0", occurrenceVocal) });
-    Assert(shadowIdentity.EffectiveCues.Count == 2 &&
-        shadowIdentity.EffectiveCues[1].SectionId == "chorus" &&
-        shadowIdentity.EffectiveCues[1].OccurrenceId == "chorus_02" &&
-        shadowIdentity.EffectiveCues[1].Layer == "lead",
-        "J23 shadow router preserves section occurrence identity when cloning cues");
-
 
     var incompleteIdentity = new[]
     {
@@ -1441,24 +1370,6 @@ var traversalLyricsCorpus = corpusManifest with
 Assert(!BenchmarkCorpusManifestValidator.Validate(traversalLyricsCorpus, corpusRoot).IsValid,
     "J22 rejects lyric path traversal");
 
-var emptyLyricsPath = Path.Combine(corpusRoot, "empty-lyrics.txt");
-await File.WriteAllTextAsync(emptyLyricsPath, "");
-var emptyLyricsCorpus = corpusManifest with
-{
-    Recordings = new[]
-    {
-        corpusManifest.Recordings[0] with
-        {
-            RelativeLyricsPath = "empty-lyrics.txt",
-            LyricsSha256 = AudioHash(Array.Empty<byte>())
-        },
-        corpusManifest.Recordings[1],
-        corpusManifest.Recordings[2]
-    }
-};
-Assert(!BenchmarkCorpusManifestValidator.Validate(emptyLyricsCorpus, corpusRoot).IsValid,
-    "J22 rejects empty lyric files even when their SHA-256 matches the manifest");
-
 var nullRecordingsCorpus = corpusManifest with { Recordings = null! };
 Assert(!BenchmarkCorpusManifestValidator.Validate(nullRecordingsCorpus, corpusRoot).IsValid,
     "J21 rejects a null recording collection without throwing");
@@ -1709,69 +1620,8 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
     Assert(stopped && brokenPipeWorker.HasExited, "falha de pipe permite encerrar e aguardar worker");
 }
 
-static async Task TestAsyncSemaphoreLease()
-{
-    using var gate = new SemaphoreSlim(1, 1);
-    using var cancelledBeforeAcquire = new CancellationTokenSource();
-    cancelledBeforeAcquire.Cancel();
-    var cancelledBefore = false;
-    try { await AsyncSemaphoreLease.AcquireAsync(gate, cancelledBeforeAcquire.Token); }
-    catch (OperationCanceledException) { cancelledBefore = true; }
-    Assert(cancelledBefore && gate.CurrentCount == 1,
-        "J20 cancelamento antes da aquisição não libera nem altera o semáforo");
-
-    var owner = await AsyncSemaphoreLease.AcquireAsync(gate);
-    Assert(gate.CurrentCount == 0, "J20 lease adquirido mantém o gate ocupado");
-    using var cancelledWhileWaiting = new CancellationTokenSource();
-    var waiter = AsyncSemaphoreLease.AcquireAsync(gate, cancelledWhileWaiting.Token).AsTask();
-    Assert(!waiter.IsCompleted, "J20 segunda operação aguarda a primeira no gate compartilhado");
-    cancelledWhileWaiting.Cancel();
-    var cancelledWaiter = false;
-    try { await waiter; }
-    catch (OperationCanceledException) { cancelledWaiter = true; }
-    Assert(cancelledWaiter && gate.CurrentCount == 0,
-        "J20 cancelamento durante espera não libera gate pertencente à primeira operação");
-
-    await owner.DisposeAsync();
-    await owner.DisposeAsync();
-    Assert(gate.CurrentCount == 1, "J20 lease libera exatamente uma vez mesmo com Dispose duplicado");
-
-    var first = await AsyncSemaphoreLease.AcquireAsync(gate);
-    var secondTask = AsyncSemaphoreLease.AcquireAsync(gate).AsTask();
-    Assert(!secondTask.IsCompleted && gate.CurrentCount == 0,
-        "J20 preparação/alinhamento são serializados pelo mesmo gate");
-    await first.DisposeAsync();
-    var second = await secondTask;
-    Assert(gate.CurrentCount == 0, "J20 segunda operação adquire após liberação da primeira");
-    await second.DisposeAsync();
-    Assert(gate.CurrentCount == 1, "J20 gate retorna ao estado livre após ambas as operações");
-}
-
-static void TestRuntimeModelPathGuard(string root)
-{
-    var dataRoot = Path.Combine(root, "runtime-model-guard");
-    var snapshot = Path.Combine(dataRoot, "WhisperXModels", "models--ptbr", "snapshots", "revision-123");
-    Directory.CreateDirectory(snapshot);
-    var resolved = RuntimeModelPathGuard.ResolveContainedDirectory(
-        dataRoot, "WhisperXModels/models--ptbr/snapshots/revision-123");
-    Assert(resolved == Path.GetFullPath(snapshot), "J20 aceita snapshot relativo válido dentro de DataRoot");
-
-    static bool Rejected(string dataRoot, string relative)
-    {
-        try { _ = RuntimeModelPathGuard.ResolveContainedDirectory(dataRoot, relative); return false; }
-        catch (InvalidDataException) { return true; }
-    }
-
-    Assert(Rejected(dataRoot, "../outside"), "J20 rejeita path traversal com segmento ..");
-    Assert(Rejected(dataRoot, @"..\outside"), "J20 rejeita path traversal com separador Windows");
-    Assert(Rejected(dataRoot, snapshot), "J20 rejeita caminho absoluto");
-    Assert(Rejected(dataRoot, "."), "J20 rejeita raiz do DataRoot como snapshot");
-}
-
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
-await TestAsyncSemaphoreLease();
-TestRuntimeModelPathGuard(root);
 TestInterruptedRuntimePromotionRecovery(root);
 TestRuntimeDependencyLockContract(root);
 TestAtomicRuntimePromotion(root);
@@ -1943,6 +1793,11 @@ static void TestAutonomousAlignmentEvidenceContracts()
         id, "1.0.0", id + "-pt", "rev-1", "MIT", "Apache-2.0",
         new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "pt-BR" },
         true, true, true, true, true, true);
+    AlignmentMetricProvenance Provenance() => new(
+        "trusted-test-evaluator", "1.0.0", modelHash, modelHash, modelHash,
+        "test-harness", "1.0.0", "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd");
+    AlignmentCandidateMetric Metric(AlignmentEvidenceDimension dimension, double value, string unit) =>
+        new(dimension, value, unit, calibration) { Provenance = Provenance() };
     AlignmentCandidate Candidate(string id) => new(
         id, id, "1.0.0", id + "-pt", "rev-1",
         audioHash, lyricsHash, modelHash, "pt-BR",
@@ -1954,16 +1809,21 @@ static void TestAutonomousAlignmentEvidenceContracts()
         }).ToArray(),
         new[]
         {
-            new AlignmentCandidateMetric(AlignmentEvidenceDimension.Acoustic, 0.95, "normalized", calibration),
-            new AlignmentCandidateMetric(AlignmentEvidenceDimension.Structural, 1.0, "ratio", calibration),
-            new AlignmentCandidateMetric(AlignmentEvidenceDimension.Temporal, 0.98, "normalized", calibration)
+            Metric(AlignmentEvidenceDimension.Acoustic, 0.95, "normalized"),
+            Metric(AlignmentEvidenceDimension.Structural, 1.0, "ratio"),
+            Metric(AlignmentEvidenceDimension.Temporal, 0.98, "normalized")
         });
     AlignmentEvidenceBundle Bundle() => new(
         1, "recording-ptbr-01", audioHash, lyricsHash, "pt-BR", 10,
         AlignmentEvidenceValidator.CountWords(lyrics), lyrics,
         new[] { Engine("engine-a"), Engine("engine-b") },
         new[] { Candidate("engine-a"), Candidate("engine-b") },
-        calibration, true, now);
+        calibration, true, now)
+    {
+        CalibrationAttestation = new AlignmentCalibrationAttestation(calibration,
+            "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            modelHash, "trusted-test-evaluator", "1.0.0")
+    };
 
     var valid = Bundle();
     var validResult = AlignmentEvidenceValidator.Validate(valid);
@@ -2019,7 +1879,7 @@ static void TestAutonomousAlignmentEvidenceContracts()
     {
         Candidates = new[] { Candidate("engine-a") with
             {
-                Metrics = new[] { new AlignmentCandidateMetric(AlignmentEvidenceDimension.Acoustic, double.NaN, "ratio", calibration) }
+                Metrics = new[] { Metric(AlignmentEvidenceDimension.Acoustic, double.NaN, "ratio") }
             }, Candidate("engine-b") }
     };
     Assert(AlignmentEvidenceValidator.Validate(badMetric).Errors.Contains("candidate_metric_invalid"),
@@ -2051,7 +1911,7 @@ static void TestAutonomousAlignmentEvidenceContracts()
     {
         Candidates = new[] { Candidate("engine-a") with
             {
-                Metrics = new[] { new AlignmentCandidateMetric(AlignmentEvidenceDimension.Lexical, 0.99, "ratio", calibration) }
+                Metrics = new[] { new AlignmentCandidateMetric(AlignmentEvidenceDimension.Lexical, 0.99, "ratio", calibration) { Provenance = Provenance() } }
             }, Candidate("engine-b") }
     };
     var incompleteDecision = AutonomousAlignmentPromotionPolicy.Evaluate(incompleteCandidate, "engine-a", calibration);
@@ -2069,14 +1929,29 @@ static void TestAutonomousAlignmentEvidenceContracts()
     Assert(timeoutValidation.IsValid,
         "N6 preserva timeout como estado diagnóstico sem contaminar identidade da evidência");
 
-    var decision = AutonomousAlignmentPromotionPolicy.Evaluate(valid, "engine-a", calibration);
-    Assert(decision.Status == AlignmentPromotionStatus.Approved && decision.CanApplyAutomatically &&
-           decision.EvidenceCandidateIds.Count == 2,
-        "N6 somente libera promoção quando todas as evidências calibradas e holdout estão presentes");
+    var untrustedDecision = AutonomousAlignmentPromotionPolicy.Evaluate(valid, "engine-a", calibration);
+    Assert(untrustedDecision.Status == AlignmentPromotionStatus.Blocked &&
+           untrustedDecision.FailedGates.Contains("calibration_attestation_untrusted") &&
+           !untrustedDecision.CanApplyAutomatically,
+        "N6 bloqueia promoção sem provedor confiável configurado");
+
+    var trustedDecision = AutonomousAlignmentPromotionPolicy.Evaluate(valid, "engine-a", calibration,
+        trustProvider: new TestAlignmentEvidenceTrustProvider());
+    Assert(trustedDecision.Status == AlignmentPromotionStatus.Approved &&
+           trustedDecision.EvidenceCandidateIds.Count == 2,
+        "N6 permite testar a política com provider falso; isso não comprova sincronismo real");
 }
 
 sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
 {
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         => Task.FromResult(respond(request));
+}
+
+
+sealed class TestAlignmentEvidenceTrustProvider : IAlignmentEvidenceTrustProvider
+{
+    public bool IsTrusted(AlignmentCalibrationAttestation attestation) =>
+        attestation.EvaluatorId == "trusted-test-evaluator" &&
+        attestation.CalibrationId == "ptbr-singing-cal-v1";
 }

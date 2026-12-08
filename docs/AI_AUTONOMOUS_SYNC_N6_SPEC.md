@@ -176,3 +176,8 @@ N6 atual aceita métricas declaradas no candidato e calibration id, mas a métri
 - AutonomousAlignmentPromotionPolicy exige um trust provider externo/atestado local previamente configurado para confirmar calibration report e holdout manifest; sem provider, sempre BLOCKED. Um boolean do adapter ou um score não é prova.
 - Testes usam fake trust provider exclusivamente para verificar o contrato. O resultado synthetic não eleva progresso nem score.
 - Até o provider real/harness de corpus existir, nenhum resultado é aplicado à projeção.
+
+
+## Implementação do hardening (08/12/2026)
+
+Foi adicionado provenance obrigatório por métrica e interface IAlignmentEvidenceTrustProvider. O provider de runtime não existe ainda; por isso chamadas sem provider retornam BLOCKED. Teste unitário com fake provider demonstra somente o fluxo de decisão e nunca eleva score acústico.
