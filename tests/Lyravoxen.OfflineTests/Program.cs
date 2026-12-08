@@ -1621,7 +1621,6 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
     Assert(stopped && brokenPipeWorker.HasExited, "falha de pipe permite encerrar e aguardar worker");
 }
 
-
 static async Task TestAutonomousAlignmentOrchestrator(string root)
 {
     var audioPath = Path.Combine(root, "orchestrator-fixture.wav");
@@ -2006,6 +2005,7 @@ sealed class TestAlignmentEvidenceTrustProvider : IAlignmentEvidenceTrustProvide
         attestation.EvaluatorId == "trusted-test-evaluator" &&
         attestation.CalibrationId == "ptbr-singing-cal-v1";
 }
+
 
 sealed class TestAlignmentEngineAdapter(
     string engineId,
