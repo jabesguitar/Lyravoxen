@@ -5987,3 +5987,12 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - O build #3087 ainda é última execução funcional enviada pelo usuário na Principal; não validar HEAD documental ou funcional atual pelo run anterior.
 - A rotina BringToFrontAsync referenciada pela Bíblia não foi encontrada na árvore C#/XAML da Principal; tratar como chamada órfã/possível resolução parcial pendente, não removê-la até checar build e histórico de referência.
 - Próxima ação: esperar/confirmar conclusão #3089; portar U4b para Principal, registrar pré-commit específico, executar testes CI Principal; depois aplicar portagem funcional de Bíblia/Holyrics nas duas branches em série.
+
+
+## U4b — portagem da política Whisper NoAvx para Principal pré-registrada (08/12/2026)
+- A Equipe já contém U4b (commit de código inicial no HEAD dessa branch): política pura seleciona `CpuNoAvx` somente quando faltar AVX/AVX2/FMA/F16C em x86/x64; em CPU completa mantém `Cpu` com fallback `CpuNoAvx`; ARM/outros mantém a ordem upstream; não reconfigura após `RuntimeOptions.LoadedLibrary`.
+- Principal ainda não contém `WhisperRuntimeSelectionPolicy.cs`, integração de configuração em `WhisperDiagnostics.cs`, casos sintéticos nem referência de compilação do serviço no projeto OfflineTests.
+- Autorização: o roteiro U4b existente em `docs/AI_AUTONOMOUS_SYNC_BATCH_ROADMAP.md` já aprovava portagem seletiva após L6 SUCCESS dupla (#3086/#3087). Não há alteração de XAML/layout, player, timeline, cues, trust gate ou áudio.
+- Arquivos planejados para a portagem: novo `src/Lyravoxen.Desktop/Services/WhisperRuntimeSelectionPolicy.cs`; `WhisperDiagnostics.cs`; `tests/Lyravoxen.OfflineTests/Program.cs`; `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj`; depois atualizar roteiro, retomada e memória com resultados reais.
+- Aceite: casos x64 completo, ausência individual AVX/AVX2/FMA/F16C, ARM64 e runtime já carregado; build e testes em Principal; preservar os arquivos de teste específicos dessa branch. Não afirmar certificação física de CPU antiga; score musical permanece 92/100.
+- Dependência de execução: a Equipe está com Windows build #3089 / run 48190725609 ainda IN_PROGRESS (SHA a906b6fff07fec957beb1c02ff9421eef08a9faf). Não enviar commit à Equipe até o término para evitar cancelamento.
