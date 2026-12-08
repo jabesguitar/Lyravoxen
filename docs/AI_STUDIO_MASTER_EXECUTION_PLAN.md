@@ -166,3 +166,11 @@ Fontes consultadas em 2026-12-08; revalidar releases/branches/model cards/licen�
 - ComfyUI upstream recomenda Comfy Desktop para usuários comuns e alerta que Portable não é recomendado; há pacotes Windows separados para NVIDIA/AMD/Intel e exceção cu126 legacy para GTX 10 ou inferior. A escolha do runtime deve acompanhar suporte oficial vigente e não assumir uma única Portable para todas as GPUs. Fonte: https://github.com/Comfy-Org/ComfyUI/blob/master/docs/installation.md.
 - LongCat-Video upstream declara licença MIT inclusive para pesos no model card/repositório; é candidato de alta demanda de recursos e não deve ser oferecido sem perfil GPU/VRAM validado. Fonte: https://github.com/meituan-longcat/LongCat-Video.
 - Wan2.2 tem LICENSE Apache-2.0 publicada, mas os requisitos efetivos dependem do checkpoint, quantização, workflow e VRAM. Fonte: https://github.com/Wan-Video/Wan2.2/blob/main/LICENSE.txt.
+
+
+## Auditoria de compilação A0 — Windows build #2934 (2026-12-08)
+- Run `47988821431` no SHA `ee950f379231af9c01bbb954b03b3dc69845f7b3`: testes cloud SUCCESS, job build FAILURE, zero artefatos.
+- O alias inicial do commit ee950f3 foi parcial. Erros fatais remanescentes: Orientation (WPF/WinForms), OpenFileDialog (WinForms/Microsoft.Win32), seis HorizontalAlignment.Left com resolução de membro incorreta e referências System.IO ausentes nos três serviços de catálogo/ComfyUI/mVocalToolkit.
+- A0 corrige somente esses conflitos e imports. Avisos de nulabilidade/async/stackalloc ficam como revisão posterior e não devem ser ocultados.
+- Não liberar o resultado mVocalToolkit para timeline/projeção por esta correção. B só inicia após CI verde; integração de saída exige parser de formato real, preservação de labels/ocorrências e validação NeedsReview.
+- Progresso musical permanece 92/100.
