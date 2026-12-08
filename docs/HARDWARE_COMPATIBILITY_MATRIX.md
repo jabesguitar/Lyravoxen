@@ -104,3 +104,14 @@ Esses lotes são propostas de engenharia derivadas do requisito do usuário; nã
 - Não trocar XAMLs, layouts Principal/Equipe, player, projeção ou controle remoto durante lotes de fundação de hardware.
 - Preservar o orquestrador N7 e seus trust gates.
 - Portar alterações funcionais às duas variantes Windows conforme `AGENTS.md` e `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`.
+
+
+
+## Atualização de estado U2a — 08/12/2026
+
+A seção de estado acima descreve a fotografia anterior à implementação U2a e fica historicamente preservada. O serviço atual passou a detectar adicionalmente:
+- SSE e SSE2 via .NET intrinsics;
+- AVX-512F via .NET intrinsics;
+- MemoryLoadBytes e HighMemoryLoadThresholdBytes via GC.GetGCMemoryInfo().
+
+O construtor posicional de HardwareCapabilityProfile foi preservado. As duas métricas de GC descrevem carga/limite de memória do runtime gerenciado e não substituem RAM física livre ou consulta do sistema operacional. U2a aguarda conclusão dos runs #3079 Principal e #3080 Equipe; a CI x64 não certifica CPUs antigas sem AVX. Disco, GPU/backend/driver, VRAM e orçamento por modelo continuam pendentes.
