@@ -1617,3 +1617,12 @@ PR #144 adicionou `PhoneBoxInternalStagingLeaseRegistry` process-wide com lock c
 Na auditoria Windows→DeX, commit Windows J23 `36ce1a22a0532e1944239c4afc31b1ba969c0edb` introduziu SectionId, OccurrenceId e Layer em WordCue e comparação por ocorrência/camada. Android ainda não tem WordCue equivalente. Próxima implementação proposta: SYNC-J23 com modelo, validador, comparador e testes Kotlin.
 
 Ver `docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md` para o checkpoint completo, evidências de CI/APK, regra permanente Windows→DeX e próxima sequência.
+
+
+---
+
+## SYNC-J23 — portagem em execução — 08/12/2026
+
+PR #145 / branch feature/android-sync-j23-occurrence-parity / HEAD fe267a4cdce225dedf28fd2e61080be521e8a02f, empilhada sobre PBOX-6W #144. Implementados modelo WordCue, validador, comparador diagnóstico com identidade section/occurrence/layer e fallback legado, indexador lexical e testes. CI #914 run 48094839798 IN_PROGRESS; nenhum resultado de compilação/instrumentação/APK pode ser declarado antes do estado terminal.
+
+A auditoria Windows identificou gaps adicionais: J19/J20 (runtime lease/path guard/backup rollback), J21/J22 (manifesto de corpus PT-BR com hashes e direitos, fluxo local de aceite). Android não possui runtime de engine IA nem validador de corpus equivalente. Pesquisa técnica está registrada em docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md.
