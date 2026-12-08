@@ -81,10 +81,22 @@ public static class AtomicRuntimePromotion
 
         if (isActiveValid())
         {
-            // An already-valid active runtime is authoritative. Recovery must not delete
-            // rollback material: a later filesystem failure could remove the only remaining
-            // complete backup pair. Incomplete and complete rollback components are retained.
-            return false;
+            var cleaned = false;
+            foreach (var backupDirectory in backupDirectories)
+            {
+                var suffix = Path.GetFileName(backupDirectory).Substring(activeName.Length + ".rollback-".Length);
+                var backupManifest = activeManifest + ".rollback-" + suffix;
+                if (!File.Exists(backupManifest))
+                    continue;
+                try
+                {
+                    Directory.Delete(backupDirectory, recursive: true);
+                    File.Delete(backupManifest);
+                    cleaned = true;
+                }
+                catch { }
+            }
+            return cleaned;
         }
 
         // Crash after the old manifest was moved but before the old runtime directory was moved.

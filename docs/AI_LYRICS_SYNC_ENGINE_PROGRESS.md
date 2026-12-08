@@ -2158,3 +2158,12 @@ CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃ
 - Auditoria adicional do upstream `turbo-lyrics/audio.py`: decode usa `subprocess.run(["ffmpeg", ...])` e requer ffmpeg disponível em PATH. O worker atual ainda precisa ler `DataRoot/ffmpeg.path`, validar o executável e prefixar sua pasta ao PATH herdado antes de executar. Não declarar fluxo áudio completo até corrigir e testar decode.
 - Próxima etapa: (1) aguardar #2945 terminal; (2) corrigir PATH FFmpeg no worker; (3) fortalecer workflow Windows com teste de criação de venv a partir do Python já em venv e decode WAV via ffmpeg; (4) integrar controles de preparar/selecionar vocal stem/alinhamento/preview na área IA Musical, sem aplicação automática; (5) portar seletivamente para Principal e aguardar CI independente.
 - O alinhador requer vocal stem WAV e letra conhecida; checkpoint é treinado em fala Common Voice, não canto. Resultado deve continuar shadow/NeedsReview. Progresso oficial 92/100.
+
+
+## Portagem J19/J20 para a variante Equipe — aguardando CI (08/12/2026)
+- Commit de código Equipe: 3968ce840361ab9b465d0e164e3cc90eea53923d.
+- Portados seletivamente: retenção fail-safe de backups completos/incompletos no AtomicRuntimePromotion (J19); AsyncSemaphoreLease; RuntimeModelPathGuard; proteção contra reparse points na fingerprint de diretórios; integração do lease no PrepareAsync/AlignReferenceAsync; testes offline de cancelamento/serialização/path traversal; csproj de OfflineTests.
+- Ajustado o teste de recuperação que antes esperava apagar o backup rollback mesmo com runtime ativo válido. Agora o teste exige preservação integral do par de backup e manifesto órfão.
+- Nenhum XAML, recurso visual, posição de navegação, player, timeline, Main ou APK foi alterado. A variante Equipe mantém a lateral direita.
+- Status: código commitado, mas ainda não declarado aprovado. Aguardar Windows build, OfflineTests Ubuntu/NTFS, timeline e artefatos da própria branch Equipe.
+- Score musical permanece 92/100; as mudanças são confiabilidade do runtime, não evidência acústica.

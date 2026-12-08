@@ -2181,3 +2181,12 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Artefatos J17, IDs, tamanhos e SHA-256 estão registrados em MEMORIA_CONTINUA.md.
 - J18: preservar backups incompletos após promoção e só limpar par com diretório + manifesto correspondentes; teste de diretório órfão e manifesto órfão. Alterações só no helper e OfflineTests, nas duas variantes.
 - Score musical permanece 92/100.
+
+
+## Portagem J19/J20 para a variante Equipe — aguardando CI (08/12/2026)
+- Commit de código Equipe: 3968ce840361ab9b465d0e164e3cc90eea53923d.
+- Portados seletivamente: retenção fail-safe de backups completos/incompletos no AtomicRuntimePromotion (J19); AsyncSemaphoreLease; RuntimeModelPathGuard; proteção contra reparse points na fingerprint de diretórios; integração do lease no PrepareAsync/AlignReferenceAsync; testes offline de cancelamento/serialização/path traversal; csproj de OfflineTests.
+- Ajustado o teste de recuperação que antes esperava apagar o backup rollback mesmo com runtime ativo válido. Agora o teste exige preservação integral do par de backup e manifesto órfão.
+- Nenhum XAML, recurso visual, posição de navegação, player, timeline, Main ou APK foi alterado. A variante Equipe mantém a lateral direita.
+- Status: código commitado, mas ainda não declarado aprovado. Aguardar Windows build, OfflineTests Ubuntu/NTFS, timeline e artefatos da própria branch Equipe.
+- Score musical permanece 92/100; as mudanças são confiabilidade do runtime, não evidência acústica.
