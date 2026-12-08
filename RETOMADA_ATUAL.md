@@ -2696,3 +2696,12 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Mesmo escopo da Principal: calcular comparação de todos os pares independentes de anotações com `VocalAlignmentComparisonService`; expor pair count, matched/missing/extra, lexical agreement e mediana/P95/máximo da diferença absoluta das fronteiras de palavras.
 - Comparabilidade impossível => benchmark inelegível; diferenças lexicais/temporais válidas são registradas, não escondidas nem convertidas em aprovação automática. Adjudicador continua referência; NeedsReview permanece obrigatório.
 - Testes com 2/3 anotadores, alinhamento igual, desvio temporal, omissões/extras e falta de interseção. Portar no serviço/testes sem alterar layout Equipe. Score permanece 92/100.
+
+
+## 08/12/2026 — Lotes U1 concluído em auditoria; U2a preparado
+- Confirmado #3074 Principal / 48179991322 / SHA 7f33eb048813cdb57f24dfd6c3e72354b63a9752 e #3073 Equipe / 48179854068 / SHA b21194adf84af5a17503b330775ae1559ef7ec0c: ambos jobs cloud-worker-tests e build SUCCESS.
+- Lida a política AGENTS e Windows layout. Arquivos obrigatórios de retomada, histórico de Cadastro e política Principal/Equipe foram consultados; docs legados de continuidade refletem estado antigo e não substituem RETOMADA_ATUAL.
+- U1 audit: HardwareCapabilityProfile tem construtor positional; AutonomousAlignmentOrchestrator usa LogicalProcessors, AvailableMemoryBytes e Avx em DetermineConcurrency; fixture OfflineTests instancia o record posicionalmente. AvailableMemoryBytes é GC TotalAvailableMemoryBytes, não RAM física livre. Não há GPU/driver/VRAM nem AVX-512 no serviço atual. Code search global não retornou resultados confiáveis; consumidores não considerados exaustivamente mapeados.
+- Documento `docs/U1_HARDWARE_CONSUMER_AUDIT.md` registra achados e plano U2a.
+- U2a em preparação: adição compatível de propriedades init-only SSE/SSE2/AVX-512F e métricas GC; preservar construtor existente, não mexer em scheduler, UI, layout, player, cues, projeção ou trust gate.
+- Próxima ação: commitar registros de intenção nas duas branches antes da implementação; então adicionar campos e testes, validar CI nas duas variantes. U3 depende de inventário de memória por engine/modelo.
