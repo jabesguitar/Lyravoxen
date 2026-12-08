@@ -1,5 +1,12 @@
 
 
+## 08/12/2026 — Harness N6/N7: chamadas explícitas e correção de fixture
+
+- Run #3067 / 48178040272 executou SHA antigo 0162c95b6143e2281f92302de86601b1ba6e18dc e falhou ao compilar Program.cs:1644: fixture AlignmentCandidate sem Metrics. O HEAD atual e21f5362d04d577ae87ff06c854e3c6fb4f72308 já tinha Array.Empty<AlignmentCandidateMetric>() nessa chamada; a falha é anterior ao HEAD.
+- N7 já é chamado no corpo principal do harness e testa concurrency/identity/eligibility. TestAutonomousAlignmentEvidenceContracts existia apenas como função local não invocada. Correção adiciona chamada explícita após TestAutonomousAlignmentOrchestrator(root), para realmente executar os testes N6 no CI.
+- Próxima CI deve validar HEAD e21f... + chamada explícita N6. Ainda não espelhar para Principal até confirmar o Equipe verde.
+
+
 ## N7 port — recuperação de diferenças pré-existentes na Principal (08/12/2026)
 
 - A CI Principal #3070 / run 48178392896 revelou que a portagem inicial do OfflineTests.csproj da Equipe sobrescreveu referências específicas que já existiam na Principal (AsyncSemaphoreLease.cs e RuntimeModelPathGuard.cs). Isso gerou erros de compilação em TurboLyricsLocalService; não são erros do novo orquestrador.

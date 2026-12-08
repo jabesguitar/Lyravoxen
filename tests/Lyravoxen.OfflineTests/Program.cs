@@ -1679,6 +1679,7 @@ TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
 TestVocalStemManifestValidator(root);
 await TestAutonomousAlignmentOrchestrator(root);
+TestAutonomousAlignmentEvidenceContracts();
 var media = Path.Combine(root, "Media");
 try
 {
