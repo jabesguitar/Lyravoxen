@@ -19,6 +19,9 @@ public sealed class AiEngineUpdateCatalogService
     private static readonly HttpClient Http = CreateClient();
     public static IReadOnlyList<AiEngineSource> Sources { get; } = new[]
     {
+        new AiEngineSource("mvocaltoolkit", "mVocalToolkit", "Megageorgio/mVocalToolkit", "API local modular: WhisperX, SOFA, HubertFA, TIFA, VAD, refinamento, separação e catálogo dinâmico de modelos", "Código MIT; revisar licença de cada engine, dataset e peso antes de instalar"),
+        new AiEngineSource("usk-maker", "UltraStarKaraokeMaker", "walterfr/UltraStarKaraokeMaker", "Pipeline local Windows de forced alignment, separação vocal, BPM, pitch e editor waveform", "Código MIT; MMS_FA padrão CC-BY-NC, usar outro alinhador ou obter autorização para distribuição comercial"),
+        new AiEngineSource("ufpalign", "UFPAlign / FalaBrasil", "falabrasil/ufpalign", "Referência brasileira de alinhamento fonético e fonemas PT-BR", "MIT; upstream documenta Linux apenas, não instalar no Windows sem portar e testar"),
         new AiEngineSource("singhouse", "Singhouse / lyricsync", "singhouse/singhouse", "Alinhamento CTC Fusion de palavras cantadas", "Auditar licença MIT/AGPL por componente antes de incorporar"),
         new AiEngineSource("turbo-lyrics", "Turbo Lyrics", "LoggeL/turbo-lyrics", "Alinhamento local de letra conhecida em voz isolada", "Código MIT; licenças dos pesos devem ser verificadas individualmente"),
         new AiEngineSource("sherpa-onnx", "sherpa-onnx", "k2-fsa/sherpa-onnx", "Runtime local multiplataforma, ASR, VAD e forced alignment", "Apache-2.0 no código; conferir licença de cada modelo"),
