@@ -2522,3 +2522,28 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Não alterar a origem dos arquivos, não commitar áudio ou letras protegidas. Hashes distintos só rejeitam duplicatas byte a byte; reencodes da mesma gravação ainda exigem confirmação humana de independência musical e autorização.
 - J22 proposto: fluxo de aceite real dentro da aba IA, sem terminal visível, para selecionar três gravações autorizadas e letras exatas, executar duas rodadas por gravação, exportar pacote de evidências local e importar anotações independentes/adjudicadas. Preservar dados no computador do usuário; nenhum áudio/letra deve ser enviado ao GitHub.
 - Pontuação permanece 92/100: 6 pontos de avaliação acústica real e 2 pontos de aceite físico Windows/Holyrics ainda não concedidos. O runner/benchmark e testes sintéticos não substituem gravações autorizadas, anotações independentes e projeção física.
+
+
+# RETOMADA — Estúdio IA conversacional + sincronismo prévio (08/12/2026)
+
+Plano integral: `docs/PLANO_RECONSTRUCAO_ESTUDIO_IA_E_SYNC_PREVIO_2026-12-08.md`.
+
+## CI e HEAD confirmados
+- Principal: `feature/ai-sync-original-left`, SHA `dd2412780f4f813c9d511c7ce34844ceb496a000`, Windows #2996/run `48087894135`, SUCCESS. Artefatos: Windows x64 `16183045244`; portable `16183085171`; installer `16181992122`.
+- Equipe: `feature/ai-sync-equipe-right`, SHA `36ce1a22a0532e1944239c4afc31b1ba969c0edb`, Windows #2998/run `48089131301`, SUCCESS. Artefatos: Windows x64 `16179484639`; portable `16180118510`; installer `16181242478`.
+- Nos dois runs, cloud-worker-tests e build SUCCESS. Isso não comprova aceite real de chat, geração, sincronismo, tremulação ou Holyrics.
+
+## Situação honesta
+- IA: Google embutido; Imagens/Vídeos sem geração comprovada; ComfyUI localhost:8188 indisponível; Projetos vazio; Motores sem prova de runtime ativo; Atualizações precisa explicitar hash/licença/instalação; botão IA encaminha incorretamente.
+- Sync: usuário demonstrou letra e gravação de canções diferentes associadas. Requisito não atendido. Playback instrumental exige referência cantada compatível e transferência temporal validada.
+- Pedidos: tremulação vertical reportada; causa ainda não diagnosticada.
+- Score 92/100. B2 acústico (6 pontos) e aceite físico Windows/Holyrics (2 pontos) pendentes.
+
+## Próxima sequência
+1. IA-0: mapear views, handlers, navegação, motores, contratos, persistência e estado dos runtimes.
+2. SYNC-0: rastrear as três entradas até fingerprint, identificação de versão, fonte da letra, ASR de canto, alinhamento, transferência playback, timeline e projeção.
+3. PED-0: reproduzir e isolar causa da tremulação.
+4. Registrar arquivos/diff mínimo e pré-registro; então implementar seletivamente nas duas branches.
+5. Atualizar Ajuda/testes, verificar CI e artefatos de ambas; manter B2/aceite físico separados.
+
+Proteções: preservar layouts Principal esquerda/Equipe direita; não alterar main, não fazer merge, não tocar Android/APK/DeX. Alterações visuais limitadas ao workspace IA solicitado; Ao Vivo/Próxima/Pedidos somente para integração mínima do sync e correção comprovada da tremulação. Não projetar letra ambígua nem elevar score por CI/testes sintéticos.
