@@ -2127,3 +2127,21 @@ Artefatos:
 - Instalador: 16213772354 (62.62 MB).
 
 A Principal agora tem evidência automatizada de inferência Qwen3 local com saída externa bloqueada. Repetir o mesmo teste na Equipe é obrigatório antes de marcar a capacidade offline como validada nas duas variantes.
+
+
+## MEMÓRIA CRONOLÓGICA — 08/12/2026 — Run #3037 e especificação de sincronismo unificado
+
+- Usuário enviou Windows build #3037, run ID `48159650957`, commit `6fcf9389aab707fb5aa0c16211f4cc111626a837`, branch `feature/ai-sync-original-left`. Run completed/success; jobs cloud-worker-tests e build SUCCESS.
+- Commit separa fixtures de teste: Turbo-Lyrics com letra sem cabeçalhos de seção; mVocalToolkit com letra sectioned. Não altera algoritmo de produção, não prova precisão acústica.
+- Foi explicado ao usuário que Ao Vivo, Próxima Música e Pedidos devem ser três portas de entrada do mesmo pipeline, com identificação exata de mídia, letra, áudio, timeline, cache por hashes/versões, estados e NeedsReview em caso de divergência.
+- Fluxo Ao Vivo: carregar mídia, identificar vídeo e gravação, localizar letra, analisar e alinhar, verificar cues e acompanhar relógio real do playback.
+- Fluxo Próxima Música: pesquisar YouTube, preparar timeline antecipadamente para o mesmo Video ID/gravação/letra; não reutilizar timeline de outra versão.
+- Fluxo Pedidos: receber solicitação, resolver identidade/link/letra, preparar no mesmo motor e controlar estados recebido/identificado/em preparação/validado/precisa revisão/pronto/erro.
+- Tecnologias integradas/documentadas: Whisper.NET/Whisper ASR, WhisperX/forced alignment, WordCueAligner e timeline/validação de cues. Testes sintéticos/lexicais já cobrem parte da robustez.
+- Candidatos pesquisados mas não declarados integrados: mVocalToolkit (SOFA, HuBERTFA, TIFA, MCFL, mRefiner), MFA, turbo-lyrics/CTC, Demucs, librosa, whisper.cpp e Basic Pitch. Necessitam auditoria de licença e benchmark em canto PT-BR.
+- Não fazer média cega de engines. Orquestrador/adaptadores devem preservar proveniência e comparar cobertura, fronteiras, fonemas, refrões, onsets e drift; desacordo mantém NeedsReview.
+- Usuário também reafirmou IA híbrida online/offline, chat contextual, geração local de imagens/vídeos e upgrade de modelos/runtime. Estado comprovado: chat local Qwen3-0.6B/llama.cpp testado na Principal no run #3030; run #3035 / 48157631054 / SHA 63af0dd14080f7eeb6b4e2a35cca2f2e17074789 passou inferência com saída externa bloqueada e teste de histórico. Isso não comprova paridade na Equipe, qualidade geral do chat ou geração de imagem/vídeo. Biblioteca offline e WebView2 existentes; runtime visual não comprovado.
+- Score musical permanece 92/100. 6 pontos acústicos aguardam 3 gravações autorizadas PT-BR, letras exatas, 2 anotações independentes, adjudicação, 2 execuções e métricas; 2 pontos aguardam teste físico Windows/Holyrics.
+- Pedido de pesquisa ampla inclusive Dark Web foi interpretado como desejo por pesquisa técnica rigorosa. Registrar pesquisa apenas em fontes legítimas: repositórios/documentação aberta, papers, benchmarks e APIs autorizadas. Não usar Dark Web, dumps/credenciais/modelos não autorizados ou mecanismos de bypass; não contornar DRM, login, licença, paywall, rate limit ou endpoints privados.
+- Atualizado `docs/COMANDO_RETOMADA_IA_MULTIMODAL_E_SYNC.md` com commit documental `708af78301acde04627bdc28744c75fde152dd70` e `RETOMADA_ATUAL.md` com commit `514818c21e04ce1eca0cb61238e9d0690625bc59` na branch Principal.
+- Próxima ação: auditar SYNC-S3, estado atual de ambas as branches e teste offline estrito na Equipe; depois mapear o fluxo real Ao Vivo/Próxima/Pedidos antes de modificar o código. Não alterar main, não misturar Android/ArteMica/quizzes, não alterar layouts.
