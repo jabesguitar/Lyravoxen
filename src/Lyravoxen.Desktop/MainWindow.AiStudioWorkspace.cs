@@ -11,6 +11,8 @@ using Button = System.Windows.Controls.Button;
 using TextBox = System.Windows.Controls.TextBox;
 using ListBox = System.Windows.Controls.ListBox;
 using ComboBox = System.Windows.Controls.ComboBox;
+using Orientation = System.Windows.Controls.Orientation;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using Microsoft.Web.WebView2.Wpf;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
@@ -531,7 +533,7 @@ public partial class MainWindow
             var stack = new StackPanel();
             stack.Children.Add(new TextBlock { Text = "Diagnóstico deste computador", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold });
             var hardwareStatus = new TextBlock { Text = "Clique para identificar CPU, memória e instruções suportadas.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8) };
-            var hardwareButton = new Button { Content = "Analisar compatibilidade", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = HorizontalAlignment.Left };
+            var hardwareButton = new Button { Content = "Analisar compatibilidade", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
             hardwareButton.Click += async (_, _) =>
             {
                 var profile = await Task.Run(HardwareCapabilityService.GetLocalProfile);
