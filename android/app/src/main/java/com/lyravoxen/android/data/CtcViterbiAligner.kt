@@ -7,7 +7,8 @@ data class CtcTokenSpan(
     val tokenId: Int,
     val startFrame: Int,
     val endFrameExclusive: Int,
-    val meanPathProbability: Float
+    val meanPathProbability: Float,
+    val meanPathLogProbability: Float = 0.0f
 )
 
 data class CtcAlignmentResult(
@@ -138,6 +139,7 @@ object CtcViterbiAligner {
             if (start < 0 || end <= start || end > frameCount) return null
             val tokenId = tokens[index]
             var probabilitySum = 0.0
+            var logProbabilitySum = 0.0
             for (at in start until end) {
                 val pathLogProbability = if (tokenId == STAR_TOKEN_ID) {
                     starScores[at]
@@ -147,12 +149,14 @@ object CtcViterbiAligner {
                     max(logProbabilities[at * classCount + tokenId], blankScores[at])
                 }
                 probabilitySum += exp(pathLogProbability.toDouble())
+                logProbabilitySum += pathLogProbability.toDouble()
             }
             spans += CtcTokenSpan(
                 tokenId = tokenId,
                 startFrame = start,
                 endFrameExclusive = end,
-                meanPathProbability = (probabilitySum / (end - start)).toFloat()
+                meanPathProbability = (probabilitySum / (end - start)).toFloat(),
+                meanPathLogProbability = (logProbabilitySum / (end - start)).toFloat()
             )
         }
 
