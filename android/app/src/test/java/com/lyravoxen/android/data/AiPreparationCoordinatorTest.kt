@@ -60,7 +60,7 @@ class AiPreparationCoordinatorTest {
             )
             release.complete(ready())
             assertEquals(ready(), first.await())
-            assertEquals(ready(), second.await())
+            assertEquals(ready(), second!!.await())
             assertEquals(1, calls.get())
             assertTrue(feed.snapshot().any { it.stage == AiPreparationStage.Ready })
         } finally {
@@ -168,10 +168,10 @@ class AiPreparationCoordinatorTest {
             releaseBlocker.complete(Unit)
 
             blocker.await()
-            promoted.await()
-            promotedAgain.await()
-            next.await()
-            requestHandle.await()
+            promoted!!.await()
+            promotedAgain!!.await()
+            next!!.await()
+            requestHandle!!.await()
             assertEquals(listOf("blocker", "promoted", "next", "request"), order.toList())
         } finally {
             blocker.close()
