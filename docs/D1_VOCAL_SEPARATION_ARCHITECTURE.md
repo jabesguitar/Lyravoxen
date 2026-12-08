@@ -330,3 +330,11 @@ Pedido: avançar benchmark S1 sem inventar corpus ou resultados. Proposta técni
 - Equipe #2826: falha isolada em `tests/js/phone.test.mjs`, assertion de sincronização exata (217 ok, 1 falha); build não executado por dependência.
 - A investigação aponta condição de corrida no teste: o estado inicial oculto de `confirmbox` satisfaz a espera antes de `pollLive()` renderizar o status. Pré-registrado aguardar o texto do status no DOM. Não altera separação vocal, alinhador, runtime, launch ou layout.
 - Score permanece 92/100; testes UI não substituem benchmark acústico.
+
+
+## Validação Windows Principal — CI #2827 (2026-12-08)
+- Run `47977281557`, SHA `ef4d30a5cf8edbcd46fb25a3b006de5c1fd82e19`: `cloud-worker-tests` e `build` COMPLETED/SUCCESS.
+- Testes remotos móveis passaram após corrigir a espera assíncrona no Playwright; build Windows e três artefatos publicados: x64 ID `16131895342`, portable ID `16130833757`, installer ID `16131770147`.
+- Nenhuma mudança em separação vocal, engine, XAML ou geometria. O ajuste é somente de sincronização do teste.
+- A tela de abertura precisa de confirmação: o workflow continua gerando splash compacto, enquanto existem assets Windows 1920x1080 e oficial 1080x1920 não referenciados. Não tratar como entrega visual final até resolver.
+- Métricas acústicas e teste físico permanecem pendentes.
