@@ -3655,3 +3655,31 @@ Ver `docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md` para o c
 
 ### Comando permanente para próximas conversas
 Ao receber a última compilação do usuário, sem exigir mensagem separada de retomada: consultar o GitHub, confirmar PR/branch/HEAD/run mais recente, ler os documentos de continuidade e este checkpoint, auditar XML/APK/hash, retomar do primeiro bloqueador e executar o máximo de lotes/ações seguras possível. Não reiniciar, não repetir gates aprovados, não alterar main/Windows, não fazer merge, não cancelar CI ativa. Toda mudança Windows posterior à criação do DeX deve ser inventariada e portada ao Android quando aplicável; usar somente o layout Windows novo como referência e manter o shell DesktopWorkspace/DeX próprio quando melhor. Antes do limite da conversa, atualizar os registros e deixar o comando completo dentro destes arquivos.
+
+## Atualização — SYNC-J23 aberto e CI #914 em execução (08/12/2026)
+
+- PR #145: https://github.com/jabesguitar/Lyravoxen/pull/145
+- Branch Android: feature/android-sync-j23-occurrence-parity
+- HEAD: fe267a4cdce225dedf28fd2e61080be521e8a02f
+- Base empilhada: PR #144 / PBOX-6W / SHA 6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5
+- Run Android #914 / ID 48094839798: IN_PROGRESS; não declarar compilação/testes aprovados até conclusão terminal e auditoria de XML/APK.
+- Código adicionado: WordCue, WordCueTimelineValidator, VocalAlignmentComparisonService e LyricOccurrenceIndexer em Kotlin, mais testes para ocorrência de refrão, camada lead/backing, fallback legado, identidade incompleta, sobreposição, limites, acentos, métricas e estrofes.
+- O comparador é diagnóstico, não gera timestamps, não altera perfis e exige revisão humana. LCS usa matriz compacta de direção (1 byte/célula) com duas linhas de DP para reduzir memória em dispositivos antigos.
+- O PR permanece draft/sem merge; não alterar main nem Windows.
+
+### Auditoria de paridade Windows IA — J19 a J23
+- J19/J20 no Windows: retenção fail-safe de backups de runtime, AsyncSemaphoreLease, RuntimeModelPathGuard, prevenção de path traversal/reparse points e integração do lease em preparação/alinhamento. Android ainda não possui runtime de engine IA equivalente; portar sem copiar semântica WPF, com diretórios privados Android, atomicidade, cancelamento e recuperação.
+- J21/J22 no Windows: BenchmarkCorpusManifest schema 2, três gravações distintas, caminhos confinados, consentimento/direitos e SHA-256 de áudio e letra; testes para duplicatas, path traversal, symlink/reparse point e hash divergente. Android ainda não tem validador equivalente nem fluxo local de aceite do corpus; próximo pacote após J23.
+- J23 no Windows: SectionId/OccurrenceId/Layer e comparador por identidade; implementação Android agora está na PR #145, CI #914 pendente.
+- A branch Equipe contém commit J23 36ce1a22a0532e1944239c4afc31b1ba969c0edb. A Principal tem estado de código separado; confirmar espelhamento Windows sem fazer alterações nela.
+- O identificador "MyA" solicitado pelo usuário não foi localizado como literal em buscas de código do repositório; manter no inventário como recurso a localizar, sem adivinhar seu significado.
+
+### Pesquisa open-source registrada
+- Novo documento: docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md
+- whisper.cpp MIT é candidato ASR Android via NDK/JNI; manter ASR separado de forced alignment.
+- wav2vec2 PT-BR Apache-2.0 é candidato experimental, mas pesos grandes e treino em fala, não canto; sem aprovação acústica.
+- ONNX Runtime Mobile CPU/XNNPACK/NNAPI candidato para CTC com benchmark por OEM.
+- Não usar MMS-FA CC-BY-NC, nem depender de desktop privilegiado/root/Shizuku; manter Presentation/DisplayManager e shell DeX próprio.
+
+### Regra de continuidade e layout — reforço
+O usuário só enviará a última compilação; consultar GitHub e documentos sem pedir mensagem separada. Portar ao DeX toda atualização Windows posterior à criação do DeX quando aplicável. Se reutilizar referências visuais Windows, usar somente o layout novo; preservar DesktopWorkspace/DeX próprio quando melhor. Não tocar Windows.
