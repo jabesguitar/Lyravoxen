@@ -61,6 +61,9 @@ class AiPreparationCoordinator<T>(
         var references: Int = 0
     )
 
+    private val workerLimit = workerCount.also {
+        require(it > 0) { "At least one preparation worker is required." }
+    }.coerceAtMost(2)
     private val lock = Mutex()
     private val queue = PriorityQueue<QueueEntry<T>>(
         compareBy<QueueEntry<T>> { it.priority.weight }.thenBy { it.sequence }
@@ -68,12 +71,8 @@ class AiPreparationCoordinator<T>(
     private val signal = Channel<Unit>(Channel.UNLIMITED)
     private val inFlight = mutableMapOf<String, PreparationJob<T>>()
     private val sequence = AtomicLong(0)
-    private val workers = List(workerCount.coerceIn(1, 2)) {
+    private val workers = List(workerLimit) {
         scope.launch { workerLoop() }
-    }
-
-    init {
-        require(workerCount > 0) { "At least one preparation worker is required." }
     }
 
     fun statuses() = statusFeed.statuses
@@ -88,10 +87,7 @@ class AiPreparationCoordinator<T>(
         require(videoId.isNotBlank()) { "Video ID obrigatório." }
         val normalizedId = videoId.trim()
         val key = mode.name.lowercase() + ":" + normalizedId.lowercase()
-        val selected: PreparationJob<T>
-        var queuedStatus: AiPreparationStatus
-
-        lock.withLock {
+        val (selected, queuedStatus) = lock.withLock {
             val existing = inFlight[key]
             if (existing != null) {
                 existing.force = existing.force || force
@@ -100,17 +96,15 @@ class AiPreparationCoordinator<T>(
                     existing.revision++
                     enqueue(existing)
                 }
-                selected = existing
                 existing.references++
-                queuedStatus = status(existing, if (existing.running)
+                existing to status(existing, if (existing.running)
                     AiPreparationStage.FindingLyrics else AiPreparationStage.Queued)
             } else {
                 val created = PreparationJob<T>(key, normalizedId, mode, priority, force)
                 created.references = 1
                 inFlight[key] = created
                 enqueue(created)
-                selected = created
-                queuedStatus = status(created, AiPreparationStage.Queued)
+                created to status(created, AiPreparationStage.Queued)
             }
         }
 
@@ -137,9 +131,10 @@ class AiPreparationCoordinator<T>(
         cancelled?.let(statusFeed::publish)
     }
 
-    private suspend fun enqueue(job: PreparationJob<T>) {
+    /** Called only while holding lock; trySend is non-blocking and safe for concurrent callers. */
+    private fun enqueue(job: PreparationJob<T>) {
         queue.add(QueueEntry(job, job.revision, job.priority, sequence.incrementAndGet()))
-        signal.send(Unit)
+        signal.trySend(Unit)
     }
 
     private suspend fun workerLoop() {
