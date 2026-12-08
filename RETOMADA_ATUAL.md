@@ -2046,3 +2046,11 @@ Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs
 - Causa provável confirmada pelo fluxo do teste: aguarda `confirmbox` oculto antes de aguardar o `pollLive()` assíncrono; o elemento já inicia oculto. Ajuste planejado: esperar explicitamente `#nstatus` conter `Sincronização salva pronta` antes das assertions relacionadas.
 - Arquivo planejado: `tests/js/phone.test.mjs` somente; aplicar nas duas branches. Não tocar no app, `MainWindow.xaml`, launch screen, navegação ou layout. Após pré-registro, alterar teste e executar CI em cada variante.
 - Pendências acústicas e físicas continuam: três gravações autorizadas PT-BR, seis execuções, duas anotações independentes por gravação, adjudicação e teste Windows/Holyrics/projeção. Score 92/100.
+
+
+## CI #2827 — Principal concluída (2026-12-08)
+- HEAD validado: `ef4d30a5cf8edbcd46fb25a3b006de5c1fd82e19`; run `47977281557` / #2827 COMPLETED/SUCCESS; jobs `cloud-worker-tests` e `build` SUCCESS.
+- Correção Playwright: espera explícita por `#nstatus` conter `Sincronização salva pronta` antes de validar a confirmação; página remota móvel passou. O ajuste foi aplicado nas duas branches.
+- Artefatos: Windows x64 ID `16131895342` (88,001,274 bytes); portable ID `16130833757` (88,001,683 bytes); installer ID `16131770147` (62,543,737 bytes). Todos não expirados na consulta.
+- Pendência visual: CI executa `New-Splash.ps1` para gerar `LyravoxenSplash_Compact.png`, atualmente referenciado no `.csproj`. O repositório também contém splash Windows 1920x1080 e oficial 1080x1920 não referenciados. Confirmar qual é o splash Windows aprovado antes de declarar entrega visual final.
+- Não houve alteração de layout/XAML ou launch nesta correção. Score 92/100; testes reais PT-BR e Holyrics continuam pendentes.
