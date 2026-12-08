@@ -2532,3 +2532,14 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - N2 inicial SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6`; run #3043 / `48162691833`: cloud-worker-tests SUCCESS e OfflineTests Windows SUCCESS, mas build parou no smoke Qwen3 por assertion excessivamente literal (`LYRAVOXEN_LOCAL_OK` vs resposta `LYRAVOXEN OK.`). Falha era do teste de formato, não dos testes N2.
 - N4 ajustou o smoke para validar resposta não vazia/limitada e presença do sentinela `LYRAVOXEN`, mantendo hash, inferência local e histórico. SHA `d0299e08d42ac42a8e3e45c5be323ff9f0c6ba71`; Windows build #3044 / run `48163479605` SUCCESS em cloud-worker-tests e build.
 - Artefatos: Windows x64 `16219341497`, portable `16220261454`, installer `16217258193`. A paridade de chat offline agora tem evidência de CI nesta branch para o smoke atual. Score musical permanece 92/100.
+
+
+## Resultado N3 — Equipe (08/12/2026)
+- Run #3048 / `48164978468` / SHA `23dda379229ae73350817118abfbcf0348d619b3` SUCCESS para contrato pareado e testes unitários iniciais; execução posterior com UI #3050 / `48166270433` / SHA `5ba14d79c5b971863738f59440f1ad9b3cac58d2` SUCCESS nos dois jobs.
+- Artefatos #3050: Windows x64 `16221365337`, portable `16219083709`, installer `16218808752`.
+- Painel Equipe agora compara mVocalToolkit × Turbo-Lyrics somente quando SHA-256 do áudio e da letra coincidem. Comparação diagnóstica; NeedsReview obrigatório, sem promoção automática.
+
+## Pré-registro N5 — métricas de concordância entre anotadores humanos
+- Mesmo escopo da Principal: calcular comparação de todos os pares independentes de anotações com `VocalAlignmentComparisonService`; expor pair count, matched/missing/extra, lexical agreement e mediana/P95/máximo da diferença absoluta das fronteiras de palavras.
+- Comparabilidade impossível => benchmark inelegível; diferenças lexicais/temporais válidas são registradas, não escondidas nem convertidas em aprovação automática. Adjudicador continua referência; NeedsReview permanece obrigatório.
+- Testes com 2/3 anotadores, alinhamento igual, desvio temporal, omissões/extras e falta de interseção. Portar no serviço/testes sem alterar layout Equipe. Score permanece 92/100.
