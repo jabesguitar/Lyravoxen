@@ -58,6 +58,9 @@ object CtcAlignmentQualityGate {
         if (alignment == null || frameCount <= 0 || alignment.spans.isEmpty()) {
             return invalid("Alignment or frame count is empty.")
         }
+        if (!alignment.totalLogProbability.isFinite() || alignment.totalLogProbability > 1.0e-3f) {
+            return invalid("Total CTC log probability is invalid.")
+        }
 
         var previousEnd = 0
         var nonWildcardFrames = 0
@@ -67,6 +70,8 @@ object CtcAlignmentQualityGate {
                 span.startFrame < 0 ||
                 span.endFrameExclusive <= span.startFrame ||
                 span.endFrameExclusive > frameCount ||
+                !span.meanPathProbability.isFinite() ||
+                span.meanPathProbability !in 0.0f..1.0f ||
                 !span.meanPathLogProbability.isFinite() ||
                 span.meanPathLogProbability > 1.0e-3f
             ) return invalid("Alignment contains invalid, overlapping or out-of-range spans.")
