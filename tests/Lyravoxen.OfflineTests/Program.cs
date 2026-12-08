@@ -1652,7 +1652,7 @@ static void TestHardwareCapabilitySnapshot(string root)
     Assert(missing.VolumeReady == existing.VolumeReady,
         "U2b consulta o volume mesmo quando a pasta de staging ainda não existe");
 
-    var invalid = HardwareCapabilityService.GetStorageSnapshot("\\0");
+    var invalid = HardwareCapabilityService.GetStorageSnapshot("\0");
     Assert(!invalid.VolumeReady && invalid.FailureReason?.StartsWith("storage_query_failed_", StringComparison.Ordinal) == true,
         "U2b converte caminho inválido em diagnóstico sem interromper o aplicativo");
 }
