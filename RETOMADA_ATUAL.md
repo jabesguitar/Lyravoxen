@@ -1,5 +1,13 @@
 
 
+## 08/12/2026 — N6 provenance hardening: implementação enviada
+
+- N6 foi reforçado: toda métrica exige produtor/versão, SHA-256 do producer payload, evidence artifact, benchmark manifest, evaluation method/version e calibration report. O validator verifica os hashes e os vínculos com a attestation do bundle.
+- PromotionPolicy agora exige IAlignmentEvidenceTrustProvider externo e attestation que vincule calibration id, report hash, benchmark manifest hash, evaluator id/version. Sem provider, retorna BLOCKED. O provedor de teste é fake e só verifica a lógica; não é um validador real de benchmark nem prova de qualidade acústica.
+- Arquivos alterados neste escopo: AutonomousAlignmentContracts.cs e OfflineTests/Program.cs; testes atualizados para ausência de trusted provider bloqueada e fake provider de teste. Sem UI/layout/player.
+- Próxima ação: espelhar o mesmo commit nas duas branches via Git Data API (um commit por variante), executar #CI; em caso de regressão corrigir e revalidar. N7 só começa após esse gate estabilizar.
+
+
 ## 08/12/2026 — Hardening da proveniência do N6 antes do N7
 
 - Pedido vinculante: o usuário não quer alinhar/corrigir palavras e timestamps manualmente; a integração deve detectar conflitos e reprocessar automaticamente. Não promover uma métrica declarada pela própria engine sem proveniência verificável.

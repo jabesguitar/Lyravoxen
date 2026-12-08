@@ -1793,6 +1793,11 @@ static void TestAutonomousAlignmentEvidenceContracts()
         id, "1.0.0", id + "-pt", "rev-1", "MIT", "Apache-2.0",
         new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "pt-BR" },
         true, true, true, true, true, true);
+    AlignmentMetricProvenance Provenance() => new(
+        "trusted-test-evaluator", "1.0.0", modelHash, modelHash, modelHash,
+        "test-harness", "1.0.0", "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd");
+    AlignmentCandidateMetric Metric(AlignmentEvidenceDimension dimension, double value, string unit) =>
+        new(dimension, value, unit, calibration) { Provenance = Provenance() };
     AlignmentCandidate Candidate(string id) => new(
         id, id, "1.0.0", id + "-pt", "rev-1",
         audioHash, lyricsHash, modelHash, "pt-BR",
@@ -1804,16 +1809,21 @@ static void TestAutonomousAlignmentEvidenceContracts()
         }).ToArray(),
         new[]
         {
-            new AlignmentCandidateMetric(AlignmentEvidenceDimension.Acoustic, 0.95, "normalized", calibration),
-            new AlignmentCandidateMetric(AlignmentEvidenceDimension.Structural, 1.0, "ratio", calibration),
-            new AlignmentCandidateMetric(AlignmentEvidenceDimension.Temporal, 0.98, "normalized", calibration)
+            Metric(AlignmentEvidenceDimension.Acoustic, 0.95, "normalized"),
+            Metric(AlignmentEvidenceDimension.Structural, 1.0, "ratio"),
+            Metric(AlignmentEvidenceDimension.Temporal, 0.98, "normalized")
         });
     AlignmentEvidenceBundle Bundle() => new(
         1, "recording-ptbr-01", audioHash, lyricsHash, "pt-BR", 10,
         AlignmentEvidenceValidator.CountWords(lyrics), lyrics,
         new[] { Engine("engine-a"), Engine("engine-b") },
         new[] { Candidate("engine-a"), Candidate("engine-b") },
-        calibration, true, now);
+        calibration, true, now)
+    {
+        CalibrationAttestation = new AlignmentCalibrationAttestation(calibration,
+            "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            modelHash, "trusted-test-evaluator", "1.0.0")
+    };
 
     var valid = Bundle();
     var validResult = AlignmentEvidenceValidator.Validate(valid);
@@ -1869,7 +1879,7 @@ static void TestAutonomousAlignmentEvidenceContracts()
     {
         Candidates = new[] { Candidate("engine-a") with
             {
-                Metrics = new[] { new AlignmentCandidateMetric(AlignmentEvidenceDimension.Acoustic, double.NaN, "ratio", calibration) }
+                Metrics = new[] { Metric(AlignmentEvidenceDimension.Acoustic, double.NaN, "ratio") }
             }, Candidate("engine-b") }
     };
     Assert(AlignmentEvidenceValidator.Validate(badMetric).Errors.Contains("candidate_metric_invalid"),
@@ -1901,7 +1911,7 @@ static void TestAutonomousAlignmentEvidenceContracts()
     {
         Candidates = new[] { Candidate("engine-a") with
             {
-                Metrics = new[] { new AlignmentCandidateMetric(AlignmentEvidenceDimension.Lexical, 0.99, "ratio", calibration) }
+                Metrics = new[] { new AlignmentCandidateMetric(AlignmentEvidenceDimension.Lexical, 0.99, "ratio", calibration) { Provenance = Provenance() } }
             }, Candidate("engine-b") }
     };
     var incompleteDecision = AutonomousAlignmentPromotionPolicy.Evaluate(incompleteCandidate, "engine-a", calibration);
@@ -1919,14 +1929,29 @@ static void TestAutonomousAlignmentEvidenceContracts()
     Assert(timeoutValidation.IsValid,
         "N6 preserva timeout como estado diagnóstico sem contaminar identidade da evidência");
 
-    var decision = AutonomousAlignmentPromotionPolicy.Evaluate(valid, "engine-a", calibration);
-    Assert(decision.Status == AlignmentPromotionStatus.Approved && decision.CanApplyAutomatically &&
-           decision.EvidenceCandidateIds.Count == 2,
-        "N6 somente libera promoção quando todas as evidências calibradas e holdout estão presentes");
+    var untrustedDecision = AutonomousAlignmentPromotionPolicy.Evaluate(valid, "engine-a", calibration);
+    Assert(untrustedDecision.Status == AlignmentPromotionStatus.Blocked &&
+           untrustedDecision.FailedGates.Contains("calibration_attestation_untrusted") &&
+           !untrustedDecision.CanApplyAutomatically,
+        "N6 bloqueia promoção sem provedor confiável configurado");
+
+    var trustedDecision = AutonomousAlignmentPromotionPolicy.Evaluate(valid, "engine-a", calibration,
+        trustProvider: new TestAlignmentEvidenceTrustProvider());
+    Assert(trustedDecision.Status == AlignmentPromotionStatus.Approved &&
+           trustedDecision.EvidenceCandidateIds.Count == 2,
+        "N6 permite testar a política com provider falso; isso não comprova sincronismo real");
 }
 
 sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
 {
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         => Task.FromResult(respond(request));
+}
+
+
+sealed class TestAlignmentEvidenceTrustProvider : IAlignmentEvidenceTrustProvider
+{
+    public bool IsTrusted(AlignmentCalibrationAttestation attestation) =>
+        attestation.EvaluatorId == "trusted-test-evaluator" &&
+        attestation.CalibrationId == "ptbr-singing-cal-v1";
 }

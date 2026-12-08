@@ -5650,3 +5650,11 @@ Score funcional musical permanece 92/100 (não aumenta por contrato ou testes si
 - Alteração planejada antes do código: acrescentar provenance record por métrica (producer id/version/hash, evidence artifact SHA-256, benchmark manifest SHA-256, evaluation method id/version e calibration id); validator exige provenance coerente com bundle; promoção exige trust provider externo configurado, que confirme o relatório de calibração/holdout. Sem provider confiável, promoção deve continuar BLOCKED. O teste positivo usa fake trust provider somente para testar a função, não prova evidência acústica.
 - Arquivos de código planejados: AutonomousAlignmentContracts.cs, tests/Lyravoxen.OfflineTests/Program.cs; csproj só se arquivos auxiliares forem criados. Portar igualdade para Principal/Equipe em um commit consolidado por branch; não tocar UI/layout/player.
 - Contexto N7: infraestrutura deve reutilizar EngineExecutorContract, WorkerProcessLifecycle e HardwareCapabilityService; N7 apenas coordena em shadow, sem auto-promoção nem aplicação a projeção. Engines Qwen3-ASR e separador vocal serão adapters posteriores em N8; Turbo-Lyrics não pode depender de seleção manual do stem.
+
+
+## 08/12/2026 — N6 provenance hardening: implementação enviada
+
+- N6 foi reforçado: toda métrica exige produtor/versão, SHA-256 do producer payload, evidence artifact, benchmark manifest, evaluation method/version e calibration report. O validator verifica os hashes e os vínculos com a attestation do bundle.
+- PromotionPolicy agora exige IAlignmentEvidenceTrustProvider externo e attestation que vincule calibration id, report hash, benchmark manifest hash, evaluator id/version. Sem provider, retorna BLOCKED. O provedor de teste é fake e só verifica a lógica; não é um validador real de benchmark nem prova de qualidade acústica.
+- Arquivos alterados neste escopo: AutonomousAlignmentContracts.cs e OfflineTests/Program.cs; testes atualizados para ausência de trusted provider bloqueada e fake provider de teste. Sem UI/layout/player.
+- Próxima ação: espelhar o mesmo commit nas duas branches via Git Data API (um commit por variante), executar #CI; em caso de regressão corrigir e revalidar. N7 só começa após esse gate estabilizar.
