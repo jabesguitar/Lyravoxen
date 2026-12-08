@@ -1,5 +1,16 @@
 
 
+## 08/12/2026 — N7.1/N7.2 implementados; CI em validação
+
+- Código criado: src/Lyravoxen.Desktop/Services/AutonomousAlignmentOrchestrator.cs. Define IAutonomousAlignmentEngineAdapter, request/result/report, filtros de elegibilidade (canto, letra de referência, timestamps de palavra, idioma, instalação, licença conhecida e hashes SHA-256), cálculo de hashes reais de áudio/letra, staging por engine, limite de concorrência baseado em HardwareCapabilityService, timeout por engine, budget global, cancelamento e coleta shadow-only. Não altera cues/projeção/UI.
+- Teste OfflineTests adicionado para dois adapters de teste, identidade exata, concorrência limitada e exclusão de licença desconhecida. Fakes só testam scheduler/contratos, não precisão musical.
+- Equipe commit de implementação/teste: e21f5362d04d577ae87ff06c854e3c6fb4f72308; HEAD posterior observado 182de9283a3dff8a7a4156c2a37860b4d3d8f3e6 (mudança adicional no harness para executar TestAutonomousAlignmentEvidenceContracts; preservar e auditar antes de portar). Run #3072 / 48178824195: cloud-worker-tests SUCCESS 21/21; build Windows em andamento no último check.
+- Principal commit de portagem seletiva: 5c8f4454916bda4d22ecf50dd267f6800af6e56c. Run #3071 / 48178819789: cloud-worker-tests SUCCESS 21/21; build Windows em andamento no último check.
+- Correção de portagem: Principal OfflineTests.csproj e Program.cs foram restaurados do HEAD validado 8244d382 e receberam somente a referência/método/teste N7; referências preexistentes AsyncSemaphoreLease e RuntimeModelPathGuard preservadas. O run #3070 falhou porque uma portagem ampla substituiu essas referências; corrigido seletivamente em #3071.
+- Run #3067 Team também falhou inicialmente por argumento ausente no fake AlignmentCandidate; fixture corrigido no commit e21f...; #3069 foi cancelado pelo commit seguinte. Não confundir esses runs intermediários com CI final.
+- N7.1/N7.2 ainda NÃO estão concluídos: aguardam builds Windows de #3072 e #3071. N7.3 cache e N7.4 retry/report ainda pendentes. Próxima ação: confirmar CI e revisar elegibilidade/proveniência antes de ampliar o orquestrador; sem adapters reais ainda, não há sincronização autônoma real em produção.
+
+
 ## N7 port — recuperação de diferenças pré-existentes na Principal (08/12/2026)
 
 - A CI Principal #3070 / run 48178392896 revelou que a portagem inicial do OfflineTests.csproj da Equipe sobrescreveu referências específicas que já existiam na Principal (AsyncSemaphoreLease.cs e RuntimeModelPathGuard.cs). Isso gerou erros de compilação em TurboLyricsLocalService; não são erros do novo orquestrador.
