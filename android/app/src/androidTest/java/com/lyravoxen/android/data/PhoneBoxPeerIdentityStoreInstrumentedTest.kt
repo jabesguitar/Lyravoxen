@@ -8,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -113,7 +112,7 @@ class PhoneBoxPeerPairingPanelInstrumentedTest {
             compose.waitUntil(5_000) {
                 store.find(fingerprint) != null &&
                     runCatching {
-                        compose.onNodeWithTag("phonebox-request-remove-peer", useUnmergedTree = true).assertExists()
+                        compose.onNodeWithTag("phonebox-request-remove-peer", useUnmergedTree = true).fetchSemanticsNode()
                         true
                     }.getOrDefault(false)
             }
