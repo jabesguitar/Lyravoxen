@@ -95,3 +95,49 @@ Somente `feature/ai-sync-original-left` e `feature/ai-sync-equipe-right`. Não a
 - CI comprova compilação/testes automatizados, não aceite real do chat, geração, sincronismo acústico, tremulação ou Holyrics.
 - Score permanece 92/100. Os 6 pontos B2 e 2 pontos de aceite físico continuam pendentes.
 - Próxima ação: auditoria IA-0/SYNC-0/PED-0 nas duas branches; identificar arquivos/contratos e causa real antes de implementar. Nenhum código alterado por este pré-registro.
+
+
+## Auditoria técnica inicial — código e tecnologias (08/12/2026)
+
+### Código atual — fatos confirmados na branch Principal (#2996)
+- `MainWindow.AiStudioWorkspace.cs`: `BuildResearchPanel()` cria WebView2 e transforma texto em URL `https://www.google.com/search?q=...`; não é chat/modelo conversacional.
+- `BuildProjectsPanel()` é apenas um StackPanel com texto fixo dizendo que não há tarefas persistidas; nenhum CRUD/armazenamento de projetos nessa tela.
+- `BuildGenerationPanel()` faz health check do ComfyUI, lista checkpoint e envia `/prompt` para imagem ou Wan vídeo; exibe prompt_id, mas não consulta histórico/resultado para trazer a mídia à UI. `ComfyUiLocalService` usa endpoint fixo loopback 127.0.0.1:8188.
+- `BuildEnginePanel()` mostra perfil de hardware, catálogo de candidatos e botão de health check mVocalToolkit; catálogo não é prova de instalação/execução.
+- `BuildUpdatesPanel()` faz catálogo e download para staging, bloqueando artefato sem SHA-256; mantém corretamente o estado “sem ativar”. Não confundir download validado com runtime ativado.
+- `OpenAiQuickPanel_Click` chama `OpenAiStudioWorkspace()`. Na segunda abertura, o método apenas seleciona `AiWorkspaceTab` e retorna, sem trocar o painel interno. Portanto reabre o último painel selecionado (por exemplo, Atualizações); a primeira abertura inicia em “music”. Isso explica o destino incorreto observado e deve ser corrigido por roteamento explícito para a conversa.
+- O cabeçalho atual tem título, subtítulo, seletor de modo e mensagem de status em linhas próprias; a navegação interna ocupa coluna fixa de 190 px. É possível compactar cabeçalho e navegação para liberar workspace, sem mexer nas geometrias externas das duas variantes.
+
+### Código atual — fatos confirmados no sincronismo
+- `AiPreparationCoordinator.WorkerLoopAsync` verifica biblioteca local, cache, perfis salvos e chama `LyricsPreviewService.CheckAsync/CheckOnlineAsync`. Não executa nessa cadeia a transcrição da voz cantada nem forced alignment.
+- `PrepareLocalAudioAsync` calcula fingerprint local, procura perfis pela composição e compara assinatura/arranjo. Perfil semelhante sem identidade exata fica NeedsReview; não cria automaticamente uma nova sincronização validada.
+- `MainWindow.AiPreparationIntegration.cs` consulta perfis locais e aplica apenas perfil Validated exato, preservando cues já salvas. É um mecanismo de recuperação/aplicação, não o pipeline completo de descoberta e alinhamento de nova gravação.
+- `MVocalToolkitClient.cs` tem CheckAsync, AlignAsync e GetJobAsync; não expõe endpoint de transcrição. Não há referência a MVocalToolkitClient em `MainWindow.AiSyncProfiles.cs` nem na integração principal. O adaptador está presente, mas não integrado ao orquestrador automático.
+- `WhisperXForcedAlignmentClient.AlignAsync` existe como worker local opcional, exige Python/modelo já configurados e retorna resultado para revisão. `MainWindow.AiSyncProfiles.cs` usa WhisperX em fluxo de perfil/revisão, com aprovação humana; não comprova pré-sincronização autônoma na chegada do link.
+- `LyricsPreviewService.IsSafeAutomaticMatch` exige sincronização, identidade de origem exata, artista compatível, score/margem e cues. A proteção contra aplicar letra ambígua existe, mas o mecanismo atual não demonstrou identificar e alinhar a nova versão cantada que o usuário enviou.
+
+### Pedidos — hipótese principal a reproduzir
+- `AiPreparation_StatusChanged` chama `RefreshRequestsWindow()` em cada evento de prioridade Request.
+- `RefreshRequestsWindow()` agenda `RebuildRequestsWindowContent()`, limpa/recria todos os cartões, restaura VerticalOffset e tenta devolver foco ao controle anterior.
+- Existem muitos outros caminhos que chamam refresh (45 ocorrências no arquivo analisado). A reconstrução completa repetida, combinada com restauração de scroll/foco, é o primeiro suspeito técnico da tremulação. Ainda requer reprodução controlada e teste; não registrar como causa definitiva antes da confirmação.
+
+### Paridade entre variantes
+- Arquivos compartilhados idênticos entre os SHAs de código Principal/Equipe: `MainWindow.AiPreparationIntegration.cs`, `Services/AiPreparationCoordinator.cs`, `Services/MVocalToolkitClient.cs`, `Services/WhisperXForcedAlignmentClient.cs`, `MainWindow.AiSyncProfiles.cs`.
+- Arquivos que diferem e exigem portagem seletiva/revisão separada: `MainWindow.AiStudioWorkspace.cs`, `MainWindow.xaml`, `MainWindow.Requests.cs`, `MainWindow.NextLyrics.cs`. Não copiar XAML de uma variante para outra.
+
+### Pesquisa externa de tecnologia — avaliação inicial, não decisão de dependência
+- mVocalToolkit (MIT no toolkit; motores/modelos têm licenças próprias): API local inclui transcrição, alinhamento SOFA/HubertFA/TIFA, separação vocal, refinamento e jobs/progresso/cancelamento. É candidato para unificar backend, mas a integração atual do Lyravoxen cobre somente health/alinhamento/status e precisa de extensão; verificar catálogo/modelos realmente disponíveis em português.
+- TIFA: código MIT, mas os pesos publicados aplicam CC BY-NC-SA 4.0 e os modelos públicos listados cobrem chinês, inglês, japonês e cantonês — não português. Não adotar seus pesos para PT-BR nem distribuir sem resolver licença/idioma.
+- MOSS-Music: modelo Apache 2.0 com transcrição de letras e compreensão musical; o quickstart pede MOSS-Music 8B e serving SGLang/CUDA. Candidato de segunda opinião em computador/servidor com GPU, não runtime padrão para o PC antigo do usuário.
+- Singhouse: biblioteca `lyricsync` CTC Fusion usa quatro modelos/ensemble e publica benchmark de 41 ms mediano e 95,5% dentro de 0,2 s em 20 faixas Jamendo; app Singhouse é AGPL-3.0, biblioteca lyricsync indicada separadamente sob MIT. Investigar somente a biblioteca MIT, suas dependências/pesos e desempenho PT-BR; não incorporar o app AGPL.
+- ELYSY (MIT) demonstra pipeline local Demucs + WhisperX + editor e modo manual; é referência de fluxo, não prova de ASR de canto perfeito em português.
+- Chromaprint/AcoustID identifica áudio idêntico ou quase idêntico; útil para fingerprint/identidade, mas não resolve sozinho versões ou arranjos diferentes.
+- Limite do alinhamento: playback instrumental não contém fonemas; qualquer pipeline que prometa transcrever diretamente a letra do instrumental está errado. É necessário obter uma referência cantada compatível, alinhar nela e transferir os tempos ao playback com comparação de estrutura/andamento e validação.
+
+### Hardware observado na captura
+- Diagnóstico mostrado: Intel64 Family 6 Model 58, 4 processadores lógicos, cerca de 7,9 GB de memória disponível, AVX sim, AVX2 não, FMA não.
+- Esse perfil limita modelos grandes e geração local de vídeo/imagens. Não prometer MOSS-Music 8B ou Wan 2.1 como execução local viável nesse computador. O app deve detectar incompatibilidade e oferecer runtime em outro computador/servidor do próprio usuário, ou declarar a função indisponível; não depender de API paga escondida.
+
+### Conclusão da auditoria inicial
+- Pesquisa e Projetos são comprovadamente incompletos; Imagens/Vídeos têm enqueue local sem recuperação integrada do resultado; botão IA reabre o último painel; o pipeline automático de sincronismo não está conectado à cadeia ASR+alinhamento de canto; tremulação tem um suspeito claro, ainda não reproduzido.
+- Nenhum código de produto foi alterado nesta auditoria. Próximo lote: corrigir o roteamento e redesenhar/implementar chat real após decidir runtime conversacional compatível; em paralelo, mapear o caminho de mídia e integrar transcrição/alinhamento vocal em uma orquestração com validação. PED-0 deve começar com reprodução e instrumentação.
