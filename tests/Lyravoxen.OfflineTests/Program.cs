@@ -949,6 +949,60 @@ var benchmarkIneligible = LyricSyncBenchmarkService.AnalyzeRecording("recording-
 Assert(!benchmarkIneligible.Eligible && !benchmarkIneligible.MedianLatencyMilliseconds.HasValue,
     "S1 refuses to publish benchmark metrics without human and repeated-run gates");
 
+var benchmarkInvalidHuman = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0] with { Cues = Array.Empty<WordCue>() },
+        benchmarkAnnotations[1],
+        benchmarkAnnotations[2]
+    }, benchmarkRuns);
+Assert(!benchmarkInvalidHuman.Eligible && !benchmarkInvalidHuman.LexicalCoverage.HasValue &&
+       benchmarkInvalidHuman.Issues.Any(issue => issue.Contains("valid word timeline", StringComparison.Ordinal)),
+    "N2 rejects an empty independent human annotation before publishing benchmark metrics");
+
+var benchmarkDuplicateAnnotator = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0],
+        benchmarkAnnotations[1] with { AnnotatorId = "annotator-a" },
+        benchmarkAnnotations[2]
+    }, benchmarkRuns);
+Assert(!benchmarkDuplicateAnnotator.Eligible &&
+       benchmarkDuplicateAnnotator.Issues.Any(issue => issue.Contains("two independent", StringComparison.Ordinal)),
+    "N2 requires two distinct human annotator identities");
+
+var benchmarkSharedAdjudicator = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0],
+        benchmarkAnnotations[1],
+        benchmarkAnnotations[2] with { AnnotatorId = "annotator-a" }
+    }, benchmarkRuns);
+Assert(!benchmarkSharedAdjudicator.Eligible &&
+       benchmarkSharedAdjudicator.Issues.Any(issue => issue.Contains("cannot be shared", StringComparison.Ordinal)),
+    "N2 requires an adjudicator identity separate from the independent annotators");
+
+var benchmarkDuplicateRuns = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    benchmarkAnnotations,
+    new[]
+    {
+        benchmarkRuns[0],
+        benchmarkRuns[1] with { RunId = "run-1" }
+    });
+Assert(!benchmarkDuplicateRuns.Eligible &&
+       benchmarkDuplicateRuns.Issues.Any(issue => issue.Contains("RunIds must be unique", StringComparison.Ordinal)),
+    "N2 rejects duplicated engine execution identities");
+
+var benchmarkInvalidRun = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    benchmarkAnnotations,
+    new[]
+    {
+        benchmarkRuns[0],
+        benchmarkRuns[1] with { Cues = Array.Empty<WordCue>() }
+    });
+Assert(!benchmarkInvalidRun.Eligible && !benchmarkInvalidRun.MedianLatencyMilliseconds.HasValue,
+    "N2 rejects invalid engine timelines without emitting partial metrics");
+
 var shadowOriginal = new[]
 {
     new WordCue { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça" },
