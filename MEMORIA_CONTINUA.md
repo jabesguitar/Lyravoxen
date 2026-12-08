@@ -5871,3 +5871,12 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Whisper.net NuGet 1.8.1 descreve runtime CPU x86/x64 exigindo AVX, AVX2, FMA e F16C; Whisper.net.Runtime.NoAvx é indicado para CPUs sem AVX. A aplicação inclui ambos os runtimes, mas ainda falta comprovar seleção automática em hardware sem AVX.
 - WhisperDiagnostics.cs já detecta F16C por CPUID, mas HardwareCapabilityProfile não expõe F16C ainda. Registrar como lacuna U4; qualquer alteração deve ser pré-registrada e validada nas duas variantes.
 - Evidências e URLs foram adicionadas em docs/L2_UPSTREAM_LICENSE_EVIDENCE.md. Licença do pacote e licença de pesos continuam separadas.
+
+
+## U2b — ambas variantes aprovadas; U4a F16C pré-registrado (08/12/2026)
+- Principal #3083 / run 48185155456 / SHA a23555ca4192eaf3d7f0718d2c7706bdc007c4d5: COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS.
+- Artefatos Principal: app x64 16227453950 (88,145,729 bytes); portable 16226809924 (88,142,586 bytes); installer 16229047693 (62,641,167 bytes).
+- Equipe #3082 / run 48184125619 / SHA 5b095d39b1ddb21a508ebf1f77a0b039468b631e: COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS. Artefatos: app x64 16228452151 (88,170,923 bytes); portable 16229345329 (88,168,815 bytes); installer 16226889056 (62,652,624 bytes).
+- U2b completo nas duas variantes: diagnóstico passivo de volume/staging; não cria diretório; testes cobrem caminho existente, ausente e NUL.
+- Próximo sublote U4a pré-registrado: expor F16C no HardwareCapabilityProfile, usando X86Base.CpuId com guarda X86Base.IsSupported e AVX; comparar fixture com a mesma consulta CPUID. Preservar construtor posicional, scheduler e runtime selection. Arquivos: HardwareCapabilityService.cs e OfflineTests/Program.cs nas duas variantes. Não alterar WhisperDiagnostics nem escolher runtime até testar.
+- Depois U4a: validar CPU sem AVX fisicamente/em runner especializado; avaliar se runtime NoAvx é realmente selecionado. U2c GPU continua pendente de provider Windows suportado e não deve ser simulado.
