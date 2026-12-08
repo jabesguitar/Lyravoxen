@@ -6,7 +6,11 @@ data class CtcWordCueBuildResult(
     val errors: List<String>
 )
 
-/** Converts character/subword token spans into word-level cues without changing lyric text. */
+/**
+ * Converts character/subword token spans into word-level cues without changing lyric text.
+ * Confidence remains 1.0 because the lyric text is supplied; alignmentScore stores raw mean CTC
+ * log-likelihood, not a probability, matching the Windows WordCue contract.
+ */
 object CtcWordCueBuilder {
     fun build(
         alignment: CtcAlignmentResult,
