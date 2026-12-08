@@ -119,7 +119,7 @@ class PhoneBoxPeerPairingPanelInstrumentedTest {
             }
             assertNotNull(store.find(fingerprint))
 
-            compose.onNodeWithTag("phonebox-request-remove-peer", useUnmergedTree = true)
+            compose.onNodeWithTag("phonebox-request-remove-peer")
                 .performScrollTo()
                 .assertIsDisplayed()
                 .performClick()
