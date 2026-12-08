@@ -2467,3 +2467,9 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Run #2988 / `48080585003` falhou no teste `J19 limpa par de rollback completo...`; log revelou que a asserção antiga permaneceu num segundo fixture `cleanup-retry`, apesar de a primeira ocorrência ter sido atualizada. A asserção nova para preservar backup passou.
 - Corrigida a segunda ocorrência no commit `13992c3df99111c3f3d392a243d5e4798409da60`: agora exige `RecoverInterruptedPromotion` retornar false e preservar diretório de backup + manifesto quando runtime ativo já é válido.
 - Aguardar CI nova (próximo run #2989 esperado), sem outros pushes de código até ficar terminal.
+
+
+## Correção J19 — terceiro teste com expectativa antiga (08/12/2026)
+- Run #2989 / `48080708105` falhou em `quarantineCleaned`: o teste ainda esperava excluir backup quando runtime ativo era válido. Os dois testes de retenção anteriores passaram.
+- Corrigido em `754b9a5d5767a5953dd2615fa5f11ac4c1aadc33`: o cenário `quarantineCleaned` agora exige que o backup de runtime e o manifesto `.rollback-*` permaneçam íntegros, alinhando todos os cenários com a decisão fail-safe.
+- Aguardar próximo run #2990 esperado e não empilhar novo código até o resultado terminal.
