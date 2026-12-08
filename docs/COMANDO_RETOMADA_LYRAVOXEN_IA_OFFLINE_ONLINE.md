@@ -55,3 +55,12 @@ Ao usuário enviar a última compilação/execução GitHub Actions, localizar o
 - Principal #3033 executa agora o teste de chat com saída externa bloqueada. Repetir na Equipe após a CI da Principal.
 - Próximo lote SYNC-S3: propagar identidade de ocorrência até WordCue e comparar por WordIndex/SectionIndex para impedir deslocamento de refrões repetidos; LCS somente como fallback legado; NeedsReview permanece ativo.
 - Score musical permanece 92/100 até benchmark acústico PT-BR e aceite físico Windows/Holyrics.
+
+
+## Correção de retomada — SYNC-S3 e firewall offline
+- Completar propagação do contrato existente SectionId/OccurrenceId/Layer na Equipe e portar para Principal.
+- LyricOccurrenceIndexer gera IDs estáveis; parsers Turbo/mVocal propagam; comparator usa SectionId+OccurrenceId+Layer+token; router preserva os campos.
+- Teste J23: primeira ocorrência repetida ausente, segunda corretamente pareada; Layer divergente rejeitado.
+- Principal #3033 falhou apenas na notação de RemoteAddress; #3034 valida CIDR. Repetir na Equipe após aprovação.
+- Não marcar operação offline estrita como concluída antes do firewall test passar.
+- Score musical permanece 92/100.

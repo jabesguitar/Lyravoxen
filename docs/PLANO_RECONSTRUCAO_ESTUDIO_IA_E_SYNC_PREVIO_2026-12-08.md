@@ -402,3 +402,10 @@ Principal #3030 (48154056945) e Equipe #3032 (48154776947) concluíram SUCCESS, 
 Turbo-Lyrics Windows CPU model-load também passou nas duas variantes (runs 48152625495 e 48152679925), incluindo carregamento CTC, FFmpeg WAV e rejeição de silêncio. O teste de chat com bloqueio externo foi iniciado na Principal (#3033); repetir na Equipe após concluir a CI atual.
 
 SYNC-S3 pré-registrado: transportar metadados de ocorrência para WordCue e usar WordIndex/SectionIndex para comparação entre engines, mantendo LCS somente como fallback legado. Teste obrigatório de omissão da primeira ocorrência de palavra repetida. Não promover automaticamente antes de benchmark cantado PT-BR e aceite físico.
+
+
+## Correção de SYNC-S3 e do teste offline — 08/12/2026
+
+SYNC-S3 será port de paridade. A Equipe já tem SectionId/OccurrenceId/Layer em WordCue e comparação por identidade; falta propagar esses IDs nos parsers e preservar no shadow router. LyricOccurrenceIndexer fornecerá SectionId/OccurrenceId estáveis derivados de SectionLabel/SectionIndex. A Principal receberá o mesmo contrato. O teste J23 de omissão da primeira palavra repetida e divergência de camada será obrigatório nas duas variantes.
+
+Principal run #3033 (48155987376) falhou na sintaxe de RemoteAddress do firewall, não no modelo. Run #3034 usa CIDR válidos e está em andamento. A Equipe receberá o mesmo teste após aprovação na Principal.

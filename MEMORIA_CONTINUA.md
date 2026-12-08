@@ -5489,3 +5489,24 @@ Score musical oficial permanece 92/100; nenhuma pontuação adicional por CI sin
 Transportar WordIndex/OccurrenceNumber/LineIndex/StanzaIndex/SectionIndex/SectionLabel para WordCue a partir da letra de referência, nos parsers Turbo-Lyrics e mVocalToolkit. Atualizar VocalAlignmentComparisonService para comparar por identidade explícita quando disponível, mantendo LCS como fallback legado; preservar metadados em LyricEngineShadowRouter.CloneCue. Adicionar teste em que a primeira de duas palavras iguais é omitida, verificando que a segunda ocorrência não é deslocada. NeedsReview permanece obrigatório e nenhuma promoção automática será habilitada.
 
 Score musical oficial permanece 92/100. Os testes estruturais e de inferência local não substituem benchmark acústico cantado PT-BR nem aceite físico Windows/Holyrics.
+
+
+## Correção técnica do pré-registro SYNC-S3 — 08/12/2026
+
+A inspeção comparativa confirma que a Equipe já possui o contrato de identidade de ocorrência em WordCue e no VocalAlignmentComparisonService. O próximo lote deve completar a propagação desse contrato e portá-lo para a Principal, não criar um segundo esquema numérico concorrente.
+
+Contrato canônico:
+- SectionId: identidade estável da seção (por exemplo, refrao).
+- OccurrenceId: identidade da passagem específica (por exemplo, refrao_02 e refrao_03).
+- Layer: camada vocal (lead como padrão; backing/adlib quando explicitamente informado).
+
+Implementação SYNC-S3:
+1. Estender LyricWordOccurrence/LyricOccurrenceIndexer para gerar SectionId e OccurrenceId determinísticos a partir de SectionLabel e SectionIndex, preservando WordIndex/OccurrenceNumber no indexador.
+2. TurboLyricsAlignmentParser e MVocalToolkitResultParser transferem SectionId/OccurrenceId/Layer para cada WordCue somente quando a sequência lexical e a contagem de cues forem exatas.
+3. Completar a propagação nos parsers da Equipe e portar para Principal a comparação já existente na Equipe (SectionId + OccurrenceId + Layer + token).
+4. LyricEngineShadowRouter.CloneCue preserva SectionId, OccurrenceId e Layer.
+5. Teste obrigatório: primeira ocorrência idêntica omitida, segunda ocorrência continua pareada ao occurrence_id correto; divergência de Layer deve ser rejeitada.
+6. NeedsReview permanece obrigatório; nenhuma promoção automática.
+
+### Correção do teste offline estrito
+Principal run #3033 / 48155987376 falhou apenas na criação da regra de firewall: o Windows rejeitou a notação de intervalo IP usada em RemoteAddress. O smoke não chegou à inferência. O run #3034 usa CIDR válidos e está em andamento. Após aprovação na Principal, aplicar a mesma regra na Equipe.
