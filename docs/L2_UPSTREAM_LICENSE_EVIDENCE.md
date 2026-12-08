@@ -70,3 +70,26 @@ Fontes consultadas:
 - O código de Whisper.net é MIT, mas o próprio publisher separa explicitamente licenças de modelos; não transferir MIT para todos os pesos.
 
 Não foi feita redistribuição nem download de pesos nesta coleta. As licenças de datasets, corpus, language models e todos os artefatos individuais permanecem em revisão.
+
+
+## L2a — metadados NuGet dos pacotes diretos (08/12/2026)
+
+| Pacote exato | Licença/metadado da página NuGet | Observação |
+|---|---|---|
+| Microsoft.Web.WebView2 1.0.2903.40 | Licença Microsoft com condições de redistribuição semelhantes a BSD-3-Clause | Preservar copyright, condições e disclaimer em distribuição binária; não atribuir SPDX sem validar o texto integral. |
+| NAudio 2.2.1 | MIT | NuGet declara dependências NAudio.Asio, Core, Midi, Wasapi, WinForms e WinMM em targets aplicáveis; cada pacote transitivo precisa entrar no SBOM. |
+| QRCoder 1.6.0 | MIT | NuGet descreve dependências condicionais por target framework; confirmar o grafo efetivo do target net8.0-windows no restore. |
+| System.Speech 8.0.0 | MIT | Metadado NuGet do pacote exato; preservar notices do pacote/runtime. |
+| Whisper.net 1.8.1 | Código upstream MIT, pacote específico deve ser confirmado no pacote restaurado | Não confundir com licença dos pesos. |
+| Whisper.net.Runtime 1.8.1 | Runtime nativo separado; pending para inventário interno | A página NuGet informa que o runtime CPU x86/x64 requer AVX, AVX2, FMA e F16C; NoAvx é indicado para CPUs sem AVX. |
+
+Fontes NuGet oficiais consultadas:
+- https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40/License
+- https://www.nuget.org/packages/NAudio/2.2.1/License
+- https://www.nuget.org/packages/QRCoder/1.6.0
+- https://www.nuget.org/packages/System.Speech/8.0.0
+- https://www.nuget.org/packages/Whisper.net/1.8.1
+- https://www.nuget.org/packages/Whisper.net.Runtime/1.8.1
+- https://www.nuget.org/packages/Whisper.net.Runtime.NoAvx/1.8.1
+
+**Implicação U4:** a inclusão do pacote Whisper.net.Runtime.NoAvx na aplicação é um caminho real para CPUs sem AVX, mas a seleção correta precisa ser demonstrada em teste controlado/hardware antigo. O runtime padrão requer AVX, AVX2, FMA e F16C em x86/x64. O diagnóstico atual registra F16C em WhisperDiagnostics, porém o HardwareCapabilityProfile ainda não o expõe. Não afirmar fallback universal antes de validar a ordem de seleção do loader e um teste sem AVX real.
