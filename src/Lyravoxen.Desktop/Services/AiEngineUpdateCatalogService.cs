@@ -1,0 +1,163 @@
+using System.Net;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text.Json;
+
+namespace Lyravoxen.Services;
+
+public sealed record AiEngineSource(string Id, string Name, string Repository, string Purpose, string LicenseReview);
+public sealed record AiEngineUpdate(string Id, string Name, string Repository, string Purpose, string Version,
+    string Summary, string Url, DateTimeOffset? PublishedAt, bool IsRelease, string? AssetName,
+    string? AssetUrl, string? Sha256, string LicenseReview, string Status);
+
+/// <summary>
+/// Checks curated upstream repositories. It never executes downloaded files. Only GitHub release assets
+/// with a publisher-provided SHA-256 digest can be staged, and the digest is verified before the file is kept.
+/// </summary>
+public sealed class AiEngineUpdateCatalogService
+{
+    private static readonly HttpClient Http = CreateClient();
+    public static IReadOnlyList<AiEngineSource> Sources { get; } = new[]
+    {
+        new AiEngineSource("singhouse", "Singhouse / lyricsync", "singhouse/singhouse", "Alinhamento CTC Fusion de palavras cantadas", "Auditar licença MIT/AGPL por componente antes de incorporar"),
+        new AiEngineSource("turbo-lyrics", "Turbo Lyrics", "LoggeL/turbo-lyrics", "Alinhamento local de letra conhecida em voz isolada", "Código MIT; licenças dos pesos devem ser verificadas individualmente"),
+        new AiEngineSource("sherpa-onnx", "sherpa-onnx", "k2-fsa/sherpa-onnx", "Runtime local multiplataforma, ASR, VAD e forced alignment", "Apache-2.0 no código; conferir licença de cada modelo"),
+        new AiEngineSource("moss-music", "MOSS-Music", "OpenMOSS/MOSS-Music", "Análise musical e ASR de canto como segunda opinião", "Auditar licença de pesos e custo de hardware"),
+        new AiEngineSource("chromaprint", "Chromaprint / AcoustID", "acoustid/chromaprint", "Fingerprint para gravações quase idênticas", "Licença do código e termos do serviço devem ser revistos"),
+        new AiEngineSource("roformer", "MelBand-RoFormer Infer", "openmirlab/melband-roformer-infer", "Separação vocal para pré-processamento", "Licenças variam por checkpoint"),
+        new AiEngineSource("comfyui", "ComfyUI", "Comfy-Org/ComfyUI", "Backend modular de geração e edição visual", "Auditar licença do código, custom nodes e modelos"),
+        new AiEngineSource("wan", "Wan 2.1", "Wan-Video/Wan2.1", "Geração de vídeo e animação", "Auditar licença e termos de distribuição de cada peso"),
+        new AiEngineSource("tuf", "The Update Framework", "theupdateframework/python-tuf", "Base de segurança para catálogo e atualização de motores", "MIT/Apache-2.0")
+    };
+
+    private static HttpClient CreateClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(18) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Lyravoxen-AI-Engine-Updater/1.0");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
+        return client;
+    }
+
+    public async Task<IReadOnlyList<AiEngineUpdate>> CheckAsync(IProgress<string>? progress = null, CancellationToken token = default)
+    {
+        var results = new List<AiEngineUpdate>();
+        foreach (var source in Sources)
+        {
+            token.ThrowIfCancellationRequested();
+            progress?.Report("Consultando " + source.Name + "...");
+            try { results.Add(await CheckOneAsync(source, token).ConfigureAwait(false)); }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+            {
+                results.Add(new AiEngineUpdate(source.Id, source.Name, source.Repository, source.Purpose, "Indisponível",
+                    ex.Message, "https://github.com/" + source.Repository, null, false, null, null, null,
+                    source.LicenseReview, "Falha na consulta; nenhum componente foi alterado."));
+            }
+        }
+        return results;
+    }
+
+    private static async Task<AiEngineUpdate> CheckOneAsync(AiEngineSource source, CancellationToken token)
+    {
+        var releaseUrl = "https://api.github.com/repos/" + source.Repository + "/releases/latest";
+        using var releaseResponse = await Http.GetAsync(releaseUrl, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        if (releaseResponse.IsSuccessStatusCode)
+        {
+            using var doc = JsonDocument.Parse(await releaseResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+            var root = doc.RootElement;
+            var tag = GetString(root, "tag_name") ?? "release";
+            var page = GetString(root, "html_url") ?? "https://github.com/" + source.Repository + "/releases";
+            var published = DateTimeOffset.TryParse(GetString(root, "published_at"), out var date) ? date : (DateTimeOffset?)null;
+            string? assetName = null, assetUrl = null, digest = null;
+            if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var asset in assets.EnumerateArray())
+                {
+                    var candidateUrl = GetString(asset, "browser_download_url");
+                    if (string.IsNullOrWhiteSpace(candidateUrl)) continue;
+                    assetName = GetString(asset, "name");
+                    assetUrl = candidateUrl;
+                    digest = GetString(asset, "digest");
+                    if (!string.IsNullOrWhiteSpace(digest)) break;
+                }
+            }
+            var sha = digest?.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) == true ? digest[7..] : null;
+            return new AiEngineUpdate(source.Id, source.Name, source.Repository, source.Purpose, tag,
+                GetString(root, "name") ?? "Nova versão publicada", page, published, true,
+                assetName, assetUrl, sha, source.LicenseReview,
+                sha is null ? "Versão encontrada; sem digest SHA-256 verificável para download automático." :
+                    "Versão encontrada; artefato com SHA-256 disponível para preparação verificada.");
+        }
+
+        if (releaseResponse.StatusCode is not (HttpStatusCode.NotFound or HttpStatusCode.NoContent))
+            releaseResponse.EnsureSuccessStatusCode();
+
+        var branchUrl = "https://api.github.com/repos/" + source.Repository;
+        using var repoResponse = await Http.GetAsync(branchUrl, token).ConfigureAwait(false);
+        repoResponse.EnsureSuccessStatusCode();
+        using var repoDoc = JsonDocument.Parse(await repoResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+        var branch = GetString(repoDoc.RootElement, "default_branch") ?? "main";
+        var commitUrl = "https://api.github.com/repos/" + source.Repository + "/commits/" + Uri.EscapeDataString(branch);
+        using var commitResponse = await Http.GetAsync(commitUrl, token).ConfigureAwait(false);
+        commitResponse.EnsureSuccessStatusCode();
+        using var commitDoc = JsonDocument.Parse(await commitResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+        var commit = commitDoc.RootElement;
+        var shaCommit = GetString(commit, "sha") ?? "unknown";
+        var message = commit.TryGetProperty("commit", out var commitData) ? GetString(commitData, "message") ?? "Atualização do repositório" : "Atualização do repositório";
+        var commitDate = commit.TryGetProperty("commit", out commitData) && commitData.TryGetProperty("committer", out var committer) &&
+                         DateTimeOffset.TryParse(GetString(committer, "date"), out var parsed) ? parsed : (DateTimeOffset?)null;
+        var commitPage = GetString(commit, "html_url") ?? "https://github.com/" + source.Repository + "/commits/" + branch;
+        return new AiEngineUpdate(source.Id, source.Name, source.Repository, source.Purpose, shaCommit[..Math.Min(12, shaCommit.Length)],
+            message, commitPage, commitDate, false, null, null, null, source.LicenseReview,
+            "Último commit consultado; não é pacote instalável. Exige build, revisão e testes antes de upgrade.");
+    }
+
+    public async Task<string> DownloadVerifiedAssetAsync(AiEngineUpdate update, string stagingDirectory,
+        IProgress<long>? bytesProgress = null, CancellationToken token = default)
+    {
+        if (update.AssetUrl is null || update.Sha256 is null || update.AssetName is null)
+            throw new InvalidOperationException("Este motor não publicou um artefato com SHA-256 verificável.");
+        if (!Uri.TryCreate(update.AssetUrl, UriKind.Absolute, out var uri) ||
+            uri.Scheme != Uri.UriSchemeHttps ||
+            !(uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
+              uri.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Origem do artefato fora da lista permitida.");
+        Directory.CreateDirectory(stagingDirectory);
+        var safeName = string.Concat(update.AssetName.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch));
+        var temporary = Path.Combine(stagingDirectory, safeName + ".partial");
+        var completed = Path.Combine(stagingDirectory, safeName);
+        using var response = await Http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength is > 2_147_483_648)
+            throw new InvalidOperationException("Artefato excede o limite de 2 GiB desta preparação.");
+        await using (var input = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false))
+        await using (var output = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 128, true))
+        {
+            var buffer = new byte[1024 * 128];
+            long total = 0;
+            int read;
+            while ((read = await input.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+            {
+                total += read;
+                if (total > 2_147_483_648) throw new InvalidOperationException("Download excedeu o limite de 2 GiB.");
+                await output.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
+                bytesProgress?.Report(total);
+            }
+            await output.FlushAsync(token).ConfigureAwait(false);
+        }
+        await using var verify = File.OpenRead(temporary);
+        var actual = Convert.ToHexString(await SHA256.HashDataAsync(verify, token).ConfigureAwait(false)).ToLowerInvariant();
+        if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actual), Convert.FromHexString(update.Sha256)))
+        {
+            File.Delete(temporary);
+            throw new InvalidDataException("SHA-256 não confere. O artefato foi descartado.");
+        }
+        if (File.Exists(completed)) File.Delete(completed);
+        File.Move(temporary, completed);
+        return completed;
+    }
+
+    private static string? GetString(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+}
