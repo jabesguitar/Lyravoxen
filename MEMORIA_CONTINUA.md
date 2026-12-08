@@ -5760,3 +5760,10 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Commits de correção: Equipe b21194adf84af5a17503b330775ae1559ef7ec0c; Principal 7f33eb048813cdb57f24dfd6c3e72354b63a9752.
 - Novas CIs: Equipe #3073 / run 48179854068; Principal #3074 / run 48179991322. Ambas estavam em cloud-worker-tests, sem falhas, no último check; builds Windows ainda não haviam começado.
 - N7.1/N7.2 continuam em validação, não declarar concluídos até ambos builds Windows SUCCESS. Não iniciar N7.3 ainda.
+
+
+## 08/12/2026 — U1 auditoria e U2a preparação
+- Confirmados runs N7: Principal #3074 / 48179991322 / SHA 7f33eb048813cdb57f24dfd6c3e72354b63a9752 e Equipe #3073 / 48179854068 / SHA b21194adf84af5a17503b330775ae1559ef7ec0c; ambos cloud-worker-tests/build SUCCESS.
+- Auditoria: HardwareCapabilityProfile posicional consumido por AutonomousAlignmentOrchestrator e fixture de OfflineTests. Orquestrador limita concorrência com LogicalProcessors, AvailableMemoryBytes e Avx; não usa AVX2. AvailableMemoryBytes é GC TotalAvailableMemoryBytes, não RAM física livre. Sem GPU/backend/driver/VRAM/AVX-512 no serviço. Code search não foi conclusivo; auditoria parcial.
+- Documento U1: docs/U1_HARDWARE_CONSUMER_AUDIT.md. U2a proposto para propriedades init-only compatíveis SSE/SSE2/AVX-512F e métricas GC, sem alterar scheduler. Não afirmar cobertura de CPU física pela CI.
+- Preservar a diferença entre os csproj OfflineTests das branches; não copiar um csproj para o outro. Próxima ação é implementar adição mínima e testar nas duas variantes.
