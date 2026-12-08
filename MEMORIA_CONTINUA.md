@@ -5784,3 +5784,12 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Auditoria adicional L1 em manifests Equipe: csproj fixa WebView2 1.0.2903.40, NAudio 2.2.1, System.Speech 8.0.0, QRCoder 1.6.0 e Whisper.net runtimes 1.8.1; Cargo.toml declara crate nativo MPL-2.0 e adblock 0.13.6; lock Python declara stack CPU Torch/faster-whisper/CTranslate2/ONNX Runtime/PyAV; workflow baixa uBlock Origin Lite Edge 2026.1124.1811. Esses são itens para auditoria, não aprovação jurídica. Faltam transitive licenses, SBOM, hashes, notices e confirmação de pesos empacotados.
 - Próximos lotes pré-registrados: U2b armazenamento/staging; U2c GPU/backend opcional; U3 orçamento por modelo/engine; U4 fallback CPU baseline; L1 inventário/SBOM; L2–L6 licenças/notices/gates; U6–U8 benchmarks, hardware real e relatório. Escopo, arquivos e critérios constam no roadmap.
 - Sem aumento do score funcional 92/100: nenhuma evidência acústica real ou hardware físico nova foi produzida. Não tocar main, layouts, player, projeção, cues ou trust gates.
+
+
+## U2a — resultado terminal nas duas variantes (08/12/2026)
+- Principal #3079 / run 48182783230 / SHA 3d24a2a29cbe3a26c2fb55bf350b8467c041291e: COMPLETED/SUCCESS, jobs cloud-worker-tests e build SUCCESS.
+- Equipe #3080 / run 48182790467 / SHA 0da4a7908dc48fbc3d6560592f56e0ef954ddffe: COMPLETED/SUCCESS, jobs cloud-worker-tests e build SUCCESS.
+- U2a validou adição de SSE/SSE2/AVX-512F e métricas GC no snapshot de hardware, sem alterar construtor posicional, scheduler ou layouts. Evidência CI Windows x64; não certifica CPUs sem AVX nem RAM física livre.
+- A matriz e o registro de licenças foram espelhados na Equipe; commits documentais de pré-registro U/L estão no histórico Git das duas branches.
+- U2b agora é a próxima implementação: diagnóstico passivo de volume/staging (raiz, existência da pasta, volume pronto, espaço livre/total, erro/estado desconhecido), sem criar pastas nem assumir volume do áudio. Arquivos previstos: HardwareCapabilityService.cs e OfflineTests/Program.cs; não alterar csproj ou scheduler.
+- U2c: contrato/provider opcional GPU/backend, sem dependência obrigatória; U3: orçamento por engine/modelo após evidência de memória; U4: fallback CPU baseline; L1–L6: SBOM/licenças/notices/gates. Score funcional permanece 92/100, sem evidência acústica real nova.
