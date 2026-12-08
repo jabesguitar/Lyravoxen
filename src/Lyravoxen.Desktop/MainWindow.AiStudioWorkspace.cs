@@ -420,7 +420,23 @@ public partial class MainWindow
         UIElement BuildEnginePanel()
         {
             var stack = new StackPanel();
-            stack.Children.Add(new TextBlock { Text = "Motores candidatos registrados", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold });
+            stack.Children.Add(new TextBlock { Text = "Diagnóstico deste computador", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold });
+            var hardwareStatus = new TextBlock { Text = "Clique para identificar CPU, memória e instruções suportadas.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8) };
+            var hardwareButton = new Button { Content = "Analisar compatibilidade", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = HorizontalAlignment.Left };
+            hardwareButton.Click += async (_, _) =>
+            {
+                var profile = await Task.Run(HardwareCapabilityService.GetLocalProfile);
+                hardwareStatus.Text = profile.CpuIdentifier + Environment.NewLine +
+                    profile.OperatingSystem + " | " + profile.Architecture + Environment.NewLine +
+                    "Processadores lógicos: " + profile.LogicalProcessors + " | Memória disponível ao runtime: " +
+                    (profile.AvailableMemoryBytes / (1024d * 1024d * 1024d)).ToString("N1") + " GB" + Environment.NewLine +
+                    "AVX: " + (profile.Avx ? "sim" : "não") + " | AVX2: " + (profile.Avx2 ? "sim" : "não") +
+                    " | FMA: " + (profile.Fma ? "sim" : "não") + Environment.NewLine +
+                    "Perfil recomendado: " + profile.RecommendedProfile;
+            };
+            stack.Children.Add(hardwareButton);
+            stack.Children.Add(hardwareStatus);
+            stack.Children.Add(new TextBlock { Text = "Motores candidatos registrados", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
             foreach (var source in AiEngineUpdateCatalogService.Sources)
                 stack.Children.Add(new TextBlock { Text = "• " + source.Name + " — " + source.Purpose, Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
             var run = new Button { Content = "Pesquisar versões e melhorias", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 12, 0, 0), Background = accent, HorizontalAlignment = HorizontalAlignment.Left };
