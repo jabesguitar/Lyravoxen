@@ -2293,3 +2293,16 @@ CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃ
 - Após J12/J13, cobrir quedas de processo/energia durante renomeações de runtime/manifesto. O mecanismo atual faz rollback para exceções capturadas no processo; J14 adicionará recuperação de pares `.rollback-<id>` após reinício.
 - Preservar sempre a última cópia íntegra; não remover backup órfão sem validar runtime ativo e manifesto.
 - Pré-condição: J12 CI aprovada nas duas variantes. Nenhum avanço de score musical por esse lote.
+
+
+## Evidência concreta para J13 — Windows CPU compatibility #6/#7
+Ambas as execuções (#6 Equipe e #7 Principal) usaram Python 3.11.9 x64 e pip 26.3, resolveram o mesmo conjunto:
+- torch 2.15.0+cpu; numpy 1.26.4; soxr 1.2.0
+- faster-whisper 1.2.1; transformers 4.57.6; turbo-lyrics 0.1.0
+- ctranslate2 4.9.2; onnxruntime 1.32.0; av 18.1.1
+- huggingface-hub 0.36.2; tokenizers 0.22.2; safetensors 0.8.0
+- protobuf 7.36.2; flatbuffers 25.12.19; fsspec 2026.9.0
+- MarkupSafe 3.0.4; Jinja2 3.1.6; filelock 4.3.3; setuptools 84.2.1
+- certifi 2026.11.20; charset-normalizer 3.5.3; colorama 0.4.6; idna 3.21; requests 2.34.2; urllib3 2.8.0
+- mpmath 1.3.0; networkx 3.6.1; sympy 1.14.0; packaging 26.4; PyYAML 6.0.4; regex 2026.12.6; tqdm 4.70.1
+Esta lista é o conjunto observado nos logs dos dois runners, não uma alegação de hash/wheel lock ainda. J13 deve materializar lock exato, verificar disponibilidade dos wheels e capturar `pip freeze --all`/SHA no manifesto.
