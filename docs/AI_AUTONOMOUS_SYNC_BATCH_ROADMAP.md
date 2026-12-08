@@ -91,3 +91,32 @@ Estado do código auditado:
 - Auditoria documentada em `docs/U1_HARDWARE_CONSUMER_AUDIT.md`. Consumidor confirmado: `AutonomousAlignmentOrchestrator.DetermineConcurrency`, que lê LogicalProcessors, AvailableMemoryBytes e Avx; fixture de OfflineTests instancia HardwareCapabilityProfile posicionalmente. O code search global não trouxe resultados confiáveis, então a auditoria de consumidores não deve ser tratada como exaustiva.
 - U2a autorizado como alteração aditiva: propriedades init-only para SSE/SSE2/AVX-512F e métricas de memória do GC; preservar assinatura posicional atual. Não introduzir GPU/PInvoke ou alterar scheduler neste sublote.
 - Arquivos funcionais planejados: HardwareCapabilityService.cs e OfflineTests/Program.cs; preservar diferenças existentes de OfflineTests.csproj entre Principal/Equipe. CI obrigatória nas duas variantes. U3 continuará separado para orçamento por engine.
+
+
+
+## Continuação U/L — lotes seguintes pré-registrados (08/12/2026)
+
+### Estado de entrada
+- U2a foi implementado em `HardwareCapabilityService.cs` e `tests/Lyravoxen.OfflineTests/Program.cs`, preservando o construtor posicional do profile.
+- CI Principal #3079 / run 48182783230 / SHA 3d24a2a29cbe3a26c2fb55bf350b8467c041291e e Equipe #3080 / run 48182790467 / SHA 0da4a7908dc48fbc3d6560592f56e0ef954ddffe estavam `in_progress` na última consulta deste registro. Jobs cloud-worker-tests SUCCESS em ambos; jobs Windows ainda ativos. Não declarar U2a concluído até terminal SUCCESS nas duas variantes.
+- Os runs #3079/#3080 permanecem em andamento enquanto este registro documental é atualizado. O workflow ignora alterações exclusivamente Markdown (`paths-ignore`), portanto estes commits de documentação não devem iniciar um novo build nem substituir os SHAs em validação.
+
+### Próximos lotes, em ordem e com dependências explícitas
+- **U2b — armazenamento/staging:** adicionar snapshot opcional de volume/raiz de staging, espaço total/livre quando consultável, existência, acessibilidade e erro de consulta. Não presumir que o volume do áudio é o volume do staging. Evitar criar diretório como efeito colateral de simples diagnóstico. Preservar construtor posicional e testar caminhos inexistentes, não acessíveis e unidades removíveis/indisponíveis sem exigir hardware especial.
+- **U2c — GPU/backend:** introduzir contrato opcional/injetável para enumerar dispositivos e backends suportados; não usar P/Invoke ad hoc nem inferir GPU por nome. Sem provider confiável, retornar estado desconhecido/não detectado e manter CPU. GPU indisponível/driver quebrado deve ser diagnóstico, nunca falha de inicialização do app.
+- **U3 — orçamento por engine/modelo:** estender capability/manifesto com requisitos declarados e medidos de RAM/VRAM, tamanho dos pesos, contexto, batch e buffers. Rejeitar estimativas ausentes como desconhecidas; aplicar limites somente após benchmark. Separar capacidade estimada, memória de runtime e pico medido.
+- **U4 — fallback CPU baseline:** auditar dependências nativas e paths ISA (incluindo Whisper Runtime.NoAvx), garantir seleção segura por runtime e testes sem AVX2/GPU. CI x64 hospedada não prova compatibilidade física de CPU antiga; usar runner/emulador/hardware real quando disponível.
+- **L1 — inventário do pacote:** extrair lista completa de artefatos publish/installer/portable, NuGet, Rust/Cargo, Python lock, binários nativos, extensão uBlock e modelos/pesos efetivamente redistribuídos. Registrar origem, versão, hash e arquivo de licença. Os manifests vistos até agora são pistas, não uma auditoria completa.
+- **L2–L6 — validação de licenças:** coletar licença de cada versão exata, separar código/pesos/datasets/runtime/codec/serviço, verificar obrigações de redistribuição e avisos, FFmpeg flags e notices, e adicionar gate automatizado que bloqueie componentes sem revisão aprovada.
+- **U6–U8:** benchmarks reproduzíveis em hardware fraco/intermediário/avançado, testes físicos e relatório público por nível de evidência.
+
+### Escopo funcional planejado
+- U2b: `HardwareCapabilityService.cs`, contratos/testes dedicados e documentação; não mexer no scheduler N7 até U3.
+- U2c: novo contrato/provider isolado e testes; não adicionar dependência GPU obrigatória.
+- U3/U4: orquestrador e testes de elegibilidade/recursos, preservando trust provider e shadow-only; sem promoção de cues.
+- L1–L6: scripts/manifests/NOTICE e validação CI, sem redistribuir item com licença incerta.
+- Portar seletivamente para Principal e Equipe, preservando diferenças de csproj e layouts. Não tocar main, XAML, player, projeção, controle remoto ou cues.
+
+### Critérios de conclusão
+- Cada sublote terá registro prévio, commit documental antes do código, implementação mínima, testes offline, CI terminal em ambas as variantes e revisão de diff.
+- Não aumentar o score funcional musical com testes de hardware/licença; manter 92/100 até evidência acústica real, holdout independente e aceite físico.
