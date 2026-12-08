@@ -40,6 +40,8 @@ for relative in [
     "Services/WhisperModelManager.cs",
     "Services/WhisperXForcedAlignmentClient.cs",
     "Services/WhisperXSetupService.cs",
+    "Services/AiEngineUpdateCatalogService.cs",
+    "Services/ComfyUiLocalService.cs",
     "Services/WordCueAligner.cs",
     "Services/WordCuePlaybackClock.cs",
     "Services/WordCueTimelineValidator.cs",
