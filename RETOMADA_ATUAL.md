@@ -2008,3 +2008,12 @@ CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃ
 - Ao receber nova compilação, buscar os runs mais recentes de ambas as branches, conferir SHA/jobs/logs/artefatos e ler AGENTS/retomada/memória/roadmaps antes de editar.
 - Não pedir que o usuário copie comandos. Não emitir comando de retomada ao final da conversa.
 - Avançar lotes independentes até o limite operacional, sem loops infinitos, sem builds redundantes e sem comprometer layouts/funcionalidades aprovados.
+
+
+## J12 — diagnóstico da primeira CI e correção de fixture (08/12/2026)
+- Commit J12 inicial Equipe `cbf94bd25a33c02a6a591ccd82297fe93651ef60`, run Windows #2952 / `48001471213`: cloud-worker-tests FAILURE no teste offline; build foi skipped. Principal commit `d9d808e835833cfe2bfee3bad42092bd4d95152e`, run #2953 / `48001585959`: mesma falha no teste offline; build skipped.
+- Causa confirmada no log: `AtomicRuntimePromotion.Promote` rejeitou o fixture porque os diretórios active e staging do teste estavam em pastas-pai diferentes. O runtime real cria ambos sob `TurboLyricsSetupService.Root`, portanto o helper exige mesma pasta-pai para garantir promoção no mesmo volume.
+- Todos os grupos de testes offline executados antes do novo teste J12 passaram; a falha é específica do fixture recém-adicionado. Não declarar J12 aprovado.
+- Correção pré-registrada: reorganizar os diretórios de sucesso e rollback do teste sob uma pasta-pai comum, mantendo o caso de staging ausente e o caso de falha na promoção do manifesto. Não remover a proteção do helper.
+- Workflows CPU compatibility Equipe #6 / `48001471192` e Principal #7 / `48001586006` continuam independentes (concurrency cancel-in-progress=false) e estavam em execução na última consulta; preservar e acompanhar.
+- Após corrigir os fixtures, validar CI completa e CPU compatibility; atualizar este registro com os resultados terminais.
