@@ -670,3 +670,17 @@ Branch `feature/android-phonebox-pbox6b-endpoint-audit`, PR #62 draft/sem merge.
 - PR #144 / PBOX-6W / CI #913: compile/unit SUCCESS; instrumentação secondary-display IN_PROGRESS.
 - PBOX-6W implementa lease global e sincronizado para impedir que refresh de outro painel remova staging ativo; teste unitário de dois catálogos.
 - Progresso global permanece 62,25%; meta 75%; gap 12,75 p.p.; sem crédito antes de pesos/gates oficiais.
+
+
+---
+
+## Fila atualizada — 08/12/2026
+
+1. **SYNC-J23 — paridade Windows→Android**: portar `WordCue.SectionId`, `OccurrenceId`, `Layer`, validação de timeline e comparação LCS por identidade de ocorrência/camada, preservando fallback legado quando não houver identidade. Base: PR #144 HEAD `6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5`; Windows fonte: commit `36ce1a22a0532e1944239c4afc31b1ba969c0edb`. Ainda não implementado.
+2. **PhoneBox**: PRs #138–#144 permanecem draft/sem merge; PBOX-6W CI #913 concluída 622/622. Manter segurança, SAF não destrutivo, mTLS e lease de staging.
+3. **DeX**: continuar lotes de entrada, hotplug, multi-display, shell e integração; manter DesktopWorkspace como arquitetura preferencial quando superar reutilização de layout WPF.
+4. **Paridade Windows→DeX**: auditar commits de ambas as variantes Windows (Principal/Original e Equipe) e portar todo recurso/correção aplicável, incluindo MyA quando seu contrato for localizado.
+5. **Pesquisa tecnológica**: comparar soluções open-source públicas, licenças, benchmarks, custo de RAM/CPU/bateria, API 23 e viabilidade sem root/Shizuku/serviços pagos.
+6. **Métrica**: 62,25% funcional global; alvo 75%; gap 12,75 p.p.; DeX sem métrica oficial aprovada. Não atribuir pontos por CI/documentação isolados.
+
+Ver `docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md` para o checkpoint completo, evidências de CI/APK, regra permanente Windows→DeX e próxima sequência.
