@@ -892,9 +892,9 @@ var benchmarkShiftedHumans = LyricSyncBenchmarkService.AnalyzeRecording("recordi
     }, benchmarkRuns);
 Assert(benchmarkShiftedHumans.Eligible &&
        benchmarkShiftedHumans.IndependentAnnotationPairCount == 1 &&
-       benchmarkShiftedHumans.MedianInterAnnotatorBoundaryDeltaMilliseconds == 50 &&
-       benchmarkShiftedHumans.P95InterAnnotatorBoundaryDeltaMilliseconds == 50 &&
-       benchmarkShiftedHumans.MaximumInterAnnotatorBoundaryDeltaMilliseconds == 50,
+       benchmarkShiftedHumans.MedianInterAnnotatorBoundaryDeltaMilliseconds is { } interMedian && Math.Abs(interMedian - 50) < 0.001 &&
+       benchmarkShiftedHumans.P95InterAnnotatorBoundaryDeltaMilliseconds is { } interP95 && Math.Abs(interP95 - 50) < 0.001 &&
+       benchmarkShiftedHumans.MaximumInterAnnotatorBoundaryDeltaMilliseconds is { } interMaximum && Math.Abs(interMaximum - 50) < 0.001,
     "N5 records pairwise human boundary disagreement without suppressing the benchmark");
 
 var benchmarkThreeAnnotators = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
