@@ -2167,3 +2167,7 @@ CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃ
 - Nenhum XAML, recurso visual, posição de navegação, player, timeline, Main ou APK foi alterado. A variante Equipe mantém a lateral direita.
 - Status: código commitado, mas ainda não declarado aprovado. Aguardar Windows build, OfflineTests Ubuntu/NTFS, timeline e artefatos da própria branch Equipe.
 - Score musical permanece 92/100; as mudanças são confiabilidade do runtime, não evidência acústica.
+
+
+## Pré-registro N2 — endurecer elegibilidade do benchmark humano/acústico (08/12/2026)
+Portagem da correção N2 da Principal: o avaliador deve rejeitar anotação humana vazia/inválida, anotadores repetidos, adjudicador sem identidade independente, RunId duplicado, engine sem identidade e execução sem timeline comparável. Métricas ficam nulas em qualquer falha. Arquivos: LyricSyncBenchmarkService.cs e OfflineTests/Program.cs. Preservar o layout Equipe (rail direito), sem alterações em XAML, player, Android ou main. Aguardar CI exata e artefatos desta branch. Score permanece 92/100; gate estrutural não prova benchmark acústico real.
