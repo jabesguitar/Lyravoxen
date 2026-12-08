@@ -28,6 +28,10 @@ data class AiModelManifestValidation(
 )
 
 object AiModelManifestValidator {
+    const val MIB = 1024L * 1024L
+    const val GIB = 1024L * MIB
+    const val MAX_MODEL_BYTES = 4L * GIB
+
     private val redistributableLicenses = setOf(
         "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "CC-BY-4.0", "CC0-1.0"
     )
@@ -66,9 +70,6 @@ object AiModelManifestValidator {
             uri.host.isNullOrBlank() || uri.userInfo != null
     }
 
-    const val MIB = 1024L * 1024L
-    const val GIB = 1024L * MIB
-    const val MAX_MODEL_BYTES = 4L * GIB
 }
 
 enum class AiRuntimeBackend { CPU, XNNPACK, NNAPI }
