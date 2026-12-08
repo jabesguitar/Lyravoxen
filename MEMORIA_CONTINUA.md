@@ -4622,3 +4622,18 @@ Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (34
 - PR #144 / PBOX-6W / CI #913: compile/unit SUCCESS; instrumentação secondary-display IN_PROGRESS.
 - PBOX-6W implementa lease global e sincronizado para impedir que refresh de outro painel remova staging ativo; teste unitário de dois catálogos.
 - Progresso global permanece 62,25%; meta 75%; gap 12,75 p.p.; sem crédito antes de pesos/gates oficiais.
+
+
+---
+
+## Registro cronológico — 08/12/2026 — PBOX-6W validado e SYNC-J23 identificado
+
+Ver `docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md` para o checkpoint completo, evidências de CI/APK, regra permanente Windows→DeX e próxima sequência.
+
+A CI #913 do PR #144 foi auditada diretamente: 496 unitários +126 instrumentados =622/622; APK 18.027.903 bytes; SHA-256 `9184f811fd6a7010c416e8147dccc3e9e1104e2fda1f94bab93da4e6e8d83291`. PR #144 continua draft/sem merge.
+
+A auditoria da branch Windows Equipe identificou o commit J23 `36ce1a22a0532e1944239c4afc31b1ba969c0edb`: identidade de seção, ocorrência e camada vocal em WordCue e comparação que evita cruzar refrões repetidos e camadas vocais. O Android ainda não possui esse modelo/comparador; próximo lote é SYNC-J23.
+
+Foi formalizada a regra solicitada: todas as mudanças Windows posteriores à criação do DeX serão auditadas e portadas ao Android quando aplicáveis; usar apenas o layout Windows novo como referência e preservar o shell DeX/DesktopWorkspace quando melhor. Pesquisa de repositórios públicos/open-source e engenharia reversa responsável passa a ser parte do processo de seleção tecnológica, com análise de licença, desempenho e compatibilidade.
+
+Também foi registrada a regra de retomada automática: o usuário envia apenas a última compilação; o assistente consulta GitHub e os registros, contextualiza e continua sem exigir comando separado. Progresso funcional permanece 62,25%, sem crédito por CI/documentação isolados.
