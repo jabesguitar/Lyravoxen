@@ -337,7 +337,7 @@ public partial class MainWindow
                     "NeedsReview: SIM | Promoção automática: NÃO"
                 };
                 if (report.TimingComparison is { } comparison)
-                    lines.Add($"Palavras correspondentes: {comparison.MatchedWordCount} | faltantes: {comparison.MissingFromVocalCount} | extras: {comparison.ExtraInVocalCount} | drift: {comparison.CumulativeDriftMilliseconds?.ToString("0.0", CultureInfo.InvariantCulture) ?? "n/d"} ms");
+                    lines.Add($"Palavras correspondentes: {comparison.MatchedWordCount} | faltantes: {comparison.MissingFromVocalCount} | extras: {comparison.ExtraInVocalCount} | drift: {comparison.CumulativeDriftMilliseconds?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "n/d"} ms");
                 if (report.ShadowReport?.Observations.FirstOrDefault() is { } observation)
                     lines.Add($"Divergência lexical: {observation.HasLexicalDivergence} | divergência temporal: {observation.HasTimingDivergence}");
                 lines.AddRange(report.Issues);

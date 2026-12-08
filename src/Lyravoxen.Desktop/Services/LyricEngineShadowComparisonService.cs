@@ -59,7 +59,7 @@ public static class LyricEngineShadowComparisonService
         if (issues.Count > 0)
             return new LyricEngineShadowComparisonReport(false, true, false, null, null, issues);
 
-        var timing = VocalAlignmentComparisonService.Compare(original.Cues, candidate.Cues);
+        var timing = VocalAlignmentComparisonService.Compare(original.Cues!, candidate.Cues!);
         if (!timing.IsComparable)
         {
             issues.AddRange(timing.Issues);
@@ -72,7 +72,7 @@ public static class LyricEngineShadowComparisonService
             original.Cues,
             new[]
             {
-                new LyricEngineCandidateResult(candidate.EngineId, candidate.EngineVersion, candidate.Cues)
+                new LyricEngineCandidateResult(candidate.EngineId, candidate.EngineVersion, candidate.Cues!)
             },
             timingDivergenceThresholdMilliseconds);
         issues.AddRange(shadow.ReviewReasons);
