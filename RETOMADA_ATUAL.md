@@ -2878,3 +2878,11 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - O Lyravoxen já detecta F16C em WhisperDiagnostics e o profile U4a agora também expõe F16C, mas o app ainda chama WhisperFactory.FromPath sem ajustar RuntimeOptions.RuntimeLibraryOrder. Isso deixa risco específico de CPU que tenha AVX/AVX2/FMA, mas não F16C.
 - U4b planejado: política pura de seleção para x86/x64; se faltar qualquer uma das quatro instruções, forçar RuntimeLibrary.CpuNoAvx antes da primeira WhisperFactory; em CPU com todas, manter Cpu e CpuNoAvx como fallback; ARM/ARM64 mantém ordem padrão. Testar policy com perfis sintéticos e preservar a seleção global antes da primeira factory.
 - Não adicionar CUDA/Vulkan/OpenVINO; não alterar trust gate, modelo, player ou sincronismo. A implementação só pode ser enviada depois de #3086/#3087 terminarem, para não cancelar L6.
+
+
+## U4b — implementação de seleção segura Whisper pré-registrada (08/12/2026)
+- L6 foi confirmada SUCCESS nas duas variantes (#3086 Equipe / 48188137695 / SHA a343684c9527158b8e9351a0a1f2dec2fabb29da; #3087 Principal / 48188193448 / SHA 01b6993cfc8ecd9f66b965c98b618c80f2aeb0a6). Ambos jobs cloud-worker-tests e build SUCCESS; três artefatos por variante foram gerados e permanecem não expirados.
+- Próxima alteração de código autorizada pelo roteiro existente U4b: criar política pura de seleção Whisper x86/x64 que exige AVX+AVX2+FMA+F16C para runtime Cpu; quando faltar qualquer flag, selecionar somente CpuNoAvx antes da primeira WhisperFactory; quando todas existirem, Cpu seguido de CpuNoAvx; ARM/ARM64 preserva a ordem upstream.
+- A configuração global só pode ocorrer antes da primeira factory; se RuntimeOptions.LoadedLibrary já estiver definido, não alterar runtime carregado e registrar estado. Não forçar runtime por ForcedRuntimeLibrary.
+- Arquivos planejados: novo WhisperRuntimeSelectionPolicy.cs; WhisperDiagnostics.cs; OfflineTests Program.cs e csproj (adicionar somente link do policy, preservando diferenças entre branches); docs U4b, roadmap, retomada e memória. Sem UI/XAML/player/projeção/cues/scheduler/trust gate.
+- Testes sintéticos cobrirão x64 completo, ausência individual de AVX/AVX2/FMA/F16C, ARM64 e estado já carregado. CI Windows não substitui teste físico em CPU antiga. Score musical permanece 92/100.
