@@ -5817,3 +5817,11 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Principal run 48182783230: app x64 artifact 16226863065 (88,144,242 bytes); portable 16227402399 (88,142,051 bytes); installer 16227374421 (62,644,938 bytes). Todos não expirados.
 - Equipe run 48182790467: app x64 artifact 16228521050 (88,169,398 bytes); portable 16227563971 (88,167,654 bytes); installer 16228336365 (62,658,388 bytes). Todos não expirados.
 - O workflow produziu os três artefatos por variante. O padrão de release completo considera quatro pacotes (Principal instalável/portable e Equipe instalável/portable); os nomes reais da CI publicam também o app x64 separado, e o portable é um ZIP.
+
+
+## U2b — portagem sequencial e validação pendente (08/12/2026)
+- Implementação de diagnóstico passivo de armazenamento foi iniciada primeiro na Equipe, conforme sequência do roadmap.
+- A Equipe tem StorageCapabilitySnapshot para raiz, existência da pasta, volume pronto, espaço livre/total e reason code; não cria pastas.
+- Commits Equipe: 9bf63e0f545e53216364eee7a2ab15f23a2c9baa e fixture corrigido em 5b095d39b1ddb21a508ebf1f77a0b039468b631e.
+- Run #3081 cancelado por correção; run final #3082 / 48184125619 / SHA 5b095d39b1ddb21a508ebf1f77a0b039468b631e estava ativo na última consulta. Não declarar sucesso ainda.
+- Próxima ação: aguardar CI Equipe; se verde, portar o mesmo contrato/teste para Principal preservando suas diferenças; se vermelho, corrigir causa exata.
