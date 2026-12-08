@@ -5580,3 +5580,39 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Mesmo escopo da Principal: calcular comparação de todos os pares independentes de anotações com `VocalAlignmentComparisonService`; expor pair count, matched/missing/extra, lexical agreement e mediana/P95/máximo da diferença absoluta das fronteiras de palavras.
 - Comparabilidade impossível => benchmark inelegível; diferenças lexicais/temporais válidas são registradas, não escondidas nem convertidas em aprovação automática. Adjudicador continua referência; NeedsReview permanece obrigatório.
 - Testes com 2/3 anotadores, alinhamento igual, desvio temporal, omissões/extras e falta de interseção. Portar no serviço/testes sem alterar layout Equipe. Score permanece 92/100.
+
+
+## 08/12/2026 — Registro cronológico N6: sincronização autônoma multi-IA
+
+### Pedido do usuário
+O usuário explicitamente rejeitou a sincronização manual como rotina. Deseja uma máquina de inteligências integradas, com engines trabalhando em conjunto, questionando e corrigindo os resultados uma das outras até obter sincronização musical real. Não quer que o operador tenha de arrastar palavra, corrigir timestamp ou executar ajustes manuais para concluir. Ferramentas de diagnóstico podem existir como contingência; não como fluxo primário. Não inventar resultado quando a gravação não oferece evidência suficiente.
+
+### Evidência das compilações
+- Equipe #3055, run 48168097109, SHA 759eb31871e25151819215dc9b68c74ec3b272c9: cloud-worker-tests SUCCESS, build SUCCESS; artefatos x64, portable e installer válidos.
+- Principal #3054, run 48168007266, SHA 8dcf925f11f7984bcf05213be8b9834dd0d7fbe1: cloud-worker-tests SUCCESS, build SUCCESS; artefatos x64, portable e installer válidos.
+- Principal #3052 e Equipe #3053 falharam no teste N5 de fronteira entre anotadores, porque a assertion comparava 50 por igualdade exata de double. Logs da Equipe confirmam falha na assertion N5. Correção subsequente compara tolerância absoluta inferior a 0.001 ms; #3054/#3055 passaram nas duas variantes. Não houve mudança de engine acústico neste commit de tolerância.
+
+### Auditoria do estado funcional
+- LyricEngineShadowRouter é explicitamente diagnóstico: EffectiveCues sempre recebe a timeline original, NeedsReview=true e não há operação de promoção/aplicação.
+- VocalAlignmentComparisonService apenas compara duas timelines já produzidas; não processa áudio, não corrige cues e não aprova resultados.
+- Parsers mVocalToolkit e Turbo-Lyrics ainda apresentam resultados review-only/diagnósticos. O comparador N3 só aceita SHA-256 idêntico de áudio e letra, mas ainda não encaminha automaticamente um candidato para timeline ou projeção.
+- Isso significa que o build verde representa regressão automatizada aprovada, mas ainda não a máquina integrada desejada pelo usuário.
+
+### Pesquisa de engines
+- Qwen3-ASR declara suporte a português, canto e música com background accompaniment; candidata prioritária para adapter ASR de canto.
+- Qwen3-ForcedAligner suporta português, mas o upstream descreve fala (speech); tratar como experimento até benchmark real de canto.
+- Singhouse apresenta arquitetura vocal separation + phonetic Needleman-Wunsch + quatro modelos CTC e relata benchmark Jamendo; o aplicativo está sob AGPL-3.0-only e seu resultado auto-reportado não demonstra PT-BR. Pode ser referência arquitetural independente; não copiar/integrar sem avaliação de licença.
+- Demucs original está arquivado desde 01/01/2025. Se for necessário separar stems, comparar alternativas atualmente mantidas e medir benefício real no hardware alvo.
+- Stable-ts é baseline congelada/legada segundo relatório anterior; não adotar como motor prioritário para upgrades futuros.
+
+### Especificação registrada
+Criado docs/AI_AUTONOMOUS_SYNC_N6_SPEC.md, commit documental b54625769d937095bf8dfbf33624ae65b8f90f6c. Atualizado RETOMADA_ATUAL.md, commit b13b181add214966dc2a67167035192240ceb5c1.
+
+A spec estabelece Autonomic Singing Alignment Orchestrator: identidade por SHA-256 de áudio/letra, adaptadores independentes, jobs paralelos limitados, DTO canônico, comparação lexical/fonética/acústica/temporal, retries planejados por trecho, refinamento em staging, seleção calibrada, promoção apenas após benchmark, fallback seguro, timeline única para Ao Vivo/Próxima Música/Pedidos/Biblioteca, projeção antecipada e preservação dos layouts.
+
+Lotes definidos: N6 contrato de evidências; N7 orquestrador de jobs; N8 adapters ASR/aligners; N9 refinamento acústico; N10 seleção calibrada/promoção; N11 ligação única aos pontos de entrada; N12 UI não-manual; N13 evidência acústica/compatibilidade; N14 espelhamento/release.
+
+### Estado e próxima ação
+- Progresso musical oficial permanece 92/100; nada acrescentado por testes sintéticos, documento ou pesquisa.
+- Nenhuma implementação de N6 em código foi declarada nesta atualização.
+- Próxima etapa: auditar os pontos de entrada reais (Ao Vivo, Próxima Música, Pedidos, Biblioteca) e os clientes existentes; implementar contrato N6 e testes em modo shadow; somente depois ligar N7. Preservar Principal e Equipe, não alterar main, não fazer merge e não alterar geometria/layout. Verificar se Actions está ocioso antes de novos commits por causa de cancel-in-progress.
