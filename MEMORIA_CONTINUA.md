@@ -5735,3 +5735,11 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Correção de portagem: Principal OfflineTests.csproj e Program.cs foram restaurados do HEAD validado 8244d382 e receberam somente a referência/método/teste N7; referências preexistentes AsyncSemaphoreLease e RuntimeModelPathGuard preservadas. O run #3070 falhou porque uma portagem ampla substituiu essas referências; corrigido seletivamente em #3071.
 - Run #3067 Team também falhou inicialmente por argumento ausente no fake AlignmentCandidate; fixture corrigido no commit e21f...; #3069 foi cancelado pelo commit seguinte. Não confundir esses runs intermediários com CI final.
 - N7.1/N7.2 ainda NÃO estão concluídos: aguardam builds Windows de #3072 e #3071. N7.3 cache e N7.4 retry/report ainda pendentes. Próxima ação: confirmar CI e revisar elegibilidade/proveniência antes de ampliar o orquestrador; sem adapters reais ainda, não há sincronização autônoma real em produção.
+
+
+## N7.1/N7.2 — falha de build Windows identificada (08/12/2026)
+
+- Principal #3071 / run 48178819789: cloud-worker-tests SUCCESS 21/21; build Windows FAILED por falta de using System.IO em AutonomousAlignmentOrchestrator.cs (File, Path, Directory, FileStream, IOException não resolvidos). O erro está no arquivo novo, não em serviços preexistentes.
+- Equipe #3072 / run 48178824195: cloud-worker-tests SUCCESS 21/21; build estava em andamento no último check, mas o mesmo erro de namespace é esperado e será corrigido nas duas branches antes de nova validação.
+- Correção pontual planejada: adicionar using System.IO; no orquestrador em ambas as branches. Revisar também o gate de confiança dos hashes de engine/model para não aceitar autodeclaração do adapter como prova de proveniência; sem trust provider de manifesto, engine deve ficar inelegível.
+- N7.1/N7.2 ainda pendentes de build Windows SUCCESS nas duas variantes. Não iniciar N7.3.
