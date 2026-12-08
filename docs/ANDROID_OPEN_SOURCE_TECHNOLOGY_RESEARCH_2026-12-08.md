@@ -92,3 +92,35 @@ A leitura atual dos READMEs mostrou que Dextop 1.5+ possui runtime privilegiado 
 - https://github.com/mekhontsev/magicdesk
 - https://github.com/n2ray/xdesk
 - https://github.com/wochgn/FranCastLauncher
+
+
+## 6. Auditoria de motores de canto e alinhamento — novas fontes
+
+### turbo-lyrics — referência principal para letra conhecida
+- Repositório: https://github.com/LoggeL/turbo-lyrics
+- Código MIT: https://github.com/LoggeL/turbo-lyrics/blob/main/LICENSE
+- O projeto separa o caminho de referência (letra conhecida → CTC forced alignment direto, sem ASR) do caminho ASR (faster-whisper → CTC alignment). Isso corresponde ao fluxo mais importante do Lyravoxen: quando a letra já existe, medir quando cada palavra foi cantada, sem deixar o ASR reescrever a letra.
+- O alinhador usa emissões CTC em 20 ms e Viterbi; token STAR absorve introduções, ad-libs, trechos instrumentais e repetições que não estão na letra. O score de retenção usa max(blank, token), para não penalizar vogais sustentadas em canto. As extremidades são aparadas pela última região vocal +80 ms e o gate rejeita alinhamentos ruins.
+- Registro de modelos do projeto inclui PT-BR: jonatasgrosman/wav2vec2-large-xlsr-53-portuguese (Apache-2.0), mas o checkpoint é grande (aprox. 1,26 GB na revisão consultada) e treinado para fala; a precisão em canto PT-BR precisa ser medida.
+- Benchmark publicado: 4:12 de musical ao vivo em alemão, vocal stem BS-RoFormer, Apple M5 Pro; caminho de referência 13,8 s / RTF 0,055. Não é benchmark Android nem PT-BR, portanto não usar como promessa de desempenho.
+- O código de referência usa backpointers booleanos de T×N (15.000×3.000 ≈45 MB). A implementação Android deve preservar o algoritmo e bit-pack os backpointers (1 bit/célula, ≈5,6 MB), além de limitar frames/tokens e permitir cancelamento.
+- Decisão: adotar o algoritmo/contrato como primeira POC de alinhamento com letra conhecida; reimplementar Kotlin/C++ e inferência ONNX, mantendo STAR, métricas e gate. Não embarcar Python/Torch/NumPy no APK base.
+
+### mVocalToolkit — matriz de engines auditada
+- Repositório MIT: https://github.com/Megageorgio/mVocalToolkit
+- O toolkit é modular e declara licenças separadas por engine e por modelo. O catálogo deve ser tratado como fonte de metadados, nunca assumir que a licença MIT do toolkit cobre pesos.
+- TIFA: engine MIT, alinhador treinado para fala e canto, escolha de pronúncia e self-check; runtime Python/Torch ~800 MB CPU-only no manifesto de engine. O catálogo atual lista modelos para zh/yue/ja/en e russo, sem PT-BR. É candidato de pesquisa/treino futuro, não dependência Android imediata.
+- HubertFA: engine MIT, inferência ONNX, fonemas não lexicais/breath e alinhamento multilíngue; engine declara ~60 MB CPU-only de runtime, mas o modelo do catálogo zh/ja/en tem ~245 MB. Não foi encontrado modelo PT-BR no catálogo consultado. É candidato técnico se houver pacote PT-BR compatível.
+- SOFA: engine MIT, singing-oriented, mas usa Torch; runtime ~700 MB CPU-only. O catálogo consultado não contém modelo PT-BR; manter como candidato de referência/treino, não base de aparelhos antigos.
+- WhisperX: código BSD-2-Clause e runtime Python/Torch pesado; manter como referência Windows/qualidade, não copiar stack Python para Android.
+- mRefinerModel: refinador de fronteiras pequeno, mas catálogo consultado só tem modelo russo de 7 MB. Pode ser etapa posterior se houver modelo PT-BR validado.
+- MCFL: ONNX pequeno (~60 MB CPU runtime), segmenta fonemas sem letra; não substitui forced alignment da letra conhecida.
+- Separation/audio-separator: engine MIT; pesos variam ~50–900 MB. A própria toolkit só separa quando explicitamente solicitado, pois separação pode piorar áudio limpo. No Android, considerar MDX rápido (~65 MB) como pacote opcional e nunca executar por padrão.
+
+### Decisão técnica consolidada para Android
+1. Letra conhecida: priorizar CTC Viterbi reference alignment inspirado em turbo-lyrics, com modelo PT-BR opcional e gate humano.
+2. Letra desconhecida: ASR local separado (whisper.cpp NDK) para sugerir texto; usuário corrige antes de alinhar.
+3. Canto difícil/duetos: pesquisar TIFA/SOFA/HuBERTFA e modelos PT-BR próprios; não prometer suporte enquanto não houver pesos/licença/benchmark.
+4. Vocal separation: opcional e sob demanda; manter caminho direto quando stem vocal já existe.
+5. Refinamento: etapa posterior, apenas depois de alinhamento confiável e modelo PT-BR licenciado.
+6. Todas as saídas continuam NeedsReview até validação humana; os gates devem avaliar palavras faltantes, score baixo, proporção de tempo vocal coberta, offset de linha e drift.
