@@ -1002,6 +1002,13 @@ var benchmarkInvalidRun = LyricSyncBenchmarkService.AnalyzeRecording("recording-
     });
 Assert(!benchmarkInvalidRun.Eligible && !benchmarkInvalidRun.MedianLatencyMilliseconds.HasValue,
     "N2 rejects invalid engine timelines without emitting partial metrics");
+var benchmarkNullRun = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    benchmarkAnnotations,
+    new[] { benchmarkRuns[0], benchmarkRuns[1] with { Cues = null! } });
+Assert(!benchmarkNullRun.Eligible &&
+       benchmarkNullRun.Issues.Any(issue => issue.Contains("word timeline", StringComparison.Ordinal)),
+    "N2 rejects a missing engine word timeline without throwing");
+
 
 var shadowOriginal = new[]
 {
