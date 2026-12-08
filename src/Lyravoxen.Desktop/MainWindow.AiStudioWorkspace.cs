@@ -364,31 +364,65 @@ public partial class MainWindow
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var run = new Button { Content = "↻ Pesquisar atualizações na internet", Padding = new Thickness(14, 9, 14, 9), Background = accent, HorizontalAlignment = HorizontalAlignment.Left };
             grid.Children.Add(run);
             var progress = new TextBlock { Text = "A consulta não foi iniciada.", Foreground = muted, Margin = new Thickness(0, 8, 0, 8) };
             Grid.SetRow(progress, 1);
             grid.Children.Add(progress);
-            var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border, FontSize = 13 };
+            var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border, FontSize = 13, DisplayMemberPath = nameof(AiEngineUpdate.Name) };
             Grid.SetRow(results, 2);
             grid.Children.Add(results);
+            var details = new TextBlock { Text = "Selecione um motor para ver versão, changelog, licença e disponibilidade de artefato.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
+            Grid.SetRow(details, 3);
+            grid.Children.Add(details);
+            var download = new Button { Content = "Baixar e verificar artefato (sem ativar)", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
+            Grid.SetRow(download, 4);
+            grid.Children.Add(download);
+            results.SelectionChanged += (_, _) =>
+            {
+                if (results.SelectedItem is not AiEngineUpdate selected)
+                {
+                    download.IsEnabled = false;
+                    return;
+                }
+                details.Text = selected.Name + " | " + selected.Version + Environment.NewLine +
+                    selected.Summary + Environment.NewLine + selected.Status + Environment.NewLine +
+                    "Licença: " + selected.LicenseReview + Environment.NewLine + selected.Url +
+                    (selected.AssetName is null ? "" : Environment.NewLine + "Artefato: " + selected.AssetName) +
+                    (selected.Sha256 is null ? Environment.NewLine + "Sem SHA-256 publicado; download automático bloqueado." : Environment.NewLine + "SHA-256 publicado: " + selected.Sha256);
+                download.IsEnabled = selected.AssetUrl is not null && selected.Sha256 is not null;
+            };
             run.Click += async (_, _) =>
             {
                 run.IsEnabled = false;
                 results.ItemsSource = null;
+                download.IsEnabled = false;
                 var reporter = new Progress<string>(message => progress.Text = message);
                 try
                 {
                     var updates = await _aiEngineCatalog.CheckAsync(reporter);
-                    results.ItemsSource = updates.Select(item =>
-                        item.Name + " | " + item.Version + Environment.NewLine +
-                        item.Summary + Environment.NewLine +
-                        item.Status + Environment.NewLine +
-                        "Licença: " + item.LicenseReview + Environment.NewLine + item.Url).ToList();
-                    progress.Text = "Consulta concluída: " + updates.Count + " tecnologias verificadas. Nenhuma versão foi instalada ou ativada.";
+                    results.ItemsSource = updates;
+                    progress.Text = "Consulta concluída: " + updates.Count + " tecnologias verificadas. Selecione um resultado para detalhes.";
                 }
                 catch (Exception ex) { progress.Text = "Falha na consulta: " + ex.Message; }
                 finally { run.IsEnabled = true; }
+            };
+            download.Click += async (_, _) =>
+            {
+                if (results.SelectedItem is not AiEngineUpdate selected) return;
+                download.IsEnabled = false;
+                var reporter = new Progress<long>(bytes => progress.Text = "Baixando e verificando: " + (bytes / (1024d * 1024d)).ToString("N1") + " MB");
+                try
+                {
+                    var staging = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "EngineStaging");
+                    var path = await _aiEngineCatalog.DownloadVerifiedAssetAsync(selected, staging, reporter);
+                    progress.Text = "Artefato verificado e guardado em staging: " + path + ". Nenhum motor foi ativado.";
+                    details.Text += Environment.NewLine + "Download validado por SHA-256. A ativação aguarda o adaptador, licença, compatibilidade e health check.";
+                }
+                catch (Exception ex) { progress.Text = "Download rejeitado ou interrompido: " + ex.Message; }
+                finally { download.IsEnabled = results.SelectedItem is AiEngineUpdate item && item.AssetUrl is not null && item.Sha256 is not null; }
             };
             return grid;
         }
