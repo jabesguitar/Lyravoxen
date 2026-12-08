@@ -1650,7 +1650,7 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
         })).ToArray();
     var orchestrator = new AutonomousAlignmentOrchestrator(adapters,
         new AutonomousAlignmentOrchestratorOptions(2, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5)),
-        () => profile);
+        () => profile, new TestAlignmentEngineTrustProvider());
     var report = await orchestrator.RunAsync("recording-1", audioPath, lyrics, "pt-BR", 2.0,
         Path.Combine(root, "orchestrator-staging"));
     Assert(report.EligibleEngineCount == 2 && report.Results.Count == 2 &&
@@ -2020,4 +2020,11 @@ sealed class TestAlignmentEngineAdapter(
     public string ModelSha256 => new string('b', 64);
     public Task<AlignmentCandidate> AlignAsync(AlignmentEngineRequest request, CancellationToken cancellationToken)
         => align(request, cancellationToken);
+}
+
+sealed class TestAlignmentEngineTrustProvider : IAlignmentEngineTrustProvider
+{
+    public bool IsTrusted(AlignmentEngineCapability capability, string codeSha256, string modelSha256) =>
+        capability.EngineId.StartsWith("engine-", StringComparison.Ordinal) &&
+        codeSha256 == new string('a', 64) && modelSha256 == new string('b', 64);
 }

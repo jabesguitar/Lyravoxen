@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -7,6 +8,11 @@ namespace Lyravoxen.Services;
 public sealed record AlignmentEngineRequest(
     string RecordingId, string AudioPath, string AudioSha256, string LyricsText,
     string LyricsSha256, string LanguageTag, double AudioDurationSeconds, string StagingDirectory);
+
+public interface IAlignmentEngineTrustProvider
+{
+    bool IsTrusted(AlignmentEngineCapability capability, string codeSha256, string modelSha256);
+}
 
 public interface IAutonomousAlignmentEngineAdapter
 {
@@ -41,15 +47,18 @@ public sealed class AutonomousAlignmentOrchestrator
     private readonly IReadOnlyList<IAutonomousAlignmentEngineAdapter> _adapters;
     private readonly AutonomousAlignmentOrchestratorOptions _options;
     private readonly Func<HardwareCapabilityProfile> _hardwareProfile;
+    private readonly IAlignmentEngineTrustProvider? _trustProvider;
 
     public AutonomousAlignmentOrchestrator(IEnumerable<IAutonomousAlignmentEngineAdapter> adapters,
         AutonomousAlignmentOrchestratorOptions? options = null,
-        Func<HardwareCapabilityProfile>? hardwareProfile = null)
+        Func<HardwareCapabilityProfile>? hardwareProfile = null,
+        IAlignmentEngineTrustProvider? trustProvider = null)
     {
         ArgumentNullException.ThrowIfNull(adapters);
         _adapters = adapters.ToArray();
         _options = options ?? new AutonomousAlignmentOrchestratorOptions();
         _hardwareProfile = hardwareProfile ?? HardwareCapabilityService.GetLocalProfile;
+        _trustProvider = trustProvider;
         if (_options.RequestedMaximumConcurrency is < 1 or > 8)
             throw new ArgumentOutOfRangeException(nameof(options), "Concurrency must be between 1 and 8.");
         if (_options.EffectivePerEngineTimeout <= TimeSpan.Zero || _options.EffectiveGlobalBudget <= TimeSpan.Zero)
@@ -159,7 +168,7 @@ public sealed class AutonomousAlignmentOrchestrator
         }
     }
 
-    private static bool IsEligible(IAutonomousAlignmentEngineAdapter adapter, string language)
+    private bool IsEligible(IAutonomousAlignmentEngineAdapter adapter, string language)
     {
         if (adapter is null || adapter.Capability is null) return false;
         var c = adapter.Capability;
@@ -171,10 +180,11 @@ public sealed class AutonomousAlignmentOrchestrator
             !string.IsNullOrWhiteSpace(c.ModelId) && !string.IsNullOrWhiteSpace(c.ModelRevision) &&
             IsKnownLicense(c.CodeLicenseSpdx) && IsKnownLicense(c.ModelLicenseSpdx) &&
             AlignmentEvidenceValidator.IsSha256(adapter.CodeSha256) &&
-            AlignmentEvidenceValidator.IsSha256(adapter.ModelSha256);
+            AlignmentEvidenceValidator.IsSha256(adapter.ModelSha256) &&
+            _trustProvider is not null && _trustProvider.IsTrusted(c, adapter.CodeSha256, adapter.ModelSha256);
     }
 
-    private static string EligibilityReason(IAutonomousAlignmentEngineAdapter adapter, string language)
+    private string EligibilityReason(IAutonomousAlignmentEngineAdapter adapter, string language)
     {
         if (adapter is null || adapter.Capability is null) return "adapter_or_capability_missing";
         var c = adapter.Capability;
@@ -188,6 +198,8 @@ public sealed class AutonomousAlignmentOrchestrator
         if (!IsKnownLicense(c.CodeLicenseSpdx) || !IsKnownLicense(c.ModelLicenseSpdx)) return "license_unknown";
         if (!AlignmentEvidenceValidator.IsSha256(adapter.CodeSha256) ||
             !AlignmentEvidenceValidator.IsSha256(adapter.ModelSha256)) return "engine_or_model_hash_invalid";
+        if (_trustProvider is null) return "engine_manifest_trust_provider_missing";
+        if (!_trustProvider.IsTrusted(c, adapter.CodeSha256, adapter.ModelSha256)) return "engine_manifest_untrusted";
         return "engine_identity_incomplete";
     }
 
