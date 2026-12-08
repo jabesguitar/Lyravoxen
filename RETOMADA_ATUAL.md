@@ -1,5 +1,12 @@
 
 
+## N7.1 + N7.2 — implementação em portagem para Principal (08/12/2026)
+
+- Portar o mesmo orquestrador bounded desenvolvido e testado primeiro na Equipe: interface adapter, elegibilidade por capability/licença/hash, SHA-256 de áudio/letra, staging por engine, concorrência adaptativa por hardware, timeout, budget global, cancelamento e relatório shadow-only.
+- Arquivos previstos: AutonomousAlignmentOrchestrator.cs; OfflineTests/Program.cs; OfflineTests.csproj. Nenhuma alteração de UI/layout/player/cues/projeção.
+- Aguardar CI Equipe; portar sem copiar XAML. Validar os mesmos testes e build na Principal.
+
+
 ## 08/12/2026 — Auditoria de continuidade e roteiro mestre
 
 - Usuário pediu confirmar registro de decisões, propostas, comandos e lotes e avançar sem reiniciar.

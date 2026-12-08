@@ -5703,3 +5703,10 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Equipe #3066 / run 48175843475 / SHA 02945cc2cabebb5c21e5efe8cfa4ea075115108f / SUCCESS.
 - Principal #3065 / run 48175614579 / SHA 8244d382550a47adf71aec04de26c4e9ed4074d8 / SUCCESS. SHAs diferentes.
 - Próxima etapa: N7.1 + N7.2, shadow-only, sem UI/layout/cues/projeção. Reutilizar EngineExecutorContract, WorkerProcessLifecycle e HardwareCapabilityService.
+
+
+## N7.1 + N7.2 — implementação em portagem para Principal (08/12/2026)
+
+- Portar o mesmo orquestrador bounded desenvolvido e testado primeiro na Equipe: interface adapter, elegibilidade por capability/licença/hash, SHA-256 de áudio/letra, staging por engine, concorrência adaptativa por hardware, timeout, budget global, cancelamento e relatório shadow-only.
+- Arquivos previstos: AutonomousAlignmentOrchestrator.cs; OfflineTests/Program.cs; OfflineTests.csproj. Nenhuma alteração de UI/layout/player/cues/projeção.
+- Aguardar CI Equipe; portar sem copiar XAML. Validar os mesmos testes e build na Principal.
