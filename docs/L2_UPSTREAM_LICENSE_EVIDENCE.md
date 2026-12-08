@@ -1,0 +1,55 @@
+> Protocolo obrigatório: leia AGENTS.md, MEMORIA_CONTINUA.md e RETOMADA_ATUAL.md antes de continuar.
+
+# L2 — Evidências preliminares de licenças upstream
+
+**Data:** 08/12/2026  
+**Status:** coleta parcial; distribuição continua bloqueada para componentes ainda não revisados.
+
+## Escopo
+
+Foram consultados arquivos LICENSE em refs oficiais de repositórios upstream correspondentes às versões declaradas nos manifests da Equipe. O SHA informado é o blob GitHub do arquivo de licença consultado, não hash do pacote binário, wheel, DLL, crate ou modelo. Esta evidência não substitui a conferência do pacote exato restaurado/redistribuído, metadados SPDX, notices e dependências transitivas.
+
+## Arquivos upstream encontrados
+
+| Componente/versão declarada | Ref upstream consultada | Identificação no arquivo | Blob SHA da licença | Situação |
+|---|---|---|---|---|
+| Whisper.net 1.8.1 | [sandrohanea/whisper.net](https://github.com/sandrohanea/whisper.net/blob/1.8.1/LICENSE) | MIT | e04c158810e2f9ba197799f417611a8f6a6943bf | arquivo encontrado; pacote/runtime nativo pendente |
+| .NET runtime 8.0.0 | [dotnet/runtime](https://github.com/dotnet/runtime/blob/v8.0.0/LICENSE.TXT) | MIT | 984713a49622a96da110443c15477613bc12656b | upstream encontrado; runtime self-contained e notices pendentes |
+| adblock-rust 0.13.6 | [brave/adblock-rust](https://github.com/brave/adblock-rust/blob/v0.13.6/LICENSE) | MPL-2.0 | d0a1fa1482eea82e19510e7920cbe3a03e41f691 | arquivo encontrado; transitivas e embedded resources pendentes |
+| llama.cpp b13077 | [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp/blob/b13077/LICENSE) | MIT | e7dca554bcb802f98408383a864404e3aa4eacca | código upstream encontrado; pacote binário e dependências pendentes |
+| faster-whisper 1.2.1 | [SYSTRAN/faster-whisper](https://github.com/SYSTRAN/faster-whisper/blob/v1.2.1/LICENSE) | MIT | 2d92330dc294fea86caf785fa626d22917850141 | arquivo encontrado; wheel/transitivas pendentes |
+| CTranslate2 4.9.2 | [OpenNMT/CTranslate2](https://github.com/OpenNMT/CTranslate2/blob/v4.9.2/LICENSE) | MIT | aaa6a320e1facba1a794fdfe084ded21ee350c9b | arquivo encontrado; wheel/transitivas pendentes |
+| ONNX Runtime 1.32.0 | [microsoft/onnxruntime](https://github.com/microsoft/onnxruntime/blob/v1.32.0/LICENSE) | MIT | 48bc6bb4996ac924359e8e28b9ae88970e5ed3fc | arquivo encontrado; wheel/transitivas pendentes |
+| Transformers 4.57.6 | [huggingface/transformers](https://github.com/huggingface/transformers/blob/v4.57.6/LICENSE) | Apache-2.0 | 68b7d66c97d66c58de883ed0c451af2b3183e6f3 | arquivo encontrado; wheel/transitivas pendentes |
+| PyTorch 2.15.0+cpu | [pytorch/pytorch](https://github.com/pytorch/pytorch/blob/v2.15.0/LICENSE) | arquivo LICENSE presente; revisão integral e SPDX pendentes | c23172f7aff0254e4f0f163fb2e6e355cbaec5f4 | não aprovado |
+
+## Não confirmados nesta coleta
+
+- Microsoft.Web.WebView2 1.0.2903.40: identificar licença do pacote NuGet e notices de redistribuição Microsoft.
+- NAudio 2.2.1: tentativa de ref não encontrou arquivo verificável; buscar metadados NuGet e ref oficial correta.
+- System.Speech 8.0.0: o LICENSE do dotnet/runtime é apenas pista de upstream; confirmar pacote NuGet e notices exatos.
+- QRCoder 1.6.0: tentativa de ref não encontrou arquivo verificável; confirmar metadados NuGet e ref oficial correta.
+- Whisper.net.Runtime e Whisper.net.Runtime.NoAvx 1.8.1: confirmar conteúdo dos pacotes nativos, proveniência e licenças de bibliotecas incorporadas.
+- PyAV 18.1.1, NumPy 1.26.4, soxr 1.2.0, huggingface-hub 0.36.2, tokenizers 0.22.2 e demais wheels: coleta de metadados/licenças individuais pendente.
+- Pesos/modelos Wav2Vec2 português, Qwen3-0.6B GGUF e Whisper ggml-base: licença dos pesos não foi estabelecida pelo código/runtime e permanece pendente.
+- FFmpeg: configuração, versão e pacote exato instalados via Chocolatey não estão fixados no workflow de compatibilidade.
+- uBlock Origin Lite Edge release 2026.1124.1811: licença upstream ainda precisa ser baixada/validada no artefato; workflow atual trata falha como warning, o que não pode ser critério de release.
+
+## Regras para fechar L2
+
+1. Confirmar que cada ref upstream corresponde ao artefato efetivamente instalado e empacotado.
+2. Coletar metadados NuGet/PyPI/Cargo e grafo transitivo completo.
+3. Separar licença de código, runtime nativo, modelo/pesos, dataset e codec.
+4. Registrar SPDX, texto de licença, atribuições, notices e obrigações de redistribuição por versão e SHA-256 do artefato.
+5. Não converter automaticamente MIT/Apache/MPL em aprovação de todo o pacote combinado.
+6. Manter componentes não revisados como pending e impedir distribuição pública/comercial até análise completa.
+
+## Próximos passos
+
+- L2a: completar pacotes NuGet e Python ausentes com metadados oficiais e arquivos de licença.
+- L2b: resolver licença e proveniência de todos os pesos/modelos.
+- L3: fixar Cargo.lock, FFmpeg e configuração nativa; obter notices.
+- L4: gerar SBOM e THIRD_PARTY_NOTICES a partir do publish real.
+- L5/L6: integrar o resultado ao trust provider e gate de release.
+
+**Conclusão parcial:** arquivos upstream MIT, MPL-2.0 e Apache-2.0 foram encontrados para parte das dependências. Nenhum componente ou pacote completo foi declarado aprovado para redistribuição.
