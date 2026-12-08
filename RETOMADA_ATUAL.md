@@ -2017,3 +2017,10 @@ CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃ
 - Correção pré-registrada: reorganizar os diretórios de sucesso e rollback do teste sob uma pasta-pai comum, mantendo o caso de staging ausente e o caso de falha na promoção do manifesto. Não remover a proteção do helper.
 - Workflows CPU compatibility Equipe #6 / `48001471192` e Principal #7 / `48001586006` continuam independentes (concurrency cancel-in-progress=false) e estavam em execução na última consulta; preservar e acompanhar.
 - Após corrigir os fixtures, validar CI completa e CPU compatibility; atualizar este registro com os resultados terminais.
+
+
+## Próximo lote proposto — J13 dependências reproduzíveis
+- J12 está em validação CI nas duas branches após correção do fixture de staging; os testes offline avançaram além da etapa que havia falhado.
+- Workflow CPU compatibility Equipe #6 / `48001471192` e Principal #7 / `48001586006` concluíram SUCCESS. Os testes comprovam instalação/carregamento do checkpoint em Windows CPU e controle negativo; não comprovam precisão em canto.
+- Próxima proposta: congelar versões reais de dependências Python, registrar snapshot/sha no manifesto e validar integridade/reparo offline. As versões devem ser extraídas dos logs atuais antes de codificar, não copiadas por suposição.
+- Não iniciar J13 até J12 obter CI Windows SUCCESS nos dois SHAs e os artefatos correspondentes; preservar o estado em andamento.

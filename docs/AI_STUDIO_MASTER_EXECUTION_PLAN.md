@@ -334,3 +334,12 @@ Ao receber uma compilação/log novo, verificar novamente os dois branches e ini
 - Testes offline para primeira instalação, substituição válida, staging inválido, falha na atualização do manifesto e preservação do runtime anterior.
 - Aplicar em Equipe e Principal sem copiar XAML nem alterar geometria; executar Help coverage e testes remotos se os contratos/estados expostos mudarem.
 - Não promover score musical: smoke Windows de modelo e controle negativo não provam precisão em canto PT-BR.
+
+
+## Lote J13 — dependências reproduzíveis e proveniência do runtime
+- Usar os logs das execuções CPU compatibility Windows #6 e #7 como evidência de resolução real; extrair versões efetivamente instaladas, sem inferir versão apenas da faixa de dependência.
+- Substituir faixas flutuantes por conjunto versionado e reproduzível para Python 3.11/Windows CPU; considerar também dependências transitivas relevantes e compatibilidade do checkpoint.
+- Gerar snapshot de dependências instalado (ex.: `pip freeze --all`) durante o staging e registrar SHA-256, versões, versão do Python, arquitetura, versão turbo-lyrics, commit upstream e revisão/hash do modelo no manifesto.
+- Validar o snapshot antes da promoção; detectar runtime alterado/incompleto e oferecer reparar em staging sem apagar o motor ativo.
+- Testar versões incompatíveis, dependência ausente, manifesto adulterado, upgrade com rollback e execução offline após instalação.
+- Não elevar score musical: pinning/reprodutibilidade não demonstra precisão de canto.
