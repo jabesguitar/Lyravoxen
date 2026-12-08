@@ -16,6 +16,9 @@ public sealed record TurboLyricsRuntimeManifest(
     string CodeLicense,
     string ModelSnapshotRelativePath,
     string ModelSnapshotSha256,
+    string DependencyLockSha256,
+    string DependencySnapshotSha256,
+    string PythonRuntime,
     DateTimeOffset PreparedAtUtc);
 
 /// <summary>
@@ -29,6 +32,8 @@ public static class TurboLyricsSetupService
     public const string ModelRepository = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese";
     private const string CodeLicense = "MIT";
     private const string ModelLicense = "Apache-2.0";
+    private const string DependencyLockResourceName = "Lyravoxen.Services.turbo-lyrics-cpu-requirements.lock";
+    private const string PythonRuntime = "CPython 3.11 / Windows x64 / pip 26.3";
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     internal static readonly SemaphoreSlim RuntimeGate = new(1, 1);
 
@@ -45,7 +50,7 @@ public static class TurboLyricsSetupService
             {
                 var manifest = ReadManifest();
                 var modelPath = ResolveManifestModelPath(manifest);
-                return manifest.SchemaVersion == 1 &&
+                return manifest.SchemaVersion == 2 &&
                     manifest.Status == "verified" &&
                     manifest.Version == EngineVersion &&
                     manifest.SourceCommit == SourceCommit &&
@@ -53,6 +58,11 @@ public static class TurboLyricsSetupService
                     manifest.ModelLicense == ModelLicense &&
                     manifest.CodeLicense == CodeLicense &&
                     !string.IsNullOrWhiteSpace(manifest.ModelSnapshotSha256) &&
+                    manifest.PythonRuntime == PythonRuntime &&
+                    RuntimeDependencyLockContract.IsVerified(
+                        Path.Combine(VirtualEnvironment, "requirements.lock"),
+                        Path.Combine(VirtualEnvironment, "runtime-dependencies.txt"),
+                        manifest.DependencyLockSha256, manifest.DependencySnapshotSha256) &&
                     File.Exists(PythonExecutable) &&
                     Directory.Exists(Path.Combine(VirtualEnvironment, "Lib", "site-packages", "turbo_lyrics")) &&
                     Directory.Exists(modelPath);
@@ -81,28 +91,63 @@ public static class TurboLyricsSetupService
             var basePython = Path.Combine(dataRoot, "whisperx-env", "Scripts", "python.exe");
             if (!File.Exists(basePython))
                 throw new FileNotFoundException("Python 3.11 do ambiente WhisperX não foi encontrado.", basePython);
+
             Directory.CreateDirectory(Root);
             progress?.Report("Criando ambiente CPU temporário, sem substituir o motor ativo...");
             await RunCommandAsync(basePython, new[] { "-m", "venv", stagingDirectory },
                 Root, TimeSpan.FromMinutes(3), progress, cancellationToken).ConfigureAwait(false);
-            progress?.Report("Atualizando pip no ambiente temporário...");
-            await RunCommandAsync(stagingPython, new[] { "-m", "pip", "install", "--upgrade", "pip" },
+
+            var lockPath = Path.Combine(stagingDirectory, "requirements.lock");
+            await using (var lockResource = typeof(TurboLyricsSetupService).Assembly.GetManifestResourceStream(DependencyLockResourceName)
+                ?? throw new FileNotFoundException("O lock de dependências Turbo-Lyrics não foi incluído no aplicativo."))
+            await using (var lockFile = File.Create(lockPath))
+                await lockResource.CopyToAsync(lockFile, cancellationToken).ConfigureAwait(false);
+            var dependencyLockSha256 = RuntimeDependencyLockContract.ComputeSha256(lockPath);
+
+            progress?.Report("Fixando pip 26.3 no ambiente temporário...");
+            await RunCommandAsync(stagingPython, new[] { "-m", "pip", "install", "--upgrade", "pip==26.3" },
                 Root, TimeSpan.FromMinutes(8), progress, cancellationToken).ConfigureAwait(false);
-            progress?.Report("Instalando PyTorch CPU e dependências compatíveis no staging...");
+
+            progress?.Report("Instalando o lock exato de dependências Windows CPU...");
             await RunCommandAsync(stagingPython, new[]
             {
-                "-m", "pip", "install", "--index-url", "https://download.pytorch.org/whl/cpu",
-                "--extra-index-url", "https://pypi.org/simple", "torch>=2.3,<3",
-                "numpy>=1.26,<2", "soxr>=0.3", "faster-whisper>=1.1", "transformers>=4.40,<5"
+                "-m", "pip", "install", "--no-deps",
+                "--index-url", "https://download.pytorch.org/whl/cpu",
+                "--extra-index-url", "https://pypi.org/simple",
+                "-r", lockPath
             }, Root, TimeSpan.FromMinutes(30), progress, cancellationToken).ConfigureAwait(false);
-            progress?.Report("Instalando turbo-lyrics por commit imutável...");
+
+            progress?.Report("Instalando turbo-lyrics pelo commit upstream imutável...");
             var sourceArchive = "https://github.com/LoggeL/turbo-lyrics/archive/" + SourceCommit + ".zip";
             await RunCommandAsync(stagingPython, new[] { "-m", "pip", "install", "--no-deps", sourceArchive },
                 Root, TimeSpan.FromMinutes(20), progress, cancellationToken).ConfigureAwait(false);
-            progress?.Report("Validando dependências e carregamento do modelo PT-BR em CPU antes da promoção...");
-            const string smokeCode = "import sys,torch; from turbo_lyrics import Transcriber; assert torch.version.cuda is None, 'PyTorch precisa ser CPU'; t=Transcriber(threads=2,align_models={'pt':sys.argv[1]},cache_dir=sys.argv[2],local_files_only=True,align_precision='fp32'); m=t.aligner.model('pt'); assert len(m.processor.tokenizer.get_vocab())>0; print('TURBO_LYRICS_WINDOWS_CPU_MODEL_LOAD_OK')";
+
+            progress?.Report("Validando cada versão fixada e as dependências...");
+            const string validateLockCode = """
+import importlib.metadata as metadata
+import sys
+from pathlib import Path
+from packaging.requirements import Requirement
+
+for raw in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
+    line = raw.strip()
+    if not line or line.startswith("#"):
+        continue
+    requirement = Requirement(line)
+    installed = metadata.version(requirement.name)
+    if installed not in requirement.specifier:
+        raise SystemExit(f"{requirement.name}: expected {requirement.specifier}, found {installed}")
+if metadata.version("turbo-lyrics") != "0.1.0":
+    raise SystemExit("turbo-lyrics version mismatch")
+print("TURBO_LYRICS_DEPENDENCY_LOCK_OK")
+""";
             await RunCommandAsync(stagingPython, new[] { "-m", "pip", "check" },
                 Root, TimeSpan.FromMinutes(5), progress, cancellationToken).ConfigureAwait(false);
+            await RunCommandAsync(stagingPython, new[] { "-c", validateLockCode, lockPath },
+                Root, TimeSpan.FromMinutes(5), progress, cancellationToken).ConfigureAwait(false);
+
+            progress?.Report("Carregando o modelo CTC PT-BR em CPU antes da promoção...");
+            const string smokeCode = "import sys,torch; from turbo_lyrics import Transcriber; assert torch.version.cuda is None, 'PyTorch precisa ser CPU'; t=Transcriber(threads=2,align_models={'pt':sys.argv[1]},cache_dir=sys.argv[2],local_files_only=True,align_precision='fp32'); m=t.aligner.model('pt'); assert len(m.processor.tokenizer.get_vocab())>0; print('TURBO_LYRICS_WINDOWS_CPU_MODEL_LOAD_OK')";
             await RunCommandAsync(stagingPython, new[] { "-c", smokeCode, modelSnapshot, modelRoot },
                 Root, TimeSpan.FromMinutes(20), progress, cancellationToken,
                 new Dictionary<string, string>
@@ -110,19 +155,34 @@ public static class TurboLyricsSetupService
                     ["PYTHONUTF8"] = "1", ["HF_HUB_OFFLINE"] = "1", ["TRANSFORMERS_OFFLINE"] = "1",
                     ["HF_HOME"] = modelRoot, ["OMP_NUM_THREADS"] = "2", ["MKL_NUM_THREADS"] = "2"
                 }).ConfigureAwait(false);
+
             var finalFingerprint = ComputeDirectoryFingerprint(modelSnapshot);
             if (!string.Equals(initialFingerprint, finalFingerprint, StringComparison.Ordinal))
                 throw new InvalidDataException("O modelo WhisperX foi alterado durante a preparação do turbo-lyrics.");
+
+            var dependencySnapshotPath = Path.Combine(stagingDirectory, "runtime-dependencies.txt");
+            const string freezeCode = """
+import pathlib
+import subprocess
+import sys
+result = subprocess.run([sys.executable, "-m", "pip", "freeze", "--all"], check=True, capture_output=True, text=True)
+pathlib.Path(sys.argv[1]).write_text(result.stdout, encoding="utf-8")
+""";
+            await RunCommandAsync(stagingPython, new[] { "-c", freezeCode, dependencySnapshotPath },
+                Root, TimeSpan.FromMinutes(3), progress, cancellationToken).ConfigureAwait(false);
+            var dependencySnapshotSha256 = RuntimeDependencyLockContract.ComputeSha256(dependencySnapshotPath);
+
             var relativeSnapshot = Path.GetRelativePath(dataRoot, modelSnapshot);
-            var manifest = new TurboLyricsRuntimeManifest(1, "verified", EngineVersion, SourceCommit,
+            var manifest = new TurboLyricsRuntimeManifest(2, "verified", EngineVersion, SourceCommit,
                 ModelRepository, modelRevision, ModelLicense, CodeLicense, relativeSnapshot,
-                finalFingerprint, DateTimeOffset.UtcNow);
+                finalFingerprint, dependencyLockSha256, dependencySnapshotSha256, PythonRuntime, DateTimeOffset.UtcNow);
             await File.WriteAllTextAsync(stagingManifestPath, JsonSerializer.Serialize(manifest, JsonOptions), cancellationToken)
                 .ConfigureAwait(false);
-            progress?.Report("Promovendo o runtime verificado com backup e rollback...");
+
+            progress?.Report("Promovendo o runtime com lock e snapshot verificados, backup e rollback...");
             AtomicRuntimePromotion.Promote(stagingDirectory, VirtualEnvironment, stagingManifestPath, ManifestPath,
-                () => { if (!IsPrepared) throw new InvalidDataException("O runtime promovido não passou na validação do manifesto."); });
-            progress?.Report("Turbo-Lyrics instalado em ambiente isolado. Precisão em canto ainda depende do benchmark real.");
+                () => { if (!IsPrepared) throw new InvalidDataException("O runtime promovido não passou na validação de modelo, dependências e manifesto."); });
+            progress?.Report("Turbo-Lyrics instalado com dependências reproduzíveis e proveniência registrada. Precisão em canto ainda depende do benchmark real.");
         }
         finally
         {

@@ -28,6 +28,23 @@ if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
 }
 
 
+static void TestRuntimeDependencyLockContract(string root)
+{
+    var directory = Path.Combine(root, "runtime-dependency-lock");
+    Directory.CreateDirectory(directory);
+    var lockPath = Path.Combine(directory, "requirements.lock");
+    var snapshotPath = Path.Combine(directory, "runtime-dependencies.txt");
+    File.WriteAllText(lockPath, "torch==2.15.0+cpu\n");
+    File.WriteAllText(snapshotPath, "torch==2.15.0+cpu\n");
+    var lockHash = RuntimeDependencyLockContract.ComputeSha256(lockPath);
+    var snapshotHash = RuntimeDependencyLockContract.ComputeSha256(snapshotPath);
+    Assert(RuntimeDependencyLockContract.IsVerified(lockPath, snapshotPath, lockHash, snapshotHash),
+        "J13 valida lock e snapshot de dependências por SHA-256");
+    File.AppendAllText(snapshotPath, "numpy==1.26.4\n");
+    Assert(!RuntimeDependencyLockContract.IsVerified(lockPath, snapshotPath, lockHash, snapshotHash),
+        "J13 detecta alteração posterior no snapshot instalado");
+}
+
 static void TestAtomicRuntimePromotion(string root)
 {
  var caseRoot=Path.Combine(root,"atomic-runtime-promotion");
@@ -970,6 +987,7 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
+TestRuntimeDependencyLockContract(root);
 TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
