@@ -2455,3 +2455,9 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Último CI terminal antes dessas alterações: #2984 falhou por `PairValid` fora de escopo; #2985 (SHA `e17c65e`) passou Ubuntu e NTFS, mas foi substituído por pushes posteriores antes de completar build/artefatos.
 - HEAD de código atual `d44fce1`; HEAD documental após este registro. Próxima ação obrigatória: aguardar a CI disparada pelo último commit de código; conferir Ubuntu, NTFS, build, timeline, artefatos Windows/ZIP/installer. Branch é `feature/ai-sync-original-left`; nenhuma alteração em `main`.
 - Política agora mantém backups íntegros quando ativo já é válido. Isso pode acumular espaço; retenção/expurgo seguro é pendente. Não existe ainda teste de fault injection entre exclusões; J19 não deve ser chamado de totalmente concluído até uma decisão/teste específico ou documentar explicitamente este limite.
+
+
+## CI #2987 — ajuste de expectativa J19 (08/12/2026)
+- Run #2987 / `48080371640`, SHA `d44fce129c936df424ddb695f1646d754402856b`, falhou apenas no teste antigo de recuperação que ainda esperava limpeza de backup completo quando o ativo era válido. O novo teste de preservação passou; OfflineTests interrompeu antes dos demais jobs.
+- Corrigido em `fc61cfc69c81942807be1952d3146527db8e0dd2`: expectativa do cenário de retry agora exige preservar o par rollback completo e íntegro quando ativo já é válido, alinhada à política fail-safe implementada em `7e63def`.
+- Novo push deve disparar CI #2988; aguardar e validar antes de novo lote. Não alterar outra branch enquanto concurrency cancela execuções.
