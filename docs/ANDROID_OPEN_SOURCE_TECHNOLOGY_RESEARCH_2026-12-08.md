@@ -35,8 +35,11 @@ Selecionar tecnologias de sincronização musical local, inferência IA no dispo
 - Decisão: candidato para executar um modelo CTC convertido para ONNX, desde que a conversão preserve equivalência numérica e os operadores sejam suportados. Iniciar em CPU/XNNPACK; habilitar NNAPI como otimização opcional com fallback CPU. Não prometer aceleração em todo OEM.
 - A NNAPI EP documenta Android 8.1+; isso não substitui testes em Android API 23 e nos aparelhos reais.
 
-### Modelo que não será embarcado sem licença diferente
-- https://huggingface.co/chordai/mms-fa-aligner-coreml declara CC-BY-NC-4.0 e destina-se a CoreML/iOS. A restrição não comercial e o alvo iOS tornam-no inadequado para integrar no APK Android de distribuição. Não copiar pesos nem converter para Android.
+### Modelo de forced alignment que não será embarcado
+- Modelo oficial convertido: https://huggingface.co/MahmoudAshraf/mms-300m-1130-forced-aligner — 300M parâmetros, 158 idiomas, licença CC-BY-NC-4.0; pesos publicados em torno de 1,26 GB.
+- Export ONNX: https://huggingface.co/Project42/mms-300m-align — fp16 em torno de 632 MB, também CC-BY-NC-4.0. A própria ficha informa que os pesos derivam do modelo anterior.
+- O código upstream ctc-forced-aligner (https://github.com/MahmoudAshraf97/ctc-forced-aligner) tem licença de código BSD, mas o checkpoint padrão MMS_FA é CC-BY-NC-4.0. O fork Deskpai (https://github.com/deskpai/ctc_forced_aligner) adiciona código sob DOSL-1.0; não incorporar esse fork.
+- Decisão: não distribuir o modelo MMS_FA em produto comercial sem autorização específica do titular. O ONNX não remove a restrição da licença dos pesos. Não usar conversão/quantização como tentativa de contornar a licença.
 
 ## 3. DeX / monitor externo / multi-display
 
@@ -74,3 +77,10 @@ Selecionar tecnologias de sincronização musical local, inferência IA no dispo
 - POC-C: Viterbi forced alignment com texto conhecido; testar áudio falado e cantado separadamente, mantendo NeedsReview.
 - POC-D: hotplug USB-C/HDMI, mouse/teclado e múltiplos displays usando Presentation/DisplayManager em API 23–35; usar desktop windowing nativo somente quando o dispositivo oferecer suporte.
 - Não promover qualquer POC a produção sem teste em aparelhos físicos e métricas reproduzíveis.
+
+
+## Correção de fonte — verificação de licença do forced aligner
+A referência correta é MahmoudAshraf/mms-300m-1130-forced-aligner, e não um pacote CoreML. O model card declara CC-BY-NC-4.0; o export ONNX Project42/mms-300m-align também declara CC-BY-NC-4.0 e ~632 MB. Ambos ficam fora da distribuição comercial sem permissão. Fontes verificadas em 08/12/2026:
+- https://huggingface.co/MahmoudAshraf/mms-300m-1130-forced-aligner
+- https://huggingface.co/Project42/mms-300m-align
+- https://github.com/deskpai/ctc_forced_aligner
