@@ -50,9 +50,14 @@ class AiPreparationCoordinatorTest {
         }
         val coordinator = AiPreparationCoordinator(this, pipeline, feed, maxConcurrentJobs = 1)
         val first = coordinator.submit(request("video-1"))
-        val second = coordinator.submit(request("video-1"))
+        var second: AiPreparationHandle? = null
         try {
             started.await()
+            second = coordinator.submit(request("video-1"))
+            assertEquals(
+                AiPreparationStage.Aligning,
+                feed.snapshot().single { it.videoId == "video-1" }.stage
+            )
             release.complete(ready())
             assertEquals(ready(), first.await())
             assertEquals(ready(), second.await())
@@ -60,7 +65,7 @@ class AiPreparationCoordinatorTest {
             assertTrue(feed.snapshot().any { it.stage == AiPreparationStage.Ready })
         } finally {
             first.close()
-            second.close()
+            second?.close()
             coordinator.close()
         }
     }
