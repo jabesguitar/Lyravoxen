@@ -1981,3 +1981,30 @@ CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃ
 - Arquivos de continuidade verificados na Principal: AGENTS, RETOMADA_ATUAL, MEMORIA_CONTINUA, AI_LYRICS_SYNC_ENGINE_PROGRESS, AI_PLATFORM_AND_UPGRADE_ROADMAP, AI_SINGING_ALIGNMENT_TECH_RESEARCH, AI_STUDIO_PREVIEW_SPEC, WHISPERX_PTBR_ACCEPTANCE_RUNBOOK, WINDOWS_LAYOUT_RELEASE_POLICY e comando de retomada existem. `docs/AI_STUDIO_MASTER_EXECUTION_PLAN.md` não foi encontrado na Principal; o plano existe e foi atualizado na Equipe. Antes de portar, fazer comparação e criação seletiva na Principal sem sobrescrever decisões históricas.
 - Na Equipe, lotes J0–J11 foram registrados e verificados nos documentos do plano/retomada/memória/comando. A CI #2950 permanece SUCCESS e seus três artefatos estão publicados.
 - Próxima ação: aguardar a conclusão dos dois runs Principal; inspecionar logs do primeiro job com falha se houver. Depois comparar mudanças #2950 e lotes J na Principal e planejar portagem seletiva, preservando o rail esquerdo e o layout existente.
+
+
+## 08/12/2026 — retomada automática e pré-registro do lote J12
+
+**Pedido do usuário:** executar o máximo de lotes reais por conversa, sem parar entre lotes para pedir confirmação de continuidade. A cada nova compilação enviada, recuperar dinamicamente as duas branches no GitHub e seguir do HEAD real. Não imprimir comando de retomada no chat; o registro operacional permanece nos arquivos deste repositório.
+
+**Estado GitHub verificado nesta rodada**
+- Principal HEAD de código: `27cc39e828ddf45bfb97270053e9d8a3314cec9a`; Windows build #2951 / run `48000109735`: COMPLETED/SUCCESS. Jobs `cloud-worker-tests` e `build` passaram; Help coverage, testes da página remota móvel, cue timeline, build Windows, portable e installer concluídos.
+- Principal artefatos do run #2951: Windows x64 ID `16141033141` (88,075,515 bytes); portable ID `16141720170` (88,074,605 bytes); installer ID `16141500904` (62,595,068 bytes). Todos não expirados na consulta; expiração 2027-03-08.
+- Principal workflow CPU compatibility #5 / run `48000109646`: COMPLETED/SUCCESS. Windows Python 3.11, venv aninhado, FFmpeg, instalação do turbo-lyrics fixado, checkpoint CTC PT-BR carregado em CPU, decodificação WAV e controle negativo de silêncio rejeitado.
+- Equipe HEAD documental: `c86969ce51fb252206a3957a43f1c54d7d9513e3`; último código validado permanece `1ef138fb87edc9ffb5975865c69ba8d89b19437a`; Windows build #2950 / run `47998947125`: COMPLETED/SUCCESS, jobs cloud e build aprovados.
+- Equipe artefatos #2950: Windows x64 ID `16140602747` (88,101,850 bytes); portable ID `16140327309` (88,101,025 bytes); installer ID `16140756030` (62,617,484 bytes). Não expirados na consulta; expiração 2027-03-08.
+- `TurboLyricsLocalService.cs`, `MVocalToolkitResultParser.cs` e workflow de compatibilidade são idênticos nas duas branches. Arquivos de UI, Ajuda, parser CTC e testes diferem intencionalmente/por histórico; preservar os dois layouts.
+- O teste CPU Windows é evidência de carregamento do modelo e controle negativo, não prova de precisão em música cantada. Score musical permanece 92/100. Corpus PT-BR autorizado, duas anotações independentes por gravação, adjudicação e teste físico Windows/Holyrics continuam pendentes.
+
+**Pré-registro J12 — instalação transacional do runtime Turbo-Lyrics**
+- Pedido do usuário: continuar os lotes e gerar ações concretas no GitHub.
+- Proposta técnica do agente: substituir a preparação destrutiva atual (`python -m venv --clear` diretamente sobre o ambiente final) por staging isolado, smoke-test antes da promoção, troca com rollback, manifesto atualizado por operação atômica e limpeza segura. Serializar preparação/upgrade e alinhamento para não trocar o ambiente enquanto há job ativo.
+- Arquivos planejados: `src/Lyravoxen.Desktop/Services/TurboLyricsLocalService.cs`, novo helper de promoção transacional, `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj`, `tests/Lyravoxen.OfflineTests/Program.cs`, Ajuda/F1 somente se a UX/estado observável mudar.
+- Critério: falha no staging ou no manifesto deve preservar o runtime anterior; instalação nova deve só ser marcada verified após o smoke-test; cancelamento/timeout não pode deixar runtime parcial ativo; teste offline cobre promoção, rollback e staging inválido. Não alterar XAML/layout, player ou timeline ao vivo.
+- Decisão: pré-registro autorizado pelo pedido amplo de execução contínua; detalhes de arquitetura permanecem proposta técnica até implementação e validação.
+- Próximo: implementar primeiro em Equipe e Principal em commits separados; não fazer push enquanto CI da respectiva branch estiver ativa. Manter score 92/100.
+
+**Protocolo de continuidade**
+- Ao receber nova compilação, buscar os runs mais recentes de ambas as branches, conferir SHA/jobs/logs/artefatos e ler AGENTS/retomada/memória/roadmaps antes de editar.
+- Não pedir que o usuário copie comandos. Não emitir comando de retomada ao final da conversa.
+- Avançar lotes independentes até o limite operacional, sem loops infinitos, sem builds redundantes e sem comprometer layouts/funcionalidades aprovados.
