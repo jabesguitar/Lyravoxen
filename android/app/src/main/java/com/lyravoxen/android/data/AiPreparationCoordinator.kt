@@ -111,15 +111,14 @@ class AiPreparationCoordinator(
             val existing = pending[key]
             if (existing != null) {
                 existing.waiters++
-                if (existing.state == JobState.Queued &&
-                    request.priority.weight < existing.priority.weight
-                ) {
-                    queue.remove(existing)
-                    existing.request = existing.request.copy(priority = request.priority)
-                    queue.add(existing)
+                if (existing.state == JobState.Queued) {
+                    if (request.priority.weight < existing.priority.weight) {
+                        queue.remove(existing)
+                        existing.request = existing.request.copy(priority = request.priority)
+                        queue.add(existing)
+                    }
+                    publishStatus(existing, AiPreparationStage.Queued, "Preparation request joined the queued shared job.")
                 }
-                publishStatus(existing, AiPreparationStage.Queued, "Preparation request joined the shared job.")
-                signal.trySend(Unit)
                 return handleFor(existing)
             }
 
