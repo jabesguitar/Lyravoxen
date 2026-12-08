@@ -5886,3 +5886,10 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Tag upstream 2026.1124.1811 em uBlockOrigin/uBOL-home contém LICENSE; blob SHA f288702d2fa16d3cdf0035b15a9fcbc552cd88e7; texto GNU GPL v3.
 - Workflow atual baixa LICENSE, mas falha gera warning não bloqueante. L6 deve tornar ausência de LICENSE um erro para release e verificar ZIP/hash/versão. Ainda não foi inspecionado o ZIP final para confirmar inclusão do arquivo.
 - Registro completo em docs/L2_UPSTREAM_LICENSE_EVIDENCE.md. Não marcar redistribuição aprovada até revisar obrigações do GPL-3.0 e pacote exato.
+
+
+## L6 — release uBlock com digest oficial pré-validado (08/12/2026)
+- GitHub Release oficial uBlockOrigin/uBOL-home tag 2026.1124.1811 informa asset Edge ZIP ID 788304214, 9,127,340 bytes, SHA-256 9f40380e26662ef755848106862dce7820c3f4541a21abc16778e5832a08b647.
+- LICENSE no tag tem blob SHA f288702d2fa16d3cdf0035b15a9fcbc552cd88e7 e texto GPL-3.0.
+- L6 proposto: workflow deve verificar size/SHA-256 do ZIP, exigir LICENSE, verificar licença/versão e gerar notice; qualquer ausência/falha deve bloquear artefato de release. Não aplicado ainda para não cancelar os runs U4a em andamento.
+- Evidência registrada em docs/L2_UPSTREAM_LICENSE_EVIDENCE.md.
