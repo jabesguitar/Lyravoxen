@@ -320,18 +320,30 @@ public partial class MainWindow
             var grid = new Grid();
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             var prompt = new TextBox { MinHeight = 110, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 14, Padding = new Thickness(10), ToolTip = "Descreva o que deseja criar em português brasileiro." };
             grid.Children.Add(prompt);
+            var checkpointSelector = new System.Windows.Controls.ComboBox
+            {
+                MinHeight = 36, Width = 420, Margin = new Thickness(0, 8, 0, 8),
+                VerticalContentAlignment = VerticalAlignment.Center,
+                ToolTip = "Checkpoint instalado no ComfyUI."
+            };
+            checkpointSelector.Visibility = engine.Contains("Wan", StringComparison.OrdinalIgnoreCase) ? Visibility.Collapsed : Visibility.Visible;
+            checkpointSelector.Items.Add("Clique em Verificar motor para listar checkpoints instalados");
+            checkpointSelector.SelectedIndex = 0;
+            Grid.SetRow(checkpointSelector, 1);
+            grid.Children.Add(checkpointSelector);
             var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
             var detect = new Button { Content = "Verificar motor " + engine, Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 0, 8, 0) };
-            var create = new Button { Content = "Adicionar à fila de criação", Padding = new Thickness(12, 7, 12, 7), Background = accent };
+            var create = new Button { Content = "Gerar / enviar para fila", Padding = new Thickness(12, 7, 12, 7), Background = accent };
             buttons.Children.Add(detect);
             buttons.Children.Add(create);
-            Grid.SetRow(buttons, 1);
+            Grid.SetRow(buttons, 2);
             grid.Children.Add(buttons);
-            var output = new TextBlock { Text = help + Environment.NewLine + Environment.NewLine + "Nenhuma geração será simulada: o aplicativo só habilitará criar quando o motor e o workflow real estiverem instalados e verificados.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
-            Grid.SetRow(output, 2);
+            var output = new TextBlock { Text = help + Environment.NewLine + Environment.NewLine + "A execução só será habilitada quando o motor local, o modelo e o workflow real forem verificados.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
+            Grid.SetRow(output, 3);
             grid.Children.Add(output);
             detect.Click += async (_, _) =>
             {
@@ -347,11 +359,46 @@ public partial class MainWindow
                         "Python: " + result.PythonVersion + " | PyTorch: " + result.TorchVersion + Environment.NewLine +
                         "Dispositivo: " + result.DeviceName + " | VRAM total/livre: " + totalVram + " / " + freeVram +
                         (requireWan ? Environment.NewLine + "Nós Wan disponíveis: " + (result.WanNodesAvailable ? "sim" : "não") : "");
+                    if (!requireWan && result.Available)
+                    {
+                        var checkpoints = await ComfyUiLocalService.GetCheckpointNamesAsync();
+                        checkpointSelector.ItemsSource = checkpoints;
+                        checkpointSelector.SelectedIndex = checkpoints.Count > 0 ? 0 : -1;
+                        if (checkpoints.Count == 0) output.Text += Environment.NewLine + "Nenhum checkpoint instalado foi encontrado.";
+                    }
                 }
                 catch (Exception ex) { output.Text = "Falha ao verificar motor local: " + ex.Message; }
                 finally { detect.IsEnabled = true; }
             };
-            create.Click += (_, _) => output.Text = string.IsNullOrWhiteSpace(prompt.Text) ? "Escreva uma descrição antes de adicionar à fila." : "Solicitação registrada nesta sessão. A execução ficará bloqueada até o motor real estar disponível.";
+            create.Click += async (_, _) =>
+            {
+                if (string.IsNullOrWhiteSpace(prompt.Text))
+                {
+                    output.Text = "Escreva uma descrição em português antes de gerar.";
+                    return;
+                }
+                if (engine.Contains("Wan", StringComparison.OrdinalIgnoreCase))
+                {
+                    output.Text = "O backend ComfyUI/Wan foi detectado, mas o workflow Wan ainda precisa ser validado e instalado. A geração foi bloqueada para não enviar uma tarefa incompatível.";
+                    return;
+                }
+                if (checkpointSelector.SelectedItem is not string checkpoint || checkpoint.Length == 0 ||
+                    checkpoint.StartsWith("Clique em Verificar", StringComparison.Ordinal))
+                {
+                    output.Text = "Verifique o motor e selecione um checkpoint instalado antes de gerar.";
+                    return;
+                }
+                create.IsEnabled = false;
+                try
+                {
+                    var job = await ComfyUiLocalService.QueueImageGenerationAsync(prompt.Text, checkpoint);
+                    output.Text = "Imagem enviada à fila local do ComfyUI. ID: " + job.PromptId +
+                        Environment.NewLine + job.Message +
+                        Environment.NewLine + "O arquivo será salvo na pasta de saída configurada no ComfyUI. O Lyravoxen não executou código externo.";
+                }
+                catch (Exception ex) { output.Text = "Geração não iniciada: " + ex.Message; }
+                finally { create.IsEnabled = true; }
+            };
             return grid;
         }
 
