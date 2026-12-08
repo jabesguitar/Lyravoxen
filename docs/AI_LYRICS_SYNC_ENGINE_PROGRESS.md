@@ -2113,3 +2113,11 @@ A CI Equipe #2826 reportou 217 checks aprovados e uma falha na assertion de stat
 - Correção foi exclusivamente no sincronismo assíncrono do teste remoto; nenhum fluxo do produto ou layout foi alterado.
 - Pendente decidir a tela de abertura Windows: workflow ainda gera `LyravoxenSplash_Compact.png`; o projeto também tem `LyravoxenSplash_Windows_1920x1080.png` e `Lyravoxen_SplashScreen_Logo_Oficial_1080x1920.png`. Não marcar visual final até confirmar o asset aprovado.
 - Score permanece 92/100; CI não mede precisão acústica real.
+
+
+## CI #2938 — falha de alinhamento WPF residual e lote B (2026-12-08)
+- Run #2938 / `47993036782`, SHA `f619bbe960976dc6ba99672467dcb2ab79c57a6e`: cloud-worker-tests SUCCESS em todas as etapas; build FAILURE com cinco CS0176 em `HorizontalAlignment.Left` no `MainWindow.AiStudioWorkspace.cs` (linhas 554, 570, 584, 595 e 651). Nenhum artefato foi gerado.
+- Commit `f20e556589672b9a0350632c6cd095d04f78aba4` qualifica as cinco propriedades com `System.Windows.HorizontalAlignment.Left`. CI #2939 / `47994097925` aguardando resultado terminal.
+- Inspeção upstream do mVocalToolkit confirma: `JobInfo.status` termina em done/failed/cancelled; `result.items[].label.tiers` contém intervals start/end/text/confidence; `files` aponta para saídas escritas; JSON e TextGrid são formatos suportados. O cliente atual consulta job e mostra status, mas a UI ainda não consome label/result para timeline.
+- Próximo incremento: parser de tiers/labels e conversão para WordCue, validação de gravação/ocorrência/ordem/duração, relatório de rejeições, preview separado e revisão humana. Não aplicar timeline automaticamente, não projetar e não inferir confiança acústica a partir de similaridade lexical.
+- Progresso oficial continua 92/100; falta benchmark com três gravações cantadas PT-BR autorizadas, duas anotações independentes e adjudicação por gravação, além do teste físico Windows/Holyrics.
