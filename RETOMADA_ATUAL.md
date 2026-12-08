@@ -3832,3 +3832,55 @@ Não abrir retrabalho do mTLS já validado. PR #136 e #89 permanecem draft/sem m
 - PR #149 / CI #940 / SHA `6387993df2dbe2def28401fd75f5a7d963480361`: compile + unit SUCCESS; 126 instrumentados em execução.
 - PR #150 / CI #941 / SHA `fbebef13479a7dd2343ca0c30971231daadf8746`: compile + unit SUCCESS; instrumentação secundária iniciada.
 - Aguardar os dois gates terminais e auditar XML/APK/hash. Não atualizar percentuais por estes resultados isoladamente.
+
+
+# RETOMADA AUTOMÁTICA CANÔNICA — 08/12/2026
+
+```text
+CONTINUE DO ESTADO REAL DO GITHUB. NÃO RECOMECE E NÃO PEÇA OUTRA MENSAGEM DE RETOMADA. Quando eu enviar apenas a última compilação, consulte automaticamente os PRs, HEADs, Actions, artifacts, XMLs e os documentos listados abaixo; contextualize e continue.
+
+REPO: https://github.com/jabesguitar/Lyravoxen
+PRs em pilha, todos draft/sem merge: #145 SYNC-J23; #146 AI-02 corpus; #147 AI-03 runtime safety; #148 AI-05 CTC Viterbi; #149 AI-06 mode/status; #150 AI-07 single-flight.
+Branch de documentação: feature/android-continuity-pbox6s-20261207.
+Branches Windows somente leitura: feature/ai-sync-equipe-right e feature/ai-sync-original-left.
+
+REGRAS:
+- Não alterar main, não fazer merge sem autorização e não modificar Windows/PC nesta trilha.
+- Android APK somente, minSdk 23, leve, sem root/Shizuku e sem APIs pagas.
+- Toda atualização feita no Windows, antes ou depois do DeX, deve ser auditada e portada também para DeX/Android. Registrar SHA e paridade.
+- Se aproveitar visual Windows, somente o layout novo: principal/esquerda e equipe/direita. Nunca usar layout antigo. Se o shell DeX próprio for superior, preservá-lo e integrar os recursos.
+- Não enfraquecer testes. Corrigir causa real, auditar XMLs/APK/hash.
+- Agrupar commits por lote coerente para evitar Actions redundantes; não cancelar CIs úteis. Continuar após o primeiro CI verde.
+- Ao se aproximar do limite da conversa, atualizar memória, fila, roadmap e este comando. Não declarar conclusão sem testes reais.
+
+LER ANTES DE ALTERAR: RETOMADA_ATUAL.md; MEMORIA_CONTINUA.md; docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md; docs/ANDROID_EXECUTION_QUEUE.md; docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md; docs/ANDROID_BUILD_INDEX.md; docs/ANDROID_COMPLETION_ROADMAP.md; docs/ANDROID_FEATURE_PARITY.md; docs/ANDROID_FUNCTIONAL_TEST_PLAN.md; docs/ANDROID_USER_REQUIREMENTS_MASTER.md; docs/WINDOWS_TO_DEX_PARITY_MATRIX.md; docs/ANDROID_AI_ENGINE_PARITY_ROADMAP.md; docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md; docs/CONTINUITY_AND_QUALITY_PROTOCOL.md; docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md; docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md. Confirmar os paths e HEADs atuais.
+
+GATES VERIFICADOS:
+- PR #145 / CI #914: 505/505; APK 18.060.679 bytes; SHA d50329fb079e6e3a9c7f2220a577ff8e9f5b6fe3636ad8f1bcbfd011b69f0475.
+- PR #147 / CI #927: 522/522; APK 18.077.062 bytes; SHA 497e865064c42fea544c59f3c9feb48545e4cdc0139e3378ba62cb3d57fc2464.
+- PR #146 / CI #924: 512/512; APK 18.060.682 bytes; SHA a53e2e26340ce65346d755090db2c27ef46cd987e4e23225f4a2d21a5cde3189.
+- PR #148 / CI #939: 533/533; APK 18.077.057 bytes; SHA 2fa75d61898cce1a187f49f1a74e84af8d0bb28bb861e7cb963da6b100e2a49d.
+- PR #149 / CI #940: compile/unit SUCCESS; instrumentação em andamento na última consulta.
+- PR #150 / CI #941: compile/unit SUCCESS; instrumentação em andamento na última consulta.
+CIs intermediárias não validam o HEAD mais novo. Auditar o run do SHA exato.
+
+TECNOLOGIAS:
+- Letra conhecida: CTC Viterbi (referência turbo-lyrics MIT), STAR wildcard, backpointers bit-packed; sem ASR reescrever a letra.
+- Letra desconhecida: ASR local separado com whisper.cpp/NDK.
+- ONNX Runtime e MCFL multi14 como candidatos leves, condicionados a licença dos pesos e benchmark de canto PT-BR.
+- TIFA/SOFA são singing-oriented, mas sem modelo PT-BR validado no catálogo auditado; não prometer ainda. HubertFA ONNX também sem modelo PT-BR listado.
+- Separação vocal sob demanda, nunca por padrão.
+- Preservar Device Guardian/Freeze Guardian, leases canceláveis, path guard, manifest/hash, recuperação fail-closed e backup seguro.
+- Referências e licenças: docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md.
+
+PRÓXIMAS AÇÕES:
+1. Concluir #940 e #941; baixar XMLs/APKs, contar unitários+instrumentados, conferir 0 falhas/erros/skips, tamanho e SHA-256.
+2. Revisar bases/HEADs/diffs da pilha #145–#150 sem merge; evitar divergência Principal/Equipe.
+3. AI-08 cache persistente; AI-09 pipeline local-first integrado a PreparedNextSongStore/AndroidLibraryStore e modos Offline/Hybrid/Online.
+4. ONNX/CTC inference, manifesto de modelo, tokenizer/vocab PT-BR, sample rate/frame step, SHA/licença, download opcional e NeedsReview; ASR whisper.cpp separado.
+5. Integrar WordCue por section/occurrence/layer e validar repetições, backing vocals, duetos, offsets, drift e instrumentais em gravações reais PT-BR.
+6. Continuar DeX: HOME/launcher, multi-display, hotplug, foco/teclado/mouse, taskbar, HDMI/USB-C e testes físicos.
+7. Atualizar todos os registros após cada lote/gate.
+
+MÉTRICA: Android global oficialmente 62,25%; DeX sem percentual oficial. Não transferir o percentual Android para DeX. Não creditar commits, PRs, documentação ou CI isolada; só pesos oficiais e gates funcionais completos.
+```
