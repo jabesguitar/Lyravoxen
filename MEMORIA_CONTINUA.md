@@ -5778,3 +5778,10 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Na Principal, a política universal foi registrada em docs/HARDWARE_COMPATIBILITY_MATRIX.md e docs/AI_ENGINE_LICENSE_REGISTRY.md, com roadmap atualizado; docs/RETOMADA_ATUAL.md e MEMORIA_CONTINUA atualizados.
 - Commits documentais: da66c461c01ceebd83df0386ac78a122c6d366c0, b5df182531cd202e11e70d8e5c0b1b0feef2f390, 36d075e5465444692a10c7909ea111438a0b4484, 48b1d00772899f840c522f12c91047c94641ccd6 e 37631d09322c8eacd8caca6083fac3491d3c5a1a.
 - Alteração funcional de hardware continua pendente; esses documentos descrevem proposta e estado observado. Próxima etapa U1 deve auditar todos os consumidores de HardwareCapabilityService, os contratos de engine e o trust provider antes de escrever código.
+
+
+## 08/12/2026 — U1 auditoria e U2a preparação
+- Confirmados runs N7: Principal #3074 / 48179991322 / SHA 7f33eb048813cdb57f24dfd6c3e72354b63a9752 e Equipe #3073 / 48179854068 / SHA b21194adf84af5a17503b330775ae1559ef7ec0c; ambos cloud-worker-tests/build SUCCESS.
+- Auditoria: HardwareCapabilityProfile posicional consumido por AutonomousAlignmentOrchestrator e fixture de OfflineTests. Orquestrador limita concorrência com LogicalProcessors, AvailableMemoryBytes e Avx; não usa AVX2. AvailableMemoryBytes é GC TotalAvailableMemoryBytes, não RAM física livre. Sem GPU/backend/driver/VRAM/AVX-512 no serviço. Code search não foi conclusivo; auditoria parcial.
+- Documento U1: docs/U1_HARDWARE_CONSUMER_AUDIT.md. U2a proposto para propriedades init-only compatíveis SSE/SSE2/AVX-512F e métricas GC, sem alterar scheduler. Não afirmar cobertura de CPU física pela CI.
+- Preservar a diferença entre os csproj OfflineTests das branches; não copiar um csproj para o outro. Próxima ação é implementar adição mínima e testar nas duas variantes.
