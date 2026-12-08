@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Brush = System.Windows.Media.Brush;
 using Microsoft.Web.WebView2.Wpf;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
@@ -11,12 +12,12 @@ namespace Lyravoxen;
 
 public partial class MainWindow
 {
-    private bool _aiStudioBuilt;
+    private bool _aiWorkspaceInitialized;
     private readonly AiEngineUpdateCatalogService _aiEngineCatalog = new();
 
     private void OpenAiStudioWorkspace()
     {
-        if (_aiStudioBuilt)
+        if (_aiWorkspaceInitialized)
         {
             WorkspaceTabs.SelectedItem = AiWorkspaceTab;
             return;
@@ -43,6 +44,24 @@ public partial class MainWindow
         var heading = new StackPanel();
         heading.Children.Add(title);
         heading.Children.Add(subtitle);
+        var aiModeSelector = new System.Windows.Controls.ComboBox
+        {
+            Width = 330, MinHeight = 32, Margin = new Thickness(0, 8, 0, 0),
+            VerticalContentAlignment = VerticalAlignment.Center,
+            ToolTip = "Escolha como a IA prepara músicas e letras."
+        };
+        aiModeSelector.Items.Add("Offline — somente biblioteca e perfis locais");
+        aiModeSelector.Items.Add("Híbrido — local primeiro, internet se necessário");
+        aiModeSelector.Items.Add("Online — descoberta externa permitida");
+        aiModeSelector.SelectedIndex = 1;
+        var aiPreparationStatus = new TextBlock
+        {
+            Text = _lastAiPreparationMessage,
+            Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0)
+        };
+        AttachAiPreparationControls(aiModeSelector, aiPreparationStatus);
+        heading.Children.Add(aiModeSelector);
+        heading.Children.Add(aiPreparationStatus);
         header.Children.Add(heading);
         Grid.SetColumnSpan(header, 3);
         root.Children.Add(header);
@@ -102,6 +121,7 @@ public partial class MainWindow
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var url = new TextBox { MinHeight = 42, FontSize = 15, Padding = new Thickness(10), ToolTip = "Cole o link do YouTube ou informe título e intérprete." };
             Grid.SetRow(url, 0);
             grid.Children.Add(url);
@@ -115,8 +135,51 @@ public partial class MainWindow
             var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border };
             Grid.SetRow(results, 2);
             grid.Children.Add(results);
+            var setupPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 6) };
+            var setupButton = new Button
+            {
+                Content = WhisperXSetupService.IsPrepared ? "Verificar / reparar IA de canto" : "Preparar IA de canto automaticamente",
+                Padding = new Thickness(12, 7, 12, 7), Background = accent
+            };
+            var setupStatus = new TextBlock
+            {
+                Text = WhisperXSetupService.IsPrepared ? "WhisperX pt-BR preparado." : "WhisperX ainda não preparado.",
+                Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center
+            };
+            var setupBar = new System.Windows.Controls.ProgressBar { Height = 10, Width = 140, IsIndeterminate = true, Visibility = Visibility.Collapsed, Margin = new Thickness(8, 0, 0, 0) };
+            var cancelSetup = new Button { Content = "Cancelar", Padding = new Thickness(8, 5, 8, 5), Visibility = Visibility.Collapsed, Margin = new Thickness(8, 0, 0, 0) };
+            setupPanel.Children.Add(setupButton);
+            setupPanel.Children.Add(setupStatus);
+            setupPanel.Children.Add(setupBar);
+            setupPanel.Children.Add(cancelSetup);
+            Grid.SetRow(setupPanel, 3);
+            grid.Children.Add(setupPanel);
+            CancellationTokenSource? setupCancellation = null;
+            setupButton.Click += async (_, _) =>
+            {
+                if (System.Windows.MessageBox.Show("Preparar ou reparar o ambiente local de IA de canto? A primeira instalação baixa dependências e modelos.", "Preparar IA de canto", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+                setupCancellation?.Dispose();
+                setupCancellation = new CancellationTokenSource();
+                setupStatus.Visibility = Visibility.Visible;
+                setupBar.Visibility = Visibility.Visible;
+                cancelSetup.Visibility = Visibility.Visible;
+                setupButton.IsEnabled = false;
+                setupStatus.Text = "Preparando Python, FFmpeg e alinhador...";
+                cancelSetup.Click += CancelSetup;
+                try
+                {
+                    await WhisperXSetupService.PrepareAsync(new Progress<string>(message => setupStatus.Text = message), setupCancellation.Token);
+                    setupStatus.Text = "IA de canto preparada e verificada.";
+                    setupBar.Visibility = Visibility.Collapsed;
+                    cancelSetup.Visibility = Visibility.Collapsed;
+                }
+                catch (OperationCanceledException) { setupStatus.Text = "Preparação cancelada. Nenhum motor ativo foi substituído."; }
+                catch (Exception ex) { setupStatus.Text = "Falha na preparação: " + ex.Message; }
+                finally { setupButton.IsEnabled = true; setupBar.Visibility = Visibility.Collapsed; cancelSetup.Visibility = Visibility.Collapsed; }
+            };
+            void CancelSetup(object? sender, RoutedEventArgs e) => setupCancellation?.Cancel();
             var note = new TextBlock { Text = "Regra de palco: identidade da gravação não comprovada = não projetar letra. O alinhamento só começa depois da validação.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
-            Grid.SetRow(note, 3);
+            Grid.SetRow(note, 4);
             grid.Children.Add(note);
             void SearchLibrary()
             {
@@ -148,6 +211,7 @@ public partial class MainWindow
         {
             var grid = new Grid();
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             var row = new Grid { Margin = new Thickness(0, 0, 0, 8) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -171,23 +235,83 @@ public partial class MainWindow
             row.Children.Add(searchScopeSelector);
             row.Children.Add(search);
             grid.Children.Add(row);
+
+            var navigationRow = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var backButton = new Button { Content = "Voltar", Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+            var forwardButton = new Button { Content = "Avançar", Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+            var refreshButton = new Button { Content = "Atualizar", Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+            var addressBar = new TextBox { MinHeight = 34, Padding = new Thickness(8), ToolTip = "Digite um endereço HTTP/HTTPS ou termos para pesquisar." };
+            var goButton = new Button { Content = "Ir", Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(4, 0, 0, 0) };
+            Grid.SetColumn(backButton, 0);
+            Grid.SetColumn(forwardButton, 1);
+            Grid.SetColumn(refreshButton, 2);
+            Grid.SetColumn(addressBar, 3);
+            Grid.SetColumn(goButton, 4);
+            navigationRow.Children.Add(backButton);
+            navigationRow.Children.Add(forwardButton);
+            navigationRow.Children.Add(refreshButton);
+            navigationRow.Children.Add(addressBar);
+            navigationRow.Children.Add(goButton);
+            Grid.SetRow(navigationRow, 1);
+            grid.Children.Add(navigationRow);
+
             var browser = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(2, 10, 24) };
-            Grid.SetRow(browser, 1);
+            Grid.SetRow(browser, 2);
             grid.Children.Add(browser);
+            var browserReady = false;
+            async Task EnsureBrowserAsync()
+            {
+                await browser.EnsureCoreWebView2Async();
+                if (browserReady) return;
+                browserReady = true;
+                browser.CoreWebView2.NavigationCompleted += (_, args) =>
+                {
+                    addressBar.Text = browser.Source?.ToString() ?? addressBar.Text;
+                    backButton.IsEnabled = browser.CoreWebView2.CanGoBack;
+                    forwardButton.IsEnabled = browser.CoreWebView2.CanGoForward;
+                    refreshButton.IsEnabled = true;
+                    if (!args.IsSuccess) status.Text = "Pesquisa não concluída: " + args.WebErrorStatus;
+                };
+            }
+            async Task NavigateAsync(string target)
+            {
+                if (string.IsNullOrWhiteSpace(target)) return;
+                await EnsureBrowserAsync();
+                if (Uri.TryCreate(target.Trim(), UriKind.Absolute, out var uri) &&
+                    (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+                {
+                    addressBar.Text = uri.ToString();
+                    browser.CoreWebView2.Navigate(uri.ToString());
+                }
+                else
+                {
+                    addressBar.Text = target;
+                    browser.CoreWebView2.Navigate("https://www.google.com/search?q=" + Uri.EscapeDataString(target));
+                }
+            }
             async Task Run()
             {
                 if (string.IsNullOrWhiteSpace(query.Text)) return;
-                await browser.EnsureCoreWebView2Async();
                 var suffix = searchScopeSelector.SelectedIndex switch
                 {
                     1 => " música letra",
                     2 => " referência bíblica",
                     _ => ""
                 };
-                browser.CoreWebView2.Navigate("https://www.google.com/search?q=" + Uri.EscapeDataString(query.Text + suffix));
+                await NavigateAsync(query.Text + suffix);
             }
             search.Click += async (_, _) => await Run();
             query.KeyDown += async (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; await Run(); } };
+            goButton.Click += async (_, _) => await NavigateAsync(addressBar.Text);
+            addressBar.KeyDown += async (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; await NavigateAsync(addressBar.Text); } };
+            backButton.Click += async (_, _) => { await EnsureBrowserAsync(); if (browser.CoreWebView2.CanGoBack) browser.CoreWebView2.GoBack(); };
+            forwardButton.Click += async (_, _) => { await EnsureBrowserAsync(); if (browser.CoreWebView2.CanGoForward) browser.CoreWebView2.GoForward(); };
+            refreshButton.Click += async (_, _) => { await EnsureBrowserAsync(); browser.CoreWebView2.Reload(); };
             return grid;
         }
 
