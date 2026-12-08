@@ -582,6 +582,60 @@ var executorRequest = new EngineExecutionRequest("fixture-engine", "1.0.0",
     Environment.GetCommandLineArgs().Take(1).Prepend("--offline-test-engine-echo").ToArray(),
     Environment.CurrentDirectory, new Dictionary<string, string>(), TimeSpan.FromSeconds(10));
 
+
+var phoneticUnknown = PhoneticEvidenceContract.Unknown("ptbr-recording-1", "lyrics-rev-1");
+Assert(PhoneticEvidenceContract.Validate(phoneticUnknown, lyricOccurrences).IsValid,
+    "D2-D allows explicit unknown phonetic evidence without inventing confidence");
+var invalidPhonetic = phoneticUnknown with { LanguageTag = "pt", NeedsReview = false };
+Assert(!PhoneticEvidenceContract.Validate(invalidPhonetic, lyricOccurrences).IsValid,
+    "D2-D rejects non-PT-BR tag and evidence without mandatory human review");
+var fullPhonetic = new PhoneticEvidenceDocument(
+    PhoneticEvidenceContract.CurrentSchemaVersion, "ptbr-recording-1", "pt-BR", "lyrics-rev-1",
+    PhoneticEvidenceStatus.Available,
+    lyricOccurrences.Select(item => new WordPhoneticEvidence(item.WordIndex, item.OccurrenceNumber,
+        item.Text, null, new[] { new PhonemeEvidence("a", null, null, null) },
+        PhoneticEvidenceOrigin.HumanVerified, "human", "annotation-1")).ToArray(), true);
+Assert(PhoneticEvidenceContract.Validate(fullPhonetic, lyricOccurrences).IsValid,
+    "D2-D accepts occurrence-matched human phoneme evidence with unknown timings/confidence");
+var alteredPhonetic = fullPhonetic with
+{
+    Words = fullPhonetic.Words.Select((word, index) => index == 0
+        ? word with { SourceText = "alterado" } : word).ToArray()
+};
+Assert(!PhoneticEvidenceContract.Validate(alteredPhonetic, lyricOccurrences).IsValid,
+    "D2-D refuses phoneme evidence attached to a different source lyric occurrence");
+
+var registryPath = Path.Combine(root, "engine-registry", "registry.json");
+var persistentRegistry = new PersistentTechnologyEngineRegistry(registryPath);
+var engineV1 = new TechnologyEngineManifest("fixture-engine", "Fixture", "1.0.0",
+    "https://example.invalid/engine", "MIT", new string('a', 64), new[] { "win-x64" }, true, DateTimeOffset.UtcNow);
+await persistentRegistry.RegisterAsync(engineV1);
+var engineV2 = engineV1 with { Version = "2.0.0", Sha256 = new string('b', 64), RecordedAtUtc = DateTimeOffset.UtcNow };
+await persistentRegistry.RegisterAsync(engineV2);
+var reopenedRegistry = await new PersistentTechnologyEngineRegistry(registryPath).ReadAsync();
+Assert(reopenedRegistry.Revision == 2 && reopenedRegistry.History.Count == 1 &&
+       reopenedRegistry.Engines.Single().Version == "2.0.0",
+    "V1-B persists engine manifests and previous-version history across registry instances");
+var rollbackRegistry = await persistentRegistry.RollbackManifestAsync("fixture-engine");
+Assert(rollbackRegistry.Engines.Single().Version == "1.0.0" &&
+       rollbackRegistry.History.Any(item => item.Version == "2.0.0"),
+    "V1-B restores the previous manifest and records the displaced version");
+
+var corpusRoot = Path.Combine(root, "benchmark-corpus");
+Directory.CreateDirectory(corpusRoot);
+var corpusAudio = Path.Combine(corpusRoot, "recording.wav");
+var corpusBytes = MakeWav();
+await File.WriteAllBytesAsync(corpusAudio, corpusBytes);
+var corpusHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(corpusBytes)).ToLowerInvariant();
+var corpusManifest = new BenchmarkCorpusManifest(1, "pt-BR", "authorized-owner", DateTimeOffset.UtcNow,
+    Enumerable.Range(1, 3).Select(index => new BenchmarkCorpusRecording("recording-" + index,
+        "recording.wav", corpusHash, "lyrics-rev-1", "consent-ref", "rights-ref")).ToArray());
+Assert(BenchmarkCorpusManifestValidator.Validate(corpusManifest, corpusRoot).IsValid,
+    "S1-B accepts three authorized PT-BR manifest entries with matching audio hashes");
+Assert(!BenchmarkCorpusManifestValidator.Validate(
+        corpusManifest with { Recordings = corpusManifest.Recordings.Take(2).ToArray() }, corpusRoot).IsValid,
+    "S1-B refuses benchmark manifests with fewer than three recordings");
+
 var exactOverlapBoundary = new[]
 {
     new WordCue { StartSeconds = 0.10, EndSeconds = 0.40, Text = "Graça" },
