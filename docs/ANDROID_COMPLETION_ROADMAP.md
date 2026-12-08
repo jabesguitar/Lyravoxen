@@ -1386,3 +1386,17 @@ Ver `docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md` para o c
 - J21/J22 corpus integrity e aceite local ainda não têm equivalente Android; portar manifesto schema 2, SHA-256 streaming de áudio/letra, consentimento/direitos e fluxo de anotação local.
 - O motor ASR/forced alignment Android não existe ainda; pesquisa de tecnologia recomenda protótipo whisper.cpp + ONNX Runtime/CTC em pacotes opcionais, sem modelos pesados no APK base e com NeedsReview obrigatório.
 - Manter shell DeX próprio e APIs oficiais Presentation/DisplayManager; desktop windowing OEM é aprimoramento, não requisito universal.
+
+
+
+## Atualização adicional — AI-02 / PR #146 / CI #915 (08/12/2026)
+
+- PR #146: https://github.com/jabesguitar/Lyravoxen/pull/146
+- Branch: feature/android-ai-corpus-integrity-j21; HEAD: f8e2338a89f1aa4c7941aa9373df58b337c12317; base: PR #145 / SYNC-J23.
+- Run Android #915 / ID 48095756929: QUEUED na última consulta; não declarar build/teste até estado terminal.
+- Implementados contrato BenchmarkCorpusManifest schema 2, validador local de exatamente três gravações pt-BR, consentimento/direitos, caminhos e documentos distintos, SHA-256 streaming de áudio, hash de letra, UTF-8 estrito e limite de 4 MiB para arquivo de letra.
+- SafCorpusDocumentResolver percorre a árvore SAF segmento por segmento, sem concatenar caminhos arbitrários; a UI de seleção/permissão persistente ainda não foi implementada.
+- Testes com fake resolver cobrem corpus válido, hash duplicado, caminho repetido/traversal, hash divergente, consentimento/direitos ausentes, áudio vazio, UTF-8 inválido e schema/idioma incorretos.
+- CI #914 / run 48094839798 da PR #145 continua IN_PROGRESS na última consulta; os dois runs validam SHAs diferentes e não devem ser confundidos.
+- Novo roadmap completo: docs/ANDROID_AI_ENGINE_PARITY_ROADMAP.md. Pesquisa: docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md.
+- Próximos pacotes depois dos gates: AI-03 runtime/modelo seguro (J17-J20), AI-04/05 ASR + forced alignment local, AI-06 coordinator/cache/modos, AI-07 fingerprint, AI-08 integração produto e AI-09 aceite físico/acústico.
