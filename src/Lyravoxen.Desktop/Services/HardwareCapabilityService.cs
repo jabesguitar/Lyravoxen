@@ -1,3 +1,4 @@
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics.X86;
 
@@ -43,4 +44,45 @@ public static class HardwareCapabilityService
             HighMemoryLoadThresholdBytes = gc.HighMemoryLoadThresholdBytes
         };
     }
+    public static StorageCapabilitySnapshot GetStorageSnapshot(string directoryPath)
+    {
+        if (string.IsNullOrWhiteSpace(directoryPath))
+            return new StorageCapabilitySnapshot(string.Empty, false, false, 0, 0, "storage_path_missing");
+
+        try
+        {
+            var fullPath = Path.GetFullPath(directoryPath);
+            var volumeRoot = Path.GetPathRoot(fullPath);
+            if (string.IsNullOrWhiteSpace(volumeRoot))
+                return new StorageCapabilitySnapshot(string.Empty, false, false, 0, 0, "volume_root_unavailable");
+
+            var directoryExists = Directory.Exists(fullPath);
+            var drive = new DriveInfo(volumeRoot);
+            if (!drive.IsReady)
+                return new StorageCapabilitySnapshot(volumeRoot, directoryExists, false, 0, 0, "volume_not_ready");
+
+            var available = drive.AvailableFreeSpace;
+            var total = drive.TotalSize;
+            if (available < 0 || total < 0 || available > total)
+                return new StorageCapabilitySnapshot(volumeRoot, directoryExists, false, 0, 0, "volume_metrics_invalid");
+
+            return new StorageCapabilitySnapshot(volumeRoot, directoryExists, true, available, total, null);
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or
+                                   NotSupportedException or System.Security.SecurityException)
+        {
+            return new StorageCapabilitySnapshot(string.Empty, false, false, 0, 0,
+                "storage_query_failed_" + ex.GetType().Name);
+        }
+    }
+
 }
+
+
+public sealed record StorageCapabilitySnapshot(
+    string VolumeRoot,
+    bool DirectoryExists,
+    bool VolumeReady,
+    long AvailableFreeSpaceBytes,
+    long TotalSizeBytes,
+    string? FailureReason);
