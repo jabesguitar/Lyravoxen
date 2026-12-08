@@ -181,3 +181,7 @@ Ao atingir o limite desta conversa, não aguarde nem prometa trabalho futuro: re
 - Estado Principal após checkpoint #2950: HEAD `27cc39e828ddf45bfb97270053e9d8a3314cec9a`; Windows build #2951 / run `48000109735` em andamento (cloud-worker-tests); workflow Windows CPU compatibility run `48000109646` em andamento. Nenhum artefato no momento desta auditoria.
 - Não fazer push/re-run enquanto esses trabalhos estiverem ativos; workflow Windows tem cancel-in-progress por branch.
 - Equipe: #2950/run `47998947125` SUCCESS no SHA `1ef138fb87edc9ffb5975865c69ba8d89b19437a`, três artefatos Equipe listados anteriormente. Documentos J0–J11 registrados em plano mestre, retomada e memória desta variante.
+
+
+## Regra permanente atualizada — continuidade sem comando no chat
+O usuário não quer mais receber comando de retomada no chat. O próximo início será a mensagem com a última compilação; o agente deverá localizar o run e os parâmetros no GitHub, recuperar as duas variantes e continuar automaticamente. Manter este arquivo e os registros de retomada atualizados. Não solicitar copiar/colar comandos nem gerar comando ao final da conversa.
