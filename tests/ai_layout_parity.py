@@ -113,7 +113,7 @@ require("src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs",
         "HasExactSourceIdentityForVideo", "RequiresSyncReviewForVideo")
 require("src/Lyravoxen.Desktop/MainWindow.RemoteQueue.cs",
         "PreparationStateText(item.VideoId)")
-require("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
+require("src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs",
         "Offline — somente biblioteca e perfis locais",
         "Híbrido — local primeiro, internet se necessário",
         "Online — descoberta externa permitida",
@@ -147,17 +147,18 @@ if 'x:Name="NavAiButton"' in xaml_source:
             "SetSidebarButtonState(NavHelpButton, selected == 5)")
 elif 'TabStripPlacement="Left"' not in xaml_source:
     raise AssertionError("layout Principal deve manter a navegação lateral esquerda com a aba IA integrada")
-require("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
+require("src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs",
         "AiWorkspaceHost.Children.Add(root)", "WorkspaceTabs.SelectedItem = AiWorkspaceTab",
         "private bool _aiWorkspaceInitialized", "using Brush = System.Windows.Media.Brush;", "TryFindResource(\"Accent\")",
         "setupStatus.Visibility = Visibility.Visible", "setupBar.Visibility = Visibility.Visible")
 
-ai_browser = read("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs")
+ai_browser = read("src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs")
 for token in ('searchScopeSelector.Items.Add("Música e letras")',
               'searchScopeSelector.Items.Add("Pesquisa geral")',
               'searchScopeSelector.SelectedIndex = 0',
-              'var suffix = searchScopeSelector.SelectedIndex == 0 ? " música letra" : ""',
-              'Uri.TryCreate(target, UriKind.Absolute, out var uri)',
+              'var suffix = searchScopeSelector.SelectedIndex switch',
+              'async Task NavigateAsync(string target)',
+              'Uri.TryCreate(target.Trim(), UriKind.Absolute, out var uri)',
               'uri.Scheme == Uri.UriSchemeHttp',
               'uri.Scheme == Uri.UriSchemeHttps',
               'browser.CoreWebView2.GoBack()',
