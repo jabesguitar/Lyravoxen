@@ -474,3 +474,10 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Implementar validação antecipada de que staging directory, active directory, staging manifest e active manifest compartilhem o mesmo diretório-pai/volume.
 - Rejeitar staging/active iguais e colisões entre manifestos antes de qualquer move.
 - Testes de falha devem comprovar que diretórios/manifestos existentes permanecem intactos. Manter o caminho válido sob mesmo pai.
+
+
+## J18 — preservar backup incompleto depois da promoção
+- Dependência: J17 validado nas duas variantes.
+- Corrigir a limpeza de `AtomicRuntimePromotion.Promote`: só remover diretório e manifesto quando ambos formarem o backup correspondente; manter diretório/manifesto órfão quando faltar a outra metade; se Directory.Delete falhar, não excluir o manifesto correspondente.
+- Testar sucesso da promoção com runtime ativo sem manifesto e com manifesto ativo sem diretório; garantir que os artefatos incompletos permaneçam. O caso normal com par completo deve continuar limpando com segurança.
+- Escopo mínimo: helper e OfflineTests; Ubuntu + Windows/NTFS; sem alteração visual. Score musical permanece 92/100.
