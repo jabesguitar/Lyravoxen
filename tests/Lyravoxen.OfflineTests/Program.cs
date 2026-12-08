@@ -1270,8 +1270,6 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
     Assert(stopped && brokenPipeWorker.HasExited, "falha de pipe permite encerrar e aguardar worker");
 }
 
-using Lyravoxen.Services;
-
 static async Task TestAsyncSemaphoreLease()
 {
     using var gate = new SemaphoreSlim(1, 1);

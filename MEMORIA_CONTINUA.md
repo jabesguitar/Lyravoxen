@@ -1723,3 +1723,11 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Escopo de código planejado: novo helper de lease assíncrono, novo guard de caminho de runtime, TurboLyricsLocalService.cs, OfflineTests csproj/Program.cs. Sem XAML, layout, player, timeline, Android/APK, main ou alterações no acervo.
 - Critérios: testes offline para cancelamento pré-aquisição, cancelamento enquanto aguarda, lease idempotente, serialização de uso do gate, caminho relativo válido, traversal e raiz proibida; depois CI completa Windows/NTFS e artefatos Principal. Portar seletivamente para Equipe após validação Principal, preservando seu layout.
 - Score musical permanece 92/100: CI sintética e integridade de runtime não substituem corpus cantado PT-BR autorizado, duas anotações independentes/adjudicação e aceite físico Windows/Holyrics.
+
+
+## J20 — resultado da primeira CI e correção do harness (08/12/2026)
+- Run Windows #2991 / `48082992706`, SHA `956aef212cbca6fea7047877f7f031b879afcb7a`: falhou no primeiro passo `dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj -c Release`, erro CS1529 em `Program.cs(1273,1)`. Causa exata: diretiva `using Lyravoxen.Services;` duplicada inserida após declarações locais; o arquivo já importa o namespace no início. O job Windows build foi skipped por dependência do job cloud.
+- Correção mínima preparada: remover apenas a diretiva redundante; os novos testes e os dois helpers permanecem. Nenhuma mudança em UI, player, timeline ou algoritmo de sincronização.
+- Turbo-Lyrics Windows CPU Compatibility #18 / run `48082992711` no mesmo SHA permanece independente e em andamento; workflow declara `cancel-in-progress: false`, portanto a correção do harness não interrompe essa prova de compatibilidade.
+- J20 permanece em validação: aguardar a CI seguinte com OfflineTests, C# static checks, AI parity, build Windows, cue timeline e artefatos. Não atribuir sucesso ao run #2991.
+- Score musical continua 92/100; a alteração é confiabilidade de runtime/test harness, não evidência acústica.
