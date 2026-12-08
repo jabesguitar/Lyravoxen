@@ -434,3 +434,7 @@ Aguardar runs #3017/#3018; corrigir qualquer falha exata; quando ambos builds pa
 
 ### Comando de retomada
 Ao usuário enviar a última compilação/execução GitHub Actions, localizar o run mais recente nas branches feature/ai-sync-original-left e feature/ai-sync-equipe-right; identificar SHA, jobs, artefatos e logs; ler este comando, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e plano de IA. Retomar sem pedir ao usuário para repetir contexto. Nunca alterar main nem misturar variantes. Prioridade imediata: (1) confirmar chat local real e build atual; (2) fechar o pipeline de sincronismo musical multi-IA e projeção antecipada; (3) implementar atualização online e pacote offline verificável; (4) recuperar/importar outputs do ComfyUI; (5) integrar os demais motores por gates de teste automatizado. Não marcar recurso concluído sem prova funcional.
+
+
+## Correção de compilação OFFLINE-CHAT — 08/12/2026
+Os runs Windows #3017 (48143588302) e #3018 (48143598202) falharam no mesmo ponto: `LocalChatRuntimeService.cs(304,48)` não resolvia `StreamReader` (CS0246). Os testes cloud-worker passaram; publicação Windows foi interrompida no `dotnet publish`. Correção planejada e registrada antes da alteração: importar explicitamente `System.IO` no serviço local de chat nas duas branches, sem mudar comportamento. Reexecutar build e verificar os próximos erros até publicação/artefatos. A funcionalidade do chat continua NÃO validada por inferência real/offline.
