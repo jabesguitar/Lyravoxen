@@ -4731,3 +4731,13 @@ Não abrir retrabalho do mTLS já validado. PR #136 e #89 permanecem draft/sem m
 - AI-03 / PR #147: latest HEAD 3381e6460bad1dd51f408434c7931068cb11ac46; run #919/48096942789 IN_PROGRESS. Foundation de leases/path guard/promoção/rollback ainda não validada.
 - Run #915 valida SHA antigo do PR #146 e não substitui #918; run #917 valida SHA antigo do PR #147 e não substitui #919.
 - Progresso funcional oficial continua 62,25%; não atribuir pontos até integração e aceite ponderado.
+
+
+
+## Diferenças entre as duas branches Windows — auditoria de paridade (08/12/2026)
+
+- J17/J18: feature/ai-sync-original-left contém RuntimeModelPathGuard.cs e AsyncSemaphoreLease.cs; os mesmos arquivos não foram encontrados em feature/ai-sync-equipe-right. Android está portando a semântica segura de ambas: caminho canônico sem symlink/traversal e lease suspensivo/cancelável com liberação única. O registry Android é por processo; cross-process será necessário somente se o engine for movido a processo separado.
+- J19/J20: AtomicRuntimePromotion.cs difere entre Original e Equipe. A versão Original protege melhor pares de backup/manifesto durante limpeza e recuperação; a versão Equipe tem caminho de limpeza distinto. Android adotará a regra conservadora: não sobrescrever backup existente, não excluir backup incompleto, quarentenar runtime inválido e restaurar somente backup validado. Ainda falta adicionar manifesto/pares de arquivos e política de retenção validada.
+- J21/J22: BenchmarkCorpusManifest.cs possui blob idêntico nas duas branches Windows; Android AI-02 porta schema 2 para SAF e hashes em streaming.
+- J23: WordCue e VocalAlignmentComparisonService diferem entre branches; a identidade section/occurrence/layer foi encontrada na Equipe, não na Original. Android porta a capacidade mais completa e mantém fallback legado.
+- Builds Windows confirmados: Equipe #2998 / run 48089131301 SUCCESS (SHA 36ce1a22...); Principal #2996 / run 48087894135 SUCCESS (SHA dd241278...). Não alterar nenhuma das branches Windows. Manter a matriz por SHA, não assumir paridade automática entre os layouts.
