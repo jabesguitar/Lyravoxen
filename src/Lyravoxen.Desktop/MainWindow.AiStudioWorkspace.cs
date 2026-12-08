@@ -358,6 +358,11 @@ public partial class MainWindow
                         "Python: " + result.PythonVersion + " | PyTorch: " + result.TorchVersion + Environment.NewLine +
                         "Dispositivo: " + result.DeviceName + " | VRAM total/livre: " + totalVram + " / " + freeVram +
                         (requireWan ? Environment.NewLine + "Nós Wan disponíveis: " + (result.WanNodesAvailable ? "sim" : "não") : "");
+                    if (requireWan && result.Available)
+                    {
+                        var wan = await ComfyUiLocalService.CheckWanModelsAsync();
+                        output.Text += Environment.NewLine + wan.Message;
+                    }
                     if (!requireWan && result.Available)
                     {
                         var checkpoints = await ComfyUiLocalService.GetCheckpointNamesAsync();
@@ -377,23 +382,25 @@ public partial class MainWindow
                     output.Text = "Escreva uma descrição em português antes de gerar.";
                     return;
                 }
-                if (engine.Contains("Wan", StringComparison.OrdinalIgnoreCase))
-                {
-                    output.Text = "O backend ComfyUI/Wan foi detectado, mas o workflow Wan ainda precisa ser validado e instalado. A geração foi bloqueada para não enviar uma tarefa incompatível.";
-                    return;
-                }
-                if (checkpointSelector.SelectedItem is not string checkpoint || checkpoint.Length == 0 ||
-                    false)
-                {
-                    output.Text = "Verifique o motor e selecione um checkpoint instalado antes de gerar.";
-                    return;
-                }
                 create.IsEnabled = false;
                 try
                 {
-                    var job = await ComfyUiLocalService.QueueImageGenerationAsync(prompt.Text, checkpoint);
-                    output.Text = "Imagem enviada à fila local do ComfyUI. ID: " + job.PromptId +
-                        Environment.NewLine + job.Message +
+                    if (engine.Contains("Wan", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var job = await ComfyUiLocalService.QueueWanTextToVideoAsync(prompt.Text);
+                        output.Text = "Vídeo enviado à fila local do ComfyUI. ID: " + job.PromptId +
+                            Environment.NewLine + job.Message +
+                            Environment.NewLine + "Configuração inicial: Wan 2.1 1.3B, 832x480, 33 quadros a 16 FPS. O arquivo será salvo na pasta de saída configurada no ComfyUI.";
+                        return;
+                    }
+                    if (checkpointSelector.SelectedItem is not string checkpoint || checkpoint.Length == 0)
+                    {
+                        output.Text = "Verifique o motor e selecione um checkpoint instalado antes de gerar.";
+                        return;
+                    }
+                    var imageJob = await ComfyUiLocalService.QueueImageGenerationAsync(prompt.Text, checkpoint);
+                    output.Text = "Imagem enviada à fila local do ComfyUI. ID: " + imageJob.PromptId +
+                        Environment.NewLine + imageJob.Message +
                         Environment.NewLine + "O arquivo será salvo na pasta de saída configurada no ComfyUI. O Lyravoxen não executou código externo.";
                 }
                 catch (Exception ex) { output.Text = "Geração não iniciada: " + ex.Message; }
