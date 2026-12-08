@@ -1617,3 +1617,15 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Correção limitada: comparar `manifest.Version == EngineVersion`; manter a validação de source commit, modelo, Python, lock e snapshot.
 - CPU compatibility Principal #15 / run `48008917352` permanece em execução e não compila o C# helper; acompanhar separadamente.
 - Não declarar J14 aprovado até testes offline e Windows build passarem nas duas branches, além de verificar cenários de recuperação.
+
+
+## J15 — gate transacional nativo Windows/NTFS pré-registrado (08/12/2026)
+- Pedido do usuário: prosseguir com o máximo de lotes técnicos possíveis, sem reiniciar o projeto nem repetir validações já aprovadas.
+- Evidência verificada: J14 em Principal no código `4d9c1cfb7e9cc147e31f1ad653106ef3dff2421a`, Windows build #2967/run `48009531319` SUCCESS e CPU compatibility #17/run `48009531662` SUCCESS. Equipe no código `a3b76796e86dbfedaa75051fd97e6745596a482c`, Windows build #2966/run `48009496821` SUCCESS e CPU compatibility #16/run `48009496705` SUCCESS.
+- Artefatos Principais do run #2967: Windows ID `16145490501` (88,082,245 bytes, sha256 `c60f448ba06ee7e143ab0cbf3d18bba802fd4eff12ddb5c61c7432bca8bb60e7`); portable ID `16143999196` (88,082,320 bytes, sha256 `3fc393cff72d08328255e8c98d0e208af74cce0f9174538fabbdfc37e3dd3dad`); installer ID `16145301638` (62,603,198 bytes, sha256 `32fc7e9dd06e52311f01954e4c1007fa011a6bf7c1f55c7ec770031a63a67c26`).
+- Artefatos Equipe do run #2966: Windows ID `16145082935` (88,109,508 bytes, sha256 `5a98a6a2982d2c18e75ed8cadd18d4144345a920aa063af1df8ab9251ac59e7f`); portable ID `16145425912` (88,107,254 bytes, sha256 `4e08a0a1f252ee51e86f3385057ec3a712faa83dd050a139ed13eb8a088dee11`); installer ID `16145690751` (62,617,256 bytes, sha256 `ca26a90cfb7c9b441704f38068fca35b776f0008db09d957dcb9130ba9c9bb7a`). Todos não expirados na consulta.
+- J14 teve os cenários de recuperação aprovados no OfflineTests executado em Ubuntu; CPU workflow Windows provou o carregamento do modelo/FFmpeg/controle negativo, não a recuperação NTFS.
+- Gap confirmado: `.github/workflows/windows-build.yml` executa OfflineTests apenas em `cloud-worker-tests` Ubuntu. O job `build` Windows compila WPF e TimelineTests, mas não executa OfflineTests nativamente.
+- J15 proposto: adicionar ao job Windows build, imediatamente após Setup .NET/Restore ou antes do publish, `dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj -c Release`, com nome explícito de passo. Isso exercita System.IO directory/file moves, rollback e quarentena em Windows/NTFS. Não alterar produção, XAML, player, layout ou timeline.
+- Fazer alteração primeiro nesta branch por commit documental; depois implementar em cada branch oficial sequencialmente, aguardando CI de uma antes de iniciar a outra por causa de concurrency cancel-in-progress=true. Validar Windows build e os três artefatos em ambas; o teste Ubuntu existente permanece.
+- Não elevar score musical (permanece 92/100). Nenhum corpus cantado PT-BR adjudicado nem teste físico Windows/Holyrics foi realizado.
