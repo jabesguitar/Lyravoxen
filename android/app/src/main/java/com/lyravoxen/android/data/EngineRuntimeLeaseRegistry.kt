@@ -1,6 +1,5 @@
 package com.lyravoxen.android.data
 
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.sync.Semaphore
@@ -11,8 +10,8 @@ import kotlinx.coroutines.sync.Semaphore
  * Promotion uses tryAcquireForMutation() and fails closed while any inference lease is active.
  */
 class EngineRuntimeLeaseRegistry {
-    private val semaphores = ConcurrentHashMap<String, Semaphore>()
-    private val activeLeaseCounts = ConcurrentHashMap<String, AtomicInteger>()
+    private val semaphores = mutableMapOf<String, Semaphore>()
+    private val activeLeaseCounts = mutableMapOf<String, AtomicInteger>()
 
     suspend fun acquire(runtimeId: String): Lease {
         require(runtimeId.isNotBlank()) { "Runtime ID is required." }
@@ -29,7 +28,7 @@ class EngineRuntimeLeaseRegistry {
     }
 
     fun activeLeaseCount(runtimeId: String): Int =
-        activeLeaseCounts[runtimeId]?.get() ?: 0
+        synchronized(activeLeaseCounts) { activeLeaseCounts[runtimeId]?.get() ?: 0 }
 
     fun isLeased(runtimeId: String): Boolean = activeLeaseCount(runtimeId) > 0
 
@@ -43,11 +42,14 @@ class EngineRuntimeLeaseRegistry {
         }
     }
 
-    private fun semaphoreFor(runtimeId: String): Semaphore =
-        semaphores.computeIfAbsent(runtimeId) { Semaphore(1) }
+    private fun semaphoreFor(runtimeId: String): Semaphore = synchronized(semaphores) {
+        semaphores.getOrPut(runtimeId) { Semaphore(1) }
+    }
 
     private fun createLease(runtimeId: String, semaphore: Semaphore): Lease {
-        val count = activeLeaseCounts.computeIfAbsent(runtimeId) { AtomicInteger(0) }
+        val count = synchronized(activeLeaseCounts) {
+            activeLeaseCounts.getOrPut(runtimeId) { AtomicInteger(0) }
+        }
         count.incrementAndGet()
         return Lease {
             count.decrementAndGet()
