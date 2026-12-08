@@ -1,5 +1,13 @@
 
 
+## 08/12/2026 — CI 3063: falha antiga J16 identificada e expectativa alinhada à política atual
+
+- Principal run #3063 / 48175078896 falhou no teste pré-existente J16 em TestInterruptedRuntimePromotionRecovery, Program.cs:120. Não falhou no novo N6: o harness encerrou antes de alcançar o teste N6.
+- O código atual de AtomicRuntimePromotion.RecoverInterruptedPromotion retorna false imediatamente quando isActiveValid() é true, e seu comentário diz expressamente que NÃO remove material de rollback durante recovery para preservar pares em caso de falha de filesystem. A falha era o teste exigir limpeza de staleBackup e staleManifest, comportamento incompatível com a política implementada.
+- Equipe #3062 / 48174984870 estava em andamento no último estado consultado; conferir run/resultado antes do próximo push.
+- Escopo corretivo: somente Program.cs, caso J16 alterado para confirmar false e preservar diretório backup, manifesto e manifesto órfão quando runtime ativo válido. AtomicRuntimePromotion não é alterado. Portar idêntico às duas branches em commit consolidado. N6 provenance gate fica intacto.
+
+
 ## 08/12/2026 — N6 provenance hardening: implementação enviada
 
 - N6 foi reforçado: toda métrica exige produtor/versão, SHA-256 do producer payload, evidence artifact, benchmark manifest, evaluation method/version e calibration report. O validator verifica os hashes e os vínculos com a attestation do bundle.
