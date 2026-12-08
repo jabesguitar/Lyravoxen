@@ -2938,3 +2938,10 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - O build #3087 ainda é última execução funcional enviada pelo usuário na Principal; não validar HEAD documental ou funcional atual pelo run anterior.
 - A rotina BringToFrontAsync referenciada pela Bíblia não foi encontrada na árvore C#/XAML da Principal; tratar como chamada órfã/possível resolução parcial pendente, não removê-la até checar build e histórico de referência.
 - Próxima ação: esperar/confirmar conclusão #3089; portar U4b para Principal, registrar pré-commit específico, executar testes CI Principal; depois aplicar portagem funcional de Bíblia/Holyrics nas duas branches em série.
+
+
+## 08/12/2026 — U4b Principal: pré-registro documental
+- Lote U4b aprovado pelo roteiro anterior: portagem seletiva da política Whisper NoAvx já implementada na Equipe para Principal. Arquivos-alvo: novo WhisperRuntimeSelectionPolicy.cs, WhisperDiagnostics.cs, OfflineTests Program.cs e csproj.
+- Política: x86/x64 requer AVX+AVX2+FMA+F16C para runtime otimizado; se faltar qualquer flag, configurar somente CpuNoAvx antes da primeira factory; arquitetura não x86 mantém ordem padrão; não alterar runtime já carregado.
+- Nenhuma alteração de layout/UX/player/cues/trust gate/scheduler. Testes sintéticos obrigatórios. Score musical continua 92/100.
+- Execução Equipe #3089 run 48190725609 / SHA a906b6fff07fec957beb1c02ff9421eef08a9faf ainda IN_PROGRESS; não alterar branch Equipe até terminal.
