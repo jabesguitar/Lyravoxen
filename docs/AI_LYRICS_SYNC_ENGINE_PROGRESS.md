@@ -2363,3 +2363,9 @@ Na CI Equipe #3043 (run `48162691833`, SHA `f948bee57ba3b04dcbf6271f1816ce6d6f21
 
 ### Critério
 Offline chat smoke passa em ambas as variantes; o build Windows prossegue e os quatro artefatos são verificados. A aprovação prova inferência local não vazia e persistência de histórico, não precisão geral de respostas. Score musical permanece 92/100.
+
+
+## Resultado N2 + N4 — Principal (08/12/2026)
+- N2 final code/test SHA `94732c0820ec1b6cf26b98fd4bfbcb0720f2fb29`; Windows build #3042 / run `48162671876` SUCCESS. cloud-worker-tests e build SUCCESS; Windows x64 artifact `16219650925`, portable `16220180877`, installer `16220296423`.
+- N2 confirmou testes offline, C# static checks e build completos. A pontuação musical permanece 92/100.
+- N4 smoke robusto enviado no commit `878c03f6fc1f8b7e383ed46b8fe461749daf78e1`; Windows build #3045 / run `48163884066` em execução na última verificação. cloud-worker-tests SUCCESS; build Windows ainda em andamento. Não declarar N4 concluído até terminal e artefatos.
