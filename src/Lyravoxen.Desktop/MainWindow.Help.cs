@@ -335,6 +335,8 @@ public partial class MainWindow
             new HelpItem("Pesquisar versões e melhorias", "Consulta as fontes de tecnologia cadastradas e mostra releases, commits, versões, datas e notas disponíveis. A consulta não instala nada."),
             new HelpItem("Verificar motor", "Consulta o estado do motor selecionado. A disponibilidade real depende de o adaptador e o runtime estarem instalados."),
             new HelpItem("Adicionar à fila de criação", "Registra a intenção de criação na sessão. A execução só fica disponível quando o motor real e um workflow aprovado estiverem instalados e verificados."),
+            new HelpItem("Gerar / enviar para fila", "No painel Imagens, envia um workflow de texto para imagem ao ComfyUI local, após verificar o serviço e selecionar um checkpoint instalado. No painel Vídeos, a geração permanece bloqueada até o workflow Wan compatível estar verificado."),
+            new HelpItem("Baixar e verificar artefato (sem ativar)", "Baixa para a pasta de preparação somente um artefato de release cuja origem HTTPS seja permitida e cujo SHA-256 publicado possa ser verificado. O arquivo não é executado nem ativado; instalação e rollback exigem validações posteriores."),
             new HelpItem("↻ Pesquisar atualizações na internet", "Consulta as versões upstream dos motores cadastrados. Um release sem SHA-256 verificável não pode ser baixado automaticamente. A pesquisa não substitui o motor ativo."),
             new HelpItem("Controle remoto", "No celular, o comando IA abre o assistente no computador. A navegação geral, a barra de endereço e as pesquisas são operadas na tela do Windows.")
         });
