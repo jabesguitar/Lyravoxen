@@ -6003,3 +6003,13 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Principal #3087 / run 48188193448 / SHA 01b6993cfc8ecd9f66b965c98b618c80f2aeb0a6: COMPLETED/SUCCESS; jobs cloud-worker-tests e build SUCCESS. Artefatos não expirados: app 16229794679 (88,146,412 bytes; digest 03c6f3b3d183190af4137d09ddabc312daa1f8da7580e6f88b81e2c747708235); portable 16231845139 (88,142,979 bytes; digest ab2760a73ab304e60944882674f0179b31706eafea08dfeef3a65cc864414228); installer 16231095681 (62,642,365 bytes; digest 51f60c8863d85bef5269506c342b2736f0c9c4319787baa42ad6867b4d4582cb).
 - O workflow verifica ZIP oficial do uBlock Edge por tamanho e SHA-256, versão do manifest, LICENSE GPL-3.0 e blob SHA-1; inclui LICENSE e THIRD_PARTY_NOTICES no diretório de publicação. Os jobs verdes comprovam o fluxo de build, não substituem inspeção interna do conteúdo dos ZIPs de artefato.
 - L6 concluído quanto ao gate de build e geração dos artefatos; inspeção interna do conteúdo empacotado continua como verificação de distribuição separada.
+
+
+## U4b — portagem Principal enviada; validação de CI em andamento (08/12/2026)
+- Pré-registro: commits documentais já existentes em Principal (RETOMADA/MEMORIA), além do escopo U4b anterior.
+- Commits funcionais em Principal, na ordem: política `95cc97d7f0cd6b3c541f5b4f9fcaefee544c2c3f`; integração Whisper `7668f97c845167b933c74a08c7f30440f479a81a`; csproj offline tests `4687823b34c7ffcc05046108fc5a312b492b6112`; testes `9f0f5a6b7571cdab4eb5932d73ee3324cbb29c77`.
+- A política e integração já existiam na Equipe; a Principal foi portata seletivamente. Os testes adicionados cobrem CPU x64 completa, ausência individual de AVX/AVX2/FMA/F16C, ARM64 e runtime já carregado. Releitura da árvore confirmou que o método de teste e sua invocação aparecem uma vez e que o csproj inclui o novo arquivo.
+- Principal build: run #3093 / 48191338745, SHA 9f0f5a6b7571cdab4eb5932d73ee3324cbb29c77. No último ponto consultado: job cloud-worker-tests ainda em progresso; offline tests, Help coverage, C# static checks, AI parity, assets, WhisperX evaluator e worker passaram; Playwright em curso. Build Windows ainda não apareceu (aguarda Worker).
+- Equipe build: run #3089 / 48190725609, SHA a906b6fff07fec957beb1c02ff9421eef08a9faf. Worker SUCCESS. Build passou por testes offline transacionais, Qwen3 local, restore, Rust/adblock, publish, assets, uBlock/manifest/licenças, timeline e portable. Última consulta: upload x64 e portable SUCCESS; instalador Inno Setup em progresso.
+- Não iniciar novos pushes em nenhuma branch até runs terminais, pelo `cancel-in-progress` do workflow.
+- Nenhum teste físico CPU antiga foi executado. Score musical segue 92/100.
