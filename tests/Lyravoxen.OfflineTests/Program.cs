@@ -364,10 +364,11 @@ static void TestAtomicRuntimePromotion(string root)
  var cleanupRetry = AtomicRuntimePromotion.RecoverInterruptedPromotion(
      cleanupRetryActive, cleanupRetryManifest, PairValid,
      () => PairValid(cleanupRetryActive, cleanupRetryManifest));
- Assert(cleanupRetry && PairValid(cleanupRetryActive, cleanupRetryManifest) &&
-        !Directory.Exists(cleanupRetryBackup) && !File.Exists(cleanupRetryBackupManifest) &&
-        File.ReadAllText(Path.Combine(cleanupRetryActive,"version.txt")) == "new",
-     "J19 recuperação repetida limpa somente backup completo e mantém runtime ativo válido");
+ Assert(!cleanupRetry && PairValid(cleanupRetryActive, cleanupRetryManifest) &&
+        Directory.Exists(cleanupRetryBackup) && File.Exists(cleanupRetryBackupManifest) &&
+        File.ReadAllText(Path.Combine(cleanupRetryBackup,"version.txt")) == "old" &&
+        File.ReadAllText(cleanupRetryBackupManifest) == "old",
+     "J19 recuperação preserva backup completo e manifesto quando runtime ativo já é válido");
 }
 
 static void TestTurboLyricsAlignmentParser(string root)
