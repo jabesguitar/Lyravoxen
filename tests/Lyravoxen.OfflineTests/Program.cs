@@ -95,6 +95,73 @@ static void TestTurboLyricsAlignmentParser(string root)
         "B1 rejects non-monotonic or materially overlapping CTC intervals");
 }
 
+
+static void TestMVocalToolkitResultParser(string root)
+{
+    var audioPath = Path.Combine(root, "mvocal-result-fixture.wav");
+    File.WriteAllBytes(audioPath, MakeWav());
+    const string lyrics = "Graça e paz\nSanto, Santo";
+    var raw = JsonSerializer.Serialize(new
+    {
+        status = "done",
+        result = new
+        {
+            items = new[]
+            {
+                new
+                {
+                    ok = true,
+                    audio = audioPath,
+                    text = lyrics,
+                    label = new
+                    {
+                        duration = 4.0,
+                        confidence = 0.91,
+                        tiers = new
+                        {
+                            words = new[]
+                            {
+                                new { start = 0.10, end = 0.45, text = "Graça", confidence = 0.95 },
+                                new { start = 0.48, end = 0.70, text = "e", confidence = 0.93 },
+                                new { start = 0.72, end = 1.05, text = "paz", confidence = 0.94 },
+                                new { start = 1.30, end = 1.75, text = "Santo", confidence = 0.90 },
+                                new { start = 1.80, end = 2.25, text = "Santo", confidence = 0.89 }
+                            },
+                            phones = new[]
+                            {
+                                new { start = 0.10, end = 0.20, text = "g", confidence = 0.91 },
+                                new { start = 0.20, end = 0.30, text = "ɾ", confidence = 0.90 }
+                            }
+                        }
+                    },
+                    data = new
+                    {
+                        engine = new { id = "tifa", model = "tifa-ptbr", version = "0.1.0" },
+                        diagnosis = new { agreement = 0.91, confidence = 0.88, determinacy = 0.84, monotonicity = 0.99, skipped_phonemes = 0 }
+                    },
+                    unknown_words = Array.Empty<string>()
+                }
+            }
+        }
+    });
+
+    var preview = MVocalToolkitResultParser.Parse(raw, audioPath, lyrics, 4.0);
+    Assert(preview.ItemOk && preview.AudioIdentityMatched && preview.LexicallyMatched &&
+           preview.TimelineValid && preview.CanReview && !preview.ProductionGateEnabled && preview.NeedsReview,
+        "C1 mVocalToolkit parser accepts exact-audio, exact-lyrics word/phoneme result only for human review");
+    Assert(preview.Words.Count == 5 && preview.Phonemes.Count == 2 &&
+           preview.Engine == "tifa" && Math.Abs((preview.Agreement ?? 0) - 0.91) < 0.0001,
+        "C1 mVocalToolkit parser preserves word/phoneme tiers and engine diagnosis metrics");
+
+    var wrongAudio = MVocalToolkitResultParser.Parse(raw, Path.Combine(root, "different.wav"), lyrics, 4.0);
+    Assert(!wrongAudio.AudioIdentityMatched && !wrongAudio.CanReview,
+        "C1 mVocalToolkit parser blocks results associated with a different audio path");
+
+    var wrongLyrics = MVocalToolkitResultParser.Parse(raw, audioPath, "Graça e luz\nSanto, Santo", 4.0);
+    Assert(!wrongLyrics.LexicallyMatched && !wrongLyrics.CanReview,
+        "C1 mVocalToolkit parser blocks results whose word sequence differs from reference lyrics");
+}
+
 static void TestVocalStemManifestValidator(string root)
 {
     var sourceDir = Path.Combine(root, "stem-validator-source");
@@ -869,6 +936,7 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 TestTurboLyricsAlignmentParser(root);
+TestMVocalToolkitResultParser(root);
 TestVocalStemManifestValidator(root);
 var media = Path.Combine(root, "Media");
 try

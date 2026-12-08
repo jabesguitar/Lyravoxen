@@ -210,6 +210,13 @@ public partial class MainWindow
             var mvtStatus = new TextBlock { Text = "Este teste não envia nada à projeção ao vivo.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
             mvtPanel.Children.Add(mvtFilePath);
             mvtPanel.Children.Add(mvtStatus);
+            var mvtPreview = new TextBox
+            {
+                MinHeight = 48, MaxHeight = 112, IsReadOnly = true, AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(6), Text = "O resultado estruturado de palavras e fonemas aparecerá aqui após concluir o job."
+            };
+            mvtPanel.Children.Add(mvtPreview);
             var turboPanel = new System.Windows.Controls.Border
             {
                 Margin = new Thickness(0, 8, 0, 0), Padding = new Thickness(8),
@@ -272,6 +279,50 @@ public partial class MainWindow
             var mvtClient = new MVocalToolkitClient();
             string? mvtAudioPath = null;
             string? mvtJobId = null;
+            string? mvtJobAudioPath = null;
+            string? mvtJobLyrics = null;
+
+            void RenderMvtResult(MVocalToolkitJob job)
+            {
+                if (!string.Equals(job.Status, "done", StringComparison.OrdinalIgnoreCase)) return;
+                if (string.IsNullOrWhiteSpace(mvtJobAudioPath) || string.IsNullOrWhiteSpace(mvtJobLyrics))
+                {
+                    mvtStatus.Text = "Snapshot do áudio/letra ausente; resultado bloqueado.";
+                    return;
+                }
+                try
+                {
+                    var preview = MVocalToolkitResultParser.Parse(job.RawJson, mvtJobAudioPath, mvtJobLyrics);
+                    var lines = new List<string>
+                    {
+                        $"Motor: {preview.Engine} | modelo: {preview.Model} | versão: {preview.Version}",
+                        $"Item: {(preview.ItemOk ? "OK" : "FALHOU")} | áudio: {(preview.AudioIdentityMatched ? "CONFIRMADO" : "DIVERGENTE")} | letra: {(preview.LexicallyMatched ? "EXATA" : "DIVERGENTE")}",
+                        $"Timeline: {(preview.TimelineValid ? "VÁLIDA" : "INVÁLIDA")} | candidato para revisão: {(preview.CanReview ? "SIM" : "NÃO")}",
+                        "Gate de produção: DESABILITADO até benchmark humano/acústico PT-BR cantado. Revisão humana obrigatória.",
+                        $"Diagnóstico: agreement={preview.Agreement?.ToString("0.000") ?? "n/d"} | confidence={preview.Confidence?.ToString("0.000") ?? "n/d"} | determinacy={preview.Determinacy?.ToString("0.000") ?? "n/d"} | monotonicity={preview.Monotonicity?.ToString("0.000") ?? "n/d"} | skipped_phonemes={preview.SkippedPhonemes}",
+                        "", "Palavras (máximo 24):"
+                    };
+                    lines.AddRange(preview.Words.Take(24).Select(word =>
+                        $"{word.StartSeconds:0.000}–{word.EndSeconds:0.000}  {word.Text}  conf={word.Confidence?.ToString("0.000") ?? "n/d"}"));
+                    lines.Add("");
+                    lines.Add("Fonemas (máximo 40):");
+                    lines.AddRange(preview.Phonemes.Take(40).Select(phone =>
+                        $"{phone.StartSeconds:0.000}–{phone.EndSeconds:0.000}  {phone.Text}  conf={phone.Confidence?.ToString("0.000") ?? "n/d"}"));
+                    if (preview.Issues.Count > 0)
+                    {
+                        lines.Add(""); lines.Add("Avisos/pendências:"); lines.AddRange(preview.Issues);
+                    }
+                    mvtPreview.Text = string.Join(Environment.NewLine, lines);
+                    mvtStatus.Text = preview.CanReview
+                        ? "Resultado mVocalToolkit estruturado e elegível para revisão humana. Não foi aplicado à timeline nem à projeção."
+                        : "Resultado bloqueado por validação estrutural/lexical. Timeline e projeção preservadas.";
+                }
+                catch (Exception ex)
+                {
+                    mvtStatus.Text = "Falha ao interpretar resultado mVocalToolkit: " + ex.Message;
+                    mvtPreview.Text = ex.ToString();
+                }
+            }
             string? turboAudioPath = null;
             CancellationTokenSource? turboOperationCancellation = null;
             mvtCheck.Click += async (_, _) =>
@@ -313,7 +364,10 @@ public partial class MainWindow
                 mvtAlign.IsEnabled = false;
                 try
                 {
-                    var job = await mvtClient.AlignAsync(mvtAudioPath, mvtLyrics.Text, model.Id, "pt");
+                    mvtJobAudioPath = Path.GetFullPath(mvtAudioPath);
+                    mvtJobLyrics = mvtLyrics.Text;
+                    mvtPreview.Text = "Job enviado. Aguarde a conclusão e atualize o status para carregar as camadas de palavras/fonemas.";
+                    var job = await mvtClient.AlignAsync(mvtJobAudioPath, mvtJobLyrics, model.Id, "pt");
                     mvtJobId = job.Id;
                     mvtStatus.Text = "Tarefa enviada. ID: " + job.Id + " | " + job.Status;
                     mvtRefresh.IsEnabled = true;
@@ -329,6 +383,7 @@ public partial class MainWindow
                 {
                     var job = await mvtClient.GetJobAsync(mvtJobId);
                     mvtStatus.Text = "Tarefa " + job.Id + " | Estado: " + job.Status + " | Etapa: " + job.Stage + " | Progresso: " + (job.Progress <= 1 ? job.Progress * 100 : job.Progress).ToString("N0") + "% | " + job.Message;
+                    if (string.Equals(job.Status, "done", StringComparison.OrdinalIgnoreCase)) RenderMvtResult(job);
                     if (job.Status is "done" or "failed" or "cancelled")
                     {
                         mvtRefresh.IsEnabled = false;
