@@ -5928,3 +5928,11 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - A etapa agora fixa o ZIP Edge por tamanho 9,127,340 e SHA-256 9f40380e26662ef755848106862dce7820c3f4541a21abc16778e5832a08b647; confere versão do manifest; exige LICENSE GPL-3.0; verifica Git blob SHA-1 f288702d2fa16d3cdf0035b15a9fcbc552cd88e7; copia LICENSE e cria THIRD_PARTY_NOTICES.txt. Falhas interrompem o build em vez de warning.
 - Não declarar L6 concluído até #3086 e #3087 SUCCESS e inspecionar os artefatos para confirmar presença de LICENSE/THIRD_PARTY_NOTICES.
 - Não alterar main. Nenhum score musical foi alterado.
+
+
+## L3 — auditoria de lockfiles e runtimes de mídia pré-registrada (08/12/2026)
+- Achados: Cargo.lock não está versionado em native/adblock; workflow executa cargo build sem --locked e cache key usa apenas Cargo.toml. NuGet usa versões diretas fixas mas não foi encontrado packages.lock.json nem RestoreLockedMode. Python lock enumera versões diretas/transitivas e pip usa --no-deps + pip check, porém não fixa hashes de wheels. FFmpeg é instalado por Chocolatey latest somente no workflow Turbo-Lyrics Windows CPU Compatibility, sem versão/hash/buildconf; esta evidência não prova que FFmpeg seja incluído no publish principal. PyAV 18.1.1 e codecs nativos exigem revisão própria.
+- L3a: inventariar grafo NuGet restaurado, Cargo e Python com versões, origem e SHA-256; gerar SBOM por artefato.
+- L3b: introduzir Cargo.lock e --locked, packages.lock.json e RestoreLockedMode, Python hashes por plataforma e ffmpeg version pin/hash após decidir versão e redistribuição. Alterar apenas após teste de compatibilidade e revisão de tamanho/licenças.
+- L3c: capturar ffmpeg -version e -buildconf, identificar codecs/licenças e confirmar se DLLs/libav* entram no publish ou no ambiente do usuário.
+- Arquivo de auditoria planejado: docs/L3_LOCKFILE_AND_MEDIA_RUNTIME_AUDIT.md. Sem mudança funcional nesta etapa.
