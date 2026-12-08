@@ -34,6 +34,14 @@ public sealed record LyricSyncBenchmarkRecordingResult(
     IReadOnlyList<string> Issues)
 {
     public bool RequiresHumanReview => true;
+    public int IndependentAnnotationPairCount { get; init; }
+    public int InterAnnotatorMatchedWordCount { get; init; }
+    public int InterAnnotatorMissingWordCount { get; init; }
+    public int InterAnnotatorExtraWordCount { get; init; }
+    public double? InterAnnotatorLexicalAgreement { get; init; }
+    public double? MedianInterAnnotatorBoundaryDeltaMilliseconds { get; init; }
+    public double? P95InterAnnotatorBoundaryDeltaMilliseconds { get; init; }
+    public double? MaximumInterAnnotatorBoundaryDeltaMilliseconds { get; init; }
 }
 
 /// <summary>
@@ -126,6 +134,25 @@ public static class LyricSyncBenchmarkService
             }
         }
 
+        var interAnnotatorComparisons = new List<VocalAlignmentComparisonReport>();
+        if (independent.Length >= 2 &&
+            independent.All(item => item.Cues is not null && WordCueTimelineValidator.IsValid(item.Cues)))
+        {
+            for (var left = 0; left < independent.Length; left++)
+            {
+                for (var right = left + 1; right < independent.Length; right++)
+                {
+                    var pair = VocalAlignmentComparisonService.Compare(
+                        independent[left].Cues!, independent[right].Cues!);
+                    if (!pair.IsComparable)
+                        issues.Add("Independent human annotations are not pairwise comparable: " +
+                                   string.Join(" ", pair.Issues));
+                    else
+                        interAnnotatorComparisons.Add(pair);
+                }
+            }
+        }
+
         if (issues.Count > 0)
             return Ineligible(recordingId, annotatorCount, adjudicated.Length == 1, relevantRuns.Length, issues);
 
@@ -142,6 +169,15 @@ public static class LyricSyncBenchmarkService
             .Select(report => report.CumulativeDriftMilliseconds!.Value).OrderBy(value => value).ToArray();
         var latencies = relevantRuns.Select(run => run.ElapsedMilliseconds).OrderBy(value => value).ToArray();
 
+        var interMatched = interAnnotatorComparisons.Sum(report => report.MatchedWordCount);
+        var interMissing = interAnnotatorComparisons.Sum(report => report.MissingFromVocalCount);
+        var interExtra = interAnnotatorComparisons.Sum(report => report.ExtraInVocalCount);
+        var interLexicalDenominator = interMatched + interMissing + interExtra;
+        var interBoundaryDeltas = interAnnotatorComparisons
+            .SelectMany(report => report.WordDeltas)
+            .SelectMany(delta => new[] { delta.StartDeltaMilliseconds, delta.EndDeltaMilliseconds })
+            .OrderBy(value => value).ToArray();
+
         return new LyricSyncBenchmarkRecordingResult(
             recordingId, true, annotatorCount, true, relevantRuns.Length,
             Percentile(latencies, 0.50), Percentile(latencies, 0.95), latencies[^1],
@@ -149,7 +185,21 @@ public static class LyricSyncBenchmarkService
             precisionDenominator == 0 ? null : (double)matched / precisionDenominator,
             coverageDenominator == 0 ? null : (double)matched / coverageDenominator,
             drifts.Length == 0 ? null : Percentile(drifts, 0.50),
-            Array.Empty<string>());
+            Array.Empty<string>())
+        {
+            IndependentAnnotationPairCount = interAnnotatorComparisons.Count,
+            InterAnnotatorMatchedWordCount = interMatched,
+            InterAnnotatorMissingWordCount = interMissing,
+            InterAnnotatorExtraWordCount = interExtra,
+            InterAnnotatorLexicalAgreement = interLexicalDenominator == 0
+                ? null : (double)interMatched / interLexicalDenominator,
+            MedianInterAnnotatorBoundaryDeltaMilliseconds = interBoundaryDeltas.Length == 0
+                ? null : Percentile(interBoundaryDeltas, 0.50),
+            P95InterAnnotatorBoundaryDeltaMilliseconds = interBoundaryDeltas.Length == 0
+                ? null : Percentile(interBoundaryDeltas, 0.95),
+            MaximumInterAnnotatorBoundaryDeltaMilliseconds = interBoundaryDeltas.Length == 0
+                ? null : interBoundaryDeltas[^1]
+        };
     }
 
     private static LyricSyncBenchmarkRecordingResult Ineligible(
