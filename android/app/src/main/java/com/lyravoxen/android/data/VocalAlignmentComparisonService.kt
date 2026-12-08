@@ -41,6 +41,7 @@ object VocalAlignmentComparisonService {
     private const val MATCH: Byte = 1
     private const val SKIP_ORIGINAL: Byte = 2
     private const val SKIP_VOCAL: Byte = 3
+    private val nonAsciiAlphaNumeric = Regex("[^a-z0-9]+")
 
     fun compare(
         originalCues: List<WordCue>?,
@@ -64,9 +65,9 @@ object VocalAlignmentComparisonService {
         val vocalTokens = vocal.map { normalizeToken(it.text) }
         if (issues.isEmpty() &&
             (originalTokens.withIndex().any { (index, token) ->
-                token.isEmpty() || original[index].text.trim().any { it.isWhitespace() }
+                token.isEmpty() || token.contains(' ') || original[index].text.trim().any { it.isWhitespace() }
             } || vocalTokens.withIndex().any { (index, token) ->
-                token.isEmpty() || vocal[index].text.trim().any { it.isWhitespace() }
+                token.isEmpty() || token.contains(' ') || vocal[index].text.trim().any { it.isWhitespace() }
             })
         ) issues += "Each cue must contain exactly one normalizable word."
 
@@ -173,7 +174,7 @@ object VocalAlignmentComparisonService {
         return decomposed
             .filterNot { Character.getType(it) == Character.NON_SPACING_MARK.toInt() }
             .lowercase(Locale.ROOT)
-            .filter { it.isLetterOrDigit() }
+            .let { nonAsciiAlphaNumeric.replace(it, " ").trim() }
     }
 
     private fun hasAnyOccurrenceIdentity(cue: WordCue) =
