@@ -904,6 +904,16 @@ var crlfOccurrences = LyricOccurrenceIndexer.Index("Santo\r\n\r\nSanto");
 Assert(crlfOccurrences.Count == 2 && crlfOccurrences[1].LineIndex == 2,
     "D2-B handles CRLF line boundaries without losing occurrence order");
 
+const string sectionedLyrics = "[Verso 1]\\r\\nSanto, santo!\\r\\n\\r\\n[Refrão]\\r\\nSanto, santo!\\r\\n\\r\\n[Refrão]\\r\\nSanto";
+var sectionedOccurrences = LyricOccurrenceIndexer.Index(sectionedLyrics);
+Assert(sectionedOccurrences.Count == 5 &&
+    sectionedOccurrences.Select(item => item.SectionIndex).SequenceEqual(new[] { 1, 1, 2, 2, 3 }) &&
+    sectionedOccurrences.Select(item => item.SectionLabel).SequenceEqual(new[] { "Verso 1", "Verso 1", "Refrão", "Refrão", "Refrão" }),
+    "SYNC-S1 excludes section labels from sung tokens and identifies repeated chorus occurrences");
+Assert(sectionedOccurrences.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3, 4, 5 }) &&
+    sectionedOccurrences.All(item => sectionedLyrics.Substring(item.CharacterStart, item.CharacterLength) == item.Text),
+    "SYNC-S1 preserves global repeated-word identity and exact source offsets across sections");
+
 var accentAlignment = WordCueAligner.AlignLine("Graça e paz", new[]
 {
     new WordCue { StartSeconds = 0.10, EndSeconds = 0.32, Text = "Graca" },
