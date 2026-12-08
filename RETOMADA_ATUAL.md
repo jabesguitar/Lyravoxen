@@ -2014,3 +2014,18 @@ Pedido do usuário: avançar lotes maiores e preparar teste acústico PT-BR real
 Escopo desta implementação: contratos e serviços internos sem UI/XAML; evidência fonética versionada e fail-closed; execução local por processo sem shell, timeout/cancelamento e saída limitada; registry local persistente com escrita atômica e histórico/rollback de manifesto; validador de manifesto para corpus PT-BR de exatamente três gravações, consentimento e SHA-256.
 Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs`, `src/Lyravoxen.Desktop/Services/EngineExecutorContract.cs`, `src/Lyravoxen.Desktop/Services/PersistentTechnologyEngineRegistry.cs`, `src/Lyravoxen.Desktop/Services/BenchmarkCorpusManifest.cs`; OfflineTests csproj/Program.cs. A execução do engine não é uma sandbox de segurança do Windows e requer política de isolamento OS para produção. O rollback desta etapa reverte manifesto, não payload instalado. Nenhuma métrica de produção será calculada sem anotações/adjudicação e seis execuções reais.
 
+
+
+## PRÉ-REGISTRO — lote E1-B/D2-D/S1-B/V1-B (2026-12-08)
+- Pedido: concluir o máximo possível de contratos testáveis e preparar entrada nos testes acústicos reais. Escopo exclusivo Windows, duas branches oficiais, sem mudança XAML/layout, main ou merge.
+- Implementações em andamento: contrato de evidência fonética PT-BR ligado a ocorrências exatas de letra; executor local sem shell com timeout/cancelamento e captura limitada; registry persistente com histórico e rollback apenas de manifesto; manifesto de corpus PT-BR com consentimento/direitos e SHA-256.
+- Testes planejados: Unknown/Available/invalid phonetic evidence; preservação da grafia/ocorrência; persistência e rollback do registry; corpus de três itens e recusa incompleta; execução local fixture sem shell. A execução de teste deve ocorrer em CI; dotnet local não está disponível neste ambiente.
+- Limites: processo filho não equivale a sandbox OS; timeout real/isolamento OS e fallback integrado ao WhisperX seguem pendentes. Contrato fonético não inclui alinhador por fonema nem modelo acústico adicional. Rollback de manifesto não restaura payload de engine. O manifesto do corpus verifica hash/paths/consent references mas não coleta/anonimiza dados.
+
+
+## Implementação em revisão — lote E1-B/D2-D/S1-B/V1-B (2026-12-08)
+- Serviços adicionados de forma espelhada: `PhoneticEvidenceContract.cs`, `EngineExecutorContract.cs`, `PersistentTechnologyEngineRegistry.cs`, `BenchmarkCorpusManifest.cs`.
+- OfflineTests csproj foi atualizado nas duas branches para compilar os quatro serviços; Program.cs recebeu fixtures para estado Unknown e Available de evidência fonética, recusa de mismatch de ocorrência/idioma/NeedsReview, persistência de versões/rollback de manifesto, corpus de três entradas com hash correto e recusa de corpus incompleto, e execução local de um processo-fixture sem shell.
+- Verificação de conteúdo confirmou os quatro serviços e csproj byte-a-byte idênticos nas duas branches. Program.cs também foi sincronizado para conteúdo idêntico após corrigir fixture duplicada.
+- Ainda não validado por dotnet/CI. Não marcar lotes concluídos antes de run CI para os SHAs finais. Score permanece 92/100.
+- Revisão estática detectou necessidade de conferir o escape de newline em `EngineExecutorContract.cs` e garantir que fixture echo receba comando correto. Corrigir antes de disparar CI.
