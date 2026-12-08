@@ -303,7 +303,7 @@ public partial class MainWindow
                         "", "Palavras (máximo 24):"
                     };
                     lines.AddRange(preview.Words.Take(24).Select(word =>
-                        $"{word.StartSeconds:0.000}–{word.EndSeconds:0.000}  {word.Text}  conf={word.Confidence?.ToString("0.000") ?? "n/d"}"));
+                        $"{word.StartSeconds:0.000}–{word.EndSeconds:0.000}  {word.Text}  score={word.AlignmentScore?.ToString("0.000") ?? "n/d"}"));
                     lines.Add("");
                     lines.Add("Fonemas (máximo 40):");
                     lines.AddRange(preview.Phonemes.Take(40).Select(phone =>

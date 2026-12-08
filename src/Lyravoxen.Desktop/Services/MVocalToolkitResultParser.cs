@@ -60,6 +60,7 @@ public static class MVocalToolkitResultParser
             expectedTokens.SequenceEqual(returnedTextTokens) &&
             expectedTokens.SequenceEqual(returnedWordTokens);
         if (!lexicalMatch) issues.Add("A letra enviada, o texto retornado e a sequência de palavras alinhadas não coincidem.");
+        foreach (var word in words) word.Confidence = lexicalMatch ? 1.0 : 0.0;
 
         var wordTimelineValid = words.Count > 0 && WordCueTimelineValidator.IsValid(words);
         var phonemeTimelineValid = IsPhonemeTimelineValid(phonemes, duration);
@@ -120,7 +121,8 @@ public static class MVocalToolkitResultParser
             words.Add(new WordCue
             {
                 Text = text, StartSeconds = start.Value, EndSeconds = end.Value,
-                Confidence = GetNullableDouble(interval, "confidence")
+                Confidence = 0.0,
+                AlignmentScore = GetNullableDouble(interval, "confidence")
             });
         }
         return words;
