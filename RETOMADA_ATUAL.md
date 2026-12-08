@@ -3640,3 +3640,18 @@ Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (34
 - PR #144 / PBOX-6W / CI #913: compile/unit SUCCESS; instrumentação secondary-display IN_PROGRESS.
 - PBOX-6W implementa lease global e sincronizado para impedir que refresh de outro painel remova staging ativo; teste unitário de dois catálogos.
 - Progresso global permanece 62,25%; meta 75%; gap 12,75 p.p.; sem crédito antes de pesos/gates oficiais.
+
+
+---
+
+## RETOMADA AUTOMÁTICA — 08/12/2026 — ESTADO ATUAL CONFIRMADO
+
+Ver `docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md` para o checkpoint completo, evidências de CI/APK, regra permanente Windows→DeX e próxima sequência.
+
+- Último lote PhoneBox: PR #144 PBOX-6W, branch `feature/android-phonebox-pbox6w-active-staging-leases`, HEAD `6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5`.
+- CI #913 / run `47857030547`: SUCCESS. Auditoria independente: 496 unitários +126 instrumentados =622/622, zero failures/errors/skips. APK 18.027.903 bytes; SHA-256 `9184f811fd6a7010c416e8147dccc3e9e1104e2fda1f94bab93da4e6e8d83291`; artifact `16077347082`. Reports artifact `16078080985`.
+- Próxima implementação: SYNC-J23 — portar para Android o modelo de identidade de ocorrência/camada e o comparador diagnóstico do Windows commit `36ce1a22a0532e1944239c4afc31b1ba969c0edb`. Android ainda não possui WordCue/comparador equivalente.
+- Progresso funcional permanece 62,25%; meta 75%; DeX sem percentual oficial aprovado.
+
+### Comando permanente para próximas conversas
+Ao receber a última compilação do usuário, sem exigir mensagem separada de retomada: consultar o GitHub, confirmar PR/branch/HEAD/run mais recente, ler os documentos de continuidade e este checkpoint, auditar XML/APK/hash, retomar do primeiro bloqueador e executar o máximo de lotes/ações seguras possível. Não reiniciar, não repetir gates aprovados, não alterar main/Windows, não fazer merge, não cancelar CI ativa. Toda mudança Windows posterior à criação do DeX deve ser inventariada e portada ao Android quando aplicável; usar somente o layout Windows novo como referência e manter o shell DesktopWorkspace/DeX próprio quando melhor. Antes do limite da conversa, atualizar os registros e deixar o comando completo dentro destes arquivos.
