@@ -1,0 +1,872 @@
+using System.IO;
+using Microsoft.Win32;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Brush = System.Windows.Media.Brush;
+using Brushes = System.Windows.Media.Brushes;
+using Button = System.Windows.Controls.Button;
+using Color = System.Windows.Media.Color;
+using ListBox = System.Windows.Controls.ListBox;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
+using Orientation = System.Windows.Controls.Orientation;
+using TextBox = System.Windows.Controls.TextBox;
+using Microsoft.Web.WebView2.Wpf;
+using Lyravoxen.Models;
+using Lyravoxen.Services;
+
+namespace Lyravoxen;
+
+public partial class MainWindow
+{
+    private bool _aiWorkspaceInitialized;
+    private readonly AiEngineUpdateCatalogService _aiEngineCatalog = new();
+
+    private void OpenAiStudioWorkspace()
+    {
+        if (_aiWorkspaceInitialized)
+        {
+            WorkspaceTabs.SelectedItem = AiWorkspaceTab;
+            return;
+        }
+
+        var accent = TryFindResource("Accent") as Brush ?? new SolidColorBrush(Color.FromRgb(0, 217, 245));
+        var muted = TryFindResource("TextMuted") as Brush ?? new SolidColorBrush(Color.FromRgb(177, 194, 205));
+        var border = TryFindResource("Brush_245B88") as Brush ?? new SolidColorBrush(Color.FromRgb(36, 91, 136));
+        var surface = TryFindResource("Brush_071A3B") as Brush ?? new SolidColorBrush(Color.FromRgb(7, 26, 59));
+        var preview = TryFindResource("Brush_020A18") as Brush ?? new SolidColorBrush(Color.FromRgb(2, 10, 24));
+        var foreground = TryFindResource("Brush_F2F6F8") as Brush ?? Brushes.White;
+
+        var root = new Grid { Margin = new Thickness(12) };
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var header = new DockPanel { LastChildFill = true, Margin = new Thickness(4, 0, 4, 12) };
+        var title = new TextBlock { Text = "ESTÚDIO DE INTELIGÊNCIA ARTIFICIAL", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = accent };
+        var subtitle = new TextBlock { Text = "Pesquisa, música, criação e motores atualizáveis — em português brasileiro.", Foreground = muted, Margin = new Thickness(0, 4, 0, 0) };
+        var heading = new StackPanel();
+        heading.Children.Add(title);
+        heading.Children.Add(subtitle);
+        var aiModeSelector = new System.Windows.Controls.ComboBox
+        {
+            Width = 330, MinHeight = 32, Margin = new Thickness(0, 8, 0, 0),
+            VerticalContentAlignment = VerticalAlignment.Center,
+            ToolTip = "Escolha como a IA prepara músicas e letras."
+        };
+        aiModeSelector.Items.Add("Offline — somente biblioteca e perfis locais");
+        aiModeSelector.Items.Add("Híbrido — local primeiro, internet se necessário");
+        aiModeSelector.Items.Add("Online — descoberta externa permitida");
+        aiModeSelector.SelectedIndex = 1;
+        var aiPreparationStatus = new TextBlock
+        {
+            Text = _lastAiPreparationMessage,
+            Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0)
+        };
+        AttachAiPreparationControls(aiModeSelector, aiPreparationStatus);
+        heading.Children.Add(aiModeSelector);
+        heading.Children.Add(aiPreparationStatus);
+        header.Children.Add(heading);
+        Grid.SetColumnSpan(header, 3);
+        root.Children.Add(header);
+
+        var sidebar = new StackPanel { Background = surface, Margin = new Thickness(0, 0, 0, 8) };
+        var nav = new Dictionary<string, Button>(StringComparer.Ordinal);
+        var workspace = new Grid { Background = Brushes.Transparent };
+        var status = new TextBlock { Text = "Estúdio pronto. Selecione uma área de trabalho.", Foreground = muted, Margin = new Thickness(4, 8, 4, 0), TextWrapping = TextWrapping.Wrap };
+        var modules = new (string Id, string Label, string Hint)[]
+        {
+            ("music", "♫  IA MUSICAL", "Identificar, preparar e sincronizar gravações"),
+            ("research", "⌕  PESQUISA", "Pesquisa inteligente e fontes da internet"),
+            ("images", "▧  IMAGENS", "Criação e edição de imagens com motores locais"),
+            ("video", "▣  VÍDEOS", "Vídeos, animações e clipes"),
+            ("projects", "▤  PROJETOS", "Histórico, filas e trabalhos"),
+            ("engines", "⚙  MOTORES", "Modelos, runtimes, licenças e compatibilidade"),
+            ("updates", "↻  ATUALIZAÇÕES", "Pesquisar versões e preparar upgrades verificados")
+        };
+
+        void ShowPanel(string id)
+        {
+            workspace.Children.Clear();
+            var panel = new Grid { Margin = new Thickness(8) };
+            panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var selected = modules.First(x => x.Id == id);
+            var panelTitle = new TextBlock { Text = selected.Label, FontSize = 19, FontWeight = FontWeights.Bold, Foreground = accent };
+            var panelHint = new TextBlock { Text = selected.Hint, Foreground = muted, Margin = new Thickness(0, 3, 0, 10) };
+            var top = new StackPanel();
+            top.Children.Add(panelTitle);
+            top.Children.Add(panelHint);
+            panel.Children.Add(top);
+
+            UIElement body = id switch
+            {
+                "music" => BuildMusicPanel(),
+                "research" => BuildResearchPanel(),
+                "images" => BuildGenerationPanel("IMAGENS", "Descreva a imagem em português. O conector ComfyUI será detectado e exibirá os workflows disponíveis.", "ComfyUI"),
+                "video" => BuildGenerationPanel("VÍDEOS E ANIMAÇÕES", "Descreva o vídeo, duração e proporção. O motor Wan será avaliado conforme CPU, GPU e memória disponíveis.", "Wan 2.1"),
+                "projects" => BuildProjectsPanel(),
+                "engines" => BuildEnginePanel(),
+                "updates" => BuildUpdatesPanel(),
+                _ => new TextBlock { Text = "Área não disponível.", Foreground = foreground }
+            };
+            Grid.SetRow(body, 1);
+            panel.Children.Add(body);
+            workspace.Children.Add(panel);
+            status.Text = selected.Hint;
+            foreach (var item in nav)
+                item.Value.BorderBrush = item.Key == id ? accent : border;
+        }
+
+        UIElement BuildMusicPanel()
+        {
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var url = new TextBox { MinHeight = 42, FontSize = 15, Padding = new Thickness(10), ToolTip = "Cole o link do YouTube ou informe título e intérprete." };
+            Grid.SetRow(url, 0);
+            grid.Children.Add(url);
+            var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
+            var open = new Button { Content = "Preparar música", Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 0, 8, 0), Background = accent };
+            var local = new Button { Content = "Pesquisar biblioteca", Padding = new Thickness(14, 8, 14, 8) };
+            actions.Children.Add(open);
+            actions.Children.Add(local);
+            Grid.SetRow(actions, 1);
+            grid.Children.Add(actions);
+            var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border };
+            Grid.SetRow(results, 2);
+            grid.Children.Add(results);
+            var setupPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 6) };
+            var setupButton = new Button
+            {
+                Content = WhisperXSetupService.IsPrepared ? "Verificar / reparar IA de canto" : "Preparar IA de canto automaticamente",
+                Padding = new Thickness(12, 7, 12, 7), Background = accent
+            };
+            var setupStatus = new TextBlock
+            {
+                Text = WhisperXSetupService.IsPrepared ? "WhisperX pt-BR preparado." : "WhisperX ainda não preparado.",
+                Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center
+            };
+            var setupBar = new System.Windows.Controls.ProgressBar { Height = 10, Width = 140, IsIndeterminate = true, Visibility = Visibility.Collapsed, Margin = new Thickness(8, 0, 0, 0) };
+            var cancelSetup = new Button { Content = "Cancelar", Padding = new Thickness(8, 5, 8, 5), Visibility = Visibility.Collapsed, Margin = new Thickness(8, 0, 0, 0) };
+            setupPanel.Children.Add(setupButton);
+            setupPanel.Children.Add(setupStatus);
+            setupPanel.Children.Add(setupBar);
+            setupPanel.Children.Add(cancelSetup);
+            Grid.SetRow(setupPanel, 3);
+            grid.Children.Add(setupPanel);
+            CancellationTokenSource? setupCancellation = null;
+            cancelSetup.Click += CancelSetup;
+            setupButton.Click += async (_, _) =>
+            {
+                if (System.Windows.MessageBox.Show("Preparar ou reparar o ambiente local de IA de canto? A primeira instalação baixa dependências e modelos.", "Preparar IA de canto", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+                setupCancellation?.Dispose();
+                setupCancellation = new CancellationTokenSource();
+                setupStatus.Visibility = Visibility.Visible;
+                setupBar.Visibility = Visibility.Visible;
+                cancelSetup.Visibility = Visibility.Visible;
+                setupButton.IsEnabled = false;
+                setupStatus.Text = "Preparando Python, FFmpeg e alinhador...";
+                try
+                {
+                    await WhisperXSetupService.PrepareAsync(new Progress<string>(message => setupStatus.Text = message), setupCancellation.Token);
+                    setupStatus.Text = "IA de canto preparada e verificada.";
+                    setupBar.Visibility = Visibility.Collapsed;
+                    cancelSetup.Visibility = Visibility.Collapsed;
+                }
+                catch (OperationCanceledException) { setupStatus.Text = "Preparação cancelada. Nenhum motor ativo foi substituído."; }
+                catch (Exception ex) { setupStatus.Text = "Falha na preparação: " + ex.Message; }
+                finally { setupButton.IsEnabled = true; setupBar.Visibility = Visibility.Collapsed; cancelSetup.Visibility = Visibility.Collapsed; }
+            };
+            void CancelSetup(object? sender, RoutedEventArgs e) => setupCancellation?.Cancel();
+            var mvtPanel = new StackPanel { Margin = new Thickness(0, 8, 0, 6) };
+            mvtPanel.Children.Add(new TextBlock { Text = "Alinhamento experimental com mVocalToolkit — áudio local", Foreground = accent, FontWeight = FontWeights.SemiBold });
+            var mvtLyrics = new TextBox { MinHeight = 68, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(8), Margin = new Thickness(0, 6, 0, 6), ToolTip = "Cole a letra exata da gravação selecionada." };
+            mvtPanel.Children.Add(mvtLyrics);
+            var mvtActions = new WrapPanel();
+            var mvtModelSelector = new System.Windows.Controls.ComboBox { Width = 250, MinHeight = 34, IsEnabled = false, DisplayMemberPath = nameof(MVocalToolkitModel.Name), ToolTip = "Modelo anunciado pelo catálogo Portuguese do serviço local." };
+            var mvtCheck = new Button { Content = "Verificar modelos", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0) };
+            var mvtChooseAudio = new Button { Content = "Selecionar áudio", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0) };
+            var mvtAlign = new Button { Content = "Alinhar letra", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0), Background = accent };
+            var mvtRefresh = new Button { Content = "Consultar tarefa", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0), IsEnabled = false };
+            var mvtCancel = new Button { Content = "Cancelar tarefa", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0), IsEnabled = false };
+            mvtActions.Children.Add(mvtModelSelector);
+            mvtActions.Children.Add(mvtCheck);
+            mvtActions.Children.Add(mvtChooseAudio);
+            mvtActions.Children.Add(mvtAlign);
+            mvtActions.Children.Add(mvtRefresh);
+            mvtActions.Children.Add(mvtCancel);
+            mvtPanel.Children.Add(mvtActions);
+            var mvtFilePath = new TextBlock { Text = "Nenhum áudio local selecionado.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) };
+            var mvtStatus = new TextBlock { Text = "Este teste não envia nada à projeção ao vivo.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+            mvtPanel.Children.Add(mvtFilePath);
+            mvtPanel.Children.Add(mvtStatus);
+            var mvtPreview = new TextBox
+            {
+                MinHeight = 48, MaxHeight = 112, IsReadOnly = true, AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(6), Text = "O resultado estruturado de palavras e fonemas aparecerá aqui após concluir o job."
+            };
+            mvtPanel.Children.Add(mvtPreview);
+            var turboPanel = new System.Windows.Controls.Border
+            {
+                Margin = new Thickness(0, 8, 0, 0), Padding = new Thickness(8),
+                BorderBrush = accent, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8)
+            };
+            var turboStack = new StackPanel();
+            turboStack.Children.Add(new TextBlock
+            {
+                Text = "Turbo-Lyrics CTC PT-BR — experimental / CPU", Foreground = accent,
+                FontWeight = FontWeights.SemiBold
+            });
+            var turboActions = new WrapPanel { Margin = new Thickness(0, 6, 0, 4) };
+            var turboPrepare = new Button
+            {
+                Content = TurboLyricsLocalService.IsPrepared ? "Verificar/Reparar motor CTC" : "Preparar motor CTC (CPU)",
+                Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 6, 0)
+            };
+            var turboChooseStem = new Button
+            {
+                Content = "Selecionar vocal stem WAV", Padding = new Thickness(8, 6, 8, 6),
+                Margin = new Thickness(0, 0, 6, 0)
+            };
+            var turboAlign = new Button
+            {
+                Content = "Alinhar em modo sombra", Padding = new Thickness(8, 6, 8, 6),
+                Background = accent, IsEnabled = false, Margin = new Thickness(0, 0, 6, 0)
+            };
+            var turboCancel = new Button
+            {
+                Content = "Cancelar", Padding = new Thickness(8, 6, 8, 6), IsEnabled = false
+            };
+            turboActions.Children.Add(turboPrepare);
+            turboActions.Children.Add(turboChooseStem);
+            turboActions.Children.Add(turboAlign);
+            turboActions.Children.Add(turboCancel);
+            var turboAudioLabel = new TextBlock
+            {
+                Text = "Nenhum vocal stem WAV selecionado.", Foreground = muted,
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 3)
+            };
+            var turboStatus = new TextBlock
+            {
+                Text = "Modelo PT-BR de fala, não treinado em canto. Requer voz isolada. Resultado sempre NeedsReview; não altera a projeção.",
+                Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 5)
+            };
+            var turboPreview = new TextBox
+            {
+                MinHeight = 72, MaxHeight = 140, IsReadOnly = true, AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(6), Text = "A prévia de palavras e os motivos do gate aparecerão aqui."
+            };
+            turboStack.Children.Add(turboActions);
+            turboStack.Children.Add(turboAudioLabel);
+            turboStack.Children.Add(turboStatus);
+            turboStack.Children.Add(turboPreview);
+            turboPanel.Child = turboStack;
+            mvtPanel.Children.Add(turboPanel);
+            Grid.SetRow(mvtPanel, 4);
+            grid.Children.Add(mvtPanel);
+            var mvtClient = new MVocalToolkitClient();
+            string? mvtAudioPath = null;
+            string? mvtJobId = null;
+            string? mvtJobAudioPath = null;
+            string? mvtJobLyrics = null;
+            string? turboAudioPath = null;
+            CancellationTokenSource? turboOperationCancellation = null;
+
+            void RenderMvtResult(MVocalToolkitJob job)
+            {
+                if (!string.Equals(job.Status, "done", StringComparison.OrdinalIgnoreCase)) return;
+                if (string.IsNullOrWhiteSpace(mvtJobAudioPath) || string.IsNullOrWhiteSpace(mvtJobLyrics))
+                {
+                    mvtStatus.Text = "Snapshot do áudio/letra ausente; resultado bloqueado."; return;
+                }
+                try
+                {
+                    var preview = MVocalToolkitResultParser.Parse(job.RawJson, mvtJobAudioPath, mvtJobLyrics);
+                    var lines = new List<string>
+                    {
+                        $"Motor: {preview.Engine} | modelo: {preview.Model} | versão: {preview.Version}",
+                        $"Item: {(preview.ItemOk ? "OK" : "FALHOU")} | caminho do arquivo: {(preview.AudioIdentityMatched ? "CONFIRMADO" : "DIVERGENTE")} (sem fingerprint acústico)",
+                        $"Letra: {(preview.LexicallyMatched ? "EXATA" : "DIVERGENTE")} | timeline: {(preview.TimelineValid ? "VÁLIDA" : "INVÁLIDA")} | candidato para revisão: {(preview.CanReview ? "SIM" : "NÃO")}",
+                        "Gate de produção: DESABILITADO até benchmark humano/acústico PT-BR cantado. Revisão humana obrigatória.",
+                        $"Diagnóstico: agreement={preview.Agreement?.ToString("0.000") ?? "n/d"} | confidence={preview.Confidence?.ToString("0.000") ?? "n/d"} | determinacy={preview.Determinacy?.ToString("0.000") ?? "n/d"} | monotonicity={preview.Monotonicity?.ToString("0.000") ?? "n/d"} | skipped_phonemes={preview.SkippedPhonemes}",
+                        "", "Palavras (máximo 24):"
+                    };
+                    lines.AddRange(preview.Words.Take(24).Select(word =>
+                        $"{word.StartSeconds:0.000}–{word.EndSeconds:0.000}  {word.Text}  score={word.AlignmentScore?.ToString("0.000") ?? "n/d"}"));
+                    lines.Add(""); lines.Add("Fonemas (máximo 40):");
+                    lines.AddRange(preview.Phonemes.Take(40).Select(phone =>
+                        $"{phone.StartSeconds:0.000}–{phone.EndSeconds:0.000}  {phone.Text}  conf={phone.Confidence?.ToString("0.000") ?? "n/d"}"));
+                    if (preview.Issues.Count > 0) { lines.Add(""); lines.Add("Avisos/pendências:"); lines.AddRange(preview.Issues); }
+                    mvtPreview.Text = string.Join(Environment.NewLine, lines);
+                    mvtStatus.Text = preview.CanReview
+                        ? "Resultado mVocalToolkit elegível para revisão humana. Não aplicado à timeline nem à projeção."
+                        : "Resultado bloqueado por validação estrutural/lexical. Timeline e projeção preservadas.";
+                }
+                catch (Exception ex) { mvtStatus.Text = "Falha ao interpretar mVocalToolkit: " + ex.Message; mvtPreview.Text = ex.ToString(); }
+            }
+            mvtCheck.Click += async (_, _) =>
+            {
+                mvtCheck.IsEnabled = false;
+                try
+                {
+                    var check = await mvtClient.CheckAsync();
+                    mvtStatus.Text = check.Message + Environment.NewLine + "Versão: " + check.Version + " | GPU: " + check.Gpu;
+                    mvtModelSelector.ItemsSource = check.PortugueseModels;
+                    mvtModelSelector.IsEnabled = check.PortugueseModels.Count > 0;
+                    mvtModelSelector.SelectedIndex = check.PortugueseModels.Count > 0 ? 0 : -1;
+                }
+                finally { mvtCheck.IsEnabled = true; }
+            };
+            mvtChooseAudio.Click += (_, _) =>
+            {
+                var dialog = new OpenFileDialog
+                {
+                    Title = "Selecione a gravação para alinhar",
+                    Filter = "Arquivos de áudio|*.wav;*.mp3;*.flac;*.ogg;*.m4a;*.aac;*.wma|Todos os arquivos|*.*",
+                    CheckFileExists = true,
+                    Multiselect = false
+                };
+                if (dialog.ShowDialog() == true)
+                {
+                    mvtAudioPath = dialog.FileName;
+                    mvtFilePath.Text = mvtAudioPath;
+                }
+            };
+            mvtAlign.Click += async (_, _) =>
+            {
+                if (mvtAudioPath is null || mvtModelSelector.SelectedItem is not MVocalToolkitModel model)
+                {
+                    mvtStatus.Text = "Verifique os modelos Portuguese, selecione um modelo e escolha um áudio local.";
+                    return;
+                }
+                if (!model.Installed && System.Windows.MessageBox.Show("O mVocalToolkit pode baixar o modelo selecionado na primeira execução. Deseja continuar?", "Baixar modelo de alinhamento", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+                mvtAlign.IsEnabled = false;
+                try
+                {
+                    mvtJobAudioPath = Path.GetFullPath(mvtAudioPath);
+                    mvtJobLyrics = mvtLyrics.Text;
+                    mvtPreview.Text = "Job enviado. Aguarde a conclusão e consulte o status para carregar palavras/fonemas.";
+                    var job = await mvtClient.AlignAsync(mvtJobAudioPath, mvtJobLyrics, model.Id, "pt");
+                    mvtJobId = job.Id;
+                    mvtStatus.Text = "Tarefa enviada. ID: " + job.Id + " | " + job.Status;
+                    mvtRefresh.IsEnabled = true;
+                    mvtCancel.IsEnabled = true;
+                }
+                catch (Exception ex) { mvtStatus.Text = "Alinhamento não iniciado: " + ex.Message; }
+                finally { mvtAlign.IsEnabled = true; }
+            };
+            mvtRefresh.Click += async (_, _) =>
+            {
+                if (mvtJobId is null) return;
+                try
+                {
+                    var job = await mvtClient.GetJobAsync(mvtJobId);
+                    mvtStatus.Text = "Tarefa " + job.Id + " | Estado: " + job.Status + " | Etapa: " + job.Stage + " | Progresso: " + (job.Progress <= 1 ? job.Progress * 100 : job.Progress).ToString("N0") + "% | " + job.Message;
+                    if (string.Equals(job.Status, "done", StringComparison.OrdinalIgnoreCase)) RenderMvtResult(job);
+                    if (job.Status is "done" or "failed" or "cancelled")
+                    {
+                        mvtRefresh.IsEnabled = false;
+                        mvtCancel.IsEnabled = false;
+                        mvtStatus.Text += Environment.NewLine + "Resultado bruto disponível para inspeção; ainda não importado à timeline do palco.";
+                    }
+                }
+                catch (Exception ex) { mvtStatus.Text = "Não foi possível consultar a tarefa: " + ex.Message; }
+            };
+            mvtCancel.Click += async (_, _) =>
+            {
+                if (mvtJobId is null) return;
+                try
+                {
+                    await mvtClient.CancelJobAsync(mvtJobId);
+                    mvtStatus.Text = "Solicitação de cancelamento enviada para " + mvtJobId + ".";
+                }
+                catch (Exception ex) { mvtStatus.Text = "Falha ao cancelar tarefa: " + ex.Message; }
+            };
+            turboChooseStem.Click += (_, _) =>
+            {
+                var dialog = new OpenFileDialog
+                {
+                    Title = "Selecione a voz isolada (vocal stem) em WAV PCM",
+                    Filter = "Vocal stem WAV|*.wav", CheckFileExists = true, Multiselect = false
+                };
+                if (dialog.ShowDialog() == true)
+                {
+                    turboAudioPath = dialog.FileName;
+                    turboAudioLabel.Text = turboAudioPath;
+                    turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared;
+                }
+            };
+            turboCancel.Click += (_, _) => turboOperationCancellation?.Cancel();
+            turboPrepare.Click += async (_, _) =>
+            {
+                if (!WhisperXSetupService.IsPrepared)
+                {
+                    turboStatus.Text = "Prepare primeiro a IA de canto WhisperX pt-BR. O motor CTC reutiliza o modelo já instalado."; return;
+                }
+                if (System.Windows.MessageBox.Show(
+                    "Preparar turbo-lyrics v0.1.0 em ambiente Python separado? Instala PyTorch CPU e dependências, reutiliza o checkpoint português já baixado pelo WhisperX e não altera o ambiente WhisperX. O checkpoint é de fala, não foi treinado em canto. Continuar?",
+                    "Preparar alinhador CTC experimental", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+                turboOperationCancellation?.Dispose(); turboOperationCancellation = new CancellationTokenSource();
+                turboPrepare.IsEnabled = false; turboChooseStem.IsEnabled = false; turboAlign.IsEnabled = false; turboCancel.IsEnabled = true;
+                turboPreview.Text = "Preparando ambiente CPU isolado...";
+                try
+                {
+                    await TurboLyricsLocalService.PrepareAsync(new Progress<string>(message => turboStatus.Text = message), turboOperationCancellation.Token);
+                    turboStatus.Text = "Motor CTC preparado. Selecione um vocal stem WAV para executar em modo sombra.";
+                    turboPrepare.Content = "Verificar/Reparar motor CTC";
+                }
+                catch (OperationCanceledException) { turboStatus.Text = "Preparação cancelada. Nenhuma versão ativa foi substituída."; }
+                catch (Exception ex) { turboStatus.Text = "Falha ao preparar turbo-lyrics: " + ex.Message; }
+                finally
+                {
+                    turboPrepare.IsEnabled = true; turboChooseStem.IsEnabled = true;
+                    turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
+                    turboCancel.IsEnabled = false; turboOperationCancellation?.Dispose(); turboOperationCancellation = null;
+                }
+            };
+            turboAlign.Click += async (_, _) =>
+            {
+                if (!TurboLyricsLocalService.IsPrepared || string.IsNullOrWhiteSpace(turboAudioPath)) { turboStatus.Text = "Prepare o motor e selecione um vocal stem WAV."; return; }
+                if (string.IsNullOrWhiteSpace(mvtLyrics.Text)) { turboStatus.Text = "Cole a letra exata da gravação no campo de letra acima."; return; }
+                if (System.Windows.MessageBox.Show(
+                    "Confirma que o arquivo selecionado contém voz isolada (vocal stem), e não a mixagem completa? O resultado será somente uma prévia para revisão; nada será enviado à projeção.",
+                    "Confirmar vocal stem", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+                turboOperationCancellation?.Dispose(); turboOperationCancellation = new CancellationTokenSource();
+                turboPrepare.IsEnabled = false; turboChooseStem.IsEnabled = false; turboAlign.IsEnabled = false; turboCancel.IsEnabled = true;
+                turboPreview.Text = "Executando CTC em CPU. A timeline original permanece intacta...";
+                try
+                {
+                    var preview = await TurboLyricsLocalService.AlignReferenceAsync(turboAudioPath, mvtLyrics.Text,
+                        new Progress<string>(message => turboStatus.Text = message), turboOperationCancellation.Token);
+                    var lines = new List<string>
+                    {
+                        "Gate: " + (preview.GatePassed ? "APROVADO" : "REPROVADO"),
+                        "Correspondência lexical: " + (preview.LexicallyMatched ? "EXATA" : "DIVERGENTE"),
+                        "Caminho do arquivo: " + (preview.AudioIdentityMatched ? "CONFIRMADO (sem fingerprint acústico)" : "DIVERGENTE"),
+                        "Timeline: " + (preview.TimelineValid ? "VÁLIDA" : "INVÁLIDA"),
+                        "Elegível para revisão: " + (preview.CanApply ? "SIM" : "NÃO"),
+                        "Revisão humana obrigatória: " + (preview.NeedsReview ? "SIM" : "NÃO"),
+                        "Palavras: " + preview.Words.Count,
+                        "Score médio do gate: " + (preview.MeanGateScore?.ToString("0.000") ?? "n/d"), "", "Prévia (máximo 30 palavras):"
+                    };
+                    if (preview.OccurrenceCues.Count == preview.Words.Count)
+                        lines.AddRange(preview.OccurrenceCues.Take(30).Select(cue =>
+                            $"W{cue.WordIndex + 1}/occ{cue.OccurrenceNumber}/L{cue.LineIndex + 1}  {cue.StartSeconds:0.000}–{cue.EndSeconds:0.000}  {cue.Text}  CTC={cue.CtcScore?.ToString("0.000") ?? "n/d"}"));
+                    else
+                        lines.AddRange(preview.Words.Take(30).Select(word =>
+                            $"{word.StartSeconds:0.000}–{word.EndSeconds:0.000}  {word.Text}  CTC={word.AlignmentScore?.ToString("0.000") ?? "n/d"}"));
+                    if (preview.Issues.Count > 0) { lines.Add(""); lines.Add("Pendências:"); lines.AddRange(preview.Issues); }
+                    turboPreview.Text = string.Join(Environment.NewLine, lines);
+                    turboStatus.Text = preview.CanApply
+                        ? "Gate aprovado. Resultado disponível somente para revisão humana; não foi aplicado à timeline."
+                        : "Resultado bloqueado pelo gate ou pelas validações. A timeline do palco não foi alterada.";
+                }
+                catch (OperationCanceledException) { turboStatus.Text = "Alinhamento cancelado. A timeline original foi preservada."; }
+                catch (Exception ex) { turboStatus.Text = "Falha no alinhamento CTC: " + ex.Message; }
+                finally
+                {
+                    turboPrepare.IsEnabled = true; turboChooseStem.IsEnabled = true;
+                    turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
+                    turboCancel.IsEnabled = false; turboOperationCancellation?.Dispose(); turboOperationCancellation = null;
+                }
+            };
+            var note = new TextBlock { Text = "Regra de palco: o caminho do arquivo não equivale a fingerprint acústico. Sem validação real da gravação e revisão humana, não projetar letra. mVocalToolkit e Turbo-Lyrics permanecem em modo sombra.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+            Grid.SetRow(note, 5);
+            grid.Children.Add(note);
+            void SearchLibrary()
+            {
+                var term = url.Text.Trim();
+                results.ItemsSource = _library.SelectMany(f => f.Videos)
+                    .Where(v => (v.TrackName + " " + v.Artist + " " + v.Title + " " + v.FullLyrics).Contains(term, StringComparison.CurrentCultureIgnoreCase))
+                    .Take(100)
+                    .Select(v => LibraryLabel(v) + (v.Cues.Count > 0 ? " · " + v.Cues.Count + " frases" : " · sem sincronização"))
+                    .ToList();
+                status.Text = "Pesquisa local concluída. Nenhuma conexão foi usada.";
+            }
+            local.Click += (_, _) => SearchLibrary();
+            open.Click += async (_, _) =>
+            {
+                var value = url.Text.Trim();
+                if (value.Length < 5) { status.Text = "Cole um link ou informe música e intérprete."; return; }
+                if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+                {
+                    status.Text = "Abrindo música e iniciando preparação preventiva...";
+                    WorkspaceTabs.SelectedIndex = 0;
+                    await LoadVideoAsync(value, true);
+                }
+                else status.Text = "Para carregar automaticamente, cole o link da gravação. A busca por título será integrada ao catálogo de música.";
+            };
+            return grid;
+        }
+
+        UIElement BuildResearchPanel()
+        {
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var query = new TextBox { MinHeight = 38, FontSize = 14, Padding = new Thickness(8), ToolTip = "Pesquise músicas, letras, Bíblia, referências ou assuntos gerais." };
+            var searchScopeSelector = new System.Windows.Controls.ComboBox
+            {
+                MinHeight = 38, Width = 156, Margin = new Thickness(8, 0, 0, 0),
+                VerticalContentAlignment = VerticalAlignment.Center,
+                ToolTip = "Escolha o tipo de pesquisa."
+            };
+            searchScopeSelector.Items.Add("Pesquisa geral");
+            searchScopeSelector.Items.Add("Música e letras");
+            searchScopeSelector.Items.Add("Referências bíblicas");
+            searchScopeSelector.SelectedIndex = 0;
+            var search = new Button { Content = "Pesquisar na internet", Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(8, 0, 0, 0) };
+            Grid.SetColumn(searchScopeSelector, 1);
+            Grid.SetColumn(search, 2);
+            row.Children.Add(query);
+            row.Children.Add(searchScopeSelector);
+            row.Children.Add(search);
+            grid.Children.Add(row);
+
+            var navigationRow = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var backButton = new Button { Content = "Voltar", Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+            var forwardButton = new Button { Content = "Avançar", Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+            var refreshButton = new Button { Content = "Atualizar", Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+            var addressBar = new TextBox { MinHeight = 34, Padding = new Thickness(8), ToolTip = "Digite um endereço HTTP/HTTPS ou termos para pesquisar." };
+            var goButton = new Button { Content = "Ir", Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(4, 0, 0, 0) };
+            Grid.SetColumn(backButton, 0);
+            Grid.SetColumn(forwardButton, 1);
+            Grid.SetColumn(refreshButton, 2);
+            Grid.SetColumn(addressBar, 3);
+            Grid.SetColumn(goButton, 4);
+            navigationRow.Children.Add(backButton);
+            navigationRow.Children.Add(forwardButton);
+            navigationRow.Children.Add(refreshButton);
+            navigationRow.Children.Add(addressBar);
+            navigationRow.Children.Add(goButton);
+            Grid.SetRow(navigationRow, 1);
+            grid.Children.Add(navigationRow);
+
+            var browser = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(2, 10, 24) };
+            Grid.SetRow(browser, 2);
+            grid.Children.Add(browser);
+            var browserReady = false;
+            async Task EnsureBrowserAsync()
+            {
+                await browser.EnsureCoreWebView2Async();
+                if (browserReady) return;
+                browserReady = true;
+                browser.CoreWebView2.NavigationCompleted += (_, args) =>
+                {
+                    addressBar.Text = browser.Source?.ToString() ?? addressBar.Text;
+                    backButton.IsEnabled = browser.CoreWebView2.CanGoBack;
+                    forwardButton.IsEnabled = browser.CoreWebView2.CanGoForward;
+                    refreshButton.IsEnabled = true;
+                    if (!args.IsSuccess) status.Text = "Pesquisa não concluída: " + args.WebErrorStatus;
+                };
+            }
+            async Task NavigateAsync(string target)
+            {
+                if (string.IsNullOrWhiteSpace(target)) return;
+                await EnsureBrowserAsync();
+                if (Uri.TryCreate(target.Trim(), UriKind.Absolute, out var uri) &&
+                    (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+                {
+                    addressBar.Text = uri.ToString();
+                    browser.CoreWebView2.Navigate(uri.ToString());
+                }
+                else
+                {
+                    addressBar.Text = target;
+                    browser.CoreWebView2.Navigate("https://www.google.com/search?q=" + Uri.EscapeDataString(target));
+                }
+            }
+            async Task Run()
+            {
+                if (string.IsNullOrWhiteSpace(query.Text)) return;
+                var suffix = searchScopeSelector.SelectedIndex switch
+                {
+                    1 => " música letra",
+                    2 => " referência bíblica",
+                    _ => ""
+                };
+                await NavigateAsync(query.Text + suffix);
+            }
+            search.Click += async (_, _) => await Run();
+            query.KeyDown += async (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; await Run(); } };
+            goButton.Click += async (_, _) => await NavigateAsync(addressBar.Text);
+            addressBar.KeyDown += async (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; await NavigateAsync(addressBar.Text); } };
+            backButton.Click += async (_, _) => { await EnsureBrowserAsync(); if (browser.CoreWebView2.CanGoBack) browser.CoreWebView2.GoBack(); };
+            forwardButton.Click += async (_, _) => { await EnsureBrowserAsync(); if (browser.CoreWebView2.CanGoForward) browser.CoreWebView2.GoForward(); };
+            refreshButton.Click += async (_, _) => { await EnsureBrowserAsync(); browser.CoreWebView2?.Reload(); };
+            return grid;
+        }
+
+        UIElement BuildGenerationPanel(string headingText, string help, string engine)
+        {
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var prompt = new TextBox { MinHeight = 110, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 14, Padding = new Thickness(10), ToolTip = "Descreva o que deseja criar em português brasileiro." };
+            grid.Children.Add(prompt);
+            var checkpointSelector = new System.Windows.Controls.ComboBox
+            {
+                MinHeight = 36, Width = 420, Margin = new Thickness(0, 8, 0, 8),
+                VerticalContentAlignment = VerticalAlignment.Center,
+                ToolTip = "Checkpoint instalado no ComfyUI."
+            };
+            checkpointSelector.Visibility = engine.Contains("Wan", StringComparison.OrdinalIgnoreCase) ? Visibility.Collapsed : Visibility.Visible;
+            checkpointSelector.IsEnabled = false;
+            Grid.SetRow(checkpointSelector, 1);
+            grid.Children.Add(checkpointSelector);
+            var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
+            var detect = new Button { Content = "Verificar motor " + engine, Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 0, 8, 0) };
+            var create = new Button { Content = "Gerar / enviar para fila", Padding = new Thickness(12, 7, 12, 7), Background = accent };
+            buttons.Children.Add(detect);
+            buttons.Children.Add(create);
+            Grid.SetRow(buttons, 2);
+            grid.Children.Add(buttons);
+            var output = new TextBlock { Text = help + Environment.NewLine + Environment.NewLine + "A execução só será habilitada quando o motor local, o modelo e o workflow real forem verificados.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
+            Grid.SetRow(output, 3);
+            grid.Children.Add(output);
+            detect.Click += async (_, _) =>
+            {
+                detect.IsEnabled = false;
+                output.Text = "Verificando o serviço local...";
+                try
+                {
+                    var requireWan = engine.Contains("Wan", StringComparison.OrdinalIgnoreCase);
+                    var result = await ComfyUiLocalService.CheckAsync(requireWan);
+                    var totalVram = result.VramTotalBytes.HasValue ? (result.VramTotalBytes.Value / (1024d * 1024d * 1024d)).ToString("N1") + " GB" : "não informado";
+                    var freeVram = result.VramFreeBytes.HasValue ? (result.VramFreeBytes.Value / (1024d * 1024d * 1024d)).ToString("N1") + " GB" : "não informado";
+                    output.Text = result.Message + Environment.NewLine +
+                        "Python: " + result.PythonVersion + " | PyTorch: " + result.TorchVersion + Environment.NewLine +
+                        "Dispositivo: " + result.DeviceName + " | VRAM total/livre: " + totalVram + " / " + freeVram +
+                        (requireWan ? Environment.NewLine + "Nós Wan disponíveis: " + (result.WanNodesAvailable ? "sim" : "não") : "");
+                    if (requireWan && result.Available)
+                    {
+                        var wan = await ComfyUiLocalService.CheckWanModelsAsync();
+                        output.Text += Environment.NewLine + wan.Message;
+                    }
+                    if (!requireWan && result.Available)
+                    {
+                        var checkpoints = await ComfyUiLocalService.GetCheckpointNamesAsync();
+                        checkpointSelector.ItemsSource = checkpoints;
+                        checkpointSelector.IsEnabled = checkpoints.Count > 0;
+                        checkpointSelector.SelectedIndex = checkpoints.Count > 0 ? 0 : -1;
+                        if (checkpoints.Count == 0) output.Text += Environment.NewLine + "Nenhum checkpoint instalado foi encontrado.";
+                    }
+                }
+                catch (Exception ex) { output.Text = "Falha ao verificar motor local: " + ex.Message; }
+                finally { detect.IsEnabled = true; }
+            };
+            create.Click += async (_, _) =>
+            {
+                if (string.IsNullOrWhiteSpace(prompt.Text))
+                {
+                    output.Text = "Escreva uma descrição em português antes de gerar.";
+                    return;
+                }
+                create.IsEnabled = false;
+                try
+                {
+                    if (engine.Contains("Wan", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var job = await ComfyUiLocalService.QueueWanTextToVideoAsync(prompt.Text);
+                        output.Text = "Vídeo enviado à fila local do ComfyUI. ID: " + job.PromptId +
+                            Environment.NewLine + job.Message +
+                            Environment.NewLine + "Configuração inicial: Wan 2.1 1.3B, 832x480, 33 quadros a 16 FPS. O arquivo será salvo na pasta de saída configurada no ComfyUI.";
+                        return;
+                    }
+                    if (checkpointSelector.SelectedItem is not string checkpoint || checkpoint.Length == 0)
+                    {
+                        output.Text = "Verifique o motor e selecione um checkpoint instalado antes de gerar.";
+                        return;
+                    }
+                    var imageJob = await ComfyUiLocalService.QueueImageGenerationAsync(prompt.Text, checkpoint);
+                    output.Text = "Imagem enviada à fila local do ComfyUI. ID: " + imageJob.PromptId +
+                        Environment.NewLine + imageJob.Message +
+                        Environment.NewLine + "O arquivo será salvo na pasta de saída configurada no ComfyUI. O Lyravoxen não executou código externo.";
+                }
+                catch (Exception ex) { output.Text = "Geração não iniciada: " + ex.Message; }
+                finally { create.IsEnabled = true; }
+            };
+            return grid;
+        }
+
+        UIElement BuildProjectsPanel()
+        {
+            var stack = new StackPanel();
+            stack.Children.Add(new TextBlock { Text = "Histórico de preparações e atualizações", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold });
+            stack.Children.Add(new TextBlock { Text = "As tarefas serão listadas aqui com estado, motor, versão, arquivo de entrada, resultado, logs e opção de repetir. Nesta primeira entrega, não há tarefas persistidas a importar.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+            return stack;
+        }
+
+        UIElement BuildEnginePanel()
+        {
+            var stack = new StackPanel();
+            stack.Children.Add(new TextBlock { Text = "Diagnóstico deste computador", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold });
+            var hardwareStatus = new TextBlock { Text = "Clique para identificar CPU, memória e instruções suportadas.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8) };
+            var hardwareButton = new Button { Content = "Analisar compatibilidade", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
+            hardwareButton.Click += async (_, _) =>
+            {
+                var profile = await Task.Run(HardwareCapabilityService.GetLocalProfile);
+                hardwareStatus.Text = profile.CpuIdentifier + Environment.NewLine +
+                    profile.OperatingSystem + " | " + profile.Architecture + Environment.NewLine +
+                    "Processadores lógicos: " + profile.LogicalProcessors + " | Memória disponível ao runtime: " +
+                    (profile.AvailableMemoryBytes / (1024d * 1024d * 1024d)).ToString("N1") + " GB" + Environment.NewLine +
+                    "AVX: " + (profile.Avx ? "sim" : "não") + " | AVX2: " + (profile.Avx2 ? "sim" : "não") +
+                    " | FMA: " + (profile.Fma ? "sim" : "não") + Environment.NewLine +
+                    "Perfil recomendado: " + profile.RecommendedProfile;
+            };
+            stack.Children.Add(hardwareButton);
+            stack.Children.Add(hardwareStatus);
+            stack.Children.Add(new TextBlock { Text = "Motores candidatos registrados", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
+            foreach (var source in AiEngineUpdateCatalogService.Sources)
+                stack.Children.Add(new TextBlock { Text = "• " + source.Name + " — " + source.Purpose, Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
+            var mvtStatus = new TextBlock { Text = "mVocalToolkit: diagnóstico não executado.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+            var mvtButton = new Button { Content = "Verificar mVocalToolkit local", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
+            mvtButton.Click += async (_, _) =>
+            {
+                mvtButton.IsEnabled = false;
+                try
+                {
+                    var mvt = await new MVocalToolkitClient().CheckAsync();
+                    mvtStatus.Text = mvt.Message + Environment.NewLine +
+                        "Versão: " + mvt.Version + " | GPU: " + mvt.Gpu + Environment.NewLine +
+                        "Modelos Portuguese: " + (mvt.PortugueseModels.Count == 0 ? "nenhum anunciado" :
+                            string.Join(", ", mvt.PortugueseModels.Select(model => model.Name + (model.Installed ? " (instalado)" : " (sob demanda)"))));
+                }
+                finally { mvtButton.IsEnabled = true; }
+            };
+            stack.Children.Add(mvtButton);
+            stack.Children.Add(mvtStatus);
+            var run = new Button { Content = "Pesquisar versões e melhorias", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 12, 0, 0), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
+            run.Click += async (_, _) => { ShowPanel("updates"); };
+            stack.Children.Add(run);
+            return stack;
+        }
+
+        UIElement BuildUpdatesPanel()
+        {
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var run = new Button { Content = "↻ Pesquisar atualizações na internet", Padding = new Thickness(14, 9, 14, 9), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
+            grid.Children.Add(run);
+            var progress = new TextBlock { Text = "A consulta não foi iniciada.", Foreground = muted, Margin = new Thickness(0, 8, 0, 8) };
+            Grid.SetRow(progress, 1);
+            grid.Children.Add(progress);
+            var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border, FontSize = 13, DisplayMemberPath = nameof(AiEngineUpdate.Name) };
+            Grid.SetRow(results, 2);
+            grid.Children.Add(results);
+            var details = new TextBlock { Text = "Selecione um motor para ver versão, changelog, licença e disponibilidade de artefato.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
+            Grid.SetRow(details, 3);
+            grid.Children.Add(details);
+            var download = new Button { Content = "Baixar e verificar artefato (sem ativar)", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, IsEnabled = false };
+            Grid.SetRow(download, 4);
+            grid.Children.Add(download);
+            results.SelectionChanged += (_, _) =>
+            {
+                if (results.SelectedItem is not AiEngineUpdate selected)
+                {
+                    download.IsEnabled = false;
+                    return;
+                }
+                details.Text = selected.Name + " | " + selected.Version + Environment.NewLine +
+                    selected.Summary + Environment.NewLine + selected.Status + Environment.NewLine +
+                    "Licença: " + selected.LicenseReview + Environment.NewLine + selected.Url +
+                    (selected.AssetName is null ? "" : Environment.NewLine + "Artefato: " + selected.AssetName) +
+                    (selected.Sha256 is null ? Environment.NewLine + "Sem SHA-256 publicado; download automático bloqueado." : Environment.NewLine + "SHA-256 publicado: " + selected.Sha256);
+                download.IsEnabled = selected.AssetUrl is not null && selected.Sha256 is not null;
+            };
+            run.Click += async (_, _) =>
+            {
+                run.IsEnabled = false;
+                results.ItemsSource = null;
+                download.IsEnabled = false;
+                var reporter = new Progress<string>(message => progress.Text = message);
+                try
+                {
+                    var updates = await _aiEngineCatalog.CheckAsync(reporter);
+                    results.ItemsSource = updates;
+                    progress.Text = "Consulta concluída: " + updates.Count + " tecnologias verificadas. Selecione um resultado para detalhes.";
+                }
+                catch (Exception ex) { progress.Text = "Falha na consulta: " + ex.Message; }
+                finally { run.IsEnabled = true; }
+            };
+            download.Click += async (_, _) =>
+            {
+                if (results.SelectedItem is not AiEngineUpdate selected) return;
+                download.IsEnabled = false;
+                var reporter = new Progress<long>(bytes => progress.Text = "Baixando e verificando: " + (bytes / (1024d * 1024d)).ToString("N1") + " MB");
+                try
+                {
+                    var staging = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "EngineStaging");
+                    var path = await _aiEngineCatalog.DownloadVerifiedAssetAsync(selected, staging, reporter);
+                    progress.Text = "Artefato verificado e guardado em staging: " + path + ". Nenhum motor foi ativado.";
+                    details.Text += Environment.NewLine + "Download validado por SHA-256. A ativação aguarda o adaptador, licença, compatibilidade e health check.";
+                }
+                catch (Exception ex) { progress.Text = "Download rejeitado ou interrompido: " + ex.Message; }
+                finally { download.IsEnabled = results.SelectedItem is AiEngineUpdate item && item.AssetUrl is not null && item.Sha256 is not null; }
+            };
+            return grid;
+        }
+
+        foreach (var item in modules)
+        {
+            var button = new Button
+            {
+                Content = item.Label + Environment.NewLine + item.Hint,
+                Tag = item.Id,
+                HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left,
+                Padding = new Thickness(12, 13, 8, 13),
+                Margin = new Thickness(6, 6, 6, 2),
+                Background = surface,
+                BorderBrush = border,
+                BorderThickness = new Thickness(1),
+                Foreground = foreground,
+                FontSize = 13,
+                ToolTip = item.Hint
+            };
+            button.Click += (_, _) => ShowPanel((string)button.Tag);
+            nav[item.Id] = button;
+            sidebar.Children.Add(button);
+        }
+        Grid.SetRow(sidebar, 1);
+        root.Children.Add(sidebar);
+        Grid.SetColumn(workspace, 2);
+        Grid.SetRow(workspace, 1);
+        root.Children.Add(workspace);
+        Grid.SetRow(status, 2);
+        Grid.SetColumnSpan(status, 3);
+        root.Children.Add(status);
+
+        AiWorkspaceHost.Children.Clear();
+        AiWorkspaceHost.Children.Add(root);
+        _aiWorkspaceInitialized = true;
+        WorkspaceTabs.SelectedItem = AiWorkspaceTab;
+        ShowPanel("music");
+    }
+}
