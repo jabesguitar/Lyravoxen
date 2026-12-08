@@ -214,3 +214,10 @@ Estado do código auditado:
 - Alteração aditiva: HardwareCapabilityProfile.F16C via X86Base.CpuId(1,0).Ecx bit 29 com guards X86Base.IsSupported e Avx.IsSupported; fixture valida contra a mesma consulta CPUID. Construtor posicional preservado; nenhum runtime é selecionado/ativado por esse campo ainda.
 - Principal #3085 / run 48186689250 / SHA 2911391b595d821eaf2faee4c4065ea52bb1407d: na última consulta cloud-worker-tests SUCCESS e build ainda em execução no passo Build Windows installer. Não declarar U4a duplo concluído até terminal SUCCESS.
 - Próxima sequência após #3085: registrar resultado duplo, então aplicar L6 ao workflow para validar SHA-256 e LICENSE do uBlock Edge; depois investigar seleção Whisper NoAvx e orçamento por engine.
+
+
+## U4a — F16C aprovado nas duas variantes (08/12/2026)
+- Equipe #3084 / run 48186541828 / SHA b7ad42a8e3add3a97264cabe1d60090fa0ab959c: COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS. Artefatos: app 16227784958, portable 16230530243, installer 16230585293.
+- Principal #3085 / run 48186689250 / SHA 2911391b595d821eaf2faee4c4065ea52bb1407d: COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS. Artefatos: app 16230275789, portable 16230485441, installer 16229912906.
+- F16C agora faz parte do HardwareCapabilityProfile via CPUID guardado; fixture aprovado nas duas variantes. Isso só reporta capacidade; não altera runtime selection, scheduler ou score musical.
+- L6 liberado para implementação: workflow precisa validar digest oficial do uBlock Edge ZIP (9,127,340 bytes; SHA-256 9f40380e26662ef755848106862dce7820c3f4541a21abc16778e5832a08b647), exigir LICENSE GPL-3.0 no tag 2026.1124.1811 e falhar se arquivo ausente. Gerar notice e preservar origem. Fazer alteração equivalente nas duas branches, validar CI; não alterar main.
