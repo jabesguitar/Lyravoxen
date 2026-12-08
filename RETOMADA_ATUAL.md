@@ -2756,3 +2756,11 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - U2b validado na Equipe: StorageCapabilitySnapshot e GetStorageSnapshot consultam raiz do volume, existência do diretório, estado pronto, espaço livre/total e reason code; não criam pasta. Testes incluem caminho existente, staging inexistente sem efeito colateral e caminho com NUL.
 - Run #3081 / 48184070696 foi cancelado pelo ajuste do fixture; não conta como falha/sucesso. Run #3082 é o resultado terminal.
 - Próxima ação: portar seletivamente o mesmo contrato/testes para Principal, preservando seu csproj e layout; depois CI completa na Principal. U2c e U3 ficam aguardando esta portagem dupla.
+
+
+## Próxima sequência U2b Principal + L1 inventário (08/12/2026)
+- Portagem U2b Principal enviada em commit a23555ca4192eaf3d7f0718d2c7706bdc007c4d5, somente HardwareCapabilityService.cs e OfflineTests/Program.cs; construtor original preservado, sem alterações de csproj/layout.
+- CI Principal #3083 / run 48185155456 / SHA a23555ca4192eaf3d7f0718d2c7706bdc007c4d5 estava QUEUED na última consulta. Aguardar resultado terminal; não declarar U2b completo nas duas variantes antes de SUCCESS.
+- L1 inventário preliminar: registrar manifests e artefatos conhecidos, lacunas de lock/SBOM, pesos e licenças exatas. Arquivo planejado: docs/L1_COMPONENT_INVENTORY_PRELIMINARY.md, somente evidências observadas; sem aprovar redistribuição ou adicionar dependências.
+- Evidências atuais: NuGet direto com versões fixadas no csproj; Python lock com versões, mas sem hashes; Cargo.toml sem Cargo.lock versionado; FFmpeg instalado por Chocolatey sem versão/hash fixados no workflow; uBlock Origin Lite com release fixada, mas download de LICENSE é warning não bloqueante; Qwen3/llama.cpp e Whisper têm hashes/refs fixados em código, mas licenças de pesos/runtime ainda precisam ser confirmadas.
+- Depois do inventário: L2 coletar licenças oficiais e transitivas; L3 auditar FFmpeg/codec e redistribuição; L4 notices; L5 trust gate; L6 CI gate. Não mexer no pacote para distribuição até revisão.
