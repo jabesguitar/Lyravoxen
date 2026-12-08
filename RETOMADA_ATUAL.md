@@ -1816,3 +1816,8 @@ Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs
 - Painel Imagens já envia workflow padrão de texto para imagem via ComfyUI com checkpoint selecionado.
 - Catálogo agora acompanha também `Comfy-Org/workflow_templates` e o snapshot `Comfy-Org/Wan_2.1_ComfyUI_repackaged` no Hugging Face para acompanhar atualizações de workflow/modelo.
 - Fontes oficiais: workflow Wan 2.1 T2V do ComfyUI (https://comfy.org/workflows/text_to_video_wan/), templates (https://github.com/Comfy-Org/workflow_templates), modelos (https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged).
+
+
+## Correção de origem de modelo (2026-12-08)
+- MOSS-Music 8B Instruct usa o ID oficial Hugging Face `OpenMOSS-Team/MOSS-Music-8B-Instruct` (não `OpenMOSS/...`). Model card declara Apache-2.0 e o snapshot é cerca de 18,1 GB; exigir hardware dedicado/VRAM e não selecionar como motor padrão para PCs Intel antigos.
+- Fonte primária: https://huggingface.co/OpenMOSS-Team/MOSS-Music-8B-Instruct
