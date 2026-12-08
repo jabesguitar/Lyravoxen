@@ -438,8 +438,16 @@ public partial class MainWindow
                         "Score médio do gate: " + (preview.MeanGateScore?.ToString("0.000") ?? "n/d"),
                         "", "Prévia (máximo 30 palavras):"
                     };
-                    lines.AddRange(preview.Words.Take(30).Select(word =>
-                        $"{word.StartSeconds:0.000}–{word.EndSeconds:0.000}  {word.Text}  CTC={word.AlignmentScore?.ToString("0.000") ?? "n/d"}"));
+                    if (preview.OccurrenceCues.Count == preview.Words.Count)
+                    {
+                        lines.AddRange(preview.OccurrenceCues.Take(30).Select(cue =>
+                            $"W{cue.WordIndex + 1}/occ{cue.OccurrenceNumber}/L{cue.LineIndex + 1}  {cue.StartSeconds:0.000}–{cue.EndSeconds:0.000}  {cue.Text}  CTC={cue.CtcScore?.ToString("0.000") ?? "n/d"}"));
+                    }
+                    else
+                    {
+                        lines.AddRange(preview.Words.Take(30).Select(word =>
+                            $"{word.StartSeconds:0.000}–{word.EndSeconds:0.000}  {word.Text}  CTC={word.AlignmentScore?.ToString("0.000") ?? "n/d"}"));
+                    }
                     if (preview.Issues.Count > 0)
                     {
                         lines.Add("");

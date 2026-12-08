@@ -60,7 +60,13 @@ static void TestTurboLyricsAlignmentParser(string root)
     Assert(preview.Words.Count == 5 && preview.Words[0].Text == "Graça" &&
            preview.Words[3].Text == "Santo" && preview.Words[4].Text == "Santo",
         "B1 turbo-lyrics preserves diacritics and repeated chorus occurrences in source order");
-    Assert(Math.Abs(preview.Words[0].AlignmentScore!.Value - 0.93) < 0.0001 &&
+
+    Assert(preview.OccurrenceCues.Count == 5 &&
+           preview.OccurrenceCues[3].OccurrenceNumber == 1 &&
+           preview.OccurrenceCues[4].OccurrenceNumber == 2 &&
+           preview.OccurrenceCues[3].LineIndex == 1 &&
+           preview.OccurrenceCues[4].LineIndex == 1,
+        "B3 maps repeated chorus words to distinct lexical occurrence identities and source line positions");    Assert(Math.Abs(preview.Words[0].AlignmentScore!.Value - 0.93) < 0.0001 &&
            preview.Words[0].Confidence == 1.0,
         "B1 separates exact lexical match from raw CTC acoustic score");
 
