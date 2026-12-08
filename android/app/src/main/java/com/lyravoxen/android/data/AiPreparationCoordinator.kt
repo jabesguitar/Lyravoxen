@@ -41,7 +41,7 @@ class AiPreparationCoordinator<T>(
     private val cache: AiPreparationResultCache<T>? = null,
     private val statusFeed: AiPreparationStatusFeed = AiPreparationStatusFeed(),
     workerCount: Int = 2
-) {
+) : AutoCloseable {
     private data class QueueEntry<T>(
         val job: PreparationJob<T>,
         val revision: Long,
@@ -77,6 +77,11 @@ class AiPreparationCoordinator<T>(
 
     fun statuses() = statusFeed.statuses
     fun statusSnapshot() = statusFeed.snapshot()
+
+    /** Stops accepting work and lets worker loops exit after queued signals are drained. */
+    override fun close() {
+        signal.close()
+    }
 
     suspend fun prepare(
         videoId: String,
