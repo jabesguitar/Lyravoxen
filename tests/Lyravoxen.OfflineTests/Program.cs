@@ -218,6 +218,67 @@ static void TestAtomicRuntimePromotion(string root)
  Assert(rolledBack&&File.ReadAllText(Path.Combine(rollbackActive,"version.txt"))=="old"&&
   File.ReadAllText(Path.Combine(rollbackStaging,"version.txt"))=="new"&&Directory.Exists(blockedManifest),
   "J12 restaura o runtime anterior quando a promoção do manifesto falha");
+
+ var externalStagingManifestRoot=Path.Combine(caseRoot,"external-staging-manifest");
+ var externalRuntimeParent=Path.Combine(externalStagingManifestRoot,"runtime");
+ var externalMetadataParent=Path.Combine(externalStagingManifestRoot,"metadata");
+ Directory.CreateDirectory(externalRuntimeParent); Directory.CreateDirectory(externalMetadataParent);
+ var externalStagingActive=Path.Combine(externalRuntimeParent,"venv");
+ var externalStaging=Path.Combine(externalRuntimeParent,"venv.staging");
+ var externalActiveManifest=Path.Combine(externalRuntimeParent,"runtime.json");
+ var externalStagingManifest=Path.Combine(externalMetadataParent,"runtime.staging.json");
+ Directory.CreateDirectory(externalStagingActive); Directory.CreateDirectory(externalStaging);
+ File.WriteAllText(Path.Combine(externalStagingActive,"version.txt"),"old");
+ File.WriteAllText(Path.Combine(externalStaging,"version.txt"),"new");
+ File.WriteAllText(externalActiveManifest,"old-manifest");
+ File.WriteAllText(externalStagingManifest,"new-manifest");
+ var externalStagingRejected=false;
+ try { AtomicRuntimePromotion.Promote(externalStaging,externalStagingActive,externalStagingManifest,externalActiveManifest); }
+ catch(InvalidOperationException) { externalStagingRejected=true; }
+ Assert(externalStagingRejected &&
+  File.ReadAllText(Path.Combine(externalStagingActive,"version.txt"))=="old" &&
+  File.ReadAllText(Path.Combine(externalStaging,"version.txt"))=="new" &&
+  File.ReadAllText(externalActiveManifest)=="old-manifest" &&
+  File.ReadAllText(externalStagingManifest)=="new-manifest",
+  "J17 rejeita manifesto staging em outro diretório sem mover runtime ou manifesto");
+
+ var externalActiveManifestRoot=Path.Combine(caseRoot,"external-active-manifest");
+ var externalActiveRuntimeParent=Path.Combine(externalActiveManifestRoot,"runtime");
+ var externalActiveMetadataParent=Path.Combine(externalActiveManifestRoot,"metadata");
+ Directory.CreateDirectory(externalActiveRuntimeParent); Directory.CreateDirectory(externalActiveMetadataParent);
+ var activeManifestExternalActive=Path.Combine(externalActiveRuntimeParent,"venv");
+ var activeManifestExternalStaging=Path.Combine(externalActiveRuntimeParent,"venv.staging");
+ var activeManifestExternalStagingManifest=Path.Combine(externalActiveRuntimeParent,"runtime.staging.json");
+ var activeManifestExternalTarget=Path.Combine(externalActiveMetadataParent,"runtime.json");
+ Directory.CreateDirectory(activeManifestExternalActive); Directory.CreateDirectory(activeManifestExternalStaging);
+ File.WriteAllText(Path.Combine(activeManifestExternalActive,"version.txt"),"old");
+ File.WriteAllText(Path.Combine(activeManifestExternalStaging,"version.txt"),"new");
+ File.WriteAllText(activeManifestExternalStagingManifest,"new-manifest");
+ File.WriteAllText(activeManifestExternalTarget,"old-manifest");
+ var externalActiveRejected=false;
+ try { AtomicRuntimePromotion.Promote(activeManifestExternalStaging,activeManifestExternalActive,activeManifestExternalStagingManifest,activeManifestExternalTarget); }
+ catch(InvalidOperationException) { externalActiveRejected=true; }
+ Assert(externalActiveRejected &&
+  File.ReadAllText(Path.Combine(activeManifestExternalActive,"version.txt"))=="old" &&
+  File.ReadAllText(Path.Combine(activeManifestExternalStaging,"version.txt"))=="new" &&
+  File.ReadAllText(activeManifestExternalStagingManifest)=="new-manifest" &&
+  File.ReadAllText(activeManifestExternalTarget)=="old-manifest",
+  "J17 rejeita manifesto ativo em outro diretório sem mover runtime ou manifesto");
+
+ var identicalPathsRoot=Path.Combine(caseRoot,"identical-paths");
+ Directory.CreateDirectory(identicalPathsRoot);
+ var identicalRuntime=Path.Combine(identicalPathsRoot,"venv");
+ var identicalManifest=Path.Combine(identicalPathsRoot,"runtime.json");
+ Directory.CreateDirectory(identicalRuntime);
+ File.WriteAllText(Path.Combine(identicalRuntime,"version.txt"),"keep");
+ File.WriteAllText(identicalManifest,"keep-manifest");
+ var identicalRuntimeRejected=false;
+ try { AtomicRuntimePromotion.Promote(identicalRuntime,identicalRuntime,identicalManifest,identicalManifest); }
+ catch(InvalidOperationException) { identicalRuntimeRejected=true; }
+ Assert(identicalRuntimeRejected &&
+  File.ReadAllText(Path.Combine(identicalRuntime,"version.txt"))=="keep" &&
+  File.ReadAllText(identicalManifest)=="keep-manifest",
+  "J17 rejeita colisão de caminhos antes de alterar runtime ou manifesto");
 }
 
 static void TestTurboLyricsAlignmentParser(string root)
