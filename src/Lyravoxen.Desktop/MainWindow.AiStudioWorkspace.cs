@@ -1,0 +1,288 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Microsoft.Web.WebView2.Wpf;
+using Lyravoxen.Models;
+using Lyravoxen.Services;
+
+namespace Lyravoxen;
+
+public partial class MainWindow
+{
+    private bool _aiStudioBuilt;
+    private readonly AiEngineUpdateCatalogService _aiEngineCatalog = new();
+
+    private void OpenAiQuickPanel_Click(object sender, RoutedEventArgs e) => OpenAiStudioWorkspace();
+
+    private void OpenAiStudioWorkspace()
+    {
+        if (_aiStudioBuilt)
+        {
+            WorkspaceTabs.SelectedItem = AiWorkspaceTab;
+            return;
+        }
+
+        var accent = TryFindResource("Accent") as Brush ?? new SolidColorBrush(Color.FromRgb(0, 217, 245));
+        var muted = TryFindResource("TextMuted") as Brush ?? new SolidColorBrush(Color.FromRgb(177, 194, 205));
+        var border = TryFindResource("Brush_245B88") as Brush ?? new SolidColorBrush(Color.FromRgb(36, 91, 136));
+        var surface = TryFindResource("Brush_071A3B") as Brush ?? new SolidColorBrush(Color.FromRgb(7, 26, 59));
+        var preview = TryFindResource("Brush_020A18") as Brush ?? new SolidColorBrush(Color.FromRgb(2, 10, 24));
+        var foreground = TryFindResource("Brush_F2F6F8") as Brush ?? Brushes.White;
+
+        var root = new Grid { Margin = new Thickness(12) };
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var header = new DockPanel { LastChildFill = true, Margin = new Thickness(4, 0, 4, 12) };
+        var title = new TextBlock { Text = "ESTÚDIO DE INTELIGÊNCIA ARTIFICIAL", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = accent };
+        var subtitle = new TextBlock { Text = "Pesquisa, música, criação e motores atualizáveis — em português brasileiro.", Foreground = muted, Margin = new Thickness(0, 4, 0, 0) };
+        var heading = new StackPanel();
+        heading.Children.Add(title);
+        heading.Children.Add(subtitle);
+        header.Children.Add(heading);
+        Grid.SetColumnSpan(header, 3);
+        root.Children.Add(header);
+
+        var sidebar = new StackPanel { Background = surface, Margin = new Thickness(0, 0, 0, 8) };
+        var nav = new Dictionary<string, Button>(StringComparer.Ordinal);
+        var workspace = new Grid { Background = Brushes.Transparent };
+        var status = new TextBlock { Text = "Estúdio pronto. Selecione uma área de trabalho.", Foreground = muted, Margin = new Thickness(4, 8, 4, 0), TextWrapping = TextWrapping.Wrap };
+        var modules = new (string Id, string Label, string Hint)[]
+        {
+            ("music", "♫  IA MUSICAL", "Identificar, preparar e sincronizar gravações"),
+            ("research", "⌕  PESQUISA", "Pesquisa inteligente e fontes da internet"),
+            ("images", "▧  IMAGENS", "Criação e edição de imagens com motores locais"),
+            ("video", "▣  VÍDEOS", "Vídeos, animações e clipes"),
+            ("projects", "▤  PROJETOS", "Histórico, filas e trabalhos"),
+            ("engines", "⚙  MOTORES", "Modelos, runtimes, licenças e compatibilidade"),
+            ("updates", "↻  ATUALIZAÇÕES", "Pesquisar versões e preparar upgrades verificados")
+        };
+
+        void ShowPanel(string id)
+        {
+            workspace.Children.Clear();
+            var panel = new Grid { Margin = new Thickness(8) };
+            panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var selected = modules.First(x => x.Id == id);
+            var panelTitle = new TextBlock { Text = selected.Label, FontSize = 19, FontWeight = FontWeights.Bold, Foreground = accent };
+            var panelHint = new TextBlock { Text = selected.Hint, Foreground = muted, Margin = new Thickness(0, 3, 0, 10) };
+            var top = new StackPanel();
+            top.Children.Add(panelTitle);
+            top.Children.Add(panelHint);
+            panel.Children.Add(top);
+
+            UIElement body = id switch
+            {
+                "music" => BuildMusicPanel(),
+                "research" => BuildResearchPanel(),
+                "images" => BuildGenerationPanel("IMAGENS", "Descreva a imagem em português. O conector ComfyUI será detectado e exibirá os workflows disponíveis.", "ComfyUI"),
+                "video" => BuildGenerationPanel("VÍDEOS E ANIMAÇÕES", "Descreva o vídeo, duração e proporção. O motor Wan será avaliado conforme CPU, GPU e memória disponíveis.", "Wan 2.1"),
+                "projects" => BuildProjectsPanel(),
+                "engines" => BuildEnginePanel(),
+                "updates" => BuildUpdatesPanel(),
+                _ => new TextBlock { Text = "Área não disponível.", Foreground = foreground }
+            };
+            Grid.SetRow(body, 1);
+            panel.Children.Add(body);
+            workspace.Children.Add(panel);
+            status.Text = selected.Hint;
+            foreach (var item in nav)
+                item.Value.BorderBrush = item.Key == id ? accent : border;
+        }
+
+        UIElement BuildMusicPanel()
+        {
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var url = new TextBox { MinHeight = 42, FontSize = 15, Padding = new Thickness(10), ToolTip = "Cole o link do YouTube ou informe título e intérprete." };
+            Grid.SetRow(url, 0);
+            grid.Children.Add(url);
+            var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
+            var open = new Button { Content = "Preparar música", Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 0, 8, 0), Background = accent };
+            var local = new Button { Content = "Pesquisar biblioteca", Padding = new Thickness(14, 8, 14, 8) };
+            actions.Children.Add(open);
+            actions.Children.Add(local);
+            Grid.SetRow(actions, 1);
+            grid.Children.Add(actions);
+            var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border };
+            Grid.SetRow(results, 2);
+            grid.Children.Add(results);
+            var note = new TextBlock { Text = "Regra de palco: identidade da gravação não comprovada = não projetar letra. O alinhamento só começa depois da validação.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+            Grid.SetRow(note, 3);
+            grid.Children.Add(note);
+            void SearchLibrary()
+            {
+                var term = url.Text.Trim();
+                results.ItemsSource = _library.SelectMany(f => f.Videos)
+                    .Where(v => (v.TrackName + " " + v.Artist + " " + v.Title + " " + v.FullLyrics).Contains(term, StringComparison.CurrentCultureIgnoreCase))
+                    .Take(100)
+                    .Select(v => LibraryLabel(v) + (v.Cues.Count > 0 ? " · " + v.Cues.Count + " frases" : " · sem sincronização"))
+                    .ToList();
+                status.Text = "Pesquisa local concluída. Nenhuma conexão foi usada.";
+            }
+            local.Click += (_, _) => SearchLibrary();
+            open.Click += async (_, _) =>
+            {
+                var value = url.Text.Trim();
+                if (value.Length < 5) { status.Text = "Cole um link ou informe música e intérprete."; return; }
+                if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+                {
+                    status.Text = "Abrindo música e iniciando preparação preventiva...";
+                    WorkspaceTabs.SelectedIndex = 0;
+                    await LoadVideoAsync(value, true);
+                }
+                else status.Text = "Para carregar automaticamente, cole o link da gravação. A busca por título será integrada ao catálogo de música.";
+            };
+            return grid;
+        }
+
+        UIElement BuildResearchPanel()
+        {
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            var query = new TextBox { MinHeight = 38, FontSize = 14, Padding = new Thickness(8), ToolTip = "Pesquise músicas, letras, Bíblia, referências ou assuntos gerais." };
+            var search = new Button { Content = "Pesquisar na internet", Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(8, 0, 0, 0) };
+            DockPanel.SetDock(search, Dock.Right);
+            row.Children.Add(search);
+            row.Children.Add(query);
+            grid.Children.Add(row);
+            var browser = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(2, 10, 24) };
+            Grid.SetRow(browser, 1);
+            grid.Children.Add(browser);
+            async Task Run()
+            {
+                if (string.IsNullOrWhiteSpace(query.Text)) return;
+                await browser.EnsureCoreWebView2Async();
+                browser.CoreWebView2.Navigate("https://www.google.com/search?q=" + Uri.EscapeDataString(query.Text));
+            }
+            search.Click += async (_, _) => await Run();
+            query.KeyDown += async (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; await Run(); } };
+            return grid;
+        }
+
+        UIElement BuildGenerationPanel(string headingText, string help, string engine)
+        {
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var prompt = new TextBox { MinHeight = 110, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 14, Padding = new Thickness(10), ToolTip = "Descreva o que deseja criar em português brasileiro." };
+            grid.Children.Add(prompt);
+            var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
+            var detect = new Button { Content = "Verificar motor " + engine, Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 0, 8, 0) };
+            var create = new Button { Content = "Adicionar à fila de criação", Padding = new Thickness(12, 7, 12, 7), Background = accent };
+            buttons.Children.Add(detect);
+            buttons.Children.Add(create);
+            Grid.SetRow(buttons, 1);
+            grid.Children.Add(buttons);
+            var output = new TextBlock { Text = help + Environment.NewLine + Environment.NewLine + "Nenhuma geração será simulada: o aplicativo só habilitará criar quando o motor e o workflow real estiverem instalados e verificados.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
+            Grid.SetRow(output, 2);
+            grid.Children.Add(output);
+            detect.Click += (_, _) => output.Text = engine + ": a detecção e o adaptador de execução estão no plano de integração; não foi declarado motor instalado nesta máquina.";
+            create.Click += (_, _) => output.Text = string.IsNullOrWhiteSpace(prompt.Text) ? "Escreva uma descrição antes de adicionar à fila." : "Solicitação registrada nesta sessão. A execução ficará bloqueada até o motor real estar disponível.";
+            return grid;
+        }
+
+        UIElement BuildProjectsPanel()
+        {
+            var stack = new StackPanel();
+            stack.Children.Add(new TextBlock { Text = "Histórico de preparações e atualizações", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold });
+            stack.Children.Add(new TextBlock { Text = "As tarefas serão listadas aqui com estado, motor, versão, arquivo de entrada, resultado, logs e opção de repetir. Nesta primeira entrega, não há tarefas persistidas a importar.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+            return stack;
+        }
+
+        UIElement BuildEnginePanel()
+        {
+            var stack = new StackPanel();
+            stack.Children.Add(new TextBlock { Text = "Motores candidatos registrados", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold });
+            foreach (var source in AiEngineUpdateCatalogService.Sources)
+                stack.Children.Add(new TextBlock { Text = "• " + source.Name + " — " + source.Purpose, Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
+            var run = new Button { Content = "Pesquisar versões e melhorias", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 12, 0, 0), Background = accent, HorizontalAlignment = HorizontalAlignment.Left };
+            run.Click += async (_, _) => { ShowPanel("updates"); };
+            stack.Children.Add(run);
+            return stack;
+        }
+
+        UIElement BuildUpdatesPanel()
+        {
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var run = new Button { Content = "↻ Pesquisar atualizações na internet", Padding = new Thickness(14, 9, 14, 9), Background = accent, HorizontalAlignment = HorizontalAlignment.Left };
+            grid.Children.Add(run);
+            var progress = new TextBlock { Text = "A consulta não foi iniciada.", Foreground = muted, Margin = new Thickness(0, 8, 0, 8) };
+            Grid.SetRow(progress, 1);
+            grid.Children.Add(progress);
+            var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border, FontSize = 13 };
+            Grid.SetRow(results, 2);
+            grid.Children.Add(results);
+            run.Click += async (_, _) =>
+            {
+                run.IsEnabled = false;
+                results.ItemsSource = null;
+                var reporter = new Progress<string>(message => progress.Text = message);
+                try
+                {
+                    var updates = await _aiEngineCatalog.CheckAsync(reporter);
+                    results.ItemsSource = updates.Select(item =>
+                        item.Name + " | " + item.Version + Environment.NewLine +
+                        item.Summary + Environment.NewLine +
+                        item.Status + Environment.NewLine +
+                        "Licença: " + item.LicenseReview + Environment.NewLine + item.Url).ToList();
+                    progress.Text = "Consulta concluída: " + updates.Count + " tecnologias verificadas. Nenhuma versão foi instalada ou ativada.";
+                }
+                catch (Exception ex) { progress.Text = "Falha na consulta: " + ex.Message; }
+                finally { run.IsEnabled = true; }
+            };
+            return grid;
+        }
+
+        foreach (var item in modules)
+        {
+            var button = new Button
+            {
+                Content = item.Label + Environment.NewLine + item.Hint,
+                Tag = item.Id,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(12, 13, 8, 13),
+                Margin = new Thickness(6, 6, 6, 2),
+                Background = surface,
+                BorderBrush = border,
+                BorderThickness = new Thickness(1),
+                Foreground = foreground,
+                FontSize = 13,
+                ToolTip = item.Hint
+            };
+            button.Click += (_, _) => ShowPanel((string)button.Tag);
+            nav[item.Id] = button;
+            sidebar.Children.Add(button);
+        }
+        Grid.SetRow(sidebar, 1);
+        root.Children.Add(sidebar);
+        Grid.SetColumn(workspace, 2);
+        Grid.SetRow(workspace, 1);
+        root.Children.Add(workspace);
+        Grid.SetRow(status, 2);
+        Grid.SetColumnSpan(status, 3);
+        root.Children.Add(status);
+
+        AiWorkspaceHost.Children.Clear();
+        AiWorkspaceHost.Children.Add(root);
+        _aiStudioBuilt = true;
+        WorkspaceTabs.SelectedItem = AiWorkspaceTab;
+        ShowPanel("music");
+    }
+}
