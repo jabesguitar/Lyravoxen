@@ -18,6 +18,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TurboLyricsAlignmentParser.cs" Link="TurboLyricsAlignmentParser.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/MVocalToolkitResultParser.cs" Link="MVocalToolkitResultParser.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueTimelineValidator.cs" Link="WordCueTimelineValidator.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AutonomousAlignmentContracts.cs" Link="AutonomousAlignmentContracts.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WhisperXForcedAlignmentClient.cs" Link="WhisperXForcedAlignmentClient.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WorkerProcessLifecycle.cs" Link="WorkerProcessLifecycle.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalStemManifestValidator.cs" Link="VocalStemManifestValidator.cs" />
