@@ -2705,3 +2705,10 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Documento `docs/U1_HARDWARE_CONSUMER_AUDIT.md` registra achados e plano U2a.
 - U2a em preparação: adição compatível de propriedades init-only SSE/SSE2/AVX-512F e métricas GC; preservar construtor existente, não mexer em scheduler, UI, layout, player, cues, projeção ou trust gate.
 - Próxima ação: commitar registros de intenção nas duas branches antes da implementação; então adicionar campos e testes, validar CI nas duas variantes. U3 depende de inventário de memória por engine/modelo.
+
+
+## U2a — CI de detecção aditiva de capacidades em andamento (08/12/2026)
+- Código alterado somente em `src/Lyravoxen.Desktop/Services/HardwareCapabilityService.cs`: propriedades init-only compatíveis `Sse`, `Sse2`, `Avx512F`, `MemoryLoadBytes`, `HighMemoryLoadThresholdBytes`; construtor positional preservado. Recomendação textual deixou de insinuar GPU como critério não detectado.
+- Teste atualizado em `tests/Lyravoxen.OfflineTests/Program.cs`: compara flags com .NET intrinsics reais e métricas com `GC.GetGCMemoryInfo()`; explicita que métricas GC não equivalem a RAM física livre. Não foram alterados csproj, scheduler N7, UI, layout, player, cues, projeção ou trust gates.
+- Commits funcionais desta variante: service + fixture. HEAD U2a: `0da4a7908dc48fbc3d6560592f56e0ef954ddffe`. CI #3080 / run 48182790467: iniciada, ainda `in_progress` no último check; nenhum sucesso de build declarado. Commits intermediários #3075/#3077 e #3076/#3078 foram cancelados pelo push de correção/qualificação subsequente; não são resultados finais.
+- Próxima ação: aguardar run final desta variante, ler qualquer falha real, corrigir somente causa confirmada e repetir nas duas variantes. Após ambas verdes, espelhar resultado e seguir U2b (disco/staging e GPU/backend discovery via mecanismo opcional, sem P/Invoke ad hoc) ou U3 após orçamento por modelo.
