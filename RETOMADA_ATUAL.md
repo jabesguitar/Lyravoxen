@@ -2899,3 +2899,36 @@ A Principal agora tem evidência automatizada de inferência Qwen3 local com sa�
 4. Verificar branches/estado do teste offline estrito e executar paridade na Equipe sem alterar main/layouts.
 5. Implementar e testar um pipeline comum incrementalmente; depois benchmark acústico B2.
 6. Atualizar cronologia, pontuação e comando em ambas as branches apenas com resultados realmente comprovados.
+
+
+## Pré-registro N1 — iniciar preparação IA ao selecionar Próxima Música e Pedidos (08/12/2026)
+
+### Evidência da auditoria
+- HEAD documental atual antes do lote: `884a243be538a28831a63c5bfb345695f41c6749`; último build de código #3037 validou SHA `6fcf9389aab707fb5aa0c16211f4cc111626a837`.
+- `PrepareNext_Click` em `MainWindow.xaml.cs` identifica e persiste o Video ID, mas não submete imediatamente a música a `AiPreparationCoordinator`; a descoberta de letra ocorre apenas quando `LoadVideoAsync` inicia a reprodução.
+- `PrepareRequestAsNext` em `MainWindow.Requests.cs` define a próxima faixa, mas também não promove imediatamente a descoberta/preparação de letra ao coordenador.
+- A rota Ao Vivo já passa por `PrepareAiLyricsAsync(videoId, CurrentPlayback)` dentro de `LoadVideoAsync`; `AiPreparationCoordinator` oferece single-flight e prioridade NextTrack/Request.
+- Limite conhecido: este coordenador atualmente prepara descoberta/prévia de letra e perfis locais; não deve ser descrito como execução automática garantida de Turbo-Lyrics/WhisperX acústico end-to-end. Este lote fecha apenas o gatilho de preparação antecipada já suportado.
+
+### Objetivo funcional do lote
+- Ao selecionar Preparar na aba Próxima Música, submeter a faixa ao mesmo coordenador com prioridade `NextTrack`, sem interromper a faixa atual.
+- Ao escolher Preparar próxima em um pedido com Video ID válido, submeter a mesma identidade com prioridade `Request` ou promover para `NextTrack` quando o pedido virar a próxima faixa; o single-flight deve reutilizar o trabalho já existente.
+- O clique em Tocar próxima deve reutilizar o resultado em andamento/concluído e não criar uma segunda tarefa concorrente.
+- Falha na descoberta não pode impedir a reprodução; exibir status NeedsReview/Failed e manter os caminhos manuais existentes.
+- Offline não faz chamadas de rede; respeitar `_aiPreparationMode` e a política já existente.
+
+### Arquivos planejados
+- Principal: `src/Lyravoxen.Desktop/MainWindow.xaml.cs`, `src/Lyravoxen.Desktop/MainWindow.Requests.cs`, testes estáticos/harness de rota e documentação.
+- Equipe: portar seletivamente o mesmo comportamento funcional depois da validação Principal, sem tocar no XAML/geometria.
+- Não alterar serviços de player, layouts, projeto Android, `main` ou outras abas.
+
+### Critérios de aceite
+- Preparar Próxima gera status com prioridade NextTrack e mantém player atual inalterado.
+- Pedido preparado gera status com prioridade Request/NextTrack, e seleção duplicada do mesmo Video ID compartilha single-flight.
+- Tocar próxima mantém caminho existente e a análise não bloqueia o playback.
+- Offline não executa lookup online; Hybrid/Online seguem política atual.
+- Testes de regressão/estáticos e CI Windows verde nos dois branches; quatro artefatos verificados antes de anunciar entrega completa.
+- Score musical permanece 92/100; este lote não prova alinhamento acústico nem acrescenta pontos.
+
+### Próxima ação
+Implementar a submissão antecipada com tratamento de exceções não bloqueante, inspecionar como `GetPreparedLyricsPreviewForPlaybackAsync` consome tarefas/caches para evitar duplicação, adicionar testes de rota, validar Principal e depois portar Equipe.
