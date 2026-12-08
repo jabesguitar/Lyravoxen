@@ -608,6 +608,24 @@ var executorResult = await EngineExecutorContract.ExecuteAsync(executorRequest);
 Assert(executorResult.Succeeded && executorResult.StandardOutput.Contains("executor-ok", StringComparison.Ordinal),
     "E1-B launches a local worker without a shell and captures bounded output");
 
+var executorPath = Environment.ProcessPath ?? throw new InvalidOperationException("Test executable path missing.");
+var executorStart = new ProcessStartInfo
+{
+    FileName = executorPath,
+    UseShellExecute = false,
+    RedirectStandardOutput = true,
+    RedirectStandardError = true,
+    CreateNoWindow = true
+};
+if (string.Equals(Path.GetFileNameWithoutExtension(executorPath), "dotnet", StringComparison.OrdinalIgnoreCase))
+    executorStart.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);
+executorStart.ArgumentList.Add("--offline-test-engine-echo");
+var executorResult = await EngineExecutorContract.ExecuteAsync(new EngineExecutionRequest(
+    "fixture-engine", "1.0.0", executorPath, executorStart.ArgumentList.ToArray(),
+    Environment.CurrentDirectory, new Dictionary<string, string>(), TimeSpan.FromSeconds(10)));
+Assert(executorResult.Succeeded && executorResult.StandardOutput.Contains("executor-ok", StringComparison.Ordinal),
+    "E1-B launches a local worker without a shell and captures bounded output");
+
 var exactOverlapBoundary = new[]
 {
     new WordCue { StartSeconds = 0.10, EndSeconds = 0.40, Text = "Graça" },
