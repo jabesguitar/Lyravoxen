@@ -4753,3 +4753,11 @@ Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs
 - Limite explícito: executor cria processo filho, mas não é sandbox OS; CPU/RAM/job object e ACL/low-integrity/AppContainer ainda requerem hardening Windows. Não conecta automaticamente outro engine nem integra fallback em produção. Contrato fonético não prova que o modelo gera evidência fonética confiável. V1 rollback restaura somente manifesto, não executáveis/pesos. S1-B valida o pacote, não gera rótulos nem métricas.
 - Score permanece 92/100. Faltam três gravações autorizadas, seis execuções (duas por arquivo), duas anotações independentes e adjudicação por gravação, benchmark humano/acústico, e ensaio físico Windows/Holyrics.
 - Próximo passo: validar CI exata de cada SHA. Corrigir somente falhas reais. Depois integrar E1 com o WhisperX atual e a UI de revisão sem mudar layout; implementar limites nativos Windows e restauração/rollback de payload; completar D2-D apenas com backend que emita fronteiras fonéticas validadas.
+
+
+## PRÉ-REGISTRO — correção de sincronização do teste remoto móvel (2026-12-08)
+- Pedido: avançar sem reiniciar o projeto, preservar os layouts novos e preparar a validação final.
+- CI Equipe #2826/run `47970872850`, SHA testado `77325963e0a88ba66c3bea2cc2612fbe6eb3644a`: todos os passos cloud anteriores passaram; `phone.test.mjs` falhou na assertion de status de sincronização exata porque o teste aguardava apenas `confirmbox` oculto, condição que já é verdadeira antes da primeira resposta assíncrona de `pollLive()`.
+- Proposta limitada: tornar a espera determinística aguardando o texto `Sincronização salva pronta` em `#nstatus` antes de verificar o estado do botão; aplicar o mesmo ajuste no teste das duas branches. Nenhum código de produto, XAML, launch screen ou layout será alterado.
+- HEAD Equipe atual após correção de imports: `8ffb741af63f3d33ecc36215eb886d40dba95281`; ainda sem CI associada a esse SHA na auditoria. Principal #2824/run `47970855211` passou cloud e build no SHA `718671c4f63bc66c40380d2deea559f886eef933`.
+- Score permanece 92/100. A correção de teste não é evidência acústica nem aceite físico.
