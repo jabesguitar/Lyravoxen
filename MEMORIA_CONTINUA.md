@@ -4637,3 +4637,34 @@ A auditoria da branch Windows Equipe identificou o commit J23 `36ce1a22a0532e194
 Foi formalizada a regra solicitada: todas as mudanças Windows posteriores à criação do DeX serão auditadas e portadas ao Android quando aplicáveis; usar apenas o layout Windows novo como referência e preservar o shell DeX/DesktopWorkspace quando melhor. Pesquisa de repositórios públicos/open-source e engenharia reversa responsável passa a ser parte do processo de seleção tecnológica, com análise de licença, desempenho e compatibilidade.
 
 Também foi registrada a regra de retomada automática: o usuário envia apenas a última compilação; o assistente consulta GitHub e os registros, contextualiza e continua sem exigir comando separado. Progresso funcional permanece 62,25%, sem crédito por CI/documentação isolados.
+
+
+---
+
+# Registro cronológico — 08/12/2026 — SYNC-J23 e auditoria IA Windows→Android
+
+## Atualização — SYNC-J23 aberto e CI #914 em execução (08/12/2026)
+
+- PR #145: https://github.com/jabesguitar/Lyravoxen/pull/145
+- Branch Android: feature/android-sync-j23-occurrence-parity
+- HEAD: fe267a4cdce225dedf28fd2e61080be521e8a02f
+- Base empilhada: PR #144 / PBOX-6W / SHA 6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5
+- Run Android #914 / ID 48094839798: IN_PROGRESS; não declarar compilação/testes aprovados até conclusão terminal e auditoria de XML/APK.
+- Código adicionado: WordCue, WordCueTimelineValidator, VocalAlignmentComparisonService e LyricOccurrenceIndexer em Kotlin, mais testes para ocorrência de refrão, camada lead/backing, fallback legado, identidade incompleta, sobreposição, limites, acentos, métricas e estrofes.
+- O comparador é diagnóstico, não gera timestamps, não altera perfis e exige revisão humana. LCS usa matriz compacta de direção (1 byte/célula) com duas linhas de DP para reduzir memória em dispositivos antigos.
+- O PR permanece draft/sem merge; não alterar main nem Windows.
+
+### Auditoria de paridade Windows IA — J19 a J23
+- J19/J20 no Windows: retenção fail-safe de backups de runtime, AsyncSemaphoreLease, RuntimeModelPathGuard, prevenção de path traversal/reparse points e integração do lease em preparação/alinhamento. Android ainda não possui runtime de engine IA equivalente; portar sem copiar semântica WPF, com diretórios privados Android, atomicidade, cancelamento e recuperação.
+- J21/J22 no Windows: BenchmarkCorpusManifest schema 2, três gravações distintas, caminhos confinados, consentimento/direitos e SHA-256 de áudio e letra; testes para duplicatas, path traversal, symlink/reparse point e hash divergente. Android ainda não tem validador equivalente nem fluxo local de aceite do corpus; próximo pacote após J23.
+- J23 no Windows: SectionId/OccurrenceId/Layer e comparador por identidade; implementação Android agora está na PR #145, CI #914 pendente.
+- A branch Equipe contém commit J23 36ce1a22a0532e1944239c4afc31b1ba969c0edb. A Principal tem estado de código separado; confirmar espelhamento Windows sem fazer alterações nela.
+- O identificador "MyA" solicitado pelo usuário não foi localizado como literal em buscas de código do repositório; manter no inventário como recurso a localizar, sem adivinhar seu significado.
+
+### Pesquisa open-source registrada
+- Novo documento: docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md
+- whisper.cpp MIT é candidato ASR Android via NDK/JNI; manter ASR separado de forced alignment.
+- wav2vec2 PT-BR Apache-2.0 é candidato experimental, mas pesos grandes e treino em fala, não canto; sem aprovação acústica.
+- ONNX Runtime Mobile CPU/XNNPACK/NNAPI candidato para CTC com benchmark por OEM.
+- Não usar MMS-FA CC-BY-NC, nem depender de desktop privilegiado/root/Shizuku; manter Presentation/DisplayManager e shell DeX próprio.
+
