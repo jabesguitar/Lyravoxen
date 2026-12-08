@@ -48,6 +48,17 @@ class LyravoxenAppGraph(context: Context) {
     }
     private var aiPreparationCoordinatorInstance: AiPreparationCoordinator? = null
 
+    /** Builds a provider-injected pipeline over the real Android library and next-song stores. */
+    fun createLibraryBackedAiPreparationPipeline(
+        findLocalProfile: suspend (AiPreparationRequest) -> AiPreparationProfileMatch? = { null },
+        findOnlineLyrics: suspend (AiPreparationRequest) -> AiPreparationOutcome? = { null }
+    ): AiPreparationPipeline = AndroidLibraryAiPreparationPipeline(
+        loadLibrary = { libraryStore.all() },
+        loadPreparedQueue = { preparedNextSongStore.all() },
+        findLocalProfile = findLocalProfile,
+        findOnlineLyrics = findOnlineLyrics
+    )
+
     /** Returns one process-wide coordinator; the first supplied pipeline is retained. */
     fun getOrCreateAiPreparationCoordinator(
         pipeline: AiPreparationPipeline
