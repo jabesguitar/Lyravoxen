@@ -1049,20 +1049,29 @@ corpusAudioBytes3[^1] = 6;
 await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "recording-1.wav"), corpusAudioBytes1);
 await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "recording-2.wav"), corpusAudioBytes2);
 await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "recording-3.wav"), corpusAudioBytes3);
+var lyricsBytes1 = System.Text.Encoding.UTF8.GetBytes("letra de teste um");
+var lyricsBytes2 = System.Text.Encoding.UTF8.GetBytes("letra de teste dois");
+var lyricsBytes3 = System.Text.Encoding.UTF8.GetBytes("letra de teste três");
+await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "lyrics-1.txt"), lyricsBytes1);
+await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "lyrics-2.txt"), lyricsBytes2);
+await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "lyrics-3.txt"), lyricsBytes3);
 static string AudioHash(byte[] bytes) =>
     Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
 var corpusHash1 = AudioHash(corpusAudioBytes1);
 var corpusHash2 = AudioHash(corpusAudioBytes2);
 var corpusHash3 = AudioHash(corpusAudioBytes3);
-var corpusManifest = new BenchmarkCorpusManifest(1, "pt-BR", "authorized-owner", DateTimeOffset.UtcNow,
+var lyricsHash1 = AudioHash(lyricsBytes1);
+var lyricsHash2 = AudioHash(lyricsBytes2);
+var lyricsHash3 = AudioHash(lyricsBytes3);
+var corpusManifest = new BenchmarkCorpusManifest(2, "pt-BR", "authorized-owner", DateTimeOffset.UtcNow,
     new[] { new BenchmarkCorpusRecording("recording-1", "recording-1.wav", corpusHash1,
-        "lyrics-rev-1", "consent-ref", "rights-ref"),
+        "lyrics-rev-1", "consent-ref", "rights-ref", "lyrics-1.txt", lyricsHash1),
         new BenchmarkCorpusRecording("recording-2", "recording-2.wav", corpusHash2,
-        "lyrics-rev-2", "consent-ref", "rights-ref"),
+        "lyrics-rev-2", "consent-ref", "rights-ref", "lyrics-2.txt", lyricsHash2),
         new BenchmarkCorpusRecording("recording-3", "recording-3.wav", corpusHash3,
-        "lyrics-rev-3", "consent-ref", "rights-ref") });
+        "lyrics-rev-3", "consent-ref", "rights-ref", "lyrics-3.txt", lyricsHash3) });
 Assert(BenchmarkCorpusManifestValidator.Validate(corpusManifest, corpusRoot).IsValid,
-    "S1-B accepts three distinct authorized PT-BR recordings with matching hashes");
+    "J22 accepts three distinct PT-BR audio files with exact UTF-8 lyric file hashes");
 
 var invalidCorpus = corpusManifest with { Recordings = corpusManifest.Recordings.Take(2).ToArray() };
 Assert(!BenchmarkCorpusManifestValidator.Validate(invalidCorpus, corpusRoot).IsValid,
@@ -1117,6 +1126,30 @@ var alteredHashCorpus = corpusManifest with
 };
 Assert(!BenchmarkCorpusManifestValidator.Validate(alteredHashCorpus, corpusRoot).IsValid,
     "J21 rejects a recording whose actual SHA-256 differs from the manifest");
+
+var alteredLyricsHashCorpus = corpusManifest with
+{
+    Recordings = new[]
+    {
+        corpusManifest.Recordings[0] with { LyricsSha256 = new string('0', 64) },
+        corpusManifest.Recordings[1],
+        corpusManifest.Recordings[2]
+    }
+};
+Assert(!BenchmarkCorpusManifestValidator.Validate(alteredLyricsHashCorpus, corpusRoot).IsValid,
+    "J22 rejects a lyric file whose actual SHA-256 differs from the manifest");
+
+var traversalLyricsCorpus = corpusManifest with
+{
+    Recordings = new[]
+    {
+        corpusManifest.Recordings[0] with { RelativeLyricsPath = "../outside.txt" },
+        corpusManifest.Recordings[1],
+        corpusManifest.Recordings[2]
+    }
+};
+Assert(!BenchmarkCorpusManifestValidator.Validate(traversalLyricsCorpus, corpusRoot).IsValid,
+    "J22 rejects lyric path traversal");
 
 var nullRecordingsCorpus = corpusManifest with { Recordings = null! };
 Assert(!BenchmarkCorpusManifestValidator.Validate(nullRecordingsCorpus, corpusRoot).IsValid,

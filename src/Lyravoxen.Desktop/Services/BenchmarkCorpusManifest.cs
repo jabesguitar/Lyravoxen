@@ -1,16 +1,24 @@
 using System.IO;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Lyravoxen.Services;
 
-public sealed record BenchmarkCorpusRecording(string RecordingId, string RelativeAudioPath, string AudioSha256,
-    string LyricsRevision, string ConsentReference, string RightsReference);
+public sealed record BenchmarkCorpusRecording(
+    string RecordingId,
+    string RelativeAudioPath,
+    string AudioSha256,
+    string LyricsRevision,
+    string ConsentReference,
+    string RightsReference,
+    string RelativeLyricsPath = "",
+    string LyricsSha256 = "");
 public sealed record BenchmarkCorpusManifest(int SchemaVersion, string LanguageTag, string Owner,
     DateTimeOffset CreatedAtUtc, IReadOnlyList<BenchmarkCorpusRecording> Recordings);
 public sealed record BenchmarkCorpusValidation(bool IsValid, IReadOnlyList<string> Errors);
 
-/// <summary>Consent-, identity- and path-safe validation for the three-recording PT-BR benchmark.</summary>
+/// <summary>Consent-, identity-, lyrics- and path-safe validation for the three-recording PT-BR benchmark.</summary>
 public static class BenchmarkCorpusManifestValidator
 {
     private static readonly Regex HashPattern = new("^[a-fA-F0-9]{64}$", RegexOptions.Compiled);
@@ -21,7 +29,7 @@ public static class BenchmarkCorpusManifestValidator
         ArgumentException.ThrowIfNullOrWhiteSpace(corpusRoot);
 
         var errors = new List<string>();
-        if (manifest.SchemaVersion != 1) errors.Add("Unsupported corpus schema.");
+        if (manifest.SchemaVersion != 2) errors.Add("Unsupported corpus schema; schema 2 requires audio and lyric hashes.");
         if (!string.Equals(manifest.LanguageTag, "pt-BR", StringComparison.Ordinal))
             errors.Add("Corpus language must be pt-BR.");
         if (string.IsNullOrWhiteSpace(manifest.Owner)) errors.Add("Corpus owner is required.");
@@ -65,7 +73,7 @@ public static class BenchmarkCorpusManifestValidator
         var pathPrefix = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
         var seenPaths = new HashSet<string>(OperatingSystem.IsWindows()
             ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
-        var seenHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenAudioHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var item in manifest.Recordings)
         {
@@ -78,32 +86,56 @@ public static class BenchmarkCorpusManifestValidator
                 errors.Add("Audio SHA-256 is invalid.");
                 continue;
             }
-
-            if (!TryResolveContainedFile(root, pathPrefix, comparison, item.RelativeAudioPath,
-                    out var fullPath, out var pathError))
+            if (!HashPattern.IsMatch(item.LyricsSha256 ?? ""))
             {
-                errors.Add(pathError);
+                errors.Add("Lyrics SHA-256 is invalid.");
                 continue;
             }
 
-            if (!seenPaths.Add(fullPath))
-                errors.Add("Each recording must use a distinct audio path.");
+            if (!TryResolveContainedFile(root, pathPrefix, comparison, item.RelativeAudioPath,
+                    "Audio", out var audioPath, out var audioPathError))
+            {
+                errors.Add(audioPathError);
+                continue;
+            }
+            if (!TryResolveContainedFile(root, pathPrefix, comparison, item.RelativeLyricsPath,
+                    "Lyrics", out var lyricsPath, out var lyricsPathError))
+            {
+                errors.Add(lyricsPathError);
+                continue;
+            }
+
+            if (!seenPaths.Add(audioPath))
+                errors.Add("Each recording must use a distinct audio/lyrics file path.");
+            if (!seenPaths.Add(lyricsPath))
+                errors.Add("Each recording must use a distinct audio/lyrics file path.");
 
             try
             {
-                using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                var hash = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
-                if (!string.Equals(hash, item.AudioSha256, StringComparison.OrdinalIgnoreCase))
+                using var audioStream = new FileStream(audioPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                var audioHash = Convert.ToHexString(SHA256.HashData(audioStream)).ToLowerInvariant();
+                if (!string.Equals(audioHash, item.AudioSha256, StringComparison.OrdinalIgnoreCase))
                 {
                     errors.Add("Audio hash differs from manifest.");
                     continue;
                 }
-                if (!seenHashes.Add(hash))
+                if (!seenAudioHashes.Add(audioHash))
                     errors.Add("Each recording must have a distinct audio SHA-256.");
+
+                var lyricsBytes = File.ReadAllBytes(lyricsPath);
+                var lyricsText = new UTF8Encoding(false, true).GetString(lyricsBytes);
+                if (string.IsNullOrWhiteSpace(lyricsText))
+                {
+                    errors.Add("Lyrics file must contain non-empty UTF-8 text.");
+                    continue;
+                }
+                var lyricsHash = Convert.ToHexString(SHA256.HashData(lyricsBytes)).ToLowerInvariant();
+                if (!string.Equals(lyricsHash, item.LyricsSha256, StringComparison.OrdinalIgnoreCase))
+                    errors.Add("Lyrics hash differs from manifest.");
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or DecoderFallbackException)
             {
-                errors.Add("Audio file could not be read safely: " + ex.Message);
+                errors.Add("Audio or lyrics file could not be read safely: " + ex.Message);
             }
         }
 
@@ -115,6 +147,7 @@ public static class BenchmarkCorpusManifestValidator
         string pathPrefix,
         StringComparison comparison,
         string relativePath,
+        string label,
         out string fullPath,
         out string error)
     {
@@ -122,7 +155,7 @@ public static class BenchmarkCorpusManifestValidator
         error = "";
         if (string.IsNullOrWhiteSpace(relativePath) || Path.IsPathRooted(relativePath))
         {
-            error = "Audio path must be a non-empty relative path.";
+            error = label + " path must be a non-empty relative path.";
             return false;
         }
 
@@ -131,7 +164,7 @@ public static class BenchmarkCorpusManifestValidator
             string.IsNullOrWhiteSpace(segment) || segment == "." || segment == ".." ||
             segment.Contains(':') || segment.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
         {
-            error = "Audio path contains an invalid segment or traversal.";
+            error = label + " path contains an invalid segment or traversal.";
             return false;
         }
 
@@ -140,7 +173,7 @@ public static class BenchmarkCorpusManifestValidator
             fullPath = Path.GetFullPath(Path.Combine(new[] { root }.Concat(segments).ToArray()));
             if (!fullPath.StartsWith(pathPrefix, comparison))
             {
-                error = "Audio path escapes corpus root.";
+                error = label + " path escapes corpus root.";
                 return false;
             }
 
@@ -151,14 +184,14 @@ public static class BenchmarkCorpusManifestValidator
                 var attributes = File.GetAttributes(current);
                 if ((attributes & FileAttributes.ReparsePoint) != 0)
                 {
-                    error = "Audio path cannot traverse symlinks/reparse points.";
+                    error = label + " path cannot traverse symlinks/reparse points.";
                     return false;
                 }
 
                 var isFile = index == segments.Length - 1;
                 if (isFile ? !File.Exists(current) : !Directory.Exists(current))
                 {
-                    error = isFile ? "Audio file does not exist." : "Audio path directory does not exist.";
+                    error = isFile ? label + " file does not exist." : label + " path directory does not exist.";
                     return false;
                 }
             }
@@ -166,7 +199,7 @@ public static class BenchmarkCorpusManifestValidator
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            error = "Audio path is invalid or inaccessible: " + ex.Message;
+            error = label + " path is invalid or inaccessible: " + ex.Message;
             return false;
         }
     }
