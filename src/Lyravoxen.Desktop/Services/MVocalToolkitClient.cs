@@ -67,9 +67,17 @@ public sealed class MVocalToolkitClient
             throw new ArgumentException("Selecione um modelo de alinhamento.", nameof(modelId));
         var payload = new
         {
-            items = new[] { new { path = Path.GetFullPath(audioPath), text = lyrics.Trim() } },
+            input = new
+            {
+                items = new[] { new { path = Path.GetFullPath(audioPath), text = lyrics.Trim() } }
+            },
             model = modelId,
-            language
+            language,
+            output = new
+            {
+                formats = new[] { "htk", "textgrid", "json" },
+                return_labels = true
+            }
         };
         using var response = await _http.PostAsJsonAsync(new Uri(_baseUri, "align"), payload, token).ConfigureAwait(false);
         var raw = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
