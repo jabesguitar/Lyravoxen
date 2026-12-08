@@ -48,8 +48,15 @@ public static class AtomicRuntimePromotion
    if(rollbackErrors.Count>0) throw new AggregateException("A promoção falhou e o rollback encontrou erros; preserve os diretórios .rollback-* para recuperação.",new[]{promotionError}.Concat(rollbackErrors));
    ExceptionDispatchInfo.Capture(promotionError).Throw(); throw;
   }
-  if(Directory.Exists(backupDirectory)){try{Directory.Delete(backupDirectory,true);}catch{}}
-  if(File.Exists(backupManifest)){try{File.Delete(backupManifest);}catch{}}
+  if(Directory.Exists(backupDirectory) && File.Exists(backupManifest))
+  {
+   try
+   {
+    Directory.Delete(backupDirectory,true);
+    File.Delete(backupManifest);
+   }
+   catch { }
+  }
  }
     public static bool RecoverInterruptedPromotion(
         string activeDirectory,
