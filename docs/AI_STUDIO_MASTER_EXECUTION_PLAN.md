@@ -439,3 +439,12 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Acrescentar ao job Windows build uma execução de `tests/Lyravoxen.OfflineTests` em Windows antes de publicar artefatos.
 - Cobrir as mesmas operações de rename/move, quarentena e recuperação no filesystem Windows/NTFS, além do teste Ubuntu já existente.
 - Não alterar layout nem código funcional; gate adicional de compatibilidade Windows.
+
+
+## Lote J15 — gate transacional nativo Windows/NTFS (08/12/2026)
+- Meta: executar os mesmos OfflineTests que cobrem J12/J14 em Windows antes de publicar o aplicativo. O job Ubuntu já executa a suíte; isso não valida semântica de File.Move/Directory.Move/quarentena no NTFS.
+- Mudança mínima planejada: inserir um passo no job `build`, após Setup .NET (ou após Restore), chamando `dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj -c Release`. Nenhum arquivo de produção, XAML, layout, player ou timeline será alterado.
+- Gate: sucesso em cloud-worker-tests (Ubuntu), OfflineTests no Windows, WPF publish, asset integrity, TimelineTests, portable ZIP e installer; obter três artefatos por variante.
+- Sequência: Equipe primeiro, depois Principal; aguardar CI terminar antes de atualizar a próxima branch devido a `concurrency.cancel-in-progress=true`.
+- Critério de aceite: recuperar manifesto isolado, recuperar par íntegro, quarentenar runtime novo inválido, limpar backup somente quando ativo válido e preservar backup incompleto no runner Windows. Capturar saída de teste e SHA/run correspondentes.
+- J15 não aumenta score musical. Score permanece 92/100 até corpus cantado PT-BR autorizado, dupla anotação independente, adjudicação, métricas e teste físico Windows/Holyrics.
