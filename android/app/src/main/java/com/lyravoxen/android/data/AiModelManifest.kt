@@ -66,9 +66,9 @@ object AiModelManifestValidator {
             uri.host.isNullOrBlank() || uri.userInfo != null
     }
 
-    const val MAX_MODEL_BYTES = 4L * GIB
     const val MIB = 1024L * 1024L
     const val GIB = 1024L * MIB
+    const val MAX_MODEL_BYTES = 4L * GIB
 }
 
 enum class AiRuntimeBackend { CPU, XNNPACK, NNAPI }
