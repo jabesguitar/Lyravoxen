@@ -149,12 +149,27 @@ public partial class MainWindow
             var grid = new Grid();
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var query = new TextBox { MinHeight = 38, FontSize = 14, Padding = new Thickness(8), ToolTip = "Pesquise músicas, letras, Bíblia, referências ou assuntos gerais." };
+            var searchScopeSelector = new System.Windows.Controls.ComboBox
+            {
+                MinHeight = 38, Width = 156, Margin = new Thickness(8, 0, 0, 0),
+                VerticalContentAlignment = VerticalAlignment.Center,
+                ToolTip = "Escolha o tipo de pesquisa."
+            };
+            searchScopeSelector.Items.Add("Pesquisa geral");
+            searchScopeSelector.Items.Add("Música e letras");
+            searchScopeSelector.Items.Add("Referências bíblicas");
+            searchScopeSelector.SelectedIndex = 0;
             var search = new Button { Content = "Pesquisar na internet", Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(8, 0, 0, 0) };
-            DockPanel.SetDock(search, Dock.Right);
-            row.Children.Add(search);
+            Grid.SetColumn(searchScopeSelector, 1);
+            Grid.SetColumn(search, 2);
             row.Children.Add(query);
+            row.Children.Add(searchScopeSelector);
+            row.Children.Add(search);
             grid.Children.Add(row);
             var browser = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(2, 10, 24) };
             Grid.SetRow(browser, 1);
@@ -163,7 +178,13 @@ public partial class MainWindow
             {
                 if (string.IsNullOrWhiteSpace(query.Text)) return;
                 await browser.EnsureCoreWebView2Async();
-                browser.CoreWebView2.Navigate("https://www.google.com/search?q=" + Uri.EscapeDataString(query.Text));
+                var suffix = searchScopeSelector.SelectedIndex switch
+                {
+                    1 => " música letra",
+                    2 => " referência bíblica",
+                    _ => ""
+                };
+                browser.CoreWebView2.Navigate("https://www.google.com/search?q=" + Uri.EscapeDataString(query.Text + suffix));
             }
             search.Click += async (_, _) => await Run();
             query.KeyDown += async (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; await Run(); } };
