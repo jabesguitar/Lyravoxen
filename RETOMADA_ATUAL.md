@@ -2024,3 +2024,11 @@ CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃ
 - Workflow CPU compatibility Equipe #6 / `48001471192` e Principal #7 / `48001586006` concluíram SUCCESS. Os testes comprovam instalação/carregamento do checkpoint em Windows CPU e controle negativo; não comprovam precisão em canto.
 - Próxima proposta: congelar versões reais de dependências Python, registrar snapshot/sha no manifesto e validar integridade/reparo offline. As versões devem ser extraídas dos logs atuais antes de codificar, não copiadas por suposição.
 - Não iniciar J13 até J12 obter CI Windows SUCCESS nos dois SHAs e os artefatos correspondentes; preservar o estado em andamento.
+
+
+## J12 — segunda causa identificada na CI Windows (08/12/2026)
+- Correção dos fixtures confirmada: OfflineTests passou em ambas as branches nos runs #2954/#2955.
+- Cloud-worker-tests COMPLETED/SUCCESS nos dois runs; Help coverage, testes de formulário e página remota móvel passaram.
+- Build Windows #2954 Equipe / `48001844151` e #2955 Principal / `48001864311` falharam no compile por ausência de `using System.IO;` em `AtomicRuntimePromotion.cs` (`File`, `Directory`, `FileNotFoundException` não resolvidos). Causa localizada e limitada ao novo helper; não há evidência de regressão em layouts ou outras áreas.
+- Próxima correção pré-registrada: adicionar imports explícitos `System.IO` e `System.Linq` ao helper (não depender de implicit usings do projeto WPF), repetir uma compilação por branch e validar artefatos. Manter warnings preexistentes fora do escopo.
+- CPU compatibility Equipe #6 / `48001471192` e Principal #7 / `48001586006`: SUCCESS, com modelo CTC PT-BR carregado em CPU, FFmpeg/WAV decode e controle negativo de silêncio rejeitado.
