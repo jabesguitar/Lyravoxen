@@ -2461,3 +2461,9 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Run #2987 / `48080371640`, SHA `d44fce129c936df424ddb695f1646d754402856b`, falhou apenas no teste antigo de recuperação que ainda esperava limpeza de backup completo quando o ativo era válido. O novo teste de preservação passou; OfflineTests interrompeu antes dos demais jobs.
 - Corrigido em `fc61cfc69c81942807be1952d3146527db8e0dd2`: expectativa do cenário de retry agora exige preservar o par rollback completo e íntegro quando ativo já é válido, alinhada à política fail-safe implementada em `7e63def`.
 - Novo push deve disparar CI #2988; aguardar e validar antes de novo lote. Não alterar outra branch enquanto concurrency cancela execuções.
+
+
+## Correção adicional J19 — assertion duplicado restante (08/12/2026)
+- Run #2988 / `48080585003` falhou no teste `J19 limpa par de rollback completo...`; log revelou que a asserção antiga permaneceu num segundo fixture `cleanup-retry`, apesar de a primeira ocorrência ter sido atualizada. A asserção nova para preservar backup passou.
+- Corrigida a segunda ocorrência no commit `13992c3df99111c3f3d392a243d5e4798409da60`: agora exige `RecoverInterruptedPromotion` retornar false e preservar diretório de backup + manifesto quando runtime ativo já é válido.
+- Aguardar CI nova (próximo run #2989 esperado), sem outros pushes de código até ficar terminal.
