@@ -1,5 +1,12 @@
 
 
+## N7.1 — trust gate de manifesto e correção de namespace a portar (08/12/2026)
+
+- Principal #3071 passou cloud-worker-tests 21/21, mas build falhou por ausência de using System.IO no novo AutonomousAlignmentOrchestrator.cs (File/Path/Directory/FileStream/IOException).
+- A Equipe já recebeu a correção e endurecimento: using System.IO + IAlignmentEngineTrustProvider obrigatório para executar adapter. Hashes de código/modelo declarados pelo próprio adapter não bastam; sem provedor confiável de manifesto, engine fica inelegível com reason code. O teste usa provider fake apenas para provar o filtro, nunca para atestar áudio.
+- Portar para Principal somente as alterações do orquestrador e do teste N7, preservando o csproj e fixtures originais restaurados do HEAD validado 8244d382.
+
+
 ## N7.1/N7.2 — falha de build Windows identificada (08/12/2026)
 
 - Principal #3071 / run 48178819789: cloud-worker-tests SUCCESS 21/21; build Windows FAILED por falta de using System.IO em AutonomousAlignmentOrchestrator.cs (File, Path, Directory, FileStream, IOException não resolvidos). O erro está no arquivo novo, não em serviços preexistentes.
