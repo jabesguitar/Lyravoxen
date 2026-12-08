@@ -323,3 +323,10 @@ Pedido: avançar benchmark S1 sem inventar corpus ou resultados. Proposta técni
 - Limite explícito: executor cria processo filho, mas não é sandbox OS; CPU/RAM/job object e ACL/low-integrity/AppContainer ainda requerem hardening Windows. Não conecta automaticamente outro engine nem integra fallback em produção. Contrato fonético não prova que o modelo gera evidência fonética confiável. V1 rollback restaura somente manifesto, não executáveis/pesos. S1-B valida o pacote, não gera rótulos nem métricas.
 - Score permanece 92/100. Faltam três gravações autorizadas, seis execuções (duas por arquivo), duas anotações independentes e adjudicação por gravação, benchmark humano/acústico, e ensaio físico Windows/Holyrics.
 - Próximo passo: validar CI exata de cada SHA. Corrigir somente falhas reais. Depois integrar E1 com o WhisperX atual e a UI de revisão sem mudar layout; implementar limites nativos Windows e restauração/rollback de payload; completar D2-D apenas com backend que emita fronteiras fonéticas validadas.
+
+
+## Registro de CI — teste remoto móvel assíncrono (2026-12-08)
+- Principal #2824: cloud-worker-tests e build SUCCESS; artefatos gerados.
+- Equipe #2826: falha isolada em `tests/js/phone.test.mjs`, assertion de sincronização exata (217 ok, 1 falha); build não executado por dependência.
+- A investigação aponta condição de corrida no teste: o estado inicial oculto de `confirmbox` satisfaz a espera antes de `pollLive()` renderizar o status. Pré-registrado aguardar o texto do status no DOM. Não altera separação vocal, alinhador, runtime, launch ou layout.
+- Score permanece 92/100; testes UI não substituem benchmark acústico.
