@@ -632,6 +632,7 @@ await page.waitForFunction(()=>document.getElementById('reqlist').textContent.in
 ok((await text('reqlist')).includes('NEEDS REVIEW'),'Pedidos remoto mantém visível o aviso NeedsReview');
 S.next=mkNext('EXACT000001','Santo — Fernandinho','synced'); S.next.autoSync=true; S.checkingUntil=0; S.requests=[];
 await page.goto(base); await page.click('#t-live'); await page.waitForSelector('#app',{state:'visible'});
+await page.waitForFunction(()=>document.getElementById('nstatus').textContent.includes('Sincronização salva pronta'),null,{timeout:6000});
 await page.waitForFunction(()=>document.getElementById('confirmbox').style.display==='none');
 ok((await text('nstatus')).includes('Sincronização salva pronta'),'controle remoto indica sincronização de identidade exata pronta');
 ok(await page.locator('#confirmbox').evaluate(el=>getComputedStyle(el).display==='none'),'controle remoto não pede confirmação novamente para identidade exata');
