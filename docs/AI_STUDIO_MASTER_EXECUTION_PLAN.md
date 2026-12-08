@@ -212,3 +212,115 @@ CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃ
 - Próximo lote B2: serviço local isolado turbo-lyrics v0.1.0, commit upstream `6b5229ff22b2fb6b2d8b35b542c282f034aff8f2`, com Python 3.11, CPU, modelo wav2vec2 português já baixado pelo WhisperX em `WhisperXModels` (reutilizar, não duplicar 1.26 GB), cache offline e execução via EngineExecutorContract sem shell. O modelo é de ASR de fala/Common Voice, não treinado em canto; precisa teste real. Preferir vocal stem WAV; resultado permanece shadow/NeedsReview.
 - Criar smoke workflow Windows para validar import/dependências e carregar modelo local em CPU, pois upstream turbo-lyrics CI oficial testa Linux/macOS e não declara Windows. Não assumir compatibilidade Windows até esse teste.
 - Score permanece 92/100; parser sintético não acrescenta pontos de precisão acústica.
+
+
+## Lotes adicionais de execução em ciclo máximo — retomada #2950 (2026-12-08)
+
+### Ponto de partida verificado
+- Branch Equipe: `feature/ai-sync-equipe-right`; HEAD exato `1ef138fb87edc9ffb5975865c69ba8d89b19437a`.
+- Windows build #2950 / run `47998947125`: `completed/success`, commit `1ef138fb87edc9ffb5975865c69ba8d89b19437a`; jobs cloud-worker-tests e build concluídos com sucesso.
+- Artefatos não expirados: Equipe Windows x64 ID `16140602747` (88,101,850 bytes); Portable ID `16140327309` (88,101,025 bytes); Installer ID `16140756030` (62,617,484 bytes). Validade informada: 2027-03-08.
+- Commit #2950 separa `WordCue.Confidence` (correspondência lexical exata) de `WordCue.AlignmentScore` (score acústico/alinhamento devolvido pelo mVocalToolkit). A UI passa a rotular o último como score, não confiança.
+- A CI verde prova build/testes automatizados apenas para Equipe e para este SHA; ainda não prova gravações cantadas reais, teste físico de Windows/Holyrics nem valida a variante Principal.
+- `AGENTS.md`, o comando de retomada, plano mestre, progressão musical e política de release foram consultados. Os caminhos `docs/ANDROID_COMPLETION_ROADMAP.md` e `docs/CONTINUITY_AND_QUALITY_PROTOCOL.md` não existem nesta branch e ficam como lacunas explícitas; não presumir seu conteúdo.
+- O workflow `.github/workflows/windows-build.yml` usa `cancel-in-progress: true` por branch e ignora Markdown em `push`. Não empilhar commits/pushes na mesma branch enquanto CI funcional estiver ativa; commit exclusivamente documental não dispara Windows build.
+- Progresso musical permanece 92/100. Não conceder pontos por mera CI, parser, score lexical ou testes sintéticos.
+
+### Regras operacionais desta execução
+1. Preservar tudo que já funciona; mudança em comportamento existente somente quando necessária para um requisito explícito ou correção demonstrada por teste/bug reproduzível.
+2. Cada recurso novo/alterado deve ser avaliado nas duas variantes Windows. A mesma funcionalidade deve existir no Controle Remoto, com UI e navegação atuais preservadas.
+3. Toda mudança funcional deve receber documentação na Ajuda principal (F1/Ajuda) e documentação correspondente no controle remoto. Manter `tests/help_coverage.py` e testes da página remota como gates obrigatórios.
+4. Antes de cada lote funcional: registrar intenção/arquivos no histórico e retomada conforme AGENTS; após o lote, registrar diff, CI exata, erros, solução, arquivos/commits, artefatos e próximo passo.
+5. Não alterar geometrias, dimensões, margens, proporções, posições, ordem ou identidade dos layouts Principal à esquerda e Equipe à direita. Não copiar XAML entre branches.
+6. Não mexer em `main`, não mesclar, não misturar Android/APK/DeX/PhoneBox/ArteMica/quizzes.
+7. Não marcar capacidade como implementada só porque existe plano, catálogo ou protótipo. Só promover feature quando implementação, teste automatizado e smoke real pertinente forem comprovados.
+8. Não executar loops infinitos nem ações cegas. Usar loops finitos, idempotentes, com limite de tentativas, timeout, cancellation, detecção de mudança de SHA e parada diante de erro; sempre serializar commits no mesmo branch para respeitar concurrency.
+
+### Lotes novos — sequência executável
+
+**Lote J0 — Estado e integridade de release (read-only)**
+- Confirmar HEAD, workflow run, jobs, logs e artefatos de Equipe e Principal.
+- Comparar nomes/tamanhos/expiração dos artefatos com política oficial; verificar que não há build de SHA antigo sendo confundido com o atual.
+- Inspecionar status dos quatro entregáveis-alvo; identificar ausência de Principal e executar somente após determinar se existe run terminal aplicável.
+- Gate: mapa de evidência por branch/SHA; sem escrita de código.
+
+**Lote J1 — Separação lexical/acústica em todo o pipeline**
+- Pesquisar todos os usos de `WordCue.Confidence`, `AlignmentScore`, `LexicalCoverage`, `AcousticConfidence` e rótulos de UI/relatórios.
+- Garantir tipos nullability e convenção inequívoca: lexical match, alinhamento/score acústico bruto e confiança acústica calibrada são grandezas distintas.
+- Nenhuma métrica bruta deve ser apresentada como probabilidade calibrada; ausência de métrica significa N/D, não zero inventado.
+- Testar parser mVocalToolkit com campo confidence ausente, nulo, zero, NaN/infinito, score fora da escala, palavra com mismatch, texto exato, sequência fora de ordem e timeline inválida.
+- Portar/validar na Principal; Help/F1 e remote help devem explicar a distinção.
+
+**Lote J2 — Contrato e catálogo mVocalToolkit**
+- Consultar capabilities/languages/engines/models em runtime, com timeout, cancelamento e resposta parcial segura.
+- Mapear engine/modelo por idioma, tipo de áudio (speech/singing), capacidade e licença dos pesos. Não fixar IDs que o servidor não anuncia.
+- Isolar catálogo e diagnósticos em serviço; localhost somente, sem expor endpoints para a rede.
+- Testar servidor ausente, versão incompatível, HTTP 4xx/5xx, JSON incompleto, job expirado/cancelado e retorno com schema inválido.
+- Manter resultados no modo preview/NeedsReview; não conectar automaticamente à timeline.
+
+**Lote J3 — Alinhamento de canto em modo sombra (sem promoção automática)**
+- Implementar harness comparativo para WhisperX, mVocalToolkit engines disponíveis e turbo-lyrics apenas quando serviço/fixtures já estiverem presentes.
+- Reutilizar modelos em cache quando hash e revisão coincidirem; não duplicar downloads grandes nem baixar sem consentimento.
+- Distinguir fala vs canto e classificar cada checkpoint por proveniência/licença/treino.
+- Resultado comparativo: coverage lexical, alignment score bruto, fronteiras, monotonicidade, drift, omissions/insertions, duração e recurso consumido.
+- Rejeitar consenso cego; discrepâncias ou baixa confiança ficam NeedsReview.
+- Gate acústico requer 3 gravações autorizadas PT-BR, 2 anotadores independentes e adjudicação.
+
+**Lote J4 — Player clock, prévia 1 segundo e timeline**
+- Auditar fonte de relógio da mídia e sincronismo real de play/pause/resume/seek/buffer/reconnect/speed/volume/troca de faixa.
+- Validar pré-entrada visual configurável (default 1000 ms, limite documentado) sem antecipar áudio.
+- Cobrir anacruse, introdução instrumental, melisma, sustentação, pausa, refrão repetido, ponte/final e seek para frente/trás.
+- Preservar offsets salvos e conteúdo original; correção sem evidência deve ser reversível e NeedsReview.
+
+**Lote J5 — Orquestrador único e quatro entry points**
+- Inventariar Ao Vivo, Próxima Música, Pedidos, Biblioteca offline e caminho de importação.
+- Integrar/adaptar serviço comum existente sem construir alinhadores duplicados.
+- Idempotência por VideoId + fingerprint acústico + versão/modelo + letra; mesma gravação gera o mesmo artefato de timeline.
+- Não usar timestamp de uma versão diferente da gravação; dados ambíguos pedem revisão.
+- Falha de rede deve degradar para modo offline disponível; preservar operações atuais.
+
+**Lote J6 — Controle remoto e Ajuda como parte da entrega**
+- Para toda ação musical/IA adicionada, localizar affordance correspondente no controle remoto atual e expor apenas funções seguras/necessárias ao telefone.
+- Não redesenhar controles nem outras áreas remotas; manter autorização/token e loopback/rede conforme política.
+- Adicionar HelpItem claro para cada fluxo/estado/erro e seção de ajuda remota.
+- Exigir Help coverage + testes mobile/page + paridade dos contratos em ambas as variantes.
+
+**Lote J7 — B2 evidência acústica in-app**
+- Criar fluxo guiado dentro do app para selecionar 3 gravações autorizadas, letra exata, duas anotações humanas independentes, duas execuções por gravação e adjudicação.
+- Coletar mediana/P95, coverage, omissions, insertions, boundary error, drift por seção/ocorrência, duração, CPU/RAM/VRAM e status de medida.
+- Guardar pacote reproduzível com hashes e versão dos motores; sanitizar conteúdo pessoal por padrão.
+- TESTAR REAL fica desabilitado até pré-requisitos reais estarem completos; nenhum score é promovido antes de evidência.
+
+**Lote J8 — Gerenciador Upgrade seguro**
+- Manifesto com versão imutável, origem, SHA/digest, assinatura quando publicada, licença do código e pesos, dependências, idioma, capabilities, hardware e changelog.
+- Verificação opt-in; stable default e beta/experimental separados; staging, validação, smoke, promoção atômica, versão anterior e rollback.
+- Nunca interromper engine em uso, sobrescrever silenciosamente, executar workflows arbitrários ou baixar dezenas de GB sem confirmação.
+- Testes de rollback, downgrade, metadata expirada, hash inválido, arquivo malicioso/traversal e falha parcial.
+
+**Lote J9 — IA multimídia sob demanda**
+- Completar Pesquisa/Imagem/Vídeo/Animação apenas com runtime/modelo realmente instalado e compatível com hardware.
+- Testar ComfyUI health/start/stop/queue/cancel/recovery e workflows allowlisted; vídeo exige perfil VRAM/armazenamento verificado.
+- Separar runtime visual do runtime musical; offline não chama rede.
+- UI não deve prometer saída se modelo/engine não está disponível.
+
+**Lote J10 — Matriz final das duas variantes**
+- Portagem seletiva de serviços/testes para Principal e Equipe.
+- Comparar XAML protegido antes/depois e confirmar layouts esquerdo/direito preservados.
+- Build e testes de cada SHA exato; gerar 4 artefatos padrão e revisar nomes, IDs, tamanho e expiração.
+- Smoke test manual Windows 10/11 e Holyrics permanece pendente até executado fisicamente.
+
+**Lote J11 — Fechamento e retomada**
+- Atualizar scorecard ponderado somente com provas verificadas.
+- Atualizar Ajuda, testes, roadmap, RETOMADA_ATUAL, MEMORIA_CONTINUA e comando.
+- Produzir instrução de teste simples em português brasileiro e link da compilação mais recente.
+- Gerar próximo comando apontando para último SHA/run/artifacts e lotes ainda abertos.
+
+### Lógica de execução em ciclos/loops finitos
+- Um ciclo pode processar vários itens independentes de auditoria/read-only em paralelo, mas alterações em arquivos dependentes e commits do mesmo branch devem ser serializados.
+- Para cada branch, ciclo recomendado: (a) read-only audit; (b) escolher no máximo 1–2 lotes com dependências satisfeitas; (c) pre-registro documental; (d) implementar testes e código; (e) executar testes possíveis; (f) CI exata; (g) revisar artefatos e diff; (h) atualizar estado.
+- Tentar novamente somente falhas transitórias identificadas, até 2 retries por ação, com backoff/timeout; nunca repetir write quando o resultado é incerto sem verificar HEAD.
+- Parar quando: CI relevante ativa, falha não diagnosticada, requisito depende de dados físicos do usuário, próximo passo requer consentimento/compra/download grande, ou capacidade da sessão se esgotar. Ao parar, preservar checkpoint e comando de retomada.
+- Objetivo: maximizar ações úteis por sessão, não maximizar número de chamadas sem qualidade ou criar builds redundantes.
+
+### Comando de retomada atualizado
+Ao receber uma compilação/log novo, verificar novamente os dois branches e iniciar no próximo lote não concluído; esta referência #2950 é um checkpoint histórico, não uma âncora imutável.
