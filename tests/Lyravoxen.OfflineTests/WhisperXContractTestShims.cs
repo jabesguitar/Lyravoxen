@@ -7,6 +7,8 @@ namespace Lyravoxen.Services;
 internal static class WhisperXSetupService
 {
     public static string SettingsPath => Path.Combine(Path.GetTempPath(), "lyravoxen-whisperx-contract-test.json");
+    public static string DataRoot => Path.Combine(Path.GetTempPath(), "lyravoxen-whisperx-test-data");
+    public static bool IsPrepared => false;
 }
 
 internal static class LyricsPreviewService
