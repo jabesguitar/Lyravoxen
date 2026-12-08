@@ -18,6 +18,7 @@ object BenchmarkCorpusManifestValidator {
         resolver: CorpusDocumentResolver
     ): BenchmarkCorpusValidation {
         if (manifest == null) return invalid("Manifest is required.")
+        if (!resolver.isLocalOnly) return invalid("Benchmark corpus must use a local-only document provider.")
         val errors = mutableListOf<String>()
 
         if (manifest.schemaVersion != REQUIRED_SCHEMA_VERSION)
