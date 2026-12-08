@@ -1595,3 +1595,18 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - CPU compatibility Principal #13 / run `48007473291`: COMPLETED/SUCCESS com os mesmos sinais de validação e mesmas versões.
 - O PowerShell agora verifica `$LASTEXITCODE` após cada instalação e `pip check`; o teste offline também confirma que o lock contém `typing-extensions==4.16.0`.
 - Gates CPU/lock J13 passaram nas duas variantes. Windows builds lock-specific #2962 / `48007390581` e #2963 / `48007473252` ainda estavam em execução na última consulta; aguardar sucesso e inspecionar os seis artefatos antes de fechar J13.
+
+
+## J13 concluído — lock de dependências e proveniência validados (08/12/2026)
+- Código final Principal: `4a80e120fb9554bb08ec48e421d0bcaebd1136df`.
+- CPU compatibility #13 / run `48007473291`: COMPLETED/SUCCESS no venv aninhado, com lock versionado, pip 26.3, `typing-extensions==4.16.0`, validação de todas as versões, pip check, carregamento CTC PT-BR, FFmpeg/WAV e rejeição de silêncio.
+- Windows build #2963 / run `48007473252`: COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS.
+- Artefatos Principal #2963:
+  - Windows x64 ID `16144066887`, 88,080,633 bytes, SHA-256 `ab0a4f585f08dd9f16ee33e5219f85df4279747945817c10a3a89c5b2226dc35`.
+  - Portable ID `16143587938`, 88,078,628 bytes, SHA-256 `1839e5e8808061a0052a18850d4cb55deaae2ae4bc838f92636d14eeb5f15db4`.
+  - Installer ID `16142699877`, 62,600,725 bytes, SHA-256 `6ae2d3293fe97c46a0d9b3f7fd3c5b5de27a5e7221d3e1a7b66008815513f749`.
+- Manifest schema 2 registra SHA-256 do lock e snapshot `pip freeze --all`, além do perfil CPython 3.11 / Windows x64 / pip 26.3. `IsPrepared` recusa lock/snapshot ausentes ou alterados.
+- O workflow de compatibilidade foi atualizado para usar o mesmo venv aninhado do aplicativo, lock versionado e checagem explícita de exit codes.
+- J13 aprovado nas gates CI/CPU; não representa prova de precisão acústica em canto real. Score permanece 92/100.
+- Próximo lote: J14 recuperação após interrupção no meio da promoção transacional; pré-registrado, ainda não implementado.
+
