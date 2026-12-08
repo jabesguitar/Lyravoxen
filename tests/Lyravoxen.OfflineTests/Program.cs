@@ -1920,6 +1920,161 @@ finally
     try { Directory.Delete(root, true); } catch { }
 }
 
+
+static void TestAutonomousAlignmentEvidenceContracts()
+{
+    const string audioHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const string lyricsHash = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    const string modelHash = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+    const string calibration = "ptbr-singing-cal-v1";
+    var now = DateTimeOffset.UtcNow;
+    var lyrics = "Graça que me alcançou\nCristo me salvou";
+    var words = new List<WordCue>
+    {
+        new() { StartSeconds = 0.2, EndSeconds = 0.8, Text = "Graça", Confidence = 1 },
+        new() { StartSeconds = 0.9, EndSeconds = 1.4, Text = "que", Confidence = 1 },
+        new() { StartSeconds = 1.5, EndSeconds = 2.1, Text = "me", Confidence = 1 },
+        new() { StartSeconds = 2.2, EndSeconds = 3.0, Text = "alcançou", Confidence = 1 },
+        new() { StartSeconds = 3.2, EndSeconds = 3.8, Text = "Cristo", Confidence = 1 },
+        new() { StartSeconds = 3.9, EndSeconds = 4.4, Text = "me", Confidence = 1 },
+        new() { StartSeconds = 4.5, EndSeconds = 5.5, Text = "salvou", Confidence = 1 }
+    };
+    AlignmentEngineCapability Engine(string id) => new(
+        id, "1.0.0", id + "-pt", "rev-1", "MIT", "Apache-2.0",
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "pt-BR" },
+        true, true, true, true, true, true);
+    AlignmentCandidate Candidate(string id) => new(
+        id, id, "1.0.0", id + "-pt", "rev-1",
+        audioHash, lyricsHash, modelHash, "pt-BR",
+        AlignmentCandidateStatus.Succeeded, true, true, 10,
+        words.Select(word => new WordCue
+        {
+            StartSeconds = word.StartSeconds, EndSeconds = word.EndSeconds,
+            Text = word.Text, Confidence = word.Confidence
+        }).ToArray(),
+        new[]
+        {
+            new AlignmentCandidateMetric(AlignmentEvidenceDimension.Acoustic, 0.95, "normalized", calibration),
+            new AlignmentCandidateMetric(AlignmentEvidenceDimension.Structural, 1.0, "ratio", calibration),
+            new AlignmentCandidateMetric(AlignmentEvidenceDimension.Temporal, 0.98, "normalized", calibration)
+        });
+    AlignmentEvidenceBundle Bundle() => new(
+        1, "recording-ptbr-01", audioHash, lyricsHash, "pt-BR", 10,
+        AlignmentEvidenceValidator.CountWords(lyrics), lyrics,
+        new[] { Engine("engine-a"), Engine("engine-b") },
+        new[] { Candidate("engine-a"), Candidate("engine-b") },
+        calibration, true, now);
+
+    var valid = Bundle();
+    var validResult = AlignmentEvidenceValidator.Validate(valid);
+    Assert(validResult.IsValid, "N6 aceita pacote de evidências estruturalmente íntegro");
+
+    var badAudio = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a") with { AudioSha256 = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" }, Candidate("engine-b") }
+    };
+    Assert(!AlignmentEvidenceValidator.Validate(badAudio).IsValid &&
+           AlignmentEvidenceValidator.Validate(badAudio).Errors.Contains("candidate_audio_identity_mismatch"),
+        "N6 rejeita candidato alinhado em áudio diferente");
+
+    var badLyrics = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a") with { LyricsSha256 = audioHash }, Candidate("engine-b") }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(badLyrics).Errors.Contains("candidate_lyrics_identity_mismatch"),
+        "N6 rejeita candidato alinhado em revisão de letra diferente");
+
+    var badModelLicense = Bundle() with
+    {
+        AvailableEngines = new[] { Engine("engine-a") with { ModelLicenseSpdx = "unknown" }, Engine("engine-b") }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(badModelLicense).Errors.Contains("engine_license_unknown"),
+        "N6 rejeita engine ou modelo com licença desconhecida");
+
+    var badModelRevision = Bundle() with
+    {
+        AvailableEngines = new[] { Engine("engine-a") with { ModelRevision = "" }, Engine("engine-b") }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(badModelRevision).Errors.Contains("engine_identity_incomplete"),
+        "N6 exige revisão fixada do modelo");
+
+    var badDuration = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a") with { AudioDurationSeconds = double.NaN }, Candidate("engine-b") }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(badDuration).Errors.Contains("candidate_duration_mismatch"),
+        "N6 rejeita duração não finita");
+
+    var badTimeline = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a") with
+            {
+                Words = new[] { new WordCue { StartSeconds = 5, EndSeconds = 4, Text = "inválido" } }
+            }, Candidate("engine-b") }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(badTimeline).Errors.Contains("candidate_timeline_invalid"),
+        "N6 rejeita timeline fora de ordem ou intervalo inválido");
+
+    var badMetric = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a") with
+            {
+                Metrics = new[] { new AlignmentCandidateMetric(AlignmentEvidenceDimension.Acoustic, double.NaN, "ratio", calibration) }
+            }, Candidate("engine-b") }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(badMetric).Errors.Contains("candidate_metric_invalid"),
+        "N6 rejeita métrica NaN");
+
+    var blockedNoHoldout = Bundle() with { HasPreRegisteredHoldoutEvidence = false };
+    var noHoldoutDecision = AutonomousAlignmentPromotionPolicy.Evaluate(blockedNoHoldout, "engine-a", calibration);
+    Assert(noHoldoutDecision.Status == AlignmentPromotionStatus.Blocked &&
+           noHoldoutDecision.FailedGates.Contains("holdout_evidence_missing") &&
+           !noHoldoutDecision.CanApplyAutomatically,
+        "N6 não promove sem benchmark holdout pré-registrado");
+
+    var blockedWrongCalibration = Bundle();
+    var wrongCalibrationDecision = AutonomousAlignmentPromotionPolicy.Evaluate(
+        blockedWrongCalibration, "engine-a", "other-calibration");
+    Assert(wrongCalibrationDecision.Status == AlignmentPromotionStatus.Blocked &&
+           wrongCalibrationDecision.FailedGates.Contains("calibration_id_mismatch"),
+        "N6 não usa calibração de benchmark diferente");
+
+    var blockedOneEngine = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a"), Candidate("engine-b") with { IsIndependentEvidenceSource = false } }
+    };
+    var oneEngineDecision = AutonomousAlignmentPromotionPolicy.Evaluate(blockedOneEngine, "engine-a", calibration);
+    Assert(oneEngineDecision.FailedGates.Contains("independent_engine_count_insufficient"),
+        "N6 exige evidências independentes de mais de uma engine");
+
+    var incompleteCandidate = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a") with
+            {
+                Metrics = new[] { new AlignmentCandidateMetric(AlignmentEvidenceDimension.Lexical, 0.99, "ratio", calibration) }
+            }, Candidate("engine-b") }
+    };
+    var incompleteDecision = AutonomousAlignmentPromotionPolicy.Evaluate(incompleteCandidate, "engine-a", calibration);
+    Assert(incompleteDecision.Status == AlignmentPromotionStatus.Blocked &&
+           incompleteDecision.FailedGates.Contains("calibrated_acoustic_evidence_missing") &&
+           incompleteDecision.FailedGates.Contains("structural_validation_missing") &&
+           incompleteDecision.FailedGates.Contains("calibrated_temporal_evidence_missing"),
+        "N6 não confunde score lexical com confiança acústica/temporal calibrada");
+
+    var succeededWithRetryBlocked = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a"), Candidate("engine-b") with { Status = AlignmentCandidateStatus.TimedOut } }
+    };
+    var timeoutValidation = AlignmentEvidenceValidator.Validate(succeededWithRetryBlocked);
+    Assert(timeoutValidation.IsValid,
+        "N6 preserva timeout como estado diagnóstico sem contaminar identidade da evidência");
+
+    var decision = AutonomousAlignmentPromotionPolicy.Evaluate(valid, "engine-a", calibration);
+    Assert(decision.Status == AlignmentPromotionStatus.Approved && decision.CanApplyAutomatically &&
+           decision.EvidenceCandidateIds.Count == 2,
+        "N6 somente libera promoção quando todas as evidências calibradas e holdout estão presentes");
+}
+
 sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
 {
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
