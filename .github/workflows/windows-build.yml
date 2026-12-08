@@ -87,6 +87,9 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - name: Run transactional offline tests on Windows
+        run: dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj -c Release
+
       - name: Cache NuGet packages
         uses: actions/cache@v4
         with:
