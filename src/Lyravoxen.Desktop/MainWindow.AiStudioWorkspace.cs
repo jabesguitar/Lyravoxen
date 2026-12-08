@@ -208,7 +208,7 @@ public partial class MainWindow
             mvtActions.Children.Add(mvtCancel);
             mvtPanel.Children.Add(mvtActions);
             var mvtFilePath = new TextBlock { Text = "Nenhum áudio local selecionado.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) };
-            var mvtStatus = new TextBlock { Text = "Este teste não envia nada à projeção ao vivo.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+            var mvtStatus = new TextBlock { Text = "Este teste não envia nada à projeção. Para comparar motores, use o mesmo vocal stem WAV e a mesma letra.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
             mvtPanel.Children.Add(mvtFilePath);
             mvtPanel.Children.Add(mvtStatus);
             var mvtPreview = new TextBox
@@ -282,8 +282,70 @@ public partial class MainWindow
             string? mvtJobId = null;
             string? mvtJobAudioPath = null;
             string? mvtJobLyrics = null;
+            string? mvtJobAudioSha256 = null;
+            string? mvtJobLyricsSha256 = null;
             string? turboAudioPath = null;
+            string? turboJobAudioPath = null;
+            string? turboJobAudioSha256 = null;
+            string? turboJobLyricsSha256 = null;
+            MVocalToolkitAlignmentPreview? latestMvtPreview = null;
+            TurboLyricsAlignmentPreview? latestTurboPreview = null;
             CancellationTokenSource? turboOperationCancellation = null;
+
+            static async Task<string> ComputeAudioSha256Async(string path)
+            {
+                await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
+                    64 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                var hash = await System.Security.Cryptography.SHA256.HashDataAsync(stream);
+                return Convert.ToHexString(hash).ToLowerInvariant();
+            }
+
+            static string ComputeLyricsSha256(string lyrics) =>
+                Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                    System.Text.Encoding.UTF8.GetBytes(lyrics))).ToLowerInvariant();
+
+            void RenderPairedShadowComparison()
+            {
+                if (latestMvtPreview is null || latestTurboPreview is null)
+                    return;
+                if (!latestMvtPreview.CanReview || !latestTurboPreview.CanApply)
+                {
+                    turboStatus.Text = "Comparação pareada bloqueada: pelo menos um motor não passou seu gate individual. Ambos permanecem em NeedsReview.";
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(mvtJobAudioSha256) ||
+                    string.IsNullOrWhiteSpace(mvtJobLyricsSha256) ||
+                    string.IsNullOrWhiteSpace(turboJobAudioSha256) ||
+                    string.IsNullOrWhiteSpace(turboJobLyricsSha256))
+                {
+                    turboStatus.Text = "Comparação bloqueada: fingerprint de áudio/letra ausente.";
+                    return;
+                }
+
+                var report = LyricEngineShadowComparisonService.Compare(
+                    new LyricEngineShadowEvidence(latestMvtPreview.Engine, latestMvtPreview.Version,
+                        mvtJobAudioSha256, mvtJobLyricsSha256, latestMvtPreview.Words),
+                    new LyricEngineShadowEvidence(latestTurboPreview.Engine, latestTurboPreview.Version,
+                        turboJobAudioSha256, turboJobLyricsSha256, latestTurboPreview.Words));
+                var lines = new List<string>
+                {
+                    "",
+                    "COMPARAÇÃO PAREADA — mVocalToolkit × Turbo-Lyrics",
+                    "Áudio idêntico: " + (string.Equals(mvtJobAudioSha256, turboJobAudioSha256, StringComparison.OrdinalIgnoreCase) ? "SIM" : "NÃO"),
+                    "Letra idêntica: " + (string.Equals(mvtJobLyricsSha256, turboJobLyricsSha256, StringComparison.OrdinalIgnoreCase) ? "SIM" : "NÃO"),
+                    "Comparável: " + (report.IsComparable ? "SIM" : "NÃO"),
+                    "NeedsReview: SIM | Promoção automática: NÃO"
+                };
+                if (report.TimingComparison is { } comparison)
+                    lines.Add($"Palavras correspondentes: {comparison.MatchedWordCount} | faltantes: {comparison.MissingFromVocalCount} | extras: {comparison.ExtraInVocalCount} | drift: {comparison.CumulativeDriftMilliseconds?.ToString("0.0", CultureInfo.InvariantCulture) ?? "n/d"} ms");
+                if (report.ShadowReport?.Observations.FirstOrDefault() is { } observation)
+                    lines.Add($"Divergência lexical: {observation.HasLexicalDivergence} | divergência temporal: {observation.HasTimingDivergence}");
+                lines.AddRange(report.Issues);
+                turboPreview.Text += Environment.NewLine + string.Join(Environment.NewLine, lines);
+                turboStatus.Text = report.IsComparable
+                    ? "Comparação concluída. Resultado apenas diagnóstico; revisão humana obrigatória e timeline original preservada."
+                    : "Comparação bloqueada por identidade ou validação. Nenhum resultado foi aplicado.";
+            }
 
             void RenderMvtResult(MVocalToolkitJob job)
             {
@@ -295,6 +357,8 @@ public partial class MainWindow
                 try
                 {
                     var preview = MVocalToolkitResultParser.Parse(job.RawJson, mvtJobAudioPath, mvtJobLyrics);
+                    latestMvtPreview = preview;
+                    RenderPairedShadowComparison();
                     var lines = new List<string>
                     {
                         $"Motor: {preview.Engine} | modelo: {preview.Model} | versão: {preview.Version}",
@@ -342,6 +406,9 @@ public partial class MainWindow
                 if (dialog.ShowDialog() == true)
                 {
                     mvtAudioPath = dialog.FileName;
+                    latestMvtPreview = null;
+                    mvtJobAudioSha256 = null;
+                    mvtJobLyricsSha256 = null;
                     mvtFilePath.Text = mvtAudioPath;
                 }
             };
@@ -358,6 +425,9 @@ public partial class MainWindow
                 {
                     mvtJobAudioPath = Path.GetFullPath(mvtAudioPath);
                     mvtJobLyrics = mvtLyrics.Text;
+                    latestMvtPreview = null;
+                    mvtJobAudioSha256 = await ComputeAudioSha256Async(mvtJobAudioPath);
+                    mvtJobLyricsSha256 = ComputeLyricsSha256(mvtJobLyrics.Trim());
                     mvtPreview.Text = "Job enviado. Aguarde a conclusão e consulte o status para carregar palavras/fonemas.";
                     var job = await mvtClient.AlignAsync(mvtJobAudioPath, mvtJobLyrics, model.Id, "pt");
                     mvtJobId = job.Id;
@@ -405,6 +475,9 @@ public partial class MainWindow
                 if (dialog.ShowDialog() == true)
                 {
                     turboAudioPath = dialog.FileName;
+                    latestTurboPreview = null;
+                    turboJobAudioSha256 = null;
+                    turboJobLyricsSha256 = null;
                     turboAudioLabel.Text = turboAudioPath;
                     turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared;
                 }
@@ -449,8 +522,14 @@ public partial class MainWindow
                 turboPreview.Text = "Executando CTC em CPU. A timeline original permanece intacta...";
                 try
                 {
-                    var preview = await TurboLyricsLocalService.AlignReferenceAsync(turboAudioPath, mvtLyrics.Text,
+                    turboJobAudioPath = Path.GetFullPath(turboAudioPath);
+                    latestTurboPreview = null;
+                    turboJobAudioSha256 = await ComputeAudioSha256Async(turboJobAudioPath);
+                    turboJobLyricsSha256 = ComputeLyricsSha256(mvtLyrics.Text.Trim());
+                    var preview = await TurboLyricsLocalService.AlignReferenceAsync(turboJobAudioPath, mvtLyrics.Text,
                         new Progress<string>(message => turboStatus.Text = message), turboOperationCancellation.Token);
+                    latestTurboPreview = preview;
+                    RenderPairedShadowComparison();
                     var lines = new List<string>
                     {
                         "Gate: " + (preview.GatePassed ? "APROVADO" : "REPROVADO"),

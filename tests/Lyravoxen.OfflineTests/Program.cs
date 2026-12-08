@@ -1062,6 +1062,45 @@ var shadowEmpty = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", sha
 Assert(shadowEmpty.NeedsReview && shadowEmpty.Observations.Count == 0,
     "E1 shadow router safely handles no alternate engines");
 
+var pairedAudioHash = new string('a', 64);
+var pairedLyricsHash = new string('b', 64);
+var pairedOriginal = new LyricEngineShadowEvidence(
+    "mVocalToolkit", "1.0.0", pairedAudioHash, pairedLyricsHash, shadowOriginal);
+var pairedCandidateCues = shadowOriginal.Select(cue => new WordCue
+{
+    StartSeconds = cue.StartSeconds + 0.02,
+    EndSeconds = cue.EndSeconds + 0.02,
+    Text = cue.Text,
+    SectionId = cue.SectionId,
+    OccurrenceId = cue.OccurrenceId,
+    Layer = cue.Layer
+}).ToArray();
+var pairedCandidate = new LyricEngineShadowEvidence(
+    "turbo-lyrics", "0.1.0", pairedAudioHash, pairedLyricsHash, pairedCandidateCues);
+var pairedComparison = LyricEngineShadowComparisonService.Compare(pairedOriginal, pairedCandidate);
+Assert(pairedComparison.IsComparable && pairedComparison.NeedsReview && !pairedComparison.CanPromote &&
+       pairedComparison.ShadowReport is { NeedsReview: true } &&
+       pairedComparison.TimingComparison is { IsComparable: true },
+    "N3 compares two engines only for identical audio/lyrics and never promotes a candidate");
+
+var pairedWrongAudio = LyricEngineShadowComparisonService.Compare(
+    pairedOriginal, pairedCandidate with { AudioSha256 = new string('c', 64) });
+Assert(!pairedWrongAudio.IsComparable && pairedWrongAudio.NeedsReview && !pairedWrongAudio.CanPromote &&
+       pairedWrongAudio.Issues.Any(issue => issue.Contains("Audio fingerprints differ", StringComparison.Ordinal)),
+    "N3 blocks paired comparison when audio fingerprints differ");
+
+var pairedWrongLyrics = LyricEngineShadowComparisonService.Compare(
+    pairedOriginal, pairedCandidate with { LyricsSha256 = new string('d', 64) });
+Assert(!pairedWrongLyrics.IsComparable &&
+       pairedWrongLyrics.Issues.Any(issue => issue.Contains("Lyric fingerprints differ", StringComparison.Ordinal)),
+    "N3 blocks paired comparison when lyric revisions differ");
+
+var pairedMalformedHash = LyricEngineShadowComparisonService.Compare(
+    pairedOriginal, pairedCandidate with { AudioSha256 = "not-a-hash" });
+Assert(!pairedMalformedHash.IsComparable &&
+       pairedMalformedHash.Issues.Any(issue => issue.Contains("valid SHA-256", StringComparison.Ordinal)),
+    "N3 blocks malformed audio fingerprints");
+
 
 var occurrencesRepeated = LyricOccurrenceIndexer.Index("Santo, santo!\n\nSanto\n\nSanto");
 Assert(occurrencesRepeated.Count == 4 &&
