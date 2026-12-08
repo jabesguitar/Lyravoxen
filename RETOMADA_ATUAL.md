@@ -2473,3 +2473,13 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Run #2989 / `48080708105` falhou em `quarantineCleaned`: o teste ainda esperava excluir backup quando runtime ativo era válido. Os dois testes de retenção anteriores passaram.
 - Corrigido em `754b9a5d5767a5953dd2615fa5f11ac4c1aadc33`: o cenário `quarantineCleaned` agora exige que o backup de runtime e o manifesto `.rollback-*` permaneçam íntegros, alinhando todos os cenários com a decisão fail-safe.
 - Aguardar próximo run #2990 esperado e não empilhar novo código até o resultado terminal.
+
+
+## Novo escopo — botão único Atualizar acervo (08/12/2026)
+- Especificação criada em `docs/ACERVO_UPDATE_SPEC.md` no commit `71c75ffa855d1ac952c4f0069e59ccca78209131`.
+- Requisito: um único botão manual, incremental e idempotente; importar apenas novos/alterados; nunca apagar itens ausentes; preservar tempos, IDs internos, pastas, mídias e rascunhos; resumo final de novas/alteradas/iguais/pendentes/erros.
+- Holyrics: documentação oficial confirma `GetSongs` (v2.21+) e `GetLyrics`/`GetSong` (v2.19+), com slides, descrições, ordem, autor e copyright. Requer adicionar permissões explícitas ao token e fazer teste de leitura local.
+- Louvor JA: o exporter público encontrado só comprova tabela SQLite `MUSICAS(id,nome,album,url_instrumental)` e endpoint `open-song` para acionar reprodução; não prova que o texto da letra esteja acessível. Não alegar importação de letras até localizar API de leitura ou exportação autorizada.
+- Direitos: não há licença geral verificada para redistribuir os cinco hinários. Harpa Cristã e Cantor Cristão têm itens individuais em domínio público, mas não autorização para scraping/cópia em massa. Hinário para o Culto Cristão, Novo Cântico e Hinário Adventista exigem autorização/avaliação de edição; CPB reserva direitos sobre a plataforma adventista. Fonte por item/licença precisa ser preservada.
+- CI #2990 ainda em andamento no momento da auditoria: Ubuntu OfflineTests, static checks, IA parity, assets, Cloudflare, Chromium e formulário público passaram; mobile remote page estava em execução. Não iniciar push de código até #2990 terminal por cancel-in-progress. O commit da spec é apenas Markdown e não cancela o workflow.
+- Próximo: finalizar #2990; depois implementar GetSongs/GetLyrics + sincronizador transacional/deduplicação no código, testes unitários específicos e um único botão. Resolver a fonte de letras do Louvor JA com evidência, não por suposição. Implementação não concluída.
