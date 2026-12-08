@@ -438,3 +438,12 @@ Ao usuário enviar a última compilação/execução GitHub Actions, localizar o
 
 ## Correção de compilação OFFLINE-CHAT — 08/12/2026
 Os runs Windows #3017 (48143588302) e #3018 (48143598202) falharam no mesmo ponto: `LocalChatRuntimeService.cs(304,48)` não resolvia `StreamReader` (CS0246). Os testes cloud-worker passaram; publicação Windows foi interrompida no `dotnet publish`. Correção planejada e registrada antes da alteração: importar explicitamente `System.IO` no serviço local de chat nas duas branches, sem mudar comportamento. Reexecutar build e verificar os próximos erros até publicação/artefatos. A funcionalidade do chat continua NÃO validada por inferência real/offline.
+
+
+## Adendo de execução — 08/12/2026
+
+A retomada SYNC-S1 implementa a identidade estrutural de seções no indexador de ocorrências. Cabeçalhos de verso/refrão/ponte não são palavras cantadas; cada passagem por seção recebe SectionIndex próprio, preservando a identidade de refrões repetidos e offsets originais. A primeira CI revelou que a regex de cabeçalho não reconhecia a fixture; foi substituída por parser delimitador simples e o fixture foi corrigido para CRLF real. Ver detalhes e SHAs em RETOMADA_ATUAL.md.
+
+Pesquisa global adicionada em docs/AI_SYNC_GLOBAL_TECHNOLOGY_RESEARCH_2026-12-08.md. Prioridade técnica candidata: Qwen3-ASR 0.6B (canto/música com BGM e Português, Apache-2.0) para transcrição independente; Qwen3-ForcedAligner 0.6B (Português, mas documentado para fala) somente como candidato de timestamps a validar em canto; Turbo-Lyrics/mVocalToolkit como candidatos independentes; ensemble CTC e separação vocal com licenças/pesos revisados. Não incorporar código GPL/AGPL nem pesos NC sem decisão/licença compatível.
+
+Lacunas confirmadas: motores de alinhamento ainda estão em modo sombra e separados; não há separador neural real consumido pelo fluxo; Qwen3-ASR/ForcedAligner ainda não executam no aplicativo; chat local carece de inferência real automatizada com persistência/offline; atualização offline assinada e rollback pendentes. Não alterar geometria Principal/Equipe. Score permanece 92/100 até benchmark acústico PT-BR autorizado e aceite físico Windows/Holyrics.
