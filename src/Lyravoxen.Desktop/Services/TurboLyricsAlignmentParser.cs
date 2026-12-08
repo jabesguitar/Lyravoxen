@@ -13,7 +13,8 @@ public sealed record TurboLyricsOccurrenceCue(
     string Text,
     double StartSeconds,
     double EndSeconds,
-    double? CtcScore);
+    double? CtcScore,
+    string? SectionLabel = null);
 
 public sealed record TurboLyricsAlignmentPreview(
     string Engine,
@@ -146,7 +147,7 @@ public static class TurboLyricsAlignmentParser
             ? expectedOccurrences.Select((occurrence, index) => new TurboLyricsOccurrenceCue(
                 occurrence.WordIndex, occurrence.OccurrenceNumber, occurrence.LineIndex,
                 occurrence.StanzaIndex, occurrence.SectionIndex, occurrence.Text,
-                words[index].StartSeconds, words[index].EndSeconds, words[index].AlignmentScore)).ToArray()
+                words[index].StartSeconds, words[index].EndSeconds, words[index].AlignmentScore, occurrence.SectionLabel)).ToArray()
             : Array.Empty<TurboLyricsOccurrenceCue>();
 
         var timelineValid = words.Count == wordsElement.GetArrayLength() &&
