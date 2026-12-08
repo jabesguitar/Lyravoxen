@@ -56,3 +56,38 @@ Ao usuário enviar a última compilação/execução GitHub Actions, localizar o
 - Próximo teste offline: repetir chat com saída externa bloqueada após download e verificação de runtime/modelo.
 - Depois: orquestração real dos motores, Qwen3-ASR/ForcedAligner, separação vocal e pacote de atualização offline com rollback.
 - Score musical permanece 92/100 até benchmark acústico PT-BR e aceite físico Windows/Holyrics.
+
+
+## Correção de retomada — SYNC-S3 e firewall offline
+- SYNC-S3 deve portar o contrato existente da Equipe: WordCue.SectionId, OccurrenceId e Layer; LyricOccurrenceIndexer gera IDs determinísticos por SectionLabel/SectionIndex; parsers Turbo/mVocal propagam; comparator usa SectionId+OccurrenceId+Layer+token; router copia os campos.
+- Teste obrigatório J23: primeira ocorrência repetida ausente, segunda ocorrência ainda pareada corretamente; divergência de Layer rejeitada.
+- Não adicionar um segundo esquema concorrente de IDs numéricos a WordCue. WordIndex/OccurrenceNumber continuam no LyricWordOccurrence.
+- Run #3033 falhou na sintaxe de RemoteAddress do firewall (não na inferência); #3034 está testando a correção por CIDR.
+- Score musical permanece 92/100; operação offline com rede bloqueada ainda não está comprovada.
+
+
+## Atualização do teste offline estrito — 08/12/2026
+
+- Run #3033 falhou porque a sintaxe de intervalo IP foi rejeitada pelo New-NetFirewallRule.
+- Run #3034 também falhou: o cmdlet rejeitou os prefixos CIDR. Runtime e modelo continuaram com SHA-256 confirmados; o smoke não chegou à inferência.
+- Run #3035 usa os grupos nativos RemoteAddress "Internet" e "Internet6", preservando o loopback local. Resultado pendente.
+- Não declarar o teste offline estrito aprovado até o run #3035 concluir com inferência Qwen3 e histórico recuperado enquanto a saída externa estiver bloqueada.
+
+
+## Resultado final do teste offline estrito — 08/12/2026
+
+Run #3035 / 48157631054 / SHA 63af0dd14080f7eeb6b4e2a35cca2f2e17074789 concluiu SUCCESS em cloud-worker-tests e Windows build.
+
+Evidência no log:
+- OFFLINE_EGRESS_BLOCK_ACTIVE para llama-server.exe, dotnet.exe e pwsh.exe.
+- OFFLINE_NETWORK_EGRESS_BLOCKED_OK.
+- LOCAL_CHAT_INFERENCE_OK: LYRAVOXEN_LOCAL_OK.
+- SHA-256 do runtime e do Qwen3-0.6B verificados antes de bloquear a saída externa.
+- O teste de histórico local também foi executado pelo smoke harness.
+
+Artefatos:
+- Windows x64: 16213847209 (88.11 MB).
+- Portable ZIP: 16214642850 (88.11 MB).
+- Instalador: 16213772354 (62.62 MB).
+
+A Principal agora tem evidência automatizada de inferência Qwen3 local com saída externa bloqueada. Repetir o mesmo teste na Equipe é obrigatório antes de marcar a capacidade offline como validada nas duas variantes.

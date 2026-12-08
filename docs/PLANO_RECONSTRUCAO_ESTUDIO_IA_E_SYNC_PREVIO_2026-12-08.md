@@ -461,3 +461,37 @@ Chat Qwen3 local teve inferência real na Principal, run #3030 (48154056945): ru
 Transportar WordIndex/OccurrenceNumber/LineIndex/StanzaIndex/SectionIndex/SectionLabel para WordCue a partir da letra de referência, nos parsers Turbo-Lyrics e mVocalToolkit. Atualizar VocalAlignmentComparisonService para comparar por identidade explícita quando disponível, mantendo LCS como fallback legado; preservar metadados em LyricEngineShadowRouter.CloneCue. Adicionar teste em que a primeira de duas palavras iguais é omitida, verificando que a segunda ocorrência não é deslocada. Não habilitar promoção automática; NeedsReview permanece obrigatório até benchmark cantado PT-BR e aceite físico.
 
 Score musical permanece 92/100. Chat offline, atualização offline e sincronização acústica têm critérios separados; não somar pontos sem checklist ponderado e evidência.
+
+
+## Correção de SYNC-S3 e do teste offline — 08/12/2026
+
+SYNC-S3 será um port de paridade, não um novo esquema: a Equipe já possui SectionId/OccurrenceId/Layer em WordCue e comparação de ocorrência no VocalAlignmentComparisonService. A Principal deve receber o mesmo contrato. LyricOccurrenceIndexer fornecerá SectionId e OccurrenceId estáveis derivados de SectionLabel/SectionIndex; os parsers Turbo-Lyrics e mVocalToolkit preencherão WordCue apenas após correspondência lexical exata; LyricEngineShadowRouter.CloneCue preservará os campos. O teste J23 de omissão da primeira palavra repetida e divergência de camada será obrigatório nas duas variantes.
+
+Run #3033 (48155987376) falhou ao criar regra Windows Firewall porque a notação de intervalo IP em RemoteAddress foi rejeitada. Não houve falha de modelo/chat; o smoke não chegou à inferência. Run #3034 usa CIDR válidos e está em andamento. Não marcar operação offline estrita como concluída antes desse teste passar.
+
+
+## Atualização do teste offline estrito — 08/12/2026
+
+- Run #3033 falhou porque a sintaxe de intervalo IP foi rejeitada pelo New-NetFirewallRule.
+- Run #3034 também falhou: o cmdlet rejeitou os prefixos CIDR. Runtime e modelo continuaram com SHA-256 confirmados; o smoke não chegou à inferência.
+- Run #3035 usa os grupos nativos RemoteAddress "Internet" e "Internet6", preservando o loopback local. Resultado pendente.
+- Não declarar o teste offline estrito aprovado até o run #3035 concluir com inferência Qwen3 e histórico recuperado enquanto a saída externa estiver bloqueada.
+
+
+## Resultado final do teste offline estrito — 08/12/2026
+
+Run #3035 / 48157631054 / SHA 63af0dd14080f7eeb6b4e2a35cca2f2e17074789 concluiu SUCCESS em cloud-worker-tests e Windows build.
+
+Evidência no log:
+- OFFLINE_EGRESS_BLOCK_ACTIVE para llama-server.exe, dotnet.exe e pwsh.exe.
+- OFFLINE_NETWORK_EGRESS_BLOCKED_OK.
+- LOCAL_CHAT_INFERENCE_OK: LYRAVOXEN_LOCAL_OK.
+- SHA-256 do runtime e do Qwen3-0.6B verificados antes de bloquear a saída externa.
+- O teste de histórico local também foi executado pelo smoke harness.
+
+Artefatos:
+- Windows x64: 16213847209 (88.11 MB).
+- Portable ZIP: 16214642850 (88.11 MB).
+- Instalador: 16213772354 (62.62 MB).
+
+A Principal agora tem evidência automatizada de inferência Qwen3 local com saída externa bloqueada. Repetir o mesmo teste na Equipe é obrigatório antes de marcar a capacidade offline como validada nas duas variantes.

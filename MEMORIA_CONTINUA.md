@@ -2077,3 +2077,53 @@ Objetivo: transportar identidade de ocorrência até WordCue e comparar motores 
 
 ### Pontuação e pendências
 Score musical oficial permanece 92/100. SYNC-S1/SYNC-S2, carregamento de modelo e chat local não substituem benchmark acústico cantado PT-BR nem aceite físico Windows/Holyrics. Pendentes: rede bloqueada durante inferência local; orquestração real entre mVocalToolkit/Turbo-Lyrics/Qwen3; Qwen3-ASR/ForcedAligner executados no app; separação vocal real; pacote offline de atualização com hash/compatibilidade/rollback; benchmark PT-BR autorizado.
+
+
+## Correção técnica do pré-registro SYNC-S3 — 08/12/2026
+
+A inspeção comparativa das variantes encontrou um contrato de identidade de ocorrência já implementado na Equipe, mas ausente na Principal. O próximo lote deve portar esse contrato existente, não criar um segundo esquema numérico concorrente.
+
+Contrato canônico em WordCue:
+- SectionId: identidade estável da seção (por exemplo, refrao).
+- OccurrenceId: identidade da passagem específica da seção (por exemplo, refrao_02 e refrao_03).
+- Layer: camada vocal (lead como padrão para a letra de referência; backing/adlib quando explicitamente informado).
+
+Implementação SYNC-S3:
+1. Estender LyricWordOccurrence/LyricOccurrenceIndexer para gerar SectionId e OccurrenceId determinísticos a partir de SectionLabel e SectionIndex, preservando WordIndex/OccurrenceNumber numéricos no indexador.
+2. TurboLyricsAlignmentParser e MVocalToolkitResultParser devem transferir SectionId/OccurrenceId/Layer para cada WordCue somente quando a correspondência lexical e a contagem de cues forem exatas.
+3. Portar para Principal a comparação por identidade de ocorrência que já existe na Equipe (SectionId + OccurrenceId + Layer + token); manter LCS textual apenas para timelines legadas sem identidade.
+4. LyricEngineShadowRouter.CloneCue deve preservar SectionId, OccurrenceId e Layer.
+5. Adicionar teste de repetição de refrão em que a primeira ocorrência idêntica é omitida; a segunda deve continuar associada a occurrence_id correto. Testar também divergência de Layer.
+6. Nenhuma promoção automática: NeedsReview continua obrigatório.
+
+### Correção do teste offline estrito
+Run #3033 / 48155987376 falhou apenas na criação da regra de firewall: o Windows rejeitou a notação de intervalo IP usada em RemoteAddress. SHA dos artefatos e cache do modelo foram confirmados antes da falha; o teste de inferência não chegou a executar nessa tentativa. O lote #3034 usa CIDR válidos e está em andamento. Após aprovação na Principal, aplicar a mesma regra na Equipe.
+
+O score musical permanece 92/100. A falha de sintaxe do firewall não altera a evidência positiva de inferência local já obtida em #3030/#3032.
+
+
+## Atualização do teste offline estrito — 08/12/2026
+
+- Run #3033 falhou porque a sintaxe de intervalo IP foi rejeitada pelo New-NetFirewallRule.
+- Run #3034 também falhou: o cmdlet rejeitou os prefixos CIDR. Runtime e modelo continuaram com SHA-256 confirmados; o smoke não chegou à inferência.
+- Run #3035 usa os grupos nativos RemoteAddress "Internet" e "Internet6", preservando o loopback local. Resultado pendente.
+- Não declarar o teste offline estrito aprovado até o run #3035 concluir com inferência Qwen3 e histórico recuperado enquanto a saída externa estiver bloqueada.
+
+
+## Resultado final do teste offline estrito — 08/12/2026
+
+Run #3035 / 48157631054 / SHA 63af0dd14080f7eeb6b4e2a35cca2f2e17074789 concluiu SUCCESS em cloud-worker-tests e Windows build.
+
+Evidência no log:
+- OFFLINE_EGRESS_BLOCK_ACTIVE para llama-server.exe, dotnet.exe e pwsh.exe.
+- OFFLINE_NETWORK_EGRESS_BLOCKED_OK.
+- LOCAL_CHAT_INFERENCE_OK: LYRAVOXEN_LOCAL_OK.
+- SHA-256 do runtime e do Qwen3-0.6B verificados antes de bloquear a saída externa.
+- O teste de histórico local também foi executado pelo smoke harness.
+
+Artefatos:
+- Windows x64: 16213847209 (88.11 MB).
+- Portable ZIP: 16214642850 (88.11 MB).
+- Instalador: 16213772354 (62.62 MB).
+
+A Principal agora tem evidência automatizada de inferência Qwen3 local com saída externa bloqueada. Repetir o mesmo teste na Equipe é obrigatório antes de marcar a capacidade offline como validada nas duas variantes.
