@@ -91,8 +91,7 @@ public static class EngineExecutorContract
             if (take > 0) builder.Append(buffer, 0, take);
             if (take < count) truncated = true;
         }
-        if (truncated) builder.Append("
-[output truncated]");
+        if (truncated) builder.Append("\n[output truncated]");
         return builder.ToString();
     }
 }
