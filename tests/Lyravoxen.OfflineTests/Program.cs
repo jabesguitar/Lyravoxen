@@ -5,6 +5,12 @@ using Lyravoxen.Offline;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
+if (args.Length == 1 && args[0] == "--offline-test-engine-echo")\n{\n    Console.WriteLine("executor-ok");\n    return;\n}\n\nif (args.Length == 1 && args[0] == "--offline-test-engine-echo")
+{
+    Console.WriteLine("executor-ok");
+    return;
+}
+
 if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker")
 {
     Console.WriteLine("worker-ready");
@@ -134,6 +140,28 @@ static void TestVocalStemManifestValidator(string root)
     Assert(!invalidComparison.IsComparable && invalidComparison.RequiresHumanReview,
         "D1c refuses invalid timelines and keeps NeedsReview");
 
+    var healthyWav = Path.Combine(sourceDir, "healthy-signal.wav");
+    File.WriteAllBytes(healthyWav, MakePcmWav(new short[] { -12000, 12000, 8000, -8000 }));
+    var healthySignal = WaveAudioSignalAnalyzer.Analyze(healthyWav);
+    Assert(healthySignal.SampleCount == 4 && healthySignal.PeakAmplitude < 0.5 &&
+           !healthySignal.HasClipping && !healthySignal.HasDcOffset && !healthySignal.IsMostlySilent,
+        "D1d measures a healthy synthetic PCM signal without false quality flags");
+
+    var silentWav = Path.Combine(sourceDir, "silent-signal.wav");
+    File.WriteAllBytes(silentWav, MakePcmWav(new short[] { 0, 0, 0, 0, 0, 0 }));
+    var silentSignal = WaveAudioSignalAnalyzer.Analyze(silentWav);
+    Assert(silentSignal.IsMostlySilent && silentSignal.NearSilentSampleFraction == 1 &&
+           silentSignal.RmsAmplitude == 0 && silentSignal.Flags.Contains("mostly_silent"),
+        "D1d identifies a mostly silent PCM stem");
+
+    var clippedWav = Path.Combine(sourceDir, "clipped-signal.wav");
+    File.WriteAllBytes(clippedWav, MakePcmWav(new short[] { 32767, 32767, 32767, 32767 }));
+    var clippedSignal = WaveAudioSignalAnalyzer.Analyze(clippedWav);
+    Assert(clippedSignal.HasClipping && clippedSignal.ClippedSampleFraction == 1 &&
+           clippedSignal.HasDcOffset && clippedSignal.Flags.Contains("clipping"),
+        "D1d identifies clipped PCM and DC offset without modifying the audio");
+
+
 
     var good = VocalStemManifestValidator.Validate(manifest, source, outputDir);
     Assert(good.IsValid && good.Issues.Count == 0,
@@ -191,6 +219,28 @@ static void Assert(bool condition, string message)
     Console.WriteLine("PASS: " + message);
 }
 
+static byte[] MakePcmWav(short[] samples)
+{
+    var dataLength = samples.Length * sizeof(short);
+    var bytes = new byte[44 + dataLength];
+    "RIFF"u8.CopyTo(bytes.AsSpan(0, 4));
+    BitConverter.GetBytes(bytes.Length - 8).CopyTo(bytes, 4);
+    "WAVE"u8.CopyTo(bytes.AsSpan(8, 4));
+    "fmt "u8.CopyTo(bytes.AsSpan(12, 4));
+    BitConverter.GetBytes(16).CopyTo(bytes, 16);
+    BitConverter.GetBytes((short)1).CopyTo(bytes, 20);
+    BitConverter.GetBytes((short)1).CopyTo(bytes, 22);
+    BitConverter.GetBytes(8000).CopyTo(bytes, 24);
+    BitConverter.GetBytes(16000).CopyTo(bytes, 28);
+    BitConverter.GetBytes((short)2).CopyTo(bytes, 32);
+    BitConverter.GetBytes((short)16).CopyTo(bytes, 34);
+    "data"u8.CopyTo(bytes.AsSpan(36, 4));
+    BitConverter.GetBytes(dataLength).CopyTo(bytes, 40);
+    for (var index = 0; index < samples.Length; index++)
+        BitConverter.GetBytes(samples[index]).CopyTo(bytes, 44 + index * sizeof(short));
+    return bytes;
+}
+
 static byte[] MakeWav()
 {
     var bytes = new byte[48];
@@ -241,7 +291,6 @@ var d2Invalid = VocalAlignmentDiagnosticsService.Analyze(Array.Empty<WordCue>(),
 Assert(d2Invalid.NeedsReview && d2Invalid.Segments.Count == 0 &&
     !d2Invalid.Comparison.IsComparable,
     "D2-C safely reports invalid input without fabricating segment metrics");
-
 
 var engineManifest = new TechnologyEngineManifest(
     "whisperx", "WhisperX", "3.1.0", "https://example.invalid/whisperx",
@@ -456,6 +505,108 @@ var outOfOrderAlignment = WordCueAligner.AlignLine("Graça e paz", new[]
 Assert(outOfOrderAlignment.MatchedWordCount == 3 &&
        outOfOrderAlignment.Cues.Select(cue => cue.Text).SequenceEqual(new[] { "Graça", "e", "paz" }),
     "alinhador ordena tokens por tempo antes de associar a letra de referência");
+
+var lyricOccurrences = LyricOccurrenceIndexer.Index("Santo, Santo! Graça e graça.");
+Assert(lyricOccurrences.Count == 5 &&
+       lyricOccurrences.Select(item => item.WordIndex).SequenceEqual(new[] { 0, 1, 2, 3, 4 }),
+    "D2 assigns stable sequential identities to every lyric word occurrence");
+Assert(lyricOccurrences[0].OccurrenceNumber == 1 &&
+       lyricOccurrences[1].OccurrenceNumber == 2 &&
+       lyricOccurrences[2].OccurrenceNumber == 1 &&
+       lyricOccurrences[4].OccurrenceNumber == 2 &&
+       lyricOccurrences[2].NormalizedText == lyricOccurrences[4].NormalizedText,
+    "D2 distinguishes repeated occurrences while normalizing PT-BR accents");
+Assert("Santo, Santo! Graça e graça.".Substring(
+           lyricOccurrences[2].CharacterStart, lyricOccurrences[2].CharacterLength) == "Graça" &&
+       "Santo, Santo! Graça e graça.".Substring(
+           lyricOccurrences[4].CharacterStart, lyricOccurrences[4].CharacterLength) == "graça",
+    "D2 preserves exact source character spans and original lyric spelling");
+Assert(LyricOccurrenceIndexer.Index("   ").Count == 0 &&
+       LyricOccurrenceIndexer.Index(null).Count == 0,
+    "D2 handles empty lyric references without creating phantom occurrences");
+
+
+var phoneticUnknown = PhoneticEvidenceContract.Unknown("ptbr-recording-1", "lyrics-rev-1");
+Assert(PhoneticEvidenceContract.Validate(phoneticUnknown, lyricOccurrences).IsValid,
+    "D2-D allows explicit unknown phonetic evidence without inventing confidence");
+var invalidPhonetic = phoneticUnknown with { LanguageTag = "pt", NeedsReview = false };
+Assert(!PhoneticEvidenceContract.Validate(invalidPhonetic, lyricOccurrences).IsValid,
+    "D2-D rejects non-PT-BR tag and evidence without mandatory human review");
+var fullPhonetic = new PhoneticEvidenceDocument(
+    PhoneticEvidenceContract.CurrentSchemaVersion, "ptbr-recording-1", "pt-BR", "lyrics-rev-1",
+    PhoneticEvidenceStatus.Available,
+    lyricOccurrences.Select(item => new WordPhoneticEvidence(
+        item.WordIndex, item.OccurrenceNumber, item.Text, null,
+        new[] { new PhonemeEvidence("a", null, null, null) },
+        PhoneticEvidenceOrigin.HumanVerified, "human", "annotation-1")).ToArray(), true);
+Assert(PhoneticEvidenceContract.Validate(fullPhonetic, lyricOccurrences).IsValid,
+    "D2-D accepts occurrence-matched human phoneme evidence with unknown timings/confidence");
+var alteredPhonetic = fullPhonetic with
+{
+    Words = fullPhonetic.Words.Select((word, index) => index == 0 ? word with { SourceText = "alterado" } : word).ToArray()
+};
+Assert(!PhoneticEvidenceContract.Validate(alteredPhonetic, lyricOccurrences).IsValid,
+    "D2-D refuses phoneme evidence attached to a different source lyric occurrence");
+
+var registryPath = Path.Combine(root, "engine-registry", "registry.json");
+var persistentRegistry = new PersistentTechnologyEngineRegistry(registryPath);
+var engineV1 = new TechnologyEngineManifest("fixture-engine", "Fixture", "1.0.0",
+    "https://example.invalid/engine", "MIT", new string('a', 64), new[] { "win-x64" }, true, DateTimeOffset.UtcNow);
+var registryAfterV1 = await persistentRegistry.RegisterAsync(engineV1);
+var engineV2 = engineV1 with { Version = "2.0.0", Sha256 = new string('b', 64), RecordedAtUtc = DateTimeOffset.UtcNow };
+await persistentRegistry.RegisterAsync(engineV2);
+var registryAfterReopen = await new PersistentTechnologyEngineRegistry(registryPath).ReadAsync();
+Assert(registryAfterReopen.Revision == 2 && registryAfterReopen.History.Count == 1 &&
+       registryAfterReopen.Engines.Single().Version == "2.0.0",
+    "V1-B persists versioned engine manifests and append-only prior-version history");
+var rolledBackRegistry = await persistentRegistry.RollbackManifestAsync("fixture-engine");
+Assert(rolledBackRegistry.Engines.Single().Version == "1.0.0" &&
+       rolledBackRegistry.History.Any(item => item.Version == "2.0.0"),
+    "V1-B restores previous manifest and retains displaced version for another rollback");
+
+var corpusRoot = Path.Combine(root, "benchmark-corpus");
+Directory.CreateDirectory(corpusRoot);
+var corpusAudio = Path.Combine(corpusRoot, "recording.wav");
+var corpusAudioBytes = MakeWav();
+await File.WriteAllBytesAsync(corpusAudio, corpusAudioBytes);
+var corpusHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(corpusAudioBytes)).ToLowerInvariant();
+var corpusManifest = new BenchmarkCorpusManifest(1, "pt-BR", "authorized-owner", DateTimeOffset.UtcNow,
+    new[] { new BenchmarkCorpusRecording("recording-1", "recording.wav", corpusHash,
+        "lyrics-rev-1", "consent-ref", "rights-ref"),
+        new BenchmarkCorpusRecording("recording-2", "recording.wav", corpusHash,
+        "lyrics-rev-1", "consent-ref", "rights-ref"),
+        new BenchmarkCorpusRecording("recording-3", "recording.wav", corpusHash,
+        "lyrics-rev-1", "consent-ref", "rights-ref") });
+Assert(BenchmarkCorpusManifestValidator.Validate(corpusManifest, corpusRoot).IsValid,
+    "S1-B accepts exactly three authorized PT-BR recording manifest entries with matching hashes");
+var invalidCorpus = corpusManifest with { Recordings = corpusManifest.Recordings.Take(2).ToArray() };
+Assert(!BenchmarkCorpusManifestValidator.Validate(invalidCorpus, corpusRoot).IsValid,
+    "S1-B refuses incomplete benchmark corpora");
+
+var executorRequest = new EngineExecutionRequest("fixture-engine", "1.0.0",
+    Environment.ProcessPath ?? throw new InvalidOperationException("Test executable path missing."),
+    Environment.GetCommandLineArgs().Take(1).Prepend("--offline-test-engine-echo").ToArray(),
+    Environment.CurrentDirectory, new Dictionary<string, string>(), TimeSpan.FromSeconds(10));
+
+
+var executorEcho = Environment.ProcessPath ?? throw new InvalidOperationException("Test executable path missing.");
+var executorStart = new System.Diagnostics.ProcessStartInfo
+{
+    FileName = executorEcho,
+    UseShellExecute = false,
+    RedirectStandardOutput = true,
+    RedirectStandardError = true,
+    CreateNoWindow = true
+};
+if (string.Equals(Path.GetFileNameWithoutExtension(executorEcho), "dotnet", StringComparison.OrdinalIgnoreCase))
+    executorStart.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);
+executorStart.ArgumentList.Add("--offline-test-engine-echo");
+var executorRequest = new EngineExecutionRequest("fixture-engine", "1.0.0", executorEcho,
+    executorStart.ArgumentList.ToArray(), Environment.CurrentDirectory,
+    new Dictionary<string, string>(), TimeSpan.FromSeconds(10));
+var executorResult = await EngineExecutorContract.ExecuteAsync(executorRequest);
+Assert(executorResult.Succeeded && executorResult.StandardOutput.Contains("executor-ok", StringComparison.Ordinal),
+    "E1-B launches a local worker without a shell and captures bounded output");
 
 var exactOverlapBoundary = new[]
 {
@@ -759,49 +910,6 @@ try
     catch (InvalidDataException) { rejectedHtml = true; }
     Assert(rejectedHtml, "recusa página HTML apresentada como arquivo de áudio");
 
-    // D1d: build standard 16-bit mono PCM fixtures locally; do not depend on helpers from the other layout.
-    static byte[] BuildD1dPcmWav(short[] samples)
-    {
-        var dataLength = samples.Length * sizeof(short);
-        var bytes = new byte[44 + dataLength];
-        "RIFF"u8.CopyTo(bytes.AsSpan(0, 4));
-        BitConverter.GetBytes(bytes.Length - 8).CopyTo(bytes, 4);
-        "WAVE"u8.CopyTo(bytes.AsSpan(8, 4));
-        "fmt "u8.CopyTo(bytes.AsSpan(12, 4));
-        BitConverter.GetBytes(16).CopyTo(bytes, 16);
-        BitConverter.GetBytes((short)1).CopyTo(bytes, 20);
-        BitConverter.GetBytes((short)1).CopyTo(bytes, 22);
-        BitConverter.GetBytes(8000).CopyTo(bytes, 24);
-        BitConverter.GetBytes(16000).CopyTo(bytes, 28);
-        BitConverter.GetBytes((short)2).CopyTo(bytes, 32);
-        BitConverter.GetBytes((short)16).CopyTo(bytes, 34);
-        "data"u8.CopyTo(bytes.AsSpan(36, 4));
-        BitConverter.GetBytes(dataLength).CopyTo(bytes, 40);
-        for (var index = 0; index < samples.Length; index++)
-            BitConverter.GetBytes(samples[index]).CopyTo(bytes, 44 + index * sizeof(short));
-        return bytes;
-    }
-
-    var healthyWav = Path.Combine(root, "signal-healthy.wav");
-    await File.WriteAllBytesAsync(healthyWav, BuildD1dPcmWav(new short[] { -12000, 12000, 8000, -8000 }));
-    var healthySignal = WaveAudioSignalAnalyzer.Analyze(healthyWav);
-    Assert(healthySignal.SampleCount == 4 && healthySignal.PeakAmplitude < 0.5 &&
-           !healthySignal.HasClipping && !healthySignal.HasDcOffset && !healthySignal.IsMostlySilent,
-        "D1d measures healthy PCM without false quality flags");
-
-    var silentWav = Path.Combine(root, "signal-silent.wav");
-    await File.WriteAllBytesAsync(silentWav, BuildD1dPcmWav(new short[] { 0, 0, 0, 0, 0, 0 }));
-    var silentSignal = WaveAudioSignalAnalyzer.Analyze(silentWav);
-    Assert(silentSignal.IsMostlySilent && silentSignal.NearSilentSampleFraction == 1 &&
-           silentSignal.RmsAmplitude == 0 && silentSignal.Flags.Contains("mostly_silent"),
-        "D1d identifies silent PCM");
-
-    var clippedWav = Path.Combine(root, "signal-clipped.wav");
-    await File.WriteAllBytesAsync(clippedWav, BuildD1dPcmWav(new short[] { 32767, 32767, 32767, 32767 }));
-    var clippedSignal = WaveAudioSignalAnalyzer.Analyze(clippedWav);
-    Assert(clippedSignal.HasClipping && clippedSignal.ClippedSampleFraction == 1 &&
-           clippedSignal.HasDcOffset && clippedSignal.Flags.Contains("clipping"),
-        "D1d identifies clipped PCM and DC offset");
     Assert(BrowserRequestPolicy.ShouldBlockRequest(new Uri("https://www.youtube.com/pagead/interaction/"), new[] { "youtube.com", "googlevideo.com" }, new[] { "doubleclick.net" }, Array.Empty<string>()),
         "bloqueia endpoint conhecido de anúncios do YouTube");
     Assert(BrowserRequestPolicy.ShouldBlockRequest(new Uri("https://www.youtube.com/api/stats/ads"), new[] { "youtube.com", "googlevideo.com" }, Array.Empty<string>(), Array.Empty<string>()),
