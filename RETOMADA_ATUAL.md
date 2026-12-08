@@ -1889,3 +1889,13 @@ Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs
 ## Última atualização de continuidade — 2026-12-08
 - mVocalToolkit payload corrigido conforme API oficial: service `bfb598e0ee686a6f0f50e8af889e84f8526db1a9`; progresso/job status `29a018e95bce5d8763101f3f4f36d632b3bc8ae9`; UI `68c7b420e437053b66f35a289cf9f0b9cfe8113b` e progresso `d8db7e50b9e0bfa1cfc6695200423490116c78eb`.
 - CI Equipe #2933 Run 47986997002 — em execução na última consulta.
+
+
+## RETOMADA IMEDIATA — CI #2934 → A0 → B (2026-12-08)
+- Registro obrigatório pré-correção gravado na MEMORIA_CONTINUA.md, commit `81957fad4f2974a2f25148a0ac22fc3a649d5390`.
+- Run #2934 `47988821431`, SHA compilado `ee950f379231af9c01bbb954b03b3dc69845f7b3`: cloud-worker-tests SUCCESS; build FAILURE; sem artefatos.
+- Causa confirmada nos logs: ambiguidades WPF/WinForms em Orientation/OpenFileDialog e seis referências HorizontalAlignment.Left; imports System.IO ausentes nos serviços AiEngineUpdateCatalogService, ComfyUiLocalService e MVocalToolkitClient.
+- A0 em preparação, ainda sem alteração de código: aliases explícitos `Orientation = System.Windows.Controls.Orientation`, `OpenFileDialog = Microsoft.Win32.OpenFileDialog`; qualificar `System.Windows.HorizontalAlignment.Left`; adicionar `using System.IO;` nos três serviços.
+- Branch exclusiva desta correção: `feature/ai-sync-equipe-right`. Não tocar main, Principal, Android/APK/DeX nem alterar a posição do rail direito.
+- Próximo passo: implementar o diff mínimo, disparar uma CI e esperar resultado terminal no SHA exato; não empilhar commits enquanto build útil estiver em execução. Depois de build verde, continuar B: converter o resultado real mVocalToolkit para timeline em área experimental, com parser e gate de confiança; ainda não conectar à projeção até validação lexical/acústica.
+- Progresso musical oficial continua 92/100; nenhuma pontuação nova sem corpus real, anotações independentes e aceite físico.
