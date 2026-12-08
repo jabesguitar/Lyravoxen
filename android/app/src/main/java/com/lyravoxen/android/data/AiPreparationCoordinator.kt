@@ -114,14 +114,14 @@ class AiPreparationCoordinator(
             val existing = pending[key]
             if (existing != null) {
                 existing.waiters++
-                val promotedPriority = if (request.priority.weight < existing.priority.weight)
-                    request.priority else existing.priority
+                val shouldPromote = request.priority.weight < existing.priority.weight
+                val promotedPriority = if (shouldPromote) request.priority else existing.priority
                 existing.request = existing.request.copy(
                     priority = promotedPriority,
                     force = existing.request.force || request.force
                 )
                 if (existing.state == JobState.Queued) {
-                    if (request.priority.weight < existing.priority.weight) {
+                    if (shouldPromote) {
                         queue.remove(existing)
                         queue.add(existing)
                     }
