@@ -174,3 +174,10 @@ Prioridade:
 9. J8 upgrade seguro e rollback; J9 multimídia; J10 quatro artefatos; J11 registro final e novo comando.
 
 Ao atingir o limite desta conversa, não aguarde nem prometa trabalho futuro: registre o último SHA, lotes concluídos, falhas e próxima ação. Quando o usuário enviar a última compilação na conversa seguinte, repita a consulta dinâmica do GitHub e continue automaticamente do novo HEAD.
+
+
+## Arquivos por variante e auditoria da Principal
+- O plano mestre `docs/AI_STUDIO_MASTER_EXECUTION_PLAN.md` foi confirmado na Equipe; sua ausência na Principal deve ser tratada como lacuna específica da variante, não como inexistência geral. Ler histórico existente da Principal antes de criar/portar o plano.
+- Estado Principal após checkpoint #2950: HEAD `27cc39e828ddf45bfb97270053e9d8a3314cec9a`; Windows build #2951 / run `48000109735` em andamento (cloud-worker-tests); workflow Windows CPU compatibility run `48000109646` em andamento. Nenhum artefato no momento desta auditoria.
+- Não fazer push/re-run enquanto esses trabalhos estiverem ativos; workflow Windows tem cancel-in-progress por branch.
+- Equipe: #2950/run `47998947125` SUCCESS no SHA `1ef138fb87edc9ffb5975865c69ba8d89b19437a`, três artefatos Equipe listados anteriormente. Documentos J0–J11 registrados em plano mestre, retomada e memória desta variante.
