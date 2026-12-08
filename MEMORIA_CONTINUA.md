@@ -2290,3 +2290,13 @@ Commits Equipe: contratos c872af030edee9a7247dd3c8e13618163440d5a1; csproj 278d8
 Equipe CI #3060 / run 48172256783: cloud-worker-tests SUCCESS; build ainda executando Build Windows installer no último checkpoint, com x64 artifact 16220944861 e portable 16224290037; instalador pendente. Principal CI #3061 / run 48172266523 terminou SUCCESS em cloud-worker-tests e build, com artefatos x64 16221304564, portable 16224005351 e installer 16223142764.
 
 Score funcional musical permanece 92/100 (não aumenta por contrato ou testes sintéticos). Próximo: N7 orquestrador idempotente e cancelável, conectando engines locais existentes com shadow + retries; N8 integrar Qwen3-ASR e separador vocal automático licenciado/gerenciado. Não ligar promoção em produção antes de corpus acústico PT-BR e holdout. Preservar ambas geometrias, main untouched, sem merge. Verificar Actions quiescente antes de novos commits.
+
+
+## 08/12/2026 — N7 orquestrador: intenção e escopo pré-registrados
+
+- Pedido: IA deve sincronizar sem exigir edição manual; engines precisam trabalhar juntas e se corrigir, com fallback/reprocessamento automático e resultado honesto quando não houver evidência.
+- N6 foi aprovado nas duas branches no run #3060 (Equipe) e #3061 (Principal), ambos jobs cloud-worker-tests e build SUCCESS, com três artifacts por variante.
+- Próximo lote N7 registrado em docs/N7_AUTONOMOUS_ALIGNMENT_ORCHESTRATOR_PLAN.md. Prevê orquestrador local-first, idempotente, adaptadores por capability/licença, concorrência limitada, cancelamento/timeouts, retries locais limitados, cache por SHA-256 e diagnósticos em shadow.
+- N7 explicitamente não muda UI, layouts, projeção, fluxo de Pedidos/Biblioteca ou auto-promoção. Turbo-Lyrics ainda depende de vocal stem; seleção manual pelo operador não deve permanecer no fluxo final, então separador automático fica em N8.
+- Próximos arquivos de código propostos: AutonomousAlignmentOrchestrator.cs (+ AlignmentRetryPlanner.cs se necessário); adicionar testes e csproj. Testes com fake adapters apenas para orquestração, nunca para afirmar precisão acústica.
+- Antes de código N7, pré-registrar caminho e plano no RETOMADA/MEMORIA de ambas variantes e commitar documentos primeiro. Actions deve estar quiescente por cancel-in-progress.
