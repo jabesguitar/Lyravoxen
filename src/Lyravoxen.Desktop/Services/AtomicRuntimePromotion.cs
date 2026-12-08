@@ -48,6 +48,8 @@ public static class AtomicRuntimePromotion
    if(rollbackErrors.Count>0) throw new AggregateException("A promoção falhou e o rollback encontrou erros; preserve os diretórios .rollback-* para recuperação.",new[]{promotionError}.Concat(rollbackErrors));
    ExceptionDispatchInfo.Capture(promotionError).Throw(); throw;
   }
+  // Keep both recovery components until both are confirmed removable. Deleting
+  // the directory first could orphan the only manifest if its deletion then fails.
   if(Directory.Exists(backupDirectory) && File.Exists(backupManifest))
   {
    try
@@ -55,7 +57,15 @@ public static class AtomicRuntimePromotion
     Directory.Delete(backupDirectory,true);
     File.Delete(backupManifest);
    }
-   catch { }
+   catch
+   {
+    // A partial cleanup is not a valid recovery pair. Restore the directory
+    // when its manifest still exists so recovery can continue to pair them.
+    if(!Directory.Exists(backupDirectory) && File.Exists(backupManifest))
+    {
+     try { Directory.CreateDirectory(backupDirectory); } catch { }
+    }
+   }
   }
  }
     public static bool RecoverInterruptedPromotion(
