@@ -39,6 +39,8 @@ object AiModelManifestValidator {
             errors += "Model ID is invalid."
         if (model.languages.isEmpty() || model.languages.any { it.isBlank() })
             errors += "At least one valid language tag is required."
+        if (model.languages.none { it.equals("pt-BR", true) || it.equals("pt", true) })
+            errors += "A PT-BR/Portuguese language tag is required for this product."
         if (model.modelUrl.isNotHttps()) errors += "Model URL must use HTTPS."
         if (model.licenseUrl.isNotHttps()) errors += "License URL must use HTTPS."
         if (!Regex("^[a-fA-F0-9]{64}$").matches(model.sha256))
@@ -113,12 +115,15 @@ object AiModelRuntimePolicy {
             )
         }
 
-        val backend = when {
-            model.quantized -> AiRuntimeBackend.CPU
-            nnapiValidatedForModel && device.apiLevel >= 27 && device.supportsNnapi ->
-                AiRuntimeBackend.NNAPI
-            device.supportsXnnpack -> AiRuntimeBackend.XNNPACK
-            else -> AiRuntimeBackend.CPU
+        val backend = when (model.engine) {
+            AiModelEngine.WHISPER_CPP -> AiRuntimeBackend.CPU
+            AiModelEngine.CTC_ONNX, AiModelEngine.MCFL_ONNX -> when {
+                model.quantized -> AiRuntimeBackend.CPU
+                nnapiValidatedForModel && device.apiLevel >= 27 && device.supportsNnapi ->
+                    AiRuntimeBackend.NNAPI
+                device.supportsXnnpack -> AiRuntimeBackend.XNNPACK
+                else -> AiRuntimeBackend.CPU
+            }
         }
         val threads = when {
             device.availableMemoryBytes < 2L * AiModelManifestValidator.GIB -> 1
