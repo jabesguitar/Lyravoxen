@@ -2167,3 +2167,10 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Seis artefatos J16 com IDs e SHA-256 registrados em MEMORIA_CONTINUA.md; não expirados na consulta.
 - J17: implementar guard de topologia de caminhos em AtomicRuntimePromotion e testes de rejeição de manifestos externos/caminhos colidentes, preservando estado. Alterar somente helper e OfflineTests, em ambas as branches.
 - Score musical continua 92/100; precisão acústica real e aceite físico Windows/Holyrics permanecem pendentes.
+
+ 
+## Próximo lote pré-registrado — J18
+- Dependência J17 aprovada nas duas variantes.
+- Corrigir limpeza pós-promoção para apagar somente backup completo (diretório + manifesto correspondente), mantendo artefatos órfãos/incompletos; se a remoção de uma metade falhar, não apagar a outra.
+- Testar promoção válida com diretório ativo sem manifesto e com manifesto ativo sem diretório, provando preservação do material incompleto.
+- Alterar somente AtomicRuntimePromotion.cs e OfflineTests/Program.cs; manter score 92/100.
