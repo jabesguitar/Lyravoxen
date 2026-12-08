@@ -393,3 +393,12 @@ A retomada SYNC-S1 implementa a identidade estrutural de seções no indexador d
 Pesquisa global adicionada em docs/AI_SYNC_GLOBAL_TECHNOLOGY_RESEARCH_2026-12-08.md. Prioridade técnica candidata: Qwen3-ASR 0.6B (canto/música com BGM e Português, Apache-2.0) para transcrição independente; Qwen3-ForcedAligner 0.6B (Português, mas documentado para fala) somente como candidato de timestamps a validar em canto; Turbo-Lyrics/mVocalToolkit como candidatos independentes; ensemble CTC e separação vocal com licenças/pesos revisados. Não incorporar código GPL/AGPL nem pesos NC sem decisão/licença compatível.
 
 Lacunas confirmadas: motores de alinhamento ainda estão em modo sombra e separados; não há separador neural real consumido pelo fluxo; Qwen3-ASR/ForcedAligner ainda não executam no aplicativo; chat local carece de inferência real automatizada com persistência/offline; atualização offline assinada e rollback pendentes. Não alterar geometria Principal/Equipe. Score permanece 92/100 até benchmark acústico PT-BR autorizado e aceite físico Windows/Holyrics.
+
+
+## Adendo — confirmação dos resultados IA local em 08/12/2026
+
+Principal #3030 (48154056945) e Equipe #3032 (48154776947) concluíram SUCCESS, incluindo inferência real Qwen3 0.6B, validação SHA-256 de runtime/modelo e recuperação do histórico local. A resposta de validação foi LYRAVOXEN_LOCAL_OK. Artefatos e hashes estão registrados em RETOMADA_ATUAL.md.
+
+Turbo-Lyrics Windows CPU model-load também passou nas duas variantes (runs 48152625495 e 48152679925), incluindo carregamento CTC, FFmpeg WAV e rejeição de silêncio. O teste de chat com bloqueio externo foi iniciado na Principal (#3033); repetir na Equipe após concluir a CI atual.
+
+SYNC-S3 pré-registrado: transportar metadados de ocorrência para WordCue e usar WordIndex/SectionIndex para comparação entre engines, mantendo LCS somente como fallback legado. Teste obrigatório de omissão da primeira ocorrência de palavra repetida. Não promover automaticamente antes de benchmark cantado PT-BR e aceite físico.

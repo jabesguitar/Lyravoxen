@@ -46,3 +46,12 @@ Ao usuário enviar a última compilação/execução GitHub Actions, localizar o
 - Próximo lote: propagar SectionLabel até o resultado de alinhamento e cobrir refrões repetidos em teste de parser end-to-end.
 - Em seguida: smoke test de inferência real do chat local Qwen3, incluindo histórico e execução sem internet após instalação; depois Qwen3-ASR/ForcedAligner e orquestração com mVocalToolkit/Turbo-Lyrics.
 - Não alterar main, não fazer merge, não misturar variantes nem alterar geometria. Score musical permanece 92/100 até evidência acústica PT-BR e aceite físico Windows/Holyrics.
+
+
+## Retomada 08/12/2026 — duas variantes com chat local real
+- Principal #3030 / run 48154056945 / SUCCESS: inferência real Qwen3 0.6B, hashes de runtime/modelo confirmados, resposta LYRAVOXEN_LOCAL_OK e histórico recuperado.
+- Equipe #3032 / run 48154776947 / SUCCESS: mesmo teste real aprovado e artefatos Windows/portable/installer gerados.
+- Turbo-Lyrics Windows CPU model-load SUCCESS nas duas variantes: runs 48152625495 e 48152679925.
+- Principal #3033 executa agora o teste de chat com saída externa bloqueada. Repetir na Equipe após a CI da Principal.
+- Próximo lote SYNC-S3: propagar identidade de ocorrência até WordCue e comparar por WordIndex/SectionIndex para impedir deslocamento de refrões repetidos; LCS somente como fallback legado; NeedsReview permanece ativo.
+- Score musical permanece 92/100 até benchmark acústico PT-BR e aceite físico Windows/Holyrics.

@@ -2435,3 +2435,20 @@ Pesquisa global registrada em docs/AI_SYNC_GLOBAL_TECHNOLOGY_RESEARCH_2026-12-08
 Lacunas: mVocalToolkit e Turbo-Lyrics rodam separadamente em modo sombra; não há orquestração multi-IA que combine resultados nem promoção automática segura para timeline/projeção. Não há separador neural integrado; Qwen3-ASR/ForcedAligner ainda não executam no app; chat local precisa smoke test de inferência real/histórico/offline; atualização por pacote offline e rollback pendentes; corpus cantado PT-BR e aceite físico Windows/Holyrics pendentes.
 
 Score musical oficial permanece 92/100; nenhuma pontuação adicional por CI sintética, pesquisa ou parser. Próximas etapas: fechar CI dos dois SHAs; propagar SectionLabel até a prévia de alinhamento; criar smoke test real do chat local; depois integrar pipeline de múltiplas IAs e stems.
+
+
+## 08/12/2026 — Confirmação final do lote IA local nas duas variantes
+
+- Principal #3030 / run 48154056945 / SHA ecd2dddea32cd561a63c2ac963a445dd5fa892dc: cloud-worker-tests SUCCESS, build SUCCESS e smoke real Qwen3 SUCCESS.
+- Equipe #3032 / run 48154776947 / SHA f8579665b2c4e6f21c339794c51bdd7729cfcb29: cloud-worker-tests SUCCESS, build SUCCESS e smoke real Qwen3 SUCCESS.
+- Nas duas variantes, o runtime llama.cpp (25.640.500 bytes; SHA-256 19dacdc381efc6791e5100e12ffa7708591a4c2ef22fac3149d135e0e036df26) e o modelo Qwen3-0.6B Q4_K_M (396.704.416 bytes; SHA-256 b0638f08417a2d3c8652760462eb5407c6e30173cf9608ad0820757a281eea0e) foram verificados.
+- A inferência retornou LYRAVOXEN_LOCAL_OK e o histórico local recuperou pergunta e resposta.
+- Artefatos Equipe: Windows x64 16212239075 (88.14 MB), portable 16212283969 (88.13 MB), installer 16212289094 (62.64 MB).
+- Artefatos Principal: Windows x64 16211868729 (88.11 MB), portable 16211269327 (88.11 MB), installer 16210569773 (62.62 MB).
+- Turbo-Lyrics Windows CPU model-load SUCCESS nas duas variantes: Principal run 48152625495; Equipe run 48152679925. Ambos validaram carregamento CTC, FFmpeg WAV e rejeição de silêncio.
+- O teste de inferência ainda não bloqueou saída externa; Principal recebeu o lote de firewall offline no run #3033. Equipe deve receber a mesma mudança depois da CI atual da Principal.
+
+### SYNC-S3 — pré-registro técnico
+Transportar WordIndex/OccurrenceNumber/LineIndex/StanzaIndex/SectionIndex/SectionLabel para WordCue a partir da letra de referência, nos parsers Turbo-Lyrics e mVocalToolkit. Atualizar VocalAlignmentComparisonService para comparar por identidade explícita quando disponível, mantendo LCS como fallback legado; preservar metadados em LyricEngineShadowRouter.CloneCue. Adicionar teste em que a primeira de duas palavras iguais é omitida, verificando que a segunda ocorrência não é deslocada. NeedsReview permanece obrigatório e nenhuma promoção automática será habilitada.
+
+Score musical oficial permanece 92/100. Os testes estruturais e de inferência local não substituem benchmark acústico cantado PT-BR nem aceite físico Windows/Holyrics.
