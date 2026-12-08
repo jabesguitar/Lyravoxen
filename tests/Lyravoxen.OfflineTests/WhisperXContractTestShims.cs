@@ -8,6 +8,8 @@ namespace Lyravoxen.Services;
 internal static class WhisperXSetupService
 {
     public static string SettingsPath => Path.Combine(Path.GetTempPath(), "lyravoxen-whisperx-contract-test.json");
+    public static string DataRoot => Environment.GetEnvironmentVariable("LYRAVOXEN_TEST_DATA_ROOT")
+        ?? Path.Combine(Path.GetTempPath(), "lyravoxen-local-chat-contract-test");
 }
 
 internal static class LyricsPreviewService

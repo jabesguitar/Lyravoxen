@@ -90,6 +90,15 @@ jobs:
       - name: Run transactional offline tests on Windows
         run: dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj -c Release
 
+      - name: Cache local Qwen3 chat inference assets
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/lyravoxen-local-chat-cache
+          key: ${{ runner.os }}-local-chat-${{ hashFiles('src/Lyravoxen.Desktop/Services/LocalChatRuntimeService.cs') }}
+      - name: Verify real offline Qwen3 chat inference
+        shell: pwsh
+        run: ./tests/local_chat_inference_smoke.ps1
+
       - name: Cache NuGet packages
         uses: actions/cache@v4
         with:

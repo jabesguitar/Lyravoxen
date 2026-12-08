@@ -67,6 +67,12 @@ public static class TurboLyricsAlignmentParser
             issues.Add("A identidade do áudio retornado não corresponde à gravação selecionada.");
 
         var data = GetObject(root, "data");
+        var source = GetString(data, "source");
+        var alignment = GetString(data, "alignment");
+        var referenceModeValid = source == "reference" && alignment == "ctc-reference";
+        if (!referenceModeValid)
+            issues.Add("O resultado não identifica o fluxo de alinhamento CTC por letra de referência.");
+
         var gate = GetObject(data, "gate");
         var gatePassed = GetBoolean(gate, "passed");
         if (!gatePassed)
@@ -156,7 +162,7 @@ public static class TurboLyricsAlignmentParser
         if (!timelineValid)
             issues.Add("A timeline contém ordem, sobreposição, duração ou intervalos inválidos.");
 
-        var canApply = gatePassed && lexicalMatch && audioMatches && timelineValid && issues.Count == 0;
+        var canApply = referenceModeValid && gatePassed && lexicalMatch && audioMatches && timelineValid && issues.Count == 0;
         var meanScore = GetNullableDouble(GetObject(gate, "metrics"), "mean_score");
         return new TurboLyricsAlignmentPreview(
             string.IsNullOrWhiteSpace(engine) ? "turbo-lyrics" : engine,
