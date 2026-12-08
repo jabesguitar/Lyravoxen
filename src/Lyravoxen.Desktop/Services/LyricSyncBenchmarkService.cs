@@ -97,6 +97,8 @@ public static class LyricSyncBenchmarkService
             issues.Add("Engine execution RunIds must be unique for this recording.");
         if (relevantRuns.Any(run => !double.IsFinite(run.ElapsedMilliseconds) || run.ElapsedMilliseconds < 0))
             issues.Add("Execution latency contains invalid values.");
+        if (relevantRuns.Any(run => run.Cues is null))
+            issues.Add("Every engine execution must contain a word timeline.");
         if (relevantRuns.Select(run => run.EngineId + "@" + run.EngineVersion)
                 .Distinct(StringComparer.Ordinal).Count() > 1)
             issues.Add("A recording report must contain executions from one engine version only.");
