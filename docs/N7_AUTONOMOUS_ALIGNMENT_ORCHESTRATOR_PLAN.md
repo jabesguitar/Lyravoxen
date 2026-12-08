@@ -81,3 +81,11 @@ Após N7, N8 cria adapter real Qwen3-ASR para arquivo/mixagem (não chat), escol
 - `LocalAudioFingerprintService` contém cache de fingerprints e identidade de arranjo; `SyncProfileStore` preserva revision da letra. N7 não deve assumir que chroma/fingerprint de arranjo é SHA exato do arquivo; calcular hash de bytes em paralelo ou usar o fingerprint de conteúdo claramente identificado.
 - O gate N6 usa métricas fornecidas pelo bundle e um calibration id, então não é ainda uma cadeia criptograficamente verificável. Antes de qualquer produção: adicionar proveniência vinculada ao hash da ferramenta/modelo, corpus/holdout id, método/versão e assinatura/hash do relatório calculado pelo harness; até isso existir, o gate permanece shadow-only. Um adapter não pode se autodeclarar calibrated apenas preenchendo um score.
 - N7 deve ser primeiro um orquestrador fake-free de infraestrutura: interfaces adapters, eligibility filter, bounded scheduling, cache identity e lifecycle/retry reporting. Testes fakes provam só scheduling/cancellation/cache, nunca qualidade musical.
+## N7.1 spec amendment — safe shadow orchestrator
+- Implement orchestration as a standalone service with injected adapters; do not declare actual engine integrations that do not exist.
+- Gate each adapter on known SPDX code/model licenses, installed/enabled state, pt-BR language, singing support, and reference-lyrics support.
+- Hash audio bytes exactly and lyric UTF-8 bytes exactly; preserve source metadata and text.
+- Bound concurrency using HardwareCapabilityService; use per-adapter timeout/cancellation, isolate adapter failures.
+- Cache only completed diagnostic results; key includes audio SHA, lyrics SHA, recording identity, configuration schema and engine/model revision. Write temporary JSON in the same cache directory then atomically replace; revalidate identity on read.
+- Do not generate WordCue from guessed scores, call the N6 promotion policy, alter UI/player, or connect candidate results to projection.
+- Fake adapters test only orchestration infrastructure, never musical accuracy. N8 supplies Qwen3-ASR and automatic licensed vocal separation; Turbo-Lyrics unavailable to normal flow until stem generation is automatic and validated.

@@ -5690,3 +5690,7 @@ Score funcional musical permanece 92/100 (não aumenta por contrato ou testes si
 | Lyravoxen-Equipe-Installer-Windows-x64 | 16224192726 | 62649690 bytes | 33eb7ce28a2ee712659c64a8653a3b6561ca04d483f48830a8aa1ad7d223601b |
 - Nenhuma mudança de layout/XAML/UI; nenhuma aplicação automática de timeline. Score de sincronismo musical permanece 92/100, ainda dependente de corpus acústico cantado PT-BR e aceitação física.
 - Próximo trabalho: N7, orquestrador local-first em shadow, reusando EngineExecutorContract/WorkerProcessLifecycle/HardwareCapabilityService, com adapters elegíveis por capabilities/licenças, concorrência limitada, timeout/cancelamento, retries e cache idempotente. Antes de iniciar, verificar Actions quiescente. N8 será adapter real Qwen3-ASR e separação vocal automática licenciada; Turbo-Lyrics continua fora do fluxo automático até esse stem estar disponível.
+
+
+## 08/12/2026 — N7.1 escopo implementável
+N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados, gates de elegibilidade, SHA-256 exatos, concorrência limitada por hardware, timeout/cancelamento, isolamento de falhas e cache atômico. Sem engines reais, sem WordCue, sem promoção e sem UI. Testes fake somente de infraestrutura. N7.2 adaptadores existentes; N8 Qwen3-ASR e separação automática.

@@ -1,3 +1,5 @@
+## 08/12/2026 — N7.1 implementação autorizada pelo protocolo do projeto
+N7.1 cria serviço isolado AutonomousAlignmentOrchestrator com adapters injetados, gates de capability/licença/idioma/singing/reference-lyrics, hashes SHA-256 exatos de áudio/letra, scheduling limitado, timeout/cancelamento, isolamento de erros e cache identity-aware com gravação atômica. Sem engine adapter real nesta etapa, sem WordCue gerado, sem promoção, sem UI/projeção. Testes fake provam só infraestrutura. N7.2 adaptará clients existentes após provar contratos; Qwen3-ASR e separação vocal automática seguem em N8.
 
 
 ## 08/12/2026 — Hardening N6 + J16 corrigido e CI concluída
