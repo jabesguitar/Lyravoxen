@@ -19,6 +19,8 @@ data class CtcAlignmentResult(
 /**
  * Memory-bounded CTC Viterbi for already-computed frame log-probabilities.
  *
+ * Algorithm reference: https://github.com/LoggeL/turbo-lyrics (MIT, Copyright (c) 2026 LoggeL).
+ * This is an independently written Kotlin implementation of the documented recurrence, not bundled Python code.
  * The recurrence follows the singing-oriented turbo-lyrics reference implementation:
  * entering a token uses its emission; holding it scores max(blank, token), preserving long sung vowels.
  * STAR_TOKEN_ID is a wildcard that consumes arbitrary frames such as instrumental gaps/ad-libs.
