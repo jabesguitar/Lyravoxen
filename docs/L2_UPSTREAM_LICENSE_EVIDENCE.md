@@ -53,3 +53,20 @@ Foram consultados arquivos LICENSE em refs oficiais de repositórios upstream co
 - L5/L6: integrar o resultado ao trust provider e gate de release.
 
 **Conclusão parcial:** arquivos upstream MIT, MPL-2.0 e Apache-2.0 foram encontrados para parte das dependências. Nenhum componente ou pacote completo foi declarado aprovado para redistribuição.
+
+
+## Evidência adicional de pesos/modelos — 08/12/2026
+
+| Modelo efetivamente configurado | Ref fixada no código/workflow | Metadado upstream observado | Status |
+|---|---|---|---|
+| Qwen3-0.6B-Q4_K_M GGUF | Qwen/Qwen3-0.6B-GGUF, revision 8e42d41f70cb6c571f58c3f31bd9287b372d97cc | Model card da revisão fixada informa Apache-2.0; a página mostra o arquivo Q4_K_M na revisão | licença declarada pelo publisher; ainda obter/arquivar LICENSE e hash do arquivo baixado |
+| Wav2Vec2 XLSR-53 PT | jonatasgrosman/wav2vec2-large-xlsr-53-portuguese, revision 634ac655299b | Model card informa Apache-2.0 e identifica Common Voice 6.1 como dados de treino/validação | licença do modelo declarada; dataset Common Voice e dependências adicionais continuam em revisão |
+| Whisper ggml-base | sandrohanea/whisper.net, caminho classic/ggml-base.bin, URL resolve/v4 | Hugging Face marca repositório/artefato como model-specific; a documentação diz que licença dos pesos não é automaticamente a licença MIT do binding e aponta para OpenAI Whisper | pending até confirmar o aviso do arquivo na revisão v4 e preservar a atribuição/licença de origem |
+
+Fontes consultadas:
+- Qwen revisão exata: https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/tree/8e42d41f70cb6c571f58c3f31bd9287b372d97cc
+- Wav2Vec2 model card: https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-portuguese (revisão usada no workflow: 634ac655299b)
+- Whisper weights e distinção binding/model: https://huggingface.co/sandrohanea/whisper.net e https://huggingface.co/sandrohanea/whisper.net/blob/main/classic/ggml-base.bin
+- O código de Whisper.net é MIT, mas o próprio publisher separa explicitamente licenças de modelos; não transferir MIT para todos os pesos.
+
+Não foi feita redistribuição nem download de pesos nesta coleta. As licenças de datasets, corpus, language models e todos os artefatos individuais permanecem em revisão.
