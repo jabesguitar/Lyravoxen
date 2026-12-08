@@ -5815,3 +5815,11 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - O diagnóstico passivo de armazenamento compila e passa nos testes da Equipe. Inclui StorageCapabilitySnapshot, GetStorageSnapshot(string), root, DirectoryExists, VolumeReady, espaço livre/total e FailureReason; não cria diretórios. Fixtures cobrem diretório existente, diretório ausente sem criação e caminho NUL.
 - Run #3081 / 48184070696 foi cancelado por correção do fixture; somente #3082 é o resultado final aprovado.
 - Próxima etapa: portar os mesmos arquivos funcionais para Principal, preservando diferenças de csproj e layout; executar CI terminal Principal antes de abrir U2c/U3.
+
+
+## Próxima sequência U2b Principal + L1 inventário (08/12/2026)
+- Portagem U2b Principal enviada em commit a23555ca4192eaf3d7f0718d2c7706bdc007c4d5, somente HardwareCapabilityService.cs e OfflineTests/Program.cs; construtor original preservado, sem alterações de csproj/layout.
+- CI Principal #3083 / run 48185155456 / SHA a23555ca4192eaf3d7f0718d2c7706bdc007c4d5 estava QUEUED na última consulta. Aguardar resultado terminal; não declarar U2b completo nas duas variantes antes de SUCCESS.
+- L1 inventário preliminar: registrar manifests e artefatos conhecidos, lacunas de lock/SBOM, pesos e licenças exatas. Arquivo planejado: docs/L1_COMPONENT_INVENTORY_PRELIMINARY.md, somente evidências observadas; sem aprovar redistribuição ou adicionar dependências.
+- Evidências atuais: NuGet direto com versões fixadas no csproj; Python lock com versões, mas sem hashes; Cargo.toml sem Cargo.lock versionado; FFmpeg instalado por Chocolatey sem versão/hash fixados no workflow; uBlock Origin Lite com release fixada, mas download de LICENSE é warning não bloqueante; Qwen3/llama.cpp e Whisper têm hashes/refs fixados em código, mas licenças de pesos/runtime ainda precisam ser confirmadas.
+- Depois do inventário: L2 coletar licenças oficiais e transitivas; L3 auditar FFmpeg/codec e redistribuição; L4 notices; L5 trust gate; L6 CI gate. Não mexer no pacote para distribuição até revisão.
