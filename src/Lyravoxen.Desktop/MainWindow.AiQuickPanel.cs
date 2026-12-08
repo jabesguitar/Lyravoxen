@@ -22,7 +22,9 @@ public partial class MainWindow
 
     private sealed record AiLocalSearchResult(LibraryVideo Video, string DisplayTitle, string Detail);
 
-    private void OpenAiQuickPanel_Click(object sender, RoutedEventArgs e)
+    private void OpenAiQuickPanel_Click(object sender, RoutedEventArgs e) => OpenAiStudioWorkspace();
+
+    private void LegacyAiQuickPanelDisabled(object sender, RoutedEventArgs e)
     {
         if (_aiWorkspaceInitialized)
         {
