@@ -5188,3 +5188,12 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
   4. quando todos os pares são inválidos, não apagar runtime ativo, backups nem manifestos.
 - Invariantes: nunca inventar par pelo nome; nunca descartar a única cópia íntegra; não alterar código de produção nem layouts neste lote. Se qualquer teste revelar comportamento incorreto, documentar a evidência e planejar a correção mínima como lote separado.
 - Gate: OfflineTests Ubuntu e Windows/NTFS, jobs completos nas duas variantes, build Windows e seis artefatos. Sem avanço no score musical (permanece 92/100).
+
+ 
+## J17 — pré-registro: topologia de caminhos da promoção atômica
+- Auditoria read-only de `AtomicRuntimePromotion.Promote`: o código exige que staging e runtime ativo compartilhem o mesmo diretório-pai, mas não verifica explicitamente que `stagingManifestPath` e `activeManifestPath` também estejam no mesmo diretório-pai/volume.
+- Meta: impedir que o helper seja reutilizado com manifesto em outro volume, onde `File.Move` pode falhar por movimento entre volumes e a suposição de atomicidade/rollback não é válida.
+- Após J16 obter CI SUCCESS nas duas variantes, adicionar validação antecipada de topologia: staging directory, active directory, staging manifest e active manifest precisam compartilhar o mesmo diretório-pai; staging e active não podem ser o mesmo caminho; staging e active manifest não podem referenciar o mesmo caminho.
+- Testes offline planejados: manifest staging externo, manifest ativo externo e colisão de caminhos; cada caso deve rejeitar antes de mover/remover qualquer runtime/manifesto. Preservar a promoção válida sob diretório-pai comum.
+- Escopo: `AtomicRuntimePromotion.cs` + `tests/Lyravoxen.OfflineTests/Program.cs`; sem alterações de XAML, layout, player ou timeline. Portar seletivamente para Principal e Equipe.
+- Gate: OfflineTests Ubuntu e Windows/NTFS, build e artefatos das duas variantes. Não aumentar score musical (92/100).
