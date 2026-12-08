@@ -22,7 +22,7 @@ public sealed class AiEngineUpdateCatalogService
     {
         new AiEngineSource("qwen3-asr-model", "Qwen3-ASR 0.6B", "Qwen/Qwen3-ASR-0.6B", "Pesos ASR para fala, música e canto; Portuguese listado pelo upstream", "Verificar licença e hash LFS de cada arquivo"),
         new AiEngineSource("qwen3-aligner-model", "Qwen3-ForcedAligner 0.6B", "Qwen/Qwen3-ForcedAligner-0.6B", "Pesos de alinhamento texto-áudio com timestamps", "Model card declara Apache-2.0; validar arquivo e runtime"),
-        new AiEngineSource("moss-music-model", "MOSS-Music 8B Instruct", "OpenMOSS/MOSS-Music-8B-Instruct", "Modelo grande de compreensão musical e ASR cantado", "Auditar licença de pesos, tamanho e requisitos de hardware"),
+        new AiEngineSource("moss-music-model", "MOSS-Music 8B Instruct", "OpenMOSS-Team/MOSS-Music-8B-Instruct", "Modelo grande de compreensão musical e ASR cantado", "Auditar licença de pesos, tamanho e requisitos de hardware"),
         new AiEngineSource("wav2vec2-ptbr", "wav2vec2 XLSR Português", "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", "Modelo acústico de alinhamento/português", "Verificar model card, licença e compatibilidade"),
         new AiEngineSource("wan21-comfy-models", "Wan 2.1 ComfyUI models", "Comfy-Org/Wan_2.1_ComfyUI_repackaged", "Pesos oficiais empacotados para workflows nativos do ComfyUI", "Validar licença, tamanho, quantização e hash por arquivo")
     };
