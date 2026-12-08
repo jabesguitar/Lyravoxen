@@ -1,0 +1,191 @@
+# Lyravoxen — Plataforma IA Modular e Atualizável
+
+Data: 2026-12-08
+Status: implementação inicial iniciada nas branches Windows Principal e Equipe
+Escopo exclusivo: Windows x64; Android e main não fazem parte desta etapa.
+
+## Objetivo de produto
+
+Transformar o Lyravoxen em um estúdio modular de IA com foco em:
+1. identificação de gravações e sincronização de letras cantadas com segurança de palco;
+2. pesquisa e descoberta em português brasileiro;
+3. criação de imagens, vídeos e animações;
+4. motores locais e híbridos, substituíveis/atualizáveis sem reinstalar o aplicativo;
+5. catálogo de motores com compatibilidade, licença, proveniência, hash, versão, logs e rollback.
+
+Não existe IA absolutamente infalível. A garantia operacional é fail-closed: identidade ambígua, alinhamento ruim ou integridade não verificada não pode substituir a projeção válida.
+
+## Continuidade e preservação
+
+- Branch Principal: `feature/ai-sync-original-left`.
+- Branch Equipe: `feature/ai-sync-equipe-right`.
+- Manter ambas as branches funcionais e testar ambas.
+- Não alterar `main`, não fazer merge, não tocar Android/APK.
+- Preservar os layouts e o posicionamento dos controles principais em cada variante.
+- A aba IA é um workspace independente dentro do Lyravoxen, com rail lateral e área central ampla.
+- A referência visual recuperada em conversas anteriores não contém screenshot original verificável. A imagem de preview apresentada em 2026-12-08 é um conceito visual, não captura da build nem aprovação pixel-perfect. A aba antiga identificada no código era `MainWindow.AiQuickPanel.cs`, painel com pesquisa local, navegador WebView2 e preparação WhisperX.
+
+## Arquitetura alvo
+
+### Camadas
+- `IA Studio Shell`: navegação, painéis, prompt, preview, fila, projetos e status.
+- `AI Engine Catalog`: catálogo curado de upstreams, versões, release, changelog, licença, runtime e requisitos.
+- `Engine Adapter`: contrato por tipo de motor; não assumir que qualquer release GitHub é instalador.
+- `Model Runtime Manager`: instalação isolada por versão, cache, ativação, health check e rollback.
+- `Secure Update Client`: metadados assinados (TUF), verificação SHA-256, assinatura/proveniência Sigstore quando publicada, download staging, extração segura, validação e promoção atômica.
+- `Hardware Capability Probe`: CPU, AVX/AVX2, RAM, GPU, VRAM, driver, arquitetura, disco e runtime.
+- `Job Queue`: tarefas longas canceláveis, prioridade, progresso, log e retomada.
+- `Telemetry Local`: métricas de execução e erros, sem enviar conteúdo do usuário.
+
+### Regra de upgrade
+O botão “Pesquisar atualizações” consulta upstreams. O botão “Baixar e verificar” só pode aparecer se houver release/artefato permitido e digest SHA-256 verificável. O instalador de motor só pode ativar depois de:
+1. confirmar origem HTTPS permitida e metadados confiáveis;
+2. verificar digest e, quando aplicável, assinatura;
+3. validar licença, arquitetura, versão e dependências;
+4. instalar em pasta isolada e testar health check;
+5. executar benchmark de fumaça e teste de regressão;
+6. promover por troca atômica e manter a versão anterior;
+7. permitir rollback sem reinstalar o Lyravoxen.
+Nunca executar scripts arbitrários de README, custom nodes ou pacotes baixados. Releases de código-fonte/commits não são automaticamente instaláveis.
+
+## Motores priorizados e função
+
+### A. Identidade musical e sincronização — prioridade máxima
+1. `Chromaprint/AcoustID` — fingerprint de gravações quase idênticas e duplicatas. Auxiliar, não identifica covers com segurança por si só.
+   - https://github.com/acoustid/chromaprint
+   - https://acoustid.org/
+2. `Singhouse / lyricsync` — benchmark de alinhamento CTC Fusion multi-modelo; código MIT/AGPL por componentes, revisar licença exata.
+   - https://github.com/singhouse/singhouse
+3. `turbo-lyrics` — alinhamento de letra conhecida sobre stem vocal com faster-whisper + wav2vec2 CTC e gate de qualidade; MIT no código, pesos com licenças próprias.
+   - https://github.com/LoggeL/turbo-lyrics
+4. `MMS forced alignment` (`MahmoudAshraf/mms-300m-1130-forced-aligner`) — candidato para alinhamento com português, revisar licença do modelo e corpus.
+5. `WhisperX + wav2vec2 PT-BR` — manter como motor atual/compatibilidade, não fonte única.
+6. `Qwen3-ASR + MMS_FA` (estudo via utasub) — candidato para ASR de canto, forced alignment e medleys; validar pesos e licença.
+   - https://github.com/nnyj/utasub
+7. `UltraStarKaraokeMaker / UltrastarCreatorTool` — pipeline de referência e decisões sobre forced alignment; avaliar dependências e licenças.
+   - https://github.com/walterfr/UltraStarKaraokeMaker
+   - https://github.com/retotito/UltrastarCreatorTool
+8. `MOSS-Music` — segunda opinião para letra cantada, estrutura, BPM, acordes e QA musical; 8B é pesado e métricas públicas de WER mostram que não deve ser autoridade única.
+   - https://github.com/OpenMOSS/MOSS-Music
+
+### B. ASR/runtime compatível com Intel e offline
+1. `whisper.cpp` — fallback local CPU com quantização.
+   - https://github.com/ggml-org/whisper.cpp
+2. `faster-whisper` — transcrição em lote, com variantes e quantização quando compatível.
+   - https://github.com/SYSTRAN/faster-whisper
+3. `sherpa-onnx` — runtime ONNX multi-plataforma, C#/.NET, Windows, offline, VAD, ASR e forced alignment; avaliar modelos PT-BR disponíveis.
+   - https://github.com/k2-fsa/sherpa-onnx
+4. `ONNX Runtime` — execução CPU e providers acelerados conforme máquina.
+   - https://github.com/microsoft/onnxruntime
+5. `OpenVINO` — avaliar aceleração em Intel compatível, sem tornar obrigatório.
+   - https://github.com/openvinotoolkit/openvino
+6. `Silero VAD` — detecção de regiões vocais/silêncio como pré-processamento, nunca para inferir a letra.
+   - https://github.com/snakers4/silero-vad
+
+### C. Separação vocal
+1. `MelBand-RoFormer` / `BS-RoFormer` para separação de voz/instrumental em preparação prévia.
+   - https://github.com/openmirlab/melband-roformer-infer
+   - https://github.com/Anjok07/ultimatevocalremovergui
+2. `Demucs` como fallback de separação e comparação.
+   - https://github.com/facebookresearch/demucs
+3. `sherpa-onnx source separation` para avaliar modelos leves.
+   - https://github.com/k2-fsa/sherpa-onnx
+Não executar separação pesada durante a troca de slide. Cachear stems por fingerprint + hash + versão de modelo.
+
+### D. Música, imagem, vídeo e criação
+1. `ComfyUI` como backend modular de imagem/workflows; integração via API local, com allowlist de workflows.
+   - https://github.com/Comfy-Org/ComfyUI
+2. `Wan 2.1` como candidato de geração de vídeo/animação, sujeito a GPU/VRAM, licença e perfil de modelo.
+   - https://github.com/Wan-Video/Wan2.1
+3. `MOSS-Music` para análise de estrutura musical, descrição, BPM, tonalidade, acordes e conteúdo.
+4. `FFmpeg` para renderização/transcodificação e exportação local.
+5. Avaliar modelos leves de imagem (SDXL Turbo/Lightning e sucessores) somente após validar licença, qualidade, VRAM e execução local.
+
+## Pesquisa técnica adicional
+- O benchmark público de Singhouse (20 músicas Jamendo) declara mediana de 41 ms, 95,5% em 0,2 s e 1,4% acima de 1 s. Tratar como resultado do autor em corpus específico; reproduzir com corpus PT-BR e anotação independente.
+- turbo-lyrics reporta tempo em Apple M5 Pro; não extrapolar para Intel sem AVX2.
+- MOSS-Music divulga WER médio 15,88% nos seus três benchmarks, ainda alto demais para ser autoridade exclusiva de projeção.
+- Chromaprint é otimizado para áudio quase idêntico e declara não ser fingerprint genérico.
+- sherpa-onnx tem runtime C# e Windows, além de CPU e várias arquiteturas; seleção de modelo português precisa de validação.
+- TUF é o padrão para robustez contra ataques à cadeia de atualização; Sigstore/Cosign é referência para verificar assinaturas/proveniência de artefatos.
+
+## Estúdio IA — UX aprovada
+Navegação lateral:
+- IA Musical
+- Pesquisa
+- Imagens
+- Vídeos
+- Projetos
+- Motores
+- Atualizações
+
+Área central:
+- prompt/consulta com português brasileiro;
+- seletor de motor e perfil (Leve, Equilibrado, Alta qualidade);
+- prévia, waveform, timeline ou canvas de criação;
+- fila com progresso, pausa, cancelar, logs e repetir;
+- histórico e projetos;
+- painel de diagnóstico/compatibilidade.
+Topo: estado IA local, motores verificados, estado de atualização.
+Rodapé: versão do app, modo offline/online, Holyrics, CPU/RAM/GPU.
+A imagem criada em 2026-12-08 é uma visão conceitual, não screenshot da aplicação. A primeira implementação de shell está em `MainWindow.AiStudioWorkspace.cs`.
+
+## Lotes de implementação (execução incremental; não declarar concluído sem CI/teste)
+
+### Fundação e segurança
+- S0: substituir painel rápido antigo por workspace lateral/central.
+- S1: catálogo de motores com upstream, função, licença, estado e requisitos.
+- S2: consulta de releases/commits com changelog e data.
+- S3: download staging com limite, allowlist HTTPS e SHA-256.
+- S4: metadados TUF, assinatura/proveniência Sigstore, anti-rollback e política de chaves.
+- S5: instalação isolada, health checks, ativação atômica e rollback.
+- S6: hardware probe (AVX/AVX2, RAM, GPU, VRAM, drivers, espaço).
+- S7: perfil leve/equilibrado/qualidade e seleção automática por capability.
+### Música
+- M1: Chromaprint local e fingerprint persistente da gravação.
+- M2: segundo fingerprint/embedding musical para covers e versões; threshold calibrado.
+- M3: ASR de canto com WhisperX/faster-whisper e alternativa Qwen3-ASR/MOSS em laboratório.
+- M4: comparar turbo-lyrics, Singhouse CTC Fusion, MMS_FA e wav2vec2 PT-BR.
+- M5: separação vocal RoFormer/Demucs em cache e fallback CPU.
+- M6: gate lexical/acústico independente e detector de música errada.
+- M7: alinhamento palavra/sílaba, ocorrências, repetições, medley e mudanças de andamento.
+- M8: teste adversarial com letra de outra música, cover, versão ao vivo, medley e áudio substituído.
+- M9: timeline única e buffer 3/4/5 linhas.
+### Criação
+- C1: adaptador ComfyUI local, health check e API.
+- C2: workflows oficiais allowlisted para imagem.
+- C3: importação/edição e histórico de imagens.
+- C4: adaptador Wan e detecção de VRAM.
+- C5: fila de vídeo com cancelamento, progresso e renderização FFmpeg.
+- C6: análise musical com MOSS e motores leves complementares.
+### Pesquisa e operação
+- P1: pesquisa web com resultados, fonte, resumo em PT-BR e salvamento em projeto.
+- P2: pesquisa offline na biblioteca e nos arquivos locais.
+- P3: histórico, fila persistente e logs exportáveis.
+- P4: localização/idioma PT-BR para prompts, status, erros, guias e comandos.
+### Validação
+- V1: testes unitários de catalog/update/hash.
+- V2: testes de hardware x64, AVX2 e sem AVX2.
+- V3: benchmark de canto PT-BR com pelo menos 30 gravações diversas e duas anotações independentes.
+- V4: testes de regressão com letras incompatíveis e vídeos com áudio trocado.
+- V5: ensaio Windows/Holyrics ao vivo simulado e teste físico supervisionado.
+- V6: CI/build Principal e Equipe; recalcular score apenas a partir de checklist ponderado e evidências.
+
+## Estado desta rodada (2026-12-08)
+- Implementado: novo shell IA com navegação lateral e painéis IA Musical, Pesquisa, Imagens, Vídeos, Projetos, Motores e Atualizações.
+- Implementado: serviço que consulta releases GitHub e fallback para último commit dos nove repositórios curados.
+- Implementado: download de asset de release somente se a origem for HTTPS permitida e o publisher fornecer digest SHA-256; baixa em staging, verifica hash e descarta se não conferir.
+- Ainda NÃO implementado: ativação automática de qualquer motor, TUF metadata/assinatura, rollback, adapters reais ComfyUI/Wan, geração de imagem/vídeo, integração dos motores de alinhamento no pipeline de produção.
+- Não declarar que o botão atual instala upgrades: por enquanto pesquisa versões; download verificado existe no serviço, mas UI ainda precisa apresentar/operar seleção de artefato e etapa de ativação isolada.
+- CI/build e regressão da nova UI ainda pendentes na hora deste registro.
+- Score funcional oficial permanece 92/100 até validar implementação e testes reais.
+
+## Critérios de aceite
+- Nenhum resultado de release/commit pode ser executado como código.
+- Nenhum pacote sem SHA-256 e licença verificada é instalado.
+- Upgrade não altera o binário principal do Lyravoxen.
+- Falha de atualização não remove o motor ativo.
+- Rollback restaura o motor anterior.
+- Letra incompatível nunca é projetada automaticamente.
+- Pesquisa, status e erros são apresentados em português brasileiro.
+- A versão Principal e a Equipe apresentam os mesmos recursos sem trocar posições dos controles principais.
