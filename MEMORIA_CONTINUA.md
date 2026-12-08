@@ -5003,3 +5003,13 @@ CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃ
 - O workflow atual cancela runs anteriores na mesma branch (`cancel-in-progress: true`) e ignora exclusivamente Markdown no trigger push; novos commits funcionais devem ser serializados, não disparar pushes concorrentes.
 - A ausência de `docs/ANDROID_COMPLETION_ROADMAP.md` e `docs/CONTINUITY_AND_QUALITY_PROTOCOL.md` foi confirmada nesta branch. Registrar lacuna; não inventar nem misturar roadmap Android.
 - Nenhum código/feature foi alterado neste marco; é atualização documental do plano e estado, sem build novo. Próxima ação: conferir Principal e selecionar J1/J2 após J0.
+
+
+## Auditoria dinâmica da Principal após #2950 — 2026-12-08
+- Branch Principal `feature/ai-sync-original-left` HEAD `27cc39e828ddf45bfb97270053e9d8a3314cec9a`.
+- Run `48000109646` (workflow compatibilidade Windows CPU) iniciou no SHA exato e, na última consulta, job `windows-cpu-model-load` estava `in_progress`; nenhum artefato listado.
+- Windows build #2951 / run `48000109735` iniciou no mesmo SHA; job `cloud-worker-tests` estava `in_progress`; nenhum artefato listado. Não declarar build Principal aprovado até terminal SUCCESS e artefatos correspondentes.
+- As duas execuções têm workflows diferentes e permanecem concorrentes; não disparar novo push nem rerun enquanto estiverem ativas.
+- Arquivos de continuidade verificados na Principal: AGENTS, RETOMADA_ATUAL, MEMORIA_CONTINUA, AI_LYRICS_SYNC_ENGINE_PROGRESS, AI_PLATFORM_AND_UPGRADE_ROADMAP, AI_SINGING_ALIGNMENT_TECH_RESEARCH, AI_STUDIO_PREVIEW_SPEC, WHISPERX_PTBR_ACCEPTANCE_RUNBOOK, WINDOWS_LAYOUT_RELEASE_POLICY e comando de retomada existem. `docs/AI_STUDIO_MASTER_EXECUTION_PLAN.md` não foi encontrado na Principal; o plano existe e foi atualizado na Equipe. Antes de portar, fazer comparação e criação seletiva na Principal sem sobrescrever decisões históricas.
+- Na Equipe, lotes J0–J11 foram registrados e verificados nos documentos do plano/retomada/memória/comando. A CI #2950 permanece SUCCESS e seus três artefatos estão publicados.
+- Próxima ação: aguardar a conclusão dos dois runs Principal; inspecionar logs do primeiro job com falha se houver. Depois comparar mudanças #2950 e lotes J na Principal e planejar portagem seletiva, preservando o rail esquerdo e o layout existente.
