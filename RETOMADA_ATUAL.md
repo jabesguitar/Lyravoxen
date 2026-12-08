@@ -2174,3 +2174,10 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Corrigir limpeza pós-promoção para apagar somente backup completo (diretório + manifesto correspondente), mantendo artefatos órfãos/incompletos; se a remoção de uma metade falhar, não apagar a outra.
 - Testar promoção válida com diretório ativo sem manifesto e com manifesto ativo sem diretório, provando preservação do material incompleto.
 - Alterar somente AtomicRuntimePromotion.cs e OfflineTests/Program.cs; manter score 92/100.
+
+ 
+## Estado atual — J17 fechado / J18 em execução (08/12/2026)
+- J17 SUCCESS: Equipe SHA `e8498ef69f07c362c88b778ecacc571b9d4d95da` / run #2973 `48072881316`; Principal SHA `0bc98969b95c3ca162a67bed572fdc49174f65c2` / run #2975 `48072903839`. Ubuntu, Windows NTFS, build, timeline e os seis artefatos passaram.
+- Artefatos J17, IDs, tamanhos e SHA-256 estão registrados em MEMORIA_CONTINUA.md.
+- J18: preservar backups incompletos após promoção e só limpar par com diretório + manifesto correspondentes; teste de diretório órfão e manifesto órfão. Alterações só no helper e OfflineTests, nas duas variantes.
+- Score musical permanece 92/100.
