@@ -5083,3 +5083,17 @@ Ambas as execuções (#6 Equipe e #7 Principal) usaram Python 3.11.9 x64 e pip 2
 - certifi 2026.11.20; charset-normalizer 3.5.3; colorama 0.4.6; idna 3.21; requests 2.34.2; urllib3 2.8.0
 - mpmath 1.3.0; networkx 3.6.1; sympy 1.14.0; packaging 26.4; PyYAML 6.0.4; regex 2026.12.6; tqdm 4.70.1
 Esta lista é o conjunto observado nos logs dos dois runners, não uma alegação de hash/wheel lock ainda. J13 deve materializar lock exato, verificar disponibilidade dos wheels e capturar `pip freeze --all`/SHA no manifesto.
+
+
+## J12 concluído — CI e artefatos aprovados (08/12/2026)
+- Código J12 Equipe: `4a30f195fe827d5e2a77572f72f2f7964a9a9cd8`.
+- Windows build #2956 / run `48002525685`: COMPLETED/SUCCESS; `cloud-worker-tests` e `build` SUCCESS. OfflineTests, C# static checks, Help coverage, parity, source assets, evaluator, Worker, formulário público e página remota móvel passaram.
+- Artefatos Equipe #2956:
+  - Windows x64 ID `16140554635`, 88,104,097 bytes, SHA-256 `e5b016277f52d9470dd4e7a9e1d4620365c72b0b9569739fd04d4498a688e576`.
+  - Portable ID `16141422809`, 88,102,683 bytes, SHA-256 `c0f7ad7e71824cf7deae80ed86107d94fc56debb783dac4512c9d2e91f794314`.
+  - Installer ID `16141477885`, 62,616,757 bytes, SHA-256 `404674bfd0273d2868fb4983a6f761dbc430f8e47251bc15f3a991e32c779142`.
+- CPU compatibility Equipe #6 / run `48001471192`: COMPLETED/SUCCESS; modelo CTC PT-BR carregado, FFmpeg/WAV decode e silêncio rejeitado.
+- J12: ambiente staging, smoke test antes da promoção, backup/rollback, manifesto transacional e gate compartilhado entre preparação/alinhamento implementados; fixture de testes corrigido; imports explícitos corrigidos. CI não substitui teste físico de atualização/rollback em PC real.
+- Score musical permanece 92/100; não há corpus cantado autorizado nem benchmark adjudicado.
+- Próximo: iniciar J13 (lock de dependências e proveniência) somente com versões observadas em #6/#7, sem atualizar versões por inferência.
+
