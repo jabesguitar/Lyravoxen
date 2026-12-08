@@ -390,3 +390,11 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - CPU compatibility #8 / run `48005654660`: SUCCESS, porém ainda executou o workflow antigo (dependências por faixa no Python global), portanto não valida o novo lock.
 - Workflow CPU atualizado para consumir o lock no venv aninhado, validar todas as versões e carregar o modelo nesse mesmo ambiente. Commit de workflow: `79d59bc72b8bf5e93b2e592af50bf1b3b69bd317`.
 - Execuções lock-specific atuais: Windows build #2960 / `48006521577` e CPU compatibility #10 / `48006521582`, ambas IN_PROGRESS na última consulta. Não marcar J13 concluído até ambas terminarem com sucesso e artefatos serem inspecionados.
+
+
+## J13 — dependência ausente identificada no lock-specific Windows CPU #10
+- CPU compatibility #10 / run `48006521582` falhou ao carregar CTC porque o lock não continha `typing-extensions==4.16.0`; logs mostram que huggingface-hub 0.36.2 e torch 2.15.0+cpu exigem esse pacote.
+- A etapa de validação de versões imprimiu sucesso porque o lock omisso não era detectado; `pip check` imprimiu a dependência ausente, mas o PowerShell não propagou o código de saída do processo nativo antes de seguir para o modelo.
+- Correção pré-registrada: incluir `typing-extensions==4.16.0` no lock, validar o pacote na lista e fazer cada chamada pip do workflow verificar `$LASTEXITCODE` imediatamente. Não confiar apenas em `$ErrorActionPreference` para comandos nativos.
+- CPU compatibility Principal #11 / `48006545930` ainda estava em execução na última consulta; acompanhar seu resultado. Build Windows #2960 / `48006521577` também estava em andamento; não fazer novo push até terminar, pois a concorrência de build cancela execuções anteriores.
+- J13 não está aprovado até lock + `pip check` + carga de modelo em venv aninhado passarem nas duas variantes.
