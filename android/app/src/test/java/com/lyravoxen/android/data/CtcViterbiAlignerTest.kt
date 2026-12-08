@@ -94,14 +94,14 @@ class CtcViterbiAlignerTest {
     @Test
     fun bitPacksBackpointersToOneBitPerCell() {
         val frameCount = 1_000
-        val tokens = IntArray(1_000) { 1 }
-        val emissions = FloatArray(frameCount * 2)
+        val classCount = frameCount + 1
+        val tokens = IntArray(frameCount) { it + 1 }
+        val emissions = FloatArray(frameCount * classCount) { ln(0.000001).toFloat() }
         for (frame in 0 until frameCount) {
-            emissions[frame * 2] = ln(0.1).toFloat()
-            emissions[frame * 2 + 1] = ln(0.9).toFloat()
+            emissions[frame * classCount + frame + 1] = ln(0.999).toFloat()
         }
 
-        val result = CtcViterbiAligner.align(emissions, frameCount, 2, tokens)
+        val result = CtcViterbiAligner.align(emissions, frameCount, classCount, tokens)
 
         assertNotNull(result)
         assertEquals((frameCount * tokens.size + 7) / 8, result!!.backpointerBytes)
