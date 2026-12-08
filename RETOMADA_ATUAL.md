@@ -1,3 +1,16 @@
+## 08/12/2026 — N6: requisito de sincronização autônoma multi-IA (registro de continuidade)
+
+- Pedido explícito do usuário: sincronização de letras não deve depender de correção manual de timestamps/palavras como etapa normal. Objetivo do produto: máquina de inteligências integradas, que confronte resultados, corrija/reprocesse automaticamente e prepare timeline pronta para projeção. Revisão manual apenas como contingência excepcional; se qualidade insuficiente, não inventar sincronismo.
+- Build #3055 Equipe / run 48168097109 / SHA 759eb31871e25151819215dc9b68c74ec3b272c9 SUCCESS nos jobs cloud-worker-tests e build; três artefatos verificados.
+- Build par #3054 Principal / run 48168007266 / SHA 8dcf925f11f7984bcf05213be8b9834dd0d7fbe1 SUCCESS nos mesmos dois jobs; três artefatos verificados.
+- Falhas anteriores N5: Principal #3052 e Equipe #3053 falharam na assertion que exigia igualdade exata de 50ms em double. Logs confirmam assertion N5; alteração seguinte usa tolerância abs(delta-50)<0.001. #3054/#3055 passaram. A correção é do teste numérico, não constitui evidência acústica real.
+- Achado de arquitetura: LyricEngineShadowRouter continua explicitamente shadow-only, mantém cues originais e NeedsReview=true; VocalAlignmentComparisonService apenas compara timelines já produzidas; parsers mVocalToolkit/Turbo-Lyrics permanecem review-only. Não há promoção automática/orquestração de retries demonstrada.
+- Novo documento de especificação registrado: docs/AI_AUTONOMOUS_SYNC_N6_SPEC.md (commit documental b54625769d937095bf8dfbf33624ae65b8f90f6c). Define contrato de evidências, orquestrador, adaptadores, retry plan, refinamento acústico, política calibrada de promoção, projeção automática e lotes N6–N14.
+- Pesquisa técnica: Qwen3-ASR upstream declara suporte a Portuguese, Singing Voice e Songs with BGM; Qwen3-ForcedAligner upstream declara áudio speech, portanto é apenas experimental até benchmark de canto. Singhouse/lyricsync oferece referência de arquitetura CTC ensemble, mas aplicativo AGPL-3.0-only; não copiar código sem revisão. Demucs original está arquivado desde 01/01/2025; avaliar alternativa mantida antes de escolhê-lo como novo componente. 
+- Score musical permanece 92/100; sem aumento por CI sintética, pesquisa ou spec.
+- Próxima ação: auditar os pontos de entrada reais e clientes em Ao Vivo/Próxima Música/Pedidos/Biblioteca; implementar N6 contrato canônico + testes em shadow; depois N7 orquestrador. Não integrar promoção na projeção até calibração acústica PT-BR.
+- Não alterar main, não fazer merge, preservar XAML/posições das variantes Principal e Equipe; espelhar código e testes nas duas branches. Antes de novo push, verificar workflows ativos por causa de cancel-in-progress.
+
 
 
 ## CI do Lote C6a — acompanhamento (feature/ai-sync-equipe-right)
