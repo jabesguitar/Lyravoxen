@@ -1,5 +1,14 @@
 
 
+## 08/12/2026 — Correção N7 de namespace + trust gate enviada; nova CI ativa
+
+- Os runs #3071 Principal e #3072 Equipe falharam no build Windows por ausência de System.IO no novo orquestrador; cloud-worker-tests havia passado 21/21 em ambos. Causa corrigida adicionando using System.IO.
+- Endurecimento aplicado junto: IAlignmentEngineTrustProvider passa a ser obrigatório para tornar adapter elegível; hashes em formato SHA-256 declarados pelo próprio adapter não bastam. Sem provider confiável, engines são excluídas com reason code. Teste fake apenas valida o filtro.
+- Commits de correção: Equipe b21194adf84af5a17503b330775ae1559ef7ec0c; Principal 7f33eb048813cdb57f24dfd6c3e72354b63a9752.
+- Novas CIs: Equipe #3073 / run 48179854068; Principal #3074 / run 48179991322. Ambas estavam em cloud-worker-tests, sem falhas, no último check; builds Windows ainda não haviam começado.
+- N7.1/N7.2 continuam em validação, não declarar concluídos até ambos builds Windows SUCCESS. Não iniciar N7.3 ainda.
+
+
 ## N7.1 — trust gate de manifesto e correção de namespace a portar (08/12/2026)
 
 - Principal #3071 passou cloud-worker-tests 21/21, mas build falhou por ausência de using System.IO no novo AutonomousAlignmentOrchestrator.cs (File/Path/Directory/FileStream/IOException).
