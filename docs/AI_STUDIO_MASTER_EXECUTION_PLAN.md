@@ -24,3 +24,12 @@ Leia primeiro [AGENTS.md](../AGENTS.md) e cumpra o protocolo de continuidade ant
 - Cobrir sucesso, staging inválido, falha de manifesto, rollback e cancelamento em testes offline.
 - Arquivos planejados: TurboLyricsLocalService.cs, helper transacional, OfflineTests csproj/Program.cs. Ajuda apenas se estado/UX mudar.
 - Não alterar XAML, layout, player ou timeline ao vivo.
+
+
+## Lote J13 — dependências reproduzíveis e proveniência do runtime
+- Usar os logs das execuções CPU compatibility Windows #6 e #7 como evidência de resolução real; extrair versões efetivamente instaladas, sem inferir versão apenas da faixa de dependência.
+- Substituir faixas flutuantes por conjunto versionado e reproduzível para Python 3.11/Windows CPU; considerar dependências transitivas relevantes e compatibilidade do checkpoint.
+- Gerar snapshot de dependências instalado (ex.: `pip freeze --all`) durante o staging e registrar SHA-256, versões, versão do Python, arquitetura, versão turbo-lyrics, commit upstream e revisão/hash do modelo no manifesto.
+- Validar o snapshot antes da promoção; detectar runtime alterado/incompleto e oferecer reparar em staging sem apagar o motor ativo.
+- Testar versões incompatíveis, dependência ausente, manifesto adulterado, upgrade com rollback e execução offline após instalação.
+- Não elevar score musical: pinning/reprodutibilidade não demonstra precisão de canto.
