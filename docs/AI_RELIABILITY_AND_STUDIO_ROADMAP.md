@@ -1,0 +1,167 @@
+# Lyravoxen — IA confiável, sincronização e Estúdio Criativo
+
+Data do registro: 2026-12-08
+Status: decisão aprovada / pesquisa técnica inicial / implementação pendente
+Escopo: Windows Principal e Equipe. Não alterar `main`, não fazer merge, não tocar Android/APK e preservar integralmente os layouts atuais.
+
+## 1. Evidência crítica recebida do teste físico
+
+O usuário esclareceu que a música reproduzida no YouTube e a letra exibida na prévia/projeção eram músicas completamente diferentes, não apenas a mesma letra fora de tempo. O usuário conhece a letra da música que tocava e não reconheceu a letra projetada.
+
+Classificação: falha crítica de identidade musical/conteúdo. A hipótese de que a reutilização temporária de ficha por equivalência segura tenha causado a associação errada deve ser investigada; ainda não está provada como causa raiz.
+
+Evidências do relatório:
+- `Sincronização salva por equivalência segura: vídeo M0phH2a8iFw reutiliza temporariamente a ficha MPkdHkjIR7g`.
+- Whisper nativo falhou ao carregar `whisper.dll`.
+- CPU informa AVX2 indisponível.
+- preparação automática da IA não concluiu.
+- houve timeout HTTP de 8 segundos no envio ao Holyrics.
+- chamadas ao Holyrics inicialmente recusadas em 127.0.0.1:8091 e depois respondendo OK.
+- reprodução, prévia e saída projetada precisam compartilhar um único estado/timeline verificável.
+
+## 2. Regras obrigatórias de segurança de projeção
+
+1. Identidade musical vem antes de letra e alinhamento. Não aceitar correspondência por título/artista isolados.
+2. Não reutilizar letra/timeline de outro vídeo por equivalência aproximada sem verificação de identidade da gravação e correspondência textual/acústica.
+3. Cache deve ser vinculado a identificadores fortes: plataforma + video ID, fingerprint do áudio efetivamente analisado, hash da letra aprovada, versão do pipeline/modelos e metadados da gravação. Mudança de gravação ou conteúdo invalida associação anterior.
+4. Validar letra candidata contra trechos vocais reconhecidos na gravação; comparar identidade acústica e evidência lexical de forma independente. Versões/covers devem ser tratadas como gravações distintas até validação.
+5. Se identidade ou alinhamento forem ambíguos, marcar NeedsReview/Blocked e NÃO enviar letra nova à projeção. Preservar a última apresentação válida; nunca projetar uma letra possivelmente pertencente a outra música.
+6. Não existe promessa honesta de IA absolutamente infalível. O objetivo de engenharia é reduzir risco, medir falhas e adotar comportamento fail-closed: na dúvida, não substituir a projeção.
+7. Prévia, reprodução e projeção devem consumir o mesmo SongSessionId, TrackIdentity, LyricsRevision, TimelineRevision e PlaybackClock. Nenhum componente mantém timeline independente.
+8. A janela de projeção usa buffer de N linhas (3/4/5 configuradas): prepara bloco seguinte, troca bloco sem lacuna, não duplica a mesma ocorrência, mas respeita refrões/repetições que realmente ocorram na música como ocorrências distintas.
+9. Ação “Sincronização inteligente” no Ao Vivo é um verificador/reparador manual complementar: diagnostica drift, pausa, retomada, saltos e divergência entre relógio do player e timeline. Não substitui a preparação automática preventiva.
+10. Comandos Holyrics têm estados distintos: Requested, Sent, Acknowledged, Confirmed, Failed/TimedOut. Não afirmar encerramento sem confirmação observável; operações devem ser serializadas e reconciliadas com estado real.
+
+## 3. Fluxo automático aprovado
+
+Um único AiPreparationCoordinator com deduplicação e prioridade:
+- Ao Vivo: ao carregar/selecionar vídeo, identificar gravação, obter/validar letra, alinhar e preparar antes da projeção.
+- Próxima Música: ao inserir link, iniciar preparação em background; “Preparar/Confirmar” mostra identidade, letra e estado de validação; manter a música atual intacta.
+- Pedidos: ao receber solicitação, identificar música e procurar letra automaticamente; preparar em background e entregar resultado à fila.
+- Reutilizar trabalho somente quando chave forte e revisões coincidirem. Sem bloquear reprodução; sem projetar automaticamente resultado não validado.
+
+## 4. Pipeline técnico candidato — avaliação, não adoção cega
+
+### Identidade / fingerprint
+- Chromaprint/AcoustID: https://github.com/acoustid/chromaprint — fingerprints compactos para gravações quase idênticas, duplicatas e monitoramento de streams. O próprio projeto informa que não é fingerprint genérico e troca precisão/robustez por busca. Usar como sinal, não como prova única nem como reconhecedor universal de covers.
+- Combinar fingerprint do áudio analisado com video ID, metadados, duração/estrutura e validação vocal/lexical. Pesquisar uma segunda técnica de embedding musical para casos de versões/covers, sempre com limiares calibrados no corpus PT-BR.
+
+### Transcrição e alinhamento de canto
+- Baseline existente: WhisperX + wav2vec2 português `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`; manter intercambiável e testar com áudio cantado real, não presumir que alinhador de fala resolve canto.
+- turbo-lyrics: https://github.com/LoggeL/turbo-lyrics — pipeline local com faster-whisper e wav2vec2 CTC, referência de letra conhecida alinhada diretamente ao stem vocal, gate de qualidade que rejeita alinhamentos ruins, saída compatível WhisperX e suporte a modelo português. MIT no código; pesos têm licenças próprias. O benchmark divulgado é em Apple M5 Pro, não prova desempenho em Intel 4-core sem AVX2. Avaliar como candidato, não prometer desempenho.
+- Singhouse/lyricsync: https://github.com/singhouse/singhouse — projeto de karaokê self-hosted e pipeline CTC Fusion. O repositório divulga benchmark de 20 músicas Jamendo: mediana 41 ms, 95,5% em 0,2s e 1,4% de erros >1s. São resultados do próprio projeto em corpus específico; reproduzir metodologia e testar PT-BR antes de adotar.
+- UltraStarKaraokeMaker: https://github.com/walterfr/UltraStarKaraokeMaker — pipeline local com letra conhecida, separação vocal, forced alignment CTC/MMS/wav2vec2, BPM/pitch e revisão de baixa confiança. Investigar código/licenças e reaproveitar conceitos, não importar stack inteira sem auditoria.
+- MOSS-Music: https://github.com/OpenMOSS/MOSS-Music — modelo musical para ASR de letra cantada, análise estrutural e perguntas sobre música; pesos declarados Apache-2.0. Modelo 8B é pesado para PCs antigos e suas métricas publicadas mostram erros relevantes em benchmarks de canto; usar apenas como avaliador/segunda opinião opcional em hardware compatível, nunca como fonte única de letra ou sincronismo.
+- stable-ts consta como alternativa histórica, mas contexto anterior registra que foi arquivado em 2026-05; não tratá-lo como baseline atual sem revalidar manutenção.
+
+### Separação vocal
+- MelBand-RoFormer-Infer: https://github.com/openmirlab/melband-roformer-infer — inferência e registry de checkpoints com SHA-256; verificar cada licença de peso individual e compatibilidade CPU/GPU.
+- pymss: https://github.com/pymss-project/pymss — catálogo de separação com BS-Roformer, MDX23C, Demucs e outros. Benchmarks publicados usam RTX 5090; não extrapolar para CPU Intel sem AVX2.
+- Demucs permanece fallback conhecido, não obrigatório; separar vocal pode melhorar alinhamento, mas não prova identidade nem garante letra correta.
+- Executar separação pesada como preparação opcional/cacheada, não durante a troca de slide ao vivo.
+
+### Estúdio de IA / criação
+- ComfyUI: https://github.com/Comfy-Org/ComfyUI — backend/API e workflows modulares para geração/edição de imagem, vídeo e áudio. Candidato de integração como serviço local opcional com fila, progresso, cancelamento e gerenciamento de modelos.
+- Wan2.1: https://github.com/Wan-Video/Wan2.1 — geração de vídeo texto/imagem; código/pesos declarados Apache-2.0 no repositório. Modelos pesados; exigir detecção de VRAM, perfil de qualidade e aviso de tempo.
+- A aba Estúdio IA deve ser um workspace amplo: área central de pesquisa/conversa e visualização; navegação lateral vertical para Música, Pesquisa, Imagens, Vídeos/Animação, Projetos e Motores/Modelos. Controles de criação, prompt, referências, fila, progresso, prévia e exportação no painel central. Não ser uma página de navegador disfarçada.
+- Botão IA dentro de Ao Vivo executa verificação/sincronização da sessão atual, não navega para a aba IA.
+- Geração local pesada é opcional e condicionada ao hardware. Não prometer vídeo local em tempo real em PC sem GPU adequada. Provedores remotos são opcionais, nunca obrigatórios ou pagos sem escolha explícita.
+
+## 5. Compatibilidade Windows e hardware
+
+- Diagnosticar AVX, AVX2, arquitetura, memória, GPU/VRAM, runtime nativo e dependências antes de selecionar motor.
+- Corrigir o carregamento de Whisper DLL: arquitetura x64, dependências transitivas, runtime VC++, variante de CPU e binários publicados devem ser verificados. A presença do arquivo DLL não prova que possa ser carregado.
+- Ter perfil CPU compatível sem AVX2, perfil acelerado quando suportado e fallback explícito. Nenhuma dependência deve impedir o restante do aplicativo de abrir.
+- Modelos/checkpoints têm licenças separadas do código; manter inventário de licença, versão, origem, SHA-256 e compatibilidade antes de distribuir.
+- Upgrade de motor deve ser versionado, verificável, reversível e não baixar/substituir modelos silenciosamente.
+
+## 6. Estúdio IA — requisitos aprovados pelo usuário
+
+- Aba independente, dinâmica, com área grande de trabalho/pesquisa/visualização.
+- Navegação lateral com botões do mesmo padrão visual dos botões principais do Lyravoxen.
+- Seções: IA Musical, Pesquisa Inteligente, Imagens, Vídeos/Animação, Projetos/Histórico, Motores e Atualizações.
+- Área central adaptável ao modo, com espaço para prompt, resultados, preview, player, timeline e fila de geração.
+- Pesquisa deve funcionar dentro do aplicativo e apresentar resultados/ações; não simplesmente redirecionar para uma página externa.
+- Ferramentas de geração devem executar tarefas reais e mostrar limitações/hardware/estado.
+- Preservar a identidade azul, tipografia, dimensões e layouts Principal (menu à esquerda da área principal) e Equipe (menu à direita); não redesenhar outras telas.
+
+## 7. Testes de aceitação obrigatórios
+
+- Conjunto de pelo menos três gravações cantadas PT-BR autorizadas, letra exata, duas anotações humanas independentes e adjudicação.
+- Adicionar casos negativos: letra de outra música, versão ao vivo vs estúdio, cover, medley, vídeo com áudio substituído, intro falada, refrão repetido, silêncio, pausa/retomada, seek e mudança de velocidade.
+- Caso negativo de letra de outra música deve ser rejeitado antes de projetar; é teste bloqueante.
+- Medir taxa de identificação errada, taxa de rejeição correta, WER/CER da transcrição, erro temporal mediano/P95, ocorrências duplicadas/omitidas, drift de playback, latência de preparação e CPU/RAM.
+- Rodar duas execuções por gravação, comparar resultados, auditar logs e guardar versões de modelos/hash.
+- Teste físico Windows 10/11 + Holyrics: conexão, enviar, atualizar, pausa/retomada, trocar música, encerrar e confirmar, desconectar/reconectar e sessão prolongada.
+- Score oficial fica 92/100 até evidências reais e critérios ponderados atualizados. CI SUCCESS não substitui benchmark ou teste de palco.
+
+## 8. Ordem de execução
+
+A0: reproduzir e localizar a causa da associação de música errada; auditar cache por equivalência e chaves de identidade.
+A1: implementar identidade forte e bloqueio fail-closed para letra incompatível.
+A2: unificar SongSession/TrackIdentity/LyricsRevision/TimelineRevision/PlaybackClock entre player, preview e projeção.
+B1: preparar automaticamente Ao Vivo, Próxima Música e Pedidos com coordenador único e deduplicação.
+B2: implementar buffer configurável de 3/4/5 linhas e validação de ocorrências/repetições.
+C1: corrigir integração Holyrics com ACK/estado real, timeout configurável e serialização.
+D1: corrigir runtime Whisper/AVX2 e matriz de motores CPU/GPU.
+D2: benchmark comparativo turbo-lyrics, Singhouse lyricsync, WhisperX/wav2vec2 e alternativas CTC/MMS em PT-BR.
+E1: integrar separação vocal como pré-processamento opcional e cacheado, com checkpoints licenciados.
+F1: construir Estúdio IA independente com navegação lateral e workspace central.
+F2: integrar ComfyUI/Wan e motores de imagem/vídeo conforme hardware/licença.
+G1: executar benchmark e teste físico; somente então recalcular score.
+
+## 9. Restrições de continuidade
+
+- Branches exclusivas: `feature/ai-sync-original-left` e `feature/ai-sync-equipe-right`.
+- Não alterar `main`; não fazer merge; não tocar Android/APK.
+- Preservar layouts atuais, logo, proporções, posições, botões e navegação fora das alterações funcionais aprovadas na aba IA.
+- Portar mudanças seletivamente entre as duas branches e validar CI em cada uma.
+- Atualizar RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/D1_VOCAL_SEPARATION_ARCHITECTURE.md e este documento em ambas as branches.
+- Não declarar implementação, testes, licenças, métricas ou score sem evidência.
+
+
+## Hotfix fail-closed — bloqueio de letra de gravação não verificada (2026-12-08)
+- Inspeção do código encontrou uma rota de risco concreta em `LyricsPreviewService.CheckAsync`: `FindEquivalentSavedVideo` podia retornar a ficha/cues de outro VideoId como `Availability.Library`, com base em título/canal, e armazenar esse resultado sob o VideoId consultado. Isso é compatível com o sintoma relatado (músicas diferentes), embora o log fornecido não prove sozinho que essa rota específica foi a causa da letra exibida.
+- Alteração aplicada nesta branch: equivalência de outra gravação permanece somente como candidata/log para revisão; não retorna mais a ficha salva como letra do destino.
+- Alteração aplicada em `MainWindow.xaml.cs`: cues sincronizados do catálogo LRCLIB não são enviados automaticamente à projeção enquanto `SourceVideoId` não comprovar identidade exata com o vídeo atual. O resultado permanece candidato; a projeção automática é bloqueada.
+- Comportamento intencional temporário: pode tocar vídeo sem letra automática quando a gravação não está validada. É preferível não projetar do que projetar letra de música diferente. A próxima implementação deve substituir este bloqueio por validação acústica forte e não por fuzzy title matching.
+- Principal: serviço commit `4bbdd54c1c74b34b38a24ee2a06f0a366db224b7`; MainWindow commit `e316f94ddd9474a96a4bedcf30eafc214f777d59`.
+- Equipe: serviço commit `d8f85da671bf1a0b8ad386e863f4b3eec343e623`; MainWindow commit `3a95a7bc66fe7227f57d722484156ee159b3cd8a`.
+- CI e compilação destas alterações ainda pendentes de confirmação. Não considerar hotfix validado até CI verde e teste de regressão de letra de outra música.
+- Não alterados: layouts, XAML, main, merge, Android/APK. Score oficial permanece 92/100.
+
+
+## Diretriz do usuário — Plataforma IA modular e upgrades (2026-12-08)
+- Usuário exige implementar, não apenas pesquisar, as melhores tecnologias internacionais e brasileiras aplicáveis ao Lyravoxen Windows, com experiência em português brasileiro e possibilidade de upgrade contínuo sem reconstruir o app.
+- Botão de atualização deve pesquisar internet/upstream, exibir melhorias, changelog/versão, compatibilidade e licença; preparar upgrade verificado e oferecer rollback. Nunca ativar release sem hash/assinatura/licença/health check. Não executar scripts ou custom nodes arbitrários.
+- Estúdio IA aprovado: rail lateral e workspace central amplo, com IA Musical, Pesquisa, Imagens, Vídeos, Projetos, Motores e Atualizações; prompt PT-BR, prévias, fila, progresso, cancelamento, histórico, logs, hardware/estado local e online.
+- Imagem de preview criada em 2026-12-08 é conceito visual, não screenshot de build. Context search não recuperou screenshot original da aba; identificou o painel antigo `MainWindow.AiQuickPanel.cs` com pesquisa local, WebView2 e setup WhisperX.
+- Novo código adicionado nas duas branches: `MainWindow.AiStudioWorkspace.cs` (shell e painéis); `AiEngineUpdateCatalogService.cs` (consulta GitHub releases/commits e download de release asset com allowlist HTTPS + SHA256 em staging). Entrada antiga encaminha para novo workspace.
+- Estado honesto: pesquisa de versões e staging verificado estão implementados no serviço; ativação automática, assinatura TUF/Sigstore, rollback e adapters reais ComfyUI/Wan ainda pendentes. Não afirmar que motor já está instalado/atualizado.
+- Fontes prioritárias e arquitetura detalhadas em `docs/AI_PLATFORM_AND_UPGRADE_ROADMAP.md`, incluindo Singhouse/lyricsync, turbo-lyrics, sherpa-onnx, whisper.cpp, faster-whisper, MMS_FA, Qwen3-ASR/utasub, MOSS-Music, Chromaprint/AcoustID, MelBand/BS-RoFormer, Demucs, ComfyUI, Wan2.1, FFmpeg, ONNX Runtime, OpenVINO, TUF e Sigstore/Cosign.
+- Plano de lotes S0-S7, M1-M9, C1-C6, P1-P4 e V1-V6. Estado, critérios e pendências no roadmap.
+- Preservar Principal `feature/ai-sync-original-left` e Equipe `feature/ai-sync-equipe-right`; não alterar main, não fazer merge, não tocar Android/APK. Validar CI/build em ambas. Score continua 92/100 até evidências reais.
+
+
+### Fontes brasileiras adicionadas
+- mVocalToolkit (MIT no código; modelos com licenças individuais): https://github.com/Megageorgio/mVocalToolkit
+- UltraStarKaraokeMaker (Brasil/Fortaleza; código MIT; MMS_FA CC-BY-NC): https://github.com/walterfr/UltraStarKaraokeMaker
+- UFPAlign / FalaBrasil / UFPA (MIT, Linux only no upstream): https://github.com/falabrasil/ufpalign
+- FalaBrasil (kaldi-br, speech-datasets, annotator): https://github.com/falabrasil
+- BRAPA-DiffSinger (fonética PT-BR e síntese, não aligner): https://github.com/Team-BRAPA/BRAPA-DiffSinger
+
+
+## Descoberta prioritária adicional — Qwen3-ASR (2026-12-08)
+- Repositório oficial: https://github.com/QwenLM/Qwen3-ASR (Apache-2.0 no código, conferir pesos individualmente).
+- A família declara ASR multilíngue para fala, música e canto, com detecção de idioma; Portuguese está na lista de idiomas. O Qwen3-ForcedAligner-0.6B alinha pares texto-áudio e fornece timestamps por palavra/caractere em 11 idiomas, incluindo Portuguese. O model card do aligner indica pesos Apache-2.0 e aproximadamente 1,84 GB.
+- Isso o torna um candidato prioritário para benchmark de PT-BR cantado e alinhamento, em especial como alternativa ao WhisperX. Ainda não é garantia de precisão em louvor ao vivo: o próprio README descreve alinhamento texto-fala; comportamento com canto, reverberação, backing track, sotaques brasileiros, medleys e coros precisa ser medido no corpus Lyravoxen.
+- Streaming ASR no upstream usa backend vLLM e não fornece timestamps nessa modalidade; para preparação de música usar fluxo offline/batch e ForcedAligner, sem depender do streaming.
+- O catálogo de atualizações nas duas branches agora inclui QwenLM/Qwen3-ASR.
+- Fontes primárias: https://github.com/QwenLM/Qwen3-ASR ; https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B
+
+
+## Precisão de escopo Qwen3 (correção técnica 2026-12-08)
+- Qwen3-ASR-0.6B/1.7B é candidato forte para transcrição de voz cantada e músicas com acompanhamento; upstream declara Portuguese entre 52 idiomas/dialetos e apresenta benchmarks de canto (M4Singer, MIR-1k-vocal, Opencpop, Popcs). Isso não comprova acurácia em louvor PT-BR; precisa benchmark brasileiro.
+- Qwen3-ForcedAligner-0.6B alinha pares texto-fala em 11 idiomas incluindo Portuguese. O upstream o descreve como forced alignment de speech, não como alinhador comprovado de canto. Portanto, não presumir que ele fornece timestamps precisos para música; avaliar em bancada e preferir alinhadores treinados para canto (TIFA/HubertFA/SOFA/turbo-lyrics/Singhouse) para a etapa temporal.
+- O catálogo HF agora acompanha os checkpoints Transformers atuais `Qwen/Qwen3-ASR-0.6B-hf` e `Qwen/Qwen3-ForcedAligner-0.6B-hf`.
+- Fontes: https://github.com/QwenLM/Qwen3-ASR e https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B-hf.

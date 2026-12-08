@@ -1,0 +1,2192 @@
+
+
+## CI do Lote C6a — acompanhamento (feature/ai-sync-equipe-right)
+- Commit funcional testado: `cdc94866c60a4996ee6710cc4b34dd798aed5cb7`.
+- GitHub Actions run #2696, ID `47905240613`, foi criado e confirmado para o SHA exato acima.
+- Job `cloud-worker-tests` iniciou; os passos concluídos até a última consulta foram: continuity_guard, setup .NET, Test offline media service (inclui os novos casos C6a), Help coverage, C# static checks, AI layout parity, asset integrity, WhisperX evaluator e Cloudflare Worker.
+- Playwright Chromium estava em instalação; os testes de formulário e página remota ainda estavam pendentes. O job Windows build depende da conclusão do job cloud e ainda não iniciou. Nenhum artefato foi publicado nessa leitura.
+- Não declarar CI terminal success nem pacote pronto até confirmar o run completo e os três artefatos.
+
+
+
+## Lote C6a — regressão de fronteiras do WordCueTimelineValidator (07/12/2026)
+- O histórico recuperado não contém definição inequívoca de escopo para um lote chamado C6/C6a; para não inventar uma decisão anterior, este commit registra um sublote novo e explícito de robustez do sincronismo.
+- Implementação: `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj` agora compila diretamente `WordCueTimelineValidator.cs`; `Program.cs` ganhou cinco grupos de assertions para: aceitar exatamente 80 ms de sobreposição; rejeitar sobreposição superior a 80 ms; rejeitar duração zero; rejeitar início negativo; rejeitar limites de sobreposição NaN, infinito ou acima de 0,5 s.
+- O código do validador de produção não foi alterado; a cobertura exercita a implementação existente sem alterar limiares nem layouts.
+- Commits funcionais espelhados: Principal `b19d7d5ae2d5da6bdec2f0009b85a912440f3484`; Equipe `cdc94866c60a4996ee6710cc4b34dd798aed5cb7`.
+- Os arquivos de teste/projeto foram idênticos nas duas branches antes da alteração e foram espelhados com o mesmo conteúdo.
+- Verificação CI por SHA consultada imediatamente após o push: nenhum run associado aos dois commits ainda; não declarar teste compilado/aprovado. Ambiente desta sessão não possui dotnet instalado, portanto a execução local de `dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj -c Release` não foi possível.
+- A pontuação musical permanece 92/100. Testes de fronteira não substituem B2 acústico com gravações reais nem aceite físico.
+- Próxima ação: obter CI nos dois SHAs, verificar resultado do teste offline e build Windows. Se CI não iniciar, investigar o evento de push/Actions antes de novo commit; não empilhar commits.
+
+## Estado dos lotes C6/C7
+- Não foi localizada definição histórica verificável para C6/C7 nas memórias recuperadas ou nos documentos atuais; C6a acima é uma divisão técnica nova, não uma reconstrução de decisão do usuário.
+- Continuar demais lotes documentados no roadmap: S (sync) e V (multimídia), com prioridade para fluxo B2 e robustez do motor musical.
+
+
+## RETOMADA — auditoria de CI/IA (07/12/2026 16:43 BRT)
+
+### Situação verificada
+- Último HEAD documental anterior à auditoria: `8c6d1183002ba467b1ff9b7147e7436115f17333`. Novo commit documental da auditoria: `cb4a66572646edd4e095f7a267211fd3188d6e47` (MEMORIA_CONTINUA blob SHA `a9c21e496d02e27e776d8a1af210a00bce6285d1`). Nenhum código foi alterado neste registro.
+- Último SHA de código/teste conhecido: `5e23bfc1c5488ec9207cbc782434519a37cfbb7c`.
+- Runs #2691/#2692 queued em SHAs anteriores e retornam zero jobs. Runs #2693/#2694 startup_failure na Equipe e zero jobs; nenhum artefato.
+- Workflow Windows build ativo; concurrency cancel-in-progress=true. Evitar pushes concorrentes.
+- Status público GitHub Actions consultado em 07/12/2026 estava operacional; causa específica dos startup_failure não determinada.
+- docs/CONTINUITY_AND_QUALITY_PROTOCOL.md ausente (404) na branch.
+- Motor musical 92/100; B2 acústico real e aceite físico Windows/Holyrics ainda não executados.
+- Gerenciador AI upgrade e runtime visual/serviços de workflow não comprovados como implementados.
+
+### Próximo passo obrigatório
+1. Verificar detalhes de fila/runners no GitHub Actions para #2691/#2692 e histórico de startup_failure #2693/#2694.
+2. Quando o gatilho puder ser executado sem alterar HEAD nem cancelar execução, rodar workflow_dispatch uma vez por branch e confirmar o SHA exato.
+3. Só entregar quatro artefatos Windows (Principal/Equipe instalável + portable) quando existirem em runs aprovados correspondentes às variantes atuais.
+4. Executar B2 no PC com três gravações autorizadas PT-BR, letras exatas, duas anotações independentes e adjudicação; depois validar Windows 10/11 e projeção Holyrics.
+
+Não marcar TESTAR REAL verde enquanto qualquer gate estiver faltando.
+
+
+## Estado operacional final desta sessão — validação pendente de runner (2026-12-07)
+- Comando de retomada salvo em `docs/COMANDO_RETOMADA_IA_MULTIMODAL_E_SYNC.md` nas duas branches.
+- Último código/teste Principal: `b711480172a0fcd4dbff121e9835500e42ce6e08`; Equipe: `5e23bfc1c5488ec9207cbc782434519a37cfbb7c`. HEADs de branch atuais são posteriores por commits exclusivamente documentais: Principal `87c3d47303b50b126d9292f3bc24ca6b84fd9273`; Equipe `b03518fba64eec71f9f093419e24fb6362a13e3b`.
+- Actions: Principal #2691/run `47899693284` continua queued no SHA antigo `f30298bdff63a1b25829f4005020550b86d2677d`. Equipe #2692/run `47899698240` continua queued no SHA antigo `5cbc214b170640bef1df32d800c3d9236a00d925`; Equipe #2693/run `47900524136` terminou `startup_failure` no SHA `b3a747aef1369b744748407dd73201c33f85e550`, sem jobs executados. Nenhum desses runs valida os SHAs de código/teste finais.
+- Não repetir pushes nesta rodada para evitar agravar o enfileiramento. Próxima sessão deve primeiro inspecionar Actions/runner e validar o HEAD de código atual, sem mexer no conteúdo aprovado. A CI #2689 é SUCCESS apenas para o SHA anterior de testes lexicais, não para a correção de versão/métrica.
+- Artefatos #2689 (Principal) e #2688 (Equipe) permanecem disponíveis para os respectivos SHAs anteriores; não tratá-los como build da correção final.
+
+
+## HEAD final desta rodada e CI exata pendente (2026-12-07)
+- Últimos commits de código/teste após correção de versão e métrica lexical: Principal `b711480172a0fcd4dbff121e9835500e42ce6e08`; Equipe `5e23bfc1c5488ec9207cbc782434519a37cfbb7c`. O último commit adiciona teste de tokens recebidos fora de ordem, garantindo ordenação temporal antes do alinhamento.
+- HEADs atuais confirmados: Principal `b711480172a0fcd4dbff121e9835500e42ce6e08`; Equipe `5e23bfc1c5488ec9207cbc782434519a37cfbb7c`.
+- A consulta de Actions não mostra run associado a esses SHAs. Runs #2691 (47899693284) e #2692 (47899698240) continuam queued e referem-se a SHAs anteriores `f30298bdff63a1b25829f4005020550b86d2677d` e `5cbc214b170640bef1df32d800c3d9236a00d925`; não podem validar o HEAD final. #2690 também queued em SHA anterior. Não declarar correção de versão/métrica validada por CI até uma execução terminal no SHA atual de cada branch.
+- Última CI terminal comprovada: Principal #2689/run `47899565049` SUCCESS no SHA `db6bddf757d6adb8578e1e80309e05433a027943`, artefatos Principal IDs `16094843870`, `16095677398`, `16096546692`; Equipe #2688/run `47894211728` SUCCESS no SHA anterior `5cc30b5a8c0cdfb0ff429ff9fe457234db9396e5`, artefatos IDs `16094440452`, `16091864874`, `16093411703`.
+- O build #2689 valida os testes lexicais anteriores, mas não inclui a correção de versão/métrica final. Não usar esses artefatos como release da correção nova.
+- Progresso oficial permanece 92/100; nenhuma evidência acústica real ou aceite físico foi adicionada.
+
+
+## Correção do perfil IA e situação da validação final (2026-12-07)
+- Correção aplicada nas duas branches: o identificador do motor foi alinhado ao pacote fixado Whisper.NET 1.8.1 (antes havia string 1.9.1 incorreta); quando WhisperX é aceito, a métrica textual persistida agora vem da própria cobertura lexical do resultado final WhisperX, não da média do rascunho ASR anterior; a descrição distingue cobertura de palavras de similaridade lexical. Nenhuma dessas métricas é confiança acústica calibrada. NeedsReview permanece obrigatório.
+- Adicionado guard em `tests/csharp_lint.py` para versão, proveniência da métrica e texto de relatório.
+- Commits da correção funcional: Principal `21b167f7ed8a1f70fe9d49cbe2c8bffc1523df10`; Equipe `d12e53b0ed29d957993777d98a3ccad1c213e3be`. Clarificação e teste estático final: Principal `f77832898aafbc29bae596fa8a791bd38d929500` e `f172075eeea125c64cc50104330e5d9a313a19e9`; Equipe `b3a747aef1369b744748407dd73201c33f85e550` e `7f185c2bdcc8e07d585e4cc160a27a4aeaa4e44b`.
+- Cuidado de CI: #2691 Principal (run `47899693284`) está queued no SHA anterior `f30298bdff63a1b25829f4005020550b86d2677d`; #2692 Equipe (run `47899698240`) queued no SHA anterior `5cbc214b170640bef1df32d800c3d9236a00d925`. Os HEADs atuais são Principal `f172075eeea125c64cc50104330e5d9a313a19e9` e Equipe `7f185c2bdcc8e07d585e4cc160a27a4aeaa4e44b`; não há ainda run visível associado a esses HEADs. Não declarar esta correção validada por CI até haver runs terminais exatamente nesses SHAs.
+- Principal #2689 / run `47899565049` completou SUCCESS no SHA anterior de testes lexicais `db6bddf757d6adb8578e1e80309e05433a027943`, com três artefatos IDs `16094843870`, `16095677398`, `16096546692`; não são os pacotes da correção de versão/métrica.
+- Engine continua 92/100; B2 e aceite físico ainda pendentes. Não atribuir pontos por correção de metadados nem por testes sintéticos.
+
+
+## CI de regressão lexical PT-BR — Principal #2689 (2026-12-07)
+- Run `47899565049`, HEAD testado `db6bddf757d6adb8578e1e80309e05433a027943`: `completed/success`; jobs cloud-worker-tests e build SUCCESS.
+- A suíte de mídia offline, Ajuda/F1, C# static checks, paridade IA, assets, avaliador WhisperX, Worker, formulário público, página remota móvel, Restore, build nativo, WPF, timeline e empacotamento concluíram sem falhas.
+- Artefatos novos e não expirados: Windows x64 ID `16094843870` (87.941.626 bytes); Portable ID `16095677398` (87.942.860 bytes); Installer ID `16096546692` (62.503.461 bytes).
+- Estes pacotes incorporam a bateria nova de testes lexicais do WordCueAligner. A Equipe #2690 está queued para validar o mesmo conjunto. Nenhum ponto de precisão acústica foi concedido; engine 92/100.
+
+
+## Auditoria de consistência do motor — achado para correção após CI #2689/#2690 (2026-12-07)
+- Em `MainWindow.AiSyncProfiles.cs`, a versão persistida como engine para o caminho ASR declara `whisper.net-1.9.1-token-timestamps`, mas o `.csproj` das duas variantes fixa Whisper.NET 1.8.1. Corrigir o identificador para 1.8.1 para que cache/diagnóstico não atribua versão falsa.
+- Quando `forcedAlignmentUsed` é true, o perfil substitui os tempos pelos cues WhisperX, mas `SyncProfile.Confidence` continua escolhendo a média de similaridade dos alinhamentos manuais anteriores quando `_manualDraftWordAlignmentCount > 0`. O perfil pode, portanto, salvar métrica textual que não corresponde ao conjunto final de cues. Corrigir para usar `forcedAlignmentResult.LexicalCoverage` quando o WhisperX foi realmente aceito; manter o valor explicitamente descrito como cobertura/similaridade lexical, nunca confiança acústica.
+- Melhorar `ReferenceDescription` para distinguir cobertura de quantidade de palavras (`Words.Count / ExpectedWordCount`) de similaridade lexical retornada pelo worker. Não alterar limiares nem promover NeedsReview.
+- Adicionar guard estático em `tests/csharp_lint.py` para impedir divergência entre versão do pacote e engine version, e garantir que o caminho forced-alignment use sua própria cobertura lexical.
+- Não enviar esta correção enquanto #2689 Principal e #2690 Equipe estiverem em execução, para não cancelar CI. Os dois runs cobrem a bateria nova de testes lexicais adicionada nas branches.
+
+
+## Lote de regressão lexical PT-BR — testes adicionados (2026-12-07)
+- O harness `tests/Lyravoxen.OfflineTests` agora compila diretamente `WordCue.cs` e `WordCueAligner.cs` e cobre: normalização de acentos mantendo texto da letra, preservação de timestamps, omissões sem timestamps inventados, fuzzy match somente para palavra longa e acima do limiar, palavras curtas sem fuzzy, timestamps inválidos ignorados, pontuação e referência vazia.
+- Commit-base multi-arquivo: Principal `f30298bdff63a1b25829f4005020550b86d2677d`; Equipe `2b1874763a3c9b0e51b6ac3564d07dbd51c03d92`. Complemento que dispara CI: Principal `db6bddf757d6adb8578e1e80309e05433a027943`; Equipe `5cbc214b170640bef1df32d800c3d9236a00d925`.
+- Principal run #2689 / 47899565049 iniciou e passou os testes estáticos, paridade, integridade de assets e avaliador WhisperX; Playwright ainda em andamento na última consulta. Equipe ainda sem run visível para o HEAD novo, deve ser disparada/confirmada antes de aceitar paridade.
+- Esses são testes lexicais/sintéticos do alinhador; não medem precisão acústica. Engine continua 92/100 e B2 ainda precisa de gravações reais e duas anotações humanas independentes.
+
+
+## 2026-12-07 — Backlog de excelência IA e sincronismo ampliado
+- Nova solicitação do usuário: avaliar as tecnologias adicionais e engenharia reversa legal de soluções abertas; ampliar melhorias do Assistente IA e priorizar sincronismo de letras; buscar qualidade máxima/10 de 10 por dimensão; preservar todas as ideias e progresso no GitHub e gerar comando de retomada ao fim.
+- Criado `docs/AI_MULTIMODAL_AND_SYNC_QUALITY_ROADMAP.md` (commit do documento: Principal `e72a5bc9f69b8b4b5879f147c1f274858fdc90ff`; Equipe `7576f883b1b07b8bbe4214a45adaa7c86eaf931d`). Contém inventário open-source e licenças, arquitetura multimídia, roteiro de sincronismo, métricas B2, critérios de segurança, scorecard 10 dimensões, lotes e limites legais de engenharia reversa.
+- Tecnologias analisadas: WhisperX BSD-2, stable-ts MIT, Montreal Forced Aligner MIT, whisper-timestamped AGPL-3 (não integrar sem revisão), whisper.cpp MIT, Demucs MIT, librosa ISC, Basic Pitch Apache-2.0, FFmpeg com licença dependente do build; ComfyUI GPL-3.0, templates MIT, Wan2.2 Apache-2.0, LTX-2 código Apache-2.0 com pesos sujeitos a termos próprios, FLUX com licença por checkpoint.
+- Nenhuma nota 10/10 atribuída ainda; a escala exige métricas e evidências. A engine musical permanece 92/100 até evidência acústica humana e aceite físico.
+- Estado: pesquisa/planejamento registrado; integração de tecnologias adicionais ainda não executada. Próximo passo é auditoria comparativa dos pontos de integração do motor existente e execução dos lotes com testes.
+## Pré-registro técnico — Assistente IA multimídia v1 (2026-12-07)
+
+**Pedido do usuário confirmado:** transformar a aba Assistente IA de pesquisa apenas em um espaço de pesquisa + geração de imagens + geração de vídeos, com alta qualidade possível; disponibilizar opção JSON em Portable/EXE sem exigir que o usuário abra/edite JSON; não depender de PowerShell ou configuração manual.
+
+**Decisão técnica de arquitetura (proposta do agente, ainda sem declarar integrada):**
+- Manter Biblioteca offline, Pesquisa online/WebView2 e preparação Whisper/WhisperX musical intactas.
+- Adicionar áreas internas Imagem e Vídeo ao painel Assistente IA já existente, sem mexer em `MainWindow.xaml`, no layout superior ou na geometria independente Principal/Equipe.
+- Manter interface de backend visual abstrata para permitir motores locais e eventuais provedores online opcionais.
+- Começar com runtime ComfyUI portátil oficial, instalado/download pelo próprio aplicativo a partir dos links de releases oficiais documentados em `Comfy-Org/ComfyUI/docs/installation.md` (não incluí-lo no instalador/portable-base). Não fixar versão, tamanho ou SHA-256 até consultar a release/asset efetivamente resolvida; a API de releases do suposto repositório `ComfyUI_windows_portable` não foi confirmada. Selecionar NVIDIA/AMD/Intel e legacy cu126 conforme hardware. A distribuição do Core é GPL-3.0 e exige análise de conformidade antes de qualquer redistribuição/combinação.
+- Template oficial de workflows ComfyUI é MIT; incluir JSON pequeno de presets com licença/atribuição MIT, mantendo versão/hash de origem. Importar/exportar por botões simples. JSON de fluxo não é vídeo/imagem; é configuração editável do processo. Não executar JSON arbitrário sem validação/allowlist.
+- Imagem local candidata: FLUX.2 Klein 4B (4B parâmetros, Apache-2.0, texto-para-imagem e edição de imagem/referências; ~13 GB VRAM indicado pelo fornecedor). Não baixar/embutir sem confirmação de licença/compatibilidade e avaliação de armazenamento.
+- Vídeo local inicial candidato: Wan2.2 TI2V-5B (Apache-2.0, texto/imagem para vídeo, 720p/24fps, arquivo principal 10GB na fonte de template; VRAM alta e perfil de execução a medir). Wan 3.0 e LTX-2.5 encontrados nos templates atuais como API nodes de serviços hospedados, não são candidatos a geração local gratuita. LTX-2.5 também tem licença de pesos separada.
+- Detectar GPU/vendor/VRAM, RAM e disco; não prometer local generation em hardware incompatível. Perfis (NVIDIA/AMD/Intel/CPU) só serão anunciados se o runtime/modelo real suportar. Sem GPU, oferecer aviso e rota online só opcional, com credenciais/termos/custos explícitos.
+- Runtime, modelos e dados visuais devem estar numa pasta VisualAI isolada, nunca no ambiente Whisper/WhisperX. O aplicativo gerenciará instalação, hash, extração segura, início/parada do servidor localhost, health-check, progresso/cancelamento/reparo, sem exigir PowerShell do usuário.
+- Não integrar Comfy Desktop AGPL como produto embutido sem licença comercial ou publicação de código exigida. Preferir runtime oficial portátil baixado diretamente pelo usuário via app, com avisos/licenças; exigir revisão jurídica antes do produto público.
+- Engenharia reversa fica limitada a código aberto, documentação, APIs e formatos publicados. Proibido contornar DRM, autenticação, licença, API privada ou proteção de acesso.
+
+**Arquivos planejados para a primeira entrega de código (apenas após este pré-registro):**
+- `src/Lyravoxen.Desktop/Services/VisualAiRuntimeService.cs` — detecção/paths/manifesto/instalação/start/stop/health check.
+- `src/Lyravoxen.Desktop/Services/VisualAiWorkflowService.cs` — catálogo/presets/validação JSON/import/export e submissão API allowlisted.
+- `src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs` — somente acrescentar duas subáreas WPF internas em Imagem e Vídeo, sem alterar a Pesquisa/Biblioteca nem dimensões globais.
+- `src/Lyravoxen.Desktop/MainWindow.Help.cs` — Ajuda/F1 da aba IA, import/export, hardware, modelos e licenças.
+- `src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj` — conteúdo dos presets JSON e referências necessárias (apenas dependências com licença compatível e verificada).
+- `assets/visual-ai/workflows/*.json` e `assets/visual-ai/manifest.json` — presets pequenos versionados e atribuição/licenças.
+- `tests/visual_ai_contract_tests.py`, atualização de `tests/csharp_lint.py`, `tests/asset_integrity.py`, `tests/help_coverage.py`.
+- Espelhar lógica e testes nas duas branches oficiais. Não editar `MainWindow.xaml`, `RemoteControlServer.cs`, Worker, pedidos, biblioteca musical, ou layout geometry neste lote sem dependência provada.
+
+**Critérios de aceite v1:** runtime detectável/gerenciável sem comandos externos; API apenas loopback; instalação com hash; cancelamento/reparo; JSON válido e inválido tratado com segurança; fila e progress real; saída salva em diretório do usuário; Help/F1 cobre cada controle; os quatro pacotes/duas branches passam CI.
+
+**Progresso:** a métrica oficial do motor musical continua 92/100. IA multimídia recebe métrica separada após primeiro código funcional. D1 CI #2687/#2688 e os artefatos (seis IDs) constam no estado consolidado. Sem merge ou edição de main.
+
+---
+
+# LYRAVOXEN — ESTADO ATUAL CONSOLIDADO (07/12/2026)
+
+> Leia primeiro `AGENTS.md`. Este bloco é o resumo vigente; o histórico abaixo é cronológico e pode conter estados antigos devidamente datados.
+
+## Estado vigente
+- Escopo: Windows AI Music Sync nas branches oficiais `feature/ai-sync-original-left` (Principal) e `feature/ai-sync-equipe-right` (Equipe).
+- D1: concluído por CI terminal. Principal #2687/run `47894204040` SUCCESS, build SHA `4ac141fd2ce93f9804d50b142cd4df35df6fb41d`. Equipe #2688/run `47894211728` SUCCESS, build SHA `5cc30b5a8c0cdfb0ff429ff9fe457234db9396e5`. Cada execução publicou build Windows, Portable ZIP e Installer EXE; seis IDs/tamanhos constam abaixo.
+- Correção D1: `System.Windows.Controls.ComboBox` explícito no seletor WPF; regressão protegida pelo `tests/csharp_lint.py`.
+- Motor musical: 92/100. CI não acrescenta ponto de precisão. Pendente B2 (três gravações autorizadas pt-BR, letras exatas, duas anotações independentes, adjudicação, duas execuções cada, cobertura/omissões/extras, mediana/P95/drift/CPU/RAM/tempo) e aceite físico Windows/Holyrics/projeção (2 p.p.).
+- Assistente IA atual: Biblioteca offline + Pesquisa online WebView2. Não é chatbot geral nem gerador de mídia. Foi solicitado ampliar com geração de imagem e vídeo, pesquisa e workflows JSON simplificados.
+- Pesquisa multimídia: ComfyUI possui API HTTP/WebSocket e workflow JSON documentados, licença GPL-3.0; FLUX.1 Schnell modelo Apache-2.0; Wan2.2 TI2V-5B Apache-2.0 (24GB VRAM documentados para 720p); LTX-2.5 pesos sob Community License. Runtime/pesos não são empacotados no instalador base até revisão de licenças e experiência de provisionamento.
+- Não expor JSON bruto como requisito: botões simples Importar/Exportar fluxo; fornecer presets; validar schema/versão/nós antes de executar.
+- Usuário não executará PowerShell. Runtime visual deve ser instalado/gerenciado pelo aplicativo, com progresso/cancelar/reparar e nenhuma falsa indicação de capacidade em hardware incompatível.
+- Preservar layouts aprovados e separar totalmente IA visual do pipeline Whisper/WhisperX.
+- Nenhuma engenharia reversa de APIs privadas, bypass DRM/auth/licenças; usar APIs públicas e projetos open source autorizados.
+- Não alterar `main`, não mesclar, não fechar PR. Sem Android/DeX/PhoneBox/ArteMica/quizzes.
+
+## Próxima etapa vigente
+1. Planejar runtime adapter local com interface verificável e workflow import/export JSON.
+2. Integrar apenas depois de revisão de licença/empacotamento; modelos baixados sob demanda fora do instalador/portable base.
+3. Acrescentar aba interna Imagem e Vídeo ao Assistente IA existente, mantendo Pesquisa online e Biblioteca offline; atualizar F1 Help.
+4. Espelhar serviço, UI e testes nas duas branches, mantendo XAMLs/layouts separados e intactos.
+5. Validar tests, Help coverage, asset integrity, CI Windows, Installer + Portable em ambas.
+6. Continuar B2/C/E musical sem alterar 92/100 até evidência comprovada.
+
+---
+
+
+
+## Próxima etapa — IA visual/multimídia
+- Nova solicitação: ampliar Assistente IA para pesquisa, geração de imagem e geração de vídeo, com JSON fácil de importar/exportar e preparação automática no app, sem PowerShell.
+- Ainda não foi implementada geração visual. Manter WebView2 e pesquisa musical/geral; não alterar Whisper/WhisperX nem layouts.
+- Pré-registro em MEMORIA_CONTINUA e docs/AI_LYRICS_SYNC_ENGINE_PROGRESS. Estudar backend local e licenças antes de empacotar, especialmente ComfyUI GPL-3.0 e pesos LTX-2.5 sob licença própria. Detectar hardware e baixar modelos sob demanda.
+
+
+## 2026-12-07 — Registro final dos artefatos D1 e pendências de aceite
+- D1 validado por CI nas duas branches, runs #2687/#2688 completed/success, com seis artifacts não expirados. IDs, tamanhos e SHA dos builds documentados no início deste arquivo.
+- Pacotes podem ser usados para teste físico orientado, mas CI não é aceite físico. Permanecem pendentes os 6 pontos acústicos e 2 pontos físicos.
+- Próxima etapa no app multimídia: mapear instalação gerenciada e integração legalmente compatível. Não empacotar ComfyUI/weights no installer atual sem revisão da licença e do efeito no tamanho; manter modelos grandes sob download opcional no próprio app e workflows JSON prontos.
+
+
+## 2026-12-07 — D1 CI final concluída nas duas variantes
+- #2688 / run `47894211728`: `completed / success`; `cloud-worker-tests` SUCCESS e `build` SUCCESS. HEAD: `5cc30b5a8c0cdfb0ff429ff9fe457234db9396e5`.
+- Todos os passos concluídos, incluindo Restore, build nativo, WPF Build, asset_integrity, teste cue timeline, Portable ZIP e geração/upload Inno Setup.
+- Artefatos não expirados:
+  - `Lyravoxen-Equipe-Windows-x64` — ID `16094440452` — 87.969.135 bytes
+  - `Lyravoxen-Equipe-Windows-x64-portable` — ID `16091864874` — 87.969.480 bytes
+  - `Lyravoxen-Equipe-Installer-Windows-x64` — ID `16093411703` — 62.517.904 bytes
+- Esta validação conclui o D1 por CI para as duas variantes e libera os pacotes para a próxima fase de teste físico, mas não prova precisão acústica real nem aceite Windows/Holyrics.
+- Progresso ponderado do motor musical permanece **92/100**. Os 6 pontos acústicos e 2 pontos físicos continuam pendentes.
+
+## 2026-12-07 — Execução CI D1 #2687/#2688
+- Principal #2687 / run `47894204040` / SHA `4ac141fd2ce93f9804d50b142cd4df35df6fb41d`: cloud-worker-tests SUCCESS. Build job `146893203862` iniciado; estava em Restore (in_progress) na última consulta. Nenhum artefato publicado nessa leitura.
+- Equipe #2688 / run `47894211728` / SHA `5cc30b5a8c0cdfb0ff429ff9fe457234db9396e5`: cloud-worker-tests SUCCESS; job Windows `146893338905` queued. Nenhum artefato publicado nessa leitura.
+- Não declarar build aprovado nem entregar instalador/portable antes do estado terminal e IDs verdadeiros. Progresso 92/100.
+
+
+## Atualização CI #2687/#2688 (2026-12-07)
+- Runs nas duas variantes passaram até o estágio de Playwright/controle remoto móvel; C# lint e AI parity passaram. O job cloud ainda não estava terminal na última consulta, então aguardar antes de classificar o build.
+- Próxima ação: consultar jobs, build e IDs dos quatro pacotes ao concluir. Não distribuir artifacts intermediários; manter 92/100.
+
+
+## Continuação — estado atual do CI #2685/#2686 (2026-12-07)
+- A verificação de WPF ComboBox foi movida para antes do encerramento de `tests/csharp_lint.py`; usa `ROOT_DIR` existente e não depende de novo import. Commits atuais: Principal `e241aee180746c1696f760a0336a1958a195fc7d`; Equipe `8d27ab4f4c2c3e50b16ea241593f758c68cdaebf`.
+- Runs #2685/#2686 são a primeira validação dessa versão final do teste; confirmar cloud-worker-tests, Build, timeline, Portable, Windows x64 e Installer, com IDs reais dos artefatos.
+- Run #2678 foi cancelado por push concorrente após Build/asset verification terem sucesso; não tratar como terminal SUCCESS.
+- Não avançar para artefatos de teste físico antes de ambas variantes terminarem SUCCESS e publicarem instalador/portable.
+- Progresso do motor musical continua 92/100.
+
+
+## 2026-12-07 — Estado retomado: correção de CI e expansão do Assistente IA
+
+- Correção aplicada na Equipe: `fc8ff456920ac6db5997c801b6d545c83152b2ea`; Principal: `e6a32cf2803fbf2e45d0fbcdb96d7dc0cf5fdcba`. Os builds novos precisam ser consultados no estado terminal; não declarar sucesso antes disso.
+- Causa: CS0104 em ComboBox no seletor do escopo de pesquisa; qualificado como controle WPF. Nenhuma alteração visual ou nos XAMLs.
+- Próxima ação: executar/consultar CI e confirmar artefatos; depois auditar contratos da aba IA e desenhar integração de geração multimídia, com JSON opcional, sem comandos PowerShell para o usuário.
+- Progresso 92/100 mantido.
+### A1 — regra adicional de segurança
+
+- Resultados LRCLIB `Synced` não têm `SourceVideoId`, mas o caminho atual os autoaplica com base em título/intérprete. O lote A1 vai torná-los candidatos NeedsReview até que a origem declare o mesmo VideoId de destino; a ação manual continuará disponível sem sobrescrever a ficha de origem.
+
+## PRÓXIMO LOTE — A1 NeedsReview por identidade exata (2026-12-07)
+
+- Auditoria: origem `SourceVideoId` já é mantida pela prévia; o carregamento do Ao Vivo não aplica cues de outra gravação, mas a mensagem NeedsReview não é exibida. Próxima Música/controle remoto e JSON de Pedidos ainda podem rotular uma prévia equivalente como sincronizada/autoSync mesmo com origem diferente.
+- Lote A1 planejado: helper para diferenciar timeline exata de candidata estrangeira; status NeedsReview visível; impedir `autoSync` quando source VideoId divergir; manter candidatos sem copiar tempos; preservar a ficha original e perfis Validated; teste automatizado de identidade.
+- Alterações ainda não iniciadas. Esperar conclusão do CI Principal #2612 antes de iniciar novo push.
+- Progresso ponderado oficial: 92/100, sem alteração.
+
+---
+
+## RESULTADO VALIDADO — Equipe CI #2611 (2026-12-07)
+
+- Branch: `feature/ai-sync-equipe-right`; HEAD de código validado `addf6dffff7c31392d07aa46ec70d15bfb0c5be6`.
+- Run `47871157403`: cloud-worker-tests SUCCESS; build SUCCESS.
+- Build Windows x64 / dotnet publish, asset integrity, teste CueTimeline, portable ZIP e instalador: SUCCESS; artifacts presentes no run.
+- IDs: installer `16081164592`; Windows build `16081054796`; portable `16080679983`.
+- Este resultado é validação de CI e geração de artefatos; ainda não houve teste físico Windows/Holyrics/projeção. Não é liberação final.
+- Principal: CI #2612 / run `47871921676` em andamento após estabilização do teste remoto; build ainda depende de cloud-worker-tests.
+- Próxima ação: concluir CI Principal e, em seguida, iniciar lote A1 NeedsReview sem alterar layout antigo.
+- Progresso ponderado oficial: 92/100, inalterado.
+
+---
+
+## EM ANDAMENTO — correção mínima dos CIs Windows #2604/#2607 (2026-12-07)
+
+- Branches protegidas: Principal `feature/ai-sync-original-left`; Equipe `feature/ai-sync-equipe-right`.
+- HEADs documentais de partida: Principal `5e4292f9ac420720c5c171e5cc6b4faa99437255`; Equipe `8016765ac0ff4c3df5e56239241a1500476bbc9f`. Os commits de código imediatamente anteriores registrados nos históricos são Principal `292526fe89747c0f35dcddcb2de677842f10b4b4` e Equipe `28d63a83937b98aadc30fb7541e604f1947147a0`.
+- CI #2604 / run `47869145023`: cloud-worker-tests success; build failure. CI #2607 / run `47869768944`: cloud-worker-tests success; build failure.
+- Falhas idênticas comprovadas: CS0103 `Keyboard` sem namespace em `MainWindow.Requests.cs`; CS1061 `LibraryVideo.SyncReviewMessage` ausente em `MainWindow.xaml.cs`.
+- Correção planejada, sem alteração de layout: qualificar `System.Windows.Input.Keyboard`; declarar `SyncReviewMessage` como propriedade transitória com JsonIgnore em `Models/LibraryFolder.cs` para preservar dados serializados e permitir o fluxo NeedsReview já iniciado.
+- Não alterar outros avisos nem ampliar escopo sem falha demonstrada. Não tocar main, não fazer merge, não alterar layouts/XAML, não misturar Android/APK/DeX/ArteMica/quizzes.
+- Etapa atual: pré-registro documental. Próxima ação: implementar as duas correções mínimas nas duas branches e executar a validação completa.
+- Progresso ponderado oficial: 92/100, inalterado. Sem teste físico Windows/Holyrics e sem evidência acústica real; não liberar instaladores como conclusão.
+
+---
+
+> Antes de continuar, leia `AGENTS.md` e siga o protocolo obrigatório. Consulte também `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`.
+
+# RETOMADA ATUAL — política permanente Windows Principal + Equipe (06/12/2026)
+
+## Regra permanente aprovada — versões Windows Principal + Equipe (06/12/2026)
+
+- Pedido explícito do usuário: toda alteração futura no Lyravoxen Windows deve manter a versão Principal/Original (navegação à esquerda) e a versão Equipe (navegação à direita), sem alterar a geometria aprovada de cada layout.
+- A mudança funcional deve ser portada para as duas variantes; não entregar apenas uma, salvo impedimento documentado ou autorização do usuário.
+- Entrega padrão obrigatória: quatro artefatos por ciclo — Principal instalável + Principal portable + Equipe instalável + Equipe portable.
+- Preservar dimensões, alturas/larguras, margens, espaçamentos, proporções, alinhamentos, ordem e posição dos controles. Não trocar XAMLs entre variantes; integrar funcionalidades seletivamente.
+- “Principal” é a versão original do produto, não a branch Git `main`. Não alterar `main`, não fazer merge automático e não misturar Android/ArteMica/quizzes.
+- Branches oficiais de trabalho desta etapa: `feature/ai-sync-original-left` e `feature/ai-sync-equipe-right`.
+- Política completa: `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`.
+- Artefatos-alvo:
+  - `Lyravoxen-Principal-Installer-Windows-x64`
+  - `Lyravoxen-Principal-Windows-x64-portable`
+  - `Lyravoxen-Equipe-Installer-Windows-x64`
+  - `Lyravoxen-Equipe-Windows-x64-portable`
+- Antes de declarar entrega completa, confirmar CI verde para os SHAs corretos, os quatro artefatos reais, revisão de diff dos layouts e documentação atualizada. Não inventar resultados.
+
+**Estado desta etapa:** política documental registrada nesta branch. Nenhum código, XAML, workflow de build ou layout foi alterado nesta etapa. Nenhum dos quatro novos pacotes foi compilado por esta alteração documental.
+
+**Próxima ação:** em toda mudança Windows, ler a política, implementar a mesma funcionalidade nas duas variantes, preservar os dois layouts e produzir/verificar os quatro artefatos. Antes de anunciar os quatro pacotes como disponíveis, configurar/confirmar os workflows e executar CI em ambas as branches.
+
+---
+
+> Antes de continuar, leia `AGENTS.md` e siga o protocolo de continuidade obrigatório deste repositório.
+
+## 02/12/2026 — Confirmação de download offline no controle remoto
+
+- **Pedido:** após o usuário escolher 5/7/14/30 dias no celular, o controle deve mostrar a mesma confirmação que o computador apresenta quando a cópia está pronta, incluindo a data de validade. Não mexer no que já funciona.
+- **Diagnóstico:** o celular recebia somente a resposta imediata “Download iniciado”; a página não apresentava o resultado final retornado pela rotina de importação. O estado do pedido já era atualizado no PC e consultado pelo controle a cada 3 segundos.
+- **Implementação mínima:** o PC mantém o resultado da rotina remota por ID do pedido; o JSON de Ao Vivo/Pedidos agora informa se há download em andamento, cópia local existente e válida, validade formatada em dd/MM/yyyy ou falha/expiração. O controle mostra essa informação no cartão do pedido e altera o botão para “⏳ Baixando” enquanto aguarda ou “✓ Offline” após confirmação.
+- **Confirmação verdadeira:** “✓ CÓPIA OFFLINE PRONTA · válida até DD/MM/AAAA” só é publicado quando o arquivo local existe e a validade ainda está ativa; a rotina ImportOfflineForRequestAsync continua sendo a única rotina de download e salvamento. A gravação na Biblioteca continua sendo confirmada por SaveLibrary antes da mensagem de sucesso.
+- **Preservação:** não alterados endpoint/comando reqdownload, seleção de dias, autorização/fallback, motor de download, botão desktop, modelo de biblioteca, player/áudio, sincronização, Bíblia, fila, nem layout geral. Ajuda atualizada. A mesma alteração foi aplicada às branches Principal e Equipe.
+- **Arquivos alterados:** MainWindow.Remote.cs; MainWindow.NextLyrics.cs; Services/RemoteControlServer.cs; MainWindow.Help.cs; tests/js/phone.test.mjs.
+- **Testes acrescentados:** verificam que o controle mostra a mensagem final de validade recebida do PC, que o botão fica concluído/desabilitado e que o estado de download é exibido enquanto pendente.
+- **CI:** execução da Principal e da Equipe iniciada; aguardar resultado do job cloud-worker-tests e build Windows. Não distribuir instalador/ZIP antes de CI verde.
+- **Teste real pendente:** concluir download de um pedido no PC com celular conectado e confirmar que o cartão atualiza sozinho para “CÓPIA OFFLINE PRONTA · válida até …”; conferir falha/cancelamento sem mensagem de sucesso.
+
+
+## Objetivo ativo — Lyravoxen Equipe (02/12/2026)
+
+- Branch: `feature/equipe-layout-right-sidebar`; base funcional: branch `feature/lyrics-structure-fast-sync`.
+- Versão Principal preservada na branch original. Não houve alteração nela.
+- Implementação Equipe: barra lateral de 150 px e área principal foram espelhadas no XAML; logo e seis botões permanecem no mesmo painel e com os mesmos tamanhos, ordem, margens e conteúdo. Alterada somente a posição horizontal e a borda divisória.
+- Executável/instalador/artefatos identificados como Equipe para coexistir com a Principal: assembly `LyravoxenEquipe.exe`, diretório e AppId próprios, nomes de artefatos próprios.
+- Commits: pré-registro `a3922ef`, `c9f1cd2`, `cf66cd1`; layout `283d075`; identidade de build `54b36fa`; instalador `903fc67`, correção do instalador `44fdc0d`; workflow `812fb5c`, correção de caminho `e3b8466`.
+- CI desta branch: ainda não confirmada no momento deste registro. Build e testes pendentes; não distribuir até CI verde.
+- Próxima ação: acompanhar/acionar CI completa, conferir os três artefatos e revisar diff final. Teste visual no PC da equipe ainda pendente.
+
+
+# RETOMADA PRIORITÁRIA — IMPLEMENTAÇÃO DO LAYOUT DO CONTROLE REMOTO (02/12/2026)
+
+## Objetivo ativo
+Implementar no controle remoto móvel o layout aprovado pelo usuário, reorganizando somente apresentação e navegação e preservando comandos, serviços, contratos JSON/API e comportamentos funcionais.
+
+**Status:** baseline anterior validado (CI #46893913120 e #46895122852); nova etapa de seletores Bíblia no celular e grade 3-colunas no Estúdio desktop pré-registrada em 02/12/2026; implementação e CI desta etapa pendentes.
+
+- Repositório: `jabesguitar/Lyravoxen`.
+- Branch: `feature/lyrics-structure-fast-sync`.
+- HEAD-base: `473771edefcc7f3c2fca80e051fae929147b0d28` (commit documental; CI #1462 falhou antes da compilação).
+- Backup pré-implementação: `backup/pre-remote-layout-implementation-2026-12-02-473771e`.
+- Histórico: `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
+
+## Auditoria da compilação #1462
+- Execução: https://github.com/jabesguitar/Lyravoxen/actions/runs/46799814584.
+- Commit `473771e`: `docs(remote): record final compact Bible and expanded Live mockup`.
+- `cloud-worker-tests` falhou em `Check project continuity protocol`: `RETOMADA_ATUAL.md: missing required continuity marker: Objetivo ativo`.
+- As etapas seguintes foram ignoradas e o job `build` ficou `skipped`. Não houve compilação Windows nessa execução.
+- O commit alterou somente `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`; nenhum código de interface foi alterado.
+
+## Estado real no HEAD-base
+- Cabeçalho ainda mostra `CONTROLE REMOTO`.
+- Navegação ainda usa 3 colunas; Ajuda quebra para outra linha.
+- QR continua global, fora de `p-bible`.
+- Bíblia ainda não tem cartão móvel de prévia.
+- Ao Vivo e Letras ainda acumulam funções em páginas verticais longas.
+- Cartões móveis ainda exibem seção, tempo e status junto da letra.
+- Ajuda móvel ainda não explica subabas, pois elas não existem no código atual.
+
+## Especificação aprovada
+1. Cabeçalho compacto: somente Lyravoxen; manter REDE LOCAL e alternância claro/escuro.
+2. Bíblia, Ao Vivo, Letras e Ajuda numa única linha.
+3. QR de pedidos somente em Bíblia.
+4. Bíblia um pouco mais compacta; versículo anterior/próximo na primeira linha e capítulo anterior/próximo na segunda; incluir prévia da referência/texto/fonte, distinguindo prévia local e saída Holyrics.
+5. Ao Vivo com área “No telão agora” maior; manter frase, limpar, voltar ao automático, seek, volume, pausa/continuar e encerrar em controles compactos. Funções secundárias nas subabas Próxima, Pedidos, Fila, Biblioteca e Mais.
+6. Letras com subabas Preparar, Blocos e Sincronizar. Preparar mantém pesquisa LRCLIB, fontes externas, colagem e gerar blocos. Blocos mostra grade 2×2/paginação de quatro itens, cartões somente com número e texto. Sincronizar reúne modos, marcação, salvar/descartar, repetir e mover.
+7. Ajuda mantém o conteúdo e indica as novas localizações.
+8. Não remover botões sem prova de inutilidade.
+
+## Preservações obrigatórias
+Não alterar a semântica dos comandos remotos, player, áudio, volume, seek, projeção, sincronização, Pedidos, fila, biblioteca, PIN, QR endpoint, integração Holyrics ou contratos JSON/API. Ocultar seção/tempo/status apenas na apresentação dos cartões, preservando cues e metadados internos. Não mesclar em `main`.
+
+## Arquivos no escopo
+- `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs` — HTML/CSS/JS móvel.
+- Partial C# responsável por `BuildLiveJson` — acrescentar somente os campos atuais da prévia bíblica, se identificada a declaração; reaproveitar os TextBlocks WPF existentes e não criar novo comando de projeção.
+- `tests/js/phone.test.mjs` — regressões de layout, subabas, cartões e comandos.
+- Ajuda móvel em `p-help` no HTML servido.
+- Este arquivo, `MEMORIA_CONTINUA.md` e histórico temático.
+
+## Validação exigida
+- Corrigir o marcador que interrompeu #1462.
+- Playwright/mobile: abas em uma linha; QR somente Bíblia; subabas alternam; comandos seguem iguais.
+- Prévia bíblica identifica referência, texto local, fonte e estado sem alegar equivalência com Holyrics.
+- Cartões mostram número/texto; paginação preserva índice global de `lyricsproject`.
+- Sincronização salva segue bloqueando edição e permitindo projeção.
+- Help coverage, testes mobile/Worker, checks C#, build WPF/Windows e Portable/Windows/instalador.
+- Inspecionar logs e diff; não declarar sucesso sem CI verde.
+- Teste manual no telefone segue pendente após CI.
+
+## Próxima ação
+Implementar a organização visual com alterações mínimas, executar testes, corrigir somente falhas comprovadas e registrar resultados reais neste arquivo, na memória e no histórico.
+
+## Atualização de implementação — 02/12/2026 (etapa visual 1)
+- Commit da página móvel: `6fa45bcaf32205aeef3a38d6014515a2c3d59ebd`, arquivo `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`.
+- Commit da prévia bíblica no JSON já existente: `0f3a05af7a5a0ac1e0c763520887fefce27b9b95`, arquivo `src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs`.
+- Implementados na página servida: cabeçalho compacto, quatro abas principais, QR movido para Bíblia, cartão de prévia Bíblia, área Ao Vivo com controles compactos e subabas Próxima/Pedidos/Fila/Biblioteca/Mais, Letras com Preparar/Blocos/Sincronizar, paginação visual de quatro cartões e orientação adicional na Ajuda.
+- Cartões usam `index` e `text` originais para `lyricsproject`; `section/time/status` e demais dados continuam no objeto recebido, mas não são apresentados nos cartões.
+- O JSON `livejson` só recebeu o objeto adicional `biblePreview` usando os TextBlocks existentes; nenhum comando remoto novo foi criado.
+- Revisão já identificou uma correção necessária antes dos testes: `pastepanel` foi agrupado em Mais, mas também pode ser aberto pelo comando Criar letra na subaba Próxima; deve ser colocado fora das subabas e permanecer acessível. Testes Playwright precisam trocar explicitamente para a subaba que contém cada controle.
+- Uma tentativa intermediária publicou o HTML em caminho incorreto `src/Lyravoxen/Services/RemoteControlServer.cs`; foi removida no commit `b4d6aa092fd9b7a2fe66a198edc88ccac3a9182f`. O serviço correto é somente `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`; a cópia indevida já não existe na branch.
+- Ainda **não** houve execução de Playwright, Worker tests ou build Windows para estes commits. Não considerar concluído.
+- Próxima ação: pré-registrar e corrigir o painel de colagem, revisar IDs e estado dos painéis, adaptar `tests/js/phone.test.mjs`, executar testes e somente então iniciar CI completa.
+
+
+## Pré-registro da etapa de integração e testes — 02/12/2026
+- **Nova intenção desta etapa:** corrigir o acesso transversal do painel de colagem e alinhar os testes existentes à nova localização dos controles, sem mudar os comandos.
+- **Risco encontrado na revisão:** `pastepanel` está dentro de `live-more`, mas pode ser aberto pela ação “Criar letra” em `live-next`; mover o painel para fora das subabas, ainda dentro de `p-live`, para que permaneça visível em qualquer subaba.
+- **Paginação:** evitar que o polling de estado force a página de volta à página do bloco selecionado; só reposicionar automaticamente quando o índice selecionado ficar fora da página atualmente visível.
+- **Testes previstos:** adaptar `tests/js/phone.test.mjs` para abrir explicitamente as subabas Pedidos, Próxima, Biblioteca, Mais e Preparar/Blocos/Sincronizar antes de interagir; atualizar a asserção de ordem DOM para a nova estrutura.
+- **Arquivos planejados:** `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, `tests/js/phone.test.mjs`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
+- **Preservação:** nenhum endpoint, comando, contrato JSON, player, áudio, projeção, Holyrics, fila, biblioteca ou lógica de sincronização será alterado nesta correção.
+- **Próxima ação:** aplicar a correção mínima do painel/paginação, adaptar os testes mobile, executar a suíte Playwright e inspecionar a diff antes de abrir a CI completa.
+
+## Pré-registro da correção dos testes de subabas — 02/12/2026
+- Workflow testado: https://github.com/jabesguitar/Lyravoxen/actions/runs/46803909271, commit `a0063dab0e830558cd1b669ca6028825351910fc`.
+- Resultados: continuidade, offline media, Help coverage, C# static checks, Worker tests e formulário público passaram. Playwright móvel executou 159 verificações e reportou 5 falhas; a build Windows foi `skipped` por depender do job móvel.
+- Falhas exatas: `sem próxima: orienta a escolher um pedido` (teste verifica `nextempty` enquanto Pedidos está selecionado); `painel de pedidos começa recolhido` e `painel de pedidos pode ser expandido`, `painel da biblioteca começa recolhido` e `painel da biblioteca pode ser expandido` (os testes repetiram essas verificações depois de os painéis terem sido abertos em verificações anteriores).
+- Diagnóstico: expectativas de visibilidade/estado persistido dos testes não acompanharam as novas subabas; não há evidência nestas falhas de defeito nos comandos de pedidos/biblioteca ou de falha de compilação.
+- Correção planejada, somente em `tests/js/phone.test.mjs`: alternar para Próxima antes de verificar a mensagem sem música preparada e retornar a Pedidos para selecionar; forçar `details.open=false` antes de verificar que Pedidos/Biblioteca começam recolhidos e podem ser expandidos. Nenhum arquivo de produção, comando, contrato ou comportamento do app será alterado nesta correção.
+- Próxima ação: executar a suíte Playwright novamente; se passar, aguardar a CI completa e validar build Windows. Se aparecer falha funcional real, registrar antes de alterar produção.
+## Pré-registro — ajuste final da Bíblia no Controle Remoto + análise do relatório (02/12/2026)
+- **Estado inicial preservado:** CI #46804201844 concluída com sucesso no commit `a40040ac8273d14651ebb37cda3d0d15a399c570`; passaram o job cloud-worker-tests (incluindo Playwright da página móvel) e a build Windows (build, pacote Portable ZIP e instalador).
+- **Backup pré-correção:** `backup/pre-bible-mobile-navigation-2026-12-02-a40040a`.
+- **Solicitação nova do usuário:** a navegação/exploração de capítulos na aba Bíblia do controle remoto não funcionou no teste; diminuir controles, acrescentar opção direta para informar o número do capítulo, aumentar bastante a prévia e posicionar o QR de pedidos entre a prévia e os botões. Verificar os comandos do controle e atualizar Ajuda se necessário. As outras abas do controle foram consideradas visualmente boas pelo usuário; manter os comportamentos já testados.
+- **Evidência do relatório anexado:** às 10:01–10:03 a aplicação repetiu `Escolha um versículo (ou digite a referência) antes de projetar.`. Em `MainWindow.RemoteLive.cs`, `ChangeBibleChapterForRemoteAsync` chama `ChangeBibleChapterAsync` e logo tenta projetar; em `MainWindow.BibleKeys.cs`, `ChangeBibleChapterAsync` recarrega o capítulo sem passar `selectVerseStart`, e em `MainWindow.xaml.cs` a projeção exige `VerseStart`. Portanto, a troca de capítulo pode deixar a seleção vazia e falhar ao projetar. Corrigir para carregar/selecionar o versículo 1 antes de projetar.
+- **Evidência visual:** a prévia móvel estava pequena, QR aparecia depois de todos os controles e o painel informava texto indisponível/sem seleção enquanto o PC registrava catálogo local carregado. O preview precisa crescer e receber os dados de estado atual em polling; se capítulo novo não tiver seleção, o fluxo remoto deve escolher versículo 1.
+- **Alteração planejada na Bíblia móvel:** mostrar capítulo atual e contador; adicionar campo numérico compacto `Ir para capítulo`; reduzir altura/padding dos controles; aumentar o texto de prévia (alvo aproximado 250–300 px em tela móvel); mover QR para logo abaixo da prévia e antes dos botões; manter a busca de referência e os botões Versículo/Capítulo existentes.
+- **Fluxo de seleção:** ao enviar referência somente com livro+capítulo, selecionar/projetar o versículo 1; ao informar referência completa como `João 10:2` (aceitar também `João 10.2` conforme parser existente), projetar o versículo indicado; ao navegar capítulo anterior/próximo ou escolher número, carregar e projetar o versículo 1. Em limites do livro, mostrar estado claro e não projetar capítulo inválido.
+- **Ajuda:** acrescentar instrução do novo campo e do comportamento do versículo inicial; preservar demais tópicos e as abas Ajuda existentes.
+- **Preservação:** somente HTML/CSS/JS da Bíblia móvel, produtor do JSON de navegação, roteamento de comando remoto e testes relacionados. Não alterar engine/player/áudio, fila, pedidos, biblioteca, sincronização de letras, Holyrics API, endpoints existentes nem outros painéis aprovados.
+- **Análise separada do relatório:** erros WPF antigos `TextElement.FontSize = 0` ocorreram às 21:03:39, 21:03:43 e 21:06:25; não se repetem nas inicializações posteriores registradas a partir de 21:22 e 09:54. Manter como observação histórica, não expandir escopo sem nova evidência.
+- **Verificação exigida:** Playwright deve testar quatro abas na linha, preview/QR/ordem dos controles, envio `ref` para capítulo completo e capítulo-only, novo comando de navegação por número e botões `chprev`/`chnext`; C# deve compilar; executar CI Worker + Playwright + build Windows e inspecionar log. Teste físico no celular/integração Holyrics permanece pendente para o usuário.
+- **Próxima ação:** implementar o fluxo de seleção de versículo ao trocar capítulo e o seletor numérico, atualizar Help, ampliar preview/realocar QR, ajustar testes, registrar resultados e rodar CI completa.
+## Implementação da correção final da Bíblia móvel — 02/12/2026 (código gravado; CI pendente)
+- **Baseline verde preservado:** build #46804201844 no commit `a40040ac8273d14651ebb37cda3d0d15a399c570`; backup `backup/pre-bible-mobile-navigation-2026-12-02-a40040a`.
+- **Causa confirmada:** `ChangeBibleChapterForRemoteAsync` delegava para `ChangeBibleChapterAsync`, que atualizava o capítulo sem `selectVerseStart`; em seguida tentava `ProjectBibleSelectionAsync`, que exige `VerseStart`. Isso produzia exatamente o status repetido no relatório: “Escolha um versículo (ou digite a referência) antes de projetar.”
+- **Correção C#:** nova navegação remota calcula o capítulo alvo (incluindo cruzar para último capítulo do livro anterior/primeiro do livro seguinte), limpa filtro antigo, seleciona livro/capítulo, aguarda catálogo local, carrega explicitamente versículo 1 e projeta. A referência do versículo 1 fica preservada para projeção Holyrics mesmo quando a cópia local não está disponível.
+- **Novo comando:** `biblechapter` recebe o número digitado no controle, valida o limite do livro atualmente selecionado no PC, seleciona o capítulo e projeta versículo 1. `ref` remoto agora tem opção para selecionar/projetar o versículo 1 quando recebe somente livro+capítulo; referências com versículo continuam selecionando o versículo informado.
+- **JSON:** `livejson` passou a expor `bibleNavigation.book`, `chapter` e `chapterCount`, além de `biblePreview` já existente.
+- **Layout móvel:** prévia expandida para cerca de 245–260 px mínimos em telas pequenas; QR movido para imediatamente abaixo da prévia e antes dos comandos; botões da Bíblia compactados; adicionado campo numérico “Ir para capítulo”; informação do livro/capítulo atual é atualizada via polling. A Ajuda móvel explica essa navegação.
+- **Arquivos/commits:** `MainWindow.xaml.cs` (`235ee1e`), `MainWindow.RemoteLive.cs` (`539c682`), `MainWindow.Remote.cs` (`c315d9c`), `MainWindow.NextLyrics.cs` (`05593cf`), `Services/RemoteControlServer.cs` (`fbf3958`), `tests/js/phone.test.mjs` (`4c742d2`, `29b4d6a`).
+- **Correção de caminho:** um rascunho temporário de `MainWindow.Remote.cs` foi gravado fora de `Lyravoxen.Desktop`; arquivo removido no commit `bc77d25` e roteamento reaplicado ao caminho correto no commit `c315d9c`. O caminho incorreto não deve permanecer na branch.
+- **Testes adicionados:** Playwright confere tamanho da prévia, posição QR/prévia/botões, exibição do livro/capítulo, seleção direta por número e referência `João 10.2`; verificações estáticas confirmam que o código C# carrega versículo 1 antes de projetar e que o comando está roteado.
+- **Status:** código e testes atualizados, mas Playwright/Worker e build Windows desta nova alteração ainda não foram executados. A build #46804201844 é o baseline anterior, não valida esta etapa.
+- **Relatório separado:** exceção antiga `TextElement.FontSize = 0` ocorreu às 21:03:39, 21:03:43 e 21:06:25; não reapareceu nas inicializações subsequentes visíveis às 21:22 e 09:54. Não expandir a correção de Bíblia para esse ponto sem nova ocorrência.
+- **Próxima ação:** conferir o diff contra o backup, executar Playwright/Worker e build Windows; corrigir regressões reais; registrar resultados; aguardar teste físico do usuário no celular e verificação de projeção com Holyrics.
+## Pré-registro consolidado — refinamento do Ao Vivo e da grade de Letras móvel (02/12/2026)
+- **Pedido do usuário:** encerrar a etapa anterior e reunir numa ação a correção da Bíblia móvel já em andamento com dois ajustes finos novos: (1) retirar o botão “Limpar telão” da linha isolada no topo do Ao Vivo e posicioná-lo depois de “Encerrar”, na mesma linha de “Pausar / continuar”; (2) preencher a área de blocos de Letras em três colunas, sem o espaço lateral vazio, reduzindo a rolagem e mantendo a leitura/projeção dos cartões.
+- **Etapa anterior incluída nesta mesma rodada:** corrigir navegação de capítulo na Bíblia do controle remoto, com seleção/projeção do versículo 1; campo para informar capítulo; prévia ampliada; QR entre prévia e controles; atualizar Ajuda. Código já gravado em commits anteriores desta branch, mas CI ainda estava em andamento/pendente para o HEAD.
+- **Decisão autorizada pelo usuário nesta mensagem:** ajuste estritamente visual de posição do botão Limpar telão na área Ao Vivo. Isto é uma exceção pontual à proteção de outras áreas do app: não mudar o comando, confirmação, estado do player, projeção, modo automático ou comportamento de pausa/encerramento.
+- **Grade de Letras:** CSS atual usa 2 colunas e paginação de 4 blocos. Proposta aprovada nesta implementação: 3 colunas com até 6 cartões por página (duas linhas completas), mantendo `item.index` como índice global e mantendo a projeção pelo comando `lyricsproject` sem alteração. Os campos de seção, ocorrência, tempo e estado continuam fora dos cartões.
+- **Ajuda:** atualizar Ajuda do controle móvel para esclarecer a posição de Limpar telão e a grade de três colunas/seis cartões por página; sem alterar o restante da Ajuda.
+- **Arquivos planejados:** `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, `tests/js/phone.test.mjs`, `src/Lyravoxen.Desktop/MainWindow.Help.cs` (somente se a revisão identificar instrução desatualizada no help do Windows), `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
+- **Preservação obrigatória:** manter os comandos remotos existentes `clearlive`, `endlive`, `lyricsproject`, navegação/paginação por índice global, Player, áudio/volume/seek, sincronização de letras, Bíblia/fluxo novo, pedidos, fila, biblioteca, PIN, QR e endpoints. Não alterar XAML geral, engine de projeção, Holyrics API compartilhada ou abas fora das duas pequenas áreas autorizadas.
+- **Backup antes do código:** branch `backup/pre-live-lyrics-remote-finetune-2026-12-02-a618c8f`, baseada no HEAD anterior `a618c8f1ca5dcc6e2b79a816bd6ce4e16a5ba2fd`.
+- **Testes planejados:** Playwright verifica posição e ordem Pause → Encerrar → Limpar, ausência da linha isolada para Limpar, preservação dos mesmos comandos/confirm; grade com exatamente três colunas em largura móvel, seis cartões na primeira página e continuação na segunda, projetando com índice global correto; regressões da Bíblia (prévia/QR/campo capítulo/navegação), Ajuda, formulário, Worker, C# e build Windows.
+- **Status do pré-registro:** gravar esta intenção nos três arquivos de continuidade antes de editar código. Não considerar qualquer item testado até o CI do commit final concluir.
+## Implementação consolidada — Bíblia, Ao Vivo e grade de Letras no controle móvel (02/12/2026)
+- **Escopo executado em uma só rodada conforme pedido do usuário:** fechar a correção anterior da Bíblia móvel e combinar dois ajustes finos adicionais; sem refazer as demais abas já aprovadas.
+- **Bíblia (etapa incluída):** novo seletor numérico de capítulo, seleção/projeção do versículo 1 ao trocar capítulo, prévia ampliada, QR abaixo da prévia e antes dos botões. Referências completas continuam projetando o versículo indicado. Estado do livro/capítulo chega pelo JSON já utilizado pelo controle.
+- **Ao Vivo — solicitação nova do usuário:** removido o botão Limpar telão da linha isolada. Ações exibidas juntas e nesta ordem: Pausar / continuar → Encerrar → Limpar telão. O botão Limpar conserva a confirmação e o comando `clearlive`; Encerrar conserva confirmação e `endlive`; Pausar/continuar conserva `toggle`. “Voltar ao automático” continua aparecendo apenas quando o modo manual está ativo, sem alterar seu comando `auto`.
+- **Letras — solicitação nova do usuário:** grade móvel alterada de 2 para 3 colunas; paginação mudou de 4 para 6 cartões por página (duas linhas completas). Cada cartão continua apresentando somente número e texto. Índice original `item.index` continua sendo enviado pelo `lyricsproject`, inclusive em páginas posteriores.
+- **Ajuda:** texto da Ajuda móvel atualizado para explicar a linha única de controles do Ao Vivo e a grade de três colunas/seis cartões por página. A Ajuda do Windows não foi modificada porque o ajuste solicitado é exclusivamente na página do controle móvel.
+- **Arquivos/commits de código e teste:** `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs` — commit `2da109aeefec60c038dc8054e1fcc5b8139aa6f1`; `tests/js/phone.test.mjs` — commits `844ccccb489dd9f225737a84349a1972d0a2a573` e `6faad14ece88351cde33a0034f85e6fa79973e3d`.
+- **Testes adicionados:** verificam ordem/contagem/parent das três ações Ao Vivo, callbacks originais e confirmação; grade com três colunas no viewport móvel; seis cartões na primeira página e o sétimo na segunda; preservação do índice global `6` ao projetar o sétimo cartão. Mantidas as verificações anteriores da Bíblia, QR, campo de capítulo, referências completas e Ajuda.
+- **Falha intermediária diagnosticada:** workflow #46891578069 parou antes dos testes de tela por `ReferenceError: remoteLiveSource is not defined`. O arquivo C# `MainWindow.RemoteLive.cs` estava declarado como `remoteBibleSource`, mas as asserções consultavam `remoteLiveSource`. A declaração foi renomeada no commit `6faad14`; não era defeito do código de navegação bíblica.
+- **Preservação:** sem alteração dos endpoints existentes, comandos `toggle`, `endlive`, `clearlive`, `lyricsproject`, player, áudio, sincronização, fila, Pedidos, Biblioteca, Holyrics ou dados de tempo/status internos. Nenhum merge em `main`.
+- **Backup:** `backup/pre-live-lyrics-remote-finetune-2026-12-02-a618c8f` aponta para o estado anterior aos dois ajustes finos.
+- **Status:** implementação e testes gravados; CI final consolidada ainda pendente. Runs intermediários anteriores foram interrompidos/substituídos por commits posteriores; não tratá-los como validação do estado final.
+- **Próxima ação:** executar Playwright da página móvel, Worker/forms/Help/static checks e build Windows completa no commit consolidado; corrigir qualquer falha real pelo log; confirmar a geração dos artefatos. Teste físico no celular e projeção real no Holyrics continuam dependendo da instalação e teste do usuário.
+## Resultado da primeira CI consolidada e correção pontual da prévia — 02/12/2026
+- Workflow final da rodada: [#46892758271](https://github.com/jabesguitar/Lyravoxen/actions/runs/46892758271), commit `213bda926021212d908cc49b24484c29d15987a6`.
+- Passaram: protocolo de continuidade, testes do serviço offline, Help coverage, C# static checks, Worker Cloudflare, instalação do Chromium e formulário público (25 verificações).
+- Playwright móvel executou 181 verificações: **180 ok, 1 falha**. A falha foi a única asserção `a prévia da Bíblia ficou bem maior (96 px)`. Não houve falha nas asserções novas da ordem dos três botões do Ao Vivo, na grade de três colunas/seis cartões ou no índice global de projeção.
+- Diagnóstico CSS: o elemento da prévia bíblica conserva as classes `slide mini bible-preview-text`. A regra `.slide.mini` é mais específica do que `.bible-preview-text`, portanto a altura mínima antiga de 96 px prevalece. Corrigir com seletor ID `#biblePreviewText` para que o tamanho ampliado seja aplicado também em navegador móvel.
+- Correção planejada: somente CSS de `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, definindo `min-height`/`max-height` do `#biblePreviewText` a 260/340 px no geral e 245/320 px em viewport de até 390 px. Preservar HTML, comandos, estado de seleção, posição do QR, botões Ao Vivo, grade e paginação.
+- Nenhuma alteração adicional de teste é necessária porque a própria asserção de geometria detectou corretamente o conflito de especificidade.
+- Build Windows ficou `skipped` por depender do Playwright móvel. Não existe artefato final desta rodada ainda.
+- Próxima ação: aplicar a regra CSS específica, conferir a ordem da cascata, submeter CI e verificar Playwright móvel + build Windows antes de concluir.
+## Marco de validação — Playwright verde; build Windows em andamento (02/12/2026)
+- Workflow: [#46893186313](https://github.com/jabesguitar/Lyravoxen/actions/runs/46893186313), HEAD `2d4a304fe3eace2c84ad4a7e68b44d22ded6b4ff`.
+- Correção CSS da prévia: `#biblePreviewText` agora define altura mínima 260 px em geral e 245 px em viewport móvel até 390 px; seletor ID tem especificidade suficiente para vencer a regra antiga `.slide.mini`.
+- **cloud-worker-tests concluído com sucesso:** continuidade, offline service, Help coverage, C# static checks, Worker, Chromium, formulário público e Playwright móvel, tudo `success`. A asserção anterior de 96 px foi resolvida; agora a prévia satisfaz a medida mínima, e os testes do Ao Vivo/Letras continuam verdes.
+- **build Windows:** job `build` em execução. Já passaram `Generate application icon`, `Generate compact Windows splash`, `Setup .NET`, `Restore` e `Setup Rust toolchain`. O passo corrente é `Build native adblock engine`; ainda não houve confirmação do WPF `Build`, timeline, ZIP ou instalador.
+- **Status real:** controle remoto e testes móveis aprovados; compilação e artefatos Windows ainda não concluídos. Não liberar artefato final até o job `build` concluir `success` e disponibilizar os uploads.
+- **Próxima ação de retomada:** consultar run #46893186313, continuar pelo passo `Build native adblock engine`, verificar build WPF, native bundle, uBlock Origin Lite, teste cue timeline, ZIP portátil e instalador. Em caso de falha, ler o log exato e corrigir antes de concluir.
+## FECHAMENTO FINAL — CI #46893913120 concluída com sucesso (02/12/2026)
+- **Execução final:** https://github.com/jabesguitar/Lyravoxen/actions/runs/46893913120 — commit validado `96b523f98042053b61a2a42b8d8f46ea889a48a6`; conclusão `success`.
+- **Job cloud-worker-tests:** sucesso. Incluiu protocolo de continuidade, serviço offline, Help coverage, C# static checks, Cloudflare Worker, formulário público (25 testes) e Playwright móvel (Bíblia, QR, seletor de capítulo, botões Ao Vivo, grade 3 colunas/6 cartões e índices de projeção).
+- **Job build Windows:** sucesso. Passaram Setup .NET, Restore, Rust toolchain, build do motor nativo, build WPF, bundle nativo, inclusão do uBlock Origin Lite para Edge, teste da cue timeline, pacote ZIP, build do instalador Inno Setup e upload dos três artefatos.
+- **Artefatos gerados e publicados (não expirados):** `Lyravoxen-Installer-Windows-x64` — ID `15611576879`, 61.873.254 bytes; `Lyravoxen-Windows-x64-portable` — ID `15610137352`, 86.772.640 bytes; `Lyravoxen-Windows-x64` — ID `15609887755`, 86.780.033 bytes.
+- **Resultado consolidado:** correção funcional de navegação bíblica incluída; prévia bíblica aumentada e QR reposicionado; Ao Vivo com Pausar/continuar, Encerrar e Limpar telão juntos; Letras com 3 colunas e até 6 cartões por página; comandos/índices globais preservados. Todos os testes automáticos e a build Windows passaram.
+- **Limite da validação:** Playwright valida a página móvel em navegador automatizado. Ainda cabe ao usuário instalar o artefato no PC/telefone e testar a navegação bíblica conectada ao catálogo real, projeção Holyrics, áudio e os botões em uso real.
+- **Backup mantido:** `backup/pre-live-lyrics-remote-finetune-2026-12-02-a618c8f`. Nenhum merge em `main` foi realizado.
+- **Próxima etapa:** testes manuais do usuário. Registrar qualquer falha concreta antes de alterar novamente o código.
+## Pré-registro — seletores Bíblia no celular + grade de três blocos no Estúdio (02/12/2026)
+- **Baseline:** branch `feature/lyrics-structure-fast-sync`, HEAD `c27fa8a3d43f1b9fe04405f4097aa146a70eb541`; CI #46893913120 e #46895122852 concluídas com sucesso para a versão anterior. Nenhum código desta nova etapa foi validado ainda.
+- **Backup:** `backup/pre-bible-selectors-and-three-column-editor-2026-12-02-c27fa8a`, criado sobre o HEAD acima antes de alterações.
+- **Pedido mais recente do usuário:** juntar na mesma compilação duas mudanças. (1) Controle remoto > Bíblia: pesquisar referência; logo abaixo, seletores manuais Bíblia/Livro, Capítulo e Versículo; em seguida botões funcionais; QR dos pedidos entre botões e prévia; prévia no final, de tamanho intermediário (menor que 245 px, maior que miniatura) e conjunto visível sem rolagem no telefone. Seletores precisam controlar a seleção real no PC; Projetar continua sendo ação explícita. (2) Estúdio de Letras desktop: a imagem anexada mostra duas colunas de cartões no painel e uma terceira faixa vazia destacada em vermelho; reduzir largura/altura dos cartões para três blocos por linha e ocupar a área inteira, melhorando visibilidade e reduzindo rolagem.
+- **Confirmação da fonte bíblica:** o comando remoto atua sobre a seleção do PC e a saída final usa a versão selecionada em `BibleSourceBox` (Holyrics ou fonte local). Quando o PC está usando uma versão Holyrics, a prévia textual local atual pode usar outra tradução aberta pelo `BibleReaderService`; a tela informa isso em `BiblePreviewVersionText`/status. O celular não escolhe nem substitui a versão de saída. Incluir no JSON os metadados `sourceTitle`, `sourceIsHolyrics` e `previewSource` para exibir essa distinção sem sugerir que prévia local e saída Holyrics são idênticas.
+- **Layout Bíblia (ordem aprovada):** campo de pesquisa existente → três selects na mesma faixa (Bíblia/Livro, Capítulo, Versículo) → botões existentes de Projetar, Limpar, anterior/próximo versículo e capítulo → QR de pedidos → prévia do telão. Reduzir preview para cerca de 155–175 px em viewport de 360–390 px; compactar cartão, gaps e botões. O campo de referência livre continua disponível.
+- **Comandos remotos novos planejados:** `biblebook` (selecionar livro por número), `biblechapterselect` (selecionar capítulo e carregar catálogo sem projetar), `bibleverse` (selecionar versículo e atualizar prévia sem projetar). Reutilizar `project` para envio deliberado. Preservar `ref`, `biblechapter`, `chprev`, `chnext`, `prev`, `next`, `clear` existentes e sua semântica.
+- **Grade do Estúdio desktop:** XAML atual usa `WrapPanel ItemWidth=272 ItemHeight=170`, fazendo caber apenas duas colunas na largura disponível. Ajustar apenas a apresentação de `LyricsLineCardsList` para três colunas (alvo ItemWidth≈244, ItemHeight≈150), comprimir margem/padding e largura interna do texto; manter dados, `LyricsCardSequenceBuilder`, seleção/projeção por clique, tempo/cues, metadados, sincronização, salvamento, atalhos, eventos e ordenação intocados.
+- **Ajuda:** atualizar apenas texto da seção Bíblia do controle remoto para explicar os três seletores, que a seleção não projeta automaticamente e que Projetar confirma; explicar que a saída é a fonte escolhida no PC, e que a prévia local pode ser uma tradução distinta quando a saída é Holyrics. O help desktop do Estúdio só será alterado se já descrever explicitamente o layout de duas colunas.
+- **Arquivos no escopo:** `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, `src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs` (JSON), `src/Lyravoxen.Desktop/MainWindow.Remote.cs`, `src/Lyravoxen.Desktop/MainWindow.RemoteLive.cs`, `src/Lyravoxen.Desktop/MainWindow.xaml` (somente DataTemplate/ItemsPanel da grade de cartões), `tests/js/phone.test.mjs`, `tests/csharp_lint.py` e os três registros MD. `MainWindow.xaml.cs`, `MainWindow.QuickBible.cs`, serviços de áudio/player, projeção, Pedidos, fila, Biblioteca, abas Ao Vivo/Letras do controle e integrações compartilhadas ficam protegidas.
+- **Testes planejados:** Playwright verifica ordem dos cinco blocos da Bíblia, opções dos 66 livros, encadeamento livro→capítulo→versículo, seleção sem projetar, Projetar confirma, Limpar e navegação existentes, QR no local correto, tamanho intermediário da prévia, rótulo real da fonte PC e aviso de prévia local distinta. Static/C# verifica comandos roteados e semântica `project`. Teste estático XAML verifica grade desktop com ItemWidth/Height compactos que acomodem três cartões; build WPF valida XML/XAML. Diff confirma nenhum arquivo protegido.
+- **Próxima ação:** pré-registro e backup concluídos; implementar com o menor diff possível; atualizar a Ajuda; revisar a diff; executar Playwright/Worker/Help/C# checks e build Windows com ZIP/instalador. Testes reais com Holyrics e computador do usuário continuam necessários após CI.
+
+## 02/12/2026 — Continuação aprovada: seletores funcionais da Bíblia móvel + terceira coluna do Estúdio
+- **Pedido do usuário:** no Controle remoto > Bíblia, manter a pesquisa no topo; incluir três controles funcionais Livro, Capítulo e Versículo; deixar os botões de ação acima do QR de pedidos; colocar a prévia menor no fim da página, tudo visível no celular sem rolagem vertical. No Estúdio desktop, preencher a faixa vazia marcada na captura com uma terceira coluna e cartões mais compactos para visualizar mais letra sem rolar.
+- **Baseline conferida:** branch `feature/lyrics-structure-fast-sync`, HEAD `9c50eadcedde7b7a99b6ceb38ed682663584807a` (run #1516, commit documental). O run #1516 passou `cloud-worker-tests` e `build` e publicou artefatos, mas não contém as novas alterações funcionais desta etapa.
+- **Backup criado antes da edição:** `backup/pre-bible-selectors-three-column-2026-12-02-9c50ead`, apontando para o HEAD `9c50ead`. O backup anterior `backup/pre-bible-selectors-and-three-column-editor-2026-12-02-c27fa8a` permanece preservado.
+- **Arquivo .sav:** busca recursiva na árvore versionada do commit-base não encontrou arquivo com extensão `.sav`. A continuidade existente está nos Markdown e nas branches de backup; não inventar ou afirmar a existência de um save não localizado.
+- **Comportamento aprovado:** escolher Livro atualiza a lista de capítulos e carrega o capítulo inicial; escolher Capítulo carrega os versículos; escolher Versículo atualiza a prévia. Essas escolhas feitas pelo celular não projetam. O botão Projetar continua sendo a única confirmação de envio da seleção feita por esses controles. A pesquisa de referência existente e os comandos atuais conservam sua semântica.
+- **Fonte bíblica:** manter a versão/saída definida no computador. Exibir separadamente o nome da fonte de saída e a origem da prévia local, que pode diferir quando a saída é Holyrics. O controle móvel não troca a versão selecionada no PC.
+- **Ordem visual móvel:** pesquisa → Livro/Capítulo/Versículo → botões Projetar/Limpar/versículo anterior-próximo/capítulo anterior-próximo → QR → prévia compacta no final. Reduzir paddings e espaços somente na aba Bíblia; priorizar uma única tela móvel sem rolagem vertical nos tamanhos-alvo de teste.
+- **Estúdio desktop:** alterar somente o `ItemsPanel` e o template dos itens de `LyricsLineCardsList` para três cartões por linha; reduzir dimensão, margens e padding o suficiente para preencher a largura disponível e mostrar mais blocos, mantendo texto, ordem, seleção, clique que projeta, cues, atalhos, sincronização e salvamento intactos.
+- **Arquivos em escopo:** `RemoteControlServer.cs`, `MainWindow.NextLyrics.cs` (estado JSON), `MainWindow.Remote.cs`, `MainWindow.RemoteLive.cs`, `MainWindow.xaml` (somente template/grade de cartões), testes de controle móvel e verificadores diretamente relacionados, Ajuda e registros Markdown. Não tocar em player/áudio, Holyrics compartilhado, player de Bíblia, Pedidos, biblioteca, fila, outras abas, motor de sincronização ou dados persistidos.
+- **Testes requeridos:** encadeamento livro→capítulo→versículo; nenhum comando de projeção durante seleção; Projetar envia a seleção; Limpar e navegações antigas continuam; QR e prévia na ordem; fonte PC versus prévia local; rolagem vertical ausente no viewport alvo; três colunas verificadas por XAML/build e teste visual/estrutural. Executar Help coverage, C# static, Worker/Playwright e build Windows + ZIP + instalador.
+- **Status pré-código:** inspeção e backup concluídos; implementação desta etapa ainda não iniciada; nenhum teste novo executado. Não considerar #1516 validação destas mudanças.
+- **Próxima ação:** implementar diff mínimo, testar seleção sem projeção, validar grade e layout; registrar resultados reais e submeter a CI completa. Teste físico de Holyrics/celular fica pendente após o build.
+
+
+## 02/12/2026 — Código atualizado; CI pendente
+- Controle remoto > Bíblia: seletores Livro/Capítulo/Versículo com comandos de seleção sem projeção; Projetar é confirmação explícita. Pesquisa por referência e comandos legados preservados. QR reposicionado para entre ações e prévia; botão QR mantém classe e estilo. Prévia reduzida para 155–175 px.
+- Estúdio desktop: atualização de grade e cartões está em preparação separada; ainda não foi aplicada neste commit.
+- Testes da Bíblia atualizados para seleção sem projeção, confirmação e layout. Nenhum teste/build desta alteração foi executado ainda.
+
+
+## 02/12/2026 — Grade do Estúdio implementada; CI pendente
+- `LyricsLineCardsList` agora usa WrapPanel 244×150 e margens/padding menores para caber três cartões por linha na largura útil. O cartão mostra somente “Bloco N” e o texto da letra.
+- Dados internos de seção, ocorrência, tempo, confiança, revisão e estado continuam preservados na classe `LyricsEditorCard`; apenas a apresentação foi simplificada. Eventos, ordem dos controles, clique/projeção e sincronização não foram alterados.
+- Verificador estático atualizado para as novas dimensões e largura interna. Build/CI ainda pendentes.
+
+
+## 02/12/2026 — Correção da cascata CSS da prévia móvel
+- Primeiro Playwright da etapa detectou uma falha: no breakpoint de até 390 px, o seletor `#biblePreviewText` ainda mantinha min-height 245 px, vencendo a regra geral de 155 px. Corrigido o override móvel para 155–175 px. A falha foi de cascata CSS, não de QR ou comandos.
+- Novo Playwright e build Windows ainda pendentes.
+
+
+## 02/12/2026 — Correção de compilação após CI #1521
+- Build WPF identificou `CS0246` em `MainWindow.Remote.cs`: o novo roteamento de seleção de livro usava `BibleBookInfo`, mas esse arquivo parcial não importava `Lyravoxen.Models`. Adicionado somente o using correspondente.
+- A etapa `cloud-worker-tests` passou integralmente. A build Windows parou no compile C# antes de gerar artefatos; novo run será executado após esta correção.
+
+
+## FECHAMENTO — Implementação e CI #1522 aprovadas (02/12/2026)
+- **Commit de código validado:** `00070a46cd64902da81e6fc3e5e80aaaaa659bca` na branch `feature/lyrics-structure-fast-sync`.
+- **Workflow:** [#1522 — success](https://github.com/jabesguitar/Lyravoxen/actions/runs/46926044802). Jobs `cloud-worker-tests` e `build` concluídos com sucesso.
+- **Validações:** protocolo de continuidade, serviço offline, Help coverage, C# static checks, Cloudflare Worker, formulário público (25 verificações), Playwright móvel (incluindo seletores bíblicos, ausência de projeção automática, ordem/altura da prévia e QR), build WPF, engine nativa, bundle, uBlock Origin Lite, cue timeline, ZIP e instalador.
+- **Correção intermediária identificada:** o primeiro build falhou por falta de `using Lyravoxen.Models;` em `MainWindow.Remote.cs`; corrigido no commit acima. A rodada final compilou e empacotou com sucesso.
+- **Artefatos gerados (não expirados):** `Lyravoxen-Windows-x64-portable` ID `15632495688` (86.777.135 bytes); `Lyravoxen-Windows-x64` ID `15632440648` (86.783.901 bytes); `Lyravoxen-Installer-Windows-x64` ID `15632221052` (61.881.779 bytes).
+- **Escopo concluído:** Estúdio desktop com grade compacta 244×150 e três colunas; cartões exibem apenas “Bloco N” e letra, mantendo metadados internos e lógica de sincronização. Bíblia móvel com seletores Livro/Capítulo/Versículo que atualizam seleção/prévia sem projetar; botão Projetar confirma. QR reposicionado entre ações e prévia, sem alterar tamanho/classe; prévia intermediária em 155–175 px.
+- **Preservação:** sem alteração da ordem dos controles da aba Cadastro de Letras, nem dos comandos antigos de busca/navegação/projeção, player/áudio, fila, pedidos, biblioteca, sincronização ou integração Holyrics.
+- **Limite da validação:** Playwright e build Windows passaram. Falta teste físico no computador/celular do usuário, inclusive seleção de livro/capítulo/versículo com catálogo real e projeção no Holyrics. Nenhum merge em `main` foi realizado.
+- **Próxima ação:** baixar o instalador ou ZIP do run #1522, instalar/testar e relatar qualquer diferença visual ou funcional concreta. Não refazer etapas automáticas já aprovadas sem evidência de regressão.
+
+
+## 02/12/2026 — Ajuste final do Controle remoto > Bíblia (em validação)
+- **Pedido autorizado:** retirar somente o quadro inferior de capítulo numérico (informação “Selecionado”, campo e botão “Ir para capítulo”); mover o QR dos pedidos para logo após os controles; ampliar a prévia do telão. Manter pesquisa, seletores Livro/Capítulo/Versículo, Projetar, Limpar telão e navegação por versículo/capítulo.
+- **Baseline:** branch `feature/lyrics-structure-fast-sync`, versão documental #1523 / commit de referência `d5d469568204fd6b08a853c8395d1ad8a98b77a5`. Backup criado: `backup/pre-remove-bible-chapter-box-2026-12-02-d5d4695`.
+- **Implementação:** removido apenas o cartão de capítulo manual e seus estilos/atualização visual no HTML móvel; mantido o comando legado `biblechapter` no servidor para não quebrar compatibilidade. QR já estava depois dos controles e permanece nesse lugar. Prévia ampliada de 155–175 px para 230–250 px, inclusive no breakpoint móvel. Ajuda atualizada para refletir seletores, confirmação explícita por Projetar e nova ordem QR/prévia.
+- **Proteção funcional:** não alterados comandos bíblicos ativos, integração Holyrics, Ao Vivo, Letras, Cadastro de Letras, Pedidos, fila, Biblioteca, player, sincronização ou código WPF de projeção.
+- **Testes atualizados:** Playwright agora exige ausência do campo/botão removidos, prévia entre 220–270 px e QR entre controles e prévia; mantém testes de seleção Livro/Capítulo/Versículo sem projeção automática, botão Projetar, referência completa e demais abas.
+- **Status:** alterações registradas no código e nos arquivos de continuidade; testes/CI ainda precisam executar. Não declarar compilação aprovada até o GitHub Actions concluir com sucesso.
+
+- **Revisão estática pós-alteração:** 10 verificações de estrutura passaram: IDs do quadro removido ausentes; nenhum JavaScript restante referencia os elementos removidos; QR segue após os controles e antes da prévia; duas regras CSS (base e breakpoint móvel) fixam a prévia em 230–250 px; Ajuda e testes Playwright refletem o novo comportamento.
+- **CI/compilação:** ainda não há execução do GitHub Actions associada aos commits desta alteração. A integração GitHub disponível nesta sessão permite editar/consultar arquivos, mas não oferece a ação `workflow_dispatch`; portanto, não vou declarar Playwright, build WPF, ZIP ou instalador como aprovados. O código está atualizado na branch e aguarda disparo do workflow pelo GitHub Actions.
+
+
+## 02/12/2026 — Busca/colagem de letras dentro de Pedidos no controle remoto
+- **Pedido do usuário:** reproduzir no controle móvel o fluxo já existente em Pedidos do computador: abrir Buscar letra por pedido, pesquisar versões ou colar texto e encaminhar a música para Próxima para conferência/projeção manual.
+- **Referência analisada:** `MainWindow.Requests.cs` — `BuildRequestLyricsExpander`, `SearchRequestLyricsAsync`, `SaveRequestLyricsCandidate` e `SaveRequestPlainLyrics`. O fluxo original mantém a letra vinculada ao pedido/VideoId, salva texto sem tempos no arquivo permanente, e não altera a música atual.
+- **Implementação:** cada cartão em Ao Vivo > Pedidos no controle remoto agora tem `🔎 Buscar letra`. O painel carrega título/intérprete do pedido, permite pesquisar versões no catálogo gratuito, mostra prévias e estado (sincronizada/somente texto), permite selecionar uma versão ou colar letra autorizada.
+- **Encaminhamento:** após salvar texto/versão, a música é preparada automaticamente em Próxima quando essa posição está livre. Se outra música ou faixa offline já estiver preparada, ela é preservada e o painel informa que não substituiu. A música atual nunca é iniciada, pausada ou reposicionada por essa ação. O pedido permanece na lista até o operador usar Preparar, evitando remoção inesperada.
+- **Proteção:** aproveita o workspace e as rotinas já existentes do desktop; texto fica vinculado ao VideoId exato. Letras somente em texto não são marcadas como sincronizadas e não rodam automaticamente. Resultados sincronizados continuam protegidos pelas verificações existentes contra substituição de tempos.
+- **Arquivos atualizados:** `MainWindow.Requests.cs`, `MainWindow.Remote.cs`, `Services/RemoteControlServer.cs`, `MainWindow.Help.cs`, `tests/js/phone.test.mjs`, `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md`.
+- **Ajuda:** instruções adicionadas tanto à Ajuda do aplicativo quanto à Ajuda do controle remoto.
+- **Testes preparados:** Playwright cobre presença do botão por pedido, carregamento dos metadados, busca e apresentação de candidatos, envio da letra com quebras de estrofe e preparação de Próxima sem tocar a faixa atual. Também verifica que Preparar/Fila/Offline continuam presentes.
+- **Backup:** `backup/before-mobile-request-lyrics-2026-12-02` criado antes da implementação.
+- **Status:** revisão estática dos arquivos e rotas passou; GitHub Actions ainda não reportou execução associada aos commits desta alteração. Não declarar compilação nem testes Playwright aprovados até o workflow terminar com sucesso.
+
+
+### Correção de teste — carregamento do painel Buscar letra (02/12/2026)
+- Falha observada no CI: os campos Título e Intérprete eram verificados antes de terminar a resposta assíncrona de `reqlyricsstate`; o painel já estava visível, mas ainda não havia concluído a hidratação dos dados. O clique de busca também podia ocorrer antes da liberação dos controles.
+- Ajuste: o painel agora mostra “Carregando título e intérprete do pedido…”, mantém campos e ações desabilitados durante a carga, libera os controles a partir dos elementos do próprio painel e marca `data-state-loaded=1` ao concluir.
+- Teste Playwright atualizado para aguardar o estado carregado, em vez de apenas aguardar o painel ficar visível.
+- Correção de escopo JavaScript: a liberação usa `panel.querySelectorAll('input,textarea,button')`, evitando referências a variáveis locais inexistentes.
+- Ainda pendente: confirmar a execução do workflow no commit atual e verificar o resultado completo do teste móvel e da compilação Windows. Nenhum resultado de CI foi declarado como aprovado nesta etapa.
+
+
+### Ajuste complementar do teste de seleção de versão (02/12/2026)
+- O CI passou pelo carregamento do painel e pela busca; a falha seguinte ocorreu após selecionar uma versão, ao aguardar a troca para a aba Próxima.
+- Causa identificada no mock de `tests/js/phone.test.mjs`: a resposta simulada usava “próxima música preparada” com inicial minúscula, enquanto o controle procura a frase “Próxima música preparada” para abrir a aba. A resposta real do servidor usa a inicial maiúscula.
+- Correção: texto da resposta simulada alinhado ao contrato real, sem alterar código de produção ou comportamento funcional.
+- Commit do teste: `b5e84417480d93a6dd46e88f616bed1c5dc62635`. Aguardar nova execução do Actions para validar a suíte completa e a compilação.
+
+
+## 02/12/2026 — Validade de cópia offline confirmada no celular
+- **Pedido do usuário:** em Ao Vivo > Pedidos, ao tocar em ⬇ Offline, a escolha da validade (5, 7, 14 ou 30 dias) deve acontecer no próprio celular; após confirmar, o computador deve executar o download/validação e salvar a cópia na Biblioteca Offline, sem abrir a pergunta dos dias no PC.
+- **Causa encontrada:** o botão móvel enviava apenas o ID e o comando remoto chamava diretamente `ImportOfflineForRequest`, que abria `PromptForText` no computador.
+- **Implementação:** botão Offline móvel agora solicita os dias no próprio navegador do celular, valida somente 5/7/14/30 e envia `requestId` + `days`. O roteador remoto valida os dados e aguarda a nova rotina assíncrona compartilhada `ImportOfflineForRequestAsync(request, days)`.
+- **Preservação:** a janela Pedidos do computador continua usando o mesmo diálogo e agora chama a rotina compartilhada com os dias confirmados. Download YouTube/autorização, download direto MP3/WAV, fallback para arquivo local, pasta Pedidos recebidos, vínculo pelo ID, expiração, salvamento da biblioteca e estado do pedido foram mantidos. A confirmação de autorização de áudio YouTube na primeira utilização e a seleção de arquivo local em caso de fallback continuam no computador, pois são etapas distintas da escolha de validade.
+- **Ajuda:** atualizada para explicar a confirmação dos dias no celular e o salvamento no computador.
+- **Testes:** Playwright atualizado para simular o prompt móvel e verificar que 14 dias e o ID do pedido chegam ao comando remoto; teste estático verifica que o computador chama a rotina compartilhada. Execução do CI/build ainda pendente.
+- **Arquivos alterados:** `MainWindow.Requests.cs`, `MainWindow.Remote.cs`, `Services/RemoteControlServer.cs`, `MainWindow.Help.cs`, `tests/js/phone.test.mjs`, este registro e `MEMORIA_CONTINUA.md`.
+- **Escopo protegido:** nenhuma alteração intencional em reprodução, fila, sincronização de letras, Bíblia, layout geral ou demais controles de Ao Vivo.
+
+
+## 02/12/2026 — Correção do teste de confirmação após o prompt Offline no celular
+
+- Falha observada no Actions: `FALHOU: preparar sem próxima anterior não pede confirmação` (celular: 200 ok, 1 falhas).
+- Causa confirmada no teste `tests/js/phone.test.mjs`: o teste global acumula diálogos do Playwright. A nova etapa Offline abre corretamente um `window.prompt` para escolher 5/7/14/30 dias; esse prompt permanecia no array `dialogs`. Mais adiante, a asserção de preparar pedido sem próxima anterior verificava `dialogs.length===0` e interpretava o prompt esperado de prazo como se fosse uma confirmação indevida.
+- Correção mínima: o teste agora verifica que o prompt de prazo realmente apareceu e, após validar o payload enviado ao computador, limpa o histórico de diálogos antes do teste independente de preparação da próxima música. Nenhum comportamento de produção foi alterado nesta correção.
+- Arquivo alterado: `tests/js/phone.test.mjs`.
+- Commit: `b149e6baf3dcc51273f57408ff89fabd74352014`.
+- Estado de validação: correção enviada para a branch; ainda é necessário confirmar o resultado do GitHub Actions no commit novo. Não declarar build/testes aprovados até a execução terminar.
+- Observação separada: o relatório técnico do usuário também registra `System.IndexOutOfRangeException` em `BuildCurrentLyricsDraftCues()` (LyricsEditor.cs:1538) durante failover YouTube→offline, com zero frases temporizadas. Esse problema é independente e permanece pendente de investigação própria.
+
+
+### 02/12/2026 — correção do teste de validade Offline no celular (segunda falha)
+- Falha reportada: `FALHOU: controle móvel solicita a validade no próprio celular`.
+- Causa confirmada por inspeção do teste: `offlinePromptAccepted` era calculado antes do clique no botão Offline. Assim, o teste consultava o histórico de diálogos antes de o `window.prompt` ser disparado e falhava mesmo com o código de produção contendo o prompt e enviando `{requestId, days}` ao computador.
+- Correção mínima: mover a verificação de `dialogs.some(...)` para depois do clique e da espera pelo diálogo. O payload continua validado para 14 dias e o teste verifica que o computador chama `ImportOfflineForRequestAsync(request, input.Days)`.
+- Nenhum código de produção, fluxo de download ou funcionalidade do aplicativo foi alterado nesta correção; somente `tests/js/phone.test.mjs` foi modificado.
+- Commit da correção: `bd320dcc9c328a0fd1ac15be20ceed70ad516e42`.
+- Validação: aguardando execução do GitHub Actions acionada pelo push. Não declarar testes ou compilação aprovados até conferir os resultados da execução.
+
+
+### 02/12/2026 — correção do erro de compilação no salvamento Offline
+- Erro reportado no `dotnet publish`: `MainWindow.Requests.cs(1336,59): CS0126 An object of a type convertible to 'string' is required`.
+- Causa confirmada: `ImportOfflineForRequestAsync` foi refatorado para retornar `Task<string>`, mas o caminho de cancelamento do fallback para endereço direto ainda continha um `return;` sem valor.
+- Correção mínima: substituir esse retorno por `return "Download cancelado.";`, mantendo o cancelamento e a lógica de download/importação intactos.
+- Varredura do método completo após a correção: nenhum `return;` sem valor restante; os caminhos de sucesso e exceção já retornavam string.
+- Arquivo de produção alterado: `src/Lyravoxen.Desktop/MainWindow.Requests.cs`. Nenhuma outra funcionalidade foi modificada. O aviso CS8629 em `LyricsEditor.cs` e avisos CS8602/CS4014 em `MainWindow.xaml.cs` não são erros bloqueantes deste publish e ficaram fora do escopo.
+- Commit: `5645e55c9939ccca2093ae720f3e13fc21de2491`.
+- Validação pendente: executar novamente `dotnet publish src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/windows-x64` e os testes JS/Playwright no Actions. Não declarar compilação aprovada antes de ver o resultado verde.
+
+
+## ETAPA EM ANDAMENTO — failover automático YouTube ↔ offline (02/12/2026)
+- **Base:** `feature/lyrics-structure-fast-sync`, commit `803613a72a8fd18448f92849b034724ba1ff0d8b` (último build #1572 informado pelo usuário como SUCCESS).
+- **Pedido:** reduzir o atraso de failover/retorno, usar automaticamente a cópia offline já baixada e manter áudio, posição e letra sem operação manual; não alterar o que já funciona.
+- **Relatório analisado:** cópia local correspondente encontrada por ID, mas `Cues=0`; transição tentou iniciar, porém falhou por `IndexOutOfRangeException` em `BuildCurrentLyricsDraftCues → CaptureLyricsEditorDraftBeforeMediaTransition → PlayLocalAudio → SwitchToOfflineAtCurrentPositionAsync`. O estado final também reporta zero frases temporizadas no Ao Vivo.
+- **Diagnóstico de código:** monitor de 1 s, limiares de 3 s buffering/5 s sem avanço, mais duas falhas de sonda; página de player já publica tempo/estado a cada 200 ms. Caminho automático passa pela captura de rascunho do editor, que não deve bloquear o áudio.
+- **Escopo autorizado:** arquivos do monitor/failover e snapshot do editor estritamente necessários; testes de timeline; Ajuda apenas no texto da troca automática; documentação e continuidade. Não alterar layout, ordem/controles, Pedidos, biblioteca persistida, controle remoto, fila, Bíblia, Holyrics ou tema. Não mesclar em `main`.
+- **Critério de sincronização:** preservar e usar cues válidos já carregados. Se tanto a ficha online quanto a cópia offline não tiverem cues, não há tempos para avanço automático da letra; registrar como pré-requisito/limite, nunca fabricar tempos.
+- **Concluído antes do código:** AGENTS, instruções Copilot, memória/retomada e arquivos obrigatórios de continuidade foram consultados; branch e HEAD conferidos; roteiro antigo de failover revisado. Pré-registro foi preparado para commit separado antes do código.
+- **Pendências:** implementar; incluir testes para transições/limiares e captura resiliente; rodar cloud-worker-tests, Help coverage, C# static, offline media tests, timeline e build Windows; revisar diff; testar queda/retorno de rede e projeção no PC do usuário.
+- **Próxima ação:** concluir o pré-registro no GitHub e então aplicar a correção mínima; confirmar o run/artefatos antes de pedir instalação.
+
+
+## ATUALIZAÇÃO — failover online/offline (02/12/2026, CI pendente)
+- Pré-registro: `cdc4d8c25f6a092951f06ce3cd78cbaaf1ac654f`, feito antes do código.
+- Captura do rascunho do Cadastro agora é protegida: exceção registrada, mas não bloqueia `PlayLocalAudio`. Armazenamento e isolamento por faixa permanecem.
+- Monitor reduz para 2 s em buffering persistente e 3 s sem avanço. A cópia local só é pausada depois que o YouTube confirma reprodução e alinhamento.
+- Cues ativos são preservados; o relatório tem Cues=0, portanto a letra não avança automaticamente sem sincronização temporizada preparada.
+- Próxima ação: revisar diff, fazer commit, confirmar CI/artefatos e testar perda/retorno real de rede.
+
+
+## Ajuste complementar — cues salvos no retorno online (02/12/2026)
+- O Ao Vivo usa cues da ficha de reprodução salva no retorno YouTube; o rascunho permanece isolado no Cadastro.
+- Entrada no failover não refaz a captura do editor; atualiza apenas o estado do editor da mesma faixa e preserva os dados pendentes.
+- CI e validação física de rede pendentes.
+
+
+## BLOQUEIO EXTERNO — workflow não disparado (02/12/2026)
+- HEAD atual: `469369ceba317cc1449c8143718cf288da567170`.
+- A lista de execuções do GitHub Actions ainda não apresenta run associado a esse HEAD (nem ao commit anterior `c9f3f05`); o último verde continua sendo #1572 no código-base `803613a`.
+- O conector disponível permite editar/commitar, mas não executar `workflow_dispatch`. Portanto, não há build, testes, Portable ZIP ou instalador validados para esta etapa.
+- Próximo passo: GitHub → Actions → Windows build → Run workflow → selecionar `feature/lyrics-structure-fast-sync`; depois conferir os dois jobs e artefatos.
+
+
+## ETAPA EM ANDAMENTO — limites da Bíblia + retomada automática do failover (02/12/2026)
+- Pedido: corrigir excesso de versículo para o máximo real do capítulo, manter capítulo no máximo do livro; failover deve retomar ponto/volume e voltar ao YouTube sem clique manual; investigar latência aproximada de 4 s.
+- Evidências: três capturas do usuário em 02/12/2026; Bíblia Habacuque 3 com entrada 201; failover offline reiniciou do começo/volume diferente; retorno online exigiu Play.
+- Auditoria: capítulo já tem clamp; versículo apenas valida 1–176 e rejeita excesso. Contagem precisa vir da fonte selecionada. Failover usa GetPlaybackSeconds + MediaOpened seek; offline recebe OfflineVolumeSlider.Value; retorno depende de sonda HTTP e confirmação.
+- Backup: backup/pre-bible-clamp-failover-resume-2026-12-02-2679701, base 2679701e34a8a1e2dc10317795b87eeaec95f594.
+- Escopo: QuickBible e contagem; failover/volume/posição; testes; Ajuda; Controle remoto apenas se necessário. Não tocar nas demais abas; sem merge em main.
+- Estado: pré-registro e auditoria inicial concluídos; implementação ainda não iniciada. Build #1576 anterior cancelado; #1575 sucesso apenas documental.
+- Próxima ação: confirmar fonte da contagem e rastrear posição/volume/estado; implementar e rodar testes/CI.
+
+
+## ESTADO ATUAL — clamp bíblico + failover (02/12/2026)
+- HEAD de código: fce3b46a2cf612166086ab61b3193dfe8f2ff1cf. Backup: backup/pre-bible-clamp-failover-resume-2026-12-02-2679701.
+- Bíblia: clamp por contagem real da prévia local; saída Holyrics não espera a prévia e delega validação quando a contagem ainda não chegou. Testes adicionados para 20/21/201 com máximo 19 e capítulo acima do máximo.
+- Failover: volume capturado no heartbeat YouTube, transferido para o player local e restaurado ao retornar; autoplay online mudo até estado PLAYING; seek local reaplicado e posição real verificada; limiares 1,5 s.
+- Ajuda Ao Vivo e Bíblia atualizadas; Controle remoto não alterado por não haver função remota relacionada.
+- CI #1579/#1580 falhou em C# static por uma versão inicial que bloqueava a saída Holyrics pela prévia local; correção no HEAD fce3b46. CI #1582 estava em andamento no último registro. Confirmar resultado, build e artefatos.
+- Teste físico ainda pendente. Não distribuir build até Actions verde e não declarar comportamento real aprovado antes do teste de rede.
+
+
+## Correção da CI #1583 — prioridade do buffering (02/12/2026)
+- Diagnóstico confirmado no log: o teste falhou em `player health: buffering below 1.5 seconds is tolerated` (Program.cs linha 815). O monitor aplicava o relógio de ausência de progresso mesmo enquanto o estado do player era BUFFERING, causando failover antes do fim da tolerância de buffering.
+- Correção em `YouTubePlaybackHealthMonitor.IsStalled`: quando existe buffering ativo, somente o cronômetro de buffering decide; o relógio de ausência de progresso volta a valer após sair do buffering.
+- A bateria de testes já cobre a tolerância de buffering, disparo após o limite, retomada de progresso, ausência de progresso, pausa e seek para trás.
+- A CI #1583 falhou apenas na etapa `Test cue timeline`; `cloud-worker-tests` passou e os testes de limites bíblicos passaram antes da falha. A compilação/artefatos ainda não foram validados.
+- Próxima etapa: confirmar o novo run completo e corrigir qualquer falha adicional antes de distribuir o Portable.
+
+
+## NOVA ETAPA — desbloqueio remoto de Letras ao fim da música (02/12/2026)
+- **Pedido ativo:** manter a proteção de faixa sincronizada durante reprodução; liberar automaticamente Preparar/Pesquisar/Colar no controle remoto assim que a música terminar. O refresh do navegador deve refletir o estado correto. Manter o botão desktop existente de conferência/edição.
+- **Diagnóstico:** `EndPlayback()` seta `_playbackEnded=true`, mas `BuildRemoteLyricsStateJson()` não considera essa flag ao gerar `synchronized`. O HTML do controle bloqueia campos baseado nesse valor. A raiz está no estado JSON enviado pelo desktop, não em cache do navegador.
+- **Escopo previsto:** `MainWindow.RemoteLive.cs`, teste de regressão do estado remoto, Ajuda/documentação somente se necessário. Sem alterações ao player, cues, salvamento, outras abas ou ao botão desktop de conferência.
+- **Estado:** diagnóstico e pré-registro concluídos; implementação ainda não iniciada.
+- **Próxima ação:** corrigir a condição de bloqueio remota, validar fim natural/manual e pausa, atualizar docs e executar CI. Não recomendar instalação antes da CI verde.
+
+## Implementação — desbloqueio remoto após fim da música (02/12/2026)
+- Corrigido `synchronized` no JSON remoto: sincronização salva só mantém o Cadastro bloqueado enquanto `!_playbackEnded`.
+- Preservados botão desktop de conferência/edição, cues salvas e bloqueio durante pausa.
+- Alterados: `MainWindow.RemoteLive.cs`, `tests/js/phone.test.mjs`, `MainWindow.Help.cs`; commits `d78ea69`, `f704b0e`, `9aca7cc`.
+- CI #1592 estava em andamento; aguardar nova execução após este registro. Teste físico no celular pendente.
+- Próxima ação: validar CI e testar fim natural, encerramento manual, pausa e áudio offline.
+
+
+## NOVA ETAPA — Download offline pelo Controle remoto (02/12/2026)
+- **Pedido:** selecionar 5/7/14/30 dias em Pedidos no celular deve iniciar no PC anfitrião o mesmo download/salvamento que funciona no desktop.
+- **Auditoria:** o comando móvel já chega como `reqdownload` e chama a rotina compartilhada `ImportOfflineForRequestAsync`. A rota HTTP espera a conclusão do handler e tem timeout de 45 s; os testes atuais validam somente prompt/payload/chamada, não o início independente nem a gravação final.
+- **Escopo:** desacoplar a resposta HTTP da execução no PC, reutilizar a rotina desktop e impedir duplicação do mesmo pedido. Preservar autorização, fallback, armazenamento, validade e o botão desktop; nenhuma mudança em outras abas/funções.
+- **Implementação:** o comando remoto agora dispara `CompleteRemoteRequestOfflineAsync` no PC e responde sem esperar o download completo; downloads simultâneos do mesmo pedido são bloqueados. A rotina compartilhada do desktop permanece intacta.
+- **Commits:** `45c9876` (código), `221e271` (testes), `f9f7407` (Ajuda). Pré-registro: `130d9ff`, `c3599b9`, `cbba827`.
+- **Estado:** código e documentação enviados; CI ainda precisa ser conferida. Teste real no computador/celular ainda pendente.
+- **Próxima ação:** confirmar CI verde e depois testar um pedido real: selecionar 30 dias no celular, confirmar que o PC inicia o download e que o arquivo aparece em Biblioteca Offline > Pedidos recebidos com validade de 30 dias.
+
+
+# OBJETIVO ATIVO — VERSÃO LYRAVOXEN EQUIPE (02/12/2026)
+
+- Branch isolada: `feature/equipe-layout-right-sidebar`, criada a partir de `feature/lyrics-structure-fast-sync`.
+- A versão Principal permanece na branch original, sem alterações por esta tarefa.
+- Pedido aprovado: criar uma cópia Equipe com a barra lateral de navegação e o logotipo reposicionados para a direita, mantendo exatamente as dimensões, proporções, espaçamentos, identidade visual e seis destinos atuais (Ao Vivo, Cadastro de Letras, Próxima Música, Bíblia, Biblioteca Offline e Ajuda).
+- Escopo exclusivo: apresentação/posicionamento da barra lateral no XAML; nenhuma alteração de handlers, comandos, player, sincronização, biblioteca, Bíblia, controle remoto, serviços ou contratos.
+- A versão Equipe deve ter artefatos identificáveis separadamente da Principal. Antes de alterar identidade de assembly/instalador ou diretórios de dados, verificar referências e evitar mudanças de comportamento ou colisão de instalação.
+- Registro prévio: esta intenção e os arquivos planejados foram registrados antes da implementação. Arquivos de código previstos: `src/Lyravoxen.Desktop/MainWindow.xaml`; workflow Windows e script de instalador somente se forem estritamente necessários para distinguir os artefatos; documentação de continuidade.
+- Validação: diff restrito ao layout lateral e empacotamento; testes de continuidade/Help/Worker/mobile/timeline e build Windows; conferir que a Principal não recebeu commits. Não declarar teste físico concluído.
+- Estado: pré-registro concluído; implementação pendente.
+- Próxima ação: aplicar o espelhamento horizontal da barra lateral na Equipe, sem tocar nos controles internos.
+
+
+## Correção do download offline pelo controle remoto — 02/12/2026
+
+- Relato confirmado pelo usuário com captura: no controle móvel, Pedidos → Offline → validade (ex.: 30 dias) retornava “Não foi possível identificar o pedido.”; o PC não iniciava o download.
+- Causa no código: a página do controle envia JSON com a propriedade camelCase `requestId`; `MainWindow.Remote.cs` desserializava `RemoteRequestOfflineInput` com as opções padrão de `System.Text.Json`, que por padrão não ignoram diferença entre maiúsculas/minúsculas. A propriedade C# é `RequestId`, portanto ficava vazia e a validação rejeitava o comando.
+- Correção mínima em ambas as variantes: configurar somente essa desserialização com `PropertyNameCaseInsensitive = true`. Aceita o formato enviado pelo celular e também mantém compatibilidade com o nome PascalCase. Não altera o payload do controle, o protocolo geral nem o caminho do download.
+- A execução continua usando `ImportOfflineForRequestAsync(request, days)`, a mesma rotina do botão desktop, com a trava de download duplicado já existente.
+- Teste mobile reforçado em `tests/js/phone.test.mjs` para verificar que o handler ativa a desserialização case-insensitive e mantém a chamada à rotina desktop.
+- Ajuda atualizada em `MainWindow.Help.cs` com o passo a passo no controle móvel e validade 5/7/14/30 dias.
+- Arquivos alterados nas duas branches: `src/Lyravoxen.Desktop/MainWindow.Remote.cs`, `tests/js/phone.test.mjs`, `src/Lyravoxen.Desktop/MainWindow.Help.cs`, além dos dois registros de continuidade.
+- Commits Principal: `7ce088c` (handler), `f0c25e7` (teste), `aab6b37` (Ajuda). Commits Equipe: `7acbae0` (handler), `c963d14` (teste), `7a0a984` (Ajuda).
+- CI Principal #1616 / run `46977530901`: em andamento no registro inicial. CI Equipe #1620 / run `46977565625`: na fila. Não afirmar aprovação antes da conclusão.
+- Não alterados: tela/estrutura visual do controle remoto, fluxo de outros comandos, rotina de importação, player, sincronização, Bíblia, pedidos no desktop, biblioteca offline ou qualquer comportamento que já funciona.
+- Próxima ação: acompanhar ambas as CIs; se verdes, validar em uso real com um pedido pendente, selecionar 30 dias no celular, confirmar o início no PC e verificar a cópia na Biblioteca Offline com validade correta.
+
+
+### Correção de teste após CI — 02/12/2026
+
+- A execução #1637 falhou no passo **Test mobile remote page**, linha 208 de `tests/js/phone.test.mjs`: `TypeError: live is not a function`. Os passos anteriores, incluindo verificações C# e serviço offline, passaram; não foi falha de compilação do aplicativo.
+- Causa: a função auxiliar `live()` pertence ao contexto Node.js do teste e foi chamada incorretamente dentro de `page.evaluate`, que executa no contexto do navegador.
+- Correção isolada: calcular `const finalOfflineState = live()` no Node e passar esse objeto serializável para `page.evaluate(state => render(state), finalOfflineState)`. Nenhuma lógica do aplicativo, fluxo de download, layout ou funcionalidade foi modificada por essa correção.
+- Commits de correção do teste: Principal `dad77c3`; Equipe `5d26213`. Aguardar novas execuções CI antes de declarar aprovado.
+
+
+## 2026-12-07 — Preparação da integração do motor IA nas variantes Windows (Equipe)
+
+- Pedido do usuário: concluir a integração do motor IA nos layouts Windows Principal e Equipe e nos respectivos controles remotos, preservando integralmente os layouts aprovados; entregar instalável e portable de cada variante.
+- Etapa em andamento: auditoria comparativa e preparação do porte seletivo. Nenhuma implementação de IA foi aplicada ainda nesta etapa documental.
+- Bases protegidas: Principal usa o layout aprovado da variante esquerda; Equipe usa o layout aprovado da variante direita. Não substituir os respectivos XAMLs nem copiar o controle remoto antigo do branch do motor IA.
+- Evidência inicial: o painel IA `MainWindow.AiQuickPanel.cs` existe no branch `feature/ai-lyrics-sync-engine`, mas não está nas duas branches de integração. O projeto IA também contém serviços/modelos de WhisperX e recursos de preparação que precisam ser mapeados individualmente antes de copiar.
+- Controle remoto: os arquivos remotos da Equipe nas branches de integração correspondem à referência `feature/equipe-layout-right-sidebar`; o controle remoto do motor IA é anterior e não será usado como base. A Principal será comparada com suas referências aprovadas antes do porte.
+- Próximas ações: mapear dependências e pontos de integração do painel/engine; portar seletivamente nas duas variantes; integrar IA no controle remoto atual sem alterar suas áreas; habilitar CI nas branches de integração; executar build e gerar os quatro artefatos.
+- Restrições: não alterar `main`, não fazer merge, não declarar 100% de IA (a validação acústica real e o aceite físico continuam pendentes), não declarar artefatos antes de existirem.
+
+
+
+## 2026-12-07 — Compatibilidade do motor IA com o serviço de letras atual (Equipe)
+
+- Corrigida incompatibilidade encontrada pela CI: `AiPreparationCoordinator` dependia de `LyricsPreviewService.CheckLocal` e `CheckOnlineAsync`, ausentes no serviço mais recente da variante.
+- Portadas somente as duas rotinas necessárias do motor IA para o serviço atual, preservando a implementação recente de `CheckAsync`, resolução de metadados e busca por candidatos. O resultado local sem correspondência usa o estado `NotFound` existente na variante.
+- Commit da correção: `5294c7b75014052f17e4c36b7b22169285579851`.
+- CI disparada para o commit; na última consulta ainda estava em execução, portanto compilação WPF e artefatos não estão confirmados.
+- O painel visual IA do branch do motor depende de controles do XAML antigo que não existem no layout atual. A integração visual deverá ser feita seletivamente no espaço atual, sem substituir o XAML aprovado.
+- O controle remoto atual das duas variantes permanece preservado; a integração de ações IA no controle ainda não foi concluída.
+- Próxima etapa: validar CI, adaptar a UI IA às duas janelas atuais, conectar handlers/serviços e adicionar comandos IA ao controle remoto atualizado; depois gerar os quatro pacotes.
+
+
+## 2026-12-07 — REGRA BLOQUEANTE: layout novo é a única base autorizada; integração IA sem regressão
+
+### Decisão explícita do usuário
+- O layout novo aprovado de cada variante é a única interface-base válida: Principal (feature/ai-sync-original-left, navegação à esquerda) e Equipe (feature/ai-sync-equipe-right, navegação à direita).
+- É proibido alterar, substituir, restaurar, reaproveitar ou voltar ao layout antigo para integrar qualquer funcionalidade. O layout novo só poderá ser modificado mediante solicitação explícita do usuário para mudança, renovação ou criação de layout.
+- Esta regra vale para todas as conversas futuras, agentes, lotes, branches, commits, builds, instaladores e portables. Deve ser lida antes de qualquer alteração Windows.
+- A IA já existente deve ser reutilizada. Não recriar o motor, não reiniciar o projeto e não usar o painel antigo como fonte de XAML. Adaptar a integração da IA ao layout novo, preservando integralmente geometria, dimensões, posições, abas, ícones, margens e comportamento visual aprovados.
+- O painel/controles antigos só podem ser removidos depois de mapear dependências e comprovar que nenhum serviço, modelo ou fluxo do motor IA depende deles. Remover referências obsoletas sem apagar serviços/modelos úteis do motor.
+- Integrar também a IA no controle remoto ATUAL, preservando o visual, os comandos e as áreas existentes. Não copiar nem restaurar o controle remoto antigo do branch IA.
+- Instalação, dependências, preparação e inicialização necessárias devem ficar incorporadas ao instalador/aplicativo. O usuário não deve precisar executar PowerShell nem comandos manuais.
+
+### Correção de rumo e dificuldade identificada
+- O erro de abordagem foi tentar portar o painel IA dependente do XAML antigo antes de adaptar sua camada visual aos XAMLs novos já aprovados.
+- A dificuldade real é de integração de dependências e contratos: o painel antigo referencia controles/nomes ausentes no layout novo; é necessário separar motor/serviços/modelos da camada visual antiga e conectar os serviços a entradas e estados compatíveis com a interface atual.
+- Isso não justifica recriar a IA, refazer o layout ou executar novamente etapas já concluídas. O trabalho deve ser uma adaptação seletiva, com testes de integração e build.
+
+### Estado comprovado nesta atualização
+- Principal run #2358 (47740037463): cloud-worker-tests concluído com SUCCESS; job build ainda em andamento, empacotando Portable ZIP. Nenhum artefato estava publicado na consulta.
+- Equipe run #2359 (47740043104): cloud-worker-tests concluído com SUCCESS; job build ainda em andamento, upload do pacote Windows em execução. Nenhum artefato estava publicado na consulta.
+- Esses testes validam serviço offline, Help coverage, verificações estáticas C#, Cloudflare Worker, formulário público e página remota móvel. Não validam sincronização acústica por IA nem integração visual da IA nos layouts novos.
+- A entrada visual IA ainda não está integrada aos layouts novos e os comandos IA no controle remoto atual ainda estão pendentes. Portanto, esses builds em andamento não devem ser apresentados como entrega IA pronta.
+
+### Próxima execução obrigatória — sem reiniciar o projeto
+1. Preservar os XAMLs atuais e comparar seus SHAs antes/depois de cada lote.
+2. Isolar/reutilizar motor, serviços e modelos IA já portados; remover dependência do painel/XAML antigo.
+3. Integrar entrada e painel IA discretos nas duas interfaces atuais, sem mudança de geometria não autorizada.
+4. Integrar comandos/estado IA no controle remoto atual nas duas variantes.
+5. Incorporar instalação/preparação/recursos necessários no instalador e no aplicativo; sem comandos PowerShell para o usuário.
+6. Rodar CI completa, revisar diffs de XAML/controle remoto, confirmar quatro artefatos reais e só então liberar teste do usuário.
+7. Registrar resultados, dificuldades e SHAs reais neste arquivo e em MEMORIA_CONTINUA.md.
+
+Próxima ação: concluir a integração seletiva do motor IA no layout novo e no controle remoto atual; não pedir ao usuário para executar PowerShell. Não declarar concluído nem enviar pacote sem a IA acessível no aplicativo.
+
+
+## 2026-12-07 — Resultado final das execuções #2358/#2359
+
+- Principal run 47740037463: cloud-worker-tests SUCCESS; job build terminou CANCELLED. Foram publicados somente os artefatos Lyravoxen-Principal-Windows-x64 (ID 16025711352) e Lyravoxen-Principal-Windows-x64-portable (ID 16024874545). Não há artefato de instalador nesta execução.
+- Equipe run 47740043104: cloud-worker-tests SUCCESS; job build terminou CANCELLED. Foram publicados somente Lyravoxen-Equipe-Windows-x64 (ID 16025672725) e Lyravoxen-Equipe-Windows-x64-portable (ID 16025572276). Não há artefato de instalador nesta execução.
+- Os ZIPs são resultados de build do estado desses commits, não uma entrega da integração IA na interface. A entrada visual IA e a integração no controle remoto atual ainda não foram concluídas; não apresentar esses pacotes como versão IA pronta para teste.
+- O usuário solicitou não usar PowerShell: toda preparação/instalação necessária deve estar no instalador/aplicativo. O instalador ainda não foi publicado por esses runs.
+- Próxima ação: finalizar integração da IA nas duas interfaces novas e nos controles remotos atuais; ajustar workflow para completar o job build e publicar os instaladores; executar novamente e verificar os quatro artefatos.
+
+
+## 2026-12-07 — Lote rápido de integração IA: entrada no desktop e no controle remoto atual
+
+- Regra mantida: layout novo é a única base; não substituir XAML, não alterar dimensões/estrutura e não restaurar interface antiga. Alteração visual somente por pedido explícito do usuário. Nesta etapa foram adicionados apenas pontos de acesso funcionais.
+- Principal: adicionado botão compacto `✨ IA` na barra de ações existente da aba Ao Vivo, ligado ao método já existente `OpenAiQuickPanel_Click` em `MainWindow.AiQuickPanel.cs`.
+- Equipe: mesmo ponto de acesso `✨ IA`, mantendo a variante com navegação lateral direita.
+- Controle remoto atual das duas variantes: adicionada aba `✨ IA`, painel de orientação e comando `aiopen`; o handler desktop abre o assistente existente no computador. A navegação JS foi atualizada para mostrar/ocultar corretamente o painel `p-ai` e destacar a aba.
+- Reutilização confirmada: `MainWindow.AiQuickPanel.cs`, `AiPreparationCoordinator`, `LiveAudioTranscriptionService` e `WhisperXSetupService` já existem nas branches. Não houve recriação do motor.
+- Commits Principal: XAML `2a44e6c`; comando remoto `937c3dd`; aba remota `5dc5598`; correção da navegação remota `8f33746`.
+- Commits Equipe: XAML `ef32abc`; comando remoto `b8dead3`; aba remota `78f43ab`; correção da navegação remota `ecbf2aa`.
+- Integridade visual: os XAMLs-base eram `934509533f443ac2d51e3bafd818d571fdd1041e` (Principal) e `3acbd41a6b4e46116b6b016cc00f068bd4d7dcd0` (Equipe). As mudanças foram inserções pontuais, sem substituição do layout. Conferir diff final e geometria no teste visual.
+- CI dos commits finais de código: Principal run `47741605957`; Equipe run `47741612991`. No momento do registro, ambos estavam `pending`; build, testes e artefatos ainda não confirmados.
+- Limite desta entrega parcial: a aba remota abre o assistente na tela do PC; não executa o alinhamento completo remotamente no navegador. A UI IA continua sendo uma janela auxiliar aberta pelo botão do layout atual. Integração remota mais profunda de estados/ações de preparação ainda precisa de validação/implementação.
+- Preparação: `WhisperXSetupService` e o script `ai/whisperx-aligner/prepare_whisperx_pt.ps1` já são empacotados pelo projeto e executados pelo próprio aplicativo; o usuário não precisa abrir PowerShell. A preparação do modelo permanece iniciada pela interface IA e exige conexão na primeira instalação. Não afirmar que o modelo já vem pré-instalado no instalador.
+- Próximas ações: validar CI final; corrigir falhas concretas; revisar diff de XAML e HTML remoto; finalizar integração de estado/ação IA necessária no controle remoto; confirmar o empacotamento dos quatro artefatos antes de pedir teste ao usuário.
+
+
+## 2026-12-07 — Correção responsiva das quatro abas principais (Equipe)
+
+- Evidência da falha: workflow `47741674085`, job móvel `146374111679`; 210 verificações aprovadas e uma falha: as quatro abas principais não permaneceram na mesma linha em viewport de 360 px.
+- Causa localizada no CSS embutido em `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`: a grade tinha quatro colunas, mas os itens não limitavam explicitamente largura/mínimo/tamanho de caixa, permitindo que regras globais de botões causassem estouro.
+- Correção aplicada seletivamente: `.tabs` agora ocupa 100% com `min-width:0` e `box-sizing:border-box`; cada botão recebe `width:100%`, `min-width:0`, `max-width:100%`, `box-sizing:border-box`, `overflow:hidden` e `text-overflow:ellipsis`. Mantidas as quatro colunas e a ordem das abas; sem alteração do layout desktop.
+- Commit real: `4c5a40406a33cf28e3b00396cb00ad511d0c9086` na branch `feature/ai-sync-equipe-right`.
+- Estado após o commit: CI disparada automaticamente pelo push; aguardando resultado. A correção ainda não é considerada validada até o teste Playwright passar.
+- Próxima ação: validar o run desse SHA; se aprovado, repetir a verificação de build e artefatos. A integração funcional completa do motor IA continua pendente e não é declarada concluída.
+
+
+## 2026-12-07 — Paridade IA e correção de encerramento do reconhecimento
+
+- Branch de trabalho: `feature/ai-sync-equipe-right`. Branch complementar: `feature/ai-sync-original-left`.
+- CI final aprovado: Principal run `47753620010` / SHA `9910de3a5043d58224125aae61da57f3d134ca38`; Equipe run `47753633993` / SHA `d0691083cc323e2a8e0ad0e8350c9f685b899552`. Ambos passaram nos jobs de testes e build Windows e publicaram executável, portable e instalador.
+- Auditoria: os 22 arquivos relevantes de serviço/modelo do motor antigo estão presentes nas duas branches novas. A integração compartilhada e a revisão de perfis foram alinhadas entre Principal e Equipe; os XAMLs atuais foram preservados.
+- Correção crítica: o encerramento anterior podia cancelar o worker antes de drenar os segmentos e remover o handler de transcrição antes da entrega dos eventos finais. Criada `LiveAudioSegmentQueue`; o serviço agora conclui a captura, faz flush do bloco parcial, drena a fila e aguarda o worker. A janela mantém handler/estado ativos e entrega cada callback ao Dispatcher antes de salvar o perfil NeedsReview.
+- Testes: fila drenável, ordem dos segmentos, bloco final e fila vazia; testes de paridade verificam a ordem segura de encerramento. C# static checks, paridade IA e Test cue timeline passaram nos dois CIs.
+- Progresso oficial do motor permanece 92/100. Restam 6 pontos de avaliação acústica em três gravações reais pt-BR autorizadas com referência independente e 2 pontos de aceite físico Windows/Holyrics/projeção. Não creditar esses pontos por CI sintético.
+- Artefatos Principal: IDs `16031760579`, `16031037674`, `16030628182`. Artefatos Equipe: IDs `16031188501`, `16031671190`, `16030784867`.
+- A branch histórica `feature/ai-lyrics-sync-engine` ainda existe; está sem proteção e sem PR aberto. A exclusão não foi executada porque a conexão GitHub disponível não oferece ação de apagar branch. Não declarar exclusão.
+- Próxima ação: teste acústico real no PC e aceite físico de projeção/Holyrics. Não alterar `main`, não fazer merge automático.
+
+
+## 2026-12-07 — Estado após auditoria dos lotes
+
+- HEAD Equipe: `bf25f77a3c15605b5ede2d5cff032595a017d8af`; CI #2512 / run `47754466323`: success nos dois jobs e três artefatos Equipe publicados (Windows, portable, installer).
+- CI Principal correspondente: run `47753620010` / SHA `9910de3a5043d58224125aae61da57f3d134ca38`: success nos dois jobs e três artefatos Principal publicados.
+- Commit `bf25f77` é documental em relação ao pai `d0691083cc323e2a8e0ad0e8350c9f685b899552`; sem alteração de código/XAML nesse commit.
+- Achado aberto: botão IA no layout novo abre janela WPF separada criada em `MainWindow.AiQuickPanel.cs`, com tema azul-escuro. O teste de paridade atual só verifica presença estrutural e não assegura integração visual ao layout novo verde. Não marcar paridade visual completa antes da correção/decisão.
+- Engine permanece 92/100; 6 pontos exigem três gravações pt-BR autorizadas com anotação independente; 2 pontos exigem teste físico Windows/áudio/projeção/Holyrics. Não simular resultados.
+- Nenhuma alteração de código ou novo teste local foi feito nesta auditoria. Próximo passo: definir a apresentação visual correta do Assistente IA e adaptar a menor área possível nas duas variantes; em seguida executar CI das duas e prosseguir com os testes externos.
+- Restrições: main intocada, sem merge automático, sem escopo Android/APK, ArteMica ou quizzes.
+
+## 2026-12-07 — IA incorporada ao layout atual, controle remoto e métricas acústicas
+
+- Branch desta variante: `feature/ai-sync-equipe-right`. Não alterar `main`, não fazer merge automático e não misturar projetos.
+- Decisão visual confirmada pelo usuário: somente o layout novo; nenhum painel ou janela independente do layout antigo.
+- Assistente IA convertido de janela auxiliar para área persistente dentro de WorkspaceTabs, com AiWorkspaceTab/AiWorkspaceHost. A preparação WhisperX e sua barra/status/cancelamento agora aparecem dentro da própria área IA; não há new Window no arquivo MainWindow.AiQuickPanel.cs.
+- Equipe: navegação lateral direita preservada; botão IA Musical adicionado na barra existente e seleciona a aba IA.
+- O painel usa recursos do tema atual (Accent, TextMuted, Brush_071A3B, Brush_020A18 e Brush_245B88) com fallback seguro. Geometrias-base e organização das outras abas foram preservadas.
+- Controle remoto: a aba IA do celular envia aiopen; o desktop seleciona o espaço IA integrado. A página informa que o assistente abre dentro do layout atual. O teste Playwright verifica a aba e o envio do comando.
+- Revisão acústica: o score CTC por palavra agora é preservado pelo runner CSV e pelo conversor JSON. O avaliador reporta distribuição global/por ocorrência e a tela de revisão exibe CTC por palavra, mediana e scores ausentes/baixos. O CTC é diagnóstico não calibrado; não é gate automático.
+- Testes adicionados: assets/ícone ICO/PNG/splash/worker WhisperX; validação do publish Windows; scores CTC, valores ausentes, faixa [0,1], isolamento de occurrence_id/layer; proibição de janela IA separada; teste de abertura pelo celular.
+- Pesquisa de tecnologias registrada em docs/AI_SINGING_ALIGNMENT_TECH_RESEARCH.md: turbo-lyrics como primeiro candidato de shadow benchmark pt-BR; w2v-bert-2.0-music-lyrics-ctc como auxiliar experimental de VAD/onsets; Singhouse como referência de fusão CTC; modelos Echora excluídos por idioma/licença. Nenhum candidato externo foi ativado como padrão.
+- CIs #2558/#2560: todos os testes de nuvem passaram, mas o publish Windows falhou por falta de ponto e vírgula no retorno de aiopen. Correção aplicada no código e proteção adicionada ao teste de paridade.
+- CIs de correção: Equipe run #2562 / 47758658604; Principal run #2564 / 47758669346. No registro deste lote, a validação de nuvem está em execução; build Windows/artefatos ainda aguardam conclusão. Não declarar sucesso antes do status final.
+- Pontuação oficial do motor IA permanece 92/100 (92%). Não atribuir pontos acústicos sem três gravações pt-BR autorizadas com referência independente, nem pontos físicos sem teste Windows/Holyrics.
+- Próximas ações: concluir os dois CIs, corrigir falhas concretas, conferir os seis artefatos e hashes, depois executar benchmark com áudio real e aceite físico. Sem áudio autorizado e acesso ao PC/Holyrics, esses gates continuam pendentes.
+## 2026-12-07 — correção de namespace WPF e CI de confirmação (feature/ai-sync-equipe-right)
+- Alias explícito adicionado: `using Brush = System.Windows.Media.Brush;` no painel IA, evitando ambiguidade com `System.Drawing.Brush`. Código: `5af13660acb5edea1722e99fd734c6bfecbbec6c`.
+- Proteção de paridade exige esse alias e verifica o retorno completo do comando remoto `aiopen`. Commit de teste/HEAD de código: `f3e15cca8be38746e54ab2069296c31d5ce0c088`.
+- CI 2567 / 47759046166: jobs de nuvem em execução na última consulta. C# static checks, paridade IA, integridade de assets e testes do avaliador passaram; Playwright mobile ainda estava em execução. Build Windows e artefatos ainda não confirmados.
+- O CI anterior #2562 identificou a ambiguidade Brush depois da correção do ponto e vírgula; esta alteração é a correção correspondente. Não considerar os pacotes anteriores como aprovados.
+- Progresso oficial permanece 92/100. A avaliação acústica pt-BR e o aceite físico continuam sem evidência.
+
+## 2026-12-07 — CI #2567 concluído e artefatos Windows publicados
+- Branch: `feature/ai-sync-equipe-right` (Equipe — navegação à direita).
+- Run GitHub Actions: 47759046166 — https://github.com/jabesguitar/Lyravoxen/actions/runs/47759046166
+- HEAD de código validado: `f3e15cca8be38746e54ab2069296c31d5ce0c088`.
+- Resultado final: jobs `cloud-worker-tests` e `build` concluídos com `success`.
+- Testes de nuvem concluídos: protocolo de continuidade, testes offline, Help coverage, C# static checks, paridade do layout IA, integridade de assets/worker, testes do avaliador WhisperX/CTC, Cloudflare Worker, formulário público e teste mobile remoto.
+- Build concluído: geração de ícone/splash, restore, compilação .NET e motor nativo, verificação dos recursos publicados e payload do worker IA, cue timeline, ZIP portable e instalador Inno Setup. Os três uploads foram concluídos.
+- Artefatos publicados (não expirados na consulta de 2026-12-07; expiração indicada pelo GitHub: 2027-03-07):
+- Lyravoxen-Equipe-Windows-x64 — artifact ID 16033756037 — sha256:e868d0f87745467c735ce51bb0fc5389c4f6599daaca2dfce8457d1f6dd5f207
+- Lyravoxen-Equipe-Installer-Windows-x64 — artifact ID 16033722173 — sha256:3858999ccffd709c5bda760d59d27fec79b720d21812ea59d9b9012b6125eae8
+- Lyravoxen-Equipe-Windows-x64-portable — artifact ID 16033970465 — sha256:02c71cb81fbb82f81edd9fbf0cc44a79e68512b5d7b7f3f79cc90a70b733a1b7
+- Escopo visual mantido: somente o workspace IA embutido no layout atual; nenhuma janela Assistente IA separada. Principal conserva navegação à esquerda; Equipe conserva navegação à direita.
+- Histórico de correções que levou ao verde: (1) ponto e vírgula no retorno remoto `aiopen`; (2) alias `using Brush = System.Windows.Media.Brush;` para eliminar ambiguidade WPF/System.Drawing. Os testes de paridade impedem regressão para a janela antiga.
+- **Limite da validação:** CI e artefatos aprovados não equivalem a precisão acústica validada em gravações reais nem a aceite físico no Windows/Holyrics. Progresso oficial do motor permanece **92/100**. Os 6 pontos acústicos dependem de pelo menos três gravações pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas; os 2 pontos finais dependem do teste físico com áudio real, pausa/retomada/seek, troca de faixa, projeção palavra a palavra e integração/contingência Holyrics.
+- Próxima etapa: obter os três conjuntos de áudio/letra/anotação, executar benchmark reprodutível e comparar WhisperX com candidatos em shadow mode (sem trocar o padrão de produção); em seguida fazer aceite físico no PC Windows/Holyrics. Não ativar turbo-lyrics ou qualquer modelo externo como padrão sem validação pt-BR, recursos e licenças.
+- Nenhuma alteração em `main`, nenhum merge e nenhum PR criado por este lote.
+
+
+## 2026-12-07 — lote de telemetria por fase WhisperX (CI #2574)
+- Branch: `feature/ai-sync-equipe-right`; HEAD de código do lote completo: `3ce680fca4e8c281ebce2893ee597fe8a95faceb`.
+- Alterações espelhadas nas duas variantes: `align.py` mede importação, carregamento de áudio, carregamento do modelo, alinhamento e pós-processamento; `worker_total_seconds` preserva o tempo total. `run_validation_batch.py` valida tempos finitos/não negativos e registra os tempos no resumo por execução. Campos ausentes permanecem null, nunca zero.
+- Testes determinísticos ampliados para arredondamento, preservação, ausência e rejeição de valores negativos/NaN/infinito/não numéricos. Os arquivos Python compartilhados possuem os mesmos blobs nas duas branches.
+- CI cloud: run 47790617774 (#2574) — job `cloud-worker-tests` concluído com `success`, incluindo C# static, paridade IA, assets/worker, teste WhisperX evaluator/CTC (com os novos testes), Cloudflare Worker, formulário e página remota mobile. Job `build` está em andamento; Build, verificação de assets/worker, cue timeline e ZIP portable passaram; upload Windows x64 e portable passaram; Inno Setup instalado; compilação do instalador está em andamento e upload do instalador ainda pendente. Artefatos já publicados: Windows x64 ID 16045684616 SHA-256 23c1b4d27335babcc4d2085594b76fd0a1c57cedaa72f74a006d6e6607c43aa3; portable ID 16047181991 SHA-256 6f93bf8404fa91af80b15d7853a0e92cd263ab421a5e657bdc655f5a479baeae. Não declarar job completo até upload do instalador e status terminal do run.
+- Os commits de código/teste não alteram o layout: Principal continua com navegação à esquerda; Equipe continua com navegação à direita. Assistente IA permanece embutido no workspace novo, sem janela antiga separada.
+- O progresso ponderado permanece **92/100**. Instrumentação de desempenho e CI não comprovam precisão musical. Permanecem 6 pontos condicionados a três gravações cantadas pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas; e 2 pontos condicionados ao aceite físico Windows/Holyrics.
+- Próxima ação: concluir os runs finais, registrar os três artefatos e hashes por variante, depois executar o lote offline com três áudios reais e as duas repetições por faixa. Manter resultados/áudios/letras fora do Git.
+- Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
+
+
+## Complemento — CI #2574 Equipe finalizado (2026-12-07)
+- Run 47790617774: `cloud-worker-tests` e `build` completed/success. HEAD de código validado: `3ce680fca4e8c281ebce2893ee597fe8a95faceb`.
+- Todos os passos do build passaram: Restore, Build native adblock engine, Build, Verify published assets and AI worker payload, cue timeline, portable ZIP, upload Windows x64, upload portable, instalação Inno Setup, build installer e upload installer.
+- Artefatos publicados, não expirados na consulta:
+  - Lyravoxen-Equipe-Windows-x64 — ID 16045684616 — sha256:23c1b4d27335babcc4d2085594b76fd0a1c57cedaa72f74a006d6e6607c43aa3
+  - Lyravoxen-Equipe-Windows-x64-portable — ID 16047181991 — sha256:6f93bf8404fa91af80b15d7853a0e92cd263ab421a5e657bdc655f5a479baeae
+  - Lyravoxen-Equipe-Installer-Windows-x64 — ID 16045934141 — sha256:6457d34b4117b2d55a09ee4ea1c551ee435102d396fc0e6ce4de694f6226dc1d
+- O novo lote de telemetria por fase foi incluído nesse build. A validação de nuvem confirmou os testes de diagnóstico WhisperX/CTC e os testes novos de tempos por fase.
+- Limite inalterado: build aprovado não valida precisão em canto real nem aceite físico Windows/Holyrics. Motor segue 92/100 até fechar os gates acústico e físico.
+
+
+## Atualização 2026-12-07 — telemetria estatística WhisperX e CIs recentes
+- Os arquivos compartilhados `tools/whisperx-aligner/run_validation_batch.py`, `tests/whisperx_evaluator_tests.py` e `tools/whisperx-aligner/align.py` foram conferidos nas duas branches e possuem blobs idênticos. O runner agora agrega min/mediana/P95/máximo de cada fase globalmente e por gravação; campos null são contados como ausentes, nunca como zero. O resumo vazio não inventa gravações nem estatísticas.
+- Testes determinísticos cobrem distribuição global/por caso, P95, ausências e lote vazio.
+- Equipe HEAD de código/testes atual: `d13bac184779d1de3301e020a303ced18536fa65`. CI #2578 / run 47837330656 terminou com cloud e build em `success`; link https://github.com/jabesguitar/Lyravoxen/actions/runs/47837330656.
+- Artefatos não expirados do #2578:
+  - Lyravoxen-Equipe-Windows-x64 — ID 16066828047 — sha256:c3b3d670096ddcc80b06daca724b92545d36a0b83a79acc5e461401a67c3b102
+  - Lyravoxen-Equipe-Windows-x64-portable — ID 16066768071 — sha256:9aa51c90c94d9e9f2a1a4c5b3ccdefb7ae17beb400d8de5a338f7f9e3ca8cac6
+  - Lyravoxen-Equipe-Installer-Windows-x64 — ID 16068720418 — sha256:a1185e199d27483a22ecbaa2dbe87a7377dc3b0bccc77583e33a4aaf0667cc12
+- CI #2579 / run 47838503426 foi iniciado após o teste adicional de lote vazio. Cloud-worker-tests passou em todos os passos (incluindo mobile remoto); job build está em andamento. Não declarar #2579 completo até build e três uploads terminarem.
+- O CI #2577 Principal e #2578 Equipe já verificaram o código de telemetria e compilaram as duas variantes. A alteração mais recente do teste de lote vazio na Equipe está sob validação adicional no #2579.
+- Progresso do motor permanece **92/100**. Métricas de tempo, testes sintéticos e CI não provam precisão acústica em canto real. Permanecem os 6 pontos dependentes de três gravações pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas, e os 2 pontos de aceite físico Windows/Holyrics.
+- O setup de IA de canto já está integrado no aplicativo: Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente. A preparação inicial requer internet e espaço em disco; depois o modelo deve ser verificado offline. O teste acústico ainda depende dos arquivos reais autorizados.
+- Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
+
+
+## Fechamento do lote de telemetria estatística — 2026-12-07
+- Os três arquivos comuns do worker/testes estão com blobs idênticos nas duas variantes: `align.py`, `run_validation_batch.py`, `whisperx_evaluator_tests.py`.
+- O resumo estatístico global e por caso calcula mínimo, mediana, P95 e máximo; ausências ficam null e são contadas explicitamente. O teste adicional de lote vazio confirma que não são inventados casos nem valores estatísticos.
+- A suíte de nuvem e o build validaram a telemetria por fase, agregação de distribuição, casos ausentes e lote vazio na Equipe #2579 e na Principal #2577; a Principal recebeu a mesma cobertura de teste no commit de espelhamento e está em novo CI #2580.
+- Motor IA permanece 92/100; CI, build e dados sintéticos não substituem a validação de canto real nem o aceite físico Windows/Holyrics.
+- O registro de decisões `docs/AI_ENGINE_DECISION_REGISTER.md` consolida decisões aprovadas, requisitos antigos do Windows, ideias experimentais, propostas não aprovadas e itens que não devem ser reintroduzidos sem autorização.
+- Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
+
+### CI Principal #2577 — run 47837322878 — sucesso
+- HEAD validado: `36bb805d706fb0757bdba72d6d40cdbdddbd11f6`. Jobs cloud-worker-tests e build: success.
+- Lyravoxen-Principal-Windows-x64 — ID 16066763097 — sha256:805eeddf2f4ddc0c335f68ec4bd08f7ec37f28d30f35ba226161cd3f19cb7185
+- Lyravoxen-Principal-Windows-x64-portable — ID 16068925764 — sha256:c21e6dfec8c634de98d71812b2141d5e2e27b3576d8f52d74cf75333e8e43d1b
+- Lyravoxen-Principal-Installer-Windows-x64 — ID 16068630605 — sha256:38f58250cf2f648e416c879b2014215ac5b4007bad77409a504c69ef03798272
+
+### CI Equipe #2579 — run 47838503426 — sucesso
+- HEAD validado: `d13bac184779d1de3301e020a303ced18536fa65`. Jobs cloud-worker-tests e build: success.
+- Lyravoxen-Equipe-Windows-x64 — ID 16067979486 — sha256:56d9c2d990c1a1bdd8214466688bef06c49983a0dbf944dd7a5ba6e55173127a
+- Lyravoxen-Equipe-Windows-x64-portable — ID 16067198908 — sha256:1c85b006abd4990b36cadccf03f51dcabe403fc82a4108a21442e93638312a49
+- Lyravoxen-Equipe-Installer-Windows-x64 — ID 16068781282 — sha256:c291864a98da49cf8cdb40cfed7a868dac32ef63dc8e10355206e1e9e00dbb33
+
+### HEAD atual e CI adicional
+- Branch desta documentação: `feature/ai-sync-equipe-right`; HEAD de código/testes atual: `d13bac184779d1de3301e020a303ced18536fa65`.
+- A Principal espelhou o teste adicional de lote vazio para manter os arquivos de teste idênticos. CI #2580 / run 47839545917 está em andamento; não declarar concluído até a suíte e o build terminarem.
+
+
+## Resultado final da validação estatística e publicação — 2026-12-07
+- Branch: `feature/ai-sync-equipe-right`; HEAD de código/testes: `d13bac184779d1de3301e020a303ced18536fa65`.
+- CI #2579 / run 47838503426: `cloud-worker-tests=success` e `build=success`. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47838503426.
+- Os testes incluem validação de tempos por fase, agregação global e por gravação (min/mediana/P95/máximo), contabilização explícita de null e caso de batch vazio sem fabricar valores. Os três arquivos Python comuns (`align.py`, `run_validation_batch.py`, `whisperx_evaluator_tests.py`) possuem blobs idênticos nas duas branches.
+- Artefatos publicados e não expirados:
+  - Lyravoxen-Equipe-Windows-x64 — ID 16067979486 — sha256:56d9c2d990c1a1bdd8214466688bef06c49983a0dbf944dd7a5ba6e55173127a
+  - Lyravoxen-Equipe-Windows-x64-portable — ID 16067198908 — sha256:1c85b006abd4990b36cadccf03f51dcabe403fc82a4108a21442e93638312a49
+  - Lyravoxen-Equipe-Installer-Windows-x64 — ID 16068781282 — sha256:c291864a98da49cf8cdb40cfed7a868dac32ef63dc8e10355206e1e9e00dbb33
+- Ambos os layouts passaram em cloud CI e build Windows após a cobertura adicional de estatísticas: Principal #2580 e Equipe #2579. Nenhum layout antigo foi reintroduzido; o Assistente IA continua integrado ao workspace atual.
+- O setup de preparação de canto permanece integrado no app: Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente. Primeira preparação requer internet e espaço em disco; execução de validação posterior exige modelo offline verificado.
+- Progresso oficial do motor IA permanece **92/100**. Os 6 pontos acústicos continuam condicionados a três gravações pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas. Os 2 pontos finais dependem de aceite físico no Windows/Holyrics. CI/build não substituem esses testes.
+- Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
+
+
+## Retomada da auditoria — 2026-12-07 — A1/A2 + controle Windows
+
+Estado consultado pelo conector GitHub na branch `feature/ai-sync-equipe-right`. Nenhuma implementação funcional foi alterada nesta etapa.
+
+### Evidências atuais
+- Branches oficiais: `feature/ai-sync-original-left` (Principal) e `feature/ai-sync-equipe-right` (Equipe); preservar seus layouts sem cópia de XAML entre branches.
+- CIs anteriores do HEAD funcional consultado: Principal #2580 / run 47839545917 / SHA 86952f5c4a9365e818032fb7919516a4946cecd0 — sucesso; Equipe #2579 / run 47838503426 / SHA d13bac184779d1de3301e020a303ced18536fa65 — sucesso. Esses CIs são anteriores a esta retomada e não validam as próximas alterações.
+- `MainWindow.xaml.cs` tem uma rota que, quando `preparedLyricsPreview.SourceVideoId` difere do `videoId` atual e a disponibilidade é `Library`, seleciona a ficha com cues de outra gravação e chama `CreateEquivalentSavedPlaybackSnapshot`, tornando os cues ativos na reprodução atual. Esse atalho precisa ser bloqueado por padrão. Correspondências de outra gravação devem aparecer somente como candidatas `NeedsReview`; preservar fonte, cues e perfis validados.
+- `MainWindow.Requests.cs` nas duas variantes ainda cria janela com `ScrollViewer` externo e `StackPanel` interno. `RefreshRequestsWindow()` limpa e recria todos os filhos sem preservar offset nem foco. A rolagem estrutural existe, mas a estabilidade da posição após refresh não está implementada; comportamento visual físico ainda precisa ser testado.
+- O botão `Baixar offline`, associação do caminho/VideoId/formato/expiração, importação para a pasta Pedidos e preparação da próxima faixa continuam presentes. `PrepareRequestAsNext` evita casar uma cópia de outro vídeo só pelo título. Não alterar essas ações/dados durante correção de scroll.
+- A reprodução offline já aplica posição explícita/salva e usa o valor de `OfflineVolumeSlider`. O failover YouTube→offline captura `GetPlaybackSeconds()` e chama `PlayLocalAudio(... preserveProjection: true)`; ainda é necessário auditar a volta offline→YouTube e a sincronização do volume entre os dois players. Não declarar essa continuidade validada sem teste em PC.
+- O Assistente IA é uma aba embutida em `AiWorkspaceHost`, com pesquisa offline e online; a regra é manter esse workspace. Não restaurar janela/layout antigo.
+- `WhisperDiagnostics.CreateFactory` chama `WhisperFactory.FromPath` (Whisper.NET nativo) e o diagnóstico só reporta AVX, ausência de verificação explícita AVX2/ISA e CRT. Isso é distinto do worker Python WhisperX. Próxima auditoria deve mapear pacotes nativos publicados, ISA e fallback CPU compatível sem AVX2 antes de mudar runtime.
+- A preparação atual `AiPreparationCoordinator` faz descoberta/cache/perfis por VideoId e não é forced aligner. WhisperX alignment recebe referência textual; ASR cantado precisa continuar etapa separada.
+
+### Plano A1/A2 e lotes seguintes
+1. Bloquear herança automática de cues quando `SourceVideoId != videoId`; guardar candidato separado para revisão; preservar exact-ID e cues manuais.
+2. Confirmar restauração por VideoId exato da timeline arquivada e uma fonte única de timeline consumida por Ao Vivo, Pedidos e Próxima Música.
+3. Corrigir rolagem/foco de Pedidos sem tocar nas rotinas de download/offline/recebimento; adicionar teste de regressão e espelhar a correção nas duas variantes.
+4. Auditar transições online/offline nos dois sentidos, persistência de posição/volume, pause/resume/seek e projeção Holyrics; manter o player atual sem interrupção ao preparar a próxima.
+5. Diagnosticar Whisper.NET CPU/ISA e WhisperX Python em separado; avaliar fallback sem AVX2; manter turbo-lyrics/turbo-roformer em shadow mode.
+6. Incluir controle Windows/controle remoto do aplicativo no escopo dos testes de regressão, sem misturar o APK/DeX.
+
+### Métricas e limitações
+- Progresso funcional oficial permanece 92/100. Nenhum ponto novo é concedido nesta atualização documental; os 6 pontos acústicos exigem validação real em três gravações pt-BR autorizadas com anotação independente/adjudicação, e os 2 restantes exigem teste físico Windows/Holyrics.
+- Nenhuma build/CI foi iniciada nesta conversa até este registro. Nenhuma sincronização, scroll, failover, controle remoto ou execução física foi declarada aprovada.
+- Regras preservadas: `main` não tocada; sem merge; sem Android/APK/DeX/ArteMica/quizzes; layouts Principal/Equipe separados; não liberar instalador como solução concluída até teste físico.
+
+### Próximo passo exato
+Continuar A1/A2 no código existente, primeiro removendo aplicação automática da timeline de VideoId diferente e cobrindo-a por teste automatizado; depois tratar scroll Pedidos e auditoria do failover/volume. Antes de qualquer alteração funcional, confirmar os HEADs e atualizar este registro novamente.
+
+
+## Atualização de implementação A1/A2 e Pedidos — 2026-12-07
+
+- Principal: proteção de identidade implementada em `MainWindow.xaml.cs` no commit inicial `4289336195ca875d797dfa7f162448105cceb20c`; teste de identidade em `tests/Lyravoxen.TimelineTests/Program.cs` no commit `baa6f9fa7b66e0907a5ff8235c2d66b97edd08b1`; estabilização do viewport e foco de Pedidos em `MainWindow.Requests.cs` no commit atual após portagem `90b3af0fe6e89f46f8504947c15905d71403fcac`.
+- Equipe: proteção de identidade `e04f025df2301473641a103a5c24bd4db85a1df7`; teste `01db8a4c65a643e691163ab74652822391a8426a`; viewport/foco Pedidos atual `13ac09a01598b544c70623de3d1687fde6bd37ad`.
+- A aplicação automática de timeline oriunda de outro `SourceVideoId` foi removida; a origem fica registrada como candidata, a timeline não é copiada para a reprodução ativa e a ficha original permanece intacta. A candidata ainda precisa de fluxo visual de revisão/aprovação apropriado; não considerar A1/A2 concluído.
+- Pedidos agora mantém `ScrollViewer` de referência e captura offset/foco antes de reconstruir o conteúdo em prioridade Background. A função de encontrar/restaurar controle tenta localizar a ação de preparar a faixa pelo `RequestId`. Botão Baixar offline, pasta/arquivo, associação de VideoId, data de expiração e PrepareNext continuam presentes no código.
+- Testes do código atual: Principal run #2587 / 47867010179 em execução; Equipe run #2588 / 47867022552 pendente. Não afirmar compilação/testes verdes antes do resultado terminal. Runs anteriores #2581/#2583 foram cancelados devido a pushes sequenciais; não contam como validação.
+- Não houve execução de interface no PC, gravação cantada real, confirmação física de scroll, teste online/offline ida e volta com volume/posição, nem teste Holyrics nesta etapa. Não declarar nenhuma dessas aprovações.
+- Progresso ponderado permanece 92/100. Nenhum ponto acrescido: falta validar automatizada/CI, 6 pts de evidência acústica real independente e 2 pts de aceite físico.
+- Whisper.NET ainda chama `WhisperFactory.FromPath`; diagnóstico mostra AVX e existência da DLL mas não diagnostica ISA exigida, AVX2 nem biblioteca alternativa. WhisperX Python segue separado; não alterar ainda os binários sem mapear pacote nativo/CI.
+- Próximos lotes: finalizar CI A1/scroll; adicionar apresentação visual NeedsReview sem ativação automática; consolidar cue timeline compartilhada exata por VideoId nas três abas; mapear persistência da posição e volume em cada transição Youtube↔offline; mapear e corrigir Whisper.NET CPU sem AVX2 com testes; confirmar Pesquisa IA embutida; auditar controle remoto/controle do aplicativo Windows; executar a suíte completa e builds em ambas as variantes.
+
+
+
+## Continuidade — auditoria A1/A2, Pedidos, failover e controle Windows — 2026-12-07
+
+### Estado exato desta rodada
+- Variante: **Equipe**.
+- Branch: `feature/ai-sync-equipe-right`.
+- HEAD consultado no GitHub: `28d63a83937b98aadc30fb7541e604f1947147a0`.
+- CI associado ao HEAD: #2607 / 47869768944. Última consulta nesta gravação: `in_progress`; não declarar workflow completo nem build Windows verde até resultado terminal.
+- Progresso ponderado oficial permanece **92/100**. Nenhum ponto adicional foi atribuído: CI e commits não substituem os critérios de aceitação acústica (6 pts) ou a validação física Windows/Holyrics (2 pts).
+
+### Implementações desta rodada
+1. **Identidade A1 — proteção de gravações diferentes.** A busca por metadados continua capaz de localizar uma possível ficha salva, mas deixa de converter automaticamente essa ficha em `LyricsAvailability.Library` quando o `SourceVideoId` é diferente do `VideoId` que está sendo tocado. Não copia cues/timeline de outra gravação para a reprodução. A ficha de origem permanece preservada; a correspondência por ID exato continua elegível para recuperação. A candidata está identificada no log e exige fluxo explícito de revisão; a apresentação/aprovação visual ainda precisa ser concluída.
+2. **Pedidos — viewport e foco.** A janela mantém referência ao `ScrollViewer`, captura offset e ação em foco, reconstrói após o refresh, espera o layout (`DispatcherPriority.Loaded`) e restaura posição/foco. Eventos de atualização ocorridos durante o refresh são coalescidos e processados em seguida. Os handlers de baixar offline, importar arquivo, preparar próxima faixa, remover pedido, links, bloqueio e configurações foram preservados.
+3. **Offline/online — posição e volume.** O caminho de posição já existente permanece nas duas direções. A Principal recebeu a integração de volume que já existia parcialmente na Equipe: leitura de volume enviado pelo player YouTube, compartilhamento com slider/player local, inicialização do player que retoma online com o volume atual e restauração de volume na confirmação de retorno. Isso é uma implementação no código; não é evidência de teste físico com queda/restauração real de rede.
+4. **Controle Windows/Liravox remoto.** O controle remoto já aceita `seek`, volume e mute durante reprodução offline; o seek atualiza `LocalAudioPlayer.Position` e persiste a posição, e volume/mute atualizam slider e estado compartilhado. O caminho remoto YouTube permanece existente.
+5. **Workspace IA.** Mantido dentro do layout atual em `AiWorkspaceHost`; pesquisa offline e pesquisa externa continuam separadas. Nenhuma janela ou layout antigo foi reintroduzido.
+6. **Whisper.** O projeto já referencia `Whisper.net.Runtime.NoAvx` 1.9.1 junto de `Whisper.net` 1.9.1. Diagnóstico de ISA/runtime e verificação de DLL nativa publicada ainda pendentes. Whisper.NET nativo e WhisperX Python continuam motores distintos; ASR musical e forced alignment ainda devem ser tratados como etapas separadas.
+
+### Verificações CI já observadas
+- Em execuções anteriores, ambos os workflows passaram por continuidade, teste offline, Help, C# lint, paridade IA, integridade de assets, diagnóstico WhisperX e Worker; execuções foram canceladas antes dos passos Playwright devido a pushes subsequentes.
+- Equipe #2606 falhou por expectativa estática de volume no arquivo errado; a asserção foi corrigida e o HEAD atual está em #2607.
+- Principal #2604 passou por continuidade, offline, Help, C# lint, IA parity, asset integrity, WhisperX diagnostics e Worker; estava em instalação Playwright na última consulta.
+- Equipe #2607 estava na fase de teste offline ao ser consultada. Aguardar os resultados finais antes de qualquer declaração.
+- O build Windows só inicia depois de toda a suíte Linux verde. CI Windows não substitui execução no PC real.
+
+### Pendências obrigatórias / próximo lote
+1. Finalizar os CIs atuais #2604 e #2607; corrigir qualquer falha somente depois de ler o log e evitar pushes sequenciais que cancelem workflow.
+2. Concluir a visualização/revisão da candidata de sincronização de gravação diferente, mantendo bloqueio de aplicação automática.
+3. Confirmar restauração por `VideoId` exato e a timeline compartilhada única no Ao Vivo, Pedidos e Próxima Música.
+4. Auditar e executar em PC os cenários offline: download de Pedidos, queda de internet, mesmo segundo e volume, retomada de YouTube, seek, pause/resume, troca de faixa e não interrupção da música atual durante preparação.
+5. Testar scroll/foco da janela Pedidos durante chegada/remoção de pedidos, com várias linhas e atualização contínua, sem alterar a função Baixar offline.
+6. Testar controle Liravox remoto enquanto toca YouTube e arquivo offline; validar volume, mute, seek e persistência.
+7. Fechar diagnóstico Whisper.NET: CPU com AVX sem AVX2; confirmar DLLs nativas empacotadas e seleção Runtime.NoAvx em publish Windows; manter WhisperX Python separado.
+8. Auditar ASR cantado, forced alignment, perfis NeedsReview/Validated, turbo-lyrics e turbo-roformer em shadow mode; não validar perfis automaticamente.
+9. Executar mesma faixa no Ao Vivo/Pedidos/Próxima Música e verificar projeção Holyrics.
+10. Não liberar instalador como solução concluída até validação física no PC.
+
+### Limites de declaração
+- Sem evidência de execução física, não afirmar que scroll, failover real, volume ou Holyrics foram aprovados.
+- Sem run terminal, não afirmar CI completo.
+- Sem três gravações cantadas com anotação independente, manter os 6 pontos acústicos em aberto.
+- Sem teste físico Windows/Holyrics, manter os 2 pontos finais em aberto.
+- Não tocar `main`, não fazer merge, não misturar Android/APK/DeX/ArteMica/quizzes.
+
+### Comando exato de retomada
+Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recomeçar**. Primeiro consultar os resultados dos CIs #2604 (Principal) e #2607 (Equipe) e o conteúdo de AGENTS.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md e os documentos AI. Corrigir apenas falhas comprovadas, sem pushes em sequência que cancelem os workflows. Prosseguir com o fluxo visual NeedsReview para correspondências entre VideoIds diferentes, timeline única exata por VideoId nas três áreas, auditoria Whisper.NET Runtime.NoAvx vs WhisperX Python, ASR separado de forced alignment, shadow mode turbo-lyrics/turbo-roformer, Pedidos scroll/offline, failover posição+volume e controle remoto Liravox. Espelhar correções nas branches Principal e Equipe mantendo layouts separados. Atualizar documentação antes/depois. Não tocar main, não fazer merge, não misturar Android/APK/DeX/ArteMica/quizzes. Manter 92/100 até critérios ponderados validados e não liberar instalador antes do teste físico PC/Holyrics.
+
+
+## Retomada A1 — correção após CI #2618 (2026-12-07)
+- Principal: HEAD de código \`40b4dcaa95b428f1e9d298257fe825d7735f0837\` (docs avançaram separadamente); CI #2617 compilou, mas falhou no teste de timeline por fixture sem \`CueCount=2\`.
+- Equipe: HEAD \`06783487a8acb96790d74614ab2b96ce0c8336de\`; CI #2618 compilou, mas falhou no mesmo fixture sem \`CueCount=2\`.
+- Próximo lote: corrigir os dois fixtures; mostrar \`SyncReviewMessage\` no status do Ao Vivo; impedir confirmação remota para identidade exata; atualizar Ajuda e testar NeedsReview/autoSync no controle remoto.
+- Não liberar instalador antes de CI completo e teste físico Windows. Não tocar \`main\`, não fazer merge, não misturar layouts.
+- Progresso oficial: **92/100**.
+
+
+## Retomada — prioridade regressão Pedidos / preservar baseline pré-IA (2026-12-07)
+- Diretriz reafirmada pelo usuário: funcionalidades que já estavam aprovadas antes da IA devem continuar como antes. IA é adição; não reescrever/reduzir o produto existente. O único problema funcional que se pretende resolver estruturalmente é sincronização de letras em versões sem cues.
+- Lote atual: corrigir fixture duplicado \`CueCount\` (CI Equipe #2624 CS1912), validar harness remoto, diagnosticar rolagem/foco da janela Pedidos e reduzir moderadamente a janela (não a fonte), mantendo ações e conteúdo.
+- A janela Pedidos atual é criada em \`MainWindow.Requests.cs\` (920x760, min 720x560), com ScrollViewer vertical; refresh reconstrói toda a árvore e tenta restaurar offset/foco. Investigar se o rebuild/atualizações assíncronas causam perda de interação.
+- HEADs no início do lote: Principal \`86b8b2d327c2a0ee4add8bc8613749280f155ed3\`; Equipe \`cdd0559b7f449b61b9f3e5b4758fb2186017101b\`. Não tocar \`main\`, não fazer merge, layouts separados.
+- Próximo: corrigir o erro de compilação confirmado; testar scroll/foco com atualizações; atualizar Ajuda; executar CI completo nas duas variantes. Sem liberação antes de teste físico Windows/Holyrics.
+- Progresso oficial permanece 92/100.
+
+
+## Retomada após CI #2629/#2630 — próximo lote Pedidos (2026-12-07)
+- Principal #2629 / run \`47878433491\`: completed/success, HEAD \`581966e8688f1c30808b7a48a6586d570bd16786\`. Artefatos Windows, portable e installer publicados com hashes registrados no histórico.
+- Equipe #2630 / run \`47878459015\`: completed/success, HEAD \`ff74ad9bd45267dea7b9cec069e1cddf4169e449\`. Artefatos Windows, portable e installer publicados com hashes registrados no histórico.
+- Os dois CIs passaram em cloud-worker-tests e build, inclusive Test cue timeline e mobile remote. Isso não substitui teste físico.
+- Próximo lote já pré-registrado: reduzir discretamente a janela Pedidos de 920x760 para 860x680 (mínimo 680x500), manter todas as fontes/conteúdo/ações, reforçar rolagem com PreviewMouseWheel e foco; atualizar Ajuda e lint. Aplicar nas duas branches, sem alterar layout global.
+- Depois do lote: CIs completos nas duas variantes; testar rolagem real com muitos pedidos, atualização assíncrona, foco, download offline e troca de faixa sem interromper música atual.
+- Progresso oficial: 92/100; não pontuar sem evidência funcional ponderada. Não liberar até PC/Holyrics.
+
+
+## Retomada oficial — A1 validado / A2 e B1 próximos (2026-12-07)
+
+### Repositório e branches
+- Repo: https://github.com/jabesguitar/Lyravoxen
+- Principal: `feature/ai-sync-original-left` — HEAD funcional `581966e8688f1c30808b7a48a6586d570bd16786`.
+- Equipe: `feature/ai-sync-equipe-right` — HEAD funcional `ff74ad9bd45267dea7b9cec069e1cddf4169e449`.
+- Não tocar `main`; não fazer merge; manter layouts separados.
+
+### Últimos CIs terminais
+| Variante | CI | Run | Resultado |
+|---|---:|---|---|
+| Principal | #2629 | 47878433491 | SUCCESS |
+| Equipe | #2630 | 47878459015 | SUCCESS |
+
+Build Windows, asset verification, Test cue timeline, portable e installer concluídos. Artefatos e hashes registrados no histórico. Isso não substitui teste físico.
+
+### A1 concluído em software
+- Autoaplicação só com VideoId de origem idêntico ao destino.
+- Catálogo sem SourceVideoId exato e ficha de outra gravação ficam NeedsReview.
+- AiPreparationCoordinator marca cache/final como NeedsReview quando a identidade não é exata e define SourceVideoId em previews locais exatos.
+- Confirmação manual salva ficha independente e preserva origem/perfis Validated.
+- Testes de timeline e remote mobile passaram nas duas variantes.
+
+### Próximas etapas
+1. A2: provar que Ao Vivo, Pedidos e Próxima Música resolvem a mesma timeline exata por VideoId.
+2. B1: verificar DLL Whisper.NET publicada/carregada, RuntimeOptions.LoadedLibrary e AVX/AVX2/FMA/F16C; avaliar compatibilidade Win10.
+3. B2: separar Whisper.NET native ASR de WhisperX Python forced alignment; manter turbo-lyrics/turbo-roformer em shadow mode.
+4. C1/C2: Pedidos/offline, scroll/foco, janela 860x680 (mín. 680x500), download/validade e failover posição/volume.
+5. D1/D2: workspace IA novo, pesquisa externa/offline independentes.
+6. E1: compilar/testar ambos e executar aceite físico Windows/Holyrics.
+
+### Achado B1 pendente
+- Whisper.NET 1.9.1 documenta Windows 11/Server 2022; risco para Windows 10.
+- Whisper.NET 1.8.1 documenta Visual C++ 2019 e expõe `RuntimeOptions.LoadedLibrary`; avaliar 1.8.1 com runtimes CPU e NoAvx. Ainda não aplicado.
+- Sem aceite físico; não liberar instalador como conclusão.
+
+### Progresso
+- **92/100**. Não aumentar sem evidência ponderada. Restam 6 pontos acústicos e 2 pontos físicos.
+
+
+## Pré-registro B1 — auditoria de runtime Whisper.NET (2026-12-07 14:36 -03:00)
+
+- Pedido do usuário: avançar em lotes sem recomeçar; preservar integralmente as funcionalidades anteriores à IA e manter a IA como camada adicional. A aba Pedidos não pode perder rolagem, atualização, foco, download offline ou preparação de música.
+- Estado de entrada: A1 já validado automaticamente em Principal #2629 / run 47878433491 / HEAD 581966e8688f1c30808b7a48a6586d570bd16786 e Equipe #2630 / run 47878459015 / HEAD ff74ad9bd45267dea7b9cec069e1cddf4169e449. Os dois jobs de cada run terminaram SUCCESS e os artefatos Windows foram publicados. Testes físicos continuam pendentes.
+- Pedido/decisão aprovada: prosseguir com B1 para verificar compatibilidade Windows 10/11 do Whisper.NET, runtime nativo efetivamente publicado/carregado, RuntimeOptions.LoadedLibrary, capacidades AVX/AVX2/FMA/F16C e smoke test do runtime CPU/NoAvx. Avaliar Whisper.NET 1.8.1 contra 1.9.1; não alterar versão/dependências sem evidência e sem CI das duas variantes.
+- Escopo planejado: inspeção dos serviços de ASR, projeto Desktop, referências NuGet, publish e testes; eventual alteração mínima de diagnóstico/seleção de runtime somente após confirmação do contrato real da versão do pacote. Whisper.NET nativo permanece ASR; WhisperX Python permanece forced alignment separado. turbo-lyrics/turbo-roformer seguem shadow mode.
+- Arquivos candidatos, ainda não autorizados a mudar sem confirmação técnica: src/Lyravoxen.Desktop/*.cs relacionado ao Whisper, src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj, testes diretamente relacionados e documentação B1. Preservar os dois XAMLs e todo layout aprovado.
+- Não tocar main, não fazer merge, não misturar Android/DeX/ArteMica/quizzes. Espelhar qualquer mudança funcional aplicável nas duas branches, mantendo geometrias Principal esquerda e Equipe direita.
+- Progresso ponderado permanece 92/100. Pesquisa, logging ou smoke test isolado não recebem pontos acústicos sem as três gravações pt-BR autorizadas e anotação humana independente.
+- Próxima ação: mapear os arquivos reais e a API da versão usada, confirmar requisitos de SO/runtime e verificar DLLs no publish; depois decidir se existe correção mínima justificável. Não declarar teste físico Windows/Holyrics concluído.
+
+
+## Pré-registro A2 — auditoria da timeline única entre Ao Vivo, Pedidos e Próxima Música (2026-12-07)
+
+- Objetivo: provar por rastreamento de código e testes que as três entradas de reprodução convergem para a mesma timeline em memória, vinculada ao VideoId exato; nenhuma área pode aplicar cues de outra gravação sem NeedsReview/validação.
+- Escopo: auditar LoadVideoAsync, preparação de Pedidos, preparação de Próxima Música, AiPreparationCoordinator, armazenamento permanente e projeção/timer; adicionar testes de regressão apenas se faltar cobertura demonstrável.
+- Preservar player, layouts, XAMLs, comandos remotos, biblioteca offline, Holyrics e todos os comportamentos existentes. Não duplicar nem reconstruir o motor de timeline.
+- Critério: demonstrar que o VideoId exato usa os cues da ficha exata; origem diferente fica candidata NeedsReview; confirmação manual salva ficha independente; após carregar a faixa, Ao Vivo/Próxima/Pedidos consomem a mesma lista ativa de cues, sem timeline paralela ou reset indevido.
+- Não alterar main, não fazer merge, não misturar Android/DeX/ArteMica/quizzes. Progresso ponderado continua 92/100 até validação acústica e física.
+
+
+## B1 — instrumentação do runtime Whisper em validação (2026-12-07)
+
+- Implementado nas duas variantes: o diagnóstico existente agora informa RuntimeOptions.LoadedLibrary, versão gerenciada Whisper.net, Windows/arquitetura e AVX/AVX2/FMA/F16C; lista DLLs whisper.dll presentes no pacote. A tela Diagnóstico existente exibe os dados e a inicialização real de LiveAudioTranscriptionService registra o relatório em AppLog.
+- O verificador asset_integrity agora exige os campos de diagnóstico e, durante publish, confirma que ao menos uma whisper.dll nativa foi empacotada. Isso verifica presença, não comprova sozinho o caminho da DLL carregada nem o funcionamento em hardware real.
+- Commits Principal: de30132590a07ddfcde08d09a9cac64251bd688d (WhisperDiagnostics), 4efe599ab3b0d2b3e2d8c2064880c5c73248b96e (LiveAudioTranscriptionService), 774c3071bca196ef1725039d857a33ea1fa25a47 (MainWindow.Diagnostics), ed1c5bffc3f579a2f2b0df87d402cb27a0419c90 (asset_integrity).
+- Commits Equipe: 571d7ddffa271415b500c781bff8ee2962a20ba9 (WhisperDiagnostics), a441a67a48c68be8e1d2c355969382dede477b31 (LiveAudioTranscriptionService), e18a13a943522d91d97dcd58d81788687671fbb6 (MainWindow.Diagnostics), 47d5d9fada1760a46dd1b64d056fc8f341c2418c (asset_integrity).
+- CI Principal run 47881326865: cloud-worker-tests SUCCESS; build Windows ainda em andamento no passo Build native adblock engine. CI Equipe run 47881367327: todos os passos de cloud-worker-tests observados concluídos, mas estado terminal ainda não confirmado; build ainda não iniciado.
+- Não foi alterada ainda a versão NuGet. Evidência externa: 1.9.1 declara Windows 11/Server 2022 como requisito tanto para CPU como NoAvx; 1.8.1 documenta Windows x86/x64 e Visual C++ 2019 sem aquele requisito mínimo explícito. Avaliar downgrade 1.8.1 + runtime CPU e NoAvx como candidato; ainda não aplicado nem validado.
+- Progresso funcional permanece 92/100. Sem teste de áudio cantado real ou validação física, não creditar pontos acústicos/físicos.
+
+
+## Pré-registro D1 — Ajuda e navegação geral do Assistente IA (2026-12-07)
+
+- Pedido do usuário: o Assistente IA deve servir tanto para pesquisa/navegação geral quanto para pesquisa musical e preparação de letras/sincronização; atualizar a Ajuda e manter o controle remoto coerente.
+- Auditoria do HEAD: MainWindow.AiQuickPanel.cs já tem biblioteca offline, seletor Offline/Híbrido/Online e WebView2 embutido, mas a busca online sempre acrescenta “música letra” ao termo e não há barra de endereço nem comandos voltar/avançar/atualizar. MainWindow.Help.cs não mapeia AiWorkspaceTab; a Ajuda dessa aba cai incorretamente em LiveHelp.
+- Escopo mínimo planejado: oferecer dois escopos de busca (musical, preservando o comportamento atual por padrão; geral, sem sufixo musical), barra de endereço HTTP/HTTPS e controles de navegação dentro do WebView2 já existente; mapear AiWorkspaceTab para página AiHelp que documenta somente funções reais. Preservar o layout das outras abas e não substituir WebView2 nem criar dependência paga.
+- Controle remoto: a aba IA atual envia aiopen e abre o assistente no desktop; não afirmar que o navegador completo é controlável pelo telefone. Documentar essa limitação e não alterar comandos remotos nesta etapa.
+- Testes planejados: Help coverage, C# static, Playwright remoto sem regressões, build Windows e verificação de navegação/URL em testes apropriados. A validação física do WebView2 permanece necessária.
+- Proposta técnica, ainda sujeita a revisão após inspeção: pesquisa musical como padrão para não quebrar o comportamento existente; modo geral explícito para pesquisas sem sufixo; navegação direta por URL válida. Nenhuma outra alteração visual será feita.
+- Não alterar main, não fazer merge, não misturar Android/DeX/ArteMica/quizzes. Progresso ponderado permanece 92/100 até critérios funcionais/acústicos e físicos.
+
+
+## Pré-registro A3 — importação em lote e corrida de atualização da janela Pedidos (2026-12-07)
+
+- Pedido do usuário: corrigir travamento/rolagem da aba Pedidos; auditar atualização automática, chegada simultânea, preservação de foco, preparação IA, botões e download offline; manter fontes e registros recebidos.
+- Achado confirmado no código: CloudTickAsync percorre cada mensagem e chama ImportMessageText; cada chamada faz Save, UpdateRequestsButton, RefreshRequestsWindow e PrecheckRequestLyrics. Em um lote com várias mensagens isso repete reconstrução e pré-verificação sobre a fila inteira, podendo gerar trabalho O(n²).
+- Achado de corrida: callback DispatcherPriority.Loaded captura o ScrollViewer antigo e pode executar após fechamento/reabertura da janela, tentando localizar foco em _requestsPanel nulo ou pertencente a outra janela.
+- Correção mínima planejada: permitir importação diferida sem efeitos de UI; no CloudTickAsync acumular os novos pedidos e, ao fim do lote, salvar/atualizar/refresh/precheck uma única vez; preservar importação de clipboard e POST individual com comportamento atual. No callback, confirmar identidade da janela/painel/scroll antes de restaurar offset/foco e limpar flags ao fechar.
+- Testes planejados: C# static checks para batching, uma única chamada de precheck/refresh por lote e guard de janela; build Windows e testes do Worker/formulário/controle remoto. Teste físico de várias chegadas simultâneas e rolagem permanece pendente.
+- Não reduzir fontes, não remover informações/ações, não alterar APIs do Worker, JSON, PIN, IP blocking, download offline ou fluxo de preparação de letra. Preservar janela 860×680 e geometrias dos dois layouts.
+- Não alterar main, não fazer merge, não misturar Android/DeX/ArteMica/quizzes. Progresso ponderado permanece 92/100 até validação física/acústica.
+
+
+## Pré-registro B1b — compatibilidade Windows 10/CPU antigo do Whisper.NET (2026-12-07)
+
+- Evidência: a documentação NuGet do Whisper.NET 1.9.1 exige Windows 11/Windows Server 2022 e Visual C++ Redistributable 2022 tanto para runtime CPU quanto NoAvx. Isso conflita com o requisito do Lyravoxen Windows 10/11.
+- A documentação NuGet 1.8.1 lista Windows x86/x64/ARM64 e Visual C++ Redistributable 2019, sem declarar o piso Windows 11. O runtime CPU exige AVX/AVX2/FMA/F16C; o runtime NoAvx é a alternativa para CPUs sem AVX. O loader 1.8.1 seleciona CPU antes de NoAvx por padrão.
+- Alteração planejada, somente após a CI de diagnóstico atual: alinhar Whisper.net, Whisper.net.Runtime e Whisper.net.Runtime.NoAvx em 1.8.1 nas duas variantes. Não forçar backend; deixar o loader selecionar CPU otimizado ou NoAvx conforme suporte e DLL disponível.
+- Teste de aceitação automática: restore/build/publish nas duas variantes, assert de referências e presença de DLL nativa no publish. Limite: CI Windows atual não substitui teste em Windows 10 real nem prova CPU sem AVX; o relatório do diagnóstico no computador deve confirmar RuntimeOptions.LoadedLibrary e módulos DLL carregados.
+- Reversão: se API/restore/build/publish falhar, reverter somente os três PackageReferences ao conjunto anterior 1.9.1 e registrar o erro real; não mexer no motor ASR/WhisperX nem no layout.
+- Não alterar main, não fazer merge, não misturar Android/DeX/ArteMica/quizzes. Progresso ponderado continua 92/100.
+
+
+## B1 — correções de compilação do diagnóstico F16C (2026-12-07)
+
+- Primeira CI de diagnóstico Principal #2642 / run 47881326865: cloud-worker-tests SUCCESS; build falhou com CS0103 porque .NET 8 não possui classe F16c. Correção: consultar F16C por CPUID.
+- Segunda CI Principal #2643 / run 47882120456: cloud-worker-tests SUCCESS; build falhou com CS1061 porque X86Base.CpuId retorna tupla (Eax, Ebx, Ecx, Edx), não Vector128. Correção aplicada para usar X86Base.CpuId(1, 0).Ecx e testar bit 29.
+- Correção CPUID Principal: WhisperDiagnostics commit 1abad2138899c00b2aae38a3dc9d099ddc05c15c; asset_integrity commit abdb8073dda7b4de309942e85d5c42e67fe6b1e3. Nova CI Principal run 47882947954 (run #2646) pendente no momento deste registro.
+- Correção CPUID Equipe: WhisperDiagnostics commit 6415eb6225df5f51c120262a8edcc433355bdb91; asset_integrity commit 9450f5da59f906a621bae8331ed9c334b0f4620a. Nova CI Equipe run 47882972082 (run #2648) em execução; o run anterior 47882143675 foi cancelado por substituição do commit e não é uma falha de teste.
+- O código também enumera Process.Modules para reportar caminhos de módulos whisper/ggml realmente carregados, além de DLLs candidatas no diretório runtimes. Ainda aguarda compilação e execução real no PC.
+- Progresso ponderado não mudou: 92/100. Não creditar resultado acústico nem teste físico.
+
+
+## A2 — achado de integração IA nas entradas de reprodução (2026-12-07)
+
+- Comparação com a branch pré-IA feature/lyrics-structure-fast-sync: QueueLyricsCheck usava LyricsPreviewService.CheckAsync; na branch atual usa PrepareAiLyricsAsync com prioridade Request. Isso confirma que a IA foi integrada ao pré-check de Pedidos, mas pode aumentar o custo da preparação quando muitos pedidos chegam juntos.
+- Achado adicional: em LoadVideoAsync, a faixa direta Ao Vivo (quando não vem de Próxima já preparada) ainda usa LyricsPreviewService.CheckAsync, enquanto Próxima/Pedidos usam o resolvedor PrepareAiLyricsAsync. As três entradas acabam usando a mesma timeline _cues após carregar, mas o caminho de descoberta/preparação IA não é uniforme.
+- Próxima correção mínima planejada: direcionar o caminho direto de Ao Vivo ao resolvedor PrepareAiLyricsAsync com prioridade CurrentPlayback, mantendo o ramo preparado e a mesma lista ativa de cues. Não alterar identidade exata, NeedsReview/Validated, nem autoaplicar gravação diferente.
+- Observação: a comparação demonstra diferença de código entre pré-IA e atual; não prova por si só que o uso da IA é a causa única do travamento de Pedidos. O batching A3 e limite de concorrência devem evitar rajadas excessivas sem desativar a camada IA.
+
+
+## A3 — comparação com a referência pré-IA (2026-12-07)
+
+- Comparação direta de MainWindow.Requests.cs entre feature/lyrics-structure-fast-sync e feature/ai-sync-original-left: o loop CloudTickAsync → ImportMessageText → Save/Update/Refresh/Precheck já era igual na branch pré-IA. Portanto, a repetição O(n²) é uma fragilidade preexistente, não uma regressão comprovadamente introduzida pela IA. A correção continua autorizada pelo pedido atual para suportar chegada simultânea sem travamento.
+- Comparação de MainWindow.NextLyrics.cs: a branch pré-IA fazia QueueLyricsCheck com LyricsPreviewService.CheckAsync; a atual usa PrepareAiLyricsAsync com prioridade Request. Esse é o incremento de processamento diretamente associado à integração IA e deve permanecer, com concorrência/atualização controladas.
+- A branch pré-IA é apenas referência comportamental; não copiar XAML nem restaurar seu layout. Manter integralmente os layouts novos das branches Principal/Equipe.
+
+
+## B1 — diagnóstico CPUID compilado e Equipe publicada; B1b em andamento (2026-12-07)
+
+- Equipe run #2648 / 47882972082 concluído SUCCESS: cloud-worker-tests SUCCESS e build SUCCESS. Artefatos reais publicados e não expirados: Lyravoxen-Equipe-Installer-Windows-x64 ID 16088641888 (61.977.259 bytes); Lyravoxen-Equipe-Windows-x64-portable ID 16088379761 (86.896.205 bytes); Lyravoxen-Equipe-Windows-x64 ID 16088369725 (86.904.484 bytes).
+- Essa CI compilou o diagnóstico CPUID com X86Base.CpuId(1, 0).Ecx e publicou a DLL Whisper; não prova execução em Windows 10 físico nem seleção correta em CPU sem AVX.
+- B1b aplicado nas duas branches: Whisper.net, Whisper.net.Runtime e Whisper.net.Runtime.NoAvx alinhados em 1.8.1, para disponibilizar runtime CPU otimizado e fallback NoAvx sem o requisito Windows 11 declarado na versão 1.9.1. Teste asset_integrity verifica as três referências e o publish continua exigindo whisper.dll.
+- Commits B1b Principal: csproj 4f3b994257ab0165aa24a4624d0134f1cd5b472c; teste 10979bfd476c472a08de6c66d57d7459b48d6220. CI Principal run 47884470505 (#2650) pendente.
+- Commits B1b Equipe: csproj 2b981d4d8bb1dbb0f7d8ab8f78827599adf5de4f; teste 1c0ede2db2da5e9680b863d55bca4a8fdf2dbb1c. CI Equipe run 47884491798 (#2652) queued.
+- Run Principal #2646 / 47882947954 (diagnóstico com 1.9.1) foi substituído pela execução de B1b antes de iniciar; não contar como aprovado nem como falha.
+- Progresso ponderado permanece 92/100. Os artefatos Equipe #2648 são intermediários e não devem ser distribuídos como pacote final até B1b e demais lotes concluírem.
+
+
+## B1b — Whisper.NET 1.8.1 validado por CI nas duas variantes (2026-12-07)
+
+- Principal run #2650 / 47884470505: cloud-worker-tests SUCCESS e build SUCCESS. Artefatos publicados, não expirados: Lyravoxen-Principal-Installer-Windows-x64 ID 16089327544 (62.496.935 bytes); Lyravoxen-Principal-Windows-x64-portable ID 16088869235 (87.939.129 bytes); Lyravoxen-Principal-Windows-x64 ID 16088812631 (87.937.824 bytes).
+- Equipe run #2652 / 47884491798: cloud-worker-tests SUCCESS e build SUCCESS. Artefatos publicados, não expirados: Lyravoxen-Equipe-Installer-Windows-x64 ID 16088527679 (62.517.605 bytes); Lyravoxen-Equipe-Windows-x64-portable ID 16090415393 (87.963.500 bytes); Lyravoxen-Equipe-Windows-x64 ID 16089203049 (87.963.909 bytes).
+- As duas variantes compilaram com Whisper.net 1.8.1 + Runtime CPU 1.8.1 + Runtime.NoAvx 1.8.1. O publish passou pela verificação asset_integrity que exige DLL whisper.dll e referências alinhadas.
+- Esses artefatos são builds de validação intermediária; não são ainda o conjunto final porque os lotes A2/A3/D1 permanecem pendentes. Não orientar o usuário a testar esta revisão antes da próxima CI consolidada.
+- Limite da evidência: CI comprova restore/build/publish e presença da DLL; não comprova execução física do Whisper em Windows 10 nem seleção real de backend em CPU sem AVX/AVX2. Isso exige relatório de diagnóstico no computador.
+- Progresso ponderado permanece 92/100; sem creditar validação acústica ou física.
+
+
+## A2/A3 — implementação aplicada; CIs de regressão em execução (2026-12-07)
+
+- A2: LoadVideoAsync agora direciona a reprodução direta Ao Vivo para PrepareAiLyricsAsync com prioridade CurrentPlayback; as entradas Próxima/Pedidos continuam usando o mesmo coordenador e convergem para a timeline ativa _cues. O AiPreparationCoordinator mantém _lookup padrão em LyricsPreviewService.CheckAsync e _onlineLookup em CheckOnlineAsync; portanto a busca local/online legada continua como camada de descoberta, com IA adicional e cache/single-flight. O teste estático antigo foi atualizado para validar ambos os contratos.
+- A3: CloudTickAsync importa mensagens com deferUiRefresh=true; depois do lote, salva uma vez, atualiza o contador uma vez e agenda uma atualização/precheck coalescida. ImportMessageText mantém o comportamento imediato para outras origens. HandleSongRequestAsync também usa a agenda coalescida.
+- A3: adicionada proteção para callback Loaded verificar identidade de Window/ScrollViewer/Panel antes de restaurar rolagem/foco; ao fechar, flags de refresh pendente/queued são limpas. Metadados de pedidos limitados a duas consultas simultâneas com SemaphoreSlim, sem bloquear o Dispatcher.
+- Testes estáticos adicionados para caminho IA CurrentPlayback, preservação de CheckAsync/CheckOnlineAsync no coordenador, batching cloud, coalescing, callback obsoleto e limite de concorrência.
+- Principal commits A2/A3: MainWindow.xaml.cs, MainWindow.Requests.cs e MainWindow.NextLyrics.cs foram atualizados em commits sequenciais imediatamente antes do teste estático; os SHAs individuais completos não foram expostos na resposta da ferramenta e não serão inventados. Último commit de código/teste confirmado: csharp_lint `dbdcc17d29520bd83b6f74f8ddf1d5a23fb05911`. CI Principal #2661 / run 47886581434 em execução.
+- Equipe commits A2/A3: MainWindow.xaml.cs, MainWindow.Requests.cs e MainWindow.NextLyrics.cs foram atualizados em commits sequenciais equivalentes; os SHAs individuais completos não foram expostos na resposta da ferramenta e não serão inventados. Último commit de código/teste confirmado: csharp_lint `9deb5c2fcd9d4a9dc79f58495b469fc1fed6f1aa`. CI Equipe aguardando disparo/confirmação.
+- O primeiro CI da Principal falhou somente porque o teste estático antigo exigia LyricsPreviewService.CheckAsync diretamente no MainWindow.xaml.cs. A inspeção confirmou que o coordenador IA chama CheckAsync/CheckOnlineAsync internamente. Teste corrigido para validar a camada correta; nenhuma funcionalidade foi removida.
+- Progresso ponderado permanece 92/100 até CI verde, áudio real e aceite físico.
+
+
+## A2/A3 — Equipe CI final aprovada; Principal em finalização (2026-12-07)
+
+- Equipe run #2662 / 47886595274: cloud-worker-tests SUCCESS e build SUCCESS. Artefatos não expirados: Lyravoxen-Equipe-Windows-x64 ID 16090672414 (87.964.354 bytes); Lyravoxen-Equipe-Installer-Windows-x64 ID 16089699339 (62.516.572 bytes); Lyravoxen-Equipe-Windows-x64-portable ID 16089228727 (87.964.782 bytes).
+- Principal run #2661 / 47886581434: cloud-worker-tests SUCCESS; build ainda em execução no passo Upload portable package no momento do registro.
+- A2/A3 continuam sem teste físico de rolagem com rajada de pedidos, execução acústica e confirmação no Holyrics. Não creditar progresso ponderado ainda.
+
+
+## A2/A3 — validação CI concluída nas duas variantes (2026-12-07)
+
+- Principal run #2661 / 47886581434: cloud-worker-tests SUCCESS e build SUCCESS. Artefatos não expirados: Lyravoxen-Principal-Windows-x64-portable ID 16090398301 (87.939.302 bytes); Lyravoxen-Principal-Installer-Windows-x64 ID 16089298824 (62.498.493 bytes); Lyravoxen-Principal-Windows-x64 ID 16088739898 (87.938.070 bytes).
+- Equipe run #2662 / 47886595274: cloud-worker-tests SUCCESS e build SUCCESS. Artefatos não expirados: Lyravoxen-Equipe-Windows-x64 ID 16090672414 (87.964.354 bytes); Lyravoxen-Equipe-Installer-Windows-x64 ID 16089699339 (62.516.572 bytes); Lyravoxen-Equipe-Windows-x64-portable ID 16089228727 (87.964.782 bytes).
+- Ambos os runs passaram pelos testes cloud, C# static, timeline, Help coverage, asset integrity, WhisperX evaluator, testes do formulário público/controle remoto e build Windows. Os detalhes individuais estão nos logs dos runs #2661 e #2662.
+- A2/A3 ficam aprovados por CI. Ainda pendem: teste físico de rajada de Pedidos/rolagem/foco, validação física de áudio/Whisper em Windows 10 e teste real de projeção no Holyrics. Não declarar esses itens aprovados.
+- Progresso funcional ponderado permanece 92/100 porque o critério de incremento requer validação acústica e física, não apenas build.
+
+
+## D1 — navegação geral e Ajuda do Assistente IA implementadas; CI pendente (2026-12-07)
+
+- MainWindow.AiQuickPanel.cs: seletor de escopo da pesquisa online com padrão Música e letras (preserva o sufixo musical anterior) e opção Pesquisa geral (sem sufixo). O modo de preparação IA Offline/Híbrido/Online permanece separado e inalterado.
+- WebView2 recebeu barra de endereço HTTP/HTTPS, busca Google quando o texto não é URL, e comandos Voltar/Avançar/Atualizar/Ir. Não foi adicionada API paga nem dependência externa nova; a pesquisa geral é navegação web integrada, não um chatbot conversacional.
+- MainWindow.Help.cs: AiWorkspaceTab agora abre AiHelp própria, com biblioteca offline, busca musical/geral, endereço, navegação, preparação Whisper/WhisperX, NeedsReview/Validated e limitações do controle remoto.
+- RemoteControlServer.cs: Ajuda móvel explica que Abrir IA no computador abre o assistente no Windows; a navegação geral e a barra de endereço são operadas no PC, não pelo celular. Nenhum comando remoto foi alterado.
+- tests/help_coverage.py ampliado para exigir mapeamento AiWorkspaceTab, documentação dos controles do navegador e explicação na Ajuda remota.
+- Commits D1 Principal: AiQuickPanel `25f633f6443967a023caa302234849f363146015`; Help `df960dd667677305baf6c07b0540bf98a908c2c5`; RemoteControlServer `4a21852c34c061514071c56ed4ae443aca52bc97`; help_coverage `889d41c136195c82664fab626993ee1a07ef153c`. CI #2669 / run 47888972363 em execução.
+- Commits D1 Equipe: AiQuickPanel `c84327027d82bf0e1d9347b4a13ba6efc77c20b7`; Help `23f9da41bf9e6c0eecf5975d530c356778e6ce23`; RemoteControlServer `1c7a9fa4adfc1e6cb5c3f19948ae48b5b7ee599c`; help_coverage `140e748e92fde6663882a54dd52b1297e189f9df`. CI #2670 / run 47888985125 em execução/fila.
+- Limite: pesquisa geral é feita pelo navegador WebView2 integrado; não existe ainda uma conversa/chat de IA geral independente. O controle remoto móvel apenas abre a aba no desktop.
+- Progresso ponderado continua 92/100 até validação acústica/física e aceite do usuário.
+
+
+## 2026-12-07 — Correção de gate de continuidade D1
+
+- Correção da memória para o guard de continuidade no commit `bcf55ff15c457af72100856c84db6fcd4f33c2d5`, restaurando os marcadores `PRIORIDADE ATUAL` e `PROTOCOLO obrigatório` sem apagar histórico. Correção de código `System.Windows.Controls.ComboBox`: `fc8ff456920ac6db5997c801b6d545c83152b2ea`.
+- CI Equipe #2678 / run 47892772163 estava ainda em execução na última consulta; confirmar estado terminal, jobs e artifacts.
+- Progresso oficial permanece 92/100.
+
+## Retomada auditada — 2026-12-07 16:31 BRT
+- Fonte principal consultada: `docs/COMANDO_RETOMADA_IA_MULTIMODAL_E_SYNC.md`.
+- Últimos commits de código/teste registrados: Principal `b711480172a0fcd4dbff121e9835500e42ce6e08`; Equipe `5e23bfc1c5488ec9207cbc782434519a37cfbb7c`.
+- HEAD documental conferido: Principal `8f7a505fbd11ed998b3ef2fbdfb86150f9973880`; Equipe `2c284859c39b9b90137f3e3dd4d50b159106eaf8`.
+- CI Principal #2691/run `47899693284`: queued no SHA antigo `f30298bdff63a1b25829f4005020550b86d2677d`.
+- CI Equipe #2692/run `47899698240`: queued no SHA antigo `5cbc214b170640bef1df32d800c3d9236a00d925`.
+- CI Equipe #2693/run `47900524136`: startup_failure no SHA `b3a747aef1369b744748407dd73201c33f85e550`, sem jobs.
+- Nenhuma das três CIs valida os commits finais de código/teste. Artefatos #2688/#2689 pertencem a versões anteriores; não distribuir como correção mais recente.
+- Motor musical permanece 92/100: 6 pontos aguardam evidência acústica humana em três gravações autorizadas PT-BR; 2 pontos aguardam aceite físico Windows/Holyrics/projeção.
+- Assistente IA: WebView2 e Biblioteca offline existem. Geração visual e runtime local gerenciado ainda não demonstrados como implementados; scorecard 10 dimensões sem nota até evidências.
+- Próximo lote: investigar filas/runners; validar CI terminal exatamente nos HEADs de código/teste; depois testar Ao Vivo/Próxima Música/Pedidos/projeção e fluxo in-app B2; só então publicar novos Installer/Portable.
+- Restrições preservadas: não alterar `main`, não mesclar, não fechar PR, não misturar variantes, não tocar Android/DeX/PhoneBox, ArteMica ou quizzes; não alterar layouts XAML.
+
+
+## Ampliação técnica — IA atualizável, sincronismo de canto e pesquisa legal (2026-12-07)
+### Decisões e descobertas novas
+- O usuário solicitou maximizar implementação/testes nesta rodada, engines atualizáveis por opção Upgrade, pesquisa comparativa e engenharia reversa limitada à interoperabilidade legal. Prioridade permanece sincronismo musical. Pedido do indicador visual grande e verde **TESTAR REAL** quando todos os pré-requisitos de teste físico estiverem prontos.
+- Pesquisa atual encontrou: mVocalToolkit (API local modular) com opções SOFA, HubertFA, TIFA, WFL-ASR, MCFL e mRefiner; turbo-lyrics (alinhamento CTC de letra conhecida e caminho ASR) como referência experimental; ATLAS como benchmark de canto expressivo; syncalong para LRC por linha. São candidatos para harness/benchmark, não dependências aprovadas. Fontes: https://github.com/Megageorgio/mVocalToolkit ; https://github.com/LoggeL/turbo-lyrics ; https://github.com/agiorgio99/atlas ; https://iainchesworthlabs.github.io/iclforge/karaoke/forced-alignment/ .
+- Achado crítico: stable-ts foi arquivado em 2026-05-30 segundo a pesquisa consultada. Manter apenas como baseline congelado; não adotar como motor com upgrade futuro. Não confundir alinhadores de fala com canto. Evidência publicada de outros projetos não é evidência do Lyravoxen nem de PT-BR cantado.
+- A avaliação experimental deve comparar WhisperX atual, MFA PT-BR, SOFA, HubertFA, TIFA e mRefiner (refinamento pós-alinhamento) no mesmo corpus, letra exata e anotação de referência. turbo-lyrics/CTC e qualquer fine-tune de canto só entram após verificação de licença de código E pesos. Modelo tuneperfect/tunestudio-aligner e base MMS encontrados em licença CC-BY-NC-4.0: não integrar como default redistribuível sem análise jurídica e aprovação de uso; a prioridade é opção comercialmente redistribuível ou treinamento próprio com dados autorizados. Não incorporar ctc-forced-aligner/modelos CC-BY-NC.
+- SOFA/HuBERTFA/TIFA e mRefiner devem ser wrappers isolados atrás de IAlignmentEngine; capacidades, idioma, requisitos e licença declarados por manifesto. Não criar média cega entre motores: roteador seleciona candidato, comparador pontua fronteiras, cobertura, drift e divergência; consenso só quando métricas validadas; desacordo vira NeedsReview.
+### Gerenciamento de versões e upgrade (novo requisito de produto)
+- Criar catálogo/manifesto versionado de engines, modelos, dicionários, vocabulários, runtime e workflow packs: ID, semver/tag, revisão imutável, URL oficial, SHA-256 (obrigatório quando publicado; caso contrário integridade estrutural + TLS e aviso), tamanho, licença SPDX, origem, dependências, idiomas, capabilities, hardware mínimo/recomendado, versão mínima/máxima do app, changelog, assinatura/autenticidade e status de segurança.
+- UI Assistente IA > Gerenciar IA: Verificar atualizações, Atualizar agora, selecionar versão, notas da versão, espaço necessário, compatibilidade, licença e consentimento. Canais Stable/Beta/Experimental separados; padrão Stable. Atualização não silenciosa, não substituir versão em uso durante tarefa; baixar para staging, validar hash/assinatura, instalar atomicamente, smoke-test, manter versão anterior e rollback. Atualizar runtime separadamente dos pesos e dos workflows; pin/reproducibilidade por projeto.
+- Atualização automática pode notificar, mas instalação exige consentimento. Bloquear downgrade inseguro, dependências incompatíveis e pacote sem origem verificável. Exportar relatório de versões sem segredos.
+- Gerenciador deve manter múltiplas versões quando o espaço permitir, snapshots de config, cache de modelos compartilhado com refcount, limpeza segura de versões não usadas, cancelamento e retomada de download, repair, uninstall e rollback. Mostrar armazenamento e custo; não fazer download de dezenas de GB sem confirmação.
+- O motor musical e IA visual permanecem isolados. Atualizar ComfyUI/Python/modelos visuais não pode alterar Whisper.NET/WhisperX, e vice-versa.
+### Engenharia reversa / auditoria legal
+- Permitido: auditoria de código open-source conforme licença; leitura de documentação, issues, changelogs, formatos, protocolos e APIs públicas; testes de interoperabilidade black-box em interfaces autorizadas; análise de comportamento observável de arquivos próprios; comparação de resultados e reprodução independente de funcionalidades.
+- Proibido: contornar DRM, autenticação, licenças, paywalls, rate limits, assinaturas, endpoints privados, proteção técnica ou extrair segredos; copiar código proprietário; usar dumps de modelos/dados sem direitos; violar termos. Guardar fonte, versão, licença, atribuição e alterações em THIRD_PARTY_NOTICES/SBOM. Separar clean-room notes quando a análise exigir.
+- Para cada tecnologia candidata, gerar ficha: função, repo/model card oficial, licença do código, licença separada dos pesos/dados, dependências, risco de copyleft/non-commercial, atividade de manutenção, plataforma, benchmarks reproduzíveis, integração possível e decisão (adotar/experimentar/rejeitar).
+### Bíblia — apenas registro para projeto futuro, NÃO implementar neste repositório Windows
+- Próximo projeto de Bíblias próprias deve nascer com camada canônica independente de UI e sem misturar textos/licenças. Estudar USFM 3.2, USX, USJ/JSON como formatos de import/export; OSIS e API SWORD/JSword para interoperabilidade. Não ler/escrever diretamente o formato interno SWORD; usar API. Versificação, cânon, idioma, edição, revisão, copyright, licença, proveniência, notas, referências cruzadas e variantes devem ser metadados explícitos.
+- Não copiar traduções protegidas. Cada texto precisa de licença/permite-uso comprovado e checksum; manter textos próprios do usuário separados. CC0 ou domínio público só após validação da edição/território. Nenhuma feature bíblica será adicionada ao Lyravoxen nesta etapa.
+- Fontes: https://docs.usfm.bible/usfm/latest/introduction.html ; https://docs.usfm.bible/usfm/latest/release-notes.html ; https://wiki.crosswire.org/File_Formats ; https://crosswire.org/sword/develop/swordmodule/ .
+### Critério de avanço e estado
+- Esta atualização é pesquisa e decisão arquitetural documentada; não afirma integração de SOFA/HuBERTFA/TIFA/mRefiner nem runtime multimídia. Arquivos VisualAiRuntimeService.cs e VisualAiWorkflowService.cs não existem nas branches verificadas.
+- Progresso musical permanece 92/100. IA multimídia continua sem score funcional. Nenhum ponto é concedido por pesquisa.
+- Próximo lote executável: (1) runner/CI: runs #2691/#2692 continuam queued sem jobs disponíveis no endpoint consultado; #2693 startup_failure sem jobs; (2) implementar manifesto e UI de upgrade para motores/modelos já existentes sem alterar XAML global; (3) harness comparativo de alinhadores, primeiro com fixtures sintéticas e depois corpus real; (4) criar fluxo in-app para pacote B2 e exibir **TESTAR REAL** grande, verde e habilitado somente quando build atual, checks automatizados, evidência e instruções estiverem prontos; (5) implementar IA visual em etapas isoladas.
+- Não mexer em main, não mesclar, não misturar variantes, não alterar layouts, não executar pushes concorrentes enquanto runner estiver bloqueado. Espelhar decisões nas duas branches.
+
+
+## Preparação do lote C6b — contrato do worker WhisperX (07/12/2026)
+- Pedido do usuário: avançar o máximo possível nesta conversa, preservando as duas variantes Windows e sem alterar main/merge/layouts ou misturar Android/DeX/PhoneBox/outros projetos.
+- Estado inicial confirmado: C6a teve CI terminal success nas duas branches; runs #2695 (Principal, SHA b19d7d5ae2d5da6bdec2f0009b85a912440f3484) e #2696 (Equipe, SHA cdc94866c60a4996ee6710cc4b34dd798aed5cb7). Ambos jobs cloud-worker-tests e build passaram. Seis artefatos foram publicados, três por variante.
+- Intenção desta etapa: testar diretamente o parser público WhisperXForcedAlignmentClient.ParseWorkerOutput com fixtures JSON sintéticas, cobrindo resposta válida e contratos inválidos sem iniciar Python, baixar modelos ou usar áudio real.
+- Arquivos planejados: tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj, Program.cs e novo shim de dependências estritamente de teste. Não alterar o comportamento do worker nem limiares do motor.
+- O shim fornece somente a normalização textual usada pelo parser e SettingsPath de teste; não substitui código de produção. Os testes devem rejeitar protocolo/status/idioma/modelo/duração/tempos/palavras/telemetria malformados.
+- Esta etapa é uma proposta técnica de implementação do agente dentro do pedido amplo do usuário; não altera decisão do usuário nem concede pontos de precisão acústica. NeedsReview permanece.
+- Antes de implementação, esta intenção foi registrada conforme AGENTS.md. Após o lote, registrar diffs, CI e artefatos reais. Fazer push/CI de uma branch por vez devido a cancel-in-progress por ref.
+
+
+## C6b — contrato do parser WhisperX (07/12/2026)
+- Implementação espelhada nas branches Windows Principal e Equipe. O teste OfflineTests compila diretamente o WhisperXForcedAlignmentClient.cs de produção, com shim restrito à normalização textual e ao caminho de configuração para não carregar UI/setup nem iniciar Python.
+- Adicionados casos sintéticos para contrato v1 válido; preservação do modelo e telemetria; rejeição de protocolo incompatível, status não-ok, idioma não pt, modelo não aprovado, duração zero, recurso negativo, ausência de words, sobreposição excessiva e JSON inválido; score bruto fora de 0..1 é descartado (não usado como confiança).
+- O comportamento de produção não foi alterado. Não foram baixados modelos, executado WhisperX real ou usados áudios reais. Estes testes verificam o contrato JSON, não precisão musical.
+- Principal commit final do lote: a7dac1943ad227460d0b803b7b3f183e13b1c70c; CI #2703 / run 47907746726 estava in_progress na última consulta, no SHA exato. Equipe commit final: 2139cd200afaa8765e5b5e0034e60406c6d51496; ainda sem run associado retornado na primeira consulta; confirmar evento antes de declarar CI.
+- Não executar novos pushes de código na Principal enquanto #2703 estiver ativo devido a cancel-in-progress: true. Confirmar execução da Equipe separadamente.
+- C6a terminalmente aprovado: Principal #2695/run 47905197934, SHA b19d7d5ae2d5da6bdec2f0009b85a912440f3484; Equipe #2696/run 47905240613, SHA cdc94866c60a4996ee6710cc4b34dd798aed5cb7. Ambos jobs cloud e build Windows passaram.
+- Artefatos C6a (válidos para os SHAs acima): Principal installer ID 16099760364, SHA-256 8a85bcd58f1185434292e11f50adc2ebe2ca9d0628d2ebdc9ca283bf26826162; portable ID 16099735279, SHA-256 922d7e51c78021fa3651769505d9e8b6db7a48eddff81b4dd2d07f13e7c8c549; Windows x64 ID 16099535648, SHA-256 5e92598024875b38fe259c455b9de56804595976ef40387c86f3a2a910505771.
+- Equipe installer ID 16098476465, SHA-256 b6f0cf8987f9d1b7d6246fa7256d23afd2fdf3df9af51334fcfc7f39d63fedfd; portable ID 16097758496, SHA-256 e4e6a2a205fe270fc2fbd140feb8ce682370b2c2ee2a26bb52225731996d53cb; Windows x64 ID 16097429100, SHA-256 85f65904676b3f5a87e3dccae3f6e7dd9315b85601612fcb08492dbc251f6936.
+- Os seis artefatos C6a expiram em 07/03/2027. São builds CI, não substituem teste de instalação/execução física e não validam B2 acústico.
+- Score musical continua 92/100; NeedsReview permanece; aceite físico e evidência acústica real ainda pendentes.
+
+
+## Preparação do sublote C7a — cancelamento/timeout do worker C# (07/12/2026)
+- Proposta técnica do agente, ainda não implementada nem aprovada como definição histórica do lote C7/C7a: endurecer o ciclo de vida do processo local iniciado por WhisperXForcedAlignmentClient.
+- Auditoria do código atual identificou que o timeout/cancelamento cobre WriteAsync e WaitForExitAsync, mas a leitura final de stdout/stderr ocorre fora do bloco que captura OperationCanceledException. A drenagem dos streams pode cancelar fora do tratamento que mata o processo.
+- Escopo planejado: mover espera e drenagem dos streams para o escopo protegido por cancelamento; centralizar encerramento da árvore do worker, aguardar término com limite de limpeza, observar tarefas stdout/stderr canceladas e preservar distinção entre cancelamento solicitado e timeout interno.
+- Teste planejado: processo filho de fixture, sem rede/modelos/áudio, com stdout/stderr redirecionados; validar que o helper termina o processo e observa as tarefas de saída. Não usar PowerShell.
+- Arquivos previstos: WhisperXForcedAlignmentClient.cs, OfflineTests/Program.cs, OfflineTests/WhisperXContractTestShims.cs ou novo helper de fixture, além de documentação. Não alterar layout ou política NeedsReview.
+- Gate: não enviar código para uma branch enquanto a CI C6b dessa branch estiver pendente/em execução, por cancel-in-progress=true. Só iniciar após confirmação terminal C6b e executar uma branch por vez.
+- Este sublote é uma proposta do agente dentro do pedido amplo do usuário. Não atribuir escopo histórico a C7 sem confirmação documental.
+
+
+### Atualização de execução C6b — Principal #2703
+- Run `47907746726`, SHA `a7dac1943ad227460d0b803b7b3f183e13b1c70c`: job cloud-worker-tests concluído com success. Confirmados: teste OfflineTests (inclui parser C6b), Help coverage, C# static checks, paridade de layout, integridade de assets, avaliador WhisperX, Cloudflare Worker; Playwright formulário `25 ok, 0 falhas` e página móvel `160 ok, 0 falhas`.
+- Job build Windows estava ativo em Build native adblock engine na última consulta; ainda não há artefatos para C6b.
+- Equipe #2704 / run `47907788199` estava pending, sem jobs atribuídos; não alterar a branch até o run iniciar/terminar.
+- Esta atualização é documental; não cria novo workflow por paths-ignore de Markdown.
+
+
+### Resultado terminal Principal / andamento Equipe — C6b
+- Principal #2703 / run 47907746726: **completed / success**, SHA a7dac1943ad227460d0b803b7b3f183e13b1c70c. Jobs cloud-worker-tests e build Windows passaram.
+- Artefatos Principal C6b: Windows x64 ID 16099464249 SHA-256 50f8a99b16ea24c5ddfd8f19f7d3deb5ed69b219014e3eea0d372ae7f21134a0; Portable ID 16099860982 SHA-256 a4cffdc3b138cfb4e1b810ccc2af14c60b327258eb06851e2b6355c4b82c6ce7; Installer ID 16099267109 SHA-256 cc27c494866fc66c44a60160680b91b8a0423f117d198eb25b44ef075c0fa515.
+- Equipe #2704 / run 47907788199, SHA 2139cd200afaa8765e5b5e0034e60406c6d51496: job cloud-worker-tests **completed / success**; job build Windows estava em Restore na última consulta. Sem artefatos Equipe C6b publicados ainda.
+- No cloud Equipe: OfflineTests, Help coverage, C# static checks, layout parity, assets, evaluator, Worker Cloudflare, Playwright form e mobile page passaram.
+- A atualização é somente Markdown; não dispara build por paths-ignore. Não enviar código à Equipe enquanto #2704 estiver ativo.
+
+
+## C7a — encerramento/cancelamento de worker C# (Principal em validação; 07/12/2026)
+- Implementação Principal commit 72c233ef2279e915e1b41e4a541edf43f6137169: novo WorkerProcessLifecycle.cs com encerramento bounded da árvore do processo (5 s) e observação segura de tarefas de stdout/stderr; WhisperXForcedAlignmentClient agora inclui a drenagem de stdout/stderr dentro do escopo de timeout/cancelamento e invoca o helper; WhisperXSetupService reutiliza o helper quando a preparação é cancelada.
+- Teste OfflineTests lança uma instância fixture do próprio executável, aguarda sinal de prontidão, encerra a árvore e confirma saída do processo; nenhum PowerShell, rede, modelo ou áudio é usado.
+- CI Principal #2705 / run 47909480518, SHA 72c233ef2279e915e1b41e4a541edf43f6137169: o passo OfflineTests terminou success; C# static checks estava ativo na última consulta. Build Windows ainda não iniciado.
+- Equipe ainda não recebeu C7a porque C6b #2704 permanece executando build Windows/instalador. Espelhar somente após #2704 terminal para não cancelar execução útil.
+- Limite: TerminateTreeAsync é best-effort, limitado a 5 s e depende da capacidade do SO de matar a árvore enquanto o processo raiz ainda está ativo; não alegar garantia universal contra descendente órfão se o processo raiz já tiver terminado.
+- C7a não altera o motor acústico, parser, limiares, layouts ou status NeedsReview. Pontuação musical permanece 92/100.
+
+
+## Fechamento C6b nas duas variantes + C7a espelhado (07/12/2026)
+- C6b Principal #2703 / run 47907746726: completed/success, SHA a7dac1943ad227460d0b803b7b3f183e13b1c70c. Artefatos: Windows ID 16099464249 SHA-256 50f8a99b16ea24c5ddfd8f19f7d3deb5ed69b219014e3eea0d372ae7f21134a0; Portable ID 16099860982 SHA-256 a4cffdc3b138cfb4e1b810ccc2af14c60b327258eb06851e2b6355c4b82c6ce7; Installer ID 16099267109 SHA-256 cc27c494866fc66c44a60160680b91b8a0423f117d198eb25b44ef075c0fa515.
+- C6b Equipe #2704 / run 47907788199: completed/success, SHA 2139cd200afaa8765e5b5e0034e60406c6d51496. Artefatos: Windows ID 16097924251 SHA-256 bfa3b60ea4f1453e53c1ffb8e160856cdaa77441c285a3757c6d3b4ee24644cd; Portable ID 16098378361 SHA-256 2632a816a09a4c9ebd8d5e621da421dc759fa2293e30dcef6a1d77f69a54b763; Installer ID 16098094910 SHA-256 619d8f61164ceec84e91f5b68f896843d7c2f4909ccfd0f2a2c86bd8c9ea6d68.
+- C7a foi espelhado: Principal commit 72c233ef2279e915e1b41e4a541edf43f6137169; Equipe commit 7034cec830a841ada9abfdc7da6c3086261d6356. Arquivos: WorkerProcessLifecycle.cs novo; ajuste de WhisperXForcedAlignmentClient e WhisperXSetupService; teste de processo fixture no OfflineTests; link do helper no csproj.
+- C7a Principal #2705 / run 47909480518: OfflineTests e C# static checks success; build Windows em execução. C7a Equipe #2706 / run 47909761801: OfflineTests em execução na última consulta.
+- C6b artifacts expiram em 07/03/2027. Não representam aceite físico nem evidência acústica.
+- Score musical permanece 92/100; NeedsReview não foi removido. Ainda faltam três gravações autorizadas PT-BR com anotação independente/adjudicação e o teste físico Windows/Holyrics.
+
+
+### C7a — confirmação de testes offline nas duas variantes
+- Principal #2705 / run 47909480518: job cloud-worker-tests completed/success; OfflineTests, C# static checks, Help, layout parity, assets, evaluator e Cloudflare Worker passaram. O build Windows passou Build, asset verification, cue timeline e pacote Portable; instalador ainda estava sendo gerado.
+- Equipe #2706 / run 47909761801: OfflineTests e C# static checks passaram; Playwright Chromium estava em instalação na última consulta, antes dos testes de formulário/móvel.
+- Os cinco arquivos funcionais/testes do C7a foram comparados por blob SHA e estão idênticos nas duas branches.
+- Nenhum teste de áudio real, WhisperX com canto, Holyrics ou PC físico foi executado.
+
+
+## Preparação do sublote C7b — falha de pipe/BrokenPipe do worker (07/12/2026)
+- Proposta técnica do agente, ainda não implementada e sem atribuição de escopo histórico ao C7 original: tratar IOException quando o worker fecha stdin/stdout antes de concluir.
+- Auditoria após C7a: AlignAsync protege cancelamento/timeout e observa as tarefas de stream, mas não possui tratamento específico para falha de pipe (IOException). Um worker que fecha stdin inesperadamente pode deixar a operação falhar sem executar a mesma rotina de encerramento.
+- Escopo planejado: tratar IOException no ciclo de comunicação; encerrar a árvore do worker via WorkerProcessLifecycle; observar stdout/stderr; lançar erro de domínio claro sem expor stderr sensível; preservar exceção original como InnerException.
+- Teste planejado: processo fixture fecha stdin e continua vivo; o processo pai confirma BrokenPipe ao escrever, chama o mesmo helper de encerramento e confirma que o worker termina. Sem rede, PowerShell, modelos ou áudio.
+- Gate: não enviar C7b enquanto C7a #2705/#2706 estiverem ativos; aguardar builds Windows terminais nas duas variantes.
+
+
+## C7b — BrokenPipe / IOException (Principal implementada; CI pendente)
+- Principal commit 177d92fdb920b226360aa53c4722864572116119: WhisperXForcedAlignmentClient captura IOException durante escrita/leitura de streams; termina a árvore do worker, observa stdout/stderr e retorna InvalidOperationException de domínio com a IOException original como InnerException. Não expõe stderr no texto da exceção.
+- OfflineTests adiciona fixture que fecha stdin e permanece ativo; o teste tenta escrever 1 MiB, confirma IOException, encerra o processo e verifica saída.
+- CI Principal #2707 / run 47911059978 no SHA acima estava executando Test offline media service; resultado ainda não confirmado.
+- Não espelhado na Equipe até confirmar C7a #2706 terminal. Preservar execução em andamento.
+
+
+## C7a terminal nas duas variantes; C7b em validação (07/12/2026)
+- C7a Principal #2705 / run 47909480518: completed/success. Artefatos: Windows x64 ID 16097914561 SHA-256 00abf939feabdd01a3b74d0be76be0c40b984806d024562b838b64242cb0c3ed; Portable ID 16101095067 SHA-256 4ae6e2dfef13e15b5f1d94994171827ab618ead3b7fc02936407d4d6244b3e8e; Installer ID 16099757333 SHA-256 b0d80e52059b9d9377d6da189649b9adc92ff950db5cf9a6ceedae0d32b9ea2b.
+- C7a Equipe #2706 / run 47909761801: completed/success. Artefatos: Windows x64 ID 16099757955 SHA-256 bcb1c3c08f7384948bcdf2f164d2c26909ed4bb634d2cfc855488a67b33ab954; Portable ID 16100831043 SHA-256 03a2368e686121f62f3c80274d33ac995334fdf7138718ad410bf4bce0ecf0b6; Installer ID 16101780485 SHA-256 b78d11139d9fb3119b48205c013a7bb7d6e5632513d27ae59a26516e25a05e73.
+- C7a aprovado nas duas variantes: os jobs cloud-worker-tests e build passaram. Código e testes comparados por blob SHA, idênticos entre branches.
+- C7b Principal: commit 177d92fdb920b226360aa53c4722864572116119 acrescentou tratamento IOException/BrokenPipe e fixture de worker que fecha stdin. Run #2707/47911059978 foi cancelado automaticamente quando o teste de fixture ficou bloqueado; correção de teste no commit 056f52d876ee9b5967212b591fcceee906c6cdc8 fecha também Console.In e limita a escrita a 5 s com limpeza em finally.
+- C7b Principal run #2708 / 47911605817 está em execução no SHA 056f52d876ee9b5967212b591fcceee906c6cdc8; OfflineTests ainda ativo na última consulta. Não declarar C7b aprovado ainda.
+- C7b ainda não foi espelhado na Equipe. Aguardar #2708 terminal; depois espelhar e validar a segunda variante.
+- Score musical permanece 92/100. C7a é robustez de processo; não soma pontos de precisão acústica nem substitui corpus PT-BR real/aceite físico.
+
+
+### C7b — BrokenPipe espelhado nas duas variantes
+- Principal: código em commit 177d92fdb920b226360aa53c4722864572116119; fixture corrigida em f612b45ec3e076f974de4f778e6d50a1c36b0650. CI #2709 / run 47912022714 ainda em execução na última consulta; OfflineTests, C# static checks, Help, layout parity, assets, evaluator, Cloudflare Worker e formulário Playwright passaram; página móvel estava ativa.
+- Equipe: espelhamento do catch IOException e fixture corrigida em commit 8529bd6a6987675ea3664358c7cad87b5c66759c. CI #2710 / run 47912476277 estava queued, aguardando execução.
+- #2708 falhou porque a fixture não fechava o pipe nativo e a escrita atingiu timeout de 5 s. A versão atual faz o processo filho sair, aguarda a saída e tenta escrever no pipe já fechado; a escrita tem timeout e o helper é executado em finally.
+- C7b ainda não está aprovado até #2709 e #2710 passarem integralmente, incluindo build Windows e artefatos.
+
+
+### C7b — testes cloud aprovados nas duas variantes
+- Principal #2709 / run 47912022714, SHA f612b45ec3e076f974de4f778e6d50a1c36b0650: job cloud-worker-tests completed/success. OfflineTests passou incluindo os três asserts BrokenPipe; C# static checks, Help, layout parity, assets, evaluator, Cloudflare Worker, formulário e mobile Playwright passaram. Build Windows em execução.
+- Equipe #2710 / run 47912476277, SHA 8529bd6a6987675ea3664358c7cad87b5c66759c: job cloud-worker-tests completed/success; os mesmos asserts BrokenPipe e gates cloud passaram. Build Windows em execução.
+- O código C7b está espelhado. Não declarar o lote aprovado integralmente até ambos os jobs Windows terminarem e artefatos serem confirmados.
+
+
+### C7b — Principal terminal success; Equipe em build
+- Principal #2709 / run 47912022714: completed/success, SHA f612b45ec3e076f974de4f778e6d50a1c36b0650. Jobs cloud-worker-tests e build Windows passaram.
+- Artefatos Principal: Windows x64 ID 16100129233 SHA-256 e22a2b1ab0d4769551d8f5dda2c927a5e894e53946d5415a5e7be648dc809c10; Portable ID 16102516164 SHA-256 08ae0eff629393266c98de0f0ed93db2d95f8875d1d18959270eb8c337ccc4ab; Installer ID 16101157629 SHA-256 78dcca93a25b537ef9974c235d61dca053143c90144c27f8ccc7acb42a8a7ddf.
+- Equipe #2710 / run 47912476277, SHA 8529bd6a6987675ea3664358c7cad87b5c66759c: cloud-worker-tests success; build Windows em upload do pacote Portable na última consulta. Artefatos parciais ainda não indicam conclusão até installer.
+- C7b não está terminal nas duas variantes até Equipe concluir build/installer.
+
+
+### C7b terminal success — Equipe (07/12/2026)
+- Equipe #2710 / run 47912476277: completed/success, SHA 8529bd6a6987675ea3664358c7cad87b5c66759c. Jobs cloud-worker-tests e build Windows passaram.
+- Artefatos Equipe: Windows x64 ID 16102341816 SHA-256 96b1384d6202816b50637473520dcc7b746160f8a0c13642c5553f6ac83dc6cf; Portable ID 16101327458 SHA-256 981b23ac8f43f50b93aac295e63acb486c89a2aa9a80f8af72c6cb62ef7ff8d5; Installer ID 16101129467 SHA-256 374dde0be97fdf270f3bb7a739e64b0869768397cc2e70017396909d1cc7f4da.
+- C7b agora está terminalmente aprovado nas duas variantes: Principal #2709 success e Equipe #2710 success. Ambos têm três artefatos.
+- Os artefatos C7b expiram em 07/03/2027. Ainda não substituem teste físico em Windows real, projeção Holyrics nem evidência acústica PT-BR.
+- Motor musical continua 92/100. Não conceder pontos por testes sintéticos de contrato/processo; NeedsReview permanece.
+
+
+## Lacunas de continuidade documental verificadas nesta sessão (07/12/2026)
+- Conforme AGENTS.md, foram consultados MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/RETOMADA_CONTINUIDADE_LYRAVOXEN_2026-12-01.md, docs/HISTORICO_CADASTRO_LETRAS.md e os documentos de aceite WhisperX/layout.
+- docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md não foi encontrado (404). Não reconstruir nem presumir seu conteúdo; registrar como pendência documental para o responsável do projeto.
+- docs/CONTINUITY_AND_QUALITY_PROTOCOL.md também permanece ausente (404), conforme auditoria anterior. AGENTS.md continua sendo o protocolo normativo disponível.
+- Esta lacuna não bloqueou os lotes de robustez do worker WhisperX, que foram limitados a serviços de sincronismo/testes e não alteraram a UI/layout.
+
+
+## ESTADO ATUAL DE RETOMADA — fechamento da rodada C6a–C7b (07/12/2026)
+- Escopo: somente Lyravoxen Windows nas branches feature/ai-sync-original-left (Principal) e feature/ai-sync-equipe-right (Equipe). main intocada, sem merge, sem alterações nos layouts.
+- Código/testes atuais: Principal C7b `f612b45ec3e076f974de4f778e6d50a1c36b0650`; Equipe C7b `8529bd6a6987675ea3664358c7cad87b5c66759c`.
+- CIs terminais aprovadas: C6a #2695/#2696; C6b #2703/#2704; C7a #2705/#2706; C7b #2709/#2710. Runs #2707 e #2708 não são os finais: #2707 cancelado durante fixture bloqueada; #2708 falhou porque o pipe não fechou; o teste foi corrigido e a versão final passou em #2709/#2710.
+- Os três artefatos (Windows x64, Portable e Installer) existem para cada variante em C7b. IDs e SHA-256 completos constam nas seções C7b acima; expiração 07/03/2027.
+- Verificação de paridade final: WhisperXForcedAlignmentClient.cs, WhisperXSetupService.cs, WorkerProcessLifecycle.cs, OfflineTests/Program.cs e OfflineTests.csproj têm blob SHA idêntico nas duas branches. O shim de teste tem somente diferença de comentário, sem diferença funcional.
+- Melhorias concluídas: C6a valida fronteiras de WordCueTimelineValidator; C6b testa parser/contrato JSON WhisperX com resposta válida, rejeições e sanitização de score; C7a centraliza encerramento bounded da árvore do worker e observa stdout/stderr em cancelamento/timeout; C7b trata IOException/BrokenPipe com cleanup e mensagem de domínio sem expor stderr.
+- Pontuação musical permanece 92/100. Esses lotes aumentam robustez/contrato de processo; não adicionam evidência de precisão acústica. NeedsReview permanece obrigatório.
+- Pendências que impedem TESTAR REAL verde: fluxo B2 com três gravações cantadas PT-BR autorizadas, letras exatas, duas anotações humanas independentes, adjudicação, duas execuções por faixa e métricas de erro/cobertura/omissões/extras/drift/CPU/RAM; aceite físico em Windows 10/11, reprodução local, projeção Holyrics e Quick Presentation.
+- Próxima ação proposta: iniciar D1 (separação vocal / Demucs) por auditoria de licença, hardware, formato e arquitetura de adaptador, depois implementar harness/validador de stems sem baixar modelo nem substituir WhisperX até comparação controlada. D2 (fonemas/refrões/repetições/drift) e E1 (roteador de engines/NeedsReview) seguem na fila. Esta ordem é proposta técnica, não aprovação histórica do usuário.
+- Documentos obrigatórios ausentes identificados: docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md (404) e docs/CONTINUITY_AND_QUALITY_PROTOCOL.md (404); não inventar o conteúdo. AGENTS.md é o protocolo disponível.
+
+
+## Pré-registro D1 — separação vocal por stems (2026-12-07)
+- Pedido do usuário: continuar Lyravoxen Windows do estado C6a–C7b, avançar D1 e tudo que for verificável nesta sessão, sem reiniciar, misturar variantes, alterar main/layouts ou pedir PowerShell.
+- Intenção técnica: auditar e preparar adaptadores locais intercambiáveis de separação vocal, começando com contratos/harness offline de stems sintéticos; preservar áudio original e a trilha WhisperX atual; nenhum modelo grande será baixado ou habilitado antes de validar licença de código e pesos, Windows 10/11, dependências, tamanho e hardware.
+- Pesquisa externa inicial: Demucs código MIT, mas licença/proveniência dos pesos exige verificação separada; UVR declara uso de seus próprios modelos sob MIT com atribuição, devendo pin de cada checkpoint; checkpoints BS-RoFormer com licença ausente/desconhecida ficam bloqueados. Nenhum modelo aprovado para redistribuição nesta etapa.
+- Escopo de arquivos planejado (sem UI/XAML): novo contrato/validador/manifesto sob `src/Lyravoxen.Desktop/Services/`, fixtures e testes em `tests/Lyravoxen.OfflineTests/`, docs de D1/licenças e continuidade.
+- Guardrails: não integrar saída de stems automaticamente no WhisperX ainda; comparação sempre original vs vocal-isolated, manter timeline de origem, validar duração/canais/sample rate/encoding/clip/NaN/inf e reportar divergências como NeedsReview. Sem mudanças em layouts, Player, Holyrics ou UI.
+- Pré-registro feito antes da implementação; os próximos commits serão sequenciais por branch devido cancel-in-progress.
+
+
+## D1 — primeiro contrato de stems implementado; validação CI em andamento (07/12/2026)
+- Pedido do usuário: avançar D1 e preparar o máximo possível para testes reais, mantendo Windows-only, duas branches, layouts intactos, `main` intocada e sem merge.
+- Implementado `VocalStemManifestValidator` em `src/Lyravoxen.Desktop/Services/VocalStemManifestValidator.cs`: manifesto versionado com engine/model revision, licenças separadas de código/pesos, SHA-256 de modelo/origem/stems, tamanho, duração, sample rate, canais, encoding e caminhos confinados.
+- Guardas: versão inválida, licença de pesos desconhecida, hash inválido/divergente, source/stem ausente, path traversal, symlink/junction/reparse point, stem duplicado, duração fora de 50 ms, sample rate divergente, canais inválidos e formatos fora de WAV/FLAC são rejeitados.
+- Testes sintéticos adicionados ao `tests/Lyravoxen.OfflineTests`: stem vocal+instrumental válido, duração divergente, path traversal, hash alterado, licença desconhecida, tipos duplicados e sample rate divergente. Não há áudio cantado nem engine neural executada.
+- Espelhamento funcional: validator blob SHA `aa8c84b0a2623e184a38de0e4958c45a8a366e0a` idêntico nas duas branches; OfflineTests project e Program.cs também espelhados com blob SHA idêntico. A arquitetura foi documentada em `docs/D1_VOCAL_SEPARATION_ARCHITECTURE.md`.
+- Falhas CI corrigidas por evidência: primeira CI revelou `using System.Text` ausente no lint; segunda camada do build WPF revelou `using System.IO` ausente no Desktop, embora OfflineTests tivesse passado. Ambas corrigidas nas duas branches; preservar histórico dos runs falhos, sem chamá-los de aprovados.
+- Últimos commits funcionais corrigidos: Principal `3702514ee9a925aa59ec1233431eef11f0b12a5a`; Equipe `62c6eecf8e5fd2e84ec3ce64e34bdfd5e2222ad2`.
+- Não há CI final aprovada nem artefatos D1 novos até o próximo registro. Não considerar builds anteriores #2709/#2710 como validação do D1.
+- Licenciamento: Demucs código MIT, pesos exigem autorização individual; UVR/MDX é candidato sujeito a licença/hash de cada checkpoint; BS-RoFormer sem weights license está bloqueado. Nenhum modelo baixado, redistribuído ou integrado. WhisperX permanece baseline e NeedsReview obrigatório.
+- Não foi alterado XAML/layout, player, Holyrics, UI, app principal, ou `main`. D1 ainda parcial: falta worker/adaptador, leitura real de metadados de áudio, métricas de clipping/NaN/Inf/silêncio, cancelamento/timeout, comparação original vs vocals e benchmark em hardware real.
+- Pontuação musical permanece 92/100; testes sintéticos de integridade não medem precisão acústica. B2 e aceite físico Windows/Holyrics continuam pendentes.
+
+
+## Resultado de CI D1 — Principal concluída; Equipe pendente (07/12/2026)
+- Principal #2723 / run 47925058719: COMPLETED / SUCCESS no SHA `3702514ee9a925aa59ec1233431eef11f0b12a5a`. Cloud worker-tests passou com 21 etapas, incluindo OfflineTests para manifesto/stems, C# lint, Help, paridade de layout, verificação de assets/worker IA, WhisperX evaluator, Cloudflare Worker, formulário público e controle remoto móvel. Build Windows passou: build nativo Rust, .NET/WPF, verificação de assets, bundle nativo, uBlock Origin Lite, cue timeline, Portable e Installer.
+- Artefatos Principal: `Lyravoxen-Principal-Windows-x64` ID `16105954487` (87.949.411 bytes); `Lyravoxen-Principal-Windows-x64-portable` ID `16108410050` (87.951.799 bytes); `Lyravoxen-Principal-Installer-Windows-x64` ID `16106014169` (62.511.763 bytes). Todos listados como não expirados.
+- Equipe #2724 / run `47925072891`, SHA funcional `62c6eecf8e5fd2e84ec3ce64e34bdfd5e2222ad2`: segue `in_progress` no step `Install Playwright Chromium` na última consulta. Os 13 passos anteriores estão verdes; formulário e controle móvel ainda não começaram. Logs de job não disponíveis via endpoint (404 do storage); não há falha publicada.
+- Resultado do D1: validado integralmente por CI/build Windows na Principal; código/testes estão espelhados, mas a Equipe ainda não foi validada integralmente. A entrega dupla permanece parcial até #2724 success e seus três artefatos.
+- Não foi executado separador neural, não foi baixado modelo, não houve teste acústico PT-BR ou aceite físico Windows/Holyrics. NeedsReview permanece. Pontuação continua 92/100.
+- Próxima ação: monitorar #2724 sem novo push. Se o runner concluir Chromium, exigir formulário, remote page, build Windows e três artifacts. Se terminar com falha, obter log/causa e corrigir apenas Equipe, sem refazer Principal.
+
+
+## Bloqueio de infraestrutura Actions — Equipe #2724 (07/12/2026)
+- Run Equipe #2724 / ID `47925072891` / SHA funcional `62c6eecf8e5fd2e84ec3ce64e34bdfd5e2222ad2` segue `in_progress`; job `cloud-worker-tests` ID `146998101524` sem conclusão terminal.
+- Treze passos concluídos com sucesso: checkout, setup Node/Python/.NET, protocolo, OfflineTests, Help, C# static checks, paridade do layout, assets/payload IA, diagnostics WhisperX e Cloudflare Worker.
+- O step `Install Playwright Chromium` iniciou às 2026-12-07 21:38:16 UTC e não apresenta `completed_at` na consulta. Testes do formulário e do controle móvel não começaram. Build Windows dependente também não começou.
+- `fetch_workflow_job_logs` retornou 404 BlobNotFound para o job; causa do atraso não pode ser determinada com os logs disponíveis. Isso é atraso/bloqueio do runner ou storage de logs, não evidência de falha de código.
+- Não cancelar nem fazer push adicional nesta branch enquanto #2724 está ativo. Próxima retomada: consultar run #2724 e step 14; se terminar, analisar o resultado e prosseguir build. Se continuar bloqueado ou terminar falhando, usar Run UI/job logs no GitHub Actions para identificar problema do runner Chromium; só então decidir rerun de job específico ou ajuste de workflow, sem refazer Principal.
+- A Principal #2723 (run `47925058719`) continua `COMPLETED / SUCCESS` com três artefatos D1 listados; não repetir seu build.
+- D1 permanece parcial no produto: ainda não há separador neural real nem comparação acústica; score permanece 92/100, NeedsReview, teste acústico PT-BR e aceite físico pendentes.
+
+
+## Pré-registro D1b — leitura real de metadados WAV (07/12/2026)
+- Pedido do usuário nesta continuação: continuar implementando lotes Windows até esgotar o trabalho verificável, preservando continuidade e gerar novo comando de retomada ao final.
+- Resultado CI anterior confirmado antes deste pré-registro: Principal #2723 run `47925058719` COMPLETED/SUCCESS no SHA funcional `3702514ee9a925aa59ec1233431eef11f0b12a5a`; Equipe #2724 run `47925072891` COMPLETED/SUCCESS no SHA funcional `62c6eecf8e5fd2e84ec3ce64e34bdfd5e2222ad2`. Ambas produziram Windows x64, Portable e Installer; artefatos registrados nas seções anteriores.
+- Intenção do lote D1b: parar de confiar exclusivamente nos metadados declarados pelo manifesto e ler a estrutura real de WAV PCM antes de aceitar origem/stems. Implementar parser RIFF/WAVE restrito e fail-closed, conferir tamanho/chunks/fmt/data/blockAlign/byteRate/bit depth/sample rate/channels/duração; cruzar os metadados físicos com o manifesto. Exigir conjunto mínimo `vocals + instrumental` e manter timeline da origem.
+- Arquivos planejados: novo `src/Lyravoxen.Desktop/Services/WaveAudioMetadataReader.cs`; atualização mínima de `VocalStemManifestValidator.cs`; incluir o novo arquivo no `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj`; ampliar `tests/Lyravoxen.OfflineTests/Program.cs` com WAV sintético válido, chunk truncado, header inconsistente, sample rate/canais/duração divergentes e stems obrigatórios. Atualizar `docs/D1_VOCAL_SEPARATION_ARCHITECTURE.md` e continuidade.
+- Limite deliberado: nesta etapa só WAV PCM terá metadados físicos verificados. FLAC ficará bloqueado até implementação e testes de parser FLAC STREAMINFO; não declarar FLAC validado. Nenhum modelo/engine neural será baixado, instalado ou executado. WhisperX permanece baseline. Nenhuma UI/XAML/player/Holyrics/layout será tocada.
+- Ordem: registrar este pré-registro primeiro nas duas branches; implementar Principal; validar diff/testes/CI; espelhar Equipe; CI Equipe. Evitar commits paralelos por `cancel-in-progress`.
+- Pendências que não serão marcadas como concluídas por este lote: separador neural real, comparação acústica original-vocals, D2, E1, B2 PT-BR, teste físico Windows/Holyrics. Pontuação permanece 92/100.
+
+
+## D1b — portagem na Equipe aguardando CI (07/12/2026)
+- Commit funcional Equipe: `dd08c973b66b949880b5eb863b52a3f3d165ca8a`. Delta funcional portado seletivamente e sem alterar XAML/layout: `WaveAudioMetadataReader.cs`, `VocalStemManifestValidator.cs`, include no OfflineTests csproj e novos casos no Program.cs.
+- Os arquivos de teste/validador foram comparados com Principal: o delta D1b foi aplicado sem substituir conteúdo preexistente da Equipe. Validator blob `f3bebbfc274c1797970496f1d95b4160eda78b5b`; Program blob `e8965638a3368419efb8f605f7e06c2762a0a733`; csproj blob `1a84a24cf8e0e123a8af50cabb53472c2e72bccf`.
+- CI Equipe ainda não foi observada na última consulta. Aguardar run no SHA exato antes de qualquer outro push; validar OfflineTests, C# lint, cloud, build Windows e três artefatos.
+- Principal #2725 SUCCESS no SHA `c8a746f77284a5f536af2c9d4be16c45df5e5e58`, com três artefatos; não repetir Principal.
+- Score funcional permanece 92/100; D1b ainda não adiciona precisão acústica, separação neural nem evidência real. Próximo lote D1c só após a CI Equipe aprovar.
+
+
+## D1b — resultado final das duas variantes e pré-registro D1c (07/12/2026)
+- D1b Principal: run #2725 / `47927745669` COMPLETED/SUCCESS, código `c8a746f77284a5f536af2c9d4be16c45df5e5e58`. Artefatos Windows x64 `16109081638`, Portable `16108331661`, Installer `16109385322`.
+- D1b Equipe: run #2726 / `47929014752` COMPLETED/SUCCESS, código `dd08c973b66b949880b5eb863b52a3f3d165ca8a`. Artefatos Windows x64 `16108142912`, Portable `16106919767`, Installer `16107583925`.
+- Ambos os runs aprovaram cloud-worker-tests e build Windows. D1b validou parser WAV PCM físico e cruzamento com manifesto; FLAC permanece bloqueado. Não houve separação neural real, download de pesos ou alteração do WhisperX.
+- Pré-registro D1c: implementar `VocalAlignmentComparisonService` como comparador determinístico de duas timelines `WordCue` (mistura original vs stem vocal), usando alinhamento sequencial por LCS de tokens normalizados para preservar ordem e ocorrências repetidas. Relatório: matched/missing/extra, deltas absolutos de início/fim (mediana/P95/máximo), offset inicial/final e drift. Entradas inválidas ou timelines fora de ordem tornam o resultado não comparável.
+- O comparador nunca aprova automaticamente, nunca altera perfil/timeline original e sempre marca `RequiresHumanReview=true`. Métricas são comparativas, não probabilidade de acerto. Não criar threshold clínico/de qualidade sem corpus de referência; apresentar métricas para adjudicação humana.
+- Arquivos planejados: novo `src/Lyravoxen.Desktop/Services/VocalAlignmentComparisonService.cs`; include no OfflineTests csproj; testes sintéticos no Program.cs para alinhamento com deslocamento, palavras omitidas/extras, refrões/repetições, timelines inválidas e ausência de autoaprovação; atualizar docs D1 e continuidade.
+- Sem UI/XAML, player, Holyrics, layouts ou alteração do alinhador WhisperX. Sem engine neural/modelos. D1c é apenas harness comparativo sintético; evidência acústica real continua pendente.
+- Ordem: Principal primeiro, CI completa; depois espelhar delta na Equipe e CI completa. Não empilhar pushes concorrentes. Score permanece 92/100.
+
+
+## D1c — Principal aprovada; portagem Equipe iniciada (07/12/2026)
+- Principal D1c commit `233fae2c8402974c7c0edfc3c08c69b4a2e00887`, run #2727 / `47930421114` COMPLETED/SUCCESS, com três artefatos Windows registrados na Principal.
+- Próxima implementação Equipe: portar somente `VocalAlignmentComparisonService.cs`, adicionar seu Compile Include ao OfflineTests csproj e inserir as assertions D1c no Program.cs da Equipe. Não substituir arquivos inteiros; preservar o delta já feito em D1b e diferenças preexistentes.
+- Exigir CI Equipe com cloud tests, build Windows e três artefatos. Não marcar D1c concluído nas duas variantes antes desse run.
+- O comparador nunca aprova automaticamente; relatório sempre `RequiresHumanReview=true`. Sem áudio real/engine neural. Score permanece 92/100.
+
+
+## D1c — resultado final das duas variantes e pré-registro D1d (07/12/2026)
+- D1c Principal: run #2727 / `47930421114` COMPLETED/SUCCESS, código `233fae2c8402974c7c0edfc3c08c69b4a2e00887`. Artefatos Windows x64 `16109898009`, Portable `16109947922`, Installer `16109459736`.
+- D1c Equipe: run #2728 / `47931926963` COMPLETED/SUCCESS, código `6f7a6edb2ec4d3027a0ab225b443dfd836c52344`. Artefatos Windows x64 `16109633241`, Portable `16109839847`, Installer `16110621510`.
+- Cloud tests e build Windows passaram em ambas as variantes. Comparador original-vocal D1c está espelhado e validado; nenhuma timeline é aprovada automaticamente. D1c usa somente fixtures sintéticas, não prova qualidade acústica real.
+- Pré-registro D1d: criar `WaveAudioSignalAnalyzer` para análise streaming de WAV PCM validado, com peak, RMS, DC offset, clipping fraction e near-silence fraction. Flags são diagnósticas e nunca invalidam automaticamente um stem nem aprovam sincronismo. Preservar áudio e timeline originais.
+- Arquivos planejados: `src/Lyravoxen.Desktop/Services/WaveAudioSignalAnalyzer.cs`; include no OfflineTests csproj; fixtures de WAV sintético com silêncio, amplitude saudável e clipping em `Program.cs`; atualizar docs D1 e continuidade.
+- Métricas propostas: normalização de amostras PCM 8/16/24/32; clipping em |sample| >= 0.999 e fração >0.1%; near-silence em |sample| <=0.001; DC offset absoluto >0.02; mostly-silent se fração de near-silence >=98% e RMS <=0.003. São heurísticas iniciais de diagnóstico, não thresholds de aceitação musical; documentar como calibráveis e sempre NeedsReview.
+- Como o reader atual rejeita WAVE float e codecs comprimidos, NaN/Inf não são representáveis no PCM inteiro suportado; não afirmar detecção de NaN/Inf. FLAC segue bloqueado. Não baixar modelo nem integrar separador neural.
+- Sem UI/XAML/player/Holyrics/layout. Ordem Principal → CI completa → Equipe → CI completa. Pontuação permanece 92/100.
+
+
+## Pré-registro de retomada D1d → D2 → E1 (07/12/2026)
+
+Pedido do usuário: continuar exclusivamente Lyravoxen Windows nas branches feature/ai-sync-original-left (Principal) e feature/ai-sync-equipe-right (Equipe), preservar layouts aprovados, não alterar main, não mesclar automaticamente e avançar o máximo possível com evidências reais.
+
+Auditoria confirmada nesta sessão:
+- Principal D1d: SHA de código 4dfd38bbec46a9a661b13d1b8ae77d0f69d657f5; CI #2729 / run 47933265198 COMPLETED/SUCCESS.
+- A CI publicou três artefatos: Windows x64 ID 16111896468 (87,963,457 bytes); Portable ID 16112340420 (87,961,945 bytes); Installer ID 16110217942 (62,515,198 bytes). Todos não expirados na consulta.
+- Branch principal avançou depois por commit documental 06d1a1c41fb8765ab5970c56b2d2aa28ae6c66a9. Não confundir HEAD documental com SHA testado.
+- D1d não está espelhada na Equipe: WaveAudioSignalAnalyzer.cs retorna 404 na branch feature/ai-sync-equipe-right. Head da Equipe consultado: 125fb5611208fe2b0d897f6db7d128c40b0249ac (documental/pré-registro D1d).
+- O workflow .github/workflows/windows-build.yml consultado na Equipe inclui Equipe mas não Principal no filtro push e job build; tem workflow_dispatch. Não presumir execução automática para Principal via push nesse workflow. concurrency usa cancel-in-progress: true; não empilhar pushes na mesma branch.
+- A análise de sinal PCM cobre peak, RMS, DC offset, clipping fraction, near-silence fraction; suporte PCM inteiro 8/16/24/32; flags apenas diagnósticas. WAVE float, FLAC e codecs comprimidos seguem fora do escopo.
+- A regra de layout em docs/WINDOWS_LAYOUT_RELEASE_POLICY.md foi lida: sempre manter Principal + Equipe, preservar XAML/layouts, validar CI completa e artefatos; quatro pacotes mínimos (instalável + portable nas duas variantes).
+- O AGENTS.md foi lido; exige registros antes de implementar, sem reescrever história. As leituras das quatro docs centrais em Equipe foram bem-sucedidas. Alguns arquivos auxiliares solicitados não foram encontrados na branch, registrar lacuna se necessário.
+- WordCueAligner atual é alinhador ASR/lexical sequencial, normaliza com regex ASCII após remoção de diacríticos; não é alinhador fonético PT-BR nem medidor de confiança acústica. Nenhum arquivo de fonemas encontrado pelo code search (o code search retornou vazio, evidência não conclusiva).
+- Pontuação musical oficial permanece 92/100. Sem áudio real PT-BR, sem dupla anotação humana, sem seis execuções B2, sem aceite físico Windows/Holyrics nesta sessão.
+- Próximos arquivos planejados: portar D1d seletivamente para Equipe após pré-registro; criar testes D2 de ocorrências/refrões/ordem/drift sem inventar timestamps; projetar E1 como roteador que nunca substitui o original e força NeedsReview em divergências. D2/E1 precisam de arquitetura e testes específicos, não prometer precisão fonética sem motor comprovado.
+- Não alterar MainWindow.xaml, geometrias, worker, layouts ou main. Não implementar engine fonética externa nem baixar modelos até licença/runtime/compatibilidade e comparação controlada validados.
+
+
+## Pré-registro de continuidade D1d → D2 → E1 — 07/12/2026
+Protocolo: seguir AGENTS.md e docs/WINDOWS_LAYOUT_RELEASE_POLICY.md antes de qualquer implementação. Pedido do usuário: Lyravoxen Windows apenas; manter branches Principal/Equipe separadas; preservar layouts; não alterar main nem realizar merge; não repetir builds aprovados.
+
+Auditoria GitHub:
+- D1d Principal código SHA 4dfd38bbec46a9a661b13d1b8ae77d0f69d657f5; CI #2729/run 47933265198 COMPLETED/SUCCESS.
+- Artefatos dessa CI: Windows x64 ID 16111896468 (87,963,457 bytes); Portable ID 16112340420 (87,961,945 bytes); Installer ID 16110217942 (62,515,198 bytes); todos não expirados na consulta.
+- HEAD documental posterior da Principal: 06d1a1c41fb8765ab5970c56b2d2aa28ae6c66a9. Não confundir SHA documental com SHA validado pela CI.
+- Equipe ainda não contém src/Lyravoxen.Desktop/Services/WaveAudioSignalAnalyzer.cs (consulta 404). HEAD documental consultado da Equipe antes dos novos registros: 125fb5611208fe2b0d897f6db7d128c40b0249ac.
+- Quatro documentos centrais foram lidos na Equipe e atualizados em commits separados antes de qualquer implementação: MEMORIA_CONTINUA, RETOMADA_ATUAL, AI_LYRICS_SYNC_ENGINE_PROGRESS e D1_VOCAL_SEPARATION_ARCHITECTURE.
+- Workflow .github/workflows/windows-build.yml lido na Equipe: evento push inclui Equipe, não Principal; job build também não inclui Principal em push. workflow_dispatch está habilitado. concurrency group por ref tem cancel-in-progress=true. Não empilhar pushes; Principal precisa de disparo por workflow_dispatch seguro para validação futura.
+- AGENTS.md e WINDOWS_LAYOUT_RELEASE_POLICY.md lidos. Preservar os dois XAML e as geometrias; artefatos de ambas as variantes necessários.
+- D1d analisa WAV PCM inteiro 8/16/24/32 em streaming e calcula peak, RMS, DC offset, clipping e near-silence. Flags apenas diagnósticas; WAV float, FLAC e comprimidos seguem fora do parser.
+- WordCueAligner existente é lexical/ASR e normaliza para ASCII após remover diacríticos; não é alinhador fonético PT-BR nem confiança acústica calibrada.
+- B2 ainda sem corpus real: faltam 3 gravações cantadas PT-BR autorizadas, 2 anotações independentes por gravação, 2 execuções por gravação (6 execuções), adjudicação e medições comparativas; falta aceite físico Windows/Holyrics/projeção.
+- Progresso funcional permanece 92/100. Não acrescentar pontos por CI sintética.
+- Próximas etapas: D1d Equipe seletiva após confirmar os mesmos testes e referências locais; D2 com ocorrências/refrões/ordem/drift e contrato explícito sem inventar tempo; E1 router com comparação, preservação do original e NeedsReview obrigatório. Não reivindicar fonemas PT-BR até existir um motor implementado e avaliado. Não baixar modelos/weights antes de licença, hash, runtime e compatibilidade.
+
+
+## D1d — portagem de código e regressão Equipe (07/12/2026)
+- Pré-registro documental desta etapa está nos quatro documentos da Equipe, com commits prévios 340e1fae (memória), 15bb365c (retomada), 0bc55e90 (progresso) e 93d36cd1 (arquitetura).
+- Portado somente WaveAudioSignalAnalyzer.cs da implementação Principal (blob de origem 4c51c11d) para Equipe: commit 6713ba1821cb09cf0d16bee5befb9b00c988fc7f.
+- Adicionado Compile Include ao OfflineTests: commit 6a426a050f3e8060086ee3c6facde0d883f8d869.
+- Adicionadas assertions independentes para PCM saudável, silencioso e clipping: commit be6c46215d0f0af1153a87ac0e5bc770bf32364c.
+- A CI completa ainda não foi acionada/verificada. Não declarar D1d Equipe concluída até confirmar cloud tests, build Windows e artefatos desta execução.
+- Próxima ação: revisar arquivo/testes e atualizar os quatro documentos com resultado; depois disparar validação apenas da Equipe, evitando concorrência. O workflow atual possui cancel-in-progress=true.
+
+## D1d Equipe — correção baseada em falha comprovada (07/12/2026)
+- CI #2732/run 47936829219 no commit be6c46215d0f0af1153a87ac0e5bc770bf32364c falhou exclusivamente no job cloud-worker-tests, etapa Test offline media service; job Windows foi skipped e nenhum artefato foi gerado.
+- Log exato: CS0103 em Program.cs linhas 585, 595 e 601; CreatePcmWave não existia no Program.cs da Equipe.
+- Comparação com a Principal demonstrou helper existente MakePcmWav(short[]). Corrigidos somente os testes D1d para reutilizar esse helper existente, preservando serviço e produção.
+- Correção commit f40834fa2636b73b168b6c36a4645939b0fadbf0. Necessária nova CI para confirmar a correção.
+- As execuções intermediárias #2730 (serviço) e #2731 (csproj) foram canceladas por pushes subsequentes no mesmo grupo de concurrency; não usar como validação.
+- Workflow ainda precisa incluir Principal nos eventos push e no job build. A inclusão seletiva de Principal+Equipe foi registrada em workflow commit 56029b0a48bf255f077039b7d858d9c55f731b39, mas nenhuma CI foi acionada após essa alteração nesta anotação.
+
+## D1d Equipe — segunda correção baseada no log CI (07/12/2026)
+- CI #2734/run 47936971144, SHA f40834fa2636b73b168b6c36a4645939b0fadbf0, falhou em Test offline media service por símbolos/escopo não existentes no arquivo Equipe: sourceDir e MakePcmWav (CS0103); build Windows não iniciou e não houve artefatos.
+- A versão Principal demonstrou o helper MakePcmWav dentro do escopo local do teste, não acessível pelo ponto de inserção usado na Equipe. A correção anterior usou referências inválidas por inferência de outra variante.
+- Testes D1d foram reescritos na Equipe usando o root temporário e MakeWav helper local já existente nessa branch. Commit: a202a23b5ca4a9f55e734a42de13c47ef9b8f3fc.
+- Necessária nova CI. Não atribuir D1d Equipe aprovado e não reutilizar artefatos anteriores. Revisar próxima falha pelo log exato antes de editar.
+- Commits de documentação imediatamente anteriores mantêm o detalhe histórico da primeira falha e correção.
+
+## D1d Equipe — terceira correção de fixture (07/12/2026)
+- CI #2735/run 47937078195 no SHA a202a23b5ca4a9f55e734a42de13c47ef9b8f3fc falhou em cloud-worker-tests/Test offline media service, sem execução de build Windows e sem artefatos.
+- Erro exato: CS0103 MakePcmWav não existe no escopo no ponto onde os testes D1d foram inseridos. A helper existente na Principal é escopada dentro de outro bloco e não pode ser presumida acessível na Equipe.
+- Correção: D1d agora usa um helper local BuildD1dPcmWav, definido no próprio bloco de teste, para construir fixture WAV PCM 16-bit mono; arquivos de fixture ficam no root temporário existente. Commit cf05a63620b5bbc1a65cc93a7412b088f4f73392.
+- A próxima CI deve confirmar compilação e execução das assertions; D1d Equipe continua pendente até SUCCESS e artefatos.
+
+## Observação de runner CI #2736 (07/12/2026)
+- Run 47937188019, SHA cf05a63620b5bbc1a65cc93a7412b088f4f73392: no último estado consultado, job cloud-worker-tests permanece in_progress; steps 7–13 SUCCESS; step 14 Install Playwright Chromium in_progress; Test public request form e Test mobile remote page ainda pending; build Windows depende do job cloud e ainda não iniciou; nenhum artefato disponível na consulta.
+- A consulta via API repetida não avançou o updated_at após 22:44:14Z, mas isso não é evidência suficiente para cancelar/reiniciar o run. Não fazer push concorrente nem declarar CI pendente permanentemente. Próxima sessão deve verificar run #2736 antes de qualquer novo push.
+## Portagem seletiva D2-A/D2-B/E1-A para Equipe — 07/12/2026
+- Serviços adicionados sem tocar em layouts/XAML: `LyricOccurrenceIndexer.cs` (commit 2cfc5c7c49d5b005469bb2148ee468d6cb0089a9) e `LyricEngineShadowRouter.cs` (commit e37002981d13ed58a02f59d18ddf4c308ba3e6f9).
+- OfflineTests csproj atualizado para compilar ambos: commit 9537642719a498a1b75d7d5722f30737bfae74f0.
+- Casos de teste D2-B e E1-A portados seletivamente ao Program.cs da Equipe: commit a1db4b3ea3237a8e392c7a8462b57663c7eceda3. A portagem preservou os testes D1d locais já existentes, incluindo o helper BuildD1dPcmWav.
+- Não houve substituição integral de Program.cs ou csproj; os deltas foram acrescentados aos arquivos próprios da Equipe.
+- CI ainda não disparada para estes commits. A CI D1d #2736 continuava ativa na última leitura, então não empilhar push na branch Equipe antes de encerrar o run.
+- Paridade de código/testes proposta concluída no working tree Git, mas aceitação depende de CI e inspeção de diff; não declarar D2-B/E1-A concluídos/validados.
+
+## D2-B/E1-A na Equipe — preservação dos testes D1d (07/12/2026)
+- Portagem seletiva inicial dos serviços e testes D2-B/E1-A executada nos commits já registrados nesta seção.
+- Revisão comparativa identificou que a cópia de blocos de teste não incluía as assertions de sinal PCM D1d específicas da Equipe. Para não regredir D1d, foram restauradas as três assertions (sinal saudável, silêncio e clipping) com helper self-contained `BuildD1dPcmWav` local ao bloco novo, preservando também as fixtures e helper existentes da Equipe.
+- Commit corretivo de testes: `73402237d1ffc7c8f905a307a0cfab1e7294fa7b`.
+- Inspeção estática pós-edição: delimitadores de bloco equilibrados; testes D1d, D2-B e E1-A presentes; helper auto-contido presente. Isso não substitui compilação.
+- CI #2736 ainda estava em andamento na última observação; não iniciar novo push/re-run até terminar por causa de cancel-in-progress.
+
+## Avanço D2-B fix / D2-C / S1-A / V1-A — 07/12/2026
+- D2-B: corrigido cálculo de `StanzaIndex`. A implementação anterior verificava a linha atual (que contém o token) e não contava a linha vazia anterior; agora conta as linhas vazias cruzadas ao avançar para a próxima linha e colapsa sequências de linhas vazias em uma única fronteira de estrofe. Compatível com LF/CRLF. Commit Principal/Equipe do indexer: blob final `212c697e3f6df6ab2016e84a463d9af86b84f0ad`.
+- D2-C: novo `VocalAlignmentDiagnosticsService.cs` gera janelas determinísticas por número de palavras, matched/missing/extra, offset inicial/final e drift observado por trecho. Tokens extras são atribuídos a uma única janela (após a ocorrência correspondente anterior), sem duplicação. NeedsReview permanece true; só compara timelines já temporizadas e não mede fonemas/precisão acústica.
+- S1-A: novo `LyricSyncBenchmarkService.cs` exige duas anotações humanas independentes (não adjudicadas), exatamente uma referência adjudicada e ao menos duas execuções da mesma versão de engine para cada gravação. Calcula latência mediana/P95/máxima, precisão/cobertura lexical, omissões/extras e mediana do drift. Sem os insumos humanos reais, não produz métricas.
+- V1-A: novo `TechnologyEngineRegistry.cs` valida manifesto local (ID/nome/versão/origem HTTPS ou file/licença/SHA-256/runtimes/data), verifica hash de payload e compara versões/compatibilidade, guardando o manifesto atual como rollback. Não baixa, instala, executa ou promove engines.
+- Testes sintéticos adicionados ao OfflineTests para D2-C, S1 e V1; a cobertura de D1d e os casos anteriores D2-B/E1 foram preservados. Inspeção estática confirmou inclusões no csproj, marcadores de testes e delimitadores equilibrados; nenhum `dotnet`/CI foi executado após esses commits nesta rodada.
+- Paridade de implementação/testes preparada nas branches Principal e Equipe; exige CI completa em cada SHA antes de aprovação. Não alterar layouts/XAML, main ou fazer merge. Progresso oficial permanece 92/100.
+- Pendências: revisão compilada/CI, validar edge cases do comparador/benchmark, integrar router a executores reais apenas após contratos de runtime, D2-D contrato fonético, corpus autorizado de três gravações PT-BR com duas anotações independentes cada, adjudicação, seis execuções e teste físico Windows/Holyrics/projeção.
+
+
+## Auditoria e marco D2-B/D2-C/S1-A/V1-A — CI #2794/#2795 aprovada (2026-12-07)
+
+### Pedido e decisões
+- Pedido do usuário: avançar o máximo possível em lotes Windows, evitar repetir CI/testes aprovados, preparar os testes reais acústicos e preservar toda a continuidade no GitHub.
+- Decisões aprovadas mantidas: somente branches `feature/ai-sync-original-left` (Principal) e `feature/ai-sync-equipe-right` (Equipe); não alterar `main`, não fazer merge automático, preservar layouts/XAML, manter WhisperX como baseline sem substituição sem benchmark.
+- Proposta técnica do agente nesta etapa: fechar primeiro contratos de evidência fonética, execução shadow isolada e persistência do registro, mantendo aprovação humana explícita. Esta proposta não autoriza troca de engine nem mudança visual.
+
+### Auditoria CI — resultados reais
+- Principal: HEAD funcional `632ef8179edb396cca395eee71e07a8a6d23dd51`; Actions #2794 / run `47948916131`; jobs `cloud-worker-tests` (147081530506) e `build` (147082388936) COMPLETED/SUCCESS.
+- Equipe: HEAD funcional `dcc68f7bae081d299b204dbbf438a79a1b49fa40`; Actions #2795 / run `47948996510`; jobs `cloud-worker-tests` (147081797086) e `build` (147082674516) COMPLETED/SUCCESS.
+- Cloud CI validou Test offline media service, Help coverage, C# static checks, AI technology parity, asset/worker payload integrity, WhisperX evaluator diagnostics, Cloudflare Worker, Playwright Chromium, formulário público e página remota móvel. Na Principal os logs reportam formulário 25 ok/0 falhas e celular 160 ok/0 falhas; as etapas equivalentes da Equipe terminaram success.
+- Build Windows dos dois runs terminou SUCCESS.
+- Artefatos Principal: Windows x64 ID 16118690381 (87,981,618 bytes); portable ID 16116953058 (87,982,477 bytes); installer ID 16115834900 (62,536,415 bytes).
+- Artefatos Equipe: Windows x64 ID 16116144377 (88,008,801 bytes); portable ID 16118865178 (88,008,286 bytes); installer ID 16118920184 (62,544,619 bytes).
+- Todos não expirados na consulta; expiração 2027-03-07. SHA-256 de ZIP/EXE ainda não calculado. Não alegar hashes.
+- Observados avisos não bloqueantes de depreciação Node 20 em actions/* e depreciação do módulo punycode; registrar backlog de atualização de actions/runtime, sem tratar como falha deste run.
+
+### Limites funcionais constatados por leitura dos serviços
+- D2-B: indexador lexical fornece identidade global, ocorrência repetida, linha/estrofe, grafia e offsets de origem, inclusive LF/CRLF. Não reconhece fonemas, nem rótulos semânticos de seção.
+- D2-C: diagnóstico segmentado contabiliza matches/omissões/extras, offsets e drift observado em timelines já existentes. Não estima qualidade acústica.
+- E1-A: shadow router preserva timeline original, mede divergência lexical/temporal, trata falha/timeout relatados, NeedsReview obrigatório e limita comparações LCS a 4.000.000 células. Ainda recebe resultados já produzidos; não cria processos, não executa engine, não gerencia timeout real, isolamento ou fallback real.
+- S1-A: avaliador exige duas anotações humanas independentes, uma referência adjudicada e pelo menos duas execuções por gravação/versão; calcula métricas lexicais e latência. Não coleta nem cria corpus e não fornece métricas quando os gates não são atendidos.
+- V1-A: registry valida manifestos, versão, licença, origem, SHA-256, runtimes e avaliação de upgrade/rollback de manifesto. Ainda não é persistente, não instala/atualiza engine e não faz rollback de payload.
+
+### Estado e score
+- Score funcional oficial permanece 92/100. CI verde e testes sintéticos não equivalem a precisão acústica nem aceite em culto/projeção.
+- Não afirmar D2 completo: D2-D (evidência fonética/avaliação por fonema) não está integrado a alinhador acústico calibrado.
+- Não afirmar E1 completo: executores reais, isolamento, timeout/cancelamento, fallback e UI/revisão humana ainda pendentes.
+- Não afirmar S1 benchmark definitivo: faltam três gravações autorizadas cantadas PT-BR, duas anotações independentes por gravação, adjudicação, duas execuções por gravação (seis), métricas reais e pacote de auditoria.
+- Não afirmar V1 completo: faltam persistência, histórico imutável, instalação/upgrade controlados, validação de assinatura/proveniência, rollback de runtime e testes de recuperação.
+- Falta teste físico Windows 10/11 em máquina real, Holyrics, troca de música, projeção e estabilidade de sessão.
+
+### Próxima implementação planejada (não declarar concluída até commit/CI)
+- D2-D: contrato versionado de evidência fonética PT-BR, com token/ocorrência, IPA ou sequência de fonemas, origem da transcrição, confiança por fonema separada de score lexical, alinhamentos/intervalos, convenções para vogais nasais, encontros consonantais, clíticos e repetições; UNKNOWN permitido e NeedsReview por padrão; nenhuma confiança acústica inventada. Contrato não alegará avaliação fonética sem backend suportado.
+- E1-B: interface de executor com processo filho isolado, argumentos sem shell, diretório de trabalho exclusivo, timeout wall-clock, cancelamento, limites de memória/CPU, captura stdout/stderr, validação de saída, path sandbox/reparse guard e fallback seguro; retorno shadow sempre separado do timeline original.
+- V1-B: armazenamento JSON versionado/atômico do registry, histórico append-only, migração de schema, validação de arquivo/hash, restauração transacional de manifesto e rollback controlado, sem download automático nesta etapa.
+- S1-B: manifesto e estrutura de pacote de corpus anonimizado/autorizado, formato de anotação e adjudicação, checklist de consentimento/licença e gerador de relatório que recusa conjunto incompleto. Sem gravações reais ainda, nenhuma métrica de produção.
+- Portar por commit seletivo para as duas branches e validar CI de cada SHA, sem tocar XAML/layout.
+- Não empilhar push se workflow concurrency cancel-in-progress estiver ativo; fazer uma branch por vez e confirmar runs/artifacts por SHA.
+
+### Próxima ação do usuário para testes reais
+- Selecionar três gravações cantadas PT-BR para as quais tenha autorização de uso e disponibilizá-las, com letra exata de cada gravação. O fluxo exige duas anotações independentes por gravação e uma adjudicação humana por gravação; as duas execuções do engine são feitas sobre cada gravação. Não usar dados sintéticos para score.
+- Separadamente, executar artefatos em Windows 10/11 e verificar abrir app, Assistente IA, sincronizar letra, avançar/voltar, saída de projeção/Holyrics, desconectar/reconectar e estabilidade prolongada.
+
+### Regra de continuidade
+- Antes de cada lote: AGENTS.md e os documentos centrais de continuidade/política; pré-registro no histórico e retomada antes de editar implementação. Depois de cada marco: atualizar os quatro documentos. Preserve todo o histórico anterior, acrescente esta seção e não reescreva o passado.
+
+
+## PRÉ-REGISTRO — lotes D2-D / E1-B / S1-B / V1-B (2026-12-08)
+Pedido do usuário: avançar lotes maiores e preparar teste acústico PT-BR real sem reiniciar nem modificar layouts.
+Escopo desta implementação: contratos e serviços internos sem UI/XAML; evidência fonética versionada e fail-closed; execução local por processo sem shell, timeout/cancelamento e saída limitada; registry local persistente com escrita atômica e histórico/rollback de manifesto; validador de manifesto para corpus PT-BR de exatamente três gravações, consentimento e SHA-256.
+Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs`, `src/Lyravoxen.Desktop/Services/EngineExecutorContract.cs`, `src/Lyravoxen.Desktop/Services/PersistentTechnologyEngineRegistry.cs`, `src/Lyravoxen.Desktop/Services/BenchmarkCorpusManifest.cs`; OfflineTests csproj/Program.cs. A execução do engine não é uma sandbox de segurança do Windows e requer política de isolamento OS para produção. O rollback desta etapa reverte manifesto, não payload instalado. Nenhuma métrica de produção será calculada sem anotações/adjudicação e seis execuções reais.
+
+
+
+## PRÉ-REGISTRO — lote E1-B/D2-D/S1-B/V1-B (2026-12-08)
+- Pedido: concluir o máximo possível de contratos testáveis e preparar entrada nos testes acústicos reais. Escopo exclusivo Windows, duas branches oficiais, sem mudança XAML/layout, main ou merge.
+- Implementações em andamento: contrato de evidência fonética PT-BR ligado a ocorrências exatas de letra; executor local sem shell com timeout/cancelamento e captura limitada; registry persistente com histórico e rollback apenas de manifesto; manifesto de corpus PT-BR com consentimento/direitos e SHA-256.
+- Testes planejados: Unknown/Available/invalid phonetic evidence; preservação da grafia/ocorrência; persistência e rollback do registry; corpus de três itens e recusa incompleta; execução local fixture sem shell. A execução de teste deve ocorrer em CI; dotnet local não está disponível neste ambiente.
+- Limites: processo filho não equivale a sandbox OS; timeout real/isolamento OS e fallback integrado ao WhisperX seguem pendentes. Contrato fonético não inclui alinhador por fonema nem modelo acústico adicional. Rollback de manifesto não restaura payload de engine. O manifesto do corpus verifica hash/paths/consent references mas não coleta/anonimiza dados.
+
+
+## Implementação em revisão — lote E1-B/D2-D/S1-B/V1-B (2026-12-08)
+- Serviços adicionados de forma espelhada: `PhoneticEvidenceContract.cs`, `EngineExecutorContract.cs`, `PersistentTechnologyEngineRegistry.cs`, `BenchmarkCorpusManifest.cs`.
+- OfflineTests csproj foi atualizado nas duas branches para compilar os quatro serviços; Program.cs recebeu fixtures para estado Unknown e Available de evidência fonética, recusa de mismatch de ocorrência/idioma/NeedsReview, persistência de versões/rollback de manifesto, corpus de três entradas com hash correto e recusa de corpus incompleto, e execução local de um processo-fixture sem shell.
+- Verificação de conteúdo confirmou os quatro serviços e csproj byte-a-byte idênticos nas duas branches. Program.cs também foi sincronizado para conteúdo idêntico após corrigir fixture duplicada.
+- Ainda não validado por dotnet/CI. Não marcar lotes concluídos antes de run CI para os SHAs finais. Score permanece 92/100.
+- Revisão estática detectou necessidade de conferir o escape de newline em `EngineExecutorContract.cs` e garantir que fixture echo receba comando correto. Corrigir antes de disparar CI.
+
+
+## Lote D2-D / E1-B / S1-B / V1-B — código e testes em validação CI (2026-12-08)
+- Serviços implementados nas duas branches: `PhoneticEvidenceContract.cs` (schema PT-BR ligado a WordIndex/OccurrenceNumber/grafia original; IPA, evidência por fonema, tempos/confiança opcionais; NeedsReview obrigatório e estado Unknown explícito); `EngineExecutorContract.cs` (ProcessStartInfo sem shell, ArgumentList, diretório de trabalho absoluto, timeout/cancelamento, stdout/stderr limitados, encerramento da árvore via WorkerProcessLifecycle); `PersistentTechnologyEngineRegistry.cs` (JSON local versionado, revisão, histórico, escrita temporária/atômica, rollback de manifesto); `BenchmarkCorpusManifest.cs` (exatamente três gravações PT-BR, consentimento/direitos, paths relativos confinados, sem reparse point e SHA-256 físico).
+- Testes do OfflineTests adicionados: evidência Unknown e Available; rejeição de idioma/NeedsReview/mismatch de ocorrência; persistência entre instâncias e rollback de manifesto; manifesto de três itens com hash e rejeição de dois itens; executor de processo fixture sem shell.
+- Correção durante revisão estática: marca de truncamento de saída do executor escapada como `\n` literal C#; fixture de processo duplicada/removida e teste de execução garantido. Arquivos de serviço e csproj confirmados idênticos nas duas branches; Program.cs também alinhado byte-a-byte antes dessa última correção e novamente verificado após portagem.
+- Commits de implementação foram registrados no histórico da branch (ver commits recentes da branch); a CI ainda precisa confirmar compilação e execução. Não alegar aprovação local: este ambiente não dispõe de dotnet.
+- Limite explícito: executor cria processo filho, mas não é sandbox OS; CPU/RAM/job object e ACL/low-integrity/AppContainer ainda requerem hardening Windows. Não conecta automaticamente outro engine nem integra fallback em produção. Contrato fonético não prova que o modelo gera evidência fonética confiável. V1 rollback restaura somente manifesto, não executáveis/pesos. S1-B valida o pacote, não gera rótulos nem métricas.
+- Score permanece 92/100. Faltam três gravações autorizadas, seis execuções (duas por arquivo), duas anotações independentes e adjudicação por gravação, benchmark humano/acústico, e ensaio físico Windows/Holyrics.
+- Próximo passo: validar CI exata de cada SHA. Corrigir somente falhas reais. Depois integrar E1 com o WhisperX atual e a UI de revisão sem mudar layout; implementar limites nativos Windows e restauração/rollback de payload; completar D2-D apenas com backend que emita fronteiras fonéticas validadas.
+
+
+## PRÉ-REGISTRO — correção do teste remoto móvel (2026-12-08)
+- HEAD Equipe: `8ffb741af63f3d33ecc36215eb886d40dba95281`; CI #2826 falhou no SHA anterior `77325963e0a88ba66c3bea2cc2612fbe6eb3644a` somente na assertion `controle remoto indica sincronização de identidade exata pronta` de `tests/js/phone.test.mjs` (217 ok, 1 falha). Build Windows foi skipped por dependência.
+- Causa provável confirmada pelo fluxo do teste: aguarda `confirmbox` oculto antes de aguardar o `pollLive()` assíncrono; o elemento já inicia oculto. Ajuste planejado: esperar explicitamente `#nstatus` conter `Sincronização salva pronta` antes das assertions relacionadas.
+- Arquivo planejado: `tests/js/phone.test.mjs` somente; aplicar nas duas branches. Não tocar no app, `MainWindow.xaml`, launch screen, navegação ou layout. Após pré-registro, alterar teste e executar CI em cada variante.
+- Pendências acústicas e físicas continuam: três gravações autorizadas PT-BR, seis execuções, duas anotações independentes por gravação, adjudicação e teste Windows/Holyrics/projeção. Score 92/100.
+
+
+## CI #2828 — Equipe concluída (2026-12-08)
+- HEAD validado: `77e75e4c1364e5e2ff93fbb93efc2aee85dcaaa9`; run `47977289282` / #2828 COMPLETED/SUCCESS; jobs `cloud-worker-tests` e `build` SUCCESS.
+- Correção Playwright: espera explícita por `#nstatus` conter `Sincronização salva pronta` antes de validar a confirmação; página remota móvel passou. O ajuste foi aplicado nas duas branches.
+- Artefatos: Windows x64 ID `16131695872` (88,028,715 bytes); portable ID `16131277285` (88,026,725 bytes); installer ID `16131720834` (62,553,197 bytes). Todos não expirados na consulta.
+- Pendência visual: CI executa `New-Splash.ps1` para gerar `LyravoxenSplash_Compact.png`, atualmente referenciado no `.csproj`. O repositório também contém splash Windows 1920x1080 e oficial 1080x1920 não referenciados. Confirmar qual é o splash Windows aprovado antes de declarar entrega visual final.
+- Não houve alteração de layout/XAML ou launch nesta correção. Score 92/100; testes reais PT-BR e Holyrics continuam pendentes.
+
+
+## NOVA DIRETRIZ APROVADA — Identidade musical, sincronização sem erro e Estúdio IA (2026-12-08)
+- Usuário esclareceu falha crítica: vídeo em reprodução e letra exibida eram músicas completamente diferentes, não simples drift temporal. Hipótese a investigar: associação indevida por equivalência/cache; causa raiz ainda não comprovada.
+- Regra fail-closed: identidade da gravação e letra devem ser verificadas antes do alinhamento/projeção. Sem certeza, bloquear nova letra e preservar última projeção válida. Nunca projetar letra de outra música.
+- Um único estado/timeline deve alimentar player, prévia e projeção. Cache por video ID + fingerprint do áudio analisado + hash da letra + versão de modelos/pipeline; não reutilizar equivalência aproximada sem prova.
+- Preparação automática aprovada em Ao Vivo, Próxima Música e Pedidos; botão IA no Ao Vivo passa a diagnosticar/corrigir sessão atual, não navegar para a aba IA.
+- Projeção por buffer de 3/4/5 linhas, sem duplicar ocorrência, respeitando repetições reais da música. Holyrics exige ACK/confirmação real de envio/encerramento.
+- Pesquisa técnica registrada em docs/AI_RELIABILITY_AND_STUDIO_ROADMAP.md: Chromaprint/AcoustID como fingerprint auxiliar; turbo-lyrics, Singhouse/lyricsync, UltraStarKaraokeMaker e WhisperX/wav2vec2 como candidatos a benchmark PT-BR; MelBand-RoFormer/BS-Roformer e pymss para separação opcional; MOSS-Music como segunda opinião experimental pesada; ComfyUI e Wan2.1 como candidatos ao Estúdio IA.
+- Estúdio IA aprovado: área central ampla de pesquisa/criação/visualização e navegação lateral para Música, Pesquisa, Imagens, Vídeos/Animação, Projetos e Motores/Atualizações. Pesquisa não pode ser apenas navegador externo.
+- Compatibilidade: diagnóstico AVX/AVX2, memória/GPU, dependências Whisper DLL; perfil CPU sem AVX2 e fallback. Não presumir que presença de DLL significa carregamento válido.
+- Testes bloqueantes: caso de letra de outra música deve ser rejeitado; três gravações PT-BR autorizadas, seis execuções, duas anotações independentes/adjudicação e ensaio físico Windows/Holyrics.
+- Score continua 92/100. Pesquisa não significa implementação; tecnologias devem passar auditoria de licença, hardware e benchmark.
+- Preservar Principal/Equipe, não alterar main, não fazer merge, não tocar Android/APK. Detalhes, URLs, licenças, critérios e ordem de lotes estão no documento técnico.
+
+
+## Hotfix fail-closed — bloqueio de letra de gravação não verificada (2026-12-08)
+- Inspeção do código encontrou uma rota de risco concreta em `LyricsPreviewService.CheckAsync`: `FindEquivalentSavedVideo` podia retornar a ficha/cues de outro VideoId como `Availability.Library`, com base em título/canal, e armazenar esse resultado sob o VideoId consultado. Isso é compatível com o sintoma relatado (músicas diferentes), embora o log fornecido não prove sozinho que essa rota específica foi a causa da letra exibida.
+- Alteração aplicada nesta branch: equivalência de outra gravação permanece somente como candidata/log para revisão; não retorna mais a ficha salva como letra do destino.
+- Alteração aplicada em `MainWindow.xaml.cs`: cues sincronizados do catálogo LRCLIB não são enviados automaticamente à projeção enquanto `SourceVideoId` não comprovar identidade exata com o vídeo atual. O resultado permanece candidato; a projeção automática é bloqueada.
+- Comportamento intencional temporário: pode tocar vídeo sem letra automática quando a gravação não está validada. É preferível não projetar do que projetar letra de música diferente. A próxima implementação deve substituir este bloqueio por validação acústica forte e não por fuzzy title matching.
+- Principal: serviço commit `4bbdd54c1c74b34b38a24ee2a06f0a366db224b7`; MainWindow commit `e316f94ddd9474a96a4bedcf30eafc214f777d59`.
+- Equipe: serviço commit `d8f85da671bf1a0b8ad386e863f4b3eec343e623`; MainWindow commit `3a95a7bc66fe7227f57d722484156ee159b3cd8a`.
+- CI e compilação destas alterações ainda pendentes de confirmação. Não considerar hotfix validado até CI verde e teste de regressão de letra de outra música.
+- Não alterados: layouts, XAML, main, merge, Android/APK. Score oficial permanece 92/100.
+
+
+## Diretriz do usuário — Plataforma IA modular e upgrades (2026-12-08)
+- Usuário exige implementar, não apenas pesquisar, as melhores tecnologias internacionais e brasileiras aplicáveis ao Lyravoxen Windows, com experiência em português brasileiro e possibilidade de upgrade contínuo sem reconstruir o app.
+- Botão de atualização deve pesquisar internet/upstream, exibir melhorias, changelog/versão, compatibilidade e licença; preparar upgrade verificado e oferecer rollback. Nunca ativar release sem hash/assinatura/licença/health check. Não executar scripts ou custom nodes arbitrários.
+- Estúdio IA aprovado: rail lateral e workspace central amplo, com IA Musical, Pesquisa, Imagens, Vídeos, Projetos, Motores e Atualizações; prompt PT-BR, prévias, fila, progresso, cancelamento, histórico, logs, hardware/estado local e online.
+- Imagem de preview criada em 2026-12-08 é conceito visual, não screenshot de build. Context search não recuperou screenshot original da aba; identificou o painel antigo `MainWindow.AiQuickPanel.cs` com pesquisa local, WebView2 e setup WhisperX.
+- Novo código adicionado nas duas branches: `MainWindow.AiStudioWorkspace.cs` (shell e painéis); `AiEngineUpdateCatalogService.cs` (consulta GitHub releases/commits e download de release asset com allowlist HTTPS + SHA256 em staging). Entrada antiga encaminha para novo workspace.
+- Estado honesto: pesquisa de versões e staging verificado estão implementados no serviço; ativação automática, assinatura TUF/Sigstore, rollback e adapters reais ComfyUI/Wan ainda pendentes. Não afirmar que motor já está instalado/atualizado.
+- Fontes prioritárias e arquitetura detalhadas em `docs/AI_PLATFORM_AND_UPGRADE_ROADMAP.md`, incluindo Singhouse/lyricsync, turbo-lyrics, sherpa-onnx, whisper.cpp, faster-whisper, MMS_FA, Qwen3-ASR/utasub, MOSS-Music, Chromaprint/AcoustID, MelBand/BS-RoFormer, Demucs, ComfyUI, Wan2.1, FFmpeg, ONNX Runtime, OpenVINO, TUF e Sigstore/Cosign.
+- Plano de lotes S0-S7, M1-M9, C1-C6, P1-P4 e V1-V6. Estado, critérios e pendências no roadmap.
+- Preservar Principal `feature/ai-sync-original-left` e Equipe `feature/ai-sync-equipe-right`; não alterar main, não fazer merge, não tocar Android/APK. Validar CI/build em ambas. Score continua 92/100 até evidências reais.
+
+
+## Complemento — tecnologias brasileiras PT-BR (2026-12-08)
+- mVocalToolkit (Megageorgio) adicionado como candidato prioritário de adapter: API local, jobs com progresso/cancelamento, SOFA/HubertFA/TIFA, WFL-ASR/MCFL, mRefinerModel e catálogo dinâmico; MIT no código, engines/modelos com licenças separadas. https://github.com/Megageorgio/mVocalToolkit
+- UltraStarKaraokeMaker (walterfr, Fortaleza-CE) avaliado para Windows e pipeline local; código MIT, mas MMS_FA padrão CC-BY-NC 4.0. Não redistribuir peso NC sem autorização; alternativa Whisper documentada. https://github.com/walterfr/UltraStarKaraokeMaker
+- UFPAlign/FalaBrasil/UFPA adicionado como referência de fonemas/sílabas/palavras PT-BR; upstream Linux-only, portanto não instalar no Windows sem port próprio. https://github.com/falabrasil/ufpalign
+- Team-BRAPA/DiffSinger é síntese vocal PT-BR, não sincronizador; fica para futuro módulo de criação, condicionado à licença de cada voz/modelo. https://github.com/Team-BRAPA/BRAPA-DiffSinger
+- Catálogo de atualização recebeu mVocalToolkit, USKMaker e UFPAlign nas duas branches.
+
+
+## Qwen3-ASR prioritizado (2026-12-08)
+- QwenLM/Qwen3-ASR adicionado ao catálogo. O upstream declara ASR de fala/música/canto e Portuguese; Qwen3-ForcedAligner-0.6B declara timestamps de texto-áudio em 11 idiomas, incluindo Portuguese; pesos do aligner Apache-2.0 (1,84 GB). Candidato prioritário, não validado ainda para canto PT-BR ao vivo. Streaming vLLM não entrega timestamps; usar batch + aligner no pré-processamento. Fontes: https://github.com/QwenLM/Qwen3-ASR e https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B.
+
+
+## Implementação adicional — diagnóstico local de geração (2026-12-08)
+- Criado `Services/ComfyUiLocalService.cs`: verifica somente ComfyUI em loopback `127.0.0.1:8188/system_stats`, coleta Python/PyTorch/dispositivo/VRAM e, para Wan, inspeciona `/object_info` em busca de nós Wan/HunyuanVideo. Não chama workflows nem executa nodes.
+- Painéis Imagens e Vídeos agora executam diagnóstico real do backend local. Geração permanece bloqueada até workflow allowlisted, modelo, compatibilidade, licença e execução real serem integrados.
+- Painel Atualizações permite selecionar release e baixar artefato apenas quando existe digest SHA-256 publicado, para pasta EngineStaging. O download usa timeout de até 30 minutos e não ativa/executa o arquivo. Instalação/rollback/TUF continuam pendentes.
+- Os lotes S0, S1, S2 e parte de S3 estão em implementação; build/CI das últimas alterações ainda pendentes.
+
+
+## Integração de geração de imagem via ComfyUI (2026-12-08)
+- `ComfyUiLocalService` agora consulta a API local em loopback, lista checkpoints instalados e cria workflow controlado com nós padrão (CheckpointLoaderSimple, CLIPTextEncode, EmptyLatentImage, KSampler, VAEDecode, SaveImage), enviando a solicitação a `POST /prompt` e devolvendo o prompt_id.
+- Painel Imagens usa a integração real: verifica ComfyUI, lista checkpoints e envia prompt para fila local. Não executa custom nodes/workflows arbitrários. O resultado é gravado na pasta de saída configurada no ComfyUI; o painel informa o ID da tarefa.
+- Painel Vídeos faz diagnóstico ComfyUI e procura nós Wan/HunyuanVideo; a geração Wan permanece bloqueada até workflow validado e modelos compatíveis.
+- A execução depende de ComfyUI instalado/ativo, checkpoint instalado, GPU/VRAM suficiente e modelos/licenças aceitos pelo usuário. Nenhum modelo é instalado silenciosamente.
+- Este é um avanço funcional inicial do Estúdio IA; atualização de motores, adapters Qwen/mVocalToolkit e geração Wan seguem nos próximos lotes.
+
+
+## Atualização do catálogo — Hugging Face (2026-12-08)
+- O botão Atualizações agora consulta também metadados de snapshots no Hugging Face para Qwen3-ASR 0.6B, Qwen3-ForcedAligner 0.6B, MOSS-Music 8B Instruct e wav2vec2 XLSR português, além dos releases/commits GitHub.
+- Exibe SHA curto, data, número de arquivos e licença do model card quando disponível. Ainda não baixa esses pesos: o próximo lote deve verificar LFS SHA-256 por arquivo, tamanho, licença, arquitetura e runtime antes de permitir staging/ativação.
+
+
+## Geração de vídeo Wan 2.1 conectada (2026-12-08)
+- Painel Vídeos agora envia workflow nativo Wan 2.1 1.3B para ComfyUI local, com prompt PT-BR, modelo UNET `wan2.1_t2v_1.3B_fp16.safetensors`, text encoder UMT5 e VAE oficial; resolução inicial 832x480, 33 frames a 16 FPS (clipe curto). Requer nós core do ComfyUI e os três modelos já instalados.
+- Serviço valida presença dos nós e dos arquivos de modelo antes de enviar `POST /prompt`; não instala pesos automaticamente nem executa custom nodes. Falhas de hardware/modelo são apresentadas sem declarar geração concluída.
+- Painel Imagens já envia workflow padrão de texto para imagem via ComfyUI com checkpoint selecionado.
+- Catálogo agora acompanha também `Comfy-Org/workflow_templates` e o snapshot `Comfy-Org/Wan_2.1_ComfyUI_repackaged` no Hugging Face para acompanhar atualizações de workflow/modelo.
+- Fontes oficiais: workflow Wan 2.1 T2V do ComfyUI (https://comfy.org/workflows/text_to_video_wan/), templates (https://github.com/Comfy-Org/workflow_templates), modelos (https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged).
+
+
+## Correção de origem de modelo (2026-12-08)
+- MOSS-Music 8B Instruct usa o ID oficial Hugging Face `OpenMOSS-Team/MOSS-Music-8B-Instruct` (não `OpenMOSS/...`). Model card declara Apache-2.0 e o snapshot é cerca de 18,1 GB; exigir hardware dedicado/VRAM e não selecionar como motor padrão para PCs Intel antigos.
+- Fonte primária: https://huggingface.co/OpenMOSS-Team/MOSS-Music-8B-Instruct
+
+
+## Diagnóstico de hardware no Estúdio IA (2026-12-08)
+- Criado `HardwareCapabilityService`: arquitetura, identificador de CPU, processadores lógicos, memória disponível ao runtime e flags AVX/AVX2/FMA. Painel Motores mostra perfil indicativo Leve/Equilibrado e ajuda a evitar selecionar engine incompatível com CPUs antigas.
+- GPU/VRAM é consultada separadamente no diagnóstico ComfyUI; a recomendação de CPU não substitui benchmark nem medição de VRAM.
+
+
+## mVocalToolkit API local integrada (2026-12-08)
+- Criado `Services/MVocalToolkitClient.cs`: cliente HTTP restrito a loopback `127.0.0.1:8765`, consulta `/health` e `/languages?task=align`, identifica modelos anunciados para Portuguese, e implementa contratos de envio `POST /align`, consulta `GET /jobs/{id}` e cancelamento `POST /jobs/{id}/cancel`.
+- Painel Motores ganhou botão para verificar o serviço local, versão, GPU e modelos de Portuguese. O adaptador não inicia alinhamento sem áudio local, letra e model ID explícitos.
+- Próximo lote: integração do resultado de alinhamento com cues do Lyravoxen, conversão TextGrid/JSON para timeline e gate de confiança. Só usar se o catálogo tiver modelo compatível com PT-BR e o benchmark de canto passar.
+- O mVocalToolkit upstream instala via `uv tool install git+https://github.com/Megageorgio/mVocalToolkit`, serve em 127.0.0.1:8765 e oferece jobs com progresso/cancelamento. Para controle do Lyravoxen, iniciar com `mvt serve --no-update` ou `MVT_NO_UPDATE=1` para evitar atualização autônoma não supervisionada; atualizações passam pelo catálogo do app. Código MIT, engines/modelos com licenças próprias.
+- API primária: https://github.com/Megageorgio/mVocalToolkit/blob/main/docs/API.md
+
+
+## Paridade visual Principal/Equipe do Estúdio IA (2026-12-08)
+- Principal mantém rail de ferramentas IA à esquerda; Equipe mantém rail à direita, alinhado à navegação principal da variante. Workspace central permanece amplo em ambas; não trocar posição dos botões principais.
+
+
+## Bancada de teste mVocalToolkit no Estúdio IA (2026-12-08)
+- Aba IA Musical recebeu bancada isolada: consultar modelos Portuguese, selecionar áudio local, colar letra, escolher modelo, solicitar alinhamento, consultar estado do job e cancelar.
+- Primeiro uso de modelo não instalado exige confirmação, pois o mVocalToolkit pode baixar pesos sob demanda. O cliente só usa loopback local.
+- Resultado do mVocalToolkit NÃO é importado automaticamente para a projeção; permanece teste isolado até parser/conversor de saída, validação lexical/acústica, revisão e testes PT-BR. Não conectar ao Ao Vivo antes disso.
+
+
+## Precisão de escopo Qwen3 (correção técnica 2026-12-08)
+- Qwen3-ASR-0.6B/1.7B é candidato forte para transcrição de voz cantada e músicas com acompanhamento; upstream declara Portuguese entre 52 idiomas/dialetos e apresenta benchmarks de canto (M4Singer, MIR-1k-vocal, Opencpop, Popcs). Isso não comprova acurácia em louvor PT-BR; precisa benchmark brasileiro.
+- Qwen3-ForcedAligner-0.6B alinha pares texto-fala em 11 idiomas incluindo Portuguese. O upstream o descreve como forced alignment de speech, não como alinhador comprovado de canto. Portanto, não presumir que ele fornece timestamps precisos para música; avaliar em bancada e preferir alinhadores treinados para canto (TIFA/HubertFA/SOFA/turbo-lyrics/Singhouse) para a etapa temporal.
+- O catálogo HF agora acompanha os checkpoints Transformers atuais `Qwen/Qwen3-ASR-0.6B-hf` e `Qwen/Qwen3-ForcedAligner-0.6B-hf`.
+- Fontes: https://github.com/QwenLM/Qwen3-ASR e https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B-hf.
+
+
+## ESTADO DE RETOMADA — Estúdio IA modular, motores e bancada de alinhamento (2026-12-08)
+- Branch Principal: `feature/ai-sync-original-left`; Equipe: `feature/ai-sync-equipe-right`. main/Android/APK intocados; sem merge.
+- Novo workspace `MainWindow.AiStudioWorkspace.cs`: rail lateral, pesquisa integrada, IA Musical, Imagens, Vídeos, Projetos, Motores e Atualizações. Principal rail à esquerda; Equipe rail à direita.
+- Pesquisa: WebView2, busca geral/música-letras/Bíblia, endereço, voltar/avançar/atualizar.
+- IA Musical: modos Offline/Híbrido/Online preservados; preparação WhisperX preservada; pesquisa local; bancada experimental mVocalToolkit com seleção de áudio, letra, modelo Portuguese, envio POST /align, consulta/cancelamento de job. O resultado mVocalToolkit NÃO entra na projeção ao vivo ainda.
+- Motores: HardwareCapabilityService (AVX/AVX2/FMA, arquitetura, processadores lógicos e memória); ComfyUI local; mVocalToolkit local.
+- Imagens: ComfyUI local, lista checkpoint e envia workflow texto-para-imagem via /prompt.
+- Vídeos: workflow Wan 2.1 1.3B nativo no ComfyUI, 832x480, 33 quadros/16 FPS; verifica nós e arquivos de modelo antes de enviar. Requer os pesos já instalados. Animações avançadas ainda pendentes.
+- Atualizações: catálogo GitHub (releases/commits) + Hugging Face (snapshots de modelos); cache de 15 min; download staging de release GitHub somente com HTTPS permitido + SHA-256 publicado; não executa/ativa arquivo. Download HF, TUF/Sigstore, ativação atômica e rollback continuam pendentes.
+- Tecnologias pesquisadas e registradas: mVocalToolkit, Qwen3-ASR (ASR de canto; não confundir com Qwen3 ForcedAligner, que é alinhador de speech), Singhouse/lyricsync, turbo-lyrics, WhisperX/wav2vec2, sherpa-onnx, whisper.cpp, UFPAlign/FalaBrasil, UltraStarKaraokeMaker, Chromaprint, RoFormer, Demucs, MOSS-Music, ComfyUI, Wan 2.1, TUF e Sigstore.
+- Código recente Principal: mVocalToolkit workbench `ab7af9a6e17c3ed89a50420a1bb4454bbc83f344`; Qwen HF catalog `4d8e811b294048c8a4a7e447404f4b4a6381d029`; mVocalToolkit cancel overload `78906caf0d73ce2652041e1c9d5215b647e265ed`.
+- Código recente Equipe: mVocalToolkit workbench `41afef22cf725d7620d9504d0aa3e26fe6eadeff`; Qwen HF catalog `a37da9ec7c6a6c56fc4d5430378a5925f2fedf1b`; mVocalToolkit cancel overload `83506af50755cd34b56dc8fd4369cb9b37595e4b`.
+- CI atual Principal #2924 Run 47986666223; Equipe #2925 Run 47986674333. Ambos em execução/na fila na última consulta. CIs anteriores foram canceladas por novos commits; não declarar build validado.
+- Docs: `docs/AI_PLATFORM_AND_UPGRADE_ROADMAP.md`, `docs/AI_RELIABILITY_AND_STUDIO_ROADMAP.md`, `docs/AI_STUDIO_PREVIEW_SPEC.md`, `docs/D1_VOCAL_SEPARATION_ARCHITECTURE.md`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` atualizados nas duas branches.
+- Score funcional oficial permanece 92/100; não recalcular sem checklist ponderado e testes.
+
+### Próximas ações obrigatórias
+1. Aguardar e auditar CI #2924/#2925; corrigir build/compilação e help/layout parity se falhar.
+2. Validar ComfyUI imagem e Wan 2.1 em máquina com modelos reais; verificar fila, outputs, erros e prévia.
+3. Verificar se mVocalToolkit anuncia modelos Portuguese; testar canto PT-BR e converter TextGrid/JSON/labels para cues com confiança, sem ativar projeção.
+4. Integrar Qwen3-ASR como transcrição/segunda opinião para canto; avaliar Qwen ForcedAligner apenas como speech até benchmark de canto provar o contrário.
+5. Implementar fingerprint acústico e gate de identidade antes da letra; manter fail-closed.
+6. Implementar TUF/Sigstore, download HF snapshot com hash por arquivo, instalação isolada, health-check, promoção e rollback.
+7. Persistir fila/projetos, preview real de imagem/vídeo e workflows de animação.
+8. Testar CPU AVX2 e sem AVX2, Intel i5/Xeon, RAM/GPU e Windows 10/11.
+
+
+## Correção e ampliação do contrato mVocalToolkit (2026-12-08)
+- O cliente foi ajustado conforme a API oficial: `POST /align` recebe `input.items`, `model`, `language` e `output.formats=[htk,textgrid,json]` com `return_labels=true`; jobs terminam com estado `done` (além de failed/cancelled), não `completed`.
+- Consulta de job usa long-poll curto `GET /jobs/{id}?wait=1` e expõe etapa/progresso no Estúdio IA. Cancelamento usa `POST /jobs/{id}/cancel`.
+- Fonte de contrato consultada: https://github.com/Megageorgio/mVocalToolkit/blob/main/docs/API.md (base 127.0.0.1:8765; idiomas/modelos, payload, formatos, jobs e estados documentados).
+
+
+## Última atualização de continuidade — 2026-12-08
+- mVocalToolkit payload corrigido conforme API oficial: service `bfb598e0ee686a6f0f50e8af889e84f8526db1a9`; progresso/job status `29a018e95bce5d8763101f3f4f36d632b3bc8ae9`; UI `68c7b420e437053b66f35a289cf9f0b9cfe8113b` e progresso `d8db7e50b9e0bfa1cfc6695200423490116c78eb`.
+- CI Equipe #2933 Run 47986997002 — em execução na última consulta.
+
+
+## RETOMADA IMEDIATA — CI #2934 → A0 → B (2026-12-08)
+- Registro obrigatório pré-correção gravado na MEMORIA_CONTINUA.md, commit `81957fad4f2974a2f25148a0ac22fc3a649d5390`.
+- Run #2934 `47988821431`, SHA compilado `ee950f379231af9c01bbb954b03b3dc69845f7b3`: cloud-worker-tests SUCCESS; build FAILURE; sem artefatos.
+- Causa confirmada nos logs: ambiguidades WPF/WinForms em Orientation/OpenFileDialog e seis referências HorizontalAlignment.Left; imports System.IO ausentes nos serviços AiEngineUpdateCatalogService, ComfyUiLocalService e MVocalToolkitClient.
+- A0 em preparação, ainda sem alteração de código: aliases explícitos `Orientation = System.Windows.Controls.Orientation`, `OpenFileDialog = Microsoft.Win32.OpenFileDialog`; qualificar `System.Windows.HorizontalAlignment.Left`; adicionar `using System.IO;` nos três serviços.
+- Branch exclusiva desta correção: `feature/ai-sync-equipe-right`. Não tocar main, Principal, Android/APK/DeX nem alterar a posição do rail direito.
+- Próximo passo: implementar o diff mínimo, disparar uma CI e esperar resultado terminal no SHA exato; não empilhar commits enquanto build útil estiver em execução. Depois de build verde, continuar B: converter o resultado real mVocalToolkit para timeline em área experimental, com parser e gate de confiança; ainda não conectar à projeção até validação lexical/acústica.
+- Progresso musical oficial continua 92/100; nenhuma pontuação nova sem corpus real, anotações independentes e aceite físico.
+
+
+## RETOMADA EXATA — CI #2939 após A0 adicional (2026-12-08)
+- Branch: `feature/ai-sync-equipe-right`.
+- Run #2938 `47993036782`, SHA `f619bbe960976dc6ba99672467dcb2ab79c57a6e`: cloud-worker-tests SUCCESS completo; build FAILURE apenas por cinco CS0176 remanescentes em `MainWindow.AiStudioWorkspace.cs` linhas 554,570,584,595,651. Sem artefatos.
+- Correção commitada: `f20e556589672b9a0350632c6cd095d04f78aba4` (qualifica as cinco propriedades como `System.Windows.HorizontalAlignment.Left`).
+- CI exata #2939 Run `47994097925`: última leitura, cloud-worker-tests em progresso; build depende dessa etapa. Consultar run/jobs pelo SHA exato antes de qualquer nova alteração. Não empilhar commits: workflow tem cancel-in-progress por branch.
+- Todos os testes cloud até #2939 já passaram até C# static checks, AI parity, assets, WhisperX evaluator e Worker; Playwright Chromium já instalado. Formulário público estava em execução na última leitura.
+- Se #2939 passar: auditar artefatos e teste de timeline; depois portar A0 seletivamente para `feature/ai-sync-original-left`, uma alteração por vez e aguardar CI. Se falhar: buscar logs do job build e corrigir exclusivamente os erros reais.
+- Próximo lote B: integrar resultado real mVocalToolkit. Contrato upstream confirmado: `JobInfo.result.items[].label.tiers` com intervalos start/end/text/confidence e arquivos em `files`; status terminal `done`, não `completed`. O cliente já envia `input.items`, model/language/output e consulta /jobs/{id}?wait=1; UI ainda não converte resultado para timeline, não importa automaticamente. Criar parser/validador + preview isolado/NeedsReview; sem projeção automática.
+- Progresso musical continua 92/100. Três gravações autorizadas com anotações independentes e aceite físico Windows/Holyrics ainda faltam.
+- Preservar layout Equipe azul/rail direito; não tocar main, Android/APK/DeX, nem variante Principal nesta etapa.
+
+
+## Auditoria de compatibilidade PT-BR — catálogo mVocalToolkit e alinhadores locais (2026-12-08)
+- Catálogo oficial `Megageorgio/mVocalToolkit-catalog`, commit/blob `62833fcc040693d5cd3461ad6b4765f1698817c5`, contém 57 modelos. A inspeção de todos os engines `sofa`, `hubertfa`, `tifa` não encontrou modelo com idioma `pt`. Os itens portugueses (IDs 45–53) são WFL-ASR/MCFL de segmentação fonética, não alinhadores cantados por palavra. Portanto, mVocalToolkit pode estar instalado e anunciar Portuguese para outras tarefas, mas o catálogo público atual não oferece alinhador SOFA/HubertFA/TIFA PT-BR pronto. Não habilitar Align para pt só porque existe modelo de segmentação.
+- `falabrasil/ufpalign` é alinhador fonético para Português Brasileiro (Kaldi), MIT, gera TextGrid multinível (fonemas, sílabas, palavras, transcrição fonética e ortográfica), mas o upstream declara Linux-only e requer Kaldi/Praat. É uma referência brasileira relevante e possível serviço isolado futuro; não é drop-in Windows nem default do app.
+- `LoggeL/turbo-lyrics` é o candidato mais forte para benchmark sombra: alinhamento de letra conhecida sobre vocal stem, CTC/Viterbi, VAD e gate de qualidade; registra checkpoint Portuguese `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`; código MIT e README declara checkpoints CTC registrados Apache-2.0. Fornece palavras com start/end/score, não exige Whisper para referência conhecida, usa CPU e reporta benchmarks de terceiros em Intel/AMD/Apple recentes. Dependências principais: PyTorch >=2.3, Transformers >=4.40, faster-whisper, soxr, NumPy; README declara primeiro download de aproximadamente 2 GB. O projeto classifica Linux/macOS e CI testa Ubuntu/macOS, não Windows; portanto Windows 10/11, CPU AVX2 e Xeon/i5 precisam smoke test dedicado antes de qualquer distribuição. Não assumir performance/precisão PT-BR cantado com base no benchmark alemão.
+- `singhouse/lyricsync` tem biblioteca separada dual MIT/AGPL-3.0-only; a implementação documentada usa modelos CTC ingleses (HuBERT/wav2vec2) e não prova suporte PT-BR. Pode-se estudar conceitos de filler states, Viterbi e fusão; não copiar componentes AGPL para o Lyravoxen sem decisão formal. O app Singhouse é AGPL-3.0.
+- Plano recomendado: adaptar turbo-lyrics como engine opcional/isolado (venv separado, CPU, cache e cancelamento) e testar primeiro em modo shadow sobre três gravações cantadas PT-BR autorizadas; manter WhisperX como baseline. Comparar erro mediano/P95, cobertura, omissões/extras, repetições, deriva, RTF, RAM e CPU em Windows real. Só promover se passar gate humano e de hardware. mVocalToolkit fica como catálogo multi-engine e alinhador alternativo onde haja modelo compatível; UFPAlign é rota brasileira de laboratório Linux.
+- Nenhum resultado externo substitui corpus próprio, não há evidência ainda de desempenho em louvor PT-BR nem de compatibilidade Windows de turbo-lyrics. Score musical permanece 92/100.
+Fontes primárias: https://github.com/Megageorgio/mVocalToolkit-catalog/blob/main/catalog.json ; https://github.com/falabrasil/ufpalign ; https://github.com/LoggeL/turbo-lyrics ; https://github.com/singhouse/singhouse/tree/main/lyricsync .
+
+
+## CI #2939 — A0 Equipe aprovado e pacote completo (2026-12-08)
+- Run #2939 / `47994097925`, código SHA `f20e556589672b9a0350632c6cd095d04f78aba4`: COMPLETED / SUCCESS. Cloud-worker-tests e build Windows passaram. As cinco referências HorizontalAlignment remanescentes foram qualificadas; Restore, Rust/native, publish, asset integrity, cue timeline, portable e installer concluídos.
+- Artefatos: Windows x64 ID `16138951151`, 88,074,840 bytes, SHA256 `5b2e805b18a0c13252831e9131dab7640f304f85db9f93c275e1f9cee0b993c7`; portable ID `16138199127`, 88,073,568 bytes, SHA256 `8fb786968905ed2de57e85f9083e9049f98714168abfe6e1e4b6b46260ee69be`; installer ID `16137184474`, 62,593,560 bytes, SHA256 `1a64715de793c68469c1dfbd5fbbd1e9ecfd542cdc4bab2718f0363a230bbe09`. Artefatos expiraram em 2027-03-08, se não removidos antes.
+- Isso valida build/empacotamento da variante Equipe, não teste físico de instalação/projeção. Layout azul/rail direito preservado por escopo; ainda exige execução real em Windows 10/11 e teste Holyrics.
+- Variante Principal: correção A0 commit `e55938ee6ea808925009e66e2e7054c7eed4d37e`; CI #2940 / run `47994444240` com cloud-worker-tests SUCCESS e build Windows ainda em execução na última leitura (Rust native em andamento). Não marcar Principal aprovada até run terminal e três artefatos.
+
+## Protocolo obrigatório de retomada dinâmica — última compilação enviada pelo usuário
+- Quando o usuário iniciar a próxima conversa com a última compilação/log/comando, não assumir que o texto é o HEAD atual. Consultar GitHub Actions para ambas as branches oficiais e localizar o run mais recente por branch e seu `head_sha`; validar run/jobs/status/conclusion, logs do job build e lista de artifacts.
+- Ler antes de editar: `AGENTS.md`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `docs/AI_STUDIO_MASTER_EXECUTION_PLAN.md`, `docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md`, `docs/AI_PLATFORM_AND_UPGRADE_ROADMAP.md`, `docs/AI_SINGING_ALIGNMENT_TECH_RESEARCH.md`, `docs/AI_STUDIO_PREVIEW_SPEC.md`, `docs/WHISPERX_PTBR_ACCEPTANCE_RUNBOOK.md`, `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md` e este comando.
+- Retomar a partir do SHA mais novo verificado, preservar lotes e resultados já aprovados; não repetir build aprovado sem mudança de código, não usar build de uma branch como prova da outra. Workflow tem `cancel-in-progress: true` por branch: não empilhar push de código enquanto CI estiver ativa.
+- Ordem imediata: confirmar #2940 Principal; se verde, comparar/validar paridade de A0 e seguir lote B com engine PT-BR especializada; se falhar, corrigir somente erros reais do log.
+- Lote B recomendado após A0 nas duas variantes: turbo-lyrics como engine opcional isolado, CPU, referência de letra conhecida sobre vocal stem, modo sombra, gate de qualidade, parser WhisperX-compatible e preview NeedsReview; manter WhisperX baseline e mVocalToolkit apenas para modelos realmente compatíveis. Testar Windows antes de distribuir; upstream turbo-lyrics não possui CI Windows.
+- Restrições: não tocar `main`, não merge, não alterar Android/APK/DeX, não reverter layout aprovado. Principal = rail esquerdo; Equipe = rail direito. Paridade funcional com portagem seletiva, não copiar XAML.
+- Score musical permanece 92/100 até corpus real com três gravações cantadas PT-BR autorizadas, duas anotações independentes e adjudicação por gravação, duas execuções por gravação e aceite físico Windows/Holyrics. Não inventar percentual.
+
+### Comando curto para iniciar a próxima conversa
+CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃO DE CADA BRANCH OFICIAL (feature/ai-sync-equipe-right e feature/ai-sync-original-left), IDENTIFIQUE SHA/RUN/STATUS/LOGS/ARTEFATOS E LEIA TODOS OS DOCUMENTOS DE CONTINUIDADE LISTADOS ACIMA. NÃO RECOMECE, NÃO REPITA BUILDS APROVADOS, NÃO TOQUE main/Android/APK/DeX E NÃO ALTERE OS DOIS LAYOUTS. CONCLUA A VALIDAÇÃO A0 NAS DUAS VARIANTES E AVANCE O MÁXIMO DE LOTES REAIS POSSÍVEL, PRIORIZANDO TURBO-LYRICS PT-BR EM MODO SOMBRA, TESTES WINDOWS/CPU, VALIDAÇÃO LEXICAL/ACÚSTICA E REVISÃO HUMANA. ATUALIZE MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md E ROADMAPS APÓS CADA MARCO. MANTENHA O SCORE 92/100 ATÉ EVIDÊNCIA REAL.
+
+
+## Lote B1 — parser turbo-lyrics e suíte offline (2026-12-08)
+- Commit de parser/tests: `c631db35493f1ab1a05deb059c8ea04ed7cceedf`. Primeiro run #2941 falhou somente porque a fixture WAV tentou gravar antes de criar a pasta temporária; não era falha do parser. Correção no commit `9debadddbadb1b4bd36d005572fd927e41fd3ed6` moveu `Directory.CreateDirectory(root)` para antes dos testes.
+- CI #2942 / run `47995282775`, SHA `9debadddbadb1b4bd36d005572fd927e41fd3ed6`: cloud-worker-tests COMPLETED/SUCCESS. OfflineTests e C# static checks passaram, incluindo novos testes B1: gate, áudio idêntico, letra/acentos, repetição de refrão, score CTC separado de Confidence lexical, intervalo fora da duração e sobreposição. AI parity, worker, formulário e controle remoto móvel também passaram. Build Windows estava queued na última consulta; aguardar resultado terminal e artefatos.
+- Parser `TurboLyricsAlignmentParser.cs` produz candidato não destrutivo, preserva ordem/repetições e marca `NeedsReview=true` sempre. Só considera elegível se gate, sequência lexical, identidade do áudio e timeline forem válidos. Não conecta nem aplica timeline.
+- Próximo lote B2: serviço local isolado turbo-lyrics v0.1.0, commit upstream `6b5229ff22b2fb6b2d8b35b542c282f034aff8f2`, com Python 3.11, CPU, modelo wav2vec2 português já baixado pelo WhisperX em `WhisperXModels` (reutilizar, não duplicar 1.26 GB), cache offline e execução via EngineExecutorContract sem shell. O modelo é de ASR de fala/Common Voice, não treinado em canto; precisa teste real. Preferir vocal stem WAV; resultado permanece shadow/NeedsReview.
+- Criar smoke workflow Windows para validar import/dependências e carregar modelo local em CPU, pois upstream turbo-lyrics CI oficial testa Linux/macOS e não declara Windows. Não assumir compatibilidade Windows até esse teste.
+- Score permanece 92/100; parser sintético não acrescenta pontos de precisão acústica.
+
+
+## Lote B2 — runner turbo-lyrics isolado e smoke Windows (2026-12-08)
+- Commit de serviço/runner: `cce03748058beff52ab23998567172277008b5cd`. Adicionou `TurboLyricsLocalService.cs`, ambiente venv separado, instalação de turbo-lyrics v0.1.0 por commit upstream imutável, reuso do snapshot WhisperX PT-BR, fingerprint SHA-256 do snapshot, smoke de carregamento FP32 CPU, executor sem shell com timeout/cancelamento e parser de resultado em preview. Adicionou workflow dedicado `.github/workflows/turbo-lyrics-windows-compat.yml`.
+- Windows compat run `47996230186` no SHA `cce03748058beff52ab23998567172277008b5cd`: COMPLETED/SUCCESS. Python 3.11.9, PyTorch 2.15.0+cpu, turbo-lyrics 0.1.0, Transformers 4.57.6; baixou checkpoint PT-BR pinned e carregou modelo CTC em CPU com FP32; log contém `WINDOWS_CPU_TURBO_LYRICS_MODEL_LOAD_OK`. Isso comprova instalação e load no Windows, não inferência em canto.
+- Build Windows #2944/run `47996230099` falhou antes do build porque OfflineTests compilou a classe real WhisperXSetupService junto com o shim `WhisperXContractTestShims.cs`. Correção commit `481fe4204c8b0811d2371c9f7aaf95f3a9b1e935`: removeu o Compile Include duplicado e ampliou o shim com DataRoot/IsPrepared. CI #2945/run `47996357112`: OfflineTests, C# static checks, AI parity, assets, WhisperX, Worker e formulário público passaram; página remota móvel em execução na última consulta, build ainda pendente.
+- Auditoria adicional do upstream `turbo-lyrics/audio.py`: decode usa `subprocess.run(["ffmpeg", ...])` e requer ffmpeg disponível em PATH. O worker atual ainda precisa ler `DataRoot/ffmpeg.path`, validar o executável e prefixar sua pasta ao PATH herdado antes de executar. Não declarar fluxo áudio completo até corrigir e testar decode.
+- Próxima etapa: (1) aguardar #2945 terminal; (2) corrigir PATH FFmpeg no worker; (3) fortalecer workflow Windows com teste de criação de venv a partir do Python já em venv e decode WAV via ffmpeg; (4) integrar controles de preparar/selecionar vocal stem/alinhamento/preview na área IA Musical, sem aplicação automática; (5) portar seletivamente para Principal e aguardar CI independente.
+- O alinhador requer vocal stem WAV e letra conhecida; checkpoint é treinado em fala Common Voice, não canto. Resultado deve continuar shadow/NeedsReview. Progresso oficial 92/100.
+
+
+## Retomada #2950 — novo ciclo de lotes J0–J11 (2026-12-08)
+- Pedido do usuário: gerar novos lotes, loops de execução finitos no limite seguro, registrar toda mudança na Ajuda e no controle remoto, preservar tudo que funciona e extrair máximo da sessão; próxima conversa será iniciada pelo usuário enviando nova compilação, que deve ser descoberta automaticamente no GitHub.
+- Ponto de partida confirmado nesta sessão: Equipe HEAD `1ef138fb87edc9ffb5975865c69ba8d89b19437a`; Windows build #2950 / run `47998947125` SUCCESS no SHA `1ef138fb87edc9ffb5975865c69ba8d89b19437a`.
+- Jobs #2950: `cloud-worker-tests` SUCCESS; `build` SUCCESS. Artefatos: Windows x64 `16140602747` (88,101,850 bytes), Portable `16140327309` (88,101,025 bytes), Installer `16140756030` (62,617,484 bytes), expiração `2027-03-08`.
+- Mudança #2950: separa confiança lexical de score acústico/alinhamento; `Confidence` agora descreve match lexical exato e `AlignmentScore` recebe score do mVocalToolkit. Métrica acústica calibrada ainda não está provada.
+- Lacunas: Principal precisa ser consultada/validada no HEAD correspondente; falta evidência B2 real (3 gravações PT-BR, 2 anotadores, adjudicação, 2 execuções/áudio) e teste físico Windows/Holyrics; engine musical fica 92/100.
+- Novos lotes adicionados no plano mestre: J0 estado/release; J1 separação lexical/acústica; J2 catálogo/capabilities mVocalToolkit; J3 benchmark shadow; J4 relógio/timeline/1s; J5 orquestrador/entry points; J6 paridade Controle Remoto + Ajuda; J7 harness acústico in-app; J8 upgrades seguros; J9 IA multimídia; J10 build/artefatos das duas variantes; J11 fechamento/retomada.
+- A política de release exige Principal e Equipe, instalável e portable. #2950 valida apenas Equipe e não encerra o pacote duplo.
+- O workflow atual cancela runs anteriores na mesma branch (`cancel-in-progress: true`) e ignora exclusivamente Markdown no trigger push; novos commits funcionais devem ser serializados, não disparar pushes concorrentes.
+- A ausência de `docs/ANDROID_COMPLETION_ROADMAP.md` e `docs/CONTINUITY_AND_QUALITY_PROTOCOL.md` foi confirmada nesta branch. Registrar lacuna; não inventar nem misturar roadmap Android.
+- Nenhum código/feature foi alterado neste marco; é atualização documental do plano e estado, sem build novo. Próxima ação: conferir Principal e selecionar J1/J2 após J0.
+
+
+## Auditoria dinâmica da Principal após #2950 — 2026-12-08
+- Branch Principal `feature/ai-sync-original-left` HEAD `27cc39e828ddf45bfb97270053e9d8a3314cec9a`.
+- Run `48000109646` (workflow compatibilidade Windows CPU) iniciou no SHA exato e, na última consulta, job `windows-cpu-model-load` estava `in_progress`; nenhum artefato listado.
+- Windows build #2951 / run `48000109735` iniciou no mesmo SHA; job `cloud-worker-tests` estava `in_progress`; nenhum artefato listado. Não declarar build Principal aprovado até terminal SUCCESS e artefatos correspondentes.
+- As duas execuções têm workflows diferentes e permanecem concorrentes; não disparar novo push nem rerun enquanto estiverem ativas.
+- Arquivos de continuidade verificados na Principal: AGENTS, RETOMADA_ATUAL, MEMORIA_CONTINUA, AI_LYRICS_SYNC_ENGINE_PROGRESS, AI_PLATFORM_AND_UPGRADE_ROADMAP, AI_SINGING_ALIGNMENT_TECH_RESEARCH, AI_STUDIO_PREVIEW_SPEC, WHISPERX_PTBR_ACCEPTANCE_RUNBOOK, WINDOWS_LAYOUT_RELEASE_POLICY e comando de retomada existem. `docs/AI_STUDIO_MASTER_EXECUTION_PLAN.md` não foi encontrado na Principal; o plano existe e foi atualizado na Equipe. Antes de portar, fazer comparação e criação seletiva na Principal sem sobrescrever decisões históricas.
+- Na Equipe, lotes J0–J11 foram registrados e verificados nos documentos do plano/retomada/memória/comando. A CI #2950 permanece SUCCESS e seus três artefatos estão publicados.
+- Próxima ação: aguardar a conclusão dos dois runs Principal; inspecionar logs do primeiro job com falha se houver. Depois comparar mudanças #2950 e lotes J na Principal e planejar portagem seletiva, preservando o rail esquerdo e o layout existente.
+
+
+## 08/12/2026 — retomada automática e pré-registro do lote J12
+
+**Pedido do usuário:** executar o máximo de lotes reais por conversa, sem parar entre lotes para pedir confirmação de continuidade. A cada nova compilação enviada, recuperar dinamicamente as duas branches no GitHub e seguir do HEAD real. Não imprimir comando de retomada no chat; o registro operacional permanece nos arquivos deste repositório.
+
+**Estado GitHub verificado nesta rodada**
+- Principal HEAD de código: `27cc39e828ddf45bfb97270053e9d8a3314cec9a`; Windows build #2951 / run `48000109735`: COMPLETED/SUCCESS. Jobs `cloud-worker-tests` e `build` passaram; Help coverage, testes da página remota móvel, cue timeline, build Windows, portable e installer concluídos.
+- Principal artefatos do run #2951: Windows x64 ID `16141033141` (88,075,515 bytes); portable ID `16141720170` (88,074,605 bytes); installer ID `16141500904` (62,595,068 bytes). Todos não expirados na consulta; expiração 2027-03-08.
+- Principal workflow CPU compatibility #5 / run `48000109646`: COMPLETED/SUCCESS. Windows Python 3.11, venv aninhado, FFmpeg, instalação do turbo-lyrics fixado, checkpoint CTC PT-BR carregado em CPU, decodificação WAV e controle negativo de silêncio rejeitado.
+- Equipe HEAD documental: `c86969ce51fb252206a3957a43f1c54d7d9513e3`; último código validado permanece `1ef138fb87edc9ffb5975865c69ba8d89b19437a`; Windows build #2950 / run `47998947125`: COMPLETED/SUCCESS, jobs cloud e build aprovados.
+- Equipe artefatos #2950: Windows x64 ID `16140602747` (88,101,850 bytes); portable ID `16140327309` (88,101,025 bytes); installer ID `16140756030` (62,617,484 bytes). Não expirados na consulta; expiração 2027-03-08.
+- `TurboLyricsLocalService.cs`, `MVocalToolkitResultParser.cs` e workflow de compatibilidade são idênticos nas duas branches. Arquivos de UI, Ajuda, parser CTC e testes diferem intencionalmente/por histórico; preservar os dois layouts.
+- O teste CPU Windows é evidência de carregamento do modelo e controle negativo, não prova de precisão em música cantada. Score musical permanece 92/100. Corpus PT-BR autorizado, duas anotações independentes por gravação, adjudicação e teste físico Windows/Holyrics continuam pendentes.
+
+**Pré-registro J12 — instalação transacional do runtime Turbo-Lyrics**
+- Pedido do usuário: continuar os lotes e gerar ações concretas no GitHub.
+- Proposta técnica do agente: substituir a preparação destrutiva atual (`python -m venv --clear` diretamente sobre o ambiente final) por staging isolado, smoke-test antes da promoção, troca com rollback, manifesto atualizado por operação atômica e limpeza segura. Serializar preparação/upgrade e alinhamento para não trocar o ambiente enquanto há job ativo.
+- Arquivos planejados: `src/Lyravoxen.Desktop/Services/TurboLyricsLocalService.cs`, novo helper de promoção transacional, `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj`, `tests/Lyravoxen.OfflineTests/Program.cs`, Ajuda/F1 somente se a UX/estado observável mudar.
+- Critério: falha no staging ou no manifesto deve preservar o runtime anterior; instalação nova deve só ser marcada verified após o smoke-test; cancelamento/timeout não pode deixar runtime parcial ativo; teste offline cobre promoção, rollback e staging inválido. Não alterar XAML/layout, player ou timeline ao vivo.
+- Decisão: pré-registro autorizado pelo pedido amplo de execução contínua; detalhes de arquitetura permanecem proposta técnica até implementação e validação.
+- Próximo: implementar primeiro em Equipe e Principal em commits separados; não fazer push enquanto CI da respectiva branch estiver ativa. Manter score 92/100.
+
+**Protocolo de continuidade**
+- Ao receber nova compilação, buscar os runs mais recentes de ambas as branches, conferir SHA/jobs/logs/artefatos e ler AGENTS/retomada/memória/roadmaps antes de editar.
+- Não pedir que o usuário copie comandos. Não emitir comando de retomada ao final da conversa.
+- Avançar lotes independentes até o limite operacional, sem loops infinitos, sem builds redundantes e sem comprometer layouts/funcionalidades aprovados.
+
+
+## J12 — diagnóstico da primeira CI e correção de fixture (08/12/2026)
+- Commit J12 inicial Equipe `cbf94bd25a33c02a6a591ccd82297fe93651ef60`, run Windows #2952 / `48001471213`: cloud-worker-tests FAILURE no teste offline; build foi skipped. Principal commit `d9d808e835833cfe2bfee3bad42092bd4d95152e`, run #2953 / `48001585959`: mesma falha no teste offline; build skipped.
+- Causa confirmada no log: `AtomicRuntimePromotion.Promote` rejeitou o fixture porque os diretórios active e staging do teste estavam em pastas-pai diferentes. O runtime real cria ambos sob `TurboLyricsSetupService.Root`, portanto o helper exige mesma pasta-pai para garantir promoção no mesmo volume.
+- Todos os grupos de testes offline executados antes do novo teste J12 passaram; a falha é específica do fixture recém-adicionado. Não declarar J12 aprovado.
+- Correção pré-registrada: reorganizar os diretórios de sucesso e rollback do teste sob uma pasta-pai comum, mantendo o caso de staging ausente e o caso de falha na promoção do manifesto. Não remover a proteção do helper.
+- Workflows CPU compatibility Equipe #6 / `48001471192` e Principal #7 / `48001586006` continuam independentes (concurrency cancel-in-progress=false) e estavam em execução na última consulta; preservar e acompanhar.
+- Após corrigir os fixtures, validar CI completa e CPU compatibility; atualizar este registro com os resultados terminais.
+
+
+## Próximo lote proposto — J13 dependências reproduzíveis
+- J12 está em validação CI nas duas branches após correção do fixture de staging; os testes offline avançaram além da etapa que havia falhado.
+- Workflow CPU compatibility Equipe #6 / `48001471192` e Principal #7 / `48001586006` concluíram SUCCESS. Os testes comprovam instalação/carregamento do checkpoint em Windows CPU e controle negativo; não comprovam precisão em canto.
+- Próxima proposta: congelar versões reais de dependências Python, registrar snapshot/sha no manifesto e validar integridade/reparo offline. As versões devem ser extraídas dos logs atuais antes de codificar, não copiadas por suposição.
+- Não iniciar J13 até J12 obter CI Windows SUCCESS nos dois SHAs e os artefatos correspondentes; preservar o estado em andamento.
+
+
+## J12 — segunda causa identificada na CI Windows (08/12/2026)
+- Correção dos fixtures confirmada: OfflineTests passou em ambas as branches nos runs #2954/#2955.
+- Cloud-worker-tests COMPLETED/SUCCESS nos dois runs; Help coverage, testes de formulário e página remota móvel passaram.
+- Build Windows #2954 Equipe / `48001844151` e #2955 Principal / `48001864311` falharam no compile por ausência de `using System.IO;` em `AtomicRuntimePromotion.cs` (`File`, `Directory`, `FileNotFoundException` não resolvidos). Causa localizada e limitada ao novo helper; não há evidência de regressão em layouts ou outras áreas.
+- Próxima correção pré-registrada: adicionar imports explícitos `System.IO` e `System.Linq` ao helper (não depender de implicit usings do projeto WPF), repetir uma compilação por branch e validar artefatos. Manter warnings preexistentes fora do escopo.
+- CPU compatibility Equipe #6 / `48001471192` e Principal #7 / `48001586006`: SUCCESS, com modelo CTC PT-BR carregado em CPU, FFmpeg/WAV decode e controle negativo de silêncio rejeitado.
+
+
+## Próximo lote proposto — J14 recuperação de promoção interrompida
+- Após J12/J13, cobrir quedas de processo/energia durante renomeações de runtime/manifesto. O mecanismo atual faz rollback para exceções capturadas no processo; J14 adicionará recuperação de pares `.rollback-<id>` após reinício.
+- Preservar sempre a última cópia íntegra; não remover backup órfão sem validar runtime ativo e manifesto.
+- Pré-condição: J12 CI aprovada nas duas variantes. Nenhum avanço de score musical por esse lote.
+
+
+## Evidência concreta para J13 — Windows CPU compatibility #6/#7
+Ambas as execuções (#6 Equipe e #7 Principal) usaram Python 3.11.9 x64 e pip 26.3, resolveram o mesmo conjunto:
+- torch 2.15.0+cpu; numpy 1.26.4; soxr 1.2.0
+- faster-whisper 1.2.1; transformers 4.57.6; turbo-lyrics 0.1.0
+- ctranslate2 4.9.2; onnxruntime 1.32.0; av 18.1.1
+- huggingface-hub 0.36.2; tokenizers 0.22.2; safetensors 0.8.0
+- protobuf 7.36.2; flatbuffers 25.12.19; fsspec 2026.9.0
+- MarkupSafe 3.0.4; Jinja2 3.1.6; filelock 4.3.3; setuptools 84.2.1
+- certifi 2026.11.20; charset-normalizer 3.5.3; colorama 0.4.6; idna 3.21; requests 2.34.2; urllib3 2.8.0
+- mpmath 1.3.0; networkx 3.6.1; sympy 1.14.0; packaging 26.4; PyYAML 6.0.4; regex 2026.12.6; tqdm 4.70.1
+Esta lista é o conjunto observado nos logs dos dois runners, não uma alegação de hash/wheel lock ainda. J13 deve materializar lock exato, verificar disponibilidade dos wheels e capturar `pip freeze --all`/SHA no manifesto.
+
+
+## J12 concluído — CI e artefatos aprovados (08/12/2026)
+- Código J12 Equipe: `4a30f195fe827d5e2a77572f72f2f7964a9a9cd8`.
+- Windows build #2956 / run `48002525685`: COMPLETED/SUCCESS; `cloud-worker-tests` e `build` SUCCESS. OfflineTests, C# static checks, Help coverage, parity, source assets, evaluator, Worker, formulário público e página remota móvel passaram.
+- Artefatos Equipe #2956:
+  - Windows x64 ID `16140554635`, 88,104,097 bytes, SHA-256 `e5b016277f52d9470dd4e7a9e1d4620365c72b0b9569739fd04d4498a688e576`.
+  - Portable ID `16141422809`, 88,102,683 bytes, SHA-256 `c0f7ad7e71824cf7deae80ed86107d94fc56debb783dac4512c9d2e91f794314`.
+  - Installer ID `16141477885`, 62,616,757 bytes, SHA-256 `404674bfd0273d2868fb4983a6f761dbc430f8e47251bc15f3a991e32c779142`.
+- CPU compatibility Equipe #6 / run `48001471192`: COMPLETED/SUCCESS; modelo CTC PT-BR carregado, FFmpeg/WAV decode e silêncio rejeitado.
+- J12: ambiente staging, smoke test antes da promoção, backup/rollback, manifesto transacional e gate compartilhado entre preparação/alinhamento implementados; fixture de testes corrigido; imports explícitos corrigidos. CI não substitui teste físico de atualização/rollback em PC real.
+- Score musical permanece 92/100; não há corpus cantado autorizado nem benchmark adjudicado.
+- Próximo: iniciar J13 (lock de dependências e proveniência) somente com versões observadas em #6/#7, sem atualizar versões por inferência.
+
+
+
+## J13 — implementação enviada e validação lock-specific em andamento (08/12/2026)
+- Código J13 Equipe: `bdcf74827984f59ca7f1fafded803e61dd19c9bf`; adiciona lock Windows CPU exato, recurso embarcado, validação de versões, snapshot `pip freeze --all`, SHA-256 no manifesto schema 2 e detecção de lock/snapshot adulterados.
+- Windows build #2958 / run `48005654506`: COMPLETED/SUCCESS, ambos os jobs aprovados. Artefatos:
+  - Windows x64 ID `16144125026`, 88,107,552 bytes, SHA-256 `e5abeb2847e3a2a849130c2828ecc6a7b3e2591dea342613e3b931240b44f4d5`.
+  - Portable ID `16143501542`, 88,105,361 bytes, SHA-256 `0c6f5ca49ee0d0e151ec148deeac4ed0c5ab7b21cac99d1c5fa1df1cb0349ba4`.
+  - Installer ID `16143296648`, 62,618,072 bytes, SHA-256 `503d4768051c77c64d5ba2b2d7b6096f6bffccaf17f10a360169b199a4a4055c`.
+- CPU compatibility #8 / run `48005654660`: SUCCESS, porém ainda executou o workflow antigo (dependências por faixa no Python global), portanto não valida o novo lock.
+- Workflow CPU atualizado para consumir o lock no venv aninhado, validar todas as versões e carregar o modelo nesse mesmo ambiente. Commit de workflow: `79d59bc72b8bf5e93b2e592af50bf1b3b69bd317`.
+- Execuções lock-specific atuais: Windows build #2960 / `48006521577` e CPU compatibility #10 / `48006521582`, ambas IN_PROGRESS na última consulta. Não marcar J13 concluído até ambas terminarem com sucesso e artefatos serem inspecionados.
+
+
+## J13 — dependência ausente identificada no lock-specific Windows CPU #10
+- CPU compatibility #10 / run `48006521582` falhou ao carregar CTC porque o lock não continha `typing-extensions==4.16.0`; logs mostram que huggingface-hub 0.36.2 e torch 2.15.0+cpu exigem esse pacote.
+- A etapa de validação de versões imprimiu sucesso porque o lock omisso não era detectado; `pip check` imprimiu a dependência ausente, mas o PowerShell não propagou o código de saída do processo nativo antes de seguir para o modelo.
+- Correção pré-registrada: incluir `typing-extensions==4.16.0` no lock, validar o pacote na lista e fazer cada chamada pip do workflow verificar `$LASTEXITCODE` imediatamente. Não confiar apenas em `$ErrorActionPreference` para comandos nativos.
+- CPU compatibility Principal #11 / `48006545930` ainda estava em execução na última consulta; acompanhar seu resultado. Build Windows #2960 / `48006521577` também estava em andamento; não fazer novo push até terminar, pois a concorrência de build cancela execuções anteriores.
+- J13 não está aprovado até lock + `pip check` + carga de modelo em venv aninhado passarem nas duas variantes.
+
+
+## J13 — lock específico validado em Windows CPU (08/12/2026)
+- CPU compatibility Equipe #12 / run `48007390931`: COMPLETED/SUCCESS usando venv aninhado e lock do repositório. Logs confirmam pip 26.3, todas as versões do lock incluindo `typing-extensions==4.16.0`, `WINDOWS_CPU_DEPENDENCY_LOCK_OK`, `WINDOWS_CPU_TURBO_LYRICS_MODEL_LOAD_OK`, `WINDOWS_FFMPEG_WAV_DECODE_OK` e `WINDOWS_SILENCE_NEGATIVE_CONTROL_REJECTED`.
+- CPU compatibility Principal #13 / run `48007473291`: COMPLETED/SUCCESS com os mesmos sinais de validação e mesmas versões.
+- O PowerShell agora verifica `$LASTEXITCODE` após cada instalação e `pip check`; o teste offline também confirma que o lock contém `typing-extensions==4.16.0`.
+- Gates CPU/lock J13 passaram nas duas variantes. Windows builds lock-specific #2962 / `48007390581` e #2963 / `48007473252` ainda estavam em execução na última consulta; aguardar sucesso e inspecionar os seis artefatos antes de fechar J13.
+
+
+## J13 concluído — lock de dependências e proveniência validados (08/12/2026)
+- Código final Equipe: `5fcee874ff5590dfae663269845b208715097de0`.
+- CPU compatibility #12 / run `48007390931`: COMPLETED/SUCCESS no venv aninhado, com lock versionado, pip 26.3, `typing-extensions==4.16.0`, validação de todas as versões, pip check, carregamento CTC PT-BR, FFmpeg/WAV e rejeição de silêncio.
+- Windows build #2962 / run `48007390581`: COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS.
+- Artefatos Equipe #2962:
+  - Windows x64 ID `16144615788`, 88,107,549 bytes, SHA-256 `fe3fd8f0eb7959f6517557db1545bd855e9f2b2919c5d3749585a9ad6979be55`.
+  - Portable ID `16144058645`, 88,105,478 bytes, SHA-256 `ca02e5eb2692feb8b9482b2d8fe44e8e1b04d15eb22ebcb6c74fa32955331d19`.
+  - Installer ID `16144741090`, 62,618,903 bytes, SHA-256 `6a852fb5ceca51e31f4bac7aa625aa2b6ce44a931fbf6f2aac631a20667f6618`.
+- Manifest schema 2 registra SHA-256 do lock e snapshot `pip freeze --all`, além do perfil CPython 3.11 / Windows x64 / pip 26.3. `IsPrepared` recusa lock/snapshot ausentes ou alterados.
+- O workflow de compatibilidade foi atualizado para usar o mesmo venv aninhado do aplicativo, lock versionado e checagem explícita de exit codes.
+- J13 aprovado nas gates CI/CPU; não representa prova de precisão acústica em canto real. Score permanece 92/100.
+- Próximo lote: J14 recuperação após interrupção no meio da promoção transacional; pré-registrado, ainda não implementado.
+
+
+
+## J14 — correção de compilação pré-registrada (08/12/2026)
+- Windows build #2964 / run `48008826211` falhou no OfflineTests antes do build Windows: `TurboLyricsRuntimeManifest` expõe a propriedade `Version`, não `EngineVersion`. O novo método `IsRecoverableRuntimePair` usou o nome incorreto.
+- Correção limitada: comparar `manifest.Version == EngineVersion`; manter a validação de source commit, modelo, Python, lock e snapshot.
+- CPU compatibility Equipe #14 / run `48008826314` permanece em execução e não compila o C# helper; acompanhar separadamente.
+- Não declarar J14 aprovado até testes offline e Windows build passarem nas duas branches, além de verificar cenários de recuperação.
+
+
+## J14 — recuperação após interrupção implementada; validação parcial
+- Código Equipe: `a3b76796e86dbfedaa75051fd97e6745596a482c`; correção do nome da propriedade do manifesto aplicada (`Version`).
+- Run Windows #2966 / `48009496821`: cloud-worker-tests COMPLETED/SUCCESS; OfflineTests passou incluindo cenários J14 (runtime novo inválido em quarentena, restauração de manifesto isolado, limpeza segura quando ativo íntegro e preservação de backup incompleto). Job build Windows ainda estava em execução.
+- CPU compatibility #16 / `48009496705`: COMPLETED/SUCCESS, lock, modelo CTC, FFmpeg/WAV e controle negativo.
+- J14 ainda precisa de build Windows aprovado e validação específica do filesystem Windows.
+
+## Lote J15 — executar testes transacionais também no Windows
+- Acrescentar ao job Windows build uma execução de `tests/Lyravoxen.OfflineTests` em Windows antes de publicar artefatos.
+- Cobrir as mesmas operações de rename/move, quarentena e recuperação no filesystem Windows/NTFS, além do teste Ubuntu já existente.
+- Não alterar layout nem código funcional; gate adicional de compatibilidade Windows.
+
+
+## J15 — gate transacional nativo Windows/NTFS pré-registrado (08/12/2026)
+- Pedido do usuário: prosseguir com o máximo de lotes técnicos possíveis, sem reiniciar o projeto nem repetir validações já aprovadas.
+- Evidência verificada: J14 em Principal no código `4d9c1cfb7e9cc147e31f1ad653106ef3dff2421a`, Windows build #2967/run `48009531319` SUCCESS e CPU compatibility #17/run `48009531662` SUCCESS. Equipe no código `a3b76796e86dbfedaa75051fd97e6745596a482c`, Windows build #2966/run `48009496821` SUCCESS e CPU compatibility #16/run `48009496705` SUCCESS.
+- Artefatos Principais do run #2967: Windows ID `16145490501` (88,082,245 bytes, sha256 `c60f448ba06ee7e143ab0cbf3d18bba802fd4eff12ddb5c61c7432bca8bb60e7`); portable ID `16143999196` (88,082,320 bytes, sha256 `3fc393cff72d08328255e8c98d0e208af74cce0f9174538fabbdfc37e3dd3dad`); installer ID `16145301638` (62,603,198 bytes, sha256 `32fc7e9dd06e52311f01954e4c1007fa011a6bf7c1f55c7ec770031a63a67c26`).
+- Artefatos Equipe do run #2966: Windows ID `16145082935` (88,109,508 bytes, sha256 `5a98a6a2982d2c18e75ed8cadd18d4144345a920aa063af1df8ab9251ac59e7f`); portable ID `16145425912` (88,107,254 bytes, sha256 `4e08a0a1f252ee51e86f3385057ec3a712faa83dd050a139ed13eb8a088dee11`); installer ID `16145690751` (62,617,256 bytes, sha256 `ca26a90cfb7c9b441704f38068fca35b776f0008db09d957dcb9130ba9c9bb7a`). Todos não expirados na consulta.
+- J14 teve os cenários de recuperação aprovados no OfflineTests executado em Ubuntu; CPU workflow Windows provou o carregamento do modelo/FFmpeg/controle negativo, não a recuperação NTFS.
+- Gap confirmado: `.github/workflows/windows-build.yml` executa OfflineTests apenas em `cloud-worker-tests` Ubuntu. O job `build` Windows compila WPF e TimelineTests, mas não executa OfflineTests nativamente.
+- J15 proposto: adicionar ao job Windows build, imediatamente após Setup .NET/Restore ou antes do publish, `dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj -c Release`, com nome explícito de passo. Isso exercita System.IO directory/file moves, rollback e quarentena em Windows/NTFS. Não alterar produção, XAML, player, layout ou timeline.
+- Fazer alteração primeiro nesta branch por commit documental; depois implementar em cada branch oficial sequencialmente, aguardando CI de uma antes de iniciar a outra por causa de concurrency cancel-in-progress=true. Validar Windows build e os três artefatos em ambas; o teste Ubuntu existente permanece.
+- Não elevar score musical (permanece 92/100). Nenhum corpus cantado PT-BR adjudicado nem teste físico Windows/Holyrics foi realizado.
+
+
+## Estado de retomada — J15 (08/12/2026)
+- J14 concluído nas gates CI e CPU das duas variantes: Principal SHA `4d9c1cfb7e9cc147e31f1ad653106ef3dff2421a` / Windows #2967 `48009531319` SUCCESS / CPU #17 `48009531662` SUCCESS; Equipe SHA de código `a3b76796e86dbfedaa75051fd97e6745596a482c` / Windows #2966 `48009496821` SUCCESS / CPU #16 `48009496705` SUCCESS.
+- Os seis artefatos dos dois runs foram confirmados e não expirados; lista completa de IDs, tamanhos e SHA-256 em MEMORIA_CONTINUA.md, na seção J15.
+- Pendência técnica: OfflineTests J14 roda em Ubuntu, não em Windows. J15 adicionará o mesmo comando ao job Windows para comprovar rename/move/quarentena no NTFS. Não alterar código de produção ou layouts.
+- Próximo: registrar J15 antes do código; implementar workflow gate em Equipe e Principal sequencialmente; confirmar jobs/artefatos em ambas.
+- Score musical permanece 92/100; corpus acústico PT-BR autorizado/adjudicado e teste físico Windows/Holyrics pendentes.
+
+ 
+## Estado atual — após J15 / início de J16 (08/12/2026)
+- J15 concluído nas duas variantes: Equipe #2968/run `48029447662`, SHA `05809678cb8dd39b5247872c4c30f927e54af3da`, SUCCESS; Principal #2969/run `48029455658`, SHA `398b7cf3aa263b0a5ad43e1dd6ff95160cb0f488`, SUCCESS. O passo transacional Windows/NTFS passou nos dois.
+- Seis artefatos J15 confirmados; IDs, tamanhos e SHA-256 registrados em MEMORIA_CONTINUA.md.
+- Próxima etapa J16: testes adversariais de recuperação (suffix mismatch, vários candidatos, orphan manifest e nenhum par válido), apenas em OfflineTests/Program.cs inicialmente; não alterar produção/layout.
+- Implementação J16 deve ser registrada antes do código e portada em Principal/Equipe; aguardar CI exata e artefatos de ambas.
+- Score musical 92/100; corpus de canto PT-BR adjudicado e aceite físico Windows/Holyrics seguem pendentes.
+
+ 
+## Próximo lote pré-registrado — J17
+- Dependência: J16 deve obter sucesso terminal nas duas variantes.
+- Validar topology de paths no helper de promoção: os dois diretórios e manifestos precisam estar no mesmo diretório-pai; rejeitar colisões de caminho antes de tocar no runtime.
+- Testar manifests externos e colisões, mantendo rollback/arquivos de runtime intactos em rejeições.
+- Alterar apenas AtomicRuntimePromotion.cs e OfflineTests/Program.cs; manter os layouts. Score musical 92/100.
+
+ 
+## Estado atual — J16 fechado / J17 em execução (08/12/2026)
+- J16 SUCCESS nas duas variantes: Equipe SHA `9478b0fe246ece2b36e1885e4663e3029590f07b`, run #2970 `48071437950`; Principal SHA `21fe6c950ab4005dae52825e681618b3114eb1b2`, run #2971 `48071449185`. Ubuntu e Windows NTFS, build, timeline e artefatos passaram.
+- Seis artefatos J16 com IDs e SHA-256 registrados em MEMORIA_CONTINUA.md; não expirados na consulta.
+- J17: implementar guard de topologia de caminhos em AtomicRuntimePromotion e testes de rejeição de manifestos externos/caminhos colidentes, preservando estado. Alterar somente helper e OfflineTests, em ambas as branches.
+- Score musical continua 92/100; precisão acústica real e aceite físico Windows/Holyrics permanecem pendentes.
+
+ 
+## Próximo lote pré-registrado — J18
+- Dependência J17 aprovada nas duas variantes.
+- Corrigir limpeza pós-promoção para apagar somente backup completo (diretório + manifesto correspondente), mantendo artefatos órfãos/incompletos; se a remoção de uma metade falhar, não apagar a outra.
+- Testar promoção válida com diretório ativo sem manifesto e com manifesto ativo sem diretório, provando preservação do material incompleto.
+- Alterar somente AtomicRuntimePromotion.cs e OfflineTests/Program.cs; manter score 92/100.
+
+ 
+## Estado atual — J17 fechado / J18 em execução (08/12/2026)
+- J17 SUCCESS: Equipe SHA `e8498ef69f07c362c88b778ecacc571b9d4d95da` / run #2973 `48072881316`; Principal SHA `0bc98969b95c3ca162a67bed572fdc49174f65c2` / run #2975 `48072903839`. Ubuntu, Windows NTFS, build, timeline e os seis artefatos passaram.
+- Artefatos J17, IDs, tamanhos e SHA-256 estão registrados em MEMORIA_CONTINUA.md.
+- J18: preservar backups incompletos após promoção e só limpar par com diretório + manifesto correspondentes; teste de diretório órfão e manifesto órfão. Alterações só no helper e OfflineTests, nas duas variantes.
+- Score musical permanece 92/100.
+
+
+## Portagem J19/J20 para a variante Equipe — aguardando CI (08/12/2026)
+- Commit de código Equipe: 3968ce840361ab9b465d0e164e3cc90eea53923d.
+- Portados seletivamente: retenção fail-safe de backups completos/incompletos no AtomicRuntimePromotion (J19); AsyncSemaphoreLease; RuntimeModelPathGuard; proteção contra reparse points na fingerprint de diretórios; integração do lease no PrepareAsync/AlignReferenceAsync; testes offline de cancelamento/serialização/path traversal; csproj de OfflineTests.
+- Ajustado o teste de recuperação que antes esperava apagar o backup rollback mesmo com runtime ativo válido. Agora o teste exige preservação integral do par de backup e manifesto órfão.
+- Nenhum XAML, recurso visual, posição de navegação, player, timeline, Main ou APK foi alterado. A variante Equipe mantém a lateral direita.
+- Status: código commitado, mas ainda não declarado aprovado. Aguardar Windows build, OfflineTests Ubuntu/NTFS, timeline e artefatos da própria branch Equipe.
+- Score musical permanece 92/100; as mudanças são confiabilidade do runtime, não evidência acústica.
