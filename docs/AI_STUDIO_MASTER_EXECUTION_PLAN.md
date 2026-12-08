@@ -343,3 +343,12 @@ Ao receber uma compilação/log novo, verificar novamente os dois branches e ini
 - Validar o snapshot antes da promoção; detectar runtime alterado/incompleto e oferecer reparar em staging sem apagar o motor ativo.
 - Testar versões incompatíveis, dependência ausente, manifesto adulterado, upgrade com rollback e execução offline após instalação.
 - Não elevar score musical: pinning/reprodutibilidade não demonstra precisão de canto.
+
+
+## Lote J14 — recuperação após interrupção durante promoção
+- Recuperar runtime/manifesto se o processo ou Windows for interrompido entre renomeações da promoção J12.
+- Correlacionar diretório e manifesto `.rollback-<id>`; só restaurar pares completos e validar hashes/manifesto antes de marcar runtime preparado.
+- Se o ativo estiver válido, preservar ativo e limpar backups órfãos somente após confirmação; se estiver incompleto, restaurar backup íntegro e mover restos para quarentena, sem apagar automaticamente.
+- Não restaurar um diretório sem o manifesto correspondente; não escolher backup por nome apenas; nunca apagar a única cópia íntegra.
+- Executar recuperação sob o mesmo gate que protege preparação e alinhamento; testes simulam interrupções antes/depois da troca do diretório, antes/depois do manifesto e durante limpeza.
+- J14 depende de J12 aprovado nas duas variantes. Não alterar UI/layout nem timeline ao vivo.
