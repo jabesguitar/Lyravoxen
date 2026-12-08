@@ -2160,3 +2160,10 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Validar topology de paths no helper de promoção: os dois diretórios e manifestos precisam estar no mesmo diretório-pai; rejeitar colisões de caminho antes de tocar no runtime.
 - Testar manifests externos e colisões, mantendo rollback/arquivos de runtime intactos em rejeições.
 - Alterar apenas AtomicRuntimePromotion.cs e OfflineTests/Program.cs; manter os layouts. Score musical 92/100.
+
+ 
+## Estado atual — J16 fechado / J17 em execução (08/12/2026)
+- J16 SUCCESS nas duas variantes: Equipe SHA `9478b0fe246ece2b36e1885e4663e3029590f07b`, run #2970 `48071437950`; Principal SHA `21fe6c950ab4005dae52825e681618b3114eb1b2`, run #2971 `48071449185`. Ubuntu e Windows NTFS, build, timeline e artefatos passaram.
+- Seis artefatos J16 com IDs e SHA-256 registrados em MEMORIA_CONTINUA.md; não expirados na consulta.
+- J17: implementar guard de topologia de caminhos em AtomicRuntimePromotion e testes de rejeição de manifestos externos/caminhos colidentes, preservando estado. Alterar somente helper e OfflineTests, em ambas as branches.
+- Score musical continua 92/100; precisão acústica real e aceite físico Windows/Holyrics permanecem pendentes.
