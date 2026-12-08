@@ -116,9 +116,10 @@ static void TestInterruptedRuntimePromotionRecovery(string root)
     File.WriteAllText(staleManifest, "old");
     var orphanManifest = validManifest + ".rollback-orphan-without-directory";
     File.WriteAllText(orphanManifest, "orphan");
-    var cleaned = AtomicRuntimePromotion.RecoverInterruptedPromotion(validRuntime, validManifest, PairValid, () => PairValid(validRuntime, validManifest));
-    Assert(cleaned && PairValid(validRuntime, validManifest) && !Directory.Exists(staleBackup) && !File.Exists(staleManifest) && File.Exists(orphanManifest),
-        "J16 limpa somente backup completo e preserva manifesto órfão sem diretório");
+    var preserved = AtomicRuntimePromotion.RecoverInterruptedPromotion(validRuntime, validManifest, PairValid, () => PairValid(validRuntime, validManifest));
+    Assert(!preserved && PairValid(validRuntime, validManifest) &&
+           Directory.Exists(staleBackup) && File.Exists(staleManifest) && File.Exists(orphanManifest),
+        "J16 preserva todos os materiais de rollback quando o runtime ativo já é válido");
 
     var incompleteRoot = Path.Combine(root, "interrupted-incomplete-backup");
     Directory.CreateDirectory(incompleteRoot);
