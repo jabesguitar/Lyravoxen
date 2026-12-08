@@ -34,3 +34,18 @@ Toda funcionalidade, fluxo, correção ou melhoria adicionada/alterada na versã
 
 ## Critério de atualização
 Para cada novo commit Windows: registrar arquivo/feature, comportamento alterado, equivalente Android, gap, prioridade, branch/PR Android, testes unitários/instrumentados, CI/APK e eventual homologação física. Status só passa a paridade validada após testes do fluxo funcional, não pela mera existência de arquivo/classe.
+
+---
+## Regra vinculante do usuário — atualização contínua Windows → DeX (08/12/2026)
+
+Toda atualização funcional feita na versão Windows depois da criação do DeX deve ser auditada e portada para Android quando aplicável, incluindo correções, novos serviços, modelos, fluxos, tecnologias e recursos como MyA. Registrar cada SHA Windows, arquivos, comportamento, gap Android, branch/PR, testes, CI, APK e homologação. Esta regra não autoriza alterar Windows.
+
+Ao reutilizar conceitos visuais do Windows, usar exclusivamente o layout Windows novo. Nunca usar o layout antigo. O shell Android/DesktopWorkspace/DeX já preparado deve permanecer quando for a melhor solução; não copiar geometria WPF cegamente. Considerar as duas variantes novas Windows: Principal/Original (navegação esquerda) e Equipe (navegação direita), mantendo equivalência funcional.
+
+### Nova diferença identificada — J23 (08/12/2026)
+
+| Windows — evidência | Android — evidência | Estado | Próxima ação |
+|---|---|---|---|
+| Commit 36ce1a22a0532e1944239c4afc31b1ba969c0edb, branch feature/ai-sync-equipe-right: WordCue.SectionId, OccurrenceId, Layer; comparador usa chave section+occurrence+layer+token e rejeita identidade incompleta; evita cruzar refrões repetidos e backing/lead | Android possui apenas LyricTimingPolicy.kt em nível de bloco; não localizados WordCue, validator ou vocal alignment comparator | Gap confirmado | Lote SYNC-J23: portar modelo, validador, comparador diagnóstico e testes; fallback por token quando não houver metadados; exigir revisão humana; sem alterar Windows |
+
+Ver docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md para o checkpoint completo.
