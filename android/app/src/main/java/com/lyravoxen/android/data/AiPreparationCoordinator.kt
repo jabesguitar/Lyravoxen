@@ -159,10 +159,29 @@ class AiPreparationCoordinator<T>(
                 statusFeed.publish(status(job, AiPreparationStage.Identifying))
                 val plan = AiPreparationModePolicy.plan(job.mode)
 
+                if (plan.allowLocalLyricsLookup) {
+                    statusFeed.publish(status(job, AiPreparationStage.FindingLyrics,
+                        "Consultando biblioteca e fontes locais."))
+                    val local = localLyricsLookup(job.videoId)
+                    if (local != null) {
+                        statusFeed.publish(status(job, AiPreparationStage.LookingUpProfile))
+                        localProfileLookup(job.videoId)
+                        complete(job, local, "local-library")
+                        continue
+                    }
+                }
+
                 if (!job.force && cache != null) {
                     val cached = cache.read(job.videoId, job.mode)
                     if (cached != null) {
                         statusFeed.publish(status(job, AiPreparationStage.LookingUpProfile))
+                        localProfileLookup(job.videoId)
+                        complete(job, cached, "cache-local")
+                        continue
+                    }
+                }
+
+                statusFeed.publish(status(job, AiPreparationStage.LookingUpProfile))
                         localProfileLookup(job.videoId)
                         complete(job, cached, "cache-local")
                         continue
