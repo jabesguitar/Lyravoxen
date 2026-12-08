@@ -141,3 +141,11 @@ G1: executar benchmark e teste físico; somente então recalcular score.
 - Fontes prioritárias e arquitetura detalhadas em `docs/AI_PLATFORM_AND_UPGRADE_ROADMAP.md`, incluindo Singhouse/lyricsync, turbo-lyrics, sherpa-onnx, whisper.cpp, faster-whisper, MMS_FA, Qwen3-ASR/utasub, MOSS-Music, Chromaprint/AcoustID, MelBand/BS-RoFormer, Demucs, ComfyUI, Wan2.1, FFmpeg, ONNX Runtime, OpenVINO, TUF e Sigstore/Cosign.
 - Plano de lotes S0-S7, M1-M9, C1-C6, P1-P4 e V1-V6. Estado, critérios e pendências no roadmap.
 - Preservar Principal `feature/ai-sync-original-left` e Equipe `feature/ai-sync-equipe-right`; não alterar main, não fazer merge, não tocar Android/APK. Validar CI/build em ambas. Score continua 92/100 até evidências reais.
+
+
+### Fontes brasileiras adicionadas
+- mVocalToolkit (MIT no código; modelos com licenças individuais): https://github.com/Megageorgio/mVocalToolkit
+- UltraStarKaraokeMaker (Brasil/Fortaleza; código MIT; MMS_FA CC-BY-NC): https://github.com/walterfr/UltraStarKaraokeMaker
+- UFPAlign / FalaBrasil / UFPA (MIT, Linux only no upstream): https://github.com/falabrasil/ufpalign
+- FalaBrasil (kaldi-br, speech-datasets, annotator): https://github.com/falabrasil
+- BRAPA-DiffSinger (fonética PT-BR e síntese, não aligner): https://github.com/Team-BRAPA/BRAPA-DiffSinger
