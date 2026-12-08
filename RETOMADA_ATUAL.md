@@ -2091,3 +2091,18 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - CPU compatibility Principal #13 / run `48007473291`: COMPLETED/SUCCESS com os mesmos sinais de validação e mesmas versões.
 - O PowerShell agora verifica `$LASTEXITCODE` após cada instalação e `pip check`; o teste offline também confirma que o lock contém `typing-extensions==4.16.0`.
 - Gates CPU/lock J13 passaram nas duas variantes. Windows builds lock-specific #2962 / `48007390581` e #2963 / `48007473252` ainda estavam em execução na última consulta; aguardar sucesso e inspecionar os seis artefatos antes de fechar J13.
+
+
+## J13 concluído — lock de dependências e proveniência validados (08/12/2026)
+- Código final Equipe: `5fcee874ff5590dfae663269845b208715097de0`.
+- CPU compatibility #12 / run `48007390931`: COMPLETED/SUCCESS no venv aninhado, com lock versionado, pip 26.3, `typing-extensions==4.16.0`, validação de todas as versões, pip check, carregamento CTC PT-BR, FFmpeg/WAV e rejeição de silêncio.
+- Windows build #2962 / run `48007390581`: COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS.
+- Artefatos Equipe #2962:
+  - Windows x64 ID `16144615788`, 88,107,549 bytes, SHA-256 `fe3fd8f0eb7959f6517557db1545bd855e9f2b2919c5d3749585a9ad6979be55`.
+  - Portable ID `16144058645`, 88,105,478 bytes, SHA-256 `ca02e5eb2692feb8b9482b2d8fe44e8e1b04d15eb22ebcb6c74fa32955331d19`.
+  - Installer ID `16144741090`, 62,618,903 bytes, SHA-256 `6a852fb5ceca51e31f4bac7aa625aa2b6ce44a931fbf6f2aac631a20667f6618`.
+- Manifest schema 2 registra SHA-256 do lock e snapshot `pip freeze --all`, além do perfil CPython 3.11 / Windows x64 / pip 26.3. `IsPrepared` recusa lock/snapshot ausentes ou alterados.
+- O workflow de compatibilidade foi atualizado para usar o mesmo venv aninhado do aplicativo, lock versionado e checagem explícita de exit codes.
+- J13 aprovado nas gates CI/CPU; não representa prova de precisão acústica em canto real. Score permanece 92/100.
+- Próximo lote: J14 recuperação após interrupção no meio da promoção transacional; pré-registrado, ainda não implementado.
+
