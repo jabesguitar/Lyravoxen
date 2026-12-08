@@ -93,3 +93,13 @@ Fontes NuGet oficiais consultadas:
 - https://www.nuget.org/packages/Whisper.net.Runtime.NoAvx/1.8.1
 
 **Implicação U4:** a inclusão do pacote Whisper.net.Runtime.NoAvx na aplicação é um caminho real para CPUs sem AVX, mas a seleção correta precisa ser demonstrada em teste controlado/hardware antigo. O runtime padrão requer AVX, AVX2, FMA e F16C em x86/x64. O diagnóstico atual registra F16C em WhisperDiagnostics, porém o HardwareCapabilityProfile ainda não o expõe. Não afirmar fallback universal antes de validar a ordem de seleção do loader e um teste sem AVX real.
+
+
+## L2b — extensão uBlock Origin Lite verificada no tag exato (08/12/2026)
+
+- Repositório upstream: https://github.com/uBlockOrigin/uBOL-home
+- Ref usada pelo workflow: 2026.1124.1811
+- Arquivo upstream LICENSE encontrado no tag exato; SHA do blob Git: f288702d2fa16d3cdf0035b15a9fcbc552cd88e7.
+- O texto é GNU GPL versão 3 (GPL-3.0). Não é licença permissiva. A extensão é baixada e copiada sem modificação para o diretório Extensions/uBOLite no publish.
+- O workflow atual tenta baixar LICENSE para o diretório do pacote, mas converte falha em warning e segue o build. Isso é insuficiente para uma release: L6 deve tornar a ausência do arquivo um erro bloqueante, verificar a versão da extensão e registrar a origem/hash do ZIP e da licença. Revisar também se o pacote final preserva LICENSE e quais obrigações de distribuição/source correspondem ao pacote upstream exato.
+- Não foi confirmado por inspeção do ZIP final que o LICENSE tenha sido incluído nos artefatos #3082/#3083; apenas a existência do arquivo upstream no tag foi confirmada. Estado de distribuição: pending até verificar pacote final.
