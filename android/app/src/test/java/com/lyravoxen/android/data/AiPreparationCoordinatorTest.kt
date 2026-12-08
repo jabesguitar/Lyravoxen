@@ -207,8 +207,9 @@ class AiPreparationCoordinatorTest {
             assertEquals(AiPreparationStage.Ready, hybrid.await().stage)
             assertEquals(AiPreparationStage.Ready, revised.await().stage)
             assertEquals(3, calls.get())
-            assertTrue(observedPlans.any { !it.allowNetworkLookup })
-            assertTrue(observedPlans.any { it.allowNetworkLookup })
+            assertTrue(observedPlans.any { !it.allowNetworkLookup && it.allowLocalLyricsLookup })
+            assertTrue(observedPlans.any { it.allowNetworkLookup && it.allowLocalProfileLookup })
+            assertTrue(observedPlans.all { it.allowLocalProfileLookup })
         } finally {
             offline.close()
             hybrid.close()
