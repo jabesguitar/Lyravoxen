@@ -1623,7 +1623,7 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
 }
 
 
-static void TestHardwareCapabilitySnapshot()
+static void TestHardwareCapabilitySnapshot(string root)
 {
     var profile = HardwareCapabilityService.GetLocalProfile();
     var gc = GC.GetGCMemoryInfo();
@@ -1638,8 +1638,24 @@ static void TestHardwareCapabilitySnapshot()
         "U2a distingue orçamento e carga de memória do GC de RAM física livre");
     Assert(profile.MemoryLoadBytes >= 0 && profile.HighMemoryLoadThresholdBytes >= 0,
         "U2a não reporta métricas GC negativas");
-}
 
+    var existing = HardwareCapabilityService.GetStorageSnapshot(root);
+    Assert(existing.DirectoryExists, "U2b reconhece diretório de staging já existente");
+    Assert(existing.VolumeReady && existing.TotalSizeBytes > 0 &&
+           existing.AvailableFreeSpaceBytes >= 0 && existing.AvailableFreeSpaceBytes <= existing.TotalSizeBytes,
+        "U2b consulta volume pronto e métricas de espaço coerentes");
+
+    var missingPath = Path.Combine(root, "u2b-directory-must-not-be-created");
+    var missing = HardwareCapabilityService.GetStorageSnapshot(missingPath);
+    Assert(!missing.DirectoryExists && !Directory.Exists(missingPath),
+        "U2b diagnostica pasta ausente sem criar diretório");
+    Assert(missing.VolumeReady == existing.VolumeReady,
+        "U2b consulta o volume mesmo quando a pasta de staging ainda não existe");
+
+    var invalid = HardwareCapabilityService.GetStorageSnapshot("\\0");
+    Assert(!invalid.VolumeReady && invalid.FailureReason?.StartsWith("storage_query_failed_", StringComparison.Ordinal) == true,
+        "U2b converte caminho inválido em diagnóstico sem interromper o aplicativo");
+}
 static async Task TestAutonomousAlignmentOrchestrator(string root)
 {
     var audioPath = Path.Combine(root, "orchestrator-fixture.wav");
@@ -1692,7 +1708,7 @@ var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.Ne
 Directory.CreateDirectory(root);
 TestInterruptedRuntimePromotionRecovery(root);
 TestRuntimeDependencyLockContract(root);
-TestHardwareCapabilitySnapshot();
+TestHardwareCapabilitySnapshot(root);
 TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
