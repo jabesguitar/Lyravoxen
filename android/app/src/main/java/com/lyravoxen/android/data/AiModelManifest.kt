@@ -18,6 +18,9 @@ data class AiModelDescriptor(
     val minimumSdk: Int = 23,
     val recommendedRamBytes: Long,
     val quantized: Boolean,
+    val vocabularyFingerprint: String? = null,
+    val classCount: Int? = null,
+    val blankId: Int = 0,
     /** True only after singing PT-BR benchmarks, redistribution review and human validation. */
     val productionApproved: Boolean = false
 )
@@ -61,6 +64,14 @@ object AiModelManifestValidator {
             errors += "Model cannot lower the application's minimum API level."
         if (model.recommendedRamBytes !in 64L * MIB..8L * GIB)
             errors += "Model RAM requirement is outside the supported range."
+        if (model.engine == AiModelEngine.CTC_ONNX) {
+            if (model.vocabularyFingerprint == null ||
+                !Regex("^[a-fA-F0-9]{64}$").matches(model.vocabularyFingerprint)
+            ) errors += "CTC model requires the exact vocabulary SHA-256 fingerprint."
+            if (model.classCount == null || model.classCount <= 1 ||
+                model.blankId !in 0 until (model.classCount ?: 0)
+            ) errors += "CTC model requires a valid class count and blank ID."
+        }
         return AiModelManifestValidation(errors.isEmpty(), errors)
     }
 
