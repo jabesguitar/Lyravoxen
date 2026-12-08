@@ -2195,3 +2195,8 @@ Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs
 - O cliente foi ajustado conforme a API oficial: `POST /align` recebe `input.items`, `model`, `language` e `output.formats=[htk,textgrid,json]` com `return_labels=true`; jobs terminam com estado `done` (além de failed/cancelled), não `completed`.
 - Consulta de job usa long-poll curto `GET /jobs/{id}?wait=1` e expõe etapa/progresso no Estúdio IA. Cancelamento usa `POST /jobs/{id}/cancel`.
 - Fonte de contrato consultada: https://github.com/Megageorgio/mVocalToolkit/blob/main/docs/API.md (base 127.0.0.1:8765; idiomas/modelos, payload, formatos, jobs e estados documentados).
+
+
+## Última atualização de continuidade — 2026-12-08
+- mVocalToolkit payload corrigido conforme API oficial: service `00fb452c1d0c79815dcbe7114a0ab9e4d29857a1`; progresso/job status `2b4ce00df1160504c8b36657467e4e0556eec26c`; UI `19b7caee736843d7c22be0edd559495404054206` e progresso `ab7bff715e2f925d3dd3a219a28476b36d24aedb`.
+- CI Principal #2931 Run 47986979057 — em execução na última consulta.
