@@ -8,6 +8,9 @@ on:
     paths:
       - 'src/Lyravoxen.Desktop/Services/TurboLyricsLocalService.cs'
       - 'src/Lyravoxen.Desktop/Services/TurboLyricsAlignmentParser.cs'
+      - 'src/Lyravoxen.Desktop/Services/RuntimeDependencyLockContract.cs'
+      - 'src/Lyravoxen.Desktop/Services/turbo-lyrics-cpu-requirements.lock'
+      - 'src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj'
       - '.github/workflows/turbo-lyrics-windows-compat.yml'
   workflow_dispatch:
 
@@ -37,8 +40,9 @@ jobs:
           $base = Join-Path $env:RUNNER_TEMP "turbo-base-venv"
           $nested = Join-Path $env:RUNNER_TEMP "turbo-nested-venv"
           python -m venv $base
-          & "$base\Scripts\python.exe" -m venv --clear $nested
+          & "$base\Scripts\python.exe" -m venv $nested
           & "$nested\Scripts\python.exe" -c "import sys; assert sys.prefix != sys.base_prefix; print('NESTED_VENV_FROM_VENV_OK')"
+          Add-Content -Path $env:GITHUB_ENV -Value "TURBO_PYTHON=$nested\Scripts\python.exe"
 
       - name: Ensure FFmpeg is available for local audio decoding
         shell: pwsh
@@ -57,13 +61,33 @@ jobs:
           $env:PATH = "$ffmpegDirectory;$env:PATH"
           ffmpeg -version
 
-      - name: Install CPU dependencies and pinned turbo-lyrics source
+      - name: Install pinned CPU dependency lock and turbo-lyrics source
         shell: pwsh
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple "torch>=2.3,<3" "numpy>=1.26,<2" "soxr>=0.3" "faster-whisper>=1.1" "transformers>=4.40,<5"
-          python -m pip install --no-deps https://github.com/LoggeL/turbo-lyrics/archive/6b5229ff22b2fb6b2d8b35b542c282f034aff8f2.zip
-          python -m pip check
+          $lock = "src/Lyravoxen.Desktop/Services/turbo-lyrics-cpu-requirements.lock"
+          if (-not (Test-Path $lock)) { throw "Turbo-Lyrics dependency lock was not found." }
+          & $env:TURBO_PYTHON -m pip install --upgrade pip==26.3
+          & $env:TURBO_PYTHON -m pip install --no-deps --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r $lock
+          & $env:TURBO_PYTHON -m pip install --no-deps https://github.com/LoggeL/turbo-lyrics/archive/6b5229ff22b2fb6b2d8b35b542c282f034aff8f2.zip
+          & $env:TURBO_PYTHON -m pip check
+          @'
+          import importlib.metadata as metadata
+          import sys
+          from pathlib import Path
+          from packaging.requirements import Requirement
+
+          for raw in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
+              line = raw.strip()
+              if not line or line.startswith("#"):
+                  continue
+              requirement = Requirement(line)
+              installed = metadata.version(requirement.name)
+              if installed not in requirement.specifier:
+                  raise SystemExit(f"{requirement.name}: expected {requirement.specifier}, found {installed}")
+          if metadata.version("turbo-lyrics") != "0.1.0":
+              raise SystemExit("turbo-lyrics version mismatch")
+          print("WINDOWS_CPU_DEPENDENCY_LOCK_OK")
+          '@ | & $env:TURBO_PYTHON - $lock
 
       - name: Download pinned Portuguese checkpoint and load CTC model on Windows CPU
         shell: pwsh
@@ -121,4 +145,4 @@ jobs:
               raise
           except Exception as exc:
               print("WINDOWS_SILENCE_NEGATIVE_CONTROL_REJECTED_BY_EXCEPTION", type(exc).__name__)
-          '@ | python -
+          '@ | & $env:TURBO_PYTHON -
