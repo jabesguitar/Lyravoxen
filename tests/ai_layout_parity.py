@@ -57,6 +57,13 @@ for relative in [
     if not (SRC / relative).is_file():
         raise AssertionError(f"serviço/modelo do motor ausente: {relative}")
 
+require("src/Lyravoxen.Desktop/Services/ComfyUiLocalService.cs",
+        "QueueImageGenerationAsync", "QueueWanTextToVideoAsync",
+        "GetCheckpointNamesAsync", "CheckWanModelsAsync", "PostAsJsonAsync")
+require("src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs",
+        "QueueImageGenerationAsync", "QueueWanTextToVideoAsync",
+        "DownloadVerifiedAssetAsync", "ComfyUiLocalService.CheckAsync")
+
 require("src/Lyravoxen.Desktop/Services/LiveAudioTranscriptionService.cs",
         "await foreach (var segment in _segments.ReadAllAsync())",
         "_segments.Complete()", "await _worker.ConfigureAwait(false)",
