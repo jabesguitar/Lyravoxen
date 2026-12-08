@@ -2748,3 +2748,11 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Run final #3082 / 48184125619 / SHA 5b095d39b1ddb21a508ebf1f77a0b039468b631e: em andamento na última consulta; cloud-worker-tests executava a etapa de Playwright mobile remote page; nenhum resultado terminal ainda.
 - A implementação é diagnóstico passivo: raiz do volume, existência da pasta, estado pronto, espaço livre/total e reason code; não cria diretórios. Testes cobrem diretório existente, caminho ausente sem criação e caminho com NUL.
 - Não portar para Principal até CI final Equipe SUCCESS. Se falhar, ler o step exato e corrigir a causa; preservar csproj e layout.
+
+
+## U2b — Equipe CI aprovada; portagem Principal liberada (08/12/2026)
+- Run final Equipe #3082 / 48184125619 / SHA 5b095d39b1ddb21a508ebf1f77a0b039468b631e: COMPLETED / SUCCESS. Jobs cloud-worker-tests e build SUCCESS.
+- Artefatos do run #3082: app x64 16228452151 (88,170,923 bytes); portable 16229345329 (88,168,815 bytes); instalador 16226889056 (62,652,624 bytes). Artefatos gerados e não expirados no momento da consulta.
+- U2b validado na Equipe: StorageCapabilitySnapshot e GetStorageSnapshot consultam raiz do volume, existência do diretório, estado pronto, espaço livre/total e reason code; não criam pasta. Testes incluem caminho existente, staging inexistente sem efeito colateral e caminho com NUL.
+- Run #3081 / 48184070696 foi cancelado pelo ajuste do fixture; não conta como falha/sucesso. Run #3082 é o resultado terminal.
+- Próxima ação: portar seletivamente o mesmo contrato/testes para Principal, preservando seu csproj e layout; depois CI completa na Principal. U2c e U3 ficam aguardando esta portagem dupla.
