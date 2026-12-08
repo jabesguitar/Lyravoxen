@@ -270,3 +270,11 @@ Auditoria GitHub:
 - Equipe #2826: falha isolada em `tests/js/phone.test.mjs`, assertion de sincronização exata (217 ok, 1 falha); build não executado por dependência.
 - A investigação aponta condição de corrida no teste: o estado inicial oculto de `confirmbox` satisfaz a espera antes de `pollLive()` renderizar o status. Pré-registrado aguardar o texto do status no DOM. Não altera separação vocal, alinhador, runtime, launch ou layout.
 - Score permanece 92/100; testes UI não substituem benchmark acústico.
+
+
+## Validação Windows Equipe — CI #2828 (2026-12-08)
+- Run `47977289282`, SHA `77e75e4c1364e5e2ff93fbb93efc2aee85dcaaa9`: `cloud-worker-tests` e `build` COMPLETED/SUCCESS.
+- Testes remotos móveis passaram após corrigir a espera assíncrona no Playwright; build Windows e três artefatos publicados: x64 ID `16131695872`, portable ID `16131277285`, installer ID `16131720834`.
+- Nenhuma mudança em separação vocal, engine, XAML ou geometria. O ajuste é somente de sincronização do teste.
+- A tela de abertura precisa de confirmação: o workflow continua gerando splash compacto, enquanto existem assets Windows 1920x1080 e oficial 1080x1920 não referenciados. Não tratar como entrega visual final até resolver.
+- Métricas acústicas e teste físico permanecem pendentes.
