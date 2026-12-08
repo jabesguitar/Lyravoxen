@@ -81,3 +81,18 @@ Este documento define política e esquema de inventário. Não certifica que tod
 - L6: CI bloqueia pacote com componente sem licença aprovada, hash ou notice obrigatório.
 
 Estado dos lotes: planejados, ainda não executados. Este registro não é parecer jurídico; itens complexos devem receber revisão especializada antes de distribuição pública/comercial.
+
+
+
+## L1 — evidências iniciais de inventário (08/12/2026)
+
+Foram inspecionados os manifests atuais da variante Equipe:
+- `src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj`: Microsoft.Web.WebView2 1.0.2903.40; NAudio 2.2.1; System.Speech 8.0.0; QRCoder 1.6.0; Whisper.net, Whisper.net.Runtime e Whisper.net.Runtime.NoAvx 1.8.1.
+- `native/adblock/Cargo.toml`: crate próprio `lyravoxen-adblock` declara MPL-2.0; dependência `adblock` 0.13.6 com features embedded-domain-resolver, full-regex-handling e resource-assembler. A licença do crate direto não resolve automaticamente as licenças transitivas.
+- `turbo-lyrics-cpu-requirements.lock`: Python 3.11 / Windows x64; inclui torch CPU, faster-whisper, CTranslate2, onnxruntime, PyAV e dependências transitivas com versões fixadas. O comentário fixa origem do Turbo-Lyrics em commit 6b5229ff22b2fb6b2d8b35b542c282f034aff8f2.
+- Workflow baixa uBlock Origin Lite Edge release 2026.1124.1811 e tenta incluir LICENSE.txt; a própria etapa apenas emite warning se não conseguir baixar a licença.
+- `tests/asset_integrity.py` verifica presença de assets/worker e DLL whisper.dll, mas não constitui inventário de licença.
+
+**Status jurídico/técnico:** todos os itens acima permanecem `pending` até coletar licenças oficiais das versões exatas, dependências transitivas, hashes dos artefatos, notices e condições de redistribuição. Não inferir licença de pesos/modelos pelo pacote de código. O build atual ainda não prova quais pesos de modelos são empacotados em cada artefato.
+
+**Próximo passo L1:** gerar SBOM/inventário a partir de publish Windows e locks efetivos (NuGet assets, Cargo.lock, Python lock e conteúdo dos artefatos), com hashes SHA-256 e origem, sem ativar/download de componentes novos.
