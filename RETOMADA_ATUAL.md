@@ -2725,3 +2725,11 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Inventário L1 preliminar inspecionou csproj, Cargo.toml, lock Python, asset_integrity.py e workflow. Dependências declaradas são pendências de auditoria; nenhuma foi juridicamente aprovada. Confirmar transitivas, pesos, artefatos e hashes.
 - Alterações somente Markdown são ignoradas pelo workflow via paths-ignore; esta rodada registra intenção e evidências sem iniciar nova CI. Próximo commit de código deve esperar os runs #3079/#3080 terminais.
 - Score funcional musical permanece 92/100; não há nova evidência acústica nem teste físico. Não alterar main, layouts, player, projeção, cues ou trust gates.
+
+
+## 08/12/2026 — U2a validado nas duas variantes; U2b liberado para implementação
+- Principal #3079 / run 48182783230 / SHA 3d24a2a29cbe3a26c2fb55bf350b8467c041291e: COMPLETED / SUCCESS; jobs cloud-worker-tests e build SUCCESS.
+- Equipe #3080 / run 48182790467 / SHA 0da4a7908dc48fbc3d6560592f56e0ef954ddffe: COMPLETED / SUCCESS; jobs cloud-worker-tests e build SUCCESS.
+- U2a validado em CI Windows x64 e cloud: adição de SSE/SSE2/AVX-512F e métricas GC no HardwareCapabilityProfile, preservando construtor posicional e fixture. Não certifica CPUs físicas sem AVX, não mede RAM física livre e não aumenta score musical.
+- Registros documentais U/L foram atualizados nas duas branches. Equipe recebeu os documentos HARDWARE_COMPATIBILITY_MATRIX.md e AI_ENGINE_LICENSE_REGISTRY.md.
+- Próximo lote autorizado pelo plano: U2b, diagnóstico passivo de armazenamento/staging, sem criar diretórios, sem alterar scheduler/UI/layout/player/projeção/cues. Arquivos planejados: HardwareCapabilityService.cs e OfflineTests/Program.cs; preservar csproj específicos de cada variante. Depois U2c provider GPU opcional e U3 orçamento por modelo.
