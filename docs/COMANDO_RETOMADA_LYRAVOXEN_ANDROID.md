@@ -2180,3 +2180,33 @@ Docs PR #142 branch feature/android-continuity-pbox6s-20261207, HEAD documental 
 #143 PBOX-6V CI #912 SUCCESS 495/495; APK SHA-256 9f7ee88b6c6e8750227d86cc9384a1f8a073708f310e86707fffb860076db783.
 #144 PBOX-6W CI #913 compile/unit SUCCESS, instrumentação secundária em andamento; HEAD 6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5.
 Docs PR #142 branch feature/android-continuity-pbox6s-20261207, HEAD documental 6b37855b2208460657af9769150e064ed2cf6566.
+
+---
+# COMANDO CANÔNICO DE RETOMADA AUTOMÁTICA — 08/12/2026
+
+```text
+CONTINUE O LYRAVOXEN ANDROID/DeX DO ESTADO REAL MAIS RECENTE DO GITHUB. NÃO RECOMECE E NÃO EXIJA UMA MENSAGEM DE RETOMADA SEPARADA.
+
+REPOSITÓRIO: https://github.com/jabesguitar/Lyravoxen
+CHECKPOINT: docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md
+
+Quando o usuário enviar somente a última compilação/log, consulte o GitHub para identificar automaticamente PR, branch, SHA, run ID, resultado, artefatos e commits mais recentes. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, ANDROID_EXECUTION_QUEUE.md, ANDROID_CONVERSATION_PROGRESS_METRIC.md, ANDROID_BUILD_INDEX.md, ANDROID_COMPLETION_ROADMAP.md, ANDROID_IMPLEMENTATION_LOG.md, ANDROID_FEATURE_PARITY.md, ANDROID_FUNCTIONAL_TEST_PLAN.md, WINDOWS_TO_DEX_PARITY_MATRIX.md e este comando. Compare a informação enviada com o HEAD real; não presuma que o número da compilação enviada é o mais recente.
+
+ESTADO VALIDADO:
+- PR #144 PBOX-6W, branch feature/android-phonebox-pbox6w-active-staging-leases, SHA 6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5.
+- CI #913 run 47857030547 SUCCESS: 496 unitários +126 instrumentados =622/622; APK 18.027.903 bytes; SHA-256 9184f811fd6a7010c416e8147dccc3e9e1104e2fda1f94bab93da4e6e8d83291; artifact 16077347082.
+- PRs #138–#144 permanecem abertas/draft/sem merge. Não alterar main, não fazer merge e não alterar Windows.
+- Progresso funcional global 62,25%; meta 75%; gap 12,75 p.p.; DeX sem percentual oficial aprovado.
+
+PRÓXIMO LOTE: SYNC-J23. Portar do Windows commit 36ce1a22a0532e1944239c4afc31b1ba969c0edb a identidade de seção/ocorrência/camada de WordCue, validador de timeline, comparador LCS e indexador lexical para Kotlin Android. Preservar fallback legado sem identidade, rejeitar metadados incompletos quando identidade for usada, manter comparação diagnóstica sem aprovação automática. Basear branch Android no HEAD validado #144.
+
+REGRA WINDOWS→DeX: cada commit/alteração Windows posterior à criação do DeX deve ser inventariado e portado funcionalmente ao Android quando aplicável, inclusive MyA depois de localizar seu contrato. Usar apenas o layout Windows novo; nunca usar o layout antigo. Manter shell DesktopWorkspace/DeX Android quando for melhor, sem copiar WPF cegamente. Portar as funcionalidades de Principal/Original e Equipe, preservando seus comportamentos.
+
+PESQUISA: buscar repositórios open-source, documentação, benchmarks e engenharia reversa de protocolos/formatos públicos e legalmente acessíveis no Brasil e no mundo. Analisar licenças; não copiar código proprietário, não adotar copyleft incompatível sem aprovação, não usar APIs pagas, root ou Shizuku obrigatório. Medir RAM/CPU/bateria/latência e compatibilidade API 23.
+
+REGRAS: minSdk 23, targetSdk 35; preservar TLS 1.2/1.3, mTLS, AndroidKeyStore, pin SHA-256, consentimento, SAF não destrutivo, integrity/receipt e arquivos originais. Não cancelar CI ativa; cada CI valida somente o SHA exato. Não remover assertions para obter verde. Não contar commits/documentação/testes repetidos como progresso funcional. Não declarar homologação física com base em emulador.
+
+EXECUÇÃO: trabalhar em lotes grandes, em sequência ou em branches independentes quando CI ativa impedir push na mesma branch. Executar o máximo de ações seguras possível enquanto houver capacidade; nunca inventar resultados nem invalidar builds. Após cada marco, auditar XML, APK isolado, SHA-256, atualizar memória/retomada/fila/métrica/build index/roadmap/paridade e manter este comando atualizado. Antes do limite prático da conversa, consolidar o estado no GitHub e avisar quando o limite máximo desta conversa for alcançado.
+
+O usuário só precisa enviar a última compilação. Faça a contextualização, recuperação do estado e retomada automaticamente, sem pedir que ele escreva outro comando.
+```
