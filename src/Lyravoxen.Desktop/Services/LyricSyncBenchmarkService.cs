@@ -31,11 +31,15 @@ public sealed record LyricSyncBenchmarkRecordingResult(
     double? LexicalPrecision,
     double? LexicalCoverage,
     double? MedianObservedDriftMilliseconds,
-    IReadOnlyList<string> Issues);
+    IReadOnlyList<string> Issues)
+{
+    public bool RequiresHumanReview => true;
+}
 
 /// <summary>
-/// Computes reproducible diagnostics only when independent human annotations, adjudication,
-/// and repeated engine runs are supplied. It does not create or certify acoustic ground truth.
+/// Computes reproducible diagnostics only when independent human annotations, an independently
+/// identified adjudication, and repeated comparable engine runs are supplied.
+/// This service never creates or certifies acoustic ground truth.
 /// </summary>
 public static class LyricSyncBenchmarkService
 {
@@ -48,43 +52,86 @@ public static class LyricSyncBenchmarkService
         ArgumentNullException.ThrowIfNull(annotations);
         ArgumentNullException.ThrowIfNull(executions);
 
-        var relevantAnnotations = annotations.Where(item => item.RecordingId == recordingId).ToArray();
-        var relevantRuns = executions.Where(item => item.RecordingId == recordingId).ToArray();
-        var annotatorCount = relevantAnnotations.Where(item => !item.IsAdjudicated)
-            .Select(item => item.AnnotatorId)
-            .Where(item => !string.IsNullOrWhiteSpace(item)).Distinct(StringComparer.Ordinal).Count();
-        var adjudicated = relevantAnnotations.Where(item => item.IsAdjudicated).ToArray();
         var issues = new List<string>();
+        if (annotations.Any(item => item is null))
+            issues.Add("Human annotation collection contains a null entry.");
+        if (executions.Any(item => item is null))
+            issues.Add("Engine execution collection contains a null entry.");
+        if (issues.Count > 0)
+            return Ineligible(recordingId, 0, false, 0, issues);
 
-        if (annotatorCount < 2) issues.Add("At least two independent human annotators are required.");
-        if (adjudicated.Length != 1) issues.Add("Exactly one adjudicated human reference is required.");
-        if (relevantRuns.Length < 2) issues.Add("At least two engine executions are required for this recording.");
+        var relevantAnnotations = annotations.Where(item =>
+            string.Equals(item.RecordingId, recordingId, StringComparison.Ordinal)).ToArray();
+        var relevantRuns = executions.Where(item =>
+            string.Equals(item.RecordingId, recordingId, StringComparison.Ordinal)).ToArray();
+
+        var independent = relevantAnnotations.Where(item => !item.IsAdjudicated).ToArray();
+        var annotatorIds = independent.Select(item => item.AnnotatorId)
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Distinct(StringComparer.Ordinal).ToArray();
+        var annotatorCount = annotatorIds.Length;
+        var adjudicated = relevantAnnotations.Where(item => item.IsAdjudicated).ToArray();
+
+        if (annotatorCount < 2)
+            issues.Add("At least two independent human annotators with distinct IDs are required.");
+        if (independent.Any(item => string.IsNullOrWhiteSpace(item.AnnotatorId)))
+            issues.Add("Every independent human annotation must identify its annotator.");
+        if (adjudicated.Length != 1)
+            issues.Add("Exactly one adjudicated human reference is required.");
+        else
+        {
+            if (string.IsNullOrWhiteSpace(adjudicated[0].AnnotatorId))
+                issues.Add("The adjudicator must have an independent non-empty identity.");
+            else if (annotatorIds.Contains(adjudicated[0].AnnotatorId, StringComparer.Ordinal))
+                issues.Add("The adjudicator identity cannot be shared with an independent annotator.");
+        }
+
+        if (relevantRuns.Length < 2)
+            issues.Add("At least two engine executions are required for this recording.");
+        if (relevantRuns.Any(run => string.IsNullOrWhiteSpace(run.RunId) ||
+                                    string.IsNullOrWhiteSpace(run.EngineId) ||
+                                    string.IsNullOrWhiteSpace(run.EngineVersion)))
+            issues.Add("Every engine execution must identify its run, engine and engine version.");
+        if (relevantRuns.Where(run => !string.IsNullOrWhiteSpace(run.RunId))
+                .Select(run => run.RunId).Distinct(StringComparer.Ordinal).Count() != relevantRuns.Length)
+            issues.Add("Engine execution RunIds must be unique for this recording.");
         if (relevantRuns.Any(run => !double.IsFinite(run.ElapsedMilliseconds) || run.ElapsedMilliseconds < 0))
             issues.Add("Execution latency contains invalid values.");
-        if (relevantRuns.Select(run => run.EngineId + "@" + run.EngineVersion).Distinct(StringComparer.Ordinal).Count() > 1)
+        if (relevantRuns.Any(run => run.Cues is null))
+            issues.Add("Every engine execution must contain a word timeline.");
+        if (relevantRuns.Select(run => run.EngineId + "@" + run.EngineVersion)
+                .Distinct(StringComparer.Ordinal).Count() > 1)
             issues.Add("A recording report must contain executions from one engine version only.");
 
+        if (adjudicated.Length == 1 && adjudicated[0].Cues is null)
+            issues.Add("Adjudicated reference cues are required.");
+        if (independent.Any(item => item.Cues is null || !WordCueTimelineValidator.IsValid(item.Cues)))
+            issues.Add("Every independent human annotation must contain a valid word timeline.");
+
+        if (adjudicated.Length == 1 && adjudicated[0].Cues is not null &&
+            WordCueTimelineValidator.IsValid(adjudicated[0].Cues))
+        {
+            var reference = adjudicated[0].Cues;
+            foreach (var annotation in independent.Where(item => item.Cues is not null))
+            {
+                var comparison = VocalAlignmentComparisonService.Compare(reference, annotation.Cues);
+                if (!comparison.IsComparable)
+                    issues.Add("An independent human annotation cannot be compared with the adjudicated reference.");
+            }
+            foreach (var run in relevantRuns.Where(item => item.Cues is not null))
+            {
+                var comparison = VocalAlignmentComparisonService.Compare(reference, run.Cues);
+                if (!comparison.IsComparable)
+                    issues.Add("An engine execution is not comparable with the adjudicated reference.");
+            }
+        }
+
         if (issues.Count > 0)
-            return new LyricSyncBenchmarkRecordingResult(recordingId, false, annotatorCount,
-                adjudicated.Length == 1, relevantRuns.Length, null, null, null, 0, 0, 0,
-                null, null, null, issues);
+            return Ineligible(recordingId, annotatorCount, adjudicated.Length == 1, relevantRuns.Length, issues);
 
-        var reference = adjudicated[0].Cues;
-        if (!WordCueTimelineValidator.IsValid(reference))
-        {
-            issues.Add("Adjudicated reference timeline is invalid.");
-            return new LyricSyncBenchmarkRecordingResult(recordingId, false, annotatorCount,
-                true, relevantRuns.Length, null, null, null, 0, 0, 0, null, null, null, issues);
-        }
-
+        var referenceCues = adjudicated[0].Cues;
         var comparisons = relevantRuns.Select(run =>
-            VocalAlignmentComparisonService.Compare(reference, run.Cues)).ToArray();
-        if (comparisons.Any(report => !report.IsComparable))
-        {
-            issues.Add("At least one engine execution is not comparable with the adjudicated reference.");
-            return new LyricSyncBenchmarkRecordingResult(recordingId, false, annotatorCount,
-                true, relevantRuns.Length, null, null, null, 0, 0, 0, null, null, null, issues);
-        }
+            VocalAlignmentComparisonService.Compare(referenceCues, run.Cues)).ToArray();
 
         var matched = comparisons.Sum(report => report.MatchedWordCount);
         var missing = comparisons.Sum(report => report.MissingFromVocalCount);
@@ -104,6 +151,11 @@ public static class LyricSyncBenchmarkService
             drifts.Length == 0 ? null : Percentile(drifts, 0.50),
             Array.Empty<string>());
     }
+
+    private static LyricSyncBenchmarkRecordingResult Ineligible(
+        string recordingId, int annotators, bool hasAdjudication, int executions, IReadOnlyList<string> issues) =>
+        new(recordingId, false, annotators, hasAdjudication, executions,
+            null, null, null, 0, 0, 0, null, null, null, issues);
 
     private static double Percentile(IReadOnlyList<double> sorted, double percentile)
     {
