@@ -43,6 +43,18 @@ class LyravoxenAppGraph(context: Context) {
     val desktopCommandReadiness by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { ExternalDesktopCommandReadiness() }
     private val processJob = SupervisorJob()
     private val processScope = CoroutineScope(processJob + Dispatchers.Default)
+    private var aiPreparationCoordinatorInstance: AiPreparationCoordinator? = null
+
+    /** Returns one process-wide coordinator; the first supplied pipeline is retained. */
+    fun getOrCreateAiPreparationCoordinator(
+        pipeline: AiPreparationPipeline
+    ): AiPreparationCoordinator = synchronized(this) {
+        aiPreparationCoordinatorInstance ?: AiPreparationCoordinator(
+            scope = processScope,
+            pipeline = pipeline,
+            statusFeed = aiPreparationStatusFeed
+        ).also { aiPreparationCoordinatorInstance = it }
+    }
     val desktopCommandCoordinator by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         DesktopCommandCoordinator(desktopCommandReadiness, processScope)
     }
