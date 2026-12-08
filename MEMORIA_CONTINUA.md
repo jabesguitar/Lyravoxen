@@ -5825,3 +5825,11 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Commits Equipe: 9bf63e0f545e53216364eee7a2ab15f23a2c9baa e fixture corrigido em 5b095d39b1ddb21a508ebf1f77a0b039468b631e.
 - Run #3081 cancelado por correção; run final #3082 / 48184125619 / SHA 5b095d39b1ddb21a508ebf1f77a0b039468b631e estava ativo na última consulta. Não declarar sucesso ainda.
 - Próxima ação: aguardar CI Equipe; se verde, portar o mesmo contrato/teste para Principal preservando suas diferenças; se vermelho, corrigir causa exata.
+
+
+## U2b — CI Equipe aprovada (08/12/2026)
+- Run #3082 / 48184125619 / SHA 5b095d39b1ddb21a508ebf1f77a0b039468b631e: COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS.
+- Artefatos: app x64 16228452151 (88,170,923 bytes), portable 16229345329 (88,168,815 bytes), instalador 16226889056 (62,652,624 bytes).
+- O diagnóstico passivo de armazenamento compila e passa nos testes da Equipe. Inclui StorageCapabilitySnapshot, GetStorageSnapshot(string), root, DirectoryExists, VolumeReady, espaço livre/total e FailureReason; não cria diretórios. Fixtures cobrem diretório existente, diretório ausente sem criação e caminho NUL.
+- Run #3081 / 48184070696 foi cancelado por correção do fixture; somente #3082 é o resultado final aprovado.
+- Próxima etapa: portar os mesmos arquivos funcionais para Principal, preservando diferenças de csproj e layout; executar CI terminal Principal antes de abrir U2c/U3.
