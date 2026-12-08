@@ -6,6 +6,37 @@ using Lyravoxen.Offline;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
+if (args.Length == 1 && args[0] == "--local-chat-inference-smoke")
+{
+    var dataRoot = Environment.GetEnvironmentVariable("LYRAVOXEN_TEST_DATA_ROOT");
+    if (string.IsNullOrWhiteSpace(dataRoot))
+        throw new InvalidOperationException("LYRAVOXEN_TEST_DATA_ROOT não foi definido pelo smoke test.");
+    var historyPath = Path.Combine(dataRoot, "LocalChat", "history.json");
+    if (File.Exists(historyPath)) File.Delete(historyPath);
+    try
+    {
+        await LocalChatRuntimeService.EnsureInstalledAsync();
+        if (!LocalChatRuntimeService.IsInstalled)
+            throw new InvalidOperationException("Runtime/modelo local não foram verificados como instalados.");
+        await LocalChatRuntimeService.StartAsync();
+        if (!LocalChatRuntimeService.IsRunning)
+            throw new InvalidOperationException("llama-server não permaneceu em execução.");
+        var answer = await LocalChatRuntimeService.SendAsync("Responda exatamente com esta sequência, sem pontuação: LYRAVOXEN_LOCAL_OK");
+        if (!answer.Contains("LYRAVOXEN_LOCAL_OK", StringComparison.Ordinal))
+            throw new InvalidOperationException("Inferência local não retornou o token de validação. Resposta: " + answer);
+        var history = await LocalChatRuntimeService.LoadHistoryAsync();
+        if (history.Count < 2 || history[^2].Role != "user" || history[^1].Role != "assistant" ||
+            !history[^1].Content.Contains("LYRAVOXEN_LOCAL_OK", StringComparison.Ordinal))
+            throw new InvalidOperationException("Histórico local não persistiu a pergunta e a resposta reais.");
+        Console.WriteLine("LOCAL_CHAT_INFERENCE_OK: " + answer);
+    }
+    finally
+    {
+        await LocalChatRuntimeService.StopAsync();
+    }
+    return;
+}
+
 if (args.Length == 1 && args[0] == "--offline-test-engine-echo")
 {
     Console.WriteLine("executor-ok");
@@ -386,6 +417,12 @@ static void TestTurboLyricsAlignmentParser(string root)
         sectionedPreview.OccurrenceCues.Select(item => item.SectionIndex).SequenceEqual(new[] { 1, 1, 2, 2, 3 }) &&
         sectionedPreview.OccurrenceCues.Select(item => item.SectionLabel).SequenceEqual(new[] { "Verso 1", "Verso 1", "Refrão", "Refrão", "Refrão" }),
         "SYNC-S2 carries section identity through the alignment parser for repeated chorus passes");
+
+    var invalidModePayload = sectionedPayload.Replace("\"alignment\":\"ctc-reference\"", "\"alignment\":\"transcription\"", StringComparison.Ordinal);
+    var invalidModePreview = TurboLyricsAlignmentParser.Parse(invalidModePayload, sectionedLyrics, audio, 4.0);
+    Assert(!invalidModePreview.CanApply,
+        "SYNC-S2 rejects non-reference alignment modes before promotion");
+
     Assert(Math.Abs(preview.Words[0].AlignmentScore!.Value - 0.93) < 0.0001 &&
            preview.Words[0].Confidence == 1.0,
         "B1 separates exact lexical match from raw CTC acoustic score");

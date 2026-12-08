@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/HardwareCapabilityService.cs" Link="HardwareCapabilityService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/LocalChatRuntimeService.cs" Link="LocalChatRuntimeService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs" Link="PhoneticEvidenceContract.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/EngineExecutorContract.cs" Link="EngineExecutorContract.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PersistentTechnologyEngineRegistry.cs" Link="PersistentTechnologyEngineRegistry.cs" />
