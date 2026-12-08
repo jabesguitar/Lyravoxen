@@ -5703,3 +5703,11 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Equipe #3066 / run 48175843475 / SHA 02945cc2cabebb5c21e5efe8cfa4ea075115108f / SUCCESS.
 - Principal #3065 / run 48175614579 / SHA 8244d382550a47adf71aec04de26c4e9ed4074d8 / SUCCESS. SHAs diferentes.
 - Próxima etapa: N7.1 + N7.2, shadow-only, sem UI/layout/cues/projeção. Reutilizar EngineExecutorContract, WorkerProcessLifecycle e HardwareCapabilityService.
+
+
+## N7.1 + N7.2 — implementação inicial planejada (08/12/2026)
+
+- Escopo: criar AutonomousAlignmentOrchestrator.cs com interface adapter, request imutável, elegibilidade por canto/referência/word timestamps/idioma/licença/instalação/hash do código e modelo; hash SHA-256 exato de áudio e letra; staging por engine; concorrência limitada por hardware; timeout individual e budget global; cancelamento; validação de identidade do candidate; relatório shadow-only.
+- Reutilizar HardwareCapabilityService para o limite de paralelismo. Engines não elegíveis são skip com reason code. Sem engine fake em runtime; testes de infraestrutura podem usar fake adapter.
+- Arquivos previstos: src/Lyravoxen.Desktop/Services/AutonomousAlignmentOrchestrator.cs; tests/Lyravoxen.OfflineTests/Program.cs; tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj. Nenhum XAML/UI/layout/player/cues.
+- Após implementação, rodar CI nas duas variantes e inspecionar os logs antes de continuar N7.3/N7.4.

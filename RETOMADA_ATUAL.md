@@ -1,5 +1,13 @@
 
 
+## N7.1 + N7.2 — implementação inicial planejada (08/12/2026)
+
+- Escopo: criar AutonomousAlignmentOrchestrator.cs com interface adapter, request imutável, elegibilidade por canto/referência/word timestamps/idioma/licença/instalação/hash do código e modelo; hash SHA-256 exato de áudio e letra; staging por engine; concorrência limitada por hardware; timeout individual e budget global; cancelamento; validação de identidade do candidate; relatório shadow-only.
+- Reutilizar HardwareCapabilityService para o limite de paralelismo. Engines não elegíveis são skip com reason code. Sem engine fake em runtime; testes de infraestrutura podem usar fake adapter.
+- Arquivos previstos: src/Lyravoxen.Desktop/Services/AutonomousAlignmentOrchestrator.cs; tests/Lyravoxen.OfflineTests/Program.cs; tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj. Nenhum XAML/UI/layout/player/cues.
+- Após implementação, rodar CI nas duas variantes e inspecionar os logs antes de continuar N7.3/N7.4.
+
+
 ## 08/12/2026 — Auditoria de continuidade e roteiro mestre
 
 - Usuário pediu confirmar registro de decisões, propostas, comandos e lotes e avançar sem reiniciar.
