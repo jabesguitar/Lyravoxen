@@ -115,7 +115,10 @@ public sealed class AiEngineUpdateCatalogService
 
     private static async Task<AiEngineUpdate> CheckHuggingFaceModelAsync(AiEngineSource model, CancellationToken token)
     {
-        using var response = await Http.GetAsync("https://huggingface.co/api/models/" + model.Repository, token).ConfigureAwait(false);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "https://huggingface.co/api/models/" + model.Repository);
+        request.Headers.Accept.Clear();
+        request.Headers.Accept.ParseAdd("application/json");
+        using var response = await Http.SendAsync(request, token).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
         var root = doc.RootElement;
