@@ -223,10 +223,14 @@ internal static class LyricsPreviewService
         var title = metadata.VideoTitle;
         var author = metadata.VideoChannel;
 
-        // Uma gravação diferente pode reutilizar uma ficha salva, desde que o título identifique
-        // uma única música cadastrada ou o intérprete resolva sem ambiguidade.
-        var sameSong = FindEquivalentSavedVideo(title, author, videos);
-        if (sameSong is not null) return Store(videoId, FromLibrary(sameSong, title));
+        // Uma ficha de outro VideoId nunca é fonte automática de letra/timeline.
+        // Título/canal podem apontar para outra música, cover, medley ou versão; mantenha a
+        // equivalência apenas como candidata de revisão e continue a busca sem importar seus cues.
+        var sameSongCandidate = FindEquivalentSavedVideo(title, author, videos);
+        if (sameSongCandidate is not null)
+            AppLog.Info("Candidata de biblioteca não aplicada: gravação de origem " +
+                sameSongCandidate.VideoId + " difere do destino " + videoId +
+                "; exige validação de identidade acústica.");
 
         try
         {
