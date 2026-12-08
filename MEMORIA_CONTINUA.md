@@ -5243,3 +5243,13 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Nenhum XAML, recurso visual, posição de navegação, player, timeline, Main ou APK foi alterado. A variante Equipe mantém a lateral direita.
 - Status: código commitado, mas ainda não declarado aprovado. Aguardar Windows build, OfflineTests Ubuntu/NTFS, timeline e artefatos da própria branch Equipe.
 - Score musical permanece 92/100; as mudanças são confiabilidade do runtime, não evidência acústica.
+
+
+## 08/12/2026 — Pré-registro: Estúdio IA conversacional e sincronismo prévio
+- Pedido registrado em `docs/PLANO_RECONSTRUCAO_ESTUDIO_IA_E_SYNC_PREVIO_2026-12-08.md`: chat multimodal com áudio/transcrição, geração de imagens/vídeos, workspace amplo, projetos persistentes, motores verificáveis, atualizações seguras, roteamento do botão IA, tremulação em Pedidos e sincronismo prévio nas três entradas.
+- Capturas registram Google embutido na Pesquisa; ComfyUI indisponível em 127.0.0.1:8188; Vídeos sem pipeline demonstrado; Projetos vazio; Motores sem prova de execução; Atualizações com SHA-256 ausente/bloqueio de download; botão IA do Ao Vivo com destino inadequado. Tremulação de Pedidos relatada.
+- Requisito crítico: não aceitar letra de outra canção/versão. Para playback instrumental, identificar referência cantada correspondente, alinhar letra à voz e transferir cues somente com compatibilidade validada. Sem referência confiável, não inventar sincronização. Padrão de projeção: 3 linhas, configurável, pré-aviso ~1 s.
+- Plano define lotes IA-0..3, SYNC-0..4, PED-0, B2 e aceite físico. Implementação ainda não iniciada. Preservar duas branches/layouts; não alterar main, não fazer merge, não tocar Android/APK/DeX.
+- CI confirmado: Principal #2996/run 48087894135 SUCCESS, SHA dd2412780f4f813c9d511c7ce34844ceb496a000; Equipe #2998/run 48089131301 SUCCESS, SHA 36ce1a22a0532e1944239c4afc31b1ba969c0edb. Jobs cloud-worker-tests e build concluídos; artefatos Windows x64/portable/installer encontrados nas duas variantes.
+- Score oficial 92/100, inalterado. CI não concede 6 pontos de B2 acústico nem 2 pontos de aceite físico Windows/Holyrics.
+- Próxima ação: auditoria técnica sem código de IA, sync e Pedidos nas duas branches; depois registrar arquivos e lote mínimo antes de implementar.
