@@ -1375,3 +1375,14 @@ PBOX-6W / PR #144 / CI #913 concluído com 622/622 (496 unit +126 instrumented),
 Próximo pacote de paridade: SYNC-J23, portar identidade section/occurrence/layer e comparação diagnóstica de palavras repetidas do Windows commit `36ce1a22...` para Kotlin Android. DeX segue com pendências de entrada, hotplug, multi-display, integração e homologação física. Progresso funcional permanece 62,25%, meta 75%, gap 12,75 p.p.; não há crédito automático por builds/testes. DeX continua sem percentual oficial aprovado.
 
 Ver `docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md` para o checkpoint completo, evidências de CI/APK, regra permanente Windows→DeX e próxima sequência.
+
+
+---
+
+## Paridade IA Windows→Android — estado 08/12/2026
+
+- SYNC-J23 / PR #145 está em validação CI #914; não contar até fechar todos os gates.
+- J19/J20 runtime safety ainda não tem equivalente Android; implementar com sandbox app-private, staging atômico, lease cancelável, path guard e recuperação de backup.
+- J21/J22 corpus integrity e aceite local ainda não têm equivalente Android; portar manifesto schema 2, SHA-256 streaming de áudio/letra, consentimento/direitos e fluxo de anotação local.
+- O motor ASR/forced alignment Android não existe ainda; pesquisa de tecnologia recomenda protótipo whisper.cpp + ONNX Runtime/CTC em pacotes opcionais, sem modelos pesados no APK base e com NeedsReview obrigatório.
+- Manter shell DeX próprio e APIs oficiais Presentation/DisplayManager; desktop windowing OEM é aprimoramento, não requisito universal.
