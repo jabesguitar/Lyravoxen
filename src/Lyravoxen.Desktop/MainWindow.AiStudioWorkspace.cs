@@ -551,7 +551,7 @@ public partial class MainWindow
             foreach (var source in AiEngineUpdateCatalogService.Sources)
                 stack.Children.Add(new TextBlock { Text = "• " + source.Name + " — " + source.Purpose, Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
             var mvtStatus = new TextBlock { Text = "mVocalToolkit: diagnóstico não executado.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
-            var mvtButton = new Button { Content = "Verificar mVocalToolkit local", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+            var mvtButton = new Button { Content = "Verificar mVocalToolkit local", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
             mvtButton.Click += async (_, _) =>
             {
                 mvtButton.IsEnabled = false;
@@ -567,7 +567,7 @@ public partial class MainWindow
             };
             stack.Children.Add(mvtButton);
             stack.Children.Add(mvtStatus);
-            var run = new Button { Content = "Pesquisar versões e melhorias", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 12, 0, 0), Background = accent, HorizontalAlignment = HorizontalAlignment.Left };
+            var run = new Button { Content = "Pesquisar versões e melhorias", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 12, 0, 0), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
             run.Click += async (_, _) => { ShowPanel("updates"); };
             stack.Children.Add(run);
             return stack;
@@ -581,7 +581,7 @@ public partial class MainWindow
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var run = new Button { Content = "↻ Pesquisar atualizações na internet", Padding = new Thickness(14, 9, 14, 9), Background = accent, HorizontalAlignment = HorizontalAlignment.Left };
+            var run = new Button { Content = "↻ Pesquisar atualizações na internet", Padding = new Thickness(14, 9, 14, 9), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
             grid.Children.Add(run);
             var progress = new TextBlock { Text = "A consulta não foi iniciada.", Foreground = muted, Margin = new Thickness(0, 8, 0, 8) };
             Grid.SetRow(progress, 1);
@@ -592,7 +592,7 @@ public partial class MainWindow
             var details = new TextBlock { Text = "Selecione um motor para ver versão, changelog, licença e disponibilidade de artefato.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
             Grid.SetRow(details, 3);
             grid.Children.Add(details);
-            var download = new Button { Content = "Baixar e verificar artefato (sem ativar)", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
+            var download = new Button { Content = "Baixar e verificar artefato (sem ativar)", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, IsEnabled = false };
             Grid.SetRow(download, 4);
             grid.Children.Add(download);
             results.SelectionChanged += (_, _) =>
@@ -648,7 +648,7 @@ public partial class MainWindow
             {
                 Content = item.Label + Environment.NewLine + item.Hint,
                 Tag = item.Id,
-                HorizontalContentAlignment = HorizontalAlignment.Left,
+                HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left,
                 Padding = new Thickness(12, 13, 8, 13),
                 Margin = new Thickness(6, 6, 6, 2),
                 Background = surface,
