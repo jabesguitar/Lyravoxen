@@ -196,8 +196,9 @@ static void TestAtomicRuntimePromotion(string root)
  File.WriteAllText(Path.Combine(active,"version.txt"),"old"); File.WriteAllText(Path.Combine(staging,"version.txt"),"new");
  File.WriteAllText(activeManifest,"old-manifest"); File.WriteAllText(stagingManifest,"new-manifest");
  AtomicRuntimePromotion.Promote(staging,active,stagingManifest,activeManifest);
- Assert(File.ReadAllText(Path.Combine(active,"version.txt"))=="new"&&File.ReadAllText(activeManifest)=="new-manifest"&&!Directory.Exists(staging),
-  "J12 promove runtime e manifesto staging após validação, substituindo o ambiente anterior");
+ Assert(File.ReadAllText(Path.Combine(active,"version.txt"))=="new"&&File.ReadAllText(activeManifest)=="new-manifest"&&!Directory.Exists(staging)&&
+  !Directory.GetDirectories(successRoot,"venv.rollback-*").Any()&&!Directory.GetFiles(successRoot,"runtime.json.rollback-*").Any(),
+  "J18 limpa backup completo depois que a nova promoção foi validada");
 
  var invalidRoot=Path.Combine(caseRoot,"invalid"); Directory.CreateDirectory(invalidRoot);
  var invalidActive=Path.Combine(invalidRoot,"venv"); Directory.CreateDirectory(invalidActive);
@@ -279,6 +280,41 @@ static void TestAtomicRuntimePromotion(string root)
   File.ReadAllText(Path.Combine(identicalRuntime,"version.txt"))=="keep" &&
   File.ReadAllText(identicalManifest)=="keep-manifest",
   "J17 rejeita colisão de caminhos antes de alterar runtime ou manifesto");
+
+ var unpairedDirectoryRoot=Path.Combine(caseRoot,"unpaired-directory-backup");
+ Directory.CreateDirectory(unpairedDirectoryRoot);
+ var unpairedDirectoryActive=Path.Combine(unpairedDirectoryRoot,"venv");
+ var unpairedDirectoryStaging=Path.Combine(unpairedDirectoryRoot,"venv.staging");
+ var unpairedDirectoryActiveManifest=Path.Combine(unpairedDirectoryRoot,"runtime.json");
+ var unpairedDirectoryStagingManifest=Path.Combine(unpairedDirectoryRoot,"runtime.staging.json");
+ Directory.CreateDirectory(unpairedDirectoryActive); Directory.CreateDirectory(unpairedDirectoryStaging);
+ File.WriteAllText(Path.Combine(unpairedDirectoryActive,"version.txt"),"old");
+ File.WriteAllText(Path.Combine(unpairedDirectoryStaging,"version.txt"),"new");
+ File.WriteAllText(unpairedDirectoryStagingManifest,"new-manifest");
+ AtomicRuntimePromotion.Promote(unpairedDirectoryStaging,unpairedDirectoryActive,unpairedDirectoryStagingManifest,unpairedDirectoryActiveManifest);
+ var unpairedDirectoryBackups=Directory.GetDirectories(unpairedDirectoryRoot,"venv.rollback-*");
+ var unpairedDirectoryBackup=unpairedDirectoryBackups.FirstOrDefault();
+ Assert(File.ReadAllText(Path.Combine(unpairedDirectoryActive,"version.txt"))=="new" &&
+  unpairedDirectoryBackup is not null &&
+  File.ReadAllText(Path.Combine(unpairedDirectoryBackup,"version.txt"))=="old",
+  "J18 preserva diretório rollback sem manifesto correspondente depois de promover runtime novo");
+
+ var unpairedManifestRoot=Path.Combine(caseRoot,"unpaired-manifest-backup");
+ Directory.CreateDirectory(unpairedManifestRoot);
+ var unpairedManifestActive=Path.Combine(unpairedManifestRoot,"venv");
+ var unpairedManifestStaging=Path.Combine(unpairedManifestRoot,"venv.staging");
+ var unpairedManifestActiveManifest=Path.Combine(unpairedManifestRoot,"runtime.json");
+ var unpairedManifestStagingManifest=Path.Combine(unpairedManifestRoot,"runtime.staging.json");
+ Directory.CreateDirectory(unpairedManifestStaging);
+ File.WriteAllText(Path.Combine(unpairedManifestStaging,"version.txt"),"new");
+ File.WriteAllText(unpairedManifestActiveManifest,"old-manifest");
+ File.WriteAllText(unpairedManifestStagingManifest,"new-manifest");
+ AtomicRuntimePromotion.Promote(unpairedManifestStaging,unpairedManifestActive,unpairedManifestStagingManifest,unpairedManifestActiveManifest);
+ var unpairedManifestBackups=Directory.GetFiles(unpairedManifestRoot,"runtime.json.rollback-*");
+ var unpairedManifestBackup=unpairedManifestBackups.FirstOrDefault();
+ Assert(File.ReadAllText(Path.Combine(unpairedManifestActive,"version.txt"))=="new" &&
+  unpairedManifestBackup is not null && File.ReadAllText(unpairedManifestBackup)=="old-manifest",
+  "J18 preserva manifesto rollback sem diretório correspondente depois de promover runtime novo");
 }
 
 static void TestTurboLyricsAlignmentParser(string root)
