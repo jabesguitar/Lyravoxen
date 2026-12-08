@@ -44,14 +44,14 @@ object CtcViterbiAligner {
 
         val emissionCount = frameCount.toLong() * classCount.toLong()
         if (emissionCount != logProbabilities.size.toLong() || emissionCount > Int.MAX_VALUE) return null
-        if (tokens.any { it != STAR_TOKEN_ID && it !in 0 until classCount }) return null
+        if (tokens.any { it != STAR_TOKEN_ID && (it !in 0 until classCount || it == blankId) }) return null
 
         val cellCount = frameCount.toLong() * tokens.size.toLong()
         val requiredBytes = (cellCount + 7L) / 8L
         if (requiredBytes > MAXIMUM_BACKPOINTER_BYTES) return null
 
         for (value in logProbabilities) {
-            if (value.isNaN() || value == Float.POSITIVE_INFINITY) return null
+            if (value.isNaN() || value == Float.POSITIVE_INFINITY || value > 1.0e-3f) return null
         }
 
         val tokenCount = tokens.size
