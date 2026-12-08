@@ -71,3 +71,7 @@ A implementação atual não deve adicionar CUDA/Vulkan/OpenVINO nem mudar o run
 - Principal run #3093 / 48191338745 / SHA 9f0f5a6b7571cdab4eb5932d73ee3324cbb29c77: cloud-worker-tests SUCCESS; build Windows em andamento. Nenhum artefato Principal ainda.
 - Os testes sintéticos cobrem x64 completo, ausência individual AVX/AVX2/FMA/F16C, ARM64 e runtime já carregado. CI não certifica CPU física sem AVX/F16C. Score musical permanece 92/100.
 - Não enviar novos commits de código até o run #3093 terminar, devido a cancel-in-progress. Após terminal, registrar artefatos e concluir a validação dupla; depois iniciar próximo lote independente.
+
+## 8. Correção de status (08/12/2026)
+
+Na branch Equipe, o run #3089 terminou COMPLETED/SUCCESS e gerou os três artefatos listados na seção 6. A Principal permanece em validação no run #3093; a seção 7 contém seu estado mais recente e deve ser atualizada após o resultado terminal.
