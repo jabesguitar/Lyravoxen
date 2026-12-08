@@ -73,11 +73,56 @@ if ($installedModelHash -ne $modelSha.ToLowerInvariant()) {
 $env:LYRAVOXEN_TEST_DATA_ROOT = $dataRoot
 $historyPath = Join-Path $localRoot "history.json"
 Remove-Item -LiteralPath $historyPath -Force -ErrorAction SilentlyContinue
-Push-Location $repoRoot
+
+$firewallRuleNames = [System.Collections.Generic.List[string]]::new()
+$previousNoProxy = $env:NO_PROXY
+$previousNoProxyLower = $env:no_proxy
+$remoteRanges = @("0.0.0.0-126.255.255.255", "128.0.0.0-255.255.255.255", "::/0")
+$programPaths = @(
+    $server.FullName,
+    (Get-Command dotnet).Source,
+    (Get-Process -Id $PID).Path
+) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique
+
 try {
-    & dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj -c Release --no-build -- --local-chat-inference-smoke
-    if ($LASTEXITCODE -ne 0) { throw "Smoke test de inferência local falhou com exit code $LASTEXITCODE." }
+    foreach ($programPath in $programPaths) {
+        $ruleName = "Lyravoxen-LocalChat-OfflineSmoke-$PID-" + [IO.Path]::GetFileNameWithoutExtension($programPath)
+        New-NetFirewallRule -DisplayName $ruleName -Direction Outbound -Action Block -Program $programPath -RemoteAddress $remoteRanges -Profile Any -Enabled True | Out-Null
+        $firewallRuleNames.Add($ruleName)
+        Write-Host "OFFLINE_EGRESS_BLOCK_ACTIVE: $programPath"
+    }
+
+    $env:NO_PROXY = "127.0.0.1,localhost"
+    $env:no_proxy = $env:NO_PROXY
+
+    $probe = [System.Net.Sockets.TcpClient]::new()
+    try {
+        $probeTask = $probe.ConnectAsync("1.1.1.1", 443)
+        $connected = $probeTask.Wait(3000) -and $probe.Connected
+        if ($connected) { throw "A saída externa permaneceu disponível durante o teste offline." }
+        Write-Host "OFFLINE_NETWORK_EGRESS_BLOCKED_OK"
+    }
+    catch {
+        if ($_.Exception.Message -like "*saída externa permaneceu disponível*") { throw }
+        Write-Host "OFFLINE_NETWORK_EGRESS_BLOCKED_OK"
+    }
+    finally {
+        $probe.Dispose()
+    }
+
+    Push-Location $repoRoot
+    try {
+        & dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj -c Release --no-build -- --local-chat-inference-smoke
+        if ($LASTEXITCODE -ne 0) { throw "Smoke test de inferência local falhou com exit code $LASTEXITCODE." }
+    }
+    finally {
+        Pop-Location
+    }
 }
 finally {
-    Pop-Location
+    foreach ($ruleName in $firewallRuleNames) {
+        Remove-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue | Out-Null
+    }
+    if ($null -eq $previousNoProxy) { Remove-Item Env:NO_PROXY -ErrorAction SilentlyContinue } else { $env:NO_PROXY = $previousNoProxy }
+    if ($null -eq $previousNoProxyLower) { Remove-Item Env:no_proxy -ErrorAction SilentlyContinue } else { $env:no_proxy = $previousNoProxyLower }
 }
