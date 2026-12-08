@@ -62,3 +62,18 @@ O fluxo normal não deve exigir que o operador marque palavras, arraste timestam
 
 ## Próxima ação
 Iniciar N7.1 + N7.2 em shadow, depois N7.3–N7.5.
+
+## U — Compatibilidade universal de hardware e matriz de licenças (08/12/2026)
+
+Requisito confirmado pelo usuário: o Lyravoxen deve atender desde computadores econômicos/antigos até estações modernas. Intel i5 e Xeon são somente ambientes de teste disponíveis no momento, não limites do produto.
+
+Documentos de trabalho:
+- `docs/HARDWARE_COMPATIBILITY_MATRIX.md`: perfis dinâmicos, feature detection, CPU baseline, GPU opcional, fallback, matriz de testes e critérios de aceite.
+- `docs/AI_ENGINE_LICENSE_REGISTRY.md`: inventário separado de licenças de código, modelos/pesos, datasets, runtimes, codecs e serviços, com hash/manifesto confiável.
+
+Estado do código auditado:
+- `HardwareCapabilityService.cs` já detecta OS, arquitetura do processo, PROCESSOR_IDENTIFIER, processadores lógicos, memória disponível e AVX/AVX2/FMA.
+- Ainda não detecta GPU/backend/driver, AVX-512, disco ou orçamento individual por modelo; a classificação é simplificada. Não declarar compatibilidade universal já certificada.
+- Próxima etapa é U1: conferir CI da Equipe correspondente ao commit b21194a e auditar todos os consumidores/contratos de capability e manifestos; depois U2/U3. Não tocar layouts, player, projeção ou main.
+- A nova matriz não substitui N7. N7.1/N7.2 Principal #3074 passaram os jobs cloud-worker-tests e build; a validação completa da Equipe ainda precisa ser localizada/confirmada.
+- Os lotes U1–U8 e L1–L6 estão propostos, não implementados. Não aumentar percentuais funcionais sem benchmark e testes reais.
