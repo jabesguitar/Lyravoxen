@@ -303,6 +303,34 @@ class AiPreparationCoordinatorTest {
         assertFalse(request("AbCd").deduplicationKey == request("aBcD").deduplicationKey)
     }
 
+
+    @Test
+    fun pipelineExceptionBecomesFailureWithoutPoisoningCoordinatorScope() = runBlocking {
+        val calls = AtomicInteger()
+        val pipeline = object : AiPreparationPipeline {
+            override suspend fun execute(
+                request: AiPreparationRequest,
+                lookupPlan: AiPreparationLookupPlan,
+                publishStage: (AiPreparationStage, String?) -> Unit
+            ): AiPreparationOutcome {
+                if (calls.incrementAndGet() == 1) throw IllegalStateException("synthetic failure")
+                return ready("recovered")
+            }
+        }
+        val coordinator = AiPreparationCoordinator(this, pipeline, AiPreparationStatusFeed(), 1)
+        val failed = coordinator.submit(request("failure-video"))
+        val recovered = coordinator.submit(request("recovery-video"))
+        try {
+            assertEquals(AiPreparationStage.Failed, failed.await().stage)
+            assertEquals("recovered", recovered.await().message)
+            assertEquals(2, calls.get())
+        } finally {
+            failed.close()
+            recovered.close()
+            coordinator.close()
+        }
+    }
+
     @Test
     fun coordinatorNeverExceedsConfiguredWorkerConcurrency() = runBlocking {
         val active = AtomicInteger()
