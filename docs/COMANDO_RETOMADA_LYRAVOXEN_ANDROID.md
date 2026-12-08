@@ -2501,3 +2501,21 @@ Executar o máximo de lotes coerentes e independentes que for seguro em cada con
 4. Portar a pipeline de áudio/encoder ONNX somente após modelo PT-BR e licença aprovados; calibrar qualidade com corpus de canto e vozes retidas.
 5. Executar testes físicos: Moto G32, Redmi Note 13, Moto G9 Play, Moto G7 Play e Samsung 2018; HDMI/USB-C, troca de display, áudio, memória/temperatura e continuidade de reprodução.
 
+
+
+---
+
+## COMANDO-PADRÃO DE RETOMADA (08/12/2026)
+
+**Não é necessário que o usuário cole este comando em novas conversas.** Ele enviará somente a última compilação do GitHub Actions. Ao recebê-la, consultar automaticamente os registros e o GitHub e seguir a regra de retomada automática descrita em RETOMADA_ATUAL.md.
+
+Se for necessário copiar um texto para outra ferramenta, usar:
+```text
+RETOMAR LYRAVOXEN ANDROID / DeX PELO ÚLTIMO CI ENVIADO
+O usuário enviou somente a última compilação. Identifique run, PR, branch e SHA; confira GitHub Actions e HEAD atual; leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e documentos oficiais de roadmap, build, paridade, testes, fila e progresso. Continue exatamente do estado real do GitHub. Não reinicie, não repita gates verdes, não altere main/Windows, não faça merge. Corrija falhas comprovadas, continue com lotes independentes, registre progresso auditável e atualize os documentos.
+```
+
+### Checkpoint atual 08/12/2026
+Últimos runs recebidos: #965 AI-14 SUCCESS; #964/#963 AI-09 SUCCESS; #962/#961 AI-05 SUCCESS; #960 AI-12 FAILURE. Os SHAs exatos, estado dos lotes, regras e fila estão em RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md. AI-12 #955 verde é SHA antigo, não valida o HEAD que falhou em #958/#960.
+
+Percentual oficial histórico encontrado: 62,25%; manter como referência histórica até novo recálculo pelos pesos aprovados. DeX sem percentual auditável aprovado. Não atribuir pontos apenas por CI verde, PR ou commit.
