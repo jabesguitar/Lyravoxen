@@ -2727,3 +2727,12 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Commits documentais na Principal foram concluídos: hardware matrix da66c461c01ceebd83df0386ac78a122c6d366c0; license registry b5df182531cd202e11e70d8e5c0b1b0feef2f390; roadmap 36d075e5465444692a10c7909ea111438a0b4484; retomada 48b1d00772899f840c522f12c91047c94641ccd6; memória 37631d09322c8eacd8caca6083fac3491d3c5a1a. O último HEAD da Principal observado nesta verificação é 37631d09322c8eacd8caca6083fac3491d3c5a1a.
 - Esses commits são documentais e ainda não foram espelhados na branch Equipe. Código de HardwareCapabilityService não foi alterado. Não recalcular percentual funcional: apenas documentos e CI de infraestrutura aprovados.
 - Próxima ação: espelhar os dois documentos de matriz/licenças e as atualizações do roadmap/memória/retomada na Equipe, preservando diferenças próprias; depois U1 auditar consumers do HardwareCapabilityService e manifests. Não alterar main, layouts, player ou projeção.
+
+
+## 08/12/2026 — Lotes U1 concluído em auditoria; U2a preparado
+- Confirmado #3074 Principal / 48179991322 / SHA 7f33eb048813cdb57f24dfd6c3e72354b63a9752 e #3073 Equipe / 48179854068 / SHA b21194adf84af5a17503b330775ae1559ef7ec0c: ambos jobs cloud-worker-tests e build SUCCESS.
+- Lida a política AGENTS e Windows layout. Arquivos obrigatórios de retomada, histórico de Cadastro e política Principal/Equipe foram consultados; docs legados de continuidade refletem estado antigo e não substituem RETOMADA_ATUAL.
+- U1 audit: HardwareCapabilityProfile tem construtor positional; AutonomousAlignmentOrchestrator usa LogicalProcessors, AvailableMemoryBytes e Avx em DetermineConcurrency; fixture OfflineTests instancia o record posicionalmente. AvailableMemoryBytes é GC TotalAvailableMemoryBytes, não RAM física livre. Não há GPU/driver/VRAM nem AVX-512 no serviço atual. Code search global não retornou resultados confiáveis; consumidores não considerados exaustivamente mapeados.
+- Documento `docs/U1_HARDWARE_CONSUMER_AUDIT.md` registra achados e plano U2a.
+- U2a em preparação: adição compatível de propriedades init-only SSE/SSE2/AVX-512F e métricas GC; preservar construtor existente, não mexer em scheduler, UI, layout, player, cues, projeção ou trust gate.
+- Próxima ação: commitar registros de intenção nas duas branches antes da implementação; então adicionar campos e testes, validar CI nas duas variantes. U3 depende de inventário de memória por engine/modelo.
