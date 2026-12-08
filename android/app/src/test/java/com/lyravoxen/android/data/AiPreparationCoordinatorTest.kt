@@ -153,11 +153,11 @@ class AiPreparationCoordinatorTest {
         var promoted: AiPreparationHandle? = null
         var promotedAgain: AiPreparationHandle? = null
         var next: AiPreparationHandle? = null
-        var request: AiPreparationHandle? = null
+        var requestHandle: AiPreparationHandle? = null
         try {
             blockerStarted.await()
             promoted = coordinator.submit(request("promoted", AiPreparationPriority.Background))
-            request = coordinator.submit(request("request", AiPreparationPriority.Request))
+            requestHandle = coordinator.submit(request("request", AiPreparationPriority.Request))
             next = coordinator.submit(request("next", AiPreparationPriority.NextTrack))
             promotedAgain = coordinator.submit(request("promoted", AiPreparationPriority.CurrentPlayback))
             releaseBlocker.complete(Unit)
@@ -166,14 +166,14 @@ class AiPreparationCoordinatorTest {
             promoted.await()
             promotedAgain.await()
             next.await()
-            request.await()
+            requestHandle.await()
             assertEquals(listOf("blocker", "promoted", "next", "request"), order.toList())
         } finally {
             blocker.close()
             promoted?.close()
             promotedAgain?.close()
             next?.close()
-            request?.close()
+            requestHandle?.close()
             coordinator.close()
         }
     }
@@ -248,6 +248,12 @@ class AiPreparationCoordinatorTest {
             queued?.close()
             coordinator.close()
         }
+    }
+
+
+    @Test
+    fun deduplicationKeyPreservesCaseSensitiveVideoIds() {
+        assertFalse(request("AbCd").deduplicationKey == request("aBcD").deduplicationKey)
     }
 
     @Test
