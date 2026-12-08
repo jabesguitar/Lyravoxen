@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Diagnostics;
+using System.Runtime.Intrinsics.X86;
 using System.Net;
 using System.Net.Http.Headers;
 using Lyravoxen.Offline;
@@ -1621,6 +1622,23 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
     Assert(stopped && brokenPipeWorker.HasExited, "falha de pipe permite encerrar e aguardar worker");
 }
 
+static void TestHardwareCapabilitySnapshot()
+{
+    var profile = HardwareCapabilityService.GetLocalProfile();
+    var gc = GC.GetGCMemoryInfo();
+    Assert(profile.LogicalProcessors > 0, "U2a detecta ao menos um processador lógico");
+    Assert(profile.Sse == Sse.IsSupported && profile.Sse2 == Sse2.IsSupported &&
+           profile.Avx == Avx.IsSupported && profile.Avx2 == Avx2.IsSupported &&
+           profile.Fma == Fma.IsSupported && profile.Avx512F == Avx512F.IsSupported,
+        "U2a reporta somente extensões efetivamente suportadas pelo runtime/CPU");
+    Assert(profile.MemoryLoadBytes == gc.MemoryLoadBytes &&
+           profile.HighMemoryLoadThresholdBytes == gc.HighMemoryLoadThresholdBytes &&
+           profile.AvailableMemoryBytes == gc.TotalAvailableMemoryBytes,
+        "U2a distingue orçamento e carga de memória do GC de RAM física livre");
+    Assert(profile.MemoryLoadBytes >= 0 && profile.HighMemoryLoadThresholdBytes >= 0,
+        "U2a não reporta métricas GC negativas");
+}
+
 static async Task TestAutonomousAlignmentOrchestrator(string root)
 {
     var audioPath = Path.Combine(root, "orchestrator-fixture.wav");
@@ -1673,6 +1691,7 @@ var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.Ne
 Directory.CreateDirectory(root);
 TestInterruptedRuntimePromotionRecovery(root);
 TestRuntimeDependencyLockContract(root);
+TestHardwareCapabilitySnapshot();
 TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
