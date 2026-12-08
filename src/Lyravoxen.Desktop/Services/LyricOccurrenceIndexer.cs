@@ -5,7 +5,8 @@ using System.Text.RegularExpressions;
 namespace Lyravoxen.Services;
 
 /// <summary>
-/// Stable lexical occurrence identity for lyric tokens, including source line/stanza positions.
+/// Stable lexical occurrence identity for lyric tokens, including source line/stanza/section positions.
+/// Section headers such as [Verso 1] and [Refrão] are metadata, not sung lyric tokens.
 /// This is text indexing only: it does not infer audio timestamps, phonemes, or acoustic confidence.
 /// </summary>
 public sealed record LyricWordOccurrence(
@@ -22,6 +23,13 @@ public sealed record LyricWordOccurrence(
 
 public static class LyricOccurrenceIndexer
 {
+    private static readonly Regex SectionHeaderPattern =
+        new(@"^\s*\[(?<label>[^\]\r\n]{1,48})\]\s*$", RegexOptions.Compiled);
+
+    private static readonly Regex KnownSectionPattern =
+        new(@"^(?:verso|estrofe|refrao|coro|ponte|bridge|prerefrao|intro|introducao|outro|final|solo|interludio|instrumental|coda)\d*$",
+            RegexOptions.Compiled);
+
     public static IReadOnlyList<LyricWordOccurrence> Index(string? lyrics)
     {
         if (string.IsNullOrEmpty(lyrics))
@@ -30,6 +38,28 @@ public static class LyricOccurrenceIndexer
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var occurrences = new List<LyricWordOccurrence>();
         var lineStarts = GetLineStarts(lyrics);
+        var lineIsSectionHeader = new bool[lineStarts.Count];
+        var lineSectionIndexes = new int[lineStarts.Count];
+        var lineSectionLabels = new string?[lineStarts.Count];
+        var activeSectionIndex = 0;
+        string? activeSectionLabel = null;
+
+        for (var index = 0; index < lineStarts.Count; index++)
+        {
+            var start = lineStarts[index];
+            var end = index + 1 < lineStarts.Count ? lineStarts[index + 1] - 1 : lyrics.Length;
+            if (end > start && lyrics[end - 1] == '\r') end--;
+            var line = lyrics.Substring(start, Math.Max(0, end - start));
+            if (TryGetSectionLabel(line, out var label))
+            {
+                activeSectionIndex++;
+                activeSectionLabel = label;
+                lineIsSectionHeader[index] = true;
+            }
+            lineSectionIndexes[index] = activeSectionIndex;
+            lineSectionLabels[index] = activeSectionLabel;
+        }
+
         var lineIndex = 0;
         var stanzaIndex = 0;
         var insideBlankLineRun = false;
@@ -49,6 +79,9 @@ public static class LyricOccurrenceIndexer
                 lineIndex++;
             }
 
+            if (lineIsSectionHeader[lineIndex])
+                continue;
+
             var normalized = Normalize(match.Value);
             if (normalized.Length == 0)
                 continue;
@@ -64,10 +97,24 @@ public static class LyricOccurrenceIndexer
                 match.Index,
                 match.Length,
                 lineIndex,
-                stanzaIndex));
+                stanzaIndex,
+                lineSectionIndexes[lineIndex],
+                lineSectionLabels[lineIndex]));
         }
 
         return occurrences;
+    }
+
+    private static bool TryGetSectionLabel(string line, out string label)
+    {
+        label = "";
+        var match = SectionHeaderPattern.Match(line);
+        if (!match.Success) return false;
+        var candidate = match.Groups["label"].Value.Trim();
+        var normalized = Normalize(candidate);
+        if (!KnownSectionPattern.IsMatch(normalized)) return false;
+        label = candidate;
+        return true;
     }
 
     private static List<int> GetLineStarts(string lyrics)
