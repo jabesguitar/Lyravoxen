@@ -1293,3 +1293,13 @@ Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs
 - Proposta limitada: tornar a espera determinística aguardando o texto `Sincronização salva pronta` em `#nstatus` antes de verificar o estado do botão; aplicar o mesmo ajuste no teste das duas branches. Nenhum código de produto, XAML, launch screen ou layout será alterado.
 - Principal #2824/run `47970855211` passou cloud e build no SHA `718671c4f63bc66c40380d2deea559f886eef933`; artefatos já publicados. Equipe HEAD de referência antes do ajuste: `8ffb741af63f3d33ecc36215eb886d40dba95281`; CI #2826 falhou no SHA anterior `77325963e0a88ba66c3bea2cc2612fbe6eb3644a`.
 - Score permanece 92/100. A correção de teste não é evidência acústica nem aceite físico.
+
+
+## CI #2827 — correção do teste remoto e build Principal aprovado (2026-12-08)
+- HEAD validado: `ef4d30a5cf8edbcd46fb25a3b006de5c1fd82e19`.
+- Run `47977281557` / #2827: `cloud-worker-tests` SUCCESS e `build` SUCCESS. A espera Playwright agora aguarda o texto de status em `#nstatus` antes de validar o `confirmbox`; o teste remoto móvel passou.
+- Artefatos Principal não expirados: Windows x64 ID `16131895342` (88,001,274 bytes); portable ID `16130833757` (88,001,683 bytes); instalador ID `16131770147` (62,543,737 bytes).
+- Não houve alteração em XAML, layout, launch/splash ou código de produto nesta correção; apenas `tests/js/phone.test.mjs` foi alterado, após pré-registro nos quatro documentos.
+- O workflow ainda executa `tools/New-Splash.ps1` e gera `LyravoxenSplash_Compact.png`; o `.csproj` referencia esse splash. Também existem os assets `LyravoxenSplash_Windows_1920x1080.png` e `Lyravoxen_SplashScreen_Logo_Oficial_1080x1920.png`, não usados pelo `.csproj`. A escolha da tela de abertura Windows permanece pendente de confirmação do usuário; portanto, estes artefatos provam build/CI, mas não devem ser chamados de versão visual final até resolver esse item.
+- SHA-256 dos artefatos não calculado; não inventar.
+- Score permanece 92/100. Sem benchmark acústico real e teste físico Windows/Holyrics.
