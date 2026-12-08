@@ -2396,3 +2396,10 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Próxima etapa J16: testes adversariais de recuperação (suffix mismatch, vários candidatos, orphan manifest e nenhum par válido), apenas em OfflineTests/Program.cs inicialmente; não alterar produção/layout.
 - Implementação J16 deve ser registrada antes do código e portada em Principal/Equipe; aguardar CI exata e artefatos de ambas.
 - Score musical 92/100; corpus de canto PT-BR adjudicado e aceite físico Windows/Holyrics seguem pendentes.
+
+ 
+## Próximo lote pré-registrado — J17
+- Dependência: J16 deve obter sucesso terminal nas duas variantes.
+- Validar topology de paths no helper de promoção: os dois diretórios e manifestos precisam estar no mesmo diretório-pai; rejeitar colisões de caminho antes de tocar no runtime.
+- Testar manifests externos e colisões, mantendo rollback/arquivos de runtime intactos em rejeições.
+- Alterar apenas AtomicRuntimePromotion.cs e OfflineTests/Program.cs; manter os layouts. Score musical 92/100.
