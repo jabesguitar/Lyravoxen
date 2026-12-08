@@ -1640,3 +1640,17 @@ A auditoria Windows identificou gaps adicionais: J19/J20 (runtime lease/path gua
 - CI #914 / run 48094839798 da PR #145 continua IN_PROGRESS na última consulta; os dois runs validam SHAs diferentes e não devem ser confundidos.
 - Novo roadmap completo: docs/ANDROID_AI_ENGINE_PARITY_ROADMAP.md. Pesquisa: docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md.
 - Próximos pacotes depois dos gates: AI-03 runtime/modelo seguro (J17-J20), AI-04/05 ASR + forced alignment local, AI-06 coordinator/cache/modos, AI-07 fingerprint, AI-08 integração produto e AI-09 aceite físico/acústico.
+
+
+
+## Auditoria de encadeamento PhoneBox — 08/12/2026
+
+Foi comparado o conteúdo real das branches PR #136 e PR #138. Os blobs são idênticos para:
+- PhoneBoxTransferSendCoordinator.kt — `6c645b0d23d39226a29a5e2e31a183fed5ffc031`.
+- PhoneBoxTransferSender.kt — `90d5381769180038ad35740820a7aae3f571e077`.
+- PhoneBoxTransferSourceStager.kt — `f9972ac2a76bc8e678af4a995e2218443ec1bd8d`.
+- PhoneBoxMutualTlsServer.kt — `7ec6c39c16d49c9e2c73d2db075b0259b553071e`.
+
+Portanto, a transferência pareada PBOX-6P/N/M do PR #136 não foi perdida: os mesmos componentes estão presentes na cadeia de UI PBOX-6R PR #138 e, por encadeamento #138→#139→#140→#141→#143→#144, entram na validação #913. Também foi confirmado que PhoneBoxAndroidKeyStoreIdentity.kt em PR #89 e PR #138 possui o mesmo blob `a9a4d83b00b0d2174fae06e6efc0096422ab96b6`; o código contém PhoneBoxPinnedAliasKeyManager e seleção explícita do alias em chooseClientAlias/chooseServerAlias. O conector de PR #138 acrescenta a interface PhoneBoxPeerConnector e é diferente do conector antigo de PR #89.
+
+Não abrir retrabalho do mTLS já validado. PR #136 e #89 permanecem draft/sem merge como branches históricas paralelas; a cadeia integrada mais recente é PR #144/#913. Não fazer merge nem fechar PRs sem autorização.
