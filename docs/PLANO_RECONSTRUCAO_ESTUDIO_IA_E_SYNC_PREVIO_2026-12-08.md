@@ -195,3 +195,57 @@ ComfyUI deve completar o ciclo oficial: POST /prompt, progresso WebSocket /ws, G
 - Chat executa pesquisa profunda, transcrição, geração real de imagem/vídeo e guarda resultados no projeto.
 
 Não houve implementação de código nesta atualização documental. Score oficial permanece 92/100.
+
+
+## 10. Expansão exigida em 08/12/2026 — IA cooperativa e controle dos intervalos instrumentais
+
+O usuário esclareceu que não quer novas recomendações isoladas: quer **integração real** das tecnologias em agentes cooperativos. O orquestrador deve coordenar discovery, identidade da gravação, referência cantada, separação vocal, ASR de canto, conferência de letra, múltiplos alinhadores, transferência para playback, detecção de intervalos e timeline de projeção. Cada etapa retorna evidência estruturada, confiança, versão do motor e timestamps. Um árbitro compara resultados e rejeita conflito; LLM explica/planeja, mas não substitui evidência acústica.
+
+### 10.1 Grafo cooperativo de sincronismo
+1. Intake: normalizar URL/arquivo/VideoId e coletar título, artista, canal, descrição, versão/cover/remix/live.
+2. Discovery: pesquisar gravações cantadas candidatas, inclusive cover indicado por metadados; rankear por título/artista/duração/estrutura e fonte.
+3. Identity: fingerprint/Chromaprint e assinatura acústica. Near-match não prova mesmo arranjo.
+4. Separation: extrair stem vocal (Demucs/MelBand-RoFormer) e medir qualidade.
+5. Singing ASR: Qwen3-ASR 1.7B/0.6B como candidato PT-BR, com mVocalToolkit/HeartTranscriptor ou outro modelo como segunda opinião quando disponível.
+6. Lyric verifier: comparar letra candidata com transcrição de canto em ordem, frases, repetições e seções.
+7. Aligners: ensemble independente (Qwen3 ForcedAligner, Turbo Lyrics/wav2vec2 PT, lyricsync CTC Fusion, mVocalToolkit SOFA/HubertFA quando licenças/modelos/idioma permitirem). Conciliar somente quando resultados concordarem dentro de tolerâncias calibradas.
+8. Arrangement transfer: playback instrumental exige referência cantada da mesma versão/arranjo; transferir cues por anchors, beat/estrutura e mapa temporal piecewise/DTW; recusar se mudanças estruturais/tempo divergirem.
+9. Vocal interval segmenter: classificar vocal ativo, instrumental, silêncio, fala, backing vocals/transição. Usar stem vocal + ASR/CTC + energia e modelos de segmentação como evidência; não confundir detector de fala com detector de canto.
+10. Arbiter: pontuar identidade, letra, qualidade do stem, alinhamento, transferência e intervalos; estados READY/REVIEW/REJECTED. Não projetar letra de baixa confiança.
+11. Projection package: timeline de palavras/frases, intervalos, mídias de fundo, cues de 3 linhas, pré-aviso 1 s e overrides manuais.
+
+Jobs correlacionados e idempotentes devem iniciar automaticamente por Ao Vivo, Próxima Música e Pedidos; retomar/cancelar/repriorizar sem interromper player. Persistir evidências e logs locais; sem áudio/letras protegidas no GitHub.
+
+### 10.2 Intervalos instrumentais — requisito do usuário
+Criar configuração por música/playlist para três modos:
+- **Ocultar letras:** remover texto da tela durante instrumental e retornar no próximo trecho cantado.
+- **Manter fundo:** retirar texto e manter o fundo atual da projeção.
+- **Mídia de intervalo:** exibir imagem fixa, galeria, animação ou vídeo escolhido pelo usuário e retornar à letra quando a voz entrar.
+
+A timeline deve guardar vocal_start/end, instrumental_start/end, silence/speech/transition, confiança, fonte e mídia vinculada. Permitir selecionar mídia global, por música ou intervalo; editar pontos/fades; pré-carregar antes da reprodução; hotkeys para forçar letra/fundo/mídia e retomar automático. Histerese evita piscar em backing vocals/respirações. Retorno de letra com antecipação aproximada de 1 s antes do primeiro ataque vocal confirmado. Se classificação incerta, manter fundo e não exibir mídia indevida. Não alterar texto original da letra.
+
+### 10.3 Chat multimodal cooperativo
+Chat é interface principal. Um Assistant Orchestrator em PT-BR chama ferramentas especializadas: pesquisa web profunda e citada, leitura de documentos, áudio/transcrição, geração de imagem, geração de vídeo e projetos. Serviços executam e retornam artefatos; só anunciar sucesso depois de arquivo final recuperado e prévia verificada. Projetos persistem mensagens, anexos, jobs, modelos, outputs e logs. Modo local/remoto é explícito; nenhum serviço pago obrigatório ou chave escondida.
+
+ComfyUI deve completar o ciclo oficial: POST /prompt, progresso WebSocket /ws, GET /history/{prompt_id}, GET /view para recuperar imagem/vídeo. Prompt_id isolado não é resultado.
+
+### 10.4 Pesquisa adicional desta rodada
+- Qwen3-ASR oficial declara canto/música com BGM e português entre idiomas suportados; resultados de canto publicados para M4Singer/MIR-1k/Opencpop/Popcs. Qwen3-ForcedAligner declara texto-fala em português; benchmark publicado de alinhamento é fala, não valida canto automaticamente.
+- AutoKaraoke combina Qwen3-ASR, Qwen3-ForcedAligner, MMS como segunda opinião e envelope vocal; referência de arquitetura, mas GPL-3.0 exige avaliação antes de reutilizar código.
+- Turbo Lyrics usa faster-whisper + wav2vec2 e modelos XLSR para português; candidato para CPU e segunda opinião.
+- inaVAMOS gera segmentação speech/music/other a cada 20 ms, útil como detector auxiliar; não é isoladamente detector confiável de canto vs instrumental. inaSpeechSegmenter rotula canto como música e não deve comandar sozinho os intervalos.
+- Demucs gera stems vocais e instrumentais; avaliar modelo, qualidade e licença de pesos separadamente.
+- LangGraph pode orquestrar grafo com estado, execução durável, streaming e human-in-loop; manter desktop .NET e workers Python isolados via contratos tipados é opção de baixo risco.
+- ComfyUI oficial: /prompt → /ws → /history/{id} → /view.
+- OpenWOP/MCP/A2A são protocolos candidatos; adotar apenas se interoperabilidade justificar complexidade.
+
+### 10.5 Testes de aceite novos
+- Agentes mostram no job a sequência, outputs, confidence, versões e razão de rejeição.
+- Mesmo job correlacionado inicia automaticamente pelas três entradas.
+- Teste negativo link da música A + letra da música B deve ser REJECTED.
+- Playback e referência vocal do mesmo arranjo transfere cues; arranjo diferente é rejeitado.
+- Modos ocultar/manter fundo/mídia funcionam em instrumental e retomam letra ~1 s antes do canto.
+- Cobrir intro, solo, mudança de BPM, refrão repetido, backing vocals, fala e final instrumental.
+- Chat executa pesquisa profunda, transcrição, geração real de imagem/vídeo e guarda resultados no projeto.
+
+Não houve implementação de código nesta atualização documental. Score oficial permanece 92/100.
