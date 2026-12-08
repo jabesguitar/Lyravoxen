@@ -73,6 +73,10 @@ object CtcViterbiAligner {
         val backPointers = ByteArray(requiredBytes.toInt())
         var current = FloatArray(tokenCount) { NEGATIVE_SENTINEL }
         var next = FloatArray(tokenCount)
+        // Tracks paths whose latest frame is blank. Adjacent repeated CTC labels must
+        // transition through this state or the decoder would collapse them into one token.
+        var currentBlank = FloatArray(tokenCount) { NEGATIVE_SENTINEL }
+        var nextBlank = FloatArray(tokenCount)
         val firstToken = tokens[0]
         current[0] = if (firstToken == STAR_TOKEN_ID) {
             starScores[0]
@@ -94,10 +98,16 @@ object CtcViterbiAligner {
                     logProbabilities[rowOffset + tokenId]
                 }
                 val hold = current[tokenIndex] + max(emission, blankScore)
-                val previous = if (tokenIndex == 0) leadingBlankScore else current[tokenIndex - 1]
+                val previous = when {
+                    tokenIndex == 0 -> leadingBlankScore
+                    tokenId != STAR_TOKEN_ID && tokenId == tokens[tokenIndex - 1] ->
+                        currentBlank[tokenIndex - 1]
+                    else -> current[tokenIndex - 1]
+                }
                 val enter = previous + emission
                 val entered = enter > hold
                 next[tokenIndex] = if (entered) enter else hold
+                nextBlank[tokenIndex] = current[tokenIndex] + blankScore
                 if (entered) {
                     val cell = frame.toLong() * tokenCount + tokenIndex
                     setBackPointer(backPointers, cell.toInt())
@@ -107,6 +117,9 @@ object CtcViterbiAligner {
             val previous = current
             current = next
             next = previous
+            val previousBlank = currentBlank
+            currentBlank = nextBlank
+            nextBlank = previousBlank
         }
 
         val totalScore = current[tokenCount - 1]
