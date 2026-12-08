@@ -1041,22 +1041,120 @@ Assert(rolledBackRegistry.Engines.Single().Version == "1.0.0" &&
 
 var corpusRoot = Path.Combine(contractsRoot, "benchmark-corpus");
 Directory.CreateDirectory(corpusRoot);
-var corpusAudio = Path.Combine(corpusRoot, "recording.wav");
-var corpusAudioBytes = MakeWav();
-await File.WriteAllBytesAsync(corpusAudio, corpusAudioBytes);
-var corpusHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(corpusAudioBytes)).ToLowerInvariant();
+var corpusAudioBytes1 = MakeWav();
+var corpusAudioBytes2 = MakeWav();
+var corpusAudioBytes3 = MakeWav();
+corpusAudioBytes2[^1] = 5;
+corpusAudioBytes3[^1] = 6;
+await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "recording-1.wav"), corpusAudioBytes1);
+await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "recording-2.wav"), corpusAudioBytes2);
+await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "recording-3.wav"), corpusAudioBytes3);
+static string AudioHash(byte[] bytes) =>
+    Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+var corpusHash1 = AudioHash(corpusAudioBytes1);
+var corpusHash2 = AudioHash(corpusAudioBytes2);
+var corpusHash3 = AudioHash(corpusAudioBytes3);
 var corpusManifest = new BenchmarkCorpusManifest(1, "pt-BR", "authorized-owner", DateTimeOffset.UtcNow,
-    new[] { new BenchmarkCorpusRecording("recording-1", "recording.wav", corpusHash,
+    new[] { new BenchmarkCorpusRecording("recording-1", "recording-1.wav", corpusHash1,
         "lyrics-rev-1", "consent-ref", "rights-ref"),
-        new BenchmarkCorpusRecording("recording-2", "recording.wav", corpusHash,
-        "lyrics-rev-1", "consent-ref", "rights-ref"),
-        new BenchmarkCorpusRecording("recording-3", "recording.wav", corpusHash,
-        "lyrics-rev-1", "consent-ref", "rights-ref") });
+        new BenchmarkCorpusRecording("recording-2", "recording-2.wav", corpusHash2,
+        "lyrics-rev-2", "consent-ref", "rights-ref"),
+        new BenchmarkCorpusRecording("recording-3", "recording-3.wav", corpusHash3,
+        "lyrics-rev-3", "consent-ref", "rights-ref") });
 Assert(BenchmarkCorpusManifestValidator.Validate(corpusManifest, corpusRoot).IsValid,
-    "S1-B accepts exactly three authorized PT-BR recording manifest entries with matching hashes");
+    "S1-B accepts three distinct authorized PT-BR recordings with matching hashes");
+
 var invalidCorpus = corpusManifest with { Recordings = corpusManifest.Recordings.Take(2).ToArray() };
 Assert(!BenchmarkCorpusManifestValidator.Validate(invalidCorpus, corpusRoot).IsValid,
     "S1-B refuses incomplete benchmark corpora");
+
+var duplicateAudioPath = Path.Combine(corpusRoot, "recording-duplicate.wav");
+await File.WriteAllBytesAsync(duplicateAudioPath, corpusAudioBytes1);
+var duplicateHashCorpus = corpusManifest with
+{
+    Recordings = new[]
+    {
+        corpusManifest.Recordings[0],
+        corpusManifest.Recordings[1] with { RelativeAudioPath = "recording-duplicate.wav", AudioSha256 = corpusHash1 },
+        corpusManifest.Recordings[2]
+    }
+};
+Assert(!BenchmarkCorpusManifestValidator.Validate(duplicateHashCorpus, corpusRoot).IsValid,
+    "J21 rejects byte-identical recordings even when stored under different paths");
+
+var duplicatePathCorpus = corpusManifest with
+{
+    Recordings = new[]
+    {
+        corpusManifest.Recordings[0],
+        corpusManifest.Recordings[1] with { RelativeAudioPath = "recording-1.wav" },
+        corpusManifest.Recordings[2]
+    }
+};
+Assert(!BenchmarkCorpusManifestValidator.Validate(duplicatePathCorpus, corpusRoot).IsValid,
+    "J21 rejects repeated recording paths");
+
+var traversalCorpus = corpusManifest with
+{
+    Recordings = new[]
+    {
+        corpusManifest.Recordings[0] with { RelativeAudioPath = "../outside.wav" },
+        corpusManifest.Recordings[1],
+        corpusManifest.Recordings[2]
+    }
+};
+Assert(!BenchmarkCorpusManifestValidator.Validate(traversalCorpus, corpusRoot).IsValid,
+    "J21 rejects corpus path traversal");
+
+var alteredHashCorpus = corpusManifest with
+{
+    Recordings = new[]
+    {
+        corpusManifest.Recordings[0] with { AudioSha256 = new string('0', 64) },
+        corpusManifest.Recordings[1],
+        corpusManifest.Recordings[2]
+    }
+};
+Assert(!BenchmarkCorpusManifestValidator.Validate(alteredHashCorpus, corpusRoot).IsValid,
+    "J21 rejects a recording whose actual SHA-256 differs from the manifest");
+
+var nullRecordingsCorpus = corpusManifest with { Recordings = null! };
+Assert(!BenchmarkCorpusManifestValidator.Validate(nullRecordingsCorpus, corpusRoot).IsValid,
+    "J21 rejects a null recording collection without throwing");
+
+var outsideCorpusRoot = Path.Combine(contractsRoot, "benchmark-corpus-outside");
+Directory.CreateDirectory(outsideCorpusRoot);
+var outsideAudio = Path.Combine(outsideCorpusRoot, "outside.wav");
+await File.WriteAllBytesAsync(outsideAudio, corpusAudioBytes1);
+var linkedDirectory = Path.Combine(corpusRoot, "linked-outside");
+var linkCreated = false;
+try
+{
+    Directory.CreateSymbolicLink(linkedDirectory, outsideCorpusRoot);
+    linkCreated = true;
+}
+catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+{
+    Console.WriteLine("J21 symlink test skipped: " + ex.GetType().Name);
+}
+if (linkCreated)
+{
+    var linkedCorpus = corpusManifest with
+    {
+        Recordings = new[]
+        {
+            corpusManifest.Recordings[0] with { RelativeAudioPath = "linked-outside/outside.wav" },
+            corpusManifest.Recordings[1],
+            corpusManifest.Recordings[2]
+        }
+    };
+    Assert(!BenchmarkCorpusManifestValidator.Validate(linkedCorpus, corpusRoot).IsValid,
+        "J21 rejects intermediate directory symlinks that point outside the corpus");
+    var linkedRoot = Path.Combine(contractsRoot, "benchmark-corpus-root-link");
+    Directory.CreateSymbolicLink(linkedRoot, corpusRoot);
+    Assert(!BenchmarkCorpusManifestValidator.Validate(corpusManifest, linkedRoot).IsValid,
+        "J21 rejects a symlink used as the corpus root");
+}
 
 var executorPath = Environment.ProcessPath ?? throw new InvalidOperationException("Test executable path missing.");
 var executorStart = new ProcessStartInfo
