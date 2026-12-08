@@ -244,3 +244,37 @@ Executar o máximo de lotes coerentes e independentes que for seguro em cada con
 - Android global oficial: permanece **62,25%**. Não houve reponderação aprovada; não somar commits, PRs, testes unitários ou documentação como pontos funcionais automaticamente.
 - DeX: percentual oficial ainda não calculado/aprovado. Não transferir o percentual Android para DeX.
 - Próxima meta: completar gates dos HEADs atuais #150/#152/#153/#154/#155; depois integrar pipeline real com providers licenciados, CTC ONNX e ASR opcional, validação acústica PT-BR e testes físicos DeX.
+
+
+# CHECKPOINT ADICIONAL — 08/12/2026 — AI-05 → AI-14 / últimas CIs
+
+## CIs auditadas por XML e APK
+- AI-06 / PR #149 / run #942 / SHA `d68837e094dc03a3e2e3bdfeb245e4c81a580a08`: 539 testes, 413 unitários +126 instrumentados, 0 falhas/erros/skips. APK 18.093.455 bytes, SHA-256 `f180e31652cf54ad27ec6887aa0e6e69790a73ee756361a3ea65ac633c4ebbe4`. Reports SHA-256 `1a49a9b1f7cd110227f688f2b21b06c1d7bfb39450eac819ac45023d88bde68b`.
+- AI-07 / PR #150 / run #944 / SHA intermediário `c6025819e5fa1dbdf55a1cca16ce71c3fbb5a951`: 549 testes, 423 unitários +126 instrumentados, 0 falhas/erros/skips. APK 18.093.445 bytes, SHA-256 `8a35dad7f8a1592649d5aa43b88241f3de3926b1cae3a5263c7e4e360521ccb6`. Reports SHA-256 `ade26ab9d875d000ec33df65d7fb0f67c207b35be38d5d2c8590077d2ff3b7b9`. O HEAD #150 posterior `1103819...` está incluído como base no CI #945 e teve ajuste documental final; #944 sozinho não valida esse HEAD exato.
+- AI-08 / PR #152 / run #945 / SHA `ab05cec754c9733a49985e99667d38c8c84f167c`: 554 testes, 426 unitários +128 instrumentados, 0 falhas/erros/skips. APK 18.109.824 bytes, SHA-256 `3443ffc753d496016e14717004d8a7b3fbc5cf9fde1b59d60e97553519d40a23`. Reports SHA-256 `3ec67177fc5d41bad049d3bddf15d0a7dc6fdfc8bd0a2c140c04423427233f6b`.
+- AI-10 / PR #154 / run #947 / SHA `312a3f320f53e48f314a9b1f5faba7b839206cc4`: 561 testes, 433 unitários +128 instrumentados, 0 falhas/erros/skips. APK 18.126.216 bytes, SHA-256 `d0b1c6f63a66c8d4e2909de04ce63cbc1fc58430f3ab6f86762d40dcde214522`. Reports SHA-256 `325f4f3b343473af23265788c43c96fbfd44ebaed0aa39033ec9294695d488a7`.
+- AI-11 / PR #155 / run #949 / SHA `cf7e89bd2bde4c9749064968551459b125f21a21`: 567 testes, 439 unitários +128 instrumentados, 0 falhas/erros/skips. APK 18.142.601 bytes, SHA-256 `e3b9dc6f35e7947246f050f4ab953f7f0524d14ac96d1ba9d6ef3b25463162a9`. Reports SHA-256 `2ccf6cb5eb1efba3d24e88d0ee2564cd1677578945ade091dc13a0fafaaa43af`. HEAD atual #155 `19fe2e98...` moveu as constantes MIB/GIB/MAX para antes do primeiro uso; run #951 valida esse SHA e está em andamento.
+
+## CIs pendentes / falhas rastreadas
+- AI-05 / PR #148: HEAD atual `c4fe36d7184afd8c61bab6d184b6ee8a450e0731`; runs #961/#962 em andamento. #956/#957 falharam no teste de memória porque o fixture repetia o mesmo token 1.000 vezes em 1.000 frames, o que passou a ser corretamente impossível após a regra CTC de blank obrigatório entre rótulos iguais. O fixture foi corrigido para 1.000 classes/labels distintos; não remover a regra de blank.
+- AI-09 / PR #153: HEAD atual `7d5208b254b160a95d1820106bea3e69385ae0a1`; runs #963/#964 em andamento. #946 compilou código principal mas falhou em teste UI PhoneBox por race; #952/#953 falharam na compilação AndroidTest por import Compose `assertExists` inexistente. O teste agora usa `fetchSemanticsNode()` e scrollIntoView antes de clicar; aguardar nova CI.
+- AI-11 / PR #155: HEAD `19fe2e98a67939b857332fef4db2963e2d41555d`; #949 passou no SHA anterior com 567/567; #951 em andamento no HEAD atual.
+- AI-12 / PR #156: HEAD `99942c6aa07140bd9ca60ceb557212b2c1ceabcb`; #960 compilou e está na instrumentação; #958 também em andamento no mesmo SHA. #955 é execução antiga SHA `7a2498...`.
+- AI-13 / PR #157: HEAD `1ad49c7b5556a5e30e6c767d1bdcb05ed1c64c99`; #959 em andamento.
+- AI-14 / PR #158: HEAD `5d4e4e1ce76a6e00bddf20d5d7b1cc8e8d67320f`; aguardando CI.
+- AI-10 / PR #154: #947 aprovado e auditado acima.
+- AI-11 #948 falhou por ordem de inicialização das constantes; correção está em HEAD 19fe e #949/#951 validam a correção.
+
+## Lotes AI-12 a AI-14
+- AI-12: instalador privado de modelo com streaming, limite de tamanho, SHA-256, manifesto, lease e promoção/rollback atômicos. Fonte de entrada é injetada (SAF ou futuro HTTPS); nenhuma rede é executada por esse instalador.
+- AI-13: manifesto CTC exige fingerprint SHA-256 do vocabulário, classCount e blankId; tokenizer BPE/SentencePiece é injetado e nunca substituído por split ingênuo.
+- AI-14: quality gate calibrável com média/pior score, taxa de tokens fracos e cobertura não-wildcard. Sem thresholds de dataset real não há aprovação; mesmo um gate aprovado exige revisão humana.
+- Não há pesos de produção aprovados; catálogo continua vazio. ASR PT-BR e singing alignment permanecem separados.
+
+## Próximas ações imediatas
+1. Fechar #961/#962 do CTC, corrigir sem remover o blank obrigatório e validar o SHA atual.
+2. Fechar #951/#958/#959/#963/#964; corrigir falhas com testes reproduzíveis.
+3. Abrir CI para AI-14 quando a PR #158 estiver pronta; auditar XML e APK de cada gate final.
+4. Portar a pipeline de áudio/encoder ONNX somente após modelo PT-BR e licença aprovados; calibrar qualidade com corpus de canto e vozes retidas.
+5. Executar testes físicos: Moto G32, Redmi Note 13, Moto G9 Play, Moto G7 Play e Samsung 2018; HDMI/USB-C, troca de display, áudio, memória/temperatura e continuidade de reprodução.
+
