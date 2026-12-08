@@ -1314,3 +1314,12 @@ minSdk23 and targetSdk35 confirmed in android/app/build.gradle.kts. This is arti
 - PR #144 / PBOX-6W / CI #913: compile/unit SUCCESS; instrumentação secondary-display IN_PROGRESS.
 - PBOX-6W implementa lease global e sincronizado para impedir que refresh de outro painel remova staging ativo; teste unitário de dois catálogos.
 - Progresso global permanece 62,25%; meta 75%; gap 12,75 p.p.; sem crédito antes de pesos/gates oficiais.
+
+
+---
+
+## Registro de auditoria — 08/12/2026
+
+CI #913 / PR #144 passou com 622/622 testes e APK verificado. Esta evidência valida estabilidade/integração automatizada do lote PBOX-6W, mas não gera pontos funcionais automaticamente. Progresso funcional global permanece 62,25%; meta 75,00%; gap 12,75 p.p. O percentual DeX permanece sem classificação oficial porque a matriz ponderada DeX ainda não foi formalmente aprovada. Próximo pacote funcional a avaliar/pesar: SYNC-J23 (identidade de seção/ocorrência/camada no comparador de sincronização Android).
+
+Ver `docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md` para o checkpoint completo, evidências de CI/APK, regra permanente Windows→DeX e próxima sequência.
