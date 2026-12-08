@@ -583,21 +583,28 @@ var invalidCorpus = corpusManifest with { Recordings = corpusManifest.Recordings
 Assert(!BenchmarkCorpusManifestValidator.Validate(invalidCorpus, corpusRoot).IsValid,
     "S1-B refuses incomplete benchmark corpora");
 
-var executorPath = Environment.ProcessPath ?? throw new InvalidOperationException("Test executable path missing.");
-var executorStart = new ProcessStartInfo
+var executorRequest = new EngineExecutionRequest("fixture-engine", "1.0.0",
+    Environment.ProcessPath ?? throw new InvalidOperationException("Test executable path missing."),
+    Environment.GetCommandLineArgs().Take(1).Prepend("--offline-test-engine-echo").ToArray(),
+    Environment.CurrentDirectory, new Dictionary<string, string>(), TimeSpan.FromSeconds(10));
+
+
+var executorEcho = Environment.ProcessPath ?? throw new InvalidOperationException("Test executable path missing.");
+var executorStart = new System.Diagnostics.ProcessStartInfo
 {
-    FileName = executorPath,
+    FileName = executorEcho,
     UseShellExecute = false,
     RedirectStandardOutput = true,
     RedirectStandardError = true,
     CreateNoWindow = true
 };
-if (string.Equals(Path.GetFileNameWithoutExtension(executorPath), "dotnet", StringComparison.OrdinalIgnoreCase))
+if (string.Equals(Path.GetFileNameWithoutExtension(executorEcho), "dotnet", StringComparison.OrdinalIgnoreCase))
     executorStart.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);
 executorStart.ArgumentList.Add("--offline-test-engine-echo");
-var executorResult = await EngineExecutorContract.ExecuteAsync(new EngineExecutionRequest(
-    "fixture-engine", "1.0.0", executorPath, executorStart.ArgumentList.ToArray(),
-    Environment.CurrentDirectory, new Dictionary<string, string>(), TimeSpan.FromSeconds(10)));
+var executorRequest = new EngineExecutionRequest("fixture-engine", "1.0.0", executorEcho,
+    executorStart.ArgumentList.ToArray(), Environment.CurrentDirectory,
+    new Dictionary<string, string>(), TimeSpan.FromSeconds(10));
+var executorResult = await EngineExecutorContract.ExecuteAsync(executorRequest);
 Assert(executorResult.Succeeded && executorResult.StandardOutput.Contains("executor-ok", StringComparison.Ordinal),
     "E1-B launches a local worker without a shell and captures bounded output");
 
