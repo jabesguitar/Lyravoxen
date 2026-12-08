@@ -1704,3 +1704,12 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Critérios: cancelar antes de adquirir gate não libera semáforo alheio; operação com gate adquirido libera exatamente uma vez em sucesso/erro/cancelamento; Align aguarda lock; fingerprint adulterado invalida runtime; caminhos de modelo fora de DataRoot são recusados.
 - Escopo inicial: contratos de serviço e OfflineTests; sem UI/XAML/layout/player. Score musical continua 92/100 até corpus acústico autorizado, avaliação cega e aceite físico.
 - Dependência operacional: não fazer push até run #2985 ficar terminal ou ser cancelado explicitamente; run #2985 continuava bloqueado em Install Playwright Chromium na última consulta. Último SHA de código testado: `e17c65ed855d5f35a8b17ed34eedddc9da30f198`; última CI observada: #2985 / `48079373188`.
+
+
+## J19 — política conservadora de retenção dos backups (08/12/2026)
+- Auditoria encontrou também limpeza destrutiva na rota `RecoverInterruptedPromotion` quando o runtime ativo já era válido: removia diretório rollback e depois manifesto em duas operações independentes.
+- Commit `7e63def15d8487c3a71f6d3d7489c72457a4030d`: recovery passa a deixar intactos todos os backups quando ativo é válido; limpeza automática foi retirada dessa rota.
+- Commit `d44fce129c936df424ddb695f1646d754402856b`: teste J16 antigo atualizado para garantir que par rollback completo e manifesto órfão continuam íntegros quando ativo já é válido.
+- Estratégia atual é fail-safe e preserva dados, com custo de retenção/crescimento de backups. Política separada de expurgo/limite de gerações é pendente e não deve apagar backups antes de validação e retention review.
+- Os commits foram enviados enquanto Windows build #2985 estava em progresso; por `cancel-in-progress: true`, a sequência anterior é substituída pela nova CI. O teste Windows/NTFS do run #2985 não conclui esta alteração final; aguardar nova CI terminal.
+- J19 só será concluído após Ubuntu + Windows/NTFS + build + timeline + artefatos validarem o HEAD final. Não afirmar que falha simulada durante exclusão está testada: nenhum hook de injeção de falha foi adicionado nesta rodada.
