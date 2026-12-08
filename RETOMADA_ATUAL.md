@@ -2441,3 +2441,9 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Auditoria posterior rejeitou a mitigação de recriar diretório vazio após remoção parcial: isso não recupera payload antigo. Helper alterado em `88940b32ef154854b4a1c7c981b957567ab8de5c` para primeiro renomear diretório e manifesto de backup para namespace `.cleanup-*` e somente depois excluir; se o pareamento dos nomes falhar, tenta restaurar as entradas `.rollback-*`. Teste adicional de limpeza de par completo em `585d9ac8c39676c13a49066f8576c555b30930ac`.
 - Ainda não há teste de injeção de falha real após renomeação parcial nem após a primeira exclusão dentro da quarentena. A limpeza não pode ser marcada aprovada até CI completa/NTFS e revisão desses cenários.
 - Próximo passo: verificar Actions para `585d9ac8...`; após CI terminal, auditar logs e artefatos. Não enviar novo push durante CI. Não tocar na variante Equipe ou `main` nesta etapa, pois ela tem HEAD próprio e precisa ser tratada sequencialmente.
+
+
+## Pré-registro J20 — próxima bateria IA local (08/12/2026)
+- J19 continua aguardando CI terminal no run #2985 (`48079373188`), SHA `e17c65ed855d5f35a8b17ed34eedddc9da30f198`; gates C# offline, static, IA parity, source assets, WhisperX evaluator e Cloudflare worker passaram; instalação Playwright Chromium ainda estava ativa e testes de formulário/remote page pendentes.
+- Não disparar novos pushes até concluir #2985 porque a branch usa `cancel-in-progress: true`.
+- J20 pré-registrado em MEMORIA_CONTINUA.md: revisar propriedade do RuntimeGate em cancelamento/erro, serialização de alinhamento vs preparação, integridade/fingerprint do modelo e rejeição de path traversal. Manter escopo sem UI/layout/player.
