@@ -7,7 +7,7 @@ namespace Lyravoxen.Services;
 public sealed record MVocalToolkitModel(string Id, string Name, string Engine, bool Installed);
 public sealed record MVocalToolkitStatus(bool Available, string Version, string Gpu, bool SupportsPortuguese,
     IReadOnlyList<MVocalToolkitModel> PortugueseModels, string Message);
-public sealed record MVocalToolkitJob(string Id, string Status, string Message, string RawJson);
+public sealed record MVocalToolkitJob(string Id, string Status, string Message, double Progress, string Stage, string RawJson);
 
 /// <summary>Local-only adapter for the open-source mVocalToolkit singing-label API.</summary>
 public sealed class MVocalToolkitClient
@@ -88,19 +88,19 @@ public sealed class MVocalToolkitClient
         if (string.IsNullOrWhiteSpace(id)) id = GetString(doc.RootElement, "job_id");
         if (string.IsNullOrWhiteSpace(id))
             throw new InvalidDataException("mVocalToolkit não devolveu o identificador da tarefa.");
-        return new MVocalToolkitJob(id, GetString(doc.RootElement, "status"), "Tarefa enviada ao mVocalToolkit.", raw);
+        return new MVocalToolkitJob(id, GetString(doc.RootElement, "status"), "Tarefa enviada ao mVocalToolkit.", GetProgress(doc.RootElement), GetString(doc.RootElement, "stage"), raw);
     }
 
     public async Task<MVocalToolkitJob> GetJobAsync(string jobId, CancellationToken token = default)
     {
         if (string.IsNullOrWhiteSpace(jobId) || jobId.Length > 128)
             throw new ArgumentException("Identificador de tarefa inválido.", nameof(jobId));
-        using var response = await _http.GetAsync(new Uri(_baseUri, "jobs/" + Uri.EscapeDataString(jobId) + "?wait=0"), token).ConfigureAwait(false);
+        using var response = await _http.GetAsync(new Uri(_baseUri, "jobs/" + Uri.EscapeDataString(jobId) + "?wait=1"), token).ConfigureAwait(false);
         var raw = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(raw);
         return new MVocalToolkitJob(jobId, GetString(doc.RootElement, "status"),
-            GetString(doc.RootElement, "message"), raw);
+            GetString(doc.RootElement, "message"), GetProgress(doc.RootElement), GetString(doc.RootElement, "stage"), raw);
     }
 
     public async Task CancelJobAsync(string jobId, CancellationToken token = default)
@@ -134,4 +134,15 @@ public sealed class MVocalToolkitClient
     private static bool GetBool(JsonElement element, string name) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) &&
         value.ValueKind == JsonValueKind.True;
+
+    private static double GetProgress(JsonElement element)
+    {
+        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty("progress", out var value))
+            return 0;
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var direct))
+            return direct;
+        if (value.ValueKind == JsonValueKind.Object && value.TryGetProperty("progress", out var nested) && nested.TryGetDouble(out var progress))
+            return progress;
+        return 0;
+    }
 }
