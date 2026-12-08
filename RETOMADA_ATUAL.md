@@ -2113,3 +2113,15 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Correção limitada: comparar `manifest.Version == EngineVersion`; manter a validação de source commit, modelo, Python, lock e snapshot.
 - CPU compatibility Equipe #14 / run `48008826314` permanece em execução e não compila o C# helper; acompanhar separadamente.
 - Não declarar J14 aprovado até testes offline e Windows build passarem nas duas branches, além de verificar cenários de recuperação.
+
+
+## J14 — recuperação após interrupção implementada; validação parcial
+- Código Equipe: `a3b76796e86dbfedaa75051fd97e6745596a482c`; correção do nome da propriedade do manifesto aplicada (`Version`).
+- Run Windows #2966 / `48009496821`: cloud-worker-tests COMPLETED/SUCCESS; OfflineTests passou incluindo cenários J14 (runtime novo inválido em quarentena, restauração de manifesto isolado, limpeza segura quando ativo íntegro e preservação de backup incompleto). Job build Windows ainda estava em execução.
+- CPU compatibility #16 / `48009496705`: COMPLETED/SUCCESS, lock, modelo CTC, FFmpeg/WAV e controle negativo.
+- J14 ainda precisa de build Windows aprovado e validação específica do filesystem Windows.
+
+## Lote J15 — executar testes transacionais também no Windows
+- Acrescentar ao job Windows build uma execução de `tests/Lyravoxen.OfflineTests` em Windows antes de publicar artefatos.
+- Cobrir as mesmas operações de rename/move, quarentena e recuperação no filesystem Windows/NTFS, além do teste Ubuntu já existente.
+- Não alterar layout nem código funcional; gate adicional de compatibilidade Windows.
