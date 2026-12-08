@@ -36,3 +36,12 @@ Auditoria pré-implementação para ampliar a detecção adaptativa sem quebrar 
 - Métricas GC são identificadas como orçamento/limites do runtime, não como memória livre física.
 - Testes validam flags e invariantes sem fingir testar CPUs físicas não disponíveis.
 - Sem mudança de UI, layout, player, cues, projeção ou trust gate.
+
+
+
+## Addendum U2a — estado após implementação (08/12/2026)
+- O profile recebeu propriedades init-only `Sse`, `Sse2`, `Avx512F`, `MemoryLoadBytes` e `HighMemoryLoadThresholdBytes`; construtor posicional original preservado.
+- O snapshot usa `.NET Intrinsics` para flags ISA e `GC.GetGCMemoryInfo()` para métricas de memória do runtime. Essas métricas não são RAM física livre nem memória livre do sistema.
+- Fixture compara os valores com o próprio runtime. Isso prova coerência do snapshot no runner, não compatibilidade de toda CPU física.
+- Runs finais em validação: Principal #3079 / 48182783230 / SHA 3d24a2a29cbe3a26c2fb55bf350b8467c041291e; Equipe #3080 / 48182790467 / SHA 0da4a7908dc48fbc3d6560592f56e0ef954ddffe. cloud-worker-tests SUCCESS em ambos na última consulta; build Windows em andamento. U2a pendente até terminal SUCCESS dos dois.
+- U2b deve tratar disco/staging sem efeito colateral; U2c deve usar provider opcional para GPU/backend; U3 fica condicionado a requisitos e medições por modelo/engine. Não mudar scheduler por heurística sem evidência.
