@@ -1,5 +1,12 @@
 
 
+## N7 port — recuperação de diferenças pré-existentes na Principal (08/12/2026)
+
+- A CI Principal #3070 / run 48178392896 revelou que a portagem inicial do OfflineTests.csproj da Equipe sobrescreveu referências específicas que já existiam na Principal (AsyncSemaphoreLease.cs e RuntimeModelPathGuard.cs). Isso gerou erros de compilação em TurboLyricsLocalService; não são erros do novo orquestrador.
+- A portagem inicial de Program.cs também foi ampla demais. Correção: restaurar Program.cs e csproj da Principal a partir do HEAD validado 8244d382550a47adf71aec04de26c4e9ed4074d8 e aplicar somente o método/teste N7 e a referência do novo arquivo, preservando todas as diferenças legítimas da Principal.
+- Nenhuma alteração de serviço de produção fora do orquestrador; comparar os arquivos funcionais compartilhados e preservar referências pré-existentes específicas da branch.
+
+
 ## N7.1/N7.2 — primeira CI encontrou erro de compilação no fixture (08/12/2026)
 
 - Equipe run #3067 / 48178040272 falhou no build de OfflineTests: Program.cs linha 1644, CS7036, construtor AlignmentCandidate recebeu argumentos deslocados e não recebeu Metrics. Causa no fake adapter do teste, não no orquestrador em runtime.
