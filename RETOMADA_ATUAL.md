@@ -2695,3 +2695,28 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Mesmo escopo da Principal: calcular comparação de todos os pares independentes de anotações com `VocalAlignmentComparisonService`; expor pair count, matched/missing/extra, lexical agreement e mediana/P95/máximo da diferença absoluta das fronteiras de palavras.
 - Comparabilidade impossível => benchmark inelegível; diferenças lexicais/temporais válidas são registradas, não escondidas nem convertidas em aprovação automática. Adjudicador continua referência; NeedsReview permanece obrigatório.
 - Testes com 2/3 anotadores, alinhamento igual, desvio temporal, omissões/extras e falta de interseção. Portar no serviço/testes sem alterar layout Equipe. Score permanece 92/100.
+
+
+## 08/12/2026 — Atualização de continuidade: build #3074 e escopo universal de hardware
+
+### Build e evidência
+- Run #3074 / 48179991322 concluído `COMPLETED / SUCCESS` para `feature/ai-sync-original-left`, commit `7f33eb048813cdb57f24dfd6c3e72354b63a9752`.
+- Jobs: `cloud-worker-tests` SUCCESS e `build` SUCCESS. Etapas incluem testes offline Windows, verificação de inferência Qwen3 chat local, restore/build, cue timeline e geração/upload de Windows build, portable ZIP e installer.
+- O escopo de #3074 é trust gate de manifesto confiável e importação I/O do orquestrador N7.
+- Não foi possível localizar a branch Equipe pelo termo de busca usado nesta consulta; conferir branch real e run #3073 separadamente. Não declarar paridade/validação dupla ainda.
+
+### Decisão/requisito
+- Usuário esclareceu que i5 e Xeon são apenas os equipamentos de teste disponíveis agora; produto precisa funcionar em ampla variedade de CPUs/PCs, do baixo custo ao alto desempenho, e incorporar recursos possíveis de acordo com capacidade.
+- Não limitar requisito a marcas Intel ou famílias i5/Xeon. Incluir AMD e outras arquiteturas somente quando dependências/OS e testes oferecerem suporte.
+- CPU-first, GPU opcional, fallback e detecção real de instruções/capacidades são princípios de arquitetura; perfis propostos não são certificação.
+
+### Documentos de hardware/licença
+- Planejados dois arquivos: `docs/HARDWARE_COMPATIBILITY_MATRIX.md` e `docs/AI_ENGINE_LICENSE_REGISTRY.md`.
+- Descrever no primeiro a detecção já presente no `HardwareCapabilityService.cs` (OS, arquitetura, PROCESSOR_IDENTIFIER, logical processors, memória, AVX/AVX2/FMA) e lacunas (GPU/backend/driver, AVX-512, disco, orçamento individual por modelo).
+- No segundo, separar licenças de código, pesos, datasets, codecs, runtime e serviços. FFmpeg exige revisar flags de build; engine/modelo com licença/hash/proveniência desconhecida permanece inelegível.
+- Lotes U1–U8 e L1–L6 são proposta, não código implementado. Não aumentar percentual funcional sem evidência.
+
+### Próxima ação
+- Verificar #3073 e localizar branch Equipe correta.
+- Iniciar U1 somente após Actions quiescentes: auditar consumidores de HardwareCapabilityService, contrato de capability, manifestos e inventário de dependências. Documentação deve ser atualizada antes de implementação; portar seletivamente para Principal/Equipe conforme protocolo AGENTS.
+- Preservar layouts, XAML, player, projeção e branch main.
