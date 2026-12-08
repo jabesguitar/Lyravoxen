@@ -481,3 +481,14 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Corrigir a limpeza de `AtomicRuntimePromotion.Promote`: só remover diretório e manifesto quando ambos formarem o backup correspondente; manter diretório/manifesto órfão quando faltar a outra metade; se Directory.Delete falhar, não excluir o manifesto correspondente.
 - Testar sucesso da promoção com runtime ativo sem manifesto e com manifesto ativo sem diretório; garantir que os artefatos incompletos permaneçam. O caso normal com par completo deve continuar limpando com segurança.
 - Escopo mínimo: helper e OfflineTests; Ubuntu + Windows/NTFS; sem alteração visual. Score musical permanece 92/100.
+
+
+## J17 — aprovado nas duas variantes (08/12/2026)
+- Equipe SHA `e8498ef69f07c362c88b778ecacc571b9d4d95da`, run #2973/`48072881316`: cloud-worker-tests e build Windows SUCCESS; OfflineTests Ubuntu/NTFS, timeline e os três artefatos passaram.
+- Principal SHA `0bc98969b95c3ca162a67bed572fdc49174f65c2`, run #2975/`48072903839`: cloud-worker-tests e build Windows SUCCESS; OfflineTests Ubuntu/NTFS, timeline e os três artefatos passaram.
+- Seis IDs e SHA-256 de artefatos registrados em MEMORIA_CONTINUA.md.
+
+## J18 — preservar backups incompletos após promoção
+- Implementação ativa. Limpar backup somente se o diretório e o manifesto da mesma transação existirem juntos; não deletar a outra metade se uma limpeza falhar.
+- Casos novos: diretório rollback sem manifesto e manifesto rollback sem diretório devem permanecer após promoção válida; par completo continua sendo limpo.
+- Escopo: AtomicRuntimePromotion.cs + OfflineTests/Program.cs; Ubuntu e Windows/NTFS em Principal/Equipe. Sem alteração visual. Score 92/100.
