@@ -5616,3 +5616,18 @@ Lotes definidos: N6 contrato de evidências; N7 orquestrador de jobs; N8 adapter
 - Progresso musical oficial permanece 92/100; nada acrescentado por testes sintéticos, documento ou pesquisa.
 - Nenhuma implementação de N6 em código foi declarada nesta atualização.
 - Próxima etapa: auditar os pontos de entrada reais (Ao Vivo, Próxima Música, Pedidos, Biblioteca) e os clientes existentes; implementar contrato N6 e testes em modo shadow; somente depois ligar N7. Preservar Principal e Equipe, não alterar main, não fazer merge e não alterar geometria/layout. Verificar se Actions está ocioso antes de novos commits por causa de cancel-in-progress.
+
+
+## 08/12/2026 — N6 implementado: contratos de evidência e gate de promoção
+
+Pedido do usuário permanece como requisito de produto: não exigir correção manual de palavras/timestamps para sincronizar. O motor precisa usar várias engines, confrontar sinais, tentar recuperação/refinamento automaticamente e entregar resultado validado; quando a evidência for insuficiente, não declarar sincronismo nem fabricar tempos. Ferramenta manual só contingência/diagnóstico.
+
+Código N6 criado nas duas branches em src/Lyravoxen.Desktop/Services/AutonomousAlignmentContracts.cs. Novos tipos incluem AlignmentEngineCapability, AlignmentCandidateMetric, AlignmentCandidate, AlignmentEvidenceBundle, AlignmentRetryPlan, AlignmentPromotionDecision, AlignmentEvidenceValidator e AutonomousAlignmentPromotionPolicy. Valida SHA-256 de áudio/letra e origem, identidade de versão/modelo/licença, idioma, duração, timeline e métricas finitas. Gate exige calibração/holdout pré-registrados, duas engines independentes e métricas acoustic/temporal/structural calibradas. Não é ainda orquestrador nem liga resultados à projeção.
+
+Harness offline atualizado nas duas variantes com testes sintéticos de integridade, mismatch de áudio/letra, licença/revisão, duração, timeline inválida, NaN, falta de holdout/calibração/diversidade e cenário sintético positivo. Cenário positivo só comprova a lógica pura do gate; não prova qualidade do áudio ou canto PT-BR.
+
+Commits Equipe: contratos c872af030edee9a7247dd3c8e13618163440d5a1; csproj 278d869b419b5d7dfb0debc8c8958248a47294f2; testes 25e9f09e0a13cdf12e1c5acf451cd7066edf890e. Principal: contratos 0a95b53b60101873592ed9d1e765607f6208c87e; csproj b504645282462603d0ba8ff2208885c46fbb256d; testes acc0012dfa6d08f4b234f6fdaaa9d9c41ae5f233.
+
+Equipe CI #3060 / run 48172256783: cloud-worker-tests SUCCESS; build ainda executando Build Windows installer no último checkpoint, com x64 artifact 16220944861 e portable 16224290037; instalador pendente. Principal CI #3061 / run 48172266523 terminou SUCCESS em cloud-worker-tests e build, com artefatos x64 16221304564, portable 16224005351 e installer 16223142764.
+
+Score funcional musical permanece 92/100 (não aumenta por contrato ou testes sintéticos). Próximo: N7 orquestrador idempotente e cancelável, conectando engines locais existentes com shadow + retries; N8 integrar Qwen3-ASR e separador vocal automático licenciado/gerenciado. Não ligar promoção em produção antes de corpus acústico PT-BR e holdout. Preservar ambas geometrias, main untouched, sem merge. Verificar Actions quiescente antes de novos commits.
