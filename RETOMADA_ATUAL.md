@@ -2225,3 +2225,13 @@ Proteções: preservar layouts Principal esquerda/Equipe direita; não alterar m
 - Pesquisa técnica: mVocalToolkit API (transcribe/align/separate/refine/jobs) parece candidato a backend; confirmar modelos PT-BR/licenças. TIFA pesos não incluem PT e têm NC-SA. MOSS-Music 8B exige GPU; opcional. Singhouse lyricsync tem CTC Fusion e MIT para a biblioteca, mas app AGPL; avaliar PT-BR. ELYSY é referência de fluxo, não solução final. Chromaprint serve identidade near-duplicate, não mapear arranjos diferentes.
 - Hardware capturado: 4 threads, ~7.9GB RAM, AVX sem AVX2/FMA; modelos 8B e vídeo local não são alvo viável desse PC.
 - Próxima ação: correção de roteamento do chat, arquitetura/runtime conversacional, integração de transcrição+alinhamento vocal, teste de falso positivo e reprodução do bug Pedidos. Score 92/100; sem implementação de produto nesta auditoria.
+
+
+## Requisitos adicionais confirmados pelo usuário — agentes cooperativos e intervalos instrumentais (08/12/2026)
+- Não repetir apenas recomendações: integrar ferramentas como agentes cooperativos, com contratos de dados, evidências, confiança, comparação e árbitro. O fluxo deve iniciar automaticamente nos três pontos (Ao Vivo, Próxima, Pedidos).
+- Pipeline de música: metadados/candidato cover → fingerprint/identidade → stem vocal → Qwen3-ASR canto PT-BR/segunda opinião → validação da letra → ensemble de alinhadores → transferência para playback do mesmo arranjo → detecção de vocal/instrumental → timeline/projeção.
+- Playback instrumental não fornece fonemas; obter referência cantada compatível e transferir cues por estrutura/anchors/tempo. Recusar arranjo diferente ou baixa confiança.
+- Novo controle de intervalos sem voz com 3 modos: ocultar texto e retornar no canto; manter fundo; exibir mídia fixa/animação/vídeo escolhidos. Seleção por música/intervalo, pré-carregamento, fades, overrides e hotkeys. Retorno de letra ~1 s antes do canto validado.
+- Chat precisa pesquisar profundamente com fontes, transcrever áudio, conversar e gerar imagem/vídeo reais. ComfyUI só conta como sucesso após recuperar o output final via history/view, não ao receber prompt_id.
+- Pesquisa de ferramentas: Qwen3-ASR (canto/PT), AutoKaraoke (Qwen+MMS; GPL-3), Turbo Lyrics (XLSR PT), inaVAMOS (speech/music/other; auxiliar), Demucs (stems), LangGraph (orquestração). Ver plano para limites/licenças.
+- Não houve código implementado nesta atualização; score permanece 92/100.
