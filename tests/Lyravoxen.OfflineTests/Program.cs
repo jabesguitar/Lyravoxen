@@ -188,6 +188,14 @@ static void TestRuntimeDependencyLockContract(string root)
 
 static void TestAtomicRuntimePromotion(string root)
 {
+    static bool PairValid(string directory, string manifest)
+    {
+        if (!Directory.Exists(directory) || !File.Exists(manifest))
+            return false;
+        var marker = Path.Combine(directory, "version.txt");
+        return File.Exists(marker) && File.ReadAllText(marker) == File.ReadAllText(manifest);
+    }
+
  var caseRoot=Path.Combine(root,"atomic-runtime-promotion");
  var successRoot=Path.Combine(caseRoot,"success"); Directory.CreateDirectory(successRoot);
  var active=Path.Combine(successRoot,"venv"); var staging=Path.Combine(successRoot,"venv.staging");
