@@ -130,3 +130,27 @@ A leitura atual dos READMEs mostrou que Dextop 1.5+ possui runtime privilegiado 
 - MCFL: https://github.com/Megageorgio/MCFL — engine MIT, ONNX, phoneme segmentation sem texto; catálogo mVocalToolkit lista modelos multi14 com português, incluindo tamanhos publicados de 0,8 MB, 6,4 MB e 13,9 MB. Pode ajudar a localizar fonemas/atividade vocal em aparelhos fracos, mas não substitui CTC forced alignment da letra conhecida. O catálogo consultado não declara licença individual para todos os pesos; confirmar antes de distribuição.
 - WFL-ASR: https://github.com/MLo7Ghinsan/WFL-ASR — segmentação frame-level BIO sobre Whisper/WavLM, inclui português no pacote multi14, mas o engine usa Torch/Transformers e runtime estimado ~2,5 GB; não é adequado ao APK leve.
 - Decisão: avaliar MCFL multi14 como pré-segmentador opcional de baixa memória somente após licença dos pesos e benchmark de canto PT-BR. Não usar WFL-ASR no caminho base de Android antigo.
+
+
+## 7. Runtime ONNX / ASR Android — revisão oficial adicional (08/12/2026)
+
+### ONNX Runtime Mobile
+- Pacote oficial Kotlin/Java: `com.microsoft.onnxruntime:onnxruntime-android`, distribuído pelo Maven Central. Fonte: https://onnxruntime.ai/docs/install/
+- O runtime Android oferece CPU como caminho padrão e pode usar XNNPACK ou NNAPI como Execution Providers. A documentação recomenda começar por CPU em modelos quantizados; para modelos não quantizados, experimentar XNNPACK; NNAPI só depois de benchmark por dispositivo/modelo. Fonte: https://onnxruntime.ai/docs/tutorials/mobile/
+- NNAPI requer Android 8.1/API 27 ou superior; API 23–26 não pode depender de NNAPI e precisa manter CPU/XNNPACK fallback. A documentação alerta que partições não suportadas podem piorar o desempenho. Fonte: https://onnxruntime.ai/docs/execution-providers/NNAPI-ExecutionProvider
+- O pacote Android pré-compilado inclui NNAPI; o provider precisa ser explicitamente registrado. XNNPACK também precisa ser registrado. Fontes: https://onnxruntime.ai/docs/build/eps.html e https://onnxruntime.ai/docs/execution-providers/Xnnpack-ExecutionProvider.html
+- Decisão: não adicionar ainda a dependência ONNX Runtime ao APK base. Primeiro medir o tamanho AAB/APK por ABI e testar o modelo escolhido. Começar CPU e só habilitar XNNPACK/NNAPI em aparelhos onde os testes demonstrarem ganho sem regressão de precisão/temperatura.
+
+### whisper.cpp — ASR local separado
+- Repositório: https://github.com/ggml-org/whisper.cpp
+- Exemplo Android C++ atual: https://github.com/ggml-org/whisper.cpp/tree/master/examples/whisper.android; o módulo nativo do exemplo declara minSdk 26. O exemplo Java legado declara minSdk 21: https://github.com/ggml-org/whisper.cpp/tree/master/examples/whisper.android.java. Não copiar minSdk/NDK de exemplos cegamente; o Lyravoxen permanece minSdk 23.
+- Tamanhos oficiais dos modelos multilingual: tiny 75 MiB; base 142 MiB; small 466 MiB; medium 1,5 GiB; large 2,9 GiB. O exemplo oficial recomenda tiny/base para Android. Fonte: https://github.com/ggml-org/whisper.cpp/blob/master/models/README.md
+- A página oficial de modelos quantizados lista tiny Q5_1 ~31 MB e base Q5_1 ~57 MB; são candidatos para download opcional, não ativos embutidos. Fonte: https://github.com/ggml-org/whisper.cpp/blob/master/examples/whisper.wasm/index-tmpl.html
+- Decisão: whisper.cpp fica em módulo NDK opcional, apenas para sugerir transcrição quando a letra é desconhecida. Não é forced aligner e não deve substituir a letra fornecida pelo usuário. Toda transcrição segue NeedsReview. Verificar licença de cada modelo/peso e SHA-256 do arquivo exato antes de permitir download/uso.
+
+### Gate de qualidade e distribuição
+- Não existe modelo de canto PT-BR aprovado nesta revisão. O CTC Viterbi implementado é o algoritmo de alinhamento, não um modelo acústico.
+- Catálogo de produção Android permanece vazio até existir: licença redistribuível explícita para os pesos, cobertura PT-BR, benchmark de canto (voz solo, backing vocal, dueto, ao vivo, instrumental), sample rate/frame step confirmados, SHA-256, requisito de RAM e validação humana.
+- Não empacotar pesos no APK universal. Fazer download opcional para armazenamento privado, por ABI/variante quando aplicável, com manifest, hash, tamanho, TTL e rollback.
+- Não incluir pesos CC-BY-NC, GPL ou com licença desconhecida. Conversão ONNX/quantização não altera a licença original dos pesos.
+
