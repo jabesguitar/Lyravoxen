@@ -66,6 +66,22 @@ class CtcViterbiAlignerTest {
     }
 
     @Test
+    fun repeatedCtcLabelsRequireAnInterveningBlankFrame() {
+        val noBlank = row(0.01, 0.99) + row(0.01, 0.99)
+        assertNull(CtcViterbiAligner.align(noBlank, 2, 2, intArrayOf(1, 1)))
+
+        val withBlank = row(0.01, 0.99) +
+            row(0.99, 0.01) +
+            row(0.01, 0.99)
+        val result = CtcViterbiAligner.align(withBlank, 3, 2, intArrayOf(1, 1))
+        assertNotNull(result)
+        assertEquals(0, result!!.spans[0].startFrame)
+        assertEquals(2, result.spans[0].endFrameExclusive)
+        assertEquals(2, result.spans[1].startFrame)
+        assertEquals(3, result.spans[1].endFrameExclusive)
+    }
+
+    @Test
     fun rejectsMalformedInputsAndSequencesThatCannotFit() {
         assertNull(CtcViterbiAligner.align(floatArrayOf(0f), 0, 1, intArrayOf(0)))
         assertNull(CtcViterbiAligner.align(floatArrayOf(0f), 1, 2, intArrayOf(0)))
