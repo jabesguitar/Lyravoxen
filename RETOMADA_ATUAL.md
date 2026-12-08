@@ -2424,3 +2424,12 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Artefatos J17, IDs, tamanhos e SHA-256 estão registrados em MEMORIA_CONTINUA.md.
 - J18: preservar backups incompletos após promoção e só limpar par com diretório + manifesto correspondentes; teste de diretório órfão e manifesto órfão. Alterações só no helper e OfflineTests, nas duas variantes.
 - Score musical permanece 92/100.
+
+
+## J19 — revisão do teste de limpeza e recuperação (08/12/2026)
+- Base: build #2979 / run `48074223524`, commit `53b1e3f15655b7ecac8bed37a03fe9e1f49d6ec1`, SUCCESS com OfflineTests Ubuntu + Windows/NTFS, build e três artefatos.
+- Alterações subsequentes na branch `feature/ai-sync-original-left`: helper de promoção recebeu proteção para não descartar manifesto se a limpeza do diretório falhar; commit `2c6f655a719f3c1f34fb8b37211142d44a52e700`. Teste complementar inicialmente em `a09c4fab5cd7def3d974738147798fabc1a246b0`.
+- Windows build #2981 / run `48078852180` falhou no passo OfflineTests Ubuntu; build Windows ficou skipped. Log identificou apenas o assertion recém-adicionado J19, que usou fixture sem manifesto correspondente válido, portanto a recuperação não deveria retornar true.
+- Corrigido o fixture em commit `31505c606a6102f1470287303cfd7e094e0b1aa4`: agora o teste modela backup completo com runtime ativo válido e usa PairValid. A nova chamada a workflow runs por SHA retornou vazia; verificar HEAD e disparo CI antes de considerar validado.
+- Limitação permanece: não foi feita injeção determinística de falha entre Directory.Delete e File.Delete. Não alegar que o run atual testa esse erro de filesystem. A sequência real de limpeza ainda pode perder a pasta de rollback se Directory.Delete for concluído e File.Delete falhar depois; a mitigação tentada por recriação vazia não restaura payload e precisa ser redesenhada para backup por renomeação/quarentena ou estratégia equivalente antes de fechar J19.
+- CI #2979 é válida para J18 anterior, mas J19 não está aprovado. Score musical permanece 92/100. Sem mudanças de UI/layout/player/timeline.
