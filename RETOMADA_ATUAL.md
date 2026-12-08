@@ -2361,3 +2361,10 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - J13 aprovado nas gates CI/CPU; não representa prova de precisão acústica em canto real. Score permanece 92/100.
 - Próximo lote: J14 recuperação após interrupção no meio da promoção transacional; pré-registrado, ainda não implementado.
 
+
+
+## J14 — correção de compilação pré-registrada (08/12/2026)
+- Windows build #2964 / run `48008826211` na Equipe falhou no OfflineTests antes do build Windows: `TurboLyricsRuntimeManifest` expõe a propriedade `Version`, não `EngineVersion`. O novo método `IsRecoverableRuntimePair` usou o nome incorreto.
+- Correção limitada: comparar `manifest.Version == EngineVersion`; manter a validação de source commit, modelo, Python, lock e snapshot.
+- CPU compatibility Principal #15 / run `48008917352` permanece em execução e não compila o C# helper; acompanhar separadamente.
+- Não declarar J14 aprovado até testes offline e Windows build passarem nas duas branches, além de verificar cenários de recuperação.
