@@ -166,3 +166,13 @@ A experiência de uso pretendida é: escolher música/letra → aguardar prepara
 - N8/N9 precisam de Qwen3-ASR integrado e separação vocal automática licenciada/gerenciada; Turbo-Lyrics não pode depender de seleção manual de vocal stem.
 - N10 só habilita auto-promoção após corpus de canto PT-BR, anotações independentes, holdout pré-selecionado, métricas por palavra/seção e teste repetível em hardware real. Sem isso, sem promoção.
 - N11 conecta Ao Vivo, Próxima, Pedidos e Biblioteca ao único serviço. A projeção parcial de ASR não pode ser confundida com timeline final validada.
+
+
+## Hardening de proveniência das métricas — escopo obrigatório antes de N7 runtime
+
+N6 atual aceita métricas declaradas no candidato e calibration id, mas a métrica em si ainda não está vinculada à prova do avaliador. Antes de qualquer runtime que possa consumir o gate:
+- Adicionar AlignmentMetricProvenance com producer ID/version e SHA-256 do payload do produtor, evidence artifact e benchmark manifest; evaluation method ID/version; calibration ID e report SHA-256.
+- AlignmentEvidenceValidator rejeita métricas sem provenance completo, hash inválido ou calibration mismatch.
+- AutonomousAlignmentPromotionPolicy exige um trust provider externo/atestado local previamente configurado para confirmar calibration report e holdout manifest; sem provider, sempre BLOCKED. Um boolean do adapter ou um score não é prova.
+- Testes usam fake trust provider exclusivamente para verificar o contrato. O resultado synthetic não eleva progresso nem score.
+- Até o provider real/harness de corpus existir, nenhum resultado é aplicado à projeção.
