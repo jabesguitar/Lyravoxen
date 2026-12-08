@@ -330,6 +330,14 @@ public partial class MainWindow
             new HelpItem("Verificar / reparar IA de canto", "Confere os componentes locais e repara os que estiverem ausentes ou danificados."),
             new HelpItem("Cancelar preparação", "Interrompe a instalação ou reparação em andamento; componentes já instalados permanecem disponíveis."),
             new HelpItem("NeedsReview / Validated", "Correspondência de outra gravação não é aplicada automaticamente. A identidade musical precisa ser conferida; somente sincronização validada pode ser tratada como confirmada."),
+            new HelpItem("Estúdio de IA", "O Estúdio de IA organiza IA Musical, Pesquisa, Imagens, Vídeos, Projetos, Motores e Atualizações em uma navegação lateral com área central ampla. Os recursos são apresentados em português brasileiro."),
+            new HelpItem("Preparar música", "Cole o link do YouTube para abrir a gravação no player e iniciar a preparação preventiva. A letra de outra gravação não pode ser associada automaticamente."),
+            new HelpItem("Pesquisar biblioteca", "Procura título, intérprete, vídeo e texto da letra na biblioteca local do computador."),
+            new HelpItem("Pesquisar na internet", "Abre a pesquisa no navegador integrado do Estúdio IA. Requer conexão com a internet."),
+            new HelpItem("Pesquisar versões e melhorias", "Consulta as fontes de tecnologia cadastradas e mostra releases, commits, versões, datas e notas disponíveis. A consulta não instala nada."),
+            new HelpItem("Verificar motor", "Consulta o estado do motor selecionado. A disponibilidade real depende de o adaptador e o runtime estarem instalados."),
+            new HelpItem("Adicionar à fila de criação", "Registra a intenção de criação na sessão. A execução só fica disponível quando o motor real e um workflow aprovado estiverem instalados e verificados."),
+            new HelpItem("↻ Pesquisar atualizações na internet", "Consulta as versões upstream dos motores cadastrados. Um release sem SHA-256 verificável não pode ser baixado automaticamente. A pesquisa não substitui o motor ativo."),
             new HelpItem("Controle remoto", "No celular, o comando IA abre o assistente no computador. A navegação geral, a barra de endereço e as pesquisas são operadas na tela do Windows.")
         });
 
