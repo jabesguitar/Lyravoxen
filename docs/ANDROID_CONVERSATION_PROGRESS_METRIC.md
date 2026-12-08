@@ -1323,3 +1323,36 @@ minSdk23 and targetSdk35 confirmed in android/app/build.gradle.kts. This is arti
 CI #913 / PR #144 passou com 622/622 testes e APK verificado. Esta evidência valida estabilidade/integração automatizada do lote PBOX-6W, mas não gera pontos funcionais automaticamente. Progresso funcional global permanece 62,25%; meta 75,00%; gap 12,75 p.p. O percentual DeX permanece sem classificação oficial porque a matriz ponderada DeX ainda não foi formalmente aprovada. Próximo pacote funcional a avaliar/pesar: SYNC-J23 (identidade de seção/ocorrência/camada no comparador de sincronização Android).
 
 Ver `docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md` para o checkpoint completo, evidências de CI/APK, regra permanente Windows→DeX e próxima sequência.
+
+
+
+## Atualização de auditoria — CI #927 e pilha AI-05/06/07 — 08/12/2026
+
+### AI-03 / PR #147 — gate integral aprovado no SHA atual da pilha
+- CI #927 / run `48098731178`, SHA `424f3f931f76f7aef894958de43c3d8cdec33fd7`: SUCCESS.
+- XMLs do artifact `16185711199`: 396 unitários +126 instrumentados =522/522; 0 failures, 0 errors, 0 skipped.
+- APK artifact `16185927698`: `app-debug.apk` 18.077.062 bytes; SHA-256 `497e865064c42fea544c59f3c9feb48545e4cdc0139e3378ba62cb3d57fc2464`.
+- ZIP APK SHA-256 `9caa0974e03849a9160f0ca017e41926426db37a83404bb7180be4820ad84558`; ZIP reports SHA-256 `8bd3aee2d414bb20c75e4531eb2eb34c667a5311c3e1dd452878a406e98ae6f8`.
+- Este SHA valida leases corrotina/API23, app graph, path guard, promoção/rollback e estados de falha sem runtime anterior. Não valida ainda o HEAD posterior do PR #147? O HEAD #424f3 é o gate #927; commits posteriores só devem ser contados após novo run.
+
+### AI-05 / PR #148 — CTC Viterbi
+- Run #928 / `48099353300` SUCCESS em SHA inicial `54c3e27974055b7ad5531ebebe039ba165ad46a0` (alinhador base, antes do WordCueBuilder).
+- Run #933 / `48099792799` SUCCESS em SHA `5d681ee64a923c70f90e884b0e70cb42e4d8c8c2` (confinamento monotônico do builder).
+- Run #936 / `48099907626` SUCCESS em SHA `82dd1d735c2f49a1ef6ab216b4ae9b82457c3f97` (score CTC bruto separado da probabilidade).
+- Run #937 falhou por indisponibilidade transitória de resolução do plugin Gradle 9.1.1; não é falha de teste do código. Runs #938/#939 ainda em andamento para o HEAD mais recente `effb69cde0b085ffb7f36c8274fc423801dbe2e1`. Aguardar #939 antes de declarar o PR integralmente validado.
+
+### AI-06 / PR #149 — modo e status feed
+- Run #940 / `48100577552`, SHA `6387993df2dbe2def28401fd75f5a7d963480361`: compilação/unitários SUCCESS; instrumentação secundária em andamento. Ainda sem gate integral.
+
+### AI-07 / PR #150 — single-flight
+- Run #941 / `48101657616`, SHA `fbebef13479a7dd2343ca0c30971231daadf8746`: setup de JDK/SDK concluído; instalação/validação do emulador em andamento. Aguardar XMLs e APK.
+
+### Falhas intermediárias documentadas, não ocultadas
+- AI-02 #923: falhou porque FakeResolver de teste não implementava a nova propriedade `isLocalOnly`; o teste/implementação foi corrigido antes do SHA mais recente #924.
+- AI-05 #932: teste de timeline esperava rejeição de overlap abaixo da tolerância; a asserção foi corrigida para usar overlap acima da tolerância e o builder passou a rejeitar tokens fora de ordem.
+- AI-05 #935: teste esperava probabilidade em `alignmentScore`; o contrato Windows define esse campo como score bruto. Implementado `meanPathLogProbability` e ajustado o teste para -0,2.
+- AI-05 #937: falha de resolução do plugin Gradle, sem evidência de erro de código.
+- Não usar runs intermediárias como validação do HEAD atual.
+
+### Progresso
+- Progresso funcional global Android permanece 62,25%; DeX permanece sem percentual oficial aprovado. Não creditar pontos por quantidade de PRs, commits ou CIs isoladas. Os pacotes AI-01/02/03/05/06/07 ainda precisam de integração funcional e peso oficial.
