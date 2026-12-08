@@ -14,8 +14,6 @@ public partial class MainWindow
     private bool _aiStudioBuilt;
     private readonly AiEngineUpdateCatalogService _aiEngineCatalog = new();
 
-    private void OpenAiQuickPanel_Click(object sender, RoutedEventArgs e) => OpenAiStudioWorkspace();
-
     private void OpenAiStudioWorkspace()
     {
         if (_aiStudioBuilt)
