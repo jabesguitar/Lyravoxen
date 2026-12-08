@@ -179,7 +179,6 @@ class AiModelArtifactInstaller(
             .put("modelUrl", descriptor.modelUrl)
             .put("sampleRateHz", descriptor.sampleRateHz)
             .put("frameStepMillis", descriptor.frameStepMillis)
-            .put("engineVersion", descriptor.modelId)
             .put("sourceDescription", sourceDescription.take(256))
             .put("installedAtUtcEpochMillis", clock())
         File(staging, INSTALL_MANIFEST_FILE).writeText(manifest.toString(), Charsets.UTF_8)
