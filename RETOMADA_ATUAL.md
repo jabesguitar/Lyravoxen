@@ -1784,3 +1784,7 @@ Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs
 - UFPAlign/FalaBrasil/UFPA adicionado como referência de fonemas/sílabas/palavras PT-BR; upstream Linux-only, portanto não instalar no Windows sem port próprio. https://github.com/falabrasil/ufpalign
 - Team-BRAPA/DiffSinger é síntese vocal PT-BR, não sincronizador; fica para futuro módulo de criação, condicionado à licença de cada voz/modelo. https://github.com/Team-BRAPA/BRAPA-DiffSinger
 - Catálogo de atualização recebeu mVocalToolkit, USKMaker e UFPAlign nas duas branches.
+
+
+## Qwen3-ASR prioritizado (2026-12-08)
+- QwenLM/Qwen3-ASR adicionado ao catálogo. O upstream declara ASR de fala/música/canto e Portuguese; Qwen3-ForcedAligner-0.6B declara timestamps de texto-áudio em 11 idiomas, incluindo Portuguese; pesos do aligner Apache-2.0 (1,84 GB). Candidato prioritário, não validado ainda para canto PT-BR ao vivo. Streaming vLLM não entrega timestamps; usar batch + aligner no pré-processamento. Fontes: https://github.com/QwenLM/Qwen3-ASR e https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B.
