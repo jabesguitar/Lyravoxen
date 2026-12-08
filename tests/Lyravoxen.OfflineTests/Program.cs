@@ -342,9 +342,11 @@ static void TestAtomicRuntimePromotion(string root)
  var quarantineCleaned=AtomicRuntimePromotion.RecoverInterruptedPromotion(
      quarantineActive,quarantineManifest,PairValid,
      () => PairValid(quarantineActive,quarantineManifest));
- Assert(quarantineCleaned && PairValid(quarantineActive,quarantineManifest) &&
-        !Directory.Exists(quarantineBackup) && !File.Exists(quarantineBackupManifest),
-     "J19 limpa par de rollback completo mantendo runtime ativo válido");
+ Assert(!quarantineCleaned && PairValid(quarantineActive,quarantineManifest) &&
+        Directory.Exists(quarantineBackup) && File.Exists(quarantineBackupManifest) &&
+        File.ReadAllText(Path.Combine(quarantineBackup,"version.txt")) == "old" &&
+        File.ReadAllText(quarantineBackupManifest) == "old",
+     "J19 mantém par de rollback completo intacto quando runtime ativo já é válido");
 
  
  // J19: exercise the state where cleanup removes the runtime directory but
