@@ -846,3 +846,16 @@ Não abrir retrabalho do mTLS já validado. PR #136 e #89 permanecem draft/sem m
 - PR #149 / CI #940 / SHA `6387993df2dbe2def28401fd75f5a7d963480361`: compile + unit SUCCESS; 126 instrumentados em execução.
 - PR #150 / CI #941 / SHA `fbebef13479a7dd2343ca0c30971231daadf8746`: compile + unit SUCCESS; instrumentação secundária iniciada.
 - Aguardar os dois gates terminais e auditar XML/APK/hash. Não atualizar percentuais por estes resultados isoladamente.
+
+
+
+## AI-06 / PR #149 — CI #940 SUCCESS — 08/12/2026
+- SHA 6387993df2dbe2def28401fd75f5a7d963480361; run 48100577552.
+- XMLs artifact 16186339251: 413 unitários +126 instrumentados =539/539, 0 failures, 0 errors, 0 skipped.
+- APK artifact 16184984878: 18.093.444 bytes; SHA-256 da00023e0eed322f6a0ff0ef7b5fc52066d8dafffb91069ddd3c61e11e893533.
+- ZIP APK SHA-256 e59492aa7147e95cc2369834b2d0c8ef535ecd995e64cb2326d6d035856f6b01; ZIP reports SHA-256 fbd6db17ec93c84fdc79b531308b69e6966e730ca083c0e6f0d9b6afe1a1ce78.
+- Modos Offline/Hybrid/Online, bloqueio de rede em Offline, SharedPreferences, StateFlow limitado a 200 e prioridade foram validados. Pipeline concreta ainda pendente.
+
+## AI-07 / PR #150 — CI #941
+- SHA fbebef13479a7dd2343ca0c30971231daadf8746; compile/unit SUCCESS; instrumentação em execução na última consulta. Aguardar XML/APK e não fazer push até o run terminar.
+- Progresso global Android continua 62,25%; DeX sem percentual oficial. Não atribuir pontos por CI isolada.
