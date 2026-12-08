@@ -1641,7 +1641,7 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
             try
             {
                 await Task.Delay(120, token);
-                return new AlignmentCandidate(id, "1.0", id + "-model", "rev-1",
+                return new AlignmentCandidate(id, id, "1.0", id + "-model", "rev-1",
                     request.AudioSha256, request.LyricsSha256, request.AudioSha256, request.LanguageTag,
                     AlignmentCandidateStatus.Succeeded, true, true, request.AudioDurationSeconds,
                     new[] { new WordCue { StartSeconds = 0, EndSeconds = 0.5, Text = "Santo" } },
