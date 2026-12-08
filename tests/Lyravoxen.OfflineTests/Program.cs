@@ -408,7 +408,7 @@ static void TestTurboLyricsAlignmentParser(string root)
 {
     var audio = Path.Combine(root, "turbo-lyrics-fixture.wav");
     File.WriteAllBytes(audio, MakeWav());
-    var lyrics = "[Verso 1]\nGraça e paz\n[Refrão]\nSanto, Santo";
+    var lyrics = "Graça e paz\nSanto, Santo";
     var payload = System.Text.Json.JsonSerializer.Serialize(new
     {
         engine = "turbo-lyrics",
@@ -518,7 +518,7 @@ static void TestMVocalToolkitResultParser(string root)
 {
     var audioPath = Path.Combine(root, "mvocal-result-fixture.wav");
     File.WriteAllBytes(audioPath, MakeWav());
-    const string lyrics = "Graça e paz\nSanto, Santo";
+    const string lyrics = "[Verso 1]\nGraça e paz\n[Refrão]\nSanto, Santo";
     var raw = JsonSerializer.Serialize(new
     {
         status = "done",
