@@ -81,6 +81,7 @@ public partial class MainWindow
         var modules = new (string Id, string Label, string Hint)[]
         {
             ("music", "♫  IA MUSICAL", "Identificar, preparar e sincronizar gravações"),
+            ("chat", "✦  CHAT LOCAL", "Conversar com modelo instalado neste computador"),
             ("research", "⌕  PESQUISA", "Pesquisa inteligente e fontes da internet"),
             ("images", "▧  IMAGENS", "Criação e edição de imagens com motores locais"),
             ("video", "▣  VÍDEOS", "Vídeos, animações e clipes"),
@@ -106,6 +107,7 @@ public partial class MainWindow
             UIElement body = id switch
             {
                 "music" => BuildMusicPanel(),
+                "chat" => BuildChatPanel(),
                 "research" => BuildResearchPanel(),
                 "images" => BuildGenerationPanel("IMAGENS", "Descreva a imagem em português. O conector ComfyUI será detectado e exibirá os workflows disponíveis.", "ComfyUI"),
                 "video" => BuildGenerationPanel("VÍDEOS E ANIMAÇÕES", "Descreva o vídeo, duração e proporção. O motor Wan será avaliado conforme CPU, GPU e memória disponíveis.", "Wan 2.1"),
@@ -507,6 +509,158 @@ public partial class MainWindow
                 }
                 else status.Text = "Para carregar automaticamente, cole o link da gravação. A busca por título será integrada ao catálogo de música.";
             };
+            return grid;
+        }
+
+        UIElement BuildChatPanel()
+        {
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            var status = new TextBlock
+            {
+                Text = LocalChatRuntimeService.IsInstalled
+                    ? "Modelo local verificado. Inicie o chat para conversar sem internet."
+                    : "O motor local ainda não foi instalado. A primeira preparação baixa runtime e modelo (aprox. 420 MB).",
+                Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
+            };
+            grid.Children.Add(status);
+
+            var conversation = new TextBox
+            {
+                IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 14,
+                Padding = new Thickness(10), Background = preview, Foreground = foreground,
+                BorderBrush = border
+            };
+            Grid.SetRow(conversation, 1);
+            grid.Children.Add(conversation);
+
+            var input = new TextBox
+            {
+                MinHeight = 82, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 14,
+                Padding = new Thickness(10), Margin = new Thickness(0, 8, 0, 8),
+                ToolTip = "Escreva sua pergunta. Ctrl+Enter envia."
+            };
+            Grid.SetRow(input, 2);
+            grid.Children.Add(input);
+
+            var buttons = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+            var install = new Button
+            {
+                Content = "Preparar motor e modelo local",
+                Padding = new Thickness(12, 8, 12, 8), Background = accent,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            var send = new Button
+            {
+                Content = "Enviar mensagem",
+                Padding = new Thickness(12, 8, 12, 8), Background = accent,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            var stop = new Button
+            {
+                Content = "Parar motor",
+                Padding = new Thickness(12, 8, 12, 8),
+                IsEnabled = LocalChatRuntimeService.IsRunning
+            };
+            buttons.Children.Add(install);
+            buttons.Children.Add(send);
+            buttons.Children.Add(stop);
+            Grid.SetRow(buttons, 3);
+            grid.Children.Add(buttons);
+
+            async Task RefreshConversationAsync()
+            {
+                var history = await LocalChatRuntimeService.LoadHistoryAsync();
+                conversation.Clear();
+                foreach (var message in history)
+                {
+                    var role = message.Role == "assistant" ? "LYRAVOXEN" : "VOCÊ";
+                    conversation.AppendText("[" + message.CreatedAt.ToLocalTime().ToString("HH:mm") + "] " +
+                        role + Environment.NewLine + message.Content + Environment.NewLine + Environment.NewLine);
+                }
+                conversation.ScrollToEnd();
+            }
+
+            install.Click += async (_, _) =>
+            {
+                install.IsEnabled = false;
+                send.IsEnabled = false;
+                status.Text = "Preparando runtime CPU e modelo GGUF. O download inicial precisa de internet; depois o chat funciona localmente.";
+                try
+                {
+                    var progress = new Progress<LocalChatProgress>(value =>
+                    {
+                        var percent = value.Percent.HasValue ? " " + value.Percent.Value.ToString("N0") + "%" : "";
+                        status.Text = value.Stage + percent +
+                            (value.TotalBytes.HasValue ? " (" + (value.BytesReceived / (1024d * 1024d)).ToString("N0") +
+                                " / " + (value.TotalBytes.Value / (1024d * 1024d)).ToString("N0") + " MB)" : "");
+                    });
+                    await LocalChatRuntimeService.EnsureInstalledAsync(progress);
+                    status.Text = "Runtime e modelo verificados por SHA-256. Iniciando inferência local...";
+                    await LocalChatRuntimeService.StartAsync();
+                    stop.IsEnabled = true;
+                    status.Text = "Chat local ativo. As mensagens são processadas em 127.0.0.1; nenhuma API externa é chamada.";
+                }
+                catch (Exception ex)
+                {
+                    status.Text = "Não foi possível preparar/iniciar o chat local: " + ex.Message;
+                }
+                finally
+                {
+                    install.IsEnabled = true;
+                    send.IsEnabled = true;
+                }
+            };
+
+            async Task SendMessageAsync()
+            {
+                var message = input.Text.Trim();
+                if (message.Length == 0) return;
+                send.IsEnabled = false;
+                install.IsEnabled = false;
+                status.Text = "Gerando resposta no modelo local...";
+                try
+                {
+                    await LocalChatRuntimeService.SendAsync(message);
+                    input.Clear();
+                    await RefreshConversationAsync();
+                    status.Text = "Resposta produzida localmente. Internet não utilizada.";
+                    stop.IsEnabled = true;
+                }
+                catch (Exception ex)
+                {
+                    status.Text = "Falha no chat local: " + ex.Message;
+                }
+                finally
+                {
+                    send.IsEnabled = true;
+                    install.IsEnabled = true;
+                }
+            }
+
+            send.Click += async (_, _) => await SendMessageAsync();
+            input.KeyDown += async (_, e) =>
+            {
+                if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control)
+                {
+                    e.Handled = true;
+                    await SendMessageAsync();
+                }
+            };
+            stop.Click += async (_, _) =>
+            {
+                stop.IsEnabled = false;
+                await LocalChatRuntimeService.StopAsync();
+                status.Text = "Motor local encerrado. O histórico permanece salvo neste computador.";
+            };
+
+            _ = RefreshConversationAsync();
             return grid;
         }
 
