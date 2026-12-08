@@ -181,3 +181,8 @@ N6 atual aceita métricas declaradas no candidato e calibration id, mas a métri
 ## Implementação do hardening (08/12/2026)
 
 Foi adicionado provenance obrigatório por métrica e interface IAlignmentEvidenceTrustProvider. O provider de runtime não existe ainda; por isso chamadas sem provider retornam BLOCKED. Teste unitário com fake provider demonstra somente o fluxo de decisão e nunca eleva score acústico.
+
+
+## 08/12/2026 — N6 provenance hardening e regressão J16 resolvida
+
+N6 exige provenance por métrica e IAlignmentEvidenceTrustProvider; sem provider confiável o gate fica BLOCKED. J16 foi corrigido mediante alinhamento da implementação AtomicRuntimePromotion segura entre Principal/Equipe e expectativa de teste que preserva backups quando ativo está válido. Runs finais #3065/48175614579 COMPLETED SUCCESS. Score continua 92/100; nenhum resultado acústico real foi medido neste lote.
