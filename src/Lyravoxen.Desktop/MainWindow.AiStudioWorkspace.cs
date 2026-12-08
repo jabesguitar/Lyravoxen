@@ -439,6 +439,23 @@ public partial class MainWindow
             stack.Children.Add(new TextBlock { Text = "Motores candidatos registrados", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
             foreach (var source in AiEngineUpdateCatalogService.Sources)
                 stack.Children.Add(new TextBlock { Text = "• " + source.Name + " — " + source.Purpose, Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
+            var mvtStatus = new TextBlock { Text = "mVocalToolkit: diagnóstico não executado.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+            var mvtButton = new Button { Content = "Verificar mVocalToolkit local", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+            mvtButton.Click += async (_, _) =>
+            {
+                mvtButton.IsEnabled = false;
+                try
+                {
+                    var mvt = await new MVocalToolkitClient().CheckAsync();
+                    mvtStatus.Text = mvt.Message + Environment.NewLine +
+                        "Versão: " + mvt.Version + " | GPU: " + mvt.Gpu + Environment.NewLine +
+                        "Modelos Portuguese: " + (mvt.PortugueseModels.Count == 0 ? "nenhum anunciado" :
+                            string.Join(", ", mvt.PortugueseModels.Select(model => model.Name + (model.Installed ? " (instalado)" : " (sob demanda)"))));
+                }
+                finally { mvtButton.IsEnabled = true; }
+            };
+            stack.Children.Add(mvtButton);
+            stack.Children.Add(mvtStatus);
             var run = new Button { Content = "Pesquisar versões e melhorias", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 12, 0, 0), Background = accent, HorizontalAlignment = HorizontalAlignment.Left };
             run.Click += async (_, _) => { ShowPanel("updates"); };
             stack.Children.Add(run);
