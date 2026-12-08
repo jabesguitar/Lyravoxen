@@ -4696,3 +4696,28 @@ Foi comparado o conteúdo real das branches PR #136 e PR #138. Os blobs são id�
 Portanto, a transferência pareada PBOX-6P/N/M do PR #136 não foi perdida: os mesmos componentes estão presentes na cadeia de UI PBOX-6R PR #138 e, por encadeamento #138→#139→#140→#141→#143→#144, entram na validação #913. Também foi confirmado que PhoneBoxAndroidKeyStoreIdentity.kt em PR #89 e PR #138 possui o mesmo blob `a9a4d83b00b0d2174fae06e6efc0096422ab96b6`; o código contém PhoneBoxPinnedAliasKeyManager e seleção explícita do alias em chooseClientAlias/chooseServerAlias. O conector de PR #138 acrescenta a interface PhoneBoxPeerConnector e é diferente do conector antigo de PR #89.
 
 Não abrir retrabalho do mTLS já validado. PR #136 e #89 permanecem draft/sem merge como branches históricas paralelas; a cadeia integrada mais recente é PR #144/#913. Não fazer merge nem fechar PRs sem autorização.
+
+
+
+## Resultado terminal — SYNC-J23 / PR #145 / CI #914 — 08/12/2026
+
+- Run #914 / ID `48094839798`: COMPLETED / SUCCESS; SHA `fe267a4cdce225dedf28fd2e61080be521e8a02f`.
+- XMLs auditados diretamente do artifact `16185035298`: 64 XML unitários =379 testes; 1 XML instrumentado =126 testes; total 505/505, 0 failures, 0 errors, 0 skipped.
+- APK artifact `16183114354`: ZIP 17.349.584 bytes; APK interno 18.060.679 bytes; SHA-256 APK `d50329fb079e6e3a9c7f2220a577ff8e9f5b6fe3636ad8f1bcbfd011b69f0475`; SHA-256 ZIP `71946f52c61c24a2910e85c560c0f0c1791d9f67af4dc50df5c32332cfc79e8b`.
+- Reports ZIP SHA-256 `ff6126cd146e7fa81c883ef25ea8403dde8acae0e3b31762fd0f4b4275bd52a0`.
+- Este gate valida a fundação J23 e o APK, não a precisão de sincronização em áudio cantado nem a integração com engine real. Homologação acústica/física permanece pendente.
+
+## Falha encontrada e correção rastreada — AI-02
+
+- CI #916 / run `48096054810`, SHA `42f6a2e41a4724ee3e8dbcce5bdd5512c0567ab0`: FAILURE em 1 de 385 testes unitários. A compilação Kotlin passou; falhou `VocalAlignmentComparisonServiceTest.normalizesAccentedPortugueseAndRejectsMultipleWords` na asserção de token com separador de pontuação.
+- Causa: normalização já preservava separadores como espaços para paridade com Windows, mas a validação ainda não rejeitava espaço gerado pela normalização.
+- Correção enviada: exigir `token.contains(' ')` além de whitespace original; aplicada em PR #146 commit `769dbdc199489c1b448210261c673c4cdd587484` e repetida no ramo empilhado PR #147 commit `3381e6460bad1dd51f408434c7931068cb11ac46`.
+- Runs #918 (PR #146, SHA #769dbd) e #919 (PR #147, SHA #3381e6) iniciados; aguardar resultados terminais. Não tratar #916 como aprovado nem esconder a falha.
+- PR #145 permanece base validada; a correção de paridade de pontuação está no follow-up #146/#147. Não mesclar PR #145 isoladamente antes de resolver a pilha completa.
+
+## Estado de pilha atual
+
+- PR #145 SYNC-J23: CI #914 SUCCESS 505/505; APK auditado.
+- PR #146 AI-02: branch `feature/android-ai-corpus-integrity-j21`, HEAD atualizado após correção #769dbd; run #918 em andamento.
+- PR #147 AI-03: branch `feature/android-ai-runtime-safety-j19-j20`, HEAD #3381e6; run #919 em andamento.
+- Runs antigos #915/#916/#917 validam SHAs anteriores; não usar como validação dos HEADs atuais.
