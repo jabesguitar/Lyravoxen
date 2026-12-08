@@ -2187,3 +2187,12 @@ Pedido: avançar benchmark S1 sem inventar corpus ou resultados. Proposta técni
 
 ## Correção de confiabilidade do teste remoto — pré-registro (2026-12-08)
 A CI Equipe #2826 reportou 217 checks aprovados e uma falha na assertion de status de sincronização exata. O teste verifica primeiro `confirmbox.style.display === 'none'`, mas esse elemento já nasce oculto; portanto, a condição não sincroniza com a atualização assíncrona do estado remoto. A alteração proposta é esperar o conteúdo de `#nstatus` refletir `Sincronização salva pronta` antes de validar o estado. É uma correção do sincronismo do teste Playwright, não alteração do fluxo funcional nem dos layouts. A CI Principal #2824 já passou no SHA `718671c4f63bc66c40380d2deea559f886eef933`.
+
+
+## CI #2827 — Principal: suíte e build aprovados (2026-12-08)
+- SHA `ef4d30a5cf8edbcd46fb25a3b006de5c1fd82e19`; run `47977281557` COMPLETED/SUCCESS.
+- Offline tests, Help coverage, C# static checks, AI technology parity, assets/worker, WhisperX diagnostics, Cloudflare Worker, formulário público e página remota móvel passaram. Build Windows, cue timeline, portable e installer passaram.
+- Artefatos: Windows x64 `16131895342` (88,001,274 bytes); portable `16130833757` (88,001,683 bytes); installer `16131770147` (62,543,737 bytes).
+- Correção foi exclusivamente no sincronismo assíncrono do teste remoto; nenhum fluxo do produto ou layout foi alterado.
+- Pendente decidir a tela de abertura Windows: workflow ainda gera `LyravoxenSplash_Compact.png`; o projeto também tem `LyravoxenSplash_Windows_1920x1080.png` e `Lyravoxen_SplashScreen_Logo_Oficial_1080x1920.png`. Não marcar visual final até confirmar o asset aprovado.
+- Score permanece 92/100; CI não mede precisão acústica real.
