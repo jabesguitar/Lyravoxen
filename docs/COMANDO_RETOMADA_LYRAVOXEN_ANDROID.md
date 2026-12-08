@@ -2210,3 +2210,15 @@ EXECUÇÃO: trabalhar em lotes grandes, em sequência ou em branches independent
 
 O usuário só precisa enviar a última compilação. Faça a contextualização, recuperação do estado e retomada automaticamente, sem pedir que ele escreva outro comando.
 ```
+
+
+
+## Continuação do comando — SYNC-J23 em andamento (08/12/2026)
+
+- PR #145, branch `feature/android-sync-j23-occurrence-parity`, HEAD `fe267a4cdce225dedf28fd2e61080be521e8a02f`, base PR #144/PBOX-6W.
+- CI Android #914 / run `48094839798`: IN_PROGRESS na última consulta. Aguardar estado terminal, inspecionar logs, XML unitários/instrumentados, APK e SHA-256. Não declarar aprovação antes disso.
+- Implementação adiciona WordCue, validador, comparador LCS por seção/ocorrência/camada e fallback legado, indexador lexical e testes. É fundação diagnóstica; ainda não integra engine de alinhamento nem aprova perfis.
+- Próximos gaps Windows→Android: J19/J20 runtime lease/path guard/rollback; J21/J22 manifesto de corpus PT-BR com três gravações/lyrics, consentimento/direitos e SHA-256; fluxo local de aceite com duas execuções e anotações humanas; engine ASR/forced alignment Android ainda inexistente.
+- Pesquisa obrigatória registrada em `docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md`; whisper.cpp MIT é candidato ASR, ONNX Runtime/NNAPI/XNNPACK candidato CTC, wav2vec2 PT-BR Apache-2.0 é experimental e pesado, MMS-FA CC-BY-NC não será embarcado. DeX usa APIs oficiais Presentation/DisplayManager com shell próprio; não depender de root/Shizuku.
+- MyA não foi localizado como literal no código/documentação Windows; manter como item de identificação, sem adivinhar.
+- Regra de paridade: toda mudança Windows posterior à criação do DeX deve ser portada quando aplicável; somente layout Windows novo como referência; manter DesktopWorkspace/DeX quando melhor; nunca tocar Windows durante lotes Android.
