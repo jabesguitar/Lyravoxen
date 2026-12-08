@@ -209,3 +209,11 @@ Iniciar N7.1 + N7.2 em shadow, depois N7.3–N7.5.
 - U3c: perfis adaptativos por engine com orçamento de memória/armazenamento, concurrency e fallback; valores numéricos só após benchmark de baixa/média/alta capacidade.
 - U3d: testes com pressão de memória, disco cheio/indisponível, engines incompatíveis e fallback CPU; nunca bloquear inicialização do app por GPU ausente.
 - Arquivo de auditoria planejado: docs/U3_ENGINE_RESOURCE_BUDGET_AUDIT.md. Sem alteração de scheduler nesta etapa.
+
+
+## U4b — risco de seleção do Whisper sem F16C identificado e pré-registrado (08/12/2026)
+- Fonte exata Whisper.net v1.8.1: RuntimeOptions.cs define ordem padrão CPU seguida de CpuNoAvx; NativeLibraryLoader.IsRuntimeSupported exclui CPU runtime se faltar AVX, AVX2 ou FMA, mas não verifica F16C.
+- A documentação NuGet v1.8.1 exige AVX, AVX2, FMA e F16C para Whisper.net.Runtime em x86/x64; Runtime.NoAvx é o fallback para CPUs sem AVX.
+- O Lyravoxen já detecta F16C em WhisperDiagnostics e o profile U4a agora também expõe F16C, mas o app ainda chama WhisperFactory.FromPath sem ajustar RuntimeOptions.RuntimeLibraryOrder. Isso deixa risco específico de CPU que tenha AVX/AVX2/FMA, mas não F16C.
+- U4b planejado: política pura de seleção para x86/x64; se faltar qualquer uma das quatro instruções, forçar RuntimeLibrary.CpuNoAvx antes da primeira WhisperFactory; em CPU com todas, manter Cpu e CpuNoAvx como fallback; ARM/ARM64 mantém ordem padrão. Testar policy com perfis sintéticos e preservar a seleção global antes da primeira factory.
+- Não adicionar CUDA/Vulkan/OpenVINO; não alterar trust gate, modelo, player ou sincronismo. A implementação só pode ser enviada depois de #3086/#3087 terminarem, para não cancelar L6.
