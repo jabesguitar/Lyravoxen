@@ -1630,7 +1630,9 @@ static void TestHardwareCapabilitySnapshot(string root)
     Assert(profile.LogicalProcessors > 0, "U2a detecta ao menos um processador lógico");
     Assert(profile.Sse == Sse.IsSupported && profile.Sse2 == Sse2.IsSupported &&
            profile.Avx == Avx.IsSupported && profile.Avx2 == Avx2.IsSupported &&
-           profile.Fma == Fma.IsSupported && profile.Avx512F == Avx512F.IsSupported,
+           profile.Fma == Fma.IsSupported && profile.Avx512F == Avx512F.IsSupported &&
+           profile.F16C == (X86Base.IsSupported && Avx.IsSupported &&
+               (X86Base.CpuId(1, 0).Ecx & (1 << 29)) != 0),
         "U2a reporta somente extensões efetivamente suportadas pelo runtime/CPU");
     Assert(profile.MemoryLoadBytes == gc.MemoryLoadBytes &&
            profile.HighMemoryLoadThresholdBytes == gc.HighMemoryLoadThresholdBytes &&

@@ -12,6 +12,7 @@ public sealed record HardwareCapabilityProfile(
     public bool Sse { get; init; }
     public bool Sse2 { get; init; }
     public bool Avx512F { get; init; }
+    public bool F16C { get; init; }
     // GC memory values describe the managed runtime's memory budget/load, not physical free RAM.
     public long MemoryLoadBytes { get; init; }
     public long HighMemoryLoadThresholdBytes { get; init; }
@@ -40,6 +41,7 @@ public static class HardwareCapabilityService
             Sse = System.Runtime.Intrinsics.X86.Sse.IsSupported,
             Sse2 = System.Runtime.Intrinsics.X86.Sse2.IsSupported,
             Avx512F = System.Runtime.Intrinsics.X86.Avx512F.IsSupported,
+            F16C = IsF16CSupported(),
             MemoryLoadBytes = gc.MemoryLoadBytes,
             HighMemoryLoadThresholdBytes = gc.HighMemoryLoadThresholdBytes
         };
@@ -75,6 +77,10 @@ public static class HardwareCapabilityService
                 "storage_query_failed_" + ex.GetType().Name);
         }
     }
+
+    private static bool IsF16CSupported() =>
+        X86Base.IsSupported && Avx.IsSupported &&
+        (X86Base.CpuId(1, 0).Ecx & (1 << 29)) != 0;
 
 }
 
