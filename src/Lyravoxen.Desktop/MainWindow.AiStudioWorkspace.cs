@@ -5,6 +5,13 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Brush = System.Windows.Media.Brush;
+using Brushes = System.Windows.Media.Brushes;
+using Button = System.Windows.Controls.Button;
+using Color = System.Windows.Media.Color;
+using ListBox = System.Windows.Controls.ListBox;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
+using Orientation = System.Windows.Controls.Orientation;
+using TextBox = System.Windows.Controls.TextBox;
 using Microsoft.Web.WebView2.Wpf;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
@@ -525,7 +532,7 @@ public partial class MainWindow
             var stack = new StackPanel();
             stack.Children.Add(new TextBlock { Text = "Diagnóstico deste computador", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold });
             var hardwareStatus = new TextBlock { Text = "Clique para identificar CPU, memória e instruções suportadas.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8) };
-            var hardwareButton = new Button { Content = "Analisar compatibilidade", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = HorizontalAlignment.Left };
+            var hardwareButton = new Button { Content = "Analisar compatibilidade", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
             hardwareButton.Click += async (_, _) =>
             {
                 var profile = await Task.Run(HardwareCapabilityService.GetLocalProfile);
@@ -543,7 +550,7 @@ public partial class MainWindow
             foreach (var source in AiEngineUpdateCatalogService.Sources)
                 stack.Children.Add(new TextBlock { Text = "• " + source.Name + " — " + source.Purpose, Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
             var mvtStatus = new TextBlock { Text = "mVocalToolkit: diagnóstico não executado.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
-            var mvtButton = new Button { Content = "Verificar mVocalToolkit local", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+            var mvtButton = new Button { Content = "Verificar mVocalToolkit local", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
             mvtButton.Click += async (_, _) =>
             {
                 mvtButton.IsEnabled = false;
@@ -559,7 +566,7 @@ public partial class MainWindow
             };
             stack.Children.Add(mvtButton);
             stack.Children.Add(mvtStatus);
-            var run = new Button { Content = "Pesquisar versões e melhorias", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 12, 0, 0), Background = accent, HorizontalAlignment = HorizontalAlignment.Left };
+            var run = new Button { Content = "Pesquisar versões e melhorias", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 12, 0, 0), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
             run.Click += async (_, _) => { ShowPanel("updates"); };
             stack.Children.Add(run);
             return stack;
@@ -573,7 +580,7 @@ public partial class MainWindow
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var run = new Button { Content = "↻ Pesquisar atualizações na internet", Padding = new Thickness(14, 9, 14, 9), Background = accent, HorizontalAlignment = HorizontalAlignment.Left };
+            var run = new Button { Content = "↻ Pesquisar atualizações na internet", Padding = new Thickness(14, 9, 14, 9), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
             grid.Children.Add(run);
             var progress = new TextBlock { Text = "A consulta não foi iniciada.", Foreground = muted, Margin = new Thickness(0, 8, 0, 8) };
             Grid.SetRow(progress, 1);
@@ -584,7 +591,7 @@ public partial class MainWindow
             var details = new TextBlock { Text = "Selecione um motor para ver versão, changelog, licença e disponibilidade de artefato.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
             Grid.SetRow(details, 3);
             grid.Children.Add(details);
-            var download = new Button { Content = "Baixar e verificar artefato (sem ativar)", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
+            var download = new Button { Content = "Baixar e verificar artefato (sem ativar)", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, IsEnabled = false };
             Grid.SetRow(download, 4);
             grid.Children.Add(download);
             results.SelectionChanged += (_, _) =>
@@ -640,7 +647,7 @@ public partial class MainWindow
             {
                 Content = item.Label + Environment.NewLine + item.Hint,
                 Tag = item.Id,
-                HorizontalContentAlignment = HorizontalAlignment.Left,
+                HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left,
                 Padding = new Thickness(12, 13, 8, 13),
                 Margin = new Thickness(6, 6, 6, 2),
                 Background = surface,
