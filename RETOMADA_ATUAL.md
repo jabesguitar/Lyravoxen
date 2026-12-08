@@ -2215,3 +2215,13 @@ Plano integral: `docs/PLANO_RECONSTRUCAO_ESTUDIO_IA_E_SYNC_PREVIO_2026-12-08.md`
 5. Atualizar Ajuda/testes, verificar CI e artefatos de ambas; manter B2/aceite físico separados.
 
 Proteções: preservar layouts Principal esquerda/Equipe direita; não alterar main, não fazer merge, não tocar Android/APK/DeX. Alterações visuais limitadas ao workspace IA solicitado; Ao Vivo/Próxima/Pedidos somente para integração mínima do sync e correção comprovada da tremulação. Não projetar letra ambígua nem elevar score por CI/testes sintéticos.
+
+
+## Auditoria IA/SYNC/PED-0 — 08/12/2026
+- Pesquisa: Google é chamado diretamente por WebView2 em `BuildResearchPanel()`; Projetos é placeholder estático; Imagens/Vídeos enfileiram no ComfyUI, mas não recuperam o arquivo final para o usuário; botão IA reabre o último painel interno, por isso pode cair em Atualizações.
+- Sync: Coordinator consulta catálogo/cache/perfis; não há ASR/alinhamento vocal no worker principal. Fingerprint local e perfil Validated exato funcionam como recuperação, mas perfil novo não é gerado automaticamente ao entrar link. mVocalToolkit adapter não está ligado ao pipeline nem oferece transcrição; WhisperX local é opcional e requer revisão humana.
+- Pedidos: refresh por status Request reconstrói toda a lista e restaura scroll/foco; suspeito da tremulação, ainda sem reprodução que confirme.
+- Arquivos compartilhados idênticos: AiPreparationIntegration, AiPreparationCoordinator, MVocalToolkitClient, WhisperXForcedAlignmentClient, AiSyncProfiles. Diferem por variante: AiStudioWorkspace, MainWindow.xaml, Requests, NextLyrics. Portar sem copiar XAML.
+- Pesquisa técnica: mVocalToolkit API (transcribe/align/separate/refine/jobs) parece candidato a backend; confirmar modelos PT-BR/licenças. TIFA pesos não incluem PT e têm NC-SA. MOSS-Music 8B exige GPU; opcional. Singhouse lyricsync tem CTC Fusion e MIT para a biblioteca, mas app AGPL; avaliar PT-BR. ELYSY é referência de fluxo, não solução final. Chromaprint serve identidade near-duplicate, não mapear arranjos diferentes.
+- Hardware capturado: 4 threads, ~7.9GB RAM, AVX sem AVX2/FMA; modelos 8B e vídeo local não são alvo viável desse PC.
+- Próxima ação: correção de roteamento do chat, arquitetura/runtime conversacional, integração de transcrição+alinhamento vocal, teste de falso positivo e reprodução do bug Pedidos. Score 92/100; sem implementação de produto nesta auditoria.
