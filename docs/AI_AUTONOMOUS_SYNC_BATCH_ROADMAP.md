@@ -77,3 +77,10 @@ Estado do código auditado:
 - Próxima etapa é U1: conferir CI da Equipe correspondente ao commit b21194a e auditar todos os consumidores/contratos de capability e manifestos; depois U2/U3. Não tocar layouts, player, projeção ou main.
 - A nova matriz não substitui N7. N7.1/N7.2 Principal #3074 passaram os jobs cloud-worker-tests e build; a validação completa da Equipe ainda precisa ser localizada/confirmada.
 - Os lotes U1–U8 e L1–L6 estão propostos, não implementados. Não aumentar percentuais funcionais sem benchmark e testes reais.
+
+
+### Validação dupla das CIs #3073/#3074 (08/12/2026)
+- Equipe #3073 / run 48179854068 / SHA b21194adf84af5a17503b330775ae1559ef7ec0c: cloud-worker-tests SUCCESS e build SUCCESS.
+- Principal #3074 / run 48179991322 / SHA 7f33eb048813cdb57f24dfd6c3e72354b63a9752: cloud-worker-tests SUCCESS e build SUCCESS.
+- O lote N7.1/N7.2 com manifesto confiável e importação I/O passou nas duas variantes. Não confundir esses testes de infraestrutura com evidência acústica real ou promoção final do alinhamento.
+- O fluxo U1–U8 e L1–L6 de hardware/licenças foi acrescentado como trabalho futuro; sem alteração funcional do HardwareCapabilityService nesta rodada.
