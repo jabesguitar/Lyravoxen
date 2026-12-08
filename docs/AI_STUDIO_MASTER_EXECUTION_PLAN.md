@@ -379,3 +379,14 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Score musical permanece 92/100; não há corpus cantado autorizado nem benchmark adjudicado.
 - Próximo: iniciar J13 (lock de dependências e proveniência) somente com versões observadas em #6/#7, sem atualizar versões por inferência.
 
+
+
+## J13 — implementação enviada e validação lock-specific em andamento (08/12/2026)
+- Código J13 Equipe: `bdcf74827984f59ca7f1fafded803e61dd19c9bf`; adiciona lock Windows CPU exato, recurso embarcado, validação de versões, snapshot `pip freeze --all`, SHA-256 no manifesto schema 2 e detecção de lock/snapshot adulterados.
+- Windows build #2958 / run `48005654506`: COMPLETED/SUCCESS, ambos os jobs aprovados. Artefatos:
+  - Windows x64 ID `16144125026`, 88,107,552 bytes, SHA-256 `e5abeb2847e3a2a849130c2828ecc6a7b3e2591dea342613e3b931240b44f4d5`.
+  - Portable ID `16143501542`, 88,105,361 bytes, SHA-256 `0c6f5ca49ee0d0e151ec148deeac4ed0c5ab7b21cac99d1c5fa1df1cb0349ba4`.
+  - Installer ID `16143296648`, 62,618,072 bytes, SHA-256 `503d4768051c77c64d5ba2b2d7b6096f6bffccaf17f10a360169b199a4a4055c`.
+- CPU compatibility #8 / run `48005654660`: SUCCESS, porém ainda executou o workflow antigo (dependências por faixa no Python global), portanto não valida o novo lock.
+- Workflow CPU atualizado para consumir o lock no venv aninhado, validar todas as versões e carregar o modelo nesse mesmo ambiente. Commit de workflow: `79d59bc72b8bf5e93b2e592af50bf1b3b69bd317`.
+- Execuções lock-specific atuais: Windows build #2960 / `48006521577` e CPU compatibility #10 / `48006521582`, ambas IN_PROGRESS na última consulta. Não marcar J13 concluído até ambas terminarem com sucesso e artefatos serem inspecionados.
