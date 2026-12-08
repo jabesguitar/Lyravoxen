@@ -95,6 +95,9 @@ import com.lyravoxen.android.data.LyricTimingPolicy
 import com.lyravoxen.android.data.LibraryFolderPolicy
 import com.lyravoxen.android.data.PreparedNextSong
 import com.lyravoxen.android.data.PreparedNextSongStore
+import com.lyravoxen.android.data.AiPreparationMode
+import com.lyravoxen.android.data.AiPreparationStage
+import com.lyravoxen.android.data.AiPreparationPriority
 import com.lyravoxen.android.data.CloudRequestStore
 import com.lyravoxen.android.data.CloudRequestsClient
 import com.lyravoxen.android.data.RequestSyncPolicy
@@ -2057,6 +2060,94 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
 
 
 @Composable
+private fun AiPreparationModePanel(fg: Color, surface: Color, accent: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val graph = remember(context) {
+        (context.applicationContext as LyravoxenApplication).graph
+    }
+    val scope = rememberCoroutineScope()
+    val statuses by graph.aiPreparationStatusFeed.statuses.collectAsState()
+    var mode by remember { mutableStateOf(AiPreparationMode.Hybrid) }
+    var modeLoaded by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf("") }
+
+    LaunchedEffect(graph.aiPreparationModeStore) {
+        mode = withContext(Dispatchers.IO) { graph.aiPreparationModeStore.load() }
+        modeLoaded = true
+    }
+
+    val latestStatus = statuses.firstOrNull {
+        it.priority == AiPreparationPriority.CurrentPlayback
+    } ?: statuses.firstOrNull()
+
+    CardPanel(surface) {
+        Text("PREPARAÇÃO INTELIGENTE • IA", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(
+                AiPreparationMode.Offline to "OFFLINE",
+                AiPreparationMode.Hybrid to "HÍBRIDO",
+                AiPreparationMode.Online to "ONLINE"
+            ).forEach { (candidate, label) ->
+                FilterChip(
+                    selected = mode == candidate,
+                    onClick = {
+                        mode = candidate
+                        saveError = ""
+                        scope.launch(Dispatchers.IO) {
+                            if (!graph.aiPreparationModeStore.save(candidate)) {
+                                withContext(Dispatchers.Main) {
+                                    saveError = "Não foi possível salvar a preferência."
+                                }
+                            }
+                        }
+                    },
+                    enabled = modeLoaded,
+                    label = { Text(label, fontSize = 10.sp) },
+                    modifier = Modifier.weight(1f).testTag("ai-preparation-mode-${candidate.name.lowercase()}")
+                )
+            }
+        }
+        val description = when (mode) {
+            AiPreparationMode.Offline ->
+                "Somente biblioteca e perfis locais. A IA não fará consultas à internet."
+            AiPreparationMode.Hybrid ->
+                "Biblioteca e cache primeiro; consulta online somente quando necessário."
+            AiPreparationMode.Online ->
+                "Busca online habilitada; perfis locais validados continuam sendo consultados."
+        }
+        Text(description, color = Muted, fontSize = 10.sp)
+        if (latestStatus != null) {
+            val stage = when (latestStatus.stage) {
+                AiPreparationStage.Received -> "Recebida"
+                AiPreparationStage.Queued -> "Na fila inteligente"
+                AiPreparationStage.Identifying -> "Identificando música"
+                AiPreparationStage.LookingUpProfile -> "Consultando perfis locais"
+                AiPreparationStage.FindingLyrics -> "Procurando letra"
+                AiPreparationStage.Aligning -> "Sincronizando palavras"
+                AiPreparationStage.Saving -> "Salvando preparação"
+                AiPreparationStage.SavingProfile -> "Salvando perfil para revisão"
+                AiPreparationStage.Ready -> "Preparação disponível"
+                AiPreparationStage.NeedsReview -> "Precisa de revisão"
+                AiPreparationStage.Failed -> "Falha na preparação"
+                AiPreparationStage.Cancelled -> "Cancelada"
+            }
+            Text(
+                "IA • $stage" + (latestStatus.message?.let { " — $it" } ?: ""),
+                color = if (latestStatus.stage == AiPreparationStage.Failed)
+                    MaterialTheme.colorScheme.error else fg,
+                fontSize = 10.sp
+            )
+        } else {
+            Text("Aguardando uma tarefa de preparação. Nenhuma sincronização automática será presumida sem validação.", color = Muted, fontSize = 10.sp)
+        }
+        if (saveError.isNotBlank()) {
+            Text(saveError, color = MaterialTheme.colorScheme.error, fontSize = 10.sp)
+        }
+    }
+}
+
+
+@Composable
 internal fun LibraryBackupControls(
     fg: Color,
     surface: Color,
@@ -2146,6 +2237,7 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
             Text("CADASTRO DE LETRAS • BIBLIOTECA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
             TextButton(onClick = onNewSong, modifier = Modifier.testTag("saved-song-new")) { Text("Nova música") }
         }
+        AiPreparationModePanel(fg = fg, surface = surface, accent = accent)
         LibraryBackupControls(
             fg = fg, surface = surface, accent = accent, backupStatus = backupStatus,
             onExportBackup = onExportBackup, onImportBackup = onImportBackup
