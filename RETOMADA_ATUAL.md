@@ -2433,3 +2433,11 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Corrigido o fixture em commit `31505c606a6102f1470287303cfd7e094e0b1aa4`: agora o teste modela backup completo com runtime ativo válido e usa PairValid. A nova chamada a workflow runs por SHA retornou vazia; verificar HEAD e disparo CI antes de considerar validado.
 - Limitação permanece: não foi feita injeção determinística de falha entre Directory.Delete e File.Delete. Não alegar que o run atual testa esse erro de filesystem. A sequência real de limpeza ainda pode perder a pasta de rollback se Directory.Delete for concluído e File.Delete falhar depois; a mitigação tentada por recriação vazia não restaura payload e precisa ser redesenhada para backup por renomeação/quarentena ou estratégia equivalente antes de fechar J19.
 - CI #2979 é válida para J18 anterior, mas J19 não está aprovado. Score musical permanece 92/100. Sem mudanças de UI/layout/player/timeline.
+
+
+## J19 — correção de fixture e redesenho de limpeza (08/12/2026)
+- A CI #2981/run `48078852180` falhou no assertion J19 por fixture incorreto: o estado ativo foi declarado válido, mas o manifesto não correspondia ao marcador do runtime. O build Windows ficou skipped.
+- Fixture corrigido em `31505c606a6102f1470287303cfd7e094e0b1aa4`; CI #2982/run `48079063836` foi disparada no SHA corrigido.
+- Auditoria posterior rejeitou a mitigação de recriar diretório vazio após remoção parcial: isso não recupera payload antigo. Helper alterado em `88940b32ef154854b4a1c7c981b957567ab8de5c` para primeiro renomear diretório e manifesto de backup para namespace `.cleanup-*` e somente depois excluir; se o pareamento dos nomes falhar, tenta restaurar as entradas `.rollback-*`. Teste adicional de limpeza de par completo em `585d9ac8c39676c13a49066f8576c555b30930ac`.
+- Ainda não há teste de injeção de falha real após renomeação parcial nem após a primeira exclusão dentro da quarentena. A limpeza não pode ser marcada aprovada até CI completa/NTFS e revisão desses cenários.
+- Próximo passo: verificar Actions para `585d9ac8...`; após CI terminal, auditar logs e artefatos. Não enviar novo push durante CI. Não tocar na variante Equipe ou `main` nesta etapa, pois ela tem HEAD próprio e precisa ser tratada sequencialmente.
