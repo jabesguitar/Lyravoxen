@@ -463,3 +463,14 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Cobrir manifestos staging/ativo externos e colisões com asserts de preservação de runtime/manifesto. Preservar caso válido e rollback já existentes.
 - Escopo mínimo: helper `AtomicRuntimePromotion.cs` e `tests/Lyravoxen.OfflineTests/Program.cs`; sem UI/layout/player/timeline. Portagem seletiva para Principal/Equipe.
 - CI deve executar OfflineTests em Ubuntu + Windows NTFS e gerar os três artefatos por variante. Score musical continua 92/100.
+
+
+## J16 — aprovado nas duas variantes (08/12/2026)
+- Equipe SHA `9478b0fe246ece2b36e1885e4663e3029590f07b`, run #2970 / `48071437950`: cloud-worker-tests e Windows build SUCCESS. OfflineTests Ubuntu e Windows/NTFS passaram; TimelineTests, publish, portable e installer concluídos.
+- Principal SHA `21fe6c950ab4005dae52825e681618b3114eb1b2`, run #2971 / `48071449185`: cloud-worker-tests e Windows build SUCCESS. OfflineTests Ubuntu e Windows/NTFS passaram; TimelineTests, publish, portable e installer concluídos.
+- Os seis artefatos, IDs e SHA-256 estão registrados em MEMORIA_CONTINUA.md nas duas branches. J16 foi exclusivamente testes; produção e layouts não mudaram.
+
+## J17 — guard de topologia de caminhos em andamento
+- Implementar validação antecipada de que staging directory, active directory, staging manifest e active manifest compartilhem o mesmo diretório-pai/volume.
+- Rejeitar staging/active iguais e colisões entre manifestos antes de qualquer move.
+- Testes de falha devem comprovar que diretórios/manifestos existentes permanecem intactos. Manter o caminho válido sob mesmo pai.
