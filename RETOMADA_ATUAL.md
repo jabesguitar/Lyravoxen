@@ -2770,3 +2770,10 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Principal run 48182783230: app x64 artifact 16226863065 (88,144,242 bytes); portable 16227402399 (88,142,051 bytes); installer 16227374421 (62,644,938 bytes). Todos não expirados.
 - Equipe run 48182790467: app x64 artifact 16228521050 (88,169,398 bytes); portable 16227563971 (88,167,654 bytes); installer 16228336365 (62,658,388 bytes). Todos não expirados.
 - O workflow produziu os três artefatos por variante. O padrão de release completo considera quatro pacotes (Principal instalável/portable e Equipe instalável/portable); os nomes reais da CI publicam também o app x64 separado, e o portable é um ZIP.
+
+
+## U2b — implementação Equipe em validação; Principal aguardando (08/12/2026)
+- A Equipe recebeu diagnóstico passivo de armazenamento em HardwareCapabilityService.cs e testes em OfflineTests/Program.cs.
+- Commits Equipe: 9bf63e0f545e53216364eee7a2ab15f23a2c9baa e correção do fixture 5b095d39b1ddb21a508ebf1f77a0b039468b631e.
+- Run #3081 / 48184070696 foi CANCELLED pelo commit corretivo. Run final #3082 / 48184125619 / SHA 5b095d39b1ddb21a508ebf1f77a0b039468b631e estava em andamento na última consulta, sem conclusão terminal.
+- Aguardar Equipe SUCCESS antes de portar seletivamente para Principal. Não iniciar U2c/U3 ainda.
