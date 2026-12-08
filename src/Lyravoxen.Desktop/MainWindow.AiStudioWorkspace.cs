@@ -498,7 +498,7 @@ public partial class MainWindow
                     if (preview.OccurrenceCues.Count == preview.Words.Count)
                     {
                         lines.AddRange(preview.OccurrenceCues.Take(30).Select(cue =>
-                            $"W{cue.WordIndex + 1}/occ{cue.OccurrenceNumber}/L{cue.LineIndex + 1}  {cue.StartSeconds:0.000}–{cue.EndSeconds:0.000}  {cue.Text}  CTC={cue.CtcScore?.ToString("0.000") ?? "n/d"}"));
+                            $"W{cue.WordIndex + 1}/occ{cue.OccurrenceNumber}/S{cue.SectionIndex}:{cue.SectionLabel ?? "sem seção"}/L{cue.LineIndex + 1}  {cue.StartSeconds:0.000}–{cue.EndSeconds:0.000}  {cue.Text}  CTC={cue.CtcScore?.ToString("0.000") ?? "n/d"}"));
                     }
                     else
                     {

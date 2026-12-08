@@ -357,7 +357,34 @@ static void TestTurboLyricsAlignmentParser(string root)
            preview.OccurrenceCues[4].OccurrenceNumber == 2 &&
            preview.OccurrenceCues[3].LineIndex == 1 &&
            preview.OccurrenceCues[4].LineIndex == 1,
-        "B3 maps repeated chorus words to distinct lexical occurrence identities and source line positions");    Assert(Math.Abs(preview.Words[0].AlignmentScore!.Value - 0.93) < 0.0001 &&
+        "B3 maps repeated chorus words to distinct lexical occurrence identities and source line positions");
+
+    const string sectionedLyrics = "[Verso 1]\r\nSanto, santo!\r\n\r\n[Refrão]\r\nSanto, santo!\r\n\r\n[Refrão]\r\nSanto";
+    var sectionedPayload = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        engine = "turbo-lyrics",
+        version = "0.1.0",
+        audio_path = audio,
+        data = new
+        {
+            gate = new { passed = true, reasons = Array.Empty<string>(), metrics = new { mean_score = 0.92 } },
+            vad = new { duration_s = 4.0 }
+        },
+        words = new[]
+        {
+            new { word = "Santo", start = 0.10, end = 0.30, score = 0.91 },
+            new { word = "Santo", start = 0.35, end = 0.55, score = 0.90 },
+            new { word = "Santo", start = 1.00, end = 1.20, score = 0.92 },
+            new { word = "Santo", start = 1.25, end = 1.45, score = 0.89 },
+            new { word = "Santo", start = 2.00, end = 2.20, score = 0.88 }
+        }
+    });
+    var sectionedPreview = TurboLyricsAlignmentParser.Parse(sectionedPayload, sectionedLyrics, audio, 4.0);
+    Assert(sectionedPreview.CanApply &&
+        sectionedPreview.OccurrenceCues.Select(item => item.SectionIndex).SequenceEqual(new[] { 1, 1, 2, 2, 3 }) &&
+        sectionedPreview.OccurrenceCues.Select(item => item.SectionLabel).SequenceEqual(new[] { "Verso 1", "Verso 1", "Refrão", "Refrão", "Refrão" }),
+        "SYNC-S2 carries section identity through the alignment parser for repeated chorus passes");
+    Assert(Math.Abs(preview.Words[0].AlignmentScore!.Value - 0.93) < 0.0001 &&
            preview.Words[0].Confidence == 1.0,
         "B1 separates exact lexical match from raw CTC acoustic score");
 
