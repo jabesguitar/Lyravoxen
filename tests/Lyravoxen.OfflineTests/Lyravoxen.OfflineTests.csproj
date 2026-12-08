@@ -28,5 +28,6 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricSyncBenchmarkService.cs" Link="LyricSyncBenchmarkService.cs" />
     <ProjectReference Include="../../src/Lyravoxen.Offline/Lyravoxen.Offline.csproj" />
       <Compile Include="../../src/Lyravoxen.Desktop/Services/AtomicRuntimePromotion.cs" Link="AtomicRuntimePromotion.cs" />
+      <Compile Include="../../src/Lyravoxen.Desktop/Services/RuntimeDependencyLockContract.cs" Link="RuntimeDependencyLockContract.cs" />
   </ItemGroup>
 </Project>

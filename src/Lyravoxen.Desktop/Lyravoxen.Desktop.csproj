@@ -37,4 +37,7 @@
     <Content Include="../../tools/whisperx-aligner/prepare_whisperx_pt.ps1" Link="ai/whisperx-aligner/prepare_whisperx_pt.ps1" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/whisperx-aligner/verify_model.py" Link="ai/whisperx-aligner/verify_model.py" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Services/turbo-lyrics-cpu-requirements.lock" LogicalName="Lyravoxen.Services.turbo-lyrics-cpu-requirements.lock" />
+  </ItemGroup>
 </Project>
