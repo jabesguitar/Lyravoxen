@@ -2262,3 +2262,16 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Expor no `LyricSyncBenchmarkRecordingResult` métricas: número de pares, matched/missing/extra, lexical agreement e mediana/P95/máximo das diferenças absolutas de fronteira (início/fim). Não usar as métricas para aprovar automaticamente ou descartar divergência legítima; comparabilidade impossível => inelegível e NeedsReview.
 - Registrar método e limites; nenhuma média de timestamps. Manter dados de pares e métricas reproduzíveis. Testar 2 e 3 anotadores, timelines iguais, diferença temporal, omissão/excesso lexical e ausência de interseção comparável.
 - Arquivos previstos: `LyricSyncBenchmarkService.cs`, `Program.cs`, documentação. Portar idêntico nas duas variantes. Score musical permanece 92/100; métricas de anotador não equivalem a benchmark PT-BR nem acrescentam pontos.
+
+
+## 08/12/2026 — N6 sincronização autônoma multi-IA — espelho Principal
+
+O usuário rejeitou sincronização manual como fluxo habitual. A expectativa é um motor autônomo de várias inteligências: cada engine analisa e confronta evidências, solicita reprocessamento/refinamento automaticamente e prepara timeline para projeção. Ajuste manual só pode ser diagnóstico/contingência. Resultado sem evidência suficiente não pode ser fabricado nem marcado como sincronizado.
+
+Principal #3054 / run 48168007266 / SHA 8dcf925f11f7984bcf05213be8b9834dd0d7fbe1 SUCCESS em cloud-worker-tests e build. Equipe #3055 / run 48168097109 / SHA 759eb31871e25151819215dc9b68c74ec3b272c9 SUCCESS em ambos. Ambas geraram Windows x64, portable e installer. N5 #3052/#3053 falhou por igualdade exata de double 50ms; tolerância <0.001 ms foi aprovada em #3054/#3055. Não é prova acústica.
+
+Auditoria da Equipe mostrou LyricEngineShadowRouter explicitamente shadow-only, mantém EffectiveCues originais e NeedsReview=true. VocalAlignmentComparisonService apenas compara timelines existentes; mVocalToolkit/Turbo-Lyrics ainda review-only. Não declarar orquestração/promoção automática implementadas.
+
+A spec docs/AI_AUTONOMOUS_SYNC_N6_SPEC.md foi espelhada nesta branch. Ela formaliza identidade de áudio/letra por SHA-256, DTOs de evidência, jobs multi-engine, retries planejados, refinamento acústico em staging, seleção calibrada, integração Ao Vivo/Próxima Música/Pedidos/Biblioteca e UI sem ajuste manual obrigatório. Lotes N6–N14.
+
+Score musical segue 92/100; oito pontos dependem de corpus acústico cantado PT-BR e aceite físico. Próxima ação: concluir auditoria dos entry points e implementar N6 com testes, após verificar Actions quiescente. Preservar layouts Principal left / Equipe right; não alterar main, não mesclar.
