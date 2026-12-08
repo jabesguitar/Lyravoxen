@@ -103,3 +103,15 @@ Fontes NuGet oficiais consultadas:
 - O texto é GNU GPL versão 3 (GPL-3.0). Não é licença permissiva. A extensão é baixada e copiada sem modificação para o diretório Extensions/uBOLite no publish.
 - O workflow atual tenta baixar LICENSE para o diretório do pacote, mas converte falha em warning e segue o build. Isso é insuficiente para uma release: L6 deve tornar a ausência do arquivo um erro bloqueante, verificar a versão da extensão e registrar a origem/hash do ZIP e da licença. Revisar também se o pacote final preserva LICENSE e quais obrigações de distribuição/source correspondem ao pacote upstream exato.
 - Não foi confirmado por inspeção do ZIP final que o LICENSE tenha sido incluído nos artefatos #3082/#3083; apenas a existência do arquivo upstream no tag foi confirmada. Estado de distribuição: pending até verificar pacote final.
+
+
+## L2c — integridade do release Edge uBlock fixada por digest oficial (08/12/2026)
+
+A API oficial de Releases do GitHub para tag 2026.1124.1811 informa:
+- arquivo Edge: uBOLite_2026.1124.1811.edge.zip
+- asset ID: 788304214
+- tamanho: 9,127,340 bytes
+- digest publicado: SHA-256 9f40380e26662ef755848106862dce7820c3f4541a21abc16778e5832a08b647
+- LICENSE no tag: blob Git SHA-1 f288702d2fa16d3cdf0035b15a9fcbc552cd88e7, texto GPL-3.0.
+
+O workflow deve comparar tamanho e SHA-256 do ZIP com os valores acima antes de extrair; exigir LICENSE no diretório extraído e validar que corresponde ao arquivo upstream fixado. Se qualquer verificação falhar, bloquear o pacote de release, não apenas emitir warning. Preservar os avisos GPL e registrar a origem/commit no THIRD_PARTY_NOTICES. A mudança no workflow foi pré-registrada como L6, mas ainda não foi aplicada para não cancelar os runs U4a em andamento.
