@@ -90,7 +90,7 @@ class CtcWordCueBuilderTest {
     @Test
     fun rejectsInvalidFrameDurationAndOverlappingTokenTimeline() {
         val alignment = CtcAlignmentResult(
-            spans = listOf(CtcTokenSpan(1, 0, 3, 0.8f), CtcTokenSpan(2, 2, 4, 0.8f)),
+            spans = listOf(CtcTokenSpan(1, 0, 10, 0.8f), CtcTokenSpan(2, 2, 12, 0.8f)),
             totalLogProbability = -1.0f,
             backpointerBytes = 1
         )
