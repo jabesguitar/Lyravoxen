@@ -52,7 +52,11 @@ class AndroidAiPreparationDiskCacheTest {
             )
         ),
         profileKey = "profile-123",
-        message = "Validated local result."
+        message = "Validated local result.",
+        lyricsText = "Glória eterna",
+        title = "Glória",
+        artist = "Coral",
+        source = "local-library"
     )
 
     @Test
@@ -67,6 +71,10 @@ class AndroidAiPreparationDiskCacheTest {
             assertEquals(AiPreparationStage.Ready, loaded!!.stage)
             assertEquals(ready().wordCues, loaded.wordCues)
             assertEquals("profile-123", loaded.profileKey)
+            assertEquals("Glória eterna", loaded.lyricsText)
+            assertEquals("Glória", loaded.title)
+            assertEquals("Coral", loaded.artist)
+            assertEquals("local-library", loaded.source)
             assertNull(cache.read(request(mode = AiPreparationMode.Offline)))
             assertNull(cache.read(request(revision = "lyrics-r2")))
             assertNull(AndroidAiPreparationDiskCache(context, "engine-4").read(request()))

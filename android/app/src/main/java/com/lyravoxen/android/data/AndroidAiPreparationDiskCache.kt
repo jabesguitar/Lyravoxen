@@ -87,7 +87,11 @@ class AndroidAiPreparationDiskCache(
                         stage = stage,
                         wordCues = cues,
                         profileKey = root.optString("profileKey").takeIf { it.isNotBlank() },
-                        message = root.optString("message").takeIf { it.isNotBlank() }
+                        message = root.optString("message").takeIf { it.isNotBlank() },
+                        lyricsText = root.optString("lyricsText"),
+                        title = root.optString("title"),
+                        artist = root.optString("artist"),
+                        source = root.optString("source")
                     )
                 } catch (_: IOException) {
                     null
@@ -131,6 +135,10 @@ class AndroidAiPreparationDiskCache(
                     .put("stage", outcome.stage.name)
                     .put("profileKey", outcome.profileKey.orEmpty())
                     .put("message", outcome.message.orEmpty())
+                    .put("lyricsText", outcome.lyricsText)
+                    .put("title", outcome.title)
+                    .put("artist", outcome.artist)
+                    .put("source", outcome.source)
                 val cues = JSONArray()
                 outcome.wordCues.forEach { cue ->
                     cues.put(

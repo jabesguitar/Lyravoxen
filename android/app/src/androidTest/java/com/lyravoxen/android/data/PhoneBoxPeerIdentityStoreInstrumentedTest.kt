@@ -2,6 +2,11 @@ package com.lyravoxen.android.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -9,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
 import com.lyravoxen.android.PhoneBoxPeerPairingPanel
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
@@ -84,7 +90,9 @@ class PhoneBoxPeerPairingPanelInstrumentedTest {
             store.remove(fingerprint, userConfirmed = true)
             compose.setContent {
                 MaterialTheme {
-                    PhoneBoxPeerPairingPanel(fg = Color.White, surface = Color.DarkGray)
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                        PhoneBoxPeerPairingPanel(fg = Color.White, surface = Color.DarkGray)
+                    }
                 }
             }
 
@@ -101,10 +109,19 @@ class PhoneBoxPeerPairingPanelInstrumentedTest {
             assertNull("Peer must not persist before confirmation", store.find(fingerprint))
 
             compose.onNodeWithTag("phonebox-confirm-peer").performClick()
-            compose.waitUntil(5_000) { store.find(fingerprint) != null }
+            compose.waitUntil(5_000) {
+                store.find(fingerprint) != null &&
+                    runCatching {
+                        compose.onNodeWithTag("phonebox-request-remove-peer", useUnmergedTree = true).fetchSemanticsNode()
+                        true
+                    }.getOrDefault(false)
+            }
             assertNotNull(store.find(fingerprint))
 
-            compose.onNodeWithTag("phonebox-request-remove-peer", useUnmergedTree = true).assertIsDisplayed().performClick()
+            compose.onNodeWithTag("phonebox-request-remove-peer")
+                .performScrollTo()
+                .assertIsDisplayed()
+                .performClick()
             compose.onNodeWithText("Remover dispositivo pareado?").assertIsDisplayed()
             assertNotNull("Peer must remain until removal is confirmed", store.find(fingerprint))
 

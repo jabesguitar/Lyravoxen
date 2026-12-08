@@ -55,7 +55,11 @@ data class AiPreparationOutcome(
     val stage: AiPreparationStage,
     val wordCues: List<WordCue> = emptyList(),
     val profileKey: String? = null,
-    val message: String? = null
+    val message: String? = null,
+    val lyricsText: String = "",
+    val title: String = "",
+    val artist: String = "",
+    val source: String = ""
 )
 
 interface AiPreparationPipeline {
