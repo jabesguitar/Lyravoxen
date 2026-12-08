@@ -2712,3 +2712,16 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Teste atualizado em `tests/Lyravoxen.OfflineTests/Program.cs`: compara flags com .NET intrinsics reais e métricas com `GC.GetGCMemoryInfo()`; explicita que métricas GC não equivalem a RAM física livre. Não foram alterados csproj, scheduler N7, UI, layout, player, cues, projeção ou trust gates.
 - Commits funcionais desta variante: service + fixture. HEAD U2a: `0da4a7908dc48fbc3d6560592f56e0ef954ddffe`. CI #3080 / run 48182790467: iniciada, ainda `in_progress` no último check; nenhum sucesso de build declarado. Commits intermediários #3075/#3077 e #3076/#3078 foram cancelados pelo push de correção/qualificação subsequente; não são resultados finais.
 - Próxima ação: aguardar run final desta variante, ler qualquer falha real, corrigir somente causa confirmada e repetir nas duas variantes. Após ambas verdes, espelhar resultado e seguir U2b (disco/staging e GPU/backend discovery via mecanismo opcional, sem P/Invoke ad hoc) ou U3 após orçamento por modelo.
+
+
+
+## 08/12/2026 — Retomada U2a em CI e pré-registro de lotes U2b/U2c/U3/U4/L1–L6
+
+- Pedido do usuário: avançar no máximo de lotes possíveis sem reiniciar o projeto.
+- Runs em acompanhamento: Principal #3079 / run 48182783230 / SHA 3d24a2a29cbe3a26c2fb55bf350b8467c041291e; Equipe #3080 / run 48182790467 / SHA 0da4a7908dc48fbc3d6560592f56e0ef954ddffe. Na última consulta, cloud-worker-tests SUCCESS nas duas e job build ainda em andamento. Não iniciar push funcional até ambas terminarem, devido ao cancel-in-progress do workflow.
+- U2a adiciona flags SSE/SSE2/AVX-512F e métricas GC sem alterar assinatura posicional. Métricas GC não significam RAM física livre.
+- Próxima ação imediata: consultar novamente os runs. Se ambos SUCCESS, registrar resultados e iniciar U2b; se algum falhar, inspecionar logs/steps e corrigir somente causa confirmada.
+- Lotes seguintes pré-registrados no roadmap: U2b armazenamento/staging; U2c provider opcional GPU/backend; U3 orçamento medido por engine/modelo; U4 fallback CPU baseline; L1 SBOM/inventário de componentes; L2–L6 licenças exatas, notices e gate de redistribuição; U6–U8 benchmarks e validação física.
+- Inventário L1 preliminar inspecionou csproj, Cargo.toml, lock Python, asset_integrity.py e workflow. Dependências declaradas são pendências de auditoria; nenhuma foi juridicamente aprovada. Confirmar transitivas, pesos, artefatos e hashes.
+- Alterações somente Markdown são ignoradas pelo workflow via paths-ignore; esta rodada registra intenção e evidências sem iniciar nova CI. Próximo commit de código deve esperar os runs #3079/#3080 terminais.
+- Score funcional musical permanece 92/100; não há nova evidência acústica nem teste físico. Não alterar main, layouts, player, projeção, cues ou trust gates.
