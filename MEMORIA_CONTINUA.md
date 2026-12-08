@@ -1657,3 +1657,17 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Testes offline planejados: manifest staging externo, manifest ativo externo e colisão de caminhos; cada caso deve rejeitar antes de mover/remover qualquer runtime/manifesto. Preservar a promoção válida sob diretório-pai comum.
 - Escopo: `AtomicRuntimePromotion.cs` + `tests/Lyravoxen.OfflineTests/Program.cs`; sem alterações de XAML, layout, player ou timeline. Portar seletivamente para Principal e Equipe.
 - Gate: OfflineTests Ubuntu e Windows/NTFS, build e artefatos das duas variantes. Não aumentar score musical (92/100).
+
+ 
+## J16 concluído — recuperação transacional adversarial (08/12/2026)
+- Equipe: SHA `9478b0fe246ece2b36e1885e4663e3029590f07b`; Windows build #2970/run `48071437950`: COMPLETED/SUCCESS. Jobs `cloud-worker-tests` e `build` SUCCESS; OfflineTests passou no Ubuntu e no passo `Run transactional offline tests on Windows`; WPF build, cue timeline, portable e installer passaram.
+- Artefatos Equipe: Windows ID `16171154233`, 88,109,572 bytes, SHA-256 `12681d721a388c53843ae27b7d425f3b04e17651c848f7e67daae35cc843ac67`; portable ID `16173530199`, 88,107,233 bytes, SHA-256 `1d452f28d6a42fd6b9f19c0370dde06e1b9b494aee9e2eaecfb23715f0ec6aa4`; installer ID `16173870677`, 62,604,926 bytes, SHA-256 `b8ae356a0ef57f4ddd43f186ec413225ee97ad433783da35e3e31ce56e55ab09`.
+- Principal: SHA `21fe6c950ab4005dae52825e681618b3114eb1b2`; Windows build #2971/run `48071449185`: COMPLETED/SUCCESS. Jobs `cloud-worker-tests` e `build` SUCCESS; OfflineTests passou no Ubuntu e no passo `Run transactional offline tests on Windows`; WPF build, cue timeline, portable e installer passaram.
+- Artefatos Principal: Windows ID `16172841323`, 88,082,315 bytes, SHA-256 `3d5ae0db5493a1a04b83601c65c8fa6cf7bf426134f6518db1d1fc9ff2cfaa5d`; portable ID `16172896476`, 88,082,321 bytes, SHA-256 `f0e74b9f085149e7757c834c542aea43303758aa7fa2f5eafc16fc0dfc88cd9b`; installer ID `16173232295`, 62,600,087 bytes, SHA-256 `61caa7f4c466b88726b1fd19c367f46ce987dc899481c50314327917b3f790f3`.
+- Os seis artefatos estavam não expirados na consulta; expiração 2027-03-08. J16 acrescentou cenários: sufixos rollback incompatíveis, candidatos múltiplos com mais recente inválido, manifesto órfão com ativo válido e nenhum par válido. Nenhum código de produção ou layout foi alterado.
+- J16 não muda score musical (permanece 92/100).
+
+## J17 — iniciado: guard de topologia de caminhos da promoção
+- Dependência J16 satisfeita: CI completa e artefatos aprovados nas duas variantes.
+- Implementação planejada em `AtomicRuntimePromotion.cs` e `tests/Lyravoxen.OfflineTests/Program.cs`: validar antes de qualquer move que runtime staging/ativo e manifestos staging/ativo compartilhem o mesmo diretório-pai/volume; rejeitar caminhos iguais de staging/ativo e colisão de caminhos de manifesto; demonstrar que a rejeição preserva os arquivos.
+- Portar seletivamente em Principal e Equipe; sem UI/XAML/player/timeline. Gates Ubuntu + Windows NTFS + build/artefatos em ambas.
