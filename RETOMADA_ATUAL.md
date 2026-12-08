@@ -2388,3 +2388,11 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Pendência técnica: OfflineTests J14 roda em Ubuntu, não em Windows. J15 adicionará o mesmo comando ao job Windows para comprovar rename/move/quarentena no NTFS. Não alterar código de produção ou layouts.
 - Próximo: registrar J15 antes do código; implementar workflow gate em Equipe e Principal sequencialmente; confirmar jobs/artefatos em ambas.
 - Score musical permanece 92/100; corpus acústico PT-BR autorizado/adjudicado e teste físico Windows/Holyrics pendentes.
+
+ 
+## Estado atual — após J15 / início de J16 (08/12/2026)
+- J15 concluído nas duas variantes: Equipe #2968/run `48029447662`, SHA `05809678cb8dd39b5247872c4c30f927e54af3da`, SUCCESS; Principal #2969/run `48029455658`, SHA `398b7cf3aa263b0a5ad43e1dd6ff95160cb0f488`, SUCCESS. O passo transacional Windows/NTFS passou nos dois.
+- Seis artefatos J15 confirmados; IDs, tamanhos e SHA-256 registrados em MEMORIA_CONTINUA.md.
+- Próxima etapa J16: testes adversariais de recuperação (suffix mismatch, vários candidatos, orphan manifest e nenhum par válido), apenas em OfflineTests/Program.cs inicialmente; não alterar produção/layout.
+- Implementação J16 deve ser registrada antes do código e portada em Principal/Equipe; aguardar CI exata e artefatos de ambas.
+- Score musical 92/100; corpus de canto PT-BR adjudicado e aceite físico Windows/Holyrics seguem pendentes.
