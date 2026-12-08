@@ -45,7 +45,7 @@ public static class LocalChatRuntimeService
     private static string RuntimeHashPath => RuntimeExecutable + ".sha256";
 
     public static bool IsInstalled =>
-        File.Exists(RuntimeExecutable) && File.Exists(ModelPath) &&
+        File.Exists(RuntimeExecutable) && File.Exists(RuntimeHashPath) && File.Exists(ModelPath) &&
         new FileInfo(ModelPath).Length > 300_000_000;
 
     public static bool IsRunning => _server is { HasExited: false };
