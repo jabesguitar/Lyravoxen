@@ -88,6 +88,88 @@ public static class ComfyUiLocalService
             .ToArray();
     }
 
+    public static async Task<ComfyUiImageJobResult> QueueWanTextToVideoAsync(
+        string prompt, int width = 832, int height = 480, int frames = 33,
+        int steps = 30, double cfg = 6, long? seed = null, string negativePrompt = "",
+        CancellationToken token = default)
+    {
+        prompt = (prompt ?? "").Trim();
+        if (prompt.Length < 12 || prompt.Length > 4000)
+            throw new ArgumentException("Descreva o vídeo com pelo menos 12 caracteres e no máximo 4.000.", nameof(prompt));
+        width = Math.Clamp(width, 480, 1280) / 16 * 16;
+        height = Math.Clamp(height, 320, 720) / 16 * 16;
+        frames = Math.Clamp(frames, 9, 81);
+        frames = ((frames - 1) / 4 * 4) + 1;
+        steps = Math.Clamp(steps, 12, 50);
+        cfg = Math.Clamp(cfg, 1, 12);
+
+        var unets = await GetNodeOptionsAsync("UNETLoader", "unet_name", token).ConfigureAwait(false);
+        var clips = await GetNodeOptionsAsync("CLIPLoader", "clip_name", token).ConfigureAwait(false);
+        var vaes = await GetNodeOptionsAsync("VAELoader", "vae_name", token).ConfigureAwait(false);
+        var requiredNodes = await GetNodeNamesAsync(token).ConfigureAwait(false);
+        foreach (var node in new[] { "CLIPLoader", "VAELoader", "UNETLoader", "EmptyHunyuanLatentVideo",
+                     "CLIPTextEncode", "ModelSamplingSD3", "KSampler", "VAEDecode", "CreateVideo", "SaveVideo" })
+            if (!requiredNodes.Contains(node, StringComparer.Ordinal))
+                throw new InvalidOperationException("O ComfyUI não possui o nó necessário: " + node + ". Atualize o ComfyUI antes de gerar vídeos.");
+
+        const string unet = "wan2.1_t2v_1.3B_fp16.safetensors";
+        const string clip = "umt5_xxl_fp8_e4m3fn_scaled.safetensors";
+        const string vae = "wan_2.1_vae.safetensors";
+        if (!unets.Contains(unet, StringComparer.OrdinalIgnoreCase) ||
+            !clips.Contains(clip, StringComparer.OrdinalIgnoreCase) ||
+            !vaes.Contains(vae, StringComparer.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Modelos Wan 2.1 1.3B não encontrados. Instale os três arquivos oficiais (UNET, text encoder UMT5 e VAE) nas pastas do ComfyUI e verifique novamente.");
+
+        var workflow = new Dictionary<string, object>
+        {
+            ["38"] = new { class_type = "CLIPLoader", inputs = new { clip_name = clip, type = "wan", device = "default" } },
+            ["39"] = new { class_type = "VAELoader", inputs = new { vae_name = vae } },
+            ["37"] = new { class_type = "UNETLoader", inputs = new { unet_name = unet, weight_dtype = "default" } },
+            ["6"] = new { class_type = "CLIPTextEncode", inputs = new { text = prompt, clip = new object[] { "38", 0 } } },
+            ["7"] = new { class_type = "CLIPTextEncode", inputs = new { text = negativePrompt ?? "", clip = new object[] { "38", 0 } } },
+            ["40"] = new { class_type = "EmptyHunyuanLatentVideo", inputs = new { width, height, length = frames, batch_size = 1 } },
+            ["48"] = new { class_type = "ModelSamplingSD3", inputs = new { model = new object[] { "37", 0 }, shift = 8 } },
+            ["3"] = new { class_type = "KSampler", inputs = new { seed = seed ?? Random.Shared.NextInt64(1, long.MaxValue), steps, cfg, sampler_name = "uni_pc", scheduler = "simple", denoise = 1.0, model = new object[] { "48", 0 }, positive = new object[] { "6", 0 }, negative = new object[] { "7", 0 }, latent_image = new object[] { "40", 0 } } },
+            ["8"] = new { class_type = "VAEDecode", inputs = new { samples = new object[] { "3", 0 }, vae = new object[] { "39", 0 } } },
+            ["49"] = new { class_type = "CreateVideo", inputs = new { images = new object[] { "8", 0 }, fps = 16 } },
+            ["50"] = new { class_type = "SaveVideo", inputs = new { video = new object[] { "49", 0 }, filename_prefix = "video/Lyravoxen", format = "auto", codec = "auto" } }
+        };
+        using var response = await Http.PostAsJsonAsync("http://127.0.0.1:8188/prompt",
+            new { prompt = workflow, client_id = "lyravoxen-ai-studio" }, token).ConfigureAwait(false);
+        var body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException("ComfyUI recusou o workflow Wan: HTTP " + (int)response.StatusCode + " " + body);
+        using var doc = JsonDocument.Parse(body);
+        var promptId = GetString(doc.RootElement, "prompt_id");
+        if (string.IsNullOrWhiteSpace(promptId))
+            throw new InvalidDataException("ComfyUI não devolveu um prompt_id válido para o vídeo.");
+        return new ComfyUiImageJobResult(true, promptId, "Vídeo Wan 2.1 enviado à fila local do ComfyUI.");
+    }
+
+    private static async Task<IReadOnlyList<string>> GetNodeOptionsAsync(string nodeName, string inputName, CancellationToken token)
+    {
+        using var response = await Http.GetAsync("http://127.0.0.1:8188/object_info/" + Uri.EscapeDataString(nodeName), token).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+        if (!doc.RootElement.TryGetProperty(nodeName, out var node) ||
+            !node.TryGetProperty("input", out var input) ||
+            !input.TryGetProperty("required", out var required) ||
+            !required.TryGetProperty(inputName, out var options) ||
+            options.ValueKind != JsonValueKind.Array || options.GetArrayLength() == 0 ||
+            options[0].ValueKind != JsonValueKind.Array)
+            return Array.Empty<string>();
+        return options[0].EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String)
+            .Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToArray();
+    }
+
+    private static async Task<IReadOnlyList<string>> GetNodeNamesAsync(CancellationToken token)
+    {
+        using var response = await Http.GetAsync("http://127.0.0.1:8188/object_info", token).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+        return doc.RootElement.EnumerateObject().Select(property => property.Name).ToArray();
+    }
+
     public static async Task<ComfyUiImageJobResult> QueueImageGenerationAsync(
         string prompt, string checkpoint, int width = 1024, int height = 1024,
         int steps = 24, double cfg = 7, long? seed = null, string negativePrompt = "",
