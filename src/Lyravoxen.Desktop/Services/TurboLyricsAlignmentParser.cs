@@ -4,6 +4,17 @@ using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
 
+public sealed record TurboLyricsOccurrenceCue(
+    int WordIndex,
+    int OccurrenceNumber,
+    int LineIndex,
+    int StanzaIndex,
+    int SectionIndex,
+    string Text,
+    double StartSeconds,
+    double EndSeconds,
+    double? CtcScore);
+
 public sealed record TurboLyricsAlignmentPreview(
     string Engine,
     string Version,
@@ -14,6 +25,7 @@ public sealed record TurboLyricsAlignmentPreview(
     bool CanApply,
     bool NeedsReview,
     IReadOnlyList<WordCue> Words,
+    IReadOnlyList<TurboLyricsOccurrenceCue> OccurrenceCues,
     IReadOnlyList<string> Issues,
     double? AudioDurationSeconds,
     double? MeanGateScore);
@@ -116,8 +128,8 @@ public static class TurboLyricsAlignmentParser
             });
         }
 
-        var expectedTokens = LyricOccurrenceIndexer.Index(expectedLyrics)
-            .Select(token => token.NormalizedText).ToArray();
+        var expectedOccurrences = LyricOccurrenceIndexer.Index(expectedLyrics);
+        var expectedTokens = expectedOccurrences.Select(token => token.NormalizedText).ToArray();
         var actualTokens = LyricOccurrenceIndexer.Index(string.Join(" ", words.Select(word => word.Text)))
             .Select(token => token.NormalizedText).ToArray();
         var lexicalMatch = expectedTokens.Length > 0 && expectedTokens.SequenceEqual(actualTokens, StringComparer.Ordinal);
@@ -126,6 +138,16 @@ public static class TurboLyricsAlignmentParser
 
         foreach (var word in words)
             word.Confidence = lexicalMatch ? 1.0 : 0.0;
+
+        var occurrenceMappingValid = lexicalMatch && expectedOccurrences.Count == words.Count;
+        if (lexicalMatch && !occurrenceMappingValid)
+            issues.Add("A quantidade de cues não corresponde às ocorrências lexicais da letra.");
+        var occurrenceCues = occurrenceMappingValid
+            ? expectedOccurrences.Select((occurrence, index) => new TurboLyricsOccurrenceCue(
+                occurrence.WordIndex, occurrence.OccurrenceNumber, occurrence.LineIndex,
+                occurrence.StanzaIndex, occurrence.SectionIndex, occurrence.Text,
+                words[index].StartSeconds, words[index].EndSeconds, words[index].AlignmentScore)).ToArray()
+            : Array.Empty<TurboLyricsOccurrenceCue>();
 
         var timelineValid = words.Count == wordsElement.GetArrayLength() &&
             WordCueTimelineValidator.IsValid(words) &&
@@ -145,6 +167,7 @@ public static class TurboLyricsAlignmentParser
             canApply,
             true,
             words,
+            occurrenceCues,
             issues,
             duration,
             meanScore);

@@ -209,11 +209,112 @@ public partial class MainWindow
             var mvtStatus = new TextBlock { Text = "Este teste não envia nada à projeção ao vivo.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
             mvtPanel.Children.Add(mvtFilePath);
             mvtPanel.Children.Add(mvtStatus);
+            var mvtPreview = new TextBox
+            {
+                MinHeight = 48, MaxHeight = 112, IsReadOnly = true, AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(6), Text = "O resultado estruturado de palavras e fonemas aparecerá aqui após concluir o job."
+            };
+            mvtPanel.Children.Add(mvtPreview);
+            var turboPanel = new System.Windows.Controls.Border
+            {
+                Margin = new Thickness(0, 8, 0, 0), Padding = new Thickness(8),
+                BorderBrush = accent, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8)
+            };
+            var turboStack = new StackPanel();
+            turboStack.Children.Add(new TextBlock
+            {
+                Text = "Turbo-Lyrics CTC PT-BR — experimental / CPU", Foreground = accent,
+                FontWeight = FontWeights.SemiBold
+            });
+            var turboActions = new WrapPanel { Margin = new Thickness(0, 6, 0, 4) };
+            var turboPrepare = new Button
+            {
+                Content = TurboLyricsLocalService.IsPrepared ? "Verificar/Reparar motor CTC" : "Preparar motor CTC (CPU)",
+                Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 6, 0)
+            };
+            var turboChooseStem = new Button
+            {
+                Content = "Selecionar vocal stem WAV", Padding = new Thickness(8, 6, 8, 6),
+                Margin = new Thickness(0, 0, 6, 0)
+            };
+            var turboAlign = new Button
+            {
+                Content = "Alinhar em modo sombra", Padding = new Thickness(8, 6, 8, 6),
+                Background = accent, IsEnabled = false, Margin = new Thickness(0, 0, 6, 0)
+            };
+            var turboCancel = new Button
+            {
+                Content = "Cancelar", Padding = new Thickness(8, 6, 8, 6), IsEnabled = false
+            };
+            turboActions.Children.Add(turboPrepare);
+            turboActions.Children.Add(turboChooseStem);
+            turboActions.Children.Add(turboAlign);
+            turboActions.Children.Add(turboCancel);
+            var turboAudioLabel = new TextBlock
+            {
+                Text = "Nenhum vocal stem WAV selecionado.", Foreground = muted,
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 3)
+            };
+            var turboStatus = new TextBlock
+            {
+                Text = "Modelo PT-BR de fala, não treinado em canto. Requer voz isolada. Resultado sempre NeedsReview; não altera a projeção.",
+                Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 5)
+            };
+            var turboPreview = new TextBox
+            {
+                MinHeight = 72, MaxHeight = 140, IsReadOnly = true, AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(6), Text = "A prévia de palavras e os motivos do gate aparecerão aqui."
+            };
+            turboStack.Children.Add(turboActions);
+            turboStack.Children.Add(turboAudioLabel);
+            turboStack.Children.Add(turboStatus);
+            turboStack.Children.Add(turboPreview);
+            turboPanel.Child = turboStack;
+            mvtPanel.Children.Add(turboPanel);
             Grid.SetRow(mvtPanel, 4);
             grid.Children.Add(mvtPanel);
             var mvtClient = new MVocalToolkitClient();
             string? mvtAudioPath = null;
             string? mvtJobId = null;
+            string? mvtJobAudioPath = null;
+            string? mvtJobLyrics = null;
+            string? turboAudioPath = null;
+            CancellationTokenSource? turboOperationCancellation = null;
+
+            void RenderMvtResult(MVocalToolkitJob job)
+            {
+                if (!string.Equals(job.Status, "done", StringComparison.OrdinalIgnoreCase)) return;
+                if (string.IsNullOrWhiteSpace(mvtJobAudioPath) || string.IsNullOrWhiteSpace(mvtJobLyrics))
+                {
+                    mvtStatus.Text = "Snapshot do áudio/letra ausente; resultado bloqueado."; return;
+                }
+                try
+                {
+                    var preview = MVocalToolkitResultParser.Parse(job.RawJson, mvtJobAudioPath, mvtJobLyrics);
+                    var lines = new List<string>
+                    {
+                        $"Motor: {preview.Engine} | modelo: {preview.Model} | versão: {preview.Version}",
+                        $"Item: {(preview.ItemOk ? "OK" : "FALHOU")} | caminho do arquivo: {(preview.AudioIdentityMatched ? "CONFIRMADO" : "DIVERGENTE")} (sem fingerprint acústico)",
+                        $"Letra: {(preview.LexicallyMatched ? "EXATA" : "DIVERGENTE")} | timeline: {(preview.TimelineValid ? "VÁLIDA" : "INVÁLIDA")} | candidato para revisão: {(preview.CanReview ? "SIM" : "NÃO")}",
+                        "Gate de produção: DESABILITADO até benchmark humano/acústico PT-BR cantado. Revisão humana obrigatória.",
+                        $"Diagnóstico: agreement={preview.Agreement?.ToString("0.000") ?? "n/d"} | confidence={preview.Confidence?.ToString("0.000") ?? "n/d"} | determinacy={preview.Determinacy?.ToString("0.000") ?? "n/d"} | monotonicity={preview.Monotonicity?.ToString("0.000") ?? "n/d"} | skipped_phonemes={preview.SkippedPhonemes}",
+                        "", "Palavras (máximo 24):"
+                    };
+                    lines.AddRange(preview.Words.Take(24).Select(word =>
+                        $"{word.StartSeconds:0.000}–{word.EndSeconds:0.000}  {word.Text}  score={word.AlignmentScore?.ToString("0.000") ?? "n/d"}"));
+                    lines.Add(""); lines.Add("Fonemas (máximo 40):");
+                    lines.AddRange(preview.Phonemes.Take(40).Select(phone =>
+                        $"{phone.StartSeconds:0.000}–{phone.EndSeconds:0.000}  {phone.Text}  conf={phone.Confidence?.ToString("0.000") ?? "n/d"}"));
+                    if (preview.Issues.Count > 0) { lines.Add(""); lines.Add("Avisos/pendências:"); lines.AddRange(preview.Issues); }
+                    mvtPreview.Text = string.Join(Environment.NewLine, lines);
+                    mvtStatus.Text = preview.CanReview
+                        ? "Resultado mVocalToolkit elegível para revisão humana. Não aplicado à timeline nem à projeção."
+                        : "Resultado bloqueado por validação estrutural/lexical. Timeline e projeção preservadas.";
+                }
+                catch (Exception ex) { mvtStatus.Text = "Falha ao interpretar mVocalToolkit: " + ex.Message; mvtPreview.Text = ex.ToString(); }
+            }
             mvtCheck.Click += async (_, _) =>
             {
                 mvtCheck.IsEnabled = false;
@@ -253,7 +354,10 @@ public partial class MainWindow
                 mvtAlign.IsEnabled = false;
                 try
                 {
-                    var job = await mvtClient.AlignAsync(mvtAudioPath, mvtLyrics.Text, model.Id, "pt");
+                    mvtJobAudioPath = Path.GetFullPath(mvtAudioPath);
+                    mvtJobLyrics = mvtLyrics.Text;
+                    mvtPreview.Text = "Job enviado. Aguarde a conclusão e consulte o status para carregar palavras/fonemas.";
+                    var job = await mvtClient.AlignAsync(mvtJobAudioPath, mvtJobLyrics, model.Id, "pt");
                     mvtJobId = job.Id;
                     mvtStatus.Text = "Tarefa enviada. ID: " + job.Id + " | " + job.Status;
                     mvtRefresh.IsEnabled = true;
@@ -269,6 +373,7 @@ public partial class MainWindow
                 {
                     var job = await mvtClient.GetJobAsync(mvtJobId);
                     mvtStatus.Text = "Tarefa " + job.Id + " | Estado: " + job.Status + " | Etapa: " + job.Stage + " | Progresso: " + (job.Progress <= 1 ? job.Progress * 100 : job.Progress).ToString("N0") + "% | " + job.Message;
+                    if (string.Equals(job.Status, "done", StringComparison.OrdinalIgnoreCase)) RenderMvtResult(job);
                     if (job.Status is "done" or "failed" or "cancelled")
                     {
                         mvtRefresh.IsEnabled = false;
@@ -288,7 +393,95 @@ public partial class MainWindow
                 }
                 catch (Exception ex) { mvtStatus.Text = "Falha ao cancelar tarefa: " + ex.Message; }
             };
-            var note = new TextBlock { Text = "Regra de palco: identidade da gravação não comprovada = não projetar letra. O alinhamento só começa depois da validação. Testes mVocalToolkit permanecem isolados do fluxo Ao Vivo.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+            turboChooseStem.Click += (_, _) =>
+            {
+                var dialog = new OpenFileDialog
+                {
+                    Title = "Selecione a voz isolada (vocal stem) em WAV PCM",
+                    Filter = "Vocal stem WAV|*.wav", CheckFileExists = true, Multiselect = false
+                };
+                if (dialog.ShowDialog() == true)
+                {
+                    turboAudioPath = dialog.FileName;
+                    turboAudioLabel.Text = turboAudioPath;
+                    turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared;
+                }
+            };
+            turboCancel.Click += (_, _) => turboOperationCancellation?.Cancel();
+            turboPrepare.Click += async (_, _) =>
+            {
+                if (!WhisperXSetupService.IsPrepared)
+                {
+                    turboStatus.Text = "Prepare primeiro a IA de canto WhisperX pt-BR. O motor CTC reutiliza o modelo já instalado."; return;
+                }
+                if (System.Windows.MessageBox.Show(
+                    "Preparar turbo-lyrics v0.1.0 em ambiente Python separado? Instala PyTorch CPU e dependências, reutiliza o checkpoint português já baixado pelo WhisperX e não altera o ambiente WhisperX. O checkpoint é de fala, não foi treinado em canto. Continuar?",
+                    "Preparar alinhador CTC experimental", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+                turboOperationCancellation?.Dispose(); turboOperationCancellation = new CancellationTokenSource();
+                turboPrepare.IsEnabled = false; turboChooseStem.IsEnabled = false; turboAlign.IsEnabled = false; turboCancel.IsEnabled = true;
+                turboPreview.Text = "Preparando ambiente CPU isolado...";
+                try
+                {
+                    await TurboLyricsLocalService.PrepareAsync(new Progress<string>(message => turboStatus.Text = message), turboOperationCancellation.Token);
+                    turboStatus.Text = "Motor CTC preparado. Selecione um vocal stem WAV para executar em modo sombra.";
+                    turboPrepare.Content = "Verificar/Reparar motor CTC";
+                }
+                catch (OperationCanceledException) { turboStatus.Text = "Preparação cancelada. Nenhuma versão ativa foi substituída."; }
+                catch (Exception ex) { turboStatus.Text = "Falha ao preparar turbo-lyrics: " + ex.Message; }
+                finally
+                {
+                    turboPrepare.IsEnabled = true; turboChooseStem.IsEnabled = true;
+                    turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
+                    turboCancel.IsEnabled = false; turboOperationCancellation?.Dispose(); turboOperationCancellation = null;
+                }
+            };
+            turboAlign.Click += async (_, _) =>
+            {
+                if (!TurboLyricsLocalService.IsPrepared || string.IsNullOrWhiteSpace(turboAudioPath)) { turboStatus.Text = "Prepare o motor e selecione um vocal stem WAV."; return; }
+                if (string.IsNullOrWhiteSpace(mvtLyrics.Text)) { turboStatus.Text = "Cole a letra exata da gravação no campo de letra acima."; return; }
+                if (System.Windows.MessageBox.Show(
+                    "Confirma que o arquivo selecionado contém voz isolada (vocal stem), e não a mixagem completa? O resultado será somente uma prévia para revisão; nada será enviado à projeção.",
+                    "Confirmar vocal stem", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+                turboOperationCancellation?.Dispose(); turboOperationCancellation = new CancellationTokenSource();
+                turboPrepare.IsEnabled = false; turboChooseStem.IsEnabled = false; turboAlign.IsEnabled = false; turboCancel.IsEnabled = true;
+                turboPreview.Text = "Executando CTC em CPU. A timeline original permanece intacta...";
+                try
+                {
+                    var preview = await TurboLyricsLocalService.AlignReferenceAsync(turboAudioPath, mvtLyrics.Text,
+                        new Progress<string>(message => turboStatus.Text = message), turboOperationCancellation.Token);
+                    var lines = new List<string>
+                    {
+                        "Gate: " + (preview.GatePassed ? "APROVADO" : "REPROVADO"),
+                        "Correspondência lexical: " + (preview.LexicallyMatched ? "EXATA" : "DIVERGENTE"),
+                        "Caminho do arquivo: " + (preview.AudioIdentityMatched ? "CONFIRMADO (sem fingerprint acústico)" : "DIVERGENTE"),
+                        "Timeline: " + (preview.TimelineValid ? "VÁLIDA" : "INVÁLIDA"),
+                        "Elegível para revisão: " + (preview.CanApply ? "SIM" : "NÃO"),
+                        "Revisão humana obrigatória: " + (preview.NeedsReview ? "SIM" : "NÃO"),
+                        "Palavras: " + preview.Words.Count,
+                        "Score médio do gate: " + (preview.MeanGateScore?.ToString("0.000") ?? "n/d"), "", "Prévia (máximo 30 palavras):"
+                    };
+                    if (preview.OccurrenceCues.Count == preview.Words.Count)
+                        lines.AddRange(preview.OccurrenceCues.Take(30).Select(cue =>
+                            $"W{cue.WordIndex + 1}/occ{cue.OccurrenceNumber}/L{cue.LineIndex + 1}  {cue.StartSeconds:0.000}–{cue.EndSeconds:0.000}  {cue.Text}  CTC={cue.CtcScore?.ToString("0.000") ?? "n/d"}"));
+                    else
+                        lines.AddRange(preview.Words.Take(30).Select(word =>
+                            $"{word.StartSeconds:0.000}–{word.EndSeconds:0.000}  {word.Text}  CTC={word.AlignmentScore?.ToString("0.000") ?? "n/d"}"));
+                    if (preview.Issues.Count > 0) { lines.Add(""); lines.Add("Pendências:"); lines.AddRange(preview.Issues); }
+                    turboPreview.Text = string.Join(Environment.NewLine, lines);
+                    turboStatus.Text = preview.CanApply
+                        ? "Gate aprovado. Resultado disponível somente para revisão humana; não foi aplicado à timeline."
+                        : "Resultado bloqueado pelo gate ou pelas validações. A timeline do palco não foi alterada.";
+                }
+                catch (OperationCanceledException) { turboStatus.Text = "Alinhamento cancelado. A timeline original foi preservada."; }
+                catch (Exception ex) { turboStatus.Text = "Falha no alinhamento CTC: " + ex.Message; }
+                finally
+                {
+                    turboPrepare.IsEnabled = true; turboChooseStem.IsEnabled = true;
+                    turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
+                    turboCancel.IsEnabled = false; turboOperationCancellation?.Dispose(); turboOperationCancellation = null;
+                }
+            };
+            var note = new TextBlock { Text = "Regra de palco: o caminho do arquivo não equivale a fingerprint acústico. Sem validação real da gravação e revisão humana, não projetar letra. mVocalToolkit e Turbo-Lyrics permanecem em modo sombra.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
             Grid.SetRow(note, 5);
             grid.Children.Add(note);
             void SearchLibrary()
