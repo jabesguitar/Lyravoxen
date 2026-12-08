@@ -124,3 +124,9 @@ A leitura atual dos READMEs mostrou que Dextop 1.5+ possui runtime privilegiado 
 4. Vocal separation: opcional e sob demanda; manter caminho direto quando stem vocal já existe.
 5. Refinamento: etapa posterior, apenas depois de alinhamento confiável e modelo PT-BR licenciado.
 6. Todas as saídas continuam NeedsReview até validação humana; os gates devem avaliar palavras faltantes, score baixo, proporção de tempo vocal coberta, offset de linha e drift.
+
+
+### MCFL / WFL-ASR — apoio leve à segmentação vocal/fonética
+- MCFL: https://github.com/Megageorgio/MCFL — engine MIT, ONNX, phoneme segmentation sem texto; catálogo mVocalToolkit lista modelos multi14 com português, incluindo tamanhos publicados de 0,8 MB, 6,4 MB e 13,9 MB. Pode ajudar a localizar fonemas/atividade vocal em aparelhos fracos, mas não substitui CTC forced alignment da letra conhecida. O catálogo consultado não declara licença individual para todos os pesos; confirmar antes de distribuição.
+- WFL-ASR: https://github.com/MLo7Ghinsan/WFL-ASR — segmentação frame-level BIO sobre Whisper/WavLM, inclui português no pacote multi14, mas o engine usa Torch/Transformers e runtime estimado ~2,5 GB; não é adequado ao APK leve.
+- Decisão: avaliar MCFL multi14 como pré-segmentador opcional de baixa memória somente após licença dos pesos e benchmark de canto PT-BR. Não usar WFL-ASR no caminho base de Android antigo.
