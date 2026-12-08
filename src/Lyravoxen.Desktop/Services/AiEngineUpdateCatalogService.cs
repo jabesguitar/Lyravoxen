@@ -27,7 +27,7 @@ public sealed class AiEngineUpdateCatalogService
         new AiEngineSource("qwen3-asr-model", "Qwen3-ASR 0.6B", "Qwen/Qwen3-ASR-0.6B-hf", "Pesos ASR para fala, música e canto; Portuguese listado pelo upstream", "Verificar licença e hash LFS de cada arquivo"),
         new AiEngineSource("qwen3-aligner-model", "Qwen3-ForcedAligner 0.6B", "Qwen/Qwen3-ForcedAligner-0.6B-hf", "Alinhador forçado de texto-fala com timestamps; validar separadamente antes de usar em áudio cantado", "Model card declara Apache-2.0; validar arquivo e runtime"),
         new AiEngineSource("moss-music-model", "MOSS-Music 8B Instruct", "OpenMOSS-Team/MOSS-Music-8B-Instruct", "Modelo grande de compreensão musical e ASR cantado", "Auditar licença de pesos, tamanho e requisitos de hardware"),
-        new AiEngineSource("wav2vec2-ptbr", "wav2vec2 XLSR Português", "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", "Modelo acústico de alinhamento/português", "Verificar model card, licença e compatibilidade"),
+        new AiEngineSource("wav2vec2-ptbr", "wav2vec2 XLSR Português", "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", "Checkpoint CTC PT-BR de fala reutilizado experimentalmente pelo turbo-lyrics para letra conhecida; não treinado em canto", "Model card Apache-2.0; fingerprint local verificado; precisão em canto exige corpus humano"),
         new AiEngineSource("wan21-comfy-models", "Wan 2.1 ComfyUI models", "Comfy-Org/Wan_2.1_ComfyUI_repackaged", "Pesos oficiais empacotados para workflows nativos do ComfyUI", "Validar licença, tamanho, quantização e hash por arquivo")
     };
 
@@ -38,7 +38,7 @@ public sealed class AiEngineUpdateCatalogService
         new AiEngineSource("usk-maker", "UltraStarKaraokeMaker", "walterfr/UltraStarKaraokeMaker", "Pipeline local Windows de forced alignment, separação vocal, BPM, pitch e editor waveform", "Código MIT; MMS_FA padrão CC-BY-NC, usar outro alinhador ou obter autorização para distribuição comercial"),
         new AiEngineSource("ufpalign", "UFPAlign / FalaBrasil", "falabrasil/ufpalign", "Referência brasileira de alinhamento fonético e fonemas PT-BR", "MIT; upstream documenta Linux apenas, não instalar no Windows sem portar e testar"),
         new AiEngineSource("singhouse", "Singhouse / lyricsync", "singhouse/singhouse", "Alinhamento CTC Fusion de palavras cantadas", "Auditar licença MIT/AGPL por componente antes de incorporar"),
-        new AiEngineSource("turbo-lyrics", "Turbo Lyrics", "LoggeL/turbo-lyrics", "Alinhamento local de letra conhecida em voz isolada", "Código MIT; licenças dos pesos devem ser verificadas individualmente"),
+        new AiEngineSource("turbo-lyrics", "Turbo Lyrics", "LoggeL/turbo-lyrics", "Alinhamento CTC local de letra conhecida sobre vocal stem; runner CPU opcional, shadow e revisão humana", "Código MIT v0.1.0 fixado por commit; checkpoint PT-BR Apache-2.0 reutilizado do WhisperX; benchmark de canto ainda pendente"),
         new AiEngineSource("sherpa-onnx", "sherpa-onnx", "k2-fsa/sherpa-onnx", "Runtime local multiplataforma, ASR, VAD e forced alignment", "Apache-2.0 no código; conferir licença de cada modelo"),
         new AiEngineSource("moss-music", "MOSS-Music", "OpenMOSS/MOSS-Music", "Análise musical e ASR de canto como segunda opinião", "Auditar licença de pesos e custo de hardware"),
         new AiEngineSource("chromaprint", "Chromaprint / AcoustID", "acoustid/chromaprint", "Fingerprint para gravações quase idênticas", "Licença do código e termos do serviço devem ser revistos"),

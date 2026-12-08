@@ -31,6 +31,32 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Verify nested venv creation from an existing venv interpreter
+        shell: pwsh
+        run: |
+          $base = Join-Path $env:RUNNER_TEMP "turbo-base-venv"
+          $nested = Join-Path $env:RUNNER_TEMP "turbo-nested-venv"
+          python -m venv $base
+          & "$base\Scripts\python.exe" -m venv --clear $nested
+          & "$nested\Scripts\python.exe" -c "import sys; assert sys.prefix != sys.base_prefix; print('NESTED_VENV_FROM_VENV_OK')"
+
+      - name: Ensure FFmpeg is available for local audio decoding
+        shell: pwsh
+        run: |
+          $ffmpegCommand = Get-Command ffmpeg -ErrorAction SilentlyContinue
+          if (-not $ffmpegCommand) { choco install ffmpeg --no-progress --yes }
+          $ffmpegCommand = Get-Command ffmpeg -ErrorAction SilentlyContinue
+          if ($ffmpegCommand) {
+            $ffmpegDirectory = Split-Path $ffmpegCommand.Source
+          } else {
+            $ffmpegExe = Get-ChildItem "$env:ProgramData\chocolatey\lib" -Recurse -Filter ffmpeg.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $ffmpegExe) { throw "FFmpeg executable not found after installation." }
+            $ffmpegDirectory = $ffmpegExe.DirectoryName
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $ffmpegDirectory
+          $env:PATH = "$ffmpegDirectory;$env:PATH"
+          ffmpeg -version
+
       - name: Install CPU dependencies and pinned turbo-lyrics source
         shell: pwsh
         run: |
@@ -46,14 +72,16 @@ jobs:
           HF_HUB_DISABLE_TELEMETRY: '1'
         run: |
           @'
+          import math, os, struct, tempfile, wave
           from pathlib import Path
           from huggingface_hub import snapshot_download
           from turbo_lyrics import Transcriber
+          from turbo_lyrics.audio import decode
 
           model_path = snapshot_download(
               repo_id="jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
               revision="634ac655299b",
-              local_dir=str(Path(__import__("os").environ["HF_HOME"]) / "pt-model"),
+              local_dir=str(Path(os.environ["HF_HOME"]) / "pt-model"),
               allow_patterns=[
                   "config.json",
                   "preprocessor_config.json",
@@ -73,4 +101,24 @@ jobs:
           assert len(model.processor.tokenizer.get_vocab()) > 0
           print("WINDOWS_CPU_TURBO_LYRICS_MODEL_LOAD_OK")
           print(engine.info())
+
+          silence_path = Path(tempfile.gettempdir()) / "turbo-lyrics-silence.wav"
+          with wave.open(str(silence_path), "wb") as wav:
+              wav.setnchannels(1)
+              wav.setsampwidth(2)
+              wav.setframerate(16000)
+              wav.writeframes(b"\\x00\\x00" * 32000)
+          decoded = decode(str(silence_path))
+          assert len(decoded) == 32000
+          print("WINDOWS_FFMPEG_WAV_DECODE_OK")
+          song = engine.prepare(str(silence_path))
+          try:
+              result = engine.align_reference(song, ["Aleluia"], language="pt")
+              gate = result.data.get("gate", {})
+              assert gate.get("passed") is False, "Silence incorrectly passed the alignment quality gate."
+              print("WINDOWS_SILENCE_NEGATIVE_CONTROL_REJECTED")
+          except AssertionError:
+              raise
+          except Exception as exc:
+              print("WINDOWS_SILENCE_NEGATIVE_CONTROL_REJECTED_BY_EXCEPTION", type(exc).__name__)
           '@ | python -

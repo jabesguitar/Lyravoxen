@@ -363,6 +363,15 @@ with open(sys.argv[2], "w", encoding="utf-8") as handle:
                 ["OMP_NUM_THREADS"] = Math.Clamp(Environment.ProcessorCount - 1, 1, 8).ToString(),
                 ["MKL_NUM_THREADS"] = Math.Clamp(Environment.ProcessorCount - 1, 1, 8).ToString()
             };
+            var ffmpegPathFile = Path.Combine(WhisperXSetupService.DataRoot, "ffmpeg.path");
+            var ffmpegPath = File.Exists(ffmpegPathFile) ? File.ReadAllText(ffmpegPathFile).Trim() : "";
+            if (string.IsNullOrWhiteSpace(ffmpegPath) || !File.Exists(ffmpegPath))
+                throw new FileNotFoundException("FFmpeg preparado pelo Lyravoxen não foi encontrado.", ffmpegPathFile);
+            var ffmpegDirectory = Path.GetDirectoryName(ffmpegPath);
+            if (string.IsNullOrWhiteSpace(ffmpegDirectory))
+                throw new InvalidDataException("O caminho do FFmpeg não contém uma pasta executável.");
+            var inheritedPath = Environment.GetEnvironmentVariable("PATH") ?? "";
+            environment["PATH"] = ffmpegDirectory + Path.PathSeparator + inheritedPath;
             var execution = await EngineExecutorContract.ExecuteAsync(
                 new EngineExecutionRequest(
                     "turbo-lyrics", manifest.Version, TurboLyricsSetupService.PythonExecutable,
