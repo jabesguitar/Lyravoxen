@@ -331,8 +331,7 @@ public partial class MainWindow
                 ToolTip = "Checkpoint instalado no ComfyUI."
             };
             checkpointSelector.Visibility = engine.Contains("Wan", StringComparison.OrdinalIgnoreCase) ? Visibility.Collapsed : Visibility.Visible;
-            checkpointSelector.Items.Add("Clique em Verificar motor para listar checkpoints instalados");
-            checkpointSelector.SelectedIndex = 0;
+            checkpointSelector.IsEnabled = false;
             Grid.SetRow(checkpointSelector, 1);
             grid.Children.Add(checkpointSelector);
             var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
@@ -363,6 +362,7 @@ public partial class MainWindow
                     {
                         var checkpoints = await ComfyUiLocalService.GetCheckpointNamesAsync();
                         checkpointSelector.ItemsSource = checkpoints;
+                        checkpointSelector.IsEnabled = checkpoints.Count > 0;
                         checkpointSelector.SelectedIndex = checkpoints.Count > 0 ? 0 : -1;
                         if (checkpoints.Count == 0) output.Text += Environment.NewLine + "Nenhum checkpoint instalado foi encontrado.";
                     }
@@ -383,7 +383,7 @@ public partial class MainWindow
                     return;
                 }
                 if (checkpointSelector.SelectedItem is not string checkpoint || checkpoint.Length == 0 ||
-                    checkpoint.StartsWith("Clique em Verificar", StringComparison.Ordinal))
+                    false)
                 {
                     output.Text = "Verifique o motor e selecione um checkpoint instalado antes de gerar.";
                     return;
