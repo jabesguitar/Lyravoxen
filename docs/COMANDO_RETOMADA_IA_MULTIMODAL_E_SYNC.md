@@ -135,3 +135,119 @@ CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃ
 
 ## Regra permanente atualizada — continuidade sem comando no chat
 O usuário não quer mais receber comando de retomada no chat. O próximo início será a mensagem com a última compilação; o agente deverá localizar o run e os parâmetros no GitHub, recuperar as duas variantes e continuar automaticamente. Manter este arquivo e os registros de retomada atualizados. Não solicitar copiar/colar comandos nem gerar comando ao final da conversa.
+
+
+---
+
+## ADENDO OBRIGATÓRIO — RETOMADA 2026-12-08 — IA HÍBRIDA E SINCRONISMO UNIFICADO
+
+### Última execução recebida e conferida
+- Repo: https://github.com/jabesguitar/Lyravoxen
+- Último run recebido pelo usuário: Windows build #3037, run ID `48159650957`.
+- Branch: `feature/ai-sync-original-left`.
+- SHA executado: `6fcf9389aab707fb5aa0c16211f4cc111626a837`.
+- Título: `fix(test): separate baseline and sectioned lyric fixtures`.
+- Status terminal: `completed/success`.
+- Jobs: `cloud-worker-tests` SUCCESS e `build` SUCCESS.
+- Diff: separa o fixture simples do Turbo Lyrics do fixture sectioned do mVocalToolkit em `tests/Lyravoxen.OfflineTests/Program.cs`. Isto valida separação dos cenários de teste, não precisão acústica em gravações reais.
+- O SHA da branch consultado nessa retomada corresponde ao SHA da execução.
+- Não inferir artefatos de release se a listagem da execução não os confirmou. Não usar sucesso desta execução como prova de aceite acústico ou aceite físico.
+
+### Continuidade sem reinício
+- Continuar na branch `feature/ai-sync-original-left` para variante original-left e manter a branch de equipe `feature/ai-sync-equipe-right` separada, espelhando somente código funcional equivalente quando aplicável.
+- Não alterar `main`, não mesclar, não misturar Android/APK/DeX, ArteMica ou quizzes.
+- Preservar layouts: original-left e equipe-right-sidebar; novas funções devem entrar no layout correto, sem redesenho não solicitado.
+- Antes de novos pushes, consultar HEADs e Actions de ambas as branches; workflow pode usar cancelamento de execuções concorrentes. Não empilhar pushes que cancelem CI útil.
+
+### Pedido confirmado — motor único para três entradas
+Ao Vivo, Próxima Música e Pedidos devem ser portas de entrada independentes para um único pipeline/coordenador de sincronismo. Não implementar três motores divergentes.
+Fluxo conceitual:
+1. Capturar origem e identidade exata da mídia (Video ID, URL/origem, versão da gravação, duração, metadados permitidos).
+2. Obter áudio por meio permitido pela plataforma, arquivo local autorizado ou fonte fornecida pelo usuário; não contornar DRM, paywall, autenticação, restrições técnicas ou termos de serviço.
+3. Resolver letra: biblioteca, cadastro manual ou busca/fonte licenciada.
+4. Comparar identidade da gravação e letra; título/artista iguais não comprovam mesma versão.
+5. Preparar/analisar áudio e executar reconhecimento/alinhamento.
+6. Produzir timeline por palavra/frase/seção/ocorrência, com proveniência, versão do motor e hashes.
+7. Validar ordenação, timestamps, cobertura, divergências, omissões, duplicações e drift.
+8. Estado NeedsReview quando houver divergência ou falta de evidência; não inventar timestamps nem marcar como sincronizado.
+9. Armazenar/cachear apenas por hash do áudio + hash da letra + engine/model version + parâmetros; não reutilizar timeline de gravação diferente.
+10. Usar timeline validada em projeção e reprodução, com fallback manual/legado explícito.
+
+### Comportamento por entrada
+- Ao Vivo: ao carregar link, identificar mídia, localizar letra exata, preparar análise/timeline, exibir progresso/estado e só liberar sincronismo como validado após gates. Durante playback, usar relógio/posição real do player; lidar com pause/resume/seek/troca de mídia e drift.
+- Próxima Música: ao pesquisar e selecionar YouTube, obter Video ID, verificar timeline em cache para o mesmo áudio/letra/versões; caso ausente ou inválida, preparar antecipadamente. O botão Preparar não pode fingir que concluiu se análise ainda está pendente. Ao tocar, associar timeline ao mesmo vídeo e à mesma gravação.
+- Pedidos: ingerir pedido do formulário público; resolver título/artista/link; confirmar versão; reutilizar biblioteca apenas se identidade corresponder; preparar via o mesmo pipeline; estados mínimos: recebido, identificado, letra localizada, em preparação, validado, precisa revisão, pronto para reprodução, erro/cancelado. Pedido sem link ou identificação ambígua não deve ser anunciado como sincronizado.
+
+### Tecnologias — distinguir integrado, pesquisado e pendente
+Integradas/documentadas no fluxo atual:
+- Whisper.NET/Whisper (ASR).
+- WhisperX / forced alignment no caminho já existente.
+- WordCueAligner e timeline de palavras.
+- Guardas para timestamps inválidos, omissões sem timestamps inventados, normalização textual e ordem temporal.
+- NeedsReview deve continuar obrigatório nos casos não validados.
+- Run #3037 acrescentou separação de fixtures baseline e sectioned, não motor novo.
+
+Pesquisa/candidatos já documentados, ainda sem declarar integração:
+- mVocalToolkit e alternativas SOFA, HuBERTFA, TIFA, MCFL e mRefiner.
+- Montreal Forced Aligner (MFA) e modelos/dicionários brasileiros, exigindo benchmark com canto PT-BR.
+- turbo-lyrics / CTC forced alignment, sujeito a teste em canto e auditoria de licenças.
+- Demucs para separação vocal; librosa para análise de onset/estrutura; whisper.cpp como alternativa local/CPU; Basic Pitch para tarefas de pitch quando fizer sentido.
+- stable-ts somente baseline congelado; não adotar como motor atualizável sem justificativa.
+- whisper-timestamped AGPL-3: não incorporar sem avaliação de compatibilidade de licença.
+- Qualquer licença de modelo/pesos/dados deve ser verificada separadamente da licença do código.
+
+### Arquitetura de integração
+- Criar/validar interface comum `IAlignmentEngine` e adaptadores isolados, com manifesto por engine/modelo: versão imutável, origem oficial, hash, licença SPDX, idiomas, capacidades, hardware mínimo, dependências e parâmetros.
+- Um orquestrador roteia a tarefa; não fazer média cega de timestamps. Comparar cobertura, fonemas/fronteiras, drift, repetições, onsets e divergência. Consenso apenas após limiares pré-registrados e calibrados; desacordo => NeedsReview.
+- Preservar proveniência de cada cue: engine/modelo, versão, input hash, parâmetros, timestamp, método e status de revisão.
+- Diferenciar ASR (reconhecimento) de forced alignment (alinhamento de texto conhecido); não tratar cobertura lexical/similaridade textual como confiança acústica.
+- Não assumir que modelo de fala funciona igualmente para canto. Avaliar PT-BR cantado, melismas, backing vocals, vibrato, reverberação, refrões repetidos e diferentes estilos/andamentos.
+- Não integrar tecnologias candidatas apenas por novidade; comparar no mesmo corpus e hardware-alvo, com revisão de licença e custos de distribuição.
+
+### Online/offline e compatibilidade de equipamento
+- Objetivo do usuário: IA híbrida utilizável com internet e sem internet, com recursos locais quando os modelos/runtime estiverem instalados; recursos remotos somente quando houver conexão e integração válida.
+- Offline não significa disponibilidade automática de todos os modelos, nem geração de vídeo em qualquer PC. Detectar CPU, instruções suportadas, RAM, GPU/VRAM, espaço livre, drivers, runtime e compatibilidade.
+- Para sincronismo, baixar previamente engines/modelos necessários e manter versão utilizável offline; cache seguro e atualizável.
+- Online: pesquisa e recursos externos autorizados; sincronismo pode usar recursos online apenas se configurados e consentidos. Não tornar serviços pagos ou API paga obrigatórios.
+- Gerenciador de IA: canais Stable/Beta/Experimental; verificar atualizações; consentimento antes de downloads grandes; SHA-256/assinatura quando disponíveis; staging, smoke-test, instalação atômica, rollback e preservação da versão anterior.
+- IA visual isolada do motor musical: atualizar ComfyUI/modelos de imagem/vídeo não pode alterar Whisper/WhisperX ou a timeline musical.
+
+### Assistente IA — estado e metas sem falsa promessa
+Estado registrado: Biblioteca offline e pesquisa WebView2 presentes. Geração de imagem/vídeo gerenciada e runtime visual não estavam comprovados no último inventário.
+Meta:
+- Chat contextual com histórico, memória de trabalho controlável, respostas fundamentadas e sinalização de incerteza.
+- Pesquisa online com fontes e modo offline com modelo local previamente instalado.
+- Geração local de imagem/vídeo apenas quando runtime, modelo, licença e hardware estiverem instalados/validados.
+- Workflows JSON com Importar/Exportar por interface, sem exigir PowerShell ou edição manual.
+- Fila, progresso, cancelar, retomar, histórico, armazenamento, logs, reparo e ajuda.
+- Não alegar que recurso funciona antes de existir teste ponta a ponta. Precisão não pode ser prometida como absoluta; deve ser medida por benchmark e testes reais.
+
+### Pesquisa técnica — pedido expresso do usuário e limites
+- Solicitação do usuário: procurar a solução técnica mais robusta, incluindo alternativas não convencionais, para eliminar falhas recorrentes de sincronismo e IA.
+- Executar pesquisa aprofundada em fontes abertas e legais: documentação oficial, repositórios open-source, artigos, benchmarks públicos, issues, papers e APIs públicas autorizadas. Registrar fontes, data, versão, licença do código, pesos, dados e dependências, estado de manutenção, hardware, desempenho e resultados reproduzíveis.
+- Não acessar nem utilizar Dark Web/mercados clandestinos, credenciais vazadas, malware, dumps não autorizados, modelos roubados ou conteúdo obtido por quebra de proteção. Esse caminho não é necessário para obter pesquisa técnica avançada e adiciona risco real ao projeto e ao computador.
+- Fazer engenharia reversa somente para interoperabilidade legítima em interfaces autorizadas, formatos documentados e código que a licença permita; nunca contornar DRM, autenticação, paywall, licença, rate limit ou endpoint privado.
+- Nenhuma ferramenta, ainda que popular ou descrita como “global”, deve ser declarada solução definitiva sem benchmark reproduzível no cenário real do Lyravoxen.
+
+### Gates objetivos para aprovar sincronismo
+- Manter pontuação musical oficial em 92/100 até cumprir os gates históricos; run #3037 não acrescenta pontos.
+- Três gravações reais autorizadas em PT-BR, com estilos/andamentos distintos e letras exatas.
+- Duas anotações humanas independentes por áudio, adjudicação documentada e duas execuções do pipeline com configuração reproduzível.
+- Métricas: cobertura, omissões, extras, inserções, substituições, ordem, erro absoluto por palavra e linha (mediana, P95 e máximo), drift por seção/ocorrência, início/fim de palavra, qualidade percebida, CPU/RAM/GPU, duração e estabilidade.
+- Registrar os limiares de aprovação antes de avaliar resultados; não ajustar limiar depois para fazer teste passar.
+- Validar três entradas: Ao Vivo, Próxima Música e Pedidos; testar carregar, preparar, tocar, pause/resume, seek, troca de vídeo, cache, offline/online, troca de gravação e fallback.
+- Aceite físico: Windows 10/11, CPU Intel antiga/sem AVX quando aplicável, playback e projeção Holyrics sincronizados.
+- TESTAR REAL só pode ficar habilitado quando build correto, artefatos atuais, testes automatizados, corpus, evidências e instruções estiverem prontos.
+- 6 pontos acústicos e 2 pontos de aceite físico continuam pendentes conforme o scorecard existente; não inventar porcentagens ou progresso.
+
+### Lotes propostos para continuidade
+S1 auditoria de fluxo e timeline; S2 contratos/adaptadores; S3 harness A/B e comparador; S4 robustez musical (seções, refrões, melismas, backing vocals e drift); B1 Ao Vivo; C1 Próxima Música; E1 Pedidos; O1 online/offline e cache; V1 gerenciador multimídia e runtime visual; T1 avaliação acústica B2 e aceite físico.
+Executar em lotes pequenos e verificáveis, preservar o que já passou e espelhar alterações funcionais nas variantes Principal/Equipe. Não marcar lote como concluído só por criar código: registrar testes e evidências.
+
+### Próxima ação exata na retomada
+1. Consultar ambas as branches oficiais e localizar o último SHA de código/documentação, comparar com run #3037 e identificar commits posteriores.
+2. Ler `AGENTS.md`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md`, `docs/AI_MULTIMODAL_AND_SYNC_QUALITY_ROADMAP.md`, `docs/WHISPERX_PTBR_ACCEPTANCE_RUNBOOK.md`, `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md`, `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md` e este comando, verificando existência antes de assumir paths.
+3. Inspecionar implementação real de Ao Vivo, Próxima Música e Pedidos; mapear funções, serviços, estados e dependências. Não partir direto para novo motor.
+4. Mapear os pontos de extensão para adaptadores e montar harness comparativo sem substituir a engine atual.
+5. Priorizar S1/S2 e testes de fluxo compartilhado. Depois implementar os três caminhos pelo pipeline comum.
+6. Confirmar compilação e testes em cada branch e atualizar cronologia, estado atual, scorecard e este comando com SHA/run reais.
