@@ -27,6 +27,12 @@ class LyravoxenAppGraph(context: Context) {
     val engineRuntimeLeaseRegistry by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         EngineRuntimeLeaseRegistry()
     }
+    val aiPreparationModeStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        AiPreparationModeStore(appContext)
+    }
+    val aiPreparationStatusFeed by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        AiPreparationStatusFeed()
+    }
     val offlineLibraryRefreshService by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         OfflineLibraryRefreshService(offlineRequestStore, processScope)
     }
