@@ -45,3 +45,10 @@ Auditoria pré-implementação para ampliar a detecção adaptativa sem quebrar 
 - Fixture compara os valores com o próprio runtime. Isso prova coerência do snapshot no runner, não compatibilidade de toda CPU física.
 - Runs finais em validação: Principal #3079 / 48182783230 / SHA 3d24a2a29cbe3a26c2fb55bf350b8467c041291e; Equipe #3080 / 48182790467 / SHA 0da4a7908dc48fbc3d6560592f56e0ef954ddffe. cloud-worker-tests SUCCESS em ambos na última consulta; build Windows em andamento. U2a pendente até terminal SUCCESS dos dois.
 - U2b deve tratar disco/staging sem efeito colateral; U2c deve usar provider opcional para GPU/backend; U3 fica condicionado a requisitos e medições por modelo/engine. Não mudar scheduler por heurística sem evidência.
+
+
+## Resultado U2a — CI dupla aprovada (08/12/2026)
+- Principal #3079 / 48182783230 / SHA 3d24a2a29cbe3a26c2fb55bf350b8467c041291e: jobs cloud-worker-tests e build SUCCESS.
+- Equipe #3080 / 48182790467 / SHA 0da4a7908dc48fbc3d6560592f56e0ef954ddffe: jobs cloud-worker-tests e build SUCCESS.
+- Adição SSE/SSE2/AVX-512F e métricas GC foi compilada/testada nas duas variantes; construtor positional preservado. CI x64 não prova execução em CPU física sem AVX.
+- U2b liberado para adicionar diagnóstico passivo de armazenamento/staging em HardwareCapabilityService.cs e testes OfflineTests/Program.cs; sem criar pastas, alterar scheduler, UI ou layouts.
