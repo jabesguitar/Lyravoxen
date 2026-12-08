@@ -4990,3 +4990,16 @@ CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃ
 - Auditoria adicional do upstream `turbo-lyrics/audio.py`: decode usa `subprocess.run(["ffmpeg", ...])` e requer ffmpeg disponível em PATH. O worker atual ainda precisa ler `DataRoot/ffmpeg.path`, validar o executável e prefixar sua pasta ao PATH herdado antes de executar. Não declarar fluxo áudio completo até corrigir e testar decode.
 - Próxima etapa: (1) aguardar #2945 terminal; (2) corrigir PATH FFmpeg no worker; (3) fortalecer workflow Windows com teste de criação de venv a partir do Python já em venv e decode WAV via ffmpeg; (4) integrar controles de preparar/selecionar vocal stem/alinhamento/preview na área IA Musical, sem aplicação automática; (5) portar seletivamente para Principal e aguardar CI independente.
 - O alinhador requer vocal stem WAV e letra conhecida; checkpoint é treinado em fala Common Voice, não canto. Resultado deve continuar shadow/NeedsReview. Progresso oficial 92/100.
+
+
+## Retomada #2950 — novo ciclo de lotes J0–J11 (2026-12-08)
+- Pedido do usuário: gerar novos lotes, loops de execução finitos no limite seguro, registrar toda mudança na Ajuda e no controle remoto, preservar tudo que funciona e extrair máximo da sessão; próxima conversa será iniciada pelo usuário enviando nova compilação, que deve ser descoberta automaticamente no GitHub.
+- Ponto de partida confirmado nesta sessão: Equipe HEAD `1ef138fb87edc9ffb5975865c69ba8d89b19437a`; Windows build #2950 / run `47998947125` SUCCESS no SHA `1ef138fb87edc9ffb5975865c69ba8d89b19437a`.
+- Jobs #2950: `cloud-worker-tests` SUCCESS; `build` SUCCESS. Artefatos: Windows x64 `16140602747` (88,101,850 bytes), Portable `16140327309` (88,101,025 bytes), Installer `16140756030` (62,617,484 bytes), expiração `2027-03-08`.
+- Mudança #2950: separa confiança lexical de score acústico/alinhamento; `Confidence` agora descreve match lexical exato e `AlignmentScore` recebe score do mVocalToolkit. Métrica acústica calibrada ainda não está provada.
+- Lacunas: Principal precisa ser consultada/validada no HEAD correspondente; falta evidência B2 real (3 gravações PT-BR, 2 anotadores, adjudicação, 2 execuções/áudio) e teste físico Windows/Holyrics; engine musical fica 92/100.
+- Novos lotes adicionados no plano mestre: J0 estado/release; J1 separação lexical/acústica; J2 catálogo/capabilities mVocalToolkit; J3 benchmark shadow; J4 relógio/timeline/1s; J5 orquestrador/entry points; J6 paridade Controle Remoto + Ajuda; J7 harness acústico in-app; J8 upgrades seguros; J9 IA multimídia; J10 build/artefatos das duas variantes; J11 fechamento/retomada.
+- A política de release exige Principal e Equipe, instalável e portable. #2950 valida apenas Equipe e não encerra o pacote duplo.
+- O workflow atual cancela runs anteriores na mesma branch (`cancel-in-progress: true`) e ignora exclusivamente Markdown no trigger push; novos commits funcionais devem ser serializados, não disparar pushes concorrentes.
+- A ausência de `docs/ANDROID_COMPLETION_ROADMAP.md` e `docs/CONTINUITY_AND_QUALITY_PROTOCOL.md` foi confirmada nesta branch. Registrar lacuna; não inventar nem misturar roadmap Android.
+- Nenhum código/feature foi alterado neste marco; é atualização documental do plano e estado, sem build novo. Próxima ação: conferir Principal e selecionar J1/J2 após J0.
