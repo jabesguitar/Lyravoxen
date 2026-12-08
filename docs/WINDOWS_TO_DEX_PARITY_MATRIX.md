@@ -189,3 +189,8 @@ A pesquisa técnica e as decisões de licença/compatibilidade estão em docs/AN
 - PR #149 / CI #940 / SHA `6387993df2dbe2def28401fd75f5a7d963480361`: compile + unit SUCCESS; 126 instrumentados em execução.
 - PR #150 / CI #941 / SHA `fbebef13479a7dd2343ca0c30971231daadf8746`: compile + unit SUCCESS; instrumentação secundária iniciada.
 - Aguardar os dois gates terminais e auditar XML/APK/hash. Não atualizar percentuais por estes resultados isoladamente.
+
+
+
+## AI-06 gate finalizado — 08/12/2026
+PR #149 / CI #940, SHA 6387993df2dbe2def28401fd75f5a7d963480361: 539/539 (413 unitários +126 instrumentados), zero falhas/erros/skips. APK 18.093.444 bytes, SHA-256 da00023e0eed322f6a0ff0ef7b5fc52066d8dafffb91069ddd3c61e11e893533. O modo Offline/Hybrid/Online e o feed de status estão validados. Não equivale à pipeline real de preparação; AI-07 PR #150 / CI #941 ainda está em instrumentação. Percentual global Android permanece 62,25%; DeX sem percentual oficial.
