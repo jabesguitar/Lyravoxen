@@ -23,9 +23,6 @@ public sealed record LyricWordOccurrence(
 
 public static class LyricOccurrenceIndexer
 {
-    private static readonly Regex SectionHeaderPattern =
-        new(@"^\s*\[(?<label>[^\]\r\n]{1,48})\]\s*$", RegexOptions.Compiled);
-
     private static readonly Regex KnownSectionPattern =
         new(@"^(?:verso|estrofe|refrao|coro|ponte|bridge|prerefrao|intro|introducao|outro|final|solo|interludio|instrumental|coda)\d*$",
             RegexOptions.Compiled);
@@ -108,11 +105,18 @@ public static class LyricOccurrenceIndexer
     private static bool TryGetSectionLabel(string line, out string label)
     {
         label = "";
-        var match = SectionHeaderPattern.Match(line);
-        if (!match.Success) return false;
-        var candidate = match.Groups["label"].Value.Trim();
+        var trimmed = line.Trim();
+        if (trimmed.Length < 3 || trimmed[0] != '[' || trimmed[^1] != ']')
+            return false;
+
+        var candidate = trimmed[1..^1].Trim();
+        if (candidate.Length == 0 || candidate.Length > 48)
+            return false;
+
         var normalized = Normalize(candidate);
-        if (!KnownSectionPattern.IsMatch(normalized)) return false;
+        if (!KnownSectionPattern.IsMatch(normalized))
+            return false;
+
         label = candidate;
         return true;
     }
