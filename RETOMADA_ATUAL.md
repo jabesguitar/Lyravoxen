@@ -1,3 +1,12 @@
+
+
+## 08/12/2026 — Auditoria de continuidade e roteiro mestre
+
+- Usuário pediu confirmar registro de decisões, propostas, comandos e lotes e avançar sem reiniciar.
+- Criado docs/AI_AUTONOMOUS_SYNC_BATCH_ROADMAP.md com lotes N7.1–N7.5, N8–N11 e sequência operacional.
+- Equipe #3066 / run 48175843475 / SHA 02945cc2cabebb5c21e5efe8cfa4ea075115108f / SUCCESS.
+- Principal #3065 / run 48175614579 / SHA 8244d382550a47adf71aec04de26c4e9ed4074d8 / SUCCESS. SHAs diferentes.
+- Próxima etapa: N7.1 + N7.2, shadow-only, sem UI/layout/cues/projeção. Reutilizar EngineExecutorContract, WorkerProcessLifecycle e HardwareCapabilityService.
 ## 08/12/2026 — N7.1 implementação autorizada pelo protocolo do projeto
 N7.1 cria serviço isolado AutonomousAlignmentOrchestrator com adapters injetados, gates de capability/licença/idioma/singing/reference-lyrics, hashes SHA-256 exatos de áudio/letra, scheduling limitado, timeout/cancelamento, isolamento de erros e cache identity-aware com gravação atômica. Sem engine adapter real nesta etapa, sem WordCue gerado, sem promoção, sem UI/projeção. Testes fake provam só infraestrutura. N7.2 adaptará clients existentes após provar contratos; Qwen3-ASR e separação vocal automática seguem em N8.
 
