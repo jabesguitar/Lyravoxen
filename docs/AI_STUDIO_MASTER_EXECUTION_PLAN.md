@@ -1,0 +1,157 @@
+# Plano mestre — Estúdio IA multimídia e sincronização musical Lyravoxen
+
+Data: 2026-12-08
+Branch desta atualização: `feature/ai-sync-equipe-right`
+Repositório: https://github.com/jabesguitar/Lyravoxen
+
+## Objetivo e ordem de prioridade
+Construir a aba IA como centro de pesquisa, preparação e criação multimídia, com upgrades seguros de engines/modelos. A prioridade número 1 é resolver a sincronização musical automática e confiável em todos os pontos de entrada: Ao Vivo, Próxima Música, Pedidos e Biblioteca offline. A prioridade número 2 é completar Pesquisa, Imagens, Vídeos e Animações locais/offline e online.
+
+## Estado já confirmado no código/documentação
+- Workspace `MainWindow.AiStudioWorkspace.cs` existe e apresenta módulos Música, Pesquisa, Imagens, Vídeos, Projetos, Motores e Atualizações; variante Equipe usa rail à direita.
+- Pesquisa via WebView2 já foi ligada.
+- IA Musical mantém modos Offline/Híbrido/Online, preparação WhisperX e bancada mVocalToolkit local.
+- mVocalToolkit já usa API de jobs para /align, consulta de progresso/etapa, cancelamento e formatos de saída HTK/TextGrid/JSON; resultado experimental ainda NÃO alimenta timeline/projeção ao vivo.
+- Qwen3-ASR aparece no catálogo de modelos.
+- ComfyUI já tem integração local em teste para workflows de imagem e vídeo Wan 2.1 1.3B, condicionada a runtime/modelos disponíveis.
+- Detecção de hardware CPU/instruções/memória existe.
+- Consulta GitHub/Hugging Face e download staging limitado já existem; ativação segura/rollback e integração TUF/Sigstore ainda pendentes.
+- Prévia visual está descrita em `docs/AI_STUDIO_PREVIEW_SPEC.md`. A imagem é conceitual, não screenshot do executável. Não afirmar recursos como ativos até smoke-test.
+- Progresso musical documentado: 92/100. Não alterar sem checklist ponderado, corpus e evidência física.
+
+## Falha de CI #2933 e correção aplicada
+Run: 47986997002, commit que foi compilado: d8db7e50b9e0bfa1cfc6695200423490116c78eb.
+Jobs `cloud-worker-tests` SUCCESS e `build` FAILURE. O Restore, preparação Rust e engine nativa passaram; dotnet Build falhou por CS0104 em `src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs`: ambiguidade System.Drawing.Color vs System.Windows.Media.Color; System.Drawing.Brushes vs System.Windows.Media.Brushes; WPF Button/TextBox/ListBox vs Windows Forms. Os erros iniciaram nas linhas 27–138.
+Correção já aplicada nesta branch no commit `ee950f379231af9c01bbb954b03b3dc69845f7b3`: aliases explícitos para Color, Brushes, Button, TextBox, ListBox e ComboBox WPF. Esta correção ainda precisa de CI terminal no SHA novo; não afirmar compilação aprovada até lá.
+
+## Arquitetura alvo de sincronização (motor único, adaptadores múltiplos)
+1. **Ingestão uniforme**: Ao Vivo (URL ou reprodução), Próxima Música (colar/confirmar link), Pedidos (solicitação recebida), importação de arquivo e Biblioteca offline chamam um único MusicPreparationOrchestrator.
+2. **Identidade da gravação**: obter metadados title/artist/author/version/duration/provider/videoId; comparar fingerprint acústico, duração, arranjo, andamento/tonalidade e segmentos. Nunca aplicar timings de outra gravação apenas porque a letra coincide. Sem certeza, NeedsReview.
+3. **Descoberta/licença da letra**: priorizar letra local do usuário, fontes autorizadas e provedores que permitem uso; preservar exatamente o texto/metadados editados. Detectar versões e variantes; apresentar comparação e confirmação quando houver dúvida.
+4. **Pré-processamento**: FFmpeg normaliza formato/sample rate/canais; detectar clipping/silêncio; manter áudio original imutável e cache por hash; vocal separation é opcional, explícita e não destrutiva.
+5. **Transcrição**: WhisperX/faster-whisper e Qwen3-ASR como hipóteses/segunda opinião (Qwen upstream declara Portuguese e áudio de canto/música). Transcrição não substitui letra confirmada.
+6. **Alinhamento de canto**: mVocalToolkit como servidor/adaptador; enumerar capabilities/languages/models dinamicamente; comparar SOFA, HubertFA, TIFA. Avaliar turbo-lyrics CTC e Singhouse/lyricsync como candidatos separados. Qwen3-ForcedAligner descrito upstream como speech; só usar no fluxo cantado se benchmark Lyravoxen provar adequação.
+7. **Refino e validação**: mRefiner opcional para fronteiras; fonética PT-BR/G2P/variantes; palavras curtas, contrações, sílabas sustentadas, melismas, backing vocals, ad-libs, repetições de refrão e trechos instrumentais; validar monotonicidade, sobreposição, cobertura, lacunas, drift, onset e divergência. Não inventar timestamps.
+8. **Seleção sem média cega**: IAlignmentEngine/adapters + router baseado em idioma/modelo/hardware/corpus; comparar métricas e escolha; desacordo vira NeedsReview. Métrica lexical jamais é chamada de confiança acústica.
+9. **Timeline canônica**: cue por palavra (start/end, texto original, índice de linha/ocorrência, fonte, engine/model/version, quality metrics, offset, recording fingerprint, status review). Derivar grupos visuais de 1–10 linhas; preservar configuração típica 3–5, 3 linhas no caso descrito.
+10. **Antecipação de projeção**: alvo configurável de 1.000 ms antes do início de cada grupo; compensar latência real da saída e latência do player; apresentar próxima linha antes, sem adiantar a música. Timeline referenciada ao relógio de mídia real, não timer livre.
+11. **Sincronismo do player**: tratar play/pause/resume/seek/speed/volume/ buffering/ troca de vídeo/ fim e reconexão. Usar posição do player e VideoId como chave; compensar drift e ressincronizar em seek/restart. Evitar repetição/duplicação de linhas.
+12. **Projeção e fallback**: adapter de projeção (Lyravoxen/local/Holyrics integração suportada); não assumir API privada. Se baixa confiança, oferecer revisão manual e fallback seguro de letra não temporizada; não projetar letra errada automaticamente.
+13. **Persistência/offline**: pacote coeso gravação + metadados + letra + timeline + engines/model IDs/licenças + hash; TTL opcional 7/14/30 dias conforme preferência; funcionar sem rede depois de preparado.
+14. **Telemetria privada**: logs sem letra/mídia pessoal por padrão; permitir export de diagnóstico sem tokens, caminhos pessoais ou conteúdo confidencial.
+
+## Padrão de um segundo e grupos de linhas
+- Requisito do usuário: cada grupo da letra deve aparecer na projeção cerca de um segundo antes de começar a ser cantado; ao acabar o grupo atual, o seguinte já deve estar disponível.
+- Tornar offset configurável (default 1.000 ms), com compensação por calibração de saída e opção de 0–3s.
+- Não antecipar áudio, apenas texto na tela; lidar com três linhas simultâneas e mesmo offset para o grupo.
+- Testes: introdução instrumental, pickup vocal, anacruse, palavra sustentada, melisma, pausa, repetição, refrão, ponte, final, playback com latência, seek para trás/frente e troca de faixa.
+
+## IA multimídia e pesquisa
+- Pesquisa: modo online WebView2, modo offline na biblioteca/index local; filtros por tipo, licença, idioma, fonte e data; download salvo na biblioteca com metadados e atribuição.
+- Imagens: gerar, editar, variar, inpainting/outpainting e usar referências. Exibir dimensões, sampler/seed/modelo, prompt, arquivo final e histórico.
+- Vídeo: texto/imagem para vídeo; selecionar duração, resolução, FPS, proporção; fila, progresso, cancelamento, preview, export; respeitar VRAM.
+- Animações: interpolação, keyframes, movimento de câmera, loop, transições e composição; separar função de animação de texto-para-vídeo.
+- Biblioteca visual offline: assets, miniaturas, tags, busca indexada, favoritos, projetos e limpeza segura. Offline só oferece capacidades que tenham modelos/recursos já baixados.
+- Projeto preserva workflow e pins de versão, para reprodutibilidade. Importar/exportar workflow via botões; JSON validado/allowlist, nunca executar workflow arbitrário sem inspeção.
+- Modo Online é opcional, com provedor/custo/termos/privacidade informados; não prometer grátis se serviço externo cobrar. Offline não chama rede.
+
+## Matriz tecnológica e licenças (revalidar antes de cada release)
+### Música
+- mVocalToolkit: código MIT; engines e pesos têm licenças próprias — conferir engine.toml/model page de cada modelo.
+- Qwen3-ASR: repo oficial QwenLM/Qwen3-ASR; código Apache-2.0 conforme registro; ASR declara português, singing voice e songs with BGM. Verificar licença exata dos pesos.
+- Qwen3-ForcedAligner: upstream descreve alinhamento de speech, não presumir canto.
+- WhisperX: código BSD-2-Clause; checkpoint wav2vec2 PT possui licença/model card próprios; validar canto.
+- SOFA/HubertFA/TIFA/mRefiner: acessar via catálogo mVocalToolkit, verificar a licença específica do modelo e compatibilidade Portuguese antes de habilitar.
+- turbo-lyrics: MIT no código; checkpoints registrados no upstream são Apache-2.0; modelo PT-BR e qualidade com backing vocal devem ser benchmarkados.
+- MFA PT-BR: acoustic model e Brazilian dictionary CC BY 4.0 e treinados principalmente em fala; experimento comparativo, nunca assumir canto.
+- Demucs/RoFormer: separação vocal opcional; verificar checkpoint e custo CPU/GPU.
+- FFmpeg: build/licença variam conforme codecs habilitados.
+- Não usar dependência AGPL ou CC-BY-NC como default redistribuível sem revisão e autorização.
+
+### Imagem/vídeo
+- ComfyUI Core GPL-3.0. Rever obrigações de distribuição; preferir runtime gerenciado baixado pelo usuário e avisos/atribuições corretas, sem incorporar indevidamente ao app proprietário.
+- Wan2.2 código/modelos Apache-2.0 conforme licença oficial; avaliar tamanho e VRAM em hardware real.
+- LongCat-Video pesos/código MIT conforme repo e model card; demanda alta de GPU/memória.
+- Z-Image-Turbo e FLUX.2 Klein: candidatos; confirmar licença e uso do checkpoint exato antes de download/distribuição. Nunca inferir licença dos pesos pela licença do repositório.
+- Templates ComfyUI: confirmar licença por arquivo/repo.
+- Sem pacote base com dezenas de GB; modelos sob demanda com consentimento, estimativa de armazenamento e compatibilidade.
+
+## Upgrade pelo botão "Verificar atualizações"
+- Catálogo assinado/manifesto: id, versão semver, commit imutável, origem oficial, asset, tamanho, SHA-256/digest, assinatura, licença SPDX, dependências, idiomas/capabilities, hardware, app min/max, changelog, data e canal stable/beta/experimental.
+- Clique pesquisa upstream (GitHub Releases/commits, Hugging Face model revisions e catálogos oficiais) e compara com versão instalada/pinned; mostrar melhorias, regressões, compatibilidade, espaço e licença.
+- Separar update de app, runtime, engine, modelo, workflow, vocabulário e dicionário.
+- Baixar para staging; validar TLS, digest e assinatura (TUF quando configurado); verificar archive traversal e tamanho; fazer smoke test isolado; promoção atômica; manter versão anterior e rollback.
+- Não atualizar motor em uso; instalação exige consentimento. Auto-check pode notificar; não baixar modelos gigantes sem confirmação.
+- Suportar canais stable (padrão), beta e experimental; pin por projeto; histórico e botão restaurar; atualização offline via pacote importado e verificado.
+- Sem hash/digest oficial: avisar, confirmar estrutura e origem TLS; não fingir assinatura.
+- Atualizador nunca executa código/modelos arbitrários sem allowlist e validação de procedência. Gerar SBOM/THIRD_PARTY_NOTICES.
+
+## Segurança, privacidade e engenharia reversa
+- Permitido: código aberto conforme licença, documentação, releases, issues, formatos públicos, APIs documentadas e interoperabilidade em interfaces autorizadas; análise black-box apenas do comportamento acessível e sem violar termos.
+- Proibido: burlar DRM, login, paywall, rate-limit, assinatura, proteção técnica, endpoints privados, chaves ou dados sem direitos; copiar código proprietário.
+- Restringir serviços locais ao loopback por padrão; token se acesso remoto for habilitado. Não expor 0.0.0.0 por padrão.
+- Segregar runtime Musical, Visual, Pesquisa e Web; não deixar update visual alterar WhisperX nem vice-versa.
+- Export diagnóstico sanitizado; controles claros de rede e armazenamento.
+
+## Lotes máximos — execução incremental com dependências e gates
+Cada lote é um bloco de trabalho pequeno, compilável, testável e registrado. Não criar commits concorrentes enquanto CI relevante está rodando; trabalhar em sequência para não cancelar validação.
+
+### BLOCO A — Build e estrutura
+A0 corrigir CS0104 (commit ee950f3 aplicado) e CI exata; A1 validar aliases e namespace lint; A2 auditoria de warnings/nullable/async; A3 paridade do Estúdio IA Principal/Equipe; A4 teste do fluxo Help/F1; A5 screenshot real do layout e comparação contra preview. Gate: build Windows verde no SHA exato e no outro variant.
+
+### BLOCO B — Contrato comum de música
+B1 inventário dos atuais pontos de entrada; B2 MusicPreparationOrchestrator e DTOs canônicos; B3 deduplicação/idempotência por faixa e fingerprint; B4 identity gate e resolução de versão; B5 fontes/licenças de letra; B6 cache de metadados/letra/timeline; B7 logs/diagnóstico sanitizados. Gate: testes unitários/contrato e regressão.
+
+### BLOCO C — Transcrição/alinhamento
+C1 interface ITranscriptionEngine; C2 Qwen3-ASR adapter local; C3 inventário dinâmico mVocalToolkit capabilities/models; C4 wrappers SOFA/HubertFA/TIFA por manifesto; C5 integração opcional mRefiner; C6 harness turbo-lyrics/CTC; C7 MFA Brazilian Portuguese baseline; C8 avaliação de G2P/pronúncias PT-BR; C9 pontuação calibrada separando lexical/acoustic/identity; C10 NeedsReview e fallback. Gate: corpus PT-BR e annotation set.
+
+### BLOCO D — Timeline e projeção
+D1 timeline por palavra/ocorrência/linha; D2 agrupar linhas e prévia de 1s; D3 compensação de latência; D4 adapter player clock e buffer; D5 play/pause/resume/seek/speed; D6 refrão/ocorrência repetida; D7 Holyrics/saída local; D8 fallback/manual correction. Gate: testes deterministic e playback real.
+
+### BLOCO E — Integração dos três pontos
+E1 Ao Vivo; E2 Próxima Música; E3 Pedidos; E4 Biblioteca offline; E5 prewarm/cache e troca automática; E6 falha de rede; E7 retomar job; E8 regression cross-flow. Gate: mesmo motor, timeline idêntica para mesma gravação e versão.
+
+### BLOCO F — Evidência e qualidade musical
+F1 harness in-app para 3 gravações; F2 duas anotações humanas independentes; F3 adjudicação; F4 duas execuções por áudio; F5 métricas median/P95, coverage, omissions, insertions, boundary error e drift; F6 CPU/RAM/VRAM/duration; F7 hardware antigo/sem AVX; F8 TESTAR REAL só habilitado quando artefatos/checklists estiverem prontos. Gate: atualizar score só com evidência e aceite físico.
+
+### BLOCO G — Estúdio multimídia
+G1 catálogo de pesquisa/licenças; G2 indexação offline; G3 biblioteca de imagens; G4 adapter ComfyUI robusto; G5 instalação/health-check/repair runtime; G6 workflow image; G7 workflow edit/ref; G8 video Wan adapter; G9 LongCat candidate benchmark; G10 animação/keyframe/interpolation; G11 fila/persistência/preview/cancel; G12 projetos e export. Gate: geração real com modelo instalado por hardware suportado.
+
+### BLOCO H — Atualização de engines
+H1 schema de manifesto; H2 UI de comparação de versões; H3 GitHub/HF providers; H4 digest/assinatura; H5 TUF metadata; H6 staging seguro; H7 promoção atômica; H8 smoke test; H9 rollback; H10 pin de versão/cache compartilhado; H11 logs/relatório/licenças. Gate: teste de update e rollback em versões de fixture; atualização real consentida.
+
+### BLOCO I — Integração final/release
+I1 espelhar lógica e testes nas variantes; I2 compilar Principal e Equipe; I3 validar Windows x64; I4 Portable ZIP; I5 installer; I6 screenshot e tutorial de testes; I7 atualizar scorecards e docs; I8 novo comando de retomada. Gate: artefatos reais de CI terminal e smoke tests.
+
+## Critérios que não podem ser relaxados
+- O mesmo motor de sincronismo deve ser chamado nos quatro fluxos; não implementar quatro alinhadores separados.
+- Um segundo antecipado é requisito de projeção textual, não deslocamento do áudio.
+- A versão musical precisa corresponder ao áudio; caso contrário NeedsReview.
+- Letras/metadados do usuário preservados exatamente.
+- Fail closed: se não há certeza, não publicar tempos falsos.
+- Offline significa sem dependência de internet para o que já foi baixado; modo híbrido/online é explícito.
+- Engine/model updates sempre opt-in, com compatibilidade/licença/integridade/rollback.
+- Nenhuma nota 10/10 ou 100% por pesquisa, commit ou CI isolada.
+- Não exigir PowerShell do usuário.
+- Preservar os layouts existentes: Equipe rail à direita; Principal rail à esquerda. Nenhuma alteração visual global sem dependência provada.
+
+## Próxima execução imediata
+1. Confirmar CI para commit ee950f3.
+2. Ler log da nova build; resolver apenas o próximo erro real sem redesign.
+3. Auditar interface atual de sincronismo e todos os entry points; identificar exatamente onde conectar o orquestrador sem duplicar sistemas existentes.
+4. Executar B1/B2 e testes de contrato.
+5. Continuar lotes sequencialmente até obter gate real; registrar pendências e próximo SHA.
+
+## Fontes primárias da pesquisa técnica
+- mVocalToolkit: https://github.com/Megageorgio/mVocalToolkit (MIT; engines/pesos com licenças individuais; API local/jobs/catalog).
+- Qwen3-ASR: https://github.com/QwenLM/Qwen3-ASR (Portuguese, singing/music claims; forced aligner é speech no README).
+- turbo-lyrics: https://github.com/LoggeL/turbo-lyrics (MIT; CTC/vocal stem; pesos com licenças próprias).
+- MFA: https://github.com/MontrealCorpusTools/mfa-models (portuguese acoustic + Brazilian Portuguese dictionary; CC BY 4.0).
+- ComfyUI: https://github.com/Comfy-Org/ComfyUI (GPL-3.0; runtime/API modular).
+- ComfyUI install docs: https://github.com/Comfy-Org/ComfyUI/blob/master/docs/installation.md (GPU vendor installers; portable caution).
+- Wan2.2: https://github.com/Wan-Video/Wan2.2 (Apache-2.0 license file; evaluate resources).
+- LongCat-Video: https://github.com/meituan-longcat/LongCat-Video (MIT code/model card; large model).
+- TUF: https://theupdateframework.org/docs/overview/ and https://github.com/theupdateframework/python-tuf.
+- Sigstore: https://www.sigstore.dev/ (verify signatures/provenance; integrate only with concrete signing flow).
+
+Fontes consultadas em 2026-12-08; revalidar releases/branches/model cards/licenças no momento da instalação/atualização.
