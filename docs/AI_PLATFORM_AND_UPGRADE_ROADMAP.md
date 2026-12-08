@@ -207,3 +207,10 @@ A imagem criada em 2026-12-08 é uma visão conceitual, não screenshot da aplic
 - Streaming ASR no upstream usa backend vLLM e não fornece timestamps nessa modalidade; para preparação de música usar fluxo offline/batch e ForcedAligner, sem depender do streaming.
 - O catálogo de atualizações nas duas branches agora inclui QwenLM/Qwen3-ASR.
 - Fontes primárias: https://github.com/QwenLM/Qwen3-ASR ; https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B
+
+
+## Implementação adicional — diagnóstico local de geração (2026-12-08)
+- Criado `Services/ComfyUiLocalService.cs`: verifica somente ComfyUI em loopback `127.0.0.1:8188/system_stats`, coleta Python/PyTorch/dispositivo/VRAM e, para Wan, inspeciona `/object_info` em busca de nós Wan/HunyuanVideo. Não chama workflows nem executa nodes.
+- Painéis Imagens e Vídeos agora executam diagnóstico real do backend local. Geração permanece bloqueada até workflow allowlisted, modelo, compatibilidade, licença e execução real serem integrados.
+- Painel Atualizações permite selecionar release e baixar artefato apenas quando existe digest SHA-256 publicado, para pasta EngineStaging. O download usa timeout de até 30 minutos e não ativa/executa o arquivo. Instalação/rollback/TUF continuam pendentes.
+- Os lotes S0, S1, S2 e parte de S3 estão em implementação; build/CI das últimas alterações ainda pendentes.
