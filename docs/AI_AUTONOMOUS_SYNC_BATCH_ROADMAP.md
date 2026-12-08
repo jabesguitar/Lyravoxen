@@ -200,3 +200,9 @@ Estado do código auditado:
 - Model card Wav2Vec2 PT usa Common Voice 6.1 para treino/validação. Documentação oficial Mozilla declara datasets de idioma CC0-1.0, salvo exceção específica de dataset de domínio; a revisão histórica 6.1 ainda precisa de confirmação arquivada.
 - O modelo treinado continua marcado Apache-2.0 pelo publisher. Não confundir licença do dataset com licença do modelo.
 - Fontes e ressalvas em docs/L2_UPSTREAM_LICENSE_EVIDENCE.md. Status da origem dataset: provisoriamente CC0, pendente validação da revisão exata.
+
+
+## L2e — peso Whisper base com hash correlacionado ao mirror MIT (08/12/2026)
+- ggml-base.bin fixado no código: 147,951,465 bytes / SHA-256 60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe.
+- O mesmo tamanho/hash é exibido para ggml-base.bin no mirror ggerganov/whisper.cpp, cuja página declara MIT. O mirror sandrohanea/whisper.net informa model-specific e ressalta que a licença do binding não se aplica automaticamente aos pesos.
+- Estado: evidência MIT declarada para bytes idênticos; confirmar hash no download v4 real e preservar NOTICE/atribuição antes de aprovação final. Detalhes em docs/L2_UPSTREAM_LICENSE_EVIDENCE.md.
