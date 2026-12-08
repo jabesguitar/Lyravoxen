@@ -315,6 +315,26 @@ static void TestAtomicRuntimePromotion(string root)
  Assert(File.ReadAllText(Path.Combine(unpairedManifestActive,"version.txt"))=="new" &&
   unpairedManifestBackup is not null && File.ReadAllText(unpairedManifestBackup)=="old-manifest",
   "J18 preserva manifesto rollback sem diretório correspondente depois de promover runtime novo");
+ // J19 verifies a complete pair is moved out of the rollback namespace before
+ // deletion. An interrupted cleanup must never expose a one-sided rollback pair.
+ var quarantineRoot=Path.Combine(caseRoot,"cleanup-quarantine");
+ Directory.CreateDirectory(quarantineRoot);
+ var quarantineActive=Path.Combine(quarantineRoot,"venv");
+ var quarantineManifest=Path.Combine(quarantineRoot,"runtime.json");
+ var quarantineBackup=quarantineActive+".rollback-stale";
+ var quarantineBackupManifest=quarantineManifest+".rollback-stale";
+ Directory.CreateDirectory(quarantineActive); Directory.CreateDirectory(quarantineBackup);
+ File.WriteAllText(Path.Combine(quarantineActive,"version.txt"),"new");
+ File.WriteAllText(quarantineManifest,"new");
+ File.WriteAllText(Path.Combine(quarantineBackup,"version.txt"),"old");
+ File.WriteAllText(quarantineBackupManifest,"old");
+ var quarantineCleaned=AtomicRuntimePromotion.RecoverInterruptedPromotion(
+     quarantineActive,quarantineManifest,PairValid,
+     () => PairValid(quarantineActive,quarantineManifest));
+ Assert(quarantineCleaned && PairValid(quarantineActive,quarantineManifest) &&
+        !Directory.Exists(quarantineBackup) && !File.Exists(quarantineBackupManifest),
+     "J19 limpa par de rollback completo mantendo runtime ativo válido");
+
  
  // J19: exercise the state where cleanup removes the runtime directory but
  // cannot delete its matching manifest (e.g. a transient filesystem lock).
