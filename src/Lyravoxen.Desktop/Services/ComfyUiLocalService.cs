@@ -49,9 +49,10 @@ public static class ComfyUiLocalService
                 if (nodeResponse.IsSuccessStatusCode)
                 {
                     using var nodes = JsonDocument.Parse(await nodeResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false));
-                    hasWan = nodes.RootElement.EnumerateObject().Any(property =>
-                        property.Name.Contains("Wan", StringComparison.OrdinalIgnoreCase) ||
-                        property.Name.Contains("HunyuanVideo", StringComparison.OrdinalIgnoreCase));
+                    var nodeNames = nodes.RootElement.EnumerateObject().Select(property => property.Name).ToHashSet(StringComparer.Ordinal);
+                    hasWan = nodeNames.Contains("EmptyHunyuanLatentVideo") &&
+                        nodeNames.Contains("CreateVideo") && nodeNames.Contains("SaveVideo") &&
+                        nodeNames.Contains("UNETLoader") && nodeNames.Contains("ModelSamplingSD3");
                 }
             }
 
