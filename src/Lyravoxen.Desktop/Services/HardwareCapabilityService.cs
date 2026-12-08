@@ -36,9 +36,9 @@ public static class HardwareCapabilityService
             Environment.ProcessorCount,
             memory, avx, avx2, Fma.IsSupported, recommended)
         {
-            Sse = Sse.IsSupported,
-            Sse2 = Sse2.IsSupported,
-            Avx512F = Avx512F.IsSupported,
+            Sse = System.Runtime.Intrinsics.X86.Sse.IsSupported,
+            Sse2 = System.Runtime.Intrinsics.X86.Sse2.IsSupported,
+            Avx512F = System.Runtime.Intrinsics.X86.Avx512F.IsSupported,
             MemoryLoadBytes = gc.MemoryLoadBytes,
             HighMemoryLoadThresholdBytes = gc.HighMemoryLoadThresholdBytes
         };
