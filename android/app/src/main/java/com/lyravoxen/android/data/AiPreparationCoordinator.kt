@@ -1,5 +1,6 @@
 package com.lyravoxen.android.data
 
+import java.security.MessageDigest
 import java.util.PriorityQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
@@ -25,13 +26,27 @@ data class AiPreparationRequest(
 
     /** Video IDs remain case-sensitive; mode and content revisions are part of the single-flight key. */
     val deduplicationKey: String
-        get() = listOf(
-            mode.name,
-            videoId.trim(),
-            recordingFingerprint.orEmpty().trim(),
-            lyricsRevision.orEmpty().trim(),
-            sourceKey.orEmpty().trim()
-        ).joinToString("\u001f")
+        get() {
+            val parts = listOf(
+                mode.name,
+                videoId.trim(),
+                recordingFingerprint.orEmpty().trim(),
+                lyricsRevision.orEmpty().trim(),
+                sourceKey.orEmpty().trim()
+            )
+            val canonical = buildString {
+                parts.forEach { part ->
+                    append(part.length)
+                    append(':')
+                    append(part)
+                }
+            }
+            return MessageDigest.getInstance("SHA-256")
+                .digest(canonical.toByteArray(Charsets.UTF_8))
+                .joinToString("") { byte ->
+                    (byte.toInt() and 0xff).toString(16).padStart(2, '0')
+                }
+        }
 }
 
 data class AiPreparationOutcome(
@@ -145,6 +160,7 @@ class AiPreparationCoordinator(
                     publishStatus(shared, AiPreparationStage.Cancelled, "Queued job cancelled; no waiters remain.")
                 }
                 JobState.Running -> {
+                    if (pending[shared.key] === shared) pending.remove(shared.key)
                     shared.execution?.cancel(CancellationException("All preparation waiters released."))
                     if (shared.execution == null) {
                         shared.completion.cancel(CancellationException("All preparation waiters released."))
@@ -166,11 +182,20 @@ class AiPreparationCoordinator(
             } ?: continue
 
             val execution = scope.async {
-                pipeline.execute(
-                    shared.request,
-                    AiPreparationModePolicy.plan(shared.request.mode)
-                ) { stage, message ->
-                    publishStatus(shared, stage, message)
+                try {
+                    pipeline.execute(
+                        shared.request,
+                        AiPreparationModePolicy.plan(shared.request.mode)
+                    ) { stage, message ->
+                        publishStatus(shared, stage, message)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    AiPreparationOutcome(
+                        stage = AiPreparationStage.Failed,
+                        message = error.message ?: error.javaClass.simpleName
+                    )
                 }
             }
             synchronized(lock) {
