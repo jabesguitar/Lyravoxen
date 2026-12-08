@@ -2777,3 +2777,11 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Commits Equipe: 9bf63e0f545e53216364eee7a2ab15f23a2c9baa e correção do fixture 5b095d39b1ddb21a508ebf1f77a0b039468b631e.
 - Run #3081 / 48184070696 foi CANCELLED pelo commit corretivo. Run final #3082 / 48184125619 / SHA 5b095d39b1ddb21a508ebf1f77a0b039468b631e estava em andamento na última consulta, sem conclusão terminal.
 - Aguardar Equipe SUCCESS antes de portar seletivamente para Principal. Não iniciar U2c/U3 ainda.
+
+
+## U2b — Equipe CI aprovada; portagem Principal liberada (08/12/2026)
+- Run final Equipe #3082 / 48184125619 / SHA 5b095d39b1ddb21a508ebf1f77a0b039468b631e: COMPLETED / SUCCESS. Jobs cloud-worker-tests e build SUCCESS.
+- Artefatos do run #3082: app x64 16228452151 (88,170,923 bytes); portable 16229345329 (88,168,815 bytes); instalador 16226889056 (62,652,624 bytes). Artefatos gerados e não expirados no momento da consulta.
+- U2b validado na Equipe: StorageCapabilitySnapshot e GetStorageSnapshot consultam raiz do volume, existência do diretório, estado pronto, espaço livre/total e reason code; não criam pasta. Testes incluem caminho existente, staging inexistente sem efeito colateral e caminho com NUL.
+- Run #3081 / 48184070696 foi cancelado pelo ajuste do fixture; não conta como falha/sucesso. Run #3082 é o resultado terminal.
+- Próxima ação: portar seletivamente o mesmo contrato/testes para Principal, preservando seu csproj e layout; depois CI completa na Principal. U2c e U3 ficam aguardando esta portagem dupla.
