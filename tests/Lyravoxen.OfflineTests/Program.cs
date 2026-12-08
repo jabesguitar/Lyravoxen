@@ -82,9 +82,11 @@ static void TestInterruptedRuntimePromotionRecovery(string root)
     File.WriteAllText(validManifest, "new");
     File.WriteAllText(Path.Combine(staleBackup, "version.txt"), "old");
     File.WriteAllText(staleManifest, "old");
+    var orphanManifest = validManifest + ".rollback-orphan-without-directory";
+    File.WriteAllText(orphanManifest, "orphan");
     var cleaned = AtomicRuntimePromotion.RecoverInterruptedPromotion(validRuntime, validManifest, PairValid, () => PairValid(validRuntime, validManifest));
-    Assert(cleaned && PairValid(validRuntime, validManifest) && !Directory.Exists(staleBackup) && !File.Exists(staleManifest),
-        "J14 limpa backup completo somente quando runtime ativo está íntegro");
+    Assert(cleaned && PairValid(validRuntime, validManifest) && !Directory.Exists(staleBackup) && !File.Exists(staleManifest) && File.Exists(orphanManifest),
+        "J16 limpa somente backup completo e preserva manifesto órfão sem diretório");
 
     var incompleteRoot = Path.Combine(root, "interrupted-incomplete-backup");
     Directory.CreateDirectory(incompleteRoot);
@@ -95,6 +97,72 @@ static void TestInterruptedRuntimePromotionRecovery(string root)
     var incompleteRecovered = AtomicRuntimePromotion.RecoverInterruptedPromotion(incompleteRuntime, Path.Combine(incompleteRoot, "runtime.json"), PairValid, () => false);
     Assert(!incompleteRecovered && Directory.Exists(incompleteBackup),
         "J14 preserva backup incompleto em vez de apagá-lo ou restaurá-lo sem manifesto");
+
+    var mismatchedRoot = Path.Combine(root, "recovery-mismatched-suffixes");
+    Directory.CreateDirectory(mismatchedRoot);
+    var mismatchedActive = Path.Combine(mismatchedRoot, "venv");
+    var mismatchedManifest = Path.Combine(mismatchedRoot, "runtime.json");
+    var directorySuffix = mismatchedActive + ".rollback-directory-id";
+    var manifestSuffix = mismatchedManifest + ".rollback-manifest-id";
+    Directory.CreateDirectory(mismatchedActive);
+    Directory.CreateDirectory(directorySuffix);
+    File.WriteAllText(Path.Combine(mismatchedActive, "version.txt"), "new");
+    File.WriteAllText(mismatchedManifest, "corrupt");
+    File.WriteAllText(Path.Combine(directorySuffix, "version.txt"), "old");
+    File.WriteAllText(manifestSuffix, "old");
+    var mismatchedRecovered = AtomicRuntimePromotion.RecoverInterruptedPromotion(
+        mismatchedActive, mismatchedManifest, PairValid, () => PairValid(mismatchedActive, mismatchedManifest));
+    Assert(!mismatchedRecovered &&
+           File.ReadAllText(Path.Combine(mismatchedActive, "version.txt")) == "new" &&
+           File.ReadAllText(mismatchedManifest) == "corrupt" &&
+           Directory.Exists(directorySuffix) && File.Exists(manifestSuffix),
+        "J16 nunca combina diretório e manifesto rollback com sufixos diferentes");
+
+    var multipleRoot = Path.Combine(root, "recovery-multiple-candidates");
+    Directory.CreateDirectory(multipleRoot);
+    var multipleActive = Path.Combine(multipleRoot, "venv");
+    var multipleManifest = Path.Combine(multipleRoot, "runtime.json");
+    var newestInvalidDirectory = multipleActive + ".rollback-newer-invalid";
+    var newestInvalidManifest = multipleManifest + ".rollback-newer-invalid";
+    var olderValidDirectory = multipleActive + ".rollback-older-valid";
+    var olderValidManifest = multipleManifest + ".rollback-older-valid";
+    Directory.CreateDirectory(multipleActive);
+    Directory.CreateDirectory(newestInvalidDirectory);
+    Directory.CreateDirectory(olderValidDirectory);
+    File.WriteAllText(Path.Combine(multipleActive, "version.txt"), "new");
+    File.WriteAllText(multipleManifest, "corrupt");
+    File.WriteAllText(Path.Combine(newestInvalidDirectory, "version.txt"), "invalid-directory");
+    File.WriteAllText(newestInvalidManifest, "invalid-manifest");
+    File.WriteAllText(Path.Combine(olderValidDirectory, "version.txt"), "old");
+    File.WriteAllText(olderValidManifest, "old");
+    Directory.SetLastWriteTimeUtc(newestInvalidDirectory, DateTime.UtcNow.AddMinutes(2));
+    Directory.SetLastWriteTimeUtc(olderValidDirectory, DateTime.UtcNow.AddMinutes(-2));
+    var multipleRecovered = AtomicRuntimePromotion.RecoverInterruptedPromotion(
+        multipleActive, multipleManifest, PairValid, () => PairValid(multipleActive, multipleManifest));
+    Assert(multipleRecovered && PairValid(multipleActive, multipleManifest) &&
+           File.ReadAllText(Path.Combine(multipleActive, "version.txt")) == "old" &&
+           Directory.Exists(newestInvalidDirectory) && File.Exists(newestInvalidManifest),
+        "J16 ignora o backup recente inválido, restaura o par íntegro e preserva candidato inválido");
+
+    var allInvalidRoot = Path.Combine(root, "recovery-no-valid-pair");
+    Directory.CreateDirectory(allInvalidRoot);
+    var allInvalidActive = Path.Combine(allInvalidRoot, "venv");
+    var allInvalidManifest = Path.Combine(allInvalidRoot, "runtime.json");
+    var invalidPairDirectory = allInvalidActive + ".rollback-invalid";
+    var invalidPairManifest = allInvalidManifest + ".rollback-invalid";
+    Directory.CreateDirectory(allInvalidActive);
+    Directory.CreateDirectory(invalidPairDirectory);
+    File.WriteAllText(Path.Combine(allInvalidActive, "version.txt"), "new");
+    File.WriteAllText(allInvalidManifest, "corrupt");
+    File.WriteAllText(Path.Combine(invalidPairDirectory, "version.txt"), "old-runtime");
+    File.WriteAllText(invalidPairManifest, "different-manifest");
+    var noValidPairRecovered = AtomicRuntimePromotion.RecoverInterruptedPromotion(
+        allInvalidActive, allInvalidManifest, PairValid, () => PairValid(allInvalidActive, allInvalidManifest));
+    Assert(!noValidPairRecovered &&
+           File.ReadAllText(Path.Combine(allInvalidActive, "version.txt")) == "new" &&
+           File.ReadAllText(allInvalidManifest) == "corrupt" &&
+           Directory.Exists(invalidPairDirectory) && File.Exists(invalidPairManifest),
+        "J16 preserva runtime ativo e todos os backups quando nenhum par é íntegro");
 }
 
 static void TestRuntimeDependencyLockContract(string root)
