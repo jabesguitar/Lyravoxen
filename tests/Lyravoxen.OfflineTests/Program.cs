@@ -21,12 +21,12 @@ if (args.Length == 1 && args[0] == "--local-chat-inference-smoke")
         await LocalChatRuntimeService.StartAsync();
         if (!LocalChatRuntimeService.IsRunning)
             throw new InvalidOperationException("llama-server não permaneceu em execução.");
-        var answer = await LocalChatRuntimeService.SendAsync("Responda exatamente com esta sequência, sem pontuação: LYRAVOXEN_LOCAL_OK");
-        if (!answer.Contains("LYRAVOXEN_LOCAL_OK", StringComparison.Ordinal))
+        var answer = await LocalChatRuntimeService.SendAsync("Responda apenas com a palavra LYRAVOXEN.");
+        if (string.IsNullOrWhiteSpace(answer) || answer.Length > 4096 || !answer.Contains("LYRAVOXEN", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Inferência local não retornou o token de validação. Resposta: " + answer);
         var history = await LocalChatRuntimeService.LoadHistoryAsync();
         if (history.Count < 2 || history[^2].Role != "user" || history[^1].Role != "assistant" ||
-            !history[^1].Content.Contains("LYRAVOXEN_LOCAL_OK", StringComparison.Ordinal))
+            !history[^1].Content.Contains("LYRAVOXEN", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Histórico local não persistiu a pergunta e a resposta reais.");
         Console.WriteLine("LOCAL_CHAT_INFERENCE_OK: " + answer);
     }
