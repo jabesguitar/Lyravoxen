@@ -13,8 +13,12 @@ class SafCorpusDocumentResolver(
     private val treeUri: Uri
 ) : CorpusDocumentResolver {
 
+    override val isLocalOnly: Boolean
+        get() = treeUri.scheme == "content" &&
+            treeUri.authority == "com.android.externalstorage.documents"
+
     override fun resolve(relativePath: String): CorpusDocument? {
-        if (!isSafeRelativePath(relativePath)) return null
+        if (!isLocalOnly || !isSafeRelativePath(relativePath)) return null
         return try {
             var parentId = DocumentsContract.getTreeDocumentId(treeUri)
             var parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentId)
