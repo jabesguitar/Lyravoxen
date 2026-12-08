@@ -1773,3 +1773,71 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Pesquisa externa registrada em plano: mVocalToolkit MIT (licenças de engines/modelos separadas); TIFA código MIT mas pesos CC BY-NC-SA e sem português nos modelos publicados; MOSS-Music Apache 2.0 8B/CUDA como segunda opinião em GPU; Singhouse lyricsync CTC Fusion MIT separado do app AGPL-3, requer avaliação PT-BR; ELYSY MIT como referência Demucs+WhisperX; Chromaprint para near-duplicate, não para alinhamento de arranjos.
 - Hardware da captura: 4 logical CPUs, ~7.9 GB RAM, AVX sem AVX2/FMA; geração local grande é inadequada. Sem API paga obrigatória; detectar incompatibilidade ou conectar runtime em outro computador do usuário.
 - Nenhum código de produto alterado na auditoria. Próximo passo: registrar arquivos mínimos; implementar chat/runtime com capacidade real, integração ASR/alinhamento em pipeline, e reproduzir PED-0. Score 92/100.
+
+
+## 08/12/2026 — Expansão de requisitos: ecossistema multi-IA, intervalos instrumentais e mídia de palco
+
+### Correção de direção confirmada pelo usuário
+Não basta recomendar novamente ferramentas. A entrega exigida é integrá-las em uma arquitetura coordenada, com agentes/serviços trocando resultados estruturados, comparando evidências e produzindo uma decisão única. O usuário quer que, ao chegar mídia por Ao Vivo, Próxima Música ou Pedidos, o pipeline inicie automaticamente pesquisa de versão, referência cantada, reconhecimento da letra, alinhamento, detecção de trechos vocais/instrumentais e preparação da projeção. Atalhos manuais devem existir, mas não substituir a automação.
+
+### Orquestração cooperativa (proposta técnica a implementar)
+- Criar um **Music Intelligence Orchestrator** com grafo de etapas e estado persistido por mídia: Intake/Metadata → Candidate Discovery → Recording Identity → Vocal Extraction → Singing ASR → Lyric Candidate Verification → Multi-Aligner → Arrangement/Tempo Transfer → Vocal/Instrumental Segmentation → Cue Timeline → Confidence Arbitration → Projection Package.
+- Agentes especializados não conversam por texto livre sem contrato: trocam JSON tipado com IDs de mídia/candidato, timestamps, modelo/versão, idioma, confiança, evidência, licença, duração, custo computacional e erro. O orquestrador é a autoridade de estado e impede que uma hipótese seja tratada como fato.
+- **Metadata/Discovery Agent:** extrair artista/título/versão/cover/remix/live/acoustic de título, canal, descrição e tags; pesquisar versões cantadas candidatas em fontes permitidas; não assumir que primeira busca é a correta.
+- **Identity Agent:** comparar fingerprint Chromaprint/AcoustID quando aplicável, duração, estrutura, embeddings/assinatura acústica e alinhamento de seções. Fingerprint exato identifica a mesma gravação; semelhança não prova que é a mesma versão.
+- **Vocal Separation Agent:** executar Demucs/MelBand-RoFormer ou modelo aprovado; manter mix original e stem vocal; medir qualidade/bleed e rejeitar stem degradado.
+- **Singing ASR Agent:** avaliar Qwen3-ASR-1.7B como candidato principal para canto e música com BGM (modelo declara 52 idiomas e testes de canto, inclusive benchmarks; verificar idioma português e desempenho com repertório brasileiro). Comparar com mVocalToolkit/HeartTranscriptor/Whisper somente quando disponível. Não tratar ASR de fala como ASR de canto.
+- **Lyric Verification Agent:** normalizar sem apagar repetição/ordem; comparar letra oficial/candidata com transcrição cantada em blocos; detectar versos ausentes, refrões duplicados, versão diferente, spoken intro e backing vocals; recusar candidatos conflitantes.
+- **Alignment Agents em ensemble:** Qwen3-ForcedAligner (português suportado para pares texto-fala, mas validar canto), lyricsync CTC Fusion, Turbo Lyrics/wav2vec2 PT e/ou mVocalToolkit SOFA/HubertFA/TIFA conforme idioma/licença. Dois ou mais alinhadores independentes devem comparar fronteiras; usar votação/mediana ponderada apenas quando concordarem. Discordância grande, drift ou timestamps impossíveis geram revisão, não projeção.
+- **Arrangement Transfer Agent:** quando entrada é playback, nunca tentar reconhecer fonemas inexistentes. Encontrar versão cantada que corresponda à mesma estrutura; obter cues na voz; alinhar introduções, compassos, refrões, cortes e mudanças de andamento entre referência e playback por anchors acústicos/beat tracking/DTW ou mapa temporal piecewise. Só transferir se a correspondência global e local passar gates; caso contrário aguardar validação.
+- **Confidence Arbiter:** pontuar identidade da gravação, match da letra, qualidade vocal, alinhamento, estrutura e sincronismo entre agentes. Um LLM pode explicar divergências, mas não substituir métricas acústicas. Gate de aceitação calibrado com dataset PT-BR autorizado; alta confiança só é atribuída após validação real.
+- **Human correction loop:** correção manual gera override versionado; não apaga evidências anteriores. Feedback pode melhorar perfil/caches, mas não retreinar modelo automaticamente nem enviar mídia privada.
+- Persistência/replay: cada etapa é idempotente, retomável após crash, cacheada por hash/VideoId/versão de modelo; cancelamento e prioridades. Estados e logs visíveis na aba Projetos e Pedidos.
+
+### IA conversacional multimodal — proposta de arquitetura
+- Um único **Assistant Orchestrator** conversa com usuário em PT-BR e chama ferramentas/skills especializadas: pesquisa web com fontes, leitura de arquivos, geração de imagem, geração de vídeo, áudio/transcrição, projetos e motores. O chat não deve abrir Google como conteúdo principal.
+- O modelo de conversa planeja e seleciona ferramentas; serviços determinísticos executam e retornam artefatos estruturados. A resposta só diz “gerado” após arquivo real persistido e prévia verificada.
+- Áudio: captura, VAD/segmentação, transcrição PT-BR, revisão e resposta por texto/voz. Imagem/vídeo: prompts e anexos da conversa viram jobs ComfyUI; seguir WebSocket para progresso, consultar `/history/{prompt_id}`, recuperar arquivos por `/view`, guardar output e associar à mensagem/projeto. Não parar no retorno de prompt_id.
+- Pesquisa aprofundada: busca multi-consulta, abrir e cruzar fontes, citações e resumo dentro do chat; separar evidência, inferência e opinião.
+- Projetos: cada conversa pode ser projeto; persistir mensagens, anexos, jobs, modelos, outputs, logs, reexecução e exportação. Nunca enviar conteúdo privado ao GitHub.
+- Modelo de chat local pequeno se o hardware suportar; adaptador opcional para runtime remoto na rede local do usuário. Nenhum endpoint pago obrigatório/oculto. Mostrar modo local/remoto e dados que saem da máquina.
+- Para criação, catálogo de capacidades deve refletir runtime e modelo realmente disponíveis. Se GPU/modelo não atender, informar e oferecer rota para outra máquina do usuário; não renderizar botão falso.
+
+### Intervalos sem voz e controle de palco (novo requisito funcional)
+Detectar **vocal ativo**, **instrumental sem vocal**, **silêncio/pausa**, **fala**, **voz de fundo incerta** e **transição** em timeline, não apenas VAD de fala. Usar combinação de stem vocal, probabilidade de vocal/singing, energia vocal, ASR/CTC alinhado e suavização temporal. inaVAMOS pode fornecer rótulos gerais speech/music/other em janelas de 20 ms, mas não é suficiente isoladamente para separar canto de instrumental; inaSpeechSegmenter marca canto como música, logo não deve ser o único detector.
+
+Cada projeto de música terá configuração **Comportamento nos intervalos sem voz** com três modos:
+1. **Ocultar letras:** limpar/sair com as letras da tela durante instrumental e retornar no próximo trecho vocal.
+2. **Manter fundo:** retirar apenas o texto e manter o fundo atual da projeção.
+3. **Mídia de intervalo:** mostrar imagem fixa, sequência de imagens, animação ou vídeo selecionado pelo usuário durante trechos instrumentais; ao detectar a próxima frase, encerrar a mídia e voltar à letra.
+
+Detalhes:
+- O usuário pode selecionar uma imagem/vídeo global, por música ou por intervalo; preservar seleção na playlist e no projeto.
+- Timeline terá segmentos com tipo, início/fim, confiança e mídia associada. Permitir editar pontos de entrada/saída e configurar fade/transição.
+- A retomada da letra respeita a antecipação solicitada de cerca de 1 segundo, calculada a partir do primeiro fonema/ataque vocal validado; não revelar letra cedo durante instrumental.
+- Debounce/histerese evita alternância rápida entre letra e fundo em backing vocals ou respirações; margem configurável e override manual.
+- Se a classificação for incerta, comportamento seguro configurável (por padrão manter fundo e não exibir mídia errada). Nunca apagar/alterar o texto da letra armazenada.
+- Vídeo/imagem de intervalo não pode bloquear o áudio nem a troca de cues; preloading e cache local antes da reprodução.
+- Atalhos durante Ao Vivo: pausar automação de intervalo, forçar letra, forçar fundo, forçar mídia, avançar/voltar segmento e restaurar automático.
+
+### Novas tecnologias encontradas nesta rodada (não são ainda dependências aprovadas)
+- **Qwen3-ASR:** fonte oficial declara ASR para fala/canto/música com BGM em português, 0.6B e 1.7B; benchmarks de canto incluem M4Singer/MIR-1k/Opencpop/Popcs. O ForcedAligner 0.6B alinha texto-fala em português, mas os resultados publicados são de alinhamento de fala; canto exige teste próprio. Candidato prioritário para transcrição e segundo canal de evidência, não promessa de perfeição.
+- **AutoKaraoke (GiacoBot):** pipeline de canto com Qwen3-ASR, Qwen3-ForcedAligner e MMS como segunda opinião; reconcilia divergências e usa envelope vocal para corrigir falhas. Excelente referência de engenharia reversa; licença GPL-3.0 e dependências/pesos precisam ser avaliados antes de incorporar código.
+- **Turbo Lyrics:** alinhamento de stem vocal com wav2vec2 e faster-whisper; caminhos distintos para letra conhecida e ASR; possui modelos XLSR listados para português. Avaliar em CPU, modelo/licença e benchmark PT-BR.
+- **inaVAMOS:** segmentação speech/music/other com decisão a cada 20 ms. Útil como detector geral auxiliar, mas não distingue por si só canto de instrumental.
+- **Demucs:** separação de vocais, bateria, baixo e acompanhamento; útil para gerar stem vocal para ASR/alinhamento. Avaliar qualidade em playback/backs e licenças separadas de pesos.
+- **LangGraph:** framework de grafo com estado, execução durável, streaming e human-in-loop; candidato para orquestrar etapas/agents. A implementação pode ser .NET como host principal e workers Python isolados via contratos HTTP/gRPC/JSON, sem obrigar migrar todo o desktop.
+- **ComfyUI oficial:** fluxo correto é POST /prompt → acompanhar eventos via /ws → consultar /history/{prompt_id} → baixar arquivo via /view; atual implementação Lyravoxen deve ser completada para recuperar outputs, não apenas prompt_id.
+- **OpenWOP/A2A/MCP:** opções de protocolo para workflow, agentes externos e ferramentas; avaliar somente se trouxer interoperabilidade real. Evitar introduzir várias camadas de protocolo sem necessidade.
+
+### Critérios adicionais de aceite
+- Os agentes devem deixar rastros de execução, contribuição, confiança e motivos de rejeição; demonstrar que cooperaram no mesmo job.
+- Link submetido nos três pontos de entrada gera um único job correlacionado e prepara os metadados/letra/cues antes da projeção, sem bloquear reprodução.
+- Teste negativo obrigatório: link A + letra B deve ser rejeitado, não projetado.
+- Teste playback: versão vocal referência e playback do mesmo arranjo deve transferir cues; playback de outro arranjo deve ser recusado.
+- Teste instrumental: os três modos de intervalo (ocultar letras, manter fundo, mídia selecionada) funcionam e a letra retorna com antecedência de 1 s.
+- Teste de mudanças de andamento, introdução longa, solo, refrão repetido, backing vocals, falas, pausas e final instrumental.
+- Conversa pode pedir pesquisa aprofundada, transcrição, gerar imagem e gerar vídeo; os resultados precisam ser artefatos reais e aparecer no histórico/projeto.
+
+### Estado
+Requisitos ampliados e pesquisa técnica registrados; ainda não há implementação desses novos itens. Score de conclusão permanece 92/100; não adicionar pontos por documentação, repositórios descobertos ou CI.
