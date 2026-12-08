@@ -5759,3 +5759,15 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Commits de correção: Equipe b21194adf84af5a17503b330775ae1559ef7ec0c; Principal 7f33eb048813cdb57f24dfd6c3e72354b63a9752.
 - Novas CIs: Equipe #3073 / run 48179854068; Principal #3074 / run 48179991322. Ambas estavam em cloud-worker-tests, sem falhas, no último check; builds Windows ainda não haviam começado.
 - N7.1/N7.2 continuam em validação, não declarar concluídos até ambos builds Windows SUCCESS. Não iniciar N7.3 ainda.
+
+
+## 08/12/2026 — Requisito universal de hardware e licenças registrado em retomada (proposta de lotes)
+
+- Pedido do usuário: Lyravoxen deve atender o espectro amplo de computadores, do baixo custo ao alto desempenho. i5 e Xeon são máquinas disponíveis para testes atuais, não limite de CPUs/modelos suportados.
+- Build recebido #3074 / run 48179991322: SUCCESS, branch `feature/ai-sync-original-left`, SHA `7f33eb048813cdb57f24dfd6c3e72354b63a9752`. Jobs `cloud-worker-tests` e `build` concluídos SUCCESS, incluindo testes offline, Qwen3 local e empacotamento x64/portable/installer. O run exibiu os três uploads.
+- `HardwareCapabilityService.cs` atual já detecta OS, arquitetura, PROCESSOR_IDENTIFIER, CPU lógica, memória disponível, AVX, AVX2 e FMA. Ainda não possui GPU/backend, AVX-512, espaço de disco nem orçamento de modelo/engine; perfil é simplificado. Não alegar certificação de CPUs sem testes.
+- Criados documentos de política em branch Principal: `docs/HARDWARE_COMPATIBILITY_MATRIX.md` e `docs/AI_ENGINE_LICENSE_REGISTRY.md` (documentação/política, não implementação de detecção completa ou revisão jurídica).
+- Lotes propostos: U1 auditoria de consumidores/contratos; U2 detecção adicional CPU/RAM/disco/GPU/backend; U3 perfis e orçamento por modelo; U4 dispatch/fallback sem AVX2/GPU; U5 inventário de licenças; U6 benchmark low/mid/high; U7 teste físico i5/Xeon e outros ambientes; U8 relatório de compatibilidade. Licenças: L1–L6 inventário, auditoria das versões/builds exatos, notices e gate CI.
+- Preservar N7 trust provider e a regra de que uma engine com licença/hash/proveniência desconhecida é inelegível. Não tocar main/layout/player/projeção nesta fase.
+- Status: #3074 Principal validado; CI Equipe #3073 / 48179854068 ainda precisa ser consultada. Execução #3074 corresponde a Principal; a branch Equipe não apareceu na busca de branches desta consulta e seu run correspondente foi consultado separadamente.
+- Nenhum percentual funcional recalculado. Testes de infraestrutura não provam precisão acústica musical.
