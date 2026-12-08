@@ -75,7 +75,7 @@ public static class TurboLyricsSetupService
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        await RuntimeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        await using var runtimeGateLease = await AsyncSemaphoreLease.AcquireAsync(RuntimeGate, cancellationToken).ConfigureAwait(false);
         var stagingDirectory = Path.Combine(Root, "venv.staging-" + Guid.NewGuid().ToString("N"));
         var stagingPython = Path.Combine(stagingDirectory, "Scripts", "python.exe");
         var stagingManifestPath = ManifestPath + ".staging-" + Guid.NewGuid().ToString("N");
@@ -195,7 +195,6 @@ pathlib.Path(sys.argv[1]).write_text(result.stdout, encoding="utf-8")
         {
             try { if (Directory.Exists(stagingDirectory)) Directory.Delete(stagingDirectory, true); } catch { }
             try { if (File.Exists(stagingManifestPath)) File.Delete(stagingManifestPath); } catch { }
-            RuntimeGate.Release();
         }
     }
 
@@ -240,9 +239,9 @@ pathlib.Path(sys.argv[1]).write_text(result.stdout, encoding="utf-8")
             else if (manifest.SchemaVersion != 1)
                 return false;
 
-            var modelSnapshot = Path.GetFullPath(Path.Combine(WhisperXSetupService.DataRoot, manifest.ModelSnapshotRelativePath));
-            return Directory.Exists(modelSnapshot) &&
-                string.Equals(ComputeDirectoryFingerprint(modelSnapshot), manifest.ModelSnapshotSha256, StringComparison.OrdinalIgnoreCase);
+            var modelSnapshot = RuntimeModelPathGuard.ResolveContainedDirectory(
+                WhisperXSetupService.DataRoot, manifest.ModelSnapshotRelativePath);
+            return string.Equals(ComputeDirectoryFingerprint(modelSnapshot), manifest.ModelSnapshotSha256, StringComparison.OrdinalIgnoreCase);
         }
         catch { return false; }
     }
@@ -261,13 +260,8 @@ pathlib.Path(sys.argv[1]).write_text(result.stdout, encoding="utf-8")
 
     private static string ResolveManifestModelPath(TurboLyricsRuntimeManifest manifest)
     {
-        var root = Path.GetFullPath(WhisperXSetupService.DataRoot)
-            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        var full = Path.GetFullPath(Path.Combine(WhisperXSetupService.DataRoot, manifest.ModelSnapshotRelativePath));
-        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        if (!full.StartsWith(root, comparison))
-            throw new InvalidDataException("Caminho do modelo no manifesto sai da pasta de dados do Lyravoxen.");
-        return full;
+        return RuntimeModelPathGuard.ResolveContainedDirectory(
+            WhisperXSetupService.DataRoot, manifest.ModelSnapshotRelativePath);
     }
 
     private static string ResolveModelSnapshot(string modelRoot)
@@ -307,16 +301,33 @@ pathlib.Path(sys.argv[1]).write_text(result.stdout, encoding="utf-8")
 
     private static string ComputeDirectoryFingerprint(string directory)
     {
+        var files = new List<string>();
+        var pending = new Stack<string>();
+        pending.Push(directory);
+        while (pending.Count > 0)
+        {
+            var current = pending.Pop();
+            foreach (var entry in Directory.EnumerateFileSystemEntries(current))
+            {
+                var attributes = File.GetAttributes(entry);
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidDataException("O snapshot do modelo contém um link/reparse point não permitido.");
+                if ((attributes & FileAttributes.Directory) != 0)
+                    pending.Push(entry);
+                else
+                    files.Add(entry);
+            }
+        }
+
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        var files = Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
-            .OrderBy(path => Path.GetRelativePath(directory, path).Replace('\\', '/'), StringComparer.Ordinal);
-        var buffer = new byte[1024 * 1024];
-        foreach (var file in files)
+        foreach (var file in files.OrderBy(path =>
+            Path.GetRelativePath(directory, path).Replace('\\', '/'), StringComparer.Ordinal))
         {
             var relative = Path.GetRelativePath(directory, file).Replace('\\', '/');
             hash.AppendData(Encoding.UTF8.GetBytes(relative));
             hash.AppendData(new byte[] { 0 });
             using var stream = File.OpenRead(file);
+            var buffer = new byte[1024 * 1024];
             int read;
             while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
                 hash.AppendData(buffer, 0, read);
@@ -411,9 +422,9 @@ with open(sys.argv[2], "w", encoding="utf-8") as handle:
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        await TurboLyricsSetupService.RuntimeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try { return await AlignReferenceCoreAsync(vocalStemWavPath, lyrics, progress, cancellationToken).ConfigureAwait(false); }
-        finally { TurboLyricsSetupService.RuntimeGate.Release(); }
+        await using var runtimeGateLease = await AsyncSemaphoreLease.AcquireAsync(
+            TurboLyricsSetupService.RuntimeGate, cancellationToken).ConfigureAwait(false);
+        return await AlignReferenceCoreAsync(vocalStemWavPath, lyrics, progress, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<TurboLyricsAlignmentPreview> AlignReferenceCoreAsync(

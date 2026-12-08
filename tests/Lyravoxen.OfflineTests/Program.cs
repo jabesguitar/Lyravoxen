@@ -1270,8 +1270,71 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
     Assert(stopped && brokenPipeWorker.HasExited, "falha de pipe permite encerrar e aguardar worker");
 }
 
+using Lyravoxen.Services;
+
+static async Task TestAsyncSemaphoreLease()
+{
+    using var gate = new SemaphoreSlim(1, 1);
+    using var cancelledBeforeAcquire = new CancellationTokenSource();
+    cancelledBeforeAcquire.Cancel();
+    var cancelledBefore = false;
+    try { await AsyncSemaphoreLease.AcquireAsync(gate, cancelledBeforeAcquire.Token); }
+    catch (OperationCanceledException) { cancelledBefore = true; }
+    Assert(cancelledBefore && gate.CurrentCount == 1,
+        "J20 cancelamento antes da aquisição não libera nem altera o semáforo");
+
+    var owner = await AsyncSemaphoreLease.AcquireAsync(gate);
+    Assert(gate.CurrentCount == 0, "J20 lease adquirido mantém o gate ocupado");
+    using var cancelledWhileWaiting = new CancellationTokenSource();
+    var waiter = AsyncSemaphoreLease.AcquireAsync(gate, cancelledWhileWaiting.Token).AsTask();
+    Assert(!waiter.IsCompleted, "J20 segunda operação aguarda a primeira no gate compartilhado");
+    cancelledWhileWaiting.Cancel();
+    var cancelledWaiter = false;
+    try { await waiter; }
+    catch (OperationCanceledException) { cancelledWaiter = true; }
+    Assert(cancelledWaiter && gate.CurrentCount == 0,
+        "J20 cancelamento durante espera não libera gate pertencente à primeira operação");
+
+    await owner.DisposeAsync();
+    await owner.DisposeAsync();
+    Assert(gate.CurrentCount == 1, "J20 lease libera exatamente uma vez mesmo com Dispose duplicado");
+
+    var first = await AsyncSemaphoreLease.AcquireAsync(gate);
+    var secondTask = AsyncSemaphoreLease.AcquireAsync(gate).AsTask();
+    Assert(!secondTask.IsCompleted && gate.CurrentCount == 0,
+        "J20 preparação/alinhamento são serializados pelo mesmo gate");
+    await first.DisposeAsync();
+    var second = await secondTask;
+    Assert(gate.CurrentCount == 0, "J20 segunda operação adquire após liberação da primeira");
+    await second.DisposeAsync();
+    Assert(gate.CurrentCount == 1, "J20 gate retorna ao estado livre após ambas as operações");
+}
+
+static void TestRuntimeModelPathGuard(string root)
+{
+    var dataRoot = Path.Combine(root, "runtime-model-guard");
+    var snapshot = Path.Combine(dataRoot, "WhisperXModels", "models--ptbr", "snapshots", "revision-123");
+    Directory.CreateDirectory(snapshot);
+    var resolved = RuntimeModelPathGuard.ResolveContainedDirectory(
+        dataRoot, "WhisperXModels/models--ptbr/snapshots/revision-123");
+    Assert(resolved == Path.GetFullPath(snapshot), "J20 aceita snapshot relativo válido dentro de DataRoot");
+
+    static bool Rejected(string dataRoot, string relative)
+    {
+        try { _ = RuntimeModelPathGuard.ResolveContainedDirectory(dataRoot, relative); return false; }
+        catch (InvalidDataException) { return true; }
+    }
+
+    Assert(Rejected(dataRoot, "../outside"), "J20 rejeita path traversal com segmento ..");
+    Assert(Rejected(dataRoot, @"..\outside"), "J20 rejeita path traversal com separador Windows");
+    Assert(Rejected(dataRoot, snapshot), "J20 rejeita caminho absoluto");
+    Assert(Rejected(dataRoot, "."), "J20 rejeita raiz do DataRoot como snapshot");
+}
+
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
+await TestAsyncSemaphoreLease();
+TestRuntimeModelPathGuard(root);
 TestInterruptedRuntimePromotionRecovery(root);
 TestRuntimeDependencyLockContract(root);
 TestAtomicRuntimePromotion(root);

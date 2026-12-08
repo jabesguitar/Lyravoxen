@@ -27,7 +27,9 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TechnologyEngineRegistry.cs" Link="TechnologyEngineRegistry.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricSyncBenchmarkService.cs" Link="LyricSyncBenchmarkService.cs" />
     <ProjectReference Include="../../src/Lyravoxen.Offline/Lyravoxen.Offline.csproj" />
-      <Compile Include="../../src/Lyravoxen.Desktop/Services/AtomicRuntimePromotion.cs" Link="AtomicRuntimePromotion.cs" />
+      <Compile Include="../../src/Lyravoxen.Desktop/Services/AsyncSemaphoreLease.cs" Link="AsyncSemaphoreLease.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/RuntimeModelPathGuard.cs" Link="RuntimeModelPathGuard.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AtomicRuntimePromotion.cs" Link="AtomicRuntimePromotion.cs" />
       <Compile Include="../../src/Lyravoxen.Desktop/Services/RuntimeDependencyLockContract.cs" Link="RuntimeDependencyLockContract.cs" />
       <None Include="../../src/Lyravoxen.Desktop/Services/turbo-lyrics-cpu-requirements.lock" Link="turbo-lyrics-cpu-requirements.lock" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
