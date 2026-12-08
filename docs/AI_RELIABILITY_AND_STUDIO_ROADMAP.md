@@ -149,3 +149,12 @@ G1: executar benchmark e teste físico; somente então recalcular score.
 - UFPAlign / FalaBrasil / UFPA (MIT, Linux only no upstream): https://github.com/falabrasil/ufpalign
 - FalaBrasil (kaldi-br, speech-datasets, annotator): https://github.com/falabrasil
 - BRAPA-DiffSinger (fonética PT-BR e síntese, não aligner): https://github.com/Team-BRAPA/BRAPA-DiffSinger
+
+
+## Descoberta prioritária adicional — Qwen3-ASR (2026-12-08)
+- Repositório oficial: https://github.com/QwenLM/Qwen3-ASR (Apache-2.0 no código, conferir pesos individualmente).
+- A família declara ASR multilíngue para fala, música e canto, com detecção de idioma; Portuguese está na lista de idiomas. O Qwen3-ForcedAligner-0.6B alinha pares texto-áudio e fornece timestamps por palavra/caractere em 11 idiomas, incluindo Portuguese. O model card do aligner indica pesos Apache-2.0 e aproximadamente 1,84 GB.
+- Isso o torna um candidato prioritário para benchmark de PT-BR cantado e alinhamento, em especial como alternativa ao WhisperX. Ainda não é garantia de precisão em louvor ao vivo: o próprio README descreve alinhamento texto-fala; comportamento com canto, reverberação, backing track, sotaques brasileiros, medleys e coros precisa ser medido no corpus Lyravoxen.
+- Streaming ASR no upstream usa backend vLLM e não fornece timestamps nessa modalidade; para preparação de música usar fluxo offline/batch e ForcedAligner, sem depender do streaming.
+- O catálogo de atualizações nas duas branches agora inclui QwenLM/Qwen3-ASR.
+- Fontes primárias: https://github.com/QwenLM/Qwen3-ASR ; https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B
