@@ -5,7 +5,7 @@ using Lyravoxen.Offline;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
-if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker")
+if (args.Length == 1 && args[0] == "--offline-test-engine-echo")\n{\n    Console.WriteLine("executor-ok");\n    return;\n}\n\nif (args.Length == 1 && args[0] == "--offline-test-whisperx-worker")
 {
     Console.WriteLine("worker-ready");
     Console.Error.WriteLine("worker-error");
@@ -518,6 +518,69 @@ Assert("Santo, Santo! Graça e graça.".Substring(
 Assert(LyricOccurrenceIndexer.Index("   ").Count == 0 &&
        LyricOccurrenceIndexer.Index(null).Count == 0,
     "D2 handles empty lyric references without creating phantom occurrences");
+
+
+var phoneticUnknown = PhoneticEvidenceContract.Unknown("ptbr-recording-1", "lyrics-rev-1");
+Assert(PhoneticEvidenceContract.Validate(phoneticUnknown, lyricOccurrences).IsValid,
+    "D2-D allows explicit unknown phonetic evidence without inventing confidence");
+var invalidPhonetic = phoneticUnknown with { LanguageTag = "pt", NeedsReview = false };
+Assert(!PhoneticEvidenceContract.Validate(invalidPhonetic, lyricOccurrences).IsValid,
+    "D2-D rejects non-PT-BR tag and evidence without mandatory human review");
+var fullPhonetic = new PhoneticEvidenceDocument(
+    PhoneticEvidenceContract.CurrentSchemaVersion, "ptbr-recording-1", "pt-BR", "lyrics-rev-1",
+    PhoneticEvidenceStatus.Available,
+    lyricOccurrences.Select(item => new WordPhoneticEvidence(
+        item.WordIndex, item.OccurrenceNumber, item.Text, null,
+        new[] { new PhonemeEvidence("a", null, null, null) },
+        PhoneticEvidenceOrigin.HumanVerified, "human", "annotation-1")).ToArray(), true);
+Assert(PhoneticEvidenceContract.Validate(fullPhonetic, lyricOccurrences).IsValid,
+    "D2-D accepts occurrence-matched human phoneme evidence with unknown timings/confidence");
+var alteredPhonetic = fullPhonetic with
+{
+    Words = fullPhonetic.Words.Select((word, index) => index == 0 ? word with { SourceText = "alterado" } : word).ToArray()
+};
+Assert(!PhoneticEvidenceContract.Validate(alteredPhonetic, lyricOccurrences).IsValid,
+    "D2-D refuses phoneme evidence attached to a different source lyric occurrence");
+
+var registryPath = Path.Combine(root, "engine-registry", "registry.json");
+var persistentRegistry = new PersistentTechnologyEngineRegistry(registryPath);
+var engineV1 = new TechnologyEngineManifest("fixture-engine", "Fixture", "1.0.0",
+    "https://example.invalid/engine", "MIT", new string('a', 64), new[] { "win-x64" }, true, DateTimeOffset.UtcNow);
+var registryAfterV1 = await persistentRegistry.RegisterAsync(engineV1);
+var engineV2 = engineV1 with { Version = "2.0.0", Sha256 = new string('b', 64), RecordedAtUtc = DateTimeOffset.UtcNow };
+await persistentRegistry.RegisterAsync(engineV2);
+var registryAfterReopen = await new PersistentTechnologyEngineRegistry(registryPath).ReadAsync();
+Assert(registryAfterReopen.Revision == 2 && registryAfterReopen.History.Count == 1 &&
+       registryAfterReopen.Engines.Single().Version == "2.0.0",
+    "V1-B persists versioned engine manifests and append-only prior-version history");
+var rolledBackRegistry = await persistentRegistry.RollbackManifestAsync("fixture-engine");
+Assert(rolledBackRegistry.Engines.Single().Version == "1.0.0" &&
+       rolledBackRegistry.History.Any(item => item.Version == "2.0.0"),
+    "V1-B restores previous manifest and retains displaced version for another rollback");
+
+var corpusRoot = Path.Combine(root, "benchmark-corpus");
+Directory.CreateDirectory(corpusRoot);
+var corpusAudio = Path.Combine(corpusRoot, "recording.wav");
+var corpusAudioBytes = MakeWav();
+await File.WriteAllBytesAsync(corpusAudio, corpusAudioBytes);
+var corpusHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(corpusAudioBytes)).ToLowerInvariant();
+var corpusManifest = new BenchmarkCorpusManifest(1, "pt-BR", "authorized-owner", DateTimeOffset.UtcNow,
+    new[] { new BenchmarkCorpusRecording("recording-1", "recording.wav", corpusHash,
+        "lyrics-rev-1", "consent-ref", "rights-ref"),
+        new BenchmarkCorpusRecording("recording-2", "recording.wav", corpusHash,
+        "lyrics-rev-1", "consent-ref", "rights-ref"),
+        new BenchmarkCorpusRecording("recording-3", "recording.wav", corpusHash,
+        "lyrics-rev-1", "consent-ref", "rights-ref") });
+Assert(BenchmarkCorpusManifestValidator.Validate(corpusManifest, corpusRoot).IsValid,
+    "S1-B accepts exactly three authorized PT-BR recording manifest entries with matching hashes");
+var invalidCorpus = corpusManifest with { Recordings = corpusManifest.Recordings.Take(2).ToArray() };
+Assert(!BenchmarkCorpusManifestValidator.Validate(invalidCorpus, corpusRoot).IsValid,
+    "S1-B refuses incomplete benchmark corpora");
+
+var executorRequest = new EngineExecutionRequest("fixture-engine", "1.0.0",
+    Environment.ProcessPath ?? throw new InvalidOperationException("Test executable path missing."),
+    Environment.GetCommandLineArgs().Take(1).Prepend("--offline-test-engine-echo").ToArray(),
+    Environment.CurrentDirectory, new Dictionary<string, string>(), TimeSpan.FromSeconds(10));
 
 var exactOverlapBoundary = new[]
 {
