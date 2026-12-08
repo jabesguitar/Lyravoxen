@@ -143,3 +143,34 @@ Usar scorecard auditável por dimensão: precisão, robustez, desempenho, compat
 
 ### Comando curto para iniciar a próxima conversa
 CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃO DE CADA BRANCH OFICIAL (feature/ai-sync-equipe-right e feature/ai-sync-original-left), IDENTIFIQUE SHA/RUN/STATUS/LOGS/ARTEFATOS E LEIA TODOS OS DOCUMENTOS DE CONTINUIDADE LISTADOS ACIMA. NÃO RECOMECE, NÃO REPITA BUILDS APROVADOS, NÃO TOQUE main/Android/APK/DeX E NÃO ALTERE OS DOIS LAYOUTS. CONCLUA A VALIDAÇÃO A0 NAS DUAS VARIANTES E AVANCE O MÁXIMO DE LOTES REAIS POSSÍVEL, PRIORIZANDO TURBO-LYRICS PT-BR EM MODO SOMBRA, TESTES WINDOWS/CPU, VALIDAÇÃO LEXICAL/ACÚSTICA E REVISÃO HUMANA. ATUALIZE MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md E ROADMAPS APÓS CADA MARCO. MANTENHA O SCORE 92/100 ATÉ EVIDÊNCIA REAL.
+
+
+## Ciclo de retomada após #2950 — lotes J0–J11
+
+### Último checkpoint conhecido (não presumir que ainda seja HEAD)
+- Equipe branch `feature/ai-sync-equipe-right`.
+- Commit `1ef138fb87edc9ffb5975865c69ba8d89b19437a`; Windows build #2950, run `47998947125`, SUCCESS.
+- Artefatos Equipe Windows x64 `16140602747`, Portable `16140327309`, Installer `16140756030`.
+- Conferir sempre a última compilação nova informada pelo usuário e localizar a execução real mais recente nas duas branches oficiais antes de editar.
+
+### Instrução de execução obrigatória
+Continue do estado real do GitHub, sem recomeçar e sem descartar nenhuma implementação. Leia AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/AI_STUDIO_MASTER_EXECUTION_PLAN.md, docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md, docs/AI_PLATFORM_AND_UPGRADE_ROADMAP.md, docs/AI_SINGING_ALIGNMENT_TECH_RESEARCH.md, docs/AI_STUDIO_PREVIEW_SPEC.md, docs/WHISPERX_PTBR_ACCEPTANCE_RUNBOOK.md, docs/WINDOWS_LAYOUT_RELEASE_POLICY.md e este comando. Consulte todos os lotes A–I e J0–J11, identifique concluído/em progresso/pendente por evidência. Descubra a última compilação de Principal e Equipe e verifique SHA, jobs, logs e quatro artefatos padrão.
+
+Execute ações em loops FINITOS, idempotentes e limitados, com timeout/cancelamento, no máximo 2 retries somente para falhas transitórias, detecção do SHA antes de qualquer write e commits sequenciais por branch. Audite várias áreas read-only em paralelo; nunca faça pushes paralelos na mesma branch. Pare diante de CI ativa, falha não diagnosticada, necessidade de mídia/anotação física, consentimento para downloads grandes ou fim do limite da sessão; grave checkpoint e comando.
+
+Preservar absolutamente os layouts: Principal à esquerda e Equipe à direita. Não alterar XAML/identidade/geometria nem recurso funcional que já opere corretamente, salvo mudança explícita ou bug reproduzível com teste. Não tocar main, não mesclar, não misturar Android/APK/DeX/PhoneBox/ArteMica/quizzes.
+
+Toda funcionalidade Windows deve ser avaliada/portada às duas variantes e ao Controle Remoto. Toda mudança deve ser descrita em Ajuda/F1 e na Ajuda do Controle Remoto; Help coverage, testes da página remota, paridade e CI são gates. Mudança apenas documental não dispara o Windows build pois o workflow ignora *.md. Nunca afirmar recurso/teste/build não comprovado.
+
+Prioridade:
+1. Fechar J0 (CI/artefatos Principal e Equipe).
+2. J1 validar separação lexical, score acústico bruto e confiança acústica calibrada em todo o pipeline.
+3. J2 validar catálogo dinâmico mVocalToolkit e modelos/licenças.
+4. J3 comparativo em modo sombra (WhisperX, mVocalToolkit e turbo-lyrics quando disponível), NeedsReview sempre em dúvida.
+5. J4 relógio da mídia, timeline e prévia visual default 1000 ms sem antecipar áudio.
+6. J5 um orquestrador e os quatro fluxos (Ao Vivo, Próxima Música, Pedidos, Biblioteca).
+7. J6 Controle Remoto + Ajuda junto de cada recurso.
+8. J7 evidência acústica real in-app; não aumentar 92/100 até os critérios reais.
+9. J8 upgrade seguro e rollback; J9 multimídia; J10 quatro artefatos; J11 registro final e novo comando.
+
+Ao atingir o limite desta conversa, não aguarde nem prometa trabalho futuro: registre o último SHA, lotes concluídos, falhas e próxima ação. Quando o usuário enviar a última compilação na conversa seguinte, repita a consulta dinâmica do GitHub e continue automaticamente do novo HEAD.
