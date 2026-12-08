@@ -17,6 +17,7 @@ public sealed record AiEngineUpdate(string Id, string Name, string Repository, s
 public sealed class AiEngineUpdateCatalogService
 {
     private static readonly HttpClient Http = CreateClient();
+    private static readonly HttpClient DownloadHttp = CreateDownloadClient();
     public static IReadOnlyList<AiEngineSource> Sources { get; } = new[]
     {
         new AiEngineSource("qwen3-asr", "Qwen3-ASR + ForcedAligner", "QwenLM/Qwen3-ASR", "ASR multilíngue para fala/música/canto e alinhamento forçado com timestamps; candidato PT-BR", "Código Apache-2.0; revisar licenças dos pesos e testar canto/português brasileiro antes de produção"),
@@ -40,6 +41,13 @@ public sealed class AiEngineUpdateCatalogService
         client.DefaultRequestHeaders.UserAgent.ParseAdd("Lyravoxen-AI-Engine-Updater/1.0");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
+        return client;
+    }
+
+    private static HttpClient CreateDownloadClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Lyravoxen-AI-Engine-Updater/1.0");
         return client;
     }
 
@@ -131,7 +139,7 @@ public sealed class AiEngineUpdateCatalogService
         var safeName = string.Concat(update.AssetName.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch));
         var temporary = Path.Combine(stagingDirectory, safeName + ".partial");
         var completed = Path.Combine(stagingDirectory, safeName);
-        using var response = await Http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        using var response = await DownloadHttp.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         if (response.Content.Headers.ContentLength is > 2_147_483_648)
             throw new InvalidOperationException("Artefato excede o limite de 2 GiB desta preparação.");
