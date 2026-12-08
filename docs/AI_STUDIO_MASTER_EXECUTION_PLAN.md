@@ -174,3 +174,13 @@ Fontes consultadas em 2026-12-08; revalidar releases/branches/model cards/licen�
 - A0 corrige somente esses conflitos e imports. Avisos de nulabilidade/async/stackalloc ficam como revisão posterior e não devem ser ocultados.
 - Não liberar o resultado mVocalToolkit para timeline/projeção por esta correção. B só inicia após CI verde; integração de saída exige parser de formato real, preservação de labels/ocorrências e validação NeedsReview.
 - Progresso musical permanece 92/100.
+
+
+## Evidência CI #2938 e correção A0 adicional — 2026-12-08
+- Run #2938 no SHA `f619bbe960976dc6ba99672467dcb2ab79c57a6e`: testes cloud SUCCESS completos; build falhou por cinco CS0176 em propriedades de alinhamento WPF no arquivo MainWindow.AiStudioWorkspace.cs (linhas 554, 570, 584, 595, 651). Os imports System.IO e aliases de tipos não geraram novos erros; Restore/Rust/native build passaram.
+- Correção mínima commitada em `f20e556589672b9a0350632c6cd095d04f78aba4`, qualificando as cinco propriedades. CI #2939 Run `47994097925` é a validação pendente.
+- Workflow possui concurrency por branch e cancel-in-progress; evitar múltiplos commits de código antes da conclusão da CI.
+- Contrato mVocalToolkit verificado diretamente no upstream: GET /languages retorna grupos com code e models; POST /align recebe input.items + model + language + output; GET /jobs/{id} retorna JobInfo; status finais done/failed/cancelled; result.items contém label.tiers com Interval(start,end,text,confidence) e files. A UI existente inicia/alinha e consulta job, mas ainda não converte resultado em WordCue/CueTimeline nem apresenta preview validado.
+- Lote B deve implementar parse seguro de Label/tiers e TextGrid/JSON, identidade de gravação, correspondência de letra/ocorrências, monotonicidade, duração e confiança separada; preview isolado, NeedsReview obrigatório e aplicação explícita do usuário. Nenhum envio automático à projeção.
+- Fonte primária: https://github.com/Megageorgio/mVocalToolkit (README, docs/API.md, api_models.py, server/app.py, jobs.py, pipelines/label.py). Código MIT; engines/pesos/datasets têm licenças próprias.
+- Score permanece 92/100. Não pontuar integração parcial nem testes sintéticos como acurácia acústica.
