@@ -113,3 +113,14 @@ Usar scorecard auditável por dimensão: precisão, robustez, desempenho, compat
 - Progresso musical permanece 92/100. IA multimídia continua sem score funcional. Nenhum ponto é concedido por pesquisa.
 - Próximo lote executável: (1) runner/CI: runs #2691/#2692 continuam queued sem jobs disponíveis no endpoint consultado; #2693 startup_failure sem jobs; (2) implementar manifesto e UI de upgrade para motores/modelos já existentes sem alterar XAML global; (3) harness comparativo de alinhadores, primeiro com fixtures sintéticas e depois corpus real; (4) criar fluxo in-app para pacote B2 e exibir **TESTAR REAL** grande, verde e habilitado somente quando build atual, checks automatizados, evidência e instruções estiverem prontos; (5) implementar IA visual em etapas isoladas.
 - Não mexer em main, não mesclar, não misturar variantes, não alterar layouts, não executar pushes concorrentes enquanto runner estiver bloqueado. Espelhar decisões nas duas branches.
+
+
+## RETOMADA 2026-12-08 — build #2933 e plano mestre
+- Branch de trabalho Equipe: `feature/ai-sync-equipe-right`; HEAD auditado antes da correção: `e1835bb8fb1c18894235029e56df24ae80e4de40`.
+- Build #2933/run `47986997002` falhou no commit `d8db7e50b9e0bfa1cfc6695200423490116c78eb`. Cloud-worker-tests SUCCESS; build FAILURE em CS0104 por conflito System.Drawing/System.Windows.Media e WPF/Windows Forms no `MainWindow.AiStudioWorkspace.cs` linhas 27–138.
+- Correção aplicada na branch Equipe: aliases explícitos WPF no commit `ee950f379231af9c01bbb954b03b3dc69845f7b3`. CI neste novo SHA ainda precisa ser confirmada. Não declarar sucesso antes de run terminal exato.
+- Nova especificação consolidada: `docs/AI_STUDIO_MASTER_EXECUTION_PLAN.md`; contém arquitetura única de música, fluxo de 1s, integração Ao Vivo/Próxima Música/Pedidos/Biblioteca, multimídia, catálogo de upgrades e lotes A0–I8.
+- Tecnologias confirmadas em fontes primárias nesta auditoria: mVocalToolkit lista WhisperX, SOFA, HubertFA, TIFA, mRefiner, jobs/API e catálogo; Qwen3-ASR declara Portuguese e singing/music; Qwen ForcedAligner descrito como speech; turbo-lyrics usa CTC e vocal stems; ComfyUI GPL-3.0 e recomenda Desktop para usuário normal; Wan2.2 Apache-2.0; LongCat-Video MIT; TUF protege atualizações por metadata e hashes.
+- Snapshot visual em `docs/AI_STUDIO_PREVIEW_SPEC.md`; a imagem é conceitual, não screenshot real. A captura antiga original não foi recuperada como arquivo verificável.
+- Prioridade imediata: confirmar CI de `ee950f3`; corrigir o próximo erro real; auditar e ligar o motor existente aos quatro entry points sem construir engines duplicadas. Não tocar em main/Android/DeX nem alterar layout global.
+- Progresso musical permanece 92/100, sem evidência acústica real ou aceite físico adicional. IA multimídia permanece sem score de conclusão.
