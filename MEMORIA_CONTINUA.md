@@ -1680,3 +1680,17 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Testes planejados: promoção válida partindo de diretório ativo sem manifesto deve manter o diretório `.rollback-*`; promoção válida partindo de manifesto ativo sem diretório deve manter o manifesto `.rollback-*`; a promoção normal com par completo continua limpando o backup quando sucesso é validado.
 - Escopo: `AtomicRuntimePromotion.cs` e `tests/Lyravoxen.OfflineTests/Program.cs`; portagem Principal/Equipe; sem alterações de layout, UI, player ou timeline.
 - Gate: OfflineTests Ubuntu e Windows/NTFS, build completo e artefatos de ambas as variantes. Score musical permanece 92/100.
+
+ 
+## J17 concluído — topologia de caminhos da promoção atômica (08/12/2026)
+- Equipe: SHA testado `e8498ef69f07c362c88b778ecacc571b9d4d95da`; Windows build #2973/run `48072881316`: COMPLETED/SUCCESS. Jobs Ubuntu e Windows SUCCESS; OfflineTests no Ubuntu/NTFS, WPF build, timeline e empacotamento passaram.
+- Artefatos Equipe: Windows ID `16172293792`, 88,109,839 bytes, SHA-256 `3350ae04a430369225907b2262c73df3c63c5e816b04091bbb7d53810aefc7a5`; portable ID `16172857633`, 88,107,262 bytes, SHA-256 `37bce1d2388b0a0e8206d637134c17f3d910565d440405b6d4dc543b30fd1814`; installer ID `16174195452`, 62,613,384 bytes, SHA-256 `986e72d0010749e94bef62dc78c6f2772c72ec27c89a0907da190aa03e2a6331`.
+- Principal: SHA testado `0bc98969b95c3ca162a67bed572fdc49174f65c2`; Windows build #2975/run `48072903839`: COMPLETED/SUCCESS. Jobs Ubuntu e Windows SUCCESS; OfflineTests no Ubuntu/NTFS, WPF build, timeline e empacotamento passaram.
+- Artefatos Principal: Windows ID `16172378540`, 88,082,509 bytes, SHA-256 `900ec564b8afecd2f3d666ccee6d0328ab5c1ba461170a0d399d6b4a959c2ce3`; portable ID `16173466405`, 88,082,532 bytes, SHA-256 `e563c6f35448a123f2211fdd79d81d042f2de56eadc648729c45845878ae6021`; installer ID `16173631211`, 62,606,418 bytes, SHA-256 `50207547f6f542b4f80b815fdbeba12b7a776bcb450f76515dc986ce4cf4dee4`.
+- Todos os seis artefatos não expirados na consulta. J17 validou, antes de mover qualquer arquivo, que runtime staging/ativo e manifestos staging/ativo compartilham o mesmo diretório-pai; também rejeita colisões de caminhos. Produção/helper foi alterado de forma seletiva; layouts preservados.
+
+## J18 — limpeza segura de backups incompletos (em andamento)
+- Dependência J17 satisfeita nas duas variantes.
+- Objetivo: após promoção validada, remover backup somente quando diretório e manifesto correspondentes existirem juntos. Preservar diretório rollback sem manifesto e manifesto rollback sem diretório; se a exclusão do diretório falhar, não remover seu manifesto.
+- Testes planejados: promoção válida com runtime ativo sem manifesto preserva diretório rollback; promoção válida com manifesto ativo sem runtime preserva manifesto rollback; promoção normal com par completo continua limpando.
+- Escopo limitado a `AtomicRuntimePromotion.cs` e `tests/Lyravoxen.OfflineTests/Program.cs`; sem alterações de UI/layout/player/timeline. Executar Ubuntu + NTFS nas duas variantes.
