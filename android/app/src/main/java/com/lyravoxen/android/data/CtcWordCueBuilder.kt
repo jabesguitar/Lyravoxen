@@ -34,6 +34,7 @@ object CtcWordCueBuilder {
         var wordEndFrame = -1
         var scoreTotal = 0.0
         var scoreCount = 0
+        var previousEndFrame = -1
 
         fun flushWord() {
             if (word.isEmpty()) return
@@ -58,13 +59,16 @@ object CtcWordCueBuilder {
         }
 
         for (span in alignment.spans) {
-            if (span.startFrame < 0 || span.endFrameExclusive <= span.startFrame ||
+            if (span.startFrame < 0 || span.startFrame < previousEndFrame ||
+                span.endFrameExclusive <= span.startFrame ||
                 !span.meanPathProbability.isFinite() ||
                 span.meanPathProbability !in 0.0f..1.0f
             ) {
                 errors += "Alignment contains an invalid token span or score."
                 return CtcWordCueBuildResult(false, emptyList(), errors)
             }
+
+            previousEndFrame = span.endFrameExclusive
 
             if (span.tokenId == CtcViterbiAligner.STAR_TOKEN_ID ||
                 span.tokenId == wordDelimiterId ||
