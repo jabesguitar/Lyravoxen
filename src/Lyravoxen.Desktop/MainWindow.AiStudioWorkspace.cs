@@ -1,4 +1,5 @@
 using System.IO;
+using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -123,6 +124,7 @@ public partial class MainWindow
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var url = new TextBox { MinHeight = 42, FontSize = 15, Padding = new Thickness(10), ToolTip = "Cole o link do YouTube ou informe título e intérprete." };
             Grid.SetRow(url, 0);
             grid.Children.Add(url);
@@ -179,8 +181,109 @@ public partial class MainWindow
                 finally { setupButton.IsEnabled = true; setupBar.Visibility = Visibility.Collapsed; cancelSetup.Visibility = Visibility.Collapsed; }
             };
             void CancelSetup(object? sender, RoutedEventArgs e) => setupCancellation?.Cancel();
-            var note = new TextBlock { Text = "Regra de palco: identidade da gravação não comprovada = não projetar letra. O alinhamento só começa depois da validação.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
-            Grid.SetRow(note, 4);
+            var mvtPanel = new StackPanel { Margin = new Thickness(0, 8, 0, 6) };
+            mvtPanel.Children.Add(new TextBlock { Text = "Alinhamento experimental com mVocalToolkit — áudio local", Foreground = accent, FontWeight = FontWeights.SemiBold });
+            var mvtLyrics = new TextBox { MinHeight = 68, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(8), Margin = new Thickness(0, 6, 0, 6), ToolTip = "Cole a letra exata da gravação selecionada." };
+            mvtPanel.Children.Add(mvtLyrics);
+            var mvtActions = new WrapPanel();
+            var mvtModelSelector = new System.Windows.Controls.ComboBox { Width = 250, MinHeight = 34, IsEnabled = false, DisplayMemberPath = nameof(MVocalToolkitModel.Name), ToolTip = "Modelo anunciado pelo catálogo Portuguese do serviço local." };
+            var mvtCheck = new Button { Content = "Verificar modelos", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0) };
+            var mvtChooseAudio = new Button { Content = "Selecionar áudio", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0) };
+            var mvtAlign = new Button { Content = "Alinhar letra", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0), Background = accent };
+            var mvtRefresh = new Button { Content = "Consultar tarefa", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0), IsEnabled = false };
+            var mvtCancel = new Button { Content = "Cancelar tarefa", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0), IsEnabled = false };
+            mvtActions.Children.Add(mvtModelSelector);
+            mvtActions.Children.Add(mvtCheck);
+            mvtActions.Children.Add(mvtChooseAudio);
+            mvtActions.Children.Add(mvtAlign);
+            mvtActions.Children.Add(mvtRefresh);
+            mvtActions.Children.Add(mvtCancel);
+            mvtPanel.Children.Add(mvtActions);
+            var mvtFilePath = new TextBlock { Text = "Nenhum áudio local selecionado.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) };
+            var mvtStatus = new TextBlock { Text = "Este teste não envia nada à projeção ao vivo.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+            mvtPanel.Children.Add(mvtFilePath);
+            mvtPanel.Children.Add(mvtStatus);
+            Grid.SetRow(mvtPanel, 4);
+            grid.Children.Add(mvtPanel);
+            var mvtClient = new MVocalToolkitClient();
+            string? mvtAudioPath = null;
+            string? mvtJobId = null;
+            mvtCheck.Click += async (_, _) =>
+            {
+                mvtCheck.IsEnabled = false;
+                try
+                {
+                    var check = await mvtClient.CheckAsync();
+                    mvtStatus.Text = check.Message + Environment.NewLine + "Versão: " + check.Version + " | GPU: " + check.Gpu;
+                    mvtModelSelector.ItemsSource = check.PortugueseModels;
+                    mvtModelSelector.IsEnabled = check.PortugueseModels.Count > 0;
+                    mvtModelSelector.SelectedIndex = check.PortugueseModels.Count > 0 ? 0 : -1;
+                }
+                finally { mvtCheck.IsEnabled = true; }
+            };
+            mvtChooseAudio.Click += (_, _) =>
+            {
+                var dialog = new OpenFileDialog
+                {
+                    Title = "Selecione a gravação para alinhar",
+                    Filter = "Arquivos de áudio|*.wav;*.mp3;*.flac;*.ogg;*.m4a;*.aac;*.wma|Todos os arquivos|*.*",
+                    CheckFileExists = true,
+                    Multiselect = false
+                };
+                if (dialog.ShowDialog() == true)
+                {
+                    mvtAudioPath = dialog.FileName;
+                    mvtFilePath.Text = mvtAudioPath;
+                }
+            };
+            mvtAlign.Click += async (_, _) =>
+            {
+                if (mvtAudioPath is null || mvtModelSelector.SelectedItem is not MVocalToolkitModel model)
+                {
+                    mvtStatus.Text = "Verifique os modelos Portuguese, selecione um modelo e escolha um áudio local.";
+                    return;
+                }
+                if (!model.Installed && System.Windows.MessageBox.Show("O mVocalToolkit pode baixar o modelo selecionado na primeira execução. Deseja continuar?", "Baixar modelo de alinhamento", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+                mvtAlign.IsEnabled = false;
+                try
+                {
+                    var job = await mvtClient.AlignAsync(mvtAudioPath, mvtLyrics.Text, model.Id, "pt");
+                    mvtJobId = job.Id;
+                    mvtStatus.Text = "Tarefa enviada. ID: " + job.Id + " | " + job.Status;
+                    mvtRefresh.IsEnabled = true;
+                    mvtCancel.IsEnabled = true;
+                }
+                catch (Exception ex) { mvtStatus.Text = "Alinhamento não iniciado: " + ex.Message; }
+                finally { mvtAlign.IsEnabled = true; }
+            };
+            mvtRefresh.Click += async (_, _) =>
+            {
+                if (mvtJobId is null) return;
+                try
+                {
+                    var job = await mvtClient.GetJobAsync(mvtJobId);
+                    mvtStatus.Text = "Tarefa " + job.Id + " | Estado: " + job.Status + " | " + job.Message;
+                    if (job.Status is "completed" or "failed" or "cancelled")
+                    {
+                        mvtRefresh.IsEnabled = false;
+                        mvtCancel.IsEnabled = false;
+                        mvtStatus.Text += Environment.NewLine + "Resultado bruto disponível para inspeção; ainda não importado à timeline do palco.";
+                    }
+                }
+                catch (Exception ex) { mvtStatus.Text = "Não foi possível consultar a tarefa: " + ex.Message; }
+            };
+            mvtCancel.Click += async (_, _) =>
+            {
+                if (mvtJobId is null) return;
+                try
+                {
+                    await mvtClient.CancelJobAsync(mvtJobId);
+                    mvtStatus.Text = "Solicitação de cancelamento enviada para " + mvtJobId + ".";
+                }
+                catch (Exception ex) { mvtStatus.Text = "Falha ao cancelar tarefa: " + ex.Message; }
+            };
+            var note = new TextBlock { Text = "Regra de palco: identidade da gravação não comprovada = não projetar letra. O alinhamento só começa depois da validação. Testes mVocalToolkit permanecem isolados do fluxo Ao Vivo.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+            Grid.SetRow(note, 5);
             grid.Children.Add(note);
             void SearchLibrary()
             {
