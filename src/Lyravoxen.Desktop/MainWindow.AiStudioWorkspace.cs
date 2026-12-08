@@ -333,7 +333,24 @@ public partial class MainWindow
             var output = new TextBlock { Text = help + Environment.NewLine + Environment.NewLine + "Nenhuma geração será simulada: o aplicativo só habilitará criar quando o motor e o workflow real estiverem instalados e verificados.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
             Grid.SetRow(output, 2);
             grid.Children.Add(output);
-            detect.Click += (_, _) => output.Text = engine + ": a detecção e o adaptador de execução estão no plano de integração; não foi declarado motor instalado nesta máquina.";
+            detect.Click += async (_, _) =>
+            {
+                detect.IsEnabled = false;
+                output.Text = "Verificando o serviço local...";
+                try
+                {
+                    var requireWan = engine.Contains("Wan", StringComparison.OrdinalIgnoreCase);
+                    var result = await ComfyUiLocalService.CheckAsync(requireWan);
+                    var totalVram = result.VramTotalBytes.HasValue ? (result.VramTotalBytes.Value / (1024d * 1024d * 1024d)).ToString("N1") + " GB" : "não informado";
+                    var freeVram = result.VramFreeBytes.HasValue ? (result.VramFreeBytes.Value / (1024d * 1024d * 1024d)).ToString("N1") + " GB" : "não informado";
+                    output.Text = result.Message + Environment.NewLine +
+                        "Python: " + result.PythonVersion + " | PyTorch: " + result.TorchVersion + Environment.NewLine +
+                        "Dispositivo: " + result.DeviceName + " | VRAM total/livre: " + totalVram + " / " + freeVram +
+                        (requireWan ? Environment.NewLine + "Nós Wan disponíveis: " + (result.WanNodesAvailable ? "sim" : "não") : "");
+                }
+                catch (Exception ex) { output.Text = "Falha ao verificar motor local: " + ex.Message; }
+                finally { detect.IsEnabled = true; }
+            };
             create.Click += (_, _) => output.Text = string.IsNullOrWhiteSpace(prompt.Text) ? "Escreva uma descrição antes de adicionar à fila." : "Solicitação registrada nesta sessão. A execução ficará bloqueada até o motor real estar disponível.";
             return grid;
         }
