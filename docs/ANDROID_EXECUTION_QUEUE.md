@@ -684,3 +684,16 @@ Branch `feature/android-phonebox-pbox6b-endpoint-audit`, PR #62 draft/sem merge.
 6. **Métrica**: 62,25% funcional global; alvo 75%; gap 12,75 p.p.; DeX sem métrica oficial aprovada. Não atribuir pontos por CI/documentação isolados.
 
 Ver `docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md` para o checkpoint completo, evidências de CI/APK, regra permanente Windows→DeX e próxima sequência.
+
+
+---
+
+## Lotes de paridade IA Windows→Android — 08/12/2026
+
+- **J23 / SYNC-J23 — PR #145 / CI #914**: portagem de WordCue, SectionId, OccurrenceId, Layer, validador, comparador LCS e indexador lexical para Kotlin. Run #914 está IN_PROGRESS; aguardar compile, unitários, instrumentação, APK e XML.
+- **J21/J22 — próximo pacote**: portar BenchmarkCorpusManifest schema 2 para Android: três gravações e arquivos de letra distintos, consentimento/direitos, hashes SHA-256 de áudio/letra, caminhos SAF/app-private confinados, rejeição de symlink/traversal/duplicata. Não enviar corpus ao GitHub.
+- **J19/J20 — runtime AI safety**: criar equivalente Android para lease/cancelamento, path guard, staging/atomic promotion, preservação de backup completo/incompleto e recuperação; respeitar sandbox Android e não copiar APIs Windows.
+- **J22 — aceite local**: desenhar fluxo dentro da aba IA para seleção local de 3 gravações autorizadas, duas execuções por gravação, anotação humana independente/adjudicação e exportação local; nenhum áudio/letra protegidos no repositório.
+- **J17/J18**: auditar histórico de backup/rollback e preservar componentes órfãos; não declarar equivalência até comparar todos os contratos.
+- **MyA**: localizar recurso na origem Windows; literal não encontrado até agora, não inferir significado.
+- Pesquisa de tecnologia: consultar docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md.
