@@ -2932,3 +2932,34 @@ A Principal agora tem evidência automatizada de inferência Qwen3 local com sa�
 
 ### Próxima ação
 Implementar a submissão antecipada com tratamento de exceções não bloqueante, inspecionar como `GetPreparedLyricsPreviewForPlaybackAsync` consome tarefas/caches para evitar duplicação, adicionar testes de rota, validar Principal e depois portar Equipe.
+
+
+## Pré-registro N2 — endurecer elegibilidade do benchmark humano/acústico (08/12/2026)
+
+### Achado de auditoria
+`LyricSyncBenchmarkService.AnalyzeRecording` conta IDs distintos de anotadores, mas não valida as timelines fornecidas por cada anotação independente, não exige identidade independente do adjudicador, e aceita execuções sem identidade completa/RunId duplicado. Isso pode tornar um benchmark elegível com evidência humana estruturalmente inválida.
+
+### Alteração planejada
+- Tratar entradas nulas/malformadas sem NullReferenceException.
+- Exigir no mínimo dois anotadores independentes com IDs não vazios e distintos.
+- Exigir exatamente uma adjudicação com ID próprio, não compartilhado com os anotadores.
+- Validar cada timeline humana com `WordCueTimelineValidator`; comparar cada anotação com a adjudicada para confirmar comparabilidade estrutural, sem impor concordância temporal artificial nem transformar divergência em aprovação.
+- Exigir pelo menos duas execuções com RunId/EngineId/EngineVersion completos, RunId único e cues comparáveis; manter uma única versão de engine por gravação.
+- Continuar retornando Eligible=false e métricas nulas se qualquer gate falhar.
+
+### Testes planejados
+- Caso válido existente permanece válido.
+- Timeline de anotador vazia/inválida => inelegível.
+- IDs de anotador repetidos => contagem insuficiente.
+- Adjudicador com ID ausente ou compartilhado => inelegível.
+- RunId duplicado, identidade de engine incompleta, cues nulos/inválidos => inelegível.
+- Garantir que falhas não geram métricas parciais.
+
+### Arquivos
+- `src/Lyravoxen.Desktop/Services/LyricSyncBenchmarkService.cs`
+- `tests/Lyravoxen.OfflineTests/Program.cs`
+- `docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`
+- Portagem seletiva idêntica na branch Equipe; nenhum XAML/layout, player, Android ou main.
+
+### Critério
+CI completa para SHA exato nas duas variantes; score permanece 92/100. O lote melhora a integridade do gate de avaliação, mas não representa benchmark PT-BR real nem pontos acústicos.
