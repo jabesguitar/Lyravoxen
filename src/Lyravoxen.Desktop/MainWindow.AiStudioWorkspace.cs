@@ -262,7 +262,7 @@ public partial class MainWindow
                 {
                     var job = await mvtClient.GetJobAsync(mvtJobId);
                     mvtStatus.Text = "Tarefa " + job.Id + " | Estado: " + job.Status + " | " + job.Message;
-                    if (job.Status is "completed" or "failed" or "cancelled")
+                    if (job.Status is "done" or "failed" or "cancelled")
                     {
                         mvtRefresh.IsEnabled = false;
                         mvtCancel.IsEnabled = false;
