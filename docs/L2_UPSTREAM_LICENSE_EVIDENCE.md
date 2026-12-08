@@ -115,3 +115,12 @@ A API oficial de Releases do GitHub para tag 2026.1124.1811 informa:
 - LICENSE no tag: blob Git SHA-1 f288702d2fa16d3cdf0035b15a9fcbc552cd88e7, texto GPL-3.0.
 
 O workflow deve comparar tamanho e SHA-256 do ZIP com os valores acima antes de extrair; exigir LICENSE no diretório extraído e validar que corresponde ao arquivo upstream fixado. Se qualquer verificação falhar, bloquear o pacote de release, não apenas emitir warning. Preservar os avisos GPL e registrar a origem/commit no THIRD_PARTY_NOTICES. A mudança no workflow foi pré-registrada como L6, mas ainda não foi aplicada para não cancelar os runs U4a em andamento.
+
+
+## L2d — dataset de treinamento Wav2Vec2 / Common Voice (08/12/2026)
+
+- O model card do Wav2Vec2 PT declara treino/validação com Common Voice 6.1.
+- A documentação oficial Mozilla Common Voice informa que datasets de idioma são disponibilizados sob CC0-1.0, salvo exceção específica indicada para dataset de domínio. A página de direitos confirma a dedicação CC0 das gravações/textos.
+- Fontes oficiais: https://common-voice.github.io/common-voice-docs/en/datasets/ e https://common-voice.github.io/common-voice-docs/en/datasets/data-rights/.
+- Para este checkpoint, registrar a proveniência do dataset de treino como Common Voice 6.1 / pt / CC0-1.0 declarado pela política oficial; preservar a identificação no catálogo. A licença do modelo treinado continua sendo Apache-2.0 conforme metadata do publisher, sem substituir a licença do dataset.
+- Ainda falta arquivar a página/metadata da versão histórica 6.1 e confirmar se algum subset/domain-specific usado pelo treinamento tinha licença diferente. Status dataset: provisoriamente CC0-1.0, pendente confirmação da revisão histórica exata.
