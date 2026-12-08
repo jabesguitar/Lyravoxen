@@ -30,6 +30,9 @@ class AiModelManifestTest {
         minimumSdk = minimumSdk,
         recommendedRamBytes = ramBytes,
         quantized = quantized,
+        vocabularyFingerprint = "b".repeat(64),
+        classCount = 500,
+        blankId = 0,
         productionApproved = approved
     )
 
