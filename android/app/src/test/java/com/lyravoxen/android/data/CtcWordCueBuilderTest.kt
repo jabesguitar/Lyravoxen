@@ -46,7 +46,7 @@ class CtcWordCueBuilderTest {
             spans = listOf(
                 CtcTokenSpan(1, 0, 1, 0.9f),
                 CtcTokenSpan(2, 1, 2, 0.8f),
-                CtcTokenSpan(CtcViterbiAligner.STAR_TOKEN_ID, 2, 5, 0.7f),
+                CtcTokenSpan(CtcViterbiAligner.STAR_TOKEN_ID, 2, 5, 0.7f, -0.3f),
                 CtcTokenSpan(3, 5, 6, 0.9f),
                 CtcTokenSpan(4, 6, 7, 0.8f)
             ),
@@ -90,7 +90,7 @@ class CtcWordCueBuilderTest {
     @Test
     fun rejectsInvalidFrameDurationAndOverlappingTokenTimeline() {
         val alignment = CtcAlignmentResult(
-            spans = listOf(CtcTokenSpan(1, 0, 10, 0.8f), CtcTokenSpan(2, 2, 12, 0.8f)),
+            spans = listOf(CtcTokenSpan(1, 0, 10, 0.8f, -0.2f), CtcTokenSpan(2, 2, 12, 0.8f, -0.2f)),
             totalLogProbability = -1.0f,
             backpointerBytes = 1
         )
