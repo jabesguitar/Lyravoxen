@@ -19,6 +19,7 @@ public sealed class AiEngineUpdateCatalogService
     private static readonly HttpClient Http = CreateClient();
     public static IReadOnlyList<AiEngineSource> Sources { get; } = new[]
     {
+        new AiEngineSource("qwen3-asr", "Qwen3-ASR + ForcedAligner", "QwenLM/Qwen3-ASR", "ASR multilíngue para fala/música/canto e alinhamento forçado com timestamps; candidato PT-BR", "Código Apache-2.0; revisar licenças dos pesos e testar canto/português brasileiro antes de produção"),
         new AiEngineSource("mvocaltoolkit", "mVocalToolkit", "Megageorgio/mVocalToolkit", "API local modular: WhisperX, SOFA, HubertFA, TIFA, VAD, refinamento, separação e catálogo dinâmico de modelos", "Código MIT; revisar licença de cada engine, dataset e peso antes de instalar"),
         new AiEngineSource("usk-maker", "UltraStarKaraokeMaker", "walterfr/UltraStarKaraokeMaker", "Pipeline local Windows de forced alignment, separação vocal, BPM, pitch e editor waveform", "Código MIT; MMS_FA padrão CC-BY-NC, usar outro alinhador ou obter autorização para distribuição comercial"),
         new AiEngineSource("ufpalign", "UFPAlign / FalaBrasil", "falabrasil/ufpalign", "Referência brasileira de alinhamento fonético e fonemas PT-BR", "MIT; upstream documenta Linux apenas, não instalar no Windows sem portar e testar"),
