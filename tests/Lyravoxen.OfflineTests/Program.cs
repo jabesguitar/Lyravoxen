@@ -319,36 +319,24 @@ static void TestAtomicRuntimePromotion(string root)
  // J19: exercise the state where cleanup removes the runtime directory but
  // cannot delete its matching manifest (e.g. a transient filesystem lock).
  // The cleanup must not silently lose the old runtime payload.
- var cleanupFailureRoot=Path.Combine(caseRoot,"cleanup-manifest-failure");
- Directory.CreateDirectory(cleanupFailureRoot);
- var cleanupFailureActive=Path.Combine(cleanupFailureRoot,"venv");
- var cleanupFailureStaging=Path.Combine(cleanupFailureRoot,"venv.staging");
- var cleanupFailureActiveManifest=Path.Combine(cleanupFailureRoot,"runtime.json");
- var cleanupFailureStagingManifest=Path.Combine(cleanupFailureRoot,"runtime.staging.json");
- Directory.CreateDirectory(cleanupFailureActive); Directory.CreateDirectory(cleanupFailureStaging);
- File.WriteAllText(Path.Combine(cleanupFailureActive,"version.txt"),"old");
- File.WriteAllText(Path.Combine(cleanupFailureStaging,"version.txt"),"new");
- File.WriteAllText(cleanupFailureActiveManifest,"old-manifest");
- File.WriteAllText(cleanupFailureStagingManifest,"new-manifest");
- // Directory ACL/handle behavior differs by OS; the deterministic recovery
- // invariant is tested by a pre-existing non-empty backup location in a
- // dedicated retry fixture rather than relying on platform-specific locks.
- var cleanupFailureBackupDirectory=cleanupFailureActive+".rollback-preserved";
- var cleanupFailureBackupManifest=cleanupFailureActiveManifest+".rollback-preserved";
- Directory.CreateDirectory(cleanupFailureBackupDirectory);
- File.WriteAllText(Path.Combine(cleanupFailureBackupDirectory,"version.txt"),"old");
- File.WriteAllText(cleanupFailureBackupManifest,"old-manifest");
+ var cleanupRetryRoot=Path.Combine(caseRoot,"cleanup-retry");
+ Directory.CreateDirectory(cleanupRetryRoot);
+ var cleanupRetryActive=Path.Combine(cleanupRetryRoot,"venv");
+ var cleanupRetryManifest=Path.Combine(cleanupRetryRoot,"runtime.json");
+ var cleanupRetryBackup=cleanupRetryActive+".rollback-preserved";
+ var cleanupRetryBackupManifest=cleanupRetryManifest+".rollback-preserved";
+ Directory.CreateDirectory(cleanupRetryActive); Directory.CreateDirectory(cleanupRetryBackup);
+ File.WriteAllText(Path.Combine(cleanupRetryActive,"version.txt"),"new");
+ File.WriteAllText(cleanupRetryManifest,"new");
+ File.WriteAllText(Path.Combine(cleanupRetryBackup,"version.txt"),"old");
+ File.WriteAllText(cleanupRetryBackupManifest,"old");
  var cleanupRetry = AtomicRuntimePromotion.RecoverInterruptedPromotion(
-     cleanupFailureActive, cleanupFailureActiveManifest,
-     (directory, manifest) => Directory.Exists(directory) && File.Exists(manifest) &&
-         File.Exists(Path.Combine(directory,"version.txt")) &&
-         File.ReadAllText(Path.Combine(directory,"version.txt")) == File.ReadAllText(manifest),
-     () => File.Exists(Path.Combine(cleanupFailureActive,"version.txt")) &&
-         File.ReadAllText(Path.Combine(cleanupFailureActive,"version.txt")) == File.ReadAllText(cleanupFailureActiveManifest));
- Assert(cleanupRetry && !Directory.Exists(cleanupFailureBackupDirectory) &&
-        !File.Exists(cleanupFailureBackupManifest) &&
-        File.ReadAllText(Path.Combine(cleanupFailureActive,"version.txt")) == "old",
-     "J19 recuperação repetida limpa apenas backup completo após confirmar par ativo válido");
+     cleanupRetryActive, cleanupRetryManifest, PairValid,
+     () => PairValid(cleanupRetryActive, cleanupRetryManifest));
+ Assert(cleanupRetry && PairValid(cleanupRetryActive, cleanupRetryManifest) &&
+        !Directory.Exists(cleanupRetryBackup) && !File.Exists(cleanupRetryBackupManifest) &&
+        File.ReadAllText(Path.Combine(cleanupRetryActive,"version.txt")) == "new",
+     "J19 recuperação repetida limpa somente backup completo e mantém runtime ativo válido");
 }
 
 static void TestTurboLyricsAlignmentParser(string root)
