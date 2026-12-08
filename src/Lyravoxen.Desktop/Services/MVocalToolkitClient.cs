@@ -100,7 +100,7 @@ public sealed class MVocalToolkitClient
         if (string.IsNullOrWhiteSpace(jobId) || jobId.Length > 128)
             throw new ArgumentException("Identificador de tarefa inválido.", nameof(jobId));
         using var response = await _http.PostAsync(new Uri(_baseUri, "jobs/" + Uri.EscapeDataString(jobId) + "/cancel"),
-            content: null, token).ConfigureAwait(false);
+            null, token).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
     }
 
