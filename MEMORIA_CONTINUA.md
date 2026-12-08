@@ -5169,3 +5169,22 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - J15 proposto: adicionar ao job Windows build, imediatamente após Setup .NET/Restore ou antes do publish, `dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj -c Release`, com nome explícito de passo. Isso exercita System.IO directory/file moves, rollback e quarentena em Windows/NTFS. Não alterar produção, XAML, player, layout ou timeline.
 - Fazer alteração primeiro nesta branch por commit documental; depois implementar em cada branch oficial sequencialmente, aguardando CI de uma antes de iniciar a outra por causa de concurrency cancel-in-progress=true. Validar Windows build e os três artefatos em ambas; o teste Ubuntu existente permanece.
 - Não elevar score musical (permanece 92/100). Nenhum corpus cantado PT-BR adjudicado nem teste físico Windows/Holyrics foi realizado.
+
+ 
+## J15 concluído — teste transacional Windows/NTFS (08/12/2026)
+- Equipe: commit testado `05809678cb8dd39b5247872c4c30f927e54af3da`; Windows build #2968/run `48029447662`: COMPLETED/SUCCESS. Jobs `cloud-worker-tests` e `build` passaram. O passo `Run transactional offline tests on Windows` foi concluído SUCCESS no runner Windows; build, ZIP portable e installer também passaram.
+- Artefatos Equipe: Windows ID `16154117413`, 88,109,541 bytes, SHA-256 `937496c2e1daa86102c9a152d6cf5e4f5c2ddd43526c0888ffec4b921979ab94`; portable ID `16153863256`, 88,107,268 bytes, SHA-256 `d6795c5f2df5f27f0ee2746869bbc6ce68206088e41479ce546bd68bfdb46dc3`; installer ID `16153258365`, 62,620,460 bytes, SHA-256 `5ebd5d9f287a33214309bf81b2ffa59092f8b59c102b7ef1e566b1d4300c6d04`.
+- Principal: commit testado `398b7cf3aa263b0a5ad43e1dd6ff95160cb0f488`; Windows build #2969/run `48029455658`: COMPLETED/SUCCESS. Jobs `cloud-worker-tests` e `build` passaram. O passo `Run transactional offline tests on Windows` foi concluído SUCCESS no runner Windows; build, ZIP portable e installer também passaram.
+- Artefatos Principal: Windows ID `16153799377`, 88,082,268 bytes, SHA-256 `823ebef5a1fc6b4c48416e71fc5fc2ce0718eb0210e9b6d199216b8bbb3f1a0c`; installer ID `16153512672`, 62,600,687 bytes, SHA-256 `208dfe586eef19e0fd09aea42417e5f268180d794004dcf4d4f1c3ceb6177e01`; portable ID `16152688773`, 88,082,426 bytes, SHA-256 `830b3055fa51e1ddf4458cf0bbb38066d3387aa2fd6e6bc41b97f96496fda5ae`.
+- Todos os seis artefatos estavam não expirados, com expiração em 2027-03-08. J15 aprovado nas duas variantes; a execução Windows comprovou os mesmos testes transacionais no NTFS, além da execução Ubuntu.
+- Nenhum XAML, layout, serviço de produção, player ou timeline foi alterado em J15.
+
+## J16 — pré-registro: cenários adversariais de recuperação transacional
+- Meta: ampliar a cobertura de `AtomicRuntimePromotion.RecoverInterruptedPromotion` antes de alterar seu comportamento; exercitar casos de backups múltiplos e pareamento/situação parcial.
+- Testes planejados em `tests/Lyravoxen.OfflineTests/Program.cs`, portados para ambas as branches:
+  1. sufixos `.rollback-<id>` diferentes entre diretório e manifesto não podem ser combinados; manter os dois intactos;
+  2. quando há múltiplos pares, um backup recente inválido deve ser ignorado e um par mais antigo válido deve ser restaurado;
+  3. com runtime ativo válido, limpar somente pares completos correspondentes e preservar manifesto órfão sem diretório;
+  4. quando todos os pares são inválidos, não apagar runtime ativo, backups nem manifestos.
+- Invariantes: nunca inventar par pelo nome; nunca descartar a única cópia íntegra; não alterar código de produção nem layouts neste lote. Se qualquer teste revelar comportamento incorreto, documentar a evidência e planejar a correção mínima como lote separado.
+- Gate: OfflineTests Ubuntu e Windows/NTFS, jobs completos nas duas variantes, build Windows e seis artefatos. Sem avanço no score musical (permanece 92/100).
