@@ -26,6 +26,67 @@ if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
     return;
 }
 
+
+static void TestTurboLyricsAlignmentParser(string root)
+{
+    var audio = Path.Combine(root, "turbo-lyrics-fixture.wav");
+    File.WriteAllBytes(audio, MakeWav());
+    var lyrics = "Graça e paz\nSanto, Santo";
+    var payload = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        engine = "turbo-lyrics",
+        version = "0.1.0",
+        audio_path = audio,
+        data = new
+        {
+            gate = new { passed = true, reasons = Array.Empty<string>(), metrics = new { mean_score = 0.91 } },
+            vad = new { duration_s = 4.0 }
+        },
+        words = new[]
+        {
+            new { word = "Graça", start = 0.10, end = 0.45, score = 0.93 },
+            new { word = "e", start = 0.55, end = 0.70, score = 0.90 },
+            new { word = "paz", start = 0.78, end = 1.10, score = 0.92 },
+            new { word = "Santo", start = 2.00, end = 2.35, score = 0.89 },
+            new { word = "Santo", start = 2.50, end = 2.85, score = 0.88 }
+        }
+    });
+    var preview = TurboLyricsAlignmentParser.Parse(payload, lyrics, audio, 4.0);
+    Assert(preview.GatePassed && preview.LexicallyMatched && preview.AudioIdentityMatched &&
+           preview.TimelineValid && preview.CanApply && preview.NeedsReview,
+        "B1 turbo-lyrics accepts a gated, exact PT-BR word sequence as review-only candidate");
+    Assert(preview.Words.Count == 5 && preview.Words[0].Text == "Graça" &&
+           preview.Words[3].Text == "Santo" && preview.Words[4].Text == "Santo",
+        "B1 turbo-lyrics preserves diacritics and repeated chorus occurrences in source order");
+    Assert(Math.Abs(preview.Words[0].AlignmentScore!.Value - 0.93) < 0.0001 &&
+           preview.Words[0].Confidence == 1.0,
+        "B1 separates exact lexical match from raw CTC acoustic score");
+
+    var wrongAudio = TurboLyricsAlignmentParser.Parse(payload, lyrics, Path.Combine(root, "different.wav"), 4.0);
+    Assert(!wrongAudio.AudioIdentityMatched && !wrongAudio.CanApply && wrongAudio.NeedsReview,
+        "B1 rejects a result whose audio identity does not match the selected recording");
+
+    var rejectedGateJson = payload.Replace("\"passed\":true", "\"passed\":false", StringComparison.Ordinal);
+    var rejectedGate = TurboLyricsAlignmentParser.Parse(rejectedGateJson, lyrics, audio, 4.0);
+    Assert(!rejectedGate.GatePassed && !rejectedGate.CanApply && rejectedGate.NeedsReview,
+        "B1 keeps a failed engine quality gate blocked from application");
+
+    var mismatchLyrics = TurboLyricsAlignmentParser.Parse(payload, "Graça e amor\nSanto Santo", audio, 4.0);
+    Assert(!mismatchLyrics.LexicallyMatched && !mismatchLyrics.CanApply &&
+           mismatchLyrics.Issues.Any(issue => issue.Contains("letra", StringComparison.OrdinalIgnoreCase)),
+        "B1 blocks lexical mismatch instead of silently shifting words");
+
+    var outOfRangeJson = payload.Replace("\"end\":2.85", "\"end\":4.25", StringComparison.Ordinal);
+    var outOfRange = TurboLyricsAlignmentParser.Parse(outOfRangeJson, lyrics, audio, 4.0);
+    Assert(!outOfRange.TimelineValid && !outOfRange.CanApply,
+        "B1 rejects word intervals beyond the physical audio duration");
+
+    var overlapJson = payload.Replace("\"start\":0.55", "\"start\":0.30", StringComparison.Ordinal);
+    var overlap = TurboLyricsAlignmentParser.Parse(overlapJson, lyrics, audio, 4.0);
+    Assert(!overlap.TimelineValid && !overlap.CanApply,
+        "B1 rejects non-monotonic or materially overlapping CTC intervals");
+}
+
 static void TestVocalStemManifestValidator(string root)
 {
     var sourceDir = Path.Combine(root, "stem-validator-source");
@@ -798,6 +859,7 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
 }
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
+TestTurboLyricsAlignmentParser(root);
 TestVocalStemManifestValidator(root);
 var media = Path.Combine(root, "Media");
 Directory.CreateDirectory(root);
