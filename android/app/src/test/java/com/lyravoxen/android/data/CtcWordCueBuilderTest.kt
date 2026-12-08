@@ -7,7 +7,7 @@ import org.junit.Test
 
 class CtcWordCueBuilderTest {
     private fun spans(tokens: IntArray) = tokens.mapIndexed { index, token ->
-        CtcTokenSpan(token, index, index + 1, 0.8f)
+        CtcTokenSpan(token, index, index + 1, 0.8f, -0.2f)
     }
 
     @Test
@@ -37,7 +37,7 @@ class CtcWordCueBuilderTest {
         assertEquals(0.64, result.cues[1].startSeconds, 0.0001)
         assertEquals("chorus-2", result.cues[1].occurrenceId)
         assertEquals("lead", result.cues[1].layer)
-        assertEquals(0.8, result.cues[0].alignmentScore!!, 0.0001)
+        assertEquals(-0.2, result.cues[0].alignmentScore!!, 0.0001)
     }
 
     @Test
