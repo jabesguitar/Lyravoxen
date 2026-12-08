@@ -1,3 +1,14 @@
+## 08/12/2026 — N6: sincronização autônoma multi-IA (Principal)
+
+- Pedido do usuário: sincronização manual de palavras/timestamps não deve ser fluxo normal; a IA deve orquestrar engines, detectar divergências, reprocessar e refinar automaticamente, sem inventar resultado quando faltar evidência.
+- Principal #3054 / run 48168007266 / SHA 8dcf925f11f7984bcf05213be8b9834dd0d7fbe1: cloud-worker-tests e build SUCCESS; artefatos Windows x64, portable e installer verificados.
+- Equipe #3055 / run 48168097109 / SHA 759eb31871e25151819215dc9b68c74ec3b272c9: cloud-worker-tests e build SUCCESS; artefatos Windows x64, portable e installer verificados.
+- N5: falha #3052 Principal e #3053 Equipe foi igualdade exata de double em 50 ms; correção tolerante <0.001 ms passou nos runs #3054/#3055. Teste sintético não demonstra precisão acústica.
+- Auditoria: LyricEngineShadowRouter permanece shadow-only (EffectiveCues originais e NeedsReview=true); VocalAlignmentComparisonService apenas compara timelines prontas; parsers mVocalToolkit/Turbo-Lyrics são review-only. Não há orquestração e promoção automática comprovadas.
+- Especificação comum registrada em docs/AI_AUTONOMOUS_SYNC_N6_SPEC.md, espelhada nesta branch a partir da Equipe. Documento propõe N6 contrato de evidências, N7 orquestrador, N8 adaptadores, N9 refinamento acústico, N10 seleção calibrada, N11 integração dos quatro fluxos, N12 UI não-manual, N13 corpus/compatibilidade e N14 release.
+- Score musical permanece 92/100. Não pontuar por commits, pesquisa, CI sintética ou documentação.
+- Próxima ação: auditoria final dos pontos de entrada reais e implementação de N6 em ambas as variantes, apenas após confirmar Actions quiescente. Preservar layout left/right, não alterar main, não fazer merge.
+
 
 
 ## CI do Lote C6a — acompanhamento (feature/ai-sync-original-left)
