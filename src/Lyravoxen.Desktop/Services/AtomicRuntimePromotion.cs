@@ -48,14 +48,39 @@ public static class AtomicRuntimePromotion
    if(rollbackErrors.Count>0) throw new AggregateException("A promoção falhou e o rollback encontrou erros; preserve os diretórios .rollback-* para recuperação.",new[]{promotionError}.Concat(rollbackErrors));
    ExceptionDispatchInfo.Capture(promotionError).Throw(); throw;
   }
+  // Rename the complete backup pair into a quarantine namespace before cleanup.
+  // This keeps both original components recoverable if deletion fails midway.
   if(Directory.Exists(backupDirectory) && File.Exists(backupManifest))
   {
+   var cleanupId=Guid.NewGuid().ToString("N");
+   var cleanupDirectory=active+".cleanup-"+cleanupId;
+   var cleanupManifest=activeManifest+".cleanup-"+cleanupId;
+   var movedBackupDirectory=false;
+   var movedBackupManifest=false;
    try
    {
-    Directory.Delete(backupDirectory,true);
-    File.Delete(backupManifest);
+    Directory.Move(backupDirectory,cleanupDirectory);
+    movedBackupDirectory=true;
+    File.Move(backupManifest,cleanupManifest);
+    movedBackupManifest=true;
    }
-   catch { }
+   catch
+   {
+    // Restore names when pair-quarantine could not be completed.
+    if(movedBackupManifest && File.Exists(cleanupManifest) && !File.Exists(backupManifest))
+    {
+     try { File.Move(cleanupManifest,backupManifest); } catch { }
+    }
+    if(movedBackupDirectory && Directory.Exists(cleanupDirectory) && !Directory.Exists(backupDirectory))
+    {
+     try { Directory.Move(cleanupDirectory,backupDirectory); } catch { }
+    }
+   }
+   if(movedBackupDirectory && movedBackupManifest)
+   {
+    try { Directory.Delete(cleanupDirectory,true); } catch { }
+    try { File.Delete(cleanupManifest); } catch { }
+   }
   }
  }
     public static bool RecoverInterruptedPromotion(
@@ -81,22 +106,11 @@ public static class AtomicRuntimePromotion
 
         if (isActiveValid())
         {
-            var cleaned = false;
-            foreach (var backupDirectory in backupDirectories)
-            {
-                var suffix = Path.GetFileName(backupDirectory).Substring(activeName.Length + ".rollback-".Length);
-                var backupManifest = activeManifest + ".rollback-" + suffix;
-                if (!File.Exists(backupManifest))
-                    continue;
-                try
-                {
-                    Directory.Delete(backupDirectory, recursive: true);
-                    File.Delete(backupManifest);
-                    cleaned = true;
-                }
-                catch { }
-            }
-            return cleaned;
+            // An already-valid active runtime is the authoritative copy. Do not delete
+            // rollback material during recovery: a later filesystem failure could remove
+            // one half of the only remaining backup pair. Promotion cleanup quarantines
+            // complete pairs separately; orphan components are retained for manual repair.
+            return false;
         }
 
         // Crash after the old manifest was moved but before the old runtime directory was moved.

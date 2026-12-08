@@ -1,5 +1,12 @@
 
 
+## 08/12/2026 — Divergência Principal/Equipe encontrada em AtomicRuntimePromotion
+
+- #3064 Equipe voltou a falhar em J16 após ajuste de teste. A inspeção direta dos branches identificou causa real: `AtomicRuntimePromotion.cs` não era igual. Equipe ainda apagava backups completos quando `isActiveValid()` retornava true; Principal já preservava rollback material e retornava false.
+- Teste sincronizado sozinho não bastava. Correção: portar implementação segura da Principal para Equipe, preservar material de rollback quando runtime ativo válido, e rodar nova CI. Não tocar N6 contracts nem UI/layout.
+- Esse achado evidencia que a sincronização entre branches precisa comparar serviços funcionais, não só arquivos N6 recém-criados.
+
+
 ## 08/12/2026 — CI 3063: falha antiga J16 identificada e expectativa alinhada à política atual
 
 - Principal run #3063 / 48175078896 falhou no teste pré-existente J16 em TestInterruptedRuntimePromotionRecovery, Program.cs:120. Não falhou no novo N6: o harness encerrou antes de alcançar o teste N6.

@@ -5666,3 +5666,10 @@ Score funcional musical permanece 92/100 (não aumenta por contrato ou testes si
 - O código atual de AtomicRuntimePromotion.RecoverInterruptedPromotion retorna false imediatamente quando isActiveValid() é true, e seu comentário diz expressamente que NÃO remove material de rollback durante recovery para preservar pares em caso de falha de filesystem. A falha era o teste exigir limpeza de staleBackup e staleManifest, comportamento incompatível com a política implementada.
 - Equipe #3062 / 48174984870 estava em andamento no último estado consultado; conferir run/resultado antes do próximo push.
 - Escopo corretivo: somente Program.cs, caso J16 alterado para confirmar false e preservar diretório backup, manifesto e manifesto órfão quando runtime ativo válido. AtomicRuntimePromotion não é alterado. Portar idêntico às duas branches em commit consolidado. N6 provenance gate fica intacto.
+
+
+## 08/12/2026 — Divergência Principal/Equipe encontrada em AtomicRuntimePromotion
+
+- #3064 Equipe voltou a falhar em J16 após ajuste de teste. A inspeção direta dos branches identificou causa real: `AtomicRuntimePromotion.cs` não era igual. Equipe ainda apagava backups completos quando `isActiveValid()` retornava true; Principal já preservava rollback material e retornava false.
+- Teste sincronizado sozinho não bastava. Correção: portar implementação segura da Principal para Equipe, preservar material de rollback quando runtime ativo válido, e rodar nova CI. Não tocar N6 contracts nem UI/layout.
+- Esse achado evidencia que a sincronização entre branches precisa comparar serviços funcionais, não só arquivos N6 recém-criados.
