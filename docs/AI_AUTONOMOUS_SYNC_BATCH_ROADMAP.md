@@ -119,3 +119,10 @@ Iniciar N7.1 + N7.2 em shadow, depois N7.3–N7.5.
 - Tentativas de localizar NAudio 2.2.1 e QRCoder 1.6.0 por refs/repositórios candidatos não retornaram arquivo de licença verificável; manter pending, sem inferir.
 - WebView2, Whisper.net native runtimes, PyAV, numpy, soxr, Hugging Face model checkpoints, Qwen3 weights e Whisper weights ainda exigem revisão individual. O upstream license de uma biblioteca não cobre automaticamente pesos, runtime nativo ou dependências incluídas.
 - Próximo passo: consolidar essas evidências no arquivo L2, continuar coleta de pacotes faltantes e obter metadados NuGet/PyPI/Cargo com hashes e SPDX; manter gate de distribuição fechado.
+
+
+## L2 — evidência de modelos e pesos atualizada (08/12/2026)
+- Qwen3-0.6B-GGUF: revisão exata 8e42d41f70cb6c571f58c3f31bd9287b372d97cc mostra licença Apache-2.0 no model card; arquivo Q4_K_M está presente na revisão. Falta arquivar LICENSE/hash do arquivo realmente baixado.
+- Wav2Vec2 PT: model card informa Apache-2.0; workflow fixa revisão 634ac655299b e o card identifica Common Voice 6.1 como fonte de treino/validação. Licença/proveniência do dataset ainda precisa ser revisada.
+- Whisper ggml-base: o repositório de modelos sandrohanea/whisper.net é marcado model-specific; licença MIT do binding não se transfere automaticamente aos pesos. A licença específica da revisão v4 e atribuição de origem continuam pendentes.
+- Evidências e fontes foram registradas em docs/L2_UPSTREAM_LICENSE_EVIDENCE.md nas duas branches. Nenhum modelo foi baixado ou redistribuído nesta coleta; nenhum status approved foi concedido.
