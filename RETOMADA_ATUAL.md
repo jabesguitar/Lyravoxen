@@ -3736,3 +3736,13 @@ Não abrir retrabalho do mTLS já validado. PR #136 e #89 permanecem draft/sem m
 - PR #146 AI-02: branch `feature/android-ai-corpus-integrity-j21`, HEAD atualizado após correção #769dbd; run #918 em andamento.
 - PR #147 AI-03: branch `feature/android-ai-runtime-safety-j19-j20`, HEAD #3381e6; run #919 em andamento.
 - Runs antigos #915/#916/#917 validam SHAs anteriores; não usar como validação dos HEADs atuais.
+
+
+
+## Status de execução — AI-01/02/03 (08/12/2026)
+
+- AI-01 / SYNC-J23 PR #145: CI #914 SUCCESS, 379 unitários +126 instrumentados =505/505, APK 18.060.679 bytes, SHA-256 d50329fb079e6e3a9c7f2220a577ff8e9f5b6fe3636ad8f1bcbfd011b69f0475. Foundation validada; integração acústica ainda não.
+- AI-02 / PR #146: latest HEAD 769dbdc199489c1b448210261c673c4cdd587484; run #918/48096935178 IN_PROGRESS. Run #916 anterior falhou em um teste de token com hífen; correção adicionou validação do espaço produzido pela normalização. Aguardar #918.
+- AI-03 / PR #147: latest HEAD 3381e6460bad1dd51f408434c7931068cb11ac46; run #919/48096942789 IN_PROGRESS. Foundation de leases/path guard/promoção/rollback ainda não validada.
+- Run #915 valida SHA antigo do PR #146 e não substitui #918; run #917 valida SHA antigo do PR #147 e não substitui #919.
+- Progresso funcional oficial continua 62,25%; não atribuir pontos até integração e aceite ponderado.
