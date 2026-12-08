@@ -18,7 +18,9 @@ data class AiPreparationRequest(
     val priority: AiPreparationPriority,
     val recordingFingerprint: String? = null,
     val lyricsRevision: String? = null,
-    val sourceKey: String? = null
+    val sourceKey: String? = null,
+    /** Bypasses the persistent cache without creating a separate single-flight identity. */
+    val force: Boolean = false
 ) {
     init {
         require(videoId.isNotBlank()) { "Video ID is required." }
@@ -73,7 +75,8 @@ class AiPreparationCoordinator(
     private val scope: CoroutineScope,
     private val pipeline: AiPreparationPipeline,
     private val statusFeed: AiPreparationStatusFeed,
-    private val maxConcurrentJobs: Int = 2
+    private val maxConcurrentJobs: Int = 2,
+    private val cache: AiPreparationOutcomeCache? = null
 ) : AutoCloseable {
     private enum class JobState { Queued, Running }
 
@@ -111,10 +114,15 @@ class AiPreparationCoordinator(
             val existing = pending[key]
             if (existing != null) {
                 existing.waiters++
+                val shouldPromote = request.priority.weight < existing.priority.weight
+                val promotedPriority = if (shouldPromote) request.priority else existing.priority
+                existing.request = existing.request.copy(
+                    priority = promotedPriority,
+                    force = existing.request.force || request.force
+                )
                 if (existing.state == JobState.Queued) {
-                    if (request.priority.weight < existing.priority.weight) {
+                    if (shouldPromote) {
                         queue.remove(existing)
-                        existing.request = existing.request.copy(priority = request.priority)
                         queue.add(existing)
                     }
                     publishStatus(existing, AiPreparationStage.Queued, "Preparation request joined the queued shared job.")
@@ -180,13 +188,24 @@ class AiPreparationCoordinator(
                 }
             } ?: continue
 
+            val cachedOutcome = if (shared.request.force) null else try {
+                cache?.read(shared.request)
+            } catch (_: Exception) {
+                null
+            }
             val execution = scope.async {
                 try {
-                    pipeline.execute(
-                        shared.request,
-                        AiPreparationModePolicy.plan(shared.request.mode)
-                    ) { stage, message ->
-                        publishStatus(shared, stage, message)
+                    if (cachedOutcome != null) {
+                        publishStatus(shared, AiPreparationStage.LookingUpProfile,
+                            "Resultado recuperado do cache privado local.")
+                        cachedOutcome
+                    } else {
+                        pipeline.execute(
+                            shared.request,
+                            AiPreparationModePolicy.plan(shared.request.mode)
+                        ) { stage, message ->
+                            publishStatus(shared, stage, message)
+                        }
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -213,6 +232,26 @@ class AiPreparationCoordinator(
                         stage = AiPreparationStage.Failed,
                         message = "Preparation pipeline returned a non-terminal stage."
                     )
+                }
+                if (cachedOutcome == null &&
+                    terminalOutcome.stage in setOf(AiPreparationStage.Ready, AiPreparationStage.NeedsReview)
+                ) {
+                    publishStatus(shared, AiPreparationStage.Saving, "Salvando resultado positivo no cache privado.")
+                    try {
+                        cache?.write(
+                            shared.request,
+                            terminalOutcome,
+                            when (shared.request.mode) {
+                                AiPreparationMode.Offline -> "local-library"
+                                AiPreparationMode.Online -> "online-catalog"
+                                AiPreparationMode.Hybrid -> "hybrid-lookup"
+                            }
+                        )
+                    } catch (cacheError: Exception) {
+                        publishStatus(shared, AiPreparationStage.Saving,
+                            "Preparação concluída; cache não foi atualizado: " +
+                                (cacheError.message ?: cacheError.javaClass.simpleName))
+                    }
                 }
                 shared.completion.complete(terminalOutcome)
                 publishStatus(shared, terminalOutcome.stage, terminalOutcome.message)

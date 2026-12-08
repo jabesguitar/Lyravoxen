@@ -43,6 +43,9 @@ class LyravoxenAppGraph(context: Context) {
     val desktopCommandReadiness by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { ExternalDesktopCommandReadiness() }
     private val processJob = SupervisorJob()
     private val processScope = CoroutineScope(processJob + Dispatchers.Default)
+    val aiPreparationOutcomeCache by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        AndroidAiPreparationDiskCache(appContext, AI_PREPARATION_ENGINE_VERSION)
+    }
     private var aiPreparationCoordinatorInstance: AiPreparationCoordinator? = null
 
     /** Returns one process-wide coordinator; the first supplied pipeline is retained. */
@@ -52,11 +55,16 @@ class LyravoxenAppGraph(context: Context) {
         aiPreparationCoordinatorInstance ?: AiPreparationCoordinator(
             scope = processScope,
             pipeline = pipeline,
-            statusFeed = aiPreparationStatusFeed
+            statusFeed = aiPreparationStatusFeed,
+            cache = aiPreparationOutcomeCache
         ).also { aiPreparationCoordinatorInstance = it }
     }
     val desktopCommandCoordinator by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         DesktopCommandCoordinator(desktopCommandReadiness, processScope)
     }
     val requestSyncMutex = Mutex()
+
+    private companion object {
+        const val AI_PREPARATION_ENGINE_VERSION = "lyrics-discovery/3"
+    }
 }
