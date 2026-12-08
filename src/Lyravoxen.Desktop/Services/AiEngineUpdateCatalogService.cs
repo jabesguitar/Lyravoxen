@@ -71,7 +71,7 @@ public sealed class AiEngineUpdateCatalogService
             if (CachedSnapshot is not null && DateTimeOffset.UtcNow - CachedSnapshotAt < TimeSpan.FromMinutes(15))
             {
                 progress?.Report("Usando consulta recente (cache de 15 minutos).");
-                return CachedSnapshot;
+                return CachedSnapshot!;
             }
         }
         var results = new List<AiEngineUpdate>();
