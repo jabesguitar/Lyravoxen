@@ -116,7 +116,9 @@ class VocalAlignmentComparisonServiceTest {
     fun normalizesAccentedPortugueseAndRejectsMultipleWords() {
         assertEquals("gloria", VocalAlignmentComparisonService.normalizeToken("Glória!"))
         val multiword = listOf(WordCue(1.0, 1.5, "Glória eterna"))
+        val punctuationSeparated = listOf(WordCue(1.0, 1.5, "Glória-eterna"))
         assertFalse(VocalAlignmentComparisonService.compare(multiword, multiword).isComparable)
+        assertFalse(VocalAlignmentComparisonService.compare(punctuationSeparated, punctuationSeparated).isComparable)
     }
 
     @Test
