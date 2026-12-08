@@ -154,3 +154,38 @@ A leitura atual dos READMEs mostrou que Dextop 1.5+ possui runtime privilegiado 
 - Não empacotar pesos no APK universal. Fazer download opcional para armazenamento privado, por ABI/variante quando aplicável, com manifest, hash, tamanho, TTL e rollback.
 - Não incluir pesos CC-BY-NC, GPL ou com licença desconhecida. Conversão ONNX/quantização não altera a licença original dos pesos.
 
+
+
+## 8. Busca adicional de modelos PT-BR CTC e singing — 08/12/2026
+
+### jvscribe — candidato técnico de ASR, bloqueado por licença
+- Model card: https://huggingface.co/paulohenriquevn/jvscribe
+- Zipformer-CTC PT-BR dedicado, 64M parâmetros, INT8, ONNX, CPU; modelo oficial `model.int8.onnx` ~68 MB, vocabulário BPE de 500 tokens e arquivo `model_card.json` com SHA/fingerprint. Entrada fbank 80-bin/16 kHz. Fonte: https://huggingface.co/paulohenriquevn/jvscribe
+- Resultado declarado: WER 15,99%, CER 7,30%, RTFx 40× em Intel i7 12-core/FLEURS PT-BR; não é benchmark Android e não é canto. O modelo é não-causal, portanto streaming exige janela deslizante e reprocessamento.
+- Bloqueio crítico: licença `inherited-from-training-corpora`; o próprio autor informa que os termos de redistribuição não foram formalmente apurados e proíbe redistribuição/uso comercial até revisar os corpora. Não baixar para produção, não embarcar e não converter como contorno.
+- Decisão: manter apenas como referência técnica/benchmark offline se a licença for resolvida. Não está aprovado para APK comercial.
+
+### SingAlign — qualidade de canto, mas pesos não redistribuíveis comercialmente
+- Model card: https://huggingface.co/pymaster/SingAlign
+- Ferramenta de forced alignment específica para canto, com checkpoints HubertFA em torno de 54 MB; os checkpoints publicados consultados são mandarim e inglês, sem PT-BR.
+- Os pesos são CC-BY-NC-SA-4.0 por causa de GTSinger e outros corpora; não podem ser usados/distribuídos em produto comercial. A licença do código do toolkit é separada da licença dos pesos.
+- Decisão: estudar algoritmo, métricas, pipeline de validação e engenharia do modelo; não embarcar/copiar pesos. Fonte: https://huggingface.co/pymaster/SingAlign
+
+### QuartzNet PT-BR CTC — licença permissiva, mas vocabulário incompleto
+- Model card: https://huggingface.co/ottema/stt_pt_quartznet15x5_ctc_small
+- Apache-2.0, fine-tune PT-BR com ~253 h CORAA; export ONNX disponível. O cartão reporta WER 29,47% em Common Voice PT e 36,63% em CORAA; o vocabulário tem somente 36 caracteres e não suporta `â`, `ô`, `ú`, `à`.
+- O preprocessor de áudio ainda é separado do ONNX e o benchmark publicado é x86_64, não Android nem canto.
+- Decisão: não usar para letra final ou alinhamento PT-BR com acentuação completa; pode servir como baseline acadêmico, não como modelo de produção.
+
+### Parakeet TDT pt-BR — qualidade de fala, custo alto para Android antigo
+- Model card ONNX: https://huggingface.co/alefiury/parakeet-tdt-v3-ptBR-30s-onnx
+- CC-BY-4.0, fine-tune PT-BR sobre Parakeet TDT 0.6B. A versão int8 declarada soma ~0,67 GB; fp32 ~2,5 GB. Benchmarks publicados são fala (preparada/conversacional) em Xeon, não canto nem celular.
+- Decisão: não incluir na variante leve nem usar como aligner; considerar apenas como candidato ASR avançado em dispositivo de alta memória depois de licença/ABI/RAM/temperatura validadas.
+
+### Decisão consolidada de modelos
+1. Para letra conhecida, manter o CTC Viterbi com token STAR e procurar um encoder acústico PT-BR treinado/validado em canto. Nenhum peso encontrado passou todos os gates.
+2. Para letra desconhecida, jvscribe é tecnicamente interessante (68 MB/64M), mas está bloqueado por licença de corpora. Não usar até liberação documental.
+3. SingAlign confirma que singing alignment é tecnicamente viável com modelos pequenos (~54 MB), mas seus pesos publicados são NC-SA e não PT-BR; usar como referência de métricas/arquitetura, não de peso.
+4. QuartzNet tem Apache-2.0 mas vocabulário PT-BR incompleto; Parakeet é grande e treinado para fala.
+5. O catálogo de produção continua vazio. Não mudar esse estado por causa de métricas de fala, benchmarks x86 ou nomes de licença incompletos.
+
