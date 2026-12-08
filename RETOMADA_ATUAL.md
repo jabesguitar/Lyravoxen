@@ -2447,3 +2447,11 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - J19 continua aguardando CI terminal no run #2985 (`48079373188`), SHA `e17c65ed855d5f35a8b17ed34eedddc9da30f198`; gates C# offline, static, IA parity, source assets, WhisperX evaluator e Cloudflare worker passaram; instalação Playwright Chromium ainda estava ativa e testes de formulário/remote page pendentes.
 - Não disparar novos pushes até concluir #2985 porque a branch usa `cancel-in-progress: true`.
 - J20 pré-registrado em MEMORIA_CONTINUA.md: revisar propriedade do RuntimeGate em cancelamento/erro, serialização de alinhamento vs preparação, integridade/fingerprint do modelo e rejeição de path traversal. Manter escopo sem UI/layout/player.
+
+
+## Estado J19 — retenção de rollback fail-safe (08/12/2026)
+- Além da proteção na promoção, agora `RecoverInterruptedPromotion` não apaga backup quando runtime ativo é válido. Isso reduz risco de perda do payload antigo por falha entre exclusões.
+- Código: `7e63def15d8487c3a71f6d3d7489c72457a4030d`; teste da retenção: `d44fce129c936df424ddb695f1646d754402856b`; memória cronológica em `MEMORIA_CONTINUA.md` seção J19.
+- Último CI terminal antes dessas alterações: #2984 falhou por `PairValid` fora de escopo; #2985 (SHA `e17c65e`) passou Ubuntu e NTFS, mas foi substituído por pushes posteriores antes de completar build/artefatos.
+- HEAD de código atual `d44fce1`; HEAD documental após este registro. Próxima ação obrigatória: aguardar a CI disparada pelo último commit de código; conferir Ubuntu, NTFS, build, timeline, artefatos Windows/ZIP/installer. Branch é `feature/ai-sync-original-left`; nenhuma alteração em `main`.
+- Política agora mantém backups íntegros quando ativo já é válido. Isso pode acumular espaço; retenção/expurgo seguro é pendente. Não existe ainda teste de fault injection entre exclusões; J19 não deve ser chamado de totalmente concluído até uma decisão/teste específico ou documentar explicitamente este limite.
