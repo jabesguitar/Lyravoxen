@@ -20,6 +20,10 @@ data class AiPreparationLookupPlan(
 
 /** Explicit network policy: Offline can never fall through to an online lookup. */
 object AiPreparationModePolicy {
+    /**
+     * Mirrors the Windows coordinator: Online disables local lyric discovery, not local
+     * validated-profile lookup. A profile may be reused only after exact fingerprint/revision checks.
+     */
     fun plan(mode: AiPreparationMode): AiPreparationLookupPlan = when (mode) {
         AiPreparationMode.Offline -> AiPreparationLookupPlan(
             allowLocalLyricsLookup = true,
