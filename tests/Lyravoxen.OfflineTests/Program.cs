@@ -942,8 +942,59 @@ var benchmarkResult = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
 Assert(benchmarkResult.Eligible && benchmarkResult.ExecutionCount == 2 &&
     benchmarkResult.MedianLatencyMilliseconds == 150 &&
     benchmarkResult.MaximumLatencyMilliseconds == 200 &&
-    benchmarkResult.LexicalPrecision == 1 && benchmarkResult.LexicalCoverage == 1,
+    benchmarkResult.LexicalPrecision == 1 && benchmarkResult.LexicalCoverage == 1 &&
+    benchmarkResult.IndependentAnnotationPairCount == 1 &&
+    benchmarkResult.InterAnnotatorLexicalAgreement == 1 &&
+    benchmarkResult.MedianInterAnnotatorBoundaryDeltaMilliseconds == 0,
     "S1 calculates latency and lexical metrics only with independent annotations, adjudication and repeated runs");
+
+var shiftedHumanCues = benchmarkReference.Select(cue => new WordCue
+{
+    StartSeconds = cue.StartSeconds + 0.05,
+    EndSeconds = cue.EndSeconds + 0.05,
+    Text = cue.Text
+}).ToArray();
+var benchmarkShiftedHumans = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0],
+        benchmarkAnnotations[1] with { Cues = shiftedHumanCues },
+        benchmarkAnnotations[2]
+    }, benchmarkRuns);
+Assert(benchmarkShiftedHumans.Eligible &&
+       benchmarkShiftedHumans.IndependentAnnotationPairCount == 1 &&
+       benchmarkShiftedHumans.MedianInterAnnotatorBoundaryDeltaMilliseconds == 50 &&
+       benchmarkShiftedHumans.P95InterAnnotatorBoundaryDeltaMilliseconds == 50 &&
+       benchmarkShiftedHumans.MaximumInterAnnotatorBoundaryDeltaMilliseconds == 50,
+    "N5 records pairwise human boundary disagreement without suppressing the benchmark");
+
+var benchmarkThreeAnnotators = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0],
+        benchmarkAnnotations[1],
+        new BenchmarkHumanAnnotation("recording-01", "annotator-c", benchmarkReference, false),
+        benchmarkAnnotations[2]
+    }, benchmarkRuns);
+Assert(benchmarkThreeAnnotators.Eligible && benchmarkThreeAnnotators.IndependentAnnotationPairCount == 3,
+    "N5 compares every unordered pair when three independent annotators are available");
+
+var unrelatedHumanCues = new[]
+{
+    new WordCue { StartSeconds = 0.0, EndSeconds = 0.2, Text = "outra" },
+    new WordCue { StartSeconds = 0.3, EndSeconds = 0.5, Text = "melodia" }
+};
+var benchmarkUncomparableHumans = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0],
+        benchmarkAnnotations[1] with { Cues = unrelatedHumanCues },
+        benchmarkAnnotations[2]
+    }, benchmarkRuns);
+Assert(!benchmarkUncomparableHumans.Eligible &&
+       benchmarkUncomparableHumans.Issues.Any(issue => issue.Contains("cannot be compared", StringComparison.OrdinalIgnoreCase)),
+    "N5 rejects a corpus when an independent annotation cannot be compared with the adjudicated reference");
+
 var benchmarkIneligible = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
     new[] { benchmarkAnnotations[0] }, new[] { benchmarkRuns[0] });
 Assert(!benchmarkIneligible.Eligible && !benchmarkIneligible.MedianLatencyMilliseconds.HasValue,
