@@ -5,6 +5,12 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Brush = System.Windows.Media.Brush;
+using Color = System.Windows.Media.Color;
+using Brushes = System.Windows.Media.Brushes;
+using Button = System.Windows.Controls.Button;
+using TextBox = System.Windows.Controls.TextBox;
+using ListBox = System.Windows.Controls.ListBox;
+using ComboBox = System.Windows.Controls.ComboBox;
 using Microsoft.Web.WebView2.Wpf;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
@@ -15,7 +21,6 @@ public partial class MainWindow
 {
     private bool _aiWorkspaceInitialized;
     private readonly AiEngineUpdateCatalogService _aiEngineCatalog = new();
-
     private void OpenAiStudioWorkspace()
     {
         if (_aiWorkspaceInitialized)
