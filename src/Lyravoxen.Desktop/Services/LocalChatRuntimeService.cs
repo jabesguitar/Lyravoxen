@@ -42,6 +42,7 @@ public static class LocalChatRuntimeService
     private static string ModelDirectory => Path.Combine(Root, "models");
     private static string ModelPath => Path.Combine(ModelDirectory, "Qwen3-0.6B-Q4_K_M.gguf");
     private static string HistoryPath => Path.Combine(Root, "history.json");
+    private static string RuntimeHashPath => RuntimeExecutable + ".sha256";
 
     public static bool IsInstalled =>
         File.Exists(RuntimeExecutable) && File.Exists(ModelPath) &&
@@ -57,8 +58,13 @@ public static class LocalChatRuntimeService
         try
         {
             Directory.CreateDirectory(Root);
-            if (!File.Exists(RuntimeExecutable))
+            if (!await IsRuntimeVerifiedAsync(cancellationToken).ConfigureAwait(false))
+            {
+                if (IsRunning) await StopCoreAsync().ConfigureAwait(false);
+                if (Directory.Exists(RuntimeDirectory))
+                    Directory.Move(RuntimeDirectory, RuntimeDirectory + ".invalid-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss"));
                 await InstallRuntimeAsync(progress, cancellationToken).ConfigureAwait(false);
+            }
             if (!await IsModelVerifiedAsync(cancellationToken).ConfigureAwait(false))
                 await InstallModelAsync(progress, cancellationToken).ConfigureAwait(false);
         }
@@ -109,6 +115,11 @@ public static class LocalChatRuntimeService
             Directory.Move(staging, RuntimeDirectory);
             if (!File.Exists(RuntimeExecutable))
                 throw new InvalidDataException("llama-server.exe não foi encontrado após a instalação.");
+            await using (var executableStream = new FileStream(RuntimeExecutable, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 1024, true))
+            {
+                var executableHash = Convert.ToHexString(await SHA256.HashDataAsync(executableStream, token).ConfigureAwait(false)).ToLowerInvariant();
+                await File.WriteAllTextAsync(RuntimeHashPath, executableHash, token).ConfigureAwait(false);
+            }
             progress?.Report(new LocalChatProgress("Runtime llama.cpp instalado e verificado.", RuntimeBytes, RuntimeBytes));
         }
         catch
@@ -211,12 +222,24 @@ public static class LocalChatRuntimeService
         return string.Equals(hash, expectedSha256, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static async Task<bool> IsRuntimeVerifiedAsync(CancellationToken token)
+    {
+        if (!File.Exists(RuntimeExecutable) || !File.Exists(RuntimeHashPath)) return false;
+        var expected = (await File.ReadAllTextAsync(RuntimeHashPath, token).ConfigureAwait(false)).Trim();
+        if (expected.Length != 64 || !expected.All(Uri.IsHexDigit)) return false;
+        await using var stream = new FileStream(RuntimeExecutable, FileMode.Open, FileAccess.Read, FileShare.Read,
+            1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        var actual = Convert.ToHexString(await SHA256.HashDataAsync(stream, token).ConfigureAwait(false)).ToLowerInvariant();
+        return string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static Task<bool> IsModelVerifiedAsync(CancellationToken token) =>
         VerifyFileAsync(ModelPath, null, ModelSha256, token);
 
     public static async Task StartAsync(CancellationToken token = default)
     {
-        if (!IsInstalled)
+        if (!await IsRuntimeVerifiedAsync(token).ConfigureAwait(false) ||
+            !await IsModelVerifiedAsync(token).ConfigureAwait(false))
             throw new InvalidOperationException("Instale e verifique o motor e o modelo local antes de iniciar o chat.");
 
         await Gate.WaitAsync(token).ConfigureAwait(false);
