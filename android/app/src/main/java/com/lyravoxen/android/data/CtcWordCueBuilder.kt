@@ -40,7 +40,7 @@ object CtcWordCueBuilder {
             if (word.isEmpty()) return
             val start = timeOffsetSeconds + wordStartFrame * frameDurationSeconds
             val end = timeOffsetSeconds + wordEndFrame * frameDurationSeconds
-            val alignmentScore = (scoreTotal / scoreCount).coerceIn(0.0, 1.0)
+            val alignmentScore = scoreTotal / scoreCount
             cues += WordCue(
                 startSeconds = start,
                 endSeconds = end,
@@ -62,7 +62,9 @@ object CtcWordCueBuilder {
             if (span.startFrame < 0 || span.startFrame < previousEndFrame ||
                 span.endFrameExclusive <= span.startFrame ||
                 !span.meanPathProbability.isFinite() ||
-                span.meanPathProbability !in 0.0f..1.0f
+                span.meanPathProbability !in 0.0f..1.0f ||
+                !span.meanPathLogProbability.isFinite() ||
+                span.meanPathLogProbability > 1.0e-3f
             ) {
                 errors += "Alignment contains an invalid token span or score."
                 return CtcWordCueBuildResult(false, emptyList(), errors)
@@ -87,7 +89,7 @@ object CtcWordCueBuilder {
             if (wordStartFrame < 0) wordStartFrame = span.startFrame
             wordEndFrame = span.endFrameExclusive
             word.append(symbol)
-            scoreTotal += span.meanPathProbability.toDouble()
+            scoreTotal += span.meanPathLogProbability.toDouble()
             scoreCount++
         }
         flushWord()
