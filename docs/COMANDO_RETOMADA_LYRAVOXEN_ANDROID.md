@@ -2409,3 +2409,11 @@ PRÓXIMAS AÇÕES:
 
 MÉTRICA: Android global oficialmente 62,25%; DeX sem percentual oficial. Não transferir o percentual Android para DeX. Não creditar commits, PRs, documentação ou CI isolada; só pesos oficiais e gates funcionais completos.
 ```
+
+
+
+## AI-06/AI-07 — último estado auditado — 08/12/2026
+- PR #149 / CI #940 SUCCESS, SHA 6387993df2dbe2def28401fd75f5a7d963480361: 413 unitários +126 instrumentados =539/539; APK 18.093.444 bytes; SHA-256 da00023e0eed322f6a0ff0ef7b5fc52066d8dafffb91069ddd3c61e11e893533. Artifact APK 16184984878; reports 16186339251.
+- PR #150 / CI #941: compile/unit SUCCESS; instrumentação em andamento; não fazer push no branch #150 até o run terminar.
+- Próximo passo obrigatório: baixar e auditar XML/APK/hash do #941; depois AI-08 cache persistente e AI-09 pipeline local-first.
+- Progresso oficial Android permanece 62,25%; DeX sem percentual oficial. Não atribuir pontos automáticos ao PR #149 sem reconciliação do checklist e integração funcional.
