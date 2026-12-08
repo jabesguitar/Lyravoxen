@@ -223,7 +223,7 @@ pathlib.Path(sys.argv[1]).write_text(result.stdout, encoding="utf-8")
             if (manifest is null ||
                 manifest.SourceCommit != SourceCommit ||
                 manifest.ModelRepository != ModelRepository ||
-                manifest.EngineVersion != EngineVersion)
+                manifest.Version != EngineVersion)
                 return false;
             if (!File.Exists(Path.Combine(runtimeDirectory, "Scripts", "python.exe")) ||
                 !Directory.Exists(Path.Combine(runtimeDirectory, "Lib", "site-packages", "turbo_lyrics")))
