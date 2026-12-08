@@ -27,6 +27,76 @@ if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
     return;
 }
 
+static void TestInterruptedRuntimePromotionRecovery(string root)
+{
+    static bool PairValid(string directory, string manifest)
+    {
+        if (!Directory.Exists(directory) || !File.Exists(manifest))
+            return false;
+        var marker = Path.Combine(directory, "version.txt");
+        return File.Exists(marker) && File.ReadAllText(marker) == File.ReadAllText(manifest);
+    }
+
+    var interruptedRoot = Path.Combine(root, "interrupted-runtime-promotion");
+    Directory.CreateDirectory(interruptedRoot);
+    var active = Path.Combine(interruptedRoot, "venv");
+    var activeManifest = Path.Combine(interruptedRoot, "runtime.json");
+    var backup = active + ".rollback-old";
+    var backupManifest = activeManifest + ".rollback-old";
+    Directory.CreateDirectory(active);
+    Directory.CreateDirectory(backup);
+    File.WriteAllText(Path.Combine(active, "version.txt"), "new");
+    File.WriteAllText(activeManifest, "corrupt");
+    File.WriteAllText(Path.Combine(backup, "version.txt"), "old");
+    File.WriteAllText(backupManifest, "old");
+    var recovered = AtomicRuntimePromotion.RecoverInterruptedPromotion(active, activeManifest, PairValid, () => PairValid(active, activeManifest));
+    var quarantineDirectories = Directory.GetDirectories(interruptedRoot, "venv.quarantine-*");
+    var quarantinedNewRuntime = quarantineDirectories.Any(path =>
+        File.Exists(Path.Combine(path, "version.txt")) &&
+        File.ReadAllText(Path.Combine(path, "version.txt")) == "new");
+    Assert(recovered && PairValid(active, activeManifest) &&
+           File.ReadAllText(Path.Combine(active, "version.txt")) == "old" && quarantinedNewRuntime,
+        "J14 restaura par íntegro e preserva runtime interrompido em quarentena");
+
+    var manifestOnlyRoot = Path.Combine(root, "interrupted-manifest-only");
+    Directory.CreateDirectory(manifestOnlyRoot);
+    var oldRuntime = Path.Combine(manifestOnlyRoot, "venv");
+    var oldManifest = Path.Combine(manifestOnlyRoot, "runtime.json");
+    var movedManifest = oldManifest + ".rollback-only";
+    Directory.CreateDirectory(oldRuntime);
+    File.WriteAllText(Path.Combine(oldRuntime, "version.txt"), "old");
+    File.WriteAllText(movedManifest, "old");
+    var manifestRecovered = AtomicRuntimePromotion.RecoverInterruptedPromotion(oldRuntime, oldManifest, PairValid, () => PairValid(oldRuntime, oldManifest));
+    Assert(manifestRecovered && PairValid(oldRuntime, oldManifest),
+        "J14 restaura manifesto movido antes da troca do diretório");
+
+    var validRoot = Path.Combine(root, "interrupted-valid-runtime");
+    Directory.CreateDirectory(validRoot);
+    var validRuntime = Path.Combine(validRoot, "venv");
+    var validManifest = Path.Combine(validRoot, "runtime.json");
+    var staleBackup = validRuntime + ".rollback-stale";
+    var staleManifest = validManifest + ".rollback-stale";
+    Directory.CreateDirectory(validRuntime);
+    Directory.CreateDirectory(staleBackup);
+    File.WriteAllText(Path.Combine(validRuntime, "version.txt"), "new");
+    File.WriteAllText(validManifest, "new");
+    File.WriteAllText(Path.Combine(staleBackup, "version.txt"), "old");
+    File.WriteAllText(staleManifest, "old");
+    var cleaned = AtomicRuntimePromotion.RecoverInterruptedPromotion(validRuntime, validManifest, PairValid, () => PairValid(validRuntime, validManifest));
+    Assert(cleaned && PairValid(validRuntime, validManifest) && !Directory.Exists(staleBackup) && !File.Exists(staleManifest),
+        "J14 limpa backup completo somente quando runtime ativo está íntegro");
+
+    var incompleteRoot = Path.Combine(root, "interrupted-incomplete-backup");
+    Directory.CreateDirectory(incompleteRoot);
+    var incompleteRuntime = Path.Combine(incompleteRoot, "venv");
+    var incompleteBackup = incompleteRuntime + ".rollback-orphan";
+    Directory.CreateDirectory(incompleteBackup);
+    File.WriteAllText(Path.Combine(incompleteBackup, "version.txt"), "old");
+    var incompleteRecovered = AtomicRuntimePromotion.RecoverInterruptedPromotion(incompleteRuntime, Path.Combine(incompleteRoot, "runtime.json"), PairValid, () => false);
+    Assert(!incompleteRecovered && Directory.Exists(incompleteBackup),
+        "J14 preserva backup incompleto em vez de apagá-lo ou restaurá-lo sem manifesto");
+}
+
 static void TestRuntimeDependencyLockContract(string root)
 {
     var directory = Path.Combine(root, "runtime-dependency-lock");
@@ -981,6 +1051,7 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
+TestInterruptedRuntimePromotionRecovery(root);
 TestRuntimeDependencyLockContract(root);
 TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);

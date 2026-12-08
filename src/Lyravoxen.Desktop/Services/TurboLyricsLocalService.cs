@@ -83,6 +83,13 @@ public static class TurboLyricsSetupService
         {
             if (!WhisperXSetupService.IsPrepared)
                 throw new InvalidOperationException("Prepare primeiro a IA de canto WhisperX pt-BR. O turbo-lyrics reutiliza o modelo já verificado por ela.");
+            var recoveredRuntime = AtomicRuntimePromotion.RecoverInterruptedPromotion(
+                VirtualEnvironment, ManifestPath, IsRecoverableRuntimePair, IsActiveRuntimeValid);
+            if (recoveredRuntime && IsPrepared)
+            {
+                progress?.Report("Runtime anterior recuperado e validado; nenhuma reinstalação foi necessária.");
+                return;
+            }
             var dataRoot = WhisperXSetupService.DataRoot;
             var modelRoot = Path.Combine(dataRoot, "WhisperXModels");
             var modelSnapshot = ResolveModelSnapshot(modelRoot);
@@ -198,6 +205,46 @@ pathlib.Path(sys.argv[1]).write_text(result.stdout, encoding="utf-8")
             throw new FileNotFoundException("Manifesto turbo-lyrics não encontrado.", ManifestPath);
         return JsonSerializer.Deserialize<TurboLyricsRuntimeManifest>(File.ReadAllText(ManifestPath))
             ?? throw new InvalidDataException("Manifesto turbo-lyrics inválido.");
+    }
+
+    private static bool IsActiveRuntimeValid()
+    {
+        try { _ = VerifyAndGetModelSnapshot(); return true; }
+        catch { return false; }
+    }
+
+    private static bool IsRecoverableRuntimePair(string runtimeDirectory, string manifestPath)
+    {
+        try
+        {
+            if (!Directory.Exists(runtimeDirectory) || !File.Exists(manifestPath))
+                return false;
+            var manifest = JsonSerializer.Deserialize<TurboLyricsRuntimeManifest>(File.ReadAllText(manifestPath), JsonOptions);
+            if (manifest is null ||
+                manifest.SourceCommit != SourceCommit ||
+                manifest.ModelRepository != ModelRepository ||
+                manifest.EngineVersion != EngineVersion)
+                return false;
+            if (!File.Exists(Path.Combine(runtimeDirectory, "Scripts", "python.exe")) ||
+                !Directory.Exists(Path.Combine(runtimeDirectory, "Lib", "site-packages", "turbo_lyrics")))
+                return false;
+            if (manifest.SchemaVersion == 2)
+            {
+                if (manifest.PythonRuntime != PythonRuntime ||
+                    !RuntimeDependencyLockContract.IsVerified(
+                        Path.Combine(runtimeDirectory, "requirements.lock"),
+                        Path.Combine(runtimeDirectory, "runtime-dependencies.txt"),
+                        manifest.DependencyLockSha256, manifest.DependencySnapshotSha256))
+                    return false;
+            }
+            else if (manifest.SchemaVersion != 1)
+                return false;
+
+            var modelSnapshot = Path.GetFullPath(Path.Combine(WhisperXSetupService.DataRoot, manifest.ModelSnapshotRelativePath));
+            return Directory.Exists(modelSnapshot) &&
+                string.Equals(ComputeDirectoryFingerprint(modelSnapshot), manifest.ModelSnapshotSha256, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
     }
 
     internal static string VerifyAndGetModelSnapshot()
