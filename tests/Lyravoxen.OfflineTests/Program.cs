@@ -859,10 +859,10 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
 }
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(root);
 TestTurboLyricsAlignmentParser(root);
 TestVocalStemManifestValidator(root);
 var media = Path.Combine(root, "Media");
-Directory.CreateDirectory(root);
 try
 {
     var wav = MakeWav();
