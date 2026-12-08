@@ -5,7 +5,7 @@ using Lyravoxen.Offline;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
-if (args.Length == 1 && args[0] == "--offline-test-engine-echo")\n{\n    Console.WriteLine("executor-ok");\n    return;\n}\n\nif (args.Length == 1 && args[0] == "--offline-test-engine-echo")
+if (args.Length == 1 && args[0] == "--offline-test-engine-echo")
 {
     Console.WriteLine("executor-ok");
     return;
@@ -548,7 +548,9 @@ var alteredPhonetic = fullPhonetic with
 Assert(!PhoneticEvidenceContract.Validate(alteredPhonetic, lyricOccurrences).IsValid,
     "D2-D refuses phoneme evidence attached to a different source lyric occurrence");
 
-var registryPath = Path.Combine(root, "engine-registry", "registry.json");
+var contractsRoot = Path.Combine(Path.GetTempPath(), "lyravoxen-contract-tests-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(contractsRoot);
+var registryPath = Path.Combine(contractsRoot, "engine-registry", "registry.json");
 var persistentRegistry = new PersistentTechnologyEngineRegistry(registryPath);
 var engineV1 = new TechnologyEngineManifest("fixture-engine", "Fixture", "1.0.0",
     "https://example.invalid/engine", "MIT", new string('a', 64), new[] { "win-x64" }, true, DateTimeOffset.UtcNow);
@@ -564,7 +566,7 @@ Assert(rolledBackRegistry.Engines.Single().Version == "1.0.0" &&
        rolledBackRegistry.History.Any(item => item.Version == "2.0.0"),
     "V1-B restores previous manifest and retains displaced version for another rollback");
 
-var corpusRoot = Path.Combine(root, "benchmark-corpus");
+var corpusRoot = Path.Combine(contractsRoot, "benchmark-corpus");
 Directory.CreateDirectory(corpusRoot);
 var corpusAudio = Path.Combine(corpusRoot, "recording.wav");
 var corpusAudioBytes = MakeWav();
@@ -625,6 +627,8 @@ var executorResult = await EngineExecutorContract.ExecuteAsync(new EngineExecuti
     Environment.CurrentDirectory, new Dictionary<string, string>(), TimeSpan.FromSeconds(10)));
 Assert(executorResult.Succeeded && executorResult.StandardOutput.Contains("executor-ok", StringComparison.Ordinal),
     "E1-B launches a local worker without a shell and captures bounded output");
+
+try { Directory.Delete(contractsRoot, recursive: true); } catch (IOException) { }
 
 var exactOverlapBoundary = new[]
 {
