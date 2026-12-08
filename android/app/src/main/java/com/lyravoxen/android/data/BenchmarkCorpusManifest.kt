@@ -37,6 +37,8 @@ data class CorpusDocument(
  * testable without uploading or placing audio/lyrics in the repository.
  */
 interface CorpusDocumentResolver {
+    /** True only when this resolver is guaranteed not to fetch documents over a network. */
+    val isLocalOnly: Boolean
     fun resolve(relativePath: String): CorpusDocument?
     fun openInputStream(document: CorpusDocument): java.io.InputStream?
 }
