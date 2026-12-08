@@ -2592,3 +2592,17 @@ APK: 17.748.435 bytes; SHA-256 `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a
 - PR #144 / PBOX-6W / CI #913: compile/unit SUCCESS; instrumentação secondary-display IN_PROGRESS.
 - PBOX-6W implementa lease global e sincronizado para impedir que refresh de outro painel remova staging ativo; teste unitário de dois catálogos.
 - Progresso global permanece 62,25%; meta 75%; gap 12,75 p.p.; sem crédito antes de pesos/gates oficiais.
+
+
+---
+
+## CI #913 — PR #144 PBOX-6W — 08/12/2026
+
+- Branch: `feature/android-phonebox-pbox6w-active-staging-leases`; SHA: `6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5`.
+- Run: `47857030547`; resultado: SUCCESS; todas as etapas do job Android APK build concluídas com sucesso.
+- XMLs auditados: 496 testes unitários (63 XMLs) +126 instrumentados (1 XML consolidado) =622/622 PASS; 0 failures, 0 errors, 0 skipped.
+- APK artifact: `16077347082`; ZIP 17.332.428 bytes; APK interno 18.027.903 bytes; SHA-256 APK `9184f811fd6a7010c416e8147dccc3e9e1104e2fda1f94bab93da4e6e8d83291`; SHA-256 ZIP `64752f64dbecf3f94d79e6fbd28969a11128398fbd2333a1ca8f53fa841e3eec`.
+- Reports artifact: `16078080985`; SHA-256 ZIP `82b31185eb9633d53fa300527ab0f088ba6b667fe50adfa97fc6f78900b14289`.
+- PR #144 permanece draft, aberto e sem merge. Gate de emulador não substitui homologação física.
+
+Ver `docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md` para o checkpoint completo, evidências de CI/APK, regra permanente Windows→DeX e próxima sequência.
