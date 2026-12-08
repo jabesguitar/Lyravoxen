@@ -137,3 +137,32 @@ A experiência de uso pretendida é: escolher música/letra → aguardar prepara
 3. Implementar N6 como novo contrato e testes, em shadow; manter N5 verde.
 4. Atualizar Principal e Equipe antes de conectar projeção.
 5. Não enviar commits em paralelo enquanto Actions estiver ativo; confirmar que os workflows estão quiescentes antes do próximo commit.
+
+
+## Aditamento de auditoria — 08/12/2026 (antes do código N6)
+
+### Pontos de entrada e dados existentes confirmados
+- Ao Vivo / Cadastro: `MainWindow.xaml.cs` chama `BeginAutomaticSyncAfterSaveAsync`, inicia `LiveAudioTranscriptionService` (WASAPI loopback, janelas de 5 s) e usa `LiveLyricsMatcher`/match de linhas para projetar; ao terminar, chama `SaveAiSyncDraftProfileAsync`. O fluxo é reconhecimento progressivo e cria tempos aproximados para linhas puladas, não um alinhamento completo validado.
+- Perfil IA: `MainWindow.AiSyncProfiles.cs` agrega cues Whisper live; opcionalmente usa `WhisperXForcedAlignmentClient.TryAlignConfiguredAsync` no arquivo local; salva `NeedsReview`. `ValidateAiSyncProfile_Click` requer confirmação manual e aplica a timeline; este comportamento não satisfaz o fluxo final solicitado.
+- Engines já existentes: `WhisperXForcedAlignmentClient`; `MVocalToolkitClient` com check/capabilities, Align, GetJob e Cancel; `TurboLyricsLocalService.AlignReferenceAsync` (requer WAV vocal isolado); parsers dos dois engines são review-only. `LyricEngineShadowComparisonService` compara saídas pareadas com SHA-256 do mesmo áudio e letra.
+- Audio identity: `LocalAudioFingerprintService.EnsureFingerprintAsync` fornece hash de conteúdo + features de arranjo; `SyncProfileStore.ComputeLyricsRevision` registra revisão do texto; `WordCueTimelineValidator` valida intervalos.
+- Separação vocal: `VocalStemManifestValidator` valida manifesto e stems já gerados; comentário confirma que não executa separador. Ainda não foi localizado serviço gerenciador que gere vocal stem. Painel IA pede ao operador selecionar manualmente WAV vocal stem para Turbo-Lyrics. O runtime de separação automática é uma dependência real antes de colocar Turbo em orquestração normal.
+- Pedidos: `MainWindow.Requests.cs` hoje permite salvar texto e sincronizar por estrofes mediante marcações humanas, com tempos intermediários estimados (`TapSyncPlanner`). Preparação offline cria `LibraryVideo` e preserva letra existente. O fluxo alvo deve substituir a marcação por estrofe por preparação automática via serviço único, mas sem sobrescrever timelines existentes validadas.
+- Próxima música é manipulada na lógica parcial da janela e no caminho remoto `PrepareRequestAsNextIfAvailable`; arquivo isolado `MainWindow.NextMusic.cs` não existe. `MainWindow.Live.cs` também não existe: os métodos centrais estão em `MainWindow.xaml.cs`. Não assumir caminhos de arquivo parciais não existentes.
+- WASAPI loopback captura playback mix do Windows e alimenta ASR local, mas não produz stem isolado nem garante arquivo completo da faixa. O relógio de reprodução e o buffer segmentado precisam ficar associados ao mesmo player/videoId.
+
+### Arquivos previstos para N6 (contrato/política pura, sem UI)
+- Novo `src/Lyravoxen.Desktop/Services/AutonomousAlignmentContracts.cs` com DTOs imutáveis, enums e validation do evidence bundle.
+- Novo `src/Lyravoxen.Desktop/Services/AutonomousAlignmentPromotionPolicy.cs` como função pura que retorna decisão explicada; inicialmente sempre bloqueia promoção se não houver política calibrada/benchmark holdout e engines elegíveis.
+- Atualizar `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj` para compilar os dois arquivos novos.
+- Atualizar `tests/Lyravoxen.OfflineTests/Program.cs` com testes determinísticos para identidade (audio/lyrics hash), engine/model/licença ausentes, capacidade/idioma incompatíveis, metadados não finitos, intervalos fora de ordem/duração, timeout, diversidade independente e ausência de benchmark calibrado.
+- Atualizar `docs/AI_AUTONOMOUS_SYNC_N6_SPEC.md`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` com resultados reais após CI.
+- Não alterar neste N6 `MainWindow.xaml`, `MainWindow.xaml.cs`, `MainWindow.AiSyncProfiles.cs`, fluxo remoto, parser existente ou timeline de palco. Isso fica para N7/N11 após contrato aprovado.
+- Portar arquivos novos e testes idênticos para Principal e Equipe; qualquer alteração ao csproj/test harness deve manter paridade.
+
+### Gates explícitos
+- N6 só entrega evidência contratual/política, nenhuma engine é promovida e nenhuma timeline atual é aplicada automaticamente nesta fase.
+- N7 deve orquestrar primeiro em modo shadow, com jobs canceláveis e orçamento de recursos.
+- N8/N9 precisam de Qwen3-ASR integrado e separação vocal automática licenciada/gerenciada; Turbo-Lyrics não pode depender de seleção manual de vocal stem.
+- N10 só habilita auto-promoção após corpus de canto PT-BR, anotações independentes, holdout pré-selecionado, métricas por palavra/seção e teste repetível em hardware real. Sem isso, sem promoção.
+- N11 conecta Ao Vivo, Próxima, Pedidos e Biblioteca ao único serviço. A projeção parcial de ASR não pode ser confundida com timeline final validada.
