@@ -256,3 +256,25 @@ Estado do código auditado:
 - O Lyravoxen já detecta F16C em WhisperDiagnostics e o profile U4a agora também expõe F16C, mas o app ainda chama WhisperFactory.FromPath sem ajustar RuntimeOptions.RuntimeLibraryOrder. Isso deixa risco específico de CPU que tenha AVX/AVX2/FMA, mas não F16C.
 - U4b planejado: política pura de seleção para x86/x64; se faltar qualquer uma das quatro instruções, forçar RuntimeLibrary.CpuNoAvx antes da primeira WhisperFactory; em CPU com todas, manter Cpu e CpuNoAvx como fallback; ARM/ARM64 mantém ordem padrão. Testar policy com perfis sintéticos e preservar a seleção global antes da primeira factory.
 - Não adicionar CUDA/Vulkan/OpenVINO; não alterar trust gate, modelo, player ou sincronismo. A implementação só pode ser enviada depois de #3086/#3087 terminarem, para não cancelar L6.
+
+
+## U4b — implementação da política de seleção Whisper (08/12/2026)
+**Status: pré-registrado; implementação ainda não enviada.** L6 terminou SUCCESS em Equipe #3086 (48188137695, SHA a343684c9527158b8e9351a0a1f2dec2fabb29da) e Principal #3087 (48188193448, SHA 01b6993cfc8ecd9f66b965c98b618c80f2aeb0a6). Os jobs cloud-worker-tests/build passaram em ambos.
+
+### Escopo e arquivos
+- Novo src/Lyravoxen.Desktop/Services/WhisperRuntimeSelectionPolicy.cs (política pura, sem dependência Whisper.net para teste).
+- WhisperDiagnostics.cs: aplicar a ordem de runtime antes de WhisperFactory.FromPath, com sincronização e respeito a RuntimeOptions.LoadedLibrary.
+- tests/Lyravoxen.OfflineTests/Program.cs e .csproj: link e casos sintéticos, preservando as diferenças entre branches.
+- Atualizar docs/U4B_WHISPER_NOAVX_RUNTIME_SELECTION.md, retomada e memória após evidências.
+
+### Política
+- x86/x64 com AVX+AVX2+FMA+F16C: Cpu, depois CpuNoAvx.
+- x86/x64 sem qualquer uma das quatro: somente CpuNoAvx, evitando tentar biblioteca que pode executar instrução não suportada.
+- ARM/ARM64/outros: preservar ordem padrão upstream.
+- Nunca usar ForcedRuntimeLibrary; nunca reconfigurar após RuntimeOptions.LoadedLibrary definido. O código não altera scheduler, modelo, trust gate, player, cues ou layouts.
+
+### Aceite e limites
+- Testar cada flag ausente individualmente, conjunto completo, ARM64 e runtime previamente carregado.
+- Build/testes Windows nas duas branches; inspecionar artefatos Principal/Equipe instalável e portable.
+- Teste CI sintético não certifica CPU física antiga. Confirmar runtime carregado em máquinas reais com e sem F16C antes de declarar compatibilidade universal.
+- Score musical segue 92/100; U4b é compatibilidade do runtime, não evidência de precisão acústica.

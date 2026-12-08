@@ -5955,3 +5955,12 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - O Lyravoxen já detecta F16C em WhisperDiagnostics e o profile U4a agora também expõe F16C, mas o app ainda chama WhisperFactory.FromPath sem ajustar RuntimeOptions.RuntimeLibraryOrder. Isso deixa risco específico de CPU que tenha AVX/AVX2/FMA, mas não F16C.
 - U4b planejado: política pura de seleção para x86/x64; se faltar qualquer uma das quatro instruções, forçar RuntimeLibrary.CpuNoAvx antes da primeira WhisperFactory; em CPU com todas, manter Cpu e CpuNoAvx como fallback; ARM/ARM64 mantém ordem padrão. Testar policy com perfis sintéticos e preservar a seleção global antes da primeira factory.
 - Não adicionar CUDA/Vulkan/OpenVINO; não alterar trust gate, modelo, player ou sincronismo. A implementação só pode ser enviada depois de #3086/#3087 terminarem, para não cancelar L6.
+
+
+## 08/12/2026 — U4b seleção segura do Whisper autorizada e pré-registrada
+- Pedido do usuário: avançar o máximo possível em lotes. Após confirmar L6 SUCCESS nas duas variantes, a sequência documental já aprovada libera U4b.
+- Evidência upstream Whisper.net 1.8.1: runtime CPU x86/x64 requer AVX, AVX2, FMA e F16C; a checagem interna identificada não cobre F16C, logo uma CPU que falhe apenas F16C pode ser indevidamente direcionada ao runtime otimizado. O runtime NoAvx está empacotado no projeto.
+- Intenção: política determinística testável por arquitetura/ISA; aplicar RuntimeOptions.RuntimeLibraryOrder antes da primeira WhisperFactory, sem ForcedRuntimeLibrary e sem mexer em runtime já carregado. Em CPU x86/x64 incompleta, CpuNoAvx será a única opção; em CPU completa, Cpu e depois CpuNoAvx; ARM/ARM64 mantém upstream.
+- Arquivos previstos: novo WhisperRuntimeSelectionPolicy.cs, WhisperDiagnostics.cs, OfflineTests Program.cs/csproj e documentação U4b/roadmap/retomada. Portagem seletiva entre Principal e Equipe; preservar diferenças de csproj e layouts.
+- L6 CI: Equipe #3086 run 48188137695 SHA a343684c9527158b8e9351a0a1f2dec2fabb29da SUCCESS; Principal #3087 run 48188193448 SHA 01b6993cfc8ecd9f66b965c98b618c80f2aeb0a6 SUCCESS. Três artefatos por variante gerados, metadados registrados no checkpoint desta conversa.
+- Não atualizar score musical: 92/100. Testes de seleção de runtime não medem sincronismo acústico nem certificam hardware físico sem AVX/F16C.
