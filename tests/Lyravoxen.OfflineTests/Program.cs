@@ -557,6 +557,44 @@ static void TestVocalStemManifestValidator(string root)
     Assert(repeatedComparison.MatchedWordCount == 2 && repeatedComparison.MissingFromVocalCount == 1,
         "D1c preserves ordered repeated-chorus occurrences");
 
+    var occurrenceOriginal = new[]
+    {
+        new WordCue { StartSeconds = 10.0, EndSeconds = 10.3, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_01", Layer = "lead" },
+        new WordCue { StartSeconds = 40.0, EndSeconds = 40.3, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_02", Layer = "lead" }
+    };
+    var occurrenceVocal = new[]
+    {
+        new WordCue { StartSeconds = 40.1, EndSeconds = 40.4, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_02", Layer = "lead" }
+    };
+    var occurrenceComparison = VocalAlignmentComparisonService.Compare(occurrenceOriginal, occurrenceVocal);
+    Assert(occurrenceComparison.IsComparable && occurrenceComparison.MatchedWordCount == 1 &&
+           occurrenceComparison.MissingFromVocalCount == 1 &&
+           occurrenceComparison.WordDeltas.Single().OriginalIndex == 1 &&
+           occurrenceComparison.WordDeltas.Single().VocalIndex == 0,
+        "J23 pairs the second repeated chorus by occurrence identity instead of matching the first identical word");
+
+    var wrongLayer = new[]
+    {
+        new WordCue { StartSeconds = 40.1, EndSeconds = 40.4, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_02", Layer = "backing_1" }
+    };
+    var layerComparison = VocalAlignmentComparisonService.Compare(occurrenceOriginal, wrongLayer);
+    Assert(!layerComparison.IsComparable,
+        "J23 does not cross-match a lead vocal word with a backing vocal layer");
+
+    var incompleteIdentity = new[]
+    {
+        new WordCue { StartSeconds = 40.1, EndSeconds = 40.4, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_02" }
+    };
+    var incompleteIdentityComparison = VocalAlignmentComparisonService.Compare(occurrenceOriginal, incompleteIdentity);
+    Assert(!incompleteIdentityComparison.IsComparable &&
+           incompleteIdentityComparison.Issues.Any(issue => issue.Contains("section_id", StringComparison.Ordinal)),
+        "J23 rejects partially identified timelines instead of silently falling back to sequence matching");
+
     var invalidComparison = VocalAlignmentComparisonService.Compare(
         new[]
         {

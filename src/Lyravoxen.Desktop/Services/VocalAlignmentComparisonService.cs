@@ -61,8 +61,21 @@ public static class VocalAlignmentComparisonService
              vocalTokens.Any(token => token.Length == 0 || token.Contains(' '))))
             issues.Add("Each cue must contain exactly one normalizable word.");
 
+        var usesOccurrenceIdentity = originalCues.Concat(vocalCues).Any(HasAnyOccurrenceIdentity);
+        if (issues.Count == 0 && usesOccurrenceIdentity &&
+            (originalCues.Any(cue => !HasCompleteOccurrenceIdentity(cue)) ||
+             vocalCues.Any(cue => !HasCompleteOccurrenceIdentity(cue))))
+            issues.Add("When occurrence identity is used, every cue must include section_id, occurrence_id and layer.");
+
         if (issues.Count > 0)
             return NotComparable(originalCues.Count, vocalCues.Count, issues);
+
+        var originalKeys = usesOccurrenceIdentity
+            ? originalCues.Select((cue, index) => BuildOccurrenceKey(cue, originalTokens[index])).ToArray()
+            : originalTokens;
+        var vocalKeys = usesOccurrenceIdentity
+            ? vocalCues.Select((cue, index) => BuildOccurrenceKey(cue, vocalTokens[index])).ToArray()
+            : vocalTokens;
 
         var n = originalTokens.Length;
         var m = vocalTokens.Length;
@@ -71,7 +84,7 @@ public static class VocalAlignmentComparisonService
         {
             for (var j = m - 1; j >= 0; j--)
             {
-                lcs[i, j] = string.Equals(originalTokens[i], vocalTokens[j], StringComparison.Ordinal)
+                lcs[i, j] = string.Equals(originalKeys[i], vocalKeys[j], StringComparison.Ordinal)
                     ? lcs[i + 1, j + 1] + 1
                     : Math.Max(lcs[i + 1, j], lcs[i, j + 1]);
             }
@@ -82,7 +95,7 @@ public static class VocalAlignmentComparisonService
         var vocalIndex = 0;
         while (originalIndex < n && vocalIndex < m)
         {
-            if (string.Equals(originalTokens[originalIndex], vocalTokens[vocalIndex], StringComparison.Ordinal))
+            if (string.Equals(originalKeys[originalIndex], vocalKeys[vocalIndex], StringComparison.Ordinal))
             {
                 var original = originalCues[originalIndex];
                 var vocal = vocalCues[vocalIndex];
@@ -135,6 +148,24 @@ public static class VocalAlignmentComparisonService
             Math.Abs(offsets[^1] - offsets[0]),
             deltas,
             issues);
+    }
+
+    private static bool HasAnyOccurrenceIdentity(WordCue cue) =>
+        !string.IsNullOrWhiteSpace(cue.SectionId) ||
+        !string.IsNullOrWhiteSpace(cue.OccurrenceId) ||
+        !string.IsNullOrWhiteSpace(cue.Layer);
+
+    private static bool HasCompleteOccurrenceIdentity(WordCue cue) =>
+        !string.IsNullOrWhiteSpace(cue.SectionId) &&
+        !string.IsNullOrWhiteSpace(cue.OccurrenceId) &&
+        !string.IsNullOrWhiteSpace(cue.Layer);
+
+    private static string BuildOccurrenceKey(WordCue cue, string normalizedWord)
+    {
+        var section = cue.SectionId.Trim();
+        var occurrence = cue.OccurrenceId.Trim();
+        var layer = cue.Layer.Trim();
+        return $"{section.Length}:{section}{occurrence.Length}:{occurrence}{layer.Length}:{layer}{normalizedWord.Length}:{normalizedWord}";
     }
 
     private static VocalAlignmentComparisonReport NotComparable(
