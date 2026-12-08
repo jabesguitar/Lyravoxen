@@ -5,6 +5,7 @@ using System.Text.Json;
 namespace Lyravoxen.Services;
 
 public sealed record ComfyUiImageJobResult(bool Accepted, string PromptId, string Message);
+public sealed record ComfyUiWanModelStatus(bool Available, string Message, string UnetName, string ClipName, string VaeName);
 
 public sealed record ComfyUiLocalStatus(bool Available, string Message, string PythonVersion,
     string TorchVersion, string DeviceName, long? VramTotalBytes, long? VramFreeBytes,
@@ -86,6 +87,31 @@ public static class ComfyUiLocalService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
             .ToArray();
+    }
+
+    public static async Task<ComfyUiWanModelStatus> CheckWanModelsAsync(CancellationToken token = default)
+    {
+        try
+        {
+            var unets = await GetNodeOptionsAsync("UNETLoader", "unet_name", token).ConfigureAwait(false);
+            var clips = await GetNodeOptionsAsync("CLIPLoader", "clip_name", token).ConfigureAwait(false);
+            var vaes = await GetNodeOptionsAsync("VAELoader", "vae_name", token).ConfigureAwait(false);
+            const string unet = "wan2.1_t2v_1.3B_fp16.safetensors";
+            const string clip = "umt5_xxl_fp8_e4m3fn_scaled.safetensors";
+            const string vae = "wan_2.1_vae.safetensors";
+            var hasUnet = unets.Contains(unet, StringComparer.OrdinalIgnoreCase);
+            var hasClip = clips.Contains(clip, StringComparer.OrdinalIgnoreCase);
+            var hasVae = vaes.Contains(vae, StringComparer.OrdinalIgnoreCase);
+            var available = hasUnet && hasClip && hasVae;
+            return new ComfyUiWanModelStatus(available,
+                available ? "Modelos Wan 2.1 1.3B encontrados." : "Faltam modelos Wan: " +
+                    string.Join(", ", new[] { hasUnet ? null : unet, hasClip ? null : clip, hasVae ? null : vae }.Where(x => x is not null)),
+                hasUnet ? unet : "", hasClip ? clip : "", hasVae ? vae : "");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+        {
+            return new ComfyUiWanModelStatus(false, "Não foi possível consultar os modelos Wan: " + ex.Message, "", "", "");
+        }
     }
 
     public static async Task<ComfyUiImageJobResult> QueueWanTextToVideoAsync(
