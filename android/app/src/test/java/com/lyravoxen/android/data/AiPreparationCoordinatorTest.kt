@@ -285,7 +285,7 @@ class AiPreparationCoordinatorTest {
             blockerStarted.await()
             queued = coordinator.submit(request("will-cancel"))
             assertEquals(1, coordinator.queuedJobCount())
-            queued.close()
+            queued!!.close()
             assertEquals(0, coordinator.queuedJobCount())
             releaseBlocker.complete(Unit)
             blocker.await()
