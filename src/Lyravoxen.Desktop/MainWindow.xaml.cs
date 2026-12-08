@@ -1587,8 +1587,16 @@ public partial class MainWindow : Window
                 try { LyricsEditorStatus.Text = "A sincronização foi carregada para o Ao Vivo. O painel de edição precisa ser atualizado separadamente."; } catch { }
             }
             var appliedCatalogSynchronizedLyrics = false;
-            if (_cues.Count == 0 && preparedLyricsPreview is { Availability: LyricsAvailability.Synced })
+            // LRCLIB fornece letra/timeline por título e artista, não prova a identidade da
+            // gravação do vídeo. Até existir validação acústica vinculada ao VideoId, não
+            // transferir cues do catálogo diretamente para a projeção ao vivo.
+            if (_cues.Count == 0 &&
+                preparedLyricsPreview is { Availability: LyricsAvailability.Synced } &&
+                LyricsPreviewService.HasExactSourceIdentityForVideo(preparedLyricsPreview, videoId))
                 appliedCatalogSynchronizedLyrics = TryApplyCatalogSynchronizedLyrics(videoId, preparedLyricsPreview);
+            else if (_cues.Count == 0 &&
+                preparedLyricsPreview is { Availability: LyricsAvailability.Synced })
+                AppLog.Info("Letra sincronizada do catálogo mantida como candidata: identidade exata da gravação ainda não comprovada; projeção automática bloqueada.");
 
             _lastAutomaticCue = -1;
             StatusText.Text = _cues.Count > 0
