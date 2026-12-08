@@ -2845,3 +2845,9 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - LICENSE no tag tem blob SHA f288702d2fa16d3cdf0035b15a9fcbc552cd88e7 e texto GPL-3.0.
 - L6 proposto: workflow deve verificar size/SHA-256 do ZIP, exigir LICENSE, verificar licença/versão e gerar notice; qualquer ausência/falha deve bloquear artefato de release. Não aplicado ainda para não cancelar os runs U4a em andamento.
 - Evidência registrada em docs/L2_UPSTREAM_LICENSE_EVIDENCE.md.
+
+
+## L2d — origem Common Voice do Wav2Vec2 documentada (08/12/2026)
+- Model card Wav2Vec2 PT usa Common Voice 6.1 para treino/validação. Documentação oficial Mozilla declara datasets de idioma CC0-1.0, salvo exceção específica de dataset de domínio; a revisão histórica 6.1 ainda precisa de confirmação arquivada.
+- O modelo treinado continua marcado Apache-2.0 pelo publisher. Não confundir licença do dataset com licença do modelo.
+- Fontes e ressalvas em docs/L2_UPSTREAM_LICENSE_EVIDENCE.md. Status da origem dataset: provisoriamente CC0, pendente validação da revisão exata.
