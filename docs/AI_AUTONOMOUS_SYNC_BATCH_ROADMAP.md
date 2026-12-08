@@ -68,3 +68,16 @@ Iniciar N7.1 + N7.2 em shadow, depois N7.3–N7.5.
 - Auditoria documentada em `docs/U1_HARDWARE_CONSUMER_AUDIT.md`. Consumidor confirmado: `AutonomousAlignmentOrchestrator.DetermineConcurrency`, que lê LogicalProcessors, AvailableMemoryBytes e Avx; fixture de OfflineTests instancia HardwareCapabilityProfile posicionalmente. O code search global não trouxe resultados confiáveis, então a auditoria de consumidores não deve ser tratada como exaustiva.
 - U2a autorizado como alteração aditiva: propriedades init-only para SSE/SSE2/AVX-512F e métricas de memória do GC; preservar assinatura posicional atual. Não introduzir GPU/PInvoke ou alterar scheduler neste sublote.
 - Arquivos funcionais planejados: HardwareCapabilityService.cs e OfflineTests/Program.cs; preservar diferenças existentes de OfflineTests.csproj entre Principal/Equipe. CI obrigatória nas duas variantes. U3 continuará separado para orçamento por engine.
+
+
+## Continuação U/L — lotes seguintes pré-registrados (08/12/2026)
+- U2a foi implementado em HardwareCapabilityService.cs e OfflineTests/Program.cs, preservando o construtor posicional. CI Principal #3079 / 48182783230 / SHA 3d24a2a29cbe3a26c2fb55bf350b8467c041291e e Equipe #3080 / 48182790467 / SHA 0da4a7908dc48fbc3d6560592f56e0ef954ddffe estavam in_progress na última consulta; cloud-worker-tests SUCCESS em ambos e jobs Windows ativos. Não declarar U2a concluído até terminal SUCCESS nas duas variantes.
+- **U2b armazenamento/staging:** snapshot opcional de volume/raiz de staging, espaço total/livre quando consultável, existência, acessibilidade e erro. Não presumir que volume do áudio seja o volume de staging; diagnóstico sem criar diretórios.
+- **U2c GPU/backend:** contrato opcional/injetável para enumerar dispositivos/backends suportados; sem P/Invoke ad hoc ou inferência por nome; CPU permanece caminho básico.
+- **U3 orçamento por engine/modelo:** requisitos declarados e medidos de RAM/VRAM, pesos, contexto, batch e buffers; limites numéricos somente após benchmark.
+- **U4 fallback CPU baseline:** auditar runtimes nativos/NoAvx e garantir dispatch seguro; CI x64 não certifica CPUs antigas.
+- **L1 inventário/SBOM:** listar publish/installer/portable, NuGet, Cargo, Python, binários, extensão e modelos/pesos com origem, versão, hash e licença.
+- **L2–L6:** licenças oficiais das versões exatas, separação código/pesos/datasets/runtime/codecs/serviços, notices, FFmpeg flags e gate CI.
+- **U6–U8:** benchmarks reproduzíveis em hardware baixo/médio/alto, testes físicos e relatório por nível de evidência.
+- Escopo: U2b service/contratos/testes; U2c provider isolado; U3/U4 orquestrador/testes mantendo trust provider e shadow-only; L1–L6 manifests/NOTICE/gates. Portagem seletiva nas duas variantes. Sem main, XAML, layout, player, projeção, controle remoto ou cues.
+- Não aumentar score 92/100 sem evidência acústica real, holdout independente e aceite físico.
