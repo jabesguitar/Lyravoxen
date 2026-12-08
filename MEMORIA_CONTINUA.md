@@ -4921,3 +4921,13 @@ Arquivos planejados: `src/Lyravoxen.Desktop/Services/PhoneticEvidenceContract.cs
 ## Última atualização de continuidade — 2026-12-08
 - mVocalToolkit payload corrigido conforme API oficial: service `bfb598e0ee686a6f0f50e8af889e84f8526db1a9`; progresso/job status `29a018e95bce5d8763101f3f4f36d632b3bc8ae9`; UI `68c7b420e437053b66f35a289cf9f0b9cfe8113b` e progresso `d8db7e50b9e0bfa1cfc6695200423490116c78eb`.
 - CI Equipe #2933 Run 47986997002 — em execução na última consulta.
+
+
+## Auditoria CI #2934 e preparação da correção A0 — 2026-12-08
+- Branch auditada: `feature/ai-sync-equipe-right`; run #2934 `47988821431`, SHA exato `ee950f379231af9c01bbb954b03b3dc69845f7b3`.
+- Resultado terminal confirmado: `cloud-worker-tests` SUCCESS; job `build` FAILURE; nenhum artefato publicado. Restore NuGet, toolchain Rust e compilação do motor nativo passaram.
+- Erros C# bloqueantes no log do job 147216617268: CS0104 `Orientation` ambíguo (WPF/WinForms) em MainWindow.AiStudioWorkspace.cs(146,61); CS0104 `OpenFileDialog` ambíguo (WinForms/Microsoft.Win32) em (231,34); CS0176 em seis usos de `HorizontalAlignment.Left` nas linhas 534, 552, 568, 582, 593 e 649; CS0103/CS0246 por ausência de `System.IO` em AiEngineUpdateCatalogService.cs (Directory, Path, FileStream, FileMode, FileAccess, FileShare, File, InvalidDataException), ComfyUiLocalService.cs (InvalidDataException) e MVocalToolkitClient.cs (Path, File, FileNotFoundException, InvalidDataException).
+- O commit ee950f3 resolveu parte das colisões (Color, Brushes, Button, TextBox, ListBox, ComboBox), mas não concluiu a desambiguação dos tipos acima nem os imports System.IO. Correção não aprovada.
+- Avisos não bloqueantes observados: CS8602/CS8604/CS8629 de nulabilidade, CS4014 chamadas async não aguardadas, CA2014 stackalloc em loop. Não misturar com o conjunto de erros fatais; priorizar revisão de risco após build verde.
+- Próxima ação preparada: adicionar aliases explícitos para WPF Orientation, Microsoft.Win32 OpenFileDialog e qualificar System.Windows.HorizontalAlignment.Left; adicionar using System.IO aos três serviços. Manter o layout azul e rail direito Equipe; não alterar main, Android, APK, DeX ou a branch Principal nesta correção.
+- Arquivos planejados para A0: `src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs`, `src/Lyravoxen.Desktop/Services/AiEngineUpdateCatalogService.cs`, `src/Lyravoxen.Desktop/Services/ComfyUiLocalService.cs`, `src/Lyravoxen.Desktop/Services/MVocalToolkitClient.cs`. Depois executar CI no SHA exato e só então continuar lote B.
