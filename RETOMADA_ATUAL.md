@@ -2720,3 +2720,10 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Verificar #3073 e localizar branch Equipe correta.
 - Iniciar U1 somente após Actions quiescentes: auditar consumidores de HardwareCapabilityService, contrato de capability, manifestos e inventário de dependências. Documentação deve ser atualizada antes de implementação; portar seletivamente para Principal/Equipe conforme protocolo AGENTS.
 - Preservar layouts, XAML, player, projeção e branch main.
+
+
+## Correção documental de continuidade — execução #3073/#3074 e lotes U/L (08/12/2026)
+- Confirmação posterior à gravação documental: run #3073 Equipe / 48179854068 / SHA b21194adf84af5a17503b330775ae1559ef7ec0c COMPLETED/SUCCESS, com jobs cloud-worker-tests e build SUCCESS. Run #3074 Principal / 48179991322 / SHA 7f33eb048813cdb57f24dfd6c3e72354b63a9752 também COMPLETED/SUCCESS, ambos jobs SUCCESS. As duas variantes validaram o trust gate do N7.1/N7.2.
+- Commits documentais na Principal foram concluídos: hardware matrix da66c461c01ceebd83df0386ac78a122c6d366c0; license registry b5df182531cd202e11e70d8e5c0b1b0feef2f390; roadmap 36d075e5465444692a10c7909ea111438a0b4484; retomada 48b1d00772899f840c522f12c91047c94641ccd6; memória 37631d09322c8eacd8caca6083fac3491d3c5a1a. O último HEAD da Principal observado nesta verificação é 37631d09322c8eacd8caca6083fac3491d3c5a1a.
+- Esses commits são documentais e ainda não foram espelhados na branch Equipe. Código de HardwareCapabilityService não foi alterado. Não recalcular percentual funcional: apenas documentos e CI de infraestrutura aprovados.
+- Próxima ação: espelhar os dois documentos de matriz/licenças e as atualizações do roadmap/memória/retomada na Equipe, preservando diferenças próprias; depois U1 auditar consumers do HardwareCapabilityService e manifests. Não alterar main, layouts, player ou projeção.
