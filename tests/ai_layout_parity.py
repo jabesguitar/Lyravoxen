@@ -43,6 +43,7 @@ for relative in [
     "Services/AiEngineUpdateCatalogService.cs",
     "Services/ComfyUiLocalService.cs",
     "Services/HardwareCapabilityService.cs",
+    "Services/MVocalToolkitClient.cs",
     "Services/AiEngineUpdateCatalogService.cs",
     "Services/WordCueAligner.cs",
     "Services/WordCuePlaybackClock.cs",
