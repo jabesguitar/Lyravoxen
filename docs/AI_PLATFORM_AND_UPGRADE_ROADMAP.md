@@ -198,3 +198,12 @@ A imagem criada em 2026-12-08 é uma visão conceitual, não screenshot da aplic
 4. **FalaBrasil / kaldi-br / speech-datasets / annotator**: recursos de processamento, corpus e anotação em português brasileiro da Universidade Federal do Pará. Avaliar licença e condições de uso de cada dataset antes de treinar ou distribuir. https://github.com/falabrasil
 5. **Team-BRAPA / BRAPA-DiffSinger**: fonemas PT-BR e adaptação de DiffSinger. É voltado a síntese vocal/canto, não sincronização de letras; fica como candidato para futura criação de voz/canto, com licenças de modelos/vozes verificadas separadamente. https://github.com/Team-BRAPA/BRAPA-DiffSinger
 6. **mVocalToolkit API** é especialmente relevante para o requisito de upgrade: catálogo de modelos é consultado novamente ao iniciar e aceita fontes/catalogs próprios. O Lyravoxen deve manter catálogo próprio assinado/curado e adaptar a API local, nunca executar automaticamente qualquer URL de catálogo externo.
+
+
+## Descoberta prioritária adicional — Qwen3-ASR (2026-12-08)
+- Repositório oficial: https://github.com/QwenLM/Qwen3-ASR (Apache-2.0 no código, conferir pesos individualmente).
+- A família declara ASR multilíngue para fala, música e canto, com detecção de idioma; Portuguese está na lista de idiomas. O Qwen3-ForcedAligner-0.6B alinha pares texto-áudio e fornece timestamps por palavra/caractere em 11 idiomas, incluindo Portuguese. O model card do aligner indica pesos Apache-2.0 e aproximadamente 1,84 GB.
+- Isso o torna um candidato prioritário para benchmark de PT-BR cantado e alinhamento, em especial como alternativa ao WhisperX. Ainda não é garantia de precisão em louvor ao vivo: o próprio README descreve alinhamento texto-fala; comportamento com canto, reverberação, backing track, sotaques brasileiros, medleys e coros precisa ser medido no corpus Lyravoxen.
+- Streaming ASR no upstream usa backend vLLM e não fornece timestamps nessa modalidade; para preparação de música usar fluxo offline/batch e ForcedAligner, sem depender do streaming.
+- O catálogo de atualizações nas duas branches agora inclui QwenLM/Qwen3-ASR.
+- Fontes primárias: https://github.com/QwenLM/Qwen3-ASR ; https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B
