@@ -330,6 +330,7 @@ public partial class MainWindow
             new HelpItem("Verificar / reparar IA de canto", "Confere os componentes locais e repara os que estiverem ausentes ou danificados."),
             new HelpItem("Cancelar preparação", "Interrompe a instalação ou reparação em andamento; componentes já instalados permanecem disponíveis."),
             new HelpItem("NeedsReview / Validated", "Correspondência de outra gravação não é aplicada automaticamente. A identidade musical precisa ser conferida; somente sincronização validada pode ser tratada como confirmada."),
+            new HelpItem("Verificar mVocalToolkit local", "Consulta o serviço local mVocalToolkit em 127.0.0.1:8765, identifica a versão, GPU e modelos anunciados para Portuguese. A existência de modelo Portuguese não garante precisão em canto brasileiro; é necessário benchmark antes de usar no palco."),
             new HelpItem("Analisar compatibilidade", "Mostra arquitetura, identificador de CPU, processadores lógicos, memória disponível ao runtime e suporte a AVX/AVX2/FMA. A recomendação é indicativa; a GPU é verificada separadamente pelo ComfyUI."),
             new HelpItem("Estúdio de IA", "O Estúdio de IA organiza IA Musical, Pesquisa, Imagens, Vídeos, Projetos, Motores e Atualizações em uma navegação lateral com área central ampla. Os recursos são apresentados em português brasileiro."),
             new HelpItem("Preparar música", "Cole o link do YouTube para abrir a gravação no player e iniciar a preparação preventiva. A letra de outra gravação não pode ser associada automaticamente."),
