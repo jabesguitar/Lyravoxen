@@ -77,7 +77,17 @@ Remove-Item -LiteralPath $historyPath -Force -ErrorAction SilentlyContinue
 $firewallRuleNames = [System.Collections.Generic.List[string]]::new()
 $previousNoProxy = $env:NO_PROXY
 $previousNoProxyLower = $env:no_proxy
-$remoteRanges = @("0.0.0.0-126.255.255.255", "128.0.0.0-255.255.255.255", "::/0")
+$remoteRanges = @(
+    "0.0.0.0/2",
+    "64.0.0.0/3",
+    "96.0.0.0/4",
+    "112.0.0.0/5",
+    "120.0.0.0/6",
+    "124.0.0.0/7",
+    "126.0.0.0/8",
+    "128.0.0.0/1",
+    "::/0"
+)
 $programPaths = @(
     $server.FullName,
     (Get-Command dotnet).Source,
