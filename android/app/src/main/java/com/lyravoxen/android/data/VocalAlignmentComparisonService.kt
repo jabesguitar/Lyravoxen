@@ -65,9 +65,9 @@ object VocalAlignmentComparisonService {
         val vocalTokens = vocal.map { normalizeToken(it.text) }
         if (issues.isEmpty() &&
             (originalTokens.withIndex().any { (index, token) ->
-                token.isEmpty() || original[index].text.trim().any { it.isWhitespace() }
+                token.isEmpty() || token.contains(' ') || original[index].text.trim().any { it.isWhitespace() }
             } || vocalTokens.withIndex().any { (index, token) ->
-                token.isEmpty() || vocal[index].text.trim().any { it.isWhitespace() }
+                token.isEmpty() || token.contains(' ') || vocal[index].text.trim().any { it.isWhitespace() }
             })
         ) issues += "Each cue must contain exactly one normalizable word."
 
