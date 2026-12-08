@@ -1151,6 +1151,24 @@ var traversalLyricsCorpus = corpusManifest with
 Assert(!BenchmarkCorpusManifestValidator.Validate(traversalLyricsCorpus, corpusRoot).IsValid,
     "J22 rejects lyric path traversal");
 
+var emptyLyricsPath = Path.Combine(corpusRoot, "empty-lyrics.txt");
+await File.WriteAllTextAsync(emptyLyricsPath, "");
+var emptyLyricsCorpus = corpusManifest with
+{
+    Recordings = new[]
+    {
+        corpusManifest.Recordings[0] with
+        {
+            RelativeLyricsPath = "empty-lyrics.txt",
+            LyricsSha256 = AudioHash(Array.Empty<byte>())
+        },
+        corpusManifest.Recordings[1],
+        corpusManifest.Recordings[2]
+    }
+};
+Assert(!BenchmarkCorpusManifestValidator.Validate(emptyLyricsCorpus, corpusRoot).IsValid,
+    "J22 rejects empty lyric files even when their SHA-256 matches the manifest");
+
 var nullRecordingsCorpus = corpusManifest with { Recordings = null! };
 Assert(!BenchmarkCorpusManifestValidator.Validate(nullRecordingsCorpus, corpusRoot).IsValid,
     "J21 rejects a null recording collection without throwing");
