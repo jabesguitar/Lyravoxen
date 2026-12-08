@@ -2764,3 +2764,9 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - U2a validado em CI Windows x64 e cloud: adição de SSE/SSE2/AVX-512F e métricas GC no HardwareCapabilityProfile, preservando construtor posicional e fixture. Não certifica CPUs físicas sem AVX, não mede RAM física livre e não aumenta score musical.
 - Registros documentais U/L foram atualizados nas duas branches. Equipe recebeu os documentos HARDWARE_COMPATIBILITY_MATRIX.md e AI_ENGINE_LICENSE_REGISTRY.md.
 - Próximo lote autorizado pelo plano: U2b, diagnóstico passivo de armazenamento/staging, sem criar diretórios, sem alterar scheduler/UI/layout/player/projeção/cues. Arquivos planejados: HardwareCapabilityService.cs e OfflineTests/Program.cs; preservar csproj específicos de cada variante. Depois U2c provider GPU opcional e U3 orçamento por modelo.
+
+
+## Artefatos CI U2a — quatro pacotes verificados (08/12/2026)
+- Principal run 48182783230: app x64 artifact 16226863065 (88,144,242 bytes); portable 16227402399 (88,142,051 bytes); installer 16227374421 (62,644,938 bytes). Todos não expirados.
+- Equipe run 48182790467: app x64 artifact 16228521050 (88,169,398 bytes); portable 16227563971 (88,167,654 bytes); installer 16228336365 (62,658,388 bytes). Todos não expirados.
+- O workflow produziu os três artefatos por variante. O padrão de release completo considera quatro pacotes (Principal instalável/portable e Equipe instalável/portable); os nomes reais da CI publicam também o app x64 separado, e o portable é um ZIP.
