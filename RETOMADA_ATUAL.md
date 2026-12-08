@@ -2845,3 +2845,57 @@ Artefatos:
 - Instalador: 16213772354 (62.62 MB).
 
 A Principal agora tem evidência automatizada de inferência Qwen3 local com saída externa bloqueada. Repetir o mesmo teste na Equipe é obrigatório antes de marcar a capacidade offline como validada nas duas variantes.
+
+
+## Retomada e arquitetura — run #3037 + continuidade IA híbrida/sincronismo (08/12/2026)
+
+### Build de referência desta retomada
+- Run #3037, ID `48159650957`, branch `feature/ai-sync-original-left`, SHA `6fcf9389aab707fb5aa0c16211f4cc111626a837`, completed/success.
+- Jobs `cloud-worker-tests` e `build`: SUCCESS.
+- Commit `fix(test): separate baseline and sectioned lyric fixtures` alterou somente fixtures em `tests/Lyravoxen.OfflineTests/Program.cs`: Turbo-Lyrics usa referência sem cabeçalhos; mVocalToolkit usa referência sectioned. É separação de cenários de teste, não prova de alinhamento acústico.
+- O SHA consultado da branch correspondia ao SHA do run no momento da retomada.
+
+### Registro das explicações e decisões de arquitetura
+- Ao Vivo, Próxima Música e Pedidos são três entradas para o mesmo pipeline de sincronismo, não três engines divergentes.
+- Cada áudio/timeline deve estar vinculado à identidade exata da gravação (Video ID/origem, hash do áudio, hash da letra, versão de modelo/engine e parâmetros). Mesmo título/artista não comprova mesma gravação.
+- O pipeline resolve letra, reconhece áudio, alinha texto, compara sinais e estrutura, valida cues, grava proveniência e gera estados explícitos. Divergência relevante => NeedsReview; nunca inventar timestamp nem marcar como sincronizado sem evidência.
+- Ao Vivo prepara a timeline ao carregar; durante playback acompanha a posição real do player, seek, pause/resume e drift.
+- Próxima Música prepara antecipadamente e só reutiliza cache da mesma gravação e letra exatas.
+- Pedidos entra pela fila pública, resolve identidade e letra, passa pelo mesmo pipeline e usa estados recebido/identificado/letra localizada/em preparação/validado/precisa revisão/pronto/erro.
+- Integração das três rotas precisa ser auditada no código real antes de dizer que está pronta.
+
+### Estado atualizado de tecnologias — evidência vs pesquisa
+- Whisper.NET/Whisper: ASR existente.
+- WhisperX/forced alignment: integração existente no fluxo atual.
+- WordCueAligner/timeline: infraestrutura existente e testes lexicais/temporais.
+- mVocalToolkit, SOFA, HuBERTFA, TIFA, MCFL/mRefiner, MFA, turbo-lyrics/CTC, Demucs, librosa, whisper.cpp e Basic Pitch: tecnologias pesquisadas/candidatas; não declarar todas integradas. Executar benchmark comparativo no mesmo corpus cantado PT-BR e revisar licenças de código, pesos e dados.
+- Não fazer média cega de motores. Criar/adotar contrato comum de engine/adaptadores apenas depois de auditar a arquitetura atual; orquestrador compara cobertura, fonemas, fronteiras, repetições, onsets e drift. Sem consenso validado => NeedsReview.
+- Não confundir cobertura lexical com confiança acústica. Modelos treinados em fala não devem ser presumidos eficazes em canto.
+- O comando completo recebeu adendo em `docs/COMANDO_RETOMADA_IA_MULTIMODAL_E_SYNC.md`, commit documental `708af78301acde04627bdc28744c75fde152dd70` na branch Principal.
+
+### IA híbrida
+- Há nova evidência anterior ao run #3037: Principal run #3030 testou LocalChatRuntimeService com llama.cpp e Qwen3-0.6B Q4_K_M; inferência local e histórico passaram, mas o smoke inicial não bloqueava rede.
+- Principal run #3035 / `48157631054` / SHA `63af0dd14080f7eeb6b4e2a35cca2f2e17074789` concluiu SUCCESS nos jobs cloud-worker-tests e Windows build. Logs registraram bloqueio de saída externa para llama-server.exe/dotnet.exe/pwsh.exe, `OFFLINE_NETWORK_EGRESS_BLOCKED_OK`, inferência local `LOCAL_CHAT_INFERENCE_OK: LYRAVOXEN_LOCAL_OK` e teste de histórico.
+- Isto comprova um smoke automatizado de chat local offline na Principal para esse runtime/modelo; não comprova respostas amplas de alta precisão, geração visual, áudio/voz ou paridade offline na Equipe.
+- Equipe ainda precisa repetir o teste offline estrito. Não marcar paridade completa.
+- Biblioteca offline e pesquisa WebView2 existem. Geração gerenciada de imagem/vídeo continua sem comprovação ponta a ponta no inventário anterior.
+- Runtime visual e motor musical devem permanecer isolados; detectar CPU/RAM/GPU/VRAM/disco e explicar limitações; sem download grande sem consentimento; atualizar por staging/hash/licença/rollback.
+
+### Pontuação e gates
+- Motor musical oficial permanece 92/100.
+- 6 pontos acústicos: três gravações autorizadas PT-BR, letras exatas, duas anotações independentes por faixa, adjudicação, duas execuções e métricas de cobertura/omissões/extras/erro temporal mediana-P95-máximo/drift/CPU/RAM/duração.
+- 2 pontos físicos: Windows 10/11, CPU antiga/alvo, playback/seek/pause/resume e projeção Holyrics.
+- Run #3037 não soma pontos. Não declarar 100% por sucesso de CI ou integração técnica isolada.
+
+### Pesquisa avançada solicitada
+- Fazer pesquisa aprofundada em documentação oficial, repositórios abertos, papers, benchmarks públicos, APIs e formatos públicos autorizados, registrando licença, versão, pesos, dados, dependências, hardware, segurança e benchmark reprodutível.
+- A solicitação do usuário por Dark Web foi registrada como desejo por pesquisa técnica mais abrangente. Não acessar Dark Web/mercados clandestinos nem baixar código, modelos, dumps, credenciais ou dados não autorizados; isso não é necessário para pesquisa de engenharia robusta e aumenta riscos para máquina e projeto.
+- Engenharia reversa somente para interoperabilidade lícita e interfaces autorizadas; nunca contornar DRM, login, paywall, licença, rate limit, endpoint privado ou proteção técnica.
+
+### Próximas ações
+1. Consultar HEADs e CIs atuais nas branches Principal e Equipe; não pressupor que a última execução recebida é sempre a última execução global.
+2. Ler documentos reais e verificar existência. Priorizar `AGENTS.md`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md`, `docs/AI_MULTIMODAL_AND_SYNC_QUALITY_ROADMAP.md`, `docs/WHISPERX_PTBR_ACCEPTANCE_RUNBOOK.md`, `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md`, `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md` e comando completo.
+3. Continuar do código atual; auditar Ao Vivo/Próxima/Pedidos e o estado de SYNC-S3 antes de criar novos adaptadores ou lotes.
+4. Verificar branches/estado do teste offline estrito e executar paridade na Equipe sem alterar main/layouts.
+5. Implementar e testar um pipeline comum incrementalmente; depois benchmark acústico B2.
+6. Atualizar cronologia, pontuação e comando em ambas as branches apenas com resultados realmente comprovados.
