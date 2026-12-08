@@ -9,12 +9,14 @@ class AiPreparationModePolicyTest {
     @Test
     fun offlineNeverAllowsNetworkAndHybridUsesLocalFirst() {
         val offline = AiPreparationModePolicy.plan(AiPreparationMode.Offline)
-        assertTrue(offline.allowLocalLookup)
+        assertTrue(offline.allowLocalLyricsLookup)
+        assertTrue(offline.allowLocalProfileLookup)
         assertFalse(offline.allowNetworkLookup)
         assertTrue(offline.localFirst)
 
         val hybrid = AiPreparationModePolicy.plan(AiPreparationMode.Hybrid)
-        assertTrue(hybrid.allowLocalLookup)
+        assertTrue(hybrid.allowLocalLyricsLookup)
+        assertTrue(hybrid.allowLocalProfileLookup)
         assertTrue(hybrid.allowNetworkLookup)
         assertTrue(hybrid.localFirst)
     }
@@ -22,7 +24,8 @@ class AiPreparationModePolicyTest {
     @Test
     fun onlineModeUsesOnlyOnlineLookup() {
         val online = AiPreparationModePolicy.plan(AiPreparationMode.Online)
-        assertFalse(online.allowLocalLookup)
+        assertFalse(online.allowLocalLyricsLookup)
+        assertTrue(online.allowLocalProfileLookup)
         assertTrue(online.allowNetworkLookup)
         assertFalse(online.localFirst)
     }
