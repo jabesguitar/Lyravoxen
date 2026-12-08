@@ -30,6 +30,7 @@ public static class TurboLyricsSetupService
     private const string CodeLicense = "MIT";
     private const string ModelLicense = "Apache-2.0";
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    internal static readonly SemaphoreSlim RuntimeGate = new(1, 1);
 
     public static string Root => Path.Combine(WhisperXSetupService.DataRoot, "turbo-lyrics");
     public static string VirtualEnvironment => Path.Combine(Root, "venv");
@@ -64,81 +65,71 @@ public static class TurboLyricsSetupService
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        if (!WhisperXSetupService.IsPrepared)
-            throw new InvalidOperationException("Prepare primeiro a IA de canto WhisperX pt-BR. O turbo-lyrics reutiliza o modelo já verificado por ela.");
-
-        var dataRoot = WhisperXSetupService.DataRoot;
-        var modelRoot = Path.Combine(dataRoot, "WhisperXModels");
-        var modelSnapshot = ResolveModelSnapshot(modelRoot);
-        var modelRevision = ReadModelRevision(modelRoot, modelSnapshot);
-        var initialFingerprint = ComputeDirectoryFingerprint(modelSnapshot);
-        var basePython = Path.Combine(dataRoot, "whisperx-env", "Scripts", "python.exe");
-        if (!File.Exists(basePython))
-            throw new FileNotFoundException("Python 3.11 do ambiente WhisperX não foi encontrado.", basePython);
-
-        Directory.CreateDirectory(Root);
-        progress?.Report("Criando ambiente CPU isolado para turbo-lyrics...");
-        await RunCommandAsync(basePython,
-            new[] { "-m", "venv", "--clear", VirtualEnvironment },
-            Root, TimeSpan.FromMinutes(3), progress, cancellationToken).ConfigureAwait(false);
-
-        progress?.Report("Atualizando pip no ambiente isolado...");
-        await RunCommandAsync(PythonExecutable,
-            new[] { "-m", "pip", "install", "--upgrade", "pip" },
-            Root, TimeSpan.FromMinutes(8), progress, cancellationToken).ConfigureAwait(false);
-
-        progress?.Report("Instalando PyTorch CPU e dependências compatíveis...");
-        await RunCommandAsync(PythonExecutable,
-            new[]
+        await RuntimeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        var stagingDirectory = Path.Combine(Root, "venv.staging-" + Guid.NewGuid().ToString("N"));
+        var stagingPython = Path.Combine(stagingDirectory, "Scripts", "python.exe");
+        var stagingManifestPath = ManifestPath + ".staging-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            if (!WhisperXSetupService.IsPrepared)
+                throw new InvalidOperationException("Prepare primeiro a IA de canto WhisperX pt-BR. O turbo-lyrics reutiliza o modelo já verificado por ela.");
+            var dataRoot = WhisperXSetupService.DataRoot;
+            var modelRoot = Path.Combine(dataRoot, "WhisperXModels");
+            var modelSnapshot = ResolveModelSnapshot(modelRoot);
+            var modelRevision = ReadModelRevision(modelRoot, modelSnapshot);
+            var initialFingerprint = ComputeDirectoryFingerprint(modelSnapshot);
+            var basePython = Path.Combine(dataRoot, "whisperx-env", "Scripts", "python.exe");
+            if (!File.Exists(basePython))
+                throw new FileNotFoundException("Python 3.11 do ambiente WhisperX não foi encontrado.", basePython);
+            Directory.CreateDirectory(Root);
+            progress?.Report("Criando ambiente CPU temporário, sem substituir o motor ativo...");
+            await RunCommandAsync(basePython, new[] { "-m", "venv", stagingDirectory },
+                Root, TimeSpan.FromMinutes(3), progress, cancellationToken).ConfigureAwait(false);
+            progress?.Report("Atualizando pip no ambiente temporário...");
+            await RunCommandAsync(stagingPython, new[] { "-m", "pip", "install", "--upgrade", "pip" },
+                Root, TimeSpan.FromMinutes(8), progress, cancellationToken).ConfigureAwait(false);
+            progress?.Report("Instalando PyTorch CPU e dependências compatíveis no staging...");
+            await RunCommandAsync(stagingPython, new[]
             {
-                "-m", "pip", "install",
-                "--index-url", "https://download.pytorch.org/whl/cpu",
-                "--extra-index-url", "https://pypi.org/simple",
-                "torch>=2.3,<3", "numpy>=1.26,<2", "soxr>=0.3",
-                "faster-whisper>=1.1", "transformers>=4.40,<5"
-            },
-            Root, TimeSpan.FromMinutes(30), progress, cancellationToken).ConfigureAwait(false);
-
-        progress?.Report("Instalando turbo-lyrics por commit imutável...");
-        var sourceArchive = $"https://github.com/LoggeL/turbo-lyrics/archive/{SourceCommit}.zip";
-        await RunCommandAsync(PythonExecutable,
-            new[] { "-m", "pip", "install", "--no-deps", sourceArchive },
-            Root, TimeSpan.FromMinutes(20), progress, cancellationToken).ConfigureAwait(false);
-
-        progress?.Report("Verificando dependências e carregamento real do modelo PT-BR em CPU...");
-        const string smokeCode = "import sys,torch; from turbo_lyrics import Transcriber; assert torch.version.cuda is None, 'PyTorch precisa ser CPU'; t=Transcriber(threads=2,align_models={'pt':sys.argv[1]},cache_dir=sys.argv[2],local_files_only=True,align_precision='fp32'); m=t.aligner.model('pt'); assert len(m.processor.tokenizer.get_vocab())>0; print('TURBO_LYRICS_WINDOWS_CPU_MODEL_LOAD_OK')";
-        await RunCommandAsync(PythonExecutable,
-            new[] { "-m", "pip", "check" },
-            Root, TimeSpan.FromMinutes(5), progress, cancellationToken).ConfigureAwait(false);
-        await RunCommandAsync(PythonExecutable,
-            new[] { "-c", smokeCode, modelSnapshot, modelRoot },
-            Root, TimeSpan.FromMinutes(20), progress, cancellationToken,
-            new Dictionary<string, string>
-            {
-                ["PYTHONUTF8"] = "1",
-                ["HF_HUB_OFFLINE"] = "1",
-                ["TRANSFORMERS_OFFLINE"] = "1",
-                ["HF_HOME"] = modelRoot,
-                ["OMP_NUM_THREADS"] = "2",
-                ["MKL_NUM_THREADS"] = "2"
-            }).ConfigureAwait(false);
-
-        var finalFingerprint = ComputeDirectoryFingerprint(modelSnapshot);
-        if (!string.Equals(initialFingerprint, finalFingerprint, StringComparison.Ordinal))
-            throw new InvalidDataException("O modelo WhisperX foi alterado durante a preparação do turbo-lyrics.");
-
-        var relativeSnapshot = Path.GetRelativePath(dataRoot, modelSnapshot);
-        var manifest = new TurboLyricsRuntimeManifest(
-            1, "verified", EngineVersion, SourceCommit, ModelRepository, modelRevision,
-            ModelLicense, CodeLicense, relativeSnapshot, finalFingerprint, DateTimeOffset.UtcNow);
-        var temporary = ManifestPath + ".tmp";
-        await File.WriteAllTextAsync(temporary, JsonSerializer.Serialize(manifest, JsonOptions), cancellationToken)
-            .ConfigureAwait(false);
-        File.Move(temporary, ManifestPath, overwrite: true);
-
-        if (!IsPrepared)
-            throw new InvalidDataException("O manifesto final do turbo-lyrics não passou na validação.");
-        progress?.Report("Turbo-Lyrics instalado, modelo PT-BR carregado em CPU e manifesto verificado. A precisão em canto ainda depende do benchmark real.");
+                "-m", "pip", "install", "--index-url", "https://download.pytorch.org/whl/cpu",
+                "--extra-index-url", "https://pypi.org/simple", "torch>=2.3,<3",
+                "numpy>=1.26,<2", "soxr>=0.3", "faster-whisper>=1.1", "transformers>=4.40,<5"
+            }, Root, TimeSpan.FromMinutes(30), progress, cancellationToken).ConfigureAwait(false);
+            progress?.Report("Instalando turbo-lyrics por commit imutável...");
+            var sourceArchive = "https://github.com/LoggeL/turbo-lyrics/archive/" + SourceCommit + ".zip";
+            await RunCommandAsync(stagingPython, new[] { "-m", "pip", "install", "--no-deps", sourceArchive },
+                Root, TimeSpan.FromMinutes(20), progress, cancellationToken).ConfigureAwait(false);
+            progress?.Report("Validando dependências e carregamento do modelo PT-BR em CPU antes da promoção...");
+            const string smokeCode = "import sys,torch; from turbo_lyrics import Transcriber; assert torch.version.cuda is None, 'PyTorch precisa ser CPU'; t=Transcriber(threads=2,align_models={'pt':sys.argv[1]},cache_dir=sys.argv[2],local_files_only=True,align_precision='fp32'); m=t.aligner.model('pt'); assert len(m.processor.tokenizer.get_vocab())>0; print('TURBO_LYRICS_WINDOWS_CPU_MODEL_LOAD_OK')";
+            await RunCommandAsync(stagingPython, new[] { "-m", "pip", "check" },
+                Root, TimeSpan.FromMinutes(5), progress, cancellationToken).ConfigureAwait(false);
+            await RunCommandAsync(stagingPython, new[] { "-c", smokeCode, modelSnapshot, modelRoot },
+                Root, TimeSpan.FromMinutes(20), progress, cancellationToken,
+                new Dictionary<string, string>
+                {
+                    ["PYTHONUTF8"] = "1", ["HF_HUB_OFFLINE"] = "1", ["TRANSFORMERS_OFFLINE"] = "1",
+                    ["HF_HOME"] = modelRoot, ["OMP_NUM_THREADS"] = "2", ["MKL_NUM_THREADS"] = "2"
+                }).ConfigureAwait(false);
+            var finalFingerprint = ComputeDirectoryFingerprint(modelSnapshot);
+            if (!string.Equals(initialFingerprint, finalFingerprint, StringComparison.Ordinal))
+                throw new InvalidDataException("O modelo WhisperX foi alterado durante a preparação do turbo-lyrics.");
+            var relativeSnapshot = Path.GetRelativePath(dataRoot, modelSnapshot);
+            var manifest = new TurboLyricsRuntimeManifest(1, "verified", EngineVersion, SourceCommit,
+                ModelRepository, modelRevision, ModelLicense, CodeLicense, relativeSnapshot,
+                finalFingerprint, DateTimeOffset.UtcNow);
+            await File.WriteAllTextAsync(stagingManifestPath, JsonSerializer.Serialize(manifest, JsonOptions), cancellationToken)
+                .ConfigureAwait(false);
+            progress?.Report("Promovendo o runtime verificado com backup e rollback...");
+            AtomicRuntimePromotion.Promote(stagingDirectory, VirtualEnvironment, stagingManifestPath, ManifestPath,
+                () => { if (!IsPrepared) throw new InvalidDataException("O runtime promovido não passou na validação do manifesto."); });
+            progress?.Report("Turbo-Lyrics instalado em ambiente isolado. Precisão em canto ainda depende do benchmark real.");
+        }
+        finally
+        {
+            try { if (Directory.Exists(stagingDirectory)) Directory.Delete(stagingDirectory, true); } catch { }
+            try { if (File.Exists(stagingManifestPath)) File.Delete(stagingManifestPath); } catch { }
+            RuntimeGate.Release();
+        }
     }
 
     internal static TurboLyricsRuntimeManifest ReadManifest()
@@ -312,6 +303,14 @@ with open(sys.argv[2], "w", encoding="utf-8") as handle:
         string lyrics,
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default)
+    {
+        await TurboLyricsSetupService.RuntimeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try { return await AlignReferenceCoreAsync(vocalStemWavPath, lyrics, progress, cancellationToken).ConfigureAwait(false); }
+        finally { TurboLyricsSetupService.RuntimeGate.Release(); }
+    }
+
+    private static async Task<TurboLyricsAlignmentPreview> AlignReferenceCoreAsync(
+        string vocalStemWavPath, string lyrics, IProgress<string>? progress, CancellationToken cancellationToken)
     {
         if (!IsPrepared)
             throw new InvalidOperationException("Prepare o motor turbo-lyrics antes de executar.");

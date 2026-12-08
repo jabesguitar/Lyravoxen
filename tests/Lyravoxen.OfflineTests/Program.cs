@@ -28,6 +28,35 @@ if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
 }
 
 
+static void TestAtomicRuntimePromotion(string root)
+{
+ var caseRoot=Path.Combine(root,"atomic-runtime-promotion");
+ var active=Path.Combine(caseRoot,"active","venv"); var staging=Path.Combine(caseRoot,"staging","venv");
+ var activeManifest=Path.Combine(caseRoot,"active","runtime.json"); var stagingManifest=Path.Combine(caseRoot,"staging","runtime.json");
+ Directory.CreateDirectory(active); Directory.CreateDirectory(staging);
+ File.WriteAllText(Path.Combine(active,"version.txt"),"old"); File.WriteAllText(Path.Combine(staging,"version.txt"),"new");
+ File.WriteAllText(activeManifest,"old-manifest"); File.WriteAllText(stagingManifest,"new-manifest");
+ AtomicRuntimePromotion.Promote(staging,active,stagingManifest,activeManifest);
+ Assert(File.ReadAllText(Path.Combine(active,"version.txt"))=="new"&&File.ReadAllText(activeManifest)=="new-manifest"&&!Directory.Exists(staging),
+  "J12 promove runtime e manifesto staging após validação, substituindo o ambiente anterior");
+ var invalidActive=Path.Combine(caseRoot,"invalid","active"); Directory.CreateDirectory(invalidActive);
+ File.WriteAllText(Path.Combine(invalidActive,"version.txt"),"keep"); var invalidRejected=false;
+ try{AtomicRuntimePromotion.Promote(Path.Combine(caseRoot,"invalid","missing"),invalidActive,Path.Combine(caseRoot,"invalid","missing.json"),Path.Combine(caseRoot,"invalid","runtime.json"));}
+ catch(DirectoryNotFoundException){invalidRejected=true;}
+ Assert(invalidRejected&&File.ReadAllText(Path.Combine(invalidActive,"version.txt"))=="keep",
+  "J12 rejeita staging ausente sem tocar no runtime ativo");
+ var rollbackActive=Path.Combine(caseRoot,"rollback","active"); var rollbackStaging=Path.Combine(caseRoot,"rollback","staging");
+ var blockedManifest=Path.Combine(caseRoot,"rollback","runtime.json"); var rollbackStagedManifest=Path.Combine(caseRoot,"rollback","staging.json");
+ Directory.CreateDirectory(rollbackActive); Directory.CreateDirectory(rollbackStaging); Directory.CreateDirectory(blockedManifest);
+ File.WriteAllText(Path.Combine(rollbackActive,"version.txt"),"old"); File.WriteAllText(Path.Combine(rollbackStaging,"version.txt"),"new");
+ File.WriteAllText(rollbackStagedManifest,"new-manifest"); var rolledBack=false;
+ try{AtomicRuntimePromotion.Promote(rollbackStaging,rollbackActive,rollbackStagedManifest,blockedManifest);}
+ catch(IOException){rolledBack=true;}
+ Assert(rolledBack&&File.ReadAllText(Path.Combine(rollbackActive,"version.txt"))=="old"&&
+  File.ReadAllText(Path.Combine(rollbackStaging,"version.txt"))=="new"&&Directory.Exists(blockedManifest),
+  "J12 restaura o runtime anterior quando a promoção do manifesto falha");
+}
+
 static void TestTurboLyricsAlignmentParser(string root)
 {
     var audio = Path.Combine(root, "turbo-lyrics-fixture.wav");
@@ -936,6 +965,7 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
+TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
 TestVocalStemManifestValidator(root);
