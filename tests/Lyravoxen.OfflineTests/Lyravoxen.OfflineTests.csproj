@@ -30,5 +30,6 @@
     <ProjectReference Include="../../src/Lyravoxen.Offline/Lyravoxen.Offline.csproj" />
       <Compile Include="../../src/Lyravoxen.Desktop/Services/AtomicRuntimePromotion.cs" Link="AtomicRuntimePromotion.cs" />
       <Compile Include="../../src/Lyravoxen.Desktop/Services/RuntimeDependencyLockContract.cs" Link="RuntimeDependencyLockContract.cs" />
+      <None Include="../../src/Lyravoxen.Desktop/Services/turbo-lyrics-cpu-requirements.lock" Link="turbo-lyrics-cpu-requirements.lock" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

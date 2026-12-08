@@ -13,6 +13,7 @@ onnxruntime==1.32.0
 av==18.1.1
 huggingface-hub==0.36.2
 tokenizers==0.22.2
+typing-extensions==4.16.0
 safetensors==0.8.0
 protobuf==7.36.2
 flatbuffers==25.12.19

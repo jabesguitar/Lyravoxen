@@ -43,6 +43,10 @@ static void TestRuntimeDependencyLockContract(string root)
     File.AppendAllText(snapshotPath, "numpy==1.26.4\n");
     Assert(!RuntimeDependencyLockContract.IsVerified(lockPath, snapshotPath, lockHash, snapshotHash),
         "J13 detecta alteração posterior no snapshot instalado");
+    var packagedLockPath = Path.Combine(AppContext.BaseDirectory, "turbo-lyrics-cpu-requirements.lock");
+    var packagedLock = File.ReadAllText(packagedLockPath);
+    Assert(packagedLock.Contains("typing-extensions==4.16.0", StringComparison.OrdinalIgnoreCase),
+        "J13 inclui typing-extensions exigido por PyTorch e Hugging Face no lock fechado");
 }
 
 static void TestAtomicRuntimePromotion(string root)
