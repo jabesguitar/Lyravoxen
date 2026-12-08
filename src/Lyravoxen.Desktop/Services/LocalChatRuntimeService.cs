@@ -36,7 +36,9 @@ public static class LocalChatRuntimeService
 
     private static string Root => Path.Combine(WhisperXSetupService.DataRoot, "LocalChat");
     private static string RuntimeDirectory => Path.Combine(Root, "llama.cpp-" + RuntimeVersion);
-    private static string RuntimeExecutable => Path.Combine(RuntimeDirectory, "llama-server.exe");
+    private static string RuntimeExecutable => Directory.Exists(RuntimeDirectory)
+        ? Directory.GetFiles(RuntimeDirectory, "llama-server.exe", SearchOption.AllDirectories).FirstOrDefault() ?? Path.Combine(RuntimeDirectory, "llama-server.exe")
+        : Path.Combine(RuntimeDirectory, "llama-server.exe");
     private static string ModelDirectory => Path.Combine(Root, "models");
     private static string ModelPath => Path.Combine(ModelDirectory, "Qwen3-0.6B-Q4_K_M.gguf");
     private static string HistoryPath => Path.Combine(Root, "history.json");
@@ -228,7 +230,7 @@ public static class LocalChatRuntimeService
             var start = new ProcessStartInfo
             {
                 FileName = RuntimeExecutable,
-                WorkingDirectory = RuntimeDirectory,
+                WorkingDirectory = Path.GetDirectoryName(RuntimeExecutable)!,
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
