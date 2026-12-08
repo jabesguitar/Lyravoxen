@@ -1,5 +1,13 @@
 
 
+## N7.1/N7.2 — falha de build Windows identificada (08/12/2026)
+
+- Principal #3071 / run 48178819789: cloud-worker-tests SUCCESS 21/21; build Windows FAILED por falta de using System.IO em AutonomousAlignmentOrchestrator.cs (File, Path, Directory, FileStream, IOException não resolvidos). O erro está no arquivo novo, não em serviços preexistentes.
+- Equipe #3072 / run 48178824195: cloud-worker-tests SUCCESS 21/21; build estava em andamento no último check, mas o mesmo erro de namespace é esperado e será corrigido nas duas branches antes de nova validação.
+- Correção pontual planejada: adicionar using System.IO; no orquestrador em ambas as branches. Revisar também o gate de confiança dos hashes de engine/model para não aceitar autodeclaração do adapter como prova de proveniência; sem trust provider de manifesto, engine deve ficar inelegível.
+- N7.1/N7.2 ainda pendentes de build Windows SUCCESS nas duas variantes. Não iniciar N7.3.
+
+
 ## 08/12/2026 — N7.1/N7.2 implementados; CI em validação
 
 - Código criado: src/Lyravoxen.Desktop/Services/AutonomousAlignmentOrchestrator.cs. Define IAutonomousAlignmentEngineAdapter, request/result/report, filtros de elegibilidade (canto, letra de referência, timestamps de palavra, idioma, instalação, licença conhecida e hashes SHA-256), cálculo de hashes reais de áudio/letra, staging por engine, limite de concorrência baseado em HardwareCapabilityService, timeout por engine, budget global, cancelamento e coleta shadow-only. Não altera cues/projeção/UI.
