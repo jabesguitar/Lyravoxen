@@ -723,7 +723,43 @@ public partial class MainWindow
         UIElement BuildEnginePanel()
         {
             var stack = new StackPanel();
-            stack.Children.Add(new TextBlock { Text = "Diagnóstico deste computador", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold });
+            stack.Children.Add(new TextBlock { Text = "IA NATIVA — DIAGNÓSTICO OFFLINE", FontSize = 16, Foreground = accent, FontWeight = FontWeights.Bold });
+            var offlineAiStatus = new TextBlock
+            {
+                Text = "A verificação consulta somente componentes locais. Não usa internet nem instala modelos.",
+                Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8)
+            };
+            var offlineAiButton = new Button
+            {
+                Content = "Verificar recursos disponíveis sem internet",
+                Padding = new Thickness(12, 8, 12, 8), Background = accent,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Left
+            };
+            offlineAiButton.Click += async (_, _) =>
+            {
+                offlineAiButton.IsEnabled = false;
+                offlineAiStatus.Text = "Verificando runtimes e modelos locais...";
+                try
+                {
+                    var snapshot = await OfflineAiCapabilityService.InspectAsync();
+                    var lines = snapshot.Capabilities.Select(item =>
+                        (item.Ready ? "✓ " : "○ ") + item.Name + ": " + item.Detail);
+                    offlineAiStatus.Text =
+                        "Verificação local concluída em " + snapshot.CheckedAtUtc.ToLocalTime().ToString("HH:mm:ss") +
+                        ". Recursos com pré-requisitos presentes: " + snapshot.ReadyCount + "/" + snapshot.TotalCount +
+                        Environment.NewLine + snapshot.Hardware.RecommendedProfile +
+                        Environment.NewLine + string.Join(Environment.NewLine, lines) +
+                        Environment.NewLine + "Pasta de modelos: " + snapshot.DataRoot;
+                }
+                catch (Exception ex)
+                {
+                    offlineAiStatus.Text = "Falha ao verificar os componentes locais: " + ex.Message;
+                }
+                finally { offlineAiButton.IsEnabled = true; }
+            };
+            stack.Children.Add(offlineAiButton);
+            stack.Children.Add(offlineAiStatus);
+            stack.Children.Add(new TextBlock { Text = "Diagnóstico deste computador", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 0) });
             var hardwareStatus = new TextBlock { Text = "Clique para identificar CPU, memória e instruções suportadas.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8) };
             var hardwareButton = new Button { Content = "Analisar compatibilidade", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
             hardwareButton.Click += async (_, _) =>
