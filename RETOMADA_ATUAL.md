@@ -2859,3 +2859,14 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - L3b: introduzir Cargo.lock e --locked, packages.lock.json e RestoreLockedMode, Python hashes por plataforma e ffmpeg version pin/hash após decidir versão e redistribuição. Alterar apenas após teste de compatibilidade e revisão de tamanho/licenças.
 - L3c: capturar ffmpeg -version e -buildconf, identificar codecs/licenças e confirmar se DLLs/libav* entram no publish ou no ambiente do usuário.
 - Arquivo de auditoria planejado: docs/L3_LOCKFILE_AND_MEDIA_RUNTIME_AUDIT.md. Sem mudança funcional nesta etapa.
+
+
+## U3 — auditoria de orçamento por engine/modelo pré-registrada (08/12/2026)
+- Código atual: AutonomousAlignmentOrchestrator.DetermineConcurrency usa limites genéricos fixos: 1 worker se <=2 processadores lógicos, AvailableMemoryBytes <8 GiB ou sem AVX; senão limite 2 workers abaixo de 16 GiB e 4 acima, limitado a metade dos logical processors e RequestedMaximumConcurrency.
+- AvailableMemoryBytes é GC.GetGCMemoryInfo().TotalAvailableMemoryBytes (orçamento do runtime gerenciado), não RAM física livre do Windows. O profile agora também expõe MemoryLoadBytes/HighMemoryLoadThresholdBytes, igualmente métricas do GC.
+- IsEligible não avalia requisitos de RAM/VRAM/disco/ISA por engine; RunAsync cria staging directory diretamente; EngineExecutorContract limita timeout e saída, não memória. U2b só adicionou snapshot de disco, ainda não integrado ao orquestrador.
+- U3a: documentar requisitos declarados por engine/modelo/runtime e hashes; distinguir mínimo documentado, recomendado pelo fornecedor e pico medido em benchmark.
+- U3b: coletar RAM física disponível via provider Windows seguro e manter métricas GC separadas; integrar StorageCapabilitySnapshot antes de criar staging, sem criar pasta em diagnóstico e com erro explícito no run.
+- U3c: perfis adaptativos por engine com orçamento de memória/armazenamento, concurrency e fallback; valores numéricos só após benchmark de baixa/média/alta capacidade.
+- U3d: testes com pressão de memória, disco cheio/indisponível, engines incompatíveis e fallback CPU; nunca bloquear inicialização do app por GPU ausente.
+- Arquivo de auditoria planejado: docs/U3_ENGINE_RESOURCE_BUDGET_AUDIT.md. Sem alteração de scheduler nesta etapa.
