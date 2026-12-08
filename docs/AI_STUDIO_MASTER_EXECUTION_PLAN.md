@@ -324,3 +324,13 @@ CONTINUE LYRAVOXEN WINDOWS IA EXATAMENTE DO GITHUB. BUSQUE A ÚLTIMA COMPILAÇÃ
 
 ### Comando de retomada atualizado
 Ao receber uma compilação/log novo, verificar novamente os dois branches e iniciar no próximo lote não concluído; esta referência #2950 é um checkpoint histórico, não uma âncora imutável.
+
+
+## Lote J12 — instalação transacional do runtime Turbo-Lyrics
+- Criar venv em diretório staging único; nunca executar `--clear` diretamente sobre o ambiente ativo.
+- Instalar dependências, verificar pip, carregar modelo PT-BR em CPU e validar fingerprint do checkpoint antes de promover.
+- Promover staging com backup temporário do runtime anterior; atualizar manifesto de forma transacional; rollback do diretório e manifesto se qualquer etapa da promoção falhar.
+- Serializar instalação/reparo e alinhamento com gate assíncrono compartilhado; cancelamento e timeout devem liberar o gate e limpar apenas staging.
+- Testes offline para primeira instalação, substituição válida, staging inválido, falha na atualização do manifesto e preservação do runtime anterior.
+- Aplicar em Equipe e Principal sem copiar XAML nem alterar geometria; executar Help coverage e testes remotos se os contratos/estados expostos mudarem.
+- Não promover score musical: smoke Windows de modelo e controle negativo não provam precisão em canto PT-BR.
