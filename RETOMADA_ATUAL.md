@@ -2493,3 +2493,32 @@ A Equipe ainda precisa executar exatamente o mesmo teste offline estrito. O cód
 
 ## Pré-registro N2 — endurecer elegibilidade do benchmark humano/acústico (08/12/2026)
 Portagem da correção N2 da Principal: o avaliador deve rejeitar anotação humana vazia/inválida, anotadores repetidos, adjudicador sem identidade independente, RunId duplicado, engine sem identidade e execução sem timeline comparável. Métricas ficam nulas em qualquer falha. Arquivos: LyricSyncBenchmarkService.cs e OfflineTests/Program.cs. Preservar o layout Equipe (rail direito), sem alterações em XAML, player, Android ou main. Aguardar CI exata e artefatos desta branch. Score permanece 92/100; gate estrutural não prova benchmark acústico real.
+
+
+## Pré-registro N3 — comparação pareada de engines por identidade real de áudio/letra (08/12/2026)
+
+### Lacuna identificada
+O Lyravoxen já executa mVocalToolkit e Turbo-Lyrics em modo sombra, mas os resultados aparecem em painéis separados. O parser confirma caminho do arquivo, porém caminho igual não é fingerprint de conteúdo. Ainda não há comparação pareada explícita que prove que ambos os engines receberam exatamente os mesmos bytes de áudio e a mesma revisão da letra.
+
+### Objetivo
+- Criar um contrato de evidência pareada que receba SHA-256 calculado localmente do áudio e da letra para cada execução.
+- Rejeitar comparação se hashes de áudio/letra divergirem, estiverem ausentes/malformados ou se os motores/timelines não forem identificáveis/validáveis.
+- Quando as identidades coincidirem, comparar timelines por palavra, seção, ocorrência e camada; calcular métricas de fronteira e encaminhar ao LyricEngineShadowRouter.
+- Manter NeedsReview=true e CanPromote=false em todos os casos. A comparação nunca altera a timeline original nem projeta resultado automaticamente.
+- Integrar o painel IA Musical para comparar resultados mVocalToolkit e Turbo-Lyrics apenas quando ambos tiverem sido executados com o mesmo vocal stem WAV e a mesma letra exata. Exibir divergência e motivos sem ocultar resultados individuais.
+
+### Arquivos previstos
+- Novo `src/Lyravoxen.Desktop/Services/LyricEngineShadowComparisonService.cs`.
+- `src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs` (somente conteúdo do painel IA Musical, sem alteração da geometria global/XAML).
+- `tests/Lyravoxen.OfflineTests/Program.cs` e csproj.
+- Portagem seletiva idêntica nas branches Principal e Equipe.
+
+### Testes
+- Mesmo SHA de áudio + mesmo SHA de letra + timelines válidas => comparável, mas revisão obrigatória.
+- Áudio diferente, letra diferente, hash malformado/ausente, timeline inválida ou engine sem identidade => comparação bloqueada.
+- Refrões repetidos com SectionId/OccurrenceId/Layer são comparados por ocorrência.
+- Divergência temporal e lexical aparece em métricas/diagnósticos; nenhum resultado é promovido.
+- Atualização de um dos resultados invalida a comparação anterior para evitar comparar jobs de versões diferentes.
+
+### Critério
+CI terminal exata nas duas variantes, quatro artefatos verificados e diff visual sem alterações de layout. O lote cria comparação shadow reproduzível, não comprova precisão acústica PT-BR nem acrescenta pontos ao score 92/100.
