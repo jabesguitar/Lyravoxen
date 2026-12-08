@@ -18,6 +18,14 @@ public sealed class AiEngineUpdateCatalogService
 {
     private static readonly HttpClient Http = CreateClient();
     private static readonly HttpClient DownloadHttp = CreateDownloadClient();
+    public static IReadOnlyList<AiEngineSource> ModelSources { get; } = new[]
+    {
+        new AiEngineSource("qwen3-asr-model", "Qwen3-ASR 0.6B", "Qwen/Qwen3-ASR-0.6B", "Pesos ASR para fala, música e canto; Portuguese listado pelo upstream", "Verificar licença e hash LFS de cada arquivo"),
+        new AiEngineSource("qwen3-aligner-model", "Qwen3-ForcedAligner 0.6B", "Qwen/Qwen3-ForcedAligner-0.6B", "Pesos de alinhamento texto-áudio com timestamps", "Model card declara Apache-2.0; validar arquivo e runtime"),
+        new AiEngineSource("moss-music-model", "MOSS-Music 8B Instruct", "OpenMOSS/MOSS-Music-8B-Instruct", "Modelo grande de compreensão musical e ASR cantado", "Auditar licença de pesos, tamanho e requisitos de hardware"),
+        new AiEngineSource("wav2vec2-ptbr", "wav2vec2 XLSR Português", "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", "Modelo acústico de alinhamento/português", "Verificar model card, licença e compatibilidade")
+    };
+
     public static IReadOnlyList<AiEngineSource> Sources { get; } = new[]
     {
         new AiEngineSource("qwen3-asr", "Qwen3-ASR + ForcedAligner", "QwenLM/Qwen3-ASR", "ASR multilíngue para fala/música/canto e alinhamento forçado com timestamps; candidato PT-BR", "Código Apache-2.0; revisar licenças dos pesos e testar canto/português brasileiro antes de produção"),
@@ -67,7 +75,48 @@ public sealed class AiEngineUpdateCatalogService
                     source.LicenseReview, "Falha na consulta; nenhum componente foi alterado."));
             }
         }
+        foreach (var model in ModelSources)
+        {
+            token.ThrowIfCancellationRequested();
+            progress?.Report("Consultando pesos no Hugging Face: " + model.Name + "...");
+            try
+            {
+                var modelResult = await CheckHuggingFaceModelAsync(model, token).ConfigureAwait(false);
+                results.Add(modelResult);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+            {
+                results.Add(new AiEngineUpdate(model.Id, model.Name, model.Repository, model.Purpose,
+                    "Indisponível", ex.Message, "https://huggingface.co/" + model.Repository, null, false,
+                    null, null, null, model.LicenseReview, "Consulta de metadados do modelo falhou; nenhum peso foi alterado."));
+            }
+        }
         return results;
+    }
+
+    private static async Task<AiEngineUpdate> CheckHuggingFaceModelAsync(AiEngineSource model, CancellationToken token)
+    {
+        using var response = await Http.GetAsync("https://huggingface.co/api/models/" + model.Repository, token).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+        var root = doc.RootElement;
+        var sha = GetString(root, "sha") ?? "unknown";
+        var modified = DateTimeOffset.TryParse(GetString(root, "lastModified"), out var date) ? date : (DateTimeOffset?)null;
+        var license = model.LicenseReview;
+        if (root.TryGetProperty("cardData", out var card) && card.ValueKind == JsonValueKind.Object)
+        {
+            var declaredLicense = GetString(card, "license");
+            if (!string.IsNullOrWhiteSpace(declaredLicense)) license += " | model card: " + declaredLicense;
+        }
+        var fileCount = root.TryGetProperty("siblings", out var siblings) && siblings.ValueKind == JsonValueKind.Array
+            ? siblings.GetArrayLength() : 0;
+        var shortSha = sha[..Math.Min(12, sha.Length)];
+        return new AiEngineUpdate(model.Id, model.Name, model.Repository, model.Purpose, shortSha,
+            "Snapshot publicado/atualizado; " + fileCount + " arquivo(s) no repositório.", 
+            "https://huggingface.co/" + model.Repository + "/tree/" + sha, modified, false,
+            null, null, null, license,
+            "Metadados consultados. Pesos não foram baixados: snapshot precisa de hash LFS, licença e runtime verificados.");
     }
 
     private static async Task<AiEngineUpdate> CheckOneAsync(AiEngineSource source, CancellationToken token)
