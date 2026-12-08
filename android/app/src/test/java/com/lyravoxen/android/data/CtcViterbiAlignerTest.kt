@@ -59,7 +59,8 @@ class CtcViterbiAlignerTest {
         val result = CtcViterbiAligner.align(emissions, 3, 2, intArrayOf(1, 1))
 
         assertNotNull(result)
-        assertEquals(1, result!!.spans[0].startFrame)
+        assertEquals(0, result!!.spans[0].startFrame)
+        assertEquals(2, result.spans[0].endFrameExclusive)
         assertEquals(2, result.spans[1].startFrame)
         assertTrue(result.spans[0].endFrameExclusive <= result.spans[1].startFrame)
     }
@@ -70,6 +71,8 @@ class CtcViterbiAlignerTest {
         assertNull(CtcViterbiAligner.align(floatArrayOf(0f), 1, 2, intArrayOf(0)))
         assertNull(CtcViterbiAligner.align(row(0.5, 0.5), 1, 2, intArrayOf(0, 1)))
         assertNull(CtcViterbiAligner.align(row(0.5, 0.5), 1, 2, intArrayOf(2)))
+        assertNull(CtcViterbiAligner.align(row(0.5, 0.5), 1, 2, intArrayOf(0)))
+        assertNull(CtcViterbiAligner.align(floatArrayOf(3f, 1f), 1, 2, intArrayOf(1)))
     }
 
     @Test
