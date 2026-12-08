@@ -1,0 +1,86 @@
+# Roadmap de paridade do motor IA Windows → Android/DeX
+
+Atualizado em 08/12/2026. Fonte Windows: branches feature/ai-sync-original-left e feature/ai-sync-equipe-right. Fonte Android: branches Android dedicadas; nunca alterar main ou o projeto Windows durante a portagem.
+
+## Princípio
+
+Toda mudança Windows posterior à criação do DeX deve ser analisada e portada quando aplicável. Não copiar WPF, runtime Python ou UI Windows literalmente: preservar o contrato funcional, adaptar ao ciclo de vida/sandbox/ABI Android e manter o shell DesktopWorkspace/DeX quando melhor. Usar somente o layout Windows novo como referência visual.
+
+## Estado Android encontrado
+
+- Existe política de temporização em blocos (LyricTimingPolicy.kt) e alguns fluxos de biblioteca/fila/preparação.
+- Não foi localizado engine Android de ASR/forced alignment, registry de modelos, executor isolado de engine, benchmark corpus validator ou pipeline de comparação de WordCue.
+- SYNC-J23 está em PR #145: modelo WordCue, validador, comparador diagnóstico e indexador lexical; CI #914 ainda em execução na última atualização.
+- PhoneBox/DeX possui gates separados; seus leases de staging não substituem leases de runtime IA.
+
+## Pacotes funcionais de portagem
+
+### AI-01 — Contrato de WordCue e identidade
+- WordCue com start/end, texto, confiança, alignment score e identidade section/occurrence/layer.
+- Validação de timeline, normalização lexical PT-BR, repetição de refrões, backing/ad-libs.
+- Comparador diagnóstico que nunca aplica nem aprova perfis automaticamente.
+- Status: SYNC-J23 / PR #145 em validação.
+
+### AI-02 — Corpus e integridade de evidências (Windows J21/J22)
+- Manifesto schema 2: exatamente três gravações autorizadas, IDs e caminhos distintos, SHA-256 de áudio e letra, idioma pt-BR, owner, data, referência de consentimento e direitos.
+- Android deve usar SAF ou armazenamento app-private; validar URIs persistidas, paths relativos sem traversal, documentos distintos, hashes em streaming e texto UTF-8 não vazio.
+- Corpus e letras permanecem locais; nunca commitar arquivos de mídia nem subir a serviços externos sem consentimento.
+- Fluxo de aceite local: três gravações × duas execuções, anotações independentes e adjudicação, exportando apenas relatório/manifesto se o usuário solicitar.
+- Status: não implementado.
+
+### AI-03 — Segurança do runtime/modelo (Windows J17–J20)
+- Adaptar path guard, lease cancelável, serialização de operações, staging atômico, retenção de backup completo/incompleto e recuperação após encerramento inesperado.
+- Android: diretório privado do app, File.canonicalPath/DocumentFile/SAF conforme destino, SHA-256, manifesto assinado ou digest confiável, fsync/rename no mesmo filesystem e rollback sem apagar backup ativo.
+- Não assumir que lease de PhoneBox serve para engine; criar domínio separado. Evitar symlinks/traversal e falhas de processo. Nunca executar scripts baixados sem verificação.
+- Status: não implementado.
+
+### AI-04 — ASR local
+- Candidato: whisper.cpp upstream (MIT, Android/NDK, CPU/ARM NEON, quantização).
+- Modelos opcionais por canal (stable/experimental), não embutidos no APK; tiny/base para aparelhos limitados; download explícito, espaço estimado, hash, licença e rollback.
+- Separar transcrição ASR de forced alignment da letra já conhecida.
+- Status: pesquisa documentada; POC pendente.
+
+### AI-05 — Forced alignment local PT-BR
+- Avaliar CTC/Viterbi com modelo PT-BR Apache-2.0 como candidato experimental; não presumir precisão em canto porque foi treinado em fala.
+- ONNX Runtime Mobile com CPU/XNNPACK como baseline; NNAPI apenas quando suportado e medido; fallback CPU obrigatório.
+- Modelos pesados são downloads opcionais, não APK base. Não usar MMS-FA CC-BY-NC-4.0 sem licença comercial adequada.
+- Saídas sempre NeedsReview até validação humana com corpus autorizado.
+- Status: pesquisa documentada; POC pendente.
+
+### AI-06 — Coordenação, cache e políticas
+- Portar comportamento do coordenador: deduplicação single-flight, fila limitada e prioridade (faixa atual > próxima > pedidos > background), promoção de tarefas e cancelamento seguro.
+- Modos Offline/Híbrido/Online explícitos; Offline não pode chamar rede nem compartilhar job com modo de rede.
+- Cache persistente com proveniência, revisão da letra, ID exato da gravação, versão de engine/modelo e expiração.
+- Feed de status por faixa; trabalho em background sem bloquear reprodução.
+- Status: parcial/incompleto no Android; auditar componentes existentes antes de implementar.
+
+### AI-07 — Identidade de gravação e matching
+- Fingerprint SHA-256 do áudio local como identidade exata; fingerprint de arranjo/chroma/DTW apenas para descoberta de candidatos.
+- Correspondência aproximada nunca autoriza aplicar cues; requer ID de fonte exato, letra/revisão exata, timeline válida e aceite humano.
+- Status: auditar Android; gap provável.
+
+### AI-08 — Integração de produto
+- Integrar em Ao Vivo, Próxima Música e Pedidos sem interromper música atual.
+- Controles IA no workspace novo e no shell DeX; remoto pode preparar/consultar estado, com autorização e acknowledgements.
+- Preservar layouts Android, Principal/Equipe como referências de comportamento e apenas layout Windows novo como referência visual.
+- Status: parcial; exige auditoria de cada fluxo.
+
+### AI-09 — Testes e aceite
+- Unitários determinísticos; instrumentados; emulador secondary-display; testes de concorrência, cancelamento, crash/restart, SAF, rede e offline.
+- Homologação em Moto G32, Redmi Note 13, Moto G9 Play, Moto G7 Play e Samsung antigo, com CPU/RAM/bateria/latência e áudio autorizado.
+- Testes acústicos com duas anotações independentes e adjudicação; teste físico DeX USB-C/HDMI, mouse/teclado, hotplug e multi-display.
+- Não conceder pontos por commits, testes sintéticos ou CI sem critérios oficiais.
+
+## Ordem operacional sugerida
+
+1. Fechar SYNC-J23 / PR #145 com CI completa e revisão.
+2. Implementar AI-02 corpus/consentimento/hashes SAF.
+3. Implementar AI-03 runtime seguro de modelos/engine.
+4. Prototipar AI-04/AI-05 (whisper.cpp + CTC/ONNX) com modelos opcionais e benchmarks.
+5. Implementar AI-06 coordinator/cache/modes/status feed.
+6. Fechar AI-07 matching/fingerprint e AI-08 integração em todas as superfícies.
+7. Realizar AI-09 aceite acústico e físico.
+
+## Regra de atualização
+
+Após cada commit Windows em Principal ou Equipe, comparar os diffs com este roadmap e a matriz WINDOWS_TO_DEX_PARITY_MATRIX.md. Acrescentar gap e próxima tarefa antes de implementar; atualizar estado após CI. Não afirmar equivalência funcional até os testes do Android passarem.
