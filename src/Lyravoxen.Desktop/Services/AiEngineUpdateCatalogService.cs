@@ -18,6 +18,9 @@ public sealed class AiEngineUpdateCatalogService
 {
     private static readonly HttpClient Http = CreateClient();
     private static readonly HttpClient DownloadHttp = CreateDownloadClient();
+    private static readonly object CacheLock = new();
+    private static IReadOnlyList<AiEngineUpdate>? CachedSnapshot;
+    private static DateTimeOffset CachedSnapshotAt;
     public static IReadOnlyList<AiEngineSource> ModelSources { get; } = new[]
     {
         new AiEngineSource("qwen3-asr-model", "Qwen3-ASR 0.6B", "Qwen/Qwen3-ASR-0.6B-hf", "Pesos ASR para fala, música e canto; Portuguese listado pelo upstream", "Verificar licença e hash LFS de cada arquivo"),
@@ -63,6 +66,14 @@ public sealed class AiEngineUpdateCatalogService
 
     public async Task<IReadOnlyList<AiEngineUpdate>> CheckAsync(IProgress<string>? progress = null, CancellationToken token = default)
     {
+        lock (CacheLock)
+        {
+            if (CachedSnapshot is not null && DateTimeOffset.UtcNow - CachedSnapshotAt < TimeSpan.FromMinutes(15))
+            {
+                progress?.Report("Usando consulta recente (cache de 15 minutos).");
+                return CachedSnapshot;
+            }
+        }
         var results = new List<AiEngineUpdate>();
         foreach (var source in Sources)
         {
@@ -93,6 +104,11 @@ public sealed class AiEngineUpdateCatalogService
                     "Indisponível", ex.Message, "https://huggingface.co/" + model.Repository, null, false,
                     null, null, null, model.LicenseReview, "Consulta de metadados do modelo falhou; nenhum peso foi alterado."));
             }
+        }
+        lock (CacheLock)
+        {
+            CachedSnapshot = results.ToArray();
+            CachedSnapshotAt = DateTimeOffset.UtcNow;
         }
         return results;
     }
