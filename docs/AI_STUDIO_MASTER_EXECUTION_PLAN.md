@@ -448,3 +448,10 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Sequência: Equipe primeiro, depois Principal; aguardar CI terminar antes de atualizar a próxima branch devido a `concurrency.cancel-in-progress=true`.
 - Critério de aceite: recuperar manifesto isolado, recuperar par íntegro, quarentenar runtime novo inválido, limpar backup somente quando ativo válido e preservar backup incompleto no runner Windows. Capturar saída de teste e SHA/run correspondentes.
 - J15 não aumenta score musical. Score permanece 92/100 até corpus cantado PT-BR autorizado, dupla anotação independente, adjudicação, métricas e teste físico Windows/Holyrics.
+
+
+## J16 — testes adversariais de recuperação transacional
+- Executar em ambas as variantes os casos: sufixo de diretório/manifesto divergente (nunca correlacionar nomes diferentes), múltiplos backups (ignorar o candidato mais recente inválido e restaurar o par íntegro válido), runtime ativo válido com manifesto órfão (limpar somente par completo e preservar órfão), e todos os backups inválidos (preservar integralmente o material de recuperação).
+- Escopo inicial somente `tests/Lyravoxen.OfflineTests/Program.cs`; não alterar `AtomicRuntimePromotion.cs` neste lote. Se algum teste mostrar falha real, registrar e abrir lote corretivo separado antes de mudar produção.
+- Validar em Ubuntu e Windows/NTFS na Principal e Equipe, com os quatro artefatos portáteis/instaláveis correspondentes.
+- Não avançar score musical (92/100); os cenários são de confiabilidade de atualização/recuperação, não de precisão acústica.
