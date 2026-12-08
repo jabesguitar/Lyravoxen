@@ -84,3 +84,10 @@ Estado do código auditado:
 - Principal #3074 / run 48179991322 / SHA 7f33eb048813cdb57f24dfd6c3e72354b63a9752: cloud-worker-tests SUCCESS e build SUCCESS.
 - O lote N7.1/N7.2 com manifesto confiável e importação I/O passou nas duas variantes. Não confundir esses testes de infraestrutura com evidência acústica real ou promoção final do alinhamento.
 - O fluxo U1–U8 e L1–L6 de hardware/licenças foi acrescentado como trabalho futuro; sem alteração funcional do HardwareCapabilityService nesta rodada.
+
+
+## U1/U2a — auditoria e expansão conservadora de capabilities (08/12/2026)
+- Pedido do usuário: avançar em lotes mantendo compatibilidade do computador modesto ao avançado; i5/Xeon são máquinas atuais de teste, não limites do produto.
+- Auditoria documentada em `docs/U1_HARDWARE_CONSUMER_AUDIT.md`. Consumidor confirmado: `AutonomousAlignmentOrchestrator.DetermineConcurrency`, que lê LogicalProcessors, AvailableMemoryBytes e Avx; fixture de OfflineTests instancia HardwareCapabilityProfile posicionalmente. O code search global não trouxe resultados confiáveis, então a auditoria de consumidores não deve ser tratada como exaustiva.
+- U2a autorizado como alteração aditiva: propriedades init-only para SSE/SSE2/AVX-512F e métricas de memória do GC; preservar assinatura posicional atual. Não introduzir GPU/PInvoke ou alterar scheduler neste sublote.
+- Arquivos funcionais planejados: HardwareCapabilityService.cs e OfflineTests/Program.cs; preservar diferenças existentes de OfflineTests.csproj entre Principal/Equipe. CI obrigatória nas duas variantes. U3 continuará separado para orçamento por engine.
