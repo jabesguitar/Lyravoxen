@@ -23,7 +23,8 @@ public sealed class AiEngineUpdateCatalogService
         new AiEngineSource("qwen3-asr-model", "Qwen3-ASR 0.6B", "Qwen/Qwen3-ASR-0.6B", "Pesos ASR para fala, música e canto; Portuguese listado pelo upstream", "Verificar licença e hash LFS de cada arquivo"),
         new AiEngineSource("qwen3-aligner-model", "Qwen3-ForcedAligner 0.6B", "Qwen/Qwen3-ForcedAligner-0.6B", "Pesos de alinhamento texto-áudio com timestamps", "Model card declara Apache-2.0; validar arquivo e runtime"),
         new AiEngineSource("moss-music-model", "MOSS-Music 8B Instruct", "OpenMOSS/MOSS-Music-8B-Instruct", "Modelo grande de compreensão musical e ASR cantado", "Auditar licença de pesos, tamanho e requisitos de hardware"),
-        new AiEngineSource("wav2vec2-ptbr", "wav2vec2 XLSR Português", "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", "Modelo acústico de alinhamento/português", "Verificar model card, licença e compatibilidade")
+        new AiEngineSource("wav2vec2-ptbr", "wav2vec2 XLSR Português", "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", "Modelo acústico de alinhamento/português", "Verificar model card, licença e compatibilidade"),
+        new AiEngineSource("wan21-comfy-models", "Wan 2.1 ComfyUI models", "Comfy-Org/Wan_2.1_ComfyUI_repackaged", "Pesos oficiais empacotados para workflows nativos do ComfyUI", "Validar licença, tamanho, quantização e hash por arquivo")
     };
 
     public static IReadOnlyList<AiEngineSource> Sources { get; } = new[]
@@ -40,6 +41,7 @@ public sealed class AiEngineUpdateCatalogService
         new AiEngineSource("roformer", "MelBand-RoFormer Infer", "openmirlab/melband-roformer-infer", "Separação vocal para pré-processamento", "Licenças variam por checkpoint"),
         new AiEngineSource("comfyui", "ComfyUI", "Comfy-Org/ComfyUI", "Backend modular de geração e edição visual", "Auditar licença do código, custom nodes e modelos"),
         new AiEngineSource("wan", "Wan 2.1", "Wan-Video/Wan2.1", "Geração de vídeo e animação", "Auditar licença e termos de distribuição de cada peso"),
+        new AiEngineSource("comfy-workflows", "ComfyUI workflow templates", "Comfy-Org/workflow_templates", "Workflows oficiais versionados para imagem, vídeo e áudio", "Auditar licença de cada workflow e dependências/custom nodes"),
         new AiEngineSource("tuf", "The Update Framework", "theupdateframework/python-tuf", "Base de segurança para catálogo e atualização de motores", "MIT/Apache-2.0")
     };
 
