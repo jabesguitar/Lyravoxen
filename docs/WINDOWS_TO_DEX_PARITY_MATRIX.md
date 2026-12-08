@@ -49,3 +49,18 @@ Ao reutilizar conceitos visuais do Windows, usar exclusivamente o layout Windows
 | Commit 36ce1a22a0532e1944239c4afc31b1ba969c0edb, branch feature/ai-sync-equipe-right: WordCue.SectionId, OccurrenceId, Layer; comparador usa chave section+occurrence+layer+token e rejeita identidade incompleta; evita cruzar refrões repetidos e backing/lead | Android possui apenas LyricTimingPolicy.kt em nível de bloco; não localizados WordCue, validator ou vocal alignment comparator | Gap confirmado | Lote SYNC-J23: portar modelo, validador, comparador diagnóstico e testes; fallback por token quando não houver metadados; exigir revisão humana; sem alterar Windows |
 
 Ver docs/ANDROID_CONTINUITY_CHECKPOINT_2026-12-08_PBOX-6W_SYNC-J23.md para o checkpoint completo.
+
+
+---
+
+## Atualização de paridade IA — J19/J20/J21/J22/J23 — 08/12/2026
+
+| Lote Windows | Evidência/contrato Windows | Estado Android | Trabalho pendente |
+|---|---|---|---|
+| J19 | AtomicRuntimePromotion preserva backup completo/incompleto e manifesto órfão em falha | Não existe runtime de engine IA Android; PhoneBox staging leases são outro domínio | Criar promoção atômica de modelos/runtimes Android com recuperação e rollback sem apagar backup válido |
+| J20 | AsyncSemaphoreLease, RuntimeModelPathGuard, prevenção de traversal/reparse points e lease em Prepare/Align | Sem executor/registry IA equivalente no Android | Portar lease cancelável, path confinement app-private/SAF e limites de processo/recursos |
+| J21/J22 corpus | BenchmarkCorpusManifest schema 2: 3 áudios distintos, paths distintos/confinados, consentimento/direitos, SHA-256 de áudio e letra | Sem manifest validator Android | Portar validador com SAF, URI permissions, hashes streaming, direitos e não upload de mídia |
+| J22 aceite local | Proposta de fluxo UI para 3 gravações x2 rodadas, anotações independentes e adjudicação local | Não implementado | Criar fluxo local com exportação de evidências sem incluir mídia no GitHub |
+| J23 | Windows commit 36ce1a22a0532e1944239c4afc31b1ba969c0edb: identidade seção/ocorrência/camada | PR #145, branch feature/android-sync-j23-occurrence-parity, CI #914 em andamento | Fechar CI e auditar XML/APK; depois integrar a identidade à pipeline Android real |
+
+A pesquisa técnica e as decisões de licença/compatibilidade estão em docs/ANDROID_OPEN_SOURCE_TECHNOLOGY_RESEARCH_2026-12-08.md. O recurso MyA ainda não foi localizado por literal e permanece pendente de identificação na origem Windows.
