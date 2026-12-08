@@ -239,3 +239,10 @@ Iniciar N7.1 + N7.2 em shadow, depois N7.3–N7.5.
 - Build/testes Windows nas duas branches; inspecionar artefatos Principal/Equipe instalável e portable.
 - Teste CI sintético não certifica CPU física antiga. Confirmar runtime carregado em máquinas reais com e sem F16C antes de declarar compatibilidade universal.
 - Score musical segue 92/100; U4b é compatibilidade do runtime, não evidência de precisão acústica.
+
+
+## L6 — validação terminal e artefatos confirmados (08/12/2026)
+- Equipe #3086 / run 48188137695 / SHA a343684c9527158b8e9351a0a1f2dec2fabb29da: COMPLETED/SUCCESS; jobs cloud-worker-tests e build SUCCESS. Artefatos não expirados: app 16230052058 (88,171,635 bytes; digest SHA-256 0e364ff4a3a01c02fcf4619efe4c5e25edb8205d3302ebd166bb2e0402ffba50); portable 16230621363 (88,169,760 bytes; digest d6b5b3ff6a65f339ff62523df93d980d9c8b5e9083f4679cc48fa57de54963ee); installer 16231646139 (62,658,063 bytes; digest 8aca6164c98cd8536e9931f93adaef8d0a9576a8c8e9c14a2aa8740bd83a9153).
+- Principal #3087 / run 48188193448 / SHA 01b6993cfc8ecd9f66b965c98b618c80f2aeb0a6: COMPLETED/SUCCESS; jobs cloud-worker-tests e build SUCCESS. Artefatos não expirados: app 16229794679 (88,146,412 bytes; digest 03c6f3b3d183190af4137d09ddabc312daa1f8da7580e6f88b81e2c747708235); portable 16231845139 (88,142,979 bytes; digest ab2760a73ab304e60944882674f0179b31706eafea08dfeef3a65cc864414228); installer 16231095681 (62,642,365 bytes; digest 51f60c8863d85bef5269506c342b2736f0c9c4319787baa42ad6867b4d4582cb).
+- O workflow verifica ZIP oficial do uBlock Edge por tamanho e SHA-256, versão do manifest, LICENSE GPL-3.0 e blob SHA-1; inclui LICENSE e THIRD_PARTY_NOTICES no diretório de publicação. Os jobs verdes comprovam o fluxo de build, não substituem inspeção interna do conteúdo dos ZIPs de artefato.
+- L6 fica concluído quanto ao gate de build e geração dos artefatos; inspeção do conteúdo empacotado dos quatro pacotes continua como verificação de distribuição separada.
