@@ -1621,6 +1621,55 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
     Assert(stopped && brokenPipeWorker.HasExited, "falha de pipe permite encerrar e aguardar worker");
 }
 
+
+static async Task TestAutonomousAlignmentOrchestrator(string root)
+{
+    var audioPath = Path.Combine(root, "orchestrator-fixture.wav");
+    await File.WriteAllBytesAsync(audioPath, MakeWav());
+    var lyrics = "Santo é o Senhor";
+    var active = 0;
+    var peak = 0;
+    var profile = new HardwareCapabilityProfile("test", "x64", "test cpu", 8,
+        32L * 1024 * 1024 * 1024, true, true, true, "test");
+    var adapters = new[] { "engine-a", "engine-b" }.Select(id =>
+        new TestAlignmentEngineAdapter(id, async (request, token) =>
+        {
+            var now = Interlocked.Increment(ref active);
+            int observed;
+            do { observed = peak; if (now <= observed) break; }
+            while (Interlocked.CompareExchange(ref peak, now, observed) != observed);
+            try
+            {
+                await Task.Delay(120, token);
+                return new AlignmentCandidate(id, "1.0", id + "-model", "rev-1",
+                    request.AudioSha256, request.LyricsSha256, request.AudioSha256, request.LanguageTag,
+                    AlignmentCandidateStatus.Succeeded, true, true, request.AudioDurationSeconds,
+                    new[] { new WordCue { StartSeconds = 0, EndSeconds = 0.5, Text = "Santo" } },
+                    Array.Empty<AlignmentCandidateMetric>());
+            }
+            finally { Interlocked.Decrement(ref active); }
+        })).ToArray();
+    var orchestrator = new AutonomousAlignmentOrchestrator(adapters,
+        new AutonomousAlignmentOrchestratorOptions(2, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5)),
+        () => profile);
+    var report = await orchestrator.RunAsync("recording-1", audioPath, lyrics, "pt-BR", 2.0,
+        Path.Combine(root, "orchestrator-staging"));
+    Assert(report.EligibleEngineCount == 2 && report.Results.Count == 2 &&
+           report.Results.All(result => result.Status == AlignmentEngineRunStatus.Succeeded),
+        "N7 executa adapters elegíveis e coleta candidatos com identidade exata");
+    Assert(report.MaximumConcurrency == 2 && peak == 2 && report.ShadowOnly,
+        "N7 limita concorrência pelo perfil de hardware e permanece shadow-only");
+
+    var noEngine = new AutonomousAlignmentOrchestrator(
+        new[] { new TestAlignmentEngineAdapter("no-license", (_, _) => Task.FromResult<AlignmentCandidate>(null!),
+            modelLicense: "unknown") }, hardwareProfile: () => profile);
+    var skipped = await noEngine.RunAsync("recording-1", audioPath, lyrics, "pt-BR", 2.0,
+        Path.Combine(root, "orchestrator-staging-empty"));
+    Assert(skipped.EligibleEngineCount == 0 &&
+           skipped.Results.Single().ReasonCode == "license_unknown",
+        "N7 exclui engine com licença de pesos desconhecida sem executá-la");
+}
+
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 TestInterruptedRuntimePromotionRecovery(root);
@@ -1629,6 +1678,7 @@ TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
 TestVocalStemManifestValidator(root);
+await TestAutonomousAlignmentOrchestrator(root);
 var media = Path.Combine(root, "Media");
 try
 {
@@ -1955,4 +2005,19 @@ sealed class TestAlignmentEvidenceTrustProvider : IAlignmentEvidenceTrustProvide
     public bool IsTrusted(AlignmentCalibrationAttestation attestation) =>
         attestation.EvaluatorId == "trusted-test-evaluator" &&
         attestation.CalibrationId == "ptbr-singing-cal-v1";
+}
+
+sealed class TestAlignmentEngineAdapter(
+    string engineId,
+    Func<AlignmentEngineRequest, CancellationToken, Task<AlignmentCandidate>> align,
+    string modelLicense = "Apache-2.0") : IAutonomousAlignmentEngineAdapter
+{
+    public AlignmentEngineCapability Capability { get; } = new(
+        engineId, "1.0", engineId + "-model", "rev-1", "MIT", modelLicense,
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "pt-BR" },
+        true, true, true, true, true, true);
+    public string CodeSha256 => new string('a', 64);
+    public string ModelSha256 => new string('b', 64);
+    public Task<AlignmentCandidate> AlignAsync(AlignmentEngineRequest request, CancellationToken cancellationToken)
+        => align(request, cancellationToken);
 }
