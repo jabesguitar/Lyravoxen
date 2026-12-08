@@ -2300,3 +2300,12 @@ Score funcional musical permanece 92/100 (não aumenta por contrato ou testes si
 - N7 explicitamente não muda UI, layouts, projeção, fluxo de Pedidos/Biblioteca ou auto-promoção. Turbo-Lyrics ainda depende de vocal stem; seleção manual pelo operador não deve permanecer no fluxo final, então separador automático fica em N8.
 - Próximos arquivos de código propostos: AutonomousAlignmentOrchestrator.cs (+ AlignmentRetryPlanner.cs se necessário); adicionar testes e csproj. Testes com fake adapters apenas para orquestração, nunca para afirmar precisão acústica.
 - Antes de código N7, pré-registrar caminho e plano no RETOMADA/MEMORIA de ambas variantes e commitar documentos primeiro. Actions deve estar quiescente por cancel-in-progress.
+
+
+## 08/12/2026 — Hardening da proveniência do N6 antes do N7
+
+- Pedido vinculante: o usuário não quer alinhar/corrigir palavras e timestamps manualmente; a integração deve detectar conflitos e reprocessar automaticamente. Não promover uma métrica declarada pela própria engine sem proveniência verificável.
+- Auditoria do N6 identificou risco: AlignmentCandidateMetric.Value e CalibrationId eram inseridos pelo candidato/adaptador, sem prova de quem calculou o score ou qual artefato/relatório sustentou o valor. Um adapter poderia preencher score alto; por isso não conectar N6 a produção.
+- Alteração planejada antes do código: acrescentar provenance record por métrica (producer id/version/hash, evidence artifact SHA-256, benchmark manifest SHA-256, evaluation method id/version e calibration id); validator exige provenance coerente com bundle; promoção exige trust provider externo configurado, que confirme o relatório de calibração/holdout. Sem provider confiável, promoção deve continuar BLOCKED. O teste positivo usa fake trust provider somente para testar a função, não prova evidência acústica.
+- Arquivos de código planejados: AutonomousAlignmentContracts.cs, tests/Lyravoxen.OfflineTests/Program.cs; csproj só se arquivos auxiliares forem criados. Portar igualdade para Principal/Equipe em um commit consolidado por branch; não tocar UI/layout/player.
+- Contexto N7: infraestrutura deve reutilizar EngineExecutorContract, WorkerProcessLifecycle e HardwareCapabilityService; N7 apenas coordena em shadow, sem auto-promoção nem aplicação a projeção. Engines Qwen3-ASR e separador vocal serão adapters posteriores em N8; Turbo-Lyrics não pode depender de seleção manual do stem.
