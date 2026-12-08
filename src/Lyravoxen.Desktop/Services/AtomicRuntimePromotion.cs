@@ -48,23 +48,38 @@ public static class AtomicRuntimePromotion
    if(rollbackErrors.Count>0) throw new AggregateException("A promoção falhou e o rollback encontrou erros; preserve os diretórios .rollback-* para recuperação.",new[]{promotionError}.Concat(rollbackErrors));
    ExceptionDispatchInfo.Capture(promotionError).Throw(); throw;
   }
-  // Keep both recovery components until both are confirmed removable. Deleting
-  // the directory first could orphan the only manifest if its deletion then fails.
+  // Rename the complete backup pair into a quarantine namespace before cleanup.
+  // This keeps both original components recoverable if deletion fails midway.
   if(Directory.Exists(backupDirectory) && File.Exists(backupManifest))
   {
+   var cleanupId=Guid.NewGuid().ToString("N");
+   var cleanupDirectory=active+".cleanup-"+cleanupId;
+   var cleanupManifest=activeManifest+".cleanup-"+cleanupId;
+   var movedBackupDirectory=false;
+   var movedBackupManifest=false;
    try
    {
-    Directory.Delete(backupDirectory,true);
-    File.Delete(backupManifest);
+    Directory.Move(backupDirectory,cleanupDirectory);
+    movedBackupDirectory=true;
+    File.Move(backupManifest,cleanupManifest);
+    movedBackupManifest=true;
    }
    catch
    {
-    // A partial cleanup is not a valid recovery pair. Restore the directory
-    // when its manifest still exists so recovery can continue to pair them.
-    if(!Directory.Exists(backupDirectory) && File.Exists(backupManifest))
+    // Restore names when pair-quarantine could not be completed.
+    if(movedBackupManifest && File.Exists(cleanupManifest) && !File.Exists(backupManifest))
     {
-     try { Directory.CreateDirectory(backupDirectory); } catch { }
+     try { File.Move(cleanupManifest,backupManifest); } catch { }
     }
+    if(movedBackupDirectory && Directory.Exists(cleanupDirectory) && !Directory.Exists(backupDirectory))
+    {
+     try { Directory.Move(cleanupDirectory,backupDirectory); } catch { }
+    }
+   }
+   if(movedBackupDirectory && movedBackupManifest)
+   {
+    try { Directory.Delete(cleanupDirectory,true); } catch { }
+    try { File.Delete(cleanupManifest); } catch { }
    }
   }
  }
