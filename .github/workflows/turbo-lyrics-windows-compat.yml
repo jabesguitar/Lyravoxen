@@ -107,7 +107,7 @@ jobs:
               wav.setnchannels(1)
               wav.setsampwidth(2)
               wav.setframerate(16000)
-              wav.writeframes(b"\\x00\\x00" * 32000)
+              wav.writeframes(bytes(64000))
           decoded = decode(str(silence_path))
           assert len(decoded) == 32000
           print("WINDOWS_FFMPEG_WAV_DECODE_OK")
