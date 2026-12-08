@@ -10,6 +10,7 @@ class BenchmarkCorpusManifestValidatorTest {
     private class FakeResolver(
         private val files: Map<String, ByteArray>
     ) : CorpusDocumentResolver {
+        override val isLocalOnly: Boolean = true
         override fun resolve(relativePath: String): CorpusDocument? {
             val bytes = files[relativePath] ?: return null
             return CorpusDocument(
@@ -67,6 +68,22 @@ class BenchmarkCorpusManifestValidatorTest {
         val files = validFiles()
         val result = BenchmarkCorpusManifestValidator.validate(manifest(files), FakeResolver(files))
         assertTrue(result.errors.joinToString() , result.isValid)
+    }
+
+
+    @Test
+    fun rejectsNonLocalProvidersBeforeReadingAnyDocuments() {
+        val files = validFiles()
+        val remoteResolver = object : CorpusDocumentResolver {
+            override val isLocalOnly: Boolean = false
+            override fun resolve(relativePath: String): CorpusDocument? =
+                CorpusDocument("remote://$relativePath", relativePath, false)
+            override fun openInputStream(document: CorpusDocument) =
+                ByteArrayInputStream(files.values.first())
+        }
+        val result = BenchmarkCorpusManifestValidator.validate(manifest(files), remoteResolver)
+        assertFalse(result.isValid)
+        assertTrue(result.errors.single().contains("local-only"))
     }
 
     @Test
