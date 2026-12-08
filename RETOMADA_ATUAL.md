@@ -1,3 +1,16 @@
+## 08/12/2026 — Lote N6 implementado: contratos e gate de promoção
+
+- Requisito vinculante do usuário: sincronização manual palavra/timestamp não pode ser o fluxo normal. Objetivo é orquestração de engines que se verificam, refinam e reprocessam automaticamente. Ajuste manual fica só como diagnóstico excepcional; em baixa evidência, não inventar sincronismo.
+- Implementação N6 em ambas variantes: `AutonomousAlignmentContracts.cs` define capacidades/licenças/idiomas, candidates, métricas separadas, evidência de áudio/letra, retry plan, decisão de promoção e validator.
+- `AutonomousAlignmentPromotionPolicy` exige holdout pré-registrado, ID de calibração exato, diversidade de pelo menos duas engines independentes e métricas calibradas acústica/temporal/estrutural. Gate bloqueado sem todas as provas. Esta fase NÃO promove resultados reais; teste positivo é apenas sintético de política.
+- `Lyravoxen.OfflineTests.csproj` inclui contrato novo e `Program.cs` tem testes para áudio/letra divergentes, revisão/licença ausente, hashes, duração, timeline, métricas NaN, timeout, falta de diversidade, calibração/holdout ausentes e cenário sintético completo.
+- Equipe commit código: `c872af030edee9a7247dd3c8e13618163440d5a1`; csproj `278d869b419b5d7dfb0debc8c8958248a47294f2`; testes `25e9f09e0a13cdf12e1c5acf451cd7066edf890e`.
+- Principal commit código: `0a95b53b60101873592ed9d1e765607f6208c87e`; csproj `b504645282462603d0ba8ff2208885c46fbb256d`; testes `acc0012dfa6d08f4b234f6fdaaa9d9c41ae5f233`.
+- CI Equipe #3060 run `48172256783`: `cloud-worker-tests` SUCCESS; build ainda ativo em `Build Windows installer`. Artefatos: Windows x64 ID `16220944861`, portable ID `16224290037`; installer pendente no último checkpoint.
+- CI Principal #3061 run `48172266523`: run COMPLETED SUCCESS, `cloud-worker-tests` e `build` SUCCESS. Artefatos: x64 ID `16221304564`, portable ID `16224005351`, installer ID `16223142764`.
+- Score funcional musical permanece 92/100; sem aumento por contrato/testes sintéticos. N6 implementa fundação contratual; não faz integração real, separação vocal ou auto-promoção.
+- Próximo lote N7: auditoria final dos serviços e contratos, criar orquestrador de jobs idempotente/cancelável, adaptadores para engines existentes (WhisperX, mVocalToolkit, Turbo-Lyrics apenas se houver stem automático), shadow report e retry planner. Não ligar produção/projeção nesta etapa. N8 inclui adapter real Qwen3-ASR e separação vocal licenciada/gerenciada.
+- Preservar layout Principal à esquerda e Equipe à direita. Não alterar main, não mesclar. Verificar se Actions está quiescente antes de novo commit por cancel-in-progress.
 ## 08/12/2026 — N6: requisito de sincronização autônoma multi-IA (registro de continuidade)
 
 - Pedido explícito do usuário: sincronização de letras não deve depender de correção manual de timestamps/palavras como etapa normal. Objetivo do produto: máquina de inteligências integradas, que confronte resultados, corrija/reprocesse automaticamente e prepare timeline pronta para projeção. Revisão manual apenas como contingência excepcional; se qualidade insuficiente, não inventar sincronismo.
