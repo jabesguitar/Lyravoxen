@@ -5799,3 +5799,11 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Principal run 48182783230: app x64 artifact 16226863065 (88,144,242 bytes); portable 16227402399 (88,142,051 bytes); installer 16227374421 (62,644,938 bytes). Todos não expirados.
 - Equipe run 48182790467: app x64 artifact 16228521050 (88,169,398 bytes); portable 16227563971 (88,167,654 bytes); installer 16228336365 (62,658,388 bytes). Todos não expirados.
 - O workflow produziu os três artefatos por variante. O padrão de release completo considera quatro pacotes (Principal instalável/portable e Equipe instalável/portable); os nomes reais da CI publicam também o app x64 separado, e o portable é um ZIP.
+
+
+## U2b — diagnóstico passivo de armazenamento (08/12/2026)
+- Equipe recebeu StorageCapabilitySnapshot e HardwareCapabilityService.GetStorageSnapshot(string), com raiz de volume, DirectoryExists, VolumeReady, AvailableFreeSpaceBytes, TotalSizeBytes e FailureReason. Não cria pastas e não pressupõe que o volume do áudio seja o staging.
+- Testes OfflineTests verificam caminho existente, caminho de staging inexistente sem efeito colateral, consulta do volume e entrada NUL inválida com reason code.
+- Commit inicial: 9bf63e0f545e53216364eee7a2ab15f23a2c9baa; correção do fixture: 5b095d39b1ddb21a508ebf1f77a0b039468b631e.
+- Run #3081 / 48184070696 foi cancelado pela correção subsequente; run final #3082 / 48184125619 no SHA 5b095d39b1ddb21a508ebf1f77a0b039468b631e está em andamento, sem resultado terminal. Não contar #3081.
+- Portagem Principal pendente até Equipe passar. Nenhuma alteração no scheduler N7, UI, layout, player, projeção, cues ou trust gates.
