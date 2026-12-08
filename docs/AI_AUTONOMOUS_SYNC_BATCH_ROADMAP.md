@@ -62,3 +62,9 @@ O fluxo normal não deve exigir que o operador marque palavras, arraste timestam
 
 ## Próxima ação
 Iniciar N7.1 + N7.2 em shadow, depois N7.3–N7.5.
+
+## U1/U2a — auditoria e expansão conservadora de capabilities (08/12/2026)
+- Pedido do usuário: avançar em lotes mantendo compatibilidade do computador modesto ao avançado; i5/Xeon são máquinas atuais de teste, não limites do produto.
+- Auditoria documentada em `docs/U1_HARDWARE_CONSUMER_AUDIT.md`. Consumidor confirmado: `AutonomousAlignmentOrchestrator.DetermineConcurrency`, que lê LogicalProcessors, AvailableMemoryBytes e Avx; fixture de OfflineTests instancia HardwareCapabilityProfile posicionalmente. O code search global não trouxe resultados confiáveis, então a auditoria de consumidores não deve ser tratada como exaustiva.
+- U2a autorizado como alteração aditiva: propriedades init-only para SSE/SSE2/AVX-512F e métricas de memória do GC; preservar assinatura posicional atual. Não introduzir GPU/PInvoke ou alterar scheduler neste sublote.
+- Arquivos funcionais planejados: HardwareCapabilityService.cs e OfflineTests/Program.cs; preservar diferenças existentes de OfflineTests.csproj entre Principal/Equipe. CI obrigatória nas duas variantes. U3 continuará separado para orçamento por engine.
