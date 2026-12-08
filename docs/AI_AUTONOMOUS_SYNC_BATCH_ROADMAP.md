@@ -120,3 +120,10 @@ Estado do código auditado:
 ### Critérios de conclusão
 - Cada sublote terá registro prévio, commit documental antes do código, implementação mínima, testes offline, CI terminal em ambas as variantes e revisão de diff.
 - Não aumentar o score funcional musical com testes de hardware/licença; manter 92/100 até evidência acústica real, holdout independente e aceite físico.
+
+
+## Resultado U2a e liberação U2b (08/12/2026)
+- Principal #3079 / run 48182783230 / SHA 3d24a2a29cbe3a26c2fb55bf350b8467c041291e — COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS.
+- Equipe #3080 / run 48182790467 / SHA 0da4a7908dc48fbc3d6560592f56e0ef954ddffe — COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS.
+- U2a concluído como extensão aditiva de capabilities (SSE/SSE2/AVX-512F + métricas GC), construtor posicional preservado. Evidência é CI x64, não teste físico de CPUs antigas.
+- **U2b implementação liberada:** snapshot passivo de armazenamento para staging, sem criar diretórios. Capturar raiz de volume, diretório existente, volume pronto, espaço livre/total e falha de consulta como estado explícito. Tratar caminhos inexistentes e volumes removíveis/UNC sem derrubar o aplicativo. Arquivos: HardwareCapabilityService.cs e OfflineTests/Program.cs. Preservar csproj e todos os sistemas fora de escopo.
