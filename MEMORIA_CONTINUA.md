@@ -1671,3 +1671,12 @@ Esta lista é o conjunto observado nos logs dos dois runners, não uma alegaçã
 - Dependência J16 satisfeita: CI completa e artefatos aprovados nas duas variantes.
 - Implementação planejada em `AtomicRuntimePromotion.cs` e `tests/Lyravoxen.OfflineTests/Program.cs`: validar antes de qualquer move que runtime staging/ativo e manifestos staging/ativo compartilhem o mesmo diretório-pai/volume; rejeitar caminhos iguais de staging/ativo e colisão de caminhos de manifesto; demonstrar que a rejeição preserva os arquivos.
 - Portar seletivamente em Principal e Equipe; sem UI/XAML/player/timeline. Gates Ubuntu + Windows NTFS + build/artefatos em ambas.
+
+ 
+## J18 — pré-registro: preservar backups incompletos após promoção
+- Auditoria read-only de `AtomicRuntimePromotion.Promote`: após validar e promover novo runtime, a limpeza atual tenta apagar `backupDirectory` e `backupManifest` de forma independente. Se a promoção começou com runtime ativo sem manifesto, pode apagar o diretório antigo sem par; se começou com manifesto sem diretório, pode apagar o manifesto órfão. Se a remoção do diretório falhar, o código ainda tenta excluir o manifesto, rompendo a correlação.
+- Meta: preservar qualquer backup sem par correspondente e só limpar o par quando diretório e manifesto estiverem presentes juntos; se uma das remoções falhar, não excluir a outra metade.
+- Dependência: J17 deve obter CI SUCCESS nas duas variantes.
+- Testes planejados: promoção válida partindo de diretório ativo sem manifesto deve manter o diretório `.rollback-*`; promoção válida partindo de manifesto ativo sem diretório deve manter o manifesto `.rollback-*`; a promoção normal com par completo continua limpando o backup quando sucesso é validado.
+- Escopo: `AtomicRuntimePromotion.cs` e `tests/Lyravoxen.OfflineTests/Program.cs`; portagem Principal/Equipe; sem alterações de layout, UI, player ou timeline.
+- Gate: OfflineTests Ubuntu e Windows/NTFS, build completo e artefatos de ambas as variantes. Score musical permanece 92/100.
