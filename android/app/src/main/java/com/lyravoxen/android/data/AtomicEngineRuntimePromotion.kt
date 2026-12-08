@@ -13,8 +13,10 @@ enum class RuntimePromotionStatus {
     INVALID_STAGING_RUNTIME,
     BACKUP_ALREADY_EXISTS,
     BACKUP_MOVE_FAILED,
+    STAGING_MOVE_FAILED_NO_PREVIOUS_RUNTIME,
     STAGING_MOVE_FAILED_RESTORED,
     STAGING_MOVE_FAILED_BACKUP_PRESERVED,
+    PROMOTED_RUNTIME_INVALID_NO_PREVIOUS_RUNTIME,
     PROMOTED_RUNTIME_INVALID_RESTORED,
     PROMOTED_RUNTIME_INVALID_BACKUP_PRESERVED,
     QUARANTINE_FAILED
@@ -95,7 +97,13 @@ class AtomicEngineRuntimePromotion(
             }
 
             if (!staging.renameTo(active)) {
-                if (!hadActiveRuntime || backup.renameTo(active)) {
+                if (!hadActiveRuntime) {
+                    return@withExclusiveMutation promotionFailure(
+                        RuntimePromotionStatus.STAGING_MOVE_FAILED_NO_PREVIOUS_RUNTIME, activeRelativePath,
+                        backupRelativePath, "Staging promotion failed; no previous active runtime existed and no directory was deleted."
+                    )
+                }
+                if (backup.renameTo(active)) {
                     return@withExclusiveMutation promotionFailure(
                         RuntimePromotionStatus.STAGING_MOVE_FAILED_RESTORED, activeRelativePath,
                         backupRelativePath, "Staging promotion failed; previous runtime was restored."
@@ -115,7 +123,13 @@ class AtomicEngineRuntimePromotion(
                         "Promoted runtime failed validation; it remains in place and backup is preserved."
                     )
                 }
-                if (!hadActiveRuntime || backup.renameTo(active)) {
+                if (!hadActiveRuntime) {
+                    return@withExclusiveMutation promotionFailure(
+                        RuntimePromotionStatus.PROMOTED_RUNTIME_INVALID_NO_PREVIOUS_RUNTIME, activeRelativePath,
+                        backupRelativePath, "Promoted runtime failed validation; invalid directory was quarantined and no previous runtime existed."
+                    )
+                }
+                if (backup.renameTo(active)) {
                     return@withExclusiveMutation promotionFailure(
                         RuntimePromotionStatus.PROMOTED_RUNTIME_INVALID_RESTORED, activeRelativePath,
                         backupRelativePath, "Promoted runtime failed validation; invalid directory was quarantined and previous runtime restored."
