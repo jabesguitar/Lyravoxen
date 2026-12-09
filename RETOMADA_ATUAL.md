@@ -3164,3 +3164,10 @@ Auditar N7.3–N7.5 no código atual de ambas as branches, mapear os adapters re
 - Run #3120 / 48197329705 / commit de CI 4adb25d0700f38e8442387114dd882397ae47fce falhou no OfflineTests ao compilar `AutonomousAlignmentOrchestrator.cs`: CS0128 porque a variante Principal já declara `profile`, `concurrency` e `eligible` antes do bloco de staging, enquanto a Equipe declara após o staging. A portagem do lote N7.3 preservou o corpo diferente mas deixou as declarações repetidas.
 - Correção estrita em commit `2f7e656d1bd2e853c7578ac982495b91ce947e55`: removidas somente as declarações duplicadas posteriores ao staging da Principal; as declarações originais pré-staging foram preservadas. Nenhuma alteração na lógica do scheduler, engine, cues, UI ou layout.
 - Nova CI da Principal pendente de resultado. N7.3 não pode ser considerado aprovado até a compilação/testes/build em ambas as variantes terminarem SUCCESS.
+
+
+## 08/12/2026 — Atualização CI N7.3 após correção dos harnesses
+- Equipe #3119 / run 48197300076 foi criada no commit e0c72cadebeecd10a5124e52b381cc1d2c2dca24 e permanecia IN_PROGRESS no último polling; nenhuma falha reportada até o ponto consultado. O HEAD avançou depois com registros documentais; verificar se o run foi cancelado por cancel-in-progress e criar nova CI no HEAD final, se necessário.
+- Principal #3120 / run 48197329705 / commit 4adb25d0700f38e8442387114dd882397ae47fce falhou no harness por declarações repetidas no orquestrador. A correção cirúrgica foi commitada como 2f7e656d1bd2e853c7578ac982495b91ce947e55; o registro documental posterior gerou HEAD 9055640fa95cee2d166025a585ed34997310161f. A CI do SHA corrigido ainda não foi encontrada na consulta final.
+- Observação operacional: docs commits posteriores alteraram o HEAD durante Actions cancel-in-progress, então os resultados dos runs intermediários não validam os HEADs finais. É obrigatório disparar/confirmar builds para os SHA finais Equipe e Principal antes de fechar N7.3.
+- Não confundir falhas do harness (reference link e duplicação local de scheduler) com falha de precisão musical. Ambas devem ser corrigidas sem alterar engines/fluxos de produção.
