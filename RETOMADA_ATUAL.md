@@ -4128,3 +4128,12 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - `Test cue timeline` SUCCESS; published assets/payload verification SUCCESS; `Verify three published release artifacts` SUCCESS.
 - Artifacts: Windows x64 ID 16290814414 (88,243,475 bytes); portable ZIP ID 16290214633 (88,239,176 bytes); Windows installer ID 16292121517 (62,711,090 bytes). All non-expired.
 - 14B.1 is structurally validated only; musical matching/acoustic transfer still pending.
+
+## 09/12/2026 — Pré-registro implementação 14B.2 (matcher de subsequência shadow-only)
+- CI #3289 terminal SUCCESS; 14B.1 fechado estruturalmente, não acusticamente. Próxima tarefa aprovada no plano: 14B.2.
+- Arquivos planejados: novo `src/Lyravoxen.Desktop/Services/ArrangementSubsequenceMatcher.cs`; `tests/Lyravoxen.TimelineTests/Program.cs`; `tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj`; este registro de continuidade. Não editar fingerprint/cache existente nem comparador global DTW.
+- Serviço puro C# sem pacote novo: entrada de sequências framewise chroma 12D com timestamp e energia; validar finite/range/order; normalização L2 por frame; uma transposição global consistente; subsequence DTW semi-global com gaps no prefix/suffix do playback permitidos e alinhamento completo do trecho de referência; limite de frames/células, cancelamento e checagem do orçamento.
+- Saída candidata: status Matched/Ambiguous/Abstain, score, margem entre locais concorrentes, shift global, índices/tempos de início/fim no instrumental, path compactado e reason code. Não gerar âncoras automaticamente, não validar map bundle, não persistir WordCue/SyncProfile, não alterar player ou projeção.
+- Abster por falta de energia, duração/frames insuficientes, dados não finitos, path curto, score baixo, margem baixa, múltiplos locais equivalentes ou custo acima do limite.
+- Testes numéricos determinísticos: referência dentro de playback mais longo com leading/trailing differences; transposição global; mudança moderada de velocidade; silêncio; ruído/sem relação; repetição duplicada ambígua; dados NaN, vetor zero, timestamps regressivos; input oversized/cancellation. Sintéticos comprovam aritmética apenas.
+- Runtime de produção, NAudio frame extractor, UI, sessão atual, fila, playback e cues ficam fora desta subetapa. Depois de matcher puro testado, nova etapa liga extrator a decoder local e perfil shadow. Sem gravações autorizadas não há aceite acústico.
