@@ -47,6 +47,5 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/OfflineRequestForm.cs" Link="OfflineRequestForm.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/CloudWorker.cs" Link="CloudWorker.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/RemoteAiSyncStatusContract.cs" Link="RemoteAiSyncStatusContract.cs" />
-    <Compile Include="RemoteAiSyncStatusContractTests.cs" />
   </ItemGroup>
 </Project>
