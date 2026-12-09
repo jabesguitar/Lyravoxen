@@ -3491,3 +3491,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Correção limitada a `ArrangementCandidateRankerTests.cs`; sem alteração de produção, XAML, player, projeção, sincronização manual ou fallback.
 - O ambiente local desta sessão não possui .NET SDK; a execução final depende da próxima CI Windows. Não declarar 04.1b concluído antes dela.
 - Próxima ação: executar CI no SHA de correção; se passar, registrar o resultado e iniciar 04.2. A falha anterior não foi escondida nem contada como sucesso.
+
+
+## Retomada — paridade Controle Remoto / Ajuda e novos lotes 10A/10B (09/12/2026)
+- **Lote 10A — Remote Control Sync Parity**: branch feature/ai-sync-batch-10a; commit inicial 02cbe49a24beae8e0f0af4a534317a20bffc034b, depois atualização do handler remoto 62f91db011a5410e5996a497f66296d0429e055a e interface/status mobile 2333293c87369ddd738accb8ac48aae9eea58e1d + d44615e3889f8cb8b9c04e90b08cd6ad4c2d79ad. Inclui contrato RemoteAiSyncStatusSnapshot, gate de consistência e teste; comando syncstatus; método PublishRemoteAiSyncStatus para o orquestrador publicar snapshot; aba móvel rotulada Sincronização, substituindo o antigo atalho que abria IA geral. **Limite atual:** ainda falta conectar o produtor real do motor ao método de publicação e validar execução em aparelho móvel. O painel deve exibir “aguardando” até receber estado real.
+- **Lote 10B — Help & Remote Tutorial Coverage**: branch feature/ai-sync-batch-10b; commits 9e3ea2603f547a0afb81bbe2c9a5e1ddfff03bd5 e 94d8d00ae654485d84f0bd66b414eaefd2ff9d5f. Atualiza MainWindow.Help.cs para separar IA geral e IA musical, adiciona docs/REMOTE_CONTROL_TUTORIAL_2026-12-09.md e tests/remote_sync_help_coverage.py.
+- Regra permanente: cada alteração de desktop com equivalente remoto deve incluir a paridade remota no mesmo lote ou dependência explicitamente aberta; Ajuda e tutorial precisam ser atualizados em todo lote funcional.
+- O usuário relata três tentativas anteriores sem funcionamento, mas **não testou o controle remoto**; o primeiro teste real no celular continua pendente. Não contar essas tentativas como teste remoto.
+- Snapshot de CI ao abrir esta retomada: #3194 e #3195 terminaram FAILURE por CS2001, referência ausente a ArrangementSubsequenceMatcher.cs no csproj. #3193 ainda estava em execução. #3198/#3199/#3200 estavam em execução. Corrigir dependência compartilhada antes de declarar os lotes concluídos.
+- Nenhum CI ou build Windows equivale ao teste de aceite real no celular.
