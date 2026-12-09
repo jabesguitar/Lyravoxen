@@ -1,3 +1,14 @@
+## 09/12/2026 — CI 14B.2-G: primeira correção compilação
+- Commit inicial do extrator: `0b191ef90d1c5993d171f6919ad755927989c536`; CI #3302 / run 48326230171: cloud-worker-tests SUCCESS, build FAILURE no `dotnet publish`.
+- Causa comprovada nos logs: ausência de `using System.IO;` em `TemporalChromaFeatureExtractor.cs`, gerando CS0103 para `File` e CS0246 para `InvalidDataException`/`IOException`.
+- Correção mínima: commit `4c9fc3ea29a1e001af70d32b9cefcf6c1cda23f4`, adiciona somente `using System.IO;`. Nenhuma mudança de algoritmo ou escopo.
+- CI #3303 / run 48329161423, SHA `4c9fc3ea29a1e001af70d32b9cefcf6c1cda23f4`: em andamento na última consulta; Cloud worker checks até Qwen3-ASR/WhisperX/Cloudflare SUCCESS, Playwright ainda instalando. Build Windows ainda não começou.
+- Próximo gate: conferir compile/publish e os novos testes temporais. Corrigir toda falha comprovada em commit isolado e aguardar nova CI terminal. Não avançar H antes de G verde.
+- Observação de revisão pendente para build: verificar a declaração da classe privada de exceção de limite no extrator; confirmar pelo compilador se a forma declarada é aceita pelo C# do projeto. Não presumir sucesso até a etapa Windows.
+- Limites: sem integração ao player, sem projeção, sem validação de alinhamento vocal e sem alterar score acústico.
+
+---
+
 # Registro de retomada — Lyravoxen Sync Intelligence (09/12/2026)
 
 > Protocolo: seguir [AGENTS.md](../AGENTS.md) antes de qualquer alteração.
