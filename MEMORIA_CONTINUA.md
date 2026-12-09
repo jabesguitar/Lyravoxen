@@ -6573,3 +6573,20 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - #3206 / 48231767442 / 07B / SHA b5aec9f01a6dec7bbb6d54f123fb9e047b62d2c8 — erro NETSDK1022: Compile duplicado SingingAlignerBenchmarkGateTests.cs em Lyravoxen.TimelineTests.csproj.
 - #3207 / 48231787808 / 09A / SHA cd73208e202e72e1db789dd29d256306930cbdd0 — mesmo erro NETSDK1022, mesmo arquivo duplicado.
 - Portanto, o mesmo defeito de projeto afeta 07B, 09A e 09B (#3206, #3207, #3208). Corrigir o csproj na base compartilhada de testes e portar a correção a cada branch isolada; remover apenas o Compile explícito redundante e conferir demais itens repetidos. Não classificar esses lotes como concluídos até CI nova SUCCESS.
+ 
+
+## 09/12/2026 — Diagnóstico e correções das CI #3206–#3210 (continuação cronológica)
+
+- Foram consultados diretamente os jobs e logs de #3206–#3210. As falhas não eram cinco defeitos independentes: #3209/#3210 compartilhavam uma expectativa obsoleta no teste de paridade remota; #3206/#3207/#3208 compartilhavam NETSDK1022 no projeto de testes Timeline.
+- #3209 / run 48231976974 / branch feature/ai-sync-batch-10a / SHA 464e4528fcbe61f33238451d802675445971d28a: `tests/ai_layout_parity.py` exigia `act('aiopen')`. A mudança 10A havia substituído o atalho IA geral por uma aba Sincronização que consulta `syncstatus`. Não reintroduzir o comando obsoleto.
+- #3210 / run 48231983978 / branch feature/ai-sync-batch-10b / SHA 80f7794669d353b2d00d78bbd9945d193049a1a7: mesma exigência obsoleta. Os testes `help_coverage.py` e `remote_sync_help_coverage.py` passaram. O teste específico da paridade foi corrigido para verificar a nova aba/status remoto e o handler desktop syncstatus.
+- Correção 10B: commit `1abef7cd1b5d651fcdd6aaf1daf1f4cb9ba271b5` em feature/ai-sync-batch-10b; arquivo tests/ai_layout_parity.py. Sem mudança de produção ou layout.
+- Correção 10A: commit `199eba8da724c3f1c217fd6792eda2655569b7a4` em feature/ai-sync-batch-10a; mesmo arquivo e correção portados seletivamente.
+- #3208 / run 48231809967 / 09B, #3207 / run 48231787808 / 09A e #3206 / run 48231767442 / 07B: todas falharam com NETSDK1022 porque `SingingAlignerBenchmarkGateTests.cs` estava incluído explicitamente no `Lyravoxen.TimelineTests.csproj` e também era incluído automaticamente pelo SDK. Build principal, teste offline e etapas anteriores passaram; a execução dos testes Timeline nem começou.
+- Correção mínima, preservando o teste e a inclusão automática:
+  - 09B commit `42562d188581872f163c2967c096e7b7948b69cf`;
+  - 09A commit `2430433cbeea854d1e1bf0dfb09398891915b3ef`;
+  - 07B commit `c246cd3906c441395c45bb1ab2baadc59a90c0df`.
+- As cinco correções foram gravadas nas branches específicas. No momento do registro, os novos runs/estados pós-correção ainda não foram confirmados; não marcar os lotes como SUCCESS nem acrescentar progresso percentual.
+- Nenhuma alteração em main, Android, XAML/layout, player, projeção ou sincronismo manual/fallback. Nenhum merge. O painel remoto permanece contrato/ponte até o orquestrador publicar estado real; teste de celular continua pendente.
+- Score acústico permanece 92/100 até corpus autorizado PT-BR cantado, anotações independentes/adjudicação e aceite físico.
