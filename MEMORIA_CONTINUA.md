@@ -6979,3 +6979,8 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - CI #3280 / run 48307787908 iniciou em SHA 5a54d9365626f42ebc549b37d49566173e750f3d; cloud-worker-tests job 148316643320. No último check: Test public request form SUCCESS; Test mobile remote page IN_PROGRESS; passos prévios todos SUCCESS. Esse workflow NÃO contém commit 25da718; o novo SHA precisa CI separado.
 - Não enviar mais commits até terminar/cancelar #3280 para não acionar cancel-in-progress; após resultado terminal, disparar CI no HEAD 25da718 ou posterior.
 - 14B.1 ainda não aprovado por CI. Não declarar validação até executar TimelineTests e build no SHA corrigido.
+
+## 09/12/2026 — Snapshot de CI #3281 / 14B.1
+- CI #3281 / run 48308064225 / SHA 25da718476c8ab70f89443f21bffeed10305e204 segue IN_PROGRESS no último snapshot consultado. Cloud job 148317748824; todos os passos até instalar Playwright e testar o formulário público SUCCESS. Test mobile remote page IN_PROGRESS; nenhum erro relatado. Ainda não há job Windows/build listado enquanto Cloud não termina.
+- A CI #3280 foi CANCELLED porque houve commit posterior 25da718; não usar seu estado para aceite.
+- Não atualizar código/documentos enquanto #3281 estiver ativa para não cancelar. Depois do terminal, conferir Cloud/Windows e artefatos.
