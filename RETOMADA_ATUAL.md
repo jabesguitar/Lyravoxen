@@ -4838,3 +4838,18 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Artefatos Equipe do run #3363 (expiram 2027-03-09T19:45:24Z): installer ID `16327821679` (62,752,436 bytes); portable ID `16328091923` (88,302,611 bytes); Windows x64 ID `16328423318` (88,308,355 bytes).
 - Próxima ação 14G.10 (pré-registrada em `b33efb22950616a37ec230238e1084f7274e590d`): propagar exatamente `candidate.Source` no `InstrumentalPlaybackCandidatePipeline.Result`, sem reconstruir descriptor, e atualizar 14G.9 para usar esse valor. Aguardará CI terminal antes de outro lote.
 - Limites: o par de áudio é sintético, com mesmo padrão tonal e escala diferente, não uma gravação de palco nem uma validação acústica real. O serviço vocal ainda não foi ligado à UI Turbo-Lyrics; a UI existente não foi modificada. Nenhum percentual funcional foi elevado.
+
+
+---
+
+## 09/12/2026 — Retomada após CI #3363: foco em execução real
+- Branch: `feature/ai-sync-batch-13c-current-session-guard`.
+- HEAD confirmado: `acd7225670fd999a6bfa196915e715197296c046`.
+- CI #3363 / `48389641119`: COMPLETED/SUCCESS nos jobs cloud-worker-tests e build.
+- Artefatos Equipe: Windows x64 `16328423318`; portable `16328091923`; installer `16327821679`.
+- Estado: 14G.8–14G.9 passam estruturalmente com WAVs e mapas sintéticos. 14G.10 é o próximo micro-lote.
+- Lacuna crítica reconhecida: os serviços 14G aceitam arquivos explicitamente selecionados; não estão ligados ao player nem descobrem referência vocal automaticamente. Gate permanece NeedsReview/Abstain e CanProject=false.
+- Próxima sequência: 14G.10; 14H.1–14H.5 sessão candidate, captura real de playback com provenance correta, associação, WordCue draft e teste E2E; 14I descoberta/separação vocal licenciada; 14J adapters que executam realmente as engines; 14E benchmark PT-BR gospel; 14K scheduler/projeção após aceitação.
+- Critério obrigatório para engines: execution receipt com versão/hash do modelo e worker, hash de áudio/letra, horário e status de execução, hash/contagem da saída, métricas e motivo de abstenção.
+- CI verde não significa áudio real correto. Fixture sintética não significa validação acústica. Não elevar progresso sem evidência real.
+- Próxima ação: 14G.10 após pré-registro; preservar main, layouts, engines atuais, manual sync, fallback, cues e projeção ativa.
