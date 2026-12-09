@@ -4060,3 +4060,11 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - Comportamento funcional preservado: engines atuais, modo offline, cache/fallback, sync manual, status da sessão de reprodução atual, layouts Principal/Equipe, Dark/Light, player e projeção.
 - Teste requerido: `dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release` no Windows CI, além de cloud-worker-tests e build Windows. CI verde ainda não comprova acústica PT-BR nem playback instrumental real.
 - Próxima ação: pré-registro acima, correção isolada do fixture e CI terminal. Não avançar para novo lote de integração se o gate 14B.1 continuar vermelho.
+
+
+## 09/12/2026 — CI #3284 aberta após correção de fixture
+- Correção funcional de teste commit `baef71412102d8fc173dcc07c0b482ab9d4fffab`, arquivo único `tests/Lyravoxen.TimelineTests/Program.cs`: ajustada a janela vocal inicial do segmento do chorus em `introAndOutroDifferent` para iniciar em 40s, deixando gap positivo após o material não mapeado da seção anterior. Validador de produção permaneceu intocado.
+- CI #3284 / run `48311800931`, SHA `baef71412102d8fc173dcc07c0b482ab9d4fffab`: aberta no push; última consulta status `in_progress`. Não antecipar conclusão. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/48311800931.
+- A documentação de continuidade já foi registrada antes do commit de implementação: RETOMADA commit `d8ec4713ed8dadd0ebb04fe8f6fbfa4a4f847ea0`; MEMORIA commit `34a8be9390f9be17502cb33fdf487bb000aa84d8`; requisitos commit `e9b7bc24285cbc6b5073422ff24a6b9d4ce3558e`.
+- Próxima ação: acompanhar #3284 até estado terminal, inspecionar logs da TimelineTests. Se passar, confirmar também cloud-worker-tests, build e os 3 artefatos Equipe. Se falhar, diagnosticar a próxima assertion real antes de novo commit. Não enviar commits concorrentes enquanto a workflow ativa usa cancel-in-progress.
+- Escopo preservado: não alterar main, não merge, não Android, não alterar engines existentes, scheduler, XAML, player, projeção, sync manual/fallback, Dark/Light ou layouts Principal/Equipe. O usuário pediu máximo de lotes, mas não iniciar lote de integração funcional enquanto o gate estrutural da linha temporal estiver vermelho.
