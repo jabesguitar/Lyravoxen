@@ -21,6 +21,16 @@ public static class RemoteAiSyncStatusContractTests
         var falseSuccess = partial with { OverallProgress = 100 };
         if (RemoteAiSyncStatusContract.IsValid(falseSuccess))
             throw new Exception("100% fora do estado Ready deve ser rejeitado.");
+        var lyricsReady = partial with
+        {
+            Stage = "awaiting_validation",
+            StageProgress = 0,
+            OverallProgress = 0,
+            StatusCode = "lyrics_ready_requires_validated_sync_profile",
+            CanProject = false
+        };
+        if (!RemoteAiSyncStatusContract.IsValid(lyricsReady) || lyricsReady.CanProject)
+            throw new Exception("Lyrics Ready não equivale a sincronização validada e não pode liberar projeção.");
         var unsafeReview = partial with { Stage = "needs_review", CanProject = true };
         if (RemoteAiSyncStatusContract.IsValid(unsafeReview))
             throw new Exception("NeedsReview nunca pode liberar projeção.");
