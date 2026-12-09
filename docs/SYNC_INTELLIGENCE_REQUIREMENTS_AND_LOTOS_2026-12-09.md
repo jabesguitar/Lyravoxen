@@ -266,3 +266,24 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Estado: 14A.1 validado em Equipe e Principal; 14A produtivo BLOQUEADO até trust provider independente e evidência calibrada; 14B BLOQUEADO para uso musical até mapa e corpus; 14C pendente de captura visual; 14D parcial sem matriz física; 14E bloqueado por falta de gravações autorizadas/anotações.
 - Score acústico: não atualizar; 92/100 é legado não revalidado. Nenhum percentual funcional novo foi medido.
 - Próxima ação imediata: auditar APIs/artefatos já existentes e histórico de licenças/manifestos; implementar somente o menor sublote com raiz de confiança verificável. Se não houver essa raiz, concluir diagnóstico/contrato e reportar bloqueio em vez de fabricar trust provider.
+
+
+
+## 09/12/2026 — 14A.2: política fail-closed independente e CI #3268 pendente
+- Pedido: avançar mais lotes após CI #3266 SUCCESS; preservada ordem Equipe primeiro.
+- Diagnóstico: TechnologyEngineRegistry permanece metadata-only; não há provider independente de produção no src para IAlignmentEngineTrustProvider/IAlignmentEvidenceTrustProvider. A integridade local 14A.1 não autentica procedência.
+- Implementação 14A.2 enviada na branch Equipe feature/ai-sync-batch-13c-current-session-guard:
+  - commit b437b563e518f6f924cde63d8ee77c45f2b567b8: adiciona WhisperXTrustPolicy, WhisperXTrustDecision e WhisperXIndependentTrustPolicy.Evaluate no WhisperXRuntimeAttestationValidator.cs.
+  - commit 1683e8e09d1620e89a42e6be5f7258194db0794a: adiciona testes OfflineTests para raiz ausente, engine não listada, allowlist coincidente, hash divergente e licença divergente.
+  - Política exige trust root externo provisionado e allowlist independente por engine com hashes exatos de código/modelo e par de licenças; sem configuração, falha fechado. Não há allowlist de produção embutida e o adapter não aprova a si próprio.
+- CI #3268 / run 48304853610, SHA 1683e8e09d1620e89a42e6be5f7258194db0794a: status QUEUED e cloud-worker-tests depois IN_PROGRESS no último check; job 148306449544. Não há conclusão terminal; logs deram BlobNotFound e não foi possível ler conteúdo. Não declarar 14A.2 concluído.
+- Diff de implementação nesta etapa: WhisperXRuntimeAttestationValidator.cs e OfflineTests/Program.cs; sem alteração de engines ativas, setup, player, UI, layouts, manual sync, fallback, projeção, Holyrics, Android ou main.
+- Auditoria 14B: LocalAudioFingerprintService gera apenas 12/48 segmentos chroma e declara explicitamente candidate-only; ArrangementFeatureComparer usa DTW com banda limitada em 48 segmentos, também candidate-only. Isso é grosseiro para mapear palavra/sílaba e não constitui mapa vocal→instrumental. Nenhum ArrangementSubsequenceMatcher.cs encontrado nesse branch (fetch 404), portanto não inventar classe existente.
+- Próximos passos após CI #3268:
+  1. Ler logs completos e status terminal; corrigir somente falhas reais.
+  2. Se CI verde, fechar 14A.2 como gate fail-closed de infraestrutura (não como provider de produção nem aceitação de engine).
+  3. Implementar 14A.3 opt-in no WhisperXSetupService: integrar atestação ao caminho novo, preservando IsValidOfflineManifest legado e estado NeedsReview; não mudar compatibilidade existente.
+  4. 14B.1 criar contratos puros para identidade separada de vocal/playback, anchors, segmentos monotônicos, gaps, ocorrências/seções e abstention; não copiar timestamps crus nem usar proporção linear de duração.
+  5. 14B.2 só depois auditar dependências/licenças e implementar extrator de maior resolução em paralelo, sem aplicação de cues.
+- Baseline imutável: engines existentes, WhisperX local/offline legado, sync manual, fallback, player, cues e projeção ativos; Principal e Equipe; Dark/Light. Não tocar main, Android ou outros projetos.
+- Score acústico permanece sem atualização; 92/100 é legado não revalidado. Nenhum teste sintético é aceite musical.
