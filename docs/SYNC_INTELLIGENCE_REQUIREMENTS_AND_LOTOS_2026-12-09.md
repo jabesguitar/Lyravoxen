@@ -427,3 +427,11 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Causa raiz: em `ValidateSegments`, os cursores `previousVocalEnd` e `previousPlaybackEnd` eram atualizados para o segmento atual antes da comparação que verifica separação de nova identidade. Assim a expressão start atual <= end atual sempre é verdadeira, tornando impossível validar troca de SectionId/OccurrenceId/Layer, mesmo se houver gap positivo com o segmento anterior.
 - Próxima correção deve ser no validador de produção: comparar novos starts contra ends anteriores preservados; transição exige gap positivo em ambos eixos; depois atualizar estado anterior. Não afrouxar regras e manter o teste negativo zero-gap. Fixture permanece 40s/50s para chorus.
 - Sem sincronismo acústico validado ou artefatos. Score 92/100 inalterado.
+
+
+## Atualização pós-CI #3284 — patch do bug de transição 14B.1
+- #3284 / 48311800931: cloud SUCCESS (23 steps), Windows Build SUCCESS, assets/payload SUCCESS; `Test cue timeline` FAIL na assertion de intro/outro; sem artefatos.
+- Causa raiz: `ValidateSegments` alterava `previousVocalEnd`/`previousPlaybackEnd` antes de avaliar transição de identidade; comparação usava os ends do próprio segmento e tornava impossível aceitar qualquer ocorrência/section diferente mesmo com gaps reais.
+- Patch no arquivo correto `src/Lyravoxen.Desktop/Services/VocalToInstrumentalMapValidator.cs`: captura ends anteriores, faz monotonicidade/overlap e gap identity contra prior ends, exige start estritamente maior em vocal e playback para transição e atualiza cursor depois. Teste negativo sem gap preservado.
+- Manter/verificar as regras `mapped_segment_has_unmatched_reason` e `unmatched_segment_reason_missing`; não relaxar o gate. Próxima etapa é revisar diff e CI do SHA corrigido.
+- Não afirmar sync acústico ou elevar 92/100; teste estrutural não é playback real.
