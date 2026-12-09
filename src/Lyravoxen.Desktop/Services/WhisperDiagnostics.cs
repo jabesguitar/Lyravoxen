@@ -66,9 +66,19 @@ internal static class WhisperDiagnostics
         {
             var runtimes = Path.Combine(baseDir, "runtimes");
             if (Directory.Exists(runtimes))
-                nativeFiles.AddRange(Directory.EnumerateFiles(runtimes, "whisper.dll", SearchOption.AllDirectories));
+                nativeFiles.AddRange(Directory.EnumerateFiles(runtimes, "*.dll", SearchOption.AllDirectories)
+                    .Where(path =>
+                    {
+                        var name = Path.GetFileName(path);
+                        return name.Contains("whisper", StringComparison.OrdinalIgnoreCase) ||
+                            name.Contains("ggml", StringComparison.OrdinalIgnoreCase) ||
+                            name.Contains("vcruntime", StringComparison.OrdinalIgnoreCase) ||
+                            name.Contains("msvcp", StringComparison.OrdinalIgnoreCase) ||
+                            name.Contains("openblas", StringComparison.OrdinalIgnoreCase);
+                    }));
             var rootLibrary = Path.Combine(baseDir, "whisper.dll");
             if (File.Exists(rootLibrary)) nativeFiles.Add(rootLibrary);
+            nativeFiles = nativeFiles.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
         catch (Exception ex) { AppLog.Error("Falha ao enumerar DLLs Whisper", ex); }
 
@@ -94,12 +104,24 @@ internal static class WhisperDiagnostics
             "; AVX2=" + (Avx2.IsSupported ? "sim" : "não") +
             "; FMA=" + (Fma.IsSupported ? "sim" : "não") +
             "; F16C=" + (IsF16CSupported() ? "sim" : "não"));
-        text.AppendLine("DLL whisper.dll encontradas: " + nativeFiles.Count);
+        text.AppendLine("DLLs nativas relacionadas (Whisper/ggml/CRT/OpenBLAS): " + nativeFiles.Count);
         text.AppendLine("Módulos nativos Whisper/ggml carregados: " + loadedNativeModules.Count);
         foreach (var file in loadedNativeModules)
             text.AppendLine(" + carregado: " + file);
         foreach (var file in nativeFiles)
-            text.AppendLine(" - " + Path.GetRelativePath(baseDir, file));
+        {
+            try
+            {
+                var info = new FileInfo(file);
+                var version = FileVersionInfo.GetVersionInfo(file).FileVersion ?? "sem versão";
+                text.AppendLine(" - " + Path.GetRelativePath(baseDir, file) +
+                    " | bytes=" + info.Length + " | versão=" + version);
+            }
+            catch (Exception ex)
+            {
+                text.AppendLine(" - " + Path.GetRelativePath(baseDir, file) + " | inventário falhou: " + ex.Message);
+            }
+        }
         return text.ToString();
     }
     private static bool IsF16CSupported()
