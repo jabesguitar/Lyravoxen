@@ -621,8 +621,21 @@ async function api(c,a){
  return j;
 }
 async function cmd(c,a,poll){
- try{var j=await api(c,a);if(poll&&Date.now()<holdUntil){return;}$('st').textContent=j.status||j.error||'';}
- catch(e){$('st').textContent='Sem conexão com o computador.';}
+ try{
+  var j=await api(c,a);if(poll&&Date.now()<holdUntil){return;}
+  $('st').textContent=j.status||j.error||'';
+  if(c==='syncstatus'&&j.status){
+   try{
+    var s=JSON.parse(j.status);
+    var pct=Number(s.overallProgress)||0;
+    $('remoteSyncState').textContent=s.stage==='not_started'
+      ?'Aguardando o motor de sincronização do computador iniciar.'
+      :'Etapa: '+s.stage+' · Progresso: '+pct.toFixed(1)+'% · Estado: '+s.statusCode+
+       (s.canProject?' · pronto para projeção validada':' · ainda não liberado para projeção');
+   }catch(e){$('remoteSyncState').textContent='Não foi possível interpretar o estado da sincronização.';}
+  }
+ }
+ catch(e){$('st').textContent='Sem conexão com o computador.';if(c==='syncstatus'&&$('remoteSyncState'))$('remoteSyncState').textContent='Sem conexão com o computador.';}
 }
 async function act(c,a,hold){
  if(hold){holdUntil=Date.now()+60000;}
