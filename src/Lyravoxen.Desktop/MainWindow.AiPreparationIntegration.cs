@@ -72,6 +72,27 @@ public partial class MainWindow
         }
 
         var status = e.Status;
+        // O feed atual mede descoberta/preparação de letras, não validação acústica final.
+        // Publica o estado real no celular, mas nunca libera projeção a partir de Lyrics Ready.
+        var remoteStage = status.Stage switch
+        {
+            AiPreparationStage.Received or AiPreparationStage.Queued => "queued",
+            AiPreparationStage.Identifying => "identifying",
+            AiPreparationStage.LookingUpProfile => "looking_up_profile",
+            AiPreparationStage.FindingLyrics => "finding_lyrics",
+            AiPreparationStage.Aligning => "aligning",
+            AiPreparationStage.Saving => "saving",
+            AiPreparationStage.SavingProfile or AiPreparationStage.NeedsReview => "needs_review",
+            AiPreparationStage.Failed => "failed",
+            AiPreparationStage.Cancelled => "cancelled",
+            AiPreparationStage.Ready => "awaiting_validation",
+            _ => "preparing"
+        };
+        var remoteCode = status.Stage == AiPreparationStage.Ready
+            ? "lyrics_ready_requires_validated_sync_profile"
+            : "preparation_" + status.Stage.ToString().ToLowerInvariant();
+        PublishRemoteAiSyncStatus(new RemoteAiSyncStatusSnapshot(
+            status.VideoId, status.JobKey, remoteStage, 0, 0, remoteCode, false));
         var isCurrentLocalAudio = _currentVideo is not null &&
             !string.IsNullOrWhiteSpace(_currentVideo.LocalPath) &&
             string.Equals(status.VideoId, GetCurrentAiPreparationIdentity(), StringComparison.OrdinalIgnoreCase);
