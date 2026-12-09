@@ -495,3 +495,22 @@ Do not manufacture a percentage or count a planned lot as implemented. Report N7
 - N9: `AlignmentRecoveryWindowPlanner` cria propostas determinísticas e limitadas de janelas locais a partir de omissões/extras/drift; preserva contexto, limites de duração/tentativas, identidade candidate/engine e estado shadow-only. Não executa retries nem altera cues.
 - Testes offline adicionados para limites, identidade, shadow e entrada inválida. CI das duas variantes será a validação inicial.
 - Score musical permanece 92/100 até benchmark cantado PT-BR independente e medição acústica real.
+
+
+## 09/12/2026 — Pré-registro N8.4/N8.5/N9.2/N9.3/N10 e N8.6/N8.7
+
+Pedido do usuário: avançar nos cinco lotes N8.4, N8.5, N9.2, N9.3 e N10; depois seguir para N8.6 e N8.7. Escopo comum nas duas variantes, sem tocar main, Android, layouts, player, projeção ou engines estáveis.
+
+Baseline preservado: N8.3 Qwen3AsrWorkerClient e N9.1 AlignmentRecoveryWindowExecutor permanecem shadow-only; cues/timeline/projeção não são alterados. N8.3 ainda não foi smoke-tested com Qwen3-ASR cantado real. A inferência Qwen3 Chat offline do workflow não é evidência de ASR. Score musical permanece 92/100.
+
+Falha de CI a corrigir antes de lotes: Equipe run 48202359783 (#3147), job build 147958573558; Principal run 48202369777 (#3148), job build 147958515660. Ambos cloud-worker-tests SUCCESS; build Windows FAILED no step Build por CS0103/CS0246 em Qwen3AsrWorkerClient.cs: ausência de System.IO (Path, Directory, File, FileStream e exceções). Correção mínima planejada: adicionar using System.IO; nas duas branches e preservar o restante do arquivo.
+
+Arquivos planejados e gates:
+- N8.4: manifesto/lock offline confiável, hashes verificáveis e licenças por artefato. Não inventar hash nem tratar requirements-bootstrap como lock completo; se a origem de hash não estiver disponível, documentar bloqueio e manter worker inelegível.
+- N8.5: smoke Windows CPU com áudio cantado PT-BR autorizado, execução offline, tempo/RAM/CPU, timeout/cancelamento e identidade SHA. Sem áudio autorizado disponível, criar harness e checklist, mas não declarar smoke real.
+- N9.2: ligar executor de recuperação ao orquestrador apenas em shadow, com limites e identidade; nenhuma promoção de WordCue.
+- N9.3: harness versionado para CER/WER, omissões/extras, cobertura, drift P50/P95/máximo, CPU/RAM e holdout; fakes/sintéticos não contam como benchmark real.
+- N10: contratos de calibração/holdout, proveniência do avaliador, abstention e gates de promoção; sem dados independentes, promoção permanece bloqueada.
+- N8.6/N8.7: auditar separadores e pesos por licença exata, hash e redistribuição; Demucs permanece bloqueado enquanto licença dos pesos não for resolvida. Só após aprovação técnica/legal implementar staging de stem e validação WAV PCM.
+
+Próxima ação: corrigir System.IO e validar CI nas duas variantes antes de empilhar implementação. Não fazer push enquanto Actions da mesma branch estiverem ativas, pois cancel-in-progress cancela runs anteriores.
