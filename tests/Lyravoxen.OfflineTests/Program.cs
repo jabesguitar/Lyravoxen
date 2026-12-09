@@ -1749,7 +1749,7 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
     var blockedForStorage = false;
     try
     {
-        await orchestrator.RunAsync("recording-1", audioPath, lyrics, "pt-BR", 2.0, "\\0");
+        await orchestrator.RunAsync("recording-1", audioPath, lyrics, "pt-BR", 2.0, "\0");
     }
     catch (IOException ex) when (ex.Message.StartsWith("staging_volume_unavailable:", StringComparison.Ordinal))
     {
