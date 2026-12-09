@@ -7771,3 +7771,15 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Artefatos Equipe do run #3363 (expiram 2027-03-09T19:45:24Z): installer ID `16327821679` (62,752,436 bytes); portable ID `16328091923` (88,302,611 bytes); Windows x64 ID `16328423318` (88,308,355 bytes).
 - Próxima ação 14G.10 (pré-registrada em `b33efb22950616a37ec230238e1084f7274e590d`): propagar exatamente `candidate.Source` no `InstrumentalPlaybackCandidatePipeline.Result`, sem reconstruir descriptor, e atualizar 14G.9 para usar esse valor. Aguardará CI terminal antes de outro lote.
 - Limites: o par de áudio é sintético, com mesmo padrão tonal e escala diferente, não uma gravação de palco nem uma validação acústica real. O serviço vocal ainda não foi ligado à UI Turbo-Lyrics; a UI existente não foi modificada. Nenhum percentual funcional foi elevado.
+
+
+---
+
+## 09/12/2026 — Registro cronológico da retomada pós-CI #3363
+- O usuário reiterou que essa é a terceira tentativa de percorrer implementação/testes sem resultado utilizável no teste real. Reclamação a tratar como requisito de aceitação: recursos precisam executar de verdade no fluxo do app; não basta UI, contrato, fixture ou build.
+- CI #3363 no commit acd7225670fd999a6bfa196915e715197296c046 foi confirmada COMPLETED/SUCCESS em cloud-worker-tests e build. Foram publicados apenas artefatos Equipe: Windows x64 16328423318, portable 16328091923, installer 16327821679.
+- 14G.8/14G.9 têm validação de WAV sintético e associação cromática candidate-only. Gate CanProject=false; NeedsReview/Abstain; não produz cues/projeção.
+- Auditoria prova que o fluxo atual 14G é baseado em arquivos escolhidos/confirmados pelo usuário; não existe ainda ligação operacional desse par vocal/playback com o player.
+- README da branch ainda declara sincronização automática por reconhecimento de voz não implementada. UI Turbo exige seleção manual de stem; WhisperX permanece NeedsReview; Qwen3 smoke atual é chat, não prova o Qwen3-ASR musical.
+- Próxima ação obrigatória: 14G.10 já pré-registrado; depois sessão incremental candidate/shadow (14H), captura playback com provenance verdadeira, associação/map/WordCue draft e E2E. Depois implementação/benchmark das engines e corpus real PT-BR gospel. Só então gate do scheduler/projeção física.
+- Manter progresso 92/100 até prova acústica e aceite físico. Nenhuma alegação de 100% ou sincronismo real.
