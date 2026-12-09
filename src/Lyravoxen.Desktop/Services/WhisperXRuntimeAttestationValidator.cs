@@ -43,6 +43,9 @@ public static class WhisperXRuntimeAttestationValidator
 
         try
         {
+            EnsureNotReparsePoint(manifestPath);
+            EnsureNotReparsePoint(modelDirectory);
+            EnsureNotReparsePoint(workerScriptPath);
             using var document = JsonDocument.Parse(File.ReadAllText(manifestPath), DocumentOptions);
             var root = document.RootElement;
             if (!HasString(root, "status", "verified_offline") ||
@@ -120,6 +123,11 @@ public static class WhisperXRuntimeAttestationValidator
         {
             digest.AppendData(Encoding.UTF8.GetBytes(item.RelativePath));
             digest.AppendData(separator);
+            EnsureContainedPath(root, item.FullPath);
+            EnsureNotReparsePoint(item.FullPath);
+            var before = new FileInfo(item.FullPath);
+            var beforeLength = before.Length;
+            var beforeWrite = before.LastWriteTimeUtc;
             using var stream = new FileStream(item.FullPath, FileMode.Open, FileAccess.Read, FileShare.Read,
                 buffer.Length, FileOptions.SequentialScan);
             int read;
@@ -128,10 +136,50 @@ public static class WhisperXRuntimeAttestationValidator
                 digest.AppendData(buffer, 0, read);
                 totalBytes = checked(totalBytes + read);
             }
+            var after = new FileInfo(item.FullPath);
+            if (stream.Length != beforeLength || after.Length != beforeLength ||
+                after.LastWriteTimeUtc != beforeWrite)
+                throw new IOException("WhisperX model file changed while its fingerprint was being computed.");
+            EnsureNotReparsePoint(item.FullPath);
         }
 
         return new WhisperXDirectoryFingerprint(
             Convert.ToHexString(digest.GetHashAndReset()).ToLowerInvariant(), files.Length, totalBytes);
+    }
+
+    private static IEnumerable<string> EnumerateFilesWithoutLinks(string directory)
+    {
+        foreach (var entry in Directory.EnumerateFileSystemEntries(directory))
+        {
+            EnsureNotReparsePoint(entry);
+            var attributes = File.GetAttributes(entry);
+            if ((attributes & FileAttributes.Directory) != 0)
+            {
+                foreach (var nested in EnumerateFilesWithoutLinks(entry))
+                    yield return nested;
+            }
+            else
+            {
+                yield return entry;
+            }
+        }
+    }
+
+    private static void EnsureNotReparsePoint(string path)
+    {
+        var attributes = File.GetAttributes(path);
+        if ((attributes & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException("WhisperX attestation does not allow symbolic links or reparse points.");
+    }
+
+    private static void EnsureContainedPath(string root, string path)
+    {
+        var normalizedRoot = Path.GetFullPath(root)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var normalizedPath = Path.GetFullPath(path);
+        if (!normalizedPath.StartsWith(normalizedRoot,
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+            throw new InvalidDataException("WhisperX model entry escaped its attested directory.");
     }
 
     public static string ComputeFileSha256(string path)
