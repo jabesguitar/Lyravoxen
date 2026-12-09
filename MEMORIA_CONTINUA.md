@@ -7080,3 +7080,9 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - Cloud 23/23 SUCCESS; build principal e asset/payload SUCCESS; Test cue timeline falhou antes dos testes por CS0019 em Program.cs (subsequenceReference.Count usado em array). Nenhum resultado runtime do matcher; nenhum pacote publicado.
 - Corrigir Count→Length em duas assertions; rever expected start frame: playback sequence prefix contains four chord slots before first ref, each encoded in four frames, expected playback[16].
 - O matcher permanece experimental e sem validação até CI verde.
+
+
+## 09/12/2026 — CI #3297 e problema real de ambiguidade do matcher
+- Cloud 23/23 SUCCESS; Windows Build/assets SUCCESS; o TimelineTests executou os primeiros casos 14B.2: subsequência maior e transposição passaram; teste de repetição ambígua falhou.
+- Raiz provável confirmada no desenho: por shift o matcher só guardava a melhor localização, descartando ocorrências subsequentes. A margem calculada entre shifts não cobre repetição do mesmo pitch shift; ambiguidade posicional não detectada.
+- Próximo patch deve enumerar/clustar picos locais por posição dentro de cada shift e calcular margem espacial, sem baixar threshold. Matcher permanece shadow-only.
