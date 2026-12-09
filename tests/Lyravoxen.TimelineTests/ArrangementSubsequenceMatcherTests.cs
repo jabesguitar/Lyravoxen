@@ -19,8 +19,8 @@ internal static class ArrangementSubsequenceMatcherTests
             "04.2 localiza trecho completo em playback maior com transposição");
         Check(result.StartPlaybackFrame >= 6 && result.EndPlaybackFrame < playback.Count - 5,
             "04.2 ignora introdução e final externos ao trecho correspondente");
-        Check(result.FrameMap.Count == reference.Count &&
-              result.FrameMap.Select(x => x.ReferenceFrame).SequenceEqual(Enumerable.Range(0, reference.Count)),
+        Check(result.FrameMap.Count == reference.Length &&
+              result.FrameMap.Select(x => x.ReferenceFrame).SequenceEqual(Enumerable.Range(0, reference.Length)),
             "04.2 gera mapa monotônico cobrindo todos os frames da referência");
 
         var silence = Enumerable.Range(0, 32).Select(_ => new double[12]).ToArray();
