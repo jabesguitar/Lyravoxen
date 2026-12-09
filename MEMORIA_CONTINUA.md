@@ -7050,3 +7050,13 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - Corrigido sem alterar produção: PairWithIdentity permite IDs independentes; fixture agora cria um par vocal `chorus-01` com playback `chorus-02` no mesmo AnchorCorrespondence. Commit 1430d242f5413608e14602c2c4aead22e56cb50c.
 - Pré-registro docs antes do patch: 749ec297 / 39c27bb / e2f58a4 / 8a829cf.
 - Próxima ação é CI terminal no HEAD novo. Não marcar 14B.1 concluído por parcial.
+
+
+## 09/12/2026 — 14B.1 aprovado estruturalmente e 14B.2 iniciado em shadow
+- CI #3289 / run 48315522471 / SHA 1430d242f5413608e14602c2c4aead22e56cb50c: cloud-worker-tests SUCCESS 23/23; Windows build SUCCESS 32/32; Test cue timeline SUCCESS; assets/payload SUCCESS; três artefatos Equipe publicados e verificados (IDs 16290814414, 16290214633, 16292121517).
+- 14B.1 concluído como contrato/validação estrutural, não como matching musical ou sincronização acústica real. Testes passaram: gaps, ocorrências repetidas, identidade cruzada, rejeição sem gap, monotonicidade, bounds, hash e independência dos áudios.
+- 14B.2: auditoria do fingerprint existente mostra chroma coarse 12 segmentos e temporal 48 segmentos agregados, FFT 4096/hop 2048; comparer global bounded-DTW, banda 12, sem subsequence/path output. Isto é só ranking de candidato, não permite mapear refrão/trecho para outro áudio.
+- Próxima implementação isolada: high-resolution framewise chroma extractor + subsequence alignment (shadow only), com limite de CPU/memória, validação de entrada, global transposition candidate, DTW/subsequence path e reason codes Ambiguous/Abstain. Não gravar WordCue, SyncProfile, Playback cues nem projetar.
+- Dependências existentes NAudio/.NET; evitar Essentia como lib embutida (AGPLv3/revisão incompatível pendente). Basear-se em algoritmos públicos, manter implementação C# própria e sem nova dependência.
+- Próximo gate: testes determinísticos no TimelineTests + Cloud/Windows CI; apenas depois auditar ligação ao mapa 14B.1. Nunca marcar acústico concluído sem gravações PT-BR gospel autorizadas, anotações humanas e mediana/P95/máximo/drift/holdout.
+- Não tocar main, layouts, Principal, Android, engines existentes, player, projeção, sync manual, fallback ou controle remoto.
