@@ -28,6 +28,28 @@ public static class HardwareCapabilityServiceTests
         else if (string.IsNullOrWhiteSpace(profile.PhysicalMemoryFailureReason))
             throw new Exception("Falha/indisponibilidade da consulta física deve ser explicada.");
 
+        var lowCore = new HardwareCapabilityProfile("Windows", "X64", "test", 2,
+            8L * 1024 * 1024 * 1024, false, false, false, "compat");
+        var lowMemory = lowCore with { LogicalProcessors = 8, AvailableMemoryBytes = 3L * 1024 * 1024 * 1024 };
+        var pressured = lowCore with
+        {
+            LogicalProcessors = 8,
+            MemoryLoadBytes = 7L * 1024 * 1024 * 1024,
+            HighMemoryLoadThresholdBytes = 6L * 1024 * 1024 * 1024
+        };
+        var capable = lowCore with
+        {
+            LogicalProcessors = 8,
+            AvailableMemoryBytes = 16L * 1024 * 1024 * 1024,
+            MemoryLoadBytes = 2L * 1024 * 1024 * 1024,
+            HighMemoryLoadThresholdBytes = 12L * 1024 * 1024 * 1024
+        };
+        if (HardwareCapabilityService.GetRecommendedAiWorkerCount(lowCore) != 1 ||
+            HardwareCapabilityService.GetRecommendedAiWorkerCount(lowMemory) != 1 ||
+            HardwareCapabilityService.GetRecommendedAiWorkerCount(pressured) != 1 ||
+            HardwareCapabilityService.GetRecommendedAiWorkerCount(capable) != 2)
+            throw new Exception("Concorrência IA deve reduzir em CPU/RAM modestos e liberar até dois workers em máquinas capazes.");
+
         var storage = HardwareCapabilityService.GetStorageSnapshot(Path.GetTempPath());
         if (storage.VolumeReady &&
             (storage.TotalSizeBytes <= 0 || storage.AvailableFreeSpaceBytes < 0 ||
