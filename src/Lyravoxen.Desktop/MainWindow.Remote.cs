@@ -18,6 +18,18 @@ public partial class MainWindow
 
 
     private RemoteControlServer? _remote;
+    private RemoteAiSyncStatusSnapshot _remoteAiSyncStatus = RemoteAiSyncStatusSnapshot.NotStarted();
+
+    // Chamado pelo orquestrador desktop quando o snapshot real de sincronização mudar.
+    internal void PublishRemoteAiSyncStatus(RemoteAiSyncStatusSnapshot snapshot)
+    {
+        if (!RemoteAiSyncStatusContract.IsValid(snapshot))
+            throw new ArgumentException("Snapshot de sincronização inválido para o controle remoto.", nameof(snapshot));
+        _ = Dispatcher.InvokeAsync(() => _remoteAiSyncStatus = snapshot);
+    }
+
+    private string BuildRemoteAiSyncStatusJson() =>
+        System.Text.Json.JsonSerializer.Serialize(_remoteAiSyncStatus);
     // Evita que toques repetidos no celular iniciem downloads concorrentes para o mesmo pedido.
     private readonly HashSet<string> _remoteRequestOfflineDownloads = new(StringComparer.Ordinal);
     // Último retorno do download remoto, exibido no cartão do mesmo pedido no celular.
@@ -108,6 +120,7 @@ public partial class MainWindow
                     case "nextcheck": return await CheckNextLyricsFromRemoteAsync(argument);
                     case "nextconfirm": return ConfirmNextLyrics();
                     case "livejson": return BuildLiveJson();
+                    case "syncstatus": return BuildRemoteAiSyncStatusJson();
                     case "onlinelink": return _whatsApp.OnlineRequestLink;
                     case "audiolevel":
                         _audioMonitor.EnsureStarted();

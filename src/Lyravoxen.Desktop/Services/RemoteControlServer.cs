@@ -414,9 +414,9 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 <div id="pinbox"><input id="pin" inputmode="numeric" placeholder="PIN mostrado no computador" autocomplete="off">
 <div class="row"><button class="main" onclick="savePin()">Entrar</button></div></div>
 <div id="app" style="display:none">
-<div class="tabs"><button id="t-bible" class="main" onclick="tab('bible')">📖 Bíblia</button><button id="t-live" onclick="tab('live')">▶ Ao vivo</button><button id="t-lyrics" onclick="tab('lyrics')">♫ Letras</button><button id="t-ai" onclick="tab('ai')">✨ IA</button><button id="t-help" onclick="tab('help')">❔ Ajuda</button></div>
+<div class="tabs"><button id="t-bible" class="main" onclick="tab('bible')">📖 Bíblia</button><button id="t-live" onclick="tab('live')">▶ Ao vivo</button><button id="t-lyrics" onclick="tab('lyrics')">♫ Letras</button><button id="t-ai" onclick="tab('ai')">✨ Sincronização</button><button id="t-help" onclick="tab('help')">❔ Ajuda</button></div>
 
-<div id="p-ai" style="display:none"><div class="card"><h2>✨ Assistente IA</h2><p class="dim">Abra o assistente integrado ao Lyravoxen no computador para preparar músicas, consultar a biblioteca e revisar a sincronização. No desktop, a aba IA também oferece pesquisa geral e navegação web; esses controles são operados na tela do Windows. A IA não aplica sincronizações sem sua confirmação.</p><button class="main gap" onclick="act('aiopen')">Abrir IA no computador</button></div></div><div id="p-live" style="display:none">
+<div id="p-ai" style="display:none"><div class="card"><h2>✨ Sincronização musical</h2><p class="dim">Esta área acompanha a sincronização musical executada pelo Lyravoxen no computador. O celular consulta o mesmo estado do motor desktop; não inicia uma IA independente nem abre a IA geral.</p><div class="slide" id="remoteSyncState">Aguardando integração do motor de sincronização desktop.</div><button class="main gap" onclick="act('syncstatus')">↻ Atualizar estado da sincronização</button><p class="dim">Somente o estado Ready validado pode liberar projeção. NeedsReview, falha ou cancelamento não projetam automaticamente.</p></div></div><div id="p-live" style="display:none">
  <div class="card live-stage"><h2>🎬 No telão agora</h2>
   <div class="slide big" id="nowline">Nenhuma música tocando</div><div class="dim" id="nowinfo"></div><div class="dim" id="nownext"></div>
   <div class="row"><button onclick="act('cueprev')">◀ Frase</button><button onclick="act('cuenext')">Frase ▶</button></div>
@@ -621,8 +621,21 @@ async function api(c,a){
  return j;
 }
 async function cmd(c,a,poll){
- try{var j=await api(c,a);if(poll&&Date.now()<holdUntil){return;}$('st').textContent=j.status||j.error||'';}
- catch(e){$('st').textContent='Sem conexão com o computador.';}
+ try{
+  var j=await api(c,a);if(poll&&Date.now()<holdUntil){return;}
+  $('st').textContent=j.status||j.error||'';
+  if(c==='syncstatus'&&j.status){
+   try{
+    var s=JSON.parse(j.status);
+    var pct=Number(s.overallProgress)||0;
+    $('remoteSyncState').textContent=s.stage==='not_started'
+      ?'Aguardando o motor de sincronização do computador iniciar.'
+      :'Etapa: '+s.stage+' · Progresso: '+pct.toFixed(1)+'% · Estado: '+s.statusCode+
+       (s.canProject?' · pronto para projeção validada':' · ainda não liberado para projeção');
+   }catch(e){$('remoteSyncState').textContent='Não foi possível interpretar o estado da sincronização.';}
+  }
+ }
+ catch(e){$('st').textContent='Sem conexão com o computador.';if(c==='syncstatus'&&$('remoteSyncState'))$('remoteSyncState').textContent='Sem conexão com o computador.';}
 }
 async function act(c,a,hold){
  if(hold){holdUntil=Date.now()+60000;}
