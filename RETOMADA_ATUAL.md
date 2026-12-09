@@ -5082,3 +5082,10 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Testes: criar diretórios/arquivos temporários locais com conteúdo sintético; calcular fingerprints pelo próprio contrato e variar uma dimensão por caso; limpeza garantida em finally. Não baixar modelo nem executar inferência.
 - Aceite: cloud-worker-tests, build Windows e Test cue timeline SUCCESS no SHA exato. Fixtures comprovam somente validação de integridade local do manifesto, não assinatura confiável, licença, execução real WhisperX ou qualidade acústica.
 - Progresso funcional oficial permanece 92/100. Rollback limitado ao novo teste, registro no harness/csproj e documentação.
+
+
+## 09/12/2026 — 14J.5 implementado: attestation offline WhisperX
+- Criada suíte `WhisperXRuntimeAttestationValidatorTests.cs`, registrada em `Program.cs`; incluído no harness somente o validador de produção `WhisperXRuntimeAttestationValidator.cs` (dependência de hash já coberta por `AutonomousAlignmentContracts.cs`).
+- Cobertura sintética: manifesto íntegro aceito e attestation conferida; manifesto ausente/malformado; status, idioma, device, modelo e offline divergentes; diretório divergente; SHA do diretório, contagem e bytes divergentes; SHA do worker divergente; arquivo extra, diretório vazio, modelo e worker ausentes.
+- Arquivos de produção não alterados. Os testes criam payloads sintéticos temporários, sem download de modelo, sem executar WhisperX e sem áudio.
+- A CI do SHA de implementação ainda é o gate de aceite. Resultado verde provará integridade do contrato local, não assinatura confiável, licença, inferência real ou precisão de canto.
