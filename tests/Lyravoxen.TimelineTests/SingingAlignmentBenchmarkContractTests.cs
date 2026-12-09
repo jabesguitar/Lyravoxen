@@ -78,6 +78,58 @@ public static class SingingAlignmentBenchmarkContractTests
         Check(SingingAlignmentBenchmarkContract.Evaluate(accentedTruth, accentedCandidate).AlignedWords == 1,
             "14C normaliza caixa sem remover acentos do português");
 
+        // 14J.1: engine profile and candidate identity/runtime guards.
+        Check(SingingAlignmentBenchmarkContract.ValidateProfile(null).ReasonCode == "engine_profile_missing",
+            "14J.1 rejeita perfil ausente");
+        Check(SingingAlignmentBenchmarkContract.ValidateProfile(profile with { ModelSha256 = "bad" }).ReasonCode == "model_sha256_invalid",
+            "14J.1 rejeita hash de modelo inválido");
+        Check(SingingAlignmentBenchmarkContract.ValidateProfile(profile with { SampleRate = 44100 }).ReasonCode == "sample_rate_unsupported",
+            "14J.1 rejeita taxa de amostragem não suportada");
+        Check(SingingAlignmentBenchmarkContract.ValidateProfile(profile with { MaximumWindowSeconds = double.NaN }).ReasonCode == "window_limit_invalid",
+            "14J.1 rejeita janela não finita");
+        Check(SingingAlignmentBenchmarkContract.ValidateCandidate(candidate with { SchemaVersion = 2 }).ReasonCode == "schema_version_unsupported",
+            "14J.1 rejeita schema futuro sem compatibilidade declarada");
+        Check(SingingAlignmentBenchmarkContract.ValidateCandidate(candidate with { DurationSeconds = double.PositiveInfinity }).ReasonCode == "audio_duration_invalid",
+            "14J.1 rejeita duração infinita");
+        Check(SingingAlignmentBenchmarkContract.ValidateCandidate(candidate with { Words = null! }).ReasonCode == "word_onsets_missing",
+            "14J.1 rejeita coleção de onsets ausente");
+        Check(SingingAlignmentBenchmarkContract.ValidateCandidate(candidate with
+        {
+            Words = new[] { new SingingAlignmentBenchmarkContract.WordOnset("gloria", 1.1, double.NaN, 0.8) }
+        }).ReasonCode == "confidence_out_of_range",
+            "14J.2 rejeita confiança lexical NaN");
+        Check(SingingAlignmentBenchmarkContract.ValidateCandidate(candidate with
+        {
+            Words = new[] { new SingingAlignmentBenchmarkContract.WordOnset("gloria", 1.1, 0.8, 1.01) }
+        }).ReasonCode == "confidence_out_of_range",
+            "14J.2 rejeita confiança acústica acima de um");
+        Check(SingingAlignmentBenchmarkContract.ValidateCandidate(candidate with
+        {
+            Abstained = true,
+            Words = new[] { new SingingAlignmentBenchmarkContract.WordOnset("gloria", 1.1) }
+        }).ReasonCode == "abstained_result_contains_words",
+            "14J.2 impede que uma abstenção carregue palavras aparentando alinhamento");
+
+        var extraWordCandidate = candidate with
+        {
+            Words = new[]
+            {
+                new SingingAlignmentBenchmarkContract.WordOnset("gloria", 1.1),
+                new SingingAlignmentBenchmarkContract.WordOnset("senhor", 2.12),
+                new SingingAlignmentBenchmarkContract.WordOnset("aleluia", 3.0),
+                new SingingAlignmentBenchmarkContract.WordOnset("extra", 4.0)
+            }
+        };
+        var extraMetrics = SingingAlignmentBenchmarkContract.Evaluate(groundTruth, extraWordCandidate);
+        Check(extraMetrics.AlignedWords == 3 && extraMetrics.ExtraWords == 1 &&
+              extraMetrics.FalsePositiveRate == 0.25,
+            "14J.2 contabiliza palavra extra sem inflar cobertura");
+        var invalidTruthMetrics = SingingAlignmentBenchmarkContract.Evaluate(
+            new[] { new SingingAlignmentBenchmarkContract.GroundTruthWord("gloria", double.NaN) }, candidate);
+        Check(invalidTruthMetrics.MedianOnsetErrorSeconds is null &&
+              invalidTruthMetrics.P95OnsetErrorSeconds is null,
+            "14J.2 não calcula erro temporal sobre ground truth inválido");
+
         var abstained = SingingAlignmentBenchmarkContract.Evaluate(
             groundTruth, candidate with { Abstained = true, Words = Array.Empty<SingingAlignmentBenchmarkContract.WordOnset>() });
         Check(abstained.AlignedWords == 0 && abstained.Coverage == 0d &&

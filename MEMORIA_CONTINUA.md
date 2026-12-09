@@ -7965,3 +7965,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - 14I.1 cobre schema, identidade duplicada, SHA-256, URI, licença, consentimento, uso autorizado, metadados, revisão humana do ground truth, hash duplicado com linhagem conflitante e manifesto ausente.
 - 14I.2 cobre determinismo, fingerprint/seed, agrupamento por grupo, derivação, ratios inválidas, ID duplicado, identidade ausente, parent ausente e rejeição de leakage entre partições.
 - Ainda não validar funcionalmente até CI terminal no novo SHA. Testes sintéticos não comprovam alinhamento acústico real.
+
+
+## 09/12/2026 — Pré-registro e envio 14J.1 + 14J.2 (testes de contrato de alinhamento cantado)
+- Gate anterior: CI #3378 / run 48404988936, SHA 723c644f9ef0f223ed3ceb56aa95d27eb767681b, COMPLETED/SUCCESS; jobs cloud-worker-tests e build SUCCESS.
+- Intenção 14J.1: ampliar cobertura do contrato SingingAlignmentBenchmarkContract para perfil ausente, hash de modelo inválido, sample rate não suportado, janela não finita, schema futuro, duração inválida e coleção de onsets ausente.
+- Intenção 14J.2: cobrir confidence lexical/acústica fora de faixa ou não finita, abstenção com palavras proibidas, métricas de palavra extra e ground truth temporal inválido.
+- Escopo permitido: somente SingingAlignmentBenchmarkContractTests.cs e documentação de continuidade. O Program.cs já registra essa suíte. Não alterar adapters, engines, workers, modelos, runtime, UI, player, scheduler, cues ou projeção.
+- Critério: Test cue timeline na CI Windows, junto com cloud-worker-tests e build. Resultado SUCCESS valida apenas os contratos e fixtures sintéticas; não comprova execução real de engine nem precisão acústica.
+- 14J.1 + 14J.2 enviados em commit atômico único. Aguardar CI terminal antes de novo push de código.
