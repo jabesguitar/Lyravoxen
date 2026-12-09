@@ -245,3 +245,5 @@ public static class SingingAlignmentBenchmarkContractTests
         if (!condition) throw new InvalidOperationException(message);
     }
 }
+
+// 14K.2B sequence-DP regression coverage; CI-triggering contents commit.
