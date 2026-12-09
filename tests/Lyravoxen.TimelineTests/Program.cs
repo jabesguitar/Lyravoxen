@@ -129,7 +129,7 @@ Check(!VocalToInstrumentalMapValidator.Validate(sameRecording).IsValid &&
 
 var anchorOutOfBounds = vocalMapBundle with
 {
-    Anchors = new[] { Pair("v1", 40, "p1", 30), Pair("v2", 175, "p2", 40) }
+    Anchors = new[] { Pair("v1", 40, "p1", 30), Pair("v2", 185, "p2", 40) }
 };
 Check(!VocalToInstrumentalMapValidator.Validate(anchorOutOfBounds).IsValid &&
       VocalToInstrumentalMapValidator.Validate(anchorOutOfBounds).Issues.Contains("vocal_anchor_time_out_of_bounds"),
