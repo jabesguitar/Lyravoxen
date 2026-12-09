@@ -556,3 +556,27 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Teste esperado: TimelineTests executa e confirma que a sequência passa pelos pré-requisitos e é rejeitada pelo guard de timestamp. Depois CI terminal SUCCESS no SHA exato. Se a execução falhar, ler o log e não empilhar sublote G.
 - Depois da validação Equipe, portar seletivamente o mesmo ajuste de harness para `feature/ai-sync-original-left`, preservando os arquivos de layout; validar também a Principal conforme docs/WINDOWS_LAYOUT_RELEASE_POLICY.md.
 - Próximo lote somente após CI: 14B.2-G auditoria do extrator framewise. Matcher continua shadow-only/candidate-only; nenhum aceite acústico ou alteração de score.
+
+
+## 09/12/2026 — 14B.2-G concluído e pré-registro 14B.2-H
+
+> Protocolo obrigatório: seguir AGENTS.md; preservar engines, fallback, sync manual, player, cues, projeção, layouts e demais comportamentos existentes.
+
+### Resultado verificado — 14B.2-G
+- CI #3303 / run 48329161423 terminou COMPLETED / SUCCESS no SHA de código `4c9fc3ea29a1e001af70d32b9cefcf6c1cda23f4`; cloud-worker-tests e build SUCCESS.
+- Testes Windows de timeline concluídos e três artefatos Equipe publicados: Windows x64 ID 16297854271 (88,256,088 bytes); portable ZIP ID 16298236479 (88,253,679 bytes); installer ID 16297754171 (62,717,359 bytes). Artefatos não expirados.
+- O build confirmou a compilação do extrator temporal e a suíte de timeline; isso é validação estrutural/sintética, não sincronismo musical real.
+- Branch HEAD antes deste pré-registro: `3e40e27bf142bc5a972ad6617d4632ee35fb52fa` (commit documental posterior ao SHA de código testado).
+- Entrega parcial: somente variante Equipe foi gerada nesta CI. A matriz Principal+Equipe e instalável+portable continua pendente; não declarar release completa.
+
+### Pré-registro — 14B.2-H: robustez de alinhamento temporal
+- Pedido do usuário: enviar os lotes preparados em sequência, sem exigir comandos manuais entre cada lote; correções necessárias estão autorizadas.
+- Intenção: expandir os testes determinísticos do matcher candidate-only para investigar robustez a variações locais de andamento, compressão/expansão temporal, ruído/contaminação cromática, trechos silenciosos, transposição global, padrões repetidos e falsos positivos.
+- Baseline protegido: `ArrangementSubsequenceMatcher` mantém uma rotação tonal global fixa, DTW/subsequence local com limite de custo, path monotônico e decisão Ambiguous/Abstain; `TemporalChromaFeatureExtractor` produz frames timestamped em paralelo. Ambos continuam shadow-only/candidate-only.
+- Arquivos previstos: `tests/Lyravoxen.TimelineTests/Program.cs` e, somente se os novos testes demonstrarem defeito reproduzível, alteração mínima e isolada em `src/Lyravoxen.Desktop/Services/ArrangementSubsequenceMatcher.cs`. Documentação de continuidade após o resultado.
+- Fora do escopo: engines ASR/WhisperX/Qwen/MFA, seleção/prioridade de engines, orquestrador, fingerprints/cache existentes, SyncProfile, WordCue, player, cues, projeção/Holyrics, sincronismo manual, fallback, UI/XAML, controle remoto, layouts e configurações de produto.
+- Testes planejados: referência comprimida/expandida em playback com timestamps irregulares mas crescentes; pequenas variações de tempo locais dentro do limite; ruído de bins cromáticos e frames de baixa confiança (sem inventar normalização); silêncio interno e inicial/final; transposição global; mudança tonal local que deve abster ou pontuar abaixo; repetição ambígua; playback sem o trecho; áudio aleatório/negativo para false-positive; timestamps inválidos; limites de custo e cancelamento. Fixar sementes e expectativas determinísticas.
+- Não afrouxar thresholds para forçar aprovação. Se o algoritmo falhar, registrar o caso mínimo, corrigir somente a lógica necessária e manter teste de regressão. Se não for possível diferenciar uma ocorrência, retornar Ambiguous/Abstain.
+- Gate: TimelineTests e CI completa SUCCESS no SHA exato. Depois revisar diff e confirmar que não houve alteração dos caminhos estáveis.
+- Próximos lotes após H: 14B.3 associação de ocorrências ao mapa vocal→instrumental sem copiar timestamps crus; 14B.4 avaliação em holdout separado; 14E corpus real PT-BR/gospel autorizado com ground truth humano e métricas mediana/P95/máximo/drift.
+- Sem percentuais inventados. Não elevar o score acústico histórico 92/100 sem revalidação. Nenhum teste sintético será apresentado como validação acústica real.
