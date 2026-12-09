@@ -7096,3 +7096,16 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 ## 09/12/2026 — Resultado parcial #3299
 - Matcher agora aprova subsequência, transposição, repetição ambígua, silêncio e NaN. Falhou apenas teste de timestamps regressivos por expectativa do reason code; fixture é referência regressiva e retorno correto é `reference_timestamps_invalid_or_not_strict`. Ajustar teste exato, manter validador.
 - Ainda faltam limites/cancelamento e terminal CI.
+
+
+## 09/12/2026 — Diagnóstico CI #3296–#3300 e pré-registro do próximo bloco 14B.2
+- Pedido: retomar cinco últimas execuções (#3296–#3300), recuperar decisões, tecnologias e lotes anteriores e continuar novo bloco depois da contextualização do usuário.
+- GitHub confirmou branch `feature/ai-sync-batch-13c-current-session-guard`, HEAD `8d1912e1dcc571c63e549f0aba27f1b0d84b03ea`. Runs #3296, #3297, #3299, #3300 FAILED; #3298 CANCELLED. Jobs Cloud dos runs com dados disponíveis passaram. Build Windows compilou aplicação e falhou em Test cue timeline; artefatos não publicados.
+- #3296 envolveu regressão na lógica de subsequência. #3297 encontrou CS0019 por Count em arrays, corrigido para Length e índice 16. #3299 e #3300 passaram subsequência em playback maior, shift tonal global, ambiguidade de ocorrências repetidas, silêncio e cromas NaN. Falha restante: assertion de timestamp regressivo em Program.cs:1579.
+- TryNormalize tem guard para frame null, timestamps não finitos e sequência não estritamente crescente; reason final esperado: `reference_timestamps_invalid_or_not_strict`. O fixture informado (1 seguido de 0) deveria acionar o guard. Ainda precisa descobrir por que a assertion não observou o resultado esperado; não alterar/afrouxar o validador sem causa comprovada.
+- Matcher continua shadow-only/candidate-only, sem gerar cues nem integrar ao player/projeção. 14B.1 validado estruturalmente na #3289, não como matching acústico.
+- Bloco proposto: 14B.2-F corrigir timestamps/limites/cancelamento; 14B.2-G extrator cromático framewise; 14B.2-H robustez do matcher; 14B.3 acoplar evidências ao mapa 14B.1 sem copiar timestamps crus; 14B.4 avaliação do mapa; 14E validação acústica PT-BR com áudios autorizados e ground truth.
+- Tecnologias: NAudio/.NET, C# próprio, FFT/chroma temporal, DTW/subsequence, Whisper/WhisperX, Qwen3-ASR, stable-ts, MFA PT-BR e mVocalToolkit, respeitando papéis e licenças. Não tratar modelos de fala como alinhadores de canto comprovados. Essentia/AGPLv3 não embutir sem aprovação.
+- Manter engines/rotas existentes, NeedsReview, sincronismo manual, fallback, player, cues, projeção/Holyrics, controle remoto, layouts Principal/Equipe e Dark/Light. Não tocar main, não merge, não misturar Android/outros projetos. Pesquisa Dark Web é distinta de tema visual e deve seguir apenas fontes públicas/lícitas, sem leaks, bypass ou conteúdo ilegal.
+- Validação musical: áudios PT-BR/gospel autorizados + anotação humana, mediana/P95/máximo/drift e holdout. Score antigo 92/100 é legado não revalidado; sem percentual inventado.
+- Contextualização adicional solicitada ao usuário ainda pendente. Aguardar antes de implementação funcional; depois investigar a assertion #3300 isoladamente, obter CI terminal verde e então seguir G/H.
