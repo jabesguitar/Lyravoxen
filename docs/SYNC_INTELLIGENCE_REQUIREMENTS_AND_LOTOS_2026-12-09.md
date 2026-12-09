@@ -1124,3 +1124,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Testes/gates: TimelineTests no Windows build, C# static checks, cloud-worker-tests, build Windows e artefatos conforme workflow. Não declarar sincronismo acústico real, captura de palco ou precisão PT-BR com fixtures sintéticas; não elevar score/percentual funcional.
 - Dependências: 14G.4 e 14G.5 dependem do gate 14G.3 verde (já validado pela #3359). 14G.6 é regressão do mesmo contrato e pode ser agrupado no mesmo push. Após CI terminal, corrigir somente falhas demonstradas antes de qualquer próximo lote.
 - GitHub: trabalhar somente nesta branch de lotes; não alterar `main`, não fazer merge, não alterar branches/layouts Principal/Equipe nesta etapa. Um único push de código para evitar cancelamento de CI.
+
+
+## 09/12/2026 — Pré-registro 14G.7: vincular proveniência do mapa à fonte instrumental validada
+
+- Auditoria durante a execução #3360: `VocalInstrumentalEvidenceGate.Evaluate` valida `RecordingAudioSourceDescriptor` e `VocalToInstrumentalMapBundle` separadamente, mas não compara `playbackSource.SourceId` com `map.PlaybackRecording.Provenance`. Assim, o gate pode aceitar um descriptor independente que não corresponde à linhagem declarada na identidade de playback do mapa.
+- 14G.7 (correção aditiva e fail-closed): exigir igualdade ordinal exata entre o SourceId do descriptor de instrumental e o campo Provenance da gravação Playback do mapa; retornar reason code estável `playback_source_provenance_mismatch` em divergência. Preservar o contrato atual de 14G.3D, no qual a identidade gerada a partir do arquivo selecionado grava o mesmo SourceId em Provenance.
+- Testes: caso positivo com SourceId/Provenance iguais; caso negativo com SourceId diferente; confirmar que não há associação/candidate nem projeção no caso divergente. Atualizar os fixtures 14G.4–14G.6 para declarar o mesmo SourceId na identidade de playback e no descriptor.
+- Escopo: somente `VocalInstrumentalEvidenceGate.cs` e `InstrumentalPlaybackCandidatePipelineTests.cs`, mais estes documentos. Não alterar o formato do mapa, engines, matcher, associator, captura WASAPI, player, scheduler, cues, projeção, UI/layout, Principal/Equipe, offline ou sync manual.
+- Dependência: implementar após a CI #3360 (SHA `fca3da5343a8e86d19b93656cb917358ec775134`) ficar terminal; se falhar, corrigir primeiro a causa comprovada. O pré-registro Markdown é ignorado pelo workflow (`paths-ignore: *.md, **/*.md`) e não altera o código em teste.
+- Limite: valida consistência de proveniência entre contratos; não comprova origem física do sinal nem sincronismo acústico real. `CanProject=false` e NeedsReview/Abstain permanecem obrigatórios.
