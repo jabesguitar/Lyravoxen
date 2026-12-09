@@ -37,6 +37,25 @@ internal static class WhisperXRuntimeAttestationValidatorTests
         Reject("14J.5 rejeita diretório de modelo vazio", f => File.Delete(Path.Combine(f.ModelDirectory, "weights.bin")));
         Reject("14J.5 rejeita modelo ausente", f => Directory.Delete(f.ModelDirectory, true));
         Reject("14J.5 rejeita worker ausente", f => File.Delete(f.WorkerPath));
+        Reject("14J.6 rejeita manifesto por link simbólico", f =>
+        {
+            var target = f.ManifestPath + ".target";
+            File.Move(f.ManifestPath, target);
+            File.CreateSymbolicLink(f.ManifestPath, target);
+        });
+        Reject("14J.6 rejeita link simbólico dentro do modelo", f =>
+        {
+            var target = Path.Combine(f.Root, "linked-target.bin");
+            File.WriteAllText(target, "outside-payload");
+            File.CreateSymbolicLink(Path.Combine(f.ModelDirectory, "linked.bin"), target);
+        });
+        Reject("14J.6 rejeita diretório simbólico dentro do modelo", f =>
+        {
+            var target = Path.Combine(f.Root, "outside-model");
+            Directory.CreateDirectory(target);
+            File.WriteAllText(Path.Combine(target, "weights.bin"), "outside-payload");
+            Directory.CreateSymbolicLink(Path.Combine(f.ModelDirectory, "linked-directory"), target);
+        });
     }
 
     private static void Reject(string message, Action<Fixture> mutate)
