@@ -8052,3 +8052,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Run #3390 falhou no Test cue timeline porque Fixture.WriteManifest regravava o campo model_directory alterado pelo teste negativo. Corrigido em commit `ccaf130ed003e52f76a201abbc6b43fb14595443` com TryAdd para defaults.
 - Run #3391 / 48419670769 está em andamento no SHA ccaf130; cloud-worker-tests ainda ativo. Aguardar cloud-worker-tests e build/Test cue timeline verdes antes de liberar 14J.7.
 - Não houve mudança de produção nesta correção; apenas harness de teste. Score 92/100 permanece inalterado; não é evidência de sincronismo acústico real.
+
+
+## 09/12/2026 — CI #3391 verde; 14J.7 pré-registrado
+- Run #3391 / 48419670769, SHA ccaf130ed003e52f76a201abbc6b43fb14595443: COMPLETED/SUCCESS. cloud-worker-tests SUCCESS; build SUCCESS; "Verify real offline Qwen3 chat inference" SUCCESS; "Test cue timeline" SUCCESS. O smoke test é de Qwen3 Chat offline, não prova Qwen3-ASR de canto nem sincronização acústica.
+- Lote 14J.6 validado no gate CI. A falha #3390 era fixture de teste e foi corrigida com TryAdd; a execução final verde confirma a suíte e o build no SHA corrigido.
+- Próximo lote 14J.7 autorizado/pré-registrado: integrar WhisperXRuntimeAttestationValidator.TryValidate ao caminho real WhisperXForcedAlignmentClient.AlignAsync, antes de Process.Start; validar manifesto em WhisperXSetupService.DataRoot/whisperx-pt-environment.json, pasta de modelo configurada e worker AppContext.BaseDirectory/ai/whisperx-aligner/align.py; bloquear fail-closed qualquer ausência/divergência. Preservar offline env, timeout/cancelamento, process-tree termination, protocolo e NeedsReview/shadow-only.
+- Arquivos previstos: WhisperXForcedAlignmentClient.cs, testes dedicados/harness WhisperXRuntimeAttestationValidatorTests.cs ou novos testes de integração de contrato, Lyravoxen.TimelineTests.csproj, Program.cs, documentos de continuidade. Alterações aditivas e mínimas; sem tocar layouts, player, cues, scheduler, projeção, controle remoto, Android/APK, main ou merge.
+- Limite de prova: fixtures sintéticas validam somente o gate e contratos; não são inferência real. Qwen3 Chat offline não equivale a Qwen3-ASR nem a WhisperX alignment em áudio cantado. Score funcional/acústico oficial permanece 92/100.
+- Dependências: 14J.7 CI verde -> 14K.1 corpus autorizado PT-BR/consentimento/ground truth/holdout -> 14K.2 avaliação com mediana/P95/máximo/drift e cobertura/omissões/extras. Áudios reais ainda dependem de autorização e anotação independente.
