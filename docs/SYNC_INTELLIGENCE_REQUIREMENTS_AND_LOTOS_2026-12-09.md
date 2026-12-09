@@ -485,3 +485,7 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 
 ## CI #3297 — teste repetição ambígua revelou limitação do matcher
 - O matcher compilou e os testes de subsequência / transposição passaram. Falhou `abstém diante de ocorrências repetidas` porque AlignForShift só retornava uma candidata por transposição, então a ocorrência alternativa não entrava na margem. Corrigir multi-peak spatial candidate retention. Sem pacotes.
+
+
+## 14B.2 — correção de multi-peak/margem espacial
+- #3297 executou o matcher; local subsequence e transposição passaram, repetition ambiguity falhou. O algoritmo agora mantém local peaks múltiplos por shift e agrupa offsets equivalentes entre shifts antes de margem. Commits c359c4f / a2d08d6. Revalidar via CI.
