@@ -4287,3 +4287,24 @@ Ao receber “execute”, “continue”, “envie os lotes”, “avance” ou 
 - Revisão do fixture também encontrou expectativa incorreta: segmento IsMapped=false com UnmatchedReason válido é estruturalmente válido; o associador deve rejeitar o path por `path_crosses_gap_or_unmapped_segment`, não por `map_not_valid`.
 - Correção mínima: mover o Compile para o ItemGroup existente e corrigir a assertion para o reason code efetivo. Nenhum threshold/guard de produção alterado.
 - Próximo gate: nova CI no commit corretivo; verificar TimelineTests executar e validar os cenários 14B.3. Não avançar 14B.4 antes de 14B.3 verde.
+
+
+## Pré-registro da sequência posterior — 14B.4 e 14E (09/12/2026)
+
+### 14B.4 — holdout independente e calibração sem leakage (bloqueado até 14B.3 SUCCESS)
+- Objetivo: criar um protocolo de avaliação que separa grupos inteiros de gravação/música/arranjo, nunca frames ou janelas da mesma gravação entre treino/calibração/holdout.
+- Chave de agrupamento primária: identidade do par de gravações e identidade musical/arranjo; qualquer repetição, remix, versão vocal/instrumental derivada ou take correlacionado deve permanecer no mesmo split. Split determinístico por hash de identificador estável + seed/versionamento do protocolo.
+- Calibração pode escolher threshold/limiar; holdout fica congelado, inacessível ao ajuste. Exigir validação de disjunção de grupos, ausência de IDs duplicados e proveniência completa antes de calcular métricas. Se a amostra for insuficiente ou houver grupos correlacionados sem classificação, abster e não emitir score.
+- Relatório: cobertura, taxa de abstenção, falsos positivos/negativos, mediana, P95, máximo absoluto de erro e drift temporal; métricas agregadas por gravação/par e não por frame independente. Publicar contagem e intervalo/limite de amostra, sem ocultar resultados negativos.
+- Testes sintéticos podem validar somente o particionador, determinismo, detecção de leakage e cálculo das métricas em fixtures; não contam como evidência acústica. Não calibrar e avaliar no mesmo corpus/arranjo.
+- Arquivos previstos após gate 14B.3: utilitário isolado de split/manifesto e testes de avaliação em TimelineTests, com manifesto versionado e documentação. Não ligar ao player, cues, SyncProfile, WordCue, UI, engines ou fluxo de produção.
+
+### 14E — corpus real autorizado PT-BR/gospel (depende de áudio e ground truth humano)
+- Preparar protocolo de coleta somente de gravações autorizadas, com proveniência/licença/consentimento, hash SHA-256, metadados de música/arranjo, papel vocal/instrumental e identificação de takes relacionados.
+- Ground truth deve ser anotado/revisado por pessoa com timestamps/âncoras musicais de referência e política explícita de desacordo. Anotação deve separar referência vocal e playback instrumental; não copiar automaticamente timestamps entre elas.
+- Métricas obrigatórias: mediana, P95, máximo absoluto, drift acumulado, falsos positivos/negativos, cobertura e taxa de abstenção; resultados por música/arranjo, com holdout independente 14B.4.
+- Nenhum corpus real será fabricado, baixado de fonte não autorizada ou tratado como disponível sem o usuário fornecer/autorizar as gravações e os direitos necessários. Até então, 14E permanece bloqueado por dependência externa; o sistema pode apenas preparar esquema de anotação e validador de manifesto sem áudio.
+- Critério de aceite acústico: avaliação em holdout real, ground truth humano independente e métricas reportadas; CI verde ou testes sintéticos sozinhos não equivalem a validação acústica.
+
+### Regra de sequência
+14B.4 pode ser pré-analisado enquanto 14B.3 está em CI, mas nenhuma implementação dependente será enviada antes de 14B.3 terminal SUCCESS. 14E pode avançar apenas em infraestrutura de manifesto/anotação sem áudio; avaliação acústica fica bloqueada até existir corpus autorizado.
