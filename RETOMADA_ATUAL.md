@@ -4036,3 +4036,10 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - CI #3281 / run 48308064225 / SHA 25da718476c8ab70f89443f21bffeed10305e204 segue IN_PROGRESS no último snapshot consultado. Cloud job 148317748824; todos os passos até instalar Playwright e testar o formulário público SUCCESS. Test mobile remote page IN_PROGRESS; nenhum erro relatado. Ainda não há job Windows/build listado enquanto Cloud não termina.
 - A CI #3280 foi CANCELLED porque houve commit posterior 25da718; não usar seu estado para aceite.
 - Não atualizar código/documentos enquanto #3281 estiver ativa para não cancelar. Depois do terminal, conferir Cloud/Windows e artefatos.
+
+## 09/12/2026 — 14B.1 CI #3281: causa da falha TimelineTests e correção
+- CI #3281 / run 48308064225 / SHA 25da718: cloud-worker-tests SUCCESS; Windows chegou ao build e test offline/transacional/Qwen3 SUCCESS, restore, Rust, engine nativa, build, asset verify, uBlock bundle SUCCESS. Falhou somente o step Test cue timeline; uploads e artefatos foram SKIPPED.
+- Log exato: Program.cs linha 323 CS0128 repetição de variável local `repeatedChorus` (já usada antes para projection cues); linha 330 CS1503 tentou passar `VocalToInstrumentalMapBundle` para matcher que espera `IReadOnlyList<LyricCue>`, consequência do mesmo nome duplicado.
+- Correção mínima enviada em `tests/Lyravoxen.TimelineTests/Program.cs`: renomeado somente o bloco novo de mapa para `repeatedChorusMap`. Commit `9d5959635d065472585f9da73c10139cc4c541fd`. Nenhum contrato ou teste anterior alterado.
+- A CI #3281 não valida o HEAD corrigido; nova CI deve validar o SHA 9d59596 ou posterior. Não declarar 14B.1 aprovado até TimelineTests, build, cloud e artefatos passarem.
+- A build anterior completou os passos nativos e app build, mas não liberou artefatos porque TimelineTests falhou. Reexecutar toda CI para publicar os 3 artefatos Equipe.
