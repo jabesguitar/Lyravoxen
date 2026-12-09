@@ -6537,3 +6537,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 ## 09/12/2026 — Lote 07B
 - Branch `feature/ai-sync-batch-07b`, commit `a020ddabe656cad6ef944c08fd05cd9a8b5c7098`.
 - `AiSyncProgressTracker`: identidade, letra, vocal de referência, alinhamento, validação acústica e fila de projeção; progresso monotônico e por revisão; 100% só após Ready; estados de baixa confiança/falha/cancelamento não liberam projeção. Testes adicionados; aguarda CI e integração posterior.
+
+
+## 09/12/2026 — Registro de resultados CI
+- #3188 (48229035603), `feature/ai-sync-equipe-right`: SUCCESS. O ajuste do fixture de 04.1b passou no CI e gerou três artefatos Windows. Isso não prova sincronização musical acústica.
+- #3189 (48229172565), `feature/ai-sync-batch-04-2`: FAILURE no passo `Test cue timeline`; job cloud passou; o build/publish avançou até o teste. Lote 04.2 não aprovado; requer leitura da saída e correção.
+- #3190 (48229642384), Lote 05: IN PROGRESS no snapshot.
+- #3191 (48229648034), Lote 06A: IN PROGRESS no snapshot.
+- #3192 (48229917166), Lote 07B: QUEUED no snapshot.
+- Protocolo: o registro de uma falha não é sua correção. Manter a falha aberta até correção e nova CI verde; branches isoladas permitem adiantar trabalho independente, sem liberar integração dependente.
