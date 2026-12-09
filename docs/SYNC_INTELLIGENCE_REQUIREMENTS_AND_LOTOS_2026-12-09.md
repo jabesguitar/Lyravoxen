@@ -102,3 +102,10 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - Correção limitada a `ArrangementCandidateRankerTests.cs`; sem alteração de produção, XAML, player, projeção, sincronização manual ou fallback.
 - O ambiente local desta sessão não possui .NET SDK; a execução final depende da próxima CI Windows. Não declarar 04.1b concluído antes dela.
 - Próxima ação: executar CI no SHA de correção; se passar, registrar o resultado e iniciar 04.2. A falha anterior não foi escondida nem contada como sucesso.
+
+
+## Lote 07B — progresso ponderado e incremental da IA
+- Commit de código: `a020ddabe656cad6ef944c08fd05cd9a8b5c7098`.
+- `AiSyncProgressTracker` mede etapas separadas: identidade, letras, referência vocal, alinhamento, validação acústica e fila de projeção.
+- Progresso monotônico por etapa/revisão; falha, cancelamento e revisão exigem estado próprio; 100% e `CanProject` só são liberados no estado terminal `Ready`, após todas as etapas e handoff.
+- Testes automatizados adicionados. Ainda é contrato isolado, não está conectado aos controles visuais; aguarda CI.
