@@ -1100,3 +1100,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Proteções: não alterar Whisper `LiveAudioTranscriptionService`, `AudioMonitorService`, player, videoId/session, mappers, associator, map builder, scheduler, cues, UI Principal/Equipe fora do Workspace experimental, Holyrics, offline/manual sync ou engine existente. Nada é aplicado à timeline/projeção; CanProject=false.
 - Gate: C# lint/cloud/mobile, Windows TimelineTests, build Equipe e 3 artefatos. Não aumentar percentual funcional: o contrato de seleção/hashes é validado estruturalmente e por fixtures, não por benchmark acústico PT-BR nem gravação de palco.
 - Workflow utiliza cancel-in-progress=true; um único push de código por gate. Consultar HEAD e ausência de execução ativa antes do envio.
+
+## 09/12/2026 — Pré-registro e correção agrupada 14G.3D + 14G.3E/3F/3G
+
+- CI #3358: cloud-worker-tests SUCCESS; Windows build falhou somente em TimelineTests por erros no teste 14G.3D: variável identity duplicada/definite assignment e ExtractionResult sem SampleRate/FftSize/HopSize. Corrigir teste sem enfraquecer assertions.
+- 14G.3E: pipeline candidate-only encadeia confirmação explícita, provenance independente, SHA/duração e PlaybackChromaFrameSequenceFactory; só retorna sequência íntegra NeedsReview.
+- 14G.3F: regressões para hash/arquivo alterado e identidade obsoleta, sem emitir sequência em falha.
+- 14G.3G: VocalInstrumentalEvidenceGate valida fonte instrumental independente, mapa estrutural, RecordingIds/SHA independentes, sequências e match fornecido via associator existente. Saída NeedsReview/Abstain; CanProject=false; não cria anchors/mapa, não transfere timestamps nem projeta.
+- Fixtures sintéticas não comprovam captura instrumental real, precisão acústica PT-BR nem sincronismo ponta-a-ponta; não elevar percentual funcional.
+- Fora do escopo: Whisper/WhisperX, WASAPI, AudioMonitor, Player, engines, vocal stem, Principal/Equipe UI, offline/manual sync, scheduler, cues e projeção.
+- Após a #3358 terminal, agrupar correção e três lotes em um commit/push e uma CI. Branch exclusiva; main intocada, sem merge.

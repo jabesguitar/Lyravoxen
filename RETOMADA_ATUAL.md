@@ -4741,3 +4741,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Nenhuma rota de Whisper, AudioMonitor, player, motores de alinhamento, vocal-stem selection, UI ou projeção foi modificada. Não se integra ainda ao fluxo do player; esta etapa constrói apenas um produtor local isolado e verificável de identidade instrumental candidata.
 - Gate submetido em um push de código, após commits de pré-registro e com CI #3357 terminada. Aguardar/inspecionar resultado completo do workflow antes de dependências de integração. Branch exclusiva; main intocada, sem merge; CanProject continua false.
 - Próxima etapa: após CI verde, testar contrato candidato com factory candidate-only e revisar se há como obter duas gravações independentes legítimas no fluxo operacional. Só então avançar para um novo lote de wiring isolado, preservando aprovação humana e bloqueio de projeção.
+
+
+## 09/12/2026 — Pré-registro e correção agrupada 14G.3D + 14G.3E/3F/3G
+
+- CI #3358: cloud-worker-tests SUCCESS; Windows build falhou somente em TimelineTests por erros no teste 14G.3D: variável identity duplicada/definite assignment e ExtractionResult sem SampleRate/FftSize/HopSize. Corrigir teste sem enfraquecer assertions.
+- 14G.3E: pipeline candidate-only encadeia confirmação explícita, provenance independente, SHA/duração e PlaybackChromaFrameSequenceFactory; só retorna sequência íntegra NeedsReview.
+- 14G.3F: regressões para hash/arquivo alterado e identidade obsoleta, sem emitir sequência em falha.
+- 14G.3G: VocalInstrumentalEvidenceGate valida fonte instrumental independente, mapa estrutural, RecordingIds/SHA independentes, sequências e match fornecido via associator existente. Saída NeedsReview/Abstain; CanProject=false; não cria anchors/mapa, não transfere timestamps nem projeta.
+- Fixtures sintéticas não comprovam captura instrumental real, precisão acústica PT-BR nem sincronismo ponta-a-ponta; não elevar percentual funcional.
+- Fora do escopo: Whisper/WhisperX, WASAPI, AudioMonitor, Player, engines, vocal stem, Principal/Equipe UI, offline/manual sync, scheduler, cues e projeção.
+- Após a #3358 terminal, agrupar correção e três lotes em um commit/push e uma CI. Branch exclusiva; main intocada, sem merge.

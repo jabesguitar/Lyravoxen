@@ -54,8 +54,8 @@ internal static class InstrumentalFileCandidateServiceTests
                 "14G.3D bloqueia arquivo alterado durante a validação");
 
             InstrumentalFileCandidateService.DurationReaderOverrideForTests = null;
-            var identity = candidate.Identity!;
-            var expectedHash = identity.AudioSha256;
+            var identityForExtraction = candidate.Identity!;
+            var expectedHash = identityForExtraction.AudioSha256;
             PlaybackChromaFrameSequenceFactory.ExtractOverrideForTests = (_, _, _) =>
             {
                 File.AppendAllText(path, "changed-during-extraction");
@@ -64,10 +64,10 @@ internal static class InstrumentalFileCandidateServiceTests
                     Enumerable.Range(0, 8).Select(i =>
                         new ArrangementSubsequenceMatcher.ChromaFrame(i * 0.2d,
                             Enumerable.Range(0, 12).Select(p => p == 0 ? 1d : 0d).ToArray())).ToArray(),
-                    4d);
+                    4d, 11025, 2048, 512);
             };
             var postExtraction = PlaybackChromaFrameSequenceFactory.Create(
-                path, identity with { AudioSha256 = expectedHash }, null);
+                path, identityForExtraction with { AudioSha256 = expectedHash }, null);
             Check(!postExtraction.Success &&
                   postExtraction.ReasonCode == "playback_audio_hash_mismatch",
                 "14G.3D factory rejeita arquivo cuja identidade/hash antecede alteração local");
