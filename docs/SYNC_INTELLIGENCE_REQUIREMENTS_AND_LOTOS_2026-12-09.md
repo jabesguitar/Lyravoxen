@@ -420,3 +420,10 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Commit `baef71412102d8fc173dcc07c0b482ab9d4fffab`: somente `tests/Lyravoxen.TimelineTests/Program.cs`; o segmento vocal de entrada do chorus foi deslocado de 38s para 40s para criar separação estrita após a seção anterior não mapeada. O validador de produção não foi alterado.
 - Run #3284 / `48311800931`, branch `feature/ai-sync-batch-13c-current-session-guard`, iniciou em 09/12/2026 e estava IN_PROGRESS na consulta. Aguardar resultado terminal e ler logs; não contabilizar como verde.
 - Avanço de lote depende de CI verde e inspeção de artefatos; sincronismo musical real depende ainda de teste acústico independente em playback instrumental.
+
+
+## CI #3284 — diagnóstico causal após segunda falha 14B.1 (09/12/2026)
+- Run #3284 / `48311800931` em SHA `baef71412102d8fc173dcc07c0b482ab9d4fffab`: cloud SUCCESS, build SUCCESS, assets/payload SUCCESS; Test cue timeline falhou novamente em 14B.1 e bloqueou os artefatos.
+- Causa raiz: em `ValidateSegments`, os cursores `previousVocalEnd` e `previousPlaybackEnd` eram atualizados para o segmento atual antes da comparação que verifica separação de nova identidade. Assim a expressão start atual <= end atual sempre é verdadeira, tornando impossível validar troca de SectionId/OccurrenceId/Layer, mesmo se houver gap positivo com o segmento anterior.
+- Próxima correção deve ser no validador de produção: comparar novos starts contra ends anteriores preservados; transição exige gap positivo em ambos eixos; depois atualizar estado anterior. Não afrouxar regras e manter o teste negativo zero-gap. Fixture permanece 40s/50s para chorus.
+- Sem sincronismo acústico validado ou artefatos. Score 92/100 inalterado.
