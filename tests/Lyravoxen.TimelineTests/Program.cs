@@ -60,7 +60,7 @@ var repeatedChorusMap = vocalMapBundle with
         new VocalToInstrumentalMapSegment(128, 150, 108, 130, "chorus", "chorus-02", "lead", true, null)
     }
 };
-Check(VocalToInstrumentalMapValidator.Validate(repeatedChorus).IsValid,
+Check(VocalToInstrumentalMapValidator.Validate(repeatedChorusMap).IsValid,
     "14B.1 mantém IDs diferentes para ocorrências repetidas do refrão");
 
 var identityTransitionOverlap = vocalMapBundle with
