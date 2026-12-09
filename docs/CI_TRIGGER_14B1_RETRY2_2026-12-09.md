@@ -50,3 +50,8 @@
 - Novo arquivo puro C# `src/Lyravoxen.Desktop/Services/ArrangementSubsequenceMatcher.cs`.
 - Testes adicionados ao TimelineTests explicitamente no csproj.
 - Nenhum pacote externo, nenhum runtime UI, nenhum cue/projeção/persistência.
+
+
+# Resultado #3296
+- Cloud SUCCESS 23 steps; Windows build/assets SUCCESS; Test cue timeline falhou no compile CS0019 (Program.cs linhas 1546/1548: `.Count` em array).
+- Próxima correção: `.Length`, expected playback start frame 16; runtime matcher ainda não executado.
