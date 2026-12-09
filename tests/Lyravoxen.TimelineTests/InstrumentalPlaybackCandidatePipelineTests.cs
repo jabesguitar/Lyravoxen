@@ -217,7 +217,7 @@ internal static class InstrumentalPlaybackCandidatePipelineTests
                 Status = ArrangementSubsequenceMatcher.MatchStatus.Ambiguous,
                 ReasonCode = "competing_subsequence_margin_low",
                 Path = Array.Empty<ArrangementSubsequenceMatcher.PathPoint>()
-            });
+            }, VocalSource());
         Check(!ambiguous.IsCandidate && ambiguous.ReasonCode == "occurrence_match_not_confident",
             "14G.6 abstém diante de match ambíguo");
 
