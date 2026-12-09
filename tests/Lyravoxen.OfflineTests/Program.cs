@@ -1871,6 +1871,27 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
     Assert(report.MaximumConcurrency == 2 && peak == 2 && report.ShadowOnly,
         "N7 limita concorrência pelo perfil de hardware e permanece shadow-only");
 
+    var flakyAttempts = 0;
+    var flakyAdapter = new TestAlignmentEngineAdapter("engine-flaky", (request, token) =>
+    {
+        if (Interlocked.Increment(ref flakyAttempts) == 1)
+            throw new IOException("temporary engine I/O failure");
+        return Task.FromResult(new AlignmentCandidate("candidate-flaky", "engine-flaky", "1.0",
+            "engine-flaky-model", "rev-1", request.AudioSha256, request.LyricsSha256,
+            request.AudioSha256, request.LanguageTag, AlignmentCandidateStatus.Succeeded,
+            true, true, request.AudioDurationSeconds,
+            new[] { new WordCue { StartSeconds = 0, EndSeconds = 0.5, Text = "Santo" } },
+            Array.Empty<AlignmentCandidateMetric>()));
+    });
+    var retryOrchestrator = new AutonomousAlignmentOrchestrator(new[] { flakyAdapter },
+        new AutonomousAlignmentOrchestratorOptions(1, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5)),
+        () => profile, new TestAlignmentEngineTrustProvider());
+    var retried = await retryOrchestrator.RunAsync("recording-1", audioPath, lyrics, "pt-BR", 2.0,
+        Path.Combine(root, "orchestrator-retry-staging"));
+    Assert(flakyAttempts == 2 && retried.Results.Single().Status == AlignmentEngineRunStatus.Succeeded &&
+           retried.ShadowOnly,
+        "N7.4 orchestrator retries one transient adapter failure in isolated attempt staging");
+
     var noEngine = new AutonomousAlignmentOrchestrator(
         new[] { new TestAlignmentEngineAdapter("no-license", (_, _) => Task.FromResult<AlignmentCandidate>(null!),
             modelLicense: "unknown") }, hardwareProfile: () => profile);
