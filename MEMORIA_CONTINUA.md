@@ -6414,3 +6414,9 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - **Proteções:** preservar worker Qwen N8.3 e engines existentes; manter `NeedsHumanReview=true`, `CanGenerateWordCues=false`; não tocar UI, layouts, player, projeção, cues, sync manual, fallback, biblioteca, Android ou `main`.
 - **Bloqueios independentes:** lock transitive Qwen com hashes reais ainda ausente; smoke de canto PT-BR exige áudio autorizado; separação vocal exige licença dos pesos aprovada. Não inventar hashes nem distribuir pesos não aprovados.
 - **Status neste registro:** pré-registro documental; código ainda não implementado nem validado.
+
+
+## 09/12/2026 — N8.4a: resultado da primeira CI e ajuste do helper
+- Serviço lexical e testes foram implementados na branch Equipe. Run #3166 / 48213726318: `Test offline media service` SUCCESS e todos os testes N8.4a SUCCESS; `C# static checks` FAILED por não detectar a definição do helper `CalculateWordEdits` com retorno em tupla.
+- Diagnóstico: incompatibilidade com o parser simplificado do `tests/csharp_lint.py`, que reportou chamada sem definição; o log não apontou erro do algoritmo nem falha dos testes. Ajustar somente o tipo de retorno para record nomeado e manter o cálculo idêntico.
+- Próxima ação: rerodar CI Equipe até SUCCESS; depois portar seletivamente o serviço, csproj e teste para Principal, mantendo diferenças pré-existentes.
