@@ -9,3 +9,12 @@
 - Fixture introAndOutroDifferent mantém vocal 40s/playback 50s no chorus; teste negativo de transição sem gap preservado.
 - Disparar/revalidar TimelineTests, cloud-worker-tests e build Windows na cabeça da branch.
 - Não declarar 14B.1 validado se Test cue timeline não concluir SUCCESS.
+> Antes de qualquer tarefa, leia AGENTS.md, MEMORIA_CONTINUA.md e RETOMADA_ATUAL.md.
+
+# Revalidação 14B.1 — tentativa 4
+
+- CI #3287 / 48312976961: cloud SUCCESS, build Windows SUCCESS, payload SUCCESS; timeline passou gaps/occurrences/monotonicidade/hash/identidade, falhou somente no fixture de bounds.
+- `vocalMapVocal.DurationSeconds` é 180s, mas `anchorOutOfBounds` usava 175s; isto não está fora da duração. Próximo ajuste exclusivo de teste: 175→185s.
+- Manter a regra de produção `anchor.TimeSeconds < recording.DurationSeconds` sem tolerância indevida.
+- HEAD atual também inclui restauração das regras mapped/unmapped em bacb9d0; fazer a próxima CI depois do fixture para validar conjunto completo.
+- Não declarar 14B.1 validado sem `Test cue timeline` SUCCESS.
