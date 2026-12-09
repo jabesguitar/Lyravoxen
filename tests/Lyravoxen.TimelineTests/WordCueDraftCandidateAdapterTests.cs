@@ -86,8 +86,8 @@ public static class WordCueDraftCandidateAdapterTests
                 {
                     Words = new[]
                     {
-                        new VocalPlaybackWordOnsetMapper.MappedWordOnset("gloria", 30.5),
-                        new VocalPlaybackWordOnsetMapper.MappedWordOnset("a", 30.4)
+                        new VocalPlaybackWordOnsetMapper.MappedWordOnset("gloria", 30.5, 0.9, 0.9),
+                        new VocalPlaybackWordOnsetMapper.MappedWordOnset("a", 30.4, 0.9, 0.9)
                     }
                 },
                 "youtube:track-01", "lyrics-revision-01", 4).ReasonCode ==
