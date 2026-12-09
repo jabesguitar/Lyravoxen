@@ -3497,3 +3497,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Branch: `feature/ai-sync-batch-07b`.
 - Commit: `a020ddabe656cad6ef944c08fd05cd9a8b5c7098`.
 - Progresso ponderado incremental implementado como contrato isolado e coberto por testes; 100% somente no estado Ready depois da fila de projeção. Ainda não integrado à interface; aguarda CI.
+
+
+## Livro de execuções CI — 09/12/2026
+- #3188 / run 48229035603 — branch `feature/ai-sync-equipe-right` — SUCCESS. Correção do fixture 04.1b passou; artefatos Windows x64/portable/installer gerados. Não equivale a validação acústica.
+- #3189 / run 48229172565 — branch `feature/ai-sync-batch-04-2` — FAILURE em `Test cue timeline`. Cloud-worker-tests passou; falha ocorreu no teste de timeline após o publish. 04.2 permanece pendente de diagnóstico/correção.
+- #3190 / run 48229642384 — Lote 05 — IN PROGRESS no último snapshot.
+- #3191 / run 48229648034 — Lote 06A — IN PROGRESS no último snapshot.
+- #3192 / run 48229917166 — Lote 07B — QUEUED no último snapshot.
+- Histórico completo permanece no GitHub Actions; atualizar este livro quando cada run atingir estado terminal. Nunca contar falha/cancelamento como sucesso.
