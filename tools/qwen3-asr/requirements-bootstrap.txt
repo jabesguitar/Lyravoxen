@@ -1,0 +1,2 @@
+# Bootstrap pin only. Product installation remains blocked until a complete transitive hash lock exists.
+qwen-asr==0.0.6
