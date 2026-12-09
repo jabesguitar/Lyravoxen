@@ -153,3 +153,9 @@ Diagnóstico estático avançado concluído. Nenhuma alteração funcional dos l
 - Caso ativo preserva a limpeza existente e não permite sobreposição/acúmulo de janelas.
 - Build/Worker SUCCESS em ambas as variantes; teste físico deve comparar pelo menos 20 trocas de versículo com a versão anterior, observando latência mediana/P95, janelas rápidas e taskbar.
 - Não declarar bug resolvido apenas com CI: a confirmação de latência e taskbar depende de Holyrics em execução e dois monitores.
+## B2 — fast path e telemetria Holyrics enviados (09/12/2026)
+- `HolyricsClient.ShowBibleVerseAsync` agora mede gate wait, consulta API, fechamento, Win32, espera de drenagem, verificação residual, ShowVerse e duração total via Stopwatch. Logs incluem somente tempos, status/caminho e contagens; não incluem token, host/URL, referência bíblica ou texto.
+- Novo fast path: quando GetCurrentQuickPresentation responde sucesso com data vazia e CountQuickPresentationWindows()==0, retorna `empty_fast_path` sem CloseCurrentQuickPresentation, WM_CLOSE, espera fixa de 140 ms nem segunda consulta GET.
+- Caminho com apresentação ativa conserva fechamento API, fechamento nativo, pausa/checagem, fallback nativo para 401/403 e limite MaxQuickPresentationsToClose. ShowVerse continua `quick_presentation=true`; sem alteração de layout.
+- Arquivo idêntico nas duas branches; novo SHA `59419412a23c13fa5380dc9ef7151cc0020bd5b0`.
+- CI pendente nos dois branches. Ainda sem teste físico Holyrics; fast path só reduz overhead quando não há quick window antes do envio. Em fluxo de troca contínua pode permanecer uma quick window ativa, então o ganho steady-state ainda precisa ser medido e a estratégia de reuso continua futura.
