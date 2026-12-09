@@ -1226,3 +1226,17 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Restrições: não alterar `main`, sem merge, sem trocar branch, engines existentes, prioridades, layouts Principal/Equipe, manual sync, fallback, player, cues ou projeção ativa sem autorização específica e gate. Novos fluxos candidate/shadow são aditivos. Não baixar modelos automaticamente, sem API paga, sem chave/serviço clandestino.
 - Progresso oficial permanece 92/100: os 6 pontos acústicos exigem validação real PT-BR e os 2 pontos finais dependem de aceite físico; não creditar fixtures sintéticas ou CI.
 - Próximo passo imediato: terminar 14G.10 somente depois do pre-registro desta etapa; não empilhar novos lotes de código se o commit cancelar CI ativa. Continuar análise e preparar independentes em paralelo.
+
+
+---
+
+## 09/12/2026 — Pré-registro imediato do lote 14G.10
+
+- Pedido do usuário: continuar o máximo de lotes possível e garantir que o recurso chegue à execução real, evitando mais uma repetição de compilar/fixture sem uso real.
+- Intenção deste lote: propagar exatamente `candidate.Source` por `InstrumentalPlaybackCandidatePipeline.Result`, sem recriar SourceId ou Provenance.
+- Baseline: branch `feature/ai-sync-batch-13c-current-session-guard`, HEAD antes deste registro `8b4b46dd122a34b75993b57b6aa8fd7edb9374c7`; CI #3363 terminal SUCCESS.
+- Comportamento protegido: pipeline candidate-only; confirmação instrumental obrigatória; hash/duração/frame sequence; gate de proveniência; NeedsReview/Abstain; CanProject=false; sem timestamps/cues/projeção.
+- Arquivos planejados: `src/Lyravoxen.Desktop/Services/InstrumentalPlaybackCandidatePipeline.cs`, `tests/Lyravoxen.TimelineTests/InstrumentalPlaybackCandidatePipelineTests.cs` e documentação de continuidade.
+- Testes: Source não nulo no sucesso; Source.SourceId == Identity.Provenance; Kind InstrumentalStemFile; gate usa o descriptor diretamente; falha retorna Source=null; todos os testes 14G existentes permanecem intactos.
+- Fora do escopo: Player/WASAPI, engines, UI, scheduler, cues, layouts, sync manual/fallback e projeção.
+- Este lote só corrige propagação de proveniência. Não declara integração de playback real nem validação acústica.
