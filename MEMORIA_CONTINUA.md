@@ -8019,3 +8019,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Cobertura sintética: manifesto íntegro aceito e attestation conferida; manifesto ausente/malformado; status, idioma, device, modelo e offline divergentes; diretório divergente; SHA do diretório, contagem e bytes divergentes; SHA do worker divergente; arquivo extra, diretório vazio, modelo e worker ausentes.
 - Arquivos de produção não alterados. Os testes criam payloads sintéticos temporários, sem download de modelo, sem executar WhisperX e sem áudio.
 - A CI do SHA de implementação ainda é o gate de aceite. Resultado verde provará integridade do contrato local, não assinatura confiável, licença, inferência real ou precisão de canto.
+
+
+## 09/12/2026 — Correção de harness 14J.5 registrada
+- Run 48412918743 (#3383) falhou exclusivamente no Test cue timeline por CS0246 em WhisperXDirectoryFingerprint; cloud-worker-tests e publish/build passaram.
+- Correção: commit c5438470c3be6d98ba874c27b18b6092e5faeb5 adicionou links explícitos no TimelineTests.csproj para AutonomousAlignmentContracts.cs e WhisperXRuntimeAttestationValidator.cs. Checkpoint detalhado e fila subsequente registrados em RETOMADA_ATUAL.md.
+- Atual HEAD da branch confirmado pela API GitHub: 00b5c97ecaf340c317770c20bf6f1b178942f180 (commit documental posterior). Busca de Actions por head_sha do commit c5438470c3be6d98ba874c27b18b6092e5faeb5 retornou total_count=0; nenhum run de validação dessa correção confirmado ainda.
+- Score oficial permanece 92/100. Não houve avanço de sincronização acústica real nesta correção. Não tocar main, merges, produção, layouts, player, scheduler, cues, projeção, controles remotos ou Android.
+- Próxima execução: aguardar/confirmar CI do HEAD atual. Somente após CI verde seguir 14J.6 (harden manifest path/traversal/symlink/TOCTOU após inspeção do contrato), 14J.7 (harness real de worker com timeout/cancelamento/telemetria, shadow-only) e 14K.1 (corpus autorizado e benchmark holdout). Testes reais dependem de payload/runtime verificados, áudio cantado PT-BR autorizado e ground truth temporal independente.
