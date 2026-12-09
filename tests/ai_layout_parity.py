@@ -196,7 +196,7 @@ require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
 require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
         'id="p-ai"', 'id="remoteSyncState"',
         "Aguardando integração do motor de sincronização desktop.",
-        "onclick=\\"act('syncstatus')\\"",
+        "onclick=", "act('syncstatus')",
         "async function cmd(c,a,poll)", "var j=await api(c,a);",
         "if(c==='syncstatus'&&j.status)",
         "$('remoteSyncState').textContent=s.stage==='not_started'")
