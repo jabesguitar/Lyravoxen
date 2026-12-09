@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lyravoxen Qwen3-ASR trusted local runtime manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "engine_id", "package", "model", "runtime"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "engine_id": {"const": "qwen3-asr"},
+    "package": {"type": "object", "additionalProperties": false, "required": ["name", "version"],
+      "properties": {"name": {"const": "qwen-asr"}, "version": {"const": "0.0.6"}}},
+    "model": {"type": "object", "additionalProperties": false,
+      "required": ["repo", "revision", "license_spdx", "directory", "files"],
+      "properties": {
+        "repo": {"const": "Qwen/Qwen3-ASR-0.6B"},
+        "revision": {"const": "deba00eb976b8daf9805ffd5d0fdcd7cafbb21b2"},
+        "license_spdx": {"const": "Apache-2.0"},
+        "directory": {"type": "string", "minLength": 1},
+        "files": {"type": "array", "minItems": 8,
+          "items": {"type": "object", "additionalProperties": false, "required": ["path", "sha256"],
+            "properties": {"path": {"type": "string", "minLength": 1},
+              "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}}}}
+      }},
+    "runtime": {"const": {"device": "cpu", "dtype": "float32", "batch_size": 1, "network": "disabled"}}
+  }
+}

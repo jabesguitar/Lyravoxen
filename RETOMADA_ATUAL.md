@@ -3148,3 +3148,11 @@ Auditar N7.3–N7.5 no código atual de ambas as branches, mapear os adapters re
 3. Iniciar N8.1/N8.2: pin Qwen3-ASR-0.6B e pacote, manifesto verificável, runtime Python isolado, CPU smoke Windows, teste de inferência real autorizada e execução offline.
 4. Em paralelo auditar modelos de separação vocal; Demucs weights ficam bloqueados até resolução da licença.
 5. N9/N10: alinhamento acústico/fonético e benchmark independente; N11: conectar apenas após validação e sem substituir o fluxo atual.
+
+
+## 08/12/2026 — Checkpoint N8/N9 (continuidade)
+- N7 corretivo concluído nas duas variantes: Equipe #3137 / run 48199437793 / SHA `9920ea6497caedd686cdad8f12b6da3d7837c84b` e Principal #3138 / run 48199455428 / SHA `840ef3f81622376953dad8a89bd97fc03ae8eed7`; cloud-worker-tests SUCCESS e build SUCCESS em ambos.
+- N8.1/N8.2 enviados como scaffold offline Qwen3-ASR com pin de package/model, verificação fail-closed de manifesto e arquivos, schema, worker CPU float32 batch 1 e testes negativos. Não é ainda integração de produto: faltam hashes oficiais de todos os arquivos no revision pin, lock completo com wheel hashes, trusted manifest C#, processo com cancelamento/timeout e inferência real autorizada.
+- N9 enviado como planner de janelas de recuperação local, limitado por contexto/duração/tentativas, mantendo shadow-only e sem editar cues. Testes foram adicionados ao OfflineTests.
+- Score oficial permanece 92/100. Nenhum aumento por scaffold, CI ou testes sintéticos.
+- Próximo: validar os novos commits nas duas branches; corrigir falhas de compilação/testes; em seguida completar N8.3 adapter C# e N9 retry executor por janelas, sem promoção. Não alterar main, Android/APK, layouts ou engine ativa.

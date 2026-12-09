@@ -434,3 +434,11 @@ Do not manufacture a percentage or count a planned lot as implemented. Report N7
 3. Iniciar N8.1/N8.2: pin Qwen3-ASR-0.6B e pacote, manifesto verificável, runtime Python isolado, CPU smoke Windows, teste de inferência real autorizada e execução offline.
 4. Em paralelo auditar modelos de separação vocal; Demucs weights ficam bloqueados até resolução da licença.
 5. N9/N10: alinhamento acústico/fonético e benchmark independente; N11: conectar apenas após validação e sem substituir o fluxo atual.
+
+
+## 08/12/2026 — N8.1/N8.2 worker local e N9 recovery-window planner
+- N8.1/N8.2 scaffold adicionado em `tools/qwen3-asr/`: worker CPU/offline, contrato JSON, schema, bootstrap pin `qwen-asr==0.0.6` e testes negativos de manifesto. O worker exige revisão imutável do modelo e hash confiável do manifesto, confere SHA-256 de todos os arquivos e recusa symlinks/traversal.
+- N8 não é runtime de produto: falta lock transitivo com hashes de wheels, geração/aprovação do manifesto com hashes upstream de cada arquivo, integração C# trusted manifest, timeout/cancelamento e smoke de inferência real Windows com fixture autorizada. Não registrar engine como instalada nem habilitar UI.
+- N9: `AlignmentRecoveryWindowPlanner` cria propostas determinísticas e limitadas de janelas locais a partir de omissões/extras/drift; mantém contexto, limites de duração/tentativas, identidade de candidate/engine e estado shadow-only. Não executa retries nem altera cues.
+- Testes offline adicionados para limites/identidade/shadow e entrada inválida. A validação real depende dos próximos Actions Windows nas duas branches.
+- N8/N9 não alteram score musical: permanece 92/100 até benchmark cantado PT-BR independente e medição acústica real.

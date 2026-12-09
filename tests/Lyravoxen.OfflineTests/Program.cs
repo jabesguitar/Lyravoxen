@@ -1084,7 +1084,21 @@ Assert(!pairedMalformedHash.IsComparable &&
     "N3 blocks malformed audio fingerprints");
 
 
-var occurrencesRepeated = LyricOccurrenceIndexer.Index("Santo, santo!\n\nSanto\n\nSanto");
+var occurrencesRepeated = LyricOccurrenceIndexer.Index("Santo, santo!
+var recoveryPlan = AlignmentRecoveryWindowPlanner.Plan(
+    d2Original, d2Diagnostics, "candidate-d2", "whisperx", 2.0,
+    contextSeconds: 0.1, maximumWindowSeconds: 1.0);
+Assert(recoveryPlan.IsComparable && recoveryPlan.NeedsReview && recoveryPlan.Windows.Count > 0 &&
+    recoveryPlan.Windows.All(window => window.ShadowOnly && window.StartSeconds >= 0 &&
+        window.EndSeconds <= 2.0 && window.EndSeconds - window.StartSeconds <= 1.0 &&
+        window.RetryPlan.TargetEngineId == "whisperx"),
+    "N9 cria janelas de retry locais, limitadas, identificadas e exclusivamente shadow");
+var invalidRecoveryPlan = AlignmentRecoveryWindowPlanner.Plan(
+    Array.Empty<WordCue>(), d2Invalid, "candidate-invalid", "whisperx", 2.0);
+Assert(!invalidRecoveryPlan.IsComparable && invalidRecoveryPlan.Windows.Count == 0 &&
+    invalidRecoveryPlan.NeedsReview,
+    "N9 não cria janelas nem inventa timestamps quando a comparação é inválida");
+\n\nSanto\n\nSanto");
 Assert(occurrencesRepeated.Count == 4 &&
     occurrencesRepeated.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3, 4 }) &&
     occurrencesRepeated.Select(item => item.WordIndex).SequenceEqual(new[] { 0, 1, 2, 3 }),

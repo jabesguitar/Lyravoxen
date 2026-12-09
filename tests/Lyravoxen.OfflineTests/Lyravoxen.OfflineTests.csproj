@@ -31,7 +31,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WaveAudioMetadataReader.cs" Link="WaveAudioMetadataReader.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WaveAudioSignalAnalyzer.cs" Link="WaveAudioSignalAnalyzer.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentComparisonService.cs" Link="VocalAlignmentComparisonService.cs" />
-    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentDiagnosticsService.cs" Link="VocalAlignmentDiagnosticsService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentDiagnosticsService.cs" Link="VocalAlignmentDiagnosticsService.cs" />\n    <Compile Include="../../src/Lyravoxen.Desktop/Services/AlignmentRecoveryWindowPlanner.cs" Link="AlignmentRecoveryWindowPlanner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricEngineShadowRouter.cs" Link="LyricEngineShadowRouter.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricEngineShadowComparisonService.cs" Link="LyricEngineShadowComparisonService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TechnologyEngineRegistry.cs" Link="TechnologyEngineRegistry.cs" />
