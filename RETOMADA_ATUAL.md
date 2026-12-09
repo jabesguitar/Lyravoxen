@@ -5089,3 +5089,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Cobertura sintética: manifesto íntegro aceito e attestation conferida; manifesto ausente/malformado; status, idioma, device, modelo e offline divergentes; diretório divergente; SHA do diretório, contagem e bytes divergentes; SHA do worker divergente; arquivo extra, diretório vazio, modelo e worker ausentes.
 - Arquivos de produção não alterados. Os testes criam payloads sintéticos temporários, sem download de modelo, sem executar WhisperX e sem áudio.
 - A CI do SHA de implementação ainda é o gate de aceite. Resultado verde provará integridade do contrato local, não assinatura confiável, licença, inferência real ou precisão de canto.
+
+
+## 09/12/2026 — Correção 14J.5 enviada; CI aguardando (linkagem do harness)
+- CI #3383 / run 48412918743 / SHA ba2cbd9d151aa680bbbad0e3b1da3631c3c34290: cloud-worker-tests SUCCESS; build/publish Windows SUCCESS; etapa Test cue timeline FAILED.
+- Log exato: WhisperXRuntimeAttestationValidatorTests.cs linhas 80 e 86, CS0246: tipo WhisperXDirectoryFingerprint não encontrado no harness isolado.
+- Causa: Lyravoxen.TimelineTests.csproj usa Compile Include explícito; o arquivo do validador WhisperX não estava vinculado. O tipo WhisperXDirectoryFingerprint é declarado no mesmo arquivo WhisperXRuntimeAttestationValidator.cs e esse depende do AlignmentEvidenceValidator em AutonomousAlignmentContracts.cs.
+- Correção aplicada em um commit documental/de harness: c5438470c3be6d98ba874c27b18b6092e5faeb5f, adicionando somente Compile Include para AutonomousAlignmentContracts.cs e WhisperXRuntimeAttestationValidator.cs ao TimelineTests.csproj. Nenhum arquivo de produção, teste, UI, engine, player, scheduler ou projeção alterado.
+- Próxima verificação: confirmar disparo e aguardar CI no SHA c5438470c3be6d98ba874c27b18b6092e5faeb5f. Não considerar 14J.5 concluído até cloud-worker-tests, build e Test cue timeline SUCCESS no SHA exato.
+- Nota de continuidade: o progresso funcional oficial permanece 92/100 (conforme o checkpoint 14J.5); essa métrica não mede sucesso de CI nem testes acústicos. Não aumentar score com esta correção.
+- Próximos lotes pré-registrados, dependentes de CI verde: 14J.6 — auditoria fail-closed de proveniência/attestation offline e cobertura negativa de caminhos/symlink/TOCTOU (somente após revisar contrato real); 14J.7 — integração controlada do harness de inferência Qwen3-ASR/WhisperX com timeout/cancelamento/telemetria e shadow-only; 14K.1 — corpus autorizado PT-BR e protocolo de benchmark com holdout independente, sem declarar qualidade até áudio real.
+- Teste acústico real permanece bloqueado até worker/modelos reais instalados e verificados, áudio cantado PT-BR autorizado, ground truth de letras/onsets e execução em máquina Windows alvo. CI sintética não substitui esses itens.
