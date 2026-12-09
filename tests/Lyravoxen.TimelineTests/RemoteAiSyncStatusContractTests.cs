@@ -4,6 +4,33 @@ public static class RemoteAiSyncStatusContractTests
 {
     public static void Run()
     {
+        var legacyJson = """{"SessionId":"legacy-session","Revision":"legacy-revision","Stage":"alignment","StageProgress":40,"OverallProgress":52,"StatusCode":"in_progress","CanProject":false}""";
+        var legacyRoundTrip = System.Text.Json.JsonSerializer.Deserialize<RemoteAiSyncStatusSnapshot>(legacyJson);
+        if (!RemoteAiSyncStatusContract.IsValid(legacyRoundTrip) ||
+            legacyRoundTrip!.IsCandidateForReview || legacyRoundTrip.PlaybackId is not null)
+            throw new Exception("JSON remoto legado sem os campos aditivos deve continuar válido.");
+
+        var candidate = new RemoteAiSyncStatusSnapshot(
+            "session-candidate", "revision-7", "candidate_review", 100, 100,
+            "candidate_requires_human_review", false)
+        {
+            IsCandidateForReview = true,
+            PlaybackId = "playback-exact-7"
+        };
+        if (!RemoteAiSyncStatusContract.IsValid(candidate) || candidate.CanProject)
+            throw new Exception("Candidato completo deve ser exibido para revisão sem liberar projeção.");
+        var candidateJson = System.Text.Json.JsonSerializer.Serialize(candidate);
+        var candidateRoundTrip = System.Text.Json.JsonSerializer.Deserialize<RemoteAiSyncStatusSnapshot>(candidateJson);
+        if (!RemoteAiSyncStatusContract.IsValid(candidateRoundTrip) ||
+            !candidateRoundTrip!.IsCandidateForReview || candidateRoundTrip.PlaybackId != "playback-exact-7")
+            throw new Exception("Metadados opcionais de candidato devem sobreviver à serialização JSON.");
+        if (RemoteAiSyncStatusContract.IsValid(candidate with { IsCandidateForReview = false }) ||
+            RemoteAiSyncStatusContract.IsValid(candidate with { CanProject = true }) ||
+            RemoteAiSyncStatusContract.IsValid(candidate with { OverallProgress = 99 }) ||
+            RemoteAiSyncStatusContract.IsValid(candidate with { PlaybackId = null }) ||
+            RemoteAiSyncStatusContract.IsValid(candidate with { StatusCode = "validated" }))
+            throw new Exception("Contrato deve rejeitar candidato não marcado, projetável, incompleto ou sem identidade/status exatos.");
+
         var waiting = RemoteAiSyncStatusSnapshot.NotStarted("session-1", "revision-1");
         if (!RemoteAiSyncStatusContract.IsValid(waiting) || waiting.CanProject)
             throw new Exception("Controle remoto deve iniciar sem projetar nem inventar progresso.");

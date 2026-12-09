@@ -604,6 +604,11 @@ ok(remoteRequestsSource.includes('SaveRequestPlainLyrics')&&remoteRequestsSource
 
 // 13) A aba Sincronização do controle remoto consulta o estado compartilhado do motor desktop.
 ok(page_html.includes('id="t-ai"') && page_html.includes('id="p-ai"') && page_html.includes("act('syncstatus')"), 'controle remoto contém a aba Sincronização e a consulta de estado');
+ok(page_html.includes("function renderRemoteSyncStatus(s)") && page_html.includes("candidate_requires_human_review"), 'painel mobile possui apresentação aditiva de candidato para revisão humana');
+const candidateUi=await page.evaluate(()=>{renderRemoteSyncStatus({Stage:'candidate_review',OverallProgress:100,StatusCode:'candidate_requires_human_review',CanProject:false,IsCandidateForReview:true,PlaybackId:'playback-ui-14g'});return document.getElementById('remoteSyncState').textContent;});
+ok(candidateUi.includes('revisão humana')&&candidateUi.includes('playback-ui-14g')&&candidateUi.includes('projeção bloqueada'), 'candidato é exibido com identidade do playback e bloqueio explícito de projeção');
+const legacyUi=await page.evaluate(()=>{renderRemoteSyncStatus({Stage:'ready',OverallProgress:100,StatusCode:'validated',CanProject:true});return document.getElementById('remoteSyncState').textContent;});
+ok(legacyUi.includes('pronto para projeção validada'), 'snapshot legado Ready mantém apresentação anterior');
 await page.click('#t-ai');
 await page.waitForFunction(()=>document.getElementById('p-ai').style.display==='block');
 await page.click('#p-ai button'); await page.waitForTimeout(250);

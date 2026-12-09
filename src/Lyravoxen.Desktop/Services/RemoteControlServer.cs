@@ -625,17 +625,27 @@ async function cmd(c,a,poll){
   var j=await api(c,a);if(poll&&Date.now()<holdUntil){return;}
   $('st').textContent=j.status||j.error||'';
   if(c==='syncstatus'&&j.status){
-   try{
-    var s=JSON.parse(j.status);
-    var pct=Number(s.overallProgress)||0;
-    $('remoteSyncState').textContent=s.stage==='not_started'
-      ?'Aguardando o motor de sincronização do computador iniciar.'
-      :'Etapa: '+s.stage+' · Progresso: '+pct.toFixed(1)+'% · Estado: '+s.statusCode+
-       (s.canProject?' · pronto para projeção validada':' · ainda não liberado para projeção');
-   }catch(e){$('remoteSyncState').textContent='Não foi possível interpretar o estado da sincronização.';}
+   try{renderRemoteSyncStatus(JSON.parse(j.status));}
+   catch(e){$('remoteSyncState').textContent='Não foi possível interpretar o estado da sincronização.';}
   }
  }
  catch(e){$('st').textContent='Sem conexão com o computador.';if(c==='syncstatus'&&$('remoteSyncState'))$('remoteSyncState').textContent='Sem conexão com o computador.';}
+}
+function renderRemoteSyncStatus(s){
+ const stage=s.stage??s.Stage??'unknown';
+ const progress=Number(s.overallProgress??s.OverallProgress??0);
+ const statusCode=s.statusCode??s.StatusCode??'unknown';
+ const canProject=Boolean(s.canProject??s.CanProject);
+ const isCandidate=Boolean(s.isCandidateForReview??s.IsCandidateForReview);
+ const playbackId=s.playbackId??s.PlaybackId??'';
+ if(isCandidate&&stage==='candidate_review'&&!canProject){
+  $('remoteSyncState').textContent='Candidato pronto para revisão humana · Progresso: '+progress.toFixed(1)+'% · Estado: '+statusCode+' · Playback: '+(playbackId||'identidade ausente')+' · revisão necessária; projeção bloqueada.';
+  return;
+ }
+ $('remoteSyncState').textContent=stage==='not_started'
+  ?'Aguardando o motor de sincronização do computador iniciar.'
+  :'Etapa: '+stage+' · Progresso: '+progress.toFixed(1)+'% · Estado: '+statusCode+
+   (canProject?' · pronto para projeção validada':' · ainda não liberado para projeção');
 }
 async function act(c,a,hold){
  if(hold){holdUntil=Date.now()+60000;}
