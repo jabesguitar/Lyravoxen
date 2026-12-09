@@ -2966,3 +2966,11 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Log exato: tests/csharp_lint.py classificou os atributos padrão .NET `[MarshalAs(...)]` e `[StructLayout(...)]` em HardwareCapabilityService.cs como chamadas sem definição. Não foi reportado erro de compilação C# nem falha funcional no teste offline.
 - Correção planejada: acrescentar somente `MarshalAs` e `StructLayout` ao conjunto restrito de atributos/keywords conhecidos do linter; manter as verificações restantes inalteradas. Depois repetir CI Equipe; não portar U3b para Principal até sucesso terminal.
 - Arquivo adicional previsto: tests/csharp_lint.py. Não alterar o comportamento do provider, scheduler ou trust gate nesta correção.
+
+## B1/H1 — alteração de foco enviada; validação CI em andamento (09/12/2026)
+- Removida somente a chamada pós-projeção a BringToFrontAsync em MainWindow.xaml.cs. O método permanece no código, mas sem chamadas nesse caminho; não alterar o PinTop manual. XAML/layout intocados.
+- Ajuda foi atualizada nas duas variantes para manter a explicação original de limpeza de quick presentations/permissões e acrescentar que Lyravoxen preserva o foco atual sem reativar a janela automaticamente.
+- Principal: commit funcional `94b8ad0ec0c0a07e35e178905ce52cdee28122b1`, commit Ajuda atualizado `9cbe418f41f8064ce966ee58a7053ffc40ffca9d`; run #3101 / 48193250216 em andamento, último estado Worker/testes offline em execução.
+- Equipe: commit funcional `a3950d4b6562d5ab95f359d3436a8a3b41c15894`, commit Ajuda `501b38dbb7fc182fb1a6faa752930d56f0f31379`; run #3102 / 48193256495 em andamento, Worker em execução.
+- Runs #3098/#3099 falharam por causa de lint: Principal Ajuda tinha perdido a frase de prevenção de quick windows/permissões; Equipe U3b tinha atributos MarshalAs/StructLayout não reconhecidos por csharp_lint.py. Ajuda restaurada com conteúdo compatível; lint recebeu commit independente 'recognize standard interop attributes'. Builds finais ainda pendentes.
+- Nenhum teste real com Holyrics/multimonitor foi feito. Mudança apenas elimina a reativação repetida do Lyravoxen, não prova que o Holyrics não pisque por abrir sua quick presentation. Lotes B2/H2 continuam pendentes.
