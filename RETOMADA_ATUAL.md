@@ -3941,3 +3941,19 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - Diff corretivo: somente OfflineTests/Program.cs. Sem engines, setup legado, player, UI/layout, manual sync, fallback, projeção, remoto, Android ou main.
 - Próxima ação: aguardar resultado terminal de #3273; ler log se falhar. Se SUCCESS, encerrar 14A.3 como integração opt-in de infraestrutura e avançar para 14B.1 (contratos de mapa vocal→instrumental) antes de 14B.2.
 - Score acústico não atualizado; 92/100 permanece legado não revalidado. CI, testes sintéticos ou build não são aceite acústico.
+
+
+
+## Pré-registro — Lote 14B.1: contratos puros de mapa vocal→instrumental (09/12/2026)
+> Protocolo obrigatório: ler e cumprir [AGENTS.md](../AGENTS.md) antes de qualquer alteração.
+
+- Intenção do usuário: avançar lotes da inteligência de sincronização sem regredir funções existentes.
+- Baseline pesquisado: LocalAudioFingerprintService/ArrangementFeatureComparer operam com chroma de 48 segmentos e DTW candidate-only; não entregam resolução para cues por palavra. VocalAlignmentComparisonService só compara timelines prontas e exige revisão humana. WordCue contém SectionId, OccurrenceId e Layer, identidades que devem ser mantidas sem copiar StartSeconds/EndSeconds de uma gravação para outra.
+- Objetivo restrito: adicionar contratos puros e validador estrutural para relacionar duas identidades de áudio independentes (referência vocal e playback instrumental) por âncoras musicais observadas e segmentos monotônicos de subsequência.
+- Tipos propostos: identidade da gravação (SHA-256, duração, origem/proveniência, função vocal/playback); âncora de referência e de playback (intervalo/evento, SectionId, OccurrenceId, Layer); par de âncoras; segmento de mapeamento com intervalos independentes, status mapped/unmatched e justificativa; bundle com versão, ambas as gravações, parâmetros e fonte da evidência; decisão Valid/Abstain com reason codes.
+- Regras: não aceitar hashes iguais como substituto de identidade completa; timestamps precisam estar dentro da duração do áudio correspondente; âncoras e segmentos precisam progredir monotonamente nos dois domínios; permitir gaps explicitamente não mapeados; ocorrências repetidas têm IDs distintos; não atravessar seção/ocorrência/camada; mapa vazio, conflitante, invertido, ambíguo ou sem evidência suficiente resulta em Abstain. Nenhuma regra gera timing de palavra.
+- Proibido: mapeamento linear por razão de duração, copiar timestamps crus, inserir/alterar WordCue, promover perfil, modificar engine, orquestrador, player, UI, XAML, projeção, Holyrics, controle remoto, sync manual ou fallback.
+- Arquivos planejados: novo Models/VocalToInstrumentalMapContracts.cs; novo Services/VocalToInstrumentalMapValidator.cs; adicionar referências e testes ao TimelineTests csproj/Program.cs. Nenhuma alteração em outros arquivos além dos docs e harness diretamente ligado.
+- Testes determinísticos: validade monotônica, gaps explícitos, intro/outro diferentes, repetição de refrão por OccurrenceId, rejeição de regressão source/target, segmentos fora da duração, hashes inválidos, identidade misturada, cross-section/layer e bundle sem segmentos/âncoras. Fixtures provam só contratos/aritmética, não matching musical real.
+- Critério de aceite: diff mínimo; TimelineTests/CI Cloud e Windows build SUCCESS no SHA exato; confirmar zero alteração no fluxo ativo. 14B.1 é somente contrato, não implementação de extrator/matcher nem aceite musical.
+- Próxima etapa separada: 14B.2 auditar/licenciar modelo/engine e construir extrator de alta resolução em paralelo após o contrato. Permanecem 14E e validação real condicionados a gravações PT-BR autorizadas e anotações humanas.
