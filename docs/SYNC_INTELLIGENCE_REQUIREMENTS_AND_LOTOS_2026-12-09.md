@@ -155,3 +155,44 @@ Regra operacional: toda execução é contabilizada com run ID, branch, SHA, res
 - A mesma inclusão redundante estava herdada nos branches dos lotes 09A/09B. Removida preventivamente em 09A commit `bba75833994818978e3ecaa882e97f2fc521e270` e em 09B commit `ae8ccdfacfcefcbe9b86ed3a363a6304e0447f48`. Novas execuções: #3199 / 48230635146 e #3200 / 48230642036.
 - Runs #3196/#3197 foram disparadas pelos commits originais de 09A/09B antes dessa prevenção; acompanhar se serão canceladas pela política de concorrência da branch e considerar as novas execuções #3199/#3200 como validação dos HEADs corrigidos.
 - Snapshot atual: #3193, #3194, #3195 e #3198 em andamento; #3199/#3200 pendentes. Nenhuma dessas correções está aprovada até o respectivo CI terminal SUCCESS.
+
+
+## Decisão explícita do usuário — paridade obrigatória do Controle Remoto e Ajuda (09/12/2026)
+
+### Histórico e reclamação registrada
+- O usuário relata que o Controle Remoto foi tentado três vezes anteriormente e não funcionou em nenhuma dessas tentativas. Por esse motivo, ele ainda não realizou teste funcional no celular/controle remoto: a funcionalidade no Windows/PC não estava operante e, na visão do usuário, não faria sentido testar o espelho remoto antes de funcionar no desktop.
+- Não registrar esses três ciclos como três testes remotos executados: foram três tentativas sem validação remota pelo usuário. O primeiro teste real do controle remoto continua pendente.
+- O usuário exige que toda nova função, alteração ou instalação funcional implementada no Windows/PC que tenha equivalente operacional no Controle Remoto seja levada também ao Controle Remoto, mantendo comportamento, estados, ações e limites coerentes. Não basta apenas atualizar o texto ou criar um botão sem backend.
+- O Controle Remoto e a aba Ajuda devem ser atualizados continuamente em cada lote que introduza ou altere uma função. A Ajuda deve explicar o que a função faz, como usar, pré-requisitos, estado/resultado esperado, limitações e procedimento de recuperação/alternativa manual.
+- A aba Ajuda é tutorial operacional do produto, não um changelog genérico. Não documentar como concluído algo que ainda está em desenvolvimento ou não foi testado.
+
+### Regras de paridade Windows -> Controle Remoto
+1. Para cada feature Windows, classificar: (a) precisa de equivalente remoto; (b) apenas desktop por dependência de tela/arquivo; ou (c) leitura/monitoramento remoto. Registrar justificativa quando não for espelhada.
+2. Quando houver equivalente, implementar no mesmo ciclo ou abrir lote dependente explícito; não encerrar a feature Windows como concluída enquanto a paridade remota necessária estiver pendente.
+3. O remoto deve refletir estados reais do motor Windows, sem porcentagem inventada, sem estado de sucesso antecipado e sem executar ações que não passaram nos mesmos gates de validação.
+4. Ações remotas devem respeitar sessão/faixa/revisão, cancelamento ao trocar faixa, validação de letra/versão e gate único antes de liberar projeção.
+5. Não duplicar o motor no celular: o Controle Remoto deve comandar/consultar o motor do PC pela conexão local protegida, com mensagens de erro compreensíveis e sem afirmar que o trabalho ocorreu no celular.
+6. Não quebrar os controles existentes de Bíblia, Ao Vivo, Letras, fila, Pedidos, download offline, volume/seek, marcação manual, PIN, QR e rede local.
+7. Validar mobile viewport, toque, reconexão, PIN, perda de Wi-Fi, resposta de erro, concorrência e compatibilidade com a mesma versão do desktop.
+
+### Regras permanentes para a aba Ajuda
+- Atualizar MainWindow.Help.cs e o tutorial do Controle Remoto sempre que labels, botões, estados, modelos, motores, instalação, atualização ou fluxo forem alterados.
+- Corrigir textos obsoletos que indiquem que IA musical é a mesma coisa que IA geral. IA musical/sincronização é uma função distinta; IA geral permanece separada conforme os requisitos já registrados.
+- Criar cobertura automatizada que compare controles/ações do desktop e do remoto com tópicos da Ajuda. Falha de cobertura deve impedir considerar o lote completo.
+- O tutorial remoto precisa explicar acesso por QR/IP, PIN, cada aba, sincronização musical, atualização de estado, ações de projeção, fila, Pedidos e solução de problemas.
+
+### Critérios de aceite obrigatórios antes de declarar o remoto funcional
+- A função correspondente funciona primeiro no Windows/PC em teste real.
+- O mesmo fluxo é executável/monitorável no celular, sem exigir abrir a aba IA geral no PC.
+- Status remoto é o mesmo snapshot de progresso do motor desktop (job/revisão/etapa/progresso/NeedsReview/Ready/Failed/Cancelled); não é um segundo progresso calculado.
+- Só cues aprovados podem ser projetados; NeedsReview/Failed/Cancelled nunca projetam automaticamente.
+- Teste real do usuário no celular após artefato Windows atualizado. Até esse teste, status é “não testado pelo usuário”, mesmo que CI passe.
+- Atualizar tutorial da Ajuda e documentação de retomada com passos reproduzíveis e resultados observados.
+
+### Lotes novos solicitados e iniciados
+- **10A — Remote Control Sync Parity**: conectar o snapshot real do motor de sincronização desktop ao Controle Remoto; apresentar progresso/etapa e ações seguras; remover a semântica errada de abrir IA geral a partir do botão de sincronização remota; preservar os demais comandos remotos. Não considerar concluído sem integração com produtor real e testes de rede/mobile.
+- **10B — Help & Remote Tutorial Coverage**: atualizar Ajuda desktop e tutorial remoto a cada feature; separar IA geral e IA musical; automatizar cobertura de controles e comandos remotos; documentar instalação, uso, estados e troubleshooting. Não considerar concluído se houver rótulos/ações sem explicação.
+
+### Limite de validação
+- CI de compilação não equivale a teste funcional Windows, e teste Windows não equivale a teste mobile remoto. Manter esses três níveis separados no registro.
+- Pesquisa e engenharia devem usar fontes públicas, documentação, código aberto e testes autorizados. Não usar Dark Web, dados vazados, bypass de autenticação/DRM ou material obtido ilegalmente. Continuar buscando solução funcional por meios verificáveis e seguros.
