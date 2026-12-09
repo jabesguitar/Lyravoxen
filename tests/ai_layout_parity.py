@@ -190,8 +190,12 @@ require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
         'case "aiopen":', "OpenAiQuickPanel_Click(this, new RoutedEventArgs())",
         "return \"Assistente IA aberto dentro do layout atual do Lyravoxen no computador.\";", "layout atual do Lyravoxen")
 require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
-        'id="p-ai"', 'id="remoteSyncState"', "cmd('syncstatus')",
-        "refreshSyncStatus", "Aguardando o motor de sincronização do computador iniciar.")
+        'id="p-ai"', 'id="remoteSyncState"',
+        "Aguardando o motor de sincronização do computador iniciar.",
+        "function refreshSyncStatus()", "await cmd('syncstatus')")
+require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
+        "async function cmd(c,a,poll)", "var j=await api(c,a);",
+        "if(c==='syncstatus'&&j.status)")
 require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
         'case "syncstatus": return BuildRemoteAiSyncStatusJson();',
         "case \"aiopen\":",
