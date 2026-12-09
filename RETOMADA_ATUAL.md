@@ -3369,3 +3369,10 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - N8.4 runtime permanece bloqueado pelo lock Python transitive com hashes reais ausente. N8.5 depende de inferência offline e gravação cantada PT-BR autorizada. N8.6/N8.7 seguem bloqueados por licença dos pesos do separador vocal.
 - Aceite: testes determinísticos de texto exato, acentos, repetição, substituição, inserção, omissão, transcrição vazia e limites; sempre `NeedsHumanReview=true` e sem gerar WordCue.
 - Próximo: implementar primeiro em `feature/ai-sync-equipe-right`, validar CI terminal e portar seletivamente para `feature/ai-sync-original-left`. Score acústico continua 92/100; sem alteração em main, layouts, player, projeção, cues ativas, sync manual, fallback, biblioteca ou Android.
+
+
+## N8.4a — primeira CI e correção pontual de lint (09/12/2026)
+- Implementado `AsrTranscriptComparisonService.cs` e testes OfflineTests; os testes executados no run #3166 / 48213726318 passaram: texto PT-BR, refrão repetido, cabeçalhos, acentos, substituição, inserção, omissão, transcrição vazia e limite de processamento.
+- O run #3166 falhou apenas em `tests/csharp_lint.py`: o verificador estático não reconheceu a declaração de um helper que retorna tupla (`CalculateWordEdits`) e sinalizou a chamada como sem definição. Não foi falha de compilação/teste funcional; o log mostra PASS em todos os novos testes.
+- Correção pontual pré-registrada: trocar o retorno de tupla por um record privado nomeado, preservando algoritmo e resultado; rerodar CI completa. Não portar para Principal antes da CI Equipe passar.
+- Nenhum arquivo de UI/layout/player/projeção/cues ativas/sync manual/fallback/biblioteca/Android foi alterado. Score 92/100 inalterado.
