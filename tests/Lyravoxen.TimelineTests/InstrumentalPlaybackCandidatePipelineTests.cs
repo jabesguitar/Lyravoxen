@@ -52,12 +52,16 @@ internal static class InstrumentalPlaybackCandidatePipelineTests
                 SampleRate: 11025, FftSize: 2048, HopSize: 512, MaximumFrames: 512);
             var result = InstrumentalPlaybackCandidatePipeline.Create(path, true, options);
             Check(result.Success && result.Status == "candidate_needs_review" &&
-                  result.Identity is not null && result.Sequence is not null &&
+                  result.Identity is not null && result.Source is not null && result.Source.Kind == RecordingAudioSourceKind.InstrumentalStemFile && result.Source.SourceId == result.Identity.Provenance && result.Sequence is not null &&
                   result.Sequence.RecordingId == result.Identity.RecordingId &&
                   result.Sequence.AudioSha256 == result.Identity.AudioSha256,
                 "14G.3E pipeline valida origem, identidade, hash e sequência cromática (WAV sintético)");
             Check(!InstrumentalPlaybackCandidatePipeline.Create(path, false, options).Success,
                 "14G.3E bloqueia ausência de confirmação explícita");
+
+            var sourceValidation = RecordingSourceProvenance.Validate(result.Source, VocalToInstrumentalRecordingRole.InstrumentalPlayback);
+            Check(sourceValidation.IsValid && sourceValidation.CanBeInstrumentalPlayback,
+                "14G.10 propaga descriptor instrumental válido sem reconstruir proveniência");
 
             var source = InstrumentalSource();
             var missingMap = VocalInstrumentalEvidenceGate.Evaluate(
