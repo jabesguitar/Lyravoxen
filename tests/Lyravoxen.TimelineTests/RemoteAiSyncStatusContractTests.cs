@@ -31,6 +31,27 @@ public static class RemoteAiSyncStatusContractTests
         };
         if (!RemoteAiSyncStatusContract.IsValid(lyricsReady) || lyricsReady.CanProject)
             throw new Exception("Lyrics Ready não equivale a sincronização validada e não pode liberar projeção.");
+        var nonProjectingStages = new[]
+        {
+            "queued", "identifying", "looking_up_profile", "finding_lyrics",
+            "aligning", "saving", "awaiting_validation", "needs_review", "failed", "cancelled"
+        };
+        foreach (var stage in nonProjectingStages)
+        {
+            var snapshot = partial with
+            {
+                Stage = stage,
+                StageProgress = 0,
+                OverallProgress = 0,
+                StatusCode = "test_" + stage,
+                CanProject = false
+            };
+            if (!RemoteAiSyncStatusContract.IsValid(snapshot) || snapshot.CanProject)
+                throw new Exception("Transição " + stage + " deve ser exibida sem liberar projeção.");
+        }
+        var invalidReady = ready with { CanProject = false };
+        if (RemoteAiSyncStatusContract.IsValid(invalidReady))
+            throw new Exception("Ready sem autorização explícita de projeção deve ser rejeitado.");
         var unsafeReview = partial with { Stage = "needs_review", CanProject = true };
         if (RemoteAiSyncStatusContract.IsValid(unsafeReview))
             throw new Exception("NeedsReview nunca pode liberar projeção.");
