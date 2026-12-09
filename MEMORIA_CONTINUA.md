@@ -7060,3 +7060,10 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - Dependências existentes NAudio/.NET; evitar Essentia como lib embutida (AGPLv3/revisão incompatível pendente). Basear-se em algoritmos públicos, manter implementação C# própria e sem nova dependência.
 - Próximo gate: testes determinísticos no TimelineTests + Cloud/Windows CI; apenas depois auditar ligação ao mapa 14B.1. Nunca marcar acústico concluído sem gravações PT-BR gospel autorizadas, anotações humanas e mediana/P95/máximo/drift/holdout.
 - Não tocar main, layouts, Principal, Android, engines existentes, player, projeção, sync manual, fallback ou controle remoto.
+
+## 09/12/2026 — CI #3289 terminal SUCCESS
+- Run 48315522471, SHA 1430d242f5413608e14602c2c4aead22e56cb50c. State terminal COMPLETED/SUCCESS.
+- cloud-worker-tests: 23/23 successful; Windows build: 32/32 successful.
+- `Test cue timeline` SUCCESS; published assets/payload verification SUCCESS; `Verify three published release artifacts` SUCCESS.
+- Artifacts: Windows x64 ID 16290814414 (88,243,475 bytes); portable ZIP ID 16290214633 (88,239,176 bytes); Windows installer ID 16292121517 (62,711,090 bytes). All non-expired.
+- 14B.1 is structurally validated only; musical matching/acoustic transfer still pending.
