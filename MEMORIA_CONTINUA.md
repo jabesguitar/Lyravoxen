@@ -7833,3 +7833,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Para iniciar Copilot cloud agent, a interface do GitHub precisa mostrar a opção Copilot em Assignees e permitir escolher a base feature/ai-sync-batch-13c-current-session-guard e o perfil lyravoxen-sync-guardian. Se não houver essa opção, verificar disponibilidade/ativação do Copilot cloud agent na conta/repositório. Não iniciar contra main.
 - O recurso Copilot cloud agent depende de plano Copilot elegível e pode consumir premium requests/minutos Actions; nenhuma cobrança ou assinatura foi ativada aqui.
 - CI #3367 / run 48395905743, SHA addc2f6dcca18eefee4d7b33f0e3a5578c676799: cloud-worker-tests SUCCESS; build Windows ainda IN_PROGRESS na última consulta. Aguardando terminal antes de outro commit de código.
+
+## 09/12/2026 — Correção comprovada da CI #3367 / 14H.1
+- CI #3367 / run 48395905743, SHA addc2f6dcca18eefee4d7b33f0e3a5578c676799: COMPLETED/FAILURE. cloud-worker-tests SUCCESS; build Windows falhou no passo Test cue timeline.
+- Log exato: AiSyncIncrementalSessionContractTests.cs linhas 104–165 com erros de sintaxe/member declaration. A causa foi a inserção dos asserts 14H.1 depois do fechamento do método Run, deixando variáveis e chamadas Check no escopo da classe.
+- Correção mínima: mover o bloco de asserts para dentro do método Run, sem remover, relaxar ou alterar nenhuma assertion. Commit 55369256f9322872acff5242b27949ea6ef2c632.
+- Verificação por leitura do arquivo: bloco bound agora aparece antes do fechamento do método Run; método Check fica após o fechamento correto da execução de testes.
+- Nova CI #3368 / run 48396853037, SHA 55369256f9322872acff5242b27949ea6ef2c632, está IN_PROGRESS na última consulta. Aguardar terminal antes de qualquer novo commit de código.
+- A falha foi estrutural no arquivo de teste; não há evidência de regressão em engine/player/UI. Não contar 14H.1 concluído até CI #3368 SUCCESS.
