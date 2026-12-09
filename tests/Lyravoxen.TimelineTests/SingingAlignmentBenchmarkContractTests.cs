@@ -137,6 +137,102 @@ public static class SingingAlignmentBenchmarkContractTests
               invalidTruthMetrics.P95OnsetErrorSeconds is null,
             "14J.2 não calcula erro temporal sobre ground truth inválido");
 
+        var sequenceTruth = new[]
+        {
+            new SingingAlignmentBenchmarkContract.GroundTruthWord("alfa", 1.0),
+            new SingingAlignmentBenchmarkContract.GroundTruthWord("beta", 2.0),
+            new SingingAlignmentBenchmarkContract.GroundTruthWord("gama", 3.0),
+            new SingingAlignmentBenchmarkContract.GroundTruthWord("delta", 4.0)
+        };
+        var interleavedCandidate = candidate with
+        {
+            DurationSeconds = 10,
+            Words = new[]
+            {
+                new SingingAlignmentBenchmarkContract.WordOnset("extra-inicial", 0.5),
+                new SingingAlignmentBenchmarkContract.WordOnset("alfa", 1.1),
+                new SingingAlignmentBenchmarkContract.WordOnset("beta", 2.1),
+                new SingingAlignmentBenchmarkContract.WordOnset("extra-meio", 2.5),
+                new SingingAlignmentBenchmarkContract.WordOnset("gama", 3.1),
+                new SingingAlignmentBenchmarkContract.WordOnset("delta", 4.1),
+                new SingingAlignmentBenchmarkContract.WordOnset("extra-final", 4.5)
+            }
+        };
+        var interleavedMetrics = SingingAlignmentBenchmarkContract.Evaluate(sequenceTruth, interleavedCandidate);
+        Check(interleavedMetrics.AlignedWords == 4 && interleavedMetrics.MissedWords == 0 &&
+              interleavedMetrics.ExtraWords == 3 && interleavedMetrics.Coverage == 1d &&
+              Math.Abs(interleavedMetrics.MedianOnsetErrorSeconds!.Value - 0.1) < 1e-9,
+            "14K.2B alinha inserções no início/meio/fim sem deslocar os tokens corretos");
+
+        var omittedCandidate = interleavedCandidate with
+        {
+            Words = new[]
+            {
+                new SingingAlignmentBenchmarkContract.WordOnset("alfa", 1.1),
+                new SingingAlignmentBenchmarkContract.WordOnset("gama", 3.1),
+                new SingingAlignmentBenchmarkContract.WordOnset("delta", 4.1)
+            }
+        };
+        var omissionMetrics = SingingAlignmentBenchmarkContract.Evaluate(sequenceTruth, omittedCandidate);
+        Check(omissionMetrics.AlignedWords == 3 && omissionMetrics.MissedWords == 1 &&
+              omissionMetrics.ExtraWords == 0 && omissionMetrics.Coverage == 0.75,
+            "14K.2B contabiliza omissão interna sem deslocar as palavras posteriores");
+
+        var substitutionCandidate = interleavedCandidate with
+        {
+            Words = new[]
+            {
+                new SingingAlignmentBenchmarkContract.WordOnset("alfa", 1.1),
+                new SingingAlignmentBenchmarkContract.WordOnset("xota", 2.1),
+                new SingingAlignmentBenchmarkContract.WordOnset("gama", 3.1),
+                new SingingAlignmentBenchmarkContract.WordOnset("delta", 4.1)
+            }
+        };
+        var substitutionMetrics = SingingAlignmentBenchmarkContract.Evaluate(sequenceTruth, substitutionCandidate);
+        Check(substitutionMetrics.AlignedWords == 3 && substitutionMetrics.MissedWords == 1 &&
+              substitutionMetrics.ExtraWords == 1,
+            "14K.2B trata substituição lexical como omissão mais extra, sem onset falso");
+
+        var repeatedTruth = new[]
+        {
+            new SingingAlignmentBenchmarkContract.GroundTruthWord("gloria", 1.0),
+            new SingingAlignmentBenchmarkContract.GroundTruthWord("santo", 2.0),
+            new SingingAlignmentBenchmarkContract.GroundTruthWord("gloria", 3.0),
+            new SingingAlignmentBenchmarkContract.GroundTruthWord("santo", 4.0)
+        };
+        var repeatedCandidate = interleavedCandidate with
+        {
+            Words = new[]
+            {
+                new SingingAlignmentBenchmarkContract.WordOnset("gloria", 1.05),
+                new SingingAlignmentBenchmarkContract.WordOnset("extra", 1.5),
+                new SingingAlignmentBenchmarkContract.WordOnset("santo", 2.05),
+                new SingingAlignmentBenchmarkContract.WordOnset("gloria", 3.05),
+                new SingingAlignmentBenchmarkContract.WordOnset("santo", 4.05)
+            }
+        };
+        var repeatedFirst = SingingAlignmentBenchmarkContract.Evaluate(repeatedTruth, repeatedCandidate);
+        var repeatedSecond = SingingAlignmentBenchmarkContract.Evaluate(repeatedTruth, repeatedCandidate);
+        Check(repeatedFirst.AlignedWords == 4 && repeatedFirst.ExtraWords == 1 &&
+              repeatedFirst.MissedWords == 0 && repeatedFirst.EndToEndDriftSeconds == repeatedSecond.EndToEndDriftSeconds,
+            "14K.2B mantém refrões repetidos com pareamento determinístico");
+
+        var tooLargeTruth = Enumerable.Range(0, 2001)
+            .Select(index => new SingingAlignmentBenchmarkContract.GroundTruthWord($"t{index}", index + 1))
+            .ToArray();
+        var tooLargeCandidate = interleavedCandidate with
+        {
+            DurationSeconds = 3000,
+            Words = Enumerable.Range(0, 2001)
+                .Select(index => new SingingAlignmentBenchmarkContract.WordOnset($"t{index}", index + 1))
+                .ToArray()
+        };
+        var limitedMetrics = SingingAlignmentBenchmarkContract.Evaluate(tooLargeTruth, tooLargeCandidate);
+        Check(limitedMetrics.EvaluationStatus == "insufficient" &&
+              limitedMetrics.ReasonCode == "sequence_alignment_limit_exceeded" &&
+              limitedMetrics.Coverage is null,
+            "14K.2B sinaliza limite de DP como insuficiente sem truncar ou inventar métricas");
+
         var abstained = SingingAlignmentBenchmarkContract.Evaluate(
             groundTruth, candidate with { Abstained = true, Words = Array.Empty<SingingAlignmentBenchmarkContract.WordOnset>() });
         Check(abstained.AlignedWords == 0 && abstained.Coverage == 0d &&

@@ -64,7 +64,9 @@ public static class SingingAlignmentBenchmarkContract
         double? MedianOnsetErrorSeconds,
         double? P95OnsetErrorSeconds,
         double? MaximumOnsetErrorSeconds,
-        double? EndToEndDriftSeconds);
+        double? EndToEndDriftSeconds,
+        string EvaluationStatus = "measured",
+        string? ReasonCode = null);
 
     public static Validation ValidateProfile(EngineProfile? profile)
     {
@@ -113,65 +115,127 @@ public static class SingingAlignmentBenchmarkContract
         return new Validation(true, result.Abstained ? "candidate_abstained" : "candidate_valid");
     }
 
+    private const long MaximumAlignmentCells = 4_000_000;
+
     public static Metrics Evaluate(
         IReadOnlyList<GroundTruthWord>? groundTruth,
         CandidateResult? candidate)
     {
         if (groundTruth is null || candidate is null)
-            return EmptyMetrics(0, 0, 0);
+            return EmptyMetrics(groundTruth?.Count ?? 0, 0, groundTruth?.Count ?? 0,
+                candidate?.Words?.Count ?? 0, "insufficient", "evaluation_input_missing");
+
         var validation = ValidateCandidate(candidate);
-        if (!validation.IsValid || groundTruth.Any(word => word is null ||
-            Blank(word.Token) || !double.IsFinite(word.OnsetSeconds) ||
-            word.OnsetSeconds < 0 || word.OnsetSeconds >= candidate.DurationSeconds) ||
-            groundTruth.Zip(groundTruth.Skip(1), (left, right) => right.OnsetSeconds >= left.OnsetSeconds).Any(valid => !valid))
-            return EmptyMetrics(groundTruth.Count, 0, groundTruth.Count);
+        if (!validation.IsValid)
+            return EmptyMetrics(groundTruth.Count, 0, groundTruth.Count,
+                candidate.Words?.Count ?? 0, "invalid", validation.ReasonCode);
+
+        if (groundTruth.Any(word => word is null || Blank(word.Token) ||
+                !double.IsFinite(word.OnsetSeconds) || word.OnsetSeconds < 0 ||
+                word.OnsetSeconds >= candidate.DurationSeconds) ||
+            groundTruth.Zip(groundTruth.Skip(1), (left, right) => right.OnsetSeconds >= left.OnsetSeconds)
+                .Any(valid => !valid))
+            return EmptyMetrics(groundTruth.Count, 0, groundTruth.Count,
+                candidate.Words.Count, "invalid", "ground_truth_invalid");
 
         if (candidate.Abstained)
             return new Metrics(groundTruth.Count, 0, groundTruth.Count, 0,
                 groundTruth.Count == 0 ? null : 0d,
                 null,
                 groundTruth.Count == 0 ? null : 1d,
-                null, null, null, null);
+                null, null, null, null, "measured", "candidate_abstained");
 
-        var errors = new List<double>();
-        var signedOffsets = new List<double>();
-        var aligned = 0;
-        var missed = 0;
-        var extra = 0;
-        var paired = Math.Min(groundTruth.Count, candidate.Words.Count);
-        for (var index = 0; index < paired; index++)
+        var expected = groundTruth.Count;
+        var predicted = candidate.Words.Count;
+        var cellCount = ((long)expected + 1) * ((long)predicted + 1);
+        if (cellCount > MaximumAlignmentCells)
+            return EmptyMetrics(expected, 0, expected, predicted,
+                "insufficient", "sequence_alignment_limit_exceeded");
+
+        var expectedTokens = groundTruth.Select(word => NormalizeToken(word.Token)).ToArray();
+        var candidateTokens = candidate.Words.Select(word => NormalizeToken(word.Token)).ToArray();
+        var costs = new int[expected + 1, predicted + 1];
+        for (var i = 0; i <= expected; i++) costs[i, 0] = i;
+        for (var j = 0; j <= predicted; j++) costs[0, j] = j;
+
+        for (var i = 1; i <= expected; i++)
         {
-            if (!string.Equals(NormalizeToken(groundTruth[index].Token),
-                    NormalizeToken(candidate.Words[index].Token), StringComparison.Ordinal))
+            for (var j = 1; j <= predicted; j++)
+            {
+                if (string.Equals(expectedTokens[i - 1], candidateTokens[j - 1], StringComparison.Ordinal))
+                {
+                    costs[i, j] = costs[i - 1, j - 1];
+                    continue;
+                }
+
+                // A lexical substitution is deliberately represented as one omission plus one extra.
+                // Ties prefer consuming the expected token first, making repeated-token alignment stable.
+                var omit = costs[i - 1, j] + 1;
+                var extra = costs[i, j - 1] + 1;
+                costs[i, j] = Math.Min(omit, extra);
+            }
+        }
+
+        var matches = new List<(int ExpectedIndex, int CandidateIndex)>();
+        var missed = 0;
+        var extras = 0;
+        var row = expected;
+        var column = predicted;
+        while (row > 0 || column > 0)
+        {
+            if (row > 0 && column > 0 &&
+                string.Equals(expectedTokens[row - 1], candidateTokens[column - 1], StringComparison.Ordinal) &&
+                costs[row, column] == costs[row - 1, column - 1])
+            {
+                matches.Add((row - 1, column - 1));
+                row--;
+                column--;
+            }
+            else if (row > 0 && costs[row, column] == costs[row - 1, column] + 1)
             {
                 missed++;
-                extra++;
-                continue;
+                row--;
             }
-            aligned++;
-            var signedOffset = candidate.Words[index].StartSeconds - groundTruth[index].OnsetSeconds;
+            else if (column > 0 && costs[row, column] == costs[row, column - 1] + 1)
+            {
+                extras++;
+                column--;
+            }
+            else
+            {
+                return EmptyMetrics(expected, 0, expected, predicted,
+                    "invalid", "sequence_alignment_backtrack_failed");
+            }
+        }
+
+        matches.Reverse();
+        var errors = new List<double>(matches.Count);
+        var signedOffsets = new List<double>(matches.Count);
+        foreach (var match in matches)
+        {
+            var signedOffset = candidate.Words[match.CandidateIndex].StartSeconds -
+                               groundTruth[match.ExpectedIndex].OnsetSeconds;
             signedOffsets.Add(signedOffset);
             errors.Add(Math.Abs(signedOffset));
         }
-        missed += groundTruth.Count - paired;
-        extra += candidate.Words.Count - paired;
 
-        var totalPredicted = candidate.Words.Count;
-        var totalExpected = groundTruth.Count;
         var orderedErrors = errors.OrderBy(value => value).ToArray();
         return new Metrics(
-            totalExpected, aligned, missed, extra,
-            totalExpected == 0 ? null : (double)aligned / totalExpected,
-            totalPredicted == 0 ? null : (double)extra / totalPredicted,
-            totalExpected == 0 ? null : (double)missed / totalExpected,
+            expected, matches.Count, missed, extras,
+            expected == 0 ? null : (double)matches.Count / expected,
+            predicted == 0 ? null : (double)extras / predicted,
+            expected == 0 ? null : (double)missed / expected,
             Median(orderedErrors),
             Percentile(orderedErrors, 0.95),
             orderedErrors.Length == 0 ? null : orderedErrors[^1],
-            signedOffsets.Count < 2 ? null : signedOffsets[^1] - signedOffsets[0]);
+            signedOffsets.Count < 2 ? null : signedOffsets[^1] - signedOffsets[0],
+            "measured", null);
     }
 
-    private static Metrics EmptyMetrics(int expected, int aligned, int missed) =>
-        new(expected, aligned, missed, 0, null, null, null, null, null, null, null);
+    private static Metrics EmptyMetrics(
+        int expected, int aligned, int missed, int extra,
+        string status, string reasonCode) =>
+        new(expected, aligned, missed, extra, null, null, null, null, null, null, null, status, reasonCode);
 
     private static double? Median(IReadOnlyList<double> sorted)
     {
