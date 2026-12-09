@@ -89,3 +89,33 @@ Esse fluxo de várias chamadas HTTP/Win32 + espera fixa antes de cada versículo
 - Pré-registro feito antes de qualquer código funcional.
 - Diagnóstico do fluxo estático concluído; implementação ainda não enviada.
 - Próxima ação: confirmar o helper de ativação/foreground e examinar a API e testes atuais; depois executar o menor patch de desempenho sem remover o fallback de segurança.
+
+## Atualização técnica — causa adicional do flash e foco (09/12/2026)
+
+### Helper de retorno de foco encontrado
+
+A chamada `BringToFrontAsync()` em `MainWindow.xaml.cs` é implementada em `MainWindow.QuickBible.cs` nas duas variantes. Após cada `ShowBibleVerseAsync`, agenda duas tentativas separadas por 300 ms e 800 ms. Cada tentativa:
+- chama `NativeWindows.SendToBack` para janelas com título Apresentação Rápida/Quick Presentation;
+- normaliza a janela Lyravoxen se minimizada;
+- modifica `Topmost` temporariamente e volta ao valor dependente de `_pinnedOnTop`;
+- chama `Activate()`;
+- chama `BibleSearchBox.Focus()`.
+
+Isso confirma disputa/reativação de foco repetida no caminho de cada versículo e é uma causa provável adicional do flash da barra. Não demonstra sozinho a causa exata da barra nas telas externas; requer teste com Holyrics aberto em dois monitores.
+
+### Fato adicional de permissão
+
+`HolyricsClient.RequiredActions` exige `GetCurrentQuickPresentation` e `CloseCurrentQuickPresentation`, além de `ShowVerse`, mesmo que o cliente esteja apenas enviando um versículo. `ShowBibleVerseAsync` então executa a limpeza em cada chamada. A primeira verificação HTTP, a segunda verificação HTTP, a enumeração Win32 e o atraso de 140 ms podem somar latência; as permissões parciais são atualmente tratadas como fallback para limpeza nativa.
+
+### Direção de correção por lotes
+
+- **B1 (foco):** remover ativação Topmost/Activate por tentativa a 300/800 ms de cada versículo; manter uma política de foco não intrusiva, sem alterar foco caso operador esteja digitando em outra área. A seleção e projeção da Bíblia continuam sem depender do foreground da janela principal.
+- **B2 (limpeza):** instrumentar cada fase de limpeza e envio; evitar a consulta HTTP duplicada e o delay fixo se a janela rápida já foi encerrada e não há janela nativa residual. Preservar fallback WM_CLOSE quando API não permite.
+- **B3 (reuso):** estudar fluxo de apresentação normal/quick session e ActionNext/Previous/GoToIndex apenas após confirmar comportamento da API instalada. Documentação pública lista navegação de apresentação atual e Quick Presentation separadamente; não comprova que `ShowVerse` possa ser atualizado in-place.
+- **B4 (taskbar):** inspecionar `HWND`, título, classe, PID, owner e estilo das janelas Holyrics em ambiente real. Não alterar estilos de janelas do Holyrics nem esconder globalmente a barra do Windows.
+
+Referências: Holyrics Features (versículos e Quick Presentation) https://holyrics.com.br/tips/features.html ; API-Server Presentation Control (ActionNext/Previous/GoToIndex e lifecycle) https://deepwiki.com/holyrics/API-Server/4.5-presentation-control ; Holyrics Actions (`presentation_next`, `presentation_previous`, `presentation_go_to_index`) https://github.com/holyrics/jslib/blob/main/doc/pt/HolyricsActions.md ; Microsoft SetForegroundWindow https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow .
+
+### Estado desta atualização
+
+Diagnóstico estático avançado concluído. Nenhuma alteração funcional dos lotes B/H enviada ainda. U4b segue concluído e CI dupla verde. Próximo patch deve ser pequeno, comum às duas variantes e com preservação dos layouts.
