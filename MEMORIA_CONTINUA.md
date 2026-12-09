@@ -6729,3 +6729,42 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 
 ### Próxima ação
 Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar CI nas variantes Principal e Equipe, inspecionar logs e artefatos. Em seguida, priorizar a integração do produtor de alinhamento acústico real ao estado remoto e preparar corpus de teste autorizado; não declarar sincronização pronta sem validação acústica e de projeção.
+
+
+## CHECKPOINT DE RETOMADA — 09/12/2026 — lote 13C e próximo ciclo acústico
+
+### Entendimento corrigido do pedido
+- “Dark Web” significa a rede Dark Web, não modo/tema escuro ou claro. Não converter esse pedido em requisito visual. A cobrança do usuário é por resultados funcionais depois de três oportunidades sem validação prática satisfatória.
+
+### Estado GitHub confirmado nesta sessão
+- Branch de checkpoint: `feature/ai-sync-batch-13c-current-session-guard`; não tocar `main`, não fazer merge.
+- Correção enviada para a falha de compilação 13C: commit `0fbe6d9339e82dba6fc7d84ea3f7681a02a09220`, arquivo `src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs`. A variável `isCurrentLocalAudio` foi movida para antes do primeiro uso, resolvendo o CS0841 observado no build anterior.
+- Execução CI #3263 / run ID `48235308774`: `cloud-worker-tests` SUCCESS. Na última consulta, job `build` estava IN_PROGRESS, etapa `Build` em execução; ainda não declarar CI completa nem artefatos até estado terminal SUCCESS e confirmação dos três artefatos.
+- Execução anterior #3262 / `48234455798`: cloud SUCCESS, build FAILURE por CS0841; #3261 / `48234450900` cancelada.
+- Run #3232 / `48233809813` (11C-07B) anteriormente completou cloud e build SUCCESS e publicou três artefatos Equipe. Isso é recuperação de build, não aceite acústico.
+- Runs consultadas com cloud + build SUCCESS: #3233 (09A), #3234 (09B), #3251 (11B), #3256 (11A), #3258 (12B), #3260 (13A), #3241 (10A) e #3242 (10B). #3257 (12A) e #3259 (12C) tinham cloud SUCCESS, build ainda não terminal no snapshot. Revalidar estados antes de usar como completos.
+- Arquivos de continuidade já atualizados nesta branch antes da correção de código: `RETOMADA_ATUAL.md` commit `c07c257`; `MEMORIA_CONTINUA.md` commit `4415acc`. Este checkpoint adiciona o estado final e comando de retomada.
+
+### Diagnóstico técnico central — não confundir CI com sincronização musical
+- WhisperX existe, mas o caminho observado o chama no contexto de salvar rascunho de sincronização; os resultados ficam em revisão. Isso não prova transferência de tempos de referência vocal para playback instrumental.
+- `AutonomousAlignmentOrchestrator` e contratos de evidência existem, mas os testes inspecionados usam adaptadores simulados (`TestAlignmentEngineAdapter`). Não foi demonstrada conexão de adaptadores neurais reais de produção.
+- `LocalAudioFingerprintService` e `ArrangementFeatureComparer` produzem evidência de descoberta/ranking de arranjo, expressamente não suficiente para validar ou aplicar word timings.
+- `VocalAlignmentComparisonService` é diagnóstico de timelines já existentes; não alinha áudio, não altera cues e não aprova resultado.
+- Separação vocal: `VocalStemManifestValidator` valida contrato/arquivos, mas o documento `docs/D1_VOCAL_SEPARATION_ARCHITECTURE.md` confirma que não há modelo neural provisionado/chamado nem stems consumidos pelo fluxo de sincronismo. Demucs/UVR permanecem candidatos sujeitos à licença dos pesos; não baixar/distribuir pesos sem validação.
+- O protocolo de avaliação prevê três gravações autorizadas, anotações humanas independentes e métricas temporais. Os áudios não estão no GitHub e precisam ser fornecidos por fonte autorizada antes de alegar teste acústico real.
+
+### Próximos lotes propostos — ainda NÃO executados
+1. **14A — adaptador real de alinhamento:** localizar interface/contratos existentes e ligar motor real de alinhamento cantado PT-BR, sem adaptador fake em produção; fixar proveniência, licença, hashes e cancelamento.
+2. **14B — referência vocal → playback instrumental:** mapear subsequência/eventos musicais, tolerar transposição/andamento/intro/outro, recalibrar onsets no instrumental e abster-se se a correspondência for ambígua.
+3. **14C — separação vocal experimental:** integrar worker isolado e stems somente após licença/proveniência explícita dos pesos; original intacto, CPU fallback e limites de memória.
+4. **14D — produtor remoto/Ao Vivo:** publicar status do produtor real, não inferido; manter sessão atual e stale guard, não liberar projeção sem evidência validada.
+5. **14E — avaliação real:** três gravações autorizadas, duas anotações independentes, adjudicação, mediana/P95/máximo/drift, cobertura, palavras perdidas/duplicadas, intro/interlúdio/refrão/final; teste de projeção no app e remoto.
+6. **14F — portagem seletiva:** depois de validar Equipe, portar somente deltas aprovados para `feature/ai-sync-original-left`, com CI independente. Preservar os dois layouts.
+
+### Critério de aceite
+- Build SUCCESS + três artefatos são necessários para release, mas NÃO são prova de sincronização.
+- Aceite acústico somente com corpus autorizado e resultado reproduzível, comparado com anotação humana independente e teste real de projeção. Não elevar o score histórico 92/100 antes disso.
+- Não alterar XAML/layout, player, projeção ativa, sync manual/fallback, Android ou `main` sem lote explícito e regressões correspondentes.
+
+### COMANDO DE RETOMADA PARA NOVA CONVERSA
+“Retome o Lyravoxen exatamente do checkpoint GitHub de 09/12/2026. Primeiro leia AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e docs/SYNC_INTELLIGENCE_REQUIREMENTS_AND_LOTOS_2026-12-09.md na branch feature/ai-sync-batch-13c-current-session-guard. Verifique o estado terminal do CI #3263 (run 48235308774) e seus três artefatos. Não reinicie lotes concluídos, não toque main, não faça merge. Corrija somente falhas comprovadas. Depois avance os lotes 14A–14E para conectar alinhador real, mapear referência vocal para playback instrumental e validar com corpus autorizado. Não use adaptadores simulados como prova de produção, não declare sincronização funcional sem teste acústico real e projeção, e preserve os layouts Equipe/Principal. Ao aprovar Equipe, porte seletivamente para feature/ai-sync-original-left e rode CI própria.”
