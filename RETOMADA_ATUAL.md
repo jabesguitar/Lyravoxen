@@ -3928,3 +3928,16 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - Baseline não mudou: WhisperX legado opcional/offline, rota ativa, NeedsReview, engines, player, cues, projeção, sync manual, fallback, remoto, Principal/Equipe e Dark/Light intactos. Sem main, sem Android, sem merge.
 - Próxima ação: validar #3272; depois 14B.1 contrato de mapa vocal→instrumental com fonte vocal e playback como gravações distintas, anchors musicais e mapa monotônico com gaps/ocorrências e abstention; sem timestamps crus ou alinhamento linear por duração.
 - Score acústico permanece sem atualização; 92/100 é legado não revalidado. Nenhuma CI/fixture é validação musical real.
+
+
+
+## 09/12/2026 — Correção de CI #3272 e nova validação #3273
+- CI #3272 / run 48305207122 (SHA d59d6556a3aed3b8e24577a1d9b3ab8b13b60f1b) terminou FAILURE em Test offline media service; build foi SKIPPED. Logs exatos: Program.cs continha referências residuais a WhisperXIndependentTrustPolicy/WhisperXTrustPolicy (CS0103/CS0246) após a retirada deliberada da proposta de trust policy sem raiz externa. Não foi falha do validador 14A.1 nem da integração opt-in.
+- Corrigido somente tests/Lyravoxen.OfflineTests/Program.cs, removendo o bloco residual de 2.346 caracteres. Commit: 4b385b3bd1fa6586aae6180928c2ab21740de319.
+- CI #3273 / run 48305478796 foi iniciada no SHA exato 4b385b3. No último check: cloud-worker-tests IN_PROGRESS, job 148308649496, passo Test offline media service IN_PROGRESS; passos anteriores de continuidade e setup .NET SUCCESS. Ainda sem resultado terminal.
+- 14A.2 continua BLOQUEADO para provider de produção até haver raiz criptográfica independente provisionada e ligada a consumidor real. A proposta in-code foi removida e não deve ser ressuscitada sem raiz real.
+- 14A.3 permanece no branch como método opt-in TryValidateAttestedOfflineManifest em WhisperXSetupService, preservando IsValidOfflineManifest legado. Seus testes cobrem manifesto legado aceito no caminho antigo, legado recusado como atestação e manifesto com hash/model worker completo aceito. Aguardando #3273 para validação.
+- 14A.1 (integridade local) continua validada na Equipe #3265 e Principal #3266. Não é autenticidade independente nem prova acústica.
+- Diff corretivo: somente OfflineTests/Program.cs. Sem engines, setup legado, player, UI/layout, manual sync, fallback, projeção, remoto, Android ou main.
+- Próxima ação: aguardar resultado terminal de #3273; ler log se falhar. Se SUCCESS, encerrar 14A.3 como integração opt-in de infraestrutura e avançar para 14B.1 (contratos de mapa vocal→instrumental) antes de 14B.2.
+- Score acústico não atualizado; 92/100 permanece legado não revalidado. CI, testes sintéticos ou build não são aceite acústico.
