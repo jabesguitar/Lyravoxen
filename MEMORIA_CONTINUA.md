@@ -1,3 +1,11 @@
+## CI checkpoint 09/12/2026 — recuperação parcial
+- 07B run #3232 / 48233809813: cloud e build Windows SUCCESS; três artefatos Equipe publicados (Windows x64, portátil ZIP, instalador).
+- 09A #3233 e 09B #3234: cloud SUCCESS; build Windows ainda em andamento.
+- 11B #3251 e 11A #3256: cloud SUCCESS; build Windows em andamento.
+- 10A #3241, 10B #3242, 12A #3257, 12B #3258, 12C #3259, 13A #3260, 13C #3261/#3262: execução em andamento na última consulta.
+- Somente 07B pode ser considerado CI+build concluído. O progresso funcional musical continua 92/100 sem alteração; ainda falta teste acústico real.
+- As reclamações do usuário e requisitos obrigatórios estão preservados no checkpoint de RETOMADA_ATUAL.md: três ciclos de retrabalho, manter dark, compatibilidade ampla, preservar Principal/Equipe, não tocar main, não reiniciar o projeto, não afirmar sucesso sem evidência.
+
 ## 09/12/2026 — CI update: lote 07B recuperado com artefatos
 
 - Run #3232 / 48233809813 / branch feature/ai-sync-batch-11c-07b: cloud-worker-tests SUCCESS e Windows build SUCCESS. Os três artefatos Equipe foram publicados: Lyravoxen-Equipe-Windows-x64 (88,238,206 bytes; artifact 16252400866), Lyravoxen-Equipe-Windows-x64-portable (88,234,466 bytes; artifact 16252365950) e Lyravoxen-Equipe-Installer-Windows-x64 (62,703,629 bytes; artifact 16251747512).
