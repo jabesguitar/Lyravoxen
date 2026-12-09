@@ -145,22 +145,19 @@ public static class ArrangementSubsequenceMatcher
         var currentCost = new double[m + 1];
         var previousLength = new int[m + 1];
         var currentLength = new int[m + 1];
-        var previousStart = Enumerable.Repeat(-1, m + 1).ToArray();
-        var currentStart = new int[m + 1];
         // A byte per cell is enough for the predecessor: 1 diagonal, 2 vertical,
         // 3 horizontal, 0 unreachable. The caller has already bounded the matrix size.
         var predecessors = new byte[n + 1, m + 1];
 
-        // Semi-global start: any playback frame may be the first aligned frame.
+        // Semi-global start: the first reference frame may align to any playback frame.
+        // A fixed start penalty is not used; candidate boundaries are reconstructed from the path.
         Array.Fill(previousCost, 0d);
-        for (var j = 0; j <= m; j++) previousStart[j] = Math.Max(0, j - 1);
 
         for (var i = 1; i <= n; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             currentCost[0] = double.PositiveInfinity;
             currentLength[0] = 0;
-            currentStart[0] = -1;
 
             for (var j = 1; j <= m; j++)
             {
@@ -169,7 +166,6 @@ public static class ArrangementSubsequenceMatcher
                 // Diagonal consumes one frame from each recording.
                 var bestCost = previousCost[j - 1];
                 var bestLength = previousLength[j - 1];
-                var bestStart = previousStart[j - 1];
                 byte direction = 1;
 
                 // Vertical and horizontal paths allow moderate tempo differences.
@@ -178,14 +174,12 @@ public static class ArrangementSubsequenceMatcher
                 {
                     bestCost = previousCost[j];
                     bestLength = previousLength[j];
-                    bestStart = previousStart[j];
                     direction = 2;
                 }
                 if (currentCost[j - 1] < bestCost)
                 {
                     bestCost = currentCost[j - 1];
                     bestLength = currentLength[j - 1];
-                    bestStart = currentStart[j - 1];
                     direction = 3;
                 }
 
@@ -194,13 +188,11 @@ public static class ArrangementSubsequenceMatcher
                 {
                     currentCost[j] = double.PositiveInfinity;
                     currentLength[j] = 0;
-                    currentStart[j] = -1;
                     continue;
                 }
 
                 currentCost[j] = bestCost + local;
                 currentLength[j] = bestLength + 1;
-                currentStart[j] = bestStart >= 0 ? bestStart : Math.Max(0, j - 1);
                 predecessors[i, j] = direction;
             }
 
@@ -217,8 +209,6 @@ public static class ArrangementSubsequenceMatcher
                 continue;
             var score = 1d - previousCost[end] / pathLength;
             if (score < 0) continue;
-            var start = previousStart[end];
-            if (start < 0 || start >= end) continue;
             var path = Reconstruct(predecessors, n, end);
             if (path.Count < options.MinimumPathFrames ||
                 path.Count == 0 ||
@@ -227,8 +217,9 @@ public static class ArrangementSubsequenceMatcher
                 continue;
             var coveredReferenceFrames = path.Select(point => point.ReferenceIndex).Distinct().Count();
             if (coveredReferenceFrames != n) continue;
+            var start = path[0].PlaybackIndex;
             var candidate = new Candidate(
-                Math.Clamp(score, 0, 1), shift, path[0].PlaybackIndex,
+                Math.Clamp(score, 0, 1), shift, start,
                 path[^1].PlaybackIndex, path.Count, path);
             if (best is null || candidate.Score > best.Score)
                 best = candidate;
