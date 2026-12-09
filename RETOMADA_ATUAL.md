@@ -3491,3 +3491,10 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Correção limitada a `ArrangementCandidateRankerTests.cs`; sem alteração de produção, XAML, player, projeção, sincronização manual ou fallback.
 - O ambiente local desta sessão não possui .NET SDK; a execução final depende da próxima CI Windows. Não declarar 04.1b concluído antes dela.
 - Próxima ação: executar CI no SHA de correção; se passar, registrar o resultado e iniciar 04.2. A falha anterior não foi escondida nem contada como sucesso.
+
+
+## Continuidade — Lote 05 (09/12/2026)
+- Branch paralela: `feature/ai-sync-batch-05`.
+- Commit: `1824f2bb5cf8f9770403c08fe45876ae385a15ab`.
+- Implementado contrato isolado de proveniência/licença para referência de letra e vocal, com testes automatizados. Ainda sem CI confirmado e sem integração com UI ou coleta de fontes.
+- Manter branch separada para permitir compilação simultânea; não mesclar em main.
