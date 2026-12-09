@@ -3657,3 +3657,24 @@ Consultar os novos runs disparados pelos commits listados acima; inspecionar log
 
 ### Próxima ação
 Consultar #3212/#3213/#3214 até resultado terminal + três artefatos x64/portable/installer; consultar #3228/#3230 e, se falharem, ler logs da etapa exata. Depois de 10A/10B verdes, continuar lote 11A para conectar o produtor real do orquestrador ao PublishRemoteAiSyncStatus. O teste físico no celular segue obrigatório e pendente.
+
+
+## 09/12/2026 — Fechamento CI timeline + correção de sintaxe Python nos lotes 10A/10B
+
+### Resultados terminal confirmados
+- #3214 / run 48232991374 / branch feature/ai-sync-batch-07b / SHA c246cd3906c441395c45bb1ab2baadc59a90c0df: COMPLETED / SUCCESS. Cloud e Windows build SUCCESS; teste `Test cue timeline` SUCCESS; três artefatos publicados:
+  - x64 ID 16250727160;
+  - portable ZIP ID 16251306107;
+  - installer ID 16251426363.
+- #3213 / run 48232987023 / branch feature/ai-sync-batch-09a / SHA 2430433cbeea854d1e1bf0dfb09398891915b3ef: COMPLETED / SUCCESS; cloud e Windows SUCCESS; artefatos x64 16251486303, portable 16250599852, installer 16250179670.
+- #3212 / run 48232982309 / branch feature/ai-sync-batch-09b / SHA 42562d188581872f163c2967c096e7b7948b69cf: cloud SUCCESS, Windows completou a geração dos três artefatos x64 16251376047, portable 16251820094 e installer 16251006706; no último snapshot job estava em cleanup pós-build, run ainda IN_PROGRESS. Confirmar conclusão terminal.
+- Esses resultados confirmam a correção NETSDK1022 nos três branches. Build/CI não é prova de sincronismo musical acústico.
+
+### 10A/10B — novo erro de sintaxe e correção enviada
+- #3228 (10A) e #3230 (10B) falharam em `tests/ai_layout_parity.py` por `SyntaxError: unexpected character after line continuation character`, causado por escapes duplos na assertion do atributo onclick. O Playwright de #3222 já havia confirmado que os asserts móveis antigos estavam obsoletos (216 ok, 2 falhas: exigiam aba IA/aiopen em vez de Sincronização/syncstatus).
+- A linha agora usa literal Python válido: `'onclick="act(\'syncstatus\')"',` nas duas branches. Commits:
+  - 10A `e2ee619304eb89ee4a954a3e8cb16cd248a036c2`, run #3235 / 48233864391;
+  - 10B `3cc64d834de9c55ee78e2aa8d316f77df40e985e`, run #3236 / 48233870312.
+- Ambos em execução quando consultados; o cloud-worker ainda executava Test offline media service e sem falhas no snapshot.
+- Não enviar mais commits em 10A/10B até #3235/#3236 concluírem, pois concurrency `cancel-in-progress: true` encerra runs anteriores na mesma branch.
+- Nenhum código de produção alterado; as correções foram nos testes de paridade. IA geral permanece separada da aba móvel de Sincronização.
