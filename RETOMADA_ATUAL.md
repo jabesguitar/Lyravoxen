@@ -3265,3 +3265,7 @@ Preservar layout específico da branch; não tocar `main`, player, projeção, c
 
 ## Atualização ativa — 08/12/2026
 HEAD da branch: `defa721235c65c1ae3a64e4e9f64f4509e1e2bf5`. Os runs #3160/#3161 estão em validação após correção do upload portátil. Continuar automaticamente pela última execução; não reiniciar N8.3/N9.1.
+
+
+## Ponto ativo de retomada — 08/12/2026
+Branch `feature/ai-sync-equipe-right`, HEAD documental `cf8a2556938b05a86310ab28eaeb651ca4da4908`. #3160 cloud SUCCESS e build Windows em andamento (executado SHA defa721). #3161 cloud SUCCESS e build Windows em andamento (SHA 84f7077). Próximo: aguardar ambos, confirmar 3 artefatos por variante, continuar N8.4/N8.5/N9.3/N10 conforme gates.

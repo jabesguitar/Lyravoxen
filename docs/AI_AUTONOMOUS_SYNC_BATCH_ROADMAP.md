@@ -620,3 +620,13 @@ O usuário vai enviar apenas a última compilação/execução do GitHub Actions
 - Somente branches `feature/ai-sync-equipe-right` e `feature/ai-sync-original-left`; não tocar `main` nem fazer merge.
 - Não alterar XAML, geometria de layout, controle remoto, player, projeção, sincronismo manual, biblioteca, engine ativa ou fallback.
 - Commits sequenciais em cada branch; `cancel-in-progress: true` cancela runs anteriores da mesma branch.
+
+
+## 08/12/2026 — Lotes N9.2/N9.3 e gate de artefatos
+- N9.2: `AlignmentRecoveryShadowCoordinator` liga diagnostics/planner/executor de forma shadow-only, validando SHA-256 de áudio e letra, candidate/engine/model/language/duração e imutabilidade das cues. Commits de código: `3a6eb3b` (Equipe) e `386a48c` (Principal); System.IO corrigido em `ebf1c53` na Equipe.
+- N9.3: relatório de benchmark inclui WER/CER, substituições, P95/máximo de desvio temporal; testes atuais usam fixture sintética e não provam precisão musical.
+- Packaging: workflows dinâmicos em `ba2c377` (Equipe) e `56a00d3` (Principal); nome do instalador Principal explícito. Correção do upload portable via contexto de expressão e verificador final dos três artefatos em `defa721` (Equipe) e `84f7077` (Principal).
+- #3158 / 48207593937 terminou SUCCESS, mas API mostrou apenas x64 + installer; portable estava ausente por caminho incorreto no uploader. #3157 / 48207073721 concluiu jobs SUCCESS, mas artefatos estavam com nome Equipe e installer ausente. Ambos os defeitos foram corrigidos.
+- #3160 / 48208429054 (Equipe, SHA de execução defa721) cloud SUCCESS; build Windows em andamento. #3161 / 48208451736 (Principal, SHA 84f7077) cloud SUCCESS; build Windows em andamento. Consultar inventário após terminal SUCCESS e exigir três nomes por variante.
+- Bloqueios: N8.4 lock transitive Python/hashes e manifest confiável pendentes; N8.5 teste Qwen3-ASR cantado PT-BR depende de áudio autorizado; N10 holdout/provider real pendente; N8.6/N8.7 pesos/separador não aprovados. Score musical permanece 92/100.
+- Proteções: não tocar main, layouts/XAML, player, projeção, cues ativas, biblioteca, sync manual ou fallback. CI/fixtures não aumentam score.
