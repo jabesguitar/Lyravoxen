@@ -15,7 +15,13 @@ MusicalAnchor PlaybackAnchor(string id, double time, string occurrence = "chorus
     new(id, time, section, occurrence, "lead", "bar-downbeat");
 AnchorCorrespondence Pair(string vId, double vTime, string pId, double pTime,
     string occurrence = "chorus-01", string section = "chorus") =>
-    new(VocalAnchor(vId, vTime, occurrence, section), PlaybackAnchor(pId, pTime, occurrence, section),
+    PairWithIdentity(vId, vTime, pId, pTime, occurrence, section, occurrence, section);
+AnchorCorrespondence PairWithIdentity(
+    string vId, double vTime, string pId, double pTime,
+    string vocalOccurrence, string vocalSection,
+    string playbackOccurrence, string playbackSection) =>
+    new(VocalAnchor(vId, vTime, vocalOccurrence, vocalSection),
+        PlaybackAnchor(pId, pTime, playbackOccurrence, playbackSection),
         "manual-audited-anchor", "evidence-set-01");
 var vocalMapBundle = new VocalToInstrumentalMapBundle(
     1, vocalMapVocal, vocalMapPlayback,
@@ -139,7 +145,10 @@ var crossOccurrence = vocalMapBundle with
 {
     Anchors = new[]
     {
-        Pair("v1", 40, "p1", 30, "chorus-01"),
+        // A single correspondence must never pair vocal occurrence 01 with playback occurrence 02.
+        PairWithIdentity("v1", 40, "p1", 30,
+            vocalOccurrence: "chorus-01", vocalSection: "chorus",
+            playbackOccurrence: "chorus-02", playbackSection: "chorus"),
         Pair("v2", 50, "p2", 40, "chorus-02")
     }
 };
