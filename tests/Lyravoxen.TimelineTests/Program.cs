@@ -5,6 +5,7 @@ ArrangementCandidateRankerTests.Run();
 ArrangementSubsequenceMatcherTests.Run();
 SingingAlignerBenchmarkGateTests.Run();
 AiSyncProgressTrackerTests.Run();
+AuthorizedCorpusGateTests.Run();
 
 static void Check(bool condition, string name)
 {

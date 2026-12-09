@@ -12,6 +12,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementFeatureComparer.cs" Link="ArrangementFeatureComparer.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementCandidateRanker.cs" Link="ArrangementCandidateRanker.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementSubsequenceMatcher.cs" Link="ArrangementSubsequenceMatcher.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AuthorizedCorpusGate.cs" Link="AuthorizedCorpusGate.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SingingAlignerBenchmarkGate.cs" Link="SingingAlignerBenchmarkGate.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiSyncProgressTracker.cs" Link="AiSyncProgressTracker.cs" />
     <Compile Include="AiSyncProgressTrackerTests.cs" />
