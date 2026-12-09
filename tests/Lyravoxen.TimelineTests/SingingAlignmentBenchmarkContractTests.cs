@@ -64,8 +64,9 @@ public static class SingingAlignmentBenchmarkContractTests
             "14C calcula cobertura e omissões sem fabricar palavras");
         Check(Math.Abs(metrics.MedianOnsetErrorSeconds!.Value - 0.11) < 1e-9 &&
               Math.Abs(metrics.P95OnsetErrorSeconds!.Value - 0.12) < 1e-9 &&
-              Math.Abs(metrics.MaximumOnsetErrorSeconds!.Value - 0.12) < 1e-9,
-            "14C calcula mediana, P95 e máximo dos erros de onset");
+              Math.Abs(metrics.MaximumOnsetErrorSeconds!.Value - 0.12) < 1e-9 &&
+              Math.Abs(metrics.EndToEndDriftSeconds!.Value - 0.02) < 1e-9,
+            "14K.2 calcula mediana, P95, máximo e deriva entre primeiro e último offset assinado");
         Check(metrics.FalseNegativeRate == 1d / 3d &&
               metrics.FalsePositiveRate == 0d,
             "14C separa falsos negativos de falsos positivos");
@@ -133,7 +134,7 @@ public static class SingingAlignmentBenchmarkContractTests
         var abstained = SingingAlignmentBenchmarkContract.Evaluate(
             groundTruth, candidate with { Abstained = true, Words = Array.Empty<SingingAlignmentBenchmarkContract.WordOnset>() });
         Check(abstained.AlignedWords == 0 && abstained.Coverage == 0d &&
-              abstained.MedianOnsetErrorSeconds is null,
+              abstained.MedianOnsetErrorSeconds is null && abstained.EndToEndDriftSeconds is null,
             "14C registra abstenção sem inventar erro temporal");
     }
 

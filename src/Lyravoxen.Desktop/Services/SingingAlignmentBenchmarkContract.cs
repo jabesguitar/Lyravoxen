@@ -63,7 +63,8 @@ public static class SingingAlignmentBenchmarkContract
         double? FalseNegativeRate,
         double? MedianOnsetErrorSeconds,
         double? P95OnsetErrorSeconds,
-        double? MaximumOnsetErrorSeconds);
+        double? MaximumOnsetErrorSeconds,
+        double? EndToEndDriftSeconds);
 
     public static Validation ValidateProfile(EngineProfile? profile)
     {
@@ -130,9 +131,10 @@ public static class SingingAlignmentBenchmarkContract
                 groundTruth.Count == 0 ? null : 0d,
                 null,
                 groundTruth.Count == 0 ? null : 1d,
-                null, null, null);
+                null, null, null, null);
 
         var errors = new List<double>();
+        var signedOffsets = new List<double>();
         var aligned = 0;
         var missed = 0;
         var extra = 0;
@@ -147,7 +149,9 @@ public static class SingingAlignmentBenchmarkContract
                 continue;
             }
             aligned++;
-            errors.Add(Math.Abs(groundTruth[index].OnsetSeconds - candidate.Words[index].StartSeconds));
+            var signedOffset = candidate.Words[index].StartSeconds - groundTruth[index].OnsetSeconds;
+            signedOffsets.Add(signedOffset);
+            errors.Add(Math.Abs(signedOffset));
         }
         missed += groundTruth.Count - paired;
         extra += candidate.Words.Count - paired;
@@ -162,11 +166,12 @@ public static class SingingAlignmentBenchmarkContract
             totalExpected == 0 ? null : (double)missed / totalExpected,
             Median(orderedErrors),
             Percentile(orderedErrors, 0.95),
-            orderedErrors.Length == 0 ? null : orderedErrors[^1]);
+            orderedErrors.Length == 0 ? null : orderedErrors[^1],
+            signedOffsets.Count < 2 ? null : signedOffsets[^1] - signedOffsets[0]);
     }
 
     private static Metrics EmptyMetrics(int expected, int aligned, int missed) =>
-        new(expected, aligned, missed, 0, null, null, null, null, null, null);
+        new(expected, aligned, missed, 0, null, null, null, null, null, null, null);
 
     private static double? Median(IReadOnlyList<double> sorted)
     {
