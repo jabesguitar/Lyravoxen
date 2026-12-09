@@ -300,3 +300,16 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - 14A.2 status: implementação do gate fail-closed pronta para CI; sem trust root/allowlist provisionados em produção, então nenhuma engine é declarada confiável.
 - 14A.3 status: implementação opt-in pronta para CI; compatibilidade legada testada no código, mas ainda não validada por CI terminal.
 - Próxima ação: consultar HEAD e workflows; confirmar CI SUCCESS do SHA final ou diagnosticar/corrigir somente logs de falha. Em seguida, seguir para 14B.1 (contrato temporal vocal→instrumental), sem inferir timing por similaridade grosseira.
+
+
+
+## 09/12/2026 — Revisão corretiva do 14A.2 e estado CI #3272
+- A primeira implementação 14A.2 (commits b437b56 e 1683e8e) adicionou allowlist local fail-closed, mas revisão constatou que não havia raiz externa provisionada nem consumidor operacional no orquestrador. Para não deixar um mecanismo de aparência de confiança sem raiz real, foi removida a política e seus testes.
+- Commits de retirada: b853593f8831a2262eb1c932747b922c0f453634 (remove política de trust não conectada); d59d6556a3aed3b8e24577a1d9b3ab8b13b60f1b (remove testes correspondentes). A atestação local 14A.1 e a integração opt-in 14A.3 foram preservadas.
+- 14A.2 fica BLOQUEADO para provider de produção até que uma raiz criptográfica independente seja provisionada (chave pública/assinatura verificável ou allowlist revisada, externa à configuração do adapter) e integrada ao consumidor real. Não inventar assinatura nem declarar allowlist configurada.
+- 14A.3 ainda está no branch HEAD e inclui TryValidateAttestedOfflineManifest opt-in e testes de compatibilidade: manifesto legado passa no validador antigo; manifesto legado sem fingerprints não obtém atestação; manifesto com hashes corretos passa no caminho novo. A CI #3268 foi cancelada porque pushes posteriores acionaram cancel-in-progress; seus jobs cloud/build aparecem CANCELLED, não é falha do código e não valida o HEAD.
+- Novo workflow #3272 / run 48305207122 foi criado para SHA d59d6556a3aed3b8e24577a1d9b3ab8b13b60f1b. No último check, cloud-worker-tests IN_PROGRESS (job 148307716974); build ainda não havia concluído. Aguardar status terminal e logs. Não declarar 14A.3 concluído até CI SUCCESS no SHA exato.
+- O ciclo deve separar três estados: (a) integridade local de payload 14A.1 = implementada Equipe/Principal; (b) integração opt-in 14A.3 = código enviado, aguardando CI; (c) trust provider independente 14A.2 = bloqueado por ausência de raiz externa.
+- Baseline não mudou: WhisperX legado opcional/offline, rota ativa, NeedsReview, engines, player, cues, projeção, sync manual, fallback, remoto, Principal/Equipe e Dark/Light intactos. Sem main, sem Android, sem merge.
+- Próxima ação: validar #3272; depois 14B.1 contrato de mapa vocal→instrumental com fonte vocal e playback como gravações distintas, anchors musicais e mapa monotônico com gaps/ocorrências e abstention; sem timestamps crus ou alinhamento linear por duração.
+- Score acústico permanece sem atualização; 92/100 é legado não revalidado. Nenhuma CI/fixture é validação musical real.
