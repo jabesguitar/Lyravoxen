@@ -7478,3 +7478,7 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 ## 09/12/2026 — Correção 14G.2 enviada / CI #3318
 - Correção 14G.2: commit `6f3e2d1cc4ff1e590c9a066c3ff2707b4c95d074`; atualiza `tests/ai_layout_parity.py` para validar a extração do renderer `renderRemoteSyncStatus`, estado candidato e bloqueio de projeção. CI #3318 / run `48356268598` em andamento.
 - Auditoria de pipeline 14G.3: MainWindow.AiStudioWorkspace, MainWindow.AiPreparationIntegration, AiPreparationCoordinator e AutonomousAlignmentOrchestrator não instanciam Session incremental. Não há produtor real identificado; não fabricar sessão para forçar integração.
+
+
+## 09/12/2026 — Ajuste da assertion mobile 14G.2
+- CI #3318: AI layout parity passou; mobile Playwright teve 220 PASS e 1 FAIL por assertion estática que procurava literal `candidate_requires_human_review` no HTML. O status code é dado do snapshot, não texto hardcoded; corrigir para procurar `candidate_review` e descrição humana, mantendo as verificações de runtime.
