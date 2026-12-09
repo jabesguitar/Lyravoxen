@@ -3841,3 +3841,5 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - Nenhuma engine, layout, player, projeção, sync manual/fallback, Android ou main foi alterado. Nenhum lote 14 foi declarado concluído.
 
 - Complemento da auditoria #14A: commit `35e5d6b6b6ca6f8f15e5ae3c4ef5140bc7c8eff4`. Não há trust providers de produção no src; os providers são somente fixtures de teste. `TechnologyEngineRegistry` é metadata-only; `WhisperXSetupService` ignora hash/count/bytes do manifesto e o hash do worker; fingerprint musical de 48 segmentos é candidate-only e insuficiente para transferência de cues. 14A/14B continuam bloqueados até esses fundamentos e um produtor real.
+
+- Pré-registro 14A.1: implementar atestação local de integridade WhisperX (hash agregado do modelo + contagem/bytes + hash do worker align.py), com teste de alteração/tampering. Escopo aditivo, sem substituir rota atual, sem alterar UI/layout/player/Android. CI verde não conta como sincronização validada. Plano completo no documento SYNC_INTELLIGENCE_REQUIREMENTS_AND_LOTOS_2026-12-09.md.
