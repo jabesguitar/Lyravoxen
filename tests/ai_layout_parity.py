@@ -231,3 +231,7 @@ require("src/Lyravoxen.Desktop/MainWindow.Requests.cs",
         "BuildRequestsRenderFingerprint", "_requestsRenderedFingerprint",
         "FindVisualChildByRequestTag", "_requestsRefreshQueuedAgain",
         "DispatcherPriority.Loaded", "RebuildRequestsWindowContent")
+
+require("tests/Lyravoxen.TimelineTests/HardwareCapabilityServiceTests.cs",
+        "HardwareCapabilityService.GetLocalProfile()", "profile.Avx2 && !profile.Avx",
+        "GetStorageSnapshot(Path.GetTempPath())", "CPU sem AVX");
