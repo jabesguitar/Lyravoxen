@@ -161,3 +161,13 @@ Continuar pelo Lote 04 apenas após registrar o pré-lote em `RETOMADA_ATUAL.md`
 - Revisão estática do scheduler identificou pendência antes de aprovar: lote atual agrupa contagem de linhas sem impor fronteiras de SectionId/OccurrenceIndex. Próximo ajuste deve impedir que bloco avance para seção/ocorrência seguinte e acrescentar teste de refrão repetido. Não fazer novo push enquanto #3180 estiver ativo para evitar cancel-in-progress; fazer correção consolidada depois do término/diagnóstico.
 - Não editados MainWindow, XAML, PlayerIdentity, LiveAudioTranscriptionService, AutoSyncPlanner, Holyrics ou perfil ativo. Sincronismo manual e fallback permanecem inalterados. Score acústico oficial continua 92/100.
 - Próxima ação após CI #3180: (1) fechar/ler resultado cloud e build; (2) patch único para seção/ocorrência no scheduler e teste; (3) CI novo; (4) depois definir portagem seletiva para Principal. Lotes 04–06 e 08–09 ainda pendentes conforme este checkpoint.
+
+
+## 09/12/2026 — Esclarecimento do usuário e correção de escopo do Lote 07
+- Configuração de bloco é variável de 1 a 10 linhas; quatro linhas era apenas exemplo. Não codificar quatro como regra ou default imposto. LinesPerBlock deve respeitar a configuração ativa (validação 1–10).
+- Preparação é contínua: o próximo bloco deve estar pronto antes do seu início vocal, sem repetir o bloco anterior; preservar repetições musicais reais como novas ocorrências. O agrupamento não pode cruzar SectionId/OccurrenceIndex.
+- O scheduler existente é isolado e ainda não integrado ao player. Antes de considerar 07a concluído, corrigir fronteiras de seção/ocorrência e cobrir refrões repetidos. Depois desenhar o ciclo de buffer/estado para preparar sucessivamente o bloco seguinte, e somente integrar após alinhamento acústico válido.
+- Pesquisa pública inicial identificou singhouse/singhouse, AutoKaraoke, Ax-Easy Lyricist Sync Desktop e Open Karaoke. São referências, não dependências aprovadas; revisar licença por componente, pesos, runtime e requisitos de hardware.
+- O usuário solicitou pesquisa ampla e engenharia reversa, mas não é necessário nem aceitável recorrer à Dark Web, vazamentos, bypass de proteção ou material sem proveniência. Restringir-se a fontes públicas e métodos lícitos.
+- Run #3180 / 48223658655: COMPLETED/SUCCESS; ambos jobs cloud-worker-tests e build Windows concluídos. Artefatos Equipe confirmados: portable 16247365831, x64 16246774292, installer 16246682315. CI não prova sincronismo acústico.
+- Próxima sequência: corrigir scheduler + testes de fronteira; CI; depois Lote 04.1 com suíte de identidade/cover e negativos difíceis, sem alterar player/layout/engine ativa. Score acústico permanece 92/100.
