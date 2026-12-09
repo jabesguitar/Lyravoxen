@@ -7958,3 +7958,10 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - O preflight confirmou que os serviços AuthorizedCorpusManifest e EvaluationHoldoutPlanner já estão listados no csproj explícito, mas não há suites próprias chamadas no Program.cs. Foram encontrados os arquivos e contratos de produção; não foram encontradas suites dedicadas com os nomes previstos.
 - Lote planejado: criar dois arquivos de testes independentes e registrar no Program.cs. Nenhuma mudança de serviço de produção. Rejeitar entradas com nulidade, duplicação, hash/URI/licença/consentimento inválidos, uso não autorizado, metadados inválidos, ground truth sem revisão humana; testar partição determinística e agrupamento de linhagens para evitar leakage.
 - Próximo gate: aguardar CI #3375 terminal, confirmar 14H.4 SUCCESS; então enviar 14I.1+14I.2 como um commit de testes atômico e acompanhar CI terminal.
+
+## 09/12/2026 — 14I.1 + 14I.2 enviados
+- CI #3375 / run 48403627604, SHA e5dc4529c9d7cb657bf796c5f9dca861eded8da4: COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS. Correção 14H.4 validada.
+- Criados AuthorizedCorpusManifestTests.cs e EvaluationHoldoutPlannerTests.cs e registrados no Program.cs. Alterações somente em testes/harness; nenhum serviço de produção ou funcionalidade estável foi tocado.
+- 14I.1 cobre schema, identidade duplicada, SHA-256, URI, licença, consentimento, uso autorizado, metadados, revisão humana do ground truth, hash duplicado com linhagem conflitante e manifesto ausente.
+- 14I.2 cobre determinismo, fingerprint/seed, agrupamento por grupo, derivação, ratios inválidas, ID duplicado, identidade ausente, parent ausente e rejeição de leakage entre partições.
+- Ainda não validar funcionalmente até CI terminal no novo SHA. Testes sintéticos não comprovam alinhamento acústico real.
