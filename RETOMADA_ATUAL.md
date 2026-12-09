@@ -4099,3 +4099,11 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - Causa do teste: helper `Pair(...)` atual usa um único argumento `occurrence` e constrói ambas as âncoras com o mesmo ID, então o fixture atual `Pair(..., chorus-01)` e `Pair(..., chorus-02)` cria dois pares internamente consistentes; não representa cruzamento vocal chorus-01 -> playback chorus-02. `SameMusicalIdentity` já compara SectionId, OccurrenceId, Layer e EventKind corretamente.
 - Próxima correção exclusiva: estender `Pair` para receber occurrence/section separadas para vocal e playback (ou criar helper `CrossOccurrencePair`) e montar um único par mismatch de verdade. Não alterar `SameMusicalIdentity` nem enfraquecer o validador.
 - Run #3288 não criou artefatos por causa do teste falho; após pré-registro, corrigir fixture e repetir CI completa no HEAD novo.
+
+
+## 09/12/2026 — CI #3288 concluída; fixture cross-occurrence corrigido
+- Run #3288 / 48314266288 / SHA fc6c1b5f7540db5506107e97dcf1bdda90c183fa: cloud-worker-tests SUCCESS (23 passos); Windows Build SUCCESS; payload/assets SUCCESS; `Test cue timeline` FAILED na assertion cross-occurrence após todos os gates anteriores passarem.
+- Passaram: 14B.1 mapa monotônico com gap; reason code estável; intro/outro distintos; IDs de refrão repetido; rejeição de transição sem gap; regressões vocal e playback; overlap; SHA inválido; gravações independentes; anchor bounds (185s > vocal duration 180s).
+- Causa: helper Pair usava a mesma ocorrência nas duas âncoras. O fixture anterior tinha pares internamente coerentes, não um pareamento cruzado. `SameMusicalIdentity` já está correto.
+- Pré-registro da correção de teste criado antes do patch (commits docs 749ec297, 39c27bb, e2f58a4, 8a829cf). Patch exclusivo `tests/Lyravoxen.TimelineTests/Program.cs`, commit `1430d242f5413608e14602c2c4aead22e56cb50c`: adiciona `PairWithIdentity` e uma correspondência vocal chorus-01 -> playback chorus-02, mantendo o segundo par consistente. Não alterou produção.
+- Próximo passo: executar CI completa no novo HEAD; só fechar 14B.1 se todo o timeline test passar e os três artefatos Equipe forem publicados.
