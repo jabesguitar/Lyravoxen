@@ -2989,3 +2989,11 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Política implementada: x86/x64 exige AVX+AVX2+FMA+F16C para Cpu; se faltar qualquer flag, RuntimeLibraryOrder contém somente CpuNoAvx; se completo, Cpu seguido de CpuNoAvx; ARM/ARM64 preserva ordem padrão. Configuração antes de WhisperFactory; não usa ForcedRuntimeLibrary e não reconfigura runtime já carregado.
 - Testes sintéticos passam para CPU completa, ausência individual de cada flag, ARM64 e runtime já carregado. CI não certifica CPU física sem AVX/F16C. Testar fisicamente em i5/Xeon disponível continua pendente.
 - U4b está concluído em código e CI nas duas variantes. Score de sincronismo musical permanece 92/100; nenhuma evidência acústica nova foi gerada.
+
+
+## U3a — catálogo factual de requisitos por engine/modelo pré-registrado (08/12/2026)
+- Após U4b SUCCESS nas duas variantes, iniciar inventário técnico U3a sem alterar scheduler nem limiares. Escopo: separar requisitos documentados pelo fornecedor, configuração atual do Lyravoxen, medições CI disponíveis e dados desconhecidos para Whisper.net/NoAvx, WhisperX/Wav2Vec2 PT, Turbo-Lyrics/Wav2Vec2 PT e Qwen3 Chat/llama.cpp.
+- Fontes internas: csproj, WhisperDiagnostics/WhisperRuntimeSelectionPolicy, WhisperXSetupService, scripts de preparação/verificação, TurboLyricsLocalService, lock Python, workflow de compatibilidade, LocalChatRuntimeService e contratos N7. Fontes oficiais só podem preencher requisitos quando vinculadas à versão/tag/hash exatos.
+- Arquivos planejados: atualizar docs/U3_ENGINE_RESOURCE_BUDGET_AUDIT.md e docs/AI_AUTONOMOUS_SYNC_BATCH_ROADMAP.md; registrar em RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md.
+- Cada engine receberá status explícito: documentado, CI, medido ou desconhecido; não inventar RAM/VRAM mínima, pico de memória ou compatibilidade por família CPU. Não alterar DetermineConcurrency, contratos de execução, trust gate, player, cues ou layouts.
+- Critério: catálogo identifica o que já pode ser afirmado e lista lacunas mensuráveis para U3b/U3c/U6. Score musical permanece 92/100.
