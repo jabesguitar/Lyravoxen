@@ -7022,3 +7022,11 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - Correção de produção necessária: capturar `priorVocalEnd`/`priorPlaybackEnd` antes da atualização; checar overlap e identidade contra os fins do segmento anterior; aceitar transição somente quando os dois starts atuais forem estritamente maiores que os ends anteriores; depois atualizar o cursor de tempo/identidade. Preservar motivo obrigatório nos segmentos não mapeados e teste negativo de transição sem gap.
 - Não repetir patch de fixture. É defeito lógico real no validador que precisa corrigir. Não relaxar gate, não aceitar zero-gap, não alterar engines/acústica.
 - Run terminou com falha na timeline; sem pacotes. Ainda sem aprovação 14B.1.
+
+
+## 09/12/2026 — Root cause #3284 e patch no validador de mapas
+- CI #3284 / 48311800931: cloud SUCCESS, build e assets SUCCESS, timeline 14B.1 FAIL; nenhum pacote produzido.
+- Root cause é bug de ordem no cursor em `VocalToInstrumentalMapValidator.ValidateSegments`: ends anteriores eram sobrescritos pelo segmento atual antes de comparar separação de identidade, fazendo a comparação start atual <= end atual ser sempre verdadeira. A alteração fixture-only não podia resolver o defeito.
+- Corrigido no arquivo verdadeiro `src/Lyravoxen.Desktop/Services/VocalToInstrumentalMapValidator.cs`: preserva priorVocalEnd/priorPlaybackEnd, compara sobreposição e transição contra os fins anteriores, exige separação estrita em ambos eixos, atualiza ends e identidade depois. Teste negativo sem gap permanece.
+- Um primeiro arquivo foi gravado em caminho incorreto; removido explicitamente no commit a13e3258ce98d8771397edb81739eb8fd256b189. Confirmado que o arquivo verdadeiro tem o patch. Confirmar também as duas validações de motivo mapped/unmapped e executar CI integral no SHA corrigido.
+- Score acústico permanece 92/100; validador estrutural não é gerador de mapas nem evidência acústica. Dark Web proibida; pesquisa pública/lícita apenas.
