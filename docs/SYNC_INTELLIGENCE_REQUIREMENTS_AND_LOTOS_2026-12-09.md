@@ -835,3 +835,15 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - 14D preparado em branch de staging: `VocalPlaybackWordOnsetMapper` interpola os onsets vocais pelo caminho DTW e pelo mapa occurrence-aware, convertendo para o relógio instrumental; valida identidade/hash, âncoras, ocorrência e cobertura. Não copia timestamps vocais nem publica cues.
 - 14F preparado em staging: `AiSyncIncrementalSessionContract` define estados, revisão, progresso real com denominador estável, início de playback antes do fim da preparação e publicação apenas de blocos validados da revisão/faixa atual. Cancelamento bloqueia publicação.
 - Nenhum modelo ONNX foi baixado/integrado, nenhum áudio real foi usado e nenhum score acústico foi medido. Os testes são contratos/fixtures sintéticas. A CI #3313 precisa validar 14C antes de liberar a sequência seguinte.
+
+
+## 09/12/2026 — Gate 14C aprovado e preparação do envio 14D + 14F
+- CI #3313 / run `48348640533` / SHA `dd4586523015628b554416fffb06d16e57a5b9fb`: COMPLETED / SUCCESS. `cloud-worker-tests` e `build` SUCCESS; `Test cue timeline` SUCCESS; Qwen3 offline smoke, app build e verificação de assets SUCCESS.
+- Artefatos Equipe #3313:
+  - Windows x64 ID `16308636262` — 88,284,731 bytes.
+  - Installer ID `16308556651` — 62,731,736 bytes.
+  - Portable ZIP ID `16308511444` — 88,281,699 bytes.
+- O gate valida o contrato 14C e seus testes sintéticos, não o runtime ONNX do CTC, nem timing acústico PT-BR real. Não foi baixado modelo nem usado áudio real.
+- 14D preparado: novo `VocalPlaybackWordOnsetMapper` e testes; usa o resultado de 14C + caminho DTW + `VocalToInstrumentalOccurrenceAssociator` para interpolar onsets no relógio do playback. Exige hash/identidade, mapa/âncoras/ocorrência válidos e abstém fora do trecho; candidate-only, sem publicação de cues.
+- 14F preparado: `AiSyncIncrementalSessionContract` e testes; valida estados Queued→ExtractingAudio→AligningVocal→MappingPlayback→Ready, terminais Abstained/Cancelled/Failed, revisão, faixa, progresso por unidades com denominador estável, início de playback durante preparação e publicação apenas de bloco validado da revisão atual. Não substitui nem altera `LiveAudioSegmentQueue`.
+- Enviar 14D + 14F agrupados num único avanço da branch para uma única CI, pois o workflow cancela execuções anteriores por ref. Gate seguinte: TimelineTests, build Windows, parity/worker tests e três artefatos Equipe. 14G continua condicionado à aprovação de 14D/14F e à validação Principal/Equipe.
