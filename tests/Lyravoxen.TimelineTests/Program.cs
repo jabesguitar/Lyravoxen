@@ -1636,10 +1636,10 @@ var repeatedChorusCues = sectionBoundaryCues.Concat(new[]
     new ValidatedProjectionCue(34, "refrão repetido linha 3", "refrão", 2),
     new ValidatedProjectionCue(36, "refrão repetido linha 4", "refrão", 2)
 }).ToList();
-var adversarialRepeatedChorusMatch = ValidatedProjectionScheduler.Plan(ScheduleRequest(
+var repeatedChorusScheduleResult = ValidatedProjectionScheduler.Plan(ScheduleRequest(
     position: 23.1, cues: repeatedChorusCues));
-Check(adversarialRepeatedChorusMatch.Status == ProjectionScheduleStatus.ReadyToPrepare &&
-      adversarialRepeatedChorusMatch.Plan?.NextBlockStartSeconds == 24,
+Check(repeatedChorusScheduleResult.Status == ProjectionScheduleStatus.ReadyToPrepare &&
+      repeatedChorusScheduleResult.Plan?.NextBlockStartSeconds == 24,
     "pré-projeção termina a ocorrência atual antes de avançar para a próxima");
 var repeatedOccurrenceOnly = new[]
 {
@@ -1738,10 +1738,10 @@ Check(adversarialUnrelatedResult.Status != ArrangementSubsequenceMatcher.MatchSt
       adversarialUnrelatedResult.PlaybackStartSeconds is null,
     "14B.4B não confirma progressão harmônica concorrente sem evidência suficiente");
 var repeatedChorusPlayback = EncodeChromaFrames(new[]{1,4,7,2,9,5,11,3,6,0,1,4,7,2,9,5,11,3});
-var adversarialRepeatedChorusMatch = ArrangementSubsequenceMatcher.Match(adversarialReference,repeatedChorusPlayback,
+var repeatedChorusAdversarialMatch = ArrangementSubsequenceMatcher.Match(adversarialReference,repeatedChorusPlayback,
     new ArrangementSubsequenceMatcher.Options(MinimumScore:0.98,MinimumMargin:0.08,MinimumPathFrames:8));
-Check(adversarialRepeatedChorusMatch.Status is ArrangementSubsequenceMatcher.MatchStatus.Ambiguous or ArrangementSubsequenceMatcher.MatchStatus.Abstain &&
-      !adversarialRepeatedChorusMatch.IsCandidate,
+Check(repeatedChorusAdversarialMatch.Status is ArrangementSubsequenceMatcher.MatchStatus.Ambiguous or ArrangementSubsequenceMatcher.MatchStatus.Abstain &&
+      !repeatedChorusAdversarialMatch.IsCandidate,
     "14B.4B abstém quando refrões repetidos criam múltiplas ocorrências equivalentes");
 
 
