@@ -6776,3 +6776,14 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - 14A–14E pré-registrados no documento SYNC_INTELLIGENCE_REQUIREMENTS_AND_LOTOS_2026-12-09.md: (14A) ligar bundle acústico real à autoridade de validação; (14B) transferir timeline da referência vocal para playback instrumental por mapa de subsequência/eventos; (14C) regressão Principal/Equipe e Dark/Light sem mudança visual, Equipe primeiro; (14D) matriz real de CPU/arquitetura/RAM e fallback; (14E) aceite com gravações autorizadas PT-BR gospel, anotações e métricas temporais.
 - Bloqueio para 14E: nenhuma gravação autorizada fornecida/acessível nesta etapa. Não simular resultados. Bloqueio potencial de 14A/14B: confirmar se existe produtor/adapter acústico real de produção; se não existir, registrar ausência, sem substituir por fake.
 - Próxima ação: localizar engine/worker acústico real e sua chamada produtiva. Não declarar progresso percentual, não elevar score 92/100 por CI, fixtures ou testes estruturais. Sem main/merge/Android; preservar layouts e fallback.
+
+
+## 09/12/2026 — Auditoria do produtor real 14A–14E
+- Relatório: `docs/SYNC_BATCH_14A_PRODUCER_AUDIT_2026-12-09.md`.
+- CI #3263 logs foram lidos. Cloud e Windows SUCCESS; testes D1 usam WAV/stems sintéticos; N7 usa adapters de teste e permanece shadow-only; N6 usa provider falso e o log explicitamente diz que isso não comprova sincronismo real. N8.4a mantém concordância lexical separada de evidência acústica.
+- Avisos não bloqueantes da CI: CS8604 em LyricEngineShadowComparisonService.cs:62; CA2014 em WaveAudioMetadataReader.cs:49,62; depreciações Node/punycode; aviso Inno x64. Nenhum erro fatal no run.
+- WhisperX é invocado pelo caminho SaveAiSyncDraftProfileAsync com targetVideo.LocalPath e letra; saída lexical/timeline entra em NeedsReview. Não é a referência vocal separada para playback instrumental.
+- mVocalToolkit client e parser existem, mas parser é review-only; não foi encontrada chamada no fluxo auditado de SaveAiSyncDraftProfileAsync nem ligação ao orquestrador/status.
+- AutonomousAlignmentOrchestrator default ShadowOnly=true; não foi localizado adapter de produção registrado na integração inspecionada. VocalStemManifestValidator valida arquivos existentes, não executa separação. VocalAlignmentComparisonService compara timelines já geradas, não as cria nem transfere timestamps.
+- Decisão: 14A BLOQUEADO para promoção produtiva até existir adapter real + trust provider + evidência calibrada; 14B BLOQUEADO até existir mapa vocal→instrumental; 14C pendente de captura visual; 14D parcial (capability detection sem matriz física); 14E aguarda corpus autorizado e anotações.
+- Nenhuma engine, layout, player, projeção, sync manual/fallback, Android ou main foi alterado. Nenhum lote 14 foi declarado concluído.
