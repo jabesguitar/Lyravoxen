@@ -69,7 +69,7 @@ public static class PlaybackChromaFrameSequenceFactory
                 Convert.FromHexString(playbackIdentity.AudioSha256)))
             return Failure("playback_audio_hash_mismatch");
 
-        var extraction = ExtractForTesting(validatedAudioPath, options, cancellationToken);
+        var extraction = ExtractFrames(validatedAudioPath, options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
