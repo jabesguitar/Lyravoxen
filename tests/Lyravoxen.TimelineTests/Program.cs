@@ -1543,10 +1543,10 @@ var subsequenceResult = ArrangementSubsequenceMatcher.Match(
     new ArrangementSubsequenceMatcher.Options(MinimumScore: 0.98, MinimumMargin: 0.05,
         MinimumPathFrames: 8, MaximumLocalWarpRatio: 2.5));
 Check(subsequenceResult.Status == ArrangementSubsequenceMatcher.MatchStatus.Matched &&
-      subsequenceResult.Path.Count >= subsequenceReference.Count &&
+      subsequenceResult.Path.Count >= subsequenceReference.Length &&
       subsequenceResult.Path[0].ReferenceIndex == 0 &&
-      subsequenceResult.Path[^1].ReferenceIndex == subsequenceReference.Count - 1 &&
-      subsequenceResult.PlaybackStartSeconds == subsequencePlayback[3].TimeSeconds,
+      subsequenceResult.Path[^1].ReferenceIndex == subsequenceReference.Length - 1 &&
+      subsequenceResult.PlaybackStartSeconds == subsequencePlayback[16].TimeSeconds,
     "14B.2 localiza subsequência vocal dentro de playback com intro e outro diferentes");
 
 var subsequenceTransposed = EncodeChromaFrames(new[] { 3, 8, 2, 5, 1, 4, 7, 2, 9, 5, 11, 3, 6, 0, 8, 10, 1, 7, 4 }, pitchShift: 5);
