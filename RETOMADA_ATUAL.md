@@ -4549,3 +4549,7 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 
 ## 09/12/2026 — Ajuste da assertion mobile 14G.2
 - CI #3318 falhou no teste mobile com 220 PASS / 1 FAIL: assertion estática exigia o status code no HTML, mas ele é originado no snapshot C# e não precisa estar hardcoded no renderer. Ajustar assertion para `candidate_review` + texto de revisão humana; manter runtime checks.
+
+
+## 09/12/2026 — Correção mobile enviada / CI #3319
+- Correção da assertion mobile enviada: commit `3168013d9f5462a2e7192e46cc6f5878c75a2b4b`; CI #3319 / run `48356894551` queued. Aguardar testes mobile e C# completos.
