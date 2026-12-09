@@ -4107,3 +4107,17 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - Causa: helper Pair usava a mesma ocorrência nas duas âncoras. O fixture anterior tinha pares internamente coerentes, não um pareamento cruzado. `SameMusicalIdentity` já está correto.
 - Pré-registro da correção de teste criado antes do patch (commits docs 749ec297, 39c27bb, e2f58a4, 8a829cf). Patch exclusivo `tests/Lyravoxen.TimelineTests/Program.cs`, commit `1430d242f5413608e14602c2c4aead22e56cb50c`: adiciona `PairWithIdentity` e uma correspondência vocal chorus-01 -> playback chorus-02, mantendo o segundo par consistente. Não alterou produção.
 - Próximo passo: executar CI completa no novo HEAD; só fechar 14B.1 se todo o timeline test passar e os três artefatos Equipe forem publicados.
+
+
+## 09/12/2026 — Fechamento 14B.1 validado na CI #3289
+- **CI terminal:** #3289 / run 48315522471 / COMPLETED SUCCESS, SHA `1430d242f5413608e14602c2c4aead22e56cb50c`, branch Equipe `feature/ai-sync-batch-13c-current-session-guard`.
+- Jobs: cloud-worker-tests SUCCESS (23/23 steps); Windows build SUCCESS (32/32 steps); `Test cue timeline` SUCCESS; verificação de assets/payload SUCCESS; verificação final dos três artefatos SUCCESS.
+- Artefatos Equipe:
+  - Windows x64: ID `16290814414`, 88,243,475 bytes.
+  - Portable ZIP: ID `16290214633`, 88,239,176 bytes.
+  - Installer: ID `16292121517`, 62,711,090 bytes.
+- O 14B.1 está fechado **somente como contrato estrutural e validador de mapa vocal→instrumental**, incluindo independência das gravações, limites, monotonicidade, gaps, ocorrências, transições e abstention. Não prova extração acústica, matching de composição/cover, geração automática de âncoras, timing de palavras no playback, nem teste de palco.
+- 14B.2 pré-registrado: auditoria mostrou que LocalAudioFingerprintService agrega chroma em 12/48 segmentos; ArrangementFeatureComparer faz DTW global em 48 bins e não devolve caminho/subsequência. Esse recurso continua candidate-only. Implementação prevista: extrator temporal de alta resolução e matcher subsequência shadow-only, com dados sintéticos determinísticos, limites de memória/CPU e nenhuma gravação de WordCue ou projeção. Sem avançar para runtime até CI específica.
+- Pesquisa pública de algoritmos: HPCP/chroma cross-similarity e alinhamento local (Smith-Waterman/DTW subsequência) são referências técnicas; Essentia foi descartada como dependência a adicionar por licença AGPLv3 e obrigações incompatíveis/por avaliar. Não adicionar biblioteca externa sem ficha de licença e aprovação.
+- Preservar: engines atuais, WhisperX/offline legado, sync manual, fallback, player, cues/projeção, UI/layout Principal/Equipe, Dark/Light e controle remoto. Não mexer em main, Android, ArteMica, quizzes ou serviços pagos. Dark Web não será usada; apenas fonte pública/licenciada.
+- Score acústico continua 92/100 como referência histórica não revalidada; nenhum percentual novo medido.
