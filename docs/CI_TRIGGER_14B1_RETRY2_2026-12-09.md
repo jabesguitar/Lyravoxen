@@ -38,3 +38,9 @@
 - cloud-worker-tests 23/23; Windows build 32/32; Test cue timeline SUCCESS; três artefatos Equipe verificados: 16290814414, 16290214633, 16292121517.
 - 14B.1 pode ser considerado estruturalmente concluído.
 - Próxima etapa é 14B.2 shadow-only: framewise chroma + subsequence alignment, mantendo produção isolada. Sem autorização para alterar cues/projeção.
+
+
+## Final terminal status — CI #3289
+- COMPLETED / SUCCESS; cloud 23/23, Windows 32/32.
+- Artifacts verified: 16290814414, 16290214633, 16292121517.
+- 14B.1 structurally validated, not acoustically validated.
