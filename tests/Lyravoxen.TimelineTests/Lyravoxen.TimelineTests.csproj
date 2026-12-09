@@ -60,5 +60,6 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/OfflineRequestForm.cs" Link="OfflineRequestForm.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/CloudWorker.cs" Link="CloudWorker.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalToInstrumentalOccurrenceAssociator.cs" Link="VocalToInstrumentalOccurrenceAssociator.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalPlaybackWordOnsetMapper.cs" Link="VocalPlaybackWordOnsetMapper.cs" />
   </ItemGroup>
 </Project>
