@@ -1665,6 +1665,19 @@ static void TestHardwareCapabilitySnapshot(string root)
     Assert(profile.MemoryLoadBytes >= 0 && profile.HighMemoryLoadThresholdBytes >= 0,
         "U2a não reporta métricas GC negativas");
 
+    var physical = HardwareCapabilityService.GetPhysicalMemorySnapshot();
+    if (OperatingSystem.IsWindows())
+        Assert(physical.QuerySupported && physical.TotalPhysicalBytes > 0 &&
+               physical.AvailablePhysicalBytes >= 0 &&
+               physical.AvailablePhysicalBytes <= physical.TotalPhysicalBytes,
+            "U3b consulta RAM física total/disponível por GlobalMemoryStatusEx");
+    else
+        Assert(!physical.QuerySupported && physical.FailureReason == "physical_memory_unsupported_platform",
+            "U3b mantém RAM física desconhecida em plataforma sem provider Windows");
+    Assert(profile.PhysicalMemoryQuerySupported == physical.QuerySupported &&
+           profile.PhysicalMemoryTotalBytes == (physical.QuerySupported ? physical.TotalPhysicalBytes : null),
+        "U3b profile separa RAM física do orçamento de memória do GC");
+
     var existing = HardwareCapabilityService.GetStorageSnapshot(root);
     Assert(existing.DirectoryExists, "U2b reconhece diretório de staging já existente");
     Assert(existing.VolumeReady && existing.TotalSizeBytes > 0 &&
