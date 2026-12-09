@@ -7043,3 +7043,10 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - #3288 / 48314266288: cloud SUCCESS, build e payload SUCCESS; timeline passou bounds (anchor 185s vs recording 180s) e todos os cases anteriores, mas falhou em `rejeita pareamento entre ocorrências musicais distintas`.
 - Causa foi fixture errado: `Pair` define a mesma ocorrência para vocal e playback por design; fixture colocou duas ocorrências distintas em dois pares, mas cada par era internamente pareado corretamente. O teste não criava um cross-pair.
 - O validador `SameMusicalIdentity` já compara occurrence/section/layer/event. Corrigir helper para permitir IDs separados no mesmo par ou criar helper de mismatch e afirmar `anchor_musical_identity_mismatch`. Não alterar produção.
+
+
+## 09/12/2026 — CI #3288 e fixture cross-occurrence corrigido
+- #3288 / 48314266288: cloud SUCCESS; Windows build SUCCESS; payload/assets SUCCESS; timeline passou em todos os testes até bounds, e falhou porque o helper Pair atribuía mesma ocorrência ao vocal e playback dentro de cada par.
+- Corrigido sem alterar produção: PairWithIdentity permite IDs independentes; fixture agora cria um par vocal `chorus-01` com playback `chorus-02` no mesmo AnchorCorrespondence. Commit 1430d242f5413608e14602c2c4aead22e56cb50c.
+- Pré-registro docs antes do patch: 749ec297 / 39c27bb / e2f58a4 / 8a829cf.
+- Próxima ação é CI terminal no HEAD novo. Não marcar 14B.1 concluído por parcial.
