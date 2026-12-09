@@ -1,0 +1,41 @@
+> Protocolo obrigatório: ler [AGENTS.md](../AGENTS.md), MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md e docs/AI_AUTONOMOUS_SYNC_BATCH_ROADMAP.md antes de qualquer alteração.
+
+# F1–F8 — Rastreador de fechamento Windows / IA musical
+Data de abertura: 2026-12-08 (BRT). Origem: solicitação do usuário nesta conversa para avançar o máximo de lotes sem refazer etapas. F1–F8 são a divisão operacional aprovada pelo usuário; os identificadores técnicos N8/N9/N10 permanecem a fonte de verdade para dependências.
+
+## Baseline confirmado (sem alteração funcional)
+- Principal: run 48208451736 (#3161), SHA 84f707730d5a0f7fe551da9efcc48f3d17e87c47, cloud-worker-tests/build SUCCESS; artefatos x64 16240836454, portable 16240425663, installer 16239463380.
+- Equipe: run 48208429054 (#3160), SHA defa721235c65c1ae3a64e4e9f64f4509e1e2bf5, cloud-worker-tests/build SUCCESS; artefatos x64 16239368366, portable 16238553456, installer 16239772237.
+- Seis artefatos presentes; isso comprova publicação e CI, não execução física nem qualidade acústica real.
+- N8.3, N9.1, N9.2 e N9.3 base já implementados: não recriar.
+- Score acústico documentado 92/100, congelado até holdout e validação física.
+
+## Status dos lotes operacionais
+| Lote | Escopo | Evidência e pendência | Estado |
+|---|---|---|---|
+| F1 | Integridade e distribuição | 3 artefatos por branch, builds e upload gate SUCCESS; hashes documentados no roadmap | CI concluída; download/execução local não realizados |
+| F2 | Instalação e hardware | Empacotamento passou; instalação limpa, atualização, i5/Xeon/NoAvx físicos não realizados | Pendente teste físico |
+| F3 | IA e engines | N8.3 já existe; N8.4 lock Python completo com hashes/trust manifest, N8.5 harness ASR cantado e N8.6 licença de pesos pendentes | Parcial/bloqueado |
+| F4 | Acústica e recuperação | N9.2 shadow-only e N9.3 base existem; N9.3a testes não-zero, N10 holdout/provider real pendentes | Parcial/bloqueado |
+| F5 | Offline/híbrido/online | CI offline passou; teste completo de ponta a ponta e fallback físico não realizado | Parcial |
+| F6 | Player, biblioteca, projeção, remoto | Testes automatizados de remoto e timeline passaram; Holyrics/projeção física não realizada | Parcial |
+| F7 | Música real | Corpus PT-BR cantado autorizado, duas anotações independentes, mediana/P95/drift, i5/Xeon | Pendente |
+| F8 | Homologação | Paridade física das duas versões, relatório, aceitação, hashes e limites | Pendente |
+
+## Sequência de execução segura
+1. F3/N8.4: obter lock transitive Python com hashes reais, manifest confiável de modelo; falhar fechado se indisponível, sem gerar hashes fictícios.
+2. F4/N9.3a: adicionar testes determinísticos WER/CER substituição/omissão/inserção e desvio temporal não-zero; ausência de métrica não é zero.
+3. F3/N8.5: harness ASR offline isolado, coleta de hashes de áudio/modelo/runtime, duração, timeout, cancelamento, CPU/RSS e saída JSON; não afirmar smoke cantado sem gravação autorizada.
+4. F4/N10: provider de proveniência real e benchmark holdout independente; não promover WordCue automaticamente.
+5. F3/N8.6 e N8.7: pesos/separador dependem de licença exata aprovada; nenhum stem fictício.
+6. F2/F5/F6/F7/F8: instalar as duas versões em hardware real e executar checklist de ponta a ponta, incluindo Holyrics e controle remoto.
+
+## Limites e proteção
+- Somente feature/ai-sync-original-left e feature/ai-sync-equipe-right. Não tocar main, Android, XAML, geometria, player, biblioteca, sincronismo manual, cues ativas, fallback, controle remoto ou projeção durante lotes de infraestrutura.
+- Mudanças funcionais devem ser aditivas, testadas primeiro na Equipe e portadas seletivamente à Principal, sem substituir arquivos de layout.
+- O workflow usa cancel-in-progress: true; não fazer pushes concorrentes na mesma branch enquanto uma CI estiver ativa.
+- Testes fakes provam contrato, não acurácia musical; resultado shadow nunca vira cue ativa.
+- Para cada lote: pré-registro, código/teste, CI exata nas duas variantes, revisão de diff, hashes e atualização cronológica dos checkpoints.
+
+## Próxima ação
+Iniciar N9.3a e N8.4 com inspeção dos arquivos reais e testes existentes; não alterar comportamento de produção até a revisão de dependências. F1–F8 não são oito tarefas já concluídas, e sim oito frentes de fechamento.
