@@ -1175,3 +1175,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Escopo: `InstrumentalPlaybackCandidatePipeline.cs` + testes de integração. Sem mudança de UI, Player, WASAPI, Whisper/WhisperX, engines, scheduler, cues, projeção, layouts ou branches Principal/Equipe.
 - Dependência: após CI #3362 do commit `af198a6bdf406718d134c9a95ec61c47794904c5` ficar terminal; qualquer falha será corrigida antes de novo push. Este pré-registro Markdown é ignorado pelo workflow.
 - Limite: melhora a integridade da passagem de provenance, não comprova áudio real nem sincronismo acústico. Candidate-only e `CanProject=false` permanecem.
+
+
+## 09/12/2026 — Diagnóstico CI #3362: fixture de ambiguidade sem descriptor vocal
+
+- Commit sob teste: `af198a6bdf406718d134c9a95ec61c47794904c5`; run #3362 / `48388317750`: cloud-worker-tests SUCCESS (23 passos); build falhou em `Test cue timeline`.
+- TimelineTests confirmaram PASS em 14G.3C, 14G.3D, 14G.3E/F/G, 14G.4, 14G.5 e parte de 14G.6, incluindo as novas validações de proveniência vocal.
+- Falha exata: o caso 14G.6 de match ambíguo chamou `VocalInstrumentalEvidenceGate.Evaluate` sem o sexto argumento `vocalSource`. Como o gate agora exige proveniência para as duas gravações, retornou o bloqueio de source vocal ausente antes de avaliar o estado Ambiguous; a assertion esperava `occurrence_match_not_confident`.
+- Diagnóstico: erro isolado de fixture/teste, não evidência de falha no gate. Correção: passar `VocalSource()` válido nesse cenário, mantendo o match Ambiguous e a assertion de abstention. Não remover nem relaxar o requisito de descriptor vocal.
+- Os novos testes de extração vocal e par independente 14G.8/14G.9 ainda não foram alcançados porque o harness abortou nessa assertion. Necessário reexecutar toda a CI após a correção.
+- Próxima ação: patch isolado no teste 14G.6 e novo push único; aguardar CI terminal antes de 14G.10. Nenhum artefato/release deve ser considerado publicado pelo run falho.
