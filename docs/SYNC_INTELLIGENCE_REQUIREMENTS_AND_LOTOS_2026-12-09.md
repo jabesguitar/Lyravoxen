@@ -1326,3 +1326,10 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Arquivos previstos: adapter/service novo, testes dedicados e inclusão explícita no TimelineTests.csproj/Program.cs, tudo em um commit atômico.
 - Testes: mapping NeedsReview converte todos os onsets sem perder confidence/occurrence; end permanece null; resultado abstained/failed não produz drafts; revisão/track/session mismatch rejeitados; nenhuma publicação.
 - Limite: preparação de revisão humana; não é WordCue pronto para scheduler, nem validação acústica real.
+
+## 09/12/2026 — Pré-registro AUTO.1: impedir cancelamento de CI ativa na branch de lotes
+- Auditoria observada nas CIs #3366, #3369 e #3370: workflow windows-build.yml usa concurrency group por ref com cancel-in-progress=true; commits sucessivos cancelaram execuções que ainda estavam ativas ou pendentes.
+- Intenção: mudar cancel-in-progress para false no workflow da branch autorizada, preservando o group por ref. O orquestrador continuará obrigado a aguardar o run terminal antes do próximo push; não enviará múltiplos commits de código durante a mesma CI. Isso impede cancelamento do run em execução, mas GitHub mantém limite de uma execução pendente por grupo, portanto a fila deve ser serializada.
+- Escopo: somente .github/workflows/windows-build.yml e documentação. Não alterar triggers, jobs, steps, paths-ignore, variantes, artefatos, build ou testes.
+- Teste: revisar diff; executar CI terminal após mudança; comprovar que push subsequente não cancela o run ativo. Nenhuma mudança em main.
+- Pode ser agrupado atomicamente com 14H.4 após CI #3373 terminal, sem cancelar essa execução.
