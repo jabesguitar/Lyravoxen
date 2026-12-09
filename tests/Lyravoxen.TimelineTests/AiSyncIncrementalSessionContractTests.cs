@@ -68,6 +68,96 @@ public static class AiSyncIncrementalSessionContractTests
             "14F rejeita progresso maior que o total");
     }
 
+        var bound = session with
+        {
+            CurrentState = AiSyncIncrementalSessionContract.State.MappingPlayback,
+            Binding = new AiSyncIncrementalSessionContract.SourceBinding(
+                "vocal-source-01", "playback-source-01", "youtube:track-01",
+                "lyrics-revision-sha-01", "cancel-generation-01",
+                "vocal-sequence-prov-01", "playback-sequence-prov-01")
+        };
+        Check(AiSyncIncrementalSessionContract.ValidateBoundSession(bound).IsValid,
+            "14H.1 valida binding completo da sessão sem quebrar o contrato legado");
+        Check(AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
+            bound, bound.Revision, bound.PlaybackId, "youtube:track-01",
+            "lyrics-revision-sha-01", "cancel-generation-01",
+            "vocal-source-01", "playback-source-01",
+            "vocal-sequence-prov-01", "playback-sequence-prov-01", true),
+            "14H.1 aceita candidato somente quando todas as identidades e proveniências correspondem");
+        Check(!AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
+            bound, bound.Revision - 1, bound.PlaybackId, "youtube:track-01",
+            "lyrics-revision-sha-01", "cancel-generation-01",
+            "vocal-source-01", "playback-source-01",
+            "vocal-sequence-prov-01", "playback-sequence-prov-01", true) &&
+              !AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
+            bound, bound.Revision, "other-playback", "youtube:track-01",
+            "lyrics-revision-sha-01", "cancel-generation-01",
+            "vocal-source-01", "playback-source-01",
+            "vocal-sequence-prov-01", "playback-sequence-prov-01", true),
+            "14H.1 rejeita revisão obsoleta e playback divergente");
+        Check(!AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
+            bound, bound.Revision, bound.PlaybackId, "other-track",
+            "lyrics-revision-sha-01", "cancel-generation-01",
+            "vocal-source-01", "playback-source-01",
+            "vocal-sequence-prov-01", "playback-sequence-prov-01", true) &&
+              !AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
+            bound, bound.Revision, bound.PlaybackId, "youtube:track-01",
+            "other-lyrics-revision", "cancel-generation-01",
+            "vocal-source-01", "playback-source-01",
+            "vocal-sequence-prov-01", "playback-sequence-prov-01", true),
+            "14H.1 rejeita faixa e revisão da letra divergentes");
+        Check(!AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
+            bound, bound.Revision, bound.PlaybackId, "youtube:track-01",
+            "lyrics-revision-sha-01", "other-cancel-generation",
+            "vocal-source-01", "playback-source-01",
+            "vocal-sequence-prov-01", "playback-sequence-prov-01", true) &&
+              !AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
+            bound, bound.Revision, bound.PlaybackId, "youtube:track-01",
+            "lyrics-revision-sha-01", "cancel-generation-01",
+            "other-vocal-source", "playback-source-01",
+            "vocal-sequence-prov-01", "playback-sequence-prov-01", true),
+            "14H.1 rejeita geração de cancelamento e fonte vocal divergentes");
+        Check(!AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
+            bound, bound.Revision, bound.PlaybackId, "youtube:track-01",
+            "lyrics-revision-sha-01", "cancel-generation-01",
+            "vocal-source-01", "other-playback-source",
+            "vocal-sequence-prov-01", "playback-sequence-prov-01", true) &&
+              !AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
+            bound, bound.Revision, bound.PlaybackId, "youtube:track-01",
+            "lyrics-revision-sha-01", "cancel-generation-01",
+            "vocal-source-01", "playback-source-01",
+            "other-vocal-sequence", "playback-sequence-prov-01", true) &&
+              !AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
+            bound, bound.Revision, bound.PlaybackId, "youtube:track-01",
+            "lyrics-revision-sha-01", "cancel-generation-01",
+            "vocal-source-01", "playback-source-01",
+            "vocal-sequence-prov-01", "other-playback-sequence", true),
+            "14H.1 rejeita source playback e proveniências de sequência divergentes");
+        Check(!AiSyncIncrementalSessionContract.ValidateBoundSession(
+            bound with { Binding = null }).IsValid &&
+              !AiSyncIncrementalSessionContract.ValidateBoundSession(
+            bound with { Binding = bound.Binding! with { VocalSourceId = "playback-source-01" } }).IsValid &&
+              !AiSyncIncrementalSessionContract.ValidateBoundSession(
+            bound with { Binding = bound.Binding! with { PlaybackSequenceProvenanceId = "vocal-sequence-prov-01" } }).IsValid,
+            "14H.1 rejeita binding ausente, fontes não independentes e provenance compartilhada");
+        Check(!AiSyncIncrementalSessionContract.ValidateBoundSession(
+            bound with { Binding = bound.Binding! with { LyricRevisionId = "" } }).IsValid &&
+              !AiSyncIncrementalSessionContract.ValidateBoundSession(
+            bound with { Binding = bound.Binding! with { CancellationGenerationId = "" } }).IsValid &&
+              !AiSyncIncrementalSessionContract.ValidateBoundSession(
+            bound with { Binding = bound.Binding! with { TrackIdentity = "" } }).IsValid,
+            "14H.1 exige identidade de faixa, revisão de letra e geração de cancelamento");
+        var boundCancelled = bound with
+        {
+            CurrentState = AiSyncIncrementalSessionContract.State.Cancelled
+        };
+        Check(!AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
+            boundCancelled, boundCancelled.Revision, boundCancelled.PlaybackId,
+            "youtube:track-01", "lyrics-revision-sha-01", "cancel-generation-01",
+            "vocal-source-01", "playback-source-01",
+            "vocal-sequence-prov-01", "playback-sequence-prov-01", true),
+            "14H.1 bloqueia candidate após cancelamento da sessão");
+
     private static void Check(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
