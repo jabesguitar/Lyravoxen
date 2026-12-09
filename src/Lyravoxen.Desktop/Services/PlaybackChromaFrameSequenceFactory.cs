@@ -19,11 +19,18 @@ public static class PlaybackChromaFrameSequenceFactory
         double DurationSeconds,
         int FrameCount);
 
-    // Test seam: production uses the existing decoder; deterministic tests can simulate
-    // cancellation without depending on wall-clock races or changing the audio decoder.
+    // Production always uses the existing decoder. Tests may inject a deterministic delegate.
     internal static Func<string, TemporalChromaFeatureExtractor.Options, CancellationToken,
-        TemporalChromaFeatureExtractor.ExtractionResult> ExtractFrames { get; set; } =
-        TemporalChromaFeatureExtractor.Extract;
+        TemporalChromaFeatureExtractor.ExtractionResult>? ExtractOverrideForTests { get; set; }
+
+    internal static TemporalChromaFeatureExtractor.ExtractionResult ExtractFrames(
+        string audioPath,
+        TemporalChromaFeatureExtractor.Options options,
+        CancellationToken cancellationToken)
+    {
+        var extractor = ExtractOverrideForTests ?? TemporalChromaFeatureExtractor.Extract;
+        return extractor(audioPath, options, cancellationToken);
+    }
 
     public static Result Create(
         string? audioPath,

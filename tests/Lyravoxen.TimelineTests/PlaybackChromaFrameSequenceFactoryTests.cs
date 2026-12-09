@@ -7,7 +7,7 @@ public static class PlaybackChromaFrameSequenceFactoryTests
 {
     public static void Run()
     {
-        var originalExtractor = PlaybackChromaFrameSequenceFactory.ExtractFrames;
+        var originalExtractor = PlaybackChromaFrameSequenceFactory.ExtractOverrideForTests;
         try
         {
             RunFactoryCases();
@@ -116,7 +116,7 @@ public static class PlaybackChromaFrameSequenceFactoryTests
         }
         finally
         {
-            PlaybackChromaFrameSequenceFactory.ExtractFrames = TemporalChromaFeatureExtractor.Extract;
+            PlaybackChromaFrameSequenceFactory.ExtractFrames = null;
             try { File.Delete(path); } catch { }
         }
     }
