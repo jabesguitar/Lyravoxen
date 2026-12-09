@@ -6600,3 +6600,14 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - 10B commit `aa5f2182d16c5b06383badd02fea118b544f885e`; dispatch não apareceu no primeiro lookup de runs; confirmar a execução no Actions. O protocolo de concurrency cancela runs anteriores na mesma branch quando ocorre push novo.
 - Runs #3211/#3216/#3217 executaram versões intermediárias do teste e falharam; #3215 foi cancelado. Nenhum destes é sucesso final.
 - Lotes 07B/09A/09B continuam aguardando a CI dos commits que removeram o Compile manual redundante.
+
+
+## 09/12/2026 — Continuação #3212–#3230: CS duplicate resolvido; Playwright remoto revelou teste legado
+
+- #3212 09B (run 48232982309, SHA 42562d18): cloud-worker-tests SUCCESS; build Windows passou o ponto de falha anterior e continuava para o build/empacotamento.
+- #3213 09A (run 48232987023, SHA 2430433c): cloud SUCCESS; build Windows passou o teste de timeline e estava na geração do instalador.
+- #3214 07B (run 48232991374, SHA c246cd39): cloud SUCCESS; `Test cue timeline` SUCCESS; upload x64 (artifact 16250727160) e portable ZIP (artifact 16251306107) já publicados; installer em andamento. Não declarar run terminal SUCCESS antes dos três artefatos.
+- #3222 10A (run 48233363776, SHA 9635863f): teste AI parity estrutural SUCCESS, worker/help/qwen/WhisperX/request form SUCCESS; falhou apenas `Test mobile remote page`: 216 ok, 2 falhas. O arquivo `tests/js/phone.test.mjs` ainda esperava que a aba remota abrisse a IA geral por `aiopen`. O código correto foi intencionalmente alterado para a aba móvel Sincronização e comando `syncstatus`.
+- Ajustes de teste Playwright encaminhados em ambas as branches: 10A `7821ffe6915bbbb267689993c2ebe949f7dd7d14`; 10B `acf7946f85019cae22eb619485a998d9b72a5b30`. Trocam os dois asserts obsoletos por verificação da aba `remoteSyncState` e de `syncstatus`. O código de produção remoto não foi alterado.
+- #3223 (run 48233370266, SHA aa5f2182) foi CANCELLED após push seguinte na mesma branch; novo 10B #3230 / run 48233708208 disparado/pendente. 10A #3228 / run 48233702702 está em andamento. Não contar os runs cancelados ou anteriores como aprovados.
+- Próxima ação: aguardar #3212/#3213/#3214 até terminal e confirmar os três artefatos; aguardar #3228/#3230; resolver somente falhas reais com log. Não alterar main, Android, layouts, player, fallback, engines ativas ou sincronismo manual. Score acústico permanece 92/100, sem avanço mensurável por CI.
