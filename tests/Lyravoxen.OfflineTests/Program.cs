@@ -1768,6 +1768,16 @@ static async Task TestShadowAlignmentRetryCoordinator()
     catch (OperationCanceledException) { cancellationObserved = true; }
     Assert(calls == 0 && cancellationObserved,
         "N7.4 coordinator honors cancellation before starting and never retries cancelled work");
+
+    var budgetReport = await coordinator.RunAsync(async (attempt, token) =>
+    {
+        await Task.Delay(Timeout.InfiniteTimeSpan, token);
+        return new AlignmentEngineRunResult("retry-engine", "rev-1", AlignmentEngineRunStatus.Succeeded,
+            null, "candidate_collected", TimeSpan.Zero);
+    }, 1, TimeSpan.FromMilliseconds(100));
+    Assert(budgetReport.FinalResult.Status == AlignmentEngineRunStatus.TimedOut &&
+           budgetReport.FinalResult.ReasonCode == "retry_global_budget_exhausted",
+        "N7.4 global budget cancels a hung shadow attempt and returns a bounded timeout");
 }
 
 static async Task TestAlignmentShadowResultCache(string root)
