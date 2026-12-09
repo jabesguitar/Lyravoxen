@@ -46,9 +46,9 @@ public static class AlignmentRecoveryWindowPlanner
         if (!diagnostics.Comparison.IsComparable || !WordCueTimelineValidator.IsValid(originalCues) ||
             originalCues.Any(cue => cue.EndSeconds > audioDurationSeconds + 0.05))
         {
-            var issues = diagnostics.ReviewReasons.Concat(new[] { "retry_window_input_not_comparable" })
+            var inputIssues = diagnostics.ReviewReasons.Concat(new[] { "retry_window_input_not_comparable" })
                 .Distinct(StringComparer.Ordinal).ToArray();
-            return new AlignmentRecoveryWindowPlan(false, true, Array.Empty<AlignmentRecoveryWindow>(), issues);
+            return new AlignmentRecoveryWindowPlan(false, true, Array.Empty<AlignmentRecoveryWindow>(), inputIssues);
         }
 
         var raw = new List<(double Start, double End, int First, int Last, int Segment, string Reason)>();

@@ -149,11 +149,11 @@ def main() -> int:
     args = parser.parse_args()
     try:
         response = transcribe(args.manifest, args.manifest_sha256, args.audio, args.language)
-        sys.stdout.write(json.dumps(response, ensure_ascii=False, separators=(",", ":")) + "\\n")
+        sys.stdout.write(json.dumps(response, ensure_ascii=False, separators=(",", ":")) + "\n")
         return 0
     except WorkerError as exc:
         sys.stdout.write(json.dumps({"schema_version": 1, "status": "failed",
-            "reason_code": exc.code, "shadow_only": True}, separators=(",", ":")) + "\\n")
+            "reason_code": exc.code, "shadow_only": True}, separators=(",", ":")) + "\n")
         return 2
 
 if __name__ == "__main__":
