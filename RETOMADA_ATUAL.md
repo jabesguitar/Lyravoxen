@@ -3360,3 +3360,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Próxima ação: aguardar terminal SUCCESS dos dois runs antes de qualquer alteração funcional; depois executar F5 automatizado e F6 automatizado em lotes isolados, Equipe primeiro e portagem seletiva para Principal.
 - F7/F8: o assistente pode preparar código de coleta, validação, documentação e auditorias; áudio autorizado, máquinas i5/Xeon, rede local, telas e Holyrics dependem de execução física do usuário.
 - Score acústico permanece 92/100. Não tocar main, Android, XAML/layout, player, projeção, timeline/cues ativas, sync manual, fallback, biblioteca ou remoto fora do escopo aprovado.
+
+
+## 09/12/2026 — N8.4a pré-registro: comparação lexical ASR
+- Pedido do usuário: avançar o máximo possível na frente de voz/reconhecimento vocal sem reiniciar o que já está concluído.
+- Pré-registrada a subetapa N8.4a em `docs/N8_4A_ASR_LEXICAL_RECONCILIATION.md`: avaliador local de texto ASR contra letra cadastrada, com WER/CER e contagens de substituição/inserção/omissão; repetição de refrão preservada; cabeçalhos reconhecidos ignorados.
+- Escopo funcional planejado: novo serviço puro C#, testes OfflineTests e referência no csproj. Sem worker/runtime/modelo, rede, GPU, cues, timestamps, projeção ou alteração de UI.
+- N8.4 runtime permanece bloqueado pelo lock Python transitive com hashes reais ausente. N8.5 depende de inferência offline e gravação cantada PT-BR autorizada. N8.6/N8.7 seguem bloqueados por licença dos pesos do separador vocal.
+- Aceite: testes determinísticos de texto exato, acentos, repetição, substituição, inserção, omissão, transcrição vazia e limites; sempre `NeedsHumanReview=true` e sem gerar WordCue.
+- Próximo: implementar primeiro em `feature/ai-sync-equipe-right`, validar CI terminal e portar seletivamente para `feature/ai-sync-original-left`. Score acústico continua 92/100; sem alteração em main, layouts, player, projeção, cues ativas, sync manual, fallback, biblioteca ou Android.
