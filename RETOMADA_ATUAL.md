@@ -4963,3 +4963,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Pipeline valida sessão bound 14H.1, descriptors de origem, fingerprints de extração iguais, IDs de sequência compostos por RecordingId + AudioSha256 + fingerprint, EvidenceGate, mapper de onsets e binding final de sessão. Resultado apenas NeedsReview/candidate-shadow, PublishedToScheduler=false e CanProject=false.
 - Testes incluem mapeamento de onsets em fixtures sintéticas, source/map mismatch, track identity divergente, profile mismatch, sessão obsoleta/cancelada, match ambíguo, alinhamento abstained e CancellationToken runtime.
 - CI #3373 / run 48400644399, SHA 26571693ff41ad4dddc481324cccd113ae8742dc, IN_PROGRESS na última consulta. Aguardar resultado terminal antes de novo commit de código.
+
+## 09/12/2026 — Pré-registro 14H.4: adapter de onsets para WordCue draft NeedsReview
+- Dependência: CI #3373 / 14H.3 precisa ficar terminal SUCCESS.
+- Intenção: adaptar resultado candidate-only 14H.3 para um DTO WordCueDraftCandidate que preserve token, onset playback, confiança lexical/acústica, section/occurrence/layer, recording IDs, evidence set e provenance/session revision. EndSeconds será nullable porque o alinhador atual fornece somente onsets; não inventar duração nem preencher fim com onset seguinte sem modelo/ground truth.
+- Saída terá RequiresHumanReview=true, CandidateOnly=true, PublishedToScheduler=false, CanProject=false. Não criar/alterar WordCue definitivo, cues persistidos, scheduler, clock, player ou projeção.
+- Arquivos previstos: adapter/service novo, testes dedicados e inclusão explícita no TimelineTests.csproj/Program.cs, tudo em um commit atômico.
+- Testes: mapping NeedsReview converte todos os onsets sem perder confidence/occurrence; end permanece null; resultado abstained/failed não produz drafts; revisão/track/session mismatch rejeitados; nenhuma publicação.
+- Limite: preparação de revisão humana; não é WordCue pronto para scheduler, nem validação acústica real.
