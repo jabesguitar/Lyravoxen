@@ -402,3 +402,9 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - HEAD da branch Equipe no último check: 5a54d9365626f42ebc549b37d49566173e750f3d. Próxima ação: iniciar e validar CI # de push, verificar Cloud + Windows build e TimelineTests; corrigir somente falhas reais. Ainda não validado por CI neste registro.
 - 14B.1 é apenas contrato estrutural; não significa que há extractor/matcher musical. 14B.2 permanece pendente; gravações autorizadas e anotação humana seguem necessárias para aceite acústico. Não atualizar score 92/100 nem percentual.
 - Próximos passos após Equipe green: revisão independente e portagem seletiva para feature/ai-sync-original-left, mantendo layout Principal à esquerda e gerando 2 artefatos Principal além dos 2 Equipe; nada de main/merge.
+
+## 09/12/2026 — 14B.1 hardening: finite anchor times
+- Após revisão do validador, adicionada proteção para tempos NaN/infinito antes da comparação monotônica de âncoras (commit 25da718476c8ab70f89443f21bffeed10305e204). Tempos não finitos resultam em reason code anchor_time_invalid e não contaminam o estado de ordenação.
+- CI #3280 / run 48307787908 iniciou em SHA 5a54d9365626f42ebc549b37d49566173e750f3d; cloud-worker-tests job 148316643320. No último check: Test public request form SUCCESS; Test mobile remote page IN_PROGRESS; passos prévios todos SUCCESS. Esse workflow NÃO contém commit 25da718; o novo SHA precisa CI separado.
+- Não enviar mais commits até terminar/cancelar #3280 para não acionar cancel-in-progress; após resultado terminal, disparar CI no HEAD 25da718 ou posterior.
+- 14B.1 ainda não aprovado por CI. Não declarar validação até executar TimelineTests e build no SHA corrigido.
