@@ -3678,3 +3678,25 @@ Consultar #3212/#3213/#3214 até resultado terminal + três artefatos x64/portab
 - Ambos em execução quando consultados; o cloud-worker ainda executava Test offline media service e sem falhas no snapshot.
 - Não enviar mais commits em 10A/10B até #3235/#3236 concluírem, pois concurrency `cancel-in-progress: true` encerra runs anteriores na mesma branch.
 - Nenhum código de produção alterado; as correções foram nos testes de paridade. IA geral permanece separada da aba móvel de Sincronização.
+
+
+## 09/12/2026 — Fechamento confirmado dos lotes 07B/09A/09B e estado dos 10A/10B
+
+### Runs de build completos
+- #3214 / run 48232991374 / 07B / SHA c246cd3906c441395c45bb1ab2baadc59a90c0df: COMPLETED / SUCCESS; cloud-worker-tests e build Windows SUCCESS; artefatos Equipe x64 16250727160, portable 16251306107, installer 16251426363.
+- #3213 / run 48232987023 / 09A / SHA 2430433cbeea854d1e1bf0dfb09398891915b3ef: COMPLETED / SUCCESS; ambos jobs SUCCESS; artefatos x64 16251486303, portable 16250599852, installer 16250179670.
+- #3212 / run 48232982309 / 09B / SHA 42562d188581872f163c2967c096e7b7948b69cf: COMPLETED / SUCCESS; ambos jobs SUCCESS; artefatos x64 16251376047, portable 16251820094, installer 16251006706.
+- Todos são builds da variante Equipe conforme workflow das branches batch. Não houve merge nem alteração de main.
+
+### Estado 10A/10B
+- #3222/#3228/#3235 e #3211/#3216/#3217/#3230 foram runs intermediários falhos/cancelados por assertions remotos antigas, Playwright com expectativa antiga de IA/aiopen, sintaxe Python inválida e pushes seguintes. Não contar.
+- Correções finais em 10A e 10B: `tests/ai_layout_parity.py` verifica os elementos reais do painel remoto e handler `syncstatus`, sem tokens fictícios/duplicados; `tests/js/phone.test.mjs` valida painel Sincronização e chamada `syncstatus`, não a antiga aba IA geral; sintaxe Python de onclick usa tokenização segura ("onclick=" e "act('syncstatus')").
+- Duplicata de assertion syncstatus removida em ambos branches.
+- SHA final 10A `fe74990ac0f721ffa852b130a01f02d4addbeff5`, run #3241 / 48233967576, QUEUED na última consulta.
+- SHA final 10B `57e700067d88957a32b50297605c01e8e180feaf`, run #3242 / 48233974402, QUEUED na última consulta.
+- Não adicionar commits nas branches 10A/10B enquanto estes runs estiverem queued/in_progress. Esperar CI terminal ou ler a causa exata de nova falha.
+- O painel remoto 10A/10B ainda é contrato/ponte: `PublishRemoteAiSyncStatus` precisa do produtor real do orquestrador, e falta teste real no telefone. Não declarar integração completa só por CI.
+
+### Limites
+- Nenhum teste acústico real foi executado nesta rodada. Score 92/100 continua sem alteração.
+- Os três lotes de timeline passaram em CI e empacotamento; isto resolve os bloqueios de projeto/testes, não aprova precisão da sincronização musical.
