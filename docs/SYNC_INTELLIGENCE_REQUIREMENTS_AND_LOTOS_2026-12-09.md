@@ -819,3 +819,19 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Pode-se pré-registrar/documentar os quatro lotes juntos, mas não declarar lotes dependentes concluídos por compilação isolada.
 - O workflow usa `concurrency: lyravoxen-${{ github.ref }}` com `cancel-in-progress: true`; qualquer push de código na mesma branch cancela execução anterior. `paths-ignore` exclui Markdown. Pré-registro documental pode ser enviado sem cancelar build; código deve ser agrupado em push único por gate.
 - Estado inicial desta sequência: PRÉ-REGISTRADA; 14C aguardando spike/benchmark e implementação isolada; 14D/14F/14G aguardam seus gates. Nenhum áudio real ou percentual de precisão presumido.
+
+
+## 09/12/2026 — Evidência de pesquisa 14C e implementação preparada 14D/14F
+
+### Pesquisa técnica 14C (fontes públicas consultadas)
+- `mrfakename/w2v-bert-2.0-music-lyrics-ctc`: model card declara CTC em nível de caractere para mix musical completo (voz + banda), suporte a transcrição e forced alignment de letra conhecida, entrada mono 16 kHz e janela treinada de até 30 s. O checkpoint listado tem 0.6B parâmetros em F32. O model card declara onsets de palavras/sílabas utilizáveis, mas offsets não confiáveis e ausência de avaliação publicada de erro temporal de onset. A avaliação reportada é CER de transcrição, não precisão de sincronismo. Licença declarada MIT; dados de treinamento não estão totalmente documentados.
+- Export `redbaty/ytm-lyrics-aligner`: ONNX com variante int8 para CPU e MIT declarado. O grafo recebe features SeamlessM4T `[1,T,160]` e devolve log-probs CTC a 50 Hz (20 ms). Janela de 30 s com 2 s de contexto e concatenação dos 26 s centrais. Export inclui SHA256SUMS e revisão de origem `1be91455793f86de803ac0707303a0998e423ce1`. O export não inclui as cabeças auxiliares VAD/F0 do modelo original; o frontend SeamlessM4T precisa ser reproduzido e validado.
+- `mVocalToolkit` tem código MIT e oferece integrações SOFA, HubertFA e TIFA; o README descreve TIFA como alinhador de fala/canto multilíngue. Cada pacote de modelo/pesos precisa de verificação própria de licença, idioma e runtime; licença do toolkit não licencia automaticamente os pesos.
+- O worker atual WhisperX usa `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`, um alinhador de fala em português. Preservar o worker atual como rota auxiliar lexical; não tratá-lo como modelo music-specific nem como prova de canto sincronizado.
+- Fontes: https://huggingface.co/mrfakename/w2v-bert-2.0-music-lyrics-ctc ; https://huggingface.co/redbaty/ytm-lyrics-aligner ; https://github.com/Megageorgio/mVocalToolkit .
+
+### Resultado de implementação desta rodada (ainda aguardando CI)
+- 14C: adicionado `SingingAlignmentBenchmarkContract` e testes. Perfil exige revisão imutável, SHA-256, runtime/licença verificados, 16 kHz e capacidades de mix completo/letra conhecida para CTC musical. Saída registra onsets (não offsets), confiança lexical/acústica separada e candidate-only; métricas incluem cobertura, FPR/FNR, mediana/P95/máximo. Acentos PT-BR são preservados.
+- 14D preparado em branch de staging: `VocalPlaybackWordOnsetMapper` interpola os onsets vocais pelo caminho DTW e pelo mapa occurrence-aware, convertendo para o relógio instrumental; valida identidade/hash, âncoras, ocorrência e cobertura. Não copia timestamps vocais nem publica cues.
+- 14F preparado em staging: `AiSyncIncrementalSessionContract` define estados, revisão, progresso real com denominador estável, início de playback antes do fim da preparação e publicação apenas de blocos validados da revisão/faixa atual. Cancelamento bloqueia publicação.
+- Nenhum modelo ONNX foi baixado/integrado, nenhum áudio real foi usado e nenhum score acústico foi medido. Os testes são contratos/fixtures sintéticas. A CI #3313 precisa validar 14C antes de liberar a sequência seguinte.
