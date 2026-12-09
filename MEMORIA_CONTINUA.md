@@ -7256,3 +7256,44 @@ Ao receber “execute”, “continue”, “envie os lotes”, “avance” ou 
 - Run 48335745861 / SHA de código 8005d991e0aa75172d48326b45fb47f927bd4f3a terminou COMPLETED / SUCCESS. Jobs cloud-worker-tests e build SUCCESS; TimelineTests executou com sucesso.
 - Artefatos da variante Equipe: Windows x64 ID 16301961717 (88,259,095 bytes); portable ZIP ID 16302246598 (88,256,323 bytes); installer ID 16302575124 (62,711,361 bytes). Esta execução não valida a variante Principal.
 - O gate de compilação/testes iniciais 14B.3 está verde. Antes de fechar 14B.3, executar o sublote de revisão técnica: DTW path com eixo repetido permitido, provenance RecordingId+SHA nos frame sets e correspondência explícita entre segmento selecionado e anchors. Esses requisitos foram pré-registrados acima.
+
+
+## 09/12/2026 — Continuidade após CI #3307: próxima sequência e escopo global
+- Branch mantida: `feature/ai-sync-batch-13c-current-session-guard`; HEAD de origem verificado: `6bc85429582137ed61409a1c37a456c452f14cbf`.
+- CI #3307 / run `48337346917` terminou COMPLETED / SUCCESS no SHA exato. `cloud-worker-tests` e `build` SUCCESS; `Test cue timeline` e smoke test de inferência Qwen3 local executados. Artefatos Equipe: Windows x64 ID `16301342705`, portable ID `16302118887`, installer ID `16302806166`. Somente Equipe; Principal segue pendente.
+- CI #3306 / run `48335745861` também COMPLETED / SUCCESS no SHA `8005d991e0aa75172d48326b45fb47f927bd4f3a`; entregáveis Equipe anteriores ID `16301961717`, `16302246598`, `16302575124`.
+- A CI valida testes determinísticos, compilação e empacotamento; NÃO valida alinhamento PT-BR real, precisão do sincronismo em playback instrumental, uso em palco/Holyrics ou variante Principal.
+- Mudança #3307 comprovada no associador 14B.3: permite passos DTW horizontal/vertical com índices não decrescentes; exige RecordingId + SHA-256 de cada frame set coerentes com o mapa; exige âncora de evidência da SectionId/OccurrenceId/Layer. Saída continua candidate-only sem timestamps/cues.
+
+### Reclamações e requisitos do usuário reiterados nesta retomada
+- Projeto já foi tentado três vezes sem atingir a entrega funcional. A prioridade é terminar sincronismo IA real de louvor em playback instrumental, usando referência vocal correspondente; não prometer infalibilidade nem confundir build verde com função pronta.
+- Separar IA de sincronismo da IA geral. IA geral deve manter chat e criação de imagens/vídeos com qualidade elevada; pesquisar tecnologia/modelos de alto nível com licença e execução reais, sem apagar a experiência atual nem criar APIs pagas obrigatórias.
+- Preferência: PT-BR/gospel primeiro, arquitetura multilíngue; CPU Intel i5/Xeon e fallback sem AVX2; sem PowerShell/configuração manual para usuário final; modelos e dependências devem ser instalados/validados no app.
+- Preservar o layout novo aprovado (Principal à esquerda, Equipe à direita), todas as telas/controles, sync manual, fallback, offline, player, projeção/Holyrics e engines atuais. Não retornar ao layout antigo. Não misturar projetos.
+- Engenharia reversa somente por documentação, formatos e APIs públicos/lícitos; open source somente com licença compatível e atribuições; não usar Dark Web, vazamentos, burlar DRM/autenticação ou redistribuir pesos sem licença.
+
+### Diagnóstico técnico confirmado
+- `ArrangementSubsequenceMatcher` ainda usa um pitch shift global fixo por caminho e requer cobertura de toda a sequência de referência. Segue candidate-only e não decide sincronismo de letra.
+- `TemporalChromaFeatureExtractor` extrai frames cromáticos WAV/NAudio em 11.025 Hz, FFT 4096, hop 1024, com timestamps; é feature musical grosseira e sensível a harmonia/instrumentação, não separa stem ou identifica letra.
+- `VocalToInstrumentalOccurrenceAssociator` exige mapa válido e proveniência de áudio, restringe caminho a um segmento/ocorrência e não cria cues. Ainda não há evidência de pipeline ponta-a-ponta vocal ref -> playback -> validação -> scheduler -> projeção.
+- `LocalChatRuntimeService` instala llama.cpp CPU x64 e Qwen3-0.6B GGUF com SHA pinado, roda apenas localhost e tem smoke test real na CI. Chat local existe em capacidade limitada; isso não demonstra geração de imagem ou vídeo.
+- `windows-build.yml` roda apenas variante Equipe nas branches `feature/ai-sync-batch-*`; `feature/ai-sync-original-left` é branch distinta. Os 3 artefatos de #3307 não satisfazem a matriz oficial de quatro artefatos (Principal instalável/portable + Equipe instalável/portable). Não alterar `main` nem fazer merge.
+
+### Próximos lotes — agrupamento máximo compatível
+- **14B.4A — avaliação/holdout sem leakage (próximo lote independente)**: manifesto versionado para recording/group/music/arrangement/derivation, split determinístico por grupo inteiro, calibração e holdout separados, detecção de IDs duplicados/relacionados entre splits, métricas median/P95/max/drift/coverage/abstention e FPR/FNR. Fixtures sintéticas validam apenas o protocolo.
+- **14E.0 — manifesto e protocolo de corpus autorizado (paralelo independente)**: esquema para SHA, licença/consentimento, source URL/owner, composição/arranjo, vocal/playback, takes correlacionados, anotadores/ground-truth e proveniência; sem áudio real até o usuário fornecer/autorização.
+- **14B.4B — teste de ambiguidade adversarial**: covers/refrões repetidos, progressões comuns, transposição local, andamento variável, introdução/bridge ausentes, ruído, silêncio e candidatos competidores. Não alterar thresholds sem dados.
+- **14B.5 — contratos de extração versionados**: validar identidade do extrator/config/hash, sample rate, FFT/hop, duração e sequência; impedir frames com mesma gravação mas pipeline/configuração incompatíveis. Continuar shadow-only.
+- **14C — benchmark de alinhadores cantados**: comparar CTC music-specific (ex. w2v-BERT 2.0 music lyrics), WhisperX/stable-ts/Qwen3-ASR como apoio lexical, e opções de separação vocal licenciadas; aferir PT-BR cantado real, sílaba/palavra, acentos, contrações, falsos textos e drift. Não eleger modelo por marketing; Qwen ASR não é relógio de canto.
+- **14D — referência vocal -> playback instrumental**: combinar map musical occurrence-aware, eventos de onset/harmonia/fraseado e alinhamento local; timestamps da referência nunca são copiados diretamente. Abstain em desacordo e manter revisão humana.
+- **14F — orquestração incremental**: sessão/VideoId/revision/cancellation, preparação em segundo plano, estados e progresso derivados de trabalho concluído, tocar sem aguardar 100%, publicar apenas blocos validados; depende dos gates de extração/alinhamento/mapa.
+- **14G — integração Ao Vivo / Próxima Música / Pedidos / remoto**: apenas após 14C–14F; adaptação sem reescrever layout e com regressões de Principal/Equipe.
+- **14H — IA geral: auditoria e expansão controlada**: separar chat/imagem/vídeo, medir capacidade/qualidade/VRAM/RAM/CPU; comparar modelos locais e remotos opcionais, licenças de código/pesos/dataset e geração por workflow; nenhuma remoção ou substituição sem aprovação. Image/video backend requer spike técnico e smoke tests de arquivo real.
+- **14I — portagem e release Principal**: aplicar seletivamente código funcional aprovado à `feature/ai-sync-original-left`; verificar layouts, CI e os dois artefatos Principal sem copiar XAML nem fazer merge.
+
+### Regras para execução desta sequência
+- Branches de código permanecem isoladas; `main` intocada e sem merge. Antes de novo push, conferir HEAD e run ativa. Workflow tem `concurrency group: lyravoxen-${github.ref}` e `cancel-in-progress: true`; qualquer push na branch cancela a execução anterior. `paths-ignore` ignora Markdown, permitindo pré-registro documental enquanto não mexer no código.
+- Agrupar 14B.4A + 14E.0 + harness de 14B.4B/14B.5 apenas se os arquivos/tests forem realmente independentes; um único commit funcional e uma CI para esse grupo. Não misturar geração de imagem/vídeo com pipeline musical no mesmo lote.
+- Atualizar `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md` antes de cada mudança funcional e registrar resultados depois; nenhum percentual de progresso ou score acústico sem holdout real.
+- Não promover 14B.3 a sincronismo real; não ligar matcher/associador ao player/cues/projeção ainda.
+- Estado ao encerrar esta rodada: 14B.3 hardening compilado/testado em Equipe; 14B.4/14E aguardam implementação na sessão seguinte; Principal, áudio autorizado e avaliação física seguem pendentes.
