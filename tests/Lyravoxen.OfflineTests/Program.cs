@@ -1737,6 +1737,42 @@ static void TestShadowAlignmentRetryPolicy()
         "N7.4 respects global budget before scheduling another attempt");
 }
 
+static async Task TestShadowAlignmentRetryCoordinator()
+{
+    var coordinator = new ShadowAlignmentRetryCoordinator();
+    var calls = 0;
+    var report = await coordinator.RunAsync((attempt, token) =>
+    {
+        calls++;
+        var result = attempt == 1
+            ? new AlignmentEngineRunResult("retry-engine", "rev-1", AlignmentEngineRunStatus.TimedOut,
+                null, "engine_timeout", TimeSpan.FromMilliseconds(10))
+            : new AlignmentEngineRunResult("retry-engine", "rev-1", AlignmentEngineRunStatus.Succeeded,
+                null, "candidate_collected", TimeSpan.FromMilliseconds(10));
+        return Task.FromResult(result);
+    }, 2, TimeSpan.FromSeconds(10));
+    Assert(calls == 2 && report.Attempts.Count == 2 &&
+           report.FinalResult.Status == AlignmentEngineRunStatus.Succeeded && report.ShadowOnly,
+        "N7.4 coordinator retries a transient failure and stops after success in shadow mode");
+
+    calls = 0;
+    using var cancelled = new CancellationTokenSource();
+    cancelled.Cancel();
+    var cancellationObserved = false;
+    try
+    {
+        await coordinator.RunAsync((attempt, token) =>
+        {
+            calls++;
+            return Task.FromResult(new AlignmentEngineRunResult("retry-engine", "rev-1",
+                AlignmentEngineRunStatus.TimedOut, null, "engine_timeout", TimeSpan.Zero));
+        }, 2, TimeSpan.FromSeconds(10), cancelled.Token);
+    }
+    catch (OperationCanceledException) { cancellationObserved = true; }
+    Assert(calls == 0 && cancellationObserved,
+        "N7.4 coordinator honors cancellation before starting and never retries cancelled work");
+}
+
 static async Task TestAlignmentShadowResultCache(string root)
 {
     var cacheRoot = Path.Combine(root, "ai-shadow-cache-isolated");
@@ -1862,6 +1898,7 @@ TestVocalStemManifestValidator(root);
 await TestAutonomousAlignmentOrchestrator(root);
 await TestAlignmentShadowResultCache(root);
 TestShadowAlignmentRetryPolicy();
+await TestShadowAlignmentRetryCoordinator();
 TestAutonomousAlignmentEvidenceContracts();
 var media = Path.Combine(root, "Media");
 try
