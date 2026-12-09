@@ -441,3 +441,9 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Run 48312976961 / SHA a13e325: Cloud SUCCESS (23 steps), Build SUCCESS, assets/payload SUCCESS; timeline falhou em `14B.1 rejeita âncora além da duração da gravação correspondente`. Todos os casos anteriores, inclusive gaps/occurrences e rejeição sem gap, passaram.
 - Causa: `vocalMapVocal.DurationSeconds`=180 e teste usa 175 para simular valor fora dos limites; 175 está dentro. Corrigir o fixture para 185, sem mudar ValidateAnchor. `ValidateAnchor` verifica `TimeSeconds >= DurationSeconds` corretamente.
 - SHA de teste não incluía restauração das regras mapped/unmapped em bacb9d0. Revalidar tudo no HEAD novo.
+
+
+## CI #3288 — fixture cross-occurrence inválido (09/12/2026)
+- Run 48314266288 / SHA fc6c1b5: cloud SUCCESS, Windows Build SUCCESS, payload SUCCESS; `Test cue timeline` passou gaps, occurrences de refrão, zero-gap rejection, monotonicidade, hashes, recording independence e bounds; falhou no caso de mismatch de ocorrência.
+- Causa: helper Pair usa a mesma ocorrência no vocalAnchor e playbackAnchor; fixture só tinha dois pares coerentes com ocorrências diferentes, não um par cruzado. `SameMusicalIdentity` já valida OccurrenceId corretamente.
+- Correção: criar helper/overload com `vocalOccurrence` e `playbackOccurrence` separados e gerar par cross-occurrence real. Não tocar no validador.
