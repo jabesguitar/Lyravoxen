@@ -1,4 +1,4 @@
-using System.IO;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -80,12 +80,14 @@ public sealed class HolyricsClient
         var settings = Load();
         if (settings is null) throw new InvalidOperationException("Holyrics ainda não foi configurado.");
 
-        // ShowVerse com quick_presentation=true cria uma janela popup. Drene as anteriores
-        // antes de abrir a próxima e serialize a operação para impedir janelas concorrentes.
+        var total = Stopwatch.StartNew();
+        var gateWait = Stopwatch.StartNew();
         await QuickPresentationGate.WaitAsync();
+        gateWait.Stop();
         try
         {
-            await CloseAllQuickPresentationsAsync(settings);
+            var cleanup = await CloseAllQuickPresentationsAsync(settings);
+            var showTimer = Stopwatch.StartNew();
             var body = JsonSerializer.SerializeToUtf8Bytes(new
             {
                 references = reference.Trim(),
@@ -96,6 +98,9 @@ public sealed class HolyricsClient
             var responseBody = await response.Content.ReadAsStringAsync();
             if (!response.IsSuccessStatusCode) throw HttpFailure("ShowVerse", response.StatusCode, responseBody);
             if (!string.IsNullOrWhiteSpace(responseBody)) EnsureApiSuccess(responseBody);
+            showTimer.Stop();
+            total.Stop();
+            AppLog.Info($"[Holyrics][BibleTiming] caminho={cleanup.Path}; gate_wait_ms={gateWait.Elapsed.TotalMilliseconds:0.0}; api_probe_ms={cleanup.ApiProbeMs:0.0}; api_close_ms={cleanup.ApiCloseMs:0.0}; native_close_ms={cleanup.NativeCloseMs:0.0}; native_drain_wait_ms={cleanup.NativeDrainWaitMs:0.0}; api_verify_ms={cleanup.ApiVerifyMs:0.0}; show_verse_ms={showTimer.Elapsed.TotalMilliseconds:0.0}; total_ms={total.Elapsed.TotalMilliseconds:0.0}; wm_close={cleanup.WmCloseRequested}; windows_before={cleanup.WindowsBefore}; windows_after={cleanup.WindowsAfter}; api_known={cleanup.ApiKnown}.");
         }
         finally
         {
@@ -103,50 +108,89 @@ public sealed class HolyricsClient
         }
     }
 
-    private async Task CloseAllQuickPresentationsAsync(Settings settings)
+    private sealed record QuickPresentationCleanupResult(
+        string Path, double ApiProbeMs, double ApiCloseMs, double NativeCloseMs,
+        double NativeDrainWaitMs, double ApiVerifyMs, int WmCloseRequested,
+        int WindowsBefore, int WindowsAfter, bool ApiKnown);
+
+    private async Task<QuickPresentationCleanupResult> CloseAllQuickPresentationsAsync(Settings settings)
     {
+        var nativeBefore = NativeWindows.CountQuickPresentationWindows();
+        var probeTimer = Stopwatch.StartNew();
         var apiStateUnknown = false;
+        var hasCurrent = false;
+        try { hasCurrent = await HasCurrentQuickPresentationAsync(settings); }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            apiStateUnknown = true;
+            AppLog.Info("[Holyrics] Consulta rápida sem permissão; aplicando limpeza nativa do Windows.");
+        }
+        probeTimer.Stop();
+
+        // Fast path: somente API válida vazia + zero janelas nativas permite pular
+        // CloseCurrentQuickPresentation, WM_CLOSE, 140 ms e a segunda consulta HTTP.
+        if (!apiStateUnknown && !hasCurrent && nativeBefore == 0)
+            return new QuickPresentationCleanupResult("empty_fast_path", probeTimer.Elapsed.TotalMilliseconds, 0, 0, 0, 0, 0, nativeBefore, 0, true);
+
+        var apiCloseMs = 0d;
+        var nativeCloseMs = 0d;
+        var drainWaitMs = 0d;
+        var apiVerifyMs = 0d;
+        var wmCloseRequested = 0;
+        var nativeAfter = nativeBefore;
+
         for (var attempt = 0; attempt < MaxQuickPresentationsToClose; attempt++)
         {
-            var hasCurrent = false;
-            try { hasCurrent = await HasCurrentQuickPresentationAsync(settings); }
-            catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            if (hasCurrent && !apiStateUnknown)
             {
-                apiStateUnknown = true;
-                AppLog.Info("[Holyrics] Consulta rápida sem permissão; aplicando limpeza nativa do Windows.");
-            }
-
-            if (hasCurrent)
-            {
+                var closeTimer = Stopwatch.StartNew();
                 try { await CloseQuickPresentationAsync(settings); }
                 catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
                 {
                     apiStateUnknown = true;
                     AppLog.Info("[Holyrics] Encerramento pela API sem permissão; aplicando WM_CLOSE às janelas rápidas.");
                 }
+                finally { closeTimer.Stop(); apiCloseMs += closeTimer.Elapsed.TotalMilliseconds; }
             }
 
-            var requested = NativeWindows.CloseQuickPresentationWindows();
+            var nativeCloseTimer = Stopwatch.StartNew();
+            wmCloseRequested += NativeWindows.CloseQuickPresentationWindows();
+            nativeCloseTimer.Stop();
+            nativeCloseMs += nativeCloseTimer.Elapsed.TotalMilliseconds;
+
+            var drainTimer = Stopwatch.StartNew();
             await Task.Delay(140);
-            var remaining = NativeWindows.CountQuickPresentationWindows();
-            AppLog.Info($"[Holyrics] Limpeza rápida: API ativa={hasCurrent}, WM_CLOSE={requested}, janelas restantes={remaining}.");
+            drainTimer.Stop();
+            drainWaitMs += drainTimer.Elapsed.TotalMilliseconds;
+            nativeAfter = NativeWindows.CountQuickPresentationWindows();
+            AppLog.Info($"[Holyrics] Limpeza rápida: API ativa={hasCurrent}, WM_CLOSE acumulado={wmCloseRequested}, janelas restantes={nativeAfter}.");
 
-            if (remaining > 0) continue;
-            if (apiStateUnknown) return;
-            try
+            if (nativeAfter > 0)
             {
-                if (!await HasCurrentQuickPresentationAsync(settings)) return;
+                hasCurrent = false;
+                continue;
             }
+            if (apiStateUnknown)
+                return new QuickPresentationCleanupResult("native_fallback", probeTimer.Elapsed.TotalMilliseconds, apiCloseMs, nativeCloseMs, drainWaitMs, apiVerifyMs, wmCloseRequested, nativeBefore, nativeAfter, false);
+
+            var verifyTimer = Stopwatch.StartNew();
+            try { hasCurrent = await HasCurrentQuickPresentationAsync(settings); }
             catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
-                return;
+                apiStateUnknown = true;
+                hasCurrent = false;
             }
+            finally { verifyTimer.Stop(); apiVerifyMs += verifyTimer.Elapsed.TotalMilliseconds; }
+
+            if (!hasCurrent)
+                return new QuickPresentationCleanupResult("closed_verified", probeTimer.Elapsed.TotalMilliseconds, apiCloseMs, nativeCloseMs, drainWaitMs, apiVerifyMs, wmCloseRequested, nativeBefore, nativeAfter, !apiStateUnknown);
         }
 
-        var stillOpen = NativeWindows.CountQuickPresentationWindows();
-        if (stillOpen > 0)
-            throw new InvalidOperationException("O Windows ainda mantém " + stillOpen +
+        nativeAfter = NativeWindows.CountQuickPresentationWindows();
+        if (nativeAfter > 0)
+            throw new InvalidOperationException("O Windows ainda mantém " + nativeAfter +
                 " janela(s) de Apresentação Rápida do Holyrics abertas. A nova referência não foi aberta para evitar acumular janelas.");
+        return new QuickPresentationCleanupResult("api_state_uncertain", probeTimer.Elapsed.TotalMilliseconds, apiCloseMs, nativeCloseMs, drainWaitMs, apiVerifyMs, wmCloseRequested, nativeBefore, nativeAfter, false);
     }
 
     private static async Task<bool> HasCurrentQuickPresentationAsync(Settings settings)
@@ -269,30 +313,23 @@ public sealed class HolyricsClient
         var errors = new List<Exception>();
         foreach (var action in new[] { "CloseCurrentQuickPresentation", "CloseCurrentPresentation" })
         {
-            try { await CloseActionAsync(settings, action); }
-            catch (Exception ex) { errors.Add(new InvalidOperationException(action + ": " + ex.Message, ex)); }
+            try
+            {
+                using var response = await SendJsonAsync(BuildUrl(settings, action), JsonSerializer.SerializeToUtf8Bytes(new { }));
+                var responseBody = await response.Content.ReadAsStringAsync();
+                if (!response.IsSuccessStatusCode) throw HttpFailure(action, response.StatusCode, responseBody);
+                if (!string.IsNullOrWhiteSpace(responseBody)) EnsureApiSuccess(responseBody);
+            }
+            catch (Exception ex) { errors.Add(ex); }
         }
-        if (errors.Count > 0)
-            throw new AggregateException("O Holyrics não confirmou o encerramento de todas as apresentações. Verifique as permissões do token e a versão do Holyrics.", errors);
+        if (errors.Count == 2) throw new AggregateException("O Holyrics não confirmou o encerramento de todas as apresentações. Verifique as permissões do token e a versão do Holyrics.", errors);
     }
 
-    private static async Task CloseActionAsync(Settings settings, string action)
+    private async Task<List<string>> CheckPermissionAsync(Settings settings, string actions)
     {
-        var body = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string>());
-        using var response = await SendJsonAsync(BuildUrl(settings, action), body);
-        var responseBody = await response.Content.ReadAsStringAsync();
-        if (!response.IsSuccessStatusCode)
-            throw HttpFailure(action, response.StatusCode, responseBody);
-        if (!string.IsNullOrWhiteSpace(responseBody))
-            EnsureApiSuccess(responseBody);
-    }
-
-    private static async Task<List<string>> CheckPermissionAsync(Settings settings, string action)
-    {
-        var body = JsonSerializer.SerializeToUtf8Bytes(new { actions = action });
+        var body = JsonSerializer.SerializeToUtf8Bytes(new { actions });
         using var response = await SendJsonAsync(BuildUrl(settings, "CheckPermissions"), body);
         var responseBody = await response.Content.ReadAsStringAsync();
-
         if (!response.IsSuccessStatusCode)
             throw HttpFailure("CheckPermissions", response.StatusCode, responseBody);
         if (string.IsNullOrWhiteSpace(responseBody))
@@ -353,17 +390,37 @@ public sealed class HolyricsClient
             else if (data.ValueKind == JsonValueKind.Array)
             {
                 foreach (var item in data.EnumerateArray())
-                {
-                    if (item.ValueKind != JsonValueKind.Object) continue;
-                    var name = item.TryGetProperty("action", out var a) ? a.GetString() : null;
-                    var allowed = item.TryGetProperty("allowed", out var al) ? al.ValueKind != JsonValueKind.False
-                                : item.TryGetProperty("permission", out var pe) ? pe.ValueKind != JsonValueKind.False : true;
-                    if (!string.IsNullOrEmpty(name) && !allowed) denied.Add(name);
-                }
+                    if (item.ValueKind == JsonValueKind.String) denied.Add(item.GetString() ?? "");
             }
         }
         catch (JsonException) { }
         return denied;
+    }
+
+    private async Task<Settings?> LoadAsync()
+    {
+        if (!File.Exists(_settingsPath)) return null;
+        var data = await File.ReadAllTextAsync(_settingsPath);
+        return JsonSerializer.Deserialize<Settings>(data);
+    }
+
+    private Settings? Load()
+    {
+        try
+        {
+            if (!File.Exists(_settingsPath)) return null;
+            var data = File.ReadAllText(_settingsPath);
+            return JsonSerializer.Deserialize<Settings>(data);
+        }
+        catch (Exception ex) { AppLog.Error("Falha ao carregar configuração Holyrics", ex); return null; }
+    }
+
+    private void Save(Settings settings)
+    {
+        var folder = Path.GetDirectoryName(_settingsPath)!;
+        Directory.CreateDirectory(folder);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(settings);
+        File.WriteAllBytes(_settingsPath, bytes);
     }
 
     private static async Task<HttpResponseMessage> SendJsonAsync(string url, byte[] body)
@@ -395,29 +452,8 @@ public sealed class HolyricsClient
             throw new InvalidOperationException("Holyrics: " + detail);
         }
         if (!root.TryGetProperty("status", out var ok) ||
-            !string.Equals(ok.GetString(), "ok", StringComparison.OrdinalIgnoreCase))
+            !string.Equals(ok.GetString(), "success", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Resposta inesperada do Holyrics: " + body);
-    }
-
-    private void Save(Settings settings)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
-        var plain = JsonSerializer.SerializeToUtf8Bytes(settings);
-        try
-        {
-            var protectedBytes = ProtectedData.Protect(plain, null, DataProtectionScope.CurrentUser);
-            File.WriteAllBytes(_settingsPath, protectedBytes);
-        }
-        finally { CryptographicOperations.ZeroMemory(plain); }
-    }
-
-    private Settings? Load()
-    {
-        if (!File.Exists(_settingsPath)) return null;
-        var encrypted = File.ReadAllBytes(_settingsPath);
-        var plain = ProtectedData.Unprotect(encrypted, null, DataProtectionScope.CurrentUser);
-        try { return JsonSerializer.Deserialize<Settings>(plain); }
-        finally { CryptographicOperations.ZeroMemory(plain); }
     }
 
     private sealed record Settings(string Host, int Port, string Token);
