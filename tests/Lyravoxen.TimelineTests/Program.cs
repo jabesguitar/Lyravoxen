@@ -1730,6 +1730,20 @@ Check(!AuthorizedCorpusManifest.Validate(authorizedManifest with { Assets=new[]{
 } }).IsValid,
     "14E.0 rejeita ground truth sem revisão humana");
 
+var adversarialReference = EncodeChromaFrames(new[]{1,4,7,2,9,5,11,3});
+var adversarialUnrelated = EncodeChromaFrames(new[]{0,2,4,6,8,10,1,3,5,7,9,11});
+var adversarialUnrelatedResult = ArrangementSubsequenceMatcher.Match(adversarialReference,adversarialUnrelated,
+    new ArrangementSubsequenceMatcher.Options(MinimumScore:0.98,MinimumMargin:0.08,MinimumPathFrames:8));
+Check(adversarialUnrelatedResult.Status != ArrangementSubsequenceMatcher.MatchStatus.Matched &&
+      adversarialUnrelatedResult.PlaybackStartSeconds is null,
+    "14B.4B não confirma progressão harmônica concorrente sem evidência suficiente");
+var repeatedChorusPlayback = EncodeChromaFrames(new[]{1,4,7,2,9,5,11,3,6,0,1,4,7,2,9,5,11,3});
+var repeatedChorusResult = ArrangementSubsequenceMatcher.Match(adversarialReference,repeatedChorusPlayback,
+    new ArrangementSubsequenceMatcher.Options(MinimumScore:0.98,MinimumMargin:0.08,MinimumPathFrames:8));
+Check(repeatedChorusResult.Status is ArrangementSubsequenceMatcher.MatchStatus.Ambiguous or ArrangementSubsequenceMatcher.MatchStatus.Abstain &&
+      !repeatedChorusResult.IsCandidate,
+    "14B.4B abstém quando refrões repetidos criam múltiplas ocorrências equivalentes");
+
 
 var chromaCandidate = EncodeChromaFeatures(seed: 314159);
 var chromaTransposed = EncodeChromaFeatures(seed: 314159, pitchShift: 5);
