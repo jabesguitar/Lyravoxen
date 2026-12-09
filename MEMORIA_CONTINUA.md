@@ -7460,3 +7460,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - 14G.2 autorizado: snapshot remoto ganha metadados opcionais `IsCandidateForReview` e `PlaybackId`; candidato exige stage `candidate_review`, status `candidate_requires_human_review`, progresso 100/100, SessionId/PlaybackId/Revision válidos e `CanProject=false`. Ready continua com contrato antigo estrito; JSON sem os campos novos permanece compatível.
 - Mobile exibe revisão humana separadamente, sem mudar estrutura ou navegação. Cobrir C# contract, JSON legado/novo e phone tests. Não converter status de letra pronta em candidato de sincronismo.
 - 14G.3 depende do gate 14G.2 e auditoria de produtor real de sessão incremental. Não fabricar sessão; se não houver produtor, documentar bloqueio.
+
+
+## 09/12/2026 — 14G.2 código enviado e gate #3317
+- CI #3316 / run `48353211689` SUCCESS: cloud-worker-tests e build. Artefatos Equipe Windows `16309446266`, portable `16309601182`, Installer `16309736223`.
+- 14G.2 commit `44359ed5fcc0f6584eaf5c0e78d75fd681f97af6`; alterações no contrato remoto, testes de contrato/JSON e renderer mobile da aba Sincronização.
+- Novos campos opcionais `IsCandidateForReview` e `PlaybackId`; candidato exige `candidate_review`, status `candidate_requires_human_review`, progresso 100/100, SessionId/PlaybackId/Revision e `CanProject=false`. Ready mantém regra anterior. JSON legado permanece compatível.
+- CI #3317 / run `48355845991` para o SHA 44359ed5 estava em andamento no último poll. Aguardar gate antes de lote de código dependente.
+- Próxima auditoria: provar se existe produtor real de `AiSyncIncrementalSessionContract.Session` no pipeline ativo. Não fabricar sessões para forçar integração 14G.3.
