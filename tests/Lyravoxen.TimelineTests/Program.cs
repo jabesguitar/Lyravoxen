@@ -11,6 +11,7 @@ InstrumentalPlaybackCandidatePipelineTests.Run(); // 14G.3E/3F/3G and 14G.4-14G.
 VocalReferenceCandidatePipelineTests.Run(); // 14G.8/14G.9 vocal-reference candidate and paired-source gates.
 AiSyncIncrementalSessionContractTests.Run();
 AiSyncCandidateStatusAdapterTests.Run();
+CurrentPlaybackInstrumentalCandidateProducerTests.Run(); // 14H.2 active offline-player source gate.
 
 var vocalMapVocal = new VocalToInstrumentalRecordingIdentity(
     "vocal-reference-01", VocalToInstrumentalRecordingRole.VocalReference,
