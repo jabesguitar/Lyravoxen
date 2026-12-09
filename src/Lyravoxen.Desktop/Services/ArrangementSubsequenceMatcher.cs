@@ -198,7 +198,6 @@ public static class ArrangementSubsequenceMatcher
 
             (previousCost, currentCost) = (currentCost, previousCost);
             (previousLength, currentLength) = (currentLength, previousLength);
-            (previousStart, currentStart) = (currentStart, previousStart);
         }
 
         Candidate? best = null;
