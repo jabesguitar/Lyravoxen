@@ -8198,3 +8198,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Próximo lote pré-registrado: 14K.3A-3 — testes determinísticos de abstention, cancelamento, mutação de arquivo, manifesto/URI/hash divergente, mapa inválido, runner desabilitado/attestation ausente e invariantes candidate-only. Depois 14K.3A-4 fará wiring explícito do harness e validação CI completa.
 - Métricas acústicas continuam **NÃO MEDIDAS**. Nenhum resultado de fixture, build ou adapter simulado será tratado como sincronização funcional.
 - Proteções mantidas: branch `feature/ai-sync-batch-13c-current-session-guard`; sem main, merge, Android/APK/DeX, Principal/Equipe UI, player, scheduler, WordCue definitivo ou projeção/Holyrics.
+
+
+## 09/12/2026 — diagnóstico CI #3400 e correção de compilação
+
+- CI #3400 / run 48432424789, commit a25b2e98e11b4025dad4528f27596f468d42baa0: cloud-worker-tests SUCCESS; job build FAILED na compilação desktop. Logs apontaram exclusivamente símbolos de I/O sem namespace importado em SingingAlignmentEvaluationOrchestrator.cs: Path, FileInfo, FileStream, FileMode, FileAccess, FileShare, FileNotFoundException e InvalidDataException (CS0103/CS0246). Não foram apontados erros adicionais no compilador.
+- Correção mínima aplicada no commit 933b785c2acb94bb2a62732d0117668508d758df: inclusão explícita de `using System.IO;` no novo arquivo do lote 14K.3A-2. Nenhum arquivo funcional pré-existente foi alterado.
+- CI de verificação da correção: run 48433820900, Windows build #3401, status IN_PROGRESS no registro. Aguardar conclusão; não iniciar 14K.3A-3 antes do resultado. Se falhar, diagnosticar e corrigir primeiro.
+- 14K.3A-2 permanece implementado, porém ainda não validado pela CI. 14K.3A-3 continua pré-registrado, sem código iniciado.
+- Métricas acústicas: NÃO MEDIDAS. Build/testes de contrato não comprovam sincronização real.
