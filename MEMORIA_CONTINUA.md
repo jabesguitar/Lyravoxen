@@ -7940,3 +7940,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Teste/gate: CI completa no SHA exato; Test cue timeline deve passar. O fluxo segue candidate-only, NeedsReview, RequiresHumanReview=true, PublishedToScheduler=false e CanProject=false.
 - Concorrência: execução #3374 é terminal; branch atual confirmada no HEAD 74ecff22221df30a29929cf9fae253ecaf9e7a9d. Workflow agora cancel-in-progress=false; não enviar outro código até a CI desta correção ficar terminal.
 - Próxima ação: enviar correção mínima atômica, depois avaliar 14H.5 (só avançar se corpus autorizado/ground truth e caminho de áudio realmente disponível; caso contrário, registrar bloqueio e continuar 14I/14J apenas no que for independente e pré-autorizado).
+
+## 09/12/2026 — Pré-registro 14I.1 + 14I.2: testes de corpus e holdout sem alterar engines
+- Estado no início: CI #3375 / run 48403627604, SHA e5dc4529c9d7cb657bf796c5f9dca861eded8da4, ainda IN_PROGRESS; não fazer push de código até terminal.
+- Auditoria: AuthorizedCorpusManifest.cs e EvaluationHoldoutPlanner.cs já entram no TimelineTests.csproj, mas o Program.cs não invoca suites de teste dedicadas; os paths consultados não mostram suites independentes desses contratos.
+- Intenção 14I.1: acrescentar testes unitários para manifesto válido; schema incompatível; identidade duplicada; hash inválido; URI proibida; direitos/licença/consentimento ausentes; uso não permitido; metadados de áudio inválidos; provenance de ground truth inválida; hash repetido com linhagem conflitante. Cobrir entradas null e coleções malformadas sem enfraquecer validações.
+- Intenção 14I.2: acrescentar testes para split determinístico; ratios inválidas; gravação duplicada; unidade ausente; relação derivada inexistente; agrupamento obrigatório por RecordingGroupId/CompositionId/ArrangementFamilyId/DerivedFromRecordingId; validação de leakage component cruzando partições; fingerprint estável e sensível à seed.
+- Arquivos permitidos: novos AuthorizedCorpusManifestTests.cs e EvaluationHoldoutPlannerTests.cs, além de Program.cs para registrar as suites. Não modificar serviços de produção, engines, workers, seleção de modelo, runtime, player, scheduler, cues, projeção, UI, controle remoto, layouts, modo offline ou fallback.
+- Teste/gate: executar ambas as suites no Test cue timeline da CI Windows; conferir cloud-worker-tests, build do app e diff allowlist. Os testes não representam corpus real ou validação acústica.
+- Dependências: só enviar depois da CI #3375 ficar terminal e 14H.4 passar no SHA exato. 14H.5 continua dependente de áudio autorizado com ground truth; não fabricar evidência.
+- Rollback: reverter somente arquivos de teste/registro, sem tocar contratos ou serviços existentes.
+- Próxima ação após #3375: criar testes dedicados 14I.1/14I.2 e registrar o marco antes do push.
