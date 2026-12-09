@@ -4498,3 +4498,16 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Proteções e testes: preservar status atual e offline; sessão/faixa/revision errada, cancelada, failed ou abstained nunca sobrepõem faixa atual; Candidate/Ready shadow sempre `CanProject=false`; JSON remoto retrocompatível; remote parity, regressão de UI e build. Nenhum áudio real nem precisão acústica presumida.
 - Workflow usa concurrency `lyravoxen-${{ github.ref }}` com `cancel-in-progress: true`; paths-ignore Markdown. Pré-registro documental não dispara Windows build; código futuro deve ser agrupado em um único push por gate.
 - Estado: 14G.0 PRÉ-REGISTRADO, implementação ainda não iniciada. Próximo gate: especificar/testar estado candidate/shadow retrocompatível antes de conectá-lo ao workspace/controle remoto.
+
+
+
+## 09/12/2026 — Execução sequencial dos sublotes 14G.1, 14G.2 e 14G.3
+
+- Pedido confirmado: após o pré-registro 14G.0, enviar 14G.1, 14G.2 e 14G.3 em sequência, encerrando e validando cada etapa antes da seguinte.
+- Base atual: `feature/ai-sync-batch-13c-current-session-guard`, HEAD `e6c2f3dd541838591ff2dbee667d40c790dff9fd`. Não alterar `main`, não fazer merge.
+- 14G.1 (primeiro gate): implementar adaptador puro e isolado que traduza `AiSyncIncrementalSessionContract.Session` em status de candidato/revisão, exigindo correspondência exata de SessionId, PlaybackId e Revision; Ready significa apenas candidato para revisão humana, nunca autorização de projeção. Testes para estados, identidade divergente, revisão obsoleta, cancelamento/falha/abstenção, progresso desconhecido e invariantes CanProject=false. Não tocar UI, player, cues, scheduler ou engines.
+- 14G.2 (dependente de 14G.1): ampliar aditivamente o snapshot remoto com metadados opcionais de candidato, preservar JSON antigo e a regra Ready real/CanProject=true; testar desserialização/contrato antigo e novo, Candidate com 100% mas CanProject=false, e rejeição de qualquer combinação insegura. Atualizar página mobile somente para exibir candidato opcional sem mudar a navegação/estrutura; testar phone.test.mjs e remote_sync_help_coverage.py.
+- 14G.3 (dependente de 14G.2): integrar a fonte real de sessão incremental ao painel Assistente IA e ao status remoto, sem criar sessão artificial. Antes de código, comprovar que o pipeline ativo realmente instancia/atualiza Session e identificar eventos de publicação; se ainda não houver produtor, registrar bloqueio técnico e não simular integração. Fazer paridade seletiva nas branches oficiais Principal `feature/ai-sync-original-left` e Equipe `feature/ai-sync-equipe-right`; não copiar XAML nem fazer merge entre branches divergentes. Manter geometria, botões e layout aprovados.
+- Proteções comuns: status de preparação de letras continua separado; não confundir lyrics-ready com sync-ready; Candidate/NeedsReview/Failed/Cancelled/Abstained nunca projetam; nenhuma publicação de cue, alteração de player/scheduler/Holyrics, mudança de engine/provider, layout ou modo offline.
+- Gate entre sublotes: CI completa do SHA exato antes de iniciar dependente, devido a `cancel-in-progress: true`. Não empilhar commits de código durante CI ativa; agrupar arquivos de cada lote num único commit/push.
+- Estado no início: 14G.0 pré-registrado documentalmente; 14G.1 aguardando implementação. 14G.2 e 14G.3 pré-planejados, não implementados.
