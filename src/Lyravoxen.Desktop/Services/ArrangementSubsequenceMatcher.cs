@@ -85,14 +85,12 @@ public static class ArrangementSubsequenceMatcher
         if (!TryNormalize(playback, out var normalizedPlayback, out reason))
             return Result.Abstain("playback_" + reason);
 
-        var candidates = new List<Candidate>(12);
+        var candidates = new List<Candidate>(PitchClassCount * 4);
         for (var shift = 0; shift < PitchClassCount; shift++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var candidate = AlignForShift(
-                normalizedReference, normalizedPlayback, shift, options, cancellationToken);
-            if (candidate is not null)
-                candidates.Add(candidate);
+            candidates.AddRange(AlignForShift(
+                normalizedReference, normalizedPlayback, shift, options, cancellationToken));
         }
 
         if (candidates.Count == 0)
@@ -132,7 +130,7 @@ public static class ArrangementSubsequenceMatcher
             best.Path);
     }
 
-    private static Candidate? AlignForShift(
+    private static IReadOnlyList<Candidate> AlignForShift(
         double[][] reference,
         double[][] playback,
         int shift,
@@ -200,34 +198,43 @@ public static class ArrangementSubsequenceMatcher
             (previousLength, currentLength) = (currentLength, previousLength);
         }
 
-        Candidate? best = null;
+        var candidates = new List<Candidate>();
         for (var end = 1; end <= m; end++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var pathLength = previousLength[end];
-            if (pathLength < options.MinimumPathFrames || !double.IsFinite(previousCost[end]))
-                continue;
+            if (!double.IsFinite(previousCost[end])) continue;
             var path = Reconstruct(predecessors, n, end);
             if (path.Count < options.MinimumPathFrames ||
                 path[0].ReferenceIndex != 0 ||
                 path[^1].ReferenceIndex != n - 1)
                 continue;
-            var coveredReferenceFrames = path.Select(point => point.ReferenceIndex).Distinct().Count();
-            if (coveredReferenceFrames != n) continue;
+            if (path.Select(point => point.ReferenceIndex).Distinct().Count() != n)
+                continue;
 
-            // Normalize by the full number of reference frames, not the warped path length;
-            // this prevents horizontal/vertical stretching from artificially inflating scores.
+            // Normalize by the full reference sequence. A candidate is kept for every
+            // endpoint so repeated occurrences remain visible to the ambiguity gate.
             var score = 1d - previousCost[end] / n;
             if (score < 0) continue;
-            var start = path[0].PlaybackIndex;
-            var candidate = new Candidate(
-                Math.Clamp(score, 0, 1), shift, start,
-                path[^1].PlaybackIndex, path.Count, path);
-            if (best is null || candidate.Score > best.Score)
-                best = candidate;
+            candidates.Add(new Candidate(
+                Math.Clamp(score, 0, 1), shift, path[0].PlaybackIndex,
+                path[^1].PlaybackIndex, path.Count, path));
         }
 
-        return best;
+        // Keep local maxima only. Adjacent endpoints are the same match basin, while
+        // separate starts are distinct possible occurrences in the playback.
+        var ordered = candidates.OrderByDescending(x => x.Score).ThenBy(x => x.Start).ToArray();
+        var peaks = new List<Candidate>();
+        foreach (var candidate in ordered)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var radius = Math.Max(2, candidate.Length / 10);
+            if (peaks.Any(existing => existing.Shift == candidate.Shift &&
+                                      Math.Abs(existing.Start - candidate.Start) <= radius))
+                continue;
+            peaks.Add(candidate);
+        }
+
+        return peaks;
     }
 
     private static IReadOnlyList<PathPoint> Reconstruct(byte[,] predecessors, int referenceCount, int playbackEnd)
