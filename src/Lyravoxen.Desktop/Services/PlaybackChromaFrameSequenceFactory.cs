@@ -68,7 +68,7 @@ public static class PlaybackChromaFrameSequenceFactory
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            using var stream = new FileStream(audioPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var stream = new FileStream(validatedAudioPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             var postExtractionHash = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
             if (!CryptographicOperations.FixedTimeEquals(
                     Convert.FromHexString(actualHash),
