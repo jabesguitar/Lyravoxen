@@ -1,5 +1,6 @@
 using Lyravoxen.Services;
 
+// The unrelated fixture must not be a uniform transposition; the comparer is transposition-invariant.
 internal static class ArrangementCandidateRankerTests
 {
     public static void Run()
