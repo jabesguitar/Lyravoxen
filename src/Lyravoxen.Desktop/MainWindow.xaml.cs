@@ -1335,7 +1335,7 @@ public partial class MainWindow : Window
 
     private async void LoadYoutube_Click(object sender, RoutedEventArgs e)
     {
-        await LoadVideoAsync(YoutubeUrlBox.Text, true);
+        await LoadVideoAsync(YoutubeUrlBox.Text, true, autoplay: true);
     }
 
     private async Task<bool> LoadVideoAsync(string url, bool addToHistory, bool autoplay = false)
