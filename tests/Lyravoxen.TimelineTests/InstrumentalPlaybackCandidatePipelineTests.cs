@@ -200,6 +200,15 @@ internal static class InstrumentalPlaybackCandidatePipelineTests
         Check(!sameHash.IsCandidate && sameHash.ReasonCode == "recording_hashes_not_independent",
             "14G.6 abstém quando as duas sequências compartilham SHA-256");
 
+        var mismatchedProvenance = VocalInstrumentalEvidenceGate.Evaluate(
+            CreateMap(vocal, playback, new[] { MappedSegment(39, 49, 29, 39, "chorus-01") }),
+            InstrumentalSource() with { SourceId = "different-instrumental-source" },
+            vocalSequence, playbackSequence, matched);
+        Check(!mismatchedProvenance.IsCandidate &&
+              mismatchedProvenance.ReasonCode == "playback_source_provenance_mismatch" &&
+              !mismatchedProvenance.CanProject,
+            "14G.7 abstém quando o SourceId não corresponde à proveniência do playback no mapa");
+
         var ambiguous = VocalInstrumentalEvidenceGate.Evaluate(
             CreateMap(vocal, playback, new[] { MappedSegment(39, 49, 29, 39, "chorus-01") }),
             InstrumentalSource(), vocalSequence, playbackSequence,
@@ -263,7 +272,7 @@ internal static class InstrumentalPlaybackCandidatePipelineTests
 
     private static VocalToInstrumentalRecordingIdentity PlaybackRecording() =>
         new("synthetic-instrumental-recording", VocalToInstrumentalRecordingRole.InstrumentalPlayback,
-            new string('b', 64), 172, "synthetic instrumental playback", "synthetic fixture only");
+            new string('b', 64), 172, "synthetic instrumental playback", "synthetic-instrumental-source");
 
     private static VocalToInstrumentalOccurrenceAssociator.FrameSequence Sequence(
         VocalToInstrumentalRecordingIdentity identity,
