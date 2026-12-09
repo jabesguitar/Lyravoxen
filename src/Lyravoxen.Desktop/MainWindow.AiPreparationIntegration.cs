@@ -222,6 +222,8 @@ public partial class MainWindow
         _lastAutomaticCue = -1;
         PersistCurrentCues();
         await EnsureHolyricsWordSlidesAsync();
+        PublishRemoteAiSyncStatus(new RemoteAiSyncStatusSnapshot(
+            videoId, lyricsRevision, "ready", 100, 100, "validated_exact_source_video", true));
         UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
 
         const string applied = "Perfil IA Validated exato recuperado pelo mesmo vídeo, duração e revisão da letra. Sincronização preservada.";
@@ -281,6 +283,9 @@ public partial class MainWindow
                     .OrderBy(word => word.StartSeconds)
                     .ToList();
                 await EnsureHolyricsWordSlidesAsync();
+                PublishRemoteAiSyncStatus(new RemoteAiSyncStatusSnapshot(
+                    preparation.AudioFingerprint, preparation.LyricsRevision,
+                    "ready", 100, 100, "validated_exact_local_audio_profile", true));
 
                 if (_cues.Count == 0 && (video.Cues?.Count ?? 0) == 0)
                 {
