@@ -1703,6 +1703,33 @@ Check(!EvaluationHoldoutPlanner.Plan(holdoutUnits.Append(holdoutUnits[0]).ToArra
 Check(!EvaluationHoldoutPlanner.Plan(new[]{new EvaluationHoldoutPlanner.Unit("orphan","g","s","a","missing")},holdoutOptions).Success,
     "14B.4A rejeita linhagem derivada sem recording de origem");
 
+var authorizedAnnotation = new AuthorizedCorpusManifest.Annotation("annotator-1","reviewer-1","manual-word-alignment","1.0","word",true);
+var authorizedAsset = new AuthorizedCorpusManifest.Asset("asset-1","recording-1","group-1","song-1","arrangement-1",
+    "vocal-reference",new string('a',64),"https://example.org/audio.wav","Rights holder","license-1",true,
+    "consent-1",true,new[]{"synchronization-evaluation"},180,44100,authorizedAnnotation);
+var authorizedManifest = new AuthorizedCorpusManifest.Manifest(1,"corpus-test","authorized evaluation only",new[]{authorizedAsset});
+Check(AuthorizedCorpusManifest.Validate(authorizedManifest).IsValid,
+    "14E.0 aceita manifesto com origem, licença, consentimento e ground truth verificáveis");
+Check(!AuthorizedCorpusManifest.Validate(authorizedManifest with { SchemaVersion=99 }).IsValid,
+    "14E.0 rejeita versão de esquema desconhecida");
+Check(!AuthorizedCorpusManifest.Validate(authorizedManifest with { Assets=new[]{authorizedAsset with { LicenseVerified=false }} }).IsValid,
+    "14E.0 rejeita licença não verificada");
+Check(!AuthorizedCorpusManifest.Validate(authorizedManifest with { Assets=new[]{authorizedAsset with { ConsentVerified=false }} }).IsValid,
+    "14E.0 rejeita consentimento não verificado");
+Check(!AuthorizedCorpusManifest.Validate(authorizedManifest with { Assets=new[]{authorizedAsset with { PermittedUses=new[]{"research-only"} }} }).IsValid,
+    "14E.0 rejeita finalidade não autorizada");
+Check(!AuthorizedCorpusManifest.Validate(authorizedManifest with { Assets=new[]{authorizedAsset with { Sha256="invalid" }} }).IsValid,
+    "14E.0 rejeita hash SHA-256 malformado");
+Check(!AuthorizedCorpusManifest.Validate(authorizedManifest with { Assets=new[]{
+    authorizedAsset,
+    authorizedAsset with { AssetId="asset-2", RecordingId="recording-2", RecordingGroupId="group-2" }
+} }).IsValid,
+    "14E.0 rejeita o mesmo áudio hash sob linhagens de gravação conflitantes");
+Check(!AuthorizedCorpusManifest.Validate(authorizedManifest with { Assets=new[]{
+    authorizedAsset with { GroundTruth=authorizedAnnotation with { HumanReviewed=false } }
+} }).IsValid,
+    "14E.0 rejeita ground truth sem revisão humana");
+
 
 var chromaCandidate = EncodeChromaFeatures(seed: 314159);
 var chromaTransposed = EncodeChromaFeatures(seed: 314159, pitchShift: 5);
