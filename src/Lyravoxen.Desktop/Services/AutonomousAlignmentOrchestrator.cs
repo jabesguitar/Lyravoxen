@@ -123,6 +123,29 @@ public sealed class AutonomousAlignmentOrchestrator
         SemaphoreSlim semaphore, CancellationToken globalToken, string recordingId, string audioPath,
         string audioSha, string lyrics, string lyricsSha, string language, double duration, string stagingRoot)
     {
+        try
+        {
+            var coordinator = new ShadowAlignmentRetryCoordinator();
+            var report = await coordinator.RunAsync(
+                (attempt, token) => RunAdapterAttemptAsync(adapter, semaphore, token, recordingId,
+                    audioPath, audioSha, lyrics, lyricsSha, language, duration, stagingRoot, attempt),
+                maximumRetries: 1,
+                globalBudget: _options.EffectiveGlobalBudget,
+                cancellationToken: globalToken).ConfigureAwait(false);
+            return report.FinalResult;
+        }
+        catch (OperationCanceledException)
+        {
+            return new AlignmentEngineRunResult(adapter.Capability.EngineId, adapter.Capability.ModelRevision,
+                AlignmentEngineRunStatus.Cancelled, null, "global_cancelled_or_budget_exhausted", TimeSpan.Zero);
+        }
+    }
+
+    private async Task<AlignmentEngineRunResult> RunAdapterAttemptAsync(IAutonomousAlignmentEngineAdapter adapter,
+        SemaphoreSlim semaphore, CancellationToken globalToken, string recordingId, string audioPath,
+        string audioSha, string lyrics, string lyricsSha, string language, double duration, string stagingRoot,
+        int attempt)
+    {
         var capability = adapter.Capability;
         var watch = Stopwatch.StartNew();
         var entered = false;
@@ -133,7 +156,7 @@ public sealed class AutonomousAlignmentOrchestrator
             using var engineTimeout = CancellationTokenSource.CreateLinkedTokenSource(globalToken);
             engineTimeout.CancelAfter(_options.EffectivePerEngineTimeout);
             var engineKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(capability.EngineId))).ToLowerInvariant();
-            var engineDirectory = Path.GetFullPath(Path.Combine(stagingRoot, engineKey));
+            var engineDirectory = Path.GetFullPath(Path.Combine(stagingRoot, $"{engineKey}-attempt-{attempt}"));
             var rootPrefix = Path.TrimEndingDirectorySeparator(stagingRoot) + Path.DirectorySeparatorChar;
             if (!engineDirectory.StartsWith(rootPrefix, OperatingSystem.IsWindows()
                     ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
