@@ -14,7 +14,6 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementSubsequenceMatcher.cs" Link="ArrangementSubsequenceMatcher.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SingingAlignerBenchmarkGate.cs" Link="SingingAlignerBenchmarkGate.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiSyncProgressTracker.cs" Link="AiSyncProgressTracker.cs" />
-    <Compile Include="SingingAlignerBenchmarkGateTests.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiPreparationMode.cs" Link="AiPreparationMode.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LiveAudioSegmentQueue.cs" Link="LiveAudioSegmentQueue.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/WordCue.cs" Link="WordCue.cs" />
