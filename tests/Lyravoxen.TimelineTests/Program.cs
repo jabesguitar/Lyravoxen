@@ -1168,4 +1168,6 @@ Check(!LyricsCloudSyncService.IsNewer(syncOlder, syncLocal) &&
       LyricsCloudSyncService.IsNewer(syncTieBreak, syncLocal),
     "cloud sync: conflito tem resultado determinístico por data UTC e desempate por aparelho/revisão");
 
+RemoteAiSyncStatusContractTests.Run();
+
 Console.WriteLine("Todos os testes de timeline, projeção, navegação sem barreira, referências bíblicas, voz, toque, biblioteca offline e saúde do player passaram.");
