@@ -82,9 +82,6 @@ public sealed class AutonomousAlignmentOrchestrator
         var fullAudioPath = Path.GetFullPath(audioPath);
         var audioSha = await HashFileAsync(fullAudioPath, cancellationToken).ConfigureAwait(false);
         var lyricsSha = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(lyricsText))).ToLowerInvariant();
-        var profile = _hardwareProfile();
-        var concurrency = DetermineConcurrency(profile, _options.RequestedMaximumConcurrency);
-        var eligible = _adapters.Where(adapter => IsEligible(adapter, languageTag)).ToArray();
         string fullStagingRoot;
         if (eligible.Length > 0)
         {
