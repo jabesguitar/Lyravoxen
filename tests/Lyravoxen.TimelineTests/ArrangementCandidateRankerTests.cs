@@ -5,7 +5,7 @@ internal static class ArrangementCandidateRankerTests
     public static void Run()
     {
         var reference = Features(0);
-        var unrelated = Features(7);
+        var unrelated = UnrelatedFeatures();
         var ambiguous = ArrangementCandidateRanker.Rank(reference, new[]
         {
             new ArrangementCandidate("candidate-a", reference),
@@ -32,10 +32,25 @@ internal static class ArrangementCandidateRankerTests
         var invalid = ArrangementCandidateRanker.Rank(reference, new[]
         {
             new ArrangementCandidate("duplicate", reference),
-            new ArrangementCandidate("duplicate", unrelated)
+            new ArrangementCandidate("duplicate", UnrelatedFeatures())
         });
         Check(invalid.Status == ArrangementMatchStatus.InvalidInput,
             "04.1b rejeita identidade duplicada de candidato");
+    }
+
+    private static string UnrelatedFeatures()
+    {
+        // Deterministic non-transposition negative: vary pitch classes and intervals per segment.
+        var random = new Random(731);
+        var bytes = new byte[48 * 12];
+        for (var segment = 0; segment < 48; segment++)
+        {
+            var first = random.Next(12);
+            var interval = random.Next(1, 12);
+            bytes[segment * 12 + first] = 15;
+            bytes[segment * 12 + ((first + interval) % 12)] = 5;
+        }
+        return "chroma-features-v1:" + Convert.ToBase64String(bytes);
     }
 
     private static string Features(int shift)

@@ -3482,3 +3482,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Pré-análise também em Próxima Música e Pedidos; corrigir janela Pedidos trêmula. Priorizar PT-BR/gospel e internacionalização.
 - Sequência: 04.1b, 04.2, 05, 06A, 06B, 07B, 08A, 08B, 08C, 09A, 09B, 09C. Detalhes e gates no documento mestre.
 - Não mexer em main, Android, XAML/layout, Player, sync manual/fallback nem alterar score. Score acústico segue 92/100; CI não é prova acústica.
+
+
+## Retomada de CI — falha #3186 e correção do fixture (09/12/2026)
+- Run #3186 / 48228215567, SHA `ff1e3cd00854da01b38de2aa578ffd8164e76163`, branch `feature/ai-sync-equipe-right`: `COMPLETED / FAILURE`.
+- Job `cloud-worker-tests`: SUCCESS; job `build`: FAILURE no passo `Test cue timeline`. Build principal do app e testes offline Windows passaram; empacotamento e upload foram pulados por causa da falha no teste de timeline.
+- Diagnóstico do fixture: o negativo `Features(7)` era uma transposição uniforme do sinal de referência. Como `ArrangementFeatureComparer` testa as 12 transposições, esse dado não era um negativo independente. O fixture foi substituído por chroma determinístico com classes/intervalos variados por segmento, mantendo o caso de transposição separado no comparador já existente.
+- Correção limitada a `ArrangementCandidateRankerTests.cs`; sem alteração de produção, XAML, player, projeção, sincronização manual ou fallback.
+- O ambiente local desta sessão não possui .NET SDK; a execução final depende da próxima CI Windows. Não declarar 04.1b concluído antes dela.
+- Próxima ação: executar CI no SHA de correção; se passar, registrar o resultado e iniciar 04.2. A falha anterior não foi escondida nem contada como sucesso.
