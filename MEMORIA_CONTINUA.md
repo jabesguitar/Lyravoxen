@@ -8099,3 +8099,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Limites: não alterar workers WhisperX/Qwen3-ASR/MFA, engines, seleção/prioridade, player, scheduler, WordCue, projeção/Holyrics, sincronismo manual, fallback, UI/XAML, layouts Principal/Equipe, controle remoto, Android/APK/DeX, outras branches, `main` ou merges. Nenhuma gravação ou letra protegida será incluída.
 - Dependência: 14K.1 está verde (#3393), portanto 14K.2 pode iniciar após este pré-registro. A avaliação com dados reais continua dependente de gravações cantadas PT-BR autorizadas e ground truth temporal independente; até lá, resultados reais permanecem NÃO MEDIDOS.
 - Score oficial permanece **92/100**. CI verde não concede pontos de precisão acústica.
+
+
+## 09/12/2026 — 14K.2 implementação inicial enviada; CI pendente
+- 14K.1 confirmado: CI #3393 / run 48422853577, SHA `842c7b3bc61b091ed45c7194062f6dfe3ff3d5e3`: COMPLETED / SUCCESS (`cloud-worker-tests`, `build`).
+- 14K.2 implementação inicial: commit `85b0387bbd00d37fc2220bd2ecc1791dc75e37d9`; teste adicional commit `509c6cd44b1d82d5cf4b19849c3db6ffd5615710`. Arquivos: `SingingAlignmentBenchmarkContract.cs` e `SingingAlignmentBenchmarkContractTests.cs`.
+- Métrica nova `EndToEndDriftSeconds`: diferença entre o offset temporal assinado do último e do primeiro par lexicalmente alinhado. Offset assinado é candidato menos ground truth; drift fica nulo com menos de duas correspondências e quando não há alinhamento mensurável. Não confundir esta métrica endpoint com ajuste de regressão temporal completo.
+- Testes cobrem drift conhecido de 0,02 s e ausência de drift calculável com uma única correspondência; mantidas mediana, P95, máximo, cobertura, omissões e extras existentes. Os dados de teste são fixtures sintéticas e não medem qualidade musical real.
+- CI observada: #3394 / run 48424462222 para SHA `85b0387...` em andamento; #3395 / run 48424508630 para SHA `509c6cd...` pendente no momento do registro. Não declarar 14K.2 validado até o run do SHA final `509c6cd...` terminar verde.
+- Limitação remanescente conhecida do contrato legado: pareamento de tokens por índice, não alinhamento dinâmico de sequências; métricas atuais são úteis para o contrato de avaliação simples, mas não devem ser tratadas como benchmark definitivo com inserções/deleções intercaladas. Avaliar evolução separada depois do gate, sem alterar engine de produção neste lote.
+- Score oficial permanece **92/100**; nenhuma medição acústica real autorizada foi fornecida nesta etapa.
