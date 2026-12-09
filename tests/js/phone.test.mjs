@@ -602,6 +602,14 @@ ok((await text('st')).includes('Próxima música preparada')||await page.evaluat
 ok(remoteCommandSource.includes('case "reqlyricssearch"')&&remoteCommandSource.includes('case "reqlyricspaste"')&&remoteCommandSource.includes('case "reqlyricsuse"'),'comandos de busca, colagem e seleção estão roteados no servidor');
 ok(remoteRequestsSource.includes('SaveRequestPlainLyrics')&&remoteRequestsSource.includes('SearchRequestLyricsAsync')&&remoteRequestsSource.includes('PrepareRequestLyricsAsNextIfAvailable'),'controle reutiliza o fluxo de Pedidos do computador e prepara a próxima sem trocar uma próxima ocupada');
 
+// 13) O painel remoto de sincronização exibe candidato e preserva bloqueio de projeção.
+ok(page_html.includes('id="remoteSyncState"') && page_html.includes("act('syncstatus')"), 'controle remoto contém o painel de sincronização e consulta o estado do desktop');
+ok(page_html.includes("function renderRemoteSyncStatus(s)") && page_html.includes("candidate_review") && page_html.includes("Candidato pronto para revisão humana"), 'painel mobile apresenta candidato para revisão humana');
+const candidateUi=await page.evaluate(()=>{renderRemoteSyncStatus({Stage:'candidate_review',OverallProgress:100,StatusCode:'candidate_requires_human_review',CanProject:false,IsCandidateForReview:true,PlaybackId:'playback-ui-14g'});return document.getElementById('remoteSyncState').textContent;});
+ok(candidateUi.includes('revisão humana')&&candidateUi.includes('playback-ui-14g')&&candidateUi.includes('projeção bloqueada'), 'candidato móvel mostra playback e mantém projeção bloqueada');
+const readyUi=await page.evaluate(()=>{renderRemoteSyncStatus({Stage:'ready',OverallProgress:100,StatusCode:'validated',CanProject:true});return document.getElementById('remoteSyncState').textContent;});
+ok(readyUi.includes('pronta para projeção validada'), 'Ready legado mantém a mensagem de projeção validada');
+
 // 13) A aba IA do controle remoto envia o comando para abrir o espaço integrado no desktop.
 ok(page_html.includes('id="t-ai"') && page_html.includes('id="p-ai"') && page_html.includes("act('aiopen')"), 'controle remoto contém a aba IA e o comando de abertura');
 await page.click('#t-ai');
