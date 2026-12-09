@@ -506,3 +506,14 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Preservar engines existentes, setup legado, NeedsReview, sync manual, fallback, player, cues, projeção/Holyrics, controles remotos, layouts Principal/Equipe e Dark/Light. Não alterar main, não fazer merge, não misturar Android ou outros projetos. A pesquisa Dark Web é distinta de tema visual e permanece limitada a fontes públicas/lícitas; não usar conteúdo vazado, bypass ou material ilícito.
 - Aceite acústico exige gravações PT-BR/gospel autorizadas, anotação humana independente, mediana/P95/máximo/drift e holdout. Score histórico 92/100 não foi revalidado; não inventar percentual.
 - A contextualização adicional do usuário ainda será recebida. Aguardar essa contextualização antes de implementação funcional. Próxima ação após ela: investigar isoladamente a assertion #3300, executar TimelineTests/CI no SHA exato e somente com CI SUCCESS avançar aos sublotes G/H.
+
+
+## 09/12/2026 — Pré-registro Lote 14B.2-F: fixture temporal regressivo
+> Protocolo: seguir AGENTS.md; este é um ajuste de teste isolado, não uma alteração de comportamento do produto.
+- Pedido do usuário: “segue com lotes”; autorizado continuar a sequência técnica já registrada.
+- Diagnóstico confirmado por leitura do matcher e da assertion #3300: o fixture `regressiveFrames` tem apenas 2 frames, enquanto `Options.MinimumPathFrames` default é 8. Match() retorna `sequence_too_short` antes de chamar TryNormalize; por isso a assertion espera o reason de timestamp, mas nunca alcança o guard.
+- Intenção do lote: substituir somente o fixture em `tests/Lyravoxen.TimelineTests/Program.cs` por pelo menos 8 frames válidos de chroma, com timestamps estritamente crescentes até o penúltimo e regressão no último; manter a assertion exata `reference_timestamps_invalid_or_not_strict`.
+- Fora do escopo: ArrangementSubsequenceMatcher.cs, engines/ASR/WhisperX/Qwen, orquestrador, cues, player, projeção, UI/XAML, controle remoto, layouts, fallback, sync manual e configurações de produto. Nenhum threshold ou guard será alterado.
+- Teste esperado: TimelineTests executa e confirma que a sequência passa pelos pré-requisitos e é rejeitada pelo guard de timestamp. Depois CI terminal SUCCESS no SHA exato. Se a execução falhar, ler o log e não empilhar sublote G.
+- Depois da validação Equipe, portar seletivamente o mesmo ajuste de harness para `feature/ai-sync-original-left`, preservando os arquivos de layout; validar também a Principal conforme docs/WINDOWS_LAYOUT_RELEASE_POLICY.md.
+- Próximo lote somente após CI: 14B.2-G auditoria do extrator framewise. Matcher continua shadow-only/candidate-only; nenhum aceite acústico ou alteração de score.
