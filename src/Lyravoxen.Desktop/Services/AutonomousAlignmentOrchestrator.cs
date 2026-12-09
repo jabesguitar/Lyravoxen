@@ -82,6 +82,9 @@ public sealed class AutonomousAlignmentOrchestrator
         var fullAudioPath = Path.GetFullPath(audioPath);
         var audioSha = await HashFileAsync(fullAudioPath, cancellationToken).ConfigureAwait(false);
         var lyricsSha = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(lyricsText))).ToLowerInvariant();
+        var profile = _hardwareProfile();
+        var concurrency = DetermineConcurrency(profile, _options.RequestedMaximumConcurrency);
+        var eligible = _adapters.Where(adapter => IsEligible(adapter, languageTag)).ToArray();
         string fullStagingRoot;
         if (eligible.Length > 0)
         {
@@ -98,9 +101,6 @@ public sealed class AutonomousAlignmentOrchestrator
             fullStagingRoot = Path.GetFullPath(stagingRoot);
         }
 
-        var profile = _hardwareProfile();
-        var concurrency = DetermineConcurrency(profile, _options.RequestedMaximumConcurrency);
-        var eligible = _adapters.Where(adapter => IsEligible(adapter, languageTag)).ToArray();
         var results = _adapters.Except(eligible).Select(adapter => new AlignmentEngineRunResult(
             adapter.Capability.EngineId, adapter.Capability.ModelRevision, AlignmentEngineRunStatus.Incompatible,
             null, EligibilityReason(adapter, languageTag), TimeSpan.Zero)).ToList();
