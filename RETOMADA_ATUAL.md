@@ -3324,3 +3324,7 @@ O usuário vai enviar apenas a última compilação/execução do GitHub Actions
 Branch: `feature/ai-sync-original-left`.
 Próxima ação: correção de nomes/entrega de artefatos; depois N8.4, N8.5 (harness; teste real condicionado a áudio autorizado), N9.2, N9.3 e N10; manter N8.6/N8.7 bloqueados onde licença/dados reais faltarem. O baseline N8.3/N9.1 permanece concluído e shadow-only. Score musical 92/100.
 Preservar layout específico da branch; não tocar `main`, player, projeção, cues ativas, sincronismo manual, fallback, biblioteca, Android ou arteMica.
+
+
+## Retomada atual — 08/12/2026
+Runs #3160 Equipe e #3161 Principal terminaram COMPLETED/SUCCESS e seus três artefatos foram confirmados. Próximo: N8.4 lock verificado, N9.3a testes WER/CER de erros lexicais não-zero, N8.5 harness ASR cantado PT-BR condicionado a áudio autorizado e N10 holdout/provider. Score 92/100. Não reiniciar N8.3/N9.1; preservar main/layout/player/projeção/cues ativas/sync manual/fallback.

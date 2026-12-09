@@ -6268,3 +6268,39 @@ O usuário vai enviar apenas a última compilação/execução do GitHub Actions
 - Portar seletivamente para as duas branches e comparar hashes/diffs dos arquivos de layout.
 - Testes alvo: OfflineTests .NET 8, C# lint, WhisperX evaluator tests, Qwen manifest tests, asset integrity, CI Windows build e os quatro artefatos.
 - Real tests físicos no Intel i5/Xeon e teste com Holyrics/projeção são pendência separada da CI.
+
+
+## FECHAMENTO VALIDADO — 08/12/2026 — Runs #3160 e #3161
+
+### Artefatos finais confirmados pela API
+- Equipe #3160 run 48208429054 COMPLETED/SUCCESS nos dois jobs:
+  - Lyravoxen-Equipe-Windows-x64 — ID 16239368366 — 88,207,695 bytes — SHA256 ea2248281e1dd902b4d6b0c75f568b14475c23c95f6f029ce9420a2965213776.
+  - Lyravoxen-Equipe-Windows-x64-portable — ID 16238553456 — 88,204,430 bytes — SHA256 d4c7bba339f28f1c5198df1dd7556cda67f07702240d5a1ee9ab2b5d95ac16b7.
+  - Lyravoxen-Equipe-Installer-Windows-x64 — ID 16239772237 — 62,686,075 bytes — SHA256 c62b907e4e7b7a6e9aaf1f04fc5aef81a5020219bfaa5cdd5cbafc9f535c74d4.
+- Principal #3161 run 48208451736 COMPLETED/SUCCESS nos dois jobs:
+  - Lyravoxen-Principal-Windows-x64 — ID 16240836454 — 88,183,545 bytes — SHA256 18da7d6ee2b7fe96aff0abd853a2e7266d179e5ba4889e0bb2fb3aa0bb05c1dc.
+  - Lyravoxen-Principal-Windows-x64-portable — ID 16240425663 — 88,182,740 bytes — SHA256 27dbcb67854f735f245f7438306ba3ef80000e4730dbfa85c927039a30554346.
+  - Lyravoxen-Principal-Installer-Windows-x64 — ID 16239463380 — 62,669,515 bytes — SHA256 c5c0c566083cf6d82aeaaab9cebb45f9b177a3b2592adf0a37f98d602351e598.
+- Verify three published release artifacts passou em ambas; 3/3 nomes por variante foram confirmados pela API.
+- O upload portable usa o contexto `${{ env.LYRAVOXEN_VARIANT }}` no campo with.path; PowerShell não interpola variáveis nesse campo. Gate final consulta a API de Actions e falha se faltar artefato.
+
+### Implementação validada
+- N9.2: AlignmentRecoveryShadowCoordinator integra diagnostics, planner e executor; valida SHA-256 de áudio/letra e identidade de recording/candidate/engine/model/language/duração. Continua shadow-only, sem escrita de cues na timeline ativa.
+- N9.3: benchmark agora expõe WER/CER, substituições e P95/máximo de desvio temporal. Testes atuais são sintéticos e ainda precisam cobrir substituição, omissão e inserção não-zero.
+- N8.3 Qwen ASR worker client e N9.1 planner/executor já existiam; não recriar.
+- Qwen3 Chat offline passou; isso não equivale a ASR cantado. Não ocorreu teste real Qwen3-ASR PT-BR cantado.
+- MainWindow.xaml e MainWindow.xaml.cs não foram alterados nos commits funcionais desta rodada; preservar cada variante.
+
+### Próximos lotes
+1. N8.4: lock transitive Python com hashes e trust manifest do modelo verificado; worker não elegível até cumprir.
+2. N9.3a: testes WER/CER de substituição/omissão/inserção e desvio temporal não-zero; distinguir null de zero.
+3. N8.5: harness Qwen3-ASR Windows CPU offline com hash, timeout, cancelamento, CPU/RSS e JSON; execução real condicionada a áudio cantado PT-BR autorizado.
+4. N10: holdout independente, adjudicação e provider confiável real; fakes não autorizam promoção.
+5. N8.6/N8.7 bloqueados até licença dos pesos/separador e aprovação legal/técnica. Não usar pesos não aprovados nem gerar stems fictícios.
+6. Testes físicos Intel i5/Xeon, áudio ao vivo, Holyrics/projeção, controle remoto e biblioteca continuam pendentes.
+7. Score acústico segue 92/100; CI/fixtures/Qwen Chat não alteram a pontuação.
+
+### Proteções
+- Apenas feature/ai-sync-original-left e feature/ai-sync-equipe-right. Não tocar main nem fazer merge.
+- Não alterar XAML/geometria, player, projeção, cues ativas, sync manual, fallback, biblioteca ou Android.
+- Commits seriais por branch; Actions usam cancel-in-progress.
