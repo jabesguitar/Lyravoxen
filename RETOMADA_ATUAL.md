@@ -1,3 +1,13 @@
+## 09/12/2026 — Leitura de CI após lote 13C
+- #3232 / 48233809813 / 07B: cloud-worker-tests SUCCESS + Windows build SUCCESS + 3 artefatos Equipe publicados (16252400866, 16252365950, 16251747512).
+- #3233 / 48233818385 / 09A: cloud-worker-tests SUCCESS; build Windows ainda em andamento na última leitura.
+- #3234 / 48233827306 / 09B: cloud-worker-tests SUCCESS; build Windows ainda em andamento na última leitura.
+- #3251 / 48234167191 / 11B: cloud-worker-tests SUCCESS; build Windows em andamento.
+- #3256 / 48234310127 / 11A: cloud-worker-tests SUCCESS; build Windows em andamento.
+- #3257 / 48234318216 / 12A, #3258 / 48234324784 / 12B, #3259 / 48234332062 / 12C, #3260 / 48234340112 / 13A e #3261/#3262 / 48234450900/48234455798 / 13C: jobs cloud ainda em andamento na última leitura.
+- #3241/#3242 / 48233967576/48233974402 / 10A/10B: cloud-worker-tests em andamento na última leitura.
+- Não há CI terminal SUCCESS ainda para 09A/09B/11A/11B/12A/12B/12C/13A/13C; somente 07B está totalmente verde com os três artefatos. Não misturar cloud success com build success.
+
 ## 09/12/2026 — CI update: lote 07B recuperado com artefatos
 
 - Run #3232 / 48233809813 / branch feature/ai-sync-batch-11c-07b: cloud-worker-tests SUCCESS e Windows build SUCCESS. Os três artefatos Equipe foram publicados: Lyravoxen-Equipe-Windows-x64 (88,238,206 bytes; artifact 16252400866), Lyravoxen-Equipe-Windows-x64-portable (88,234,466 bytes; artifact 16252365950) e Lyravoxen-Equipe-Installer-Windows-x64 (62,703,629 bytes; artifact 16251747512).
