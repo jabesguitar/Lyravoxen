@@ -64,3 +64,7 @@
 
 # 14B.2 — matcher multi-peak
 - #3297: dois casos passaram; repeated occurrence falhou. Atualizado para multi-peak por shift e margem de localizações distintas (c359c4f, a2d08d6). Nova CI necessária.
+
+
+# Após #3299
+- O matcher passou subsequence, transpose, ambiguous repeat, silence e NaN. Assertion de timestamp regressivo precisa comparar com reason code `reference_timestamps_invalid_or_not_strict`. Frame limit/cancelation pendentes.
