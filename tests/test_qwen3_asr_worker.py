@@ -38,6 +38,13 @@ class QwenWorkerManifestTests(unittest.TestCase):
                 worker.load_manifest(path, digest)
             self.assertEqual(error.exception.code, "model_revision_mismatch")
 
+    def test_bootstrap_requirements_are_not_mistaken_for_a_complete_lock(self):
+        root = Path(__file__).parents[1] / "tools" / "qwen3-asr"
+        requirements = (root / "requirements-bootstrap.txt").read_text(encoding="utf-8")
+        self.assertIn("complete transitive hash lock exists", requirements)
+        self.assertNotIn("--hash=sha256:", requirements)
+        self.assertFalse((root / "requirements.lock").exists())
+
     def test_path_traversal_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(worker.WorkerError) as error:

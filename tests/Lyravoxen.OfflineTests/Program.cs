@@ -1945,6 +1945,7 @@ TestShadowAlignmentRetryPolicy();
 await TestShadowAlignmentRetryCoordinator();
 TestQwen3AsrWorkerClientContract();
 await TestAlignmentRecoveryWindowExecutor();
+await TestAlignmentRecoveryShadowCoordinator(root);
 var media = Path.Combine(root, "Media");
 try
 {
@@ -2313,6 +2314,68 @@ static async Task TestAlignmentRecoveryWindowExecutor()
         TimeSpan.FromSeconds(1));
     Assert(invalid.Windows.Count == 0 && invalid.ShadowOnly,
         "N9.1 não executa plano não comparável");
+}
+
+
+static async Task TestAlignmentRecoveryShadowCoordinator(string root)
+{
+    var audioPath = Path.Combine(root, "recovery-shadow-fixture.wav");
+    var audio = MakeWav();
+    await File.WriteAllBytesAsync(audioPath, audio);
+    var lyrics = "Graça e paz";
+    var original = new[]
+    {
+        new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" },
+        new WordCue { StartSeconds = 0.30, EndSeconds = 0.48, Text = "e" },
+        new WordCue { StartSeconds = 0.60, EndSeconds = 0.85, Text = "paz" }
+    };
+    var candidateWords = new[]
+    {
+        new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" },
+        new WordCue { StartSeconds = 0.64, EndSeconds = 0.89, Text = "paz" }
+    };
+    var snapshot = original.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text)).ToArray();
+    var coordinator = new AlignmentRecoveryShadowCoordinator();
+    var calls = 0;
+    var report = await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+        "recording-shadow-1", audioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
+        "engine-shadow", "revision-shadow-1", original, candidateWords),
+        (window, attempt, audioSha, lyricsSha, token) =>
+        {
+            calls++;
+            Assert(window.RetryPlan.CandidateId == "candidate-shadow-1" &&
+                   window.RetryPlan.TargetEngineId == "engine-shadow" &&
+                   audioSha == Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(audio)).ToLowerInvariant() &&
+                   lyricsSha == Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(lyrics))).ToLowerInvariant(),
+                "N9.2 binds recovery window to exact candidate, engine, audio and lyric identities");
+            var candidate = new AlignmentCandidate("candidate-shadow-1", "engine-shadow", "1.0",
+                "model-shadow", "revision-shadow-1", audioSha, lyricsSha, audioSha, "pt-BR",
+                AlignmentCandidateStatus.Succeeded, true, true, 1.0,
+                new[] { new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" } },
+                Array.Empty<AlignmentCandidateMetric>());
+            return Task.FromResult(new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
+                AlignmentEngineRunStatus.Succeeded, candidate, "candidate_collected", TimeSpan.FromMilliseconds(3)));
+        }, TimeSpan.FromSeconds(5), maximumRetries: 0);
+    Assert(report.ShadowOnly && report.Plan.IsComparable && report.Plan.NeedsReview &&
+           report.Plan.Windows.Count > 0 && report.Execution.ShadowOnly && calls > 0 &&
+           report.Execution.Windows.All(item => item.FinalResult.Status == AlignmentEngineRunStatus.Succeeded),
+        "N9.2 integrates diagnostics, planner and bounded executor in shadow-only mode");
+    Assert(original.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text)).SequenceEqual(snapshot),
+        "N9.2 never mutates production WordCue timeline");
+
+    var rejectedWrongEngine = false;
+    try
+    {
+        await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+            "recording-shadow-1", audioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
+            "engine-shadow", "revision-shadow-1", original, candidateWords),
+            (window, attempt, audioSha, lyricsSha, token) => Task.FromResult(
+                new AlignmentEngineRunResult("other-engine", "revision-shadow-1",
+                    AlignmentEngineRunStatus.Succeeded, null, "unexpected", TimeSpan.Zero)),
+            TimeSpan.FromSeconds(2), maximumRetries: 0);
+    }
+    catch (InvalidDataException) { rejectedWrongEngine = true; }
+    Assert(rejectedWrongEngine, "N9.2 rejects a recovery result attributed to another engine");
 }
 
 sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
