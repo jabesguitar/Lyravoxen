@@ -115,11 +115,11 @@ internal static class WhisperXRuntimeAttestationValidatorTests
 
         public void WriteManifest()
         {
-            values["model_directory"] = ModelDirectory;
-            values["model_directory_sha256"] = ModelFingerprint.Sha256;
-            values["model_file_count"] = ModelFingerprint.FileCount;
-            values["model_total_bytes"] = ModelFingerprint.TotalBytes;
-            values["worker_script_sha256"] = WorkerHash;
+            values.TryAdd("model_directory", ModelDirectory);
+            values.TryAdd("model_directory_sha256", ModelFingerprint.Sha256);
+            values.TryAdd("model_file_count", ModelFingerprint.FileCount);
+            values.TryAdd("model_total_bytes", ModelFingerprint.TotalBytes);
+            values.TryAdd("worker_script_sha256", WorkerHash);
             File.WriteAllText(ManifestPath, JsonSerializer.Serialize(values));
         }
 
