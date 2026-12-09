@@ -72,3 +72,21 @@
 5. Solicitar as gravações autorizadas e anotações do usuário para 14E; não inserir áudio/letra protegidos no Git.
 
 **Resultado:** esta auditoria não declara nenhum lote 14A–14E concluído e não modifica engine, player, projeção, layout, sync manual, fallback, Android ou main.
+
+
+## 7. Complemento da auditoria — trust, manifesto e resolução temporal
+
+- A árvore `src/Lyravoxen.Desktop` não contém implementação concreta de `IAlignmentEvidenceTrustProvider` nem `IAlignmentEngineTrustProvider`; os providers encontrados no teste são `TestAlignmentEvidenceTrustProvider` e `TestAlignmentEngineTrustProvider`, com regras hardcoded para nomes de teste/hashes fictícios. Não podem ser registrados como providers de produção.
+- `TechnologyEngineRegistry` é explicitamente metadata-only: valida metadados e hash de payload quando chamado, mas não executa engines, não verifica assinatura independente e não implementa trust provider do benchmark.
+- `WhisperXSetupService.IsValidOfflineManifest` confere status/language/device/model/offline/path, mas não valida `model_directory_sha256`, `model_file_count` ou `model_total_bytes` que `verify_model.py -HashModelFiles` grava. O manifesto também não fixa o hash do script `align.py`. Portanto, a instalação verificada offline não é ainda uma atestação de confiança de engine para N6/14A.
+- `LocalAudioFingerprintService` produz 48 segmentos de cromagrama (mais hash grosseiro de 12 segmentos) e descreve a comparação DTW como candidate-only. A resolução temporal desse fingerprint não pode ser reutilizada como mapa de cues palavra a palavra; é necessário um extrator de sequência musical de maior resolução, alinhamento de subsequência e validação independente.
+- O teste N6 com `TestAlignmentEvidenceTrustProvider` pode produzir `Approved` apenas para fixture sintética; o log nomeia explicitamente o caso como não comprovação de sincronismo real. O teste N7 usa adapters de teste com hashes constantes `a*64` e `b*64`.
+
+### Ação técnica 14A antes de integração produtiva
+1. Corrigir verificação do manifesto local para conferir hash agregado, contagem/bytes e identidade do worker; incluir hash do worker no manifesto e validá-lo contra o payload instalado.
+2. Definir trust provider independente para licença/hash de código e pesos, sem permitir que o próprio adapter se auto-ateste.
+3. Registrar versão/revisão/hash exatos do modelo e origem/licença; o catálogo de licenças atual permanece pending para vários componentes.
+4. Construir adapter real para referência vocal somente depois dos gates anteriores; produzir candidato NeedsReview, nunca aprovação automática sem benchmark/holdout confiável.
+5. Não considerar o manifesto local como atestado de calibração: benchmark PT-BR independente continua obrigatório.
+
+**Situação complementar:** 14A segue bloqueado para promoção produtiva; 14B segue sem mapa temporal de alta resolução. Este complemento é investigação documental, não implementação nem validação musical.
