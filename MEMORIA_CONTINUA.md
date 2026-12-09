@@ -6046,3 +6046,9 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - B2: fast path e telemetria foram registrados no documento LOTES_B_H... em ambas as branches. O patch funcional ainda não foi enviado nesta etapa.
 - Próximo patch deve manter o fluxo existente quando a apresentação rápida está ativa; somente ignorar CloseCurrentQuickPresentation/140 ms/GET redundante quando a API confirmar data vazia e a contagem nativa for zero. Instrumentação usa Stopwatch e registra apenas duração/status/contagens sem token, referência ou conteúdo.
 - Ambos os layouts permanecem preservados. Score musical segue 92/100; esta correção refere-se apenas à latência da Bíblia e não mede sincronismo de letra.
+## B2 — fast path e telemetria Holyrics enviados (09/12/2026)
+- `HolyricsClient.ShowBibleVerseAsync` agora mede gate wait, consulta API, fechamento, Win32, espera de drenagem, verificação residual, ShowVerse e duração total via Stopwatch. Logs incluem somente tempos, status/caminho e contagens; não incluem token, host/URL, referência bíblica ou texto.
+- Novo fast path: quando GetCurrentQuickPresentation responde sucesso com data vazia e CountQuickPresentationWindows()==0, retorna `empty_fast_path` sem CloseCurrentQuickPresentation, WM_CLOSE, espera fixa de 140 ms nem segunda consulta GET.
+- Caminho com apresentação ativa conserva fechamento API, fechamento nativo, pausa/checagem, fallback nativo para 401/403 e limite MaxQuickPresentationsToClose. ShowVerse continua `quick_presentation=true`; sem alteração de layout.
+- Arquivo idêntico nas duas branches; novo SHA `59419412a23c13fa5380dc9ef7151cc0020bd5b0`.
+- CI pendente nos dois branches. Ainda sem teste físico Holyrics; fast path só reduz overhead quando não há quick window antes do envio. Em fluxo de troca contínua pode permanecer uma quick window ativa, então o ganho steady-state ainda precisa ser medido e a estratégia de reuso continua futura.
