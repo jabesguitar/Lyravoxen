@@ -6566,3 +6566,10 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Nova conversa: primeiro atualizar status #3206/#3207; corrigir teste legado de layout em 10A/10B sem reintroduzir aiopen; corrigir Compile duplicado em 09B; validar novamente; ligar o orquestrador real ao PublishRemoteAiSyncStatus.
 - Próximos lotes propostos 11A (orquestrador→painel remoto), 11B (session/revision/cancelamento), 11C (tutorial por estado/recuperação), 11D (regressão paridade Windows/remote/Help). São propostas, não implementações.
 - Usuário quer encadear lotes na sessão ativa sem comandos repetitivos. Não prometer execução ilimitada em segundo plano após encerramento da sessão.
+
+
+### Complemento de diagnóstico terminal — #3206 e #3207 (09/12/2026)
+Consulta posterior confirmou ambos como COMPLETED / FAILURE:
+- #3206 / 48231767442 / 07B / SHA b5aec9f01a6dec7bbb6d54f123fb9e047b62d2c8 — erro NETSDK1022: Compile duplicado SingingAlignerBenchmarkGateTests.cs em Lyravoxen.TimelineTests.csproj.
+- #3207 / 48231787808 / 09A / SHA cd73208e202e72e1db789dd29d256306930cbdd0 — mesmo erro NETSDK1022, mesmo arquivo duplicado.
+- Portanto, o mesmo defeito de projeto afeta 07B, 09A e 09B (#3206, #3207, #3208). Corrigir o csproj na base compartilhada de testes e portar a correção a cada branch isolada; remover apenas o Compile explícito redundante e conferir demais itens repetidos. Não classificar esses lotes como concluídos até CI nova SUCCESS.
