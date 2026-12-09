@@ -3569,3 +3569,36 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - #3206 / 48231767442 / 07B / SHA b5aec9f01a6dec7bbb6d54f123fb9e047b62d2c8 — erro NETSDK1022: Compile duplicado SingingAlignerBenchmarkGateTests.cs em Lyravoxen.TimelineTests.csproj.
 - #3207 / 48231787808 / 09A / SHA cd73208e202e72e1db789dd29d256306930cbdd0 — mesmo erro NETSDK1022, mesmo arquivo duplicado.
 - Portanto, o mesmo defeito de projeto afeta 07B, 09A e 09B (#3206, #3207, #3208). Corrigir o csproj na base compartilhada de testes e portar a correção a cada branch isolada; remover apenas o Compile explícito redundante e conferir demais itens repetidos. Não classificar esses lotes como concluídos até CI nova SUCCESS.
+# Retomada atual — Lyravoxen Sync Intelligence
+
+> Protocolo obrigatório: ler `AGENTS.md` antes de qualquer trabalho, preservar histórico e trabalhar somente em branches autorizadas. Não alterar `main), não fazer merge automático, não modificar Android, não confundir Principal com main. Preservar layouts Principal e Equipe.
+
+## 09/12/2026 — Diagnóstico e correções das CI #3206–#3210
+
+### Pedido/objetivo
+Retomar as compilações enviadas pelo usuário, consultar logs reais, corrigir as falhas exatas e preservar o avanço de IA/sincronismo e paridade remota.
+
+### Resultados terminais consultados
+- #3210 / run 48231983978 / branch `feature/ai-sync-batch-10b` / SHA inicial 80f7794669d353b2d00d78bbd9945d193049a1a7: FAILURE em `tests/ai_layout_parity.py`, expectativa obsoleta de `act('aiopen')` em `RemoteControlServer.cs`. O botão/atalho AI geral foi substituído pela aba dedicada Sincronização. Os demais gates de Ajuda e remote parity passaram.
+- #3209 / run 48231976974 / branch `feature/ai-sync-batch-10a` / SHA inicial 464e4528fcbe61f33238451d802675445971d28a: mesma falha obsoleta do teste de paridade.
+- #3208 / run 48231809967 / branch `feature/ai-sync-batch-09b` / SHA inicial 4d4e3ad37043e0f56ff61e52e5554fdde35e9b5b: FAILURE Windows em `dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release`, NETSDK1022 por inclusão duplicada de `SingingAlignerBenchmarkGateTests.cs`.
+- #3207 / run 48231787808 / branch `feature/ai-sync-batch-09a` / SHA inicial cd73208e202e72e1db789dd29d256306930cbdd0: mesma falha NETSDK1022.
+- #3206 / run 48231767442 / branch `feature/ai-sync-batch-07b` / SHA inicial b5aec9f01a6dec7bbb6d54f123fb9e047b62d2c8: mesma falha NETSDK1022.
+- Cloud-worker-tests dos runs 3206–3208 passaram integralmente; builds Windows foram interrompidos na etapa do teste de timeline, então nenhum pacote foi publicado.
+
+### Correções enviadas (aguardando nova CI)
+1. 10B: `tests/ai_layout_parity.py` commit `1abef7cd1b5d651fcdd6aaf1daf1f4cb9ba271b5`. Substitui a exigência do comando remoto obsoleto `act('aiopen')` pela verificação da aba `remoteSyncState`, comando `syncstatus`, atualização do estado e handler desktop existente. Não reintroduz o atalho IA geral.
+2. 10A: mesma correção de teste, portagem seletiva, commit `199eba8da724c3f1c217fd6792eda2655569b7a4`.
+3. 09B: remove somente a entrada explícita redundante `<Compile Include="SingingAlignerBenchmarkGateTests.cs" />` do csproj, commit `42562d188581872f163c2967c096e7b7948b69cf`. A inclusão automática do SDK permanece.
+4. 09A: mesma correção mínima no csproj, commit `2430433cbeea854d1e1bf0dfb09398891915b3ef`.
+5. 07B: mesma correção mínima no csproj, commit `c246cd3906c441395c45bb1ab2baadc59a90c0df`.
+
+### Escopo preservado e limites
+- Nenhum merge, nenhuma alteração em `main`, Android, XAML, geometria dos layouts, player, projeção ou fallback de sincronização.
+- Não foi alterado o serviço/handler de controle remoto; o ajuste no 10A/10B é exclusivamente no teste que ficou desatualizado.
+- A remoção no csproj não remove o arquivo de teste; apenas elimina a dupla inclusão SDK + Include manual.
+- Os cinco novos commits foram enviados, mas as novas CIs ainda precisam ser consultadas. Não declarar nenhum lote validado até `COMPLETED / SUCCESS` no run do novo SHA.
+- Score acústico permanece 92/100: CI de compilação/testes sintéticos não prova precisão acústica real em playback instrumental.
+
+### Próxima ação
+Consultar os novos runs disparados pelos commits listados acima; inspecionar logs se houver nova falha. Após CI, conectar o produtor real do orquestrador a `PublishRemoteAiSyncStatus` em lote separado, com sessão/revisão, cancelamento e gates de projeção, sem alterar o layout aprovado. O teste real em telefone segue pendente.
