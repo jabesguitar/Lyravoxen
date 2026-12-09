@@ -85,6 +85,16 @@ public static class WhisperXForcedAlignmentClient
         if (!File.Exists(scriptPath))
             throw new FileNotFoundException("Worker WhisperX não foi incluído na instalação.", scriptPath);
 
+        // Fail closed before launching Python: the prepared offline manifest must attest
+        // the exact model payload and the exact worker script shipped with this application.
+        var manifestPath = Path.Combine(WhisperXSetupService.DataRoot, "whisperx-pt-environment.json");
+        if (!WhisperXRuntimeAttestationValidator.TryValidate(
+                manifestPath, settings.ModelDirectory, scriptPath,
+                out _, out var attestationFailure))
+            throw new InvalidDataException(
+                "A validação de integridade do runtime WhisperX falhou (" + attestationFailure +
+                "). Execute novamente a preparação offline antes de alinhar.");
+
         var start = new ProcessStartInfo
         {
             FileName = settings.PythonExecutable,
