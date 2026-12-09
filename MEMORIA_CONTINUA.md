@@ -8178,3 +8178,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Dependência externa do 14K.4: arquivos e evidências autorizados. Sem eles, não afirmar acurácia acústica nem avançar para teste físico de projeção.
 - Todos os lotes continuam na branch atual autorizada; um lote de código por vez, respeitando CI serial, cancel-in-progress=false e revisão de diff. Sem main, merge, Android/APK/DeX, layouts Principal/Equipe, player/scheduler/WordCue/projeção ou branches protegidas.
 - Estado: 14K.2B CI #3397 SUCCESS; 14K.3A contrato documental concluído; implementação 14K.3A-1 ainda pendente. Métricas acústicas: NÃO MEDIDAS.
+## 09/12/2026 — 14K.3A-1 implementado e CI enfileirada
+
+- Commit de código: 230b73a6cf7a13035171a84e7d47c9f571aae475 — adiciona SingingAlignmentExecutionReceipt v1, metadados de duas fontes independentes, hash/identidade de letra/modelo/worker/attestation/perfil, estágios, estados fail-closed, métricas anuláveis e invariantes CandidateOnly=true/PublishedToScheduler=false/CanProject=false.
+- Testes adicionados ao TimelineTests: NotMeasured preserva métricas null; rejeita métricas fabricadas em NotMeasured, fonte repetida, cronologia inválida e hash inválido; verifica que o receipt nunca libera scheduler/projeção. csproj e Program.cs atualizados explicitamente.
+- CI push associada: run 48431151988, status QUEUED no momento do registro. Ainda não é sucesso até os jobs terminarem.
+- 14K.3A-1 está implementado aguardando CI; 14K.3A-2 próximo: orquestrador candidate-only por interfaces injetáveis, com verificação de integridade de arquivos antes/depois, validação de sessão/mapa/manifesto e runner local opt-in, sem integrar player nem publicar cues.
+- Sequência pré-registrada: 14K.3A-2 orquestração; 14K.3A-3 testes de abstention/cancelamento/arquivo alterado/attestation ausente/mapa inválido; 14K.3A-4 harness e CI; 14K.4 áudio real autorizado + ground truth independente.
+- Não empilhar alterações de código enquanto a CI obrigatória estiver ativa. Se falhar, corrigir primeiro. Métricas acústicas continuam NÃO MEDIDAS; não inferir acurácia de teste de contrato.
