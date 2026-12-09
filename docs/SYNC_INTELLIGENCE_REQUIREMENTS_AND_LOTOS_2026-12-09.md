@@ -777,3 +777,45 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Sequência 14B.4A (`0605d838`), 14E.0 (`196ff50`), 14B.4B (`88dfc09`) agora tem CI verde no commit de correção. A CI confirma compilação/testes sintéticos/estruturais e empacotamento Equipe; não comprova sincronismo musical real, qualidade acústica em playback nem variante Principal.
 - Nenhum áudio real foi presumido/embutido; corpus autorizado continua dependendo de arquivos e evidências de licença/consentimento fornecidos. Não conectar matcher a cues/player/projeção neste estágio.
 - Próxima sequência indicada pelo usuário: 14C → 14D → 14F → 14G. Próximo passo: pré-registrar os lotes, pesquisar e comparar alinhadores de canto com licenças e runtimes verificáveis; respeitar o gate e não eleger tecnologia sem benchmark PT-BR cantado real.
+
+
+## 09/12/2026 — Pré-registro da sequência solicitada 14C → 14D → 14F → 14G
+
+### Pedido e autorização
+- Pedido do usuário: avançar agora na sequência 14C, 14D, 14F e 14G, sem interromper entre lotes que possam avançar com segurança.
+- Branch de trabalho autorizada: `feature/ai-sync-batch-13c-current-session-guard`. Não alterar `main`, não fazer merge e não misturar trilhas Android/IA geral.
+- Preservar engines atuais, WhisperX/Qwen/serviços existentes, sync manual, fallback/offline, abas, layouts Principal/Equipe, player, cues, scheduler e projeção. Toda implementação nova deve ser aditiva, isolada e candidate/shadow-only até cumprir os gates.
+
+### 14C — benchmark de alinhadores de canto e contrato de avaliação
+- Comparar separadamente: (1) CTC music-specific para letra conhecida/alinhamento; (2) ASR geral como apoio lexical; (3) separação vocal como pré-processamento opcional; (4) alinhamento musical de estrutura/onsets. Não tratar ASR de fala como alinhador de canto nem forced alignment de voz como sincronizador de playback instrumental.
+- Candidato prioritário para spike, não aprovado para produção: `mrfakename/w2v-bert-2.0-music-lyrics-ctc`, modelo character-level CTC para full mixes, declarado MIT, com uso anunciado para lyrics transcription e forced alignment de letra conhecida. Verificar disponibilidade, revisão imutável, hashes, runtime, dependências, tamanho, CPU/AVX2 fallback, consumo de RAM, janela máxima e licença do modelo/base antes de baixar ou integrar.
+- Limitações registradas do model card: treino em janelas de até 30 s; inferência longa exige janelas sobrepostas; saídas CTC dão onsets mais úteis que offsets; não há evidência de avaliação publicada de onset PT-BR cantado nem de corpus de treino completamente documentado. Não presumir qualidade PT-BR.
+- Comparadores auxiliares: WhisperX/stable-ts/Qwen3-ASR apenas para hipóteses lexicais e diagnóstico; mVocalToolkit/SOFA/HubertFA/TIFA e separadores vocais devem passar auditoria independente de licença, suporte a canto, idiomas e runtime. Não adotar pesos com licença NC/restritiva no produto sem autorização compatível.
+- Entregáveis do lote: matriz de modelos/licenças/runtime; contrato versionado de benchmark; normalização PT-BR conservadora (acentos, contrações, pontuação e repetições preservadas); métricas onset lexical, erro de fronteira, cobertura, abstenção, falsos alinhamentos, mediana/P95/máximo/drift; fixtures sintéticas apenas para contratos; harness para corpus autorizado futuro.
+- Gate: nenhum modelo torna-se engine padrão nem substitui serviço atual. Sem ground truth PT-BR autorizado, reportar benchmark de integração/contrato apenas, nunca precisão acústica real.
+
+### 14D — referência vocal correspondente para playback instrumental
+- Depende do contrato/saídas de 14C e dos mapas occurrence-aware de 14B.
+- Usar áudio vocal de referência correspondente ao mesmo arranjo/obra, mas recalcular posição no playback instrumental via eventos musicais locais (onsets, chroma/harmonia, fraseado e ocorrências), alinhamento monotônico e evidência independente.
+- Nunca copiar timestamps da gravação vocal diretamente para o playback. Lidar com repetição de refrão, cortes, introduções/bridges ausentes, transposição, mudança de andamento e takes diferentes.
+- Saída apenas candidata com confiança lexical e acústica separadas, provenance/hash, intervalo temporal e explicação; abster quando ocorrências concorrentes ou desacordo entre sinais. Sem publicar cues ao scheduler/player/projeção nesta etapa.
+- Gate: validação com pares vocal/playback autorizados e ground truth revisado; holdout por grupo sem leakage; mediana/P95/max/drift/coverage/abstention/FPR/FNR. Na ausência de corpus real, somente contratos e testes sintéticos estruturais.
+
+### 14F — orquestração incremental e cancelável
+- Depende de contratos 14C/14D e da compatibilidade dos mapas/frames versionados.
+- Implementar sessão imutável por RecordingId/PlaybackId/VideoId, revision, cancellation token, estado por estágio, progresso derivado de trabalho concluído, idempotência, deduplicação e descarte de resultados obsoletos.
+- Preparar/alinha em background sem bloquear o início do playback; publicar somente blocos/candidatos validados e manter fallback estável. Nenhum progresso percentual estimado sem unidades de trabalho concluídas.
+- Testar concorrência, cancelamento, retomada, alteração de faixa durante processamento, sessão duplicada, ordem fora de sequência, falha de worker e preservação da rota atual. Não mudar UI neste lote.
+
+### 14G — integração nas abas e controle remoto
+- Dependente dos gates 14C, 14D e 14F; não antecipar integração funcional enquanto os pré-requisitos estiverem pendentes.
+- Mapear os pontos mínimos de integração nas abas Assistente IA/Ao Vivo/Próxima Música/Pedidos e área equivalente do controle remoto; não redesenhar telas nem copiar XAML entre layouts.
+- Integração inicial por feature flag/shadow mode, revisão humana e publicação explícita; manter sync manual e fallback.
+- Testes de regressão para Principal e Equipe, Help coverage, remote parity, fluxo sem rede e interrupção/cancelamento. O workflow atual `windows-build.yml` para branches `feature/ai-sync-batch-*` constrói apenas Equipe; a variante Principal deve ser validada separadamente em `feature/ai-sync-original-left`, sem merge automático.
+- Gate de conclusão: CI de cada variante, artefatos correspondentes, diff de layout preservado e teste manual de palco/Holyrics ainda identificado separadamente.
+
+### Dependências e estratégia de envio
+- 14C é o primeiro lote executável. 14D só pode fechar após contrato e evidência do 14C; 14F só após contratos 14C/14D; 14G só após 14F.
+- Pode-se pré-registrar/documentar os quatro lotes juntos, mas não declarar lotes dependentes concluídos por compilação isolada.
+- O workflow usa `concurrency: lyravoxen-${{ github.ref }}` com `cancel-in-progress: true`; qualquer push de código na mesma branch cancela execução anterior. `paths-ignore` exclui Markdown. Pré-registro documental pode ser enviado sem cancelar build; código deve ser agrupado em push único por gate.
+- Estado inicial desta sequência: PRÉ-REGISTRADA; 14C aguardando spike/benchmark e implementação isolada; 14D/14F/14G aguardam seus gates. Nenhum áudio real ou percentual de precisão presumido.
