@@ -39,3 +39,14 @@ Data de abertura: 2026-12-08 (BRT). Origem: solicitação do usuário nesta conv
 
 ## Próxima ação
 Iniciar N9.3a e N8.4 com inspeção dos arquivos reais e testes existentes; não alterar comportamento de produção até a revisão de dependências. F1–F8 não são oito tarefas já concluídas, e sim oito frentes de fechamento.
+
+## Pré-registro F4/N9.3a — cobertura lexical e temporal
+- Pedido do usuário: adiantar F1, F2, F3 e F4 nesta rodada.
+- Baseline: LyricSyncBenchmarkService já calcula WER/CER, substituições, inserções/remoções internamente e P95/máximo temporal; os testes offline atuais ainda não afirmam explicitamente WER/CER não-zero para substituição, inserção e omissão.
+- Alteração autorizada e isolada: somente adicionar fixtures sintéticas determinísticas em tests/Lyravoxen.OfflineTests/Program.cs para três erros lexicais separados e desvio temporal não-zero; não alterar algoritmo, engines, cues ativas ou UI.
+- Comportamento protegido: N9.2 shadow-only, benchmark exige duas anotações independentes + adjudicação + duas execuções, NeedsReview e ausência de promoção automática.
+- Aceite: cada cenário elegível; WER/CER não nulos e >0 nos casos de erro; contagens específicas de substituição/inserção/omissão; P95 e máximo de boundary delta não-zero; cenário perfeito mantém métricas zero válidas (não null).
+- F3/N8.4: não existe lock transitive com hashes no caminho auditado; não criar lock inventando hashes. Continuar inspeção do worker/bootstrap/manifest e registrar dependências faltantes; N8.5 harness permanece separado.
+- F1: os seis artefatos dos runs #3160/#3161 têm IDs e SHA-256 registrados no roadmap; validar apenas integridade/publicação CI.
+- F2: CI/publish/installers confirmados, mas instalação física, i5/Xeon e CPUs sem AVX exigem máquina/runner real; não declarar feito por CI.
+- Não alterar main, XAML, layouts, player, projeção, controle remoto, biblioteca, sync manual, cues ativas ou Android.
