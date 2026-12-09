@@ -77,3 +77,10 @@ Esta seção evita tratar os problemas de 09/12 como eventos isolados. São defe
 - Próxima Música: preparar faixa seguinte sem interromper a atual, prévia/confirmar letra, avançar automaticamente conforme configuração.
 - Preservar duas variantes Windows: Equipe com rail/botões à direita e Original/Principal com botões à esquerda. Não misturar projetos ArteMica ou quizzes.
 - Requisitos de compatibilidade: Windows 10/11, CPU Intel i5 e Xeon, baseline sem GPU e sem instruções x86 não suportadas; não sacrificar CPU mais antiga por uma engine GPU-only.
+
+
+## 09/12/2026 — Retomada após auditoria e CI #3265
+
+A CI #3264 e #3265 passaram e publicaram os três artefatos Equipe, mas foram tratadas apenas como validação de integridade/build. A subetapa 14A.1 verifica hashes locais do worker/pesos; não executa alinhamento em gravação autorizada, não transfere referência vocal para playback instrumental e não prova sincronismo. As reclamações anteriores permanecem abertas até teste real. Não considerar o novo sucesso de CI como encerramento dos três ciclos de aceite que falharam.
+
+Fonte de aceite e histórico: issue #159 e comentários; os requisitos de layout/Equipe/Principal, execução sem bloquear playback, letra preparada, projeção antecipada e aceite acústico continuam preservados. Nenhum layout foi alterado nesta subetapa.

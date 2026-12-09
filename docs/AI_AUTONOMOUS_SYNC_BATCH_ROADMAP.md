@@ -849,3 +849,10 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Lote 04.1 inicial preparado: comparador de chroma testável e regressões sintéticas para mesma sequência, transposição, sequência não relacionada, silêncio e payload inválido. Próxima etapa é ampliar para negativos difíceis e margem top-1/top-2 sem calibrar thresholds com dados sintéticos.
 - Lote 04.2: subsequência/recortes/intro variável e caminho de mapeamento de tempo entre gravação vocal e playback instrumental.
 - Pesquisa técnica e revisão de licenças em `docs/AI_SYNC_EXTERNAL_TECH_RESEARCH_2026-12-09.md`.
+
+
+## 09/12/2026 — Subetapa 14A.1
+
+- Implementada e validada em Equipe a verificação de integridade do payload WhisperX (pesos + worker script), com testes de alteração e diretório vazio.
+- CI #3265 run 48239365412 SUCCESS; artefatos x64/portable/installer publicados e verificados. Isso não aprova engine, calibração ou sincronismo acústico.
+- Próximo gate: trust provider independente + atestado de licença/hash/revisão + benchmark/holdout PT-BR antes de qualquer adapter de produção. 14B (mapa vocal→instrumental) e 14E (gravações autorizadas) continuam pendentes.
