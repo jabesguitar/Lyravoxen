@@ -452,3 +452,38 @@ Auditar primeiro N7.3–N7.5 e inventariar quais adapters reais e abas/serviços
 
 ### Measured progress reporting
 Do not manufacture a percentage or count a planned lot as implemented. Report N7.1/N7.2 as code/build-validated; N7.3/N7.4/N7.5 pending until code, regression suite and CI on both branches prove completion. Keep musical accuracy score at 92/100 until independent PT-BR singing evidence is available.
+
+
+## 08/12/2026 — Rodada intensiva N7.3/N7.4 e preparação N8 (continuidade)
+
+### Lotes de código enviados nas duas variantes
+- N7.3: `AlignmentShadowResultCache.cs` — cache dedicado apenas a resultados shadow; identidade exata de gravação/áudio/letra/idioma/engine/modelo/configuração; envelope versionado, SHA-256 do payload, validação fail-closed, escrita temporária/flush/rename atômico, limites de tamanho. Não acessa nem altera cache da biblioteca, timeline ativa ou runtime instalado.
+- N7.3 testes: miss/hit, isolamento por hashes/versões, payload adulterado, identidade inválida, concorrência e arquivo temporário interrompido. Serviço ligado explicitamente ao OfflineTests.csproj nas duas variantes.
+- N7.4: `ShadowAlignmentRetryPolicy.cs` + `ShadowAlignmentRetryCoordinator.cs` — no máximo duas tentativas adicionais pela política (orquestrador atualmente configura uma tentativa adicional), retry apenas de falhas transitórias/timeout; cancelamento, incompatibilidade, divergência de identidade e falhas permanentes não repetem; backoff determinístico, budget global e staging por tentativa.
+- N7.4 foi conectado ao `AutonomousAlignmentOrchestrator` exclusivamente no caminho shadow. Cada tentativa usa subdiretório próprio; os resultados não são aplicados a cues/projeção. Testes cobrem falha IO transitória seguida de sucesso, limites, cancelamento, budget global e preservação do shadow-only.
+- N7.5: a suíte existente também protege o baseline: `LyricEngineShadowRouter` mantém cópia isolada da timeline original como EffectiveCues, exige NeedsReview e não expõe operação de promoção; testes de identidade de áudio/letra e engines incompatíveis continuam ativos. O gate completo N7.5 ainda depende dos dois builds finais e de auditoria final dos logs/diff.
+
+### Compilações mais recentes desta rodada
+- Equipe #3135 / run 48198399832 / SHA `45150bf6b3567cee5de3bbe1664479ab40b6c37a`: no último polling, Offline media tests SUCCESS, Help coverage SUCCESS, C# static checks SUCCESS, AI technology parity SUCCESS, source assets/worker payload SUCCESS, WhisperX evaluator diagnostics SUCCESS e Cloudflare Worker SUCCESS; Playwright Chromium ainda em execução. Sem falhas observadas até então.
+- Principal #3136 / run 48198421869 / SHA `d1175544ef68b67daee92c08beb668e0da4e85c8`: no último polling, Offline media tests SUCCESS, Help coverage SUCCESS, C# static checks SUCCESS, AI technology parity SUCCESS, source assets/worker payload SUCCESS, WhisperX evaluator diagnostics SUCCESS, Cloudflare Worker SUCCESS e public request form SUCCESS; mobile remote Playwright ainda em execução. Sem falhas observadas até então.
+- Esses runs incluem a integração do retry no orquestrador e o teste de retry transitório por adapter. Não declarar build Windows SUCCESS até os jobs finalizarem e o job build rodar.
+- Runs intermediários #3122–#3134 foram cancelados por commits posteriores ou falharam antes das correções; não contam como validação dos HEADs finais.
+
+### N8 — auditoria e gate tecnológico
+- Novo documento `docs/N8_QWEN3_ASR_AND_VOCAL_SEPARATION_IMPLEMENTATION_GATE.md` criado nas duas branches.
+- Qwen3-ASR 0.6B é o candidato lexical prioritário: upstream declara Portuguese, Singing Voice e Songs with BGM; package qwen-asr declara Apache-2.0. Antes de runtime: pin de package/model revision, hash real de cada artefato, licença de pesos/dependências, instalação isolada e smoke de inferência offline CPU.
+- Qwen3-ForcedAligner aceita português, mas upstream classifica tarefa como speech; não declarar alinhador de canto validado.
+- Demucs: código MIT e CLI para vocals, porém repo arquivado e licença dos pesos não resolvida; pesos bloqueados de distribuição/auto-download até aprovação. Avaliar alternativas por licença de pesos individual.
+- N8 ainda não tem engine real integrada. Próximo código só após pin imutável, hashes, runtime isolado, Windows CPU smoke e escolha de separador licenciado. Não criar fake ASR nem habilitar provider incompleto.
+
+### Regra de preservação
+- Nada altera main, faz merge, troca engine ativa, apaga cache antigo, modifica manual sync, offline library, projeção, cues ou XAML/layout.
+- Equipe à direita e Principal à esquerda seguem independentes. Correções específicas da Principal foram limitadas à restauração da ordem das declarações scheduler/profile antes do gate de staging; nenhuma mudança de lógica de engine.
+- Score oficial continua 92/100. CI de infraestrutura, retry fake e cache shadow não concedem pontos de precisão acústica. Corpus PT-BR cantado autorizado, duas anotações independentes/adjudicação e aceite físico Windows/Holyrics seguem pendentes.
+
+### Próxima sequência
+1. Esperar #3135 e #3136 terminarem; inspecionar falhas/logs, depois confirmar build Windows de ambas.
+2. Fechar N7.5 com diff review e matriz regressiva; não integrar cache/retry em produção ainda.
+3. Iniciar N8.1/N8.2: pin Qwen3-ASR-0.6B e pacote, manifesto verificável, runtime Python isolado, CPU smoke Windows, teste de inferência real autorizada e execução offline.
+4. Em paralelo auditar modelos de separação vocal; Demucs weights ficam bloqueados até resolução da licença.
+5. N9/N10: alinhamento acústico/fonético e benchmark independente; N11: conectar apenas após validação e sem substituir o fluxo atual.
