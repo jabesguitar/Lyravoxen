@@ -79,6 +79,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Select Windows release variant
+        shell: pwsh
+        run: |
+          $variant = if ($env:GITHUB_REF_NAME -eq "feature/ai-sync-original-left") { "Principal" } elseif ($env:GITHUB_REF_NAME -eq "feature/ai-sync-equipe-right") { "Equipe" } else { throw "Unsupported Lyravoxen release branch: $env:GITHUB_REF_NAME" }
+          "LYRAVOXEN_VARIANT=$variant" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Building Lyravoxen variant: $variant"
       - name: Generate application icon
         shell: pwsh
         run: ./tools/New-AppIcon.ps1
@@ -198,17 +204,17 @@ jobs:
       - name: Package portable ZIP
         shell: pwsh
         run: |
-          Compress-Archive -Path artifacts/windows-x64/* -DestinationPath artifacts/Lyravoxen-Equipe-Windows-x64-portable.zip -CompressionLevel Optimal
+          Compress-Archive -Path artifacts/windows-x64/* -DestinationPath artifacts/Lyravoxen-$env:LYRAVOXEN_VARIANT-Windows-x64-portable.zip -CompressionLevel Optimal
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
-          name: Lyravoxen-Equipe-Windows-x64
+          name: Lyravoxen-${{ env.LYRAVOXEN_VARIANT }}-Windows-x64
           path: artifacts/windows-x64/
       - name: Upload portable package
         uses: actions/upload-artifact@v4
         with:
-          name: Lyravoxen-Equipe-Windows-x64-portable
-          path: artifacts/Lyravoxen-Equipe-Windows-x64-portable.zip
+          name: Lyravoxen-${{ env.LYRAVOXEN_VARIANT }}-Windows-x64-portable
+          path: artifacts/Lyravoxen-$env:LYRAVOXEN_VARIANT-Windows-x64-portable.zip
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup --no-progress -y
@@ -217,8 +223,15 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force artifacts/installer | Out-Null
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer/Lyravoxen.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE." }
+          $expectedSetup = "Lyravoxen-$env:LYRAVOXEN_VARIANT-Setup-Windows-x64.exe"
+          $setupPath = Join-Path "artifacts/installer" $expectedSetup
+          if (-not (Test-Path -LiteralPath $setupPath -PathType Leaf)) { throw "Expected installer was not produced: $setupPath" }
+          if ((Get-Item -LiteralPath $setupPath).Length -le 0) { throw "Installer output is empty: $setupPath" }
+          $setups = @(Get-ChildItem -LiteralPath "artifacts/installer" -Filter "*.exe" -File)
+          if ($setups.Count -ne 1) { throw "Expected exactly one installer artifact, found $($setups.Count)." }
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: Lyravoxen-Equipe-Installer-Windows-x64
-          path: artifacts/installer/Lyravoxen-Equipe-Setup-Windows-x64.exe
+          name: Lyravoxen-${{ env.LYRAVOXEN_VARIANT }}-Installer-Windows-x64
+          path: artifacts/installer/Lyravoxen-${{ env.LYRAVOXEN_VARIANT }}-Setup-Windows-x64.exe
