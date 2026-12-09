@@ -3106,3 +3106,10 @@ Auditar N7.3–N7.5 no código atual de ambas as branches, mapear os adapters re
 - N7.3 ainda NÃO está concluído: depende de ambos os runs #3119 e #3120 terminarem SUCCESS, seguido de inspeção de logs e diff. Não integrar o cache no fluxo de produção/playback nesta fase.
 - N7.4 retries e N7.5 fechamento continuam pendentes; N8 (ASR cantado real e separador vocal) vem depois. Score musical permanece 92/100; o cache valida infraestrutura, não qualidade acústica.
 - Regra mantida: não alterar comportamento funcional existente; novo caminho shadow é aditivo; offline/manual/fallback e layout original/equipe permanecem protegidos.
+
+
+## 08/12/2026 — Atualização CI N7.3 após correção dos harnesses
+- Equipe #3119 / run 48197300076 foi criada no commit e0c72cadebeecd10a5124e52b381cc1d2c2dca24 e permanecia IN_PROGRESS no último polling; nenhuma falha reportada até o ponto consultado. O HEAD avançou depois com registros documentais; verificar se o run foi cancelado por cancel-in-progress e criar nova CI no HEAD final, se necessário.
+- Principal #3120 / run 48197329705 / commit 4adb25d0700f38e8442387114dd882397ae47fce falhou no harness por declarações repetidas no orquestrador. A correção cirúrgica foi commitada como 2f7e656d1bd2e853c7578ac982495b91ce947e55; o registro documental posterior gerou HEAD 9055640fa95cee2d166025a585ed34997310161f. A CI do SHA corrigido ainda não foi encontrada na consulta final.
+- Observação operacional: docs commits posteriores alteraram o HEAD durante Actions cancel-in-progress, então os resultados dos runs intermediários não validam os HEADs finais. É obrigatório disparar/confirmar builds para os SHA finais Equipe e Principal antes de fechar N7.3.
+- Não confundir falhas do harness (reference link e duplicação local de scheduler) com falha de precisão musical. Ambas devem ser corrigidas sem alterar engines/fluxos de produção.
