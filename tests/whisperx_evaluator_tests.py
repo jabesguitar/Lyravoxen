@@ -127,11 +127,12 @@ def test_runtime_model_and_worker_fingerprints():
         model.mkdir()
         (model / "config.json").write_text('{"model":"pt"}', encoding="utf-8")
         (model / "weights.bin").write_bytes(b"authorized-model-fixture")
+        (model / "Vocab.json").write_text("vocab-fixture", encoding="utf-8")
         worker = root / "align.py"
         worker.write_text("worker-v1", encoding="utf-8")
 
         first_hash, first_count, first_bytes = model_verifier.directory_fingerprint(model)
-        require(len(first_hash) == 64 and first_count == 2 and first_bytes > 0,
+        require(len(first_hash) == 64 and first_count == 3 and first_bytes > 0,
                 "fingerprint de pesos deve registrar hash, contagem e bytes")
         worker_hash = model_verifier.file_sha256(worker)
         require(len(worker_hash) == 64, "worker deve ter SHA-256 próprio")

@@ -83,6 +83,10 @@ public static class WhisperXRuntimeAttestationValidator
                 actualModel.TotalBytes, actualWorkerHash);
             return true;
         }
+        catch (InvalidDataException)
+        {
+            return Fail("model_directory_empty", out failureCode);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or
                                    ArgumentException or InvalidOperationException or OverflowException or NotSupportedException)
         {
@@ -103,7 +107,7 @@ public static class WhisperXRuntimeAttestationValidator
                 FullPath = Path.GetFullPath(path),
                 RelativePath = Path.GetRelativePath(root, path).Replace('\\', '/')
             })
-            .OrderBy(item => item.RelativePath, StringComparer.Ordinal)
+            .OrderBy(item => item.RelativePath, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal)
             .ToArray();
         if (files.Length == 0)
             throw new InvalidDataException("WhisperX model directory contains no files.");

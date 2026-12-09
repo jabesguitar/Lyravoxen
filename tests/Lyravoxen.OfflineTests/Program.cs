@@ -1621,15 +1621,17 @@ try
 {
     var modelConfigPath = Path.Combine(attestationModelDirectory, "config.json");
     var modelWeightsPath = Path.Combine(attestationModelDirectory, "weights.bin");
+    var modelVocabPath = Path.Combine(attestationModelDirectory, "Vocab.json");
     File.WriteAllText(modelConfigPath, "{\"model\":\"pt\"}");
     File.WriteAllBytes(modelWeightsPath, Encoding.UTF8.GetBytes("authorized-model-fixture"));
+    File.WriteAllText(modelVocabPath, "vocab-fixture");
     File.WriteAllText(attestationWorkerPath, "worker-v1");
 
     using var modelDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
     long modelTotalBytes = 0;
     var modelFileCount = 0;
     foreach (var modelFile in Directory.EnumerateFiles(attestationModelDirectory, "*", SearchOption.AllDirectories)
-                 .OrderBy(path => Path.GetRelativePath(attestationModelDirectory, path).Replace('\\', '/'), StringComparer.Ordinal))
+                 .OrderBy(path => Path.GetRelativePath(attestationModelDirectory, path).Replace('\\', '/'), OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal))
     {
         var relative = Path.GetRelativePath(attestationModelDirectory, modelFile).Replace('\\', '/');
         modelDigest.AppendData(Encoding.UTF8.GetBytes(relative));
@@ -1657,7 +1659,7 @@ try
     await File.WriteAllTextAsync(attestationManifestPath, JsonSerializer.Serialize(manifest));
     Assert(WhisperXRuntimeAttestationValidator.TryValidate(attestationManifestPath, attestationModelDirectory,
             attestationWorkerPath, out var runtimeAttestation, out _) &&
-           runtimeAttestation.ModelFileCount == 2 && runtimeAttestation.ModelTotalBytes == modelTotalBytes,
+           runtimeAttestation.ModelFileCount == 3 && runtimeAttestation.ModelTotalBytes == modelTotalBytes,
         "14A.1 valida manifesto offline com hash real de pesos, contagem, bytes e worker");
 
     await File.AppendAllTextAsync(modelWeightsPath, "tamper");
@@ -1670,6 +1672,27 @@ try
     Assert(!WhisperXRuntimeAttestationValidator.TryValidate(attestationManifestPath, attestationModelDirectory,
             attestationWorkerPath, out _, out var workerFailure) && workerFailure == "worker_script_hash_mismatch",
         "14A.1 rejeita worker alterado após a emissão do manifesto");
+
+    var emptyModelDirectory = Path.Combine(attestationRoot, "empty-model");
+    var emptyManifestPath = Path.Combine(attestationRoot, "empty-manifest.json");
+    Directory.CreateDirectory(emptyModelDirectory);
+    var emptyManifest = new
+    {
+        status = "verified_offline",
+        language = "pt",
+        device = "cpu",
+        alignment_model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
+        offline = true,
+        model_directory = emptyModelDirectory,
+        model_directory_sha256 = modelSha256,
+        model_file_count = modelFileCount,
+        model_total_bytes = modelTotalBytes,
+        worker_script_sha256 = workerSha256
+    };
+    await File.WriteAllTextAsync(emptyManifestPath, JsonSerializer.Serialize(emptyManifest));
+    Assert(!WhisperXRuntimeAttestationValidator.TryValidate(emptyManifestPath, emptyModelDirectory,
+            attestationWorkerPath, out _, out var emptyFailure) && emptyFailure == "model_directory_empty",
+        "14A.1 rejeita diretório de pesos vazio sem lançar exceção");
 }
 finally
 {
