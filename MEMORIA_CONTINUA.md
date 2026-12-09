@@ -7067,3 +7067,10 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - `Test cue timeline` SUCCESS; published assets/payload verification SUCCESS; `Verify three published release artifacts` SUCCESS.
 - Artifacts: Windows x64 ID 16290814414 (88,243,475 bytes); portable ZIP ID 16290214633 (88,239,176 bytes); Windows installer ID 16292121517 (62,711,090 bytes). All non-expired.
 - 14B.1 is structurally validated only; musical matching/acoustic transfer still pending.
+
+## 09/12/2026 — Pré-registro técnico do matcher 14B.2
+- Depois da CI #3289 SUCCESS, escopo aprovado: serviço puro C# de subsequência DTW local e shadow-only. Arquivos: novo ArrangementSubsequenceMatcher.cs, TimelineTests Program.cs e csproj.
+- Não alterar os serviços de fingerprint existentes, cache, comparador global, modelos de produção, engines, player, cues, projeção, sync manual/fallback, UI ou remoto.
+- O algoritmo recebe sequências cromáticas já extraídas, normalizadas em vetores de 12 classes e timestamps independentes; permite prefixo/sufixo do playback sem alinhamento, mas exige cobrir a referência; shift tonal global fixo por par, path limitado e monotônico; mede score e margem entre possíveis posições.
+- Retorno nunca autoriza projeção ou persistência. Repetição/ambiguidade, áudio inválido, pouca energia, score baixo, limite computacional e cancelamento => Abstain.
+- Testes são sintéticos/determinísticos e não equivalem a prova musical.
