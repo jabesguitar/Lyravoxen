@@ -122,3 +122,28 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 | #3192 / 48229917166 | 07B / `feature/ai-sync-batch-07b` | QUEUED no último snapshot | Aguardar início e resultado. |
 
 Regra operacional: toda execução é contabilizada com run ID, branch, SHA, resultado, etapa que falhou e ação corretiva. FAILURE não vira SUCCESS por ter sido registrada; CANCELLED não é aprovação; IN PROGRESS/QUEUED não são resultados finais. Lotes independentes podem continuar em branches paralelas, mas integração e lotes dependentes ficam bloqueados até os gates anteriores passarem. CI verde valida apenas o que os testes cobrem, não a sincronização acústica em palco.
+
+
+## Retomada incremental — falhas corrigidas em revisão e novos lotes 09A/09B (09/12/2026)
+
+### Estado de CI observado após envio dos novos commits
+- #3188 / 48229035603 — `feature/ai-sync-equipe-right`, SHA `db4b1ee47ae04f5617cde43b581826f2dce54b3d`: SUCCESS; artifacts Windows x64/portable/installer registrados no checkpoint anterior. Sucesso de CI não valida sincronismo acústico.
+- #3189 / 48229172565 — `feature/ai-sync-batch-04-2`: FAILURE no teste de timeline. Log apontou erro de compilação CS0019/CS1503 em `ArrangementSubsequenceMatcherTests.cs`: `reference` é array e o teste usava `.Count` como propriedade. Correção enviada no commit `362ebc5947d32975c8c8cabea7039a7c4ca0f3b8`, trocando para `.Length`; nova validação #3193.
+- #3190 / 48229642384 — `feature/ai-sync-batch-05`: FAILURE NETSDK1022 por inclusão duplicada de `MusicReferenceProvenanceTests.cs` no csproj (SDK já inclui arquivos locais por padrão). Correção enviada no commit `0510fcee6e0dbfb1879403c90af4e3af1b9ac056`, removendo a inclusão redundante; nova validação #3194.
+- #3191 / 48229648034 — `feature/ai-sync-batch-06a`: FAILURE NETSDK1022 pelo mesmo padrão, em `SingingAlignerBenchmarkGateTests.cs`. Correção enviada no commit `eee899fc7cfbbb0a65aa0f10e468f6a9f14eab77`; nova validação #3195.
+- #3192 / 48229917166 — `feature/ai-sync-batch-07b`, SHA `d111522c7fda4e19f310a7269df7493792c816fc`: IN PROGRESS no último snapshot; aguardar resultado terminal.
+- #3193 / 48230401834 — correção 04.2: IN PROGRESS.
+- #3194 / 48230405389 — correção 05: IN PROGRESS.
+- #3195 / 48230412439 — correção 06A: IN PROGRESS.
+- #3196 / 48230502600 — Lote 09A: IN PROGRESS.
+- #3197 / 48230528673 — Lote 09B: IN PROGRESS.
+
+### Dois novos lotes enviados em branches isoladas
+- **Lote 09A — gate de corpus autorizado**: branch `feature/ai-sync-batch-09a`, commit `a40203c7f29186acfbce0703ee808c21bd17c136`, run #3196. Inclui validação de fonte HTTPS, hashes SHA-256 de áudio/transcrição, consentimento, licença allowlist ou permissão explícita, duas anotações independentes e adjudicação. Os testes usam metadados sintéticos: não significam que um corpus real já foi adquirido, autorizado ou medido.
+- **Lote 09B — gate de compatibilidade de hardware**: branch `feature/ai-sync-batch-09b`, commit `61707906d813ad1aaefeb018a8e93841c218e480`, run #3197. Define validação de perfil x64, AVX2 opcional, fallback escalar obrigatório, memória mínima declarada e concorrência limitada por núcleos. Os testes são perfis sintéticos; não representam detecção nem benchmark real em Intel i5/Xeon.
+
+### Regras para a próxima retomada
+- Falhas #3189, #3190 e #3191 continuam abertas até #3193, #3194 e #3195 terminarem em SUCCESS. Não confundir commit de correção com validação aprovada.
+- Lotes 09A/09B só passam se #3196/#3197 concluírem SUCCESS; mesmo assim, são contratos/gates isolados, não corpus real nem prova de desempenho.
+- Manter #3192 sob observação. Não iniciar integração de UI (08A/08B/08C) até os gates de sincronismo necessários passarem, preservando layout e player.
+- Branches independentes e sem merge; não tocar `main`, Android/APK ou variante Principal.
