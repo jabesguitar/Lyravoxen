@@ -3158,3 +3158,9 @@ Auditar N7.3–N7.5 no código atual de ambas as branches, mapear os adapters re
 - N7.3 ainda NÃO está concluído: depende de ambos os runs #3119 e #3120 terminarem SUCCESS, seguido de inspeção de logs e diff. Não integrar o cache no fluxo de produção/playback nesta fase.
 - N7.4 retries e N7.5 fechamento continuam pendentes; N8 (ASR cantado real e separador vocal) vem depois. Score musical permanece 92/100; o cache valida infraestrutura, não qualidade acústica.
 - Regra mantida: não alterar comportamento funcional existente; novo caminho shadow é aditivo; offline/manual/fallback e layout original/equipe permanecem protegidos.
+
+
+## 08/12/2026 — Correção pontual do duplicado no orquestrador (Principal/original)
+- Run #3120 / 48197329705 / commit de CI 4adb25d0700f38e8442387114dd882397ae47fce falhou no OfflineTests ao compilar `AutonomousAlignmentOrchestrator.cs`: CS0128 porque a variante Principal já declara `profile`, `concurrency` e `eligible` antes do bloco de staging, enquanto a Equipe declara após o staging. A portagem do lote N7.3 preservou o corpo diferente mas deixou as declarações repetidas.
+- Correção estrita em commit `2f7e656d1bd2e853c7578ac982495b91ce947e55`: removidas somente as declarações duplicadas posteriores ao staging da Principal; as declarações originais pré-staging foram preservadas. Nenhuma alteração na lógica do scheduler, engine, cues, UI ou layout.
+- Nova CI da Principal pendente de resultado. N7.3 não pode ser considerado aprovado até a compilação/testes/build em ambas as variantes terminarem SUCCESS.
