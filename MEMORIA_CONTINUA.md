@@ -7873,3 +7873,10 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Arquivos planejados: serviço novo isolado em Services + teste dedicado + registro no Program.cs. Nenhuma alteração ao mapper existente, matcher, gate, map validator, engines, player, captura, scheduler, cues, projeção, UI/layout ou sync manual/fallback.
 - Aceite: session identity exata (track, lyric revision, cancellation generation, source IDs e sequence provenance); fontes/RecordingIds/SHA independentes; mapa e âncoras válidos; matcher Matched; mapper retorna candidate shadow; nenhuma saída publicada ao scheduler; CanProject=false. Rejeitar source/map mismatch, provenance/config mismatch, sessão obsoleta/cancelada, match ambiguous, gap/unmapped segment, path cross-occurrence e alinhamento abstained.
 - Testes 14H.3 usarão WAV/chroma sintéticos para contrato e fluxo, explicitamente não serão chamados de validação acústica real. E2E com áudio real autorizado permanece 14H.5 e benchmark 14E.
+
+## 09/12/2026 — Diagnóstico CI #3371 e correção de inclusão no harness
+- CI #3371 / run 48398278135, SHA b9d773e6bcfdb86b0ae899a24cfdea9a3b127191: cloud-worker-tests SUCCESS; build falhou em Test cue timeline. Erros CS0246/CS0103 indicaram que CurrentPlaybackInstrumentalCandidateProducer, CurrentPlaybackAudioObservation e CurrentPlaybackAudioTransport não estavam visíveis ao projeto de testes.
+- Causa comprovada: TimelineTests.csproj usa lista explícita de Compile Include; arquivos de serviço novos não são incluídos automaticamente. O projeto principal compilou o serviço, mas o harness isolado não o linkou.
+- Correção mínima: adicionar somente Compile Include para CurrentPlaybackInstrumentalCandidateProducer.cs em tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj. Commit 372f3fa69085cf02ac1180e802bc9f05ba537237.
+- CI #3372 / run 48399281944, SHA 372f3fa69085cf02ac1180e802bc9f05ba537237, IN_PROGRESS na última consulta. Não enviar outro commit de código até terminal.
+- Nenhuma assertion foi removida. A falha foi do harness de compilação, não de qualidade do pipeline de áudio.
