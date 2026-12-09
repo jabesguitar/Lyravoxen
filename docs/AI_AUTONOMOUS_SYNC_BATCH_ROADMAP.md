@@ -302,3 +302,9 @@ Estado do código auditado:
 - Equipe #3089 / 48190725609 / SHA a906b6fff07fec957beb1c02ff9421eef08a9faf COMPLETED/SUCCESS, três artefatos publicados.
 - Principal #3093 / 48191338745 / SHA 9f0f5a6b7571cdab4eb5932d73ee3324cbb29c77: Worker SUCCESS e build passou por build .NET, uBlock/GPL, timeline e upload x64/portable; instalador ainda em construção na última checagem.
 - Não declarar validação dupla até Principal run #3093 terminar e o instalador ser publicado. Sem teste físico de CPU antiga; score musical segue 92/100.
+## U4b — NoAvx runtime selection concluído nas duas variantes (08/12/2026)
+- Equipe: run #3089 / 48190725609 / SHA a906b6fff07fec957beb1c02ff9421eef08a9faf — Worker e build SUCCESS; artefatos x64/portable/installer publicados.
+- Principal: run #3093 / 48191338745 / SHA 9f0f5a6b7571cdab4eb5932d73ee3324cbb29c77 — Worker e build SUCCESS; artefatos x64/portable/installer publicados.
+- Política aplica CpuNoAvx para x86/x64 sem qualquer requisito AVX+AVX2+FMA+F16C; CPU otimizada com fallback NoAvx quando todos presentes; ARM mantém upstream; não altera runtime já carregado.
+- Testes sintéticos de cada flag ausente, arquitetura ARM64, arquitetura x64 completa e runtime já carregado aprovados em CI.
+- Compatibilidade física com cada geração Intel i5/Xeon ainda requer testes reais; não declarar universal apenas com CI sintético. Score de precisão/sincronismo musical permanece 92/100.
