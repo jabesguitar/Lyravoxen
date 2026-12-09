@@ -15,7 +15,7 @@ public static class PlaybackChromaFrameSequenceFactoryTests
         }
         finally
         {
-            PlaybackChromaFrameSequenceFactory.ExtractFrames = originalExtractor;
+            PlaybackChromaFrameSequenceFactory.ExtractOverrideForTests = originalExtractor;
         }
     }
 
@@ -100,7 +100,7 @@ public static class PlaybackChromaFrameSequenceFactoryTests
 
             var extractionCancelled = false;
             using var duringExtraction = new CancellationTokenSource();
-            PlaybackChromaFrameSequenceFactory.ExtractFrames = (audioPath, extractionOptions, token) =>
+            PlaybackChromaFrameSequenceFactory.ExtractOverrideForTests = (audioPath, extractionOptions, token) =>
             {
                 duringExtraction.Cancel();
                 token.ThrowIfCancellationRequested();
@@ -116,7 +116,7 @@ public static class PlaybackChromaFrameSequenceFactoryTests
         }
         finally
         {
-            PlaybackChromaFrameSequenceFactory.ExtractFrames = null;
+            PlaybackChromaFrameSequenceFactory.ExtractOverrideForTests = null;
             try { File.Delete(path); } catch { }
         }
     }
