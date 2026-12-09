@@ -47,15 +47,13 @@ public partial class MainWindow
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        var header = new DockPanel { LastChildFill = true, Margin = new Thickness(4, 0, 4, 12) };
-        var title = new TextBlock { Text = "ESTÚDIO DE INTELIGÊNCIA ARTIFICIAL", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = accent };
-        var subtitle = new TextBlock { Text = "Pesquisa, música, criação e motores atualizáveis — em português brasileiro.", Foreground = muted, Margin = new Thickness(0, 4, 0, 0) };
-        var heading = new StackPanel();
-        heading.Children.Add(title);
-        heading.Children.Add(subtitle);
+        // Cabeçalho compacto: mantém o modo acessível sem roubar altura do workspace.
+        var header = new Grid { Margin = new Thickness(4, 0, 4, 8) };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var aiModeSelector = new System.Windows.Controls.ComboBox
         {
-            Width = 330, MinHeight = 32, Margin = new Thickness(0, 8, 0, 0),
+            Width = 330, MinHeight = 32, Margin = new Thickness(0, 0, 12, 0),
             VerticalContentAlignment = VerticalAlignment.Center,
             ToolTip = "Escolha como a IA prepara músicas e letras."
         };
@@ -66,16 +64,20 @@ public partial class MainWindow
         var aiPreparationStatus = new TextBlock
         {
             Text = _lastAiPreparationMessage,
-            Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0)
+            Foreground = muted, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center
         };
         AttachAiPreparationControls(aiModeSelector, aiPreparationStatus);
-        heading.Children.Add(aiModeSelector);
-        heading.Children.Add(aiPreparationStatus);
-        header.Children.Add(heading);
+        header.Children.Add(aiModeSelector);
+        Grid.SetColumn(aiPreparationStatus, 1);
+        header.Children.Add(aiPreparationStatus);
         Grid.SetColumnSpan(header, 3);
         root.Children.Add(header);
 
         var sidebar = new StackPanel { Background = surface, Margin = new Thickness(0, 0, 0, 8) };
+        var studioTitle = new TextBlock { Text = "ESTÚDIO DE INTELIGÊNCIA ARTIFICIAL", FontSize = 17, FontWeight = FontWeights.Bold, Foreground = accent, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 8, 8, 2) };
+        var studioSubtitle = new TextBlock { Text = "Pesquisa, música e motores em português brasileiro.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 0, 8, 10), FontSize = 11 };
+        sidebar.Children.Add(studioTitle);
+        sidebar.Children.Add(studioSubtitle);
         var nav = new Dictionary<string, Button>(StringComparer.Ordinal);
         var workspace = new Grid { Background = Brushes.Transparent };
         var status = new TextBlock { Text = "Estúdio pronto. Selecione uma área de trabalho.", Foreground = muted, Margin = new Thickness(4, 8, 4, 0), TextWrapping = TextWrapping.Wrap };
@@ -668,7 +670,7 @@ public partial class MainWindow
                 MinHeight = 82, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 14,
                 Padding = new Thickness(10), Margin = new Thickness(0, 8, 0, 8),
-                ToolTip = "Escreva sua pergunta. Ctrl+Enter envia."
+                ToolTip = "Enter envia; Shift+Enter insere uma nova linha."
             };
             Grid.SetRow(input, 2);
             grid.Children.Add(input);
@@ -771,7 +773,7 @@ public partial class MainWindow
             send.Click += async (_, _) => await SendMessageAsync();
             input.KeyDown += async (_, e) =>
             {
-                if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control)
+                if (e.Key == Key.Enter && Keyboard.Modifiers != ModifierKeys.Shift)
                 {
                     e.Handled = true;
                     await SendMessageAsync();
