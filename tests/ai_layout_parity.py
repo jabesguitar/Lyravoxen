@@ -188,6 +188,11 @@ require("src/Lyravoxen.Desktop/MainWindow.AiSyncProfiles.cs",
         "AlignmentScore", "Score CTC diagnóstico (não calibrado)", "sem score")
 require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
         'case "syncstatus": return BuildRemoteAiSyncStatusJson();')
+require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
+        "PublishRemoteAiSyncStatus(new RemoteAiSyncStatusSnapshot(",
+        'AiPreparationStage.Ready => "awaiting_validation"',
+        '"lyrics_ready_requires_validated_sync_profile"',
+        "status.VideoId, status.JobKey, remoteStage, 0, 0, remoteCode, false")
 require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
         'id="p-ai"', 'id="remoteSyncState"',
         "Aguardando integração do motor de sincronização desktop.",
