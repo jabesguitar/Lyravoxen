@@ -4807,3 +4807,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Artefatos Equipe do run #3361 (expiram 2027-03-09T19:27:44Z): Windows x64 ID `16327052851` (88,303,430 bytes); portable ID `16326343302` (88,299,876 bytes); installer ID `16326093733` (62,740,037 bytes).
 - Próximo pré-registro: 14G.8–14G.9, já registrado em `7be2a8c559f140454fee5513bca9e720300b6241`. Produzir candidate de referência vocal apenas a partir do vocal stem explicitamente selecionado/confirmado no fluxo Turbo-Lyrics; validar hash/duração/SourceId e criar sequência cromática. Depois exigir os dois descriptors (vocal e playback) e ligar ambas as proveniências ao mapa antes do matcher/associator.
 - Limites: não alterar UI nem engine de alinhamento nesta etapa; fixtures sintéticas não provam áudio real, separação vocal, precisão PT-BR ou sincronismo. Nenhum score/percentual funcional será aumentado.
+
+
+## 09/12/2026 — Pré-registro 14G.10: propagar descriptor instrumental pelo pipeline candidato
+
+- Auditoria de composição 14G.9: `InstrumentalPlaybackCandidatePipeline.Create` já chama `InstrumentalFileCandidateService.Create` e recebe `candidate.Source`, mas seu `Result` descarta o descriptor. Isso obriga consumidores a reconstruir manualmente o descriptor e pode perder o SourceId que deve corresponder ao `PlaybackRecording.Provenance` do mapa.
+- 14G.10: adicionar `RecordingAudioSourceDescriptor? Source` ao resultado do pipeline instrumental; em sucesso, devolver exatamente o descriptor produzido pelo serviço de arquivo; em falha, Source=null. Não criar ou reclassificar provenance no pipeline.
+- Testes: afirmar que `Result.Source.SourceId == Result.Identity.Provenance`, kind é `InstrumentalStemFile`, valida como InstrumentalPlayback e é o mesmo objeto lógico usado no gate. Atualizar 14G.9 para usar `playbackCandidate.Source`, sem reconstruir descriptor manualmente.
+- Escopo: `InstrumentalPlaybackCandidatePipeline.cs` + testes de integração. Sem mudança de UI, Player, WASAPI, Whisper/WhisperX, engines, scheduler, cues, projeção, layouts ou branches Principal/Equipe.
+- Dependência: após CI #3362 do commit `af198a6bdf406718d134c9a95ec61c47794904c5` ficar terminal; qualquer falha será corrigida antes de novo push. Este pré-registro Markdown é ignorado pelo workflow.
+- Limite: melhora a integridade da passagem de provenance, não comprova áudio real nem sincronismo acústico. Candidate-only e `CanProject=false` permanecem.
