@@ -36,10 +36,13 @@ var introAndOutroDifferent = vocalMapBundle with
 {
     Segments = new[]
     {
+        // Material absent from one recording is explicitly represented as an unmapped segment.
         new VocalToInstrumentalMapSegment(12, 18, 30, 36, "verse", "verse-01", "lead", false, "playback intro differs"),
-        new VocalToInstrumentalMapSegment(38, 45, 50, 57, "chorus", "chorus-01", "lead", true, null),
+        // Both recording timelines leave a positive gap before the chorus identity begins.
+        new VocalToInstrumentalMapSegment(40, 45, 50, 57, "chorus", "chorus-01", "lead", true, null),
         new VocalToInstrumentalMapSegment(45, 48, 57, 60, "chorus", "chorus-01", "lead", false, "instrumental fill not matched"),
         new VocalToInstrumentalMapSegment(48, 65, 60, 77, "chorus", "chorus-01", "lead", true, null),
+        // Outro is a separate unmatched region with no forced linear duration mapping.
         new VocalToInstrumentalMapSegment(165, 175, 155, 165, "outro", "outro-01", "lead", false, "vocal outro absent from playback")
     }
 };
