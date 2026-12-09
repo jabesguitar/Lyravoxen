@@ -4457,3 +4457,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - 14G: integração mínima e aditiva nas abas e remoto, por feature flag/shadow mode, somente após 14C–14F. Preservar layout azul, Principal/Equipe, sync manual, fallback/offline, player, cues e projeção.
 - Ordem: pré-registro 14C/14D/14F/14G concluído nesta atualização; implementar primeiro 14C; só avançar dependentes quando gates comprovados. Não inventar métricas nem considerar testes sintéticos como validação musical real.
 - Próxima ação: inspecionar arquivos/contratos atuais na branch, executar spike 14C e reunir benchmark/licenças; registrar arquivos tocados e CI antes de declarar qualquer lote concluído.
+
+
+## 09/12/2026 — 14C em CI; 14D e 14F preparados em staging
+- 14C foi implementado com contrato versionado de benchmark de alinhamento cantado, validação de perfil/model hash/licença/runtime, onsets monotônicos, confidências separadas, candidate-only e métricas onset/coverage/FPR/FNR. Testes cobrem revisão imutável, bloqueio de licença não verificada, abstenção e acentos PT-BR.
+- Commit CI 14C: `dd4586523015628b554416fffb06d16e57a5b9fb`; CI #3313 / run `48348640533` estava IN_PROGRESS no último acompanhamento; cloud-worker-tests SUCCESS; build Windows em andamento. Não avançar branch de produção até o gate finalizar, devido cancel-in-progress.
+- 14D e 14F foram preparados em branch de staging baseada no SHA da 14C: mapper de onsets vocais para playback via DTW/ocorrência e contrato de sessão incremental/cancelável. Ainda não enviados à branch ativa e ainda não validados por CI.
+- Pesquisa 14C identificou CTC music-specific 0.6B MIT e export ONNX int8 CPU MIT; entrada do export exige frontend SeamlessM4T, saída 50 Hz; onsets têm evidência melhor que offsets; não há validação temporal PT-BR publicada. mVocalToolkit é MIT, mas pesos TIFA/SOFA/HubertFA exigem auditoria individual. WhisperX PT-BR atual permanece auxiliar de fala.
+- Próximo passo imediato: aguardar #3313. Se verde, avançar o commit agrupado 14D+14F da staging e abrir uma única CI. Se falhar, corrigir o defeito exato sem enfraquecer testes. 14G permanece bloqueado até gates 14C–14F.
