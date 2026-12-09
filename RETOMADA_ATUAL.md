@@ -3752,3 +3752,16 @@ Consultar os novos runs disparados pelos commits listados acima; inspecionar log
 - Commit atual 10B: `aa5f2182d16c5b06383badd02fea118b544f885e`. No primeiro query de runs o run ainda não estava indexado; conferir Actions/branch head sem enviar outro push prematuramente.
 - Runs anteriores #3211 e #3217 falharam com teste obsoleto; #3215 foi CANCELLED; #3216 também falhou com expectativa obsoleta. Não contam como sucesso.
 - #3212/#3213/#3214 (07B/09A/09B) aguardam estado terminal, com a correção do NETSDK1022 no csproj. Consultar o resultado antes de declarar qualquer lote concluído.
+
+
+## 09/12/2026 — Retomada durante a sessão: correção do entendimento e falha 13C
+
+- **Correção do pedido do usuário:** quando mencionou “Dark Web”, referia-se à rede Dark Web, não a tema Dark/Light. Não registrar como solicitação de alternância visual. O requisito de preservar a aparência/layout permanece separado; esta fala não pediu mudança de tema.
+- O usuário reforçou a cobrança por resultados funcionais após três ciclos sem validação prática satisfatória. Próximo critério decisivo: teste acústico real em playback instrumental, com letra e cues temporais conferidos e projeção real. Build/teste estático não conta como prova musical.
+- CI consultada: #3233 (09A), #3234 (09B), #3251 (11B), #3256 (11A), #3258 (12B), #3260 (13A), #3241 (10A) e #3242 (10B) têm cloud-worker-tests e build SUCCESS. #3257 (12A) tem cloud SUCCESS e build ainda em andamento; #3259 (12C) tem cloud SUCCESS e build ainda em andamento.
+- 13C: run #3261 / 48234450900 cancelado; run #3262 / 48234455798 cloud SUCCESS, build FAILURE. Log do build identifica erro único impeditivo: MainWindow.AiPreparationIntegration.cs(98,13) CS0841, variável isCurrentLocalAudio usada antes de sua declaração. A declaração está abaixo da composição de isCurrentRemoteSession; correção mínima planejada: mover a declaração para antes da guarda, sem alterar a lógica.
+- Nenhuma alteração em main, nenhum merge. Antes da correção funcional, este registro é commitado como exigido pelo AGENTS.md.
+- Não elevar o score acústico histórico 92/100: ainda não há medição de playback instrumental real nesta sessão.
+
+### Próxima ação
+Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar CI nas variantes Principal e Equipe, inspecionar logs e artefatos. Em seguida, priorizar a integração do produtor de alinhamento acústico real ao estado remoto e preparar corpus de teste autorizado; não declarar sincronização pronta sem validação acústica e de projeção.
