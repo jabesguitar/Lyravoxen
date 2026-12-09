@@ -7037,3 +7037,9 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - Falha foi uma expectation inválida do teste: gravação vocal configurada com 180s; teste marcou 175s como fora dos limites. 175 < 180, então o validador está correto. Próximo patch deve mudar somente o fixture para 185s e manter regra estrita `anchor.TimeSeconds < duration`.
 - #3287 usou SHA a13e325, anterior ao commit bacb9d0 que restaurou regras para motivos de segmentos mapped/unmapped; executar CI no novo HEAD que já contém bacb9d0 e docs atualizados.
 - Não alterar engine/acústica nem declarar validação final até CI completa.
+
+
+## 09/12/2026 — Diagnóstico da falha de occurrence mismatch em #3288
+- #3288 / 48314266288: cloud SUCCESS, build e payload SUCCESS; timeline passou bounds (anchor 185s vs recording 180s) e todos os cases anteriores, mas falhou em `rejeita pareamento entre ocorrências musicais distintas`.
+- Causa foi fixture errado: `Pair` define a mesma ocorrência para vocal e playback por design; fixture colocou duas ocorrências distintas em dois pares, mas cada par era internamente pareado corretamente. O teste não criava um cross-pair.
+- O validador `SameMusicalIdentity` já compara occurrence/section/layer/event. Corrigir helper para permitir IDs separados no mesmo par ou criar helper de mismatch e afirmar `anchor_musical_identity_mismatch`. Não alterar produção.
