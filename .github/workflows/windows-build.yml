@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [main, redesign/brand-visual-layer, feature/offline-library-on-redesign, feature/lyrics-structure-fast-sync, feature/equipe-layout-right-sidebar, feature/ai-sync-equipe-right, feature/ai-sync-original-left]
+    branches: [main, redesign/brand-visual-layer, feature/offline-library-on-redesign, feature/lyrics-structure-fast-sync, feature/equipe-layout-right-sidebar, feature/ai-sync-equipe-right, feature/ai-sync-original-left, 'feature/ai-sync-batch-*']
     paths-ignore:
       - '*.md'
       - '**/*.md'
@@ -74,7 +74,7 @@ jobs:
           node phone.test.mjs
 
   build:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feature/lyrics-structure-fast-sync') || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/offline-library-on-redesign' || github.ref == 'refs/heads/feature/lyrics-structure-fast-sync' || github.ref == 'refs/heads/feature/equipe-layout-right-sidebar' || github.ref == 'refs/heads/feature/ai-sync-equipe-right' || github.ref == 'refs/heads/feature/ai-sync-original-left'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feature/lyrics-structure-fast-sync') || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/offline-library-on-redesign' || github.ref == 'refs/heads/feature/lyrics-structure-fast-sync' || github.ref == 'refs/heads/feature/equipe-layout-right-sidebar' || github.ref == 'refs/heads/feature/ai-sync-equipe-right' || github.ref == 'refs/heads/feature/ai-sync-original-left' || startsWith(github.ref, 'refs/heads/feature/ai-sync-batch-')
     needs: cloud-worker-tests
     runs-on: windows-latest
     steps:
@@ -82,7 +82,7 @@ jobs:
       - name: Select Windows release variant
         shell: pwsh
         run: |
-          $variant = if ($env:GITHUB_REF_NAME -eq "feature/ai-sync-original-left") { "Principal" } elseif ($env:GITHUB_REF_NAME -eq "feature/ai-sync-equipe-right") { "Equipe" } else { throw "Unsupported Lyravoxen release branch: $env:GITHUB_REF_NAME" }
+          $variant = if ($env:GITHUB_REF_NAME -eq "feature/ai-sync-original-left") { "Principal" } elseif ($env:GITHUB_REF_NAME -eq "feature/ai-sync-equipe-right" -or $env:GITHUB_REF_NAME.StartsWith("feature/ai-sync-batch-")) { "Equipe" } else { throw "Unsupported Lyravoxen release branch: $env:GITHUB_REF_NAME" }
           "LYRAVOXEN_VARIANT=$variant" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Write-Host "Building Lyravoxen variant: $variant"
       - name: Generate application icon

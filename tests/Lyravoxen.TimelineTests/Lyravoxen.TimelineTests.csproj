@@ -11,6 +11,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ValidatedProjectionScheduler.cs" Link="ValidatedProjectionScheduler.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementFeatureComparer.cs" Link="ArrangementFeatureComparer.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementCandidateRanker.cs" Link="ArrangementCandidateRanker.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementSubsequenceMatcher.cs" Link="ArrangementSubsequenceMatcher.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiPreparationMode.cs" Link="AiPreparationMode.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LiveAudioSegmentQueue.cs" Link="LiveAudioSegmentQueue.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/WordCue.cs" Link="WordCue.cs" />
