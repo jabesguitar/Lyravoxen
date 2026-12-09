@@ -1,3 +1,28 @@
+## 09/12/2026 — Fechamento 14B.2-F e pré-registro 14B.2-G
+> Protocolo obrigatório: ler e cumprir [AGENTS.md](AGENTS.md) antes de qualquer alteração.
+
+### Resultado confirmado — Lote 14B.2-F
+- Branch: `feature/ai-sync-batch-13c-current-session-guard`; commit testado: `6e28be86c028068ed4c57284de2cb05f93979878`.
+- CI Windows build #3301 / run 48324501921: COMPLETED / SUCCESS. Jobs `cloud-worker-tests` e `build` SUCCESS; step `Test cue timeline` SUCCESS.
+- Cobertura adicional confirmada: serviço offline, Help coverage, paridade Remote Sync/Help, static checks C#, paridade tecnológica IA/layout, payloads, diagnósticos WhisperX, guards Qwen3-ASR, Cloudflare Worker, formulário público, página remota móvel e compilação Windows.
+- Artefatos Equipe publicados: Windows x64 ID 16297122261 (88,251,124 bytes); installer ID 16295796583 (62,715,181 bytes); portable ID 16295212224 (88,249,621 bytes). Não há artefatos Principal nesta execução; a matriz de quatro entregáveis ainda não está completa.
+- Alteração funcional/teste: somente fixture de timestamp regressivo em `tests/Lyravoxen.TimelineTests/Program.cs`, agora com 8 frames para alcançar o guard. Nenhum código de produção alterado.
+- Limite: CI sintética não comprova sincronismo acústico real, nem teste físico em celular, palco ou projeção.
+
+### Pré-registro — Lote 14B.2-G: auditoria e extração cromática temporal framewise
+- Pedido do usuário: “envia lotes”; continuidade autorizada na sequência técnica já registrada.
+- Evidência de baseline: `LocalAudioFingerprintService` calcula FFT chroma com janela 4096 e hop 2048, mas agrega os resultados em 12 e 48 segmentos normalizados pela duração. `ArrangementFeatureComparer` compara o vetor 48×12 por DTW limitado e rotação tonal global. Essa representação é adequada para descoberta grosseira de arranjo, mas descarta o relógio framewise necessário para transferir a ocorrência vocal ao playback.
+- Intenção: adicionar extrator temporal paralelo, preservando integralmente o fingerprint e comparador existentes. Produzir frames cromáticos com timestamp monotônico explícito, janela/hop documentados, normalização/energia e cancelamento; não alterar identidade de áudio, cache, versão dos hashes nem formato `chroma-features-v1`.
+- Arquivos planejados: novo serviço isolado em `src/Lyravoxen.Desktop/Services/`; testes dedicados em `tests/Lyravoxen.TimelineTests/`; documentação de continuidade. Tocar `LocalAudioFingerprintService.cs` apenas se a auditoria provar uma dependência indispensável, e então somente por adapter aditivo sem mudar os resultados atuais.
+- Fora do escopo: engines ASR/WhisperX/Qwen/MFA, escolha/prioridade de engines, orquestrador, validação de evidência, SyncProfile, WordCue, scheduler, player, projeção/Holyrics, sync manual, fallback, UI/XAML, controle remoto, layout Principal/Equipe e tema Dark/Light.
+- Comportamentos protegidos: fingerprint/cache atuais, candidate discovery, comparer 48×12, qualquer engine/rota existente, operação offline, sync manual, player, cues e layouts. O novo extrator começa shadow-only/candidate-only e não pode escrever ou aplicar timestamps.
+- Testes planejados: timestamp monotônico e determinístico; hop/janela e duração; áudio mono/estéreo e sample rates suportados; silêncio/baixa energia; NaN/Inf e clipping; áudio curto; cancelamento; limites de memória/CPU; estabilidade de leitura e cleanup; fixture de tom/acorde com posição temporal conhecida. Teste sintético não será chamado de validação musical.
+- Critério de aceite: build/teste Windows e CI SUCCESS no SHA exato; diff confirma que os caminhos atuais não mudaram. Sem alterar score de evidência acústica. A portagem Principal será avaliada seletivamente após validar a variante Equipe, conforme `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`.
+- Próximos lotes propostos, ainda não implementados: 14B.2-H robustez de andamento/arranjo/ruído/ambiguidade; 14B.3 associação de ocorrências ao mapa temporal sem copiar timestamps crus; 14B.4 holdout independente; 14E corpus real PT-BR/gospel autorizado e ground truth humano.
+- Não registrar percentual de progresso sem evidência funcional. Não iniciar o código do G até este pré-registro estar commitado e a CI do registro estar em estado terminal.
+
+---
+
 
 
 ## 09/12/2026 — Pré-registro Lote 14B.2-F: fixture temporal regressivo
