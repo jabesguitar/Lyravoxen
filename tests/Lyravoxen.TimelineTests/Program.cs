@@ -1534,6 +1534,92 @@ Check(ArrangementFeatureComparer.Compare(chromaCandidate, "invalid-prefix") == 0
       ArrangementFeatureComparer.Compare(chromaCandidate, "chroma-features-v1:" + Convert.ToBase64String(new byte[8])) == 0,
     "fingerprint de arranjo rejeita prefixo, payload e dimensão inválidos");
 
+
+var subsequenceReference = EncodeChromaFrames(new[] { 1, 4, 7, 2, 9, 5, 11, 3, 6, 0, 8, 10 });
+var subsequencePlayback = EncodeChromaFrames(new[] { 3, 8, 2, 5, 1, 4, 7, 2, 9, 5, 11, 3, 6, 0, 8, 10, 1, 7, 4 });
+var subsequenceResult = ArrangementSubsequenceMatcher.Match(
+    subsequenceReference,
+    subsequencePlayback,
+    new ArrangementSubsequenceMatcher.Options(MinimumScore: 0.98, MinimumMargin: 0.05,
+        MinimumPathFrames: 8, MaximumLocalWarpRatio: 2.5));
+Check(subsequenceResult.Status == ArrangementSubsequenceMatcher.MatchStatus.Matched &&
+      subsequenceResult.Path.Count >= subsequenceReference.Count &&
+      subsequenceResult.Path[0].ReferenceIndex == 0 &&
+      subsequenceResult.Path[^1].ReferenceIndex == subsequenceReference.Count - 1 &&
+      subsequenceResult.PlaybackStartSeconds == subsequencePlayback[3].TimeSeconds,
+    "14B.2 localiza subsequência vocal dentro de playback com intro e outro diferentes");
+
+var subsequenceTransposed = EncodeChromaFrames(new[] { 3, 8, 2, 5, 1, 4, 7, 2, 9, 5, 11, 3, 6, 0, 8, 10, 1, 7, 4 }, pitchShift: 5);
+var subsequenceTransposedResult = ArrangementSubsequenceMatcher.Match(
+    subsequenceReference,
+    subsequenceTransposed,
+    new ArrangementSubsequenceMatcher.Options(MinimumScore: 0.98, MinimumMargin: 0.05, MinimumPathFrames: 8));
+Check(subsequenceTransposedResult.Status == ArrangementSubsequenceMatcher.MatchStatus.Matched &&
+      subsequenceTransposedResult.GlobalPitchShift != 0,
+    "14B.2 mantém uma transposição global consistente em toda a subsequência");
+
+var repeatedReference = EncodeChromaFrames(new[] { 1, 4, 7, 2, 9, 5, 11, 3 });
+var repeatedPlayback = EncodeChromaFrames(new[] { 6, 0, 8, 10, 1, 4, 7, 2, 9, 5, 11, 3, 6, 0, 8, 10, 1, 4, 7, 2, 9, 5, 11, 3, 6, 0, 8 });
+var repeatedResult = ArrangementSubsequenceMatcher.Match(
+    repeatedReference, repeatedPlayback,
+    new ArrangementSubsequenceMatcher.Options(MinimumScore: 0.98, MinimumMargin: 0.10, MinimumPathFrames: 8));
+Check(repeatedResult.Status is ArrangementSubsequenceMatcher.MatchStatus.Ambiguous or ArrangementSubsequenceMatcher.MatchStatus.Abstain &&
+      !repeatedResult.IsCandidate && repeatedResult.PlaybackStartSeconds is null,
+    "14B.2 abstém diante de ocorrências repetidas sem distinção inequívoca");
+
+var silenceSequence = EncodeChromaFrames(new[] { 1, 4, 7, 2, 9, 5, 11, 3 }, silence: true);
+Check(ArrangementSubsequenceMatcher.Match(repeatedReference, silenceSequence).Status ==
+      ArrangementSubsequenceMatcher.MatchStatus.Abstain,
+    "14B.2 abstém quando a sequência do playback não tem energia cromática");
+
+var invalidChroma = EncodeChromaFrames(new[] { 1, 4, 7, 2, 9, 5, 11, 3 }, invalidValue: double.NaN);
+Check(ArrangementSubsequenceMatcher.Match(repeatedReference, invalidChroma).ReasonCode.Contains("value_invalid"),
+    "14B.2 rejeita valores cromáticos não finitos");
+
+var regressiveFrames = new[]
+{
+    new ArrangementSubsequenceMatcher.ChromaFrame(1, Enumerable.Range(0, 12).Select(i => i == 2 ? 1d : 0d).ToArray()),
+    new ArrangementSubsequenceMatcher.ChromaFrame(0, Enumerable.Range(0, 12).Select(i => i == 3 ? 1d : 0d).ToArray())
+};
+Check(ArrangementSubsequenceMatcher.Match(regressiveFrames, repeatedReference).ReasonCode.Contains("timestamps_invalid"),
+    "14B.2 rejeita timestamps regressivos");
+
+var oversizedSubsequence = Enumerable.Range(0, ArrangementSubsequenceMatcher.MaxPlaybackFrames + 1)
+    .Select(i => new ArrangementSubsequenceMatcher.ChromaFrame(i,
+        Enumerable.Range(0, 12).Select(p => p == i % 12 ? 1d : 0d).ToArray()))
+    .ToArray();
+Check(ArrangementSubsequenceMatcher.Match(repeatedReference, oversizedSubsequence).ReasonCode ==
+      "sequence_frame_limit_exceeded",
+    "14B.2 limita frames para proteger CPU e memória");
+
+var canceledSubsequence = new CancellationTokenSource();
+canceledSubsequence.Cancel();
+var cancellationObserved = false;
+try
+{
+    ArrangementSubsequenceMatcher.Match(repeatedReference, repeatedPlayback,
+        cancellationToken: canceledSubsequence.Token);
+}
+catch (OperationCanceledException) { cancellationObserved = true; }
+Check(cancellationObserved, "14B.2 respeita cancelamento durante alinhamento");
+
+static ArrangementSubsequenceMatcher.ChromaFrame[] EncodeChromaFrames(
+    int[] sequence, int pitchShift = 0, bool silence = false, double invalidValue = 1d)
+{
+    const int framesPerChord = 4;
+    var frames = new List<ArrangementSubsequenceMatcher.ChromaFrame>();
+    for (var index = 0; index < sequence.Length; index++)
+    for (var sub = 0; sub < framesPerChord; sub++)
+    {
+        var values = new double[12];
+        if (!silence) values[(sequence[index] + pitchShift) % 12] = 1d;
+        if (!double.IsFinite(invalidValue)) values[0] = invalidValue;
+        frames.Add(new ArrangementSubsequenceMatcher.ChromaFrame(
+            frames.Count * 0.5d, values));
+    }
+    return frames.ToArray();
+}
+
 var scheduleInvalidClock = ValidatedProjectionScheduler.Plan(ScheduleRequest(position: double.NaN));
 Check(scheduleInvalidClock.Status == ProjectionScheduleStatus.InvalidClock,
     "preprojeção rejeita relógio inválido");
