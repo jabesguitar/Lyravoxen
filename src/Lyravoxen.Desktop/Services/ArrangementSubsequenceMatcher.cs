@@ -1,0 +1,309 @@
+namespace Lyravoxen.Services;
+
+/// <summary>
+/// Candidate-only local subsequence alignment over already extracted chroma frames.
+/// This type never writes cues, profiles, playback state, or projection data.
+/// </summary>
+public static class ArrangementSubsequenceMatcher
+{
+    public const int PitchClassCount = 12;
+    public const int MaxReferenceFrames = 512;
+    public const int MaxPlaybackFrames = 4096;
+    public const long MaxCostCells = 2_000_000;
+
+    public enum MatchStatus
+    {
+        Matched,
+        Ambiguous,
+        Abstain
+    }
+
+    public sealed record ChromaFrame(double TimeSeconds, IReadOnlyList<double> Values);
+
+    public sealed record Options(
+        double MinimumScore = 0.78,
+        double MinimumMargin = 0.06,
+        int MinimumPathFrames = 8,
+        double MaximumLocalWarpRatio = 2.5,
+        long MaximumCostCells = MaxCostCells);
+
+    public sealed record PathPoint(int ReferenceIndex, int PlaybackIndex);
+
+    public sealed record Result(
+        MatchStatus Status,
+        string ReasonCode,
+        double Score,
+        double Margin,
+        int GlobalPitchShift,
+        double? PlaybackStartSeconds,
+        double? PlaybackEndSeconds,
+        IReadOnlyList<PathPoint> Path)
+    {
+        public bool IsCandidate => Status == MatchStatus.Matched;
+        public static Result Abstain(string reason) =>
+            new(MatchStatus.Abstain, reason, 0, 0, 0, null, null, Array.Empty<PathPoint>());
+    }
+
+    private sealed record Candidate(
+        double Score,
+        int Shift,
+        int Start,
+        int End,
+        int Length,
+        IReadOnlyList<PathPoint> Path);
+
+    /// <summary>
+    /// Aligns every reference frame to a contiguous local subsequence of playback.
+    /// Playback prefix/suffix are free; the reference must be covered end-to-end.
+    /// One pitch-class rotation is held constant for the entire path.
+    /// </summary>
+    public static Result Match(
+        IReadOnlyList<ChromaFrame>? reference,
+        IReadOnlyList<ChromaFrame>? playback,
+        Options? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        options ??= new Options();
+
+        if (reference is null || playback is null)
+            return Result.Abstain("sequence_missing");
+        if (reference.Count < options.MinimumPathFrames || playback.Count < options.MinimumPathFrames)
+            return Result.Abstain("sequence_too_short");
+        if (reference.Count > MaxReferenceFrames || playback.Count > MaxPlaybackFrames)
+            return Result.Abstain("sequence_frame_limit_exceeded");
+        if (options.MaximumCostCells <= 0 || options.MaximumCostCells > MaxCostCells ||
+            (long)reference.Count * (playback.Count + 1) > options.MaximumCostCells)
+            return Result.Abstain("cost_budget_exceeded");
+        if (!double.IsFinite(options.MinimumScore) || options.MinimumScore is < 0 or > 1 ||
+            !double.IsFinite(options.MinimumMargin) || options.MinimumMargin is < 0 or > 1 ||
+            options.MinimumPathFrames < 2 ||
+            !double.IsFinite(options.MaximumLocalWarpRatio) || options.MaximumLocalWarpRatio < 1)
+            return Result.Abstain("options_invalid");
+
+        if (!TryNormalize(reference, out var normalizedReference, out var reason))
+            return Result.Abstain("reference_" + reason);
+        if (!TryNormalize(playback, out var normalizedPlayback, out reason))
+            return Result.Abstain("playback_" + reason);
+
+        var candidates = new List<Candidate>(12);
+        for (var shift = 0; shift < PitchClassCount; shift++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var candidate = AlignForShift(
+                normalizedReference, normalizedPlayback, shift, options, cancellationToken);
+            if (candidate is not null)
+                candidates.Add(candidate);
+        }
+
+        if (candidates.Count == 0)
+            return Result.Abstain("no_valid_subsequence_path");
+
+        var ordered = candidates
+            .OrderByDescending(x => x.Score)
+            .ThenBy(x => x.Start)
+            .ToArray();
+        var best = ordered[0];
+        // Compare the best match with a competing location, ignoring the same peak and
+        // immediate neighbouring start positions belonging to one local basin.
+        var competitor = ordered.Skip(1)
+            .Where(x => Math.Abs(x.Start - best.Start) > Math.Max(2, best.Length / 10))
+            .Select(x => x.Score)
+            .DefaultIfEmpty(0)
+            .Max();
+        var margin = Math.Clamp(best.Score - competitor, 0, 1);
+
+        if (best.Path.Count < options.MinimumPathFrames)
+            return Result.Abstain("matched_path_too_short");
+        if (best.Score < options.MinimumScore)
+            return new Result(MatchStatus.Abstain, "subsequence_score_below_threshold",
+                best.Score, margin, best.Shift, null, null, Array.Empty<PathPoint>());
+        if (margin < options.MinimumMargin)
+            return new Result(MatchStatus.Ambiguous, "competing_subsequence_margin_low",
+                best.Score, margin, best.Shift, null, null, Array.Empty<PathPoint>());
+
+        return new Result(
+            MatchStatus.Matched,
+            "subsequence_candidate_shadow_only",
+            best.Score,
+            margin,
+            best.Shift,
+            playback[best.Start].TimeSeconds,
+            playback[best.End].TimeSeconds,
+            best.Path);
+    }
+
+    private static Candidate? AlignForShift(
+        double[][] reference,
+        double[][] playback,
+        int shift,
+        Options options,
+        CancellationToken cancellationToken)
+    {
+        var n = reference.Length;
+        var m = playback.Length;
+        var previousCost = Enumerable.Repeat(double.PositiveInfinity, m + 1).ToArray();
+        var currentCost = new double[m + 1];
+        var previousLength = new int[m + 1];
+        var currentLength = new int[m + 1];
+        var previousStart = Enumerable.Repeat(-1, m + 1).ToArray();
+        var currentStart = new int[m + 1];
+        // A byte per cell is enough for the predecessor: 1 diagonal, 2 vertical,
+        // 3 horizontal, 0 unreachable. The caller has already bounded the matrix size.
+        var predecessors = new byte[n + 1, m + 1];
+
+        // Semi-global start: any playback frame may be the first aligned frame.
+        Array.Fill(previousCost, 0d);
+        for (var j = 0; j <= m; j++) previousStart[j] = Math.Max(0, j - 1);
+
+        for (var i = 1; i <= n; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            currentCost[0] = double.PositiveInfinity;
+            currentLength[0] = 0;
+            currentStart[0] = -1;
+
+            for (var j = 1; j <= m; j++)
+            {
+                var local = CosineDistance(reference[i - 1], playback[j - 1], shift);
+
+                // Diagonal consumes one frame from each recording.
+                var bestCost = previousCost[j - 1];
+                var bestLength = previousLength[j - 1];
+                var bestStart = previousStart[j - 1];
+                byte direction = 1;
+
+                // Vertical and horizontal paths allow moderate tempo differences.
+                // Repeated same-axis steps are bounded by a global path-length ratio.
+                if (previousCost[j] < bestCost)
+                {
+                    bestCost = previousCost[j];
+                    bestLength = previousLength[j];
+                    bestStart = previousStart[j];
+                    direction = 2;
+                }
+                if (currentCost[j - 1] < bestCost)
+                {
+                    bestCost = currentCost[j - 1];
+                    bestLength = currentLength[j - 1];
+                    bestStart = currentStart[j - 1];
+                    direction = 3;
+                }
+
+                if (!double.IsFinite(bestCost) || bestLength >=
+                    (int)Math.Ceiling(options.MaximumLocalWarpRatio * Math.Max(n, 1)))
+                {
+                    currentCost[j] = double.PositiveInfinity;
+                    currentLength[j] = 0;
+                    currentStart[j] = -1;
+                    continue;
+                }
+
+                currentCost[j] = bestCost + local;
+                currentLength[j] = bestLength + 1;
+                currentStart[j] = bestStart >= 0 ? bestStart : Math.Max(0, j - 1);
+                predecessors[i, j] = direction;
+            }
+
+            (previousCost, currentCost) = (currentCost, previousCost);
+            (previousLength, currentLength) = (currentLength, previousLength);
+            (previousStart, currentStart) = (currentStart, previousStart);
+        }
+
+        Candidate? best = null;
+        for (var end = 1; end <= m; end++)
+        {
+            var pathLength = previousLength[end];
+            if (pathLength < options.MinimumPathFrames || !double.IsFinite(previousCost[end]))
+                continue;
+            var score = 1d - previousCost[end] / pathLength;
+            if (score < 0) continue;
+            var start = previousStart[end];
+            if (start < 0 || start >= end) continue;
+            var path = Reconstruct(predecessors, n, end);
+            if (path.Count < options.MinimumPathFrames) continue;
+            var candidate = new Candidate(
+                Math.Clamp(score, 0, 1), shift, path[0].PlaybackIndex,
+                path[^1].PlaybackIndex, path.Count, path);
+            if (best is null || candidate.Score > best.Score)
+                best = candidate;
+        }
+
+        return best;
+    }
+
+    private static IReadOnlyList<PathPoint> Reconstruct(byte[,] predecessors, int referenceCount, int playbackEnd)
+    {
+        var path = new List<PathPoint>(referenceCount);
+        var i = referenceCount;
+        var j = playbackEnd;
+        while (i > 0 && j > 0)
+        {
+            path.Add(new PathPoint(i - 1, j - 1));
+            var direction = predecessors[i, j];
+            if (direction == 1) { i--; j--; }
+            else if (direction == 2) i--;
+            else if (direction == 3) j--;
+            else break;
+        }
+        path.Reverse();
+        return path;
+    }
+
+    private static bool TryNormalize(
+        IReadOnlyList<ChromaFrame> frames,
+        out double[][] normalized,
+        out string reason)
+    {
+        normalized = new double[frames.Count][];
+        reason = string.Empty;
+        var priorTime = double.NegativeInfinity;
+        for (var i = 0; i < frames.Count; i++)
+        {
+            var frame = frames[i];
+            if (frame is null || !double.IsFinite(frame.TimeSeconds) || frame.TimeSeconds <= priorTime)
+            {
+                reason = "timestamps_invalid_or_not_strict";
+                return false;
+            }
+            if (frame.Values is null || frame.Values.Count != PitchClassCount)
+            {
+                reason = "chroma_dimension_invalid";
+                return false;
+            }
+
+            var vector = new double[PitchClassCount];
+            var norm = 0d;
+            for (var pitch = 0; pitch < PitchClassCount; pitch++)
+            {
+                var value = frame.Values[pitch];
+                if (!double.IsFinite(value) || value < 0)
+                {
+                    reason = "chroma_value_invalid";
+                    return false;
+                }
+                vector[pitch] = value;
+                norm += value * value;
+            }
+            if (!double.IsFinite(norm) || norm <= 1e-12)
+            {
+                reason = "low_energy_frame";
+                return false;
+            }
+
+            var inverseNorm = 1d / Math.Sqrt(norm);
+            for (var pitch = 0; pitch < PitchClassCount; pitch++)
+                vector[pitch] *= inverseNorm;
+            normalized[i] = vector;
+            priorTime = frame.TimeSeconds;
+        }
+        return true;
+    }
+
+    private static double CosineDistance(double[] reference, double[] playback, int shift)
+    {
+        var dot = 0d;
+        for (var pitch = 0; pitch < PitchClassCount; pitch++)
+            dot += reference[pitch] * playback[(pitch + shift) % PitchClassCount];
+        return 1d - Math.Clamp(dot, 0d, 1d);
+    }
+}
