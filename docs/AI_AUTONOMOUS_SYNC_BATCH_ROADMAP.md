@@ -271,3 +271,11 @@ Iniciar N7.1 + N7.2 em shadow, depois N7.3–N7.5.
 - Política implementada: x86/x64 exige AVX+AVX2+FMA+F16C para Cpu; se faltar qualquer flag, RuntimeLibraryOrder contém somente CpuNoAvx; se completo, Cpu seguido de CpuNoAvx; ARM/ARM64 preserva ordem padrão. Configuração antes de WhisperFactory; não usa ForcedRuntimeLibrary e não reconfigura runtime já carregado.
 - Testes sintéticos passam para CPU completa, ausência individual de cada flag, ARM64 e runtime já carregado. CI não certifica CPU física sem AVX/F16C. Testar fisicamente em i5/Xeon disponível continua pendente.
 - U4b está concluído em código e CI nas duas variantes. Score de sincronismo musical permanece 92/100; nenhuma evidência acústica nova foi gerada.
+
+
+## U3a — catálogo factual inicial concluído (08/12/2026)
+- Atualizado docs/U3_ENGINE_RESOURCE_BUDGET_AUDIT.md com catálogo Whisper.NET/NoAvx, WhisperX/Wav2Vec2 PT, Turbo-Lyrics/Wav2Vec2 PT, Qwen3 Chat/llama.cpp e mVocalToolkit parser.
+- Foram registrados versões/revisões e hashes fixados no código quando existentes; os requisitos de RAM/VRAM e picos P50/P95 permanecem desconhecidos quando não há documentação/medição.
+- Distinções importantes: Qwen3 Chat não é ASR nem forced alignment; mVocalToolkitResultParser não prova engine instalado; WhisperX e Turbo-Lyrics são configurações CPU; FFmpeg/Python continuam sem pin/hash completo em partes do setup.
+- Nenhum scheduler, contrato de engine, UI, player, cue, trust gate ou build foi alterado neste sublote. Score musical permanece 92/100.
+- Próximo lote U3b: provider Windows para RAM física disponível + integração passiva do StorageCapabilitySnapshot antes do staging; estado desconhecido em plataformas não suportadas; sem thresholds até benchmark.
