@@ -192,6 +192,15 @@ require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
 require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
         'id="p-ai"', "act('aiopen')")
 
+require("src/Lyravoxen.Desktop/Services/RemoteAiSyncStatusContract.cs",
+        "candidate_review", "candidate_requires_human_review", "CanProject");
+require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
+        "PublishRemoteAiSyncStatus", "BuildRemoteAiSyncStatusJson", 'case "syncstatus":');
+require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
+        'id="remoteSyncState"', "function renderRemoteSyncStatus(s)",
+        "candidate_review", "Candidato pronto para revisão humana",
+        "projeção bloqueada", "act('syncstatus')");
+
 print("OK: paridade estrutural do motor IA conectada ao layout atual.")
 print("OK: modos Offline/Híbrido/Online, fila por prioridade, perfis exatos, revisão humana e projeção por palavra.")
 
