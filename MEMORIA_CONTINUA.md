@@ -8027,3 +8027,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Atual HEAD da branch confirmado pela API GitHub: 00b5c97ecaf340c317770c20bf6f1b178942f180 (commit documental posterior). Busca de Actions por head_sha do commit c5438470c3be6d98ba874c27b18b6092e5faeb5 retornou total_count=0; nenhum run de validação dessa correção confirmado ainda.
 - Score oficial permanece 92/100. Não houve avanço de sincronização acústica real nesta correção. Não tocar main, merges, produção, layouts, player, scheduler, cues, projeção, controles remotos ou Android.
 - Próxima execução: aguardar/confirmar CI do HEAD atual. Somente após CI verde seguir 14J.6 (harden manifest path/traversal/symlink/TOCTOU após inspeção do contrato), 14J.7 (harness real de worker com timeout/cancelamento/telemetria, shadow-only) e 14K.1 (corpus autorizado e benchmark holdout). Testes reais dependem de payload/runtime verificados, áudio cantado PT-BR autorizado e ground truth temporal independente.
+
+
+## 09/12/2026 — Checkpoint: 14J.5-R verde; orquestração não ativa
+- Run #3384 / 48415630352 validou o commit de correção `c5438470c3be6d98ba874c27b18b6092e5faeb5`: cloud-worker-tests SUCCESS, build Windows SUCCESS e Test cue timeline SUCCESS; três artefatos publicados/verificados.
+- A falha #3383 foi resolvida no harness isolado, sem mudança de produção. O lote 14J.5-R está validado pelo gate de CI.
+- Fila sequencial mantida: 14J.6 -> 14J.7 -> 14K.1. Ver escopo e critérios completos em RETOMADA_ATUAL.md.
+- Não existe orquestrador autônomo ativo no repositório. A fila documental não executa código. Não há agente/runner de programação identificado nem mecanismo implementado para gerar commits e corrigir falhas automaticamente.
+- O gatilho workflow_run exige arquivo receptor na branch padrão, incompatível com a regra de não alterar main; commits com GITHUB_TOKEN também não disparam push workflows subsequentes por padrão. Não contornar essas restrições.
+- Próximo trabalho segue sob execução controlada na branch `feature/ai-sync-batch-13c-current-session-guard`, com revisão do contrato real antes de 14J.6. Falha de CI bloqueia o próximo lote dependente.
+- Score funcional oficial permanece 92/100. CI verde não equivale a sincronização acústica real; áudio cantado PT-BR autorizado, ground truth temporal independente e benchmark real ainda pendentes.
