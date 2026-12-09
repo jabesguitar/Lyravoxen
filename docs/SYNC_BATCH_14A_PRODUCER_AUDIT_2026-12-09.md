@@ -1,0 +1,74 @@
+# Auditoria do produtor acústico real — lotes 14A–14E (09/12/2026)
+
+> Antes de qualquer alteração, leia e cumpra [AGENTS.md](../AGENTS.md). Este documento é um registro de auditoria, não uma aprovação funcional.
+
+## 1. CI de referência #3263
+
+- Run: 48235308774; branch: `feature/ai-sync-batch-13c-current-session-guard`; SHA: `0fbe6d9339e82dba6fc7d84ea3f7681a02a09220`.
+- `cloud-worker-tests`: COMPLETED / SUCCESS (job 148068804670).
+- `build`: COMPLETED / SUCCESS (job 148069561917).
+- Artefatos:
+  - `Lyravoxen-Equipe-Windows-x64`: ID 16251822332; 88,231,650 bytes; SHA-256 zip `8d1e78475c5330f8e2018f1c238a3914e589b2824cff8c62b0b9857480606680`.
+  - `Lyravoxen-Equipe-Windows-x64-portable`: ID 16250619675; 88,228,929 bytes; SHA-256 zip `97b1c26486d4f518d8bd0e2687c1c2c0a5dfa0e554785de69950f2ea68a3948f`.
+  - `Lyravoxen-Equipe-Installer-Windows-x64`: ID 16252044596; 62,692,217 bytes; SHA-256 zip `85f36e3efd4671ab514e49ecf5fe379a21c9765deff3657db31d9d5f03eed17a`.
+- Logs confirm os passos de teste offline, cue timeline, build, pacote portable, Inno Setup e verificação dos três artefatos concluíram sem erro fatal.
+- Avisos não bloqueantes observados: CS8604 em `LyricEngineShadowComparisonService.cs:62` (argumentos possivelmente nulos para comparação de timelines); CA2014 em `WaveAudioMetadataReader.cs:49,62` (stackalloc dentro de loop); avisos de depreciação Node/punycode e identificador Inno `x64`. Não foram corrigidos neste checkpoint porque não são necessários ao escopo 14A e não se deve ampliar o diff sem relação demonstrada.
+
+## 2. O que os logs realmente provam
+
+- Os testes D1 aceitam/rejeitam manifestos e WAV PCM sintéticos para integridade, formato, duração, paths e licença. São testes de contrato/validação, não execução de separador em gravação real.
+- N7 testa o orquestrador com adapters de teste, concorrência e modo shadow. Isso valida o scheduler/contrato, não a qualidade de uma engine de canto.
+- N6 testa o pacote de evidências com casos positivos/negativos e provider falso. O próprio log afirma: `N6 permite testar a política com provider falso; isso não comprova sincronismo real`.
+- N8.4a mede concordância lexical e explicitamente não transforma concordância lexical em aprovação acústica ou WordCue.
+- Nenhum passo da CI #3263 executou alinhamento WhisperX/mVocalToolkit em gravação PT-BR autorizada, nem comparou vocal de referência com playback instrumental.
+
+## 3. Caminho de execução encontrado
+
+### WhisperX
+
+- `WhisperXForcedAlignmentClient.TryAlignConfiguredAsync(audioPath, lyrics)` chama worker local/offline e retorna `LexicalCoverage`, `Words`, `AlignmentScore` por palavra quando presente, e recursos.
+- O worker `tools/whisperx-aligner/align.py` carrega o áudio recebido, usa o modelo português fixado e alinha a letra em CPU.
+- `MainWindow.AiSyncProfiles.SaveAiSyncDraftProfileAsync` chama esse cliente com `targetVideo.LocalPath` e a letra atual. Quando o resultado passa nos checks lexicais/timeline, os tempos entram no rascunho, mas o perfil continua `NeedsReview`.
+- A cobertura lexical e os scores CTC não são confiança acústica calibrada. A execução no áudio atualmente selecionado não representa uma referência vocal separada.
+
+### mVocalToolkit
+
+- `MVocalToolkitClient` oferece health/catalog, POST `/align`, consulta/cancelamento de job no loopback `127.0.0.1:8765`.
+- `MVocalToolkitResultParser` produz preview de revisão; comentário do próprio parser declara que o gate de produção não está habilitado sem benchmark humano de canto PT-BR.
+- No caminho auditado de gravação/aprovação de perfil em `MainWindow.AiSyncProfiles.cs`, não foi encontrada chamada a esse cliente nem ligação do resultado ao orquestrador/status remoto. Não inferir integração por existir a classe.
+
+### Orquestrador, stems e comparação
+
+- `AutonomousAlignmentOrchestrator` executa apenas adapters elegíveis com identidade/licença/hash e trust provider; opções padrão são `ShadowOnly = true`. Na integração inspecionada, não foi localizado registro de adapter de produção.
+- `AutonomousAlignmentContracts.cs` exige identidade de áudio/letra, idioma, duração, timeline, proveniência de métricas, calibração, atestado confiável e holdout. Os contratos não produzem essas evidências.
+- `VocalStemManifestValidator` valida manifesto e arquivos WAV PCM já existentes; não executa separação.
+- `VocalAlignmentComparisonService` compara timelines já temporizadas e mede mediana/P95/máximo/drift; não alinha áudio, não altera cues e não aprova resultado.
+
+## 4. Decisão técnica por lote
+
+| Lote | Estado nesta auditoria | Motivo / próxima ação |
+|---|---|---|
+| 14A | BLOQUEADO para integração produtiva | Falta confirmar/registrar engine real de produção com trust provider e métricas acústicas/temporais calibradas. Não converter WhisperX lexical coverage ou CTC bruto em aprovação. |
+| 14B | BLOQUEADO | Não há pipeline comprovado de referência vocal separada → mapa temporal de subsequência/eventos → playback instrumental. Não copiar timestamps crus nem criar mapa linear por duração. |
+| 14C | PENDENTE | Executar regressão visual real de Equipe/Dark/Light e revisar diffs de XAML/layout; não houve captura visual nem teste manual nesta auditoria. |
+| 14D | PARCIAL / PENDENTE | Há detecção de capabilities e política de workers, mas CI não é matriz real em CPUs/arquiteturas/RAM físicas. |
+| 14E | BLOQUEADO POR ENTRADA EXTERNA | Não há gravações autorizadas, letras de referência e anotações independentes disponíveis nesta sessão. O runbook continua preparado, não executado. |
+
+## 5. Ações proibidas para fechar os bloqueios
+
+- Não criar adapters simulados/fakes e chamá-los de engines.
+- Não marcar alinhamento como funcional por testes estáticos, fixture, compilação ou CI verde.
+- Não usar WhisperX em instrumental vazio de voz como se fosse alinhamento vocal de referência.
+- Não usar CTC bruto, LexicalCoverage ou score lexical como probabilidade de precisão temporal.
+- Não aprovar transferência de referência para instrumental sem identidade do arranjo, mapa temporal e medição de erro.
+- Não aumentar score ou percentual de progresso sem evidência medida.
+
+## 6. Próxima ação objetiva
+
+1. Auditar `WhisperXSetupService`, manifesto/model hash e caminho de configuração local para identificar como um adapter real pode ser confiavelmente atestado.
+2. Auditar o endpoint/contrato real do mVocalToolkit e a disponibilidade/licença/hash de modelos de canto PT-BR instalados; não assumir que health/catalog equivale a resultado válido.
+3. Definir a fonte de referência vocal e a origem do playback instrumental como duas identidades de áudio distintas, ambas com SHA-256/duração/proveniência.
+4. Implementar apenas quando os contratos e o trust provider reais estiverem disponíveis; manter NeedsReview até calibração/holdout e revisão humana.
+5. Solicitar as gravações autorizadas e anotações do usuário para 14E; não inserir áudio/letra protegidos no Git.
+
+**Resultado:** esta auditoria não declara nenhum lote 14A–14E concluído e não modifica engine, player, projeção, layout, sync manual, fallback, Android ou main.
