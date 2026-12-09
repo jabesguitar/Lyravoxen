@@ -6405,3 +6405,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Próxima ação: aguardar terminal SUCCESS dos dois runs antes de qualquer alteração funcional; depois executar F5 automatizado e F6 automatizado em lotes isolados, Equipe primeiro e portagem seletiva para Principal.
 - F7/F8: o assistente pode preparar código de coleta, validação, documentação e auditorias; áudio autorizado, máquinas i5/Xeon, rede local, telas e Holyrics dependem de execução física do usuário.
 - Score acústico permanece 92/100. Não tocar main, Android, XAML/layout, player, projeção, timeline/cues ativas, sync manual, fallback, biblioteca ou remoto fora do escopo aprovado.
+
+
+## 09/12/2026 — Pré-registro N8.4a: avaliador lexical da transcrição de voz
+- **Pedido do usuário:** avançar o máximo possível na frente de voz do Lyravoxen.
+- **Decisão de escopo desta subetapa:** proposta técnica aditiva para comparar texto ASR com letra cadastrada em C# local, calculando correspondência, substituições, inserções, omissões, WER/CER, precisão e cobertura. Não gera timestamps/cues e não fornece confiança acústica.
+- **Implementação planejada:** `src/Lyravoxen.Desktop/Services/AsrTranscriptComparisonService.cs`, `tests/Lyravoxen.OfflineTests/Program.cs` e `.csproj`; Equipe primeiro, Principal após CI aprovada.
+- **Proteções:** preservar worker Qwen N8.3 e engines existentes; manter `NeedsHumanReview=true`, `CanGenerateWordCues=false`; não tocar UI, layouts, player, projeção, cues, sync manual, fallback, biblioteca, Android ou `main`.
+- **Bloqueios independentes:** lock transitive Qwen com hashes reais ainda ausente; smoke de canto PT-BR exige áudio autorizado; separação vocal exige licença dos pesos aprovada. Não inventar hashes nem distribuir pesos não aprovados.
+- **Status neste registro:** pré-registro documental; código ainda não implementado nem validado.
