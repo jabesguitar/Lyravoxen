@@ -193,7 +193,7 @@ require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
 require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
         'id="p-ai"', 'id="remoteSyncState"', "act('syncstatus')",
         "refreshSyncStatus", "Aguardando integração do motor de sincronização desktop.",
-        "Only validated Ready state may project")
+        "NeedsReview, failure or cancellation cannot project")
 require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
         'case "syncstatus": return BuildRemoteAiSyncStatusJson();',
         "BuildRemoteAiSyncStatusJson",
