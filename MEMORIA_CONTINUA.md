@@ -6231,3 +6231,38 @@ O usuário vai enviar apenas a última compilação/execução do GitHub Actions
 - Portar seletivamente para as duas branches e comparar hashes/diffs dos arquivos de layout.
 - Testes alvo: OfflineTests .NET 8, C# lint, WhisperX evaluator tests, Qwen manifest tests, asset integrity, CI Windows build e os quatro artefatos.
 - Real tests físicos no Intel i5/Xeon e teste com Holyrics/projeção são pendência separada da CI.
+
+
+## 08/12/2026 — Atualização dos lotes N9.2/N9.3 e publicação por variante
+
+### Commits de implementação
+- Equipe: N9.2/N9.3 em `3a6eb3bde312b30f799d54a368c9cb8afa364fc8`; correção explícita `using System.IO` em `ebf1c53199ae9cff769e846277dc325e9c3a0382`.
+- Principal: N9.2/N9.3 em `386a48c527cb9b7372e9bbcaf03b7ebd68c04a4c` (coordenador inclui System.IO desde o início).
+- O coordenador shadow valida SHA-256 de áudio/letra, candidateId, engineId, model revision, idioma, duração e timeline; usa planner e executor existentes; não modifica nem promove WordCue.
+- Benchmark passou a expor WER/CER, substituições e P95/máximo dos desvios temporais. Testes executados em fixture sintética verificam identidade e timeline imutável; não contam para precisão acústica.
+- O teste Qwen adicional confirma que o bootstrap não é lock transitive completo; o worker segue bloqueado até lock completo e hashes reais de artefatos.
+
+### Correções de empacotamento e estado dos runs
+- Equipe workflow dinâmico: `ba2c37756322bdb637e9453366371bdc23b3825d`.
+- Principal workflow dinâmico + `OutputBaseFilename=Lyravoxen-Principal-Setup-Windows-x64`: `56a00d301660bcb239c25a2ffc8251b401019b24`.
+- Corrigida expressão do upload portátil e adicionado verificador final que exige três artefatos: `defa721235c65c1ae3a64e4e9f64f4509e1e2bf5` (Equipe) e `84f707730d5a0f7fe551da9efcc48f3d17e87c47` (Principal).
+- Equipe #3158 / run `48207593937` / SHA `ba2c37756322bdb637e9453366371bdc23b3825d`: COMPLETED/SUCCESS em cloud e build; inventário mostrou dois artefatos (x64 e installer), faltando ZIP porque `with.path` do upload usava sintaxe PowerShell e não expression do GitHub Actions. Corrigido no commit `defa721`.
+- Principal #3157 / run `48207073721` / SHA `386a48c527cb9b7372e9bbcaf03b7ebd68c04a4c`: jobs cloud/build funcionais concluíram SUCCESS; inventário só retornou dois artefatos Equipe, sem installer. Corrigido no commit `56a00d3` e subsequentemente no commit `84f7077` para path portátil + verificação final.
+- Runs de validação das correções:
+  - Equipe #3160 / run `48208429054` / SHA `defa721235c65c1ae3a64e4e9f64f4509e1e2bf5`: IN_PROGRESS na última observação (cloud passou os testes .NET, lint, paridade IA, asset integrity, WhisperX, Qwen manifest e Cloudflare; Playwright Chromium estava sendo instalado).
+  - Principal #3161 / run `48208451736` / SHA `84f707730d5a0f7fe551da9efcc48f3d17e87c47`: IN_PROGRESS na última observação (mesmos testes base passaram; Playwright Chromium em instalação).
+- Não declarar os três artefatos finais como aprovados até consulta terminal dos runs #3160/#3161 e verificação do inventário de artefatos de ambos.
+
+### Próximos lotes
+1. Fechar #3160/#3161; confirmar exatamente três artefatos por variante e nomes Principal/Equipe corretos.
+2. N8.4: continuar resolução de lock Python transitive com hashes; não liberar instalação Qwen sem manifest trust verificável.
+3. N8.5: harness de smoke real Qwen3-ASR CPU Windows com métricas/timeout/identity; execução real depende de faixa cantada PT-BR autorizada.
+4. N9.3: acrescentar testes não triviais WER/CER (substituição, omissão e inserção), separar métricas ausentes de zero, ampliar proveniência/dataset. A versão atual só tem smoke exato em fixture.
+5. N10: reforçar gates de holdout independente e provider confiável; sem avaliação externa, promoção permanece bloqueada.
+6. N8.6/N8.7 seguem travados por licença dos pesos/separador; não introduzir Demucs ou stems sem aprovação.
+7. Depois dos runs, atualizar checkpoint, memória e roadmap com resultados reais. Layouts/estáveis permanecem protegidos. Score 92/100, sem alteração.
+
+### Restrições
+- Somente branches `feature/ai-sync-equipe-right` e `feature/ai-sync-original-left`; não tocar `main` nem fazer merge.
+- Não alterar XAML, geometria de layout, controle remoto, player, projeção, sincronismo manual, biblioteca, engine ativa ou fallback.
+- Commits sequenciais em cada branch; `cancel-in-progress: true` cancela runs anteriores da mesma branch.

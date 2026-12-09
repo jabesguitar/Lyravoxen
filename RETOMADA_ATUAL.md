@@ -3261,3 +3261,7 @@ O usuário vai enviar apenas a última compilação/execução do GitHub Actions
 Branch: `feature/ai-sync-equipe-right`.
 Próxima ação: correção de nomes/entrega de artefatos; depois N8.4, N8.5 (harness; teste real condicionado a áudio autorizado), N9.2, N9.3 e N10; manter N8.6/N8.7 bloqueados onde licença/dados reais faltarem. O baseline N8.3/N9.1 permanece concluído e shadow-only. Score musical 92/100.
 Preservar layout específico da branch; não tocar `main`, player, projeção, cues ativas, sincronismo manual, fallback, biblioteca, Android ou arteMica.
+
+
+## Atualização ativa — 08/12/2026
+HEAD da branch: `defa721235c65c1ae3a64e4e9f64f4509e1e2bf5`. Os runs #3160/#3161 estão em validação após correção do upload portátil. Continuar automaticamente pela última execução; não reiniciar N8.3/N9.1.
