@@ -481,3 +481,7 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Cloud SUCCESS; Windows Build/assets SUCCESS; TimelineTests compilação abortada com CS0019 por `.Count` em array. Nenhuma asserção do matcher executada.
 - Ajustar duas referências `subsequenceReference.Count` para `.Length`; start time esperado em frame index 16 porque quatro entradas prefixadas são expandidas em quatro frames por chord.
 - Não marcar 14B.2 concluído.
+
+
+## CI #3297 — teste repetição ambígua revelou limitação do matcher
+- O matcher compilou e os testes de subsequência / transposição passaram. Falhou `abstém diante de ocorrências repetidas` porque AlignForShift só retornava uma candidata por transposição, então a ocorrência alternativa não entrava na margem. Corrigir multi-peak spatial candidate retention. Sem pacotes.
