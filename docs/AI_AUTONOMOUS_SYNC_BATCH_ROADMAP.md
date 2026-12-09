@@ -415,3 +415,40 @@ Antes da implementação de qualquer lote, cumprir obrigatoriamente:
 
 ### Próxima ação técnica obrigatória
 Auditar primeiro N7.3–N7.5 e inventariar quais adapters reais e abas/serviços já estão conectados nas duas branches. Mapear dependências e contratos sem alterar código; registrar arquivos e baseline. Implementar N7.3 em patch aditivo mínimo somente após a auditoria, validar Equipe, portar seletivamente para Principal e validar novamente. Prosseguir N7.4/N7.5 em lotes separados. Não iniciar N8 enquanto N7 não estiver verde nas duas variantes.
+
+
+## 08/12/2026 — N7 audit after build #3105/#3106: status clarified, no unsafe patch
+
+### Direct code audit (Equipe branch; verify parity on Principal before port)
+- `AutonomousAlignmentOrchestrator` is present with SHA-256 of source audio and lyrics, trusted-manifest gate, language/singing/reference/timestamp/licence checks, per-engine and global timeout/cancellation, bounded concurrency, isolated per-engine staging and shadow-only candidate collection.
+- It does **not** yet implement content-addressed/idempotent result cache, cache verification/recovery, or deterministic retry orchestration. It creates a staging directory per engine under the requested staging root. Do not confuse this with N7.3 completed.
+- `LyricEngineShadowRouter` and `LyricEngineShadowComparisonService` compare candidate timelines and preserve the original effective cues; comparison is diagnostic and cannot promote.
+- `PersistentTechnologyEngineRegistry` offers atomic manifest/history storage, but it is not a cache of alignment candidates/results and must not be repurposed in a way that changes installed engine manifests.
+- Existing components already present: `WhisperXForcedAlignmentClient` (optional, explicit local setup; worker configured offline and returns review-only output); `TurboLyricsSetupService` (isolated CPU runtime, currently prepared using the verified WhisperX Wav2Vec2 PT model); `MVocalToolkitResultParser` (strict parser, review-only, production gate disabled); `VocalStemManifestValidator` (validates supplied WAV PCM stems and provenance metadata, does not run source separation); `TechnologyEngineRegistry`, `EngineExecutorContract`, shadow comparison and benchmark services.
+- Important gap: a parser/manifest validator is not an engine runtime. The inspected code proves the mVocalToolkit result parser exists but not that the mVocalToolkit engine is installed/launched. Similarly, `VocalStemManifestValidator` validates outputs but does not generate stems. Qwen3 Chat is not Qwen3-ASR; no inference should be made that the singing ASR adapter is ready.
+- Offline tests explicitly exercise parser, stem manifest validation, WhisperX protocol, shadow route and N7 orchestrator with test adapters. They prove contracts/infrastructure only, not real singing accuracy.
+
+### N7 execution gates
+- N7.1/N7.2: code present and recent Windows CI builds green on the two variants; this validates compilation/test suites, not live engines.
+- N7.3: still open — add a separate, identity-safe cache layer for shadow candidates/results only. Cache key must include recording ID plus exact source audio SHA-256, exact lyrics SHA-256, language, engine ID/version, model ID/revision, pipeline/config schema and relevant alignment settings. Persist an envelope with schema version, producer identity, timestamps, payload SHA-256 and atomic temp-write/flush/rename. Validate every identity/hash/schema on read; corrupted/stale entries are cache misses with reason codes. Never overwrite, prune or migrate existing user music/lyrics/offline-library cache in this batch.
+- N7.4: still open — bounded deterministic retry for eligible transient failures/timeouts and bounded section/occurrence retry for disagreement; cancellation is never retried. Preserve original contexts/cues; no averaging and no mutation/promotion. Retry output remains shadow-only.
+- N7.5: still open — full test matrix and both branches green; test legacy active route unchanged, cache corruption, key identity isolation, atomic recovery, concurrent writers, timeout/cancel, retry budget, offline use, no secrets in logs and layout/UI non-change.
+
+### Next safe implementation sequence
+1. Before code, compare both branches for all files in the proposed cache/retry path and record existing caches and consumers.
+2. Implement a new isolated service and schema for N7 shadow-result cache only; use a new dedicated directory beneath the existing AI diagnostic/staging area, not the music library or current runtime directories. Do not connect it to the production playback path yet.
+3. Add explicit offline tests proving cache hit/miss, wrong audio/lyrics/model/config identity rejection, tampered payload rejection, interrupted temp-file handling, atomic replacement, and concurrent access.
+4. Run Equipe CI; inspect all job logs and diff; then selectively port the new service/tests to Principal and run CI independently.
+5. Only after N7.3 is green in both branches, start N7.4 retry coordinator as another isolated lot. Then close N7.5.
+6. N8 must introduce real local singing-ASR and vocal-separation adapters only after exact package/model revisions, licences, hashes, capability requirements and trusted manifests are verified. Keep all adapters optional and preserve current configured WhisperX/Turbo-Lyrics/manual flows.
+
+### Non-regression baseline required for each batch
+- Existing main lyric workflow, current active engine order/configuration and manual sync remain untouched.
+- Existing Whisper.NET and explicitly configured WhisperX/Turbo-Lyrics paths remain available; no model/runtime replacement or silent downloads.
+- Current offline library, saved metadata, player, playback, Ao Vivo, Cadastro de Letras, Próxima Música and all IA tabs remain unchanged in N7.3/N7.4.
+- Current shadow router must continue to return the original timeline as effective cues and require review.
+- Equipe right-side and Principal left-side layouts remain independent and unchanged; no XAML/UI/remote/control changes in N7.
+- Rollback: new isolated cache/retry service can be disabled/removed without migrating or deleting pre-existing cache or engine data.
+
+### Measured progress reporting
+Do not manufacture a percentage or count a planned lot as implemented. Report N7.1/N7.2 as code/build-validated; N7.3/N7.4/N7.5 pending until code, regression suite and CI on both branches prove completion. Keep musical accuracy score at 92/100 until independent PT-BR singing evidence is available.
