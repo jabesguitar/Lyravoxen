@@ -4,6 +4,7 @@ using Lyravoxen.Services;
 ArrangementCandidateRankerTests.Run();
 SingingAlignmentBenchmarkContractTests.Run();
 VocalPlaybackWordOnsetMapperTests.Run();
+AiSyncIncrementalSessionContractTests.Run();
 
 var vocalMapVocal = new VocalToInstrumentalRecordingIdentity(
     "vocal-reference-01", VocalToInstrumentalRecordingRole.VocalReference,
