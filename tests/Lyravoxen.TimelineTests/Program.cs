@@ -1186,4 +1186,80 @@ Check(!LyricsCloudSyncService.IsNewer(syncOlder, syncLocal) &&
       LyricsCloudSyncService.IsNewer(syncTieBreak, syncLocal),
     "cloud sync: conflito tem resultado determinístico por data UTC e desempate por aparelho/revisão");
 
+
+
+var approvedScheduleCues = Enumerable.Range(0, 8)
+    .Select(index => new ValidatedProjectionCue(
+        10 + index * 2, "linha " + (index + 1), "verso_1", 1))
+    .ToList();
+ProjectionScheduleRequest ScheduleRequest(
+    ProjectionPlaybackState state = ProjectionPlaybackState.Playing,
+    double position = 15.0,
+    ProjectionTimingEvidence evidence = ProjectionTimingEvidence.AcousticObserved,
+    SyncProfileStatus status = SyncProfileStatus.Validated,
+    string session = "session-a",
+    string expectedSession = "session-a",
+    string video = "abcdefghijk",
+    string expectedVideo = "abcdefghijk",
+    string revision = "lyrics-a",
+    string expectedRevision = "lyrics-a",
+    IReadOnlyList<ValidatedProjectionCue>? cues = null) =>
+    new(session, video, expectedSession, expectedVideo, revision, expectedRevision,
+        status, evidence, state, position, cues ?? approvedScheduleCues, 4, 1.0);
+
+var scheduleNotDue = ValidatedProjectionScheduler.Plan(ScheduleRequest(position: 15.0));
+Check(scheduleNotDue.Status == ProjectionScheduleStatus.NotDue && scheduleNotDue.Plan is null,
+    "preprojeção aguarda até a janela de preparo do próximo bloco");
+var scheduleDue = ValidatedProjectionScheduler.Plan(ScheduleRequest(position: 17.1));
+Check(scheduleDue.Status == ProjectionScheduleStatus.ReadyToPrepare &&
+      scheduleDue.Plan?.CurrentBlockIndex == 0 &&
+      scheduleDue.Plan.NextBlockIndex == 1 &&
+      Math.Abs(scheduleDue.Plan.NextBlockStartSeconds - 18) < 0.001 &&
+      Math.Abs(scheduleDue.Plan.PrepareAtPlaybackSeconds - 17) < 0.001,
+    "preprojeção libera o bloco seguinte na janela alvo de um segundo");
+var schedulePaused = ValidatedProjectionScheduler.Plan(ScheduleRequest(state: ProjectionPlaybackState.Paused, position: 17.1));
+Check(schedulePaused.Status == ProjectionScheduleStatus.NotPlaying,
+    "preprojeção bloqueia player pausado");
+var scheduleBuffering = ValidatedProjectionScheduler.Plan(ScheduleRequest(state: ProjectionPlaybackState.Buffering, position: 17.1));
+Check(scheduleBuffering.Status == ProjectionScheduleStatus.NotPlaying,
+    "preprojeção bloqueia durante buffering");
+var scheduleCued = ValidatedProjectionScheduler.Plan(ScheduleRequest(state: ProjectionPlaybackState.Cued, position: 17.1));
+Check(scheduleCued.Status == ProjectionScheduleStatus.NotPlaying,
+    "preprojeção bloqueia quando player está apenas cued");
+var scheduleIdentityMismatch = ValidatedProjectionScheduler.Plan(ScheduleRequest(session: "stale", position: 17.1));
+Check(scheduleIdentityMismatch.Status == ProjectionScheduleStatus.InvalidIdentity,
+    "preprojeção rejeita evento de sessão antiga");
+var scheduleVideoMismatch = ValidatedProjectionScheduler.Plan(ScheduleRequest(video: "lmnopqrstuv", position: 17.1));
+Check(scheduleVideoMismatch.Status == ProjectionScheduleStatus.InvalidIdentity,
+    "preprojeção rejeita VideoId divergente");
+var scheduleLyricsMismatch = ValidatedProjectionScheduler.Plan(ScheduleRequest(revision: "lyrics-old", position: 17.1));
+Check(scheduleLyricsMismatch.Status == ProjectionScheduleStatus.InvalidIdentity,
+    "preprojeção rejeita revisão de letra divergente");
+var scheduleUnvalidated = ValidatedProjectionScheduler.Plan(ScheduleRequest(status: SyncProfileStatus.NeedsReview, position: 17.1));
+Check(scheduleUnvalidated.Status == ProjectionScheduleStatus.UntrustedTiming,
+    "preprojeção rejeita perfil NeedsReview");
+var scheduleEstimated = ValidatedProjectionScheduler.Plan(ScheduleRequest(evidence: ProjectionTimingEvidence.Estimated, position: 17.1));
+Check(scheduleEstimated.Status == ProjectionScheduleStatus.UntrustedTiming,
+    "preprojeção rejeita timestamp estimado");
+var scheduleCueReview = approvedScheduleCues.ToList();
+scheduleCueReview[4] = scheduleCueReview[4] with { NeedsReview = true };
+var scheduleCueReviewResult = ValidatedProjectionScheduler.Plan(ScheduleRequest(position: 17.1, cues: scheduleCueReview));
+Check(scheduleCueReviewResult.Status == ProjectionScheduleStatus.UntrustedTiming,
+    "preprojeção rejeita cue que exige revisão");
+var scheduleNoNext = ValidatedProjectionScheduler.Plan(ScheduleRequest(
+    position: 30, cues: approvedScheduleCues.Take(4).ToList()));
+Check(scheduleNoNext.Status == ProjectionScheduleStatus.NoNextBlock,
+    "preprojeção não inventa bloco seguinte");
+var scheduleInvalidClock = ValidatedProjectionScheduler.Plan(ScheduleRequest(position: double.NaN));
+Check(scheduleInvalidClock.Status == ProjectionScheduleStatus.InvalidClock,
+    "preprojeção rejeita relógio inválido");
+var scheduleTelemetry = ValidatedProjectionScheduler.Measure(scheduleDue.Plan!, 17.2);
+Check(Math.Abs(scheduleTelemetry.ActualLeadSeconds - 0.8) < 0.001 &&
+      Math.Abs(scheduleTelemetry.LeadDeltaSeconds + 0.2) < 0.001 &&
+      scheduleTelemetry.PreparedLate,
+    "telemetria mede lead efetivo e identifica atraso de preparo");
+var scheduleMissed = ValidatedProjectionScheduler.Measure(scheduleDue.Plan!, 18.1);
+Check(scheduleMissed.MissedTarget,
+    "telemetria identifica preparo feito após início do bloco");
+
 Console.WriteLine("Todos os testes de timeline, projeção, navegação sem barreira, referências bíblicas, voz, toque, biblioteca offline e saúde do player passaram.");
