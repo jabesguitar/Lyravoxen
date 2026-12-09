@@ -46,7 +46,7 @@ var introAndOutroDifferent = vocalMapBundle with
 Check(VocalToInstrumentalMapValidator.Validate(introAndOutroDifferent).IsValid,
     "14B.1 representa intro e outro diferentes com gaps, sem escala linear por duração");
 
-var repeatedChorus = vocalMapBundle with
+var repeatedChorusMap = vocalMapBundle with
 {
     Anchors = new[]
     {
