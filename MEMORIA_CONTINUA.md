@@ -7030,3 +7030,10 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - Corrigido no arquivo verdadeiro `src/Lyravoxen.Desktop/Services/VocalToInstrumentalMapValidator.cs`: preserva priorVocalEnd/priorPlaybackEnd, compara sobreposição e transição contra os fins anteriores, exige separação estrita em ambos eixos, atualiza ends e identidade depois. Teste negativo sem gap permanece.
 - Um primeiro arquivo foi gravado em caminho incorreto; removido explicitamente no commit a13e3258ce98d8771397edb81739eb8fd256b189. Confirmado que o arquivo verdadeiro tem o patch. Confirmar também as duas validações de motivo mapped/unmapped e executar CI integral no SHA corrigido.
 - Score acústico permanece 92/100; validador estrutural não é gerador de mapas nem evidência acústica. Dark Web proibida; pesquisa pública/lícita apenas.
+
+
+## 09/12/2026 — Diagnóstico da falha seguinte no gate 14B.1
+- CI #3287 / 48312976961: cloud SUCCESS, Windows Build SUCCESS, payload SUCCESS; Test cue timeline passou por todas as assertions anteriores da sequência 14B.1, incluindo gap de identidade, ocorrências de refrão, transição sem gap, monotonicidade, overlap, integridade de hash e independência de gravações.
+- Falha foi uma expectation inválida do teste: gravação vocal configurada com 180s; teste marcou 175s como fora dos limites. 175 < 180, então o validador está correto. Próximo patch deve mudar somente o fixture para 185s e manter regra estrita `anchor.TimeSeconds < duration`.
+- #3287 usou SHA a13e325, anterior ao commit bacb9d0 que restaurou regras para motivos de segmentos mapped/unmapped; executar CI no novo HEAD que já contém bacb9d0 e docs atualizados.
+- Não alterar engine/acústica nem declarar validação final até CI completa.
