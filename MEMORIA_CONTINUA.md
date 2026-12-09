@@ -7452,3 +7452,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - O adaptador exige SessionId, PlaybackId e Revision exatos; Ready incremental gera somente `candidate_review`, `IsCandidateForReview=true`, `CanProject=false`; estados pendentes/terminais não projetam; progresso não medido permanece null.
 - CI #3316 / run `48353211689`, SHA exato `bed18dfe6d16338e8e6abeea204ac45a0db09a30`: em andamento no último poll. Job `cloud-worker-tests` ativo no teste offline media; etapas anteriores de setup e continuity guard passaram. Ainda sem resultado final e sem build Windows iniciado.
 - Não iniciar 14G.2 antes do gate completo #3316. Se aprovado, 14G.2 amplia o snapshot remoto e o painel mobile de modo aditivo; se falhar, buscar logs, corrigir causa e gerar novo gate.
+
+
+## 09/12/2026 — Continuidade 14G após CI #3316 verde
+- 14G.1 aprovado: código `bed18dfe6d16338e8e6abeea204ac45a0db09a30`; workflow #3316 / run `48353211689` COMPLETED/SUCCESS, ambos jobs cloud-worker-tests e build verdes.
+- Artefatos Equipe: Windows x64 `16309446266`, portable ZIP `16309601182`, Installer `16309736223`.
+- 14G.2 autorizado: snapshot remoto ganha metadados opcionais `IsCandidateForReview` e `PlaybackId`; candidato exige stage `candidate_review`, status `candidate_requires_human_review`, progresso 100/100, SessionId/PlaybackId/Revision válidos e `CanProject=false`. Ready continua com contrato antigo estrito; JSON sem os campos novos permanece compatível.
+- Mobile exibe revisão humana separadamente, sem mudar estrutura ou navegação. Cobrir C# contract, JSON legado/novo e phone tests. Não converter status de letra pronta em candidato de sincronismo.
+- 14G.3 depende do gate 14G.2 e auditoria de produtor real de sessão incremental. Não fabricar sessão; se não houver produtor, documentar bloqueio.
