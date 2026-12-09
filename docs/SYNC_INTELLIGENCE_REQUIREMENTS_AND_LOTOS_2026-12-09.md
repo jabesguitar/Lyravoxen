@@ -1435,3 +1435,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Entrada no teste acústico real: precisa de pelo menos uma gravação vocal PT-BR autorizada, sua letra/revisão exata e ground truth de onset por anotadores humanos independentes, além de um playback instrumental correspondente, independente e autorizado, mais mapa vocal→instrumental da mesma versão/arranjo. Sem esses insumos, a execução real fica bloqueada e as métricas permanecem NÃO MEDIDAS.
 - Próximo marco após 14K.3: 14K.4 teste process/E2E com arquivos de áudio autorizados fora do GitHub e geração de recibo; em seguida 14E benchmark multi-gravação/holdout humano. Teste físico de player/projeção permanece bloqueado até gate acústico e autorização própria.
 - Score funcional/acústico oficial permanece 92/100 até medição auditável; não alterar percentual com CI sintética.
+
+
+## 09/12/2026 — 14K.3 auditoria refinada: lacunas do E2E/harness
+
+- CI #3397 (#48428008954) foi confirmada COMPLETED/SUCCESS em cloud-worker-tests e build, com três artefatos Equipe. Commit final do gate: 34724bc14fd1496a66ac8c27315f46c0d55629f1.
+- A leitura do harness atual mostra que Program.cs já invoca os testes 14H.2, 14H.3, 14H.4, 14I.1/14I.2, e o csproj inclui explicitamente os serviços 14G–14H.4. Porém não inclui WhisperXForcedAlignmentClient.cs nem invoca testes de integração de execução de processo do alinhador. O receipt ainda não existe nos contratos consultados.
+- Ajuste do escopo 14K.3: implementar recibo de execução independente + orquestrador com dependências injetáveis e fluxo determinístico candidate/evaluation-only. O orquestrador não tentará fabricar sessão/mapa nem inferir confirmação instrumental; receberá contratos previamente validados e delegará a execução local a um adapter. O adapter real WhisperX só será chamado se configuração local estiver explicitamente habilitada e attestation passar.
+- Registrar no receipt hashes e IDs de origem, versão/revisão/hash do modelo, versão do worker/runtime, fingerprint de chroma, lyric revision/hash, tempos de execução, status/abstenção/reason e hash da saída. Redação do receipt não pode guardar texto da letra nem caminhos locais absolutos; somente hashes/IDs opacos e metadados necessários.
+- Harness: adicionar testes dedicados e links de Compile Include necessários somente após verificar dependências de compilação. Testes com fake adapters provam orquestração e fail-closed, não provam que o processo WhisperX real é executado.
+- Fora do escopo: alterar engine WhisperX, setup/model files, player, interface de seleção, worker Python, scheduler, WordCue definitivo, projeção/Holyrics, sync manual/fallback, layouts, Android/APK, branches Principal/Equipe, main e merges.
+- Próxima ação: criar serviço de receipt + orquestrador isolado, testes de ausência de recursos/entrada e invariantes candidate-only, incluir no harness e enviar um único commit de código após esse pre-registro documental.
