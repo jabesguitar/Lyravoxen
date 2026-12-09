@@ -16,6 +16,10 @@ public sealed record HardwareCapabilityProfile(
     // GC memory values describe the managed runtime's memory budget/load, not physical free RAM.
     public long MemoryLoadBytes { get; init; }
     public long HighMemoryLoadThresholdBytes { get; init; }
+    public bool PhysicalMemoryQuerySupported { get; init; }
+    public long? PhysicalMemoryTotalBytes { get; init; }
+    public long? PhysicalMemoryAvailableBytes { get; init; }
+    public string? PhysicalMemoryFailureReason { get; init; }
 }
 
 public static class HardwareCapabilityService
@@ -23,6 +27,7 @@ public static class HardwareCapabilityService
     public static HardwareCapabilityProfile GetLocalProfile()
     {
         var gc = GC.GetGCMemoryInfo();
+        var physical = GetPhysicalMemorySnapshot();
         var memory = gc.TotalAvailableMemoryBytes;
         var avx = Avx.IsSupported;
         var avx2 = Avx2.IsSupported;
@@ -43,9 +48,63 @@ public static class HardwareCapabilityService
             Avx512F = System.Runtime.Intrinsics.X86.Avx512F.IsSupported,
             F16C = IsF16CSupported(),
             MemoryLoadBytes = gc.MemoryLoadBytes,
-            HighMemoryLoadThresholdBytes = gc.HighMemoryLoadThresholdBytes
+            HighMemoryLoadThresholdBytes = gc.HighMemoryLoadThresholdBytes,
+            PhysicalMemoryQuerySupported = physical.QuerySupported,
+            PhysicalMemoryTotalBytes = physical.QuerySupported ? physical.TotalPhysicalBytes : null,
+            PhysicalMemoryAvailableBytes = physical.QuerySupported ? physical.AvailablePhysicalBytes : null,
+            PhysicalMemoryFailureReason = physical.FailureReason
         };
     }
+
+    public static PhysicalMemoryCapabilitySnapshot GetPhysicalMemorySnapshot()
+    {
+        if (!OperatingSystem.IsWindows())
+            return new PhysicalMemoryCapabilitySnapshot(false, 0, 0, "physical_memory_unsupported_platform");
+
+        try
+        {
+            var status = new MemoryStatusEx
+            {
+                Length = (uint)Marshal.SizeOf<MemoryStatusEx>()
+            };
+            if (!GlobalMemoryStatusEx(ref status))
+                return new PhysicalMemoryCapabilitySnapshot(false, 0, 0,
+                    "physical_memory_query_failed_win32_" + Marshal.GetLastWin32Error());
+
+            if (status.TotalPhysicalBytes == 0 || status.AvailablePhysicalBytes > status.TotalPhysicalBytes)
+                return new PhysicalMemoryCapabilitySnapshot(false, 0, 0, "physical_memory_metrics_invalid");
+
+            return new PhysicalMemoryCapabilitySnapshot(true,
+                checked((long)status.TotalPhysicalBytes),
+                checked((long)status.AvailablePhysicalBytes), null);
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or
+                                   BadImageFormatException or MarshalDirectiveException or
+                                   System.Security.SecurityException or OverflowException)
+        {
+            return new PhysicalMemoryCapabilitySnapshot(false, 0, 0,
+                "physical_memory_query_failed_" + ex.GetType().Name);
+        }
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true, EntryPoint = "GlobalMemoryStatusEx")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GlobalMemoryStatusEx(ref MemoryStatusEx buffer);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    private struct MemoryStatusEx
+    {
+        public uint Length;
+        public uint MemoryLoad;
+        public ulong TotalPhysicalBytes;
+        public ulong AvailablePhysicalBytes;
+        public ulong TotalPageFileBytes;
+        public ulong AvailablePageFileBytes;
+        public ulong TotalVirtualBytes;
+        public ulong AvailableVirtualBytes;
+        public ulong AvailableExtendedVirtualBytes;
+    }
+
     public static StorageCapabilitySnapshot GetStorageSnapshot(string directoryPath)
     {
         if (string.IsNullOrWhiteSpace(directoryPath))
@@ -84,6 +143,8 @@ public static class HardwareCapabilityService
 
 }
 
+public sealed record PhysicalMemoryCapabilitySnapshot(bool QuerySupported, long TotalPhysicalBytes,
+    long AvailablePhysicalBytes, string? FailureReason);
 
 public sealed record StorageCapabilitySnapshot(
     string VolumeRoot,
