@@ -1699,6 +1699,41 @@ finally
     if (Directory.Exists(attestationRoot)) Directory.Delete(attestationRoot, recursive: true);
 }
 
+var missingTrust = WhisperXIndependentTrustPolicy.Evaluate(
+    null, "whisperx", new string('a', 64), new string('b', 64), "MIT", "Apache-2.0");
+Assert(!missingTrust.IsTrusted && missingTrust.ReasonCode == "independent_trust_root_missing",
+    "14A.2 bloqueia quando não existe raiz independente de confiança");
+
+var emptyTrust = new WhisperXTrustPolicy(
+    true, "reviewed-root-v1",
+    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
+    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
+    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+var unlistedTrust = WhisperXIndependentTrustPolicy.Evaluate(
+    emptyTrust, "whisperx", new string('a', 64), new string('b', 64), "MIT", "Apache-2.0");
+Assert(!unlistedTrust.IsTrusted && unlistedTrust.ReasonCode == "engine_code_not_independently_approved",
+    "14A.2 não confia em engine não listada em allowlist externa");
+
+var approvedTrust = new WhisperXTrustPolicy(
+    true, "reviewed-root-v1",
+    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["whisperx"] = new string('a', 64) },
+    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["whisperx"] = new string('b', 64) },
+    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["whisperx"] = "MIT|Apache-2.0" });
+var approvedTrustResult = WhisperXIndependentTrustPolicy.Evaluate(
+    approvedTrust, "whisperx", new string('a', 64), new string('b', 64), "MIT", "Apache-2.0");
+Assert(approvedTrustResult.IsTrusted && approvedTrustResult.ReasonCode == "independent_allowlist_match",
+    "14A.2 aceita somente hashes e licenças que correspondem à allowlist provisionada externamente");
+
+var tamperedTrust = WhisperXIndependentTrustPolicy.Evaluate(
+    approvedTrust, "whisperx", new string('c', 64), new string('b', 64), "MIT", "Apache-2.0");
+Assert(!tamperedTrust.IsTrusted && tamperedTrust.ReasonCode == "engine_code_not_independently_approved",
+    "14A.2 rejeita divergência de hash do código");
+
+var licenseMismatchTrust = WhisperXIndependentTrustPolicy.Evaluate(
+    approvedTrust, "whisperx", new string('a', 64), new string('b', 64), "MIT", "GPL-3.0");
+Assert(!licenseMismatchTrust.IsTrusted && licenseMismatchTrust.ReasonCode == "engine_license_not_independently_approved",
+    "14A.2 rejeita divergência de licença do modelo");
+
 var workerExecutable = Environment.ProcessPath ?? throw new InvalidOperationException("Caminho do processo de teste indisponível.");
 var workerStart = new ProcessStartInfo
 {
