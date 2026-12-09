@@ -4465,3 +4465,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - 14D e 14F foram preparados em branch de staging baseada no SHA da 14C: mapper de onsets vocais para playback via DTW/ocorrência e contrato de sessão incremental/cancelável. Ainda não enviados à branch ativa e ainda não validados por CI.
 - Pesquisa 14C identificou CTC music-specific 0.6B MIT e export ONNX int8 CPU MIT; entrada do export exige frontend SeamlessM4T, saída 50 Hz; onsets têm evidência melhor que offsets; não há validação temporal PT-BR publicada. mVocalToolkit é MIT, mas pesos TIFA/SOFA/HubertFA exigem auditoria individual. WhisperX PT-BR atual permanece auxiliar de fala.
 - Próximo passo imediato: aguardar #3313. Se verde, avançar o commit agrupado 14D+14F da staging e abrir uma única CI. Se falhar, corrigir o defeito exato sem enfraquecer testes. 14G permanece bloqueado até gates 14C–14F.
+
+
+## 09/12/2026 — 14C validado; 14D + 14F prontos para envio agrupado
+- CI #3313 / run `48348640533` / SHA `dd4586523015628b554416fffb06d16e57a5b9fb`: COMPLETED / SUCCESS. Cloud-worker-tests, build Windows, TimelineTests e empacotamento concluídos com sucesso.
+- Artefatos Equipe: Windows x64 ID `16308636262` (88,284,731 bytes); Installer ID `16308556651` (62,731,736 bytes); Portable ZIP ID `16308511444` (88,281,699 bytes).
+- 14C está validado no nível de contrato/build/testes sintéticos; modelo CTC real ainda não foi instalado nem medido em PT-BR cantado.
+- 14D implementado em staging: `VocalPlaybackWordOnsetMapper.cs`, `VocalPlaybackWordOnsetMapperTests.cs`, inclusão no TimelineTests. Converte onsets vocais para tempo do playback por interpolação do path de chroma e mapa occurrence-aware; nunca copia timestamps nem publica cues.
+- 14F implementado em staging: `AiSyncIncrementalSessionContract.cs`, `AiSyncIncrementalSessionContractTests.cs`, inclusão no TimelineTests. Estados, revisão, cancelamento, progresso real/denominador estável, playback antes do fim e publicação somente de blocos validados.
+- Próxima ação: enviar 14D + 14F juntos numa única atualização da branch, com CI #3314 esperada. 14G ainda não deve ser integrado até esses gates passarem. Não tocar engines antigas, UI, player, sync manual, projeção, layouts ou `main`.
