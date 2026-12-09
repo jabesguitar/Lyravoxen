@@ -154,3 +154,15 @@ Quando o usuário solicitar execução, continuidade, avanço ou envio de lotes 
 
 ### Comando operacional padrão
 Ao receber “execute”, “continue”, “envie os lotes”, “avance” ou pedido equivalente, interpretar como: “Consulte os registros e as regras atuais do repositório; execute automaticamente o máximo de lotes/testes independentes compatíveis; respeite gates dos dependentes; corrija falhas comprovadas; verifique as regras do GitHub antes de cada push; atualize os registros e continue sem solicitar comandos manuais intermediários.”
+
+
+## AUTONOMIA SEGURA DO AGENTE NO GITHUB — REGRA PERMANENTE (09/12/2026)
+
+O usuário autorizou autonomia para o agente analisar, desenvolver, testar, corrigir e avançar automaticamente os lotes previamente aprovados, buscando maior volume com qualidade. Cumprir integralmente [docs/AUTONOMOUS_BATCH_GOVERNANCE_2026-12-09.md](docs/AUTONOMOUS_BATCH_GOVERNANCE_2026-12-09.md).
+
+- Proteger engines e runtimes existentes, abas de IA, fluxos de diagnóstico/validação, player, captura, scheduler, cues, projeção/Holyrics, sincronismo manual, fallback, modo offline, biblioteca/histórico, controle remoto e layouts Principal/Equipe. Não remover, substituir, desativar ou alterar comportamento validado por conveniência.
+- Mudanças devem ser aditivas, isoladas, com allowlist de arquivos, testes de regressão, diff revisado e rollback. Troca de engine ativa, modelo, provider, prioridade, pesos, runtime, licença ou comportamento exige autorização expressa adicional.
+- Agente restrito à branch autorizada, sem escrita em main, sem merge e sem release estável. Permissões mínimas; secrets protegidos; nunca executar código não confiável em contexto privilegiado.
+- Orquestrar fila persistente, dependências, lock, idempotência, CI terminal no SHA exato, limites de tentativas/custos e pausa segura. Agrupar o máximo de lotes independentes compatíveis; não empilhar commits que cancelem CI necessária.
+- CI verde/fixtures não provam sincronismo musical real. Manter NeedsReview/Abstain e CanProject=false até gates acústicos e físicos; progresso oficial permanece 92/100 até evidência exigida.
+- A autorização de autonomia não configura automaticamente um provedor externo, segredo ou cobrança. Declarar automação ATIVA somente após piloto automático de dois lotes, dry-run, falha simulada e verificação das proteções. Até lá: POLÍTICA REGISTRADA / AUTOMAÇÃO NÃO ATIVADA.
