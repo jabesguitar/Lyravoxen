@@ -75,3 +75,16 @@ No edits to main, no merge, no Android/APK/DeX, no Principal/Equipe UI layout, n
 - Both CI jobs and all existing timeline/offline tests pass on the exact final commit.
 - No forbidden files changed; review full diff.
 - Real acoustic metrics remain NOT MEASURED until 14K.4 executes with authorized assets and independent ground truth.
+
+
+## 09/12/2026 — 14K.3A-2 implementado; CI #3400 pendente
+
+- 14K.3A-1 CI #3398 / run 48431151988: COMPLETED/SUCCESS. Jobs cloud-worker-tests e build passaram; três artefatos Equipe publicados. Isso valida a CI/compilação, não sincronização acústica real.
+- 14K.3A-2 código criado em `src/Lyravoxen.Desktop/Services/SingingAlignmentEvaluationOrchestrator.cs`. Commits: implementação inicial `24201f979e00f10039dc20c27027b794a43839c0`; correção de binding `a25b2e98e11b4025dad4528f27596f468d42baa0`.
+- O orquestrador usa dependências injetadas para verificação de integridade WAV, runner local opt-in e avaliação de mapeamento. Faz preflight fail-closed de sessão vinculada, manifesto autorizado, par vocal/instrumental independente, URI local, mapa estrutural, revisão/hash da letra e perfil chroma; verifica hashes/metadados antes e depois do processamento; valida proveniência do runner e do candidato; emite receipt somente candidate-only, sem mídia/letra/caminhos absolutos.
+- Ajuste importante: IDs dos assets no manifesto são recebidos separadamente dos SourceIds da sessão; não se presume que sejam a mesma identidade. PlaybackId também é validado separadamente do TrackIdentity.
+- O runner real continua dependência explícita injetada e deve permanecer desabilitado/abster-se sem configuração e attestation válidas. Não foi criado adaptador fictício nem alegado alinhamento acústico real. Mapeamento também é injetado e não cria âncoras.
+- CI do commit final `a25b2e98e11b4025dad4528f27596f468d42baa0`: run `48432424789`, Windows build #3400, status PENDING no momento do registro. Aguardar resultado antes de outro commit de código.
+- Próximo lote pré-registrado: 14K.3A-3 — testes determinísticos de abstention, cancelamento, mutação de arquivo, manifesto/URI/hash divergente, mapa inválido, runner desabilitado/attestation ausente e invariantes candidate-only. Depois 14K.3A-4 fará wiring explícito do harness e validação CI completa.
+- Métricas acústicas continuam **NÃO MEDIDAS**. Nenhum resultado de fixture, build ou adapter simulado será tratado como sincronização funcional.
+- Proteções mantidas: branch `feature/ai-sync-batch-13c-current-session-guard`; sem main, merge, Android/APK/DeX, Principal/Equipe UI, player, scheduler, WordCue definitivo ou projeção/Holyrics.
