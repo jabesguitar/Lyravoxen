@@ -34,6 +34,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentDiagnosticsService.cs" Link="VocalAlignmentDiagnosticsService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AlignmentRecoveryWindowPlanner.cs" Link="AlignmentRecoveryWindowPlanner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AlignmentRecoveryWindowExecutor.cs" Link="AlignmentRecoveryWindowExecutor.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AlignmentRecoveryShadowCoordinator.cs" Link="AlignmentRecoveryShadowCoordinator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/Qwen3AsrWorkerClient.cs" Link="Qwen3AsrWorkerClient.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricEngineShadowRouter.cs" Link="LyricEngineShadowRouter.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricEngineShadowComparisonService.cs" Link="LyricEngineShadowComparisonService.cs" />

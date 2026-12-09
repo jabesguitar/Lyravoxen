@@ -42,6 +42,11 @@ public sealed record LyricSyncBenchmarkRecordingResult(
     public double? MedianInterAnnotatorBoundaryDeltaMilliseconds { get; init; }
     public double? P95InterAnnotatorBoundaryDeltaMilliseconds { get; init; }
     public double? MaximumInterAnnotatorBoundaryDeltaMilliseconds { get; init; }
+    public double? WordErrorRate { get; init; }
+    public double? CharacterErrorRate { get; init; }
+    public int SubstitutionOccurrences { get; init; }
+    public double? P95ObservedBoundaryDeltaMilliseconds { get; init; }
+    public double? MaximumObservedBoundaryDeltaMilliseconds { get; init; }
 }
 
 /// <summary>
@@ -167,6 +172,18 @@ public static class LyricSyncBenchmarkService
         var coverageDenominator = matched + missing;
         var drifts = comparisons.Where(report => report.CumulativeDriftMilliseconds.HasValue)
             .Select(report => report.CumulativeDriftMilliseconds!.Value).OrderBy(value => value).ToArray();
+        var boundaryDeltas = comparisons.SelectMany(report => report.WordDeltas)
+            .SelectMany(delta => new[] { delta.StartDeltaMilliseconds, delta.EndDeltaMilliseconds })
+            .OrderBy(value => value).ToArray();
+        var referenceTokens = referenceCues.Select(cue => LyricsPreviewService.Normalize(cue.Text)).ToArray();
+        var editMetrics = relevantRuns.Select(run => CalculateEditMetrics(referenceTokens,
+            run.Cues.Select(cue => LyricsPreviewService.Normalize(cue.Text)).ToArray())).ToArray();
+        var totalSubstitutions = editMetrics.Sum(metric => metric.Substitutions);
+        var totalInsertions = editMetrics.Sum(metric => metric.Insertions);
+        var totalDeletions = editMetrics.Sum(metric => metric.Deletions);
+        var referenceTokenCount = referenceTokens.Length * relevantRuns.Length;
+        var totalCharacterEdits = editMetrics.Sum(metric => metric.CharacterEdits);
+        var totalCharacterReferenceCount = editMetrics.Sum(metric => metric.ReferenceCharacters);
         var latencies = relevantRuns.Select(run => run.ElapsedMilliseconds).OrderBy(value => value).ToArray();
 
         var interMatched = interAnnotatorComparisons.Sum(report => report.MatchedWordCount);
@@ -198,8 +215,68 @@ public static class LyricSyncBenchmarkService
             P95InterAnnotatorBoundaryDeltaMilliseconds = interBoundaryDeltas.Length == 0
                 ? null : Percentile(interBoundaryDeltas, 0.95),
             MaximumInterAnnotatorBoundaryDeltaMilliseconds = interBoundaryDeltas.Length == 0
-                ? null : interBoundaryDeltas[^1]
+                ? null : interBoundaryDeltas[^1],
+            WordErrorRate = referenceTokenCount == 0 ? null :
+                (double)(totalSubstitutions + totalInsertions + totalDeletions) / referenceTokenCount,
+            CharacterErrorRate = totalCharacterReferenceCount == 0 ? null :
+                (double)totalCharacterEdits / totalCharacterReferenceCount,
+            SubstitutionOccurrences = totalSubstitutions,
+            P95ObservedBoundaryDeltaMilliseconds = boundaryDeltas.Length == 0 ? null : Percentile(boundaryDeltas, 0.95),
+            MaximumObservedBoundaryDeltaMilliseconds = boundaryDeltas.Length == 0 ? null : boundaryDeltas[^1]
         };
+    }
+
+    private sealed record EditMetrics(int Substitutions, int Insertions, int Deletions,
+        int CharacterEdits, int ReferenceCharacters);
+
+    private static EditMetrics CalculateEditMetrics(IReadOnlyList<string> reference, IReadOnlyList<string> predicted)
+    {
+        var distance = new int[reference.Count + 1, predicted.Count + 1];
+        for (var i = 0; i <= reference.Count; i++) distance[i, 0] = i;
+        for (var j = 0; j <= predicted.Count; j++) distance[0, j] = j;
+        for (var i = 1; i <= reference.Count; i++)
+        for (var j = 1; j <= predicted.Count; j++)
+        {
+            var cost = string.Equals(reference[i - 1], predicted[j - 1], StringComparison.Ordinal) ? 0 : 1;
+            distance[i, j] = Math.Min(distance[i - 1, j] + 1,
+                Math.Min(distance[i, j - 1] + 1, distance[i - 1, j - 1] + cost));
+        }
+        var substitutions = 0; var insertions = 0; var deletions = 0;
+        var x = reference.Count; var y = predicted.Count;
+        while (x > 0 || y > 0)
+        {
+            if (x > 0 && y > 0 && string.Equals(reference[x - 1], predicted[y - 1], StringComparison.Ordinal) &&
+                distance[x, y] == distance[x - 1, y - 1]) { x--; y--; continue; }
+            if (x > 0 && y > 0 && distance[x, y] == distance[x - 1, y - 1] + 1)
+            { substitutions++; x--; y--; continue; }
+            if (y > 0 && distance[x, y] == distance[x, y - 1] + 1)
+            { insertions++; y--; continue; }
+            if (x > 0 && distance[x, y] == distance[x - 1, y] + 1)
+            { deletions++; x--; continue; }
+            throw new InvalidOperationException("Unable to backtrack lexical edit distance.");
+        }
+        var referenceText = string.Join(' ', reference);
+        var predictedText = string.Join(' ', predicted);
+        return new EditMetrics(substitutions, insertions, deletions,
+            LevenshteinDistance(referenceText, predictedText), referenceText.Length);
+    }
+
+    private static int LevenshteinDistance(string reference, string predicted)
+    {
+        var previous = Enumerable.Range(0, predicted.Length + 1).ToArray();
+        var current = new int[predicted.Length + 1];
+        for (var i = 1; i <= reference.Length; i++)
+        {
+            current[0] = i;
+            for (var j = 1; j <= predicted.Length; j++)
+            {
+                var cost = reference[i - 1] == predicted[j - 1] ? 0 : 1;
+                current[j] = Math.Min(previous[j] + 1,
+                    Math.Min(current[j - 1] + 1, previous[j - 1] + cost));
+            }
+            (previous, current) = (current, previous);
+        }
+        return previous[^1];
     }
 
     private static LyricSyncBenchmarkRecordingResult Ineligible(
