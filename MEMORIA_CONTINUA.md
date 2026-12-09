@@ -6532,8 +6532,3 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Correção limitada a `ArrangementCandidateRankerTests.cs`; sem alteração de produção, XAML, player, projeção, sincronização manual ou fallback.
 - O ambiente local desta sessão não possui .NET SDK; a execução final depende da próxima CI Windows. Não declarar 04.1b concluído antes dela.
 - Próxima ação: executar CI no SHA de correção; se passar, registrar o resultado e iniciar 04.2. A falha anterior não foi escondida nem contada como sucesso.
-
-
-## 09/12/2026 — Lote 06A
-- Criada branch `feature/ai-sync-batch-06a` a partir de `dfe0280d87322ea4201729d0d2b693ce5955783c`.
-- Commit `00ddc722689df86f1a427b762afc2ae65a71a50a`: gate de evidência para benchmark PT-BR, com versões, licenças, corpus hash, amostragem e métricas acústicas. Testes adicionados. É apenas infraestrutura de validação; não há benchmark acústico executado nem modelo vencedor. Aguardando CI.

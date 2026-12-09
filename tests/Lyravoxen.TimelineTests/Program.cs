@@ -4,6 +4,7 @@ using Lyravoxen.Services;
 ArrangementCandidateRankerTests.Run();
 ArrangementSubsequenceMatcherTests.Run();
 SingingAlignerBenchmarkGateTests.Run();
+AiSyncProgressTrackerTests.Run();
 
 static void Check(bool condition, string name)
 {
