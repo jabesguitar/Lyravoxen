@@ -7491,3 +7491,8 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 ## 09/12/2026 — CI #3319 verde; 14G.3 autorizado com guardas reais
 - CI #3319 / run `48356894551` SUCCESS em ambos os jobs. Artefatos Equipe: Windows x64 `16311846624`, portable `16311951496`, Installer `16311956607`. 14G.2 aprovado.
 - 14G.3: existem fluxos reais de alinhamento mVocalToolkit e Turbo-Lyrics no Assistente IA, mas ainda não são produtores de `AiSyncIncrementalSessionContract.Session` nem chamam o mapper vocal→playback. Integrar apenas progressos/eventos reais; Ready/candidate_review exige mapper real e identidade exata do playback instrumental. Se indisponíveis, manter estado vocal parcial e CanProject=false; não inventar identidade ou sessão.
+
+
+## 09/12/2026 — 14G.2 aprovado em CI #3319
+- 14G.2 aprovado em CI #3319 / run `48356894551` (cloud-worker-tests + build SUCCESS; mobile 221/221; artefatos Equipe Windows `16311846624`, portable `16311951496`, Installer `16311956607`).
+- Portar seletivamente o 14G.2 às branches oficiais Principal e Equipe antes de 14G.3; nunca copiar XAML/layouts nem mesclar branches divergentes.
