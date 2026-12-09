@@ -750,3 +750,11 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Próxima ação: aguardar terminal SUCCESS dos dois runs antes de qualquer alteração funcional; depois executar F5 automatizado e F6 automatizado em lotes isolados, Equipe primeiro e portagem seletiva para Principal.
 - F7/F8: o assistente pode preparar código de coleta, validação, documentação e auditorias; áudio autorizado, máquinas i5/Xeon, rede local, telas e Holyrics dependem de execução física do usuário.
 - Score acústico permanece 92/100. Não tocar main, Android, XAML/layout, player, projeção, timeline/cues ativas, sync manual, fallback, biblioteca ou remoto fora do escopo aprovado.
+
+
+## N8.4a — comparação lexical local da saída ASR com a letra (09/12/2026)
+- Subetapa pré-registrada em `docs/N8_4A_ASR_LEXICAL_RECONCILIATION.md`.
+- Adicionar serviço C# puro para comparar a transcrição ASR com a letra cadastrada, preservar repetições, ignorar cabeçalhos conhecidos e calcular WER/CER + contagens de substituição/inserção/omissão.
+- O serviço é diagnóstico lexical apenas: sem timestamps, WordCue, confiança acústica, rede, runtime Python ou promoção; sempre exige revisão humana.
+- Testes determinísticos de correspondência exata, acentos PT-BR, refrão repetido, erros lexicais e limites de processamento.
+- N8.4 runtime continua bloqueado pelo lock transitive com hashes reais; N8.5 depende de inferência real offline e áudio cantado autorizado; N8.6/N8.7 dependem da licença exata dos pesos do separador.
