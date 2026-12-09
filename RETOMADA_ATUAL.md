@@ -5120,3 +5120,10 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Commits de código enviados: `c4a76e0` (primeira implementação), `77e9938` (aplicação no caminho correto), `0c3d741` (remoção de duplicata acidental), `669aeea` (testes de links), `0068aca` (registro da suíte), `697ab0e` (enumeração recursiva sem seguir links). Commits intermediários tiveram runs cancelados por pushes subsequentes; validar somente o SHA final da branch.
 - Estado atual: CI do lote 14J.6 disparada/na fila após último commit `697ab0e`; não declarar concluído até cloud-worker-tests, build Windows e Test cue timeline SUCCESS no SHA final. Se falhar, corrigir e repetir antes de 14J.7.
 - 14J.7 e 14K.1 permanecem próximos lotes dependentes, não iniciados. Não iniciar lote dependente enquanto 14J.6 não tiver CI verde. O score funcional permanece 92/100; nenhuma evidência de sincronização acústica real foi produzida.
+
+
+## 09/12/2026 — Correção da fixture 14J.6 enviada; CI #3391 pendente
+- CI #3390 / run 48416967423, SHA `697ab0e290301102b4b66de158dc41ca64d74bd0`: cloud-worker-tests SUCCESS; build falhou em Test cue timeline. A causa identificada no log foi o teste de identidade de diretório: `Fixture.WriteManifest()` sobrescrevia o campo mutado por `Fixture.Set()`, fazendo o teste não exercitar o cenário negativo.
+- Corrigido em `ccaf130ed003e52f76a201abbc6b43fb14595443`: `WriteManifest()` agora usa `TryAdd` para preencher defaults sem apagar a mutação do caso de teste.
+- CI #3391 / run 48419670769 para o SHA `ccaf130...`: em execução; cloud-worker-tests avançou até instalação do Chromium na última consulta. Build Windows ainda aguardando a dependência do job cloud-worker-tests. Não declarar 14J.6 verde até ambos jobs e Test cue timeline SUCCESS no SHA exato.
+- Nenhuma alteração em layouts, player, scheduler, projeção, controles remotos, Android/APK ou main. 14J.7 continua bloqueado pelo gate de 14J.6.
