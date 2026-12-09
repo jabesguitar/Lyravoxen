@@ -9,7 +9,8 @@ namespace Lyravoxen;
 
 public partial class MainWindow
 {
-    private readonly AiPreparationCoordinator _aiPreparation = new();
+    private readonly AiPreparationCoordinator _aiPreparation = new(
+        workerCount: HardwareCapabilityService.GetRecommendedAiWorkerCount(HardwareCapabilityService.GetLocalProfile()));
     private AiPreparationMode _aiPreparationMode = AiPreparationMode.Hybrid;
     private System.Windows.Controls.ComboBox? _aiPreparationModeSelector;
     private TextBlock? _aiPreparationStatusText;
