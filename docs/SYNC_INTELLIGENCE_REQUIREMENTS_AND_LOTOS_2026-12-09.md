@@ -904,3 +904,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Arquivos previstos: `RemoteAiSyncStatusContract.cs`, `RemoteAiSyncStatusContractTests.cs`, `RemoteControlServer.cs` (renderização mobile embutida), `tests/js/phone.test.mjs`, e runner de testes se necessário. Rodar gates cloud/mobile e Windows antes do 14G.3.
 - Regra de concorrência: manter somente um push de código por vez na branch atual devido a `cancel-in-progress: true`; documentação pode ser preparada em paralelo, mas o próximo lote de código só será enviado após gate completo.
 - 14G.3 permanece dependente de 14G.2 e de prova de produtor real de sessão incremental; se inexistente, registrar bloqueio sem criar sessão artificial.
+
+
+## 09/12/2026 — 14G.2 enviado; CI #3317 em execução
+- 14G.1 gate aprovado: CI #3316 / run `48353211689` COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS. Artefatos Equipe: Windows `16309446266`, portable `16309601182`, Installer `16309736223`.
+- 14G.2 commit único enviado: `44359ed5fcc0f6584eaf5c0e78d75fd681f97af6`, mensagem `feat(sync): expose review-only candidate status remotely (14G.2)`.
+- Arquivos: `RemoteAiSyncStatusContract.cs`, `RemoteAiSyncStatusContractTests.cs`, `RemoteControlServer.cs` e `tests/js/phone.test.mjs`.
+- Contrato remoto aditivo: `IsCandidateForReview` e `PlaybackId` opcionais; `candidate_review` exige marcador, IDs Session/Playback/Revision, 100/100, status `candidate_requires_human_review` e `CanProject=false`. `ready` preserva o contrato anterior e continua exigindo `CanProject=true`. JSON legado sem os campos permanece desserializável.
+- Painel mobile agora mostra candidato para revisão humana e bloqueio explícito de projeção; renderer aceita JSON PascalCase e camelCase, mantendo fallback de status legado. Testes cobrem candidato, campos faltantes/inseguros, round-trip JSON e apresentação mobile.
+- CI #3317 / run `48355845991`, SHA `44359ed5fcc0f6584eaf5c0e78d75fd681f97af6`: IN_PROGRESS no último poll. Não iniciar lote de código dependente até conclusão.
+- 14G.3: aproveitar execução do gate para auditar produtor real de sessão incremental; nenhuma integração será simulada.
