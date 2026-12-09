@@ -39,6 +39,8 @@ jobs:
         run: dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj -c Release
       - name: Check Help coverage
         run: python tests/help_coverage.py
+      - name: Check Remote Sync and Help parity
+        run: python tests/remote_sync_help_coverage.py
       - name: C# static checks
         run: python tests/csharp_lint.py
       - name: Validate AI technology parity in current layout
