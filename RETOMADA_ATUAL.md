@@ -4421,3 +4421,9 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - CI #3309 / run 48343045165 no SHA 88dfc092437ec757fb63fc7a01611adb812e008f: cloud-worker-tests SUCCESS; build principal SUCCESS, mas `Test cue timeline` falhou por colisão de identificador local `repeatedChorusResult` no Program.cs (já usado pelo teste do scheduler) e erros de tipagem em cascata.
 - Correção mínima pré-registrada: renomear somente a variável do novo teste 14B.4B para nome exclusivo; manter matcher, assertions, thresholds e testes anteriores intactos. Não alterar workflow nem suprimir teste.
 - Após correção, enviar novo commit e reexecutar CI completa. Lotes 14B.4A/14E.0/14B.4B permanecem enviados, mas aguardam CI verde para validação.
+
+
+## 09/12/2026 — Correção 14B.4B enviada e reteste iniciado
+- Causa confirmada nos logs Windows da #3309: `repeatedChorusResult` já existia no mesmo escopo (teste ProjectionSchedule), gerando CS0128 e dois CS0266/CS1061 em cascata no teste novo.
+- Correção mínima enviada no commit `80125e05fc28a124c48281d1b09b05c33c055d64`: renomeado somente o identificador do novo teste para `adversarialRepeatedChorusMatch`; nenhuma assertion, threshold, serviço ou comportamento foi removido/alterado.
+- CI #3310 / run `48344239786` criada para o novo SHA e está IN_PROGRESS. Aguardando TimelineTests e build Windows completos antes de prosseguir para 14C.
