@@ -6850,3 +6850,16 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
   5. 14B.2 só depois auditar dependências/licenças e implementar extrator de maior resolução em paralelo, sem aplicação de cues.
 - Baseline imutável: engines existentes, WhisperX local/offline legado, sync manual, fallback, player, cues e projeção ativos; Principal e Equipe; Dark/Light. Não tocar main, Android ou outros projetos.
 - Score acústico permanece sem atualização; 92/100 é legado não revalidado. Nenhum teste sintético é aceite musical.
+
+
+
+## 09/12/2026 — Subsequência 14A.3 enviada; aguarda CI combinada
+- Após implementação 14A.2, foi adicionado ponto de entrada opt-in em WhisperXSetupService.TryValidateAttestedOfflineManifest, chamando WhisperXRuntimeAttestationValidator.TryValidate. Commit: 6ddd298bd3359fc45b9d7bd6852a38cca5a85922.
+- O método legado WhisperXSetupService.IsValidOfflineManifest não foi alterado. IsPrepared, PrepareAsync, settings, player, engine selecionada, perfil NeedsReview, sync manual, fallback e projeção não foram modificados.
+- Testes adicionais enviados no commit 7c60e1a93826477d1e3befc668c7f408566c9d0a: manifesto legado continua válido pelo verificador antigo, mas falha no novo gate por fingerprint ausente; manifesto completo com hashes de modelo/worker passa no gate opt-in.
+- CIs: #3268 / run 48304853610 foi criada no SHA 1683e8e; cloud-worker-tests IN_PROGRESS no último check. O job chegou ao passo Install Playwright Chromium após todos os gates anteriores SUCCESS; pendiam public request form, mobile remote e post steps. BlobNotFound impediu leitura de logs, não significa falha.
+- Os commits 6ddd298 e 7c60e1a foram enviados depois da criação da #3268; portanto #3268 NÃO valida esses commits. É necessário observar eventual workflow cancel-in-progress e executar CI no HEAD final da branch.
+- Diff funcional de 14A.2/14A.3: somente WhisperXRuntimeAttestationValidator.cs, WhisperXSetupService.cs e OfflineTests/Program.cs; sem mudanças na rota ativa ou em arquivos de UI/layout.
+- 14A.2 status: implementação do gate fail-closed pronta para CI; sem trust root/allowlist provisionados em produção, então nenhuma engine é declarada confiável.
+- 14A.3 status: implementação opt-in pronta para CI; compatibilidade legada testada no código, mas ainda não validada por CI terminal.
+- Próxima ação: consultar HEAD e workflows; confirmar CI SUCCESS do SHA final ou diagnosticar/corrigir somente logs de falha. Em seguida, seguir para 14B.1 (contrato temporal vocal→instrumental), sem inferir timing por similaridade grosseira.
