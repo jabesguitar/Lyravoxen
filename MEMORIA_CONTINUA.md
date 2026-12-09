@@ -7797,3 +7797,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Testes: Source não nulo no sucesso; Source.SourceId == Identity.Provenance; Kind InstrumentalStemFile; gate usa o descriptor diretamente; falha retorna Source=null; todos os testes 14G existentes permanecem intactos.
 - Fora do escopo: Player/WASAPI, engines, UI, scheduler, cues, layouts, sync manual/fallback e projeção.
 - Este lote só corrige propagação de proveniência. Não declara integração de playback real nem validação acústica.
+
+## 09/12/2026 — Autonomia segura do GitHub autorizada e política registrada
+- Decisão explícita do usuário: autoriza agente de programação integrado ao GitHub com autonomia para analisar, implementar, testar, corrigir e avançar lotes aprovados sem novo comando manual entre etapas; deseja maior volume de trabalho com qualidade e proteção das funções já operacionais.
+- Política completa: [docs/AUTONOMOUS_BATCH_GOVERNANCE_2026-12-09.md](docs/AUTONOMOUS_BATCH_GOVERNANCE_2026-12-09.md). Regra permanente também adicionada a AGENTS.md.
+- Limites principais: branch autorizada somente; main intocada; sem merge/release automático; proteção das engines, abas de IA, player, captura, scheduler, cues, projeção/Holyrics, sincronismo manual, fallback, offline, histórico, controle remoto e layouts Principal/Equipe; alterações aditivas e isoladas; allowlist de arquivos; regressões obrigatórias; rollback; permissões mínimas; secrets protegidos; limites de custo/tentativas; pausa em falhas persistentes.
+- Política de volume: agrupar lotes independentes compatíveis, ordenar dependências, aguardar CI terminal no SHA exato, avançar automaticamente após aprovação e corrigir falhas comprovadas sem enfraquecer testes.
+- Gates acústicos/físicos permanecem separados. 14G candidate-only, NeedsReview/Abstain e CanProject=false; fixtures sintéticas/CI verde não comprovam sincronismo musical real. Progresso oficial permanece 92/100.
+- Estado honesto: **POLÍTICA REGISTRADA / AUTOMAÇÃO NÃO ATIVADA**. Ainda falta selecionar/configurar o provedor/agente, credenciais de menor privilégio, fila/orquestrador, dry-run, piloto de dois lotes e teste de falha simulada. Nenhum serviço pago/segredo foi criado ou habilitado.
+- CI #3365 / run 48393011832, SHA 99a022310aeaccba8f8d17ed005fd76770227ea7: na última consulta, cloud-worker-tests SUCCESS e build Windows ainda IN_PROGRESS. Não enviar commit de código enquanto a CI estiver ativa; os registros Markdown são ignorados pelo workflow.
+- Próxima ação: aguardar resultado terminal da #3365; depois validar 14G.10 e avançar a fila autorizada 14H, 14I, 14J, 14E e 14K. Em paralelo, desenhar e configurar o agente somente após identificar provedor, custo, permissões e suporte disponíveis.
