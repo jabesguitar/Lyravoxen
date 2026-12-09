@@ -91,3 +91,48 @@ Artefatos:
 - Instalador: 16213772354 (62.62 MB).
 
 A Principal agora tem evidência automatizada de inferência Qwen3 local com saída externa bloqueada. Repetir o mesmo teste na Equipe é obrigatório antes de marcar a capacidade offline como validada nas duas variantes.
+
+
+# CHECKPOINT DE RETOMADA — 09/12/2026 — BUILDS #3160/#3161 FECHADAS
+
+## Compilação final comprovada
+- Equipe #3160 / run 48208429054 / SHA compilado defa721235c65c1ae3a64e4e9f64f4509e1e2bf5: cloud-worker-tests SUCCESS; build SUCCESS.
+- Principal #3161 / run 48208451736 / SHA compilado 84f707730d5a0f7fe551da9efcc48f3d17e87c47: cloud-worker-tests SUCCESS; build SUCCESS.
+- Artefatos confirmados via API, 3/3 por variante:
+  - Equipe Windows x64 ID 16239368366, 88,207,695 bytes, SHA256 ea2248281e1dd902b4d6b0c75f568b14475c23c95f6f029ce9420a2965213776.
+  - Equipe portable ID 16238553456, 88,204,430 bytes, SHA256 d4c7bba339f28f1c5198df1dd7556cda67f07702240d5a1ee9ab2b5d95ac16b7.
+  - Equipe installer ID 16239772237, 62,686,075 bytes, SHA256 c62b907e4e7b7a6e9aaf1f04fc5aef81a5020219bfaa5cdd5cbafc9f535c74d4.
+  - Principal Windows x64 ID 16240836454, 88,183,545 bytes, SHA256 18da7d6ee2b7fe96aff0abd853a2e7266d179e5ba4889e0bb2fb3aa0bb05c1dc.
+  - Principal portable ID 16240425663, 88,182,740 bytes, SHA256 27dbcb67854f735f245f7438306ba3ef80000e4730dbfa85c927039a30554346.
+  - Principal installer ID 16239463380, 62,669,515 bytes, SHA256 c5c0c566083cf6d82aeaaab9cebb45f9b177a3b2592adf0a37f98d602351e598.
+
+## Lotes implementados — não repetir
+- N8.3: cliente/worker Qwen3-ASR e guardas base existentes; ainda não equivale a smoke real de canto.
+- N9.1: planner/executor de recuperação por janelas existente.
+- N9.2: AlignmentRecoveryShadowCoordinator em shadow-only, valida SHA de áudio/letra e identidade recording/candidate/engine/model/language/duração; não escreve WordCue nem timeline ativa.
+- N9.3 base: benchmark WER/CER, substituições e P95/máximo temporal; ainda faltam casos não-zero de substituição/omissão/inserção e distinção null/zero.
+- Packaging: variante dinâmica Principal/Equipe, nome de installer Principal, upload portable corrigido e verificador final que exige três artefatos.
+- CI também passou por OfflineTests, lint C#, IA parity, asset integrity, WhisperX, Qwen manifest, Cloudflare Worker, formulário, controle remoto mobile, Windows build/publish, bundle nativo, extensão Edge e cue timeline.
+
+## Lotes restantes — ordem e dependências
+1. N8.4 — lock Python transitive completo, hashes de wheels/modelos, origem/licença e trust manifest verificável. Fail-closed; não inventar hashes.
+2. N9.3a — testes WER/CER de substituição, omissão, inserção e drift não-zero; distinguir null de zero; ampliar provenance/corpus sem alegar precisão real.
+3. N8.5 — harness Qwen3-ASR Windows CPU offline: SHA, timeout, cancelamento, duração, CPU/RSS e JSON validado. Smoke real exige áudio cantado PT-BR autorizado; Qwen3 Chat não conta.
+4. N10 — holdout independente pré-registrado, provider confiável, proveniência, adjudicação e abstenção. Sem promoção automática sem evidência real.
+5. N8.6 — auditoria de licença/pesos/runtime do separador vocal. Demucs permanece bloqueado até licença exata e aprovação.
+6. N8.7 — geração/validação de stem apenas após N8.6; WAV PCM, duração, canais, sample rate, clipping/silêncio, alinhamento, SHA e staging privado.
+7. Testes físicos: Intel i5/Xeon, canto PT-BR real autorizado, sync, Holyrics/projeção, controle remoto, biblioteca e offline/online.
+8. Release final após gates reais e aceite. Score acústico segue 92/100; CI sintética não aumenta score.
+
+## Comandos/protocolo de retomada
+- Na próxima conversa o usuário enviará apenas a última compilação. Extrair run ID, número, branch e SHA automaticamente; não pedir histórico nem repetir lotes concluídos.
+- Consultar HEAD das duas branches; ler RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, roadmap, os dois comandos de retomada, N8_QWEN3_ASR_AND_VOCAL_SEPARATION_IMPLEMENTATION_GATE.md e AGENTS.md se presente.
+- Confirmar Actions ativas antes de push. cancel-in-progress pode cancelar run da mesma branch; commits sequenciais por branch e aguardar terminal.
+- Implementar primeiro em uma variante, portar seletivamente para a outra preservando layout Principal/esquerda e Equipe/direita.
+- Validar testes .NET offline, lint, IA parity, assets, WhisperX, Qwen manifest, Cloudflare/Playwright, Windows build e inventário 3/3 de artefatos por variante.
+- Atualizar cronologia, retomada, memória, roadmap e comandos após cada marco.
+- Não tocar main, merge, XAML/layout, player, projeção, timeline/cues ativas, sync manual, fallback, biblioteca ou Android. Não misturar ArteMica/quizzes.
+- Não declarar 100% ou aumentar score sem benchmark acústico independente e aceite físico. Sem API paga/nuvem obrigatória; medir compatibilidade CPU, não presumir AVX2/GPU.
+
+## Próxima ação
+A compilação e a publicação das duas variantes estão fechadas. Começar o próximo ciclo com N8.4 e N9.3a em lotes independentes; preparar N8.5 harness quando possível. N10 depende de holdout/provider; N8.6/N8.7 bloqueados por licença. Testes físicos continuam pendentes.
