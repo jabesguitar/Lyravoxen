@@ -31,3 +31,10 @@
 - #3288: cloud/build/assets SUCCESS; timeline falhou só na expectativa cross-occurrence porque Pair usava a mesma ocorrência em ambos os lados.
 - Commit 1430d242 adiciona PairWithIdentity e caso real vocal chorus-01 -> playback chorus-02. Produção intacta.
 - Próximo passo: CI integral do HEAD.
+
+
+# Estado após CI #3289 — 09/12/2026
+- #3289 / 48315522471 / COMPLETED SUCCESS; SHA 1430d242f5413608e14602c2c4aead22e56cb50c.
+- cloud-worker-tests 23/23; Windows build 32/32; Test cue timeline SUCCESS; três artefatos Equipe verificados: 16290814414, 16290214633, 16292121517.
+- 14B.1 pode ser considerado estruturalmente concluído.
+- Próxima etapa é 14B.2 shadow-only: framewise chroma + subsequence alignment, mantendo produção isolada. Sem autorização para alterar cues/projeção.
