@@ -1134,3 +1134,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Escopo: somente `VocalInstrumentalEvidenceGate.cs` e `InstrumentalPlaybackCandidatePipelineTests.cs`, mais estes documentos. Não alterar o formato do mapa, engines, matcher, associator, captura WASAPI, player, scheduler, cues, projeção, UI/layout, Principal/Equipe, offline ou sync manual.
 - Dependência: implementar após a CI #3360 (SHA `fca3da5343a8e86d19b93656cb917358ec775134`) ficar terminal; se falhar, corrigir primeiro a causa comprovada. O pré-registro Markdown é ignorado pelo workflow (`paths-ignore: *.md, **/*.md`) e não altera o código em teste.
 - Limite: valida consistência de proveniência entre contratos; não comprova origem física do sinal nem sincronismo acústico real. `CanProject=false` e NeedsReview/Abstain permanecem obrigatórios.
+
+
+## 09/12/2026 — 14G.4–14G.6 validados: CI #3360 SUCCESS
+
+- Código: `fca3da5343a8e86d19b93656cb917358ec775134`; run #3360 / `48384668511`: COMPLETED / SUCCESS. Jobs `cloud-worker-tests` ID `148591758857` SUCCESS (23 passos) e `build` ID `148593128407` SUCCESS (32 passos); nenhum passo falhou.
+- Testes adicionados em `InstrumentalPlaybackCandidatePipelineTests.cs`: caso positivo de duas gravações com RecordingIds/SHA distintos e mapa/âncoras; integração do resultado real do `ArrangementSubsequenceMatcher.Match` ao gate; negativos para IDs/hash compartilhados, match ambíguo, gap não mapeado, cruzamento de ocorrência e loopback mix.
+- Resultado funcional dos testes: gate retorna apenas `NeedsReview`/candidate e associação de índices; `CanProject=false`; nenhum timestamp é transferido e nenhum cue é produzido. Todos os dados de áudio/chroma deste lote são fixtures sintéticas, não gravações reais.
+- Artefatos Equipe do run #3360 (expiram 2027-03-09T19:20:18Z): instalador ID `16326787099` (62,746,456 bytes); portable ID `16325257678` (88,299,977 bytes); Windows x64 ID `16323728872` (88,303,356 bytes). Entrega desta branch é Equipe; não equivale a pacote Principal nem a release/teste físico.
+- Auditoria subsequente identificou o próximo hardening pré-registrado em 14G.7: comparar o `SourceId` do descriptor instrumental com `Provenance` da identidade playback no mapa. A CI #3360 não incluiu essa verificação, portanto ela continua pendente.
+- Próxima ação: implementar 14G.7 em `VocalInstrumentalEvidenceGate.cs` + teste de divergência, após este registro. Preservar engines, captura, player, layouts, scheduler, cues e projeção; CanProject permanece false.
