@@ -104,7 +104,8 @@ public static class WhisperXRuntimeAttestationValidator
             throw new DirectoryNotFoundException("WhisperX model directory was not found.");
 
         var root = Path.GetFullPath(directory);
-        var files = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+        EnsureNotReparsePoint(root);
+        var files = EnumerateFilesWithoutLinks(root)
             .Select(path => new
             {
                 FullPath = Path.GetFullPath(path),
