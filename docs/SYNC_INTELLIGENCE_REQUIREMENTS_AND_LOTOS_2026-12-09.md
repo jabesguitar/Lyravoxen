@@ -133,3 +133,9 @@ Correções seguintes: verificar estado terminal 3206/3207; atualizar teste lega
 A próxima sessão deve retomar sem reiniciar, consultando os runs e arquivos desta branch. Lotes seguintes: 06B referência vocal→instrumental; 07B scheduler incremental; 08A Ao Vivo; 08B Próxima/Pedidos; 08C IA geral separada; 09A corpus PT-BR gospel; 09B hardware i5/Xeon; 09C teste palco; 11A integração real do status remoto; 11B sessão/revisão/cancelamento; 11C tutorial estados/recuperação; 11D matriz de paridade. Em cada lote, atualizar Windows/controle remoto/Ajuda conforme aplicável, registrar testes e não usar CI como prova acústica.
 
 O usuário nunca testou o controle remoto: três tentativas anteriores do produto falharam antes de haver teste móvel. Sequência de aceite: Windows funcional primeiro, paridade remota em seguida, teste do usuário no celular por último. Não tocar main, não fazer merge, preservar layouts Original/Equipe, não alterar Android fora do escopo, manter score acústico 92/100 até evidência real.
+
+### Complemento de diagnóstico terminal — #3206 e #3207 (09/12/2026)
+Consulta posterior confirmou ambos como COMPLETED / FAILURE:
+- #3206 / 48231767442 / 07B / SHA b5aec9f01a6dec7bbb6d54f123fb9e047b62d2c8 — erro NETSDK1022: Compile duplicado SingingAlignerBenchmarkGateTests.cs em Lyravoxen.TimelineTests.csproj.
+- #3207 / 48231787808 / 09A / SHA cd73208e202e72e1db789dd29d256306930cbdd0 — mesmo erro NETSDK1022, mesmo arquivo duplicado.
+- Portanto, o mesmo defeito de projeto afeta 07B, 09A e 09B (#3206, #3207, #3208). Corrigir o csproj na base compartilhada de testes e portar a correção a cada branch isolada; remover apenas o Compile explícito redundante e conferir demais itens repetidos. Não classificar esses lotes como concluídos até CI nova SUCCESS.
