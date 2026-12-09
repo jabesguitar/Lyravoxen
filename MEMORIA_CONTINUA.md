@@ -7091,3 +7091,8 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 ## 09/12/2026 — evolução do matcher após #3297
 - 14B.2 primeira CI comprovou localização vocal-subsequence em playback maior e shift global; repetição falhou por descarte de segunda localização no mesmo shift.
 - Matcher alterado para retornar picos locais distintos por shift e calcular margem por posição após colapsar o mesmo offset entre shifts. Commits c359c4f e a2d08d6. Aguardar CI antes de prosseguir.
+
+
+## 09/12/2026 — Resultado parcial #3299
+- Matcher agora aprova subsequência, transposição, repetição ambígua, silêncio e NaN. Falhou apenas teste de timestamps regressivos por expectativa do reason code; fixture é referência regressiva e retorno correto é `reference_timestamps_invalid_or_not_strict`. Ajustar teste exato, manter validador.
+- Ainda faltam limites/cancelamento e terminal CI.
