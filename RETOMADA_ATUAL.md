@@ -4639,3 +4639,21 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Próxima etapa segura após o gate #3351: (a) confirmar compilação e três artefatos; (b) se verde, pré-registrar e construir prova isolada de fonte/captura de playback (sem alterar captura Whisper atual), com testes para início/parada, cancelamento, troca de faixa/sessão, timestamps monotônicos, hash/proveniência, limites e descarte de dados obsoletos; (c) demonstrar que a origem não é um mix inadequado antes de classificá-la como instrumental. Se não houver fonte independente, registrar bloqueio técnico e preservar `CanProject=false`. Não integrar UI/Remote/Player ainda.
 - Proteções mantidas: não tocar `main`, não fazer merge, não alterar branches Principal/Equipe oficiais nem geometria/UI/player/cues/scheduler/Holyrics/engines/offline/sync manual; esta branch de lotes compila variante Equipe e não substitui validação Principal.
 - Percentuais de progresso não atualizados: esta rodada corrigiu compilação e aguarda CI; não existe nova validação acústica real que justifique aumentar percentual funcional.
+
+
+## 09/12/2026 — Gate aprovado 14G.3A: CI #3351 SUCESSO
+
+- Run `#3351` / `48368636674` terminou `COMPLETED / SUCCESS` no SHA de código `3604d81257e15deaaf4fc593a8f48ad5964cfeea`, branch `feature/ai-sync-batch-13c-current-session-guard`.
+- Jobs: `cloud-worker-tests` ID `148534453116` SUCCESS; `build` ID `148536028408` SUCCESS. Nenhuma etapa falhou.
+- Validações Windows concluídas com sucesso: testes transacionais offline; inferência real Qwen3 offline; restore NuGet; setup/toolchain e compilação Rust; `dotnet publish`; verificação dos assets/payload de IA; empacotamento nativo e uBlock Origin Lite com digest/license pin; TimelineTests (incluindo PlaybackChromaFrameSequenceFactoryTests); ZIP portátil; instalador Inno Setup; uploads e etapa `Verify three published release artifacts`.
+- Três artefatos Equipe publicados e verificados:
+  1. Windows x64 — ID `16316202021`, 88.295.052 bytes, SHA-256 do ZIP de artifact `f9096e7cf762d950d7e5587884567beb5921226bd75d4ac08312d25705f0d2e1`.
+  2. Portable ZIP — ID `16316366883`, 88.290.744 bytes, SHA-256 `73591f929b090d970f94204b0cd6b3754a83ad16377be0e9de1afe352a96893b`.
+  3. Installer — ID `16315044584`, 62.739.321 bytes, SHA-256 `4a5677c55e1b68ee5b55f31f74f75fe6b2c3a60562baa2cb1807446441715c50`.
+- Os artefatos expiravam em `2027-03-09T18:00:49Z`. São artefatos de Actions da variante Equipe na branch de lote; não representam publicação de release/tag, validação Principal ou teste acústico em palco.
+- A falha de compilação #3348 foi corrigida por commits `406f81f`, `d0dfad5` e `3604d81`. As CIs intermediárias #3349 e #3350 foram CANCELLED pela concorrência e não contam como validação. #3351 é o gate verde que valida o HEAD de código `3604d81`.
+- Docs de continuidade já receberam checkpoint do diagnóstico e plano no commit documental `d7fe78f248c1c7a022706b7f21bed15a3803615b`; este complemento registra o gate terminal e IDs reais dos três artefatos.
+- Estado funcional 14G.3A: aprovado em compilação/testes estruturais, ainda candidate-only. Não declarar sincronismo instrumental ponta-a-ponta, precisão acústica PT-BR ou projeção automática. A captura atual WASAPI de mix/Whisper não é por si só uma fonte independente de instrumental playback; não alterar captura existente nem criar RecordingId/PlaybackId/SessionId artificial.
+- Próxima ação autorizada: avançar para o sublote técnico seguinte de produtor/captura independente de playback, inicialmente em spike isolado e testes; provar primeiro se a origem contém apenas instrumental sem mic/vocal misturado. Preservar Player/Whisper/AudioMonitor existentes, manter shadow/candidate/CanProject=false, e só integrar mapper/session depois de identidade/hash/duração/mapa/frames reais. Se não houver fonte independente, registrar bloqueio e continuar frentes independentes de teste/corpus/harness em lote único.
+- Concorrência: #3351 concluída; agora é seguro preparar próximo push agrupado após pré-registro. Continua obrigatório usar um push de código por gate; documentação Markdown não aciona o workflow conforme paths-ignore.
+- Percentual funcional não foi aumentado: build verde não mede precisão musical em reprodução real.
