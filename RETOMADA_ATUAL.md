@@ -3626,3 +3626,13 @@ Consultar os novos runs disparados pelos commits listados acima; inspecionar log
 - Os runs #3212 (09B), #3213 (09A), #3214 (07B) ainda estavam em andamento no último snapshot; consultar conclusão. Suas correções de csproj removeram somente a inclusão explícita duplicada do arquivo de teste.
 - Cuidado: workflow usa `concurrency.group: lyravoxen-${{ github.ref }}` com `cancel-in-progress: true`; múltiplos pushes na mesma branch cancelam o run anterior. Evitar empilhar commits durante uma CI ativa; consultar run antes de novo push.
 - Documentação cronológica complementar já registrada em MEMORIA_CONTINUA.md pelo commit `84e94735de5d9fb0ad37a79df35985daf16b8b70`; retomada recebeu checkpoint inicial `ea30152862478ef6070c80519e8d245784996a51` e complemento `4ca02ae579a223d12b3727866092e3815545c607`. Este registro é aditivo.
+
+
+## 09/12/2026 — Correção final da expectativa legado aiopen
+
+- Revisão de #3216/#3217 mostrou que runs executaram SHAs anteriores aos últimos ajustes e ainda falharam pedindo tokens inexistentes `function refreshSyncStatus()` e `await cmd('syncstatus')`. A implementação verdadeira é botão `onclick="act('syncstatus')"`, helper `cmd(c,a,poll)`, chamada a `api(c,a)` e atualização de `remoteSyncState` quando `c==='syncstatus'`.
+- O teste foi ajustado para validar somente o fluxo real acima e o handler `case "syncstatus": return BuildRemoteAiSyncStatusJson();`. Removidas exigências duplicadas/obsoletas de `aiopen` no contexto remoto; o handler `aiopen` da IA geral continua existindo no desktop e não deve ser restaurado na UI móvel.
+- Commit atual 10A: `9635863f99a00a099e289b01511f4cfaca713115`, run #3222 / `48233363776` pendente/queued no primeiro snapshot.
+- Commit atual 10B: `aa5f2182d16c5b06383badd02fea118b544f885e`. No primeiro query de runs o run ainda não estava indexado; conferir Actions/branch head sem enviar outro push prematuramente.
+- Runs anteriores #3211 e #3217 falharam com teste obsoleto; #3215 foi CANCELLED; #3216 também falhou com expectativa obsoleta. Não contam como sucesso.
+- #3212/#3213/#3214 (07B/09A/09B) aguardam estado terminal, com a correção do NETSDK1022 no csproj. Consultar o resultado antes de declarar qualquer lote concluído.
