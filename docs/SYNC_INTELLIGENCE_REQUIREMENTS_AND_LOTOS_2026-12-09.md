@@ -470,3 +470,8 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - `Test cue timeline` SUCCESS; published assets/payload verification SUCCESS; `Verify three published release artifacts` SUCCESS.
 - Artifacts: Windows x64 ID 16290814414 (88,243,475 bytes); portable ZIP ID 16290214633 (88,239,176 bytes); Windows installer ID 16292121517 (62,711,090 bytes). All non-expired.
 - 14B.1 is structurally validated only; musical matching/acoustic transfer still pending.
+
+## 14B.2 — implementação inicial do matcher shadow-only
+- Pré-registro anterior ao código: novo serviço `ArrangementSubsequenceMatcher.cs`, tests e csproj. A entrada é uma sequência temporal cromática já calculada, sem assumir dependência de engine/modelo.
+- Subsequence DTW semi-global: permitir intro/outro no playback, cobrir toda a referência, uma transposição global, path monotônico com limites de custo; resultado candidato com score/margin/offsets/path/reason code.
+- Não tocar serviço de fingerprint atual/cache nem comparer global; não gravar cues. Sintéticos não são aceite acústico.
