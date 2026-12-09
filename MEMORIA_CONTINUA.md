@@ -6039,3 +6039,11 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - Arquivos planejados: atualizar docs/U3_ENGINE_RESOURCE_BUDGET_AUDIT.md e docs/AI_AUTONOMOUS_SYNC_BATCH_ROADMAP.md; registrar em RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md.
 - Cada engine receberá status explícito: documentado, CI, medido ou desconhecido; não inventar RAM/VRAM mínima, pico de memória ou compatibilidade por família CPU. Não alterar DetermineConcurrency, contratos de execução, trust gate, player, cues ou layouts.
 - Critério: catálogo identifica o que já pode ser afirmado e lista lacunas mensuráveis para U3b/U3c/U6. Score musical permanece 92/100.
+
+
+## U3a concluído; U3b pré-registrado (08/12/2026)
+- U3a registrou requisitos documentados e lacunas de Whisper.NET/NoAvx, WhisperX/Wav2Vec2 PT, Turbo-Lyrics/Wav2Vec2 PT, Qwen3 Chat/llama.cpp e parser mVocalToolkit em docs/U3_ENGINE_RESOURCE_BUDGET_AUDIT.md, espelhado nas duas variantes.
+- Não foram inventados limites de RAM/VRAM nem picos de consumo. Qwen3 Chat foi explicitamente separado de ASR/forced alignment; parser mVocalToolkit não foi tratado como engine em execução.
+- U3b planejado para adicionar snapshot de RAM física disponível/total por provider Windows suportado, com estado desconhecido seguro fora do Windows/falha de consulta; manter métricas GC separadas. Integrar snapshot U2b ao staging antes de criar diretório e bloquear apenas volume indisponível/sem espaço livre, sem threshold estimado de espaço por engine.
+- Arquivos planejados U3b: HardwareCapabilityService.cs, AutonomousAlignmentOrchestrator.cs, OfflineTests/Program.cs e docs de continuidade; preservar construtor posicional, não mudar scheduler para valores por modelo ainda, não tocar UI/layout/player/cues/trust gate.
+- Testes: provider Windows no runner, estado unknown em plataforma não suportada/falha simulada, volume ausente/sem espaço e staging que não deve ser criado em falha. Testes de memória não substituem benchmark de engine. Score musical permanece 92/100.
