@@ -6611,3 +6611,18 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Ajustes de teste Playwright encaminhados em ambas as branches: 10A `7821ffe6915bbbb267689993c2ebe949f7dd7d14`; 10B `acf7946f85019cae22eb619485a998d9b72a5b30`. Trocam os dois asserts obsoletos por verificação da aba `remoteSyncState` e de `syncstatus`. O código de produção remoto não foi alterado.
 - #3223 (run 48233370266, SHA aa5f2182) foi CANCELLED após push seguinte na mesma branch; novo 10B #3230 / run 48233708208 disparado/pendente. 10A #3228 / run 48233702702 está em andamento. Não contar os runs cancelados ou anteriores como aprovados.
 - Próxima ação: aguardar #3212/#3213/#3214 até terminal e confirmar os três artefatos; aguardar #3228/#3230; resolver somente falhas reais com log. Não alterar main, Android, layouts, player, fallback, engines ativas ou sincronismo manual. Score acústico permanece 92/100, sem avanço mensurável por CI.
+
+
+## 09/12/2026 — Runs #3212–#3214 concluídos; novos runs finais #3241/#3242
+
+- Confirmados pelo endpoint GitHub Actions:
+  - #3214 / 48232991374 / 07B / SHA c246cd39: COMPLETED / SUCCESS; build Equipe e três artefatos: x64 16250727160, portable 16251306107, installer 16251426363.
+  - #3213 / 48232987023 / 09A / SHA 2430433c: COMPLETED / SUCCESS; artefatos x64 16251486303, portable 16250599852, installer 16250179670.
+  - #3212 / 48232982309 / 09B / SHA 42562d18: COMPLETED / SUCCESS; artefatos x64 16251376047, portable 16251820094, installer 16251006706.
+- A correção do NETSDK1022 consistiu em remover do TimelineTests.csproj a referência explicitamente duplicada a `SingingAlignerBenchmarkGateTests.cs`; a inclusão SDK implícita mantém o arquivo. Os três branches passaram build e Test cue timeline.
+- O teste de paridade remota foi atualizado para refletir o fluxo real da aba móvel Sincronização (`remoteSyncState`, `act('syncstatus')`, `cmd`/API, handler desktop `BuildRemoteAiSyncStatusJson`). Os asserts Playwright não exigem mais aba IA/aiopen. Python assertion string verificada com quoting válido e tokens sem escapes fictícios; duplicação de assertion syncstatus removida.
+- 10A SHA `fe74990ac0f721ffa852b130a01f02d4addbeff5`, run #3241 / 48233967576, status QUEUED no último snapshot.
+- 10B SHA `57e700067d88957a32b50297605c01e8e180feaf`, run #3242 / 48233974402, status QUEUED no último snapshot.
+- Os runs 10A/10B intermediários foram falhas de teste obsoleto/quoting ou CANCELLED por cancel-in-progress; somente #3241/#3242 devem validar os SHAs finais.
+- Sem alterações em produção nesta correção de testes; nenhum merge/main/Android/layout/player/sync manual/fallback. Score acústico 92/100 inalterado; sem evidência acústica real nova.
+- Próxima ação: aguardar #3241/#3242; se verdes, lote seguinte 11A deve conectar produtor real do orquestrador a PublishRemoteAiSyncStatus, manter status de espera até publicação real e acrescentar teste de sessão/revisão/cancelamento e paridade remoto/Ajuda. O telefone exige teste de aceite do usuário.
