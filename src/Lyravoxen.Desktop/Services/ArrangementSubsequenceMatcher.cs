@@ -127,8 +127,8 @@ public static class ArrangementSubsequenceMatcher
             best.Score,
             margin,
             best.Shift,
-            playback[best.Start].TimeSeconds,
-            playback[best.End].TimeSeconds,
+            playback[best.Path[0].PlaybackIndex].TimeSeconds,
+            playback[best.Path[^1].PlaybackIndex].TimeSeconds,
             best.Path);
     }
 
@@ -220,7 +220,13 @@ public static class ArrangementSubsequenceMatcher
             var start = previousStart[end];
             if (start < 0 || start >= end) continue;
             var path = Reconstruct(predecessors, n, end);
-            if (path.Count < options.MinimumPathFrames) continue;
+            if (path.Count < options.MinimumPathFrames ||
+                path.Count == 0 ||
+                path[0].ReferenceIndex != 0 ||
+                path[^1].ReferenceIndex != n - 1)
+                continue;
+            var coveredReferenceFrames = path.Select(point => point.ReferenceIndex).Distinct().Count();
+            if (coveredReferenceFrames != n) continue;
             var candidate = new Candidate(
                 Math.Clamp(score, 0, 1), shift, path[0].PlaybackIndex,
                 path[^1].PlaybackIndex, path.Count, path);
