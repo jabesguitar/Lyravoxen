@@ -3,6 +3,7 @@ using Lyravoxen.Services;
 
 ArrangementCandidateRankerTests.Run();
 ArrangementSubsequenceMatcherTests.Run();
+MusicReferenceProvenanceTests.Run();
 
 static void Check(bool condition, string name)
 {
