@@ -37,7 +37,7 @@ public static class ArrangementCandidateRanker
 
         var ranked = materialized
             .Select(item => new ArrangementCandidateScore(item.CandidateId,
-                LocalAudioFingerprintService.CompareArrangementFeatures(referenceFeatures, item.ArrangementFeatures)))
+                ArrangementFeatureComparer.Compare(referenceFeatures, item.ArrangementFeatures)))
             .OrderByDescending(item => item.Similarity)
             .ThenBy(item => item.CandidateId, StringComparer.Ordinal)
             .ToArray();
