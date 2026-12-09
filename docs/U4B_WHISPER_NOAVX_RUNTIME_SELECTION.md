@@ -75,3 +75,13 @@ A implementação atual não deve adicionar CUDA/Vulkan/OpenVINO nem mudar o run
 ## 8. Correção de status (08/12/2026)
 
 Na branch Equipe, o run #3089 terminou COMPLETED/SUCCESS e gerou os três artefatos listados na seção 6. A Principal permanece em validação no run #3093; a seção 7 contém seu estado mais recente e deve ser atualizada após o resultado terminal.
+## 8. Resultado terminal da Principal — U4b validado nas duas variantes
+
+Run #3093, ID `48191338745`, SHA `9f0f5a6b7571cdab4eb5932d73ee3324cbb29c77`: COMPLETED/SUCCESS. Jobs `cloud-worker-tests` e `build`: SUCCESS.
+
+Artefatos Principal, não expirados:
+- x64 ID `16230543853`, 88,148,061 bytes, SHA-256 `ec1a7da715611a5a75aebd97e122f0cbe779c3be853136ae70145a68d51078af`.
+- portable ID `16230244327`, 88,145,117 bytes, SHA-256 `2adc8c33993934b46b9f92b509be3d768d8820a410c1db17e0161a4aad2d3a36`.
+- instalador ID `16232655470`, 62,647,468 bytes, SHA-256 `49c7d9781eeff345d8d063ace80ca45aa04d95e16ccbe5d51322f5a8e3833e2f`.
+
+U4b agora está validado por CI nas duas variantes: Principal #3093 e Equipe #3089. Não houve alteração nos layouts. A compatibilidade física com cada geração antiga de Intel i5/Xeon ainda requer teste em hardware real, sobretudo ausência de F16C/AVX. Score de sincronismo musical permanece 92/100.
