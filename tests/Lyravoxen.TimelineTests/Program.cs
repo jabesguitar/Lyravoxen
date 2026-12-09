@@ -3,6 +3,7 @@ using Lyravoxen.Services;
 
 ArrangementCandidateRankerTests.Run();
 RemoteAiSyncStatusContractTests.Run();
+HardwareCapabilityServiceTests.Run();
 
 static void Check(bool condition, string name)
 {
