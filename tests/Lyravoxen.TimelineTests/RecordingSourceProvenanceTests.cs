@@ -76,6 +76,23 @@ internal static class RecordingSourceProvenanceTests
               invalidTarget.ReasonCode == "recording_target_role_invalid",
             "14G.3C rejeita role de destino inválida");
 
+        var vocalStem = new RecordingAudioSourceDescriptor(
+            RecordingAudioSourceKind.VocalReferenceStemFile,
+            "synthetic-vocal-reference",
+            "synthetic fixture only; explicit vocal-only confirmation",
+            false);
+        var vocalValidation = RecordingSourceProvenance.Validate(
+            vocalStem, VocalToInstrumentalRecordingRole.VocalReference);
+        Check(vocalValidation.IsValid && !vocalValidation.CanBeInstrumentalPlayback &&
+              vocalValidation.ReasonCode == "vocal_reference_stem_source_valid",
+            "14G.8 aceita vocal stem explicitamente identificado como referência vocal");
+        Check(!RecordingSourceProvenance.Validate(
+                unknown, VocalToInstrumentalRecordingRole.VocalReference).IsValid,
+            "14G.8 rejeita origem desconhecida como referência vocal");
+        Check(!RecordingSourceProvenance.Validate(
+                syntheticStem, VocalToInstrumentalRecordingRole.VocalReference).IsValid,
+            "14G.8 rejeita stem instrumental apresentado como referência vocal");
+
         Check(!RecordingSourceProvenance.Validate(
                 null, VocalToInstrumentalRecordingRole.InstrumentalPlayback).IsValid,
             "14G.3C rejeita descriptor ausente");

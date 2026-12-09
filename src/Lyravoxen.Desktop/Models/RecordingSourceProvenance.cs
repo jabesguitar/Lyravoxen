@@ -10,7 +10,8 @@ public enum RecordingAudioSourceKind
     Unknown = 0,
     SystemPlaybackMix = 1,
     InstrumentalStemFile = 2,
-    DedicatedInstrumentalCapture = 3
+    DedicatedInstrumentalCapture = 3,
+    VocalReferenceStemFile = 4
 }
 
 public sealed record RecordingAudioSourceDescriptor(
@@ -43,7 +44,11 @@ public static class RecordingSourceProvenance
         {
             if (source.Kind == RecordingAudioSourceKind.SystemPlaybackMix)
                 return Invalid("system_playback_mix_not_vocal_reference");
-            return new RecordingAudioSourceValidation(true, false, "recording_source_valid");
+            if (source.Kind == RecordingAudioSourceKind.Unknown)
+                return Invalid("recording_source_unknown");
+            if (source.Kind != RecordingAudioSourceKind.VocalReferenceStemFile)
+                return Invalid("recording_source_kind_not_vocal_reference");
+            return new RecordingAudioSourceValidation(true, false, "vocal_reference_stem_source_valid");
         }
 
         if (targetRole != VocalToInstrumentalRecordingRole.InstrumentalPlayback)

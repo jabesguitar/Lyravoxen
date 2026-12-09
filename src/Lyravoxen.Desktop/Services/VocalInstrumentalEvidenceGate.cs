@@ -22,7 +22,8 @@ public static class VocalInstrumentalEvidenceGate
         RecordingAudioSourceDescriptor? playbackSource,
         VocalToInstrumentalOccurrenceAssociator.FrameSequence? vocalSequence,
         VocalToInstrumentalOccurrenceAssociator.FrameSequence? playbackSequence,
-        ArrangementSubsequenceMatcher.Result? match)
+        ArrangementSubsequenceMatcher.Result? match,
+        RecordingAudioSourceDescriptor? vocalSource = null)
     {
         var source = RecordingSourceProvenance.Validate(
             playbackSource, VocalToInstrumentalRecordingRole.InstrumentalPlayback);
@@ -37,6 +38,13 @@ public static class VocalInstrumentalEvidenceGate
         if (string.IsNullOrWhiteSpace(sourceId) ||
             !string.Equals(map.PlaybackRecording.Provenance, sourceId, StringComparison.Ordinal))
             return Block("playback_source_provenance_mismatch");
+
+        var vocalSourceValidation = RecordingSourceProvenance.Validate(
+            vocalSource, VocalToInstrumentalRecordingRole.VocalReference);
+        if (!vocalSourceValidation.IsValid)
+            return Block("vocal_source_" + vocalSourceValidation.ReasonCode);
+        if (!string.Equals(map.VocalRecording.Provenance, vocalSource?.SourceId, StringComparison.Ordinal))
+            return Block("vocal_source_provenance_mismatch");
 
         if (vocalSequence is null || playbackSequence is null)
             return Block("frame_sequences_missing");

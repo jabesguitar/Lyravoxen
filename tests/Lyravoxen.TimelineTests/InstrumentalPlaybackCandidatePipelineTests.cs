@@ -116,7 +116,7 @@ internal static class InstrumentalPlaybackCandidatePipelineTests
                 .ToArray());
 
         var result = VocalInstrumentalEvidenceGate.Evaluate(
-            map, InstrumentalSource(), vocalSequence, playbackSequence, match);
+            map, InstrumentalSource(), vocalSequence, playbackSequence, match, VocalSource());
         Check(VocalToInstrumentalMapValidator.Validate(map).IsValid &&
               result.IsCandidate && result.Status == "NeedsReview" &&
               result.ReasonCode == "independent_vocal_instrumental_evidence_candidate" &&
@@ -160,7 +160,7 @@ internal static class InstrumentalPlaybackCandidatePipelineTests
         });
         var gate = VocalInstrumentalEvidenceGate.Evaluate(
             map, InstrumentalSource(), Sequence(vocal, vocalFrames),
-            Sequence(playback, playbackFrames), matcherResult);
+            Sequence(playback, playbackFrames), matcherResult, VocalSource());
         Check(gate.IsCandidate && gate.Association?.IsAssociated == true &&
               gate.Association.ReferenceFrameIndices.Count >= referencePitches.Length &&
               gate.Association.PlaybackFrameIndices[0] == 4 &&
@@ -189,21 +189,21 @@ internal static class InstrumentalPlaybackCandidatePipelineTests
         var sameId = VocalInstrumentalEvidenceGate.Evaluate(
             CreateMap(vocal, playback, new[] { MappedSegment(39, 49, 29, 39, "chorus-01") }),
             InstrumentalSource(), vocalSequence,
-            playbackSequence with { RecordingId = vocal.RecordingId }, matched);
+            playbackSequence with { RecordingId = vocal.RecordingId }, matched, VocalSource());
         Check(!sameId.IsCandidate && sameId.ReasonCode == "recording_ids_not_independent",
             "14G.6 abstém quando as duas sequências compartilham RecordingId");
 
         var sameHash = VocalInstrumentalEvidenceGate.Evaluate(
             CreateMap(vocal, playback, new[] { MappedSegment(39, 49, 29, 39, "chorus-01") }),
             InstrumentalSource(), vocalSequence,
-            playbackSequence with { AudioSha256 = vocal.AudioSha256 }, matched);
+            playbackSequence with { AudioSha256 = vocal.AudioSha256 }, matched, VocalSource());
         Check(!sameHash.IsCandidate && sameHash.ReasonCode == "recording_hashes_not_independent",
             "14G.6 abstém quando as duas sequências compartilham SHA-256");
 
         var mismatchedProvenance = VocalInstrumentalEvidenceGate.Evaluate(
             CreateMap(vocal, playback, new[] { MappedSegment(39, 49, 29, 39, "chorus-01") }),
             InstrumentalSource() with { SourceId = "different-instrumental-source" },
-            vocalSequence, playbackSequence, matched);
+            vocalSequence, playbackSequence, matched, VocalSource());
         Check(!mismatchedProvenance.IsCandidate &&
               mismatchedProvenance.ReasonCode == "playback_source_provenance_mismatch" &&
               !mismatchedProvenance.CanProject,
@@ -229,7 +229,7 @@ internal static class InstrumentalPlaybackCandidatePipelineTests
             MappedSegment(45, 49, 35, 39, "chorus-01")
         });
         var gap = VocalInstrumentalEvidenceGate.Evaluate(
-            gapMap, InstrumentalSource(), vocalSequence, playbackSequence, matched);
+            gapMap, InstrumentalSource(), vocalSequence, playbackSequence, matched, VocalSource());
         Check(!gap.IsCandidate &&
               gap.ReasonCode == "occurrence_path_crosses_gap_or_unmapped_segment" &&
               !gap.CanProject,
@@ -249,7 +249,7 @@ internal static class InstrumentalPlaybackCandidatePipelineTests
         var occurrencePlayback = Sequence(playback, CreateFrames(
             new[] { 30d, 31d, 33d, 34d, 35d, 36d, 37d, 38d }, pitches));
         var crossing = VocalInstrumentalEvidenceGate.Evaluate(
-            occurrenceMap, InstrumentalSource(), occurrenceVocal, occurrencePlayback, matched);
+            occurrenceMap, InstrumentalSource(), occurrenceVocal, occurrencePlayback, matched, VocalSource());
         Check(!crossing.IsCandidate &&
               crossing.ReasonCode == "occurrence_path_crosses_musical_occurrence",
             "14G.6 rejeita path que atravessa duas ocorrências musicais");
@@ -257,7 +257,7 @@ internal static class InstrumentalPlaybackCandidatePipelineTests
         var loopback = VocalInstrumentalEvidenceGate.Evaluate(
             CreateMap(vocal, playback, new[] { MappedSegment(39, 49, 29, 39, "chorus-01") }),
             InstrumentalSource() with { Kind = RecordingAudioSourceKind.SystemPlaybackMix },
-            vocalSequence, playbackSequence, matched);
+            vocalSequence, playbackSequence, matched, VocalSource());
         Check(!loopback.IsCandidate && loopback.ReasonCode.Contains("system_playback_mix"),
             "14G.6 mantém loopback mix fora da evidência instrumental independente");
     }
@@ -268,7 +268,11 @@ internal static class InstrumentalPlaybackCandidatePipelineTests
 
     private static VocalToInstrumentalRecordingIdentity VocalRecording() =>
         new("synthetic-vocal-recording", VocalToInstrumentalRecordingRole.VocalReference,
-            new string('a', 64), 180, "synthetic vocal reference", "synthetic fixture only");
+            new string('a', 64), 180, "synthetic vocal reference", "synthetic-vocal-source");
+
+    private static RecordingAudioSourceDescriptor VocalSource() =>
+        new(RecordingAudioSourceKind.VocalReferenceStemFile,
+            "synthetic-vocal-source", "synthetic fixture only; independent vocal reference stem", false);
 
     private static VocalToInstrumentalRecordingIdentity PlaybackRecording() =>
         new("synthetic-instrumental-recording", VocalToInstrumentalRecordingRole.InstrumentalPlayback,

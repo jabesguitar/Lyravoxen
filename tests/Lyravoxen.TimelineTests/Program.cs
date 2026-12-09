@@ -7,7 +7,8 @@ VocalPlaybackWordOnsetMapperTests.Run();
 PlaybackChromaFrameSequenceFactoryTests.Run(); // 14G.3A/14G.3B candidate-only factory gates.
 RecordingSourceProvenanceTests.Run(); // 14G.3C fail-closed source classification.
 InstrumentalFileCandidateServiceTests.Run(); // 14G.3D explicit independent local instrumental candidate.
-InstrumentalPlaybackCandidatePipelineTests.Run(); // 14G.3E/3F/3G candidate-only evidence gates.
+InstrumentalPlaybackCandidatePipelineTests.Run(); // 14G.3E/3F/3G and 14G.4-14G.7 evidence gates.
+VocalReferenceCandidatePipelineTests.Run(); // 14G.8/14G.9 vocal-reference candidate and paired-source gates.
 AiSyncIncrementalSessionContractTests.Run();
 AiSyncCandidateStatusAdapterTests.Run();
 
