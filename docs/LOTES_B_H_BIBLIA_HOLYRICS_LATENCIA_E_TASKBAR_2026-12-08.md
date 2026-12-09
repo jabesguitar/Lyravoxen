@@ -135,3 +135,21 @@ Diagnóstico estático avançado concluído. Nenhuma alteração funcional dos l
 - Equipe artefatos não expirados: x64 16231889091, 88,174,894 bytes, SHA-256 73a686edfc75fab0ed1dabc045840138884ad22a6c44ba9249c693f245aab2b8; portable 16231014823, 88,172,029 bytes, SHA-256 5feaedda167390fc9b353758e830a2adf139e9bcd188ba470ca065dda2c4ebf6; installer 16234030381, 62,660,930 bytes, SHA-256 3719377a60dc0407752f4ef42f3cdc5fbeefd0324eba006e6ebd7fb992688353.
 - CI validou Help coverage, lint C#, testes offline, Qwen3 offline, AI parity, assets/worker, WhisperX evaluator, Worker Playwright (formulário e remoto móvel), build Windows, verificação uBlock/GPL, timeline e pacote/instalador.
 - Limitação: não houve teste físico Holyrics + duas telas. A alteração elimina o re-foco do Lyravoxen, mas não prova que ShowVerse não ative a janela rápida do próprio Holyrics. B2 (latência HTTP/Win32) e H2/H3 (HWND/tela externa) continuam pendentes. Score musical continua 92/100.
+## B2 — fast path sem apresentação rápida e telemetria pré-registrados (09/12/2026)
+
+### Mudança planejada
+- Adicionar medição monotônica por fase em ShowBibleVerseAsync: espera do gate, consulta inicial, CloseCurrentQuickPresentation, enumeração/WM_CLOSE, espera de drenagem, verificação residual e ShowVerse. Registrar somente milissegundos/contagens/status; nunca token, URL com token nem conteúdo da Bíblia.
+- Se GetCurrentQuickPresentation responder sucesso indicando `data` vazio e `NativeWindows.CountQuickPresentationWindows()` for zero, encerrar limpeza imediatamente: não chamar CloseCurrentQuickPresentation, não aguardar os 140 ms e não repetir a consulta GET.
+- Se a API indicar apresentação ativa ou se existirem janelas nativas, manter o caminho completo de encerramento e confirmação, inclusive fallback de token sem permissão e erro se restarem janelas após o limite de segurança.
+- Não reduzir ainda a espera do caminho em que há janela ativa; os 140 ms só podem ser removidos do caso comprovadamente vazio. Não alterar ShowVerse, `quick_presentation=true`, versão bíblica ou estado da interface.
+- Criar testes de política pura para `apiEmpty && nativeCount==0` (fast path), API ativa, janela nativa residual, API sem permissão e estado inválido; verificar contagem de round-trips/delays em um executor testável ou abstração dedicada.
+
+### Telemetria
+- Medir `gate_wait_ms`, `api_probe_ms`, `api_close_ms`, `native_close_ms`, `native_drain_wait_ms`, `api_verify_ms`, `show_verse_ms`, `total_ms`; contagem de `WM_CLOSE`, número de janelas antes/depois, se a API estava autorizada e caminho escolhido.
+- Não incluir token, host completo, URL, referência de versículo nem conteúdo bíblico em logs.
+
+### Limites e aceite
+- Uma consulta API + uma enumeração Win32 no caso sem quick presentation; zero delay fixo e nenhuma segunda consulta nesse fast path.
+- Caso ativo preserva a limpeza existente e não permite sobreposição/acúmulo de janelas.
+- Build/Worker SUCCESS em ambas as variantes; teste físico deve comparar pelo menos 20 trocas de versículo com a versão anterior, observando latência mediana/P95, janelas rápidas e taskbar.
+- Não declarar bug resolvido apenas com CI: a confirmação de latência e taskbar depende de Holyrics em execução e dois monitores.
