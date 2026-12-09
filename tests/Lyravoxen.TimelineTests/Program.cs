@@ -63,6 +63,18 @@ var repeatedChorus = vocalMapBundle with
 Check(VocalToInstrumentalMapValidator.Validate(repeatedChorus).IsValid,
     "14B.1 mantém IDs diferentes para ocorrências repetidas do refrão");
 
+var identityTransitionOverlap = vocalMapBundle with
+{
+    Segments = new[]
+    {
+        new VocalToInstrumentalMapSegment(38, 50, 28, 40, "chorus", "chorus-01", "lead", true, null),
+        new VocalToInstrumentalMapSegment(50, 62, 40, 52, "chorus", "chorus-02", "lead", true, null)
+    }
+};
+Check(!VocalToInstrumentalMapValidator.Validate(identityTransitionOverlap).IsValid &&
+      VocalToInstrumentalMapValidator.Validate(identityTransitionOverlap).Issues.Contains("segment_identity_transition_not_separated"),
+    "14B.1 rejeita transição de ocorrência sem gap entre identidades");
+
 var vocalRegression = vocalMapBundle with
 {
     Anchors = new[] { Pair("v1", 40, "p1", 30), Pair("v2", 35, "p2", 40) }
