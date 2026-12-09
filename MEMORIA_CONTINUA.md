@@ -7406,3 +7406,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - 14D mapper preparado em staging: vocal word onsets interpolados para playback com path DTW e mapa occurrence-aware; identidade/hash/âncoras/ocorrência validados; abstenção fora do path; sem publicação ao scheduler.
 - 14F state contract preparado em staging: estados do pipeline, revisão, cancelamento, progresso por unidades concluídas com denominador estável, playback antecipado e publicação apenas de blocos validados para faixa/revisão atuais.
 - Próximo passo: promover o conjunto 14D+14F para a branch ativa em um único push após a CI #3313 verde; CI seguinte deve validar os dois contratos e o build. 14G permanece pendente dos gates e da integração seletiva Principal/Equipe.
+
+
+## 09/12/2026 — Acompanhamento da CI 14D/14F e auditoria preparatória 14G
+- A promoção dos contratos 14D+14F para a branch ativa gerou CI #3314 / run `48350285134` no SHA `774e5d3b9ef792e5a188b1eb408894b57b19c40b`; um teste adicional de revisão obsoleta entrou logo depois no SHA `355df4afc6f3a3e35e684218b39c6bbac1407524`, e a política `cancel-in-progress` cancelou #3314. Não contar #3314 como validação.
+- CI vigente: #3315 / run `48350332631` / SHA `355df4afc6f3a3e35e684218b39c6bbac1407524`, em andamento no último acompanhamento. Não enviar mais código até conclusão.
+- Auditoria preparatória 14G: `MainWindow.AiPreparationIntegration.cs` prepara/leva letras ao fluxo existente, mas mapeia `AiPreparationStage.Ready` para `awaiting_validation` e `CanProject=false`; isso é correto e deve continuar. Não confundir “letra encontrada/pronta” com sincronismo acústico validado.
+- `MainWindow.Remote.cs` publica `RemoteAiSyncStatusSnapshot` e a rota `syncstatus` no controle remoto. A integração 14G deverá receber estado/progresso do novo pipeline 14F, preservar `CanProject=false` até validação explícita e nunca usar o status antigo de preparação de letras como evidência de sincronismo.
+- `MainWindow.AiStudioWorkspace.cs` contém o workspace atual “Assistente IA” e o painel musical. A integração futura deve ser aditiva nesse workspace e no controle remoto, preservando o layout azul da variante Equipe e a variante Principal separada; não redesenhar abas nem substituir a preparação de letras atual.
