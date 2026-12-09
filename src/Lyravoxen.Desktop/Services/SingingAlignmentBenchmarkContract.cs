@@ -1,7 +1,3 @@
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
-
 namespace Lyravoxen.Services;
 
 /// <summary>
@@ -70,8 +66,8 @@ public static class SingingAlignmentBenchmarkContract
     public static Validation ValidateProfile(EngineProfile? profile)
     {
         if (profile is null) return Invalid("engine_profile_missing");
-        if (Blank(profile.EngineId) || Blank(profile.ModelId) || Blank(profile.ModelRevision) ||
-            Blank(profile.RuntimeId) || Blank(profile.LicenseId))
+        if (Blank(profile.EngineId) || Blank(profile.ModelId) || !IsImmutableRevision(profile.ModelRevision) ||
+            Blank(profile.RuntimeId) || Blank(profile.LicenseId) || !Enum.IsDefined(profile.Kind))
             return Invalid("engine_identity_or_runtime_missing");
         if (!IsSha256(profile.ModelSha256)) return Invalid("model_sha256_invalid");
         if (!profile.LicenseVerified) return Invalid("model_license_not_verified");
@@ -123,7 +119,8 @@ public static class SingingAlignmentBenchmarkContract
         var validation = ValidateCandidate(candidate);
         if (!validation.IsValid || groundTruth.Any(word => word is null ||
             Blank(word.Token) || !double.IsFinite(word.OnsetSeconds) ||
-            word.OnsetSeconds < 0 || word.OnsetSeconds >= candidate.DurationSeconds))
+            word.OnsetSeconds < 0 || word.OnsetSeconds >= candidate.DurationSeconds) ||
+            groundTruth.Zip(groundTruth.Skip(1), (left, right) => right.OnsetSeconds >= left.OnsetSeconds).Any(valid => !valid))
             return EmptyMetrics(groundTruth.Count, 0, groundTruth.Count);
 
         if (candidate.Abstained)
@@ -161,13 +158,22 @@ public static class SingingAlignmentBenchmarkContract
             totalExpected == 0 ? null : (double)aligned / totalExpected,
             totalPredicted == 0 ? null : (double)extra / totalPredicted,
             totalExpected == 0 ? null : (double)missed / totalExpected,
-            Percentile(orderedErrors, 0.50),
+            Median(orderedErrors),
             Percentile(orderedErrors, 0.95),
             orderedErrors.Length == 0 ? null : orderedErrors[^1]);
     }
 
     private static Metrics EmptyMetrics(int expected, int aligned, int missed) =>
         new(expected, aligned, missed, 0, null, null, null, null, null, null);
+
+    private static double? Median(IReadOnlyList<double> sorted)
+    {
+        if (sorted.Count == 0) return null;
+        var middle = sorted.Count / 2;
+        return sorted.Count % 2 == 0
+            ? (sorted[middle - 1] + sorted[middle]) / 2d
+            : sorted[middle];
+    }
 
     private static double? Percentile(IReadOnlyList<double> sorted, double percentile)
     {
@@ -181,6 +187,9 @@ public static class SingingAlignmentBenchmarkContract
 
     private static bool ConfidenceValid(double? value) =>
         value is null || (double.IsFinite(value.Value) && value.Value is >= 0 and <= 1);
+
+    private static bool IsImmutableRevision(string? value) =>
+        value is { Length: 40 or 64 } && value.All(Uri.IsHexDigit);
 
     private static bool IsSha256(string? value) =>
         value is { Length: 64 } && value.All(Uri.IsHexDigit);
