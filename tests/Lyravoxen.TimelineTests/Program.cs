@@ -2,6 +2,157 @@ using Lyravoxen.Models;
 using Lyravoxen.Services;
 
 ArrangementCandidateRankerTests.Run();
+
+var vocalMapVocal = new VocalToInstrumentalRecordingIdentity(
+    "vocal-reference-01", VocalToInstrumentalRecordingRole.VocalReference,
+    new string('a', 64), 180, "authorized vocal reference", "session-2026-12-09");
+var vocalMapPlayback = new VocalToInstrumentalRecordingIdentity(
+    "instrumental-playback-01", VocalToInstrumentalRecordingRole.InstrumentalPlayback,
+    new string('b', 64), 172, "target instrumental playback", "session-2026-12-09");
+MusicalAnchor VocalAnchor(string id, double time, string occurrence = "chorus-01", string section = "chorus") =>
+    new(id, time, section, occurrence, "lead", "bar-downbeat");
+MusicalAnchor PlaybackAnchor(string id, double time, string occurrence = "chorus-01", string section = "chorus") =>
+    new(id, time, section, occurrence, "lead", "bar-downbeat");
+AnchorCorrespondence Pair(string vId, double vTime, string pId, double pTime,
+    string occurrence = "chorus-01", string section = "chorus") =>
+    new(VocalAnchor(vId, vTime, occurrence, section), PlaybackAnchor(pId, pTime, occurrence, section),
+        "manual-audited-anchor", "evidence-set-01");
+var vocalMapBundle = new VocalToInstrumentalMapBundle(
+    1, vocalMapVocal, vocalMapPlayback,
+    new[] { Pair("v1", 40, "p1", 30), Pair("v2", 50, "p2", 40), Pair("v3", 60, "p3", 50) },
+    new[]
+    {
+        new VocalToInstrumentalMapSegment(38, 45, 28, 35, "chorus", "chorus-01", "lead", true, null),
+        new VocalToInstrumentalMapSegment(45, 48, 35, 38, "chorus", "chorus-01", "lead", false, "instrumental fill not matched"),
+        new VocalToInstrumentalMapSegment(48, 65, 38, 55, "chorus", "chorus-01", "lead", true, null)
+    },
+    "evidence-set-01");
+Check(VocalToInstrumentalMapValidator.Validate(vocalMapBundle).IsValid,
+    "14B.1 aceita mapa vocal/playback monotônico com lacuna explícita");
+Check(VocalToInstrumentalMapValidator.Validate(vocalMapBundle).ReasonCode == "map_structure_valid",
+    "14B.1 retorna reason code estável para contrato estrutural válido");
+
+var introAndOutroDifferent = vocalMapBundle with
+{
+    Segments = new[]
+    {
+        new VocalToInstrumentalMapSegment(12, 18, 30, 36, "verse", "verse-01", "lead", false, "playback intro differs"),
+        new VocalToInstrumentalMapSegment(38, 45, 50, 57, "chorus", "chorus-01", "lead", true, null),
+        new VocalToInstrumentalMapSegment(45, 48, 57, 60, "chorus", "chorus-01", "lead", false, "instrumental fill not matched"),
+        new VocalToInstrumentalMapSegment(48, 65, 60, 77, "chorus", "chorus-01", "lead", true, null),
+        new VocalToInstrumentalMapSegment(165, 175, 155, 165, "outro", "outro-01", "lead", false, "vocal outro absent from playback")
+    }
+};
+Check(VocalToInstrumentalMapValidator.Validate(introAndOutroDifferent).IsValid,
+    "14B.1 representa intro e outro diferentes com gaps, sem escala linear por duração");
+
+var repeatedChorus = vocalMapBundle with
+{
+    Anchors = new[]
+    {
+        Pair("c1-v", 40, "c1-p", 30, "chorus-01"),
+        Pair("c2-v", 50, "c2-p", 40, "chorus-01"),
+        Pair("c3-v", 130, "c3-p", 110, "chorus-02", "chorus")
+    },
+    Segments = new[]
+    {
+        new VocalToInstrumentalMapSegment(38, 65, 28, 55, "chorus", "chorus-01", "lead", true, null),
+        new VocalToInstrumentalMapSegment(128, 150, 108, 130, "chorus", "chorus-02", "lead", true, null)
+    }
+};
+Check(VocalToInstrumentalMapValidator.Validate(repeatedChorus).IsValid,
+    "14B.1 mantém IDs diferentes para ocorrências repetidas do refrão");
+
+var vocalRegression = vocalMapBundle with
+{
+    Anchors = new[] { Pair("v1", 40, "p1", 30), Pair("v2", 35, "p2", 40) }
+};
+Check(!VocalToInstrumentalMapValidator.Validate(vocalRegression).IsValid &&
+      VocalToInstrumentalMapValidator.Validate(vocalRegression).Issues.Contains("vocal_anchor_order_not_strict"),
+    "14B.1 rejeita regressão temporal no eixo vocal");
+
+var playbackRegression = vocalMapBundle with
+{
+    Anchors = new[] { Pair("v1", 40, "p1", 30), Pair("v2", 50, "p2", 25) }
+};
+Check(!VocalToInstrumentalMapValidator.Validate(playbackRegression).IsValid &&
+      VocalToInstrumentalMapValidator.Validate(playbackRegression).Issues.Contains("playback_anchor_order_not_strict"),
+    "14B.1 rejeita regressão temporal no eixo playback");
+
+var playbackSegmentOverlap = vocalMapBundle with
+{
+    Segments = new[]
+    {
+        new VocalToInstrumentalMapSegment(10, 20, 10, 20, "verse", "verse-01", "lead", true, null),
+        new VocalToInstrumentalMapSegment(20, 30, 19, 29, "verse", "verse-01", "lead", true, null)
+    }
+};
+Check(!VocalToInstrumentalMapValidator.Validate(playbackSegmentOverlap).IsValid &&
+      VocalToInstrumentalMapValidator.Validate(playbackSegmentOverlap).Issues.Contains("playback_segments_overlap_or_regress"),
+    "14B.1 rejeita segmentos playback sobrepostos ou em regressão");
+
+var invalidVocalHash = vocalMapBundle with
+{
+    VocalRecording = vocalMapVocal with { AudioSha256 = "not-a-sha256" }
+};
+Check(!VocalToInstrumentalMapValidator.Validate(invalidVocalHash).IsValid &&
+      VocalToInstrumentalMapValidator.Validate(invalidVocalHash).Issues.Contains("vocal_recording_hash_invalid"),
+    "14B.1 rejeita hash inválido da gravação vocal");
+
+var sameRecording = vocalMapBundle with
+{
+    PlaybackRecording = vocalMapPlayback with
+    {
+        RecordingId = vocalMapVocal.RecordingId,
+        AudioSha256 = vocalMapVocal.AudioSha256
+    }
+};
+Check(!VocalToInstrumentalMapValidator.Validate(sameRecording).IsValid &&
+      VocalToInstrumentalMapValidator.Validate(sameRecording).Issues.Contains("recording_identity_not_independent") &&
+      VocalToInstrumentalMapValidator.Validate(sameRecording).Issues.Contains("recording_audio_identity_not_independent"),
+    "14B.1 exige gravações vocal e playback independentes");
+
+var anchorOutOfBounds = vocalMapBundle with
+{
+    Anchors = new[] { Pair("v1", 40, "p1", 30), Pair("v2", 175, "p2", 40) }
+};
+Check(!VocalToInstrumentalMapValidator.Validate(anchorOutOfBounds).IsValid &&
+      VocalToInstrumentalMapValidator.Validate(anchorOutOfBounds).Issues.Contains("vocal_anchor_time_out_of_bounds"),
+    "14B.1 rejeita âncora além da duração da gravação correspondente");
+
+var crossOccurrence = vocalMapBundle with
+{
+    Anchors = new[]
+    {
+        Pair("v1", 40, "p1", 30, "chorus-01"),
+        Pair("v2", 50, "p2", 40, "chorus-02")
+    }
+};
+Check(!VocalToInstrumentalMapValidator.Validate(crossOccurrence).IsValid &&
+      VocalToInstrumentalMapValidator.Validate(crossOccurrence).Issues.Contains("anchor_musical_identity_mismatch"),
+    "14B.1 rejeita pareamento entre ocorrências musicais distintas");
+
+var unexplainedGap = vocalMapBundle with
+{
+    Segments = new[]
+    {
+        new VocalToInstrumentalMapSegment(38, 45, 28, 35, "chorus", "chorus-01", "lead", true, null),
+        new VocalToInstrumentalMapSegment(45, 48, 35, 38, "chorus", "chorus-01", "lead", false, null)
+    }
+};
+Check(!VocalToInstrumentalMapValidator.Validate(unexplainedGap).IsValid &&
+      VocalToInstrumentalMapValidator.Validate(unexplainedGap).Issues.Contains("unmatched_segment_reason_missing"),
+    "14B.1 exige motivo explícito para lacuna não mapeada");
+
+var missingAnchors = vocalMapBundle with { Anchors = Array.Empty<AnchorCorrespondence>() };
+Check(!VocalToInstrumentalMapValidator.Validate(missingAnchors).IsValid &&
+      VocalToInstrumentalMapValidator.Validate(missingAnchors).Issues.Contains("insufficient_anchor_correspondences"),
+    "14B.1 abstém quando faltam âncoras correspondentes");
+
+Check(VocalToInstrumentalMapValidator.Validate(null).Status == VocalToInstrumentalMapStatus.Abstain &&
+      VocalToInstrumentalMapValidator.Validate(null).ReasonCode == "map_missing",
+    "14B.1 usa abstenção quando não existe mapa");
+
 RemoteAiSyncStatusContractTests.Run();
 HardwareCapabilityServiceTests.Run();
 
