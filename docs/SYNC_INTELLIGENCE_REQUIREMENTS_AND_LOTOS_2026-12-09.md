@@ -707,3 +707,33 @@ Ao receber “execute”, “continue”, “envie os lotes”, “avance” ou 
 - Estratégia GitHub: workflow windows-build.yml usa concurrency group lyravoxen-${{ github.ref }} com cancel-in-progress=true; paths-ignore ignora Markdown. Fazer pré-registro documental antes; agrupar todas as alterações de código/testes num único commit/push para uma CI única.
 - Critério de aceite: contratos fail-closed, split sem group leakage, testes determinísticos cobrindo casos válidos/inválidos, build e TimelineTests verdes. Não alegar sincronismo real; Principal permanece pendente porque branch atual compila Equipe.
 - Estado: PRÉ-REGISTRADO; implementação ainda não executada nesta anotação.
+
+
+## 09/12/2026 — Pré-registro sequencial solicitado: 14B.4A → 14E.0 → 14B.4B
+
+### Ordem de execução aprovada pelo usuário
+Executar os três lotes nesta ordem, sem solicitar confirmação intermediária. Após estes, a próxima sequência solicitada é 14C → 14D → 14F → 14G. A ordem não autoriza ignorar gates de dependência, CI, regressão ou licenças.
+
+### 14B.4A — protocolo de avaliação e holdout sem leakage
+- Criar contrato versionado de unidades de avaliação: recording/take, recording group, composição, arranjo e derivação/parent recording.
+- Split determinístico por recording group inteiro, com proporções configuráveis e seed explícita; nenhuma composição/take correlacionado pode atravessar treino/calibração/holdout quando compartilhar group lineage.
+- Validador fail-closed para IDs ausentes/duplicados, grupo/linhagem inconsistente, split inválido e vazamento entre partições.
+- Contrato de métricas para mediana, P95, máximo, drift, coverage, abstention, FPR e FNR; sem preencher valores sem execução em corpus com ground truth.
+- Testes sintéticos só verificam determinismo, integridade e vazamento estrutural.
+
+### 14E.0 — manifesto de corpus autorizado
+- Esquema versionado para identidade da obra, versão de arranjo, recording/take, recording group, papel vocal/playback, SHA-256, duração/formato, source URI, proprietário/origem, licença, consentimento e escopo permitido.
+- Registrar proveniência do ground truth: anotador/revisor, método, versão de ferramenta, unidade (palavra/frase/seção), precisão/intervalo e revisão humana.
+- Recusar por padrão manifestos sem origem/licença/consentimento verificáveis, hashes malformados, assets duplicados com identidades conflitantes ou uso fora do escopo autorizado.
+- Não baixar, distribuir ou incluir áudio protegido nas fixtures. Nenhum corpus real presumido disponível.
+
+### 14B.4B — bateria adversarial de ambiguidade
+- Casos: refrão/verso repetido; progressão harmônica comum; cover/transposição global; mudança tonal local; andamento variável; intro/outro e bridge ausentes; ruído; silêncio interno; playback truncado; candidatos concorrentes e sequências não relacionadas.
+- Critério: resultado ambíguo/abstenção quando evidência não separa ocorrências; nenhuma alteração de thresholds ou engine estável neste lote.
+- Confirmar que matcher continua candidate-only, sem produzir cues/timestamps de projeção nem alterar player.
+
+### Gate da sequência
+- Run #3308 (48341714481) do commit 64d53ba279b4e67bf57c03913c466c5c36d88fec estava ativa no momento do pré-registro; workflow usa cancel-in-progress=true. Nenhum push de código deve interrompê-la.
+- Após o término, enviar 14B.4A, 14E.0 e 14B.4B em ordem lógica num único commit agrupado e uma CI, pois compartilham contratos/testes e a CI cancela execuções anteriores em pushes sucessivos. Não criar três pushes que se cancelem mutuamente.
+- Não tocar main, engines atuais, thresholds, UI, player, cues, projeção, layouts ou sync manual. Branch atual produz variante Equipe; Principal segue gate separado.
+- Situação deste registro: pré-registro concluído; implementação pendente de gate #3308.
