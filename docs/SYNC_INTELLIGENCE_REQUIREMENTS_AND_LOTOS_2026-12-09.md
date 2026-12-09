@@ -102,3 +102,17 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - Correção limitada a `ArrangementCandidateRankerTests.cs`; sem alteração de produção, XAML, player, projeção, sincronização manual ou fallback.
 - O ambiente local desta sessão não possui .NET SDK; a execução final depende da próxima CI Windows. Não declarar 04.1b concluído antes dela.
 - Próxima ação: executar CI no SHA de correção; se passar, registrar o resultado e iniciar 04.2. A falha anterior não foi escondida nem contada como sucesso.
+
+
+## 09/12/2026 — Portagem seletiva 14G.2 para Equipe (em validação)
+- Pedido do usuário: retomar após CI #3319 verde e enviar o maior número seguro de lotes nesta rodada.
+- Base de referência: `feature/ai-sync-batch-13c-current-session-guard`, commit de código `3168013d9f5462a2e7192e46cc6f5878c75a2b4b`, CI #3319 / run `48356894551` SUCCESS. Candidato para revisão humana permanece com `CanProject=false`; JSON legado compatível; UI móvel coberta.
+- Portagem seletiva em `feature/ai-sync-equipe-right`. Não alterar `main`, não mesclar branches e não copiar/alterar XAML/layout.
+- Arquivos adicionados/alterados: `RemoteAiSyncStatusContract.cs`, `RemoteAiSyncStatusContractTests.cs`, `tests/Lyravoxen.TimelineTests/Program.cs`, `tests/Lyravoxen.TimelineTests.csproj`, `MainWindow.Remote.cs`, `Services/RemoteControlServer.cs`, `tests/js/phone.test.mjs`, `tests/ai_layout_parity.py`.
+- Commits enviados (sequência): `8b3f826eca490c46d5a8309563142fb48d86dce2`, `820e590f119c44362d7b7a9862a40b56388384f6`, `4e65084411a6f5ee9a40d3e6b36bcf7e2cc3d9e9`, `1201bc451bd11891ddd12eface66358f6d9c5332`, `aca8ac3fe0e6516be495f42b80b19b586a63b4d6`, `b78776153e74883db0ac5cc0d080c28660a65dec`, `5d7bd2ca9e4a2626c8a099c536b28b431b9badde`, `0b41b5f30d9160321dcd6fa1ba1d72ad5f100059`, `511f46885f47027fabb70c7e228e7404995a6cd2`, `7e26c16f06f7bfff70fa151b0e7a47fd4c340f0c`, `8929120a6908a5f76a5858b96f4235065d6e54a8`.
+- CI #3335 / run `48360606839` falhou no guard estrutural que ainda exigia `act('aiopen')`, obsoleto após migração da aba móvel para `syncstatus`; build Windows foi skipped. CI #3337 / run `48360915481` cancelada por commit posterior; não contar como validação. CI #3339 / run `48360976419` iniciou antes da última correção do renderer.
+- Correção do guard foi enviada e o handler `act('syncstatus')` passou a desserializar/renderizar a resposta real; o SHA atual `8929120a6908a5f76a5858b96f4235065d6e54a8` dispara novo gate. Consultar run mais recente antes de declarar status. Não considerar runs canceladas/anteriores aprovadas.
+- A falha foi reproduzida/diagnosticada pelos logs; os testes anteriores ao guard passaram. Commits sequenciais geraram runs canceladas por `cancel-in-progress: true`; qualquer correção adicional deve ser agrupada em um único commit por branch.
+- 14G.3 permanece bloqueado: os alinhamentos mVocalToolkit/Turbo-Lyrics não instanciam a sessão incremental nem invocam o mapper vocal→playback. Exigir identidade do playback instrumental e execução real do mapper; não inventar IDs/sessão, não publicar cues nem liberar projeção. Manter `CanProject=false`.
+- Preservar engines, fallback/offline, sincronismo manual, player, cues, scheduler, projeção/Holyrics e layout Equipe com navegação à direita. Não houve mudança planejada no XAML.
+- Estado deste registro: portagem funcional 14G.2 está em CI; aprovação e artefatos Equipe x64/portable/installer aguardam gate final.
