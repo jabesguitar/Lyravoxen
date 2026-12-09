@@ -1,3 +1,26 @@
+## 09/12/2026 — Atualização de continuidade: lotes 12A–13A
+
+- 12A (branch feature/ai-sync-batch-12a-validated-ready): o estado remoto passa a `ready` somente após `TryCreatePhraseCuesForSourceVideo` confirmar perfil de origem exata e cues; no áudio local, somente após `TryCreatePhraseCues` validar perfil, fingerprint, composição, revisão, cobertura e timeline. `LyricsPreview Ready` continua `awaiting_validation`, sem liberar projeção.
+- 12B (branch feature/ai-sync-batch-12b-status-transitions): teste de transições queued/identifying/looking_up_profile/finding_lyrics/aligning/saving/awaiting_validation/needs_review/failed/cancelled, todas não projetáveis; ready sem autorização explícita é rejeitado.
+- 12C (branch feature/ai-sync-batch-12c-hardware-smoke): inclui HardwareCapabilityService nos testes e smoke test de arquitetura, CPU, AVX/AVX2, memória física e armazenamento. Não exige AVX para passar.
+- 13A (branch feature/ai-sync-batch-13a-adaptive-workers): adiciona política GetRecommendedAiWorkerCount; máquinas com <=2 processadores lógicos, orçamento de memória abaixo de 4 GiB ou pressão de memória usam 1 worker; máquinas sem esses limites usam até 2. Integração é aplicada na criação do AiPreparationCoordinator. Testes cobrem perfis modestos, pressão de memória e perfil capaz.
+- Teste Playwright remoto em 11A identificou duas assertions antigas que ainda esperavam `aiopen`; o HTML atual expõe a aba Sincronização e consulta `syncstatus`. Corrigido tests/js/phone.test.mjs nos branches 11A/12A/12B/12C/13A; os branches 10A/10B/11B já continham a asserção correta `syncstatus`.
+- 11C (branches 07B/09A/09B): cloud-worker-tests SUCCESS nos runs #3232/#3233/#3234; os builds Windows estavam em andamento na última consulta. A correção remove somente a inclusão explícita duplicada de SingingAlignerBenchmarkGateTests.cs, preservando o teste no SDK default glob.
+- Última leitura CI: 11A #3256 em andamento; 11B #3251 em andamento; 12C #3250 em andamento; 12B #3258 em andamento; 12A #3257 enfileirado; 13A #3255 em andamento e #3260 enfileirado. Não declarar nenhum desses como sucesso até conclusão. 10A #3241 e 10B #3242 estavam em andamento.
+- Limitação importante: status remoto está conectado ao feed de preparação e só publica ready após perfil Validated exato; isso ainda não substitui validação acústica nova de uma gravação sem perfil salvo. O motor precisa provar alinhamento em playback instrumental real.
+- Requisitos não negociáveis: manter Dark/Light; manter Principal e Equipe; não tocar main; não mesclar; compatibilidade ampla com fallback; sem percentual inventado; sem reiniciar projeto; não declarar funcionalidade real a partir de teste estático.
+
+### Próximos lotes sugeridos
+- 13B: verificar CI terminal e corrigir somente falhas comprovadas nos logs.
+- 13C: criar teste de integração que simule o ciclo real do produtor de sincronização até o controle remoto, incluindo troca de sessão/revision e cancelamento.
+- 14A: ligar resultado do alinhador acústico PT-BR ao estado de validação, exigindo identidade de arranjo, origem, duração, cobertura e timeline válidas.
+- 14B: benchmark controlado em playback instrumental com corpus autorizado, medindo mediana, P95, máximo e drift; não usar score não calibrado como gate de qualidade final.
+- 14C: teste de regressão Dark/Light e Principal/Equipe nas dimensões alvo, sem mudança de layout.
+- 14D: matriz real de compatibilidade em arquitetura x86/x64/ARM quando suportada, RAM baixa/intermediária/alta e CPU sem AVX/AVX2/AVX2 disponível.
+
+### Critério de conclusão
+Um lote só conta como concluído com diff revisado, CI SUCCESS no SHA exato, Windows build SUCCESS quando aplicável, artefatos esperados e teste funcional correspondente. Sincronização musical só recebe aceite após teste acústico real e validação de projeção.
+
 
 
 ## 09/12/2026 — Continuidade após falhas #3206–#3234 (lotes 10A–11C)
