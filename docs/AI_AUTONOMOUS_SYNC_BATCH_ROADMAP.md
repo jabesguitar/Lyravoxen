@@ -294,3 +294,11 @@ Estado do código auditado:
 - Principal run #3093 / 48191338745 / SHA 9f0f5a6b7571cdab4eb5932d73ee3324cbb29c77: cloud-worker-tests SUCCESS; build Windows em andamento. Nenhum artefato Principal ainda.
 - Os testes sintéticos cobrem x64 completo, ausência individual AVX/AVX2/FMA/F16C, ARM64 e runtime já carregado. CI não certifica CPU física sem AVX/F16C. Score musical permanece 92/100.
 - Não enviar novos commits de código até o run #3093 terminar, devido a cancel-in-progress. Após terminal, registrar artefatos e concluir a validação dupla; depois iniciar próximo lote independente.
+
+## U4b — política Whisper NoAvx implementada; CI Principal em validação (08/12/2026)
+- Política pura e integração concluídas em `WhisperRuntimeSelectionPolicy.cs` e `WhisperDiagnostics.cs`.
+- x86/x64 com AVX+AVX2+FMA+F16C usa Cpu com fallback CpuNoAvx; se faltar qualquer flag, só CpuNoAvx; ARM/outros preservam upstream; runtime previamente carregado não é reconfigurado.
+- Testes Offline incluem x64 completo, ausência individual de AVX/AVX2/FMA/F16C, ARM64 e runtime já carregado.
+- Equipe #3089 / 48190725609 / SHA a906b6fff07fec957beb1c02ff9421eef08a9faf COMPLETED/SUCCESS, três artefatos publicados.
+- Principal #3093 / 48191338745 / SHA 9f0f5a6b7571cdab4eb5932d73ee3324cbb29c77: Worker SUCCESS e build passou por build .NET, uBlock/GPL, timeline e upload x64/portable; instalador ainda em construção na última checagem.
+- Não declarar validação dupla até Principal run #3093 terminar e o instalador ser publicado. Sem teste físico de CPU antiga; score musical segue 92/100.
