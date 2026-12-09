@@ -1945,6 +1945,8 @@ await TestAutonomousAlignmentOrchestrator(root);
 await TestAlignmentShadowResultCache(root);
 TestShadowAlignmentRetryPolicy();
 await TestShadowAlignmentRetryCoordinator();
+TestQwen3AsrWorkerClientContract();
+await TestAlignmentRecoveryWindowExecutor();
 TestAutonomousAlignmentEvidenceContracts();
 var media = Path.Combine(root, "Media");
 try
@@ -2258,6 +2260,62 @@ static void TestAutonomousAlignmentEvidenceContracts()
     Assert(trustedDecision.Status == AlignmentPromotionStatus.Approved &&
            trustedDecision.EvidenceCandidateIds.Count == 2,
         "N6 permite testar a política com provider falso; isso não comprova sincronismo real");
+}
+
+
+static void TestQwen3AsrWorkerClientContract()
+{
+    var audioHash = new string('a', 64);
+    var valid = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        schema_version = 1, status = "succeeded", engine_id = "qwen3-asr",
+        package_version = Qwen3AsrWorkerClient.PackageVersion,
+        model_repo = Qwen3AsrWorkerClient.ModelRepo,
+        model_revision = Qwen3AsrWorkerClient.ModelRevision,
+        audio_sha256 = audioHash, language = "Portuguese", text = "letra de teste",
+        elapsed_ms = 125.5, shadow_only = true
+    });
+    var parsed = Qwen3AsrWorkerClient.ParseOutput(valid, audioHash);
+    Assert(parsed.ShadowOnly && parsed.Text == "letra de teste" &&
+           parsed.EngineId == "qwen3-asr" && parsed.ModelRevision == Qwen3AsrWorkerClient.ModelRevision,
+        "N8.3 aceita apenas identidade Qwen pinada e mantém transcrição shadow-only");
+    var rejectedHash = false;
+    try { Qwen3AsrWorkerClient.ParseOutput(valid, new string('b', 64)); }
+    catch (InvalidDataException) { rejectedHash = true; }
+    Assert(rejectedHash, "N8.3 rejeita saída vinculada a áudio diferente");
+    var wrongRevision = valid.Replace(Qwen3AsrWorkerClient.ModelRevision, "main", StringComparison.Ordinal);
+    var rejectedRevision = false;
+    try { Qwen3AsrWorkerClient.ParseOutput(wrongRevision, audioHash); }
+    catch (InvalidDataException) { rejectedRevision = true; }
+    Assert(rejectedRevision, "N8.3 rejeita revisão de modelo não pinada");
+}
+
+static async Task TestAlignmentRecoveryWindowExecutor()
+{
+    var retry = new AlignmentRetryPlan("candidate-1", "lexical_gap", "engine-test",
+        1.0, 4.0, 1, 2);
+    var window = new AlignmentRecoveryWindow(0, 1.0, 4.0, 0, 2,
+        new[] { 0 }, new[] { "lexical_gap" }, retry);
+    var plan = new AlignmentRecoveryWindowPlan(true, true, new[] { window }, Array.Empty<string>());
+    var calls = 0;
+    var executor = new AlignmentRecoveryWindowExecutor();
+    var report = await executor.ExecuteAsync(plan, (w, attempt, token) =>
+    {
+        calls++;
+        return Task.FromResult(new AlignmentEngineRunResult("engine-test", "rev-1",
+            calls == 1 ? AlignmentEngineRunStatus.TimedOut : AlignmentEngineRunStatus.Succeeded,
+            null, calls == 1 ? "engine_timeout" : "candidate_collected", TimeSpan.FromMilliseconds(5)));
+    }, TimeSpan.FromSeconds(20), maximumRetries: 1);
+    Assert(report.ShadowOnly && report.Windows.Count == 1 &&
+           report.Windows[0].ShadowOnly && calls == 2 &&
+           report.Windows[0].FinalResult.Status == AlignmentEngineRunStatus.Succeeded,
+        "N9.1 executa janelas em sequência com retry transitório e sem promover cues");
+    var invalid = await executor.ExecuteAsync(
+        new AlignmentRecoveryWindowPlan(false, true, new[] { window }, new[] { "not_comparable" }),
+        (w, attempt, token) => throw new InvalidOperationException("must_not_run"),
+        TimeSpan.FromSeconds(1));
+    Assert(invalid.Windows.Count == 0 && invalid.ShadowOnly,
+        "N9.1 não executa plano não comparável");
 }
 
 sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
