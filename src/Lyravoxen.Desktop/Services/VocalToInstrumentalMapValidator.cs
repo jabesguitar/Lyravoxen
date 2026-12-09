@@ -89,10 +89,17 @@ public static class VocalToInstrumentalMapValidator
             ValidateAnchor(vocal, bundle.VocalRecording, "vocal_anchor", issues);
             ValidateAnchor(playback, bundle.PlaybackRecording, "playback_anchor", issues);
 
-            if (vocal.TimeSeconds <= previousVocal) issues.Add("vocal_anchor_order_not_strict");
-            if (playback.TimeSeconds <= previousPlayback) issues.Add("playback_anchor_order_not_strict");
-            previousVocal = vocal.TimeSeconds;
-            previousPlayback = playback.TimeSeconds;
+            if (!double.IsFinite(vocal.TimeSeconds) || !double.IsFinite(playback.TimeSeconds))
+            {
+                issues.Add("anchor_time_invalid");
+            }
+            else
+            {
+                if (vocal.TimeSeconds <= previousVocal) issues.Add("vocal_anchor_order_not_strict");
+                if (playback.TimeSeconds <= previousPlayback) issues.Add("playback_anchor_order_not_strict");
+                previousVocal = vocal.TimeSeconds;
+                previousPlayback = playback.TimeSeconds;
+            }
 
             if (!SameMusicalIdentity(vocal, playback))
                 issues.Add("anchor_musical_identity_mismatch");
