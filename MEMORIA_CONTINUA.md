@@ -7929,3 +7929,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Limitação crítica explicitada pelo autor: INT8 é exato em CPUs AVX512-VNNI/AVX-VNNI; x86 antigo sem VNNI pode saturar em kernels u8s8, não medido. Portanto não ativar como padrão para Xeon/i5 antigo sem benchmark por CPU/ISA. Comparar com quantização reduce_range ou outro fallback AVX2, validar SNR/SDR, clipping, artefatos, CPU/RAM/latência e stems.
 - Decisão 14I: candidato elegível para experimento opcional sob demanda, sem bundle automático, sem download até o usuário acionar e sem distribuição do modelo como padrão. Manter hash, revision e MIT notices pinados. Nenhuma alteração de engine ativa.
 - Fonte primária: https://huggingface.co/redbaty/ytm-vocal-separator ; files/size: https://huggingface.co/redbaty/ytm-vocal-separator/tree/main ; SHA256SUMS: https://huggingface.co/redbaty/ytm-vocal-separator/blob/main/SHA256SUMS
+
+
+## 09/12/2026 — Pré-registro de correção da CI #3374 (14H.4)
+- Pedido do usuário: retomar do checkpoint da branch e avançar o maior número de lotes seguros.
+- Resultado terminal confirmado: CI #3374 / run 48402249946, SHA 0de0e60ac7fb88775c515da6c2891d0953307423, COMPLETED/FAILURE. cloud-worker-tests SUCCESS; build principal SUCCESS; Test cue timeline FAILURE.
+- Causa exata do log: CS7036 em WordCueDraftCandidateAdapterTests.cs linhas 89 e 90. As duas fixtures MappedWordOnset foram instanciadas com dois argumentos, mas o record exige Token, PlaybackStartSeconds, LexicalConfidence e AcousticConfidence.
+- Intenção da correção: adicionar confidence lexical/acústica explícita (0.9, 0.9) somente nessas duas fixtures, mantendo o objetivo do teste de onset regressivo. Não alterar contrato, adapter, engines ou assertions de segurança.
+- Arquivo planejado: tests/Lyravoxen.TimelineTests/WordCueDraftCandidateAdapterTests.cs. Fora do escopo: engines, runtime, seleção de provider, player, clock, scheduler, cues definitivos, projeção, UI, controle remoto, fallback, modo offline e layouts.
+- Teste/gate: CI completa no SHA exato; Test cue timeline deve passar. O fluxo segue candidate-only, NeedsReview, RequiresHumanReview=true, PublishedToScheduler=false e CanProject=false.
+- Concorrência: execução #3374 é terminal; branch atual confirmada no HEAD 74ecff22221df30a29929cf9fae253ecaf9e7a9d. Workflow agora cancel-in-progress=false; não enviar outro código até a CI desta correção ficar terminal.
+- Próxima ação: enviar correção mínima atômica, depois avaliar 14H.5 (só avançar se corpus autorizado/ground truth e caminho de áudio realmente disponível; caso contrário, registrar bloqueio e continuar 14I/14J apenas no que for independente e pré-autorizado).
