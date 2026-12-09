@@ -39,6 +39,7 @@ public static class PlaybackChromaFrameSequenceFactory
             return Failure("playback_identity_invalid");
         if (string.IsNullOrWhiteSpace(audioPath) || !File.Exists(audioPath))
             return Failure("playback_audio_file_missing");
+        var validatedAudioPath = audioPath;
 
         cancellationToken.ThrowIfCancellationRequested();
         string actualHash;
@@ -62,7 +63,6 @@ public static class PlaybackChromaFrameSequenceFactory
                 Convert.FromHexString(playbackIdentity.AudioSha256)))
             return Failure("playback_audio_hash_mismatch");
 
-        var validatedAudioPath = audioPath!;
         var extraction = TemporalChromaFeatureExtractor.Extract(
             validatedAudioPath, options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
