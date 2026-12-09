@@ -1,3 +1,18 @@
+## 09/12/2026 — CI update: lote 07B recuperado com artefatos
+
+- Run #3232 / 48233809813 / branch feature/ai-sync-batch-11c-07b: cloud-worker-tests SUCCESS e Windows build SUCCESS. Os três artefatos Equipe foram publicados: Lyravoxen-Equipe-Windows-x64 (88,238,206 bytes; artifact 16252400866), Lyravoxen-Equipe-Windows-x64-portable (88,234,466 bytes; artifact 16252365950) e Lyravoxen-Equipe-Installer-Windows-x64 (62,703,629 bytes; artifact 16251747512).
+- Run #3233 / 48233818385 (09A): cloud-worker-tests SUCCESS; Windows build ainda em andamento na última leitura.
+- Run #3234 / 48233827306 (09B): cloud-worker-tests SUCCESS; Windows build ainda em andamento na última leitura.
+- Run #3251 / 48234167191 (11B): cloud-worker-tests SUCCESS; Windows build em andamento.
+- Run #3256 / 48234310127 (11A): cloud-worker-tests em andamento.
+- Run #3257 / 48234318216 (12A): cloud-worker-tests em andamento.
+- Run #3258 / 48234324784 (12B): cloud-worker-tests em andamento.
+- Run #3259 / 48234332062 (12C): cloud-worker-tests em andamento.
+- Run #3260 / 48234340112 (13A): cloud-worker-tests em andamento.
+- Run #3261/#3262 / 48234450900 e 48234455798 (13C): execução criada/enfileirada; cloud-worker-tests ainda em andamento.
+- Runs 07B/09A/09B foram corrigidos em branches baseadas nos SHAs exatos que falharam. O sucesso de 07B não aprova automaticamente 09A/09B nem as branches 10A/10B.
+- A publicação de 07B confirma recuperação do build e dos artefatos, não homologação acústica. Não elevar o percentual musical 92/100.
+
 ## 09/12/2026 — Lote 13C: isolamento da sessão remota atual
 
 - Implementado em MainWindow.AiPreparationIntegration.cs: o controle remoto recebe atualização de status somente quando o evento pertence à reprodução atual ou ao áudio local atualmente selecionado. Eventos de próxima música, fila de pedidos e trabalhos em background continuam atualizando suas áreas próprias, mas não sobrescrevem o status remoto da faixa atual.
