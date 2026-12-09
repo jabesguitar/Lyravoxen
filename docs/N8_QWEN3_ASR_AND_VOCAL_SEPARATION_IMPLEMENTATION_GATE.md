@@ -1,0 +1,61 @@
+# N8 — Qwen3-ASR cantado e separação vocal local
+
+Data da auditoria: 08/12/2026. Estado: especificação técnica e gate de licença; não habilitado no produto.
+
+## Objetivo
+Criar uma segunda fonte lexical independente para áudio musical/canto PT-BR e gerar automaticamente um vocal stem local quando existir separador com código, pesos e redistribuição juridicamente aprovados. O resultado inicial será shadow/NeedsReview. Nenhuma timeline, cue ou projeção ativa será substituída.
+
+## Qwen3-ASR — candidato prioritário
+Fontes primárias consultadas:
+- https://github.com/QwenLM/Qwen3-ASR
+- https://github.com/QwenLM/Qwen3-ASR/blob/main/LICENSE
+- https://github.com/QwenLM/Qwen3-ASR/blob/main/pyproject.toml
+
+Evidência publicada pelo upstream:
+- Qwen3-ASR-0.6B e 1.7B listam Portuguese e tipos de áudio Speech, Singing Voice e Songs with BGM; execução offline e streaming são descritos.
+- O pacote `qwen-asr` declara Apache-2.0, versão observada 0.0.6, Python >=3.9 e dependências fixadas em parte (inclui transformers==4.57.6). A versão/commit usados na implementação devem ser pinados, nunca instalar latest em runtime.
+- O upstream oferece `Qwen3ASRModel.from_pretrained(...)` e `transcribe(audio=local_path, language=...)`; para CPU, a implementação deve selecionar device_map=cpu e dtype seguro suportado, batch 1 e limites conservadores. Não habilitar vLLM/FlashAttention por padrão, pois são rotas orientadas a GPU e adicionam dependências.
+- O modelo deve ser baixado apenas em ação explícita de preparação/atualização, verificado por manifesto/hash e mantido em diretório próprio. Depois de instalado, inferência deve funcionar offline.
+- A licença do código/package Apache-2.0 não substitui a verificação individual da licença e termos dos pesos/model cards, tokenizer, dataset e dependências. Registrar todos antes de distribuir.
+
+## Separação vocal — gate de bloqueio
+Demucs foi avaliado apenas como candidato, não aprovado para redistribuição:
+- Repositório oficial https://github.com/facebookresearch/demucs declara código MIT e permite executar separação com `--two-stems=vocals`.
+- O repositório está arquivado desde 01/01/2025, sem manutenção upstream.
+- A licença do código não resolve a situação dos pesos pré-treinados. A origem MUSDB18-HQ e suas restrições não comerciais tornam a redistribuição/uso comercial dos checkpoints uma questão não resolvida. Não incluir pesos Demucs no instalador, não baixá-los automaticamente e não marcar engine como trusted até obter licença explícita e documentada para os pesos exatos.
+- Alternativas (UVR/MDX/BS-RoFormer/MelBand-RoFormer/pymss) devem passar pelo mesmo gate: licença do código, licença exata dos pesos, origem dos dados, redistribuição, Windows, CPU, memória, hashes e revisão imutável. Nome de projeto ou MIT no código não basta.
+
+## Pipeline pretendido (não conectado ainda)
+1. Verificar identidade da gravação, SHA-256 de áudio, duração, canais e sample rate; manter original imutável.
+2. Opcionalmente separar stem vocal com engine aprovada; validar WAV PCM, duração, canais, sample rate, SHA-256 e proveniência.
+3. Executar Qwen3-ASR-0.6B local em mix e/ou stem como fonte lexical independente. Não converter transcrição livre em WordCue.
+4. Comparar transcrição com letra cadastrada por ocorrência/seção, preservando grafia, repetição e ordem; produzir divergências e confiança lexical.
+5. Enviar texto conhecido a aligners elegíveis em etapa separada. Qwen3-ForcedAligner-0.6B suporta Portuguese, mas o upstream descreve sua tarefa como speech/text alignment; tratar timestamps como candidato experimental, não como alinhador de canto certificado.
+6. Cruzar evidência acústica, fonética e temporal; resultados permanecem shadow/NeedsReview até benchmark PT-BR e calibração independente.
+
+## Compatibilidade e recursos
+- Primeiro smoke em Windows 10/11, Python isolado, CPU-only, batch 1, sem AVX2 obrigatório presumido. Medir RAM/CPU/tempo real em i5 e Xeon; GPU opcional.
+- Qwen 0.6B pode ser grande para máquinas antigas. Fazer estimativa e medir pico de RSS antes de instalar; não instalar automaticamente se exceder orçamento. Não bloquear fluxo antigo.
+- Preparação/atualização online consentida; execução offline após instalação verificada. Sem API paga, chave, endpoint remoto ou nuvem obrigatória.
+- Separar o runtime Qwen do runtime WhisperX/Turbo-Lyrics para evitar conflito de versões e preservar engines atuais.
+
+## Lotes N8
+- N8.1: pin de package/model revision e manifests de código/pesos/dependências/licenças; worker CPU local com JSON schema estrito, timeout/cancelamento e logs sem letras/áudio.
+- N8.2: workflow Windows de instalação isolada, verificação de SHA/manifesto, smoke import/model-load e teste de inferência com fixture autorizada; não usar fala sintética como prova de canto.
+- N8.3: adapter C# para o worker via executor de processo existente (sem shell), validação de identidade do áudio e saída, staging privado e shadow-only.
+- N8.4: comparar transcrição em corpus PT-BR autorizado, refrões/repetições e músicas com BGM; avaliar CER/WER, omissões/extras e taxa de abstenção.
+- N8.5: escolher separador vocal apenas após aprovação legal/técnica; implementar runtime isolado e manifest validator/PCM checks, sem seleção manual de stem.
+- N8.6: integrar Qwen-ASR + stem + WhisperX/Turbo-Lyrics/mVocalToolkit ao orquestrador em shadow, nunca substituir rota ativa nesta fase.
+
+## Critérios de aceite
+- Package/model revisions e hashes verificáveis; licenças de código, pesos e dependências completas.
+- Inferência real offline em Windows, identidade de arquivo preservada e saída JSON validada.
+- Cancelamento encerra worker e descendentes; sem rede durante inferência.
+- Sem obrigatoriedade de AVX2, GPU ou serviço pago.
+- Três gravações cantadas PT-BR autorizadas, duas execuções por faixa, duas anotações independentes e adjudicação; medir cobertura, CER/WER, omissões/extras, latência, CPU e RAM.
+- Nenhum resultado fake/sintético recebe crédito de precisão musical. Score oficial permanece 92/100 até os gates acústicos e aceite físico.
+
+## Não alterar
+- Engine ativa, manual sync, fallback, cache da biblioteca, histórico, projeção, cues e layouts.
+- Main, merge, Android/APK e branches diferentes.
+- Demucs weights enquanto a licença exata não estiver resolvida.
