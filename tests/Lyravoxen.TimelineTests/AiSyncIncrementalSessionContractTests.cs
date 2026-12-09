@@ -38,6 +38,9 @@ public static class AiSyncIncrementalSessionContractTests
         Check(!AiSyncIncrementalSessionContract.TryUpdateProgress(
             session, 7, 2, 10, out _),
             "14F rejeita regressão de progresso");
+        Check(!AiSyncIncrementalSessionContract.TryUpdateProgress(
+            session, 7, 4, 12, out _),
+            "14F mantém estável o denominador após medir o total de trabalho");
 
         Check(!AiSyncIncrementalSessionContract.TryTransition(
             session, 7, AiSyncIncrementalSessionContract.State.Ready, out _),
