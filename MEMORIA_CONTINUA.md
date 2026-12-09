@@ -6991,3 +6991,9 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - Correção mínima enviada em `tests/Lyravoxen.TimelineTests/Program.cs`: renomeado somente o bloco novo de mapa para `repeatedChorusMap`. Commit `9d5959635d065472585f9da73c10139cc4c541fd`. Nenhum contrato ou teste anterior alterado.
 - A CI #3281 não valida o HEAD corrigido; nova CI deve validar o SHA 9d59596 ou posterior. Não declarar 14B.1 aprovado até TimelineTests, build, cloud e artefatos passarem.
 - A build anterior completou os passos nativos e app build, mas não liberou artefatos porque TimelineTests falhou. Reexecutar toda CI para publicar os 3 artefatos Equipe.
+
+## 09/12/2026 — CI #3282: segunda referência residual no teste 14B.1
+- Run #3282 / 48309003893 / SHA 9d5959635d065472585f9da73c10139cc4c541fd: cloud-worker-tests SUCCESS; Windows build FAILURE somente em Test cue timeline. Build app, engine nativa, payload, bundle uBlock passaram; timeline impediu pacotes/upload.
+- Erro exato do log: Program.cs linha 63 CS0841, `repeatedChorus` referenciado antes de declarar. O novo mapa já havia sido renomeado para `repeatedChorusMap`, mas a asserção correspondente ainda referenciava o nome antigo, que pertence ao fixture de projeção declarado depois (linha ~323).
+- Correção exata enviada em `tests/Lyravoxen.TimelineTests/Program.cs`: referência da asserção de mapa alterada para `repeatedChorusMap`. Commit `4c05f66193b278933c61368b1bb498b8c76fbbd9`.
+- CI #3282 não valida o commit 4c05f66. Reexecutar uma vez após estabilização; o teste timeline tem de passar antes da publicação dos três artefatos Equipe.
