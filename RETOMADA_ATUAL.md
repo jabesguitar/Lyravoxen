@@ -3512,3 +3512,53 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Lote 10B: branch feature/ai-sync-batch-10b; commits 9e3ea260, 94d8d00a, 914af22d, d5382437, c3e00b91 e workflow 80f77946. Atualiza Ajuda/tutorial, copia painel remoto e contrato do 10A para validação conjunta, corrige o verificador antigo que esperava o atalho IA geral e adiciona o gate tests/remote_sync_help_coverage.py à CI.
 - Novas execuções: #3209 / 48231976974 para 10A e #3210 / 48231983978 para 10B. Ambas estavam IN PROGRESS/QUEUED no snapshot; aguardar resultado terminal.
 - Não há teste remoto do usuário. O primeiro teste real no celular permanece pendente e é obrigatório antes de declarar a função pronta para uso.
+
+
+## CHECKPOINT PARA NOVA CONVERSA — estado confirmado das compilações #3201–#3210 (09/12/2026)
+
+**Branch de continuidade documental:** `feature/ai-sync-batch-10b`. Este checkpoint complementa os registros anteriores; não apaga histórico, erros nem requisitos.
+
+### Resultados confirmados por consulta ao GitHub Actions
+- **#3201 / run 48231559254**, branch `feature/ai-sync-batch-05`, SHA `fcbb91cfa44dd293a4191ef1ac2ad08d7d9037ff`: COMPLETED / SUCCESS; jobs cloud-worker-tests e build SUCCESS.
+- **#3202 / run 48231581332**, branch `feature/ai-sync-batch-06a`, SHA `be0288532303d7f8cb3d2950989f416d1f07534f`: COMPLETED / SUCCESS; jobs cloud-worker-tests e build SUCCESS.
+- **#3209 / run 48231976974**, branch `feature/ai-sync-batch-10a`, SHA `464e4528fcbe61f33238451d802675445971d28a`: COMPLETED / FAILURE. cloud-worker-tests falhou em `tests/ai_layout_parity.py`, que ainda exigia `act('aiopen')` em `RemoteControlServer.cs`. A mudança intencional removeu esse atalho e criou a aba Sincronização; atualizar o teste legado para validar o novo comportamento, sem reintroduzir navegação para IA geral.
+- **#3210 / run 48231983978**, branch `feature/ai-sync-batch-10b`, SHA `80f7794669d353b2d00d78bbd9945d193049a1a7`: COMPLETED / FAILURE pelo mesmo teste legado `ai_layout_parity.py`. No log, `help_coverage.py` passou e `remote_sync_help_coverage.py` passou integralmente: aba remota, refresh de status, snapshot compartilhado, contrato, ajuda, separação IA geral/IA musical, PIN/QR, teste móvel pendente e gate de projeção.
+- **#3208 / run 48231809967**, branch `feature/ai-sync-batch-09b`, SHA `4d4e3ad37043e0f56ff61e52e5554fdde35e9b5b`: COMPLETED / FAILURE no Windows build, erro NETSDK1022 por item Compile duplicado `SingingAlignerBenchmarkGateTests.cs` no `Lyravoxen.TimelineTests.csproj`. Corrigir removendo a inclusão explícita duplicada (SDK já inclui Compile por padrão), revisar todas as entradas duplicadas e executar CI nova.
+- **#3207 / run 48231787808**, branch `feature/ai-sync-batch-09a`, SHA `cd73208e202e72e1db789dd29d256306930cbdd0`: no último snapshot, run ainda IN_PROGRESS; job build também IN_PROGRESS, mas a etapa `Test cue timeline` aparecia com conclusão FAILURE. Consultar estado terminal e log completo antes de classificar.
+- **#3206 / run 48231767442**, branch `feature/ai-sync-batch-07b`, SHA `b5aec9f01a6dec7bbb6d54f123fb9e047b62d2c8`: no último snapshot, run e build IN_PROGRESS; consultar conclusão terminal.
+- #3203, #3204 e #3205 foram CANCELLED; não contam como sucesso.
+- Artefatos Windows não devem ser apresentados como versão funcional homologada só por existir build; conferir conclusão e testes.
+
+### Próximas ações obrigatórias na nova conversa
+1. Consultar novamente #3206 e #3207 até estado terminal; abrir logs e corrigir causas exatas.
+2. Corrigir `tests/ai_layout_parity.py` para refletir a separação pedida: aba Sincronização no controle remoto, sem `aiopen` para IA geral. Aplicar a correção em 10A e 10B, preservando o teste de paridade do restante do layout.
+3. Corrigir NETSDK1022 em 09B; verificar csproj em todas as branches que receberam arquivos compartilhados para evitar inclusões duplicadas.
+4. Reexecutar as branches afetadas e só marcar cada lote como concluído com CI terminal SUCCESS.
+5. Integrar o produtor/orquestrador real a `PublishRemoteAiSyncStatus`; publicar sessionId/revision/etapa/progresso/estado verdadeiros e cancelamento. Até lá, o painel remoto deve dizer “aguardando”, sem progresso inventado.
+6. Continuar lotes independentes em branches isoladas; evitar múltiplos pushes na mesma branch enquanto o workflow tiver `cancel-in-progress: true`.
+7. Cada lote de função Windows deve levar a implementação equivalente ao controle remoto e atualização da aba Ajuda/tutorial no mesmo lote ou declarar explicitamente sua dependência.
+8. Só propor primeiro teste no celular depois de Windows funcional, CI necessária verde e painel remoto ligado ao estado real. O usuário ainda não testou o controle remoto; as três tentativas anteriores foram falhas do produto e não testes feitos pelo usuário.
+9. Manter testes reais de áudio/corpus/CPU e homologação de palco como pendências distintas da CI.
+
+### Plano de execução autônoma solicitado pelo usuário
+O usuário pretende abrir uma nova conversa, enviar a última compilação e dormir, sem emitir comandos manuais. Na nova conversa, trabalhar em cadeia com o máximo de lotes independentes que a sessão permitir: ao fechar um lote, iniciar o próximo sem pedir autorização repetitiva, mas nunca ocultar falhas, nunca afirmar sucesso sem CI e nunca ultrapassar limites de execução/tempo da sessão. ChatGPT não continua executando indefinidamente em segundo plano depois que a sessão termina ou fica sem execução ativa; portanto, não prometer trabalho ilimitado enquanto o usuário dorme. Preparar lotes independentes e checkpoints claros para retomada imediata.
+
+### Lotes e tecnologias ainda no plano
+- 04.1b: hard negatives, ranking top-1/top-2, margem e abstention.
+- 04.2: subsequence/cover matching, intro/outro variável, referência vocal → instrumental.
+- 05: recuperação de letra, referência vocal, proveniência/licença (CI #3201 SUCCESS; ainda não significa fonte real integrada).
+- 06A: benchmark de alinhadores cantados PT-BR (CI #3202 SUCCESS; gate/evidência sintética não é benchmark real concluído).
+- 06B: transferir timing vocal para playback instrumental.
+- 07B: scheduler incremental, progresso por trabalho real e liberação parcial validada.
+- 08A: integrar Ao Vivo sem abrir IA geral; tocar enquanto processa.
+- 08B: Próxima Música/Pedidos, pré-processamento, cache/cancelamento e estabilidade da janela Pedidos.
+- 08C: IA geral separada; manter chat/imagem/vídeo e remover apenas pesquisa musical.
+- 09A: corpus PT-BR gospel autorizado, dupla anotação e adjudicação.
+- 09B: compatibilidade Intel i5/Xeon, AVX2 opcional, fallback escalar, CPU/RAM/latência (CI #3208 falhou por Compile duplicado).
+- 09C: teste real de palco e relatório acústico.
+- 10A: paridade do controle remoto e status compartilhado (CI #3209 falhou no teste legado).
+- 10B: Ajuda/tutorial e cobertura de paridade remota (CI #3210 falhou no teste legado; testes específicos de ajuda/remoto passaram).
+- Próximos lotes propostos: 11A ligação real do orquestrador ao painel remoto; 11B sessão/revisão/cancelamento e consistência do snapshot; 11C tutorial operacional por estado e recuperação; 11D matriz de regressão de paridade Windows/controle remoto. São propostas de continuidade, não tarefas já implementadas.
+
+### Restrições e critérios inalterados
+Não tocar `main`, não fazer merge, não alterar Android/APK nem layouts Original/Equipe fora do escopo autorizado. Preservar Original (botões à esquerda) e Equipe (à direita), trabalhar Equipe primeiro. Não reescrever layout aprovado, player, projeção ativa, sync manual ou fallback sem lote explícito e regressão. Score acústico permanece 92/100 até evidência real mensurada; não inventar percentuais. Não usar Dark Web, vazamentos, bypass de DRM/autenticação; pesquisar fontes públicas e legais. Playback instrumental deve continuar sem vocal, identificando a composição e alinhando referência vocal autorizada para mapear tempos ao instrumental. PT-BR gospel primeiro, arquitetura internacional. O orquestrador único libera cues validados; agentes não escrevem diretamente na projeção. Abster em baixa confiança; nunca projetar NeedsReview/Failed/Cancelled.
