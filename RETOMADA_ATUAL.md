@@ -4520,3 +4520,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - O adaptador exige SessionId, PlaybackId e Revision exatos; Ready incremental gera somente `candidate_review`, `IsCandidateForReview=true`, `CanProject=false`; estados pendentes/terminais não projetam; progresso não medido permanece null.
 - CI #3316 / run `48353211689`, SHA exato `bed18dfe6d16338e8e6abeea204ac45a0db09a30`: em andamento no último poll. Job `cloud-worker-tests` ativo no teste offline media; etapas anteriores de setup e continuity guard passaram. Ainda sem resultado final e sem build Windows iniciado.
 - Não iniciar 14G.2 antes do gate completo #3316. Se aprovado, 14G.2 amplia o snapshot remoto e o painel mobile de modo aditivo; se falhar, buscar logs, corrigir causa e gerar novo gate.
+
+
+## Checkpoint 09/12/2026 — 14G.1 aprovado / 14G.2 em execução
+- 14G.1 commit de código `bed18dfe6d16338e8e6abeea204ac45a0db09a30`; CI #3316 run `48353211689` COMPLETED/SUCCESS (cloud-worker-tests + build).
+- Artefatos Equipe: Windows x64 `16309446266`; portable `16309601182`; Installer `16309736223`.
+- 14G.2 está autorizado e pré-registrado: adicionar metadados opcionais de candidato ao snapshot remoto; preservar compatibilidade JSON legado e contrato Ready; candidate_review deve permanecer 100% com CanProject=false e exigir revisão humana; atualizar somente o texto do painel remoto mobile, sem alterar navegação/layout.
+- Próxima ação: implementar 14G.2 em um commit agrupado, testar contrato C#, serialização JSON legado/novo, phone.test.mjs e remote_sync_help_coverage.py; aguardar CI completa antes do 14G.3.
+- Não empilhar push de código na branch atual enquanto CI estiver ativa. É permitido preparar/documentar lotes independentes em paralelo quando não afetarem a execução. 14G.3 só integra se houver produtor real de Session; não simular sessão.
