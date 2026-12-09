@@ -7074,3 +7074,9 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - O algoritmo recebe sequências cromáticas já extraídas, normalizadas em vetores de 12 classes e timestamps independentes; permite prefixo/sufixo do playback sem alinhamento, mas exige cobrir a referência; shift tonal global fixo por par, path limitado e monotônico; mede score e margem entre possíveis posições.
 - Retorno nunca autoriza projeção ou persistência. Repetição/ambiguidade, áudio inválido, pouca energia, score baixo, limite computacional e cancelamento => Abstain.
 - Testes são sintéticos/determinísticos e não equivalem a prova musical.
+
+
+## 09/12/2026 — Incidente #3296, compilação 14B.2
+- Cloud 23/23 SUCCESS; build principal e asset/payload SUCCESS; Test cue timeline falhou antes dos testes por CS0019 em Program.cs (subsequenceReference.Count usado em array). Nenhum resultado runtime do matcher; nenhum pacote publicado.
+- Corrigir Count→Length em duas assertions; rever expected start frame: playback sequence prefix contains four chord slots before first ref, each encoded in four frames, expected playback[16].
+- O matcher permanece experimental e sem validação até CI verde.
