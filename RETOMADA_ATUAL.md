@@ -4553,3 +4553,8 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 
 ## 09/12/2026 — Correção mobile enviada / CI #3319
 - Correção da assertion mobile enviada: commit `3168013d9f5462a2e7192e46cc6f5878c75a2b4b`; CI #3319 / run `48356894551` queued. Aguardar testes mobile e C# completos.
+
+
+## 09/12/2026 — CI #3319 verde; 14G.3 autorizado com guardas reais
+- 14G.2 aprovado: CI #3319 / run `48356894551`, SHA `3168013d9f5462a2e7192e46cc6f5878c75a2b4b`, SUCCESS em cloud-worker-tests e build. Artefatos Equipe: Windows `16311846624`, portable `16311951496`, Installer `16311956607`.
+- 14G.3: o workspace tem jobs reais mVocalToolkit e Turbo-Lyrics, mas não cria Session incremental nem usa ainda o mapper vocal→playback. Só publicar estados realmente observados; nunca marcar Ready/candidato por alinhamento vocal isolado. Se não houver identidade/áudio de playback instrumental e execução real do mapper, manter CanProject=false e registrar o bloqueio. Não inventar PlaybackId/sessão. Preservar layouts e fazer paridade Principal/Equipe.
