@@ -9,6 +9,18 @@ namespace Lyravoxen;
 // 📱 Controle pelo celular: página na rede local (Wi-Fi) protegida por PIN.
 public partial class MainWindow
 {
+    private RemoteAiSyncStatusSnapshot _remoteAiSyncStatus = RemoteAiSyncStatusSnapshot.NotStarted();
+
+    internal void PublishRemoteAiSyncStatus(RemoteAiSyncStatusSnapshot snapshot)
+    {
+        if (!RemoteAiSyncStatusContract.IsValid(snapshot))
+            throw new ArgumentException("Snapshot de sincronização inválido para o controle remoto.", nameof(snapshot));
+        _ = Dispatcher.InvokeAsync(() => _remoteAiSyncStatus = snapshot);
+    }
+
+    private string BuildRemoteAiSyncStatusJson() =>
+        System.Text.Json.JsonSerializer.Serialize(_remoteAiSyncStatus);
+
     private RemoteControlServer? _remote;
 
     private static readonly string RemotePinFile = Path.Combine(
@@ -76,6 +88,7 @@ public partial class MainWindow
                     case "nextcheck": return await CheckNextLyricsFromRemoteAsync(argument);
                     case "nextconfirm": return ConfirmNextLyrics();
                     case "livejson": return BuildLiveJson();
+                    case "syncstatus": return BuildRemoteAiSyncStatusJson();
                     case "onlinelink": return _whatsApp.OnlineRequestLink;
                     case "audiolevel":
                         _audioMonitor.EnsureStarted();
