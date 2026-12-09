@@ -70,5 +70,6 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PlaybackChromaFrameSequenceFactory.cs" Link="PlaybackChromaFrameSequenceFactory.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiSyncIncrementalSessionContract.cs" Link="AiSyncIncrementalSessionContract.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiSyncCandidateStatusAdapter.cs" Link="AiSyncCandidateStatusAdapter.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/CurrentPlaybackInstrumentalCandidateProducer.cs" Link="CurrentPlaybackInstrumentalCandidateProducer.cs" />
   </ItemGroup>
 </Project>
