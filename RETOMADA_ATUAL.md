@@ -3765,3 +3765,17 @@ Consultar os novos runs disparados pelos commits listados acima; inspecionar log
 
 ### Próxima ação
 Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar CI nas variantes Principal e Equipe, inspecionar logs e artefatos. Em seguida, priorizar a integração do produtor de alinhamento acústico real ao estado remoto e preparar corpus de teste autorizado; não declarar sincronização pronta sem validação acústica e de projeção.
+
+
+## 09/12/2026 — Fechamento do lote 13C e handoff para nova conversa
+
+- **Lote 13C corrigido e CI concluída:** run #3263 / ID 48235308774, SHA `0fbe6d9339e82dba6fc7d84ea3f7681a02a09220`, branch `feature/ai-sync-batch-13c-current-session-guard` — `cloud-worker-tests SUCCESS` e `build SUCCESS`.
+- Artefatos Equipe publicados: Windows x64 ID `16251822332` (88,231,650 bytes); Portable ZIP ID `16250619675` (88,228,929 bytes); Installer ID `16252044596` (62,692,217 bytes). Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/48235308774.
+- Correção de código: declaração de `isCurrentLocalAudio` movida para antes da guarda `isCurrentRemoteSession`; nenhuma mudança na lógica pretendida. O run #3262 anterior permanece FAILURE e #3261 CANCELLED, substituídos pela validação do #3263.
+- **Limite de aceite:** 13C agora tem CI/build/artefatos verdes; isso não prova sincronização acústica, não valida a projeção e não substitui teste em playback instrumental real. Score acústico histórico permanece 92/100.
+- **Próximo foco funcional proposto para a próxima conversa (proposta do assistente, ainda não aprovada como mudança de arquitetura):** (14A) ligar um adaptador real de alinhamento/reference vocal ao orquestrador; (14B) mapear temporalmente a referência vocal ao playback instrumental com intro/outro/tempo/tonalidade variáveis; (14C) investigar e integrar separação vocal local somente com pesos/licenças/proveniência aprovados; (14D) conectar produtor real ao Ao Vivo/controle remoto e respeitar sessão/revisão; (14E) executar validação com três gravações autorizadas, anotações independentes, cobertura, mediana/P95/máximo/drift e teste de projeção. Não presumir que esses itens estejam implementados; cada sublote exige pré-registro, diff pequeno, testes e CI.
+- **Reconciliação obrigatória antes de implementar:** ler o roteiro `docs/SYNC_INTELLIGENCE_REQUIREMENTS_AND_LOTOS_2026-12-09.md` e os checkpoints históricos de lotes 04.1b/04.2/05/06A/06B/07B/08A/08B/09A/09B/09C. Conferir o estado terminal dos runs e identificar quais etapas estão realmente concluídas, sem recomeçar trabalho validado nem pular dependências. A proposta 14A–14E não substitui silenciosamente o roadmap existente.
+- Continuar em branches isoladas, preservar Principal/Equipe e layouts, não tocar `main`, não fazer merge, não alterar Android. Pesquisar apenas fontes públicas/licenciadas; não usar Dark Web como fonte nem contornar autenticação/DRM.
+
+### Comando de retomada para nova conversa
+Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md`, `MEMORIA_CONTINUA.md`, `RETOMADA_ATUAL.md` e o roadmap citado; conferir o run #3263 e o HEAD; reconciliar o próximo lote pendente e continuar do ponto exato, sem repetir etapas concluídas. Não declarar sincronização funcional sem teste acústico e projeção reais.
