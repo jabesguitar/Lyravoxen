@@ -36,6 +36,7 @@ function handle(c,a){
    case 'lyricsdiscard':S.lyricsState.unsaved=false;S.log.push(['lyricsdiscard','']);return 'Rascunho descartado.';
    case 'lyricsrepeat':S.lyricsState.unsaved=true;S.log.push(['lyricsrepeat','']);return 'Ocorrência repetida.';
    case 'lyricsmove':S.lyricsState.selected=Math.max(0,Math.min(S.lyricsState.items.length-1,S.lyricsState.selected+(parseInt(a)||1)));S.lyricsState.unsaved=true;S.log.push(['lyricsmove',a]);return 'Ocorrência movida.';
+   case 'syncstatus': return JSON.stringify(S.syncStatus||{Stage:'not_started',OverallProgress:0,StatusCode:'awaiting_desktop_sync_engine',CanProject:false});
    case 'aiopen': return 'Assistente IA aberto dentro do layout atual do Lyravoxen.';
    case 'state': return 'Bíblia: pronta\n▶ Próxima: '+(S.next?'preparada':'nenhuma preparada')+' · 📥 '+S.requests.length+' pedidos';
    case 'livejson': return JSON.stringify(live());
@@ -443,6 +444,14 @@ await page.click('#b-lyrics-clear'); await page.waitForTimeout(200);
 ok(lastCall('lyricsclear')!==undefined,'limpar projeção continua disponível quando a letra está protegida');
 S.lyricsState.synchronized=false; await page.evaluate(()=>pollLive());
 await page.waitForFunction(()=>!document.getElementById('lyrics-search-title').disabled);
+
+// 13) O painel remoto de sincronização exibe candidato e preserva bloqueio de projeção.
+ok(page_html.includes('id="remoteSyncState"') && page_html.includes("act('syncstatus')"), 'controle remoto contém o painel de sincronização e consulta o estado do desktop');
+ok(page_html.includes("function renderRemoteSyncStatus(s)") && page_html.includes("candidate_review") && page_html.includes("Candidato pronto para revisão humana"), 'painel mobile apresenta candidato para revisão humana');
+const candidateUi=await page.evaluate(()=>{renderRemoteSyncStatus({Stage:'candidate_review',OverallProgress:100,StatusCode:'candidate_requires_human_review',CanProject:false,IsCandidateForReview:true,PlaybackId:'playback-ui-14g'});return document.getElementById('remoteSyncState').textContent;});
+ok(candidateUi.includes('revisão humana')&&candidateUi.includes('playback-ui-14g')&&candidateUi.includes('projeção bloqueada'), 'candidato móvel mostra playback e mantém projeção bloqueada');
+const readyUi=await page.evaluate(()=>{renderRemoteSyncStatus({Stage:'ready',OverallProgress:100,StatusCode:'validated',CanProject:true});return document.getElementById('remoteSyncState').textContent;});
+ok(readyUi.includes('pronta para projeção validada'), 'Ready legado mantém a mensagem de projeção validada');
 
 // 13) A aba IA do controle remoto envia o comando para abrir o espaço integrado no desktop.
 ok(page_html.includes('id="t-ai"') && page_html.includes('id="p-ai"') && page_html.includes("act('aiopen')"), 'controle remoto contém a aba IA e o comando de abertura');
