@@ -55,6 +55,6 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WhatsAppSettings.cs" Link="WhatsAppSettings.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/OfflineRequestForm.cs" Link="OfflineRequestForm.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/CloudWorker.cs" Link="CloudWorker.cs" />
-  </ItemGroup>
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalToInstrumentalOccurrenceAssociator.cs" Link="VocalToInstrumentalOccurrenceAssociator.cs" />
-  </Project>
+  </ItemGroup>
+</Project>

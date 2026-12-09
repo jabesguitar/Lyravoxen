@@ -7213,3 +7213,10 @@ Ao receber “execute”, “continue”, “envie os lotes”, “avance” ou 
 - Testes: ocorrência única; refrão repetido com IDs distintos; path cruzando limite; gap/segmento não mapeado; identidade divergente; frames fora de bounds; path regressivo/duplicado; matcher Ambiguous/Abstain; mapa inválido; entrada nula/curta.
 - CI #3304 terminal; workflow tem concurrency por branch com cancel-in-progress=true e ignora Markdown no push. Pré-registro documental primeiro; agrupar implementação/testes em um commit de código para uma CI.
 - Próximos gates: 14B.4 holdout separado/calibração sem leakage; 14E corpus real PT-BR/gospel autorizado, ground truth humano e métricas mediana/P95/máximo/drift. Sintéticos não comprovam sincronismo acústico real.
+
+
+## 09/12/2026 — CI #3305: correção imediata do harness 14B.3
+- Run 48333214328 no SHA 136de42d916d47e676eb1b213bb2db687c403a76 terminou FAILURE. cloud-worker-tests SUCCESS; build falhou antes de executar TimelineTests: MSB4067 em `Lyravoxen.TimelineTests.csproj(59,5)`, pois o novo `<Compile>` foi inserido diretamente sob `<Project>`, fora de `<ItemGroup>`.
+- Revisão do fixture também encontrou expectativa incorreta: segmento IsMapped=false com UnmatchedReason válido é estruturalmente válido; o associador deve rejeitar o path por `path_crosses_gap_or_unmapped_segment`, não por `map_not_valid`.
+- Correção mínima: mover o Compile para o ItemGroup existente e corrigir a assertion para o reason code efetivo. Nenhum threshold/guard de produção alterado.
+- Próximo gate: nova CI no commit corretivo; verificar TimelineTests executar e validar os cenários 14B.3. Não avançar 14B.4 antes de 14B.3 verde.

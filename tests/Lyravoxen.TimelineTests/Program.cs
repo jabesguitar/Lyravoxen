@@ -232,8 +232,8 @@ var unmatchedOccurrenceMap = repeatedChorusMap with
 };
 Check(VocalToInstrumentalOccurrenceAssociator.Associate(
         occurrenceMatch, unmatchedOccurrenceMap, vocalOccurrenceFrames, playbackOccurrenceFrames).ReasonCode
-      == "map_not_valid",
-    "14B.3 não usa mapa com segmento não mapeado sem evidência estrutural válida");
+      == "path_crosses_gap_or_unmapped_segment",
+    "14B.3 abstém quando o path cai em segmento explicitamente não mapeado");
 
 var ambiguousOccurrenceMatch = occurrenceMatch with
 {
