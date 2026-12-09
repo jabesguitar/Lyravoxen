@@ -7297,3 +7297,13 @@ Ao receber “execute”, “continue”, “envie os lotes”, “avance” ou 
 - Atualizar `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md` antes de cada mudança funcional e registrar resultados depois; nenhum percentual de progresso ou score acústico sem holdout real.
 - Não promover 14B.3 a sincronismo real; não ligar matcher/associador ao player/cues/projeção ainda.
 - Estado ao encerrar esta rodada: 14B.3 hardening compilado/testado em Equipe; 14B.4/14E aguardam implementação na sessão seguinte; Principal, áudio autorizado e avaliação física seguem pendentes.
+
+## 09/12/2026 — Pré-registro da execução agrupada 14B.4A + 14E.0 + 14B.5
+- Pedido do usuário: usar a última compilação e enviar o máximo de lotes compatíveis, mantendo todos os comandos de retomada/continuidade registrados no GitHub.
+- Base confirmada: branch feature/ai-sync-batch-13c-current-session-guard; último HEAD documental antes desta etapa d5e6e70dc20416ea4291e49964afe392513fb6f9; último código validado 6bc85429582137ed61409a1c37a456c452f14cbf; CI #3307 run 48337346917 SUCCESS.
+- Pré-registro: adicionar contrato independente de proveniência da extração cromática, com algoritmo/schema versionado, sample rate, FFT/hop, bandas de frequência, limite de frames e fingerprint determinístico da configuração; validar parâmetros inválidos, fingerprint divergente e incompatibilidade de versão. Não alterar algoritmo/valores padrão do extrator nem conectar ao player/cues.
+- Em paralelo, adicionar esquema/validador de manifesto de corpus autorizado com identidade da obra/arranjo/grupo de gravação, papéis vocal/playback, SHA-256, origem/licença/consentimento e proveniência de anotação; split determinístico por grupo para impedir vazamento entre takes/arranjos correlacionados. Fixtures sintéticas só validam contrato, nunca qualidade acústica.
+- Arquivos planejados: novo contrato/validador em Services; testes em TimelineTests; inclusão do arquivo no csproj; atualização deste plano e dos registros de continuidade. Fora do escopo: engines existentes, thresholds DTW, layouts, Principal/Equipe, UI, player, cue timeline, projeção/Holyrics, sincronismo manual, offline e main.
+- Estratégia GitHub: workflow windows-build.yml usa concurrency group lyravoxen-${{ github.ref }} com cancel-in-progress=true; paths-ignore ignora Markdown. Fazer pré-registro documental antes; agrupar todas as alterações de código/testes num único commit/push para uma CI única.
+- Critério de aceite: contratos fail-closed, split sem group leakage, testes determinísticos cobrindo casos válidos/inválidos, build e TimelineTests verdes. Não alegar sincronismo real; Principal permanece pendente porque branch atual compila Equipe.
+- Estado: PRÉ-REGISTRADO; implementação ainda não executada nesta anotação.
