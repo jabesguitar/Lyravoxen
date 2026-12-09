@@ -4,37 +4,34 @@ internal static class ArrangementCandidateRankerTests
 {
     public static void Run()
     {
-        var first = Features(0);
-        var second = Features(5);
-        var unrelated = Features(11);
-        var exact = ArrangementCandidateRanker.Rank(new[]
+        var reference = Features(0);
+        var unrelated = Features(7);
+        var ambiguous = ArrangementCandidateRanker.Rank(reference, new[]
         {
-            new ArrangementCandidate("reference", first),
-            new ArrangementCandidate("same", first)
+            new ArrangementCandidate("candidate-a", reference),
+            new ArrangementCandidate("candidate-b", reference)
         }, minimumSimilarity: 0.70, minimumMargin: 0.05);
-        Check(exact.Status == ArrangementMatchStatus.Ambiguous,
-            "04.1b não declara identidade quando dois candidatos têm evidência igualmente forte");
+        Check(ambiguous.Status == ArrangementMatchStatus.Ambiguous && ambiguous.Best is null,
+            "04.1b não declara identidade quando os dois melhores candidatos têm evidência igualmente forte");
 
-        var unique = ArrangementCandidateRanker.Rank(new[]
+        var unique = ArrangementCandidateRanker.Rank(reference, new[]
         {
-            new ArrangementCandidate("match", first),
+            new ArrangementCandidate("match", reference),
             new ArrangementCandidate("negative", unrelated)
         }, minimumSimilarity: 0.70, minimumMargin: 0.05);
         Check(unique.Status == ArrangementMatchStatus.Matched &&
-              unique.Best?.CandidateId == "match" &&
-              unique.Margin >= 0.05,
+              unique.Best?.CandidateId == "match" && unique.Margin >= 0.05,
             "04.1b ranqueia candidato único e exige margem mínima");
 
-        var weak = ArrangementCandidateRanker.Rank(new[]
-        {
-            new ArrangementCandidate("silence", "chroma-features-v1:" + Convert.ToBase64String(new byte[576]))
-        });
+        var silence = "chroma-features-v1:" + Convert.ToBase64String(new byte[576]);
+        var weak = ArrangementCandidateRanker.Rank(reference,
+            new[] { new ArrangementCandidate("silence", silence) });
         Check(weak.Status == ArrangementMatchStatus.NoMatch && weak.Best is null,
             "04.1b silêncio não pode ser promovido como correspondência");
 
-        var invalid = ArrangementCandidateRanker.Rank(new[]
+        var invalid = ArrangementCandidateRanker.Rank(reference, new[]
         {
-            new ArrangementCandidate("duplicate", first),
+            new ArrangementCandidate("duplicate", reference),
             new ArrangementCandidate("duplicate", unrelated)
         });
         Check(invalid.Status == ArrangementMatchStatus.InvalidInput,

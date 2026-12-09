@@ -12,18 +12,19 @@ public sealed record ArrangementMatchResult(
     string ReasonCode);
 
 /// <summary>
-/// Candidate ranking only. Chroma similarity is not composition proof and never authorizes timing transfer.
-/// Conservative defaults deliberately abstain on weak or closely ranked candidates.
+/// Ranks candidate arrangements against an explicit reference. Scores are discovery hints only;
+/// they never validate a composition or authorize transfer of lyric timings.
 /// </summary>
 public static class ArrangementCandidateRanker
 {
     public static ArrangementMatchResult Rank(
+        string? referenceFeatures,
         IEnumerable<ArrangementCandidate>? candidates,
         double minimumSimilarity = 0.72,
         double minimumMargin = 0.08)
     {
-        if (candidates is null || !double.IsFinite(minimumSimilarity) ||
-            minimumSimilarity is < 0 or > 1 ||
+        if (string.IsNullOrWhiteSpace(referenceFeatures) || candidates is null ||
+            !double.IsFinite(minimumSimilarity) || minimumSimilarity is < 0 or > 1 ||
             !double.IsFinite(minimumMargin) || minimumMargin is < 0 or > 1)
             return Empty(ArrangementMatchStatus.InvalidInput, "invalid_ranker_input");
 
@@ -35,22 +36,11 @@ public static class ArrangementCandidateRanker
             return Empty(ArrangementMatchStatus.InvalidInput, "candidate_identity_invalid_or_duplicated");
 
         var ranked = materialized
-            .Select(item => new ArrangementCandidateScore(
-                item.CandidateId,
-                LocalAudioFingerprintService.CompareArrangementFeatures(item.ArrangementFeatures, item.ArrangementFeatures)))
+            .Select(item => new ArrangementCandidateScore(item.CandidateId,
+                LocalAudioFingerprintService.CompareArrangementFeatures(referenceFeatures, item.ArrangementFeatures)))
             .OrderByDescending(item => item.Similarity)
             .ThenBy(item => item.CandidateId, StringComparer.Ordinal)
             .ToArray();
-
-        // Compare each candidate against the first candidate's reference feature sequence.
-        // Candidate inputs are encoded as "candidateId|features"; malformed records abstain.
-        var scored = new List<ArrangementCandidateScore>(materialized.Length);
-        var reference = materialized[0].ArrangementFeatures;
-        foreach (var item in materialized)
-            scored.Add(new ArrangementCandidateScore(item.CandidateId,
-                LocalAudioFingerprintService.CompareArrangementFeatures(reference, item.ArrangementFeatures)));
-        ranked = scored.OrderByDescending(item => item.Similarity)
-            .ThenBy(item => item.CandidateId, StringComparer.Ordinal).ToArray();
 
         var best = ranked[0];
         var runnerUp = ranked.Length > 1 ? ranked[1].Similarity : 0d;
