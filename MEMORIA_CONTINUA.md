@@ -6997,3 +6997,13 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - Erro exato do log: Program.cs linha 63 CS0841, `repeatedChorus` referenciado antes de declarar. O novo mapa já havia sido renomeado para `repeatedChorusMap`, mas a asserção correspondente ainda referenciava o nome antigo, que pertence ao fixture de projeção declarado depois (linha ~323).
 - Correção exata enviada em `tests/Lyravoxen.TimelineTests/Program.cs`: referência da asserção de mapa alterada para `repeatedChorusMap`. Commit `4c05f66193b278933c61368b1bb498b8c76fbbd9`.
 - CI #3282 não valida o commit 4c05f66. Reexecutar uma vez após estabilização; o teste timeline tem de passar antes da publicação dos três artefatos Equipe.
+
+## 09/12/2026 — Incidente CI #3283 e correção mínima de fixture 14B.1
+
+- O usuário retomou o trabalho a partir da CI #3283 e exigiu continuidade dos lotes sem reiniciar, máximo avanço seguro, preservação das reclamações/requisitos e prioridade a teste prático real. Foi reafirmado que os ciclos anteriores falharam na utilização real; compilação estática não satisfaz o aceite.
+- Run 48309996227, commit 4c05f66193b278933c61368b1bb498b8c76fbbd9, branch feature/ai-sync-batch-13c-current-session-guard: job cloud-worker-tests SUCCESS; job Windows build FAILURE. App build e offline tests passaram; falhou o passo Test cue timeline na assertion 14B.1 sobre intro/outro com gaps. Upload/empacotamento foram pulados.
+- O commit 4c05f66 havia corrigido apenas o identificador de fixture do refrão repetido (`repeatedChorusMap`). O erro atual é distinto e foi apontado pela primeira assertion seguinte: `introAndOutroDifferent` não obedece à separação temporal de identidades imposta pelo validador.
+- Regra de correção: não relaxar `VocalToInstrumentalMapValidator`; corrigir somente timestamps/segmentos do fixture para que gaps não mapeados tenham intervalos estritos e mudanças de ocorrência/seção tenham separação positiva em ambos os eixos. Manter teste negativo que prova rejeição de transição sem gap.
+- Nenhuma engine, provider, modelo, prioridade, runtime, UI, layout, player, projeção, sincronismo manual, fallback, modo offline ou branch main será alterado por esse ajuste.
+- Score acústico continua 92/100, inalterado. Não há corpus autorizado, teste acústico físico ou execução do usuário que permita elevar esse score. A CI valida contratos/estrutura, não alinhamento vocal->instrumental.
+- Próximo passo é correção isolada e CI terminal; somente depois iniciar lotes de integração seguintes. Dark Web permanece explicitamente proibida; pesquisa ampla deve limitar-se a fontes públicas, documentação, repositórios/licenças e recursos lícitos.
