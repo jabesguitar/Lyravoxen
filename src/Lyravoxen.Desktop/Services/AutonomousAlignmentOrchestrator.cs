@@ -82,8 +82,24 @@ public sealed class AutonomousAlignmentOrchestrator
         var fullAudioPath = Path.GetFullPath(audioPath);
         var audioSha = await HashFileAsync(fullAudioPath, cancellationToken).ConfigureAwait(false);
         var lyricsSha = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(lyricsText))).ToLowerInvariant();
-        var fullStagingRoot = Path.GetFullPath(stagingRoot);
-        Directory.CreateDirectory(fullStagingRoot);
+        var profile = _hardwareProfile();
+        var concurrency = DetermineConcurrency(profile, _options.RequestedMaximumConcurrency);
+        var eligible = _adapters.Where(adapter => IsEligible(adapter, languageTag)).ToArray();
+        string fullStagingRoot;
+        if (eligible.Length > 0)
+        {
+            var storage = HardwareCapabilityService.GetStorageSnapshot(stagingRoot);
+            if (!storage.VolumeReady)
+                throw new IOException("staging_volume_unavailable:" + (storage.FailureReason ?? "unknown"));
+            if (storage.AvailableFreeSpaceBytes <= 0)
+                throw new IOException("staging_volume_no_free_space");
+            fullStagingRoot = Path.GetFullPath(stagingRoot);
+            Directory.CreateDirectory(fullStagingRoot);
+        }
+        else
+        {
+            fullStagingRoot = Path.GetFullPath(stagingRoot);
+        }
 
         var profile = _hardwareProfile();
         var concurrency = DetermineConcurrency(profile, _options.RequestedMaximumConcurrency);
