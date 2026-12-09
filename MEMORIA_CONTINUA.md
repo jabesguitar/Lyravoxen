@@ -8061,3 +8061,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Arquivos previstos: WhisperXForcedAlignmentClient.cs, testes dedicados/harness WhisperXRuntimeAttestationValidatorTests.cs ou novos testes de integração de contrato, Lyravoxen.TimelineTests.csproj, Program.cs, documentos de continuidade. Alterações aditivas e mínimas; sem tocar layouts, player, cues, scheduler, projeção, controle remoto, Android/APK, main ou merge.
 - Limite de prova: fixtures sintéticas validam somente o gate e contratos; não são inferência real. Qwen3 Chat offline não equivale a Qwen3-ASR nem a WhisperX alignment em áudio cantado. Score funcional/acústico oficial permanece 92/100.
 - Dependências: 14J.7 CI verde -> 14K.1 corpus autorizado PT-BR/consentimento/ground truth/holdout -> 14K.2 avaliação com mediana/P95/máximo/drift e cobertura/omissões/extras. Áudios reais ainda dependem de autorização e anotação independente.
+
+
+## 09/12/2026 — 14J.7: gate de attestation integrado ao alinhador; CI pendente
+- CI #3391 / 48419670769 confirmou 14J.6 verde: cloud-worker-tests SUCCESS, build SUCCESS e Test cue timeline SUCCESS no SHA ccaf130ed003e52f76a201abbc6b43fb14595443.
+- Commit f73e23d53828e33c81f8ebd720dfd46df75fd235 altera somente WhisperXForcedAlignmentClient.cs. Antes de Process.Start, o alinhador agora valida o manifesto offline em WhisperXSetupService.DataRoot, o caminho do modelo configurado e o hash do worker script instalado por meio de WhisperXRuntimeAttestationValidator.TryValidate. Falha fecha o fluxo com InvalidDataException, impedindo execução com payload não atestado.
+- Verificação de runs por SHA/evento push retornou lista vazia; a CI não foi disparada para f73e23d. Portanto implementação foi enviada, mas não validada por compilação/testes. O gate de 14J.7 permanece pendente.
+- Timeout/cancelamento, encerramento da árvore de processos, ambiente offline, protocolo de saída e estado NeedsReview/shadow-only não foram alterados. O smoke test Qwen3 Chat offline do #3391 não prova ASR de canto nem sincronização acústica.
+- Próximo passo: disparar CI autorizada para o SHA f73e23d, confirmar cloud-worker-tests + build + Test cue timeline. Adicionar teste direto do caminho de integração quando viável no harness. Não iniciar 14K.1 até 14J.7 ficar verde. Score permanece 92/100.
