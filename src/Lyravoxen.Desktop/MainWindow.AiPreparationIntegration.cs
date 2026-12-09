@@ -92,6 +92,9 @@ public partial class MainWindow
         var remoteCode = status.Stage == AiPreparationStage.Ready
             ? "lyrics_ready_requires_validated_sync_profile"
             : "preparation_" + status.Stage.ToString().ToLowerInvariant();
+        var isCurrentLocalAudio = _currentVideo is not null &&
+            !string.IsNullOrWhiteSpace(_currentVideo.LocalPath) &&
+            string.Equals(status.VideoId, GetCurrentAiPreparationIdentity(), StringComparison.OrdinalIgnoreCase);
         var isCurrentRemoteSession =
             (status.Priority == AiPreparationPriority.CurrentPlayback &&
              string.Equals(status.VideoId, GetCurrentAiPreparationIdentity(), StringComparison.OrdinalIgnoreCase)) ||
@@ -101,9 +104,6 @@ public partial class MainWindow
             PublishRemoteAiSyncStatus(new RemoteAiSyncStatusSnapshot(
                 status.VideoId, status.JobKey, remoteStage, 0, 0, remoteCode, false));
         }
-        var isCurrentLocalAudio = _currentVideo is not null &&
-            !string.IsNullOrWhiteSpace(_currentVideo.LocalPath) &&
-            string.Equals(status.VideoId, GetCurrentAiPreparationIdentity(), StringComparison.OrdinalIgnoreCase);
         if (status.Mode != _aiPreparationMode && !isCurrentLocalAudio) return;
 
         var stage = status.Stage switch
