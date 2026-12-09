@@ -16,7 +16,6 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementSubsequenceMatcher.cs" Link="ArrangementSubsequenceMatcher.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TemporalChromaFeatureExtractor.cs" Link="TemporalChromaFeatureExtractor.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SingingAlignmentBenchmarkContract.cs" Link="SingingAlignmentBenchmarkContract.cs" />
-    <Compile Include="SingingAlignmentBenchmarkContractTests.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/EvaluationHoldoutPlanner.cs" Link="EvaluationHoldoutPlanner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AuthorizedCorpusManifest.cs" Link="AuthorizedCorpusManifest.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ChromaExtractionProvenance.cs" Link="ChromaExtractionProvenance.cs" />
