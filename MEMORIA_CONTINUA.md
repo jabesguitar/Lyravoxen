@@ -7086,3 +7086,8 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - Cloud 23/23 SUCCESS; Windows Build/assets SUCCESS; o TimelineTests executou os primeiros casos 14B.2: subsequência maior e transposição passaram; teste de repetição ambígua falhou.
 - Raiz provável confirmada no desenho: por shift o matcher só guardava a melhor localização, descartando ocorrências subsequentes. A margem calculada entre shifts não cobre repetição do mesmo pitch shift; ambiguidade posicional não detectada.
 - Próximo patch deve enumerar/clustar picos locais por posição dentro de cada shift e calcular margem espacial, sem baixar threshold. Matcher permanece shadow-only.
+
+
+## 09/12/2026 — evolução do matcher após #3297
+- 14B.2 primeira CI comprovou localização vocal-subsequence em playback maior e shift global; repetição falhou por descarte de segunda localização no mesmo shift.
+- Matcher alterado para retornar picos locais distintos por shift e calcular margem por posição após colapsar o mesmo offset entre shifts. Commits c359c4f e a2d08d6. Aguardar CI antes de prosseguir.
