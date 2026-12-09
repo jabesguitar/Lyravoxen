@@ -14,6 +14,8 @@ AiSyncCandidateStatusAdapterTests.Run();
 CurrentPlaybackInstrumentalCandidateProducerTests.Run(); // 14H.2 active offline-player source gate.
 VocalInstrumentalCandidateMappingPipelineTests.Run(); // 14H.3 session-bound vocal-to-playback candidate mapping.
 WordCueDraftCandidateAdapterTests.Run(); // 14H.4 review-only WordCue draft adapter.
+AuthorizedCorpusManifestTests.Run(); // 14I.1 rights, consent and integrity gates.
+EvaluationHoldoutPlannerTests.Run(); // 14I.2 deterministic leakage-resistant partitions.
 
 var vocalMapVocal = new VocalToInstrumentalRecordingIdentity(
     "vocal-reference-01", VocalToInstrumentalRecordingRole.VocalReference,
