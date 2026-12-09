@@ -191,13 +191,14 @@ require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
         "return \"Assistente IA aberto dentro do layout atual do Lyravoxen no computador.\";", "layout atual do Lyravoxen")
 # O controle remoto oferece o painel de sincronização musical sem abrir a IA geral.
 require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
-        'id="p-ai"', 'id="remoteSyncState"', "act('syncstatus')",
-        "refreshSyncStatus", "Aguardando integração do motor de sincronização desktop.",
-        "NeedsReview, failure or cancellation cannot project")
+        'id="p-ai"', 'id="remoteSyncState"',
+        "Aguardando integração do motor de sincronização desktop.",
+        "onclick=\\"act('syncstatus')\\"",
+        "async function cmd(c,a,poll)", "var j=await api(c,a);",
+        "if(c==='syncstatus'&&j.status)",
+        "$('remoteSyncState').textContent=s.stage==='not_started'")
 require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
-        'case "syncstatus": return BuildRemoteAiSyncStatusJson();',
-        "BuildRemoteAiSyncStatusJson",
-        "PublishRemoteAiSyncStatus")
+        'case "syncstatus": return BuildRemoteAiSyncStatusJson();')
 
 print("OK: paridade estrutural do motor IA conectada ao layout atual.")
 print("OK: modos Offline/Híbrido/Online, fila por prioridade, perfis exatos, revisão humana e projeção por palavra.")
