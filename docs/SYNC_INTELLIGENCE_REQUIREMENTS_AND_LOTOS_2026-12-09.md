@@ -475,3 +475,9 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Pré-registro anterior ao código: novo serviço `ArrangementSubsequenceMatcher.cs`, tests e csproj. A entrada é uma sequência temporal cromática já calculada, sem assumir dependência de engine/modelo.
 - Subsequence DTW semi-global: permitir intro/outro no playback, cobrir toda a referência, uma transposição global, path monotônico com limites de custo; resultado candidato com score/margin/offsets/path/reason code.
 - Não tocar serviço de fingerprint atual/cache nem comparer global; não gravar cues. Sintéticos não são aceite acústico.
+
+
+## CI #3296 — compilação falha de fixture 14B.2
+- Cloud SUCCESS; Windows Build/assets SUCCESS; TimelineTests compilação abortada com CS0019 por `.Count` em array. Nenhuma asserção do matcher executada.
+- Ajustar duas referências `subsequenceReference.Count` para `.Length`; start time esperado em frame index 16 porque quatro entradas prefixadas são expandidas em quatro frames por chord.
+- Não marcar 14B.2 concluído.
