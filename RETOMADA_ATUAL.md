@@ -3273,3 +3273,7 @@ Branch `feature/ai-sync-equipe-right`, HEAD documental `cf8a2556938b05a86310ab28
 
 ## Estado CI — 08/12/2026
 Run #3160 (48208429054) ainda em andamento; cloud SUCCESS e Windows atingiu compilação do instalador após uploads x64/portable. Aguardar verificador final e inventário de três artefatos.
+
+
+## Retomada atual — 08/12/2026
+Runs #3160 Equipe e #3161 Principal terminaram COMPLETED/SUCCESS e seus três artefatos foram confirmados. Próximo: N8.4 lock verificado, N9.3a testes de erros lexicais não-zero, N8.5 harness ASR cantado PT-BR condicionado a amostra autorizada e N10 holdout/provider. Score 92/100. Não reiniciar N8.3/N9.1; preservar main/layout/player/projeção/cues ativas/sync manual/fallback.
