@@ -760,3 +760,9 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Causa confirmada nos logs Windows da #3309: `repeatedChorusResult` já existia no mesmo escopo (teste ProjectionSchedule), gerando CS0128 e dois CS0266/CS1061 em cascata no teste novo.
 - Correção mínima enviada no commit `80125e05fc28a124c48281d1b09b05c33c055d64`: renomeado somente o identificador do novo teste para `adversarialRepeatedChorusMatch`; nenhuma assertion, threshold, serviço ou comportamento foi removido/alterado.
 - CI #3310 / run `48344239786` criada para o novo SHA e está IN_PROGRESS. Aguardando TimelineTests e build Windows completos antes de prosseguir para 14C.
+
+
+## 09/12/2026 — Segunda correção registrada para o teste 14B.4B
+- CI #3310 / run 48344239786 repetiu CS0128/CS0266/CS1061: a primeira correção usou ReplaceAll e também renomeou o identificador preexistente do teste de scheduler; o novo identificador colidiu com ele.
+- Correção mínima pré-registrada: preservar o identificador antigo do scheduler (`repeatedChorusResult`) ou renomeá-lo isoladamente para `repeatedChorusScheduleResult`; dar ao teste adversarial um terceiro nome exclusivo (`repeatedChorusAdversarialMatch`). Alterar somente os identificadores dos dois blocos delimitados, sem mexer em asserts.
+- Não houve falha de build do app nem dos testes cloud; a falha está confinada ao compile do TimelineTests. Reexecutar CI após correção.
