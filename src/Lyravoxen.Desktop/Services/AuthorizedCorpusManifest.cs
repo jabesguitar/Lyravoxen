@@ -20,6 +20,7 @@ public static class AuthorizedCorpusManifest
         if (manifest is null || string.IsNullOrWhiteSpace(manifest.CorpusId) ||
             string.IsNullOrWhiteSpace(manifest.Purpose) || manifest.Assets is null || manifest.Assets.Count == 0)
             return Invalid("manifest_missing_required_fields");
+        if (string.IsNullOrWhiteSpace(requiredUse)) return Invalid("required_use_missing");
         if (manifest.SchemaVersion != CurrentSchemaVersion) return Invalid("schema_version_unsupported");
         if (manifest.Assets.Any(a=>a is null)) return Invalid("asset_missing");
         if (manifest.Assets.Select(a=>a.AssetId).Any(string.IsNullOrWhiteSpace) ||
@@ -32,14 +33,16 @@ public static class AuthorizedCorpusManifest
                 return Invalid("recording_lineage_missing");
             if (a.Role is not ("vocal-reference" or "instrumental-playback"))
                 return Invalid("asset_role_invalid");
-            if (a.Sha256.Length!=64 || !a.Sha256.All(Uri.IsHexDigit)) return Invalid("sha256_invalid");
-            if (!Uri.TryCreate(a.SourceUri,UriKind.Absolute,out var uri) || uri.Scheme is not ("https" or "file"))
+            if (string.IsNullOrWhiteSpace(a.Sha256) || a.Sha256.Length!=64 || !a.Sha256.All(Uri.IsHexDigit)) return Invalid("sha256_invalid");
+            if (string.IsNullOrWhiteSpace(a.SourceUri) || !Uri.TryCreate(a.SourceUri,UriKind.Absolute,out var uri) || uri.Scheme is not ("https" or "file"))
                 return Invalid("source_uri_invalid");
             if (string.IsNullOrWhiteSpace(a.RightsHolder) || string.IsNullOrWhiteSpace(a.LicenseId) ||
                 !a.LicenseVerified) return Invalid("license_not_verified");
             if (string.IsNullOrWhiteSpace(a.ConsentReference) || !a.ConsentVerified)
                 return Invalid("consent_not_verified");
-            if (a.PermittedUses is null || !a.PermittedUses.Contains(requiredUse,StringComparer.Ordinal))
+            if (a.PermittedUses is null || a.PermittedUses.Count == 0 ||
+                a.PermittedUses.Any(string.IsNullOrWhiteSpace) ||
+                !a.PermittedUses.Contains(requiredUse,StringComparer.Ordinal))
                 return Invalid("requested_use_not_permitted");
             if (!double.IsFinite(a.DurationSeconds) || a.DurationSeconds<=0 ||
                 a.SampleRate is < 8000 or > 192000) return Invalid("audio_metadata_invalid");
