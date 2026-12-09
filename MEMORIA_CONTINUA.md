@@ -8002,3 +8002,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Cobertura: payload válido shadow-only; JSON vazio/malformado/raiz incorreta; SHA esperado inválido e SHA de áudio divergente; schema/status/engine/pacote/repositório/revisão incorretos; idioma inválido; texto vazio/excessivo; elapsed_ms negativo/não finito; shadow_only=false; campo obrigatório ausente; stdout acima do limite.
 - Nenhum arquivo de produção foi alterado. Nenhuma execução de worker/modelo ou áudio real foi realizada. Os casos são fixtures JSON sintéticas e validam somente o parser C#.
 - CI pendente para o commit de implementação; não considerar o lote aceito até cloud-worker-tests, build Windows e Test cue timeline terminarem SUCCESS no SHA exato.
+
+
+## 09/12/2026 — Pré-registro 14J.5: attestation offline do runtime WhisperX
+- Gate anterior confirmado: CI Windows #3381 / run 48411426184, SHA `3242808135eb25dc2ebd83dedf238324656e9977`, COMPLETED/SUCCESS; cloud-worker-tests SUCCESS, build SUCCESS e Test cue timeline SUCCESS.
+- Objetivo: adicionar testes dedicados ao `WhisperXRuntimeAttestationValidator.TryValidate`, cobrindo manifesto ausente/malformado, status/idioma/device/modelo/offline divergentes, diretório com identidade diferente, SHA do diretório, contagem/bytes, fingerprint do worker, diretório vazio e sucesso com payload íntegro.
+- Preflight: o validador depende apenas de BCL e `AlignmentEvidenceValidator.IsSha256`, já incluído no harness via `AutonomousAlignmentContracts.cs`. O novo teste será incluído no TimelineTests; sem alteração de produção.
+- Arquivos permitidos: novo `WhisperXRuntimeAttestationValidatorTests.cs`, `Program.cs`, `tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj` e os registros de continuidade. Não alterar `WhisperXRuntimeAttestationValidator.cs`, worker, cliente, setup, runtime, modelos, engines, player, scheduler, cues, projeção, sincronismo manual/fallback, UI/XAML, layouts ou controle remoto.
+- Testes: criar diretórios/arquivos temporários locais com conteúdo sintético; calcular fingerprints pelo próprio contrato e variar uma dimensão por caso; limpeza garantida em finally. Não baixar modelo nem executar inferência.
+- Aceite: cloud-worker-tests, build Windows e Test cue timeline SUCCESS no SHA exato. Fixtures comprovam somente validação de integridade local do manifesto, não assinatura confiável, licença, execução real WhisperX ou qualidade acústica.
+- Progresso funcional oficial permanece 92/100. Rollback limitado ao novo teste, registro no harness/csproj e documentação.
