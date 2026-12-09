@@ -76,5 +76,6 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AutonomousAlignmentContracts.cs" Link="AutonomousAlignmentContracts.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WhisperXRuntimeAttestationValidator.cs" Link="WhisperXRuntimeAttestationValidator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SingingAlignmentExecutionReceipt.cs" Link="SingingAlignmentExecutionReceipt.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/SingingAlignmentEvaluationOrchestrator.cs" Link="SingingAlignmentEvaluationOrchestrator.cs" />
   </ItemGroup>
 </Project>
