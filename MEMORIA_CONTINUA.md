@@ -7337,3 +7337,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Após o término, enviar 14B.4A, 14E.0 e 14B.4B em ordem lógica num único commit agrupado e uma CI, pois compartilham contratos/testes e a CI cancela execuções anteriores em pushes sucessivos. Não criar três pushes que se cancelem mutuamente.
 - Não tocar main, engines atuais, thresholds, UI, player, cues, projeção, layouts ou sync manual. Branch atual produz variante Equipe; Principal segue gate separado.
 - Situação deste registro: pré-registro concluído; implementação pendente de gate #3308.
+
+
+## 09/12/2026 — Envio efetivo da sequência 14B.4A → 14E.0 → 14B.4B
+- A CI #3308 / run 48341714481 / SHA 64d53ba279b4e67bf57c03913c466c5c36d88fec terminou COMPLETED / SUCCESS. cloud-worker-tests SUCCESS; build Windows SUCCESS; Test cue timeline SUCCESS; três artefatos Equipe publicados: Windows x64 ID 16305295224 (88,261,884 bytes), portable ZIP ID 16304575936 (88,258,255 bytes), installer ID 16304143609 (62,715,702 bytes). A execução valida somente variante Equipe.
+- Após o gate verde, sequência enviada em três commits consecutivos, com um único avanço de branch e uma única CI para evitar cancelamento por concurrency/cancel-in-progress:
+  1. 14B.4A — 0605d838e2cebd1a7faf28a1bdbb3bd4cec26087: EvaluationHoldoutPlanner; split determinístico por grupo/linhagem/composição/arranjo; valida IDs duplicados, lineage quebrada e consistência de partição; testes de determinismo e vazamento.
+  2. 14E.0 — 196ff50c3bc815ce675de9665b3a8c1e471b337e: AuthorizedCorpusManifest; esquema de ativos vocal/playback, SHA-256, origem, titular, licença verificada, consentimento, uso permitido, metadados de áudio e proveniência de ground truth; testes de rejeição fail-closed.
+  3. 14B.4B — 88dfc092437ec757fb63fc7a01611adb812e008f: testes adversariais para progressões concorrentes e refrões repetidos; sem ajuste de thresholds ou conexão a cues/player.
+- HEAD atual de código: 88dfc092437ec757fb63fc7a01611adb812e008f. CI #3309 / run 48343045165 foi criada por push e estava IN_PROGRESS na atualização deste registro.
+- Não alegar que 14B.4A/14E.0/14B.4B estão validados até CI #3309 terminar verde. Nenhum áudio real foi incluído; fixtures são apenas sintéticas/estruturais. Nenhuma engine, UI, layout, player, cue, projeção, sync manual ou main foi alterada.
+- Próxima sequência solicitada pelo usuário: 14C → 14D → 14F → 14G, após o gate da #3309. Verificar logs, corrigir falhas reais e respeitar cancel-in-progress antes do próximo push.
