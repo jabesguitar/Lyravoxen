@@ -2012,6 +2012,7 @@ await TestAlignmentShadowResultCache(root);
 TestShadowAlignmentRetryPolicy();
 await TestShadowAlignmentRetryCoordinator();
 TestQwen3AsrWorkerClientContract();
+TestAsrTranscriptComparisonService();
 await TestAlignmentRecoveryWindowExecutor();
 await TestAlignmentRecoveryShadowCoordinator(root);
 TestAutonomousAlignmentEvidenceContracts();
@@ -2329,6 +2330,51 @@ static void TestAutonomousAlignmentEvidenceContracts()
         "N6 permite testar a política com provider falso; isso não comprova sincronismo real");
 }
 
+
+
+static void TestAsrTranscriptComparisonService()
+{
+    var exact = AsrTranscriptComparisonService.Compare(
+        "[Verso 1]\nGraça me alcançou\n[Refrão]\nSanto Santo é\nSanto Santo é",
+        "Graça me alcançou\nSanto Santo é\nSanto Santo é");
+    Assert(exact.IsComparable && exact.ExactMatch && exact.WordErrorRate == 0 &&
+           exact.CharacterErrorRate == 0 && exact.ReferenceWordCount == 9,
+        "N8.4a compara texto PT-BR, ignora cabeçalhos e preserva ocorrências repetidas do refrão");
+    Assert(exact.NeedsHumanReview && !exact.CanGenerateWordCues,
+        "N8.4a nunca transforma concordância lexical em aprovação acústica ou WordCue");
+
+    var accent = AsrTranscriptComparisonService.Compare("Graça me alcançou", "Graca me alcancou");
+    Assert(accent.IsComparable && accent.ExactMatch,
+        "N8.4a normaliza acentos sem alterar o texto original armazenado");
+
+    var substitution = AsrTranscriptComparisonService.Compare(
+        "Graça me alcançou Santo Santo é", "Graça me encontrou Santo Santo é");
+    Assert(substitution.IsComparable && substitution.SubstitutionCount > 0 &&
+           substitution.WordErrorRate > 0 && substitution.CharacterErrorRate > 0,
+        "N8.4a mede substituições lexicais com WER/CER não-zero");
+
+    var insertion = AsrTranscriptComparisonService.Compare(
+        "Graça me alcançou Santo Santo é", "Graça me alcançou extra Santo Santo é");
+    Assert(insertion.IsComparable && insertion.InsertionCount > 0 && insertion.WordErrorRate > 0,
+        "N8.4a identifica palavras extras na transcrição ASR");
+
+    var omission = AsrTranscriptComparisonService.Compare(
+        "Graça me alcançou Santo Santo é", "Graça me alcançou Santo");
+    Assert(omission.IsComparable && omission.DeletionCount > 0 && omission.WordErrorRate > 0,
+        "N8.4a identifica palavras omitidas pela transcrição ASR");
+
+    var empty = AsrTranscriptComparisonService.Compare("Graça me alcançou", "");
+    Assert(empty.IsComparable && empty.DeletionCount == 3 && empty.WordErrorRate == 1 &&
+           empty.LexicalCoverage == 0 && empty.LexicalPrecision is null &&
+           empty.NeedsHumanReview && !empty.CanGenerateWordCues,
+        "N8.4a trata transcrição vazia como omissão total, não como sucesso");
+
+    var oversized = AsrTranscriptComparisonService.Compare(
+        string.Join(" ", Enumerable.Repeat("palavra", 2000)),
+        string.Join(" ", Enumerable.Repeat("palavra", 2000)));
+    Assert(!oversized.IsComparable && oversized.Issues.Contains("word_comparison_limit_exceeded"),
+        "N8.4a bloqueia comparações acima do limite de memória/CPU configurado");
+}
 
 static void TestQwen3AsrWorkerClientContract()
 {
