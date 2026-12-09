@@ -1615,6 +1615,7 @@ public partial class MainWindow : Window
                 YoutubePlayer.CoreWebView2.SetVirtualHostNameToFolderMapping("lyravoxen.local", _playerFolder, CoreWebView2HostResourceAccessKind.Allow);
                 _virtualHostMapped = true;
             }
+            _activePlayerVideoId = videoId;
             var html = YouTubePlayerPage.Build(videoId, _playerSessionId, autoplay: autoplay);
             await File.WriteAllTextAsync(Path.Combine(_playerFolder, "index.html"), html);
             YoutubePlayer.CoreWebView2.Navigate("https://lyravoxen.local/index.html");
@@ -2728,6 +2729,18 @@ public partial class MainWindow : Window
             if (!root.TryGetProperty("session", out var sessionElement) ||
                 !string.Equals(sessionElement.GetString(), _playerSessionId, StringComparison.Ordinal))
                 return; // Ignora eventos atrasados de um player/vídeo anterior.
+            var reportedVideoId = root.TryGetProperty("videoId", out var identityElement)
+                ? identityElement.GetString() : null;
+            if (!string.IsNullOrWhiteSpace(reportedVideoId) &&
+                !string.Equals(reportedVideoId, _activePlayerVideoId, StringComparison.Ordinal))
+            {
+                var previousVideoId = _activePlayerVideoId;
+                _activePlayerVideoId = reportedVideoId;
+                if (!string.IsNullOrWhiteSpace(previousVideoId))
+                    Dispatcher.BeginInvoke(new Action(async () =>
+                        await HandleActivePlayerVideoIdentityChangedAsync(reportedVideoId)));
+            }
+
             if (root.TryGetProperty("type", out var type) && type.GetString() == "playerError")
             {
                 var code = root.TryGetProperty("code", out var c) && c.TryGetInt32(out var parsedCode) ? parsedCode : 0;
