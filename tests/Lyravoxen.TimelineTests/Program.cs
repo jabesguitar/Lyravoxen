@@ -5,6 +5,7 @@ ArrangementCandidateRankerTests.Run();
 SingingAlignmentBenchmarkContractTests.Run();
 VocalPlaybackWordOnsetMapperTests.Run();
 PlaybackChromaFrameSequenceFactoryTests.Run(); // 14G.3A/14G.3B candidate-only factory gates.
+RecordingSourceProvenanceTests.Run(); // 14G.3C fail-closed source classification.
 AiSyncIncrementalSessionContractTests.Run();
 AiSyncCandidateStatusAdapterTests.Run();
 
