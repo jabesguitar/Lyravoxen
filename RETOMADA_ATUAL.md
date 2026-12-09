@@ -3388,3 +3388,17 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Pesquisa pública inicial no issue e registro: Essentia cover identification, lrc_fix, turbo-lyrics e lyric-align. Não aprovados antes de licença, integração e benchmark PT-BR. Nenhuma busca dark web foi feita.
 - CI #3169 / 48216938947: cloud-worker-tests SUCCESS e build SUCCESS; teste manual da janela Pedidos ainda pendente. Commits 0aecf94fef674b19b0687bd996bf21885e0c9d4c e 692f15d079efaa6ef8774f66a2e40a330d4aea42.
 - Score acústico permanece 92/100. Nenhum teste físico foi declarado concluído.
+
+ 
+## 09/12/2026 — Continuidade: Lotes 00–03 conferidos; próximo foco Lotes 04–09
+- Retomada a partir da execução Windows #3179 / run `48221322749`, commit `df8ce44f77a902ccde6ff1735f73f27e5a540eee`, branch `feature/ai-sync-equipe-right`. Jobs `cloud-worker-tests` e `build`: SUCCESS. Artefatos Equipe confirmados: portable ID `16246520173`, Windows x64 ID `16246085763`, instalador ID `16244794159`. O build não comprova teste real de sincronismo acústico.
+- Lotes 00–03 estão documentados na issue #159 e no arquivo `docs/LOTES_00_09_SYNC_ACCEPTANCE_CHECKPOINT_2026-12-09.md` (commit checkpoint `5bf06a80d00098ec0c795cf49f2f2da928d3a4f4`).
+- Lote 00: diagnóstico Whisper/player com cadeia interna e inventário; falha de carga nativa ainda sem causa concreta no PC.
+- Lote 01: autoplay manual e eventos de identidade do player; precisa teste físico.
+- Lote 02: inventário/runtime Whisper; nenhuma comprovação física i5/Xeon/AVX2/sem AVX2.
+- Lote 03: troca de videoId em playlist/radio limpa cues antigas e prepara a faixa nova; sem reconhecimento de cover/composição por áudio ainda.
+- Auditoria confirmou que LiveAudioTranscriptionService captura o mix via WASAPI, segmenta a cada 5 s e Whisper retorna tokens; UI usa deslocamento estimado fixo de 0,5 s e pode criar tempos para linhas puladas (NeedsReview). Esse rascunho não é tempo acústico observado nem justifica projeção automática antecipada. O caminho manual deve ser preservado.
+- O orquestrador N7, Qwen3-ASR, WhisperX, Turbo-Lyrics, mVocalToolkit e recovery permanecem shadow/preview ou sem adaptador real conectado à rota de playback. Qwen3 runtime permanece bloqueado por falta de lock transitive com hashes reais; separador vocal bloqueado por licença dos pesos.
+- Próximos lotes: 04 composição/cover recognition para playback instrumental; 05 letra e referência cantada licenciada; 06 alinhamento de vocal com timeline por ocorrência e sem timestamps inventados; 07 scheduler de pré-projeção com lead ~1 s medido; 08 integração Ao Vivo/Próxima/Cadastro aditiva; 09 corpus autorizado PT-BR e validação em hardware. A especificação detalhada está em `docs/LOTES_00_09_SYNC_ACCEPTANCE_CHECKPOINT_2026-12-09.md`.
+- Principal HEAD consultado: `dd213f5e09d3d6cd0deaf0f05fec861d97c5d7a9`; os Lotes 01–03 ainda precisam de portagem seletiva depois da validação terminal da Equipe. Preservar botão esquerdo/direito e não alterar XAML.
+- Sem merge, sem main, sem Android, sem alteração de layout. Score de evidência acústica permanece 92/100; sem atualização de percentual por CI ou fixtures sintéticas.
