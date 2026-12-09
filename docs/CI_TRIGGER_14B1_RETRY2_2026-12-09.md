@@ -44,3 +44,9 @@
 - COMPLETED / SUCCESS; cloud 23/23, Windows 32/32.
 - Artifacts verified: 16290814414, 16290214633, 16292121517.
 - 14B.1 structurally validated, not acoustically validated.
+
+
+# 14B.2 — pre-registro de serviço matcher (shadow only)
+- Novo arquivo puro C# `src/Lyravoxen.Desktop/Services/ArrangementSubsequenceMatcher.cs`.
+- Testes adicionados ao TimelineTests explicitamente no csproj.
+- Nenhum pacote externo, nenhum runtime UI, nenhum cue/projeção/persistência.
