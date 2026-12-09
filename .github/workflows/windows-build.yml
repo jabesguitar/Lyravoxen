@@ -47,6 +47,8 @@ jobs:
         run: python tests/asset_integrity.py
       - name: Test WhisperX evaluator diagnostics
         run: python tests/whisperx_evaluator_tests.py
+      - name: Test Qwen3-ASR worker manifest guards
+        run: python -m unittest discover -s tests -p "test_qwen3_asr_worker.py"
       - name: Extract and test Cloudflare Worker
         working-directory: tests/js
         run: |
