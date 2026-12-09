@@ -3373,3 +3373,12 @@ Runs #3160 Equipe e #3161 Principal terminaram COMPLETED/SUCCESS e seus três ar
 
 ## Próxima ação
 A compilação e a publicação das duas variantes estão fechadas. Começar o próximo ciclo com N8.4 e N9.3a em lotes independentes; preparar N8.5 harness quando possível. N10 depende de holdout/provider; N8.6/N8.7 bloqueados por licença. Testes físicos continuam pendentes.
+
+
+## 08/12/2026 — F1–F8: autorização de rodada e pré-registro
+- Pedido do usuário: executar o máximo possível dos oito lotes operacionais F1–F8, sem reiniciar o projeto.
+- Confirmados #3160 Equipe (defa721) e #3161 Principal (84f7077), dois jobs SUCCESS em cada e seis artefatos presentes.
+- Novo rastreador `docs/F1_F8_FINAL_VALIDATION_TRACKER.md` nas duas branches registra mapeamento para N8/N9/N10, status, bloqueios, critérios e não regressão.
+- F1 validado somente em CI; F2 e F7 exigem hardware/áudio real. N8.4 e N9.3a são as próximas frentes de código, ainda não executadas nesta rodada.
+- Não alterar main, XAML, player, projeção, cues, fallback, biblioteca, controle remoto ou Android. Score 92/100 inalterado.
+- Próxima ação: auditar contratos e testes existentes de N9.3a e dependências N8.4 antes de qualquer commit funcional; validar CI nas duas branches.
