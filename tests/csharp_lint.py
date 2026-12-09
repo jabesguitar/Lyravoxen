@@ -61,7 +61,7 @@ for _t in clean.values():
         declared_lines|=set(re.findall(r'\b(\w+)\s*\(',_line))
         declared_lines|=set(re.findall(r'\b(\w+)\s*(?:\{\s*get|=>)',_line))
 local=declared_lines|set(re.findall(r'\b(?:Task|void|bool|string|int|double|var|object|\w+\??)\s+(\w+)\s*\([^;{]*\)\s*(?:=>|\{)',allsrc))
-known=set('ReferenceEquals InitializeComponent Activate Close Show DllImport Handler RequestHandler AudioStreamer QrPng OnlineLink TryFindResource if for foreach while switch catch lock using fixed nameof typeof sizeof checked default new return await throw when and or not is as base this get set add remove value Check var yield'.split())
+known=set('ReferenceEquals InitializeComponent Activate Close Show DllImport MarshalAs StructLayout Handler RequestHandler AudioStreamer QrPng OnlineLink TryFindResource if for foreach while switch catch lock using fixed nameof typeof sizeof checked default new return await throw when and or not is as base this get set add remove value Check var yield'.split())
 for f,t in clean.items():
     if '/tests/' in f: continue
     for name in sorted(set(re.findall(r'(?<![\w\.>\$@])([A-Z]\w+)\s*\(',t))):
