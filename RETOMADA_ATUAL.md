@@ -4540,3 +4540,8 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 ## 09/12/2026 — Correção do gate 14G.2
 - CI #3317 falhou no guard `tests/ai_layout_parity.py`, que exigia trecho inline anterior; renderer foi extraído para `renderRemoteSyncStatus`. Corrigir o guard para validar a nova função, o estado candidate_review e CanProject bloqueado, sem remover checks.
 - Auditoria 14G.3 preliminar: nenhum produtor real de `AiSyncIncrementalSessionContract.Session` localizado em AiStudioWorkspace, AiPreparationCoordinator ou AutonomousAlignmentOrchestrator; confirmar antes de declarar bloqueio.
+
+
+## 09/12/2026 — Correção 14G.2 enviada / CI #3318
+- Correção do gate 14G.2 enviada no commit `6f3e2d1cc4ff1e590c9a066c3ff2707b4c95d074`; CI #3318 / run `48356268598` em andamento. O guard agora valida renderer mobile candidate_review e projeção bloqueada.
+- Auditoria preliminar 14G.3 não localizou produtor real de Session em AiStudioWorkspace, AiPreparationIntegration, AiPreparationCoordinator ou AutonomousAlignmentOrchestrator. Não integrar nem criar sessão artificial; aguardar gate e registrar bloqueio técnico se a busca completa não revelar produtor.
