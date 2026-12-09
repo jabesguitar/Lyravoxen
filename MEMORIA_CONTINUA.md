@@ -6930,3 +6930,11 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - Próximo lote funcional após estabilidade da CI: 14B.1 (contrato puro de mapa temporal referência vocal para playback instrumental), pré-registrado nos docs, mas ainda não implementado. Deve usar gravações distintas, âncoras musicais, monotonicidade, gaps, SectionId/OccurrenceId/Layer e abstenção; não copiar timestamps nem gerar cue.
 - Preservar engines, setup legado, perfil NeedsReview, player, cues, projeção, sync manual, fallback, remoto, layout Principal/Equipe e Dark/Light. Sem main, merge, Android ou projetos paralelos.
 - Sem score acústico novo, sem percentual inventado; 92/100 é legado não revalidado.
+
+## 09/12/2026 — Atualização CI #3274 (runner Windows)
+- Cloud job 148310701514: COMPLETED / SUCCESS em 12:53:40Z. Todos os passos concluídos, incluindo Test mobile remote page (SUCCESS).
+- Windows build job 148311738979: IN_PROGRESS no último snapshot. Passos 1–13 passaram: checkout, variant Principal/Equipe selecionada pela branch, ícone/splash, .NET, transactional offline tests, cache + inferência Qwen3 real offline, NuGet cache/restore, Rust setup e cache Cargo.
+- Passo 14 'Build native adblock engine' iniciou em 12:54:54Z e permanece IN_PROGRESS; passo 15 Build e publicação dos 3 artefatos ainda PENDING. Nenhum erro ou log de falha disponível; logs temporários respondem BlobNotFound. Não classificar como failure nem success.
+- Run #3274 / 48306056496 / HEAD funcional 2cce17db332a96914e458a36ca0726fa469beffd. Não houve novos commits funcionais depois do início; a atualização de documentação pode causar novo workflow apenas se push. Congelar commits até estado terminal para evitar cancel-in-progress.
+- Próxima ação: consultar o run e os jobs; após Build SUCCESS, confirmar verificação de cue timeline, portable ZIP, installer e três artifacts; se falhar, obter logs do step que falhou e corrigir isoladamente. Não declarar lote 14A.3/14A.2 concluído por esta CI; eles continuam pendentes/bloqueados conforme registro anterior.
+- 14A.1 (integridade de payload) permanece validado Equipe #3265 e Principal #3266. Sem score acústico/percentual novo; 92/100 histórico não revalidado.
