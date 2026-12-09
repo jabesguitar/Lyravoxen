@@ -73,5 +73,9 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/CurrentPlaybackInstrumentalCandidateProducer.cs" Link="CurrentPlaybackInstrumentalCandidateProducer.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalInstrumentalCandidateMappingPipeline.cs" Link="VocalInstrumentalCandidateMappingPipeline.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueDraftCandidateAdapter.cs" Link="WordCueDraftCandidateAdapter.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AutonomousAlignmentContracts.cs" Link="AutonomousAlignmentContracts.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/EngineExecutorContract.cs" Link="EngineExecutorContract.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/WorkerProcessLifecycle.cs" Link="WorkerProcessLifecycle.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/Qwen3AsrWorkerClient.cs" Link="Qwen3AsrWorkerClient.cs" />
   </ItemGroup>
 </Project>

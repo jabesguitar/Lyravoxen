@@ -1,6 +1,7 @@
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
+Qwen3AsrWorkerClientTests.Run(); // 14J.4 strict C# response parsing; fixtures only.
 ArrangementCandidateRankerTests.Run();
 SingingAlignmentBenchmarkContractTests.Run();
 VocalPlaybackWordOnsetMapperTests.Run();

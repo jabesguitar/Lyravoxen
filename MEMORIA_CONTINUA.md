@@ -7995,3 +7995,10 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Risco/dependência: o harness compila arquivos por lista explícita; só adicionar dependências confirmadas após inspecionar os tipos/using necessários. Rollback limitado aos três arquivos de teste/harness e registros.
 - Limite de evidência: testes sintéticos validam apenas parsing/contrato C#; não provam inferência Qwen real, qualidade de transcrição ou sincronização acústica. Progresso funcional permanece 92/100.
 - Próxima ação: implementar o lote após este pré-registro documental estar commitado; aguardar CI terminal antes de qualquer próximo push de código.
+
+
+## 09/12/2026 — 14J.4 implementado: testes do contrato C# Qwen3-ASR
+- Implementação limitada a `Qwen3AsrWorkerClientTests.cs`, registro da suíte em `Program.cs` e inclusão explícita no harness das dependências de compilação já existentes em produção: `AutonomousAlignmentContracts.cs`, `EngineExecutorContract.cs`, `WorkerProcessLifecycle.cs` e `Qwen3AsrWorkerClient.cs`.
+- Cobertura: payload válido shadow-only; JSON vazio/malformado/raiz incorreta; SHA esperado inválido e SHA de áudio divergente; schema/status/engine/pacote/repositório/revisão incorretos; idioma inválido; texto vazio/excessivo; elapsed_ms negativo/não finito; shadow_only=false; campo obrigatório ausente; stdout acima do limite.
+- Nenhum arquivo de produção foi alterado. Nenhuma execução de worker/modelo ou áudio real foi realizada. Os casos são fixtures JSON sintéticas e validam somente o parser C#.
+- CI pendente para o commit de implementação; não considerar o lote aceito até cloud-worker-tests, build Windows e Test cue timeline terminarem SUCCESS no SHA exato.
