@@ -602,12 +602,12 @@ ok((await text('st')).includes('Próxima música preparada')||await page.evaluat
 ok(remoteCommandSource.includes('case "reqlyricssearch"')&&remoteCommandSource.includes('case "reqlyricspaste"')&&remoteCommandSource.includes('case "reqlyricsuse"'),'comandos de busca, colagem e seleção estão roteados no servidor');
 ok(remoteRequestsSource.includes('SaveRequestPlainLyrics')&&remoteRequestsSource.includes('SearchRequestLyricsAsync')&&remoteRequestsSource.includes('PrepareRequestLyricsAsNextIfAvailable'),'controle reutiliza o fluxo de Pedidos do computador e prepara a próxima sem trocar uma próxima ocupada');
 
-// 13) A aba IA do controle remoto envia o comando para abrir o espaço integrado no desktop.
-ok(page_html.includes('id="t-ai"') && page_html.includes('id="p-ai"') && page_html.includes("act('aiopen')"), 'controle remoto contém a aba IA e o comando de abertura');
+// 13) A aba Sincronização do controle remoto consulta o estado compartilhado do motor desktop.
+ok(page_html.includes('id="t-ai"') && page_html.includes('id="p-ai"') && page_html.includes("act('syncstatus')"), 'controle remoto contém a aba Sincronização e a consulta de estado');
 await page.click('#t-ai');
 await page.waitForFunction(()=>document.getElementById('p-ai').style.display==='block');
 await page.click('#p-ai button'); await page.waitForTimeout(250);
-ok(lastCall('aiopen')!==undefined, 'aba IA do celular envia aiopen ao computador');
+ok(lastCall('syncstatus')!==undefined, 'aba Sincronização do celular consulta syncstatus no computador');
 await page.click('#t-live');
 
 // 14) PIN trocado no computador: volta a pedir
