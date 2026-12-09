@@ -7880,3 +7880,10 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Correção mínima: adicionar somente Compile Include para CurrentPlaybackInstrumentalCandidateProducer.cs em tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj. Commit 372f3fa69085cf02ac1180e802bc9f05ba537237.
 - CI #3372 / run 48399281944, SHA 372f3fa69085cf02ac1180e802bc9f05ba537237, IN_PROGRESS na última consulta. Não enviar outro commit de código até terminal.
 - Nenhuma assertion foi removida. A falha foi do harness de compilação, não de qualidade do pipeline de áudio.
+
+## 09/12/2026 — 14H.2 validado: CI #3372 SUCCESS
+- CI #3372 / run 48399281944, SHA 372f3fa69085cf02ac1180e802bc9f05ba537237: COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS; Test cue timeline SUCCESS.
+- Artefatos Equipe: Windows x64 16331463255 (88,313,283 bytes); portable 16332412523 (88,307,656 bytes); installer 16333263999 (62,754,355 bytes).
+- Producer CurrentPlaybackInstrumentalCandidateProducer validado por testes de contrato: arquivo local offline do player ativo, URI do player idêntica ao LibraryVideo.LocalPath, confirmação instrumental-only, track identity e lyric revision. Rejeita YouTube IFrame (sem PCM), WASAPI loopback mix, player inativo, URI divergente e arquivo ausente. Candidate NeedsReview; CanProject=false.
+- Limite mantido: serviço isolado; ainda não conectado ao evento/fluxo UI do player. O teste sintético valida contrato e origem do arquivo, não sincronismo acústico real.
+- Próximo lote elegível: 14H.3, pré-registrado acima; integrar gate de proveniência, sessão 14H.1, sequências cromáticas independentes, mapa e mapper em pipeline candidate/shadow, sem scheduler/cues/projeção.
