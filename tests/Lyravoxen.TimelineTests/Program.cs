@@ -1581,7 +1581,7 @@ var regressiveFrames = new[]
     new ArrangementSubsequenceMatcher.ChromaFrame(1, Enumerable.Range(0, 12).Select(i => i == 2 ? 1d : 0d).ToArray()),
     new ArrangementSubsequenceMatcher.ChromaFrame(0, Enumerable.Range(0, 12).Select(i => i == 3 ? 1d : 0d).ToArray())
 };
-Check(ArrangementSubsequenceMatcher.Match(regressiveFrames, repeatedReference).ReasonCode.Contains("timestamps_invalid"),
+Check(ArrangementSubsequenceMatcher.Match(regressiveFrames, repeatedReference).ReasonCode == "reference_timestamps_invalid_or_not_strict",
     "14B.2 rejeita timestamps regressivos");
 
 var oversizedSubsequence = Enumerable.Range(0, ArrangementSubsequenceMatcher.MaxPlaybackFrames + 1)
