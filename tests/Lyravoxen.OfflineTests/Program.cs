@@ -1705,7 +1705,7 @@ static async Task TestAlignmentShadowResultCache(string root)
     var identity = new AlignmentShadowCacheIdentity(
         "recording-cache-1", new string('a', 64), new string('b', 64), "pt-BR",
         "engine-cache-test", "1.0.0", "model-cache-test", "rev-1", "n7-shadow-v1", new string('c', 64));
-    const string payload = "{"status":"candidate","wordCount":3}";
+    const string payload = """{"status":"candidate","wordCount":3}""";
 
     var before = await cache.TryReadAsync(identity);
     Assert(!before.Hit && before.ReasonCode == "cache_miss", "N7.3 isolated shadow cache starts as a miss");
