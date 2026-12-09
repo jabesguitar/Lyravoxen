@@ -4157,3 +4157,9 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - Implementado em ArrangementSubsequenceMatcher: AlignForShift agora retorna picos locais múltiplos em posições distintas para cada shift; score global primeiro colapsa candidatos na mesma localização entre shifts e calcula margem entre as melhores posições distintas. Assim shift tonal não duplica ocorrência e repetição espacial é marcada Ambiguous/Abstain.
 - Commits de ajuste: c359c4f75664d1ed8629334d3294b73b9d9cb331 (retém picos locais); a2d08d6c911fe032fc193942300c087fda9eb4ca (margem espacial entre localizações). Próxima CI ainda não executada. Não declarar 14B.2 validado até todos os testes passarem.
 - Teste de repetição sintético continua sendo gate primário; sem produção/cues, sem frame extractor real, sem evidência acústica.
+
+
+## 09/12/2026 — CI #3299: correção multi-peak confirmada; fixture timestamp com prefixo incorreto
+- Run 48320402033 / SHA a2d08d6c911fe032fc193942300c087fda9eb4ca: Cloud SUCCESS 23/23; Windows Build SUCCESS; Test cue timeline executou matcher. Passaram: subsequence lookup, transposição global, repetição Ambiguous/Abstain, silêncio, NaN. Falhou somente `14B.2 rejeita timestamps regressivos`.
+- Causa do teste: frames regressivos foram passados como `reference`; implementação devolve `reference_timestamps_invalid_or_not_strict`, mas assertion procurava substring `timestamps_invalid` (deveria encontrar? revisar literal: prefixo `reference_` significa a substring `timestamps_invalid` existe; atualizar assertion para comparar o reason code exato `reference_timestamps_invalid_or_not_strict`). Não alterar TryNormalize.
+- Multi-peak spatial ambiguity está validado pelo caso repetido passando na execução #3299. Ainda falta passar demais testes: frame limit, cancelamento e conclusão integral.
