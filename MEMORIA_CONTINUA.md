@@ -7014,3 +7014,11 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - Patch de teste enviado: commit baef71412102d8fc173dcc07c0b482ab9d4fffab, somente Program.cs; corrigido o segmento vocal do chorus de 38s para 40s para que a transição de identidade da seção anterior tenha gap positivo também no eixo vocal, sem relaxar a regra do validador.
 - Nova CI #3284 / run 48311800931 no SHA baef714, último estado observado IN_PROGRESS. Aguardando resultado terminal; ainda sem afirmação de sucesso ou avanço de lote.
 - Continuam as pendências acústicas: referência cantada autorizada -> playback instrumental por mapa de subsequência; validação PT-BR/gospel; palavras e refrões repetidos; mediana/P95/máximo/drift; corpus independente; teste físico em i5/Xeon e no aparelho remoto. Score permanece 92/100.
+
+
+## 09/12/2026 — Diagnóstico causal final da falha #3284
+- #3284 / 48311800931, SHA baef714: cloud-worker-tests SUCCESS; Windows timeline test FAILURE em 14B.1 intro/outro mesmo após ajuste de fixture 38→40.
+- Causa raiz localizada em `VocalToInstrumentalMapValidator.ValidateSegments`: o código sobrescreve `previousVocalEnd` e `previousPlaybackEnd` com os fins do segmento atual antes de verificar se houve transição de SectionId/OccurrenceId/Layer. A seguir compara o start do segmento atual com seu próprio end, o que torna a condição `<=` verdadeira para qualquer segmento válido e torna todas as transições de identidade impossíveis de aceitar. Isso contradiz a intenção documentada de aceitar gaps positivos entre as identidades.
+- Correção de produção necessária: capturar `priorVocalEnd`/`priorPlaybackEnd` antes da atualização; checar overlap e identidade contra os fins do segmento anterior; aceitar transição somente quando os dois starts atuais forem estritamente maiores que os ends anteriores; depois atualizar o cursor de tempo/identidade. Preservar motivo obrigatório nos segmentos não mapeados e teste negativo de transição sem gap.
+- Não repetir patch de fixture. É defeito lógico real no validador que precisa corrigir. Não relaxar gate, não aceitar zero-gap, não alterar engines/acústica.
+- Run terminou com falha na timeline; sem pacotes. Ainda sem aprovação 14B.1.
