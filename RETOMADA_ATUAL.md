@@ -1,3 +1,17 @@
+## 09/12/2026 — Lote 13C: isolamento da sessão remota atual
+
+- Implementado em MainWindow.AiPreparationIntegration.cs: o controle remoto recebe atualização de status somente quando o evento pertence à reprodução atual ou ao áudio local atualmente selecionado. Eventos de próxima música, fila de pedidos e trabalhos em background continuam atualizando suas áreas próprias, mas não sobrescrevem o status remoto da faixa atual.
+- A guarda compara AiPreparationPriority.CurrentPlayback e VideoId com GetCurrentAiPreparationIdentity; áudio local usa isCurrentLocalAudio. Isso reduz o risco de uma resposta atrasada de outra faixa aparecer como status da música atual.
+- Teste estrutural adicionado para exigir isCurrentRemoteSession, prioridade CurrentPlayback, isCurrentLocalAudio e publicação condicional.
+- Branch: feature/ai-sync-batch-13c-current-session-guard. Commits: d712357 (implementação) e 837ed12 (gate). CI #3261/#3262 foi criada/enfileirada na última consulta; confirmar conclusão.
+- Requisitos ainda pendentes: teste acústico real em playback instrumental, integração do status com a saída do alinhador novo, validação no celular físico, matriz de CPUs/arquiteturas e artefatos Windows.
+- Não declarar lote 13C concluído até cloud-worker-tests SUCCESS e build Windows SUCCESS quando aplicável.
+
+## Estado operacional no último checkpoint
+- Em andamento: 10A #3241, 10B #3242, 11A #3256, 11B #3251, 11C branches 07B/09A/09B #3232/#3233/#3234 (cloud passou; Windows builds ainda em andamento), 12A #3257, 12B #3258, 12C #3259, 13A #3260 e 13C #3261/#3262.
+- Runs antigos cancelados foram substituídos por execuções mais recentes após commits adicionais; não confundir cancelamento com falha terminal do código atual.
+- Não houve alteração em main nem merge. O checkpoint completo de requisitos, reclamações, causas, tecnologias e próximos lotes permanece no início de RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md.
+
 ## 09/12/2026 — Atualização de continuidade: lotes 12A–13A
 
 - 12A (branch feature/ai-sync-batch-12a-validated-ready): o estado remoto passa a `ready` somente após `TryCreatePhraseCuesForSourceVideo` confirmar perfil de origem exata e cues; no áudio local, somente após `TryCreatePhraseCues` validar perfil, fingerprint, composição, revisão, cobertura e timeline. `LyricsPreview Ready` continua `awaiting_validation`, sem liberar projeção.
