@@ -212,6 +212,7 @@ require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
         "Volume offline ", "Som offline ligado",
         "var adjustedOfflineVolume = Math.Clamp(LocalAudioPlayer.Volume + offlineStep / 100d, 0d, 1d)")
 require("src/Lyravoxen.Desktop/MainWindow.Requests.cs",
-        "_requestsScrollViewer", "ScrollToVerticalOffset(offset)",
+        "_requestsScrollViewer", "ScrollToVerticalOffset(Math.Clamp(offset",
+        "BuildRequestsRenderFingerprint", "_requestsRenderedFingerprint",
         "FindVisualChildByRequestTag", "_requestsRefreshQueuedAgain",
         "DispatcherPriority.Loaded", "RebuildRequestsWindowContent")
