@@ -133,6 +133,9 @@ public static class VocalToInstrumentalMapValidator
         var playbackDuration = bundle.PlaybackRecording.DurationSeconds;
         double previousVocalEnd = -1;
         double previousPlaybackEnd = -1;
+        string? previousSection = null;
+        string? previousOccurrence = null;
+        string? previousLayer = null;
 
         foreach (var segment in bundle.Segments)
         {
@@ -167,7 +170,22 @@ public static class VocalToInstrumentalMapValidator
             if (string.IsNullOrWhiteSpace(segment.SectionId) ||
                 string.IsNullOrWhiteSpace(segment.OccurrenceId) ||
                 string.IsNullOrWhiteSpace(segment.Layer))
+            {
                 issues.Add("segment_identity_incomplete");
+            }
+            else if (previousSection is not null &&
+                     (segment.SectionId != previousSection ||
+                      segment.OccurrenceId != previousOccurrence ||
+                      segment.Layer != previousLayer))
+            {
+                if (segment.VocalStartSeconds <= previousVocalEnd ||
+                    segment.PlaybackStartSeconds <= previousPlaybackEnd)
+                    issues.Add("segment_identity_transition_not_separated");
+            }
+
+            previousSection = segment.SectionId;
+            previousOccurrence = segment.OccurrenceId;
+            previousLayer = segment.Layer;
 
             if (segment.IsMapped && !string.IsNullOrWhiteSpace(segment.UnmatchedReason))
                 issues.Add("mapped_segment_has_unmatched_reason");
