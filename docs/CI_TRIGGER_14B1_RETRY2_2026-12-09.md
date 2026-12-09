@@ -18,3 +18,10 @@
 - Manter a regra de produção `anchor.TimeSeconds < recording.DurationSeconds` sem tolerância indevida.
 - HEAD atual também inclui restauração das regras mapped/unmapped em bacb9d0; fazer a próxima CI depois do fixture para validar conjunto completo.
 - Não declarar 14B.1 validado sem `Test cue timeline` SUCCESS.
+
+
+# Retry após CI #3288 — fixture de cross-occurrence
+
+- #3288 / 48314266288 / SHA fc6c1b5: cloud, build e payload SUCCESS; timeline passou até anchor bounds, falhou em cross-occurrence porque helper `Pair` usa mesma ocorrência nos dois lados.
+- `SameMusicalIdentity` já compara ocorrência; corrigir somente fixture/helper para que uma âncora vocal `chorus-01` seja pareada com playback `chorus-02` no MESMO par.
+- Não alterar produção. Reexecutar CI integral após a correção.
