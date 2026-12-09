@@ -195,3 +195,14 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 ### Situação no início do ciclo
 - 14A–14E: pré-registrados; nenhum deles declarado implementado/concluído por este registro.
 - Próxima ação: localizar e integrar o produtor de alinhamento acústico real já disponível no repositório/runtime. Se não existir, registrar a ausência como bloqueio técnico e não preencher a lacuna com adapter simulado.
+
+
+## 09/12/2026 — Auditoria do produtor real 14A–14E
+- Relatório: `docs/SYNC_BATCH_14A_PRODUCER_AUDIT_2026-12-09.md`.
+- CI #3263 logs foram lidos. Cloud e Windows SUCCESS; testes D1 usam WAV/stems sintéticos; N7 usa adapters de teste e permanece shadow-only; N6 usa provider falso e o log explicitamente diz que isso não comprova sincronismo real. N8.4a mantém concordância lexical separada de evidência acústica.
+- Avisos não bloqueantes da CI: CS8604 em LyricEngineShadowComparisonService.cs:62; CA2014 em WaveAudioMetadataReader.cs:49,62; depreciações Node/punycode; aviso Inno x64. Nenhum erro fatal no run.
+- WhisperX é invocado pelo caminho SaveAiSyncDraftProfileAsync com targetVideo.LocalPath e letra; saída lexical/timeline entra em NeedsReview. Não é a referência vocal separada para playback instrumental.
+- mVocalToolkit client e parser existem, mas parser é review-only; não foi encontrada chamada no fluxo auditado de SaveAiSyncDraftProfileAsync nem ligação ao orquestrador/status.
+- AutonomousAlignmentOrchestrator default ShadowOnly=true; não foi localizado adapter de produção registrado na integração inspecionada. VocalStemManifestValidator valida arquivos existentes, não executa separação. VocalAlignmentComparisonService compara timelines já geradas, não as cria nem transfere timestamps.
+- Decisão: 14A BLOQUEADO para promoção produtiva até existir adapter real + trust provider + evidência calibrada; 14B BLOQUEADO até existir mapa vocal→instrumental; 14C pendente de captura visual; 14D parcial (capability detection sem matriz física); 14E aguarda corpus autorizado e anotações.
+- Nenhuma engine, layout, player, projeção, sync manual/fallback, Android ou main foi alterado. Nenhum lote 14 foi declarado concluído.
