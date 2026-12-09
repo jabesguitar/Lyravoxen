@@ -435,3 +435,9 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Patch no arquivo correto `src/Lyravoxen.Desktop/Services/VocalToInstrumentalMapValidator.cs`: captura ends anteriores, faz monotonicidade/overlap e gap identity contra prior ends, exige start estritamente maior em vocal e playback para transição e atualiza cursor depois. Teste negativo sem gap preservado.
 - Manter/verificar as regras `mapped_segment_has_unmatched_reason` e `unmatched_segment_reason_missing`; não relaxar o gate. Próxima etapa é revisar diff e CI do SHA corrigido.
 - Não afirmar sync acústico ou elevar 92/100; teste estrutural não é playback real.
+
+
+## CI #3287 — falha no caso anchor bounds
+- Run 48312976961 / SHA a13e325: Cloud SUCCESS (23 steps), Build SUCCESS, assets/payload SUCCESS; timeline falhou em `14B.1 rejeita âncora além da duração da gravação correspondente`. Todos os casos anteriores, inclusive gaps/occurrences e rejeição sem gap, passaram.
+- Causa: `vocalMapVocal.DurationSeconds`=180 e teste usa 175 para simular valor fora dos limites; 175 está dentro. Corrigir o fixture para 185, sem mudar ValidateAnchor. `ValidateAnchor` verifica `TimeSeconds >= DurationSeconds` corretamente.
+- SHA de teste não incluía restauração das regras mapped/unmapped em bacb9d0. Revalidar tudo no HEAD novo.
