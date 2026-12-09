@@ -7951,3 +7951,10 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Dependências: só enviar depois da CI #3375 ficar terminal e 14H.4 passar no SHA exato. 14H.5 continua dependente de áudio autorizado com ground truth; não fabricar evidência.
 - Rollback: reverter somente arquivos de teste/registro, sem tocar contratos ou serviços existentes.
 - Próxima ação após #3375: criar testes dedicados 14I.1/14I.2 e registrar o marco antes do push.
+
+## 09/12/2026 — Pré-registro 14I.1 + 14I.2: ampliar cobertura dos contratos de corpus e holdout
+- O pré-registro foi confirmado nos commits documentais db9a7ee9a0f8765e76b54e76afb564e11984588b (RETOMADA_ATUAL.md) e 7c42a15ff843cd3fdaf2fa6b074f31242d193482 (MEMORIA_CONTINUA.md).
+- CI #3375 / run 48403627604, SHA e5dc4529c9d7cb657bf796c5f9dca861eded8da4, segue IN_PROGRESS na última consulta; cloud-worker-tests estava executando o teste de página remota móvel e a job build ainda não havia sido concluída. Não enviar código enquanto esse gate estiver ativo.
+- O preflight confirmou que os serviços AuthorizedCorpusManifest e EvaluationHoldoutPlanner já estão listados no csproj explícito, mas não há suites próprias chamadas no Program.cs. Foram encontrados os arquivos e contratos de produção; não foram encontradas suites dedicadas com os nomes previstos.
+- Lote planejado: criar dois arquivos de testes independentes e registrar no Program.cs. Nenhuma mudança de serviço de produção. Rejeitar entradas com nulidade, duplicação, hash/URI/licença/consentimento inválidos, uso não autorizado, metadados inválidos, ground truth sem revisão humana; testar partição determinística e agrupamento de linhagens para evitar leakage.
+- Próximo gate: aguardar CI #3375 terminal, confirmar 14H.4 SUCCESS; então enviar 14I.1+14I.2 como um commit de testes atômico e acompanhar CI terminal.
