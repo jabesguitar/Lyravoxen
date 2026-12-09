@@ -1,3 +1,57 @@
+## 09/12/2026 — Continuidade após falhas #3206–#3234 (lotes 10A–11C)
+
+### Reclamações e requisitos reafirmados pelo usuário
+- O usuário relatou três ciclos anteriores em que o trabalho precisou ser retomado quase do início; não aceitar nova reinicialização, regressão ou promessa de conclusão sem prova prática.
+- Não apresentar somente testes estáticos como implementação funcional. A sincronização precisa operar em playback instrumental real, reconhecer estrutura harmônica/arranjo e sincronizar letra por palavra/frase sem depender de voz cantada no playback.
+- Preservar a opção Dark/Light. Dark continua disponível e não pode ser removido por decisões do assistente.
+- Compatibilidade ampla: computadores fracos e fortes, arquiteturas e gerações variadas. Intel i5 e Xeon são pontos de ensaio, não lista fechada. Detectar recursos, RAM e arquitetura; usar fallback seguro sem exigir AVX/AVX2.
+- Preservar layouts Principal (navegação à esquerda) e Equipe (navegação à direita), identidade visual azul/ciano, logo e abas. Não reverter ao layout antigo.
+- Nenhuma alteração em main, nenhum merge automático e não misturar Lyravoxen com ArteMica ou quizzes.
+- O usuário irá dormir e não fornecerá comandos manuais. Encadear lotes dentro dos limites da sessão, sem afirmar execução contínua após a sessão/ferramentas encerrarem.
+- Não inventar percentual de progresso; só atualizar com evidência funcional e CI.
+
+### Causas reais encontradas
+- Runs #3209/#3210 e retries #3228/#3230: gate tests/ai_layout_parity.py divergente da implementação remota. O HTML usa onclick="act('syncstatus')"; não usa refreshSyncStatus() nem await cmd('syncstatus'). O painel remoto é de sincronização e não deve reabrir IA geral.
+- Runs #3206/#3207/#3208: NETSDK1022 confirmado no SHA exato. O csproj incluía explicitamente SingingAlignerBenchmarkGateTests.cs enquanto o SDK já o inclui automaticamente. A linha duplicada foi removida em três branches baseadas nos SHAs exatos que falharam.
+- Falha introduzida nesta sessão: aspas escapadas incorretamente nas assertions Python. Corrigidas com tokens separados onclick= e act('syncstatus'). Não declarar CI verde até novos runs terminarem.
+
+### Alterações e branches desta sessão
+- feature/ai-sync-repair-remote-parity: correção inicial de gate remoto e checkpoint.
+- feature/ai-sync-batch-10a e feature/ai-sync-batch-10b: gate remoto atualizado; commits finais de quoting 619643b e 54c61d3.
+- feature/ai-sync-batch-11a-remote-status: integração de status. MainWindow.AiPreparationIntegration.cs publica etapas do AiPreparationCoordinator via PublishRemoteAiSyncStatus. AiPreparationStage.Ready é mapeado para awaiting_validation, não ready, porque descoberta de letra não prova alinhamento validado. Progresso permanece 0 sem medição e CanProject permanece false. Teste reforça que letra encontrada não libera projeção. Commits 8b13095, 75b613a, 26ca676.
+- feature/ai-sync-batch-11b-hardware-theme-guards: gates para fallback sem AVX/AVX2, detecção de arquitetura/CPU/memória e preservação Dark/Light. Commit final de quoting a029c4e.
+- feature/ai-sync-batch-11c-07b: baseada no SHA que falhou #3206; removida inclusão duplicada; commit 798ed5c.
+- feature/ai-sync-batch-11c-09a: baseada no SHA que falhou #3207; removida inclusão duplicada; commit 12fb974.
+- feature/ai-sync-batch-11c-09b: baseada no SHA que falhou #3208; removida inclusão duplicada; commit c59d375.
+
+### CI
+- Runs #3229/#3234 e #3231 falharam por syntax error Python introduzido na asserção de HTML; correção de quoting enviada a 10A, 10B, 11A e 11B.
+- Runs #3232–#3234 para três branches 11C estavam em andamento na última consulta; verificar conclusão.
+- Verificar os SHAs finais 10A, 10B, 11A e 11B. Build Windows só começa após cloud-worker-tests.
+- Pacote só pronto com cloud-worker-tests SUCCESS + Windows build SUCCESS + três artefatos: Windows x64, ZIP portátil e instalador.
+
+### Tecnologias e requisitos mantidos
+Whisper, WhisperX, stable-ts, MFA PT-BR, mVocalToolkit lexical/acústico, Qwen3-ASR, alinhadores de canto, fingerprints de áudio, comparador original/arranjo, mediana/P95/máximo/drift, cues por palavra, cache, fila por prioridade, modos Offline/Híbrido/Online, revisão humana, validação de origem/duração, projeção Holyrics/local, controle remoto, detecção CPU/RAM/arquitetura, fallback e Dark/Light.
+
+### Pendências reais
+1. CI verde de todos os SHAs finais.
+2. Conectar status remoto ao produtor de validação acústica real; a integração atual publica preparação/descoberta, mas deliberadamente não habilita projeção.
+3. Executar corpus real PT-BR gospel com playback instrumental e medir erro temporal, cobertura, drift, mediana/P95/máximo.
+4. Confirmar variações de introdução, interlúdio, repetição e final de arranjo.
+5. Validar cancelamento, retomada, fila e concorrência.
+6. Testar computadores fracos e potentes, sem exigir AVX; construir matriz por capabilities.
+7. Teste físico do celular e projeção local/Holyrics.
+8. Verificar Dark/Light em Principal e Equipe.
+9. Não aumentar 92/100 até evidência acústica real e CI/artefatos.
+
+### Próximos lotes propostos (não aprovados/concluídos)
+- 11D: estabilizar CI nos SHAs atuais, lendo o log antes de novas alterações.
+- 12A: produtor de validação acústica alimenta RemoteAiSyncStatusSnapshot; ready só após perfil validado e cues aprovados.
+- 12B: testes de integração das transições queued, identifying, aligning, awaiting_validation, needs_review, failed, cancelled e ready.
+- 12C: benchmark de canto PT-BR com evidência e gate de elegibilidade, sem escolher engine por score não calibrado.
+- 12D: regressão Dark/Light e Principal/Equipe, com captura automatizada e preservação visual.
+- 13A–13D: compatibilidade por hardware, fallback de engines, memória/armazenamento e testes de áudio real em máquina modesta/potente.
+
 
 
 ## 08/12/2026 — Correção N7 de namespace + trust gate enviada; nova CI ativa
