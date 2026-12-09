@@ -240,3 +240,7 @@ require("src/Lyravoxen.Desktop/Services/HardwareCapabilityService.cs",
         "GetRecommendedAiWorkerCount", "lowCoreCount", "lowMemoryBudget", "memoryPressure");
 require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
         "workerCount: HardwareCapabilityService.GetRecommendedAiWorkerCount");
+
+require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
+        "var isCurrentRemoteSession", "status.Priority == AiPreparationPriority.CurrentPlayback",
+        "if (isCurrentRemoteSession)", "isCurrentLocalAudio");
