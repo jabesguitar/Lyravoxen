@@ -408,3 +408,9 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - CI #3280 / run 48307787908 iniciou em SHA 5a54d9365626f42ebc549b37d49566173e750f3d; cloud-worker-tests job 148316643320. No último check: Test public request form SUCCESS; Test mobile remote page IN_PROGRESS; passos prévios todos SUCCESS. Esse workflow NÃO contém commit 25da718; o novo SHA precisa CI separado.
 - Não enviar mais commits até terminar/cancelar #3280 para não acionar cancel-in-progress; após resultado terminal, disparar CI no HEAD 25da718 ou posterior.
 - 14B.1 ainda não aprovado por CI. Não declarar validação até executar TimelineTests e build no SHA corrigido.
+
+## Atualização de continuidade — falha #3283 / correção fixture 14B.1 (09/12/2026)
+- #3283 / 48309996227 / SHA 4c05f66193b278933c61368b1bb498b8c76fbbd9: cloud-worker-tests SUCCESS; Windows falhou exclusivamente no passo `Test cue timeline`, assertion `14B.1 representa intro e outro diferentes com gaps, sem escala linear por duração`. Build da aplicação e offline tests passaram; artefatos foram ignorados.
+- O commit só corrigiu o nome do fixture repetido (`repeatedChorusMap`). O primeiro teste subsequente revelou um problema separado: `introAndOutroDifferent` forma uma transição entre identidades musicais sem gaps positivos coerentes em vocal e playback. O validador atual deve ser preservado; ajustar fixture, não afrouxar validação.
+- Próxima execução: alterar exclusivamente `tests/Lyravoxen.TimelineTests/Program.cs`; registrar lacunas explícitas entre ocorrências em ambos os eixos, manter negative test para transição sem gap; executar timeline tests + CI completa.
+- Não declarar 14B.1, sincronismo vocal->instrumental ou lote 13C completo com base nesta correção. O aceite acústico continua dependente de corpus licenciado, playback instrumental real, mediana/P95/máximo/drift, holdout independente e teste físico.
