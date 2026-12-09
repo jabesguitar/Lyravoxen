@@ -3602,3 +3602,15 @@ Retomar as compilações enviadas pelo usuário, consultar logs reais, corrigir 
 
 ### Próxima ação
 Consultar os novos runs disparados pelos commits listados acima; inspecionar logs se houver nova falha. Após CI, conectar o produtor real do orquestrador a `PublishRemoteAiSyncStatus` em lote separado, com sessão/revisão, cancelamento e gates de projeção, sem alterar o layout aprovado. O teste real em telefone segue pendente.
+
+
+
+## 09/12/2026 — Segunda iteração de validação do teste remoto (runs #3211–#3217)
+
+- Run #3211 / 48232971045, SHA `1abef7cd1b5d651fcdd6aaf1daf1f4cb9ba271b5`: o primeiro ajuste do teste ainda falhou porque exigia `cmd('syncstatus')`/nome de rotina no arquivo incorreto/formato incorreto. Log mostrou implementação real da página: `async function cmd(c,a,poll)`, `var j=await api(c,a)`, tratamento de `c==='syncstatus'`; o refresh é feito pela rotina real da página e não havia o token literal inicialmente exigido.
+- Nova correção em 10B: commit `a2a73fb8cfad20a47e768652555712272865b693` — agora verifica o caminho real da rotina de atualização e interpretação do estado. Nova CI #3217 / run `48233100393`, consultada como IN_PROGRESS.
+- Nova correção em 10A: commit `e3d49a40113373ec02ce0ded0f816552427434c6`. Run #3216 / `48233094064` ficou QUEUED e depois IN_PROGRESS na consulta; ainda sem resultado terminal.
+- Runs iniciais de correção #3211 (10B) terminou FAILURE; #3215 (10A) foi CANCELLED pelo push seguinte. Não contar.
+- #3212 (09B), #3213 (09A), #3214 (07B) seguem em andamento no último snapshot; aguardando validação Windows.
+- Importante: a página remota usa a aba Sincronização e consulta o snapshot do PC; não restaurar o atalho para a IA geral. Nenhum serviço de produção foi alterado nesta rodada.
+- Acompanhar #3216/#3217 e #3212–#3214 até estados terminais. Havendo nova falha, ler o log exato e corrigir somente a verificação que não corresponde à implementação. Não fazer commit adicional na mesma branch enquanto CI ativa sem antes conferir o efeito de cancel-in-progress.
