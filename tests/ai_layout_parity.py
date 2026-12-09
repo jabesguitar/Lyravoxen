@@ -203,7 +203,10 @@ require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
         "onclick=", "act('syncstatus')",
         "async function cmd(c,a,poll)", "var j=await api(c,a);",
         "if(c==='syncstatus'&&j.status)",
-        "$('remoteSyncState').textContent=s.stage==='not_started'")
+        "function renderRemoteSyncStatus(s)",
+        "renderRemoteSyncStatus(JSON.parse(j.status))",
+        "candidate_review", "Candidato pronto para revisão humana",
+        "projeção bloqueada")
 require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
         'case "syncstatus": return BuildRemoteAiSyncStatusJson();')
 
