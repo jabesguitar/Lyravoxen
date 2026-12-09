@@ -184,12 +184,16 @@ var vocalOccurrenceFrames = Enumerable.Range(0, 8)
 var playbackOccurrenceFrames = Enumerable.Range(0, 8)
     .Select(index => new ArrangementSubsequenceMatcher.ChromaFrame(30 + index, Enumerable.Repeat(1d / Math.Sqrt(12), 12).ToArray()))
     .ToArray();
+var vocalOccurrenceSequence = new VocalToInstrumentalOccurrenceAssociator.FrameSequence(
+    vocalMapVocal.RecordingId, vocalMapVocal.AudioSha256, vocalOccurrenceFrames);
+var playbackOccurrenceSequence = new VocalToInstrumentalOccurrenceAssociator.FrameSequence(
+    vocalMapPlayback.RecordingId, vocalMapPlayback.AudioSha256, playbackOccurrenceFrames);
 var occurrenceMatch = new ArrangementSubsequenceMatcher.Result(
     ArrangementSubsequenceMatcher.MatchStatus.Matched, "test_match", 0.95, 0.2, 0,
     30, 37, Enumerable.Range(0, 8)
         .Select(index => new ArrangementSubsequenceMatcher.PathPoint(index, index)).ToArray());
 var associatedOccurrence = VocalToInstrumentalOccurrenceAssociator.Associate(
-    occurrenceMatch, repeatedChorusMap, vocalOccurrenceFrames, playbackOccurrenceFrames);
+    occurrenceMatch, repeatedChorusMap, vocalOccurrenceSequence, playbackOccurrenceSequence);
 Check(associatedOccurrence.IsAssociated &&
       associatedOccurrence.OccurrenceId == "chorus-01" &&
       associatedOccurrence.ReferenceFrameIndices.SequenceEqual(Enumerable.Range(0, 8)) &&
@@ -198,6 +202,51 @@ Check(associatedOccurrence.IsAssociated &&
 Check(!associatedOccurrence.GetType().GetProperties().Any(property =>
         property.Name.Contains("Time", StringComparison.OrdinalIgnoreCase)),
     "14B.3 resultado não expõe timestamps transferidos");
+
+var verticalDtwMatch = occurrenceMatch with
+{
+    Path = new[]
+    {
+        new ArrangementSubsequenceMatcher.PathPoint(0, 0),
+        new ArrangementSubsequenceMatcher.PathPoint(1, 0),
+        new ArrangementSubsequenceMatcher.PathPoint(2, 1)
+    }
+};
+Check(VocalToInstrumentalOccurrenceAssociator.Associate(
+        verticalDtwMatch, repeatedChorusMap, vocalOccurrenceSequence, playbackOccurrenceSequence).IsAssociated,
+    "14B.3 aceita passo DTW vertical com índice playback repetido");
+
+var horizontalDtwMatch = occurrenceMatch with
+{
+    Path = new[]
+    {
+        new ArrangementSubsequenceMatcher.PathPoint(0, 0),
+        new ArrangementSubsequenceMatcher.PathPoint(0, 1),
+        new ArrangementSubsequenceMatcher.PathPoint(1, 2)
+    }
+};
+Check(VocalToInstrumentalOccurrenceAssociator.Associate(
+        horizontalDtwMatch, repeatedChorusMap, vocalOccurrenceSequence, playbackOccurrenceSequence).IsAssociated,
+    "14B.3 aceita passo DTW horizontal com índice vocal repetido");
+
+var wrongRecordingSequence = vocalOccurrenceSequence with { AudioSha256 = new string('c', 64) };
+Check(VocalToInstrumentalOccurrenceAssociator.Associate(
+        occurrenceMatch, repeatedChorusMap, wrongRecordingSequence, playbackOccurrenceSequence).ReasonCode
+      == "frame_recording_identity_mismatch",
+    "14B.3 rejeita frames cuja identidade/hash não corresponde à gravação vocal do mapa");
+
+var wrongOccurrenceEvidenceMap = repeatedChorusMap with
+{
+    Segments = new[]
+    {
+        new VocalToInstrumentalMapSegment(38, 65, 28, 55, "verse", "verse-01", "lead", true, null),
+        repeatedChorusMap.Segments[1]
+    }
+};
+Check(VocalToInstrumentalOccurrenceAssociator.Associate(
+        occurrenceMatch, wrongOccurrenceEvidenceMap, vocalOccurrenceSequence, playbackOccurrenceSequence).ReasonCode
+      == "occurrence_anchor_evidence_missing",
+    "14B.3 exige âncora de evidência para a identidade da ocorrência selecionada");
 
 var crossOccurrenceFramesVocal = new[]
 {
@@ -209,6 +258,10 @@ var crossOccurrenceFramesPlayback = new[]
     new ArrangementSubsequenceMatcher.ChromaFrame(53, new double[12] { 1,0,0,0,0,0,0,0,0,0,0,0 }),
     new ArrangementSubsequenceMatcher.ChromaFrame(109, new double[12] { 1,0,0,0,0,0,0,0,0,0,0,0 })
 };
+var crossOccurrenceVocalSequence = new VocalToInstrumentalOccurrenceAssociator.FrameSequence(
+    vocalMapVocal.RecordingId, vocalMapVocal.AudioSha256, crossOccurrenceFramesVocal);
+var crossOccurrencePlaybackSequence = new VocalToInstrumentalOccurrenceAssociator.FrameSequence(
+    vocalMapPlayback.RecordingId, vocalMapPlayback.AudioSha256, crossOccurrenceFramesPlayback);
 var crossOccurrenceMatch = occurrenceMatch with
 {
     Path = new[]
@@ -218,7 +271,7 @@ var crossOccurrenceMatch = occurrenceMatch with
     }
 };
 Check(VocalToInstrumentalOccurrenceAssociator.Associate(
-        crossOccurrenceMatch, repeatedChorusMap, crossOccurrenceFramesVocal, crossOccurrenceFramesPlayback).ReasonCode
+        crossOccurrenceMatch, repeatedChorusMap, crossOccurrenceVocalSequence, crossOccurrencePlaybackSequence).ReasonCode
       == "path_crosses_musical_occurrence",
     "14B.3 abstém quando path atravessa duas ocorrências repetidas");
 
@@ -231,7 +284,7 @@ var unmatchedOccurrenceMap = repeatedChorusMap with
     }
 };
 Check(VocalToInstrumentalOccurrenceAssociator.Associate(
-        occurrenceMatch, unmatchedOccurrenceMap, vocalOccurrenceFrames, playbackOccurrenceFrames).ReasonCode
+        occurrenceMatch, unmatchedOccurrenceMap, vocalOccurrenceSequence, playbackOccurrenceSequence).ReasonCode
       == "path_crosses_gap_or_unmapped_segment",
     "14B.3 abstém quando o path cai em segmento explicitamente não mapeado");
 
@@ -240,7 +293,7 @@ var ambiguousOccurrenceMatch = occurrenceMatch with
     Status = ArrangementSubsequenceMatcher.MatchStatus.Ambiguous
 };
 Check(VocalToInstrumentalOccurrenceAssociator.Associate(
-        ambiguousOccurrenceMatch, repeatedChorusMap, vocalOccurrenceFrames, playbackOccurrenceFrames).ReasonCode
+        ambiguousOccurrenceMatch, repeatedChorusMap, vocalOccurrenceSequence, playbackOccurrenceSequence).ReasonCode
       == "match_not_confident",
     "14B.3 abstém quando o matcher informa ocorrência ambígua");
 
@@ -248,14 +301,28 @@ var regressiveOccurrenceMatch = occurrenceMatch with
 {
     Path = new[]
     {
-        new ArrangementSubsequenceMatcher.PathPoint(0, 0),
-        new ArrangementSubsequenceMatcher.PathPoint(1, 0)
+        new ArrangementSubsequenceMatcher.PathPoint(1, 0),
+        new ArrangementSubsequenceMatcher.PathPoint(0, 1)
     }
 };
 Check(VocalToInstrumentalOccurrenceAssociator.Associate(
-        regressiveOccurrenceMatch, repeatedChorusMap, vocalOccurrenceFrames, playbackOccurrenceFrames).ReasonCode
-      == "path_indices_invalid_or_not_strict",
-    "14B.3 rejeita índices playback repetidos ou regressivos");
+        regressiveOccurrenceMatch, repeatedChorusMap, vocalOccurrenceSequence, playbackOccurrenceSequence).ReasonCode
+      == "path_indices_invalid_or_regressive",
+    "14B.3 rejeita path com índice regressivo");
+
+var duplicateOccurrenceMatch = occurrenceMatch with
+{
+    Path = new[]
+    {
+        new ArrangementSubsequenceMatcher.PathPoint(0, 0),
+        new ArrangementSubsequenceMatcher.PathPoint(0, 0)
+    }
+};
+Check(VocalToInstrumentalOccurrenceAssociator.Associate(
+        duplicateOccurrenceMatch, repeatedChorusMap, vocalOccurrenceSequence, playbackOccurrenceSequence).ReasonCode
+      == "path_indices_invalid_or_regressive",
+    "14B.3 rejeita par de índices duplicado no path");
+
 
 
 RemoteAiSyncStatusContractTests.Run();

@@ -7250,3 +7250,9 @@ Ao receber “execute”, “continue”, “envie os lotes”, “avance” ou 
 - Verificar também que a identidade SectionId/OccurrenceId/Layer do segmento selecionado possui correspondência explícita no conjunto de anchors/evidências do mapa, não somente que o mapa passa validação estrutural global.
 - Esses pontos não mudam o escopo: associador candidate-only, sem timestamp transferido, cue, SyncProfile, player ou projeção. Não alterar matcher/extrator nem thresholds; corrigir somente o contrato do associador e seus testes.
 - CI #3306 (run 48335745861, SHA de código 8005d991e0aa75172d48326b45fb47f927bd4f3a) permanece o gate em execução para correção do projeto e primeiros cenários. O aceite 14B.3 exigirá também o sublote de robustez/proveniência descrito acima e uma CI verde final.
+
+
+## 09/12/2026 — CI #3306: correção do harness 14B.3 aprovada
+- Run 48335745861 / SHA de código 8005d991e0aa75172d48326b45fb47f927bd4f3a terminou COMPLETED / SUCCESS. Jobs cloud-worker-tests e build SUCCESS; TimelineTests executou com sucesso.
+- Artefatos da variante Equipe: Windows x64 ID 16301961717 (88,259,095 bytes); portable ZIP ID 16302246598 (88,256,323 bytes); installer ID 16302575124 (62,711,361 bytes). Esta execução não valida a variante Principal.
+- O gate de compilação/testes iniciais 14B.3 está verde. Antes de fechar 14B.3, executar o sublote de revisão técnica: DTW path com eixo repetido permitido, provenance RecordingId+SHA nos frame sets e correspondência explícita entre segmento selecionado e anchors. Esses requisitos foram pré-registrados acima.
