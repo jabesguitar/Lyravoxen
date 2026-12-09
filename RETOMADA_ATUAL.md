@@ -4137,3 +4137,9 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - Abster por falta de energia, duração/frames insuficientes, dados não finitos, path curto, score baixo, margem baixa, múltiplos locais equivalentes ou custo acima do limite.
 - Testes numéricos determinísticos: referência dentro de playback mais longo com leading/trailing differences; transposição global; mudança moderada de velocidade; silêncio; ruído/sem relação; repetição duplicada ambígua; dados NaN, vetor zero, timestamps regressivos; input oversized/cancellation. Sintéticos comprovam aritmética apenas.
 - Runtime de produção, NAudio frame extractor, UI, sessão atual, fila, playback e cues ficam fora desta subetapa. Depois de matcher puro testado, nova etapa liga extrator a decoder local e perfil shadow. Sem gravações autorizadas não há aceite acústico.
+
+
+## 09/12/2026 — CI #3296: falha compilação dos testes 14B.2
+- Run 48317893104 / SHA cfa6018bd8183321b5618a3b8eb1c6c17558a354: Cloud SUCCESS 23 steps; Windows Build SUCCESS; falhou `Test cue timeline` ao compilar Program.cs, CS0019 nas linhas 1546 e 1548: `subsequenceReference.Count` é method group porque o helper retorna array. O matcher não chegou a executar; sem artefatos.
+- Correção de teste necessária: usar `.Length` no array e corrigir expectativa de playback start considerando 4 frames por símbolo/chord. A subsequência inicia em playback chord index 4 (a sequência prefixa é 3,8,2,5), portanto primeiro frame esperado é índice 16, não 3.
+- Não declarar matcher validado até o novo Test cue timeline executar o código e passar. Antes do próximo patch, atualizar registros de continuidade; depois executar CI completa.
