@@ -6190,3 +6190,44 @@ O usuário autorizou: implementar primeiro os cinco lotes N8.4, N8.5, N9.2, N9.3
 
 ### Instrução para a próxima conversa
 O usuário vai enviar apenas a última compilação/execução do GitHub Actions após aguardar #3153/#3154 (já concluídas com SUCCESS). **Não pedir que repita histórico nem que copie comando.** Identificar automaticamente o run/branch/SHA a partir da mensagem, consultar o HEAD mais recente das duas branches e estes arquivos do GitHub, confirmar se houve commits posteriores e continuar do primeiro lote pendente, sem reiniciar N8.3/N9.1. Primeiro resolver a discrepância de artefatos da Principal; depois executar N8.4, N8.5, N9.2, N9.3, N10, N8.6 e N8.7 na sequência aprovada, em máximo de lotes possível, mantendo commits/CI sequenciais e gates reais.
+
+
+## 09/12/2026 — Pré-registro de execução dos lotes N8.4/N8.5/N9.2/N9.3/N10 e correção de artefatos
+
+### Estado-base
+- Últimas CIs de código concluídas: Equipe #3153 run `48203378137`, SHA `a60b3ad35829fb00dff67bb77e1258b59305d6e2`; Principal #3154 run `48203385567`, SHA `c46986eedadb0ed5e24a7be7d89bd4075fba7be3`. Ambas com jobs cloud-worker-tests e build SUCCESS.
+- HEAD documental observado antes deste pré-registro: Equipe `1105b00ca82933f6d59b181589faefa1d7a7da41`; Principal `78e22b473906271f975930c22a8461b791774366`.
+- N8.3 Qwen3AsrWorkerClient e N9.1 AlignmentRecoveryWindowExecutor já existem e permanecem shadow-only. Não reconstruir.
+- Precisão acústica oficial permanece 92/100; CI e testes sintéticos não alteram o score.
+
+### Defeito de empacotamento confirmado e correção prevista
+- `.github/workflows/windows-build.yml` fixa os nomes de artefatos e ZIP como Equipe para ambas as branches.
+- `installer/Lyravoxen.iss` define `OutputBaseFilename=Lyravoxen-Setup-Windows-x64`, mas o workflow espera `Lyravoxen-Equipe-Setup-Windows-x64.exe`; upload-artifact v4 pode finalizar sem criar artefato se não encontrar o arquivo.
+- Corrigir a seleção automática `Principal`/ `Equipe` pela branch e padronizar exatamente os dois artefatos exigidos por variante conforme `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`. Fazer verificação explícita de existência e tamanho maior que zero antes de upload. Não alterar layout.
+- Artefatos comprovados na Equipe #3153: portable ID `16236978455`, x64 ID `16236698807`, installer ID `16236518670`. Na Principal #3154, API listou IDs `16236967992` e `16236179041` rotulados incorretamente como Equipe e não listou installer.
+
+### Lotes pré-registrados
+1. **Packaging/CI gate:** variante dinâmica de artefatos, validar saída do Inno Setup, falhar cedo se o setup não existir; conferir nomes e quatro entregáveis após builds.
+2. **N8.4 — confiança de dependências e modelo:** adicionar verificador fail-closed de lock transitive/hash-manifesto com trust digest fixado por configuração confiável. Não criar/inventar hashes ou lock sem resolver/verificar todas as wheels. Até a evidência completa existir, worker permanece inelegível para produto.
+3. **N8.5 — smoke Qwen3-ASR:** adicionar harness Windows CPU offline, medição de duração/RSS/CPU, identidade SHA, timeout/cancelamento e JSON validado. A execução real fica BLOQUEADA até existir áudio cantado PT-BR autorizado; Qwen3 Chat smoke não conta como Qwen3-ASR.
+4. **N9.2 — recuperação por janela:** integrar planner+executor ao caminho do orquestrador como diagnóstico shadow-only, garantindo identidade exata de candidate/engine/áudio/letra, limite de janelas/retries, budget e cancelamento. Nunca escrever ou promover WordCue/timeline.
+5. **N9.3 — benchmark:** ampliar corpus manifest/harness e relatório com CER/WER, omissões/extras/substituições, coverage/abstenção, P50/P95/máximo temporal, duração, CPU/RAM e proveniência; separar medições ausentes de zero. Sem corpus de áudio autorizado, não declarar precisão real.
+6. **N10 — calibração/holdout:** endurecer validação de identidade, independência, attestation/proveniência e abstenção. Promoção continua bloqueada sem conjunto holdout independente pré-registrado e provider confiável real.
+7. **N8.6 — separador vocal:** manter auditoria legal/técnica; Demucs weights continuam bloqueados enquanto a licença dos pesos exatos não estiver resolvida.
+8. **N8.7 — stems:** somente após N8.6 aprovado; não introduzir separador não aprovado. Fortalecer/testar validação WAV PCM e proveniência sem geração falsa de stem.
+
+### Arquivos previstos para implementação
+- `.github/workflows/windows-build.yml`, `installer/Lyravoxen.iss`
+- `src/Lyravoxen.Desktop/Services/AutonomousAlignmentOrchestrator.cs` e serviços/contratos mínimos de integração de recuperação
+- `tools/qwen3-asr/*` e `tests/*qwen3*` apenas para verificação fail-closed/harness (sem inventar lock)
+- `src/Lyravoxen.Desktop/Services/LyricSyncBenchmarkService.cs`, `BenchmarkCorpusManifest.cs` e testes offline
+- `tests/Lyravoxen.OfflineTests/Program.cs` e `.csproj` somente se necessário para ligar casos já isolados
+- Atualizações deste checkpoint e roadmap
+
+### Proteções e sequência CI
+- Nenhum XAML, code-behind visual, player, projeção, cue ativa, sincronismo manual, biblioteca offline, fallback ou engine estável será alterado.
+- Não alterar `main`, não fazer merge, não misturar Android/ArteMica/quizzes.
+- Commit documental precede código. Uma alteração funcional consolidada por branch; aguardar resultado terminal da Action antes de publicar a próxima alteração na mesma branch, pois `cancel-in-progress: true`.
+- Portar seletivamente para as duas branches e comparar hashes/diffs dos arquivos de layout.
+- Testes alvo: OfflineTests .NET 8, C# lint, WhisperX evaluator tests, Qwen manifest tests, asset integrity, CI Windows build e os quatro artefatos.
+- Real tests físicos no Intel i5/Xeon e teste com Holyrics/projeção são pendência separada da CI.
