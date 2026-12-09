@@ -7486,3 +7486,8 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 
 ## 09/12/2026 — Correção mobile enviada / CI #3319
 - Ajuste mobile 14G.2 enviado em `3168013d9f5462a2e7192e46cc6f5878c75a2b4b`: assertion estática valida estado e mensagem visível; runtime segue cobrindo status code, playback ID e CanProject=false. CI #3319 / run `48356894551` queued.
+
+
+## 09/12/2026 — CI #3319 verde; 14G.3 autorizado com guardas reais
+- CI #3319 / run `48356894551` SUCCESS em ambos os jobs. Artefatos Equipe: Windows x64 `16311846624`, portable `16311951496`, Installer `16311956607`. 14G.2 aprovado.
+- 14G.3: existem fluxos reais de alinhamento mVocalToolkit e Turbo-Lyrics no Assistente IA, mas ainda não são produtores de `AiSyncIncrementalSessionContract.Session` nem chamam o mapper vocal→playback. Integrar apenas progressos/eventos reais; Ready/candidate_review exige mapper real e identidade exata do playback instrumental. Se indisponíveis, manter estado vocal parcial e CanProject=false; não inventar identidade ou sessão.
