@@ -7982,3 +7982,16 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Cobertura adicionada: manifesto válido com conjunto exato de arquivos; SHA do manifesto inválido; hash esperado malformado; revisão não fixada; arquivo do modelo adulterado; arquivo extra; arquivo obrigatório ausente do manifesto; entrada duplicada; licença não verificada; política de rede/runtime divergente; traversal de caminho; e verificação de que o bootstrap não se apresenta como lock completo.
 - As fixtures usam arquivos locais sintéticos e hashes calculados durante o teste. SUCCESS valida o contrato de integridade do worker, não a qualidade da transcrição nem alinhamento acústico real.
 - Gate obrigatório: cloud-worker-tests, build Windows e Test cue timeline na CI do novo SHA. Aguardar conclusão terminal antes de outro push.
+
+
+## 09/12/2026 — Pré-registro 14J.4: contrato C# do cliente Qwen3-ASR
+- Pedido do usuário: avançar continuamente no próximo lote elegível da fila 14J, preservando todas as superfícies funcionais já validadas.
+- Gate anterior confirmado: CI Windows #3380 / run 48409224115, SHA `60e4594a897e92bd28ff05941453692ea5b6661e`, COMPLETED/SUCCESS; branch `feature/ai-sync-batch-13c-current-session-guard` permanece no mesmo HEAD.
+- Objetivo: criar testes contratuais dedicados para `Qwen3AsrWorkerClient.ParseOutput`, cobrindo JSON vazio/malformado, schema/status/identidade de engine/pacote/modelo/revisão incorretos, hash de áudio divergente, idioma inválido, texto vazio/excessivo, elapsed_ms negativo/não finito e `shadow_only=false`, além de payload válido.
+- Preflight: o harness TimelineTests é executável net8 com registro manual em `Program.cs`; `Qwen3AsrWorkerClient.cs` depende de `AlignmentEvidenceValidator.IsSha256`, `EngineExecutorContract` e `WorkerProcessLifecycle`. O validador está declarado em `AutonomousAlignmentContracts.cs`; os dois serviços de execução exigem inclusão explícita no harness. Não alterar o csproj sem registrar exatamente essas dependências.
+- Arquivos planejados: novo `Qwen3AsrWorkerClientTests.cs`, `Program.cs`, `tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj` e os dois documentos de continuidade. Nenhum arquivo de produção será alterado.
+- Proteções: não modificar Qwen3-ASR worker, cliente, engines, modelo, runtime, seleção/prioridade, player, scheduler, cues, projeção/Holyrics, sincronismo manual, fallback, offline, UI/XAML, Principal/Equipe ou controle remoto. Não habilitar projeção nem promover resultados shadow.
+- Testes: fixtures JSON locais determinísticas, sem áudio e sem invocar processo externo; afirmar rejeições específicas e aceitação do payload válido. CI obrigatória: cloud-worker-tests, build Windows e Test cue timeline SUCCESS no SHA exato.
+- Risco/dependência: o harness compila arquivos por lista explícita; só adicionar dependências confirmadas após inspecionar os tipos/using necessários. Rollback limitado aos três arquivos de teste/harness e registros.
+- Limite de evidência: testes sintéticos validam apenas parsing/contrato C#; não provam inferência Qwen real, qualidade de transcrição ou sincronização acústica. Progresso funcional permanece 92/100.
+- Próxima ação: implementar o lote após este pré-registro documental estar commitado; aguardar CI terminal antes de qualquer próximo push de código.
