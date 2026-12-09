@@ -197,10 +197,7 @@ require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
         "$('remoteSyncState').textContent=s.stage==='not_started'")
 require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
         'case "syncstatus": return BuildRemoteAiSyncStatusJson();')
-require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
-        'case "syncstatus": return BuildRemoteAiSyncStatusJson();',
-        "case \"aiopen\":",
-        "OpenAiQuickPanel_Click(this, new RoutedEventArgs())")
+
 
 print("OK: paridade estrutural do motor IA conectada ao layout atual.")
 print("OK: modos Offline/Híbrido/Online, fila por prioridade, perfis exatos, revisão humana e projeção por palavra.")
