@@ -1576,11 +1576,11 @@ var invalidChroma = EncodeChromaFrames(new[] { 1, 4, 7, 2, 9, 5, 11, 3 }, invali
 Check(ArrangementSubsequenceMatcher.Match(repeatedReference, invalidChroma).ReasonCode.Contains("value_invalid"),
     "14B.2 rejeita valores cromáticos não finitos");
 
-var regressiveFrames = new[]
-{
-    new ArrangementSubsequenceMatcher.ChromaFrame(1, Enumerable.Range(0, 12).Select(i => i == 2 ? 1d : 0d).ToArray()),
-    new ArrangementSubsequenceMatcher.ChromaFrame(0, Enumerable.Range(0, 12).Select(i => i == 3 ? 1d : 0d).ToArray())
-};
+var regressiveFrames = Enumerable.Range(0, 8)
+    .Select(frame => new ArrangementSubsequenceMatcher.ChromaFrame(
+        frame == 7 ? 5d : frame,
+        Enumerable.Range(0, 12).Select(pitch => pitch == frame % 12 ? 1d : 0d).ToArray()))
+    .ToArray();
 Check(ArrangementSubsequenceMatcher.Match(regressiveFrames, repeatedReference).ReasonCode == "reference_timestamps_invalid_or_not_strict",
     "14B.2 rejeita timestamps regressivos");
 
