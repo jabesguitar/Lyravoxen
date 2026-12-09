@@ -204,19 +204,22 @@ public static class ArrangementSubsequenceMatcher
         Candidate? best = null;
         for (var end = 1; end <= m; end++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var pathLength = previousLength[end];
             if (pathLength < options.MinimumPathFrames || !double.IsFinite(previousCost[end]))
                 continue;
-            var score = 1d - previousCost[end] / pathLength;
-            if (score < 0) continue;
             var path = Reconstruct(predecessors, n, end);
             if (path.Count < options.MinimumPathFrames ||
-                path.Count == 0 ||
                 path[0].ReferenceIndex != 0 ||
                 path[^1].ReferenceIndex != n - 1)
                 continue;
             var coveredReferenceFrames = path.Select(point => point.ReferenceIndex).Distinct().Count();
             if (coveredReferenceFrames != n) continue;
+
+            // Normalize by the full number of reference frames, not the warped path length;
+            // this prevents horizontal/vertical stretching from artificially inflating scores.
+            var score = 1d - previousCost[end] / n;
+            if (score < 0) continue;
             var start = path[0].PlaybackIndex;
             var candidate = new Candidate(
                 Math.Clamp(score, 0, 1), shift, start,
