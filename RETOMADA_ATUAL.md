@@ -1,3 +1,14 @@
+## 09/12/2026 — Recuperação dos lotes 07B/09A/09B/10A/10B e paridade remota
+
+- Execuções analisadas: #3206 / 48231767442 (07B), #3207 / 48231787808 (09A), #3208 / 48231809967 (09B), #3209 / 48231976974 (10A) e #3210 / 48231983978 (10B). Todas COMPLETED / FAILURE.
+- #3209 e #3210: job cloud-worker-tests falhou em tests/ai_layout_parity.py: o gate ainda exigia act('aiopen') em RemoteControlServer.cs, embora o painel remoto agora deva abrir somente a aba Sincronização e não a IA geral. O gate remoto específico tests/remote_sync_help_coverage.py passou em 10B; corrigir a expectativa estrutural, não reintroduzir aiopen.
+- #3206/#3207/#3208: erro NETSDK1022 duplicando Compile item SingingAlignerBenchmarkGateTests.cs. Inspeção posterior dos snapshots atuais mostra que o .csproj consultado não contém Compile explícito desse arquivo e Program.cs atual não o invoca. O arquivo de teste também não existe no 10A/10B, embora a mensagem de erro do job os associe às branches antigas. Tratar como divergência entre snapshot compilado e branch consultada; não remover uma entrada que não existe. Revalidar SHA e artefato de origem antes de qualquer alteração no projeto.
+- Criada branch isolada feature/ai-sync-repair-remote-parity a partir de feature/ai-sync-batch-10b. Commit 70feeaf atualizou tests/ai_layout_parity.py para exigir act('syncstatus'), painel remoteSyncState e snapshot compartilhado, sem exigir aiopen. Commit ac15680 refinou a verificação de segurança para impedir projeção em NeedsReview/falha/cancelamento. Nenhuma alteração em main e nenhum merge.
+- Workflow .github/workflows/windows-build.yml atualizado para incluir feature/ai-sync-repair-* no filtro de branches; CI será acionada pelo push da branch de reparo.
+- Pendência: obter CI terminal SUCCESS para a branch de reparo; confirmar jobs e artefatos; aplicar a mesma correção de teste em 10A e revalidar separadamente; resolver causa NETSDK1022 somente após confirmar snapshot exato que reproduz.
+- Não concluído: integração real do orquestrador com PublishRemoteAiSyncStatus, teste de controle remoto no celular, validação acústica PT-BR em áudio real, corpus gospel autorizado, benchmark real e matriz de CPU i5/Xeon. Não atualizar percentual funcional nem declarar lote completo com base apenas em alteração de teste.
+- Próxima ação: verificar a execução iniciada em feature/ai-sync-repair-remote-parity; em caso de falha abrir log da etapa exata e corrigir mantendo a branch isolada. Depois replicar patch de teste para 10A por branch própria e continuar lotes 11A–11D já propostos, sem alterar o layout visual aprovado.
+
 
 
 ## 08/12/2026 — Correção N7 de namespace + trust gate enviada; nova CI ativa
