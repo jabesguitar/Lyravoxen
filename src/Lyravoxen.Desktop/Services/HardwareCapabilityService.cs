@@ -24,6 +24,20 @@ public sealed record HardwareCapabilityProfile(
 
 public static class HardwareCapabilityService
 {
+    /// <summary>
+    /// Conservatively limits concurrent lyric discovery on low-core or memory-constrained machines.
+    /// This is a scheduling policy, not a CPU-engine compatibility gate.
+    /// </summary>
+    public static int GetRecommendedAiWorkerCount(HardwareCapabilityProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        var lowCoreCount = profile.LogicalProcessors <= 2;
+        var lowMemoryBudget = profile.AvailableMemoryBytes < 4L * 1024 * 1024 * 1024;
+        var memoryPressure = profile.HighMemoryLoadThresholdBytes > 0 &&
+            profile.MemoryLoadBytes >= profile.HighMemoryLoadThresholdBytes;
+        return lowCoreCount || lowMemoryBudget || memoryPressure ? 1 : 2;
+    }
+
     public static HardwareCapabilityProfile GetLocalProfile()
     {
         var gc = GC.GetGCMemoryInfo();
