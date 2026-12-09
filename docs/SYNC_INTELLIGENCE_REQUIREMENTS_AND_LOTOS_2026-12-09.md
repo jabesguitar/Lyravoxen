@@ -1341,3 +1341,9 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Limites: testes usam frames/map/alignment sintéticos. Não há engine real invocada nem áudio cantado autorizado; não comprova precisão musical PT-BR.
 - Próxima etapa 14H.4 (pré-registrada): adaptar onsets para WordCueDraftCandidate com EndSeconds=null e revisão humana obrigatória; não criar WordCue definitivo.
 - AUTO.1 (pré-registrado): workflow concurrency cancel-in-progress=false; preservar grupo por ref e serializar pushes após CI terminal. Implementar atomicamente com 14H.4 em um único commit/push.
+
+## 09/12/2026 — 14H.4 + AUTO.1 enviados atomicamente à CI #3374
+- Commit único 0de0e60ac7fb88775c515da6c2891d0953307423 inclui WordCueDraftCandidateAdapter, testes dedicados, registro no harness, Compile Include no csproj e mudança de concurrency.
+- 14H.4: adapter cria DTO draft NeedsReview preservando token/onset/confiança lexical/acústica/section/occurrence/layer/recording IDs/evidence set/track identity/lyrics revision. EndSeconds permanece null pois alinhador fornece somente onsets. RequiresHumanReview=true, CandidateOnly=true, PublishedToScheduler=false, CanProject=false. Não cria WordCue definitivo.
+- AUTO.1: windows-build.yml mantém concurrency group por ref e agora cancel-in-progress=false. O orquestrador deverá aguardar CI terminal antes do próximo push; o limite do GitHub de uma execução pendente por grupo continua documentado.
+- CI #3374 / run 48402249946, SHA 0de0e60ac7fb88775c515da6c2891d0953307423, IN_PROGRESS na última consulta. Não enviar novo commit de código até terminal.
