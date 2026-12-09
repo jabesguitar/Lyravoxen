@@ -6541,3 +6541,15 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - O usuário relata três tentativas anteriores sem funcionamento, mas **não testou o controle remoto**; o primeiro teste real no celular continua pendente. Não contar essas tentativas como teste remoto.
 - Snapshot de CI ao abrir esta retomada: #3194 e #3195 terminaram FAILURE por CS2001, referência ausente a ArrangementSubsequenceMatcher.cs no csproj. #3193 ainda estava em execução. #3198/#3199/#3200 estavam em execução. Corrigir dependência compartilhada antes de declarar os lotes concluídos.
 - Nenhum CI ou build Windows equivale ao teste de aceite real no celular.
+
+
+## CI ledger adicional — dependências de teste compartilhadas e Lotes 10A/10B (09/12/2026)
+- #3193 / 48230401834 — Lote 04.2, commit de correção 362ebc59: COMPLETED / SUCCESS. Confirma o teste sintético de subsequência corrigido; não comprova alinhamento acústico em gravação real.
+- #3194 / 48230405389 — Lote 05: FAILURE CS2001 porque o projeto referenciava ArrangementSubsequenceMatcher.cs ausente naquela branch.
+- #3195 / 48230412439 — Lote 06A: FAILURE CS2001 pela mesma dependência compartilhada ausente, além dos arquivos do próprio gate de benchmark não presentes no snapshot daquela execução.
+- #3198 / 48230628338, #3199 / 48230635146 e #3200 / 48230642036: FAILURE CS2001 por arquivos compartilhados ausentes (ArrangementSubsequenceMatcher e/ou SingingAlignerBenchmarkGate e seus testes). Correções aplicadas adicionando as dependências aos branches antes de novos runs.
+- Correções atuais com CI em andamento: #3201 (05, commit fcbb91cf), #3202 (06A, commit be028853), #3206 (07B, commit b5aec9f0), #3207 (09A, commit cd73208e), #3208 (09B, commit 4d4e3ad3). #3203–#3205 foram canceladas pela política cancel-in-progress após novos pushes; não contam como sucesso.
+- Lote 10A: branch feature/ai-sync-batch-10a; commits 02cbe49a, 62f91db0, 2333293c, d44615e3 e ajuste de workflow 464e4528. Status remoto implementado como contrato/ponte: snapshot validado, comando syncstatus, painel mobile Sincronização. Ainda falta o orquestrador real chamar PublishRemoteAiSyncStatus; painel fica em “aguardando” até conexão real. Não marcar como integração completa.
+- Lote 10B: branch feature/ai-sync-batch-10b; commits 9e3ea260, 94d8d00a, 914af22d, d5382437, c3e00b91 e workflow 80f77946. Atualiza Ajuda/tutorial, copia painel remoto e contrato do 10A para validação conjunta, corrige o verificador antigo que esperava o atalho IA geral e adiciona o gate tests/remote_sync_help_coverage.py à CI.
+- Novas execuções: #3209 / 48231976974 para 10A e #3210 / 48231983978 para 10B. Ambas estavam IN PROGRESS/QUEUED no snapshot; aguardar resultado terminal.
+- Não há teste remoto do usuário. O primeiro teste real no celular permanece pendente e é obrigatório antes de declarar a função pronta para uso.
