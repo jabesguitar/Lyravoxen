@@ -366,7 +366,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 <div class="tabs"><button id="t-bible" class="main" onclick="tab('bible')">📖 Bíblia</button><button id="t-live" onclick="tab('live')">▶ Ao vivo</button><button id="t-lyrics" onclick="tab('lyrics')">♫ Letras</button><button id="t-ai" onclick="tab('ai')">✨ IA</button><button id="t-help" onclick="tab('help')">❔ Ajuda</button></div>
 <button class="gap" style="margin-bottom:4px" onclick="showQr()">📲 QR code dos pedidos online</button>
 
-<div id="p-ai" style="display:none"><div class="card"><h2>✨ Assistente IA</h2><p class="dim">Abra o assistente integrado ao Lyravoxen no computador para preparar músicas, consultar a biblioteca e revisar a sincronização. No desktop, a aba IA também oferece pesquisa geral e navegação web; esses controles são operados na tela do Windows. A IA não aplica sincronizações sem sua confirmação.</p><button class="main gap" onclick="act('aiopen')">Abrir IA no computador</button></div></div><div id="p-live" style="display:none">
+<div id="p-ai" style="display:none"><div class="card"><h2>✨ Sincronização musical</h2><p class="dim">O celular acompanha o mesmo estado do motor de sincronização no computador. Não inicia uma IA independente nem altera a sincronização.</p><div class="slide" id="remoteSyncState">Aguardando integração do motor de sincronização desktop.</div><button class="main gap" onclick="act('syncstatus')">↻ Atualizar estado da sincronização</button><p class="dim">Somente Ready validado pode liberar projeção. Candidatos exigem revisão humana; falha, cancelamento e estados incompletos não projetam automaticamente.</p></div></div><div id="p-live" style="display:none">
 <div class="card"><h2>🎬 No telão agora</h2>
   <div class="slide big" id="nowline">Nenhuma música tocando</div>
   <div class="dim" id="nowinfo"></div>
@@ -627,13 +627,28 @@ async function cmd(c,a,poll){
  try{var j=await api(c,a);if(poll&&Date.now()<holdUntil){return;}$('st').textContent=j.status||j.error||'';}
  catch(e){$('st').textContent='Sem conexão com o computador.';}
 }
+async function refreshRemoteSyncStatus(){
+ try{const response=await cmd('syncstatus');const snapshot=JSON.parse(response||'{}');renderRemoteSyncStatus(snapshot);}
+ catch(e){const target=$('remoteSyncState');if(target)target.textContent='Não foi possível consultar a sincronização no computador.';}
+}
+function renderRemoteSyncStatus(s){
+ const stage=s.stage??s.Stage??'unknown';
+ const progress=Number(s.overallProgress??s.OverallProgress??0);
+ const statusCode=s.statusCode??s.StatusCode??'unknown';
+ const canProject=Boolean(s.canProject??s.CanProject);
+ const isCandidate=Boolean(s.isCandidateForReview??s.IsCandidateForReview);
+ const playbackId=s.playbackId??s.PlaybackId??'';
+ const target=$('remoteSyncState');if(!target)return;
+ if(isCandidate&&stage==='candidate_review'&&!canProject){target.textContent='Candidato pronto para revisão humana · Progresso: '+progress.toFixed(1)+'% · Estado: '+statusCode+' · Playback: '+(playbackId||'identidade ausente')+' · projeção bloqueada.';return;}
+ target.textContent=stage==='ready'&&canProject?'Sincronização pronta para projeção validada.':'Etapa: '+stage+' · Progresso: '+progress.toFixed(1)+'% · Estado: '+statusCode+' · projeção bloqueada.';
+}
 async function act(c,a,hold){
  if(hold){holdUntil=Date.now()+60000;}
  await cmd(c,a);
  pollLive();
 }
 function ask(c,q,a){if(confirm(q)){act(c,a);}}
-function tab(t){curTab=t;$('p-bible').style.display=t==='bible'?'block':'none';$('p-live').style.display=t==='live'?'block':'none';$('p-lyrics').style.display=t==='lyrics'?'block':'none';$('p-help').style.display=t==='help'?'block':'none';$('p-ai').style.display=t==='ai'?'block':'none';$('t-ai').className=t==='ai'?'main':'';$('t-bible').className=t==='bible'?'main':'';$('t-live').className=t==='live'?'main':'';$('t-lyrics').className=t==='lyrics'?'main':'';$('t-help').className=t==='help'?'main':'';if(t==='live'||t==='lyrics'){pollLive();}}
+function tab(t){curTab=t;$('p-bible').style.display=t==='bible'?'block':'none';$('p-live').style.display=t==='live'?'block':'none';$('p-lyrics').style.display=t==='lyrics'?'block':'none';$('p-help').style.display=t==='help'?'block':'none';$('p-ai').style.display=t==='ai'?'block':'none';$('t-ai').className=t==='ai'?'main':'';$('t-bible').className=t==='bible'?'main':'';$('t-live').className=t==='live'?'main':'';$('t-lyrics').className=t==='lyrics'?'main':'';$('t-help').className=t==='help'?'main':'';if(t==='ai'){refreshRemoteSyncStatus();}else if(t==='live'||t==='lyrics'){pollLive();}}
 function go(){var v=$('ref').value.trim();if(v){cmd('ref',v);$('ref').select();}}
 function nextCheck(){holdUntil=Date.now()+90000;$('st').textContent='Verificando a letra…';cmd('nextcheck',$('nt').value.trim()+'\n'+$('na').value.trim()).then(pollLive);}
 function playNext(){
