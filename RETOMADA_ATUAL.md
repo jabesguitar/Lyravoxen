@@ -3636,3 +3636,24 @@ Consultar os novos runs disparados pelos commits listados acima; inspecionar log
 - Commit atual 10B: `aa5f2182d16c5b06383badd02fea118b544f885e`. No primeiro query de runs o run ainda não estava indexado; conferir Actions/branch head sem enviar outro push prematuramente.
 - Runs anteriores #3211 e #3217 falharam com teste obsoleto; #3215 foi CANCELLED; #3216 também falhou com expectativa obsoleta. Não contam como sucesso.
 - #3212/#3213/#3214 (07B/09A/09B) aguardam estado terminal, com a correção do NETSDK1022 no csproj. Consultar o resultado antes de declarar qualquer lote concluído.
+
+
+## 09/12/2026 — Resultado Windows parcial e correção dos testes Playwright do celular
+
+### Lotes de timeline (07B/09A/09B)
+- #3214 / run 48232991374 / SHA `c246cd3906c441395c45bb1ab2baadc59a90c0df`: Cloud-worker-tests SUCCESS; `Test cue timeline` SUCCESS. Build Windows publicou temporariamente os artefatos x64 e portable (IDs observados: 16250727160 e 16251306107). O instalador estava em geração; não declarar run/entrega final SUCCESS até verificar os três artefatos e job terminal.
+- #3213 / run 48232987023 / SHA `2430433cbeea854d1e1bf0dfb09398891915b3ef`: cloud SUCCESS; build Windows progrediu por timeline e chegou à geração do instalador, sem falha observada até a última leitura.
+- #3212 / run 48232982309 / SHA `42562d188581872f163c2967c096e7b7948b69cf`: cloud SUCCESS; build Windows prosseguia após o Build, sem falha observada no último snapshot.
+- As três remoções de Compile duplicado resolveram o bloqueio NETSDK1022 no primeiro bloco. CI terminal/artifacts completos ainda pendentes.
+
+### Lotes 10A/10B
+- #3222 / run 48233363776 / SHA `9635863f99a00a099e289b01511f4cfaca713115`: teste estrutural `Validate AI technology parity` SUCCESS; help, worker, whisperx, qwen e formulário passaram; `Test mobile remote page` FAILURE em dois asserts obsoletos que exigiam aba IA + `aiopen`. Log: 216 testes passaram, 2 falharam.
+- Falha do Playwright era consequência da mudança planejada: mobile agora expõe aba Sincronização e envia `syncstatus`, não `aiopen`. Não restaurar o fluxo antigo.
+- Correção dos dois asserts em `tests/js/phone.test.mjs`, aplicada nas duas branches:
+  - 10A commit `7821ffe6915bbbb267689993c2ebe949f7dd7d14`, CI #3228 / run `48233702702`, IN_PROGRESS na consulta.
+  - 10B commit `acf7946f85019cae22eb619485a998d9b72a5b30`, CI #3230 / run `48233708208`, pendente/queued no primeiro snapshot.
+- #3223 / run 48233370266 foi CANCELLED por push subsequente na mesma branch (concurrency cancel-in-progress); não conta como falha de código nem sucesso.
+- #3216, #3217 e #3222 representam tentativas intermediárias com teste legado ainda desatualizado e/ou antigo estado; não usar como conclusão das branches finais.
+
+### Próxima ação
+Consultar #3212/#3213/#3214 até resultado terminal + três artefatos x64/portable/installer; consultar #3228/#3230 e, se falharem, ler logs da etapa exata. Depois de 10A/10B verdes, continuar lote 11A para conectar o produtor real do orquestrador ao PublishRemoteAiSyncStatus. O teste físico no celular segue obrigatório e pendente.
