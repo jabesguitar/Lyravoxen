@@ -4853,3 +4853,17 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Critério obrigatório para engines: execution receipt com versão/hash do modelo e worker, hash de áudio/letra, horário e status de execução, hash/contagem da saída, métricas e motivo de abstenção.
 - CI verde não significa áudio real correto. Fixture sintética não significa validação acústica. Não elevar progresso sem evidência real.
 - Próxima ação: 14G.10 após pré-registro; preservar main, layouts, engines atuais, manual sync, fallback, cues e projeção ativa.
+
+
+---
+
+## 09/12/2026 — Pré-registro imediato do lote 14G.10
+
+- Pedido do usuário: continuar o máximo de lotes possível e garantir que o recurso chegue à execução real, evitando mais uma repetição de compilar/fixture sem uso real.
+- Intenção deste lote: propagar exatamente `candidate.Source` por `InstrumentalPlaybackCandidatePipeline.Result`, sem recriar SourceId ou Provenance.
+- Baseline: branch `feature/ai-sync-batch-13c-current-session-guard`, HEAD antes deste registro `8b4b46dd122a34b75993b57b6aa8fd7edb9374c7`; CI #3363 terminal SUCCESS.
+- Comportamento protegido: pipeline candidate-only; confirmação instrumental obrigatória; hash/duração/frame sequence; gate de proveniência; NeedsReview/Abstain; CanProject=false; sem timestamps/cues/projeção.
+- Arquivos planejados: `src/Lyravoxen.Desktop/Services/InstrumentalPlaybackCandidatePipeline.cs`, `tests/Lyravoxen.TimelineTests/InstrumentalPlaybackCandidatePipelineTests.cs` e documentação de continuidade.
+- Testes: Source não nulo no sucesso; Source.SourceId == Identity.Provenance; Kind InstrumentalStemFile; gate usa o descriptor diretamente; falha retorna Source=null; todos os testes 14G existentes permanecem intactos.
+- Fora do escopo: Player/WASAPI, engines, UI, scheduler, cues, layouts, sync manual/fallback e projeção.
+- Este lote só corrige propagação de proveniência. Não declara integração de playback real nem validação acústica.
