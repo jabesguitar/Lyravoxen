@@ -17,6 +17,7 @@ WordCueDraftCandidateAdapterTests.Run(); // 14H.4 review-only WordCue draft adap
 AuthorizedCorpusManifestTests.Run(); // 14I.1 rights, consent and integrity gates.
 EvaluationHoldoutPlannerTests.Run(); // 14I.2 deterministic leakage-resistant partitions
 WhisperXRuntimeAttestationValidatorTests.Run(); // 14J.5/14J.6 offline attestation integrity and fail-closed path checks.
+SingingAlignmentExecutionReceiptTests.Run(); // 14K.3A-1 immutable metadata receipt validation.
 
 var vocalMapVocal = new VocalToInstrumentalRecordingIdentity(
     "vocal-reference-01", VocalToInstrumentalRecordingRole.VocalReference,
