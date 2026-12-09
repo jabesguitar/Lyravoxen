@@ -222,3 +222,17 @@ require("src/Lyravoxen.Desktop/MainWindow.Requests.cs",
         "BuildRequestsRenderFingerprint", "_requestsRenderedFingerprint",
         "FindVisualChildByRequestTag", "_requestsRefreshQueuedAgain",
         "DispatcherPriority.Loaded", "RebuildRequestsWindowContent")
+
+# Compatibilidade adaptativa: hardware fraco não pode exigir AVX/AVX2.
+require("src/Lyravoxen.Desktop/Services/HardwareCapabilityService.cs",
+        "RuntimeInformation.ProcessArchitecture", "Environment.ProcessorCount",
+        "Avx.IsSupported", "Avx2.IsSupported",
+        "Compatibility básica — engines sem AVX",
+        "PhysicalMemoryQuerySupported", "PhysicalMemoryFailureReason")
+# Tema escuro é padrão preservado; tema claro continua selecionável e persistido.
+require("src/Lyravoxen.Desktop/App.xaml.cs",
+        "public static bool IsLightTheme", "public static void SetTheme(bool light",
+        'light ? "light" : "dark"', "LightColors", 'light ? "#F4F7FB" : "#06152F"')
+require("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+        "ThemeToggleButton.Content", "ThemeToggleButton.ToolTip",
+        "private void ThemeToggle_Click", "App.SetTheme(useLight)")
