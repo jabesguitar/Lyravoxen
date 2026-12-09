@@ -824,6 +824,8 @@ var d2Invalid = VocalAlignmentDiagnosticsService.Analyze(Array.Empty<WordCue>(),
 Assert(d2Invalid.NeedsReview && d2Invalid.Segments.Count == 0 &&
     !d2Invalid.Comparison.IsComparable,
     "D2-C safely reports invalid input without fabricating segment metrics");
+
+
 var recoveryPlan = AlignmentRecoveryWindowPlanner.Plan(
     d2Original, d2Diagnostics, "candidate-d2", "whisperx", 2.0,
     contextSeconds: 0.1, maximumWindowSeconds: 1.0);
@@ -837,7 +839,6 @@ var invalidRecoveryPlan = AlignmentRecoveryWindowPlanner.Plan(
 Assert(!invalidRecoveryPlan.IsComparable && invalidRecoveryPlan.Windows.Count == 0 &&
     invalidRecoveryPlan.NeedsReview,
     "N9 não cria janelas nem inventa timestamps quando a comparação é inválida");
-
 
 var engineManifest = new TechnologyEngineManifest(
     "whisperx", "WhisperX", "3.1.0", "https://example.invalid/whisperx",
