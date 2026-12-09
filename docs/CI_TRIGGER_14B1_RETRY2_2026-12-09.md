@@ -60,3 +60,7 @@
 # CI #3297
 - Cloud SUCCESS; Windows Build/payload SUCCESS; timeline test falhou somente no cenário de ocorrências repetidas ambíguas. Primeiros dois casos 14B.2 passaram.
 - Corrigir matcher para reter múltiplos peaks em posições distintas por shift e abster quando margem espacial baixa. Não considerar o lote concluído.
+
+
+# 14B.2 — matcher multi-peak
+- #3297: dois casos passaram; repeated occurrence falhou. Atualizado para multi-peak por shift e margem de localizações distintas (c359c4f, a2d08d6). Nova CI necessária.
