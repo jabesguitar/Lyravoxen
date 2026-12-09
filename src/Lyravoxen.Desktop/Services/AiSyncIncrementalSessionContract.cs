@@ -77,6 +77,7 @@ public static class AiSyncIncrementalSessionContract
             IsTerminal(session.CurrentState) ||
             completedWorkUnits < session.CompletedWorkUnits ||
             totalWorkUnits < session.TotalWorkUnits ||
+            (session.TotalWorkUnits > 0 && totalWorkUnits != session.TotalWorkUnits) ||
             completedWorkUnits < 0 || totalWorkUnits < 0 ||
             completedWorkUnits > totalWorkUnits)
             return false;
