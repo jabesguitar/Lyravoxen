@@ -125,6 +125,7 @@ public partial class MainWindow
     private bool _requestsRefreshPending;
     private bool _requestsRefreshQueuedAgain;
     private bool _requestsPostProcessingScheduled;
+    private string _requestsRenderedFingerprint = "";
     private WhatsAppSettings _whatsApp = new();
     private DispatcherTimer? _clipTimer;
     private string _lastClip = "";
@@ -317,6 +318,7 @@ public partial class MainWindow
             _requestsPanel = null;
             _requestsRefreshPending = false;
             _requestsRefreshQueuedAgain = false;
+            _requestsRenderedFingerprint = "";
         };
         _requestsWindow = window;
         RefreshRequestsWindow();
@@ -361,12 +363,68 @@ public partial class MainWindow
         return button;
     }
 
+    private string BuildRequestsRenderFingerprint()
+    {
+        var values = new List<string>
+        {
+            _requests.Count.ToString(),
+            _whatsApp.OnlineRequestLink ?? "",
+            _whatsApp.GroupName ?? "",
+            _whatsApp.WatchClipboard.ToString()
+        };
+
+        foreach (var request in _requests.OrderBy(item => item.Id, StringComparer.Ordinal))
+        {
+            values.Add(string.Join("\u001f", new[]
+            {
+                request.Id ?? "", request.Name ?? "", request.SubmittedName ?? "",
+                request.Artist ?? "", request.Group ?? "", request.Url ?? "",
+                request.ReceivedAt.Ticks.ToString(), request.SenderIp ?? "",
+                request.MetadataChecked.ToString(), request.MetadataResolved.ToString(),
+                request.OfflineLocalPath ?? "", request.OfflineExpiresAt?.Ticks.ToString() ?? ""
+            }));
+
+            if (!_requestLyricsWorkspaces.TryGetValue(request.Id, out var workspace))
+                continue;
+
+            values.Add(string.Join("\u001f", new[]
+            {
+                workspace.Track ?? "", workspace.Artist ?? "", workspace.Status ?? "",
+                workspace.IsExpanded.ToString(), workspace.IsSearching.ToString(),
+                workspace.IsTrackManuallyEdited.ToString(), workspace.IsArtistManuallyEdited.ToString(),
+                workspace.StagedVideoId ?? "", workspace.ManualText ?? "",
+                string.Join(",", workspace.StanzaStarts.Select(value => value.ToString("R", System.Globalization.CultureInfo.InvariantCulture)))
+            }));
+
+            foreach (var candidate in workspace.Candidates)
+                values.Add(string.Join("\u001f", new[]
+                {
+                    candidate.FoundTrack ?? "", candidate.FoundArtist ?? "",
+                    candidate.Availability.ToString(), candidate.CueCount.ToString(),
+                    candidate.ArtistMatches.ToString(), candidate.Preview ?? "",
+                    candidate.PlainText ?? "", candidate.MatchScore.ToString("R", System.Globalization.CultureInfo.InvariantCulture)
+                }));
+        }
+
+        foreach (var blocked in _blockedRequestSenders.OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase))
+            values.Add("blocked:" + blocked.Key + ":" + blocked.Value);
+
+        return string.Join("\u001e", values);
+    }
+
     private void RefreshRequestsWindow()
     {
         if (_requestsPanel is null) return;
+
+        // A atualização sem mudança de dados não pode destruir controles que o operador está usando.
+        var fingerprint = BuildRequestsRenderFingerprint();
+        if (string.Equals(fingerprint, _requestsRenderedFingerprint, StringComparison.Ordinal))
+            return;
+
         if (_requestsScrollViewer is null)
         {
             RebuildRequestsWindowContent();
+            _requestsRenderedFingerprint = BuildRequestsRenderFingerprint();
             return;
         }
         if (_requestsRefreshPending)
@@ -374,6 +432,7 @@ public partial class MainWindow
             _requestsRefreshQueuedAgain = true;
             return;
         }
+
         _requestsRefreshPending = true;
         var scroll = _requestsScrollViewer;
         var window = _requestsWindow;
@@ -381,11 +440,16 @@ public partial class MainWindow
         var offset = scroll.VerticalOffset;
         var focused = System.Windows.Input.Keyboard.FocusedElement as FrameworkElement;
         var focusedRequestId = focused?.Tag as string;
+        var focusedTextBox = focused as System.Windows.Controls.TextBox;
+        var caretIndex = focusedTextBox?.CaretIndex ?? 0;
+        var selectionLength = focusedTextBox?.SelectionLength ?? 0;
+
         Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
         {
             try
             {
                 RebuildRequestsWindowContent();
+                _requestsRenderedFingerprint = BuildRequestsRenderFingerprint();
                 Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
                 {
                     if (!ReferenceEquals(_requestsWindow, window) ||
@@ -396,13 +460,18 @@ public partial class MainWindow
                         _requestsRefreshQueuedAgain = false;
                         return;
                     }
+
                     scroll.UpdateLayout();
-                    scroll.ScrollToVerticalOffset(offset);
+                    scroll.ScrollToVerticalOffset(Math.Clamp(offset, 0, scroll.ScrollableHeight));
                     if (!string.IsNullOrWhiteSpace(focusedRequestId))
                     {
                         var replacement = FindVisualChildByRequestTag(panel, focusedRequestId);
                         replacement?.Focus();
+                        if (replacement is System.Windows.Controls.TextBox restoredTextBox)
+                            restoredTextBox.Select(Math.Min(caretIndex, restoredTextBox.Text.Length),
+                                Math.Min(selectionLength, Math.Max(0, restoredTextBox.Text.Length - Math.Min(caretIndex, restoredTextBox.Text.Length))));
                     }
+
                     _requestsRefreshPending = false;
                     if (_requestsRefreshQueuedAgain)
                     {
@@ -687,6 +756,7 @@ private void RebuildRequestsWindowContent()
         var trackBox = new System.Windows.Controls.TextBox
         {
             Text = workspace.Track,
+            Tag = request.Id + "|track",
             Height = 34,
             Padding = new Thickness(8, 5, 8, 5),
             Margin = new Thickness(0, 0, 5, 0),
@@ -701,6 +771,7 @@ private void RebuildRequestsWindowContent()
         var artistBox = new System.Windows.Controls.TextBox
         {
             Text = workspace.Artist,
+            Tag = request.Id + "|artist",
             Height = 34,
             Padding = new Thickness(8, 5, 8, 5),
             Margin = new Thickness(5, 0, 0, 0),
