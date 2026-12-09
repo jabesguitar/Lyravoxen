@@ -177,6 +177,87 @@ Check(VocalToInstrumentalMapValidator.Validate(null).Status == VocalToInstrument
       VocalToInstrumentalMapValidator.Validate(null).ReasonCode == "map_missing",
     "14B.1 usa abstenção quando não existe mapa");
 
+
+var vocalOccurrenceFrames = Enumerable.Range(0, 8)
+    .Select(index => new ArrangementSubsequenceMatcher.ChromaFrame(40 + index, Enumerable.Repeat(1d / Math.Sqrt(12), 12).ToArray()))
+    .ToArray();
+var playbackOccurrenceFrames = Enumerable.Range(0, 8)
+    .Select(index => new ArrangementSubsequenceMatcher.ChromaFrame(30 + index, Enumerable.Repeat(1d / Math.Sqrt(12), 12).ToArray()))
+    .ToArray();
+var occurrenceMatch = new ArrangementSubsequenceMatcher.Result(
+    ArrangementSubsequenceMatcher.MatchStatus.Matched, "test_match", 0.95, 0.2, 0,
+    30, 37, Enumerable.Range(0, 8)
+        .Select(index => new ArrangementSubsequenceMatcher.PathPoint(index, index)).ToArray());
+var associatedOccurrence = VocalToInstrumentalOccurrenceAssociator.Associate(
+    occurrenceMatch, repeatedChorusMap, vocalOccurrenceFrames, playbackOccurrenceFrames);
+Check(associatedOccurrence.IsAssociated &&
+      associatedOccurrence.OccurrenceId == "chorus-01" &&
+      associatedOccurrence.ReferenceFrameIndices.SequenceEqual(Enumerable.Range(0, 8)) &&
+      associatedOccurrence.PlaybackFrameIndices.SequenceEqual(Enumerable.Range(0, 8)),
+    "14B.3 associa path integral a uma ocorrência vocal/playback já mapeada");
+Check(!associatedOccurrence.GetType().GetProperties().Any(property =>
+        property.Name.Contains("Time", StringComparison.OrdinalIgnoreCase)),
+    "14B.3 resultado não expõe timestamps transferidos");
+
+var crossOccurrenceFramesVocal = new[]
+{
+    new ArrangementSubsequenceMatcher.ChromaFrame(63, new double[12] { 1,0,0,0,0,0,0,0,0,0,0,0 }),
+    new ArrangementSubsequenceMatcher.ChromaFrame(129, new double[12] { 1,0,0,0,0,0,0,0,0,0,0,0 })
+};
+var crossOccurrenceFramesPlayback = new[]
+{
+    new ArrangementSubsequenceMatcher.ChromaFrame(53, new double[12] { 1,0,0,0,0,0,0,0,0,0,0,0 }),
+    new ArrangementSubsequenceMatcher.ChromaFrame(109, new double[12] { 1,0,0,0,0,0,0,0,0,0,0,0 })
+};
+var crossOccurrenceMatch = occurrenceMatch with
+{
+    Path = new[]
+    {
+        new ArrangementSubsequenceMatcher.PathPoint(0, 0),
+        new ArrangementSubsequenceMatcher.PathPoint(1, 1)
+    }
+};
+Check(VocalToInstrumentalOccurrenceAssociator.Associate(
+        crossOccurrenceMatch, repeatedChorusMap, crossOccurrenceFramesVocal, crossOccurrenceFramesPlayback).ReasonCode
+      == "path_crosses_musical_occurrence",
+    "14B.3 abstém quando path atravessa duas ocorrências repetidas");
+
+var unmatchedOccurrenceMap = repeatedChorusMap with
+{
+    Segments = new[]
+    {
+        new VocalToInstrumentalMapSegment(38, 65, 28, 55, "chorus", "chorus-01", "lead", false, "no acoustic correspondence"),
+        repeatedChorusMap.Segments[1]
+    }
+};
+Check(VocalToInstrumentalOccurrenceAssociator.Associate(
+        occurrenceMatch, unmatchedOccurrenceMap, vocalOccurrenceFrames, playbackOccurrenceFrames).ReasonCode
+      == "map_not_valid",
+    "14B.3 não usa mapa com segmento não mapeado sem evidência estrutural válida");
+
+var ambiguousOccurrenceMatch = occurrenceMatch with
+{
+    Status = ArrangementSubsequenceMatcher.MatchStatus.Ambiguous
+};
+Check(VocalToInstrumentalOccurrenceAssociator.Associate(
+        ambiguousOccurrenceMatch, repeatedChorusMap, vocalOccurrenceFrames, playbackOccurrenceFrames).ReasonCode
+      == "match_not_confident",
+    "14B.3 abstém quando o matcher informa ocorrência ambígua");
+
+var regressiveOccurrenceMatch = occurrenceMatch with
+{
+    Path = new[]
+    {
+        new ArrangementSubsequenceMatcher.PathPoint(0, 0),
+        new ArrangementSubsequenceMatcher.PathPoint(1, 0)
+    }
+};
+Check(VocalToInstrumentalOccurrenceAssociator.Associate(
+        regressiveOccurrenceMatch, repeatedChorusMap, vocalOccurrenceFrames, playbackOccurrenceFrames).ReasonCode
+      == "path_indices_invalid_or_not_strict",
+    "14B.3 rejeita índices playback repetidos ou regressivos");
+
+
 RemoteAiSyncStatusContractTests.Run();
 HardwareCapabilityServiceTests.Run();
 
