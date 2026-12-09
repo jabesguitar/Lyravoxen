@@ -6553,3 +6553,16 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Lote 10B: branch feature/ai-sync-batch-10b; commits 9e3ea260, 94d8d00a, 914af22d, d5382437, c3e00b91 e workflow 80f77946. Atualiza Ajuda/tutorial, copia painel remoto e contrato do 10A para validação conjunta, corrige o verificador antigo que esperava o atalho IA geral e adiciona o gate tests/remote_sync_help_coverage.py à CI.
 - Novas execuções: #3209 / 48231976974 para 10A e #3210 / 48231983978 para 10B. Ambas estavam IN PROGRESS/QUEUED no snapshot; aguardar resultado terminal.
 - Não há teste remoto do usuário. O primeiro teste real no celular permanece pendente e é obrigatório antes de declarar a função pronta para uso.
+
+
+## Checkpoint de retomada — 09/12/2026 (CI #3201–#3210)
+- #3201 (05) SUCCESS: run 48231559254, SHA fcbb91cfa44dd293a4191ef1ac2ad08d7d9037ff.
+- #3202 (06A) SUCCESS: run 48231581332, SHA be0288532303d7f8cb3d2950989f416d1f07534f.
+- #3209 (10A) FAILURE: run 48231976974, SHA 464e4528fcbe61f33238451d802675445971d28a; teste legado ai_layout_parity.py ainda exige act('aiopen'), que foi removido intencionalmente ao trocar o atalho pela aba Sincronização.
+- #3210 (10B) FAILURE: run 48231983978, SHA 80f7794669d353b2d00d78bbd9945d193049a1a7; mesma expectativa obsoleta. help_coverage.py e remote_sync_help_coverage.py passaram integralmente.
+- #3208 (09B) FAILURE: run 48231809967, SHA 4d4e3ad37043e0f56ff61e52e5554fdde35e9b5b; NETSDK1022 por Compile duplicado SingingAlignerBenchmarkGateTests.cs.
+- #3207 (09A) e #3206 (07B) estavam IN_PROGRESS no último snapshot; #3207 já mostrava Test cue timeline FAILURE no job build ainda ativo. Confirmar estado terminal.
+- #3203–#3205 CANCELLED; não contam como sucesso.
+- Nova conversa: primeiro atualizar status #3206/#3207; corrigir teste legado de layout em 10A/10B sem reintroduzir aiopen; corrigir Compile duplicado em 09B; validar novamente; ligar o orquestrador real ao PublishRemoteAiSyncStatus.
+- Próximos lotes propostos 11A (orquestrador→painel remoto), 11B (session/revision/cancelamento), 11C (tutorial por estado/recuperação), 11D (regressão paridade Windows/remote/Help). São propostas, não implementações.
+- Usuário quer encadear lotes na sessão ativa sem comandos repetitivos. Não prometer execução ilimitada em segundo plano após encerramento da sessão.
