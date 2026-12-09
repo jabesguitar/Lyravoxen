@@ -6590,3 +6590,13 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - As cinco correções foram gravadas nas branches específicas. No momento do registro, os novos runs/estados pós-correção ainda não foram confirmados; não marcar os lotes como SUCCESS nem acrescentar progresso percentual.
 - Nenhuma alteração em main, Android, XAML/layout, player, projeção ou sincronismo manual/fallback. Nenhum merge. O painel remoto permanece contrato/ponte até o orquestrador publicar estado real; teste de celular continua pendente.
 - Score acústico permanece 92/100 até corpus autorizado PT-BR cantado, anotações independentes/adjudicação e aceite físico.
+
+
+## 09/12/2026 — Ajuste final de paridade remota 10A/10B
+
+- Em logs de runs intermediários (#3211, #3216 e #3217), `tests/ai_layout_parity.py` ainda esperava `function refreshSyncStatus()`, `await cmd('syncstatus')` ou handler remoto `aiopen`. Esses símbolos não fazem parte do fluxo atual. A página real usa botão `act('syncstatus')`, helper `cmd(c,a,poll)`, chamada a `api(c,a)` e atualização de `remoteSyncState`; o handler desktop correto é `case "syncstatus": return BuildRemoteAiSyncStatusJson();`.
+- Ajuste final enviado em ambas as branches: remover os tokens fictícios e as expectativas remotas duplicadas/legadas `aiopen`. Não foi alterado o serviço de controle remoto, o desktop AI handler, a UI nem o layout.
+- 10A commit `9635863f99a00a099e289b01511f4cfaca713115`; CI #3222 / run `48233363776` pendente/queued na primeira consulta.
+- 10B commit `aa5f2182d16c5b06383badd02fea118b544f885e`; dispatch não apareceu no primeiro lookup de runs; confirmar a execução no Actions. O protocolo de concurrency cancela runs anteriores na mesma branch quando ocorre push novo.
+- Runs #3211/#3216/#3217 executaram versões intermediárias do teste e falharam; #3215 foi cancelado. Nenhum destes é sucesso final.
+- Lotes 07B/09A/09B continuam aguardando a CI dos commits que removeram o Compile manual redundante.
