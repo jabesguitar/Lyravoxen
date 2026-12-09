@@ -644,7 +644,11 @@ function renderRemoteSyncStatus(s){
 }
 async function act(c,a,hold){
  if(hold){holdUntil=Date.now()+60000;}
- await cmd(c,a);
+ const response=await cmd(c,a);
+ if(c==='syncstatus'){
+  try{renderRemoteSyncStatus(JSON.parse(response||'{}'));}
+  catch(e){const target=$('remoteSyncState');if(target)target.textContent='Não foi possível interpretar o estado da sincronização.';}
+ }
  pollLive();
 }
 function ask(c,q,a){if(confirm(q)){act(c,a);}}
