@@ -328,6 +328,25 @@ Check(VocalToInstrumentalOccurrenceAssociator.Associate(
 RemoteAiSyncStatusContractTests.Run();
 HardwareCapabilityServiceTests.Run();
 
+
+var provenanceOptions = new TemporalChromaFeatureExtractor.Options();
+var provenance = ChromaExtractionProvenance.Create(provenanceOptions);
+Check(ChromaExtractionProvenance.Validate(provenance).IsValid,
+    "Chroma extraction provenance accepts a self-consistent versioned profile");
+Check(provenance.Fingerprint.Length == 64 &&
+      provenance.ExtractorId == "lyravoxen.temporal-chroma" &&
+      provenance.SchemaVersion == ChromaExtractionProvenance.CurrentSchemaVersion,
+    "Chroma extraction provenance exposes stable identity and SHA-256 fingerprint");
+var alteredProvenance = provenance with { HopSize = provenance.HopSize / 2 };
+Check(!ChromaExtractionProvenance.Validate(alteredProvenance).IsValid,
+    "Chroma extraction provenance rejects a profile with a stale fingerprint");
+Check(!ChromaExtractionProvenance.Validate(provenance with { SchemaVersion = 999 }).IsValid,
+    "Chroma extraction provenance rejects unsupported schema versions");
+Check(!ChromaExtractionProvenance.Validate(provenance with { ExtractorVersion = "" }).IsValid,
+    "Chroma extraction provenance rejects missing extractor versions");
+Check(!ChromaExtractionProvenance.Validate(provenance with { MaximumFrames = 0 }).IsValid,
+    "Chroma extraction provenance rejects invalid frame budgets");
+
 static void Check(bool condition, string name)
 {
     if (!condition) throw new Exception("Falha: " + name);
