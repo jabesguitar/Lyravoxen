@@ -7,7 +7,7 @@ public static class PlaybackChromaFrameSequenceFactoryTests
 {
     public static void Run()
     {
-        var originalExtractor = PlaybackChromaFrameSequenceFactory.ExtractForTesting;
+        var originalExtractor = PlaybackChromaFrameSequenceFactory.ExtractFrames;
         try
         {
             RunFactoryCases();
