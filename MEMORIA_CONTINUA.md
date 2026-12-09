@@ -6505,3 +6505,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Qwen3-ASR Apache-2.0 suporta português e música com canto, mas sem benchmark PT-BR cantado; ForcedAligner é de fala.
 - Sylla-600M é GPL-3.0, sem resultado PT-BR e com corpus de gravações comerciais não distribuído; apenas referência de pesquisa.
 - Essentia é AGPLv3 para uso não comercial e modelos CC BY-NC-SA; CoversBR oferece metadados/features, não áudio, sob CC BY-NC-SA. Não incluir esses componentes/dados na distribuição sem licenças compatíveis.
+
+
+## 09/12/2026 — CI #3181/#3182 e Lote 04.1 inicial
+- #3181 run `48224979156`, SHA `6753927a1ba7525c4c177a9a6f7b9c6bd37fffe2`, COMPLETED/SUCCESS; artefatos: x64 `16247826892`, portable `16248191220`, installer `16248051529`.
+- #3182 run `48225804868`, SHA `f2157dda10c772a11ae4f15034d069423d514209`, COMPLETED/SUCCESS; artefatos: x64 `16246654206`, portable `16246843790`, installer `16248076638`.
+- 07a agora respeita configuração de 1–10 linhas, separa seção/ocorrência e reinicia índice local no bloco da próxima ocorrência. Quatro linhas não é regra. Ainda isolado, não integrado ao player e sem prova acústica.
+- Lote 04.1 inicial em commit `ac88ff730b703bd6de19bced737cfe3804824e82`: comparador cromático extraído para classe pura, silêncio/payload vazio rejeitado, testes sintéticos de igualdade, transposição, sequência não relacionada e dados inválidos. Sem limiar de aceitação e sem autoidentificação.
+- Pesquisa detalhada em `docs/AI_SYNC_EXTERNAL_TECH_RESEARCH_2026-12-09.md`; candidato prioritário para avaliação de alinhamento é w2v-BERT 2.0 Music Lyrics CTC + ONNX INT8, mas sem benchmark PT-BR publicado e com dataset de treino não documentado. Turbo-Lyrics PT é speech-trained e exige stem vocal. Qwen3-ASR pode apoiar transcrição, não relógio único. Modelos GPL/NC e pesos sem licença foram excluídos.
+- Próximo passo: CI do commit 04.1; depois negativos difíceis e ranking de candidatos. Score acústico 92/100 até corpus autorizado.

@@ -180,3 +180,11 @@ Continuar pelo Lote 04 apenas após registrar o pré-lote em `RETOMADA_ATUAL.md`
 - Qwen3-ASR Apache-2.0 suporta português e música com canto, mas sem benchmark PT-BR cantado; ForcedAligner é de fala.
 - Sylla-600M é GPL-3.0, sem resultado PT-BR e com corpus de gravações comerciais não distribuído; apenas referência de pesquisa.
 - Essentia é AGPLv3 para uso não comercial e modelos CC BY-NC-SA; CoversBR oferece metadados/features, não áudio, sob CC BY-NC-SA. Não incluir esses componentes/dados na distribuição sem licenças compatíveis.
+
+
+## 09/12/2026 — Resultado de 07a e abertura do Lote 04.1
+- #3181 (`48224979156`, SHA `6753927a1ba7525c4c177a9a6f7b9c6bd37fffe2`) e #3182 (`48225804868`, SHA `f2157dda10c772a11ae4f15034d069423d514209`) COMPLETED/SUCCESS. Artefatos x64/portable/installer confirmados e registrados em RETOMADA_ATUAL.md.
+- 07a: CI passou com linhas configuráveis 1–10, fronteiras de SectionId/OccurrenceIndex, bloco seguinte de nova seção/ocorrência e índice local reiniciado em 0. Ainda sem ligação ao player ou timing acústico real.
+- Lote 04.1 inicial: comparador cromático isolado para teste puro; silêncio e payload inválido rejeitados; testes sintéticos de igualdade, transposição e sequência não relacionada. Não é aceite de cover e não há thresholds de produção.
+- Pesquisa e licenças documentadas em `docs/AI_SYNC_EXTERNAL_TECH_RESEARCH_2026-12-09.md`.
+- Próximo: CI do commit 04.1, depois negativos difíceis, score/margem top-1/top-2 e abstention; Lote 04.2 acrescenta subsequência/intro variável e mapa temporal. Score acústico permanece 92/100.

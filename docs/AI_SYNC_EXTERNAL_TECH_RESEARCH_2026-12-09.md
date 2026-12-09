@@ -69,3 +69,10 @@ Branch de referência: feature/ai-sync-equipe-right
 - Fixtures sintéticas provam contratos/algoritmos, não generalização PT-BR.
 - Não usar Dark Web, vazamentos, bypass de DRM/autenticação ou pesos sem proveniência. Fontes públicas, licença revisada e checksums fixados.
 - Score acústico permanece 92/100 até validação real autorizada.
+
+
+## Implementação inicial do Lote 04.1 (preparada em 09/12/2026)
+- O método existente de comparação de chroma foi separado em `ArrangementFeatureComparer`, sem duplicar o cálculo de fingerprint. `LocalAudioFingerprintService.CompareArrangementFeatures` delega para essa classe.
+- Foi adicionada rejeição explícita para sequência cromática inteiramente vazia/silêncio; antes, duas sequências vazias poderiam produzir similaridade 1.0 por distância local zero, um falso positivo.
+- Testes sintéticos cobrem mesma sequência, transposição global, sequência aleatória não relacionada, silêncio, prefixo/base64/dimensão inválidos.
+- Isso só valida o contrato matemático do comparador. Não comprova cover real, não cria perfil sincronizado, não calibra threshold e não deve autorizar aplicação de timing. Próxima etapa: negativos difíceis (progressões comuns, arranjo distinto, intro diferente, duração/andamento variados), ranking top-1/top-2 e abstention.

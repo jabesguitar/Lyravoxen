@@ -842,3 +842,10 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Qwen3-ASR Apache-2.0 suporta português e música com canto, mas sem benchmark PT-BR cantado; ForcedAligner é de fala.
 - Sylla-600M é GPL-3.0, sem resultado PT-BR e com corpus de gravações comerciais não distribuído; apenas referência de pesquisa.
 - Essentia é AGPLv3 para uso não comercial e modelos CC BY-NC-SA; CoversBR oferece metadados/features, não áudio, sob CC BY-NC-SA. Não incluir esses componentes/dados na distribuição sem licenças compatíveis.
+
+
+## 09/12/2026 — Atualização após CI #3182
+- Lote 07a: bloco configurável 1–10, sem cruzar seção/ocorrência, com reinício do índice no próximo bloco; CI #3181 e #3182 passaram. Não integrado ao player.
+- Lote 04.1 inicial preparado: comparador de chroma testável e regressões sintéticas para mesma sequência, transposição, sequência não relacionada, silêncio e payload inválido. Próxima etapa é ampliar para negativos difíceis e margem top-1/top-2 sem calibrar thresholds com dados sintéticos.
+- Lote 04.2: subsequência/recortes/intro variável e caminho de mapeamento de tempo entre gravação vocal e playback instrumental.
+- Pesquisa técnica e revisão de licenças em `docs/AI_SYNC_EXTERNAL_TECH_RESEARCH_2026-12-09.md`.
