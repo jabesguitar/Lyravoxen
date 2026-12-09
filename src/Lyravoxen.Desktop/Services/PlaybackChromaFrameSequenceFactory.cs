@@ -1,3 +1,4 @@
+using System.IO;
 using System.Security.Cryptography;
 using Lyravoxen.Models;
 
@@ -43,7 +44,7 @@ public static class PlaybackChromaFrameSequenceFactory
         string actualHash;
         try
         {
-            using var stream = new FileStream(audioPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var stream = new FileStream(validatedAudioPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             actualHash = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
         }
         catch (UnauthorizedAccessException)
@@ -61,8 +62,9 @@ public static class PlaybackChromaFrameSequenceFactory
                 Convert.FromHexString(playbackIdentity.AudioSha256)))
             return Failure("playback_audio_hash_mismatch");
 
+        var validatedAudioPath = audioPath!;
         var extraction = TemporalChromaFeatureExtractor.Extract(
-            audioPath, options, cancellationToken);
+            validatedAudioPath, options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
