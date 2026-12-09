@@ -55,3 +55,8 @@
 # Resultado #3296
 - Cloud SUCCESS 23 steps; Windows build/assets SUCCESS; Test cue timeline falhou no compile CS0019 (Program.cs linhas 1546/1548: `.Count` em array).
 - Próxima correção: `.Length`, expected playback start frame 16; runtime matcher ainda não executado.
+
+
+# CI #3297
+- Cloud SUCCESS; Windows Build/payload SUCCESS; timeline test falhou somente no cenário de ocorrências repetidas ambíguas. Primeiros dois casos 14B.2 passaram.
+- Corrigir matcher para reter múltiplos peaks em posições distintas por shift e abster quando margem espacial baixa. Não considerar o lote concluído.
