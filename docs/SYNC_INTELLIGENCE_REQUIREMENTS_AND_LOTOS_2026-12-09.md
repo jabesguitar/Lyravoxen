@@ -139,3 +139,59 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - #3206 / 48231767442 / 07B / SHA b5aec9f01a6dec7bbb6d54f123fb9e047b62d2c8 — erro NETSDK1022: Compile duplicado SingingAlignerBenchmarkGateTests.cs em Lyravoxen.TimelineTests.csproj.
 - #3207 / 48231787808 / 09A / SHA cd73208e202e72e1db789dd29d256306930cbdd0 — mesmo erro NETSDK1022, mesmo arquivo duplicado.
 - Portanto, o mesmo defeito de projeto afeta 07B, 09A e 09B (#3206, #3207, #3208). Corrigir o csproj na base compartilhada de testes e portar a correção a cada branch isolada; remover apenas o Compile explícito redundante e conferir demais itens repetidos. Não classificar esses lotes como concluídos até CI nova SUCCESS.
+
+
+## 09/12/2026 — Pré-registro dos lotes 14A–14E (Equipe primeiro)
+
+> Protocolo obrigatório: ler e cumprir [AGENTS.md](../AGENTS.md) antes de qualquer alteração.
+
+### Evidência do checkpoint 13C
+- CI #3263 / run 48235308774, SHA `0fbe6d9339e82dba6fc7d84ea3f7681a02a09220`, branch `feature/ai-sync-batch-13c-current-session-guard`: `cloud-worker-tests SUCCESS` e `build SUCCESS`.
+- Artefatos Equipe publicados: Windows x64 ID 16251822332 (88,231,650 bytes); portable ID 16250619675 (88,228,929 bytes); installer ID 16252044596 (62,692,217 bytes).
+- O diff do SHA corrige a declaração de `isCurrentLocalAudio` antes da guarda de sessão. A CI confirma build/testes do pipeline, não sincronização acústica.
+
+### Baseline técnico inspecionado antes de implementar
+- `MainWindow.AiPreparationIntegration.cs` publica o feed de descoberta/preparação; o próprio código declara que esse feed não mede validação acústica final e mapeia Lyrics Ready para `awaiting_validation`.
+- `AiPreparationCoordinator` faz descoberta de letra/perfis e procura perfil local exato. Não é, por si, um alinhador acústico de canto.
+- `AutonomousAlignmentOrchestrator` está configurado como `ShadowOnly` por padrão e só executa adapters elegíveis e confiáveis; nesta inspeção não foi localizado adapter de produção registrado. Fakes de teste não contam como engine real.
+- `AutonomousAlignmentContracts.cs` já define bundle/candidato, hash de áudio/letra, identidade da gravação, idioma, duração, timeline, métricas com proveniência, calibração/holdout e gate de promoção. Isso é contrato/validação de evidência, não prova de que uma engine acústica real tenha produzido os dados.
+- `SyncProfileStore` mantém perfis isolados por composição/arranjo/revisão e exige correspondência exata para reutilização. Similaridade de arranjo permanece descoberta, não identidade.
+- Não foi localizado neste checkpoint um corpus de gravações autorizadas fornecido pelo usuário nem evidência de execução do alinhador em playback instrumental real.
+
+### Escopo registrado — lotes sequenciais
+
+**14A — Acoustic Evidence → Validation State (Equipe)**
+- Objetivo: ligar somente um `AlignmentEvidenceBundle` produzido por engine real, confiável e com proveniência verificável à autoridade de validação.
+- Gates: identidade exata do áudio-fonte e letra/revisão; hash SHA-256; idioma; duração; origem vocal; cobertura; timeline válida; métricas acústica/temporal/estrutural calibradas; atestado confiável e holdout pré-registrado.
+- Resultado sem gates: `awaiting_validation` ou `needs_review`; nunca `ready`, nunca projeção.
+- Não criar adapter fake, resultado sintético ou status de progresso artificial.
+
+**14B — Vocal Reference → Instrumental Playback Transfer (Equipe)**
+- Objetivo: mapear ocorrências/segmentos da referência vocal para o playback instrumental por subsequência e eventos musicais; recalibrar início/fim no relógio do playback.
+- Preservar refrões repetidos, ordem, seção, camada vocal, intro/interlúdio/outro e diferenças de duração.
+- Proibir copiar timestamps crus entre gravações. Sem correspondência inequívoca ou confiança calibrada, abster-se e pedir revisão.
+
+**14C — Layout/Theme Regression (Equipe, depois portagem seletiva)**
+- Testar Principal/Equipe e Dark/Light sem alterar geometria, posição de navegação, dimensões, logo, abas ou identidade azul/ciano.
+- Primeiro validar Equipe. Só então portar seletivamente os arquivos funcionais comuns para `feature/ai-sync-original-left`, preservando XAML/layout Original e criando CI independente.
+
+**14D — Hardware/Runtime Compatibility**
+- Validar perfis reais de CPU/arquitetura/RAM/armazenamento, incluindo Intel i5 e Xeon quando disponíveis, x86/x64/ARM conforme suportado e fallback sem AVX/AVX2.
+- Sem exigir instruções indisponíveis; medir CPU/RAM/tempo e garantir que o player não seja bloqueado.
+- Não declarar matriz real concluída apenas com detecção de capabilities ou fixtures.
+
+**14E — Authorized Recording Acceptance**
+- Executar alinhamento e transferência em gravações PT-BR gospel autorizadas, com playback instrumental e referência vocal correspondente; anotações independentes e adjudicação.
+- Medir cobertura, erro temporal, mediana, P95, máximo, drift, cedo/tarde, cues perdidos/duplicados e acerto de ocorrências/refrões.
+- Registrar hashes, proveniência/licença, equipamento, versão de engine/modelo, parâmetros e resultados. Sem áudio autorizado acessível, registrar bloqueio e não simular aprovação.
+
+### Proteções e ordem
+- Trabalhar exclusivamente na branch Equipe informada até validar o lote 14E; depois portagem seletiva para `feature/ai-sync-original-left`.
+- Não alterar `main`, não fazer merge, não alterar Android, não mexer nos layouts/XAML, player, projeção ativa, sync manual ou fallback sem escopo estrito e necessidade demonstrada.
+- Cada lote: pré-registro, diff mínimo, testes apropriados, leitura dos logs, CI terminal no SHA exato e atualização de retomada/memória. CI SUCCESS não é aceite acústico.
+- Não declarar porcentagem. Manter a referência histórica 92/100 apenas como score legado não revalidado; não apresentar como medição atual.
+- Dependência externa explícita: o usuário precisa disponibilizar/autorizar gravações de teste para 14E; nenhuma fonte de áudio/licença será presumida.
+
+### Situação no início do ciclo
+- 14A–14E: pré-registrados; nenhum deles declarado implementado/concluído por este registro.
+- Próxima ação: localizar e integrar o produtor de alinhamento acústico real já disponível no repositório/runtime. Se não existir, registrar a ausência como bloqueio técnico e não preencher a lacuna com adapter simulado.
