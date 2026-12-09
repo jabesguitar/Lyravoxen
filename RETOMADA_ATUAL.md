@@ -3376,3 +3376,15 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - O run #3166 falhou apenas em `tests/csharp_lint.py`: o verificador estático não reconheceu a declaração de um helper que retorna tupla (`CalculateWordEdits`) e sinalizou a chamada como sem definição. Não foi falha de compilação/teste funcional; o log mostra PASS em todos os novos testes.
 - Correção pontual pré-registrada: trocar o retorno de tupla por um record privado nomeado, preservando algoritmo e resultado; rerodar CI completa. Não portar para Principal antes da CI Equipe passar.
 - Nenhum arquivo de UI/layout/player/projeção/cues ativas/sync manual/fallback/biblioteca/Android foi alterado. Score 92/100 inalterado.
+
+
+## 09/12/2026 — Registro crítico de falhas e retomada obrigatória
+- Issue de aceite: https://github.com/jabesguitar/Lyravoxen/issues/159
+- Registro de reclamações, mensagem original, requisitos, capturas e pesquisa técnica: docs/USER_ACCEPTANCE_FAILURE_REGISTER_2026-12-09.md
+- Prioridade: playback instrumental; referência cantada para identificar composição/letra; troca de faixa detectada em playlist/radio; pré-projeção de blocos de 4 linhas (configurável) ~1 s antes da voz; bloquear projeção sem confiança.
+- Corrigir botão IA de Ao Vivo para indicador de estado; redesenhar Estúdio IA em workspace amplo com controles laterais; corrigir Chat/Enter, Pesquisa, Imagens, Vídeos, Projetos, Motores/Atualizações; corrigir Pedidos, Próxima Música e Cadastro.
+- Preservar funções aprovadas; inventariar regressões antes de alterar código. Equipe primeiro, CI terminal SUCCESS, portagem seletiva para Original e CI independente. Não alterar main, Android ou fazer merge.
+- 11 capturas recebidas; binários ainda não foram anexados ao GitHub por limitação de upload da integração. Nomes e conteúdo visual estão documentados no registro; não inventar links.
+- Pesquisa pública inicial no issue e registro: Essentia cover identification, lrc_fix, turbo-lyrics e lyric-align. Não aprovados antes de licença, integração e benchmark PT-BR. Nenhuma busca dark web foi feita.
+- CI #3169 / 48216938947: cloud-worker-tests SUCCESS e build SUCCESS; teste manual da janela Pedidos ainda pendente. Commits 0aecf94fef674b19b0687bd996bf21885e0c9d4c e 692f15d079efaa6ef8774f66a2e40a330d4aea42.
+- Score acústico permanece 92/100. Nenhum teste físico foi declarado concluído.
