@@ -3144,3 +3144,17 @@ Esta regra precisa ser lida e aplicada **antes de qualquer proposta de implement
 
 ### Próxima ação
 Auditar N7.3–N7.5 no código atual de ambas as branches, mapear os adapters reais já disponíveis e os contratos de cache/retry. Registrar primeiro o plano pré-implementação. Em seguida executar N7.3 em escopo aditivo, sem trocar engine, alterar UI/abas ou promover cues. Depois N7.4 e N7.5 em lotes isolados. Avançar para N8 somente após fechar e validar N7 nas duas variantes.
+
+
+## 08/12/2026 — N7.3 cache shadow aditivo enviado; CI inicial encontrou e corrigiu referência do harness
+
+- Serviço novo `AlignmentShadowResultCache.cs` criado para guardar somente payloads diagnósticos/shadow. Identidade inclui RecordingId, SHA-256 exato do áudio e letra, idioma, engine/version, model/revision, schema do pipeline e hash da configuração.
+- Envelope com schema, data/hora UTC, payload JSON e SHA-256 do payload; leitura confere identidade completa, schema e hash; escrita usa arquivo temporário exclusivo, flush e rename atômico; payload limitado a 4 MB. Cache é dedicado e não toca biblioteca offline, runtime de engine nem timeline ativa.
+- Testes adicionados para miss/hit, áudio/letra/modelo/config diferentes, adulteração de payload, identidade inválida, escritores simultâneos e temporário interrompido. A fixture usa raw string literal JSON.
+- Primeira CI Equipe #3116 / run 48197127494 / commit 465dba1a7faf8376d488c7af840be573bb7469cb: cloud-worker-tests falhou porque o novo serviço ainda não estava incluído no OfflineTests.csproj; build ficou skipped. Logs confirmaram CS0246 para os novos tipos. Referência de compilação foi adicionada seletivamente.
+- Nova CI Equipe #3119 / run 48197300076 / commit e0c72cadebeecd10a5124e52b381cc1d2c2dca24: em andamento na última consulta; cloud-worker-tests ainda executava, sem falha observada até então.
+- Principal #3120 / run 48197329705 / commit 4adb25d0700f38e8442387114dd882397ae47fce: em andamento na última consulta; cloud-worker-tests ainda executava, sem falha observada.
+- O serviço/teste também foi portado seletivamente à Principal e a referência csproj correspondente foi adicionada, preservando outras referências específicas da branch. Os hashes dos arquivos não foram copiados para substituir diferenças funcionais existentes.
+- N7.3 ainda NÃO está concluído: depende de ambos os runs #3119 e #3120 terminarem SUCCESS, seguido de inspeção de logs e diff. Não integrar o cache no fluxo de produção/playback nesta fase.
+- N7.4 retries e N7.5 fechamento continuam pendentes; N8 (ASR cantado real e separador vocal) vem depois. Score musical permanece 92/100; o cache valida infraestrutura, não qualidade acústica.
+- Regra mantida: não alterar comportamento funcional existente; novo caminho shadow é aditivo; offline/manual/fallback e layout original/equipe permanecem protegidos.
