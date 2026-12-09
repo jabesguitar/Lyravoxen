@@ -3318,3 +3318,9 @@ O usuário autorizou: implementar primeiro os cinco lotes N8.4, N8.5, N9.2, N9.3
 
 ### Instrução para a próxima conversa
 O usuário vai enviar apenas a última compilação/execução do GitHub Actions após aguardar #3153/#3154 (já concluídas com SUCCESS). **Não pedir que repita histórico nem que copie comando.** Identificar automaticamente o run/branch/SHA a partir da mensagem, consultar o HEAD mais recente das duas branches e estes arquivos do GitHub, confirmar se houve commits posteriores e continuar do primeiro lote pendente, sem reiniciar N8.3/N9.1. Primeiro resolver a discrepância de artefatos da Principal; depois executar N8.4, N8.5, N9.2, N9.3, N10, N8.6 e N8.7 na sequência aprovada, em máximo de lotes possível, mantendo commits/CI sequenciais e gates reais.
+
+
+## OBJETIVO ATIVO — lote em curso (09/12/2026)
+Branch: `feature/ai-sync-original-left`.
+Próxima ação: correção de nomes/entrega de artefatos; depois N8.4, N8.5 (harness; teste real condicionado a áudio autorizado), N9.2, N9.3 e N10; manter N8.6/N8.7 bloqueados onde licença/dados reais faltarem. O baseline N8.3/N9.1 permanece concluído e shadow-only. Score musical 92/100.
+Preservar layout específico da branch; não tocar `main`, player, projeção, cues ativas, sincronismo manual, fallback, biblioteca, Android ou arteMica.
