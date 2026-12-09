@@ -66,7 +66,6 @@ public static class AiSyncIncrementalSessionContractTests
             "14F não permite reabrir sessão cancelada");
         Check(!AiSyncIncrementalSessionContract.Validate(session with { CompletedWorkUnits = 11 }).IsValid,
             "14F rejeita progresso maior que o total");
-    }
 
         var bound = session with
         {
@@ -157,6 +156,8 @@ public static class AiSyncIncrementalSessionContractTests
             "vocal-source-01", "playback-source-01",
             "vocal-sequence-prov-01", "playback-sequence-prov-01", true),
             "14H.1 bloqueia candidate após cancelamento da sessão");
+
+    }
 
     private static void Check(bool condition, string message)
     {
