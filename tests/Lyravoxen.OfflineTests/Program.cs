@@ -894,6 +894,72 @@ Assert(benchmarkResult.Eligible && benchmarkResult.ExecutionCount == 2 &&
     benchmarkResult.MedianInterAnnotatorBoundaryDeltaMilliseconds == 0,
     "S1 calculates latency and lexical metrics only with independent annotations, adjudication and repeated runs");
 
+Assert(benchmarkResult.WordErrorRate == 0 && benchmarkResult.CharacterErrorRate == 0 &&
+       benchmarkResult.SubstitutionOccurrences == 0 &&
+       benchmarkResult.P95ObservedBoundaryDeltaMilliseconds == 0 &&
+       benchmarkResult.MaximumObservedBoundaryDeltaMilliseconds == 0,
+    "N9.3a distinguishes measured zero lexical/temporal error from missing metrics");
+
+var substitutedCues = new[]
+{
+    new WordCue { StartSeconds = 0.0, EndSeconds = 0.2, Text = "Grato" },
+    benchmarkReference[1],
+    benchmarkReference[2]
+};
+var substitutedRuns = benchmarkRuns.Select(run => run with { Cues = substitutedCues }).ToArray();
+var substitutedBenchmark = LyricSyncBenchmarkService.AnalyzeRecording(
+    "recording-01", benchmarkAnnotations, substitutedRuns);
+Assert(substitutedBenchmark.Eligible &&
+       substitutedBenchmark.WordErrorRate is > 0 &&
+       substitutedBenchmark.CharacterErrorRate is > 0 &&
+       substitutedBenchmark.SubstitutionOccurrences == 2,
+    "N9.3a reports non-zero WER/CER and substitution counts for repeated substituted words");
+
+var insertedCues = new[]
+{
+    benchmarkReference[0],
+    benchmarkReference[1],
+    new WordCue { StartSeconds = 0.52, EndSeconds = 0.57, Text = "sempre" },
+    benchmarkReference[2]
+};
+var insertedRuns = benchmarkRuns.Select(run => run with { Cues = insertedCues }).ToArray();
+var insertedBenchmark = LyricSyncBenchmarkService.AnalyzeRecording(
+    "recording-01", benchmarkAnnotations, insertedRuns);
+Assert(insertedBenchmark.Eligible &&
+       insertedBenchmark.WordErrorRate is > 0 &&
+       insertedBenchmark.CharacterErrorRate is > 0 &&
+       insertedBenchmark.LexicalPrecision is < 1 &&
+       insertedBenchmark.LexicalCoverage == 1,
+    "N9.3a reports non-zero WER/CER and reduced precision for inserted words");
+
+var deletedCues = new[] { benchmarkReference[0], benchmarkReference[2] };
+var deletedRuns = benchmarkRuns.Select(run => run with { Cues = deletedCues }).ToArray();
+var deletedBenchmark = LyricSyncBenchmarkService.AnalyzeRecording(
+    "recording-01", benchmarkAnnotations, deletedRuns);
+Assert(deletedBenchmark.Eligible &&
+       deletedBenchmark.WordErrorRate is > 0 &&
+       deletedBenchmark.CharacterErrorRate is > 0 &&
+       deletedBenchmark.LexicalCoverage is < 1 &&
+       deletedBenchmark.LexicalPrecision == 1,
+    "N9.3a reports non-zero WER/CER and reduced coverage for omitted words");
+
+var shiftedEngineCues = benchmarkReference.Select(cue => new WordCue
+{
+    StartSeconds = cue.StartSeconds + 0.125,
+    EndSeconds = cue.EndSeconds + 0.125,
+    Text = cue.Text
+}).ToArray();
+var shiftedEngineRuns = benchmarkRuns.Select(run => run with { Cues = shiftedEngineCues }).ToArray();
+var shiftedEngineBenchmark = LyricSyncBenchmarkService.AnalyzeRecording(
+    "recording-01", benchmarkAnnotations, shiftedEngineRuns);
+Assert(shiftedEngineBenchmark.Eligible &&
+       shiftedEngineBenchmark.P95ObservedBoundaryDeltaMilliseconds is { } engineP95 &&
+       Math.Abs(engineP95 - 125) < 0.001 &&
+       shiftedEngineBenchmark.MaximumObservedBoundaryDeltaMilliseconds is { } engineMaximum &&
+       Math.Abs(engineMaximum - 125) < 0.001,
+    "N9.3a measures non-zero P95 and maximum engine boundary deltas without changing reference cues");
+
+
 var shiftedHumanCues = benchmarkReference.Select(cue => new WordCue
 {
     StartSeconds = cue.StartSeconds + 0.05,
