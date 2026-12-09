@@ -320,3 +320,45 @@ Iniciar N7.1 + N7.2 em shadow, depois N7.3–N7.5.
 - Primeiro build #3103/#3104 falhou só pela omissão do `using System.IO`; correção em `8e9cb045...` e `fba1d7b...`; runs #3105/#3106 passaram em CI.
 - Limite: sem teste físico Holyrics, não há medida de ganho em troca sequencial enquanto quick presentation permanece ativa. A taskbar ainda não tem aceite multimonitor. B2 CI concluído, validação funcional no PC ainda pendente.
 - Prioridade retomada agora: IA/sincronismo musical N7.1–N7.5. A regra de não regressão do usuário é mandatória: não substituir engines/fluxos funcionais; implementar aditivamente em shadow, preservar offline/fallback, sem promover cues nem alterar player/UI.
+
+## 08/12/2026 — Regra vinculante de não regressão e continuação dos lotes N7–N11
+
+### Prioridade do usuário
+Prioridade máxima: tecnologias de IA ligadas à sincronização musical, interligação real das engines e funcionalidade da aba Assistente IA/demais abas de IA. Objetivo operacional: reconhecer a gravação, obter/validar letra e stem quando necessário, alinhar automaticamente, comparar evidências, detectar divergências e reprocessar trechos sem exigir marcação manual de palavras ou timestamps. Uso online e offline; rede pode ampliar recursos/atualizações consentidas, mas não é requisito obrigatório do fluxo local.
+
+### Regra permanente: não mexer no que já está funcionando
+Antes da implementação de qualquer lote, cumprir obrigatoriamente:
+- Capturar baseline do comportamento funcional existente e identificar quais serviços, engines, telas, abas, players, integrações e dados devem permanecer inalterados.
+- Criar caminho novo aditivo/paralelo (adapter, provider ou pipeline isolado), preferencialmente shadow/feature flag. Não substituir engine atual, não mudar provider/ordem/pesos/modelo/runtime nem configuração ativa sem evidência comparativa e autorização explícita.
+- Preservar sincronização atual, uso manual, modo offline, fallback, histórico, biblioteca, operação das abas e projeção. Não remover caminho estável para introduzir tecnologia nova.
+- Registrar arquivos incluídos e excluídos, risco de regressão, plano de rollback e testes antes do código; revisar diff completo depois.
+- Testar rota antiga antes/depois, contratos, testes offline, integração, online/offline, abas/UI, CI Windows e paridade das branches. Fakes validam apenas infraestrutura, nunca precisão musical.
+- Para qualquer risco de regressão, interromper e reduzir escopo. Não considerar proposta do assistente como autorização: mudanças destrutivas, troca de engine ou comportamento exigem confirmação expressa.
+- Manter Principal/original (controles à esquerda) e Equipe (controles à direita) como variantes distintas; portar seletivamente, nunca sobrescrever diferenças de layout.
+- Não alterar main nem fazer merge. Subsistemas de Bíblia/Holyrics e UI geral ficam subordinados ao trabalho de IA.
+
+### Última validação de build conhecida
+- Equipe: Windows build #3106, run 48195219585, SHA fba1d7b531af30740608950e1cc69558f2ec4920 — cloud-worker-tests e build SUCCESS.
+- Principal/original: Windows build #3105, run 48195211341, SHA 8e9cb045d6c18d00cbccbae11d6f760e68238f9f — cloud-worker-tests e build SUCCESS.
+- Builds #3103 (run 48194489484, Principal) e #3104 (run 48194500356, Equipe) falharam no step Build por ausência de System.IO. A correção pontual foi validada nos builds posteriores; não reabrir como falha atual.
+- O score musical permanece 92/100 e não aumenta por CI de infraestrutura. Só corpus PT-BR cantado, holdout independente, métricas acústicas e validação operacional podem justificar revisão.
+
+### Auditoria e execução dos lotes seguintes
+**N7.1/N7.2:** orquestrador local-first e gates de confiança existentes. Revisar estado atual do código; não presumir que adapters de engine reais estejam conectados apenas porque os contratos/scheduler compilam.
+
+**N7.3 — cache idempotente e staging isolado:** inspecionar cache existente antes de criar outro. Chave deve identificar gravação, SHA-256 do áudio, letra, modelo/revisão e configuração. Garantir isolamento por execução/engine, validação de hashes ao ler, escrita atômica e recuperação após interrupção. Testar cache hit/miss, corrupção, colisão de identidade, concorrência e cancelamento. Não apagar/alterar cache usado pela rota funcional antiga.
+
+**N7.4 — retries e reprocessamento local:** retry determinístico, bounded e apenas para condições transitórias elegíveis. Distinguir falha, timeout, cancelamento, baixa evidência e divergência real. Criar janelas por seção e ocorrência (refrões repetidos), preservar contexto anterior/posterior, evitar média cega e limitar budget. Saída segue shadow-only; nunca sobrescreve cues ou sincronismo ativo.
+
+**N7.5 — fechamento da infraestrutura N7:** testes para elegibilidade/licenças/proveniência, identidade exata, concorrência, timeout, cancelamento, cache, retry, staging, logs sem segredos e execução offline. Verificar regressão da rota estável e CI/build em ambas as branches. Só depois declarar N7 fechado.
+
+**N8 — engines reais de ASR cantado e stem:** investigar adapter real Qwen3-ASR para canto (separado do modelo de chat) e separação vocal local com licença, revisão, hashes de código/pesos e manifesto confiável. Integrar sem tornar dependências obrigatórias, gerar stem em staging e validar WAV PCM/canais/sample rate/duração/hash. Não exigir seleção manual de stem. Só ativar adapters com evidência de instalação, compatibilidade, licença e trust manifest.
+
+**N9 — alinhamento acústico e reparo por trechos:** cruzar lexical, fonético, acústico, temporal, estrutural e identidade da gravação. Tratar repetições, melismas, pickups, instrumentais, pausas e drift. Separar lexical confidence e acoustic confidence. Medir mediana, P95, máximo e drift em holdout independente PT-BR cantado; abster-se quando a evidência não for suficiente.
+
+**N10 — calibração e promoção:** benchmark/manifests versionados, evaluator e trust provider externos confiáveis, holdout pré-registrado. Manter promoção bloqueada sem attestation válida. Nunca usar teste fake ou score auto-declarado pela engine como prova.
+
+**N11 — integração completa:** conectar pipeline às abas de IA e fluxos online/offline em etapa própria, preservar layout e comportamento existente, oferecer diagnóstico claro, progresso/cancelamento/fallback e opção de atualização consentida. Testar gravação, biblioteca, Ao Vivo, Holyrics, remoto e CPU modesta/avançada; GPU opcional. Gerar artefatos separados das duas variantes.
+
+### Próxima ação técnica obrigatória
+Auditar primeiro N7.3–N7.5 e inventariar quais adapters reais e abas/serviços já estão conectados nas duas branches. Mapear dependências e contratos sem alterar código; registrar arquivos e baseline. Implementar N7.3 em patch aditivo mínimo somente após a auditoria, validar Equipe, portar seletivamente para Principal e validar novamente. Prosseguir N7.4/N7.5 em lotes separados. Não iniciar N8 enquanto N7 não estiver verde nas duas variantes.
