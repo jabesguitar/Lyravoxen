@@ -610,12 +610,14 @@ ok(candidateUi.includes('revisão humana')&&candidateUi.includes('playback-ui-14
 const readyUi=await page.evaluate(()=>{renderRemoteSyncStatus({Stage:'ready',OverallProgress:100,StatusCode:'validated',CanProject:true});return document.getElementById('remoteSyncState').textContent;});
 ok(readyUi.includes('pronta para projeção validada'), 'Ready legado mantém a mensagem de projeção validada');
 
-// 13) A aba de sincronização remota consulta o status do motor no desktop.
-ok(page_html.includes('id="t-ai"') && page_html.includes('id="p-ai"') && page_html.includes("act('syncstatus')"), 'controle remoto contém a aba de sincronização e a consulta de estado');
+// 13) A aba de sincronização remota consulta e renderiza o estado do motor desktop.
+ok(page_html.includes('id="t-ai"') && page_html.includes('id="p-ai"') && page_html.includes("refreshRemoteSyncStatus()"), 'controle remoto contém a aba e a consulta de sincronização');
 await page.click('#t-ai');
 await page.waitForFunction(()=>document.getElementById('p-ai').style.display==='block');
 await page.click('#p-ai button'); await page.waitForTimeout(250);
 ok(lastCall('syncstatus')!==undefined, 'aba de sincronização móvel envia syncstatus ao computador');
+const refreshedUi=await page.locator('#remoteSyncState').textContent();
+ok(refreshedUi.includes('Aguardando')||refreshedUi.includes('Etapa:'), 'refresh mostra o estado recebido do motor desktop');
 await page.click('#t-live');
 
 // 14) PIN trocado no computador: volta a pedir
