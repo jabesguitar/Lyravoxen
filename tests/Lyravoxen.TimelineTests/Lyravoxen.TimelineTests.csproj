@@ -9,6 +9,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricCue.cs" Link="LyricCue.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/ProjectionScheduleContracts.cs" Link="ProjectionScheduleContracts.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ValidatedProjectionScheduler.cs" Link="ValidatedProjectionScheduler.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementFeatureComparer.cs" Link="ArrangementFeatureComparer.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiPreparationMode.cs" Link="AiPreparationMode.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LiveAudioSegmentQueue.cs" Link="LiveAudioSegmentQueue.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/WordCue.cs" Link="WordCue.cs" />

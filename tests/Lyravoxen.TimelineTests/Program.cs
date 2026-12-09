@@ -1334,6 +1334,27 @@ Check(invalidZeroBlock.Status == ProjectionScheduleStatus.InvalidTimeline &&
       invalidElevenBlock.Status == ProjectionScheduleStatus.InvalidTimeline,
     "pré-projeção rejeita configurações fora do intervalo de uma a dez linhas");
 
+var chromaCandidate = EncodeChromaFeatures(seed: 314159);
+var chromaTransposed = EncodeChromaFeatures(seed: 314159, pitchShift: 5);
+var chromaUnrelated = EncodeChromaFeatures(seed: 271828);
+var chromaSilence = EncodeChromaFeatures(seed: 0, silence: true);
+var sameChromaScore = ArrangementFeatureComparer.Compare(chromaCandidate, chromaCandidate);
+var transposedChromaScore = ArrangementFeatureComparer.Compare(chromaCandidate, chromaTransposed);
+var unrelatedChromaScore = ArrangementFeatureComparer.Compare(chromaCandidate, chromaUnrelated);
+Check(Math.Abs(sameChromaScore - 1.0) < 1e-9,
+    "fingerprint de arranjo reconhece a mesma sequência cromática");
+Check(Math.Abs(transposedChromaScore - 1.0) < 1e-9,
+    "fingerprint de arranjo tolera transposição global de tonalidade");
+Check(transposedChromaScore > unrelatedChromaScore,
+    "fingerprint de arranjo diferencia transposição correspondente de sequência não relacionada");
+Check(ArrangementFeatureComparer.Compare(chromaCandidate, chromaSilence) == 0 &&
+      ArrangementFeatureComparer.Compare(chromaSilence, chromaSilence) == 0,
+    "fingerprint de arranjo rejeita silêncio como evidência de identidade");
+Check(ArrangementFeatureComparer.Compare(chromaCandidate, "invalid-prefix") == 0 &&
+      ArrangementFeatureComparer.Compare(chromaCandidate, "chroma-features-v1:not-base64") == 0 &&
+      ArrangementFeatureComparer.Compare(chromaCandidate, "chroma-features-v1:" + Convert.ToBase64String(new byte[8])) == 0,
+    "fingerprint de arranjo rejeita prefixo, payload e dimensão inválidos");
+
 var scheduleInvalidClock = ValidatedProjectionScheduler.Plan(ScheduleRequest(position: double.NaN));
 Check(scheduleInvalidClock.Status == ProjectionScheduleStatus.InvalidClock,
     "preprojeção rejeita relógio inválido");
@@ -1345,5 +1366,22 @@ Check(Math.Abs(scheduleTelemetry.ActualLeadSeconds - 0.8) < 0.001 &&
 var scheduleMissed = ValidatedProjectionScheduler.Measure(scheduleDue.Plan!, 18.1);
 Check(scheduleMissed.MissedTarget,
     "telemetria identifica preparo feito após início do bloco");
+
+static string EncodeChromaFeatures(int seed, int pitchShift = 0, bool silence = false)
+{
+    const int segments = 48;
+    const int pitches = 12;
+    var encoded = new byte[segments * pitches];
+    if (!silence)
+    {
+        var random = new Random(seed);
+        for (var segment = 0; segment < segments; segment++)
+        {
+            var pitch = random.Next(pitches);
+            encoded[segment * pitches + ((pitch + pitchShift) % pitches)] = 15;
+        }
+    }
+    return "chroma-features-v1:" + Convert.ToBase64String(encoded);
+}
 
 Console.WriteLine("Todos os testes de timeline, projeção, navegação sem barreira, referências bíblicas, voz, toque, biblioteca offline e saúde do player passaram.");

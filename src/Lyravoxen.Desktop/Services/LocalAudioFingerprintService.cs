@@ -181,83 +181,11 @@ public static class LocalAudioFingerprintService
     /// Compares two local chroma sequences with a bounded dynamic-time-warping path and one global pitch rotation.
     /// The score is a candidate hint only; it must never validate or apply word timings.
     /// </summary>
-    public static double CompareArrangementFeatures(string? left, string? right)
-    {
-        if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right) ||
-            !left.StartsWith(ChromaFeaturePrefix, StringComparison.Ordinal) ||
-            !right.StartsWith(ChromaFeaturePrefix, StringComparison.Ordinal))
-            return 0;
-
-        byte[] a, b;
-        try
-        {
-            a = Convert.FromBase64String(left[ChromaFeaturePrefix.Length..]);
-            b = Convert.FromBase64String(right[ChromaFeaturePrefix.Length..]);
-        }
-        catch (FormatException) { return 0; }
-
-        var expectedLength = ChromaFeatureSegmentCount * 12;
-        if (a.Length != expectedLength || b.Length != expectedLength) return 0;
-
-        const int band = 12;
-        var best = 0d;
-        for (var shift = 0; shift < 12; shift++)
-        {
-            var costs = new double[ChromaFeatureSegmentCount + 1, ChromaFeatureSegmentCount + 1];
-            var steps = new int[ChromaFeatureSegmentCount + 1, ChromaFeatureSegmentCount + 1];
-            for (var i = 0; i <= ChromaFeatureSegmentCount; i++)
-            for (var j = 0; j <= ChromaFeatureSegmentCount; j++)
-                costs[i, j] = double.PositiveInfinity;
-            costs[0, 0] = 0;
-
-            for (var i = 1; i <= ChromaFeatureSegmentCount; i++)
-            {
-                var firstJ = Math.Max(1, i - band);
-                var lastJ = Math.Min(ChromaFeatureSegmentCount, i + band);
-                for (var j = firstJ; j <= lastJ; j++)
-                {
-                    var predecessorCost = costs[i - 1, j - 1];
-                    var predecessorSteps = steps[i - 1, j - 1];
-                    if (costs[i - 1, j] < predecessorCost)
-                    {
-                        predecessorCost = costs[i - 1, j];
-                        predecessorSteps = steps[i - 1, j];
-                    }
-                    if (costs[i, j - 1] < predecessorCost)
-                    {
-                        predecessorCost = costs[i, j - 1];
-                        predecessorSteps = steps[i, j - 1];
-                    }
-                    if (!double.IsFinite(predecessorCost)) continue;
-
-                    var dot = 0d;
-                    var normA = 0d;
-                    var normB = 0d;
-                    for (var pitch = 0; pitch < 12; pitch++)
-                    {
-                        var av = a[(i - 1) * 12 + pitch];
-                        var bv = b[(j - 1) * 12 + (pitch + shift) % 12];
-                        dot += av * bv;
-                        normA += av * av;
-                        normB += bv * bv;
-                    }
-                    var localDistance = normA <= 0 && normB <= 0
-                        ? 0d
-                        : normA <= 0 || normB <= 0
-                            ? 1d
-                            : 1d - Math.Clamp(dot / Math.Sqrt(normA * normB), 0d, 1d);
-                    costs[i, j] = predecessorCost + localDistance;
-                    steps[i, j] = predecessorSteps + 1;
-                }
-            }
-
-            var pathLength = steps[ChromaFeatureSegmentCount, ChromaFeatureSegmentCount];
-            if (pathLength == 0) continue;
-            var similarity = 1d - costs[ChromaFeatureSegmentCount, ChromaFeatureSegmentCount] / pathLength;
-            best = Math.Max(best, Math.Clamp(similarity, 0d, 1d));
-        }
-        return best;
-    }
+    /// <summary>
+    /// Candidate-only similarity. It must never validate or apply word timings.
+    /// </summary>
+    public static double CompareArrangementFeatures(string? left, string? right) =>
+        ArrangementFeatureComparer.Compare(left, right);
 
     private static MusicFingerprint Create(
         string audioPath, string trackTitle, string artist, string composer,
