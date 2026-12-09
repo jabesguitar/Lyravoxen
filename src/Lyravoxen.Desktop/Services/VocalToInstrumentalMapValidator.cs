@@ -166,13 +166,14 @@ public static class VocalToInstrumentalMapValidator
                 segment.PlaybackEndSeconds > playbackDuration)
                 issues.Add("playback_segment_bounds_invalid");
 
-            if (segment.VocalStartSeconds < previousVocalEnd)
+            // Compare the incoming segment with the previous segment before advancing
+            // either cursor; otherwise each start is compared with its own end.
+            var priorVocalEnd = previousVocalEnd;
+            var priorPlaybackEnd = previousPlaybackEnd;
+            if (segment.VocalStartSeconds < priorVocalEnd)
                 issues.Add("vocal_segments_overlap_or_regress");
-            if (segment.PlaybackStartSeconds < previousPlaybackEnd)
+            if (segment.PlaybackStartSeconds < priorPlaybackEnd)
                 issues.Add("playback_segments_overlap_or_regress");
-
-            previousVocalEnd = segment.VocalEndSeconds;
-            previousPlaybackEnd = segment.PlaybackEndSeconds;
 
             if (string.IsNullOrWhiteSpace(segment.SectionId) ||
                 string.IsNullOrWhiteSpace(segment.OccurrenceId) ||
@@ -185,11 +186,13 @@ public static class VocalToInstrumentalMapValidator
                       segment.OccurrenceId != previousOccurrence ||
                       segment.Layer != previousLayer))
             {
-                if (segment.VocalStartSeconds <= previousVocalEnd ||
-                    segment.PlaybackStartSeconds <= previousPlaybackEnd)
+                if (segment.VocalStartSeconds <= priorVocalEnd ||
+                    segment.PlaybackStartSeconds <= priorPlaybackEnd)
                     issues.Add("segment_identity_transition_not_separated");
             }
 
+            previousVocalEnd = segment.VocalEndSeconds;
+            previousPlaybackEnd = segment.PlaybackEndSeconds;
             previousSection = segment.SectionId;
             previousOccurrence = segment.OccurrenceId;
             previousLayer = segment.Layer;
