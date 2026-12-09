@@ -1185,3 +1185,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Diagnóstico: erro isolado de fixture/teste, não evidência de falha no gate. Correção: passar `VocalSource()` válido nesse cenário, mantendo o match Ambiguous e a assertion de abstention. Não remover nem relaxar o requisito de descriptor vocal.
 - Os novos testes de extração vocal e par independente 14G.8/14G.9 ainda não foram alcançados porque o harness abortou nessa assertion. Necessário reexecutar toda a CI após a correção.
 - Próxima ação: patch isolado no teste 14G.6 e novo push único; aguardar CI terminal antes de 14G.10. Nenhum artefato/release deve ser considerado publicado pelo run falho.
+
+
+## 09/12/2026 — 14G.8–14G.9 validados: CI #3363 SUCCESS
+
+- Commit: `acd7225670fd999a6bfa196915e715197296c046`; run #3363 / `48389641119`: COMPLETED / SUCCESS. Jobs `cloud-worker-tests` ID `148609568742` SUCCESS (23 passos) e `build` ID `148611191844` SUCCESS (32 passos); nenhum passo falhou.
+- 14G.8: enum `VocalReferenceStemFile`; provenance para role VocalReference aceita apenas vocal stem explicitamente classificado, rejeita Unknown/SystemPlaybackMix/InstrumentalStemFile; `VocalReferenceFileCandidateService` cria RecordingId, SHA-256, duração NAudio, verifica estabilidade e exige confirmação vocal-only; `VocalReferenceChromaFrameSequenceFactory` valida role, SourceId/Provenance, hash antes/depois, duração, frames e fingerprint do extrator.
+- 14G.9: `VocalInstrumentalEvidenceGate` agora exige e vincula descriptors de vocal e playback às proveniências do mapa. Teste pareado usa dois WAVs sintéticos distintos com IDs/hashes distintos, matcher cromático e mapa/âncoras sintéticos; resultado NeedsReview/abstain, sem projeção.
+- CI #3362 falhou por fixture ambígua sem `vocalSource`; correção aplicada no commit `acd7225` passando descriptor válido ao caso ambíguo. Gate de produção não foi relaxado. CI #3363 confirmou os testes completos.
+- Artefatos Equipe do run #3363 (expiram 2027-03-09T19:45:24Z): installer ID `16327821679` (62,752,436 bytes); portable ID `16328091923` (88,302,611 bytes); Windows x64 ID `16328423318` (88,308,355 bytes).
+- Próxima ação 14G.10 (pré-registrada em `b33efb22950616a37ec230238e1084f7274e590d`): propagar exatamente `candidate.Source` no `InstrumentalPlaybackCandidatePipeline.Result`, sem reconstruir descriptor, e atualizar 14G.9 para usar esse valor. Aguardará CI terminal antes de outro lote.
+- Limites: o par de áudio é sintético, com mesmo padrão tonal e escala diferente, não uma gravação de palco nem uma validação acústica real. O serviço vocal ainda não foi ligado à UI Turbo-Lyrics; a UI existente não foi modificada. Nenhum percentual funcional foi elevado.
