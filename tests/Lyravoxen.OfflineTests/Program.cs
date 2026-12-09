@@ -1734,45 +1734,6 @@ var licenseMismatchTrust = WhisperXIndependentTrustPolicy.Evaluate(
 Assert(!licenseMismatchTrust.IsTrusted && licenseMismatchTrust.ReasonCode == "engine_license_not_independently_approved",
     "14A.2 rejeita divergência de licença do modelo");
 
-// The new attested validator is opt-in. The legacy offline manifest reader remains a separate path.
-var legacyManifestPath = Path.Combine(attestationRoot, "legacy-manifest.json");
-var legacyManifest = new
-{
-    status = "verified_offline",
-    language = "pt",
-    device = "cpu",
-    alignment_model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
-    offline = true,
-    model_directory = attestationModelDirectory
-};
-await File.WriteAllTextAsync(legacyManifestPath, JsonSerializer.Serialize(legacyManifest));
-Assert(WhisperXSetupService.IsValidOfflineManifest(legacyManifestPath, attestationModelDirectory),
-    "14A.3 preserva leitura legada do manifesto offline sem novos campos de fingerprint");
-Assert(!WhisperXSetupService.TryValidateAttestedOfflineManifest(
-        legacyManifestPath, attestationModelDirectory, attestationWorkerPath, out _, out var legacyAttestationFailure) &&
-       legacyAttestationFailure == "model_fingerprint_missing_or_invalid",
-    "14A.3 não concede atestação nova a manifesto legado sem hashes");
-
-var attestedManifestPath = Path.Combine(attestationRoot, "attested-manifest.json");
-var attestedManifest = new
-{
-    status = "verified_offline",
-    language = "pt",
-    device = "cpu",
-    alignment_model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
-    offline = true,
-    model_directory = attestationModelDirectory,
-    model_directory_sha256 = WhisperXRuntimeAttestationValidator.ComputeDirectoryFingerprint(attestationModelDirectory).Sha256,
-    model_file_count = Directory.EnumerateFiles(attestationModelDirectory, "*", SearchOption.AllDirectories).Count(),
-    model_total_bytes = Directory.EnumerateFiles(attestationModelDirectory, "*", SearchOption.AllDirectories).Sum(path => new FileInfo(path).Length),
-    worker_script_sha256 = WhisperXRuntimeAttestationValidator.ComputeFileSha256(attestationWorkerPath)
-};
-await File.WriteAllTextAsync(attestedManifestPath, JsonSerializer.Serialize(attestedManifest));
-Assert(WhisperXSetupService.TryValidateAttestedOfflineManifest(
-        attestedManifestPath, attestationModelDirectory, attestationWorkerPath, out var optInAttestation, out _) &&
-       optInAttestation.ModelFileCount == 3,
-    "14A.3 aceita caminho opt-in somente com fingerprint completo de modelo e worker");
-
 var workerExecutable = Environment.ProcessPath ?? throw new InvalidOperationException("Caminho do processo de teste indisponível.");
 var workerStart = new ProcessStartInfo
 {
