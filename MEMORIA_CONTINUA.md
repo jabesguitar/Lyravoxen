@@ -6571,3 +6571,11 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Lotes 09A/09B só passam se #3196/#3197 concluírem SUCCESS; mesmo assim, são contratos/gates isolados, não corpus real nem prova de desempenho.
 - Manter #3192 sob observação. Não iniciar integração de UI (08A/08B/08C) até os gates de sincronismo necessários passarem, preservando layout e player.
 - Branches independentes e sem merge; não tocar `main`, Android/APK ou variante Principal.
+
+
+## Correção adicional da configuração de testes — Lote 07B e prevenção em 09A/09B (09/12/2026)
+- A execução #3192 / 48229917166 terminou FAILURE no passo `Test cue timeline`. Log exato: NETSDK1022 por inclusão duplicada de `AiSyncProgressTrackerTests.cs` no csproj. O arquivo já é incluído pelo SDK automaticamente.
+- Correção enviada na branch `feature/ai-sync-batch-07b`, commit `63a8e586601c5d1fc46d6edb8c2991b95b51d6b8`; nova execução #3198 / 48230628338.
+- A mesma inclusão redundante estava herdada nos branches dos lotes 09A/09B. Removida preventivamente em 09A commit `bba75833994818978e3ecaa882e97f2fc521e270` e em 09B commit `ae8ccdfacfcefcbe9b86ed3a363a6304e0447f48`. Novas execuções: #3199 / 48230635146 e #3200 / 48230642036.
+- Runs #3196/#3197 foram disparadas pelos commits originais de 09A/09B antes dessa prevenção; acompanhar se serão canceladas pela política de concorrência da branch e considerar as novas execuções #3199/#3200 como validação dos HEADs corrigidos.
+- Snapshot atual: #3193, #3194, #3195 e #3198 em andamento; #3199/#3200 pendentes. Nenhuma dessas correções está aprovada até o respectivo CI terminal SUCCESS.
