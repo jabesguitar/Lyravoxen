@@ -1737,7 +1737,7 @@ static async Task TestAlignmentShadowResultCache(string root)
 
     var concurrentIdentity = identity with { RecordingId = "recording-cache-concurrent" };
     await Task.WhenAll(Enumerable.Range(0, 6).Select(index =>
-        cache.StoreAsync(concurrentIdentity, $$"""{"writer":{{index}}}"""))),
+        cache.StoreAsync(concurrentIdentity, $$"""{"writer":{{index}}}""")));
     var concurrentRead = await cache.TryReadAsync(concurrentIdentity);
     Assert(concurrentRead.Hit, "N7.3 serializes concurrent writers and keeps a valid atomic entry");
 
