@@ -4077,3 +4077,11 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - Diagnóstico exige correção de produção, não só fixture: guardar previous ends antigos antes de atualizar; validar monotonicidade/overlap com valores anteriores; para transição de identidade, comparar novos starts contra os previous ends anteriores (strict > em ambos eixos e só então atualizar previous ends e identidade). Manter teste negativo transition sem gap.
 - Fixture atual em `introAndOutroDifferent` permanece com start vocal 40, playback 50 para chorus.
 - Nenhuma engine, player, UI/layout, sincronismo manual, fallback ou branch main foi alterado. Score acústico 92/100 permanece.
+
+
+## 09/12/2026 — Correção 14B.1: transições de mapa com gaps positivos
+- CI #3284 / run 48311800931: cloud-worker-tests SUCCESS (23 steps); Windows Build SUCCESS; assets/payload SUCCESS; `Test cue timeline` FAILURE na assertion `14B.1 representa intro e outro diferentes com gaps, sem escala linear por duração`. Sem artefatos porque o gate de timeline falhou.
+- Root cause em `VocalToInstrumentalMapValidator.ValidateSegments`: os cursores de fim anteriores eram avançados antes da validação da mudança de identidade e o código comparava os starts atuais com os ends atuais; isso tornava qualquer transição impossível. Correção enviada no arquivo real `src/Lyravoxen.Desktop/Services/VocalToInstrumentalMapValidator.cs`: capturar os ends anteriores, checar overlap e separação de identidade contra esses ends, exigir gap estrito em vocal e playback, e só depois avançar cursores/identidade.
+- O fixture intro/chorus continua com vocal start 40 e playback start 50. O teste negativo `identityTransitionOverlap` segue exigindo rejeição sem gap. Verificar também os guards `mapped_segment_has_unmatched_reason` e `unmatched_segment_reason_missing` após o patch.
+- Um primeiro write foi feito em caminho incorreto `src/Lyravoxen/Services/...`; arquivo duplicado removido em commit `a13e3258ce98d8771397edb81739eb8fd256b189`. Correção efetiva está no caminho desktop real. Revisar diff e CI antes de avançar.
+- Próxima ação: confirmar ambos os guards de motivo presentes, comparar diff final, e aguardar/obter CI completa no SHA de correção. Não elevar score acústico 92/100. Não tocar `main`, layouts, engines ou player fora deste escopo.
