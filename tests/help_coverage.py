@@ -20,8 +20,8 @@ if 'if (ReferenceEquals(tab, AiWorkspaceTab)) return AiHelp;' not in help_source
 for required in ('Pesquisa geral', 'Endereço / Ir', 'Voltar', 'Avançar', 'Atualizar', 'NeedsReview / Validated'):
     if norm(required) not in help_text:
         missing.append('Assistente IA: falta documentar ' + required)
-if 'Assistente IA e navegação geral' not in remote_source:
-    missing.append('Controle remoto: falta documentar a navegação geral do Assistente IA')
+if 'Sincronização musical' not in remote_source or 'syncstatus' not in remote_source:
+    missing.append('Controle remoto: falta documentar/implementar o painel de sincronização musical')
 for label in sorted(labels):
     n=norm(label)
     if len(n)<4 or label in ignore or re.search(r'\(\d+\)$',label): continue  # rótulos com contador, ex.: Pedidos (0)
