@@ -453,3 +453,13 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Run 48314266288 / SHA fc6c1b5: cloud, Windows build e assets SUCCESS; timeline falhou apenas em cross-occurrence depois de todos os anteriores passarem. O helper antigo construía as duas âncoras com o mesmo occurrenceId e o caso não testava cross-pair.
 - Alteração de teste `PairWithIdentity` no commit 1430d242f5413608e14602c2c4aead22e56cb50c permite parâmetros vocal/playback separados e exercita mismatch real. Validador SameMusicalIdentity inalterado.
 - Nova CI necessária antes de seguir 14B.2.
+
+
+## CI #3289 — 14B.1 aprovado estruturalmente / pré-registro 14B.2 (09/12/2026)
+- Run `48315522471` / CI #3289 / COMPLETED SUCCESS no SHA `1430d242f5413608e14602c2c4aead22e56cb50c`; cloud 23/23 e Windows build 32/32; timeline SUCCESS; payload/assets SUCCESS.
+- Artefatos Equipe publicados: Windows x64 16290814414 (88,243,475 bytes), portable 16290214633 (88,239,176 bytes), installer 16292121517 (62,711,090 bytes).
+- 14B.1 fechado só como contrato estrutural vocal→instrumental. Não há evidência acústica PT-BR nem geração de mapa por áudio real.
+- 14B.2 audit: LocalAudioFingerprintService extrai chroma por FFT 4096/hop 2048 e agrega 12 segmentos (hash) e 48 segmentos (features); ArrangementFeatureComparer compara sequências completas com DTW de banda 12 e não expõe caminho/subsequence endpoints. Candidate ranking é somente sugestão.
+- 14B.2 scope: novo extrator temporal framewise em paralelo e matcher de subsequência, shadow-only, sem aplicação de cues. Preferir código C# puro usando NAudio já existente; não incorporar Essentia/AGPLv3 ou novos runtimes sem aprovação de licença e impacto de hardware.
+- Testes exigidos: determinismo, mesma versão/mesma gravação, trecho vocal contido dentro de playback maior, diferentes intros/outros, mudança global de tom, tempo diferente dentro de limites, padrão repetido ambíguo, silêncio/ruído/NaN/clip/áudio curto, limites de memória e cancelamento. Abster em margem baixa ou repetição ambígua.
+- O score acústico continua histórico 92/100 e não será alterado por CI estrutural.
