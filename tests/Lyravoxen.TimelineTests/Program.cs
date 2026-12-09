@@ -1673,7 +1673,100 @@ try
         cancellationToken: canceledSubsequence.Token);
 }
 catch (OperationCanceledException) { cancellationObserved = true; }
+
 Check(cancellationObserved, "14B.2 respeita cancelamento durante alinhamento");
+
+// 14B.2-H: stress cases remain deterministic and candidate-only.
+var tempoReference = EncodeChromaFramesWithVariableRate(
+    new[] { 1, 4, 7, 2, 9, 5, 11, 3 }, framesPerChord: 4);
+var tempoPlayback = EncodeChromaFramesWithVariableRate(
+    new[] { 0, 6, 10, 1, 4, 7, 2, 9, 5, 11, 3, 8, 0 },
+    framesPerChord: 2, timeScale: 1.15);
+var tempoResult = ArrangementSubsequenceMatcher.Match(
+    tempoReference, tempoPlayback,
+    new ArrangementSubsequenceMatcher.Options(
+        MinimumScore: 0.98, MinimumMargin: 0.04, MinimumPathFrames: 8,
+        MaximumLocalWarpRatio: 2.5));
+Check(tempoResult.Status == ArrangementSubsequenceMatcher.MatchStatus.Matched &&
+      tempoResult.Path.Count >= tempoReference.Length &&
+      tempoResult.PlaybackStartSeconds is not null &&
+      tempoResult.PlaybackEndSeconds is not null,
+    "14B.2-H localiza subsequência com compressão temporal e intro/outro");
+
+var noisyReference = EncodeChromaFramesWithVariableRate(
+    new[] { 1, 4, 7, 2, 9, 5, 11, 3 }, framesPerChord: 4);
+var noisyPlayback = EncodeChromaFramesWithVariableRate(
+    new[] { 6, 0, 1, 4, 7, 2, 9, 5, 11, 3, 8 },
+    framesPerChord: 4, addNoise: true, timeScale: 0.93);
+var noisyResult = ArrangementSubsequenceMatcher.Match(
+    noisyReference, noisyPlayback,
+    new ArrangementSubsequenceMatcher.Options(
+        MinimumScore: 0.94, MinimumMargin: 0.04, MinimumPathFrames: 8));
+Check(noisyResult.Status == ArrangementSubsequenceMatcher.MatchStatus.Matched,
+    "14B.2-H tolera contaminação cromática leve sem alterar a rotação tonal global");
+
+var locallyTransposedPlayback = EncodeChromaFramesWithVariableRate(
+    new[] { 6, 0, 1, 4, 7, 2, 9, 5, 11, 3, 8 },
+    framesPerChord: 4, localShiftStart: 4, localPitchShift: 3);
+var locallyTransposedResult = ArrangementSubsequenceMatcher.Match(
+    noisyReference, locallyTransposedPlayback,
+    new ArrangementSubsequenceMatcher.Options(
+        MinimumScore: 0.90, MinimumMargin: 0.04, MinimumPathFrames: 8));
+Check(locallyTransposedResult.Status != ArrangementSubsequenceMatcher.MatchStatus.Matched,
+    "14B.2-H não mascara mudança tonal local como transposição global confiável");
+
+var internallySilentPlayback = EncodeChromaFramesWithVariableRate(
+    new[] { 6, 0, 1, 4, 7, 2, 9, 5, 11, 3, 8 },
+    framesPerChord: 4, silenceAtFrame: 12);
+var internallySilentResult = ArrangementSubsequenceMatcher.Match(
+    noisyReference, internallySilentPlayback);
+Check(internallySilentResult.Status == ArrangementSubsequenceMatcher.MatchStatus.Abstain &&
+      internallySilentResult.ReasonCode.Contains("low_energy_frame"),
+    "14B.2-H abstém quando há lacuna silenciosa dentro da evidência cromática");
+
+var deterministicNoiseA = EncodeChromaFramesWithVariableRate(
+    new[] { 2, 9, 0, 6, 3, 10, 5, 1, 8, 4, 11, 7 }, framesPerChord: 4, addNoise: true);
+var deterministicNoiseB = EncodeChromaFramesWithVariableRate(
+    new[] { 2, 9, 0, 6, 3, 10, 5, 1, 8, 4, 11, 7 }, framesPerChord: 4, addNoise: true);
+var deterministicStressA = ArrangementSubsequenceMatcher.Match(noisyReference, deterministicNoiseA);
+var deterministicStressB = ArrangementSubsequenceMatcher.Match(noisyReference, deterministicNoiseB);
+Check(deterministicStressA.Status == deterministicStressB.Status &&
+      deterministicStressA.ReasonCode == deterministicStressB.ReasonCode &&
+      Math.Abs(deterministicStressA.Score - deterministicStressB.Score) < 1e-12 &&
+      Math.Abs(deterministicStressA.Margin - deterministicStressB.Margin) < 1e-12,
+    "14B.2-H mantém resultado determinístico em fixtures de ruído");
+
+static ArrangementSubsequenceMatcher.ChromaFrame[] EncodeChromaFramesWithVariableRate(
+    int[] sequence,
+    int framesPerChord,
+    double timeScale = 1d,
+    bool addNoise = false,
+    int localShiftStart = -1,
+    int localPitchShift = 0,
+    int silenceAtFrame = -1)
+{
+    var frames = new List<ArrangementSubsequenceMatcher.ChromaFrame>();
+    var time = 0d;
+    for (var frame = 0; frame < sequence.Length * framesPerChord; frame++)
+    {
+        var chordIndex = frame / framesPerChord;
+        var values = new double[12];
+        if (frame != silenceAtFrame)
+        {
+            if (addNoise)
+                for (var pitch = 0; pitch < values.Length; pitch++)
+                    values[pitch] = 0.0125d + ((pitch * 17 + frame * 13) % 7) * 0.0005d;
+            var shift = chordIndex >= localShiftStart && localShiftStart >= 0
+                ? localPitchShift : 0;
+            values[(sequence[chordIndex] + shift) % 12] += 1d;
+        }
+        if (frame > 0)
+            time += timeScale * (0.35d + (frame % 5) * 0.025d);
+        frames.Add(new ArrangementSubsequenceMatcher.ChromaFrame(time, values));
+    }
+    return frames.ToArray();
+}
+
 
 static ArrangementSubsequenceMatcher.ChromaFrame[] EncodeChromaFrames(
     int[] sequence, int pitchShift = 0, bool silence = false, double invalidValue = 1d)
