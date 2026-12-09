@@ -4150,3 +4150,10 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - Causa parcial identificada: `AlignForShift` retorna somente uma candidata best por shift, descartando peaks subsequentes e impedindo cálculo de margem real entre posições. Corrigir para preservar múltiplos picos locais distintos por shift e comparar best location vs melhor concorrente espacial. Não afrouxar `MinimumMargin`.
 - Antes da correção, revisar path predecessor, scores por endpoint e cluster das mesmas bacias locais; teste repetido deve terminar Ambiguous/Abstain, sem PlaybackStartSeconds.
 - Matcher ainda experimental; extractor framewise de áudio real não existe; não declarar 14B.2 concluído.
+
+
+## 09/12/2026 — 14B.2: picos de subsequência preservados e margem por localização
+- CI #3297 / 48319095964: Cloud SUCCESS 23/23; Windows Build e payload SUCCESS; matcher executou. Caso de subsequência em playback maior PASS; transposição global PASS; teste de ocorrência repetida falhou porque versão anterior mantinha apenas melhor endpoint por pitch shift.
+- Implementado em ArrangementSubsequenceMatcher: AlignForShift agora retorna picos locais múltiplos em posições distintas para cada shift; score global primeiro colapsa candidatos na mesma localização entre shifts e calcula margem entre as melhores posições distintas. Assim shift tonal não duplica ocorrência e repetição espacial é marcada Ambiguous/Abstain.
+- Commits de ajuste: c359c4f75664d1ed8629334d3294b73b9d9cb331 (retém picos locais); a2d08d6c911fe032fc193942300c087fda9eb4ca (margem espacial entre localizações). Próxima CI ainda não executada. Não declarar 14B.2 validado até todos os testes passarem.
+- Teste de repetição sintético continua sendo gate primário; sem produção/cues, sem frame extractor real, sem evidência acústica.
