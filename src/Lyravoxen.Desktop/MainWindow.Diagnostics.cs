@@ -53,6 +53,11 @@ public partial class MainWindow
                 catch (Exception ex)
                 {
                     text.AppendLine("Motor Whisper nativo: FALHOU — " + ex.Message);
+                    text.AppendLine("Cadeia completa da falha Whisper:");
+                    for (var cause = ex; cause is not null; cause = cause.InnerException)
+                        text.AppendLine("  " + cause.GetType().FullName + " | HRESULT=0x" + cause.HResult.ToString("X8") + " | " + cause.Message);
+                    text.AppendLine("Diagnóstico detalhado do runtime Whisper:");
+                    text.AppendLine(WhisperDiagnostics.DescribeRuntime());
                 }
             }
             else text.AppendLine("Motor Whisper nativo: não testado (modelo ainda não existe)");
@@ -95,7 +100,19 @@ public partial class MainWindow
 
         var title = string.IsNullOrWhiteSpace(_currentVideo.TrackName) ? _currentVideo.Title : _currentVideo.TrackName;
         text.AppendLine($"Faixa atual: {title} — {_currentVideo.Artist}");
-        text.AppendLine($"Fonte atual: {(_isLocalAudioPlaying ? "arquivo local" : "YouTube")} | player state={_lastPlayerState} | reprodução pretendida={_youtubePlaybackIntended}");
+        var playerStateLabel = _lastPlayerState switch
+        {
+            -1 => "desconhecido",
+            0 => "encerrado",
+            1 => "TOCANDO",
+            2 => "pausado",
+            3 => "buffering",
+            5 => "CUEd/carregado, mas ainda NÃO está tocando",
+            _ => "estado não mapeado"
+        };
+        text.AppendLine($"Fonte atual: {(_isLocalAudioPlaying ? "arquivo local" : "YouTube")} | player state={_lastPlayerState} ({playerStateLabel}) | reprodução pretendida={_youtubePlaybackIntended}");
+        text.AppendLine($"Identidade do vídeo atual: {_currentVideo.VideoId}");
+        text.AppendLine($"Player pronto: {(_playerReady ? "sim" : "não")} | carregamento de vídeo: {(_isLoadingVideo ? "em andamento" : "não")}");
         text.AppendLine($"Posição atual: {TimeSpan.FromSeconds(Math.Max(0, GetPlaybackSeconds())):mm\\:ss}");
         text.AppendLine($"Frases temporizadas carregadas: {_cues.Count}");
         text.AppendLine($"Failover automático em uso: {(_wasAutomaticallySwitchedToOffline ? "sim" : "não")}");
