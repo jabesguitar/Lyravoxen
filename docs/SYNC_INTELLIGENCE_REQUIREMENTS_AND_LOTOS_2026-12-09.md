@@ -354,3 +354,16 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Não alterar IsPrepared, PrepareAsync, manifesto legado, engines, NeedsReview, player, cues, projeção, manual sync, fallback, remoto, UI, layout, Android ou main.
 - Próxima ação após CI terminal: escolher entre (a) pré-registrar implementação completa 14A.3 com consumidor real e teste de migração, ou (b) priorizar 14B.1 (contratos de mapa vocal→instrumental) como pré-registrado em 6bd39f3d4c5c3844aae1e1658cd725aba11dfa20. Não reintroduzir wrapper sem integração.
 - Sem alteração de score acústico ou percentual. 92/100 segue valor histórico não revalidado.
+
+
+## 09/12/2026 — Estado do ciclo ao pausar commits concorrentes
+- CI #3274 / run 48306056496: head SHA 2cce17db332a96914e458a36ca0726fa469beffd, branch feature/ai-sync-batch-13c-current-session-guard. Job cloud-worker-tests 148310701514 IN_PROGRESS; até último snapshot, passos offline, continuidade, Help/remote parity, static C#, AI technology parity, source assets, WhisperX, Qwen3, Cloudflare, Playwright e formulário público estavam SUCCESS. Test mobile remote page estava IN_PROGRESS; não havia terminal cloud result nem build job/artefatos.
+- CI #3273 / run 48305478796: cloud-worker-tests SUCCESS, build CANCELLED devido pushes posteriores; sem artefatos. CI #3272 / run 48305207122: cloud falhou por resíduos de testes 14A.2 com tipos removidos; corrigido em commit 4b385b3.
+- Corrigido Program.cs removendo referências residuais a WhisperXIndependentTrustPolicy e WhisperXTrustPolicy no commit 4b385b3.
+- A função opt-in 14A.3 foi retirada para evitar API interna sem consumidor operacional: commit 2cce17db332a96914e458a36ca0726fa469beffd. WhisperXSetupService.IsValidOfflineManifest e PrepareAsync não foram alterados. 14A.3 está pendente de projeto/integração ponta a ponta.
+- A política experimental 14A.2 foi removida por não existir raiz criptográfica independente de produção. 14A.2 continua bloqueado até provisão externa verificável e integração num consumidor real.
+- 14A.1 permanece implementado/validado na Equipe #3265 e na Principal #3266; integridade local não é autenticidade, calibração ou sincronismo musical.
+- Não enviar commits enquanto #3274 estiver ativa para não acionar cancel-in-progress. Próxima ação: verificar conclusão da etapa móvel, cloud e build Windows #3274; se terminal SUCCESS, verificar artefatos. Se permanecer indefinida ou cancelada, diagnosticar workflow/runner sem atribuir falha ao código.
+- Próximo lote funcional após estabilidade da CI: 14B.1 (contrato puro de mapa temporal referência vocal para playback instrumental), pré-registrado nos docs, mas ainda não implementado. Deve usar gravações distintas, âncoras musicais, monotonicidade, gaps, SectionId/OccurrenceId/Layer e abstenção; não copiar timestamps nem gerar cue.
+- Preservar engines, setup legado, perfil NeedsReview, player, cues, projeção, sync manual, fallback, remoto, layout Principal/Equipe e Dark/Light. Sem main, merge, Android ou projetos paralelos.
+- Sem score acústico novo, sem percentual inventado; 92/100 é legado não revalidado.
