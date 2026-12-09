@@ -206,3 +206,22 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - AutonomousAlignmentOrchestrator default ShadowOnly=true; não foi localizado adapter de produção registrado na integração inspecionada. VocalStemManifestValidator valida arquivos existentes, não executa separação. VocalAlignmentComparisonService compara timelines já geradas, não as cria nem transfere timestamps.
 - Decisão: 14A BLOQUEADO para promoção produtiva até existir adapter real + trust provider + evidência calibrada; 14B BLOQUEADO até existir mapa vocal→instrumental; 14C pendente de captura visual; 14D parcial (capability detection sem matriz física); 14E aguarda corpus autorizado e anotações.
 - Nenhuma engine, layout, player, projeção, sync manual/fallback, Android ou main foi alterado. Nenhum lote 14 foi declarado concluído.
+
+
+## Pré-registro 14A.1 — integridade do manifesto WhisperX (09/12/2026)
+
+**Intenção:** tornar verificáveis os hashes do worker local e do diretório de pesos antes de criar qualquer adapter de produção. Este sublote não promove sincronização, não cria trust provider de benchmark e não altera a rota WhisperX existente.
+
+**Baseline que deve permanecer:** preparação WhisperX opcional/offline; worker local recebe áudio + letra; perfil gerado continua NeedsReview; player, sincronismo manual, projeção e fallback permanecem inalterados. Manifestos antigos podem continuar sendo lidos pela rota experimental atual, mas não podem obter a nova atestação sem hashes completos.
+
+**Arquivos planejados:**
+- `tools/whisperx-aligner/verify_model.py`: incluir hash SHA-256 do script de worker no manifesto de verificação.
+- `tools/whisperx-aligner/prepare_whisperx_pt.ps1`: passar caminho do `align.py` para a verificação offline.
+- `src/Lyravoxen.Desktop/Services/WhisperXRuntimeAttestationValidator.cs` (novo): validar hash agregado, quantidade/bytes de pesos, hash do worker, modelo/idioma/device/offline e caminho exato.
+- `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj` e `Program.cs`: teste de integridade com diretório/script temporários e rejeição após alteração de arquivo.
+
+**Fora do escopo:** `MainWindow.xaml*`, `MainWindow.AiSyncProfiles.cs`, `MVocalToolkitClient`, player, Holyrics, remoto, layouts, controles, SyncProfileStore, cues, motor ativo, `main`, Android e branch Principal.
+
+**Compatibilidade:** método novo e opt-in; não endurecer o leitor de manifesto legado nesta subetapa, não invalidar configuração atual e não substituir WhisperX. A nova atestação só será aceita para manifesto produzido com hashes; ausência/hash divergente => não atestado.
+
+**Aceite:** teste de hash válido passa; alteração de peso/script, contagem/bytes divergentes, modelo/idioma/device/offline incorretos ou hash ausente falham fechados; build Windows e testes offline/linha do tempo passam; diff confirma zero mudança em layouts/fluxos atuais. Mesmo com CI verde, não declarar alinhamento acústico validado. 14A segue incompleto até adapter real, trust provider independente e benchmark calibrado.
