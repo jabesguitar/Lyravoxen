@@ -93,7 +93,10 @@ public sealed record SingingAlignmentEvaluationRequest(
     string ExactLyrics,
     string LyricRevisionId,
     string LyricSha256,
+    string PlaybackId,
     string TrackIdentity,
+    string VocalAssetId,
+    string InstrumentalAssetId,
     string CancellationGenerationId,
     int ExpectedSessionRevision,
     AiSyncIncrementalSessionContract.Session Session,
@@ -156,8 +159,8 @@ public sealed class SingingAlignmentEvaluationOrchestrator
             if (!_runner.IsExplicitlyEnabled)
                 return Abstain(SingingAlignmentExecutionStatus.NotMeasured, "local_runner_not_explicitly_enabled");
 
-            var vocalAsset = FindAsset(request.Manifest, request.Session.Binding!.VocalSourceId);
-            var playbackAsset = FindAsset(request.Manifest, request.Session.Binding.PlaybackSourceId);
+            var vocalAsset = FindAsset(request.Manifest, request.VocalAssetId);
+            var playbackAsset = FindAsset(request.Manifest, request.InstrumentalAssetId);
             var integrityStart = _utcNow();
             var vocalBefore = await _integrity.InspectAsync(request.VocalWavPath, cancellationToken).ConfigureAwait(false);
             var playbackBefore = await _integrity.InspectAsync(request.InstrumentalWavPath, cancellationToken).ConfigureAwait(false);
@@ -267,7 +270,10 @@ public sealed class SingingAlignmentEvaluationOrchestrator
         if (!session.IsValid) return (false, "session_" + session.ReasonCode);
         var binding = r.Session!.Binding!;
         if (r.Session.Revision != r.ExpectedSessionRevision ||
-            !string.Equals(r.Session.PlaybackId, binding.TrackIdentity, StringComparison.Ordinal) ||
+            !string.Equals(r.Session.PlaybackId, r.PlaybackId, StringComparison.Ordinal) ||
+            string.IsNullOrWhiteSpace(r.VocalAssetId) || string.IsNullOrWhiteSpace(r.InstrumentalAssetId) ||
+            string.Equals(r.VocalAssetId, r.InstrumentalAssetId, StringComparison.Ordinal) ||
+            string.IsNullOrWhiteSpace(binding.VocalSourceId) || string.IsNullOrWhiteSpace(binding.PlaybackSourceId) ||
             !string.Equals(binding.TrackIdentity, r.TrackIdentity, StringComparison.Ordinal) ||
             !string.Equals(binding.LyricRevisionId, r.LyricRevisionId, StringComparison.Ordinal) ||
             !string.Equals(binding.CancellationGenerationId, r.CancellationGenerationId, StringComparison.Ordinal))
@@ -275,8 +281,8 @@ public sealed class SingingAlignmentEvaluationOrchestrator
 
         var manifest = AuthorizedCorpusManifest.Validate(r.Manifest);
         if (!manifest.IsValid) return (false, "manifest_" + manifest.ReasonCode);
-        var vocal = FindAsset(r.Manifest, binding.VocalSourceId);
-        var playback = FindAsset(r.Manifest, binding.PlaybackSourceId);
+        var vocal = FindAsset(r.Manifest, r.VocalAssetId);
+        var playback = FindAsset(r.Manifest, r.InstrumentalAssetId);
         if (vocal is null || playback is null) return (false, "manifest_source_binding_missing");
         if (vocal.Role != "vocal-reference" || playback.Role != "instrumental-playback" ||
             vocal.AssetId == playback.AssetId || vocal.RecordingId == playback.RecordingId ||
