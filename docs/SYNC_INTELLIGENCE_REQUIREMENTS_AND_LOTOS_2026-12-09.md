@@ -932,3 +932,10 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 
 ## 09/12/2026 — Correção mobile enviada / CI #3319
 - Correção enviada em commit `3168013d9f5462a2e7192e46cc6f5878c75a2b4b`: assertion mobile agora valida `candidate_review` e texto `Candidato pronto para revisão humana`, enquanto o teste runtime continua injetando status code e metadados reais. CI #3319 / run `48356894551` enfileirada para SHA 3168013d.
+
+
+## 09/12/2026 — CI #3319 verde; 14G.3 autorizado com guardas reais
+- CI #3319 / run `48356894551`, SHA `3168013d9f5462a2e7192e46cc6f5878c75a2b4b`: COMPLETED / SUCCESS; jobs `cloud-worker-tests` e `build` SUCCESS. O job mobile passou após a correção (221 verificações totais, 0 falhas); o build Windows e a verificação dos três artefatos concluíram.
+- Artefatos Equipe: Windows x64 `16311846624` (88,292,351 bytes), portable ZIP `16311951496` (88,288,519 bytes), Installer `16311956607` (62,737,693 bytes).
+- 14G.2 aprovado pelo gate #3319. 14G.3 autorizado para auditoria e integração somente de eventos reais: o workspace possui jobs mVocalToolkit (AlignAsync/GetJobAsync) e Turbo-Lyrics (AlignReferenceAsync), mas não usa atualmente `AiSyncIncrementalSessionContract.Session` nem o mapper vocal→playback. Não transformar conclusão do alinhamento vocal em Ready/candidato. Exigir identidade real do playback instrumental e etapa efetiva do mapper antes de publicar candidate_review. Se essa fonte não existir no fluxo atual, expor apenas progresso real da etapa vocal, manter CanProject=false e registrar o bloqueio da etapa de mapeamento; não inventar PlaybackId nem sessão artificial.
+- 14G.3 não altera scheduler/player/cues/projeção; não altera layout/estrutura da UI. Paridade seletiva Principal/Equipe permanece obrigatória para integração funcional.
