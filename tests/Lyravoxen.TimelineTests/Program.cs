@@ -1680,6 +1680,30 @@ Check(invalidZeroBlock.Status == ProjectionScheduleStatus.InvalidTimeline &&
       invalidElevenBlock.Status == ProjectionScheduleStatus.InvalidTimeline,
     "pré-projeção rejeita configurações fora do intervalo de uma a dez linhas");
 
+var holdoutUnits = new[]
+{
+    new EvaluationHoldoutPlanner.Unit("take-a","session-a","song-a","arr-a"),
+    new EvaluationHoldoutPlanner.Unit("take-b","session-a","song-a","arr-a"),
+    new EvaluationHoldoutPlanner.Unit("take-c","session-c","song-c","arr-c"),
+    new EvaluationHoldoutPlanner.Unit("cover-a","session-d","song-d","arr-d","take-c")
+};
+var holdoutOptions = new EvaluationHoldoutPlanner.Options("lyravoxen-holdout-v1");
+var holdoutA = EvaluationHoldoutPlanner.Plan(holdoutUnits,holdoutOptions);
+var holdoutB = EvaluationHoldoutPlanner.Plan(holdoutUnits.Reverse().ToArray(),holdoutOptions);
+Check(holdoutA.Success && EvaluationHoldoutPlanner.Validate(holdoutA).IsValid &&
+      holdoutA.Fingerprint==holdoutB.Fingerprint,
+    "14B.4A gera split determinístico independente da ordem de entrada");
+Check(holdoutA.Assignments.Where(a=>a.Unit.RecordingGroupId=="session-a").Select(a=>a.Partition).Distinct().Count()==1 &&
+      holdoutA.Assignments.Where(a=>a.Unit.RecordingId is "take-c" or "cover-a").Select(a=>a.Partition).Distinct().Count()==1,
+    "14B.4A mantém takes do mesmo grupo e derivações no mesmo split");
+Check(!EvaluationHoldoutPlanner.Plan(holdoutUnits,new EvaluationHoldoutPlanner.Options("x",7000,1500,1000)).Success,
+    "14B.4A rejeita proporções de partição que não totalizam 100 por cento");
+Check(!EvaluationHoldoutPlanner.Plan(holdoutUnits.Append(holdoutUnits[0]).ToArray(),holdoutOptions).Success,
+    "14B.4A rejeita recording IDs duplicados");
+Check(!EvaluationHoldoutPlanner.Plan(new[]{new EvaluationHoldoutPlanner.Unit("orphan","g","s","a","missing")},holdoutOptions).Success,
+    "14B.4A rejeita linhagem derivada sem recording de origem");
+
+
 var chromaCandidate = EncodeChromaFeatures(seed: 314159);
 var chromaTransposed = EncodeChromaFeatures(seed: 314159, pitchShift: 5);
 var chromaUnrelated = EncodeChromaFeatures(seed: 271828);
