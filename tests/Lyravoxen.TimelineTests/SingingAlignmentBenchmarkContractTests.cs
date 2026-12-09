@@ -8,7 +8,7 @@ public static class SingingAlignmentBenchmarkContractTests
             "music-ctc-candidate",
             SingingAlignmentBenchmarkContract.EngineKind.MusicSpecificCtc,
             "mrfakename/w2v-bert-2.0-music-lyrics-ctc",
-            "immutable-revision-fixture",
+            new string('c', 40),
             new string('a', 64),
             "onnxruntime-cpu",
             "MIT",
@@ -59,9 +59,9 @@ public static class SingingAlignmentBenchmarkContractTests
         Check(metrics.ExpectedWords == 3 && metrics.AlignedWords == 2 &&
               metrics.MissedWords == 1 && metrics.Coverage == 2d / 3d,
             "14C calcula cobertura e omissões sem fabricar palavras");
-        Check(metrics.MedianOnsetErrorSeconds == 0.12 &&
-              metrics.P95OnsetErrorSeconds == 0.12 &&
-              metrics.MaximumOnsetErrorSeconds == 0.12,
+        Check(Math.Abs(metrics.MedianOnsetErrorSeconds!.Value - 0.11) < 1e-9 &&
+              Math.Abs(metrics.P95OnsetErrorSeconds!.Value - 0.12) < 1e-9 &&
+              Math.Abs(metrics.MaximumOnsetErrorSeconds!.Value - 0.12) < 1e-9,
             "14C calcula mediana, P95 e máximo dos erros de onset");
         Check(metrics.FalseNegativeRate == 1d / 3d &&
               metrics.FalsePositiveRate == 0d,
