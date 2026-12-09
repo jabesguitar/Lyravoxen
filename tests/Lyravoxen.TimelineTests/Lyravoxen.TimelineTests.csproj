@@ -62,5 +62,6 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalToInstrumentalOccurrenceAssociator.cs" Link="VocalToInstrumentalOccurrenceAssociator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalPlaybackWordOnsetMapper.cs" Link="VocalPlaybackWordOnsetMapper.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiSyncIncrementalSessionContract.cs" Link="AiSyncIncrementalSessionContract.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AiSyncCandidateStatusAdapter.cs" Link="AiSyncCandidateStatusAdapter.cs" />
   </ItemGroup>
 </Project>

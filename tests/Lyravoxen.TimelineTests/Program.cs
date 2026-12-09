@@ -5,6 +5,7 @@ ArrangementCandidateRankerTests.Run();
 SingingAlignmentBenchmarkContractTests.Run();
 VocalPlaybackWordOnsetMapperTests.Run();
 AiSyncIncrementalSessionContractTests.Run();
+AiSyncCandidateStatusAdapterTests.Run();
 
 var vocalMapVocal = new VocalToInstrumentalRecordingIdentity(
     "vocal-reference-01", VocalToInstrumentalRecordingRole.VocalReference,
