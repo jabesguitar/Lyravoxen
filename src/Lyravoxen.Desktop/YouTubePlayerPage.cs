@@ -38,20 +38,20 @@ function onYouTubeIframeAPIReady(){
     playerVars:{playsinline:1, controls:1, rel:0, origin:'https://lyravoxen.local'},
     events:{
       onReady:function(event){
-        sendMessage({type:'ready'});
+        sendMessage({type:'ready',videoId:event.target.getVideoData().video_id || '__VIDEO_ID__'});
         if(resumeAtSeconds > 0) event.target.seekTo(resumeAtSeconds, true);
         if(resumeAutoplay){ event.target.mute(); event.target.setVolume(resumeVolume); event.target.playVideo(); }
       },
       onStateChange:function(event){
         if(resumeAutoplay && event.data === 1){ player.setVolume(resumeVolume); player.unMute(); }
-        sendMessage({type:'state',state:event.data});
+        sendMessage({type:'state',state:event.data,videoId:player.getVideoData().video_id || ''});
       },
       onError:function(event){sendMessage({type:'playerError',code:event.data});}
     }
   });
   window.setInterval(function(){
     if(player && typeof player.getCurrentTime === 'function'){
-      sendMessage({type:'time',seconds:player.getCurrentTime(),duration:player.getDuration(),state:player.getPlayerState(),volume:player.getVolume()});
+      sendMessage({type:'time',seconds:player.getCurrentTime(),duration:player.getDuration(),state:player.getPlayerState(),volume:player.getVolume(),videoId:player.getVideoData().video_id || ''});
     }
   },200);
 }
