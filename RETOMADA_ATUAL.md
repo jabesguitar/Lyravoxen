@@ -4092,3 +4092,10 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - Causa do teste: fixture declara vocalDurationSeconds=180; a âncora de teste usa 175s, portanto não está fora dos limites. O validador corretamente exige TimeSeconds < DurationSeconds. Corrigir apenas fixture para valor >180s (ex.: 185s), sem relaxar o validador.
 - A CI #3287 não incluiu a última restauração das guardas mapped/unmapped, porque testou SHA a13e325; branch posterior já contém correção e restauração em bacb9d0. A próxima CI precisa testar o HEAD depois da correção de fixture e conter todos os arquivos/guardas.
 - Próxima ação: corrigir a âncora de teste 175→185 e executar cloud + Windows; só considerar 14B.1 após todo o Test cue timeline passar e artefatos serem publicados.
+
+
+## 09/12/2026 — CI #3288: ocorrência cruzada precisa de fixture assimétrico
+- Run #3288 / 48314266288 / SHA fc6c1b5f7540db5506107e97dcf1bdda90c183fa: cloud-worker-tests SUCCESS (23 passos); Windows Build SUCCESS; assets/payload SUCCESS; timeline passou nos casos de mapa com gaps, transição/occorrência, monotonicidade, overlap, hashes, independência e anchor bounds (185s > 180s); falhou em `14B.1 rejeita pareamento entre ocorrências musicais distintas`.
+- Causa do teste: helper `Pair(...)` atual usa um único argumento `occurrence` e constrói ambas as âncoras com o mesmo ID, então o fixture atual `Pair(..., chorus-01)` e `Pair(..., chorus-02)` cria dois pares internamente consistentes; não representa cruzamento vocal chorus-01 -> playback chorus-02. `SameMusicalIdentity` já compara SectionId, OccurrenceId, Layer e EventKind corretamente.
+- Próxima correção exclusiva: estender `Pair` para receber occurrence/section separadas para vocal e playback (ou criar helper `CrossOccurrencePair`) e montar um único par mismatch de verdade. Não alterar `SameMusicalIdentity` nem enfraquecer o validador.
+- Run #3288 não criou artefatos por causa do teste falho; após pré-registro, corrigir fixture e repetir CI completa no HEAD novo.
