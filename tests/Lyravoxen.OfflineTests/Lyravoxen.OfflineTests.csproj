@@ -16,6 +16,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Models/WordCue.cs" Link="WordCue.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueAligner.cs" Link="WordCueAligner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricOccurrenceIndexer.cs" Link="LyricOccurrenceIndexer.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AsrTranscriptComparisonService.cs" Link="AsrTranscriptComparisonService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TurboLyricsAlignmentParser.cs" Link="TurboLyricsAlignmentParser.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/MVocalToolkitResultParser.cs" Link="MVocalToolkitResultParser.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TurboLyricsLocalService.cs" Link="TurboLyricsLocalService.cs" />
