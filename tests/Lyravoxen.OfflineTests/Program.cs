@@ -1697,6 +1697,57 @@ static void TestHardwareCapabilitySnapshot(string root)
     Assert(!invalid.VolumeReady && invalid.FailureReason?.StartsWith("storage_query_failed_", StringComparison.Ordinal) == true,
         "U2b converte caminho inválido em diagnóstico sem interromper o aplicativo");
 }
+
+static async Task TestAlignmentShadowResultCache(string root)
+{
+    var cacheRoot = Path.Combine(root, "ai-shadow-cache-isolated");
+    var cache = new AlignmentShadowResultCache(cacheRoot);
+    var identity = new AlignmentShadowCacheIdentity(
+        "recording-cache-1", new string('a', 64), new string('b', 64), "pt-BR",
+        "engine-cache-test", "1.0.0", "model-cache-test", "rev-1", "n7-shadow-v1", new string('c', 64));
+    const string payload = "{\\\"status\\\":\\\"candidate\\\",\\\"wordCount\\\":3}";
+
+    var before = await cache.TryReadAsync(identity);
+    Assert(!before.Hit && before.ReasonCode == "cache_miss", "N7.3 isolated shadow cache starts as a miss");
+    var storedHash = await cache.StoreAsync(identity, payload);
+    var hit = await cache.TryReadAsync(identity);
+    Assert(hit.Hit && hit.ReasonCode == "cache_hit" && hit.PayloadJson == payload &&
+           AlignmentEvidenceValidator.IsSha256(storedHash) && storedHash == hit.EntrySha256,
+        "N7.3 returns only a verified payload for an exact identity");
+
+    var wrongAudio = await cache.TryReadAsync(identity with { AudioSha256 = new string('d', 64) });
+    var wrongLyrics = await cache.TryReadAsync(identity with { LyricsSha256 = new string('e', 64) });
+    var wrongModel = await cache.TryReadAsync(identity with { ModelRevision = "rev-2" });
+    var wrongConfig = await cache.TryReadAsync(identity with { ConfigurationSha256 = new string('f', 64) });
+    Assert(!wrongAudio.Hit && !wrongLyrics.Hit && !wrongModel.Hit && !wrongConfig.Hit,
+        "N7.3 cache keys isolate exact audio, lyrics, model revision and configuration");
+
+    var entryPath = Directory.GetFiles(cacheRoot, "*.shadow.json").Single();
+    var serialized = await File.ReadAllTextAsync(entryPath);
+    var tampered = serialized.Replace("candidate", "tampered", StringComparison.Ordinal);
+    await File.WriteAllTextAsync(entryPath, tampered);
+    var rejectedTamper = await cache.TryReadAsync(identity);
+    Assert(!rejectedTamper.Hit && rejectedTamper.ReasonCode == "cache_payload_hash_mismatch",
+        "N7.3 detects payload tampering and fails closed");
+
+    var invalidIdentityRejected = false;
+    try { await cache.StoreAsync(identity with { AudioSha256 = "not-a-hash" }, payload); }
+    catch (ArgumentException) { invalidIdentityRejected = true; }
+    Assert(invalidIdentityRejected, "N7.3 rejects invalid input identity before cache write");
+
+    var concurrentIdentity = identity with { RecordingId = "recording-cache-concurrent" };
+    await Task.WhenAll(Enumerable.Range(0, 6).Select(index =>
+        cache.StoreAsync(concurrentIdentity, "{\\\"writer\\\":" + index + "}")));
+    var concurrentRead = await cache.TryReadAsync(concurrentIdentity);
+    Assert(concurrentRead.Hit, "N7.3 serializes concurrent writers and keeps a valid atomic entry");
+
+    var temporaryFile = Path.Combine(cacheRoot, ".interrupted.tmp");
+    await File.WriteAllTextAsync(temporaryFile, "{partial");
+    var unaffected = await cache.TryReadAsync(concurrentIdentity);
+    Assert(unaffected.Hit && File.Exists(temporaryFile),
+        "N7.3 ignores interrupted temporary files without pruning unrelated cache data");
+}
+
 static async Task TestAutonomousAlignmentOrchestrator(string root)
 {
     var audioPath = Path.Combine(root, "orchestrator-fixture.wav");
@@ -1770,6 +1821,7 @@ TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
 TestVocalStemManifestValidator(root);
 await TestAutonomousAlignmentOrchestrator(root);
+await TestAlignmentShadowResultCache(root);
 TestAutonomousAlignmentEvidenceContracts();
 var media = Path.Combine(root, "Media");
 try
