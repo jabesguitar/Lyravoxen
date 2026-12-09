@@ -19,62 +19,6 @@ public sealed record WhisperXDirectoryFingerprint(string Sha256, int FileCount, 
 /// preparation manifest. This is local integrity evidence only; it is not a signed trust
 /// provider, license approval, benchmark calibration, or proof of singing accuracy.
 /// </summary>
-public sealed record WhisperXTrustPolicy(
-    bool HasIndependentTrustRoot,
-    string TrustRootId,
-    IReadOnlyDictionary<string, string> ApprovedCodeSha256,
-    IReadOnlyDictionary<string, string> ApprovedModelSha256,
-    IReadOnlyDictionary<string, string> ApprovedLicenseIds);
-
-public sealed record WhisperXTrustDecision(bool IsTrusted, string ReasonCode);
-
-/// <summary>
-/// Fail-closed trust gate. A local integrity manifest proves consistency, not provenance.
-/// This policy accepts only independently provisioned, reviewed SHA-256 allowlists.
-/// No allowlist is bundled by default and the adapter cannot authorize itself.
-/// </summary>
-public static class WhisperXIndependentTrustPolicy
-{
-    public static WhisperXTrustDecision Evaluate(
-        WhisperXTrustPolicy? policy,
-        string engineId,
-        string codeSha256,
-        string modelSha256,
-        string codeLicenseId,
-        string modelLicenseId)
-    {
-        if (policy is null || !policy.HasIndependentTrustRoot ||
-            string.IsNullOrWhiteSpace(policy.TrustRootId))
-            return new(false, "independent_trust_root_missing");
-
-        if (!AlignmentEvidenceValidator.IsSha256(codeSha256) ||
-            !AlignmentEvidenceValidator.IsSha256(modelSha256))
-            return new(false, "engine_or_model_hash_invalid");
-
-        if (string.IsNullOrWhiteSpace(engineId) ||
-            string.IsNullOrWhiteSpace(codeLicenseId) ||
-            string.IsNullOrWhiteSpace(modelLicenseId))
-            return new(false, "engine_license_identity_missing");
-
-        if (policy.ApprovedCodeSha256 is null ||
-            !policy.ApprovedCodeSha256.TryGetValue(engineId, out var approvedCode) ||
-            !string.Equals(approvedCode, codeSha256, StringComparison.OrdinalIgnoreCase))
-            return new(false, "engine_code_not_independently_approved");
-
-        if (policy.ApprovedModelSha256 is null ||
-            !policy.ApprovedModelSha256.TryGetValue(engineId, out var approvedModel) ||
-            !string.Equals(approvedModel, modelSha256, StringComparison.OrdinalIgnoreCase))
-            return new(false, "engine_model_not_independently_approved");
-
-        if (policy.ApprovedLicenseIds is null ||
-            !policy.ApprovedLicenseIds.TryGetValue(engineId, out var approvedLicense) ||
-            !string.Equals(approvedLicense, codeLicenseId + "|" + modelLicenseId, StringComparison.Ordinal))
-            return new(false, "engine_license_not_independently_approved");
-
-        return new(true, "independent_allowlist_match");
-    }
-}
-
 public static class WhisperXRuntimeAttestationValidator
 {
     private const string ExpectedAlignmentModel = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese";
