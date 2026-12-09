@@ -1705,6 +1705,21 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
 
 
 
+static void TestYouTubePlayerAutoplayAndIdentitySignals()
+{
+    var manualLoad = YouTubePlayerPage.Build("video1234567", "session-manual", autoplay: true);
+    Assert(manualLoad.Contains("const resumeAutoplay = true;", StringComparison.Ordinal),
+        "B1 manual YouTube load configures autoplay");
+    Assert(manualLoad.Contains("type:'state',state:event.data,videoId:player.getVideoData().video_id"),
+        "B1 player state events include the active video identity");
+    Assert(manualLoad.Contains("type:'time',seconds:player.getCurrentTime()") &&
+           manualLoad.Contains("videoId:player.getVideoData().video_id || ''"),
+        "B1 periodic playback telemetry includes active video identity");
+    var preparedOnly = YouTubePlayerPage.Build("video1234567", "session-prepared", autoplay: false);
+    Assert(preparedOnly.Contains("const resumeAutoplay = false;", StringComparison.Ordinal),
+        "B1 non-autoplay preparation remains explicitly available");
+}
+
 static void TestWhisperRuntimeSelectionPolicy()
 {
     var full = WhisperRuntimeSelectionPolicy.Decide(System.Runtime.InteropServices.Architecture.X64, true, true, true, true, false);
@@ -2001,6 +2016,7 @@ var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.Ne
 Directory.CreateDirectory(root);
 TestInterruptedRuntimePromotionRecovery(root);
 TestRuntimeDependencyLockContract(root);
+TestYouTubePlayerAutoplayAndIdentitySignals();
 TestWhisperRuntimeSelectionPolicy();
 TestHardwareCapabilitySnapshot(root);
 TestAtomicRuntimePromotion(root);
