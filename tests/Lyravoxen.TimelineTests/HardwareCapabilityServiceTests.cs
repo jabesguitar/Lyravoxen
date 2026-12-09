@@ -22,7 +22,7 @@ public static class HardwareCapabilityServiceTests
         {
             if (profile.PhysicalMemoryTotalBytes is null or <= 0 ||
                 profile.PhysicalMemoryAvailableBytes is null or < 0 ||
-                profile.PhysicalMemoryAvailableBytes > profile.PhysicalMemoryTotalBytes)
+                profile.PhysicalMemoryAvailableBytes.Value > profile.PhysicalMemoryTotalBytes.Value)
                 throw new Exception("Métricas físicas de memória devem permanecer dentro dos limites.");
         }
         else if (string.IsNullOrWhiteSpace(profile.PhysicalMemoryFailureReason))
