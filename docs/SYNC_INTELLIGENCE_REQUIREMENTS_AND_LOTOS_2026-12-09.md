@@ -1,0 +1,243 @@
+# Registro de retomada — Lyravoxen Sync Intelligence (09/12/2026)
+
+## Ponto de partida validado
+- Última execução: Windows build #3183, run 48226625394, COMPLETED/SUCCESS.
+- Commit: 52c266762bf2979cfc5ce3305f0201610cd0c7c3.
+- Branch: feature/ai-sync-equipe-right.
+- Jobs: cloud-worker-tests SUCCESS; build SUCCESS.
+- Artefatos: Windows x64 Equipe 16248630056; portable 16248455810; installer 16247238623.
+- O CI passou por testes de serviços offline, Qwen3 chat, WhisperX evaluator diagnostics, Qwen3 worker manifest guards, Cloudflare Worker, formulário público de pedidos, página remota, cue timeline e publicação dos pacotes. Isso não comprova alinhamento acústico PT-BR nem teste físico.
+- Score de evidência acústica: manter 92/100. Não atualizar por CI, fixtures sintéticas ou documentação.
+
+## Requisitos do usuário — decisões explícitas
+1. Separar completamente a IA de sincronismo da aba IA geral.
+2. Renomear a área independente para “IA geral”; manter chat, geração de imagens e vídeos. Remover a ferramenta de pesquisa musical dessa área.
+3. O botão IA na aba Ao Vivo NÃO deve navegar para IA geral. Deve virar indicador/controle de progresso da sincronização musical da sessão.
+4. Ao carregar um vídeo/link no Ao Vivo, iniciar análise antecipada. Mostrar progresso real e granular: identificação, letra, referência vocal, alinhamento, validação e fila pronta. Não exibir 100% antes do trabalho terminar.
+5. Permitir iniciar/tocar mesmo que o processamento esteja em 10%, 20%, 50% etc. A reprodução não espera o processamento; o motor continua em segundo plano, junta resultados progressivamente e ativa somente blocos já validados. Quando finalizar, troca para estado pronto sem interromper a música.
+6. A mesma preparação antecipada vale para Próxima Música e Pedidos: ao pesquisar/adicionar link e ao entrar pedido, localizar letra/referência, identificar composição e preparar blocos em segundo plano.
+7. Preservar blocos de 1 a 10 linhas (configuração ativa), ordem/ocorrências, refrões repetidos legítimos e preparar cada bloco aproximadamente 1 segundo antes da entrada vocal, MAS somente quando lead temporal estiver medido. O 1s é alvo, não valor fixo comprovado.
+8. A maior prioridade de conteúdo é PT-BR e gospel/evangélico; arquitetura deve ser multilíngue para músicas de qualquer país/idioma.
+9. Playback pode ser instrumental e não conter cantor. Portanto, identificar composição/cover/arranjo no instrumental, localizar referência cantada correspondente e alinhar o vocal de referência ao playback. Não exigir voz presente no playback.
+10. A janela de Pedidos reportada como trêmula/instável deve ser auditada e corrigida sem destruir layout aprovado.
+11. Preservar layouts Principal (botões à esquerda) e Equipe (botões à direita), identidade visual aprovada, sync manual e fallback. Não alterar XAML/layout sem pré-registro específico e autorização no lote.
+12. Pesquisa ampla autorizada em fontes públicas e repositórios; engenharia reversa somente interoperabilidade/formats/APIs públicos e uso lícito. Proibidos Dark Web, vazamentos, bypass de DRM/autenticação e incorporação sem licença/proveniência compatível.
+13. Nenhum teste físico ou precisão “inerrante/100%” pode ser afirmado sem corpus autorizado, equipamentos e medição. Em dúvida, abster-se de projeção automática e manter fallback manual.
+
+## Proposta técnica para agentes (proposta do assistente; arquitetura a implementar e validar)
+- Agente identidade/composição: reusar LocalAudioFingerprintService; chroma/DTW/subsequence, transposição, andamento, variação de intro e ranking top-1/top-2 com margem calibrada.
+- Agente pesquisa letra/proveniência: múltiplas fontes públicas permitidas, matching composição/versão, idioma, edição, direitos e origem; não inferir licença.
+- Agente referência vocal: localizar versão vocal autorizada e mapear para a mesma composição/arranjo.
+- Agente análise musical: andamento, compassos, tonalidade, fraseado, harmonia e eventos; evidência auxiliar, não timestamp de palavra isolado.
+- Agente alinhamento cantado: comparar CTC music-specific/CTC, Qwen3-ASR e Turbo-Lyrics nas gravações de referência cantadas; obter onsets e durações por palavra/sílaba, refinamento de fronteira e confiança.
+- Agente PT-BR: normalização sem perder acentos/contrações, variações fonéticas, vocabulário gospel, pronúncia e validação lexical.
+- Agente de correspondência temporal: alinhar timeline da referência vocal à versão instrumental por subsequência e eventos musicais; não transferir timestamps crus entre gravações.
+- Agente QA: falsos positivos, margem entre candidatos, cobertura, drift, ocorrências/refrões, letra/versão divergente, licença e critérios de abstention.
+- Orquestrador central: sessão/videoId/revisão de letra/ocorrência, cancelamento em troca de faixa, cache, fila assíncrona, progresso ponderado e resultado incremental.
+- Scheduler: consumir somente cues validados; lead-alvo ~1s medido pelo clock do player; telemetria P50/P95/max, cedo/tarde, perdidas/duplicadas e drift.
+- Nenhum componente experimental pode projetar diretamente; uma única autoridade de validação libera cues para o scheduler.
+
+## Fluxo de trabalho nos pontos de entrada
+- Ao Vivo: carregar URL -> iniciar job assíncrono -> indicador progresso na posição do antigo botão IA -> permitir play enquanto processa -> disponibilizar blocos validados conforme prontos -> não bloquear/reiniciar playback.
+- Próxima Música: pesquisa/link/adicionar cria preparação preemptiva; cache por composição/versão e cancelar/inutilizar jobs quando mudar a faixa.
+- Pedidos: novo pedido inicia pesquisa/identificação/alinhamento assim que possível; janela instável precisa diagnóstico visual/resize/layout/event loop; exibir status e resultado preparado.
+- IA geral: independente, sem pesquisa musical e sem dependência do motor de sincronismo.
+
+## Estado técnico herdado
+- Lotes 00–03 foram documentados na issue #159 e no checkpoint docs/LOTES_00_09_SYNC_ACCEPTANCE_CHECKPOINT_2026-12-09.md; não os recomeçar.
+- Lote 04.1 inicial: ArrangementFeatureComparer extraído do serviço existente; rejeita sequência vazia/silêncio; fixtures sintéticas para igualdade, transposição, sequência não relacionada, silêncio e payload inválido. Não existe ainda threshold validado para cover nem liberação de perfil/timing.
+- Próximo passo já previsto: negativos difíceis, ranking top-1/top-2, margem e abstention; depois Lote 04.2 com subsequência/duração/intro variáveis e mapeamento referência->instrumental.
+- Lote 05: letra + referência vocal com fonte/licença e occurrence map.
+- Lote 06: alinhamento de referência vocal, validação PT-BR e associação temporal com instrumental.
+- Lote 07/07a: scheduler e lead. Scheduler 07a isolado e não integrado; não promover como função completa.
+- Lote 08: integração aditiva nas entradas Ao Vivo/Próxima/Pedidos, depois dos gates 04–07.
+- Lote 09: corpus autorizado e testes reais em Intel i5/Xeon e perfis AVX2/sem AVX2.
+- Pesquisa: w2v-BERT 2.0 Music Lyrics CTC (MIT, candidato para benchmark; ~587 MB INT8, limitações PT-BR e offsets); Turbo-Lyrics (MIT, depende stem vocal, modelo PT treinado para fala); Qwen3-ASR (Apache-2.0, transcrição/checagem, não relógio de canto); Essentia AGPL/NC excluído de produto sem licença; Sylla GPL excluído; pesos de separação vocal sem licença explícita não distribuir.
+- Manter score acústico 92/100 até prova real.
+
+## Sequência dos lotes a partir da execução #3183
+### Lote 04.1b — Ranking e negativos difíceis
+- Casos: progressões comuns, melodias similares mas diferentes, arranjos diferentes, intro variável, ruído, silêncio, áudio curto, durações distintas.
+- Avaliar ranking, margem top1-top2 e abstention; sem autoaceite e sem transferir timing.
+### Lote 04.2 — Correspondência de covers/subsequência
+- Alinhamento local/subsequence, transposição/tempo tolerantes, intro/outro variável, recortes e mudança de duração.
+- Produzir mapa referência->playback e confiança; só descoberta/preview até validação.
+### Lote 05 — Recuperação da letra e da referência vocal
+- Matching de composição, versão e edição; origem/licença; ocorrências e seções; fallback de revisão humana.
+### Lote 06A — Benchmark do alinhador cantado
+- Comparar w2v-BERT Music Lyrics CTC, Turbo-Lyrics e Qwen3-ASR como auxiliares; benchmark PT-BR cantado, onsets/coverage/drift; não escolher por marketing.
+### Lote 06B — Referência vocal -> playback instrumental
+- Transferir alinhamento por mapa de subsequência e eventos musicais; recalibrar onset no instrumental; abster quando mapa não for estável.
+### Lote 07B — Scheduler incremental e progresso real
+- Sessão assíncrona por fonte, estados reais, porcentagem ponderada por etapas/trabalho concluído, resultados parciais validados, play sem bloqueio e scheduler de lead medido. Não usar percentual fictício.
+### Lote 08A — Integração Ao Vivo
+- Indicador no antigo botão IA, sem navegação à IA geral; tocar enquanto processa; cancelar por videoId/sessionId; preservar sync manual/fallback/layout.
+### Lote 08B — Próxima Música + Pedidos
+- Pré-processar pesquisa e pedidos; fila, deduplicação/cache, cancelamento e estado; corrigir janela Pedidos trêmula com teste de resize/estabilidade.
+### Lote 08C — IA geral separada
+- Rótulo IA geral; remover somente pesquisa musical; manter chat/imagem/vídeo e recursos independentes.
+### Lote 09A — QA PT-BR/gospel
+- Corpus autorizado, variações de interpretação, repetição de refrão, dicção/arranjos gospel, duas anotações e adjudicação.
+### Lote 09B — Compatibilidade/eficiência
+- Testar Intel i5/Xeon, AVX2 e fallback sem AVX2, CPU/RAM/latência, cache e concorrência, sem degradar player.
+### Lote 09C — Teste de palco
+- Playback instrumental, troca de faixa, preparação simultânea, lead observado, projeção, sync manual/fallback e relatório.
+
+## Restrições imutáveis
+- Branch de trabalho atual: feature/ai-sync-equipe-right; trabalhar Equipe primeiro.
+- Não tocar main, não fazer merge, não alterar Android, não reiniciar etapas concluídas.
+- Preservar variante Original Left e Equipe Right; depois da validação Equipe, portagem seletiva para feature/ai-sync-original-left e CI própria.
+- Não alterar layout/XAML, player, projeção ativa, manual sync/fallback sem lote explícito e antes de testes de regressão.
+- Não declarar progresso percentual ou score acústico sem evidências mensuráveis. CI SUCCESS não é validação musical.
+- Não presumir imagens/prints ausentes; usar o registro de aceitação e issue #159 onde as 11 capturas e observações estão referenciadas.
+
+## Próxima ação imediata
+Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, com pré-registro de escopo, teste estático, CI terminal SUCCESS e anotação do que os testes não demonstram. O próximo lote de integração não deve iniciar antes da base musical ser minimamente comprovada.
+
+
+## Retomada de CI — falha #3186 e correção do fixture (09/12/2026)
+- Run #3186 / 48228215567, SHA `ff1e3cd00854da01b38de2aa578ffd8164e76163`, branch `feature/ai-sync-equipe-right`: `COMPLETED / FAILURE`.
+- Job `cloud-worker-tests`: SUCCESS; job `build`: FAILURE no passo `Test cue timeline`. Build principal do app e testes offline Windows passaram; empacotamento e upload foram pulados por causa da falha no teste de timeline.
+- Diagnóstico do fixture: o negativo `Features(7)` era uma transposição uniforme do sinal de referência. Como `ArrangementFeatureComparer` testa as 12 transposições, esse dado não era um negativo independente. O fixture foi substituído por chroma determinístico com classes/intervalos variados por segmento, mantendo o caso de transposição separado no comparador já existente.
+- Correção limitada a `ArrangementCandidateRankerTests.cs`; sem alteração de produção, XAML, player, projeção, sincronização manual ou fallback.
+- O ambiente local desta sessão não possui .NET SDK; a execução final depende da próxima CI Windows. Não declarar 04.1b concluído antes dela.
+- Próxima ação: executar CI no SHA de correção; se passar, registrar o resultado e iniciar 04.2. A falha anterior não foi escondida nem contada como sucesso.
+
+
+## Retomada — paridade Controle Remoto / Ajuda e novos lotes 10A/10B (09/12/2026)
+- **Lote 10A — Remote Control Sync Parity**: branch feature/ai-sync-batch-10a; commit inicial 02cbe49a24beae8e0f0af4a534317a20bffc034b, depois atualização do handler remoto 62f91db011a5410e5996a497f66296d0429e055a e interface/status mobile 2333293c87369ddd738accb8ac48aae9eea58e1d + d44615e3889f8cb8b9c04e90b08cd6ad4c2d79ad. Inclui contrato RemoteAiSyncStatusSnapshot, gate de consistência e teste; comando syncstatus; método PublishRemoteAiSyncStatus para o orquestrador publicar snapshot; aba móvel rotulada Sincronização, substituindo o antigo atalho que abria IA geral. **Limite atual:** ainda falta conectar o produtor real do motor ao método de publicação e validar execução em aparelho móvel. O painel deve exibir “aguardando” até receber estado real.
+- **Lote 10B — Help & Remote Tutorial Coverage**: branch feature/ai-sync-batch-10b; commits 9e3ea2603f547a0afb81bbe2c9a5e1ddfff03bd5 e 94d8d00ae654485d84f0bd66b414eaefd2ff9d5f. Atualiza MainWindow.Help.cs para separar IA geral e IA musical, adiciona docs/REMOTE_CONTROL_TUTORIAL_2026-12-09.md e tests/remote_sync_help_coverage.py.
+- Regra permanente: cada alteração de desktop com equivalente remoto deve incluir a paridade remota no mesmo lote ou dependência explicitamente aberta; Ajuda e tutorial precisam ser atualizados em todo lote funcional.
+- O usuário relata três tentativas anteriores sem funcionamento, mas **não testou o controle remoto**; o primeiro teste real no celular continua pendente. Não contar essas tentativas como teste remoto.
+- Snapshot de CI ao abrir esta retomada: #3194 e #3195 terminaram FAILURE por CS2001, referência ausente a ArrangementSubsequenceMatcher.cs no csproj. #3193 ainda estava em execução. #3198/#3199/#3200 estavam em execução. Corrigir dependência compartilhada antes de declarar os lotes concluídos.
+- Nenhum CI ou build Windows equivale ao teste de aceite real no celular.
+
+
+## CI ledger adicional — dependências de teste compartilhadas e Lotes 10A/10B (09/12/2026)
+- #3193 / 48230401834 — Lote 04.2, commit de correção 362ebc59: COMPLETED / SUCCESS. Confirma o teste sintético de subsequência corrigido; não comprova alinhamento acústico em gravação real.
+- #3194 / 48230405389 — Lote 05: FAILURE CS2001 porque o projeto referenciava ArrangementSubsequenceMatcher.cs ausente naquela branch.
+- #3195 / 48230412439 — Lote 06A: FAILURE CS2001 pela mesma dependência compartilhada ausente, além dos arquivos do próprio gate de benchmark não presentes no snapshot daquela execução.
+- #3198 / 48230628338, #3199 / 48230635146 e #3200 / 48230642036: FAILURE CS2001 por arquivos compartilhados ausentes (ArrangementSubsequenceMatcher e/ou SingingAlignerBenchmarkGate e seus testes). Correções aplicadas adicionando as dependências aos branches antes de novos runs.
+- Correções atuais com CI em andamento: #3201 (05, commit fcbb91cf), #3202 (06A, commit be028853), #3206 (07B, commit b5aec9f0), #3207 (09A, commit cd73208e), #3208 (09B, commit 4d4e3ad3). #3203–#3205 foram canceladas pela política cancel-in-progress após novos pushes; não contam como sucesso.
+- Lote 10A: branch feature/ai-sync-batch-10a; commits 02cbe49a, 62f91db0, 2333293c, d44615e3 e ajuste de workflow 464e4528. Status remoto implementado como contrato/ponte: snapshot validado, comando syncstatus, painel mobile Sincronização. Ainda falta o orquestrador real chamar PublishRemoteAiSyncStatus; painel fica em “aguardando” até conexão real. Não marcar como integração completa.
+- Lote 10B: branch feature/ai-sync-batch-10b; commits 9e3ea260, 94d8d00a, 914af22d, d5382437, c3e00b91 e workflow 80f77946. Atualiza Ajuda/tutorial, copia painel remoto e contrato do 10A para validação conjunta, corrige o verificador antigo que esperava o atalho IA geral e adiciona o gate tests/remote_sync_help_coverage.py à CI.
+- Novas execuções: #3209 / 48231976974 para 10A e #3210 / 48231983978 para 10B. Ambas estavam IN PROGRESS/QUEUED no snapshot; aguardar resultado terminal.
+- Não há teste remoto do usuário. O primeiro teste real no celular permanece pendente e é obrigatório antes de declarar a função pronta para uso.
+
+
+## Checkpoint CI e handoff para próxima conversa — 09/12/2026
+#3201 lote 05 SUCCESS; #3202 lote 06A SUCCESS. #3209 lote 10A FAILURE e #3210 lote 10B FAILURE devido a expectativa obsoleta em tests/ai_layout_parity.py (exige act('aiopen') no controle remoto). Os testes específicos remote_sync_help_coverage.py e help_coverage.py passaram em #3210. #3208 lote 09B FAILURE NETSDK1022 por Compile duplicado SingingAlignerBenchmarkGateTests.cs. #3206/#3207 ainda não tinham estado terminal confirmado; #3207 reportava falha em Test cue timeline no job build. #3203–#3205 cancelados.
+
+Correções seguintes: verificar estado terminal 3206/3207; atualizar teste legado para nova aba Sincronização sem restaurar atalho de IA geral; remover Compile duplicado; reexecutar 10A/10B/09B; depois ligar o produtor real do orquestrador ao PublishRemoteAiSyncStatus. Não declarar painel remoto funcional enquanto só houver contrato/ponte sem produtor real.
+
+A próxima sessão deve retomar sem reiniciar, consultando os runs e arquivos desta branch. Lotes seguintes: 06B referência vocal→instrumental; 07B scheduler incremental; 08A Ao Vivo; 08B Próxima/Pedidos; 08C IA geral separada; 09A corpus PT-BR gospel; 09B hardware i5/Xeon; 09C teste palco; 11A integração real do status remoto; 11B sessão/revisão/cancelamento; 11C tutorial estados/recuperação; 11D matriz de paridade. Em cada lote, atualizar Windows/controle remoto/Ajuda conforme aplicável, registrar testes e não usar CI como prova acústica.
+
+O usuário nunca testou o controle remoto: três tentativas anteriores do produto falharam antes de haver teste móvel. Sequência de aceite: Windows funcional primeiro, paridade remota em seguida, teste do usuário no celular por último. Não tocar main, não fazer merge, preservar layouts Original/Equipe, não alterar Android fora do escopo, manter score acústico 92/100 até evidência real.
+
+### Complemento de diagnóstico terminal — #3206 e #3207 (09/12/2026)
+Consulta posterior confirmou ambos como COMPLETED / FAILURE:
+- #3206 / 48231767442 / 07B / SHA b5aec9f01a6dec7bbb6d54f123fb9e047b62d2c8 — erro NETSDK1022: Compile duplicado SingingAlignerBenchmarkGateTests.cs em Lyravoxen.TimelineTests.csproj.
+- #3207 / 48231787808 / 09A / SHA cd73208e202e72e1db789dd29d256306930cbdd0 — mesmo erro NETSDK1022, mesmo arquivo duplicado.
+- Portanto, o mesmo defeito de projeto afeta 07B, 09A e 09B (#3206, #3207, #3208). Corrigir o csproj na base compartilhada de testes e portar a correção a cada branch isolada; remover apenas o Compile explícito redundante e conferir demais itens repetidos. Não classificar esses lotes como concluídos até CI nova SUCCESS.
+
+
+## 09/12/2026 — Pré-registro dos lotes 14A–14E (Equipe primeiro)
+
+> Protocolo obrigatório: ler e cumprir [AGENTS.md](../AGENTS.md) antes de qualquer alteração.
+
+### Evidência do checkpoint 13C
+- CI #3263 / run 48235308774, SHA `0fbe6d9339e82dba6fc7d84ea3f7681a02a09220`, branch `feature/ai-sync-batch-13c-current-session-guard`: `cloud-worker-tests SUCCESS` e `build SUCCESS`.
+- Artefatos Equipe publicados: Windows x64 ID 16251822332 (88,231,650 bytes); portable ID 16250619675 (88,228,929 bytes); installer ID 16252044596 (62,692,217 bytes).
+- O diff do SHA corrige a declaração de `isCurrentLocalAudio` antes da guarda de sessão. A CI confirma build/testes do pipeline, não sincronização acústica.
+
+### Baseline técnico inspecionado antes de implementar
+- `MainWindow.AiPreparationIntegration.cs` publica o feed de descoberta/preparação; o próprio código declara que esse feed não mede validação acústica final e mapeia Lyrics Ready para `awaiting_validation`.
+- `AiPreparationCoordinator` faz descoberta de letra/perfis e procura perfil local exato. Não é, por si, um alinhador acústico de canto.
+- `AutonomousAlignmentOrchestrator` está configurado como `ShadowOnly` por padrão e só executa adapters elegíveis e confiáveis; nesta inspeção não foi localizado adapter de produção registrado. Fakes de teste não contam como engine real.
+- `AutonomousAlignmentContracts.cs` já define bundle/candidato, hash de áudio/letra, identidade da gravação, idioma, duração, timeline, métricas com proveniência, calibração/holdout e gate de promoção. Isso é contrato/validação de evidência, não prova de que uma engine acústica real tenha produzido os dados.
+- `SyncProfileStore` mantém perfis isolados por composição/arranjo/revisão e exige correspondência exata para reutilização. Similaridade de arranjo permanece descoberta, não identidade.
+- Não foi localizado neste checkpoint um corpus de gravações autorizadas fornecido pelo usuário nem evidência de execução do alinhador em playback instrumental real.
+
+### Escopo registrado — lotes sequenciais
+
+**14A — Acoustic Evidence → Validation State (Equipe)**
+- Objetivo: ligar somente um `AlignmentEvidenceBundle` produzido por engine real, confiável e com proveniência verificável à autoridade de validação.
+- Gates: identidade exata do áudio-fonte e letra/revisão; hash SHA-256; idioma; duração; origem vocal; cobertura; timeline válida; métricas acústica/temporal/estrutural calibradas; atestado confiável e holdout pré-registrado.
+- Resultado sem gates: `awaiting_validation` ou `needs_review`; nunca `ready`, nunca projeção.
+- Não criar adapter fake, resultado sintético ou status de progresso artificial.
+
+**14B — Vocal Reference → Instrumental Playback Transfer (Equipe)**
+- Objetivo: mapear ocorrências/segmentos da referência vocal para o playback instrumental por subsequência e eventos musicais; recalibrar início/fim no relógio do playback.
+- Preservar refrões repetidos, ordem, seção, camada vocal, intro/interlúdio/outro e diferenças de duração.
+- Proibir copiar timestamps crus entre gravações. Sem correspondência inequívoca ou confiança calibrada, abster-se e pedir revisão.
+
+**14C — Layout/Theme Regression (Equipe, depois portagem seletiva)**
+- Testar Principal/Equipe e Dark/Light sem alterar geometria, posição de navegação, dimensões, logo, abas ou identidade azul/ciano.
+- Primeiro validar Equipe. Só então portar seletivamente os arquivos funcionais comuns para `feature/ai-sync-original-left`, preservando XAML/layout Original e criando CI independente.
+
+**14D — Hardware/Runtime Compatibility**
+- Validar perfis reais de CPU/arquitetura/RAM/armazenamento, incluindo Intel i5 e Xeon quando disponíveis, x86/x64/ARM conforme suportado e fallback sem AVX/AVX2.
+- Sem exigir instruções indisponíveis; medir CPU/RAM/tempo e garantir que o player não seja bloqueado.
+- Não declarar matriz real concluída apenas com detecção de capabilities ou fixtures.
+
+**14E — Authorized Recording Acceptance**
+- Executar alinhamento e transferência em gravações PT-BR gospel autorizadas, com playback instrumental e referência vocal correspondente; anotações independentes e adjudicação.
+- Medir cobertura, erro temporal, mediana, P95, máximo, drift, cedo/tarde, cues perdidos/duplicados e acerto de ocorrências/refrões.
+- Registrar hashes, proveniência/licença, equipamento, versão de engine/modelo, parâmetros e resultados. Sem áudio autorizado acessível, registrar bloqueio e não simular aprovação.
+
+### Proteções e ordem
+- Trabalhar exclusivamente na branch Equipe informada até validar o lote 14E; depois portagem seletiva para `feature/ai-sync-original-left`.
+- Não alterar `main`, não fazer merge, não alterar Android, não mexer nos layouts/XAML, player, projeção ativa, sync manual ou fallback sem escopo estrito e necessidade demonstrada.
+- Cada lote: pré-registro, diff mínimo, testes apropriados, leitura dos logs, CI terminal no SHA exato e atualização de retomada/memória. CI SUCCESS não é aceite acústico.
+- Não declarar porcentagem. Manter a referência histórica 92/100 apenas como score legado não revalidado; não apresentar como medição atual.
+- Dependência externa explícita: o usuário precisa disponibilizar/autorizar gravações de teste para 14E; nenhuma fonte de áudio/licença será presumida.
+
+### Situação no início do ciclo
+- 14A–14E: pré-registrados; nenhum deles declarado implementado/concluído por este registro.
+- Próxima ação: localizar e integrar o produtor de alinhamento acústico real já disponível no repositório/runtime. Se não existir, registrar a ausência como bloqueio técnico e não preencher a lacuna com adapter simulado.
+
+
+## 09/12/2026 — Auditoria do produtor real 14A–14E
+- Relatório: `docs/SYNC_BATCH_14A_PRODUCER_AUDIT_2026-12-09.md`.
+- CI #3263 logs foram lidos. Cloud e Windows SUCCESS; testes D1 usam WAV/stems sintéticos; N7 usa adapters de teste e permanece shadow-only; N6 usa provider falso e o log explicitamente diz que isso não comprova sincronismo real. N8.4a mantém concordância lexical separada de evidência acústica.
+- Avisos não bloqueantes da CI: CS8604 em LyricEngineShadowComparisonService.cs:62; CA2014 em WaveAudioMetadataReader.cs:49,62; depreciações Node/punycode; aviso Inno x64. Nenhum erro fatal no run.
+- WhisperX é invocado pelo caminho SaveAiSyncDraftProfileAsync com targetVideo.LocalPath e letra; saída lexical/timeline entra em NeedsReview. Não é a referência vocal separada para playback instrumental.
+- mVocalToolkit client e parser existem, mas parser é review-only; não foi encontrada chamada no fluxo auditado de SaveAiSyncDraftProfileAsync nem ligação ao orquestrador/status.
+- AutonomousAlignmentOrchestrator default ShadowOnly=true; não foi localizado adapter de produção registrado na integração inspecionada. VocalStemManifestValidator valida arquivos existentes, não executa separação. VocalAlignmentComparisonService compara timelines já geradas, não as cria nem transfere timestamps.
+- Decisão: 14A BLOQUEADO para promoção produtiva até existir adapter real + trust provider + evidência calibrada; 14B BLOQUEADO até existir mapa vocal→instrumental; 14C pendente de captura visual; 14D parcial (capability detection sem matriz física); 14E aguarda corpus autorizado e anotações.
+- Nenhuma engine, layout, player, projeção, sync manual/fallback, Android ou main foi alterado. Nenhum lote 14 foi declarado concluído.
+
+
+## Pré-registro 14A.1 — integridade do manifesto WhisperX (09/12/2026)
+
+**Intenção:** tornar verificáveis os hashes do worker local e do diretório de pesos antes de criar qualquer adapter de produção. Este sublote não promove sincronização, não cria trust provider de benchmark e não altera a rota WhisperX existente.
+
+**Baseline que deve permanecer:** preparação WhisperX opcional/offline; worker local recebe áudio + letra; perfil gerado continua NeedsReview; player, sincronismo manual, projeção e fallback permanecem inalterados. Manifestos antigos podem continuar sendo lidos pela rota experimental atual, mas não podem obter a nova atestação sem hashes completos.
+
+**Arquivos planejados:**
+- `tools/whisperx-aligner/verify_model.py`: incluir hash SHA-256 do script de worker no manifesto de verificação.
+- `tools/whisperx-aligner/prepare_whisperx_pt.ps1`: passar caminho do `align.py` para a verificação offline.
+- `src/Lyravoxen.Desktop/Services/WhisperXRuntimeAttestationValidator.cs` (novo): validar hash agregado, quantidade/bytes de pesos, hash do worker, modelo/idioma/device/offline e caminho exato.
+- `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj` e `Program.cs`: teste de integridade com diretório/script temporários e rejeição após alteração de arquivo.
+
+**Fora do escopo:** `MainWindow.xaml*`, `MainWindow.AiSyncProfiles.cs`, `MVocalToolkitClient`, player, Holyrics, remoto, layouts, controles, SyncProfileStore, cues, motor ativo, `main`, Android e branch Principal.
+
+**Compatibilidade:** método novo e opt-in; não endurecer o leitor de manifesto legado nesta subetapa, não invalidar configuração atual e não substituir WhisperX. A nova atestação só será aceita para manifesto produzido com hashes; ausência/hash divergente => não atestado.
+
+**Aceite:** teste de hash válido passa; alteração de peso/script, contagem/bytes divergentes, modelo/idioma/device/offline incorretos ou hash ausente falham fechados; build Windows e testes offline/linha do tempo passam; diff confirma zero mudança em layouts/fluxos atuais. Mesmo com CI verde, não declarar alinhamento acústico validado. 14A segue incompleto até adapter real, trust provider independente e benchmark calibrado.
+
+
+## 09/12/2026 — Fechamento CI #3265 / sublote 14A.1
+
+- Branch Equipe: `feature/ai-sync-batch-13c-current-session-guard`.
+- Commit funcional: `647cbb0e163e8be586416bfdf8908f587d4ef4fd` — `fix(sync): harden WhisperX manifest fingerprint edge cases`.
+- CI #3265 / run 48239365412: COMPLETED / SUCCESS; `cloud-worker-tests` SUCCESS; `build` SUCCESS. CI #3264 / run 48238595967 também SUCCESS.
+- Artefatos #3265 publicados e verificados: Windows x64 ID 16254092009, 88,235,500 bytes, SHA-256 `c73acadfeb75a9118e74fd2da8ee23fa8550f739c42e2fa71ada2dc4cf40c6a7`; Portable ID 16253907298, 88,233,452 bytes, SHA-256 `9f60950bfe893258261b8667632a314106dd634f1120f4de1692cb1a420d08f1`; Installer ID 16254107127, 62,706,073 bytes, SHA-256 `0774afdb181899b1218fd1082cab888e23c5514d85e2e23b09b126b8e7e72346`.
+- 14A.1 implementado: `WhisperXRuntimeAttestationValidator` valida modelo/idioma/device/offline, caminho exato, SHA-256 agregado dos pesos, quantidade/bytes, SHA-256 do `align.py`; rejeita pesos/worker alterados e diretório vazio. `verify_model.py` grava o hash do worker e o script PowerShell passa `--worker-script` no OfflineVerify. Testes C# e Python passam.
+- 14A.1 é integridade local do payload, NÃO assinatura independente, NÃO trust provider de produção, NÃO calibração e NÃO prova de sincronização acústica. O parser/alinhador real ainda não está ligado à autoridade de validação/projeção.
+- CI logs mantêm N6 bloqueado sem trust provider configurado; o teste com provider falso explicitamente não comprova sincronismo real. D1 usa WAV/stems sintéticos. N7 usa adapters de teste e permanece shadow-only. Nenhum áudio PT-BR autorizado foi alinhado nesta CI.
+- Avisos não bloqueantes: CS8604 em `LyricEngineShadowComparisonService.cs:62` e `ProjectionWindow.xaml.cs:113,120,146`; CS8602 em `MainWindow.AiSyncProfiles.cs:154` e `MainWindow.xaml.cs:1191,1521,1536,1544,1804,1839`; CS8629 em `MainWindow.LyricsEditor.cs:988`; CS4014 em `MainWindow.HolyricsWordSlides.cs:90,125` e `MainWindow.xaml.cs:2977,3274,4708`; CS8604 em `MainWindow.Requests.cs:387`; CA2014 em `WaveAudioMetadataReader.cs:49,62`; Node punycode/url.parse e Node 20 deprecation; Inno Architecture `x64` deprecation. Não foram corrigidos por estarem fora do escopo desta subetapa.
+- O diff funcional da subetapa toca somente validator WhisperX, scripts/manifesto e testes; nenhum XAML/layout, player, projeção, sync manual, fallback, Android ou main foi alterado.
+- Reclamações e aceite foram relidos em `docs/USER_ACCEPTANCE_FAILURE_REGISTER_2026-12-09.md` e issue #159. Os três ciclos anteriores de "pronto para teste real" não são aceites como validação. Commit de UI `8487aab` é ancestral do checkpoint #3263; não reiniciar nem descartar o trabalho visual anterior.
+- Próxima ação: 14A.2 — implementar trust provider independente com licença/hash/revisão de código e pesos e benchmark/holdout calibrado; somente então registrar adapter de produção. 14B precisa extrator musical de alta resolução e mapa temporal de subsequência vocal→instrumental. 14C requer captura visual/manual; 14D matriz física; 14E aguarda gravações autorizadas e anotações independentes.
+- Não declarar percentual. Score histórico 92/100 continua legado não revalidado. Não usar CI/build como aceite musical.

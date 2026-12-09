@@ -754,3 +754,12 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Pesquisa pública inicial no issue e registro: Essentia cover identification, lrc_fix, turbo-lyrics e lyric-align. Não aprovados antes de licença, integração e benchmark PT-BR. Nenhuma busca dark web foi feita.
 - CI #3169 / 48216938947: cloud-worker-tests SUCCESS e build SUCCESS; teste manual da janela Pedidos ainda pendente. Commits 0aecf94fef674b19b0687bd996bf21885e0c9d4c e 692f15d079efaa6ef8774f66a2e40a330d4aea42.
 - Score acústico permanece 92/100. Nenhum teste físico foi declarado concluído.
+
+
+## 09/12/2026 — Portagem seletiva 14A.1 após validação Equipe
+
+- A branch Equipe `feature/ai-sync-batch-13c-current-session-guard` foi validada na CI #3265 / run 48239365412, SHA `647cbb0e163e8be586416bfdf8908f587d4ef4fd`: Cloud SUCCESS, Windows build SUCCESS, três artefatos publicados e verificados.
+- Portagem seletiva apenas do sublote 14A.1 (integridade local do manifesto WhisperX: hash dos pesos, contagem/bytes e hash do worker `align.py`, rejeição de alterações e diretório vazio). Não é trust provider independente nem sincronismo acústico validado.
+- Sem merge/cherry-pick global: portar somente arquivos de serviço, script, manifesto e testes; preservar XAML, layout Principal à esquerda, navegação, dimensões, logo, player, projeção, sync manual e fallback.
+- 14A.1 continua parcial; 14A depende de trust provider/benchmark; 14B depende do mapa de alta resolução vocal→instrumental; 14C regressão visual real; 14D matriz física; 14E gravações autorizadas.
+- Issue #159 e `docs/USER_ACCEPTANCE_FAILURE_REGISTER_2026-12-09.md` são a fonte das reclamações/promessas anteriores. CI/build não é aceite musical. Nenhuma porcentagem é declarada.

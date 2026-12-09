@@ -80,3 +80,8 @@ Essas branches preservam os respectivos XAMLs de referência. Antes de qualquer 
 6. Remover painel/arquivos antigos apenas após análise de referências e dependências. A remoção da UI obsoleta não pode apagar serviços/modelos úteis.
 7. Dependências, preparação e inicialização devem ser incorporadas ao instalador/aplicativo. O usuário não deve depender de PowerShell ou configuração manual.
 8. Registrar esta regra nos documentos RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md e obedecê-la em todas as conversas/commits futuros.
+
+
+## Portagem seletiva IA 14A.1 — 09/12/2026
+
+A portagem da verificação WhisperX para `feature/ai-sync-original-left` não altera layout Principal, XAML, navegação ou controles. Não portar arquivos visuais da Equipe. Validar esta branch com CI própria após a portagem; nenhuma aprovação de sincronismo acústico é inferida.

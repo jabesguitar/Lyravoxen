@@ -77,3 +77,8 @@ Esta seção evita tratar os problemas de 09/12 como eventos isolados. São defe
 - Próxima Música: preparar faixa seguinte sem interromper a atual, prévia/confirmar letra, avançar automaticamente conforme configuração.
 - Preservar duas variantes Windows: Equipe com rail/botões à direita e Original/Principal com botões à esquerda. Não misturar projetos ArteMica ou quizzes.
 - Requisitos de compatibilidade: Windows 10/11, CPU Intel i5 e Xeon, baseline sem GPU e sem instruções x86 não suportadas; não sacrificar CPU mais antiga por uma engine GPU-only.
+
+
+## 09/12/2026 — Portagem seletiva de integridade, sem aceite musical
+
+A CI #3265 Equipe passou e a subetapa 14A.1 foi portada seletivamente para a branch Original. A portagem apenas verifica integridade local de manifesto/worker/pesos. As reclamações de sincronização real continuam abertas até executar gravações autorizadas e transferir referência vocal para playback instrumental. Não interpretar o build como quarta tentativa funcional aprovada.

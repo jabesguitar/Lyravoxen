@@ -117,3 +117,8 @@ Ajuste do provisionamento FFmpeg: usar o pacote WinGet Gyan.FFmpeg (sem --scope 
 O Run #2332 / `47728745464` compilou e publicou com sucesso o instalador Windows x64 (`16021320963`), o build x64 (`16020557142`) e o portable ZIP (`16020267588`). O workflow verificou explicitamente a presença dos assets `align.py`, `prepare_whisperx_pt.ps1` e `verify_model.py` no pacote. A preparação do WhisperX/modelo não é parte do build e deve ser feita uma vez no PC de teste; requer internet para instalação/cache inicial e espaço livre de vários GB. Depois execute `-OfflineVerify -HashModelFiles`; somente então o runner aceita o manifesto offline.
 
 A compilação CI não executa alinhamento de canto nem valida precisão acústica. O motor permanece experimental/opt-in e os resultados permanecem NeedsReview.
+
+
+## Portagem 14A.1 para layout Principal — 09/12/2026
+
+A verificação local de integridade do manifesto WhisperX foi portada seletivamente após CI #3265 Equipe SUCCESS. A nova classe valida hash do worker e pesos, contagem e bytes; isso não é assinatura/trust provider nem aprovação acústica. A rota existente e o layout Principal permanecem sem mudança.
