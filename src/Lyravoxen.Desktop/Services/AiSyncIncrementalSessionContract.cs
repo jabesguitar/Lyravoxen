@@ -18,13 +18,34 @@ public static class AiSyncIncrementalSessionContract
         Failed
     }
 
+    /// <summary>
+    /// Correlation identifiers for one independently sourced vocal/playback candidate pair.
+    /// CancellationGenerationId identifies the runtime cancellation generation; the actual
+    /// CancellationToken remains an in-process runtime value and is never persisted here.
+    /// </summary>
+    public sealed record SourceBinding(
+        string VocalSourceId,
+        string PlaybackSourceId,
+        string TrackIdentity,
+        string LyricRevisionId,
+        string CancellationGenerationId,
+        string VocalSequenceProvenanceId,
+        string PlaybackSequenceProvenanceId);
+
     public sealed record Session(
         string SessionId,
         string PlaybackId,
         int Revision,
         State CurrentState,
         long CompletedWorkUnits,
-        long TotalWorkUnits);
+        long TotalWorkUnits)
+    {
+        /// <summary>
+        /// Optional for legacy v1 callers. New source-paired candidate flows must use
+        /// ValidateBoundSession/CanPublishBoundCandidate before accepting a result.
+        /// </summary>
+        public SourceBinding? Binding { get; init; }
+    }
 
     public sealed record Validation(bool IsValid, string ReasonCode);
 
@@ -42,6 +63,67 @@ public static class AiSyncIncrementalSessionContract
             (session.TotalWorkUnits == 0 || session.CompletedWorkUnits != session.TotalWorkUnits))
             return Invalid("ready_requires_completed_work");
         return new Validation(true, "session_valid");
+    }
+
+    /// <summary>
+    /// Validates the complete source/track/lyrics/cancellation/sequence binding.
+    /// Legacy sessions remain valid under Validate, but cannot pass this stricter gate.
+    /// </summary>
+    public static Validation ValidateBoundSession(Session? session)
+    {
+        var sessionValidation = Validate(session);
+        if (!sessionValidation.IsValid) return sessionValidation;
+
+        var binding = session!.Binding;
+        if (binding is null) return Invalid("session_source_binding_missing");
+        if (string.IsNullOrWhiteSpace(binding.VocalSourceId) ||
+            string.IsNullOrWhiteSpace(binding.PlaybackSourceId) ||
+            string.IsNullOrWhiteSpace(binding.TrackIdentity) ||
+            string.IsNullOrWhiteSpace(binding.LyricRevisionId) ||
+            string.IsNullOrWhiteSpace(binding.CancellationGenerationId) ||
+            string.IsNullOrWhiteSpace(binding.VocalSequenceProvenanceId) ||
+            string.IsNullOrWhiteSpace(binding.PlaybackSequenceProvenanceId))
+            return Invalid("session_source_binding_incomplete");
+        if (string.Equals(binding.VocalSourceId, binding.PlaybackSourceId, StringComparison.Ordinal))
+            return Invalid("session_sources_not_independent");
+        if (string.Equals(binding.VocalSequenceProvenanceId,
+                binding.PlaybackSequenceProvenanceId, StringComparison.Ordinal))
+            return Invalid("session_sequence_provenance_not_independent");
+        return new Validation(true, "session_source_binding_valid");
+    }
+
+    /// <summary>
+    /// Accepts a candidate result only when every source, track, lyric revision,
+    /// cancellation generation and sequence provenance matches the current session.
+    /// This method never grants projection permission.
+    /// </summary>
+    public static bool CanPublishBoundCandidate(
+        Session? session,
+        int resultRevision,
+        string? playbackId,
+        string? trackIdentity,
+        string? lyricRevisionId,
+        string? cancellationGenerationId,
+        string? vocalSourceId,
+        string? playbackSourceId,
+        string? vocalSequenceProvenanceId,
+        string? playbackSequenceProvenanceId,
+        bool blockValidated)
+    {
+        if (!ValidateBoundSession(session).IsValid || !blockValidated ||
+            session!.CurrentState is not (State.MappingPlayback or State.Ready) ||
+            resultRevision != session.Revision ||
+            !string.Equals(session.PlaybackId, playbackId, StringComparison.Ordinal))
+            return false;
+
+        var binding = session.Binding!;
+        return string.Equals(binding.TrackIdentity, trackIdentity, StringComparison.Ordinal) &&
+               string.Equals(binding.LyricRevisionId, lyricRevisionId, StringComparison.Ordinal) &&
+               string.Equals(binding.CancellationGenerationId, cancellationGenerationId, StringComparison.Ordinal) &&
+               string.Equals(binding.VocalSourceId, vocalSourceId, StringComparison.Ordinal) &&
+               string.Equals(binding.PlaybackSourceId, playbackSourceId, StringComparison.Ordinal) &&
+               string.Equals(binding.VocalSequenceProvenanceId, vocalSequenceProvenanceId, StringComparison.Ordinal) &&
+               string.Equals(binding.PlaybackSequenceProvenanceId, playbackSequenceProvenanceId, StringComparison.Ordinal);
     }
 
     public static double? ProgressPercent(Session? session)
