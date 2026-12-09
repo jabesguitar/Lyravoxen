@@ -8046,3 +8046,9 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Commits finais relevantes: `669aeea`, `0068aca`, `697ab0e`. Runs intermediários foram cancelados por commits posteriores; aguardar CI no SHA final, sem interpretar cancelamento como falha de teste.
 - 14J.6 ainda PENDENTE de CI terminal. Não iniciar 14J.7 até todos os gates do SHA final ficarem verdes. 14K.1 depende de 14J.7.
 - Limitação técnica registrada: verificações de metadados reduzem risco TOCTOU, mas não provam eliminação absoluta de corrida. Score permanece 92/100; não houve teste de canto real.
+
+
+## 09/12/2026 — 14J.6: falha de fixture corrigida e CI em andamento
+- Run #3390 falhou no Test cue timeline porque Fixture.WriteManifest regravava o campo model_directory alterado pelo teste negativo. Corrigido em commit `ccaf130ed003e52f76a201abbc6b43fb14595443` com TryAdd para defaults.
+- Run #3391 / 48419670769 está em andamento no SHA ccaf130; cloud-worker-tests ainda ativo. Aguardar cloud-worker-tests e build/Test cue timeline verdes antes de liberar 14J.7.
+- Não houve mudança de produção nesta correção; apenas harness de teste. Score 92/100 permanece inalterado; não é evidência de sincronismo acústico real.
