@@ -227,7 +227,7 @@ require("src/Lyravoxen.Desktop/MainWindow.Requests.cs",
 require("src/Lyravoxen.Desktop/Services/HardwareCapabilityService.cs",
         "RuntimeInformation.ProcessArchitecture", "Environment.ProcessorCount",
         "Avx.IsSupported", "Avx2.IsSupported",
-        "Compatibility básica — engines sem AVX",
+        "Compatibilidade básica — engines sem AVX",
         "PhysicalMemoryQuerySupported", "PhysicalMemoryFailureReason")
 # Tema escuro é padrão preservado; tema claro continua selecionável e persistido.
 require("src/Lyravoxen.Desktop/App.xaml.cs",
