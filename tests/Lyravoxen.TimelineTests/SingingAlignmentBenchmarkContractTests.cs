@@ -70,6 +70,12 @@ public static class SingingAlignmentBenchmarkContractTests
         Check(metrics.FalseNegativeRate == 1d / 3d &&
               metrics.FalsePositiveRate == 0d,
             "14C separa falsos negativos de falsos positivos");
+        var oneWordMetrics = SingingAlignmentBenchmarkContract.Evaluate(
+            new[] { new SingingAlignmentBenchmarkContract.GroundTruthWord("gloria", 1.0) },
+            candidate with { DurationSeconds = 3, Words = new[] { new SingingAlignmentBenchmarkContract.WordOnset("gloria", 1.1) } });
+        Check(oneWordMetrics.EndToEndDriftSeconds is null,
+            "14K.2 não declara deriva com apenas uma correspondência");
+
         var accentedTruth = new[] { new SingingAlignmentBenchmarkContract.GroundTruthWord("glória", 1.0) };
         var accentedCandidate = candidate with
         {
