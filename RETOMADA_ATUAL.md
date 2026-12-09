@@ -3614,3 +3614,15 @@ Consultar os novos runs disparados pelos commits listados acima; inspecionar log
 - #3212 (09B), #3213 (09A), #3214 (07B) seguem em andamento no último snapshot; aguardando validação Windows.
 - Importante: a página remota usa a aba Sincronização e consulta o snapshot do PC; não restaurar o atalho para a IA geral. Nenhum serviço de produção foi alterado nesta rodada.
 - Acompanhar #3216/#3217 e #3212–#3214 até estados terminais. Havendo nova falha, ler o log exato e corrigir somente a verificação que não corresponde à implementação. Não fazer commit adicional na mesma branch enquanto CI ativa sem antes conferir o efeito de cancel-in-progress.
+
+
+
+## 09/12/2026 — Validação adicional dos lotes 10A/10B (iter. #2/#3)
+
+- A revisão de código real confirmou que o HTML remoto usa botão `onclick="act('syncstatus')"`; `cmd(c,a,poll)` chama `api(c,a)` e trata a resposta quando `c==='syncstatus'`; a mensagem inicial real é `Aguardando integração do motor de sincronização desktop.`. Não existe função `refreshSyncStatus()` nem chamada literal `await cmd('syncstatus')`. Os testes devem validar a estrutura efetivamente implementada, não tokens presumidos.
+- 10A recebeu commits sucessivos de ajuste de teste: `199eba8d`, `e3d49a40`, `be19659b` e `5b405eee85dd30772e71000382f4391002e922f9`. A CI mais recente observada por SHA é #3220 / run `48233227328`, pendente/queued na consulta. Runs intermediários 3215 foram cancelados por push seguinte e não contam.
+- 10B recebeu commits `1abef7cd`, `a2a73fb8`, `63c0f308` e `c4320c093dac60c8ae86baf52d4aecd8947e71e6`. A primeira nova CI #3211 falhou pelo teste desajustado; run #3217 foi criado para SHA anterior e estava em andamento no último snapshot. O SHA final c4320c0 ainda não tinha run visível no endpoint consultado; confirmar dispatch/Actions antes de novo push.
+- O teste `aiopen` foi removido das expectativas do controle remoto em #10A/#10B; o handler desktop `MainWindow.Remote.cs` passa a ser validado pelo comando real `syncstatus`. A IA geral permanece separada no app, não deve reaparecer na página remota.
+- Os runs #3212 (09B), #3213 (09A), #3214 (07B) ainda estavam em andamento no último snapshot; consultar conclusão. Suas correções de csproj removeram somente a inclusão explícita duplicada do arquivo de teste.
+- Cuidado: workflow usa `concurrency.group: lyravoxen-${{ github.ref }}` com `cancel-in-progress: true`; múltiplos pushes na mesma branch cancelam o run anterior. Evitar empilhar commits durante uma CI ativa; consultar run antes de novo push.
+- Documentação cronológica complementar já registrada em MEMORIA_CONTINUA.md pelo commit `84e94735de5d9fb0ad37a79df35985daf16b8b70`; retomada recebeu checkpoint inicial `ea30152862478ef6070c80519e8d245784996a51` e complemento `4ca02ae579a223d12b3727866092e3815545c607`. Este registro é aditivo.
