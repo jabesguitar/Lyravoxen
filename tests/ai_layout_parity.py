@@ -187,8 +187,7 @@ for forbidden in ("private Window? _aiQuickPanel", "var panel = new Window", "ne
 require("src/Lyravoxen.Desktop/MainWindow.AiSyncProfiles.cs",
         "AlignmentScore", "Score CTC diagnóstico (não calibrado)", "sem score")
 require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
-        'case "aiopen":', "OpenAiQuickPanel_Click(this, new RoutedEventArgs())",
-        "return \"Assistente IA aberto dentro do layout atual do Lyravoxen no computador.\";", "layout atual do Lyravoxen")
+        'case "syncstatus": return BuildRemoteAiSyncStatusJson();')
 require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
         'id="p-ai"', 'id="remoteSyncState"',
         "Aguardando integração do motor de sincronização desktop.",
