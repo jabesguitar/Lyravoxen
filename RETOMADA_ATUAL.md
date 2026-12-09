@@ -4978,3 +4978,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Escopo: somente .github/workflows/windows-build.yml e documentação. Não alterar triggers, jobs, steps, paths-ignore, variantes, artefatos, build ou testes.
 - Teste: revisar diff; executar CI terminal após mudança; comprovar que push subsequente não cancela o run ativo. Nenhuma mudança em main.
 - Pode ser agrupado atomicamente com 14H.4 após CI #3373 terminal, sem cancelar essa execução.
+
+## 09/12/2026 — 14H.3 validado: CI #3373 SUCCESS
+- CI #3373 / run 48400644399, SHA 26571693ff41ad4dddc481324cccd113ae8742dc: COMPLETED/SUCCESS; cloud-worker-tests e build SUCCESS; Test cue timeline SUCCESS.
+- Artefatos Equipe: Windows x64 16333701616 (88,314,536 bytes); portable 16334051419 (88,309,289 bytes); installer 16333715709 (62,750,225 bytes).
+- Pipeline VocalInstrumentalCandidateMappingPipeline validado: session binding, source descriptors, extraction profile fingerprints, sequence provenance IDs por gravação+hash+perfil, EvidenceGate, occurrence associator e VocalPlaybackWordOnsetMapper. Teste confirma onsets playback candidate-only, sem scheduler/cues/projeção.
+- Limites: testes usam frames/map/alignment sintéticos. Não há engine real invocada nem áudio cantado autorizado; não comprova precisão musical PT-BR.
+- Próxima etapa 14H.4 (pré-registrada): adaptar onsets para WordCueDraftCandidate com EndSeconds=null e revisão humana obrigatória; não criar WordCue definitivo.
+- AUTO.1 (pré-registrado): workflow concurrency cancel-in-progress=false; preservar grupo por ref e serializar pushes após CI terminal. Implementar atomicamente com 14H.4 em um único commit/push.
