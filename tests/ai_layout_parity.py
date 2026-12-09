@@ -193,6 +193,10 @@ require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
         'AiPreparationStage.Ready => "awaiting_validation"',
         '"lyrics_ready_requires_validated_sync_profile"',
         "status.VideoId, status.JobKey, remoteStage, 0, 0, remoteCode, false")
+require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
+        '"ready", 100, 100, "validated_exact_source_video", true',
+        '"ready", 100, 100, "validated_exact_local_audio_profile", true',
+        "TryCreatePhraseCuesForSourceVideo", "TryCreatePhraseCues(")
 require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
         'id="p-ai"', 'id="remoteSyncState"',
         "Aguardando integração do motor de sincronização desktop.",
