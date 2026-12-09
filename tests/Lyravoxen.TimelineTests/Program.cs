@@ -4,6 +4,7 @@ using Lyravoxen.Services;
 ArrangementCandidateRankerTests.Run();
 SingingAlignmentBenchmarkContractTests.Run();
 VocalPlaybackWordOnsetMapperTests.Run();
+PlaybackChromaFrameSequenceFactoryTests.Run();
 AiSyncIncrementalSessionContractTests.Run();
 AiSyncCandidateStatusAdapterTests.Run();
 
