@@ -7443,3 +7443,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Proteções comuns: status de preparação de letras continua separado; não confundir lyrics-ready com sync-ready; Candidate/NeedsReview/Failed/Cancelled/Abstained nunca projetam; nenhuma publicação de cue, alteração de player/scheduler/Holyrics, mudança de engine/provider, layout ou modo offline.
 - Gate entre sublotes: CI completa do SHA exato antes de iniciar dependente, devido a `cancel-in-progress: true`. Não empilhar commits de código durante CI ativa; agrupar arquivos de cada lote num único commit/push.
 - Estado no início: 14G.0 pré-registrado documentalmente; 14G.1 aguardando implementação. 14G.2 e 14G.3 pré-planejados, não implementados.
+
+
+
+## 09/12/2026 — 14G.1 enviado; CI #3316 em andamento
+- Implementação enviada no commit `bed18dfe6d16338e8e6abeea204ac45a0db09a30` (mensagem: `feat(sync): add review-only incremental candidate adapter (14G.1)`).
+- Arquivos: `AiSyncCandidateStatusAdapter.cs`, `AiSyncCandidateStatusAdapterTests.cs`, `TimelineTests/Program.cs`, `TimelineTests.csproj`.
+- O adaptador exige SessionId, PlaybackId e Revision exatos; Ready incremental gera somente `candidate_review`, `IsCandidateForReview=true`, `CanProject=false`; estados pendentes/terminais não projetam; progresso não medido permanece null.
+- CI #3316 / run `48353211689`, SHA exato `bed18dfe6d16338e8e6abeea204ac45a0db09a30`: em andamento no último poll. Job `cloud-worker-tests` ativo no teste offline media; etapas anteriores de setup e continuity guard passaram. Ainda sem resultado final e sem build Windows iniciado.
+- Não iniciar 14G.2 antes do gate completo #3316. Se aprovado, 14G.2 amplia o snapshot remoto e o painel mobile de modo aditivo; se falhar, buscar logs, corrigir causa e gerar novo gate.
