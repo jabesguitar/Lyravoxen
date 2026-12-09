@@ -924,3 +924,7 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 ## 09/12/2026 — Correção 14G.2 enviada / CI #3318
 - Correção aplicada em commit `6f3e2d1cc4ff1e590c9a066c3ff2707b4c95d074`: `tests/ai_layout_parity.py` agora exige renderer `renderRemoteSyncStatus`, status candidate_review, revisão humana e projeção bloqueada, em vez de depender da implementação inline antiga. CI #3318 / run `48356268598` em andamento.
 - Auditoria de 14G.3: arquivos ativos inspecionados (`MainWindow.AiStudioWorkspace.cs`, `MainWindow.AiPreparationIntegration.cs`, `AiPreparationCoordinator.cs`, `AutonomousAlignmentOrchestrator.cs`). Nenhum produtor que instancia/atualiza `AiSyncIncrementalSessionContract.Session` foi encontrado; os usos do contrato são apenas suas validações e o adapter/testes. A integração 14G.3 permanece bloqueada até surgir produtor real; não simular sessão.
+
+
+## 09/12/2026 — Ajuste da assertion mobile 14G.2
+- CI #3318 / run `48356268598` passou pelo guard AI layout após a correção, mas falhou no mobile Playwright: 220 testes passaram e 1 assertion estática falhou porque exigia o literal `candidate_requires_human_review` dentro do HTML; esse código vem do snapshot C# e o renderer mobile exibe a descrição textual, sem hardcode de status. Correção mínima: validar no HTML `candidate_review` e `Candidato pronto para revisão humana`, mantendo os testes runtime que injetam status code, playback ID e CanProject=false.
