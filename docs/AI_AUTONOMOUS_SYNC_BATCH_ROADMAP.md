@@ -630,3 +630,13 @@ O usuário vai enviar apenas a última compilação/execução do GitHub Actions
 - #3160 / 48208429054 (Equipe, SHA de execução defa721) cloud SUCCESS; build Windows em andamento. #3161 / 48208451736 (Principal, SHA 84f7077) cloud SUCCESS; build Windows em andamento. Consultar inventário após terminal SUCCESS e exigir três nomes por variante.
 - Bloqueios: N8.4 lock transitive Python/hashes e manifest confiável pendentes; N8.5 teste Qwen3-ASR cantado PT-BR depende de áudio autorizado; N10 holdout/provider real pendente; N8.6/N8.7 pesos/separador não aprovados. Score musical permanece 92/100.
 - Proteções: não tocar main, layouts/XAML, player, projeção, cues ativas, biblioteca, sync manual ou fallback. CI/fixtures não aumentam score.
+
+
+## 08/12/2026 — Resultado operacional das validações de release #3160/#3161
+
+- Equipe #3160 / run 48208429054 / SHA funcional de workflow defa721235c65c1ae3a64e4e9f64f4509e1e2bf5: cloud-worker-tests COMPLETED/SUCCESS; build passou setup variante, testes offline Windows, inferência Qwen3 Chat offline, Restore, toolchain e build Rust, dotnet build/publish, asset integrity, native bundle, uBlock Edge, cue timeline, ZIP portable, upload Windows e upload portable. Última observação: Build Windows installer em andamento.
+- Principal #3161 / run 48208451736 / SHA 84f707730d5a0f7fe551da9efcc48f3d17e87c47: cloud-worker-tests COMPLETED/SUCCESS; build passou setup variante, testes offline Windows, inferência Qwen3 Chat offline, Restore, toolchain/build Rust, dotnet publish, asset integrity, native bundle, uBlock Edge, cue timeline, ZIP portable, upload Windows e upload portable. Última observação: Build Windows installer em andamento.
+- Os runs continuam IN_PROGRESS até a última leitura; instaladores e verificador final de três artefatos ainda não estavam concluídos. Não marcar release final aprovado até resultado terminal e inventário confirmar 3 artefatos de cada branch.
+- Os commits funcionais / workflow permanecem: Equipe defa721; Principal 84f7077. HEAD documental Equipe f800325 não alterou código e não substituiu o SHA usado pelo run #3160.
+- Próxima ação: aguardar término de Inno Setup/upload/verificador; conferir artifact names, IDs, SHA/digest e tamanhos. Corrigir sem cancelar outra branch.
+- N8.4 continua pendente: requirements-bootstrap não é lock transitive hash e modelo requer trust manifest completo. N8.5 smoke ASR cantado PT-BR real está condicionado a áudio autorizado. N9.3 ainda precisa testes WER/CER de substituição/omissão/inserção e separar ausência de dado de zero. N10 holdout/provider real pendente. N8.6/N8.7 permanecem bloqueados por licença dos pesos/separador. Score acústico 92/100 permanece.

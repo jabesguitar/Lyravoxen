@@ -3269,3 +3269,7 @@ HEAD da branch: `defa721235c65c1ae3a64e4e9f64f4509e1e2bf5`. Os runs #3160/#3161 
 
 ## Ponto ativo de retomada — 08/12/2026
 Branch `feature/ai-sync-equipe-right`, HEAD documental `cf8a2556938b05a86310ab28eaeb651ca4da4908`. #3160 cloud SUCCESS e build Windows em andamento (executado SHA defa721). #3161 cloud SUCCESS e build Windows em andamento (SHA 84f7077). Próximo: aguardar ambos, confirmar 3 artefatos por variante, continuar N8.4/N8.5/N9.3/N10 conforme gates.
+
+
+## Estado CI — 08/12/2026
+Run #3160 (48208429054) ainda em andamento; cloud SUCCESS e Windows atingiu compilação do instalador após uploads x64/portable. Aguardar verificador final e inventário de três artefatos.
