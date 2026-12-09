@@ -1741,6 +1741,20 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
     Assert(skipped.EligibleEngineCount == 0 &&
            skipped.Results.Single().ReasonCode == "license_unknown",
         "N7 exclui engine com licença de pesos desconhecida sem executá-la");
+    Assert(!Directory.Exists(Path.Combine(root, "orchestrator-staging-empty")),
+        "U3b não cria staging quando nenhuma engine é elegível");
+
+    var blockedForStorage = false;
+    try
+    {
+        await orchestrator.RunAsync("recording-1", audioPath, lyrics, "pt-BR", 2.0, "\0");
+    }
+    catch (IOException ex) when (ex.Message.StartsWith("staging_volume_unavailable:", StringComparison.Ordinal))
+    {
+        blockedForStorage = true;
+    }
+    Assert(blockedForStorage,
+        "U3b bloqueia staging antes de criar pasta quando a consulta de volume falha");
 }
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
