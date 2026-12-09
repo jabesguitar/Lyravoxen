@@ -414,3 +414,9 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - O commit só corrigiu o nome do fixture repetido (`repeatedChorusMap`). O primeiro teste subsequente revelou um problema separado: `introAndOutroDifferent` forma uma transição entre identidades musicais sem gaps positivos coerentes em vocal e playback. O validador atual deve ser preservado; ajustar fixture, não afrouxar validação.
 - Próxima execução: alterar exclusivamente `tests/Lyravoxen.TimelineTests/Program.cs`; registrar lacunas explícitas entre ocorrências em ambos os eixos, manter negative test para transição sem gap; executar timeline tests + CI completa.
 - Não declarar 14B.1, sincronismo vocal->instrumental ou lote 13C completo com base nesta correção. O aceite acústico continua dependente de corpus licenciado, playback instrumental real, mediana/P95/máximo/drift, holdout independente e teste físico.
+
+
+## CI #3284 — fixture intro/chorus 14B.1 (09/12/2026)
+- Commit `baef71412102d8fc173dcc07c0b482ab9d4fffab`: somente `tests/Lyravoxen.TimelineTests/Program.cs`; o segmento vocal de entrada do chorus foi deslocado de 38s para 40s para criar separação estrita após a seção anterior não mapeada. O validador de produção não foi alterado.
+- Run #3284 / `48311800931`, branch `feature/ai-sync-batch-13c-current-session-guard`, iniciou em 09/12/2026 e estava IN_PROGRESS na consulta. Aguardar resultado terminal e ler logs; não contabilizar como verde.
+- Avanço de lote depende de CI verde e inspeção de artefatos; sincronismo musical real depende ainda de teste acústico independente em playback instrumental.
