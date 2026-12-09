@@ -6010,3 +6010,10 @@ N7.1 cria o serviço isolado AutonomousAlignmentOrchestrator, adapters injetados
 - U3b planejado para adicionar snapshot de RAM física disponível/total por provider Windows suportado, com estado desconhecido seguro fora do Windows/falha de consulta; manter métricas GC separadas. Integrar snapshot U2b ao staging antes de criar diretório e bloquear apenas volume indisponível/sem espaço livre, sem threshold estimado de espaço por engine.
 - Arquivos planejados U3b: HardwareCapabilityService.cs, AutonomousAlignmentOrchestrator.cs, OfflineTests/Program.cs e docs de continuidade; preservar construtor posicional, não mudar scheduler para valores por modelo ainda, não tocar UI/layout/player/cues/trust gate.
 - Testes: provider Windows no runner, estado unknown em plataforma não suportada/falha simulada, volume ausente/sem espaço e staging que não deve ser criado em falha. Testes de memória não substituem benchmark de engine. Score musical permanece 92/100.
+
+
+## U3b — correção pontual do static checker pré-registrada (09/12/2026)
+- Equipe run #3099 / 48192911804 / SHA d4f7b354faf5af8c936e65a670943469af72144a: cloud-worker-tests falhou no step C# static checks; teste offline e Help coverage passaram; build Windows foi skipped.
+- Log exato: tests/csharp_lint.py classificou os atributos padrão .NET `[MarshalAs(...)]` e `[StructLayout(...)]` em HardwareCapabilityService.cs como chamadas sem definição. Não foi reportado erro de compilação C# nem falha funcional no teste offline.
+- Correção planejada: acrescentar somente `MarshalAs` e `StructLayout` ao conjunto restrito de atributos/keywords conhecidos do linter; manter as verificações restantes inalteradas. Depois repetir CI Equipe; não portar U3b para Principal até sucesso terminal.
+- Arquivo adicional previsto: tests/csharp_lint.py. Não alterar o comportamento do provider, scheduler ou trust gate nesta correção.
