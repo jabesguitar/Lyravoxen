@@ -190,7 +190,9 @@ require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
         'case "aiopen":', "OpenAiQuickPanel_Click(this, new RoutedEventArgs())",
         "return \"Assistente IA aberto dentro do layout atual do Lyravoxen no computador.\";", "layout atual do Lyravoxen")
 require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
-        'id="p-ai"', "act('aiopen')")
+        'id="p-ai"', 'id="remoteSyncState"', "act('syncstatus')",
+        "function refreshRemoteSyncStatus()", "function renderRemoteSyncStatus(s)",
+        "candidate_review", "Candidato pronto para revisão humana", "projeção bloqueada")
 
 require("src/Lyravoxen.Desktop/Services/RemoteAiSyncStatusContract.cs",
         "candidate_review", "candidate_requires_human_review", "CanProject");
