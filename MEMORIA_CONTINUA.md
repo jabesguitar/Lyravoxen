@@ -7974,3 +7974,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Escopo permitido: somente SingingAlignmentBenchmarkContractTests.cs e documentação de continuidade. O Program.cs já registra essa suíte. Não alterar adapters, engines, workers, modelos, runtime, UI, player, scheduler, cues ou projeção.
 - Critério: Test cue timeline na CI Windows, junto com cloud-worker-tests e build. Resultado SUCCESS valida apenas os contratos e fixtures sintéticas; não comprova execução real de engine nem precisão acústica.
 - 14J.1 + 14J.2 enviados em commit atômico único. Aguardar CI terminal antes de novo push de código.
+
+
+## 09/12/2026 — 14J.3 enviado: integridade do manifesto Qwen3-ASR
+- Gate anterior: CI #3379 / run 48407735297, SHA 0ad8fd5cb52b1af313decbd53812a546bc6f49d0, COMPLETED/SUCCESS; jobs cloud-worker-tests e build SUCCESS.
+- Escopo 14J.3: ampliar somente tests/test_qwen3_asr_worker.py e os dois registros de continuidade. Nenhuma alteração no worker de produção, modelo, runtime, engine, player, scheduler, cues, projeção ou UI.
+- Cobertura adicionada: manifesto válido com conjunto exato de arquivos; SHA do manifesto inválido; hash esperado malformado; revisão não fixada; arquivo do modelo adulterado; arquivo extra; arquivo obrigatório ausente do manifesto; entrada duplicada; licença não verificada; política de rede/runtime divergente; traversal de caminho; e verificação de que o bootstrap não se apresenta como lock completo.
+- As fixtures usam arquivos locais sintéticos e hashes calculados durante o teste. SUCCESS valida o contrato de integridade do worker, não a qualidade da transcrição nem alinhamento acústico real.
+- Gate obrigatório: cloud-worker-tests, build Windows e Test cue timeline na CI do novo SHA. Aguardar conclusão terminal antes de outro push.
