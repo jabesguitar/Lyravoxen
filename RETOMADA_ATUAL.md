@@ -3562,3 +3562,10 @@ O usuário pretende abrir uma nova conversa, enviar a última compilação e dor
 
 ### Restrições e critérios inalterados
 Não tocar `main`, não fazer merge, não alterar Android/APK nem layouts Original/Equipe fora do escopo autorizado. Preservar Original (botões à esquerda) e Equipe (à direita), trabalhar Equipe primeiro. Não reescrever layout aprovado, player, projeção ativa, sync manual ou fallback sem lote explícito e regressão. Score acústico permanece 92/100 até evidência real mensurada; não inventar percentuais. Não usar Dark Web, vazamentos, bypass de DRM/autenticação; pesquisar fontes públicas e legais. Playback instrumental deve continuar sem vocal, identificando a composição e alinhando referência vocal autorizada para mapear tempos ao instrumental. PT-BR gospel primeiro, arquitetura internacional. O orquestrador único libera cues validados; agentes não escrevem diretamente na projeção. Abster em baixa confiança; nunca projetar NeedsReview/Failed/Cancelled.
+
+
+### Complemento de diagnóstico terminal — #3206 e #3207 (09/12/2026)
+Consulta posterior confirmou ambos como COMPLETED / FAILURE:
+- #3206 / 48231767442 / 07B / SHA b5aec9f01a6dec7bbb6d54f123fb9e047b62d2c8 — erro NETSDK1022: Compile duplicado SingingAlignerBenchmarkGateTests.cs em Lyravoxen.TimelineTests.csproj.
+- #3207 / 48231787808 / 09A / SHA cd73208e202e72e1db789dd29d256306930cbdd0 — mesmo erro NETSDK1022, mesmo arquivo duplicado.
+- Portanto, o mesmo defeito de projeto afeta 07B, 09A e 09B (#3206, #3207, #3208). Corrigir o csproj na base compartilhada de testes e portar a correção a cada branch isolada; remover apenas o Compile explícito redundante e conferir demais itens repetidos. Não classificar esses lotes como concluídos até CI nova SUCCESS.
