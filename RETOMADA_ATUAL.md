@@ -4121,3 +4121,10 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - Pesquisa pública de algoritmos: HPCP/chroma cross-similarity e alinhamento local (Smith-Waterman/DTW subsequência) são referências técnicas; Essentia foi descartada como dependência a adicionar por licença AGPLv3 e obrigações incompatíveis/por avaliar. Não adicionar biblioteca externa sem ficha de licença e aprovação.
 - Preservar: engines atuais, WhisperX/offline legado, sync manual, fallback, player, cues/projeção, UI/layout Principal/Equipe, Dark/Light e controle remoto. Não mexer em main, Android, ArteMica, quizzes ou serviços pagos. Dark Web não será usada; apenas fonte pública/licenciada.
 - Score acústico continua 92/100 como referência histórica não revalidada; nenhum percentual novo medido.
+
+## 09/12/2026 — CI #3289 terminal SUCCESS
+- Run 48315522471, SHA 1430d242f5413608e14602c2c4aead22e56cb50c. State terminal COMPLETED/SUCCESS.
+- cloud-worker-tests: 23/23 successful; Windows build: 32/32 successful.
+- `Test cue timeline` SUCCESS; published assets/payload verification SUCCESS; `Verify three published release artifacts` SUCCESS.
+- Artifacts: Windows x64 ID 16290814414 (88,243,475 bytes); portable ZIP ID 16290214633 (88,239,176 bytes); Windows installer ID 16292121517 (62,711,090 bytes). All non-expired.
+- 14B.1 is structurally validated only; musical matching/acoustic transfer still pending.
