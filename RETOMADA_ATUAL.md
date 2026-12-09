@@ -3472,3 +3472,13 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Relatório de pesquisa técnica: `docs/AI_SYNC_EXTERNAL_TECH_RESEARCH_2026-12-09.md`. Principais candidatos avaliados: w2v-BERT 2.0 Music Lyrics CTC + ONNX INT8 (alinhamento em mix vocal; sem validação PT-BR publicada), Turbo-Lyrics (modelo PT é speech-trained e exige stem vocal), Qwen3-ASR (PT e música, mas sem benchmark de canto PT-BR), Sylla (GPL-3 e sem PT), CoversBR (metadados/features sem áudio e CC BY-NC-SA). Pesos sem licença/proveniência foram excluídos.
 - Próxima ação: enviar o commit do Lote 04.1 à branch depois de #3182; executar CI #3183. Depois ampliar 04.1 para negativos difíceis e margem top-1/top-2, sem inventar threshold. Em seguida 04.2 subsequência/intro variável e caminho referência vocal→instrumental.
 - Score acústico permanece 92/100; CI verde não valida sincronismo musical. Nenhuma mudança em layout, player, manual sync ou fallback.
+
+
+## 09/12/2026 — Checkpoint #3183: Sync Intelligence e plano de lotes
+- Execução #3183 / run `48226625394` / commit `52c266762bf2979cfc5ce3305f0201610cd0c7c3`, branch `feature/ai-sync-equipe-right`: `cloud-worker-tests` e `build` COMPLETED/SUCCESS. Artefatos: x64 `16248630056`, portable `16248455810`, installer `16247238623`.
+- Documento mestre: `docs/SYNC_INTELLIGENCE_REQUIREMENTS_AND_LOTOS_2026-12-09.md`; contém requisitos, arquitetura proposta, estágios, critérios, restrições e próximos lotes.
+- Requisitos centrais confirmados: playback instrumental -> identificação de composição/cover -> localizar referência vocal apropriada e licenciada -> alinhamento vocal -> mapa referência/instrumental -> scheduler com lead medido. Progresso assíncrono permite play a qualquer percentual e continuar depois sem interromper. Resultados só são liberados por estágio após validação.
+- Antigo botão IA da aba Ao Vivo vira indicador de sincronismo, nunca abre IA geral. IA geral é separada: manter chat/imagem/vídeo; remover pesquisa musical.
+- Pré-análise também em Próxima Música e Pedidos; corrigir janela Pedidos trêmula. Priorizar PT-BR/gospel e internacionalização.
+- Sequência: 04.1b, 04.2, 05, 06A, 06B, 07B, 08A, 08B, 08C, 09A, 09B, 09C. Detalhes e gates no documento mestre.
+- Não mexer em main, Android, XAML/layout, Player, sync manual/fallback nem alterar score. Score acústico segue 92/100; CI não é prova acústica.
