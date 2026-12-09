@@ -123,3 +123,13 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - Lote 10B: branch feature/ai-sync-batch-10b; commits 9e3ea260, 94d8d00a, 914af22d, d5382437, c3e00b91 e workflow 80f77946. Atualiza Ajuda/tutorial, copia painel remoto e contrato do 10A para validação conjunta, corrige o verificador antigo que esperava o atalho IA geral e adiciona o gate tests/remote_sync_help_coverage.py à CI.
 - Novas execuções: #3209 / 48231976974 para 10A e #3210 / 48231983978 para 10B. Ambas estavam IN PROGRESS/QUEUED no snapshot; aguardar resultado terminal.
 - Não há teste remoto do usuário. O primeiro teste real no celular permanece pendente e é obrigatório antes de declarar a função pronta para uso.
+
+
+## Checkpoint CI e handoff para próxima conversa — 09/12/2026
+#3201 lote 05 SUCCESS; #3202 lote 06A SUCCESS. #3209 lote 10A FAILURE e #3210 lote 10B FAILURE devido a expectativa obsoleta em tests/ai_layout_parity.py (exige act('aiopen') no controle remoto). Os testes específicos remote_sync_help_coverage.py e help_coverage.py passaram em #3210. #3208 lote 09B FAILURE NETSDK1022 por Compile duplicado SingingAlignerBenchmarkGateTests.cs. #3206/#3207 ainda não tinham estado terminal confirmado; #3207 reportava falha em Test cue timeline no job build. #3203–#3205 cancelados.
+
+Correções seguintes: verificar estado terminal 3206/3207; atualizar teste legado para nova aba Sincronização sem restaurar atalho de IA geral; remover Compile duplicado; reexecutar 10A/10B/09B; depois ligar o produtor real do orquestrador ao PublishRemoteAiSyncStatus. Não declarar painel remoto funcional enquanto só houver contrato/ponte sem produtor real.
+
+A próxima sessão deve retomar sem reiniciar, consultando os runs e arquivos desta branch. Lotes seguintes: 06B referência vocal→instrumental; 07B scheduler incremental; 08A Ao Vivo; 08B Próxima/Pedidos; 08C IA geral separada; 09A corpus PT-BR gospel; 09B hardware i5/Xeon; 09C teste palco; 11A integração real do status remoto; 11B sessão/revisão/cancelamento; 11C tutorial estados/recuperação; 11D matriz de paridade. Em cada lote, atualizar Windows/controle remoto/Ajuda conforme aplicável, registrar testes e não usar CI como prova acústica.
+
+O usuário nunca testou o controle remoto: três tentativas anteriores do produto falharam antes de haver teste móvel. Sequência de aceite: Windows funcional primeiro, paridade remota em seguida, teste do usuário no celular por último. Não tocar main, não fazer merge, preservar layouts Original/Equipe, não alterar Android fora do escopo, manter score acústico 92/100 até evidência real.
