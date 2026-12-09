@@ -6,11 +6,15 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="NAudio" Version="2.2.1" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricCue.cs" Link="LyricCue.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/ProjectionScheduleContracts.cs" Link="ProjectionScheduleContracts.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ValidatedProjectionScheduler.cs" Link="ValidatedProjectionScheduler.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementFeatureComparer.cs" Link="ArrangementFeatureComparer.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementSubsequenceMatcher.cs" Link="ArrangementSubsequenceMatcher.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/TemporalChromaFeatureExtractor.cs" Link="TemporalChromaFeatureExtractor.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/RemoteAiSyncStatusContract.cs" Link="RemoteAiSyncStatusContract.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/HardwareCapabilityService.cs" Link="HardwareCapabilityService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementCandidateRanker.cs" Link="ArrangementCandidateRanker.cs" />

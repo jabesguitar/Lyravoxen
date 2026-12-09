@@ -1584,6 +1584,78 @@ var regressiveFrames = Enumerable.Range(0, 8)
 Check(ArrangementSubsequenceMatcher.Match(regressiveFrames, repeatedReference).ReasonCode == "reference_timestamps_invalid_or_not_strict",
     "14B.2 rejeita timestamps regressivos");
 
+
+var temporalMonoPath = CreateTestWaveFile(11025, 1, 5d,
+    (time, _) => (float)(0.55d * Math.Sin(2d * Math.PI * 220d * time)));
+var temporalStereoPath = CreateTestWaveFile(22050, 2, 5d,
+    (time, channel) => (float)(0.45d * Math.Sin(2d * Math.PI * (channel == 0 ? 220d : 330d) * time)));
+var temporalSilentTailPath = CreateTestWaveFile(11025, 1, 5d,
+    (time, _) => time < 3.8d
+        ? (float)(0.55d * Math.Sin(2d * Math.PI * 220d * time))
+        : 0f);
+try
+{
+    var temporalMono = TemporalChromaFeatureExtractor.Extract(temporalMonoPath);
+    Check(temporalMono.Success && temporalMono.Frames.Count > 8 &&
+          temporalMono.ReasonCode == "temporal_chroma_extracted",
+        "14B.2-G extrai frames cromáticos temporais de WAV mono");
+    Check(temporalMono.Frames.Zip(temporalMono.Frames.Skip(1),
+              (left, right) => right.TimeSeconds > left.TimeSeconds).All(value => value) &&
+          temporalMono.Frames.All(frame => frame.Values.Count == 12 &&
+              frame.Values.All(value => double.IsFinite(value) && value >= 0)),
+        "14B.2-G mantém timestamps estritamente crescentes e chroma finito");
+    Check(temporalMono.Frames[0].TimeSeconds >= 0 &&
+          temporalMono.Frames[^1].TimeSeconds < temporalMono.DurationSeconds,
+        "14B.2-G timestamp representa centro da janela dentro da duração do áudio");
+
+    var temporalMonoRepeat = TemporalChromaFeatureExtractor.Extract(temporalMonoPath);
+    Check(temporalMonoRepeat.Success &&
+          temporalMonoRepeat.Frames.Count == temporalMono.Frames.Count &&
+          temporalMonoRepeat.Frames.Zip(temporalMono.Frames,
+              (left, right) => left.TimeSeconds == right.TimeSeconds &&
+                  left.Values.SequenceEqual(right.Values)).All(value => value),
+        "14B.2-G extração é determinística para a mesma fonte");
+
+    var temporalStereo = TemporalChromaFeatureExtractor.Extract(temporalStereoPath);
+    Check(temporalStereo.Success && temporalStereo.SampleRate == 11025 &&
+          temporalStereo.Frames.Count > 8,
+        "14B.2-G faz downmix e reamostragem de WAV estéreo 22050 Hz");
+
+    var temporalSilentTail = TemporalChromaFeatureExtractor.Extract(temporalSilentTailPath);
+    Check(temporalSilentTail.Success &&
+          temporalSilentTail.Frames.Any(frame => frame.Values.All(value => value == 0)),
+        "14B.2-G preserva janelas sem energia como frames silenciosos");
+
+    var temporalLimited = TemporalChromaFeatureExtractor.Extract(
+        temporalMonoPath, new TemporalChromaFeatureExtractor.Options(MaximumFrames: 8));
+    Check(!temporalLimited.Success && temporalLimited.ReasonCode == "frame_limit_exceeded",
+        "14B.2-G interrompe extração ao atingir limite explícito de frames");
+
+    var temporalInvalidOptions = TemporalChromaFeatureExtractor.Extract(
+        temporalMonoPath, new TemporalChromaFeatureExtractor.Options(HopSize: 0));
+    Check(!temporalInvalidOptions.Success && temporalInvalidOptions.ReasonCode == "options_invalid",
+        "14B.2-G rejeita configuração inválida de janela/hop");
+
+    var temporalCancelled = false;
+    using (var temporalCancellation = new CancellationTokenSource())
+    {
+        temporalCancellation.Cancel();
+        try
+        {
+            TemporalChromaFeatureExtractor.Extract(
+                temporalMonoPath, cancellationToken: temporalCancellation.Token);
+        }
+        catch (OperationCanceledException) { temporalCancelled = true; }
+    }
+    Check(temporalCancelled, "14B.2-G respeita cancelamento antes e durante leitura");
+}
+finally
+{
+    File.Delete(temporalMonoPath);
+    File.Delete(temporalStereoPath);
+    File.Delete(temporalSilentTailPath);
+}
+
 var oversizedSubsequence = Enumerable.Range(0, ArrangementSubsequenceMatcher.MaxPlaybackFrames + 1)
     .Select(i => new ArrangementSubsequenceMatcher.ChromaFrame(i,
         Enumerable.Range(0, 12).Select(p => p == i % 12 ? 1d : 0d).ToArray()))
@@ -1647,6 +1719,44 @@ static string EncodeChromaFeatures(int seed, int pitchShift = 0, bool silence = 
         }
     }
     return "chroma-features-v1:" + Convert.ToBase64String(encoded);
+}
+
+
+static string CreateTestWaveFile(
+    int sampleRate,
+    int channels,
+    double durationSeconds,
+    Func<double, int, float> sampleFactory)
+{
+    var path = Path.Combine(Path.GetTempPath(), "lyravoxen-temporal-chroma-" +
+        Guid.NewGuid().ToString("N") + ".wav");
+    var sampleFrames = (int)Math.Round(sampleRate * durationSeconds);
+    var dataLength = checked(sampleFrames * channels * sizeof(short));
+    using var stream = File.Create(path);
+    using var writer = new BinaryWriter(stream);
+    writer.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+    writer.Write(36 + dataLength);
+    writer.Write(System.Text.Encoding.ASCII.GetBytes("WAVE"));
+    writer.Write(System.Text.Encoding.ASCII.GetBytes("fmt "));
+    writer.Write(16);
+    writer.Write((short)1);
+    writer.Write((short)channels);
+    writer.Write(sampleRate);
+    writer.Write(sampleRate * channels * sizeof(short));
+    writer.Write((short)(channels * sizeof(short)));
+    writer.Write((short)16);
+    writer.Write(System.Text.Encoding.ASCII.GetBytes("data"));
+    writer.Write(dataLength);
+    for (var frame = 0; frame < sampleFrames; frame++)
+    {
+        var time = frame / (double)sampleRate;
+        for (var channel = 0; channel < channels; channel++)
+        {
+            var sample = Math.Clamp(sampleFactory(time, channel), -1f, 1f);
+            writer.Write((short)Math.Round(sample * short.MaxValue));
+        }
+    }
+    return path;
 }
 
 Console.WriteLine("Todos os testes de timeline, projeção, navegação sem barreira, referências bíblicas, voz, toque, biblioteca offline e saúde do player passaram.");
