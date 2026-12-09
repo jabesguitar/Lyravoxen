@@ -6905,3 +6905,15 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - Testes determinísticos: validade monotônica, gaps explícitos, intro/outro diferentes, repetição de refrão por OccurrenceId, rejeição de regressão source/target, segmentos fora da duração, hashes inválidos, identidade misturada, cross-section/layer e bundle sem segmentos/âncoras. Fixtures provam só contratos/aritmética, não matching musical real.
 - Critério de aceite: diff mínimo; TimelineTests/CI Cloud e Windows build SUCCESS no SHA exato; confirmar zero alteração no fluxo ativo. 14B.1 é somente contrato, não implementação de extrator/matcher nem aceite musical.
 - Próxima etapa separada: 14B.2 auditar/licenciar modelo/engine e construir extrator de alta resolução em paralelo após o contrato. Permanecem 14E e validação real condicionados a gravações PT-BR autorizadas e anotações humanas.
+
+
+
+## 09/12/2026 — Correção de escopo 14A.3 e CI #3273
+- Revisão verificou que TryValidateAttestedOfflineManifest era apenas wrapper interno sem consumidor operacional, e os testes pretendidos de integração não estavam presentes na versão efetiva de Program.cs da branch. Para evitar API morta ou declarar compatibilidade não testada, o wrapper foi removido.
+- Commit de remoção: 2cce17db332a96914e458a36ca0726fa469beffd (WhisperXSetupService.cs). IsValidOfflineManifest e PrepareAsync continuam intactos. 14A.3 retorna a PENDENTE para integração ponta a ponta, com pré-registro próprio exigido antes de recomeçar.
+- A CI #3273 / run 48305478796 foi iniciada no SHA anterior 4b385b3bd1fa6586aae6180928c2ab21740de319; Cloud SUCCESS, inclusive offline tests e mobile remote page. Build Windows estava em teste transacional offline, ainda IN_PROGRESS no último check. O commit 2cce17d foi enviado durante a execução e portanto #3273 não valida o HEAD novo.
+- Aguardar estado terminal de #3273; se o push cancelar, tratar CANCELLED e criar uma nova CI para o HEAD final. Não assumir build/artefatos sem confirmação.
+- Estados corretos: 14A.1 integridade local de payload validada Equipe #3265 e Principal #3266; 14A.2 provider independente de produção BLOQUEADO por ausência de raiz confiável externa; 14A.3 integração completa PENDENTE; CI #3273 Cloud SUCCESS e build ainda sem conclusão no checkpoint.
+- Não alterar IsPrepared, PrepareAsync, manifesto legado, engines, NeedsReview, player, cues, projeção, manual sync, fallback, remoto, UI, layout, Android ou main.
+- Próxima ação após CI terminal: escolher entre (a) pré-registrar implementação completa 14A.3 com consumidor real e teste de migração, ou (b) priorizar 14B.1 (contratos de mapa vocal→instrumental) como pré-registrado em 6bd39f3d4c5c3844aae1e1658cd725aba11dfa20. Não reintroduzir wrapper sem integração.
+- Sem alteração de score acústico ou percentual. 92/100 segue valor histórico não revalidado.
