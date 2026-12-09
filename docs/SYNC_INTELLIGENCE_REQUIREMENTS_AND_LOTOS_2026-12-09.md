@@ -928,3 +928,7 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 
 ## 09/12/2026 — Ajuste da assertion mobile 14G.2
 - CI #3318 / run `48356268598` passou pelo guard AI layout após a correção, mas falhou no mobile Playwright: 220 testes passaram e 1 assertion estática falhou porque exigia o literal `candidate_requires_human_review` dentro do HTML; esse código vem do snapshot C# e o renderer mobile exibe a descrição textual, sem hardcode de status. Correção mínima: validar no HTML `candidate_review` e `Candidato pronto para revisão humana`, mantendo os testes runtime que injetam status code, playback ID e CanProject=false.
+
+
+## 09/12/2026 — Correção mobile enviada / CI #3319
+- Correção enviada em commit `3168013d9f5462a2e7192e46cc6f5878c75a2b4b`: assertion mobile agora valida `candidate_review` e texto `Candidato pronto para revisão humana`, enquanto o teste runtime continua injetando status code e metadados reais. CI #3319 / run `48356894551` enfileirada para SHA 3168013d.
