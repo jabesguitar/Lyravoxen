@@ -893,3 +893,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - O adaptador exige SessionId, PlaybackId e Revision exatos; Ready incremental gera somente `candidate_review`, `IsCandidateForReview=true`, `CanProject=false`; estados pendentes/terminais não projetam; progresso não medido permanece null.
 - CI #3316 / run `48353211689`, SHA exato `bed18dfe6d16338e8e6abeea204ac45a0db09a30`: em andamento no último poll. Job `cloud-worker-tests` ativo no teste offline media; etapas anteriores de setup e continuity guard passaram. Ainda sem resultado final e sem build Windows iniciado.
 - Não iniciar 14G.2 antes do gate completo #3316. Se aprovado, 14G.2 amplia o snapshot remoto e o painel mobile de modo aditivo; se falhar, buscar logs, corrigir causa e gerar novo gate.
+
+
+## 09/12/2026 — 14G.1 aprovado; pré-registro executável do 14G.2
+- CI #3316 / run `48353211689`, SHA de código `bed18dfe6d16338e8e6abeea204ac45a0db09a30`: COMPLETED / SUCCESS. Jobs `cloud-worker-tests` e `build` concluídos com sucesso; mobile remote, testes offline e build Windows passaram.
+- Artefatos Equipe: Windows x64 `16309446266`; portable ZIP `16309601182`; Installer `16309736223`. Tamanhos reportados: 88,291,617 bytes; 88,288,075 bytes; 62,737,688 bytes, respectivamente.
+- 14G.1 está aprovado pelo gate CI #3316. O HEAD atual da branch contém apenas atualizações documentais posteriores, sem código adicional entre o SHA testado e o checkpoint.
+- 14G.2 AUTORIZADO para implementação: estender aditivamente `RemoteAiSyncStatusSnapshot` com `IsCandidateForReview` e `PlaybackId` opcionais; permitir `candidate_review` apenas quando candidato explicitamente marcado, IDs de sessão/playback/revisão presentes, progresso 100/100 e `CanProject=false`, status code `candidate_requires_human_review`. Manter o contrato `ready` original estrito (100/100 + `CanProject=true`) e rejeitar todas as combinações inseguras.
+- Compatibilidade: JSON legado sem os novos campos continua válido; serialização inclui campos aditivos; nenhum candidato pode habilitar projeção. O cliente mobile apresenta candidato como aguardando revisão humana, sem alterar navegação ou estrutura do layout. Não reinterpretar `awaiting_validation` da preparação de letra como candidato.
+- Arquivos previstos: `RemoteAiSyncStatusContract.cs`, `RemoteAiSyncStatusContractTests.cs`, `RemoteControlServer.cs` (renderização mobile embutida), `tests/js/phone.test.mjs`, e runner de testes se necessário. Rodar gates cloud/mobile e Windows antes do 14G.3.
+- Regra de concorrência: manter somente um push de código por vez na branch atual devido a `cancel-in-progress: true`; documentação pode ser preparada em paralelo, mas o próximo lote de código só será enviado após gate completo.
+- 14G.3 permanece dependente de 14G.2 e de prova de produtor real de sessão incremental; se inexistente, registrar bloqueio sem criar sessão artificial.
