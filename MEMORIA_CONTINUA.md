@@ -7397,3 +7397,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - 14D preparado em staging: mapear onsets da letra vocal para tempo do playback via DTW e mapa occurrence-aware; verificar hashes/identidades/âncoras; abster fora da ocorrência; saída candidate-only sem cues.
 - 14F preparado em staging: contrato de sessão por revisão/faixa, estados de pipeline, progresso com total estável, playback não bloqueado pela conclusão e publicação somente de blocos validados da revisão atual; cancelamento invalida publicação.
 - Nenhum áudio real, modelo baixado, integração ativa no player ou benchmark PT-BR foi executado. Próximo passo depende da CI #3313; 14G permanece condicionado aos gates 14C–14F.
+
+
+## 09/12/2026 — Resultado final do 14C e preparação da próxima CI
+- CI #3313 / run 48348640533 / SHA dd4586523015628b554416fffb06d16e57a5b9fb terminou COMPLETED / SUCCESS. Cloud-worker-tests e build Windows SUCCESS; TimelineTests SUCCESS; Qwen3 offline smoke e asset verification SUCCESS; installer/portable/Windows x64 publicados.
+- Artefatos: Equipe Windows x64 ID 16308636262 (88,284,731 bytes); installer ID 16308556651 (62,731,736 bytes); portable ZIP ID 16308511444 (88,281,699 bytes).
+- 14C validado como contrato de benchmark e regressão estrutural. Nenhum modelo music-CTC foi baixado, nenhuma inferência real executada e nenhuma precisão acústica PT-BR foi medida.
+- 14D mapper preparado em staging: vocal word onsets interpolados para playback com path DTW e mapa occurrence-aware; identidade/hash/âncoras/ocorrência validados; abstenção fora do path; sem publicação ao scheduler.
+- 14F state contract preparado em staging: estados do pipeline, revisão, cancelamento, progresso por unidades concluídas com denominador estável, playback antecipado e publicação apenas de blocos validados para faixa/revisão atuais.
+- Próximo passo: promover o conjunto 14D+14F para a branch ativa em um único push após a CI #3313 verde; CI seguinte deve validar os dois contratos e o build. 14G permanece pendente dos gates e da integração seletiva Principal/Equipe.
