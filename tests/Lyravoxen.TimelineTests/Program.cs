@@ -1386,4 +1386,6 @@ static string EncodeChromaFeatures(int seed, int pitchShift = 0, bool silence = 
     return "chroma-features-v1:" + Convert.ToBase64String(encoded);
 }
 
+RemoteAiSyncStatusContractTests.Run();
+
 Console.WriteLine("Todos os testes de timeline, projeção, navegação sem barreira, referências bíblicas, voz, toque, biblioteca offline e saúde do player passaram.");
