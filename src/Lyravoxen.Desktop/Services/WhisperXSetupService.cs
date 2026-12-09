@@ -62,21 +62,6 @@ public static class WhisperXSetupService
         }
     }
 
-    /// <summary>
-    /// Opt-in validation for callers that explicitly require an attested WhisperX runtime.
-    /// Legacy IsValidOfflineManifest remains unchanged for existing installations and callers.
-    /// </summary>
-    internal static bool TryValidateAttestedOfflineManifest(
-        string manifestPath,
-        string modelDirectory,
-        string workerScriptPath,
-        out WhisperXRuntimeAttestation attestation,
-        out string failureCode)
-    {
-        return WhisperXRuntimeAttestationValidator.TryValidate(
-            manifestPath, modelDirectory, workerScriptPath, out attestation, out failureCode);
-    }
-
     internal static bool IsValidOfflineManifest(string manifestPath, string modelDirectory)
     {
         try
