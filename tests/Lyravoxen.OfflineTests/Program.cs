@@ -1695,6 +1695,45 @@ static void TestHardwareCapabilitySnapshot(string root)
     Assert(!invalid.VolumeReady && invalid.FailureReason?.StartsWith("storage_query_failed_", StringComparison.Ordinal) == true,
         "U2b converte caminho inválido em diagnóstico sem interromper o aplicativo");
 }
+static void TestShadowAlignmentRetryPolicy()
+{
+    var timeout = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.TimedOut,
+        "engine_timeout", 1, 2, TimeSpan.FromSeconds(30), false);
+    Assert(timeout.ShouldRetry && timeout.NextAttempt == 2 && timeout.Delay == TimeSpan.FromSeconds(1),
+        "N7.4 retries first transient timeout with deterministic bounded delay");
+
+    var second = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.Failed,
+        "engine_exception_IOException", 2, 2, TimeSpan.FromSeconds(30), false);
+    Assert(second.ShouldRetry && second.NextAttempt == 3 && second.Delay == TimeSpan.FromSeconds(2),
+        "N7.4 allows only the configured second bounded retry");
+
+    var exhausted = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.TimedOut,
+        "engine_timeout", 3, 2, TimeSpan.FromSeconds(30), false);
+    Assert(!exhausted.ShouldRetry && exhausted.Disposition == ShadowAlignmentRetryDisposition.StopAttemptsExhausted,
+        "N7.4 stops after maximum retries");
+
+    var cancelled = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.Cancelled,
+        "global_cancelled_or_budget_exhausted", 1, 2, TimeSpan.FromSeconds(30), false);
+    var requestedCancel = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.TimedOut,
+        "engine_timeout", 1, 2, TimeSpan.FromSeconds(30), true);
+    Assert(!cancelled.ShouldRetry && !requestedCancel.ShouldRetry,
+        "N7.4 never retries explicit cancellation");
+
+    var incompatible = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.Incompatible,
+        "model_not_installed", 1, 2, TimeSpan.FromSeconds(30), false);
+    var permanent = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.Failed,
+        "candidate_identity_mismatch", 1, 2, TimeSpan.FromSeconds(30), false);
+    Assert(!incompatible.ShouldRetry && !permanent.ShouldRetry,
+        "N7.4 never retries incompatibility or identity/provenance failures");
+
+    var noBudget = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.TimedOut,
+        "engine_timeout", 1, 2, TimeSpan.Zero, false);
+    var delayTooLong = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.TimedOut,
+        "engine_timeout", 1, 2, TimeSpan.FromMilliseconds(500), false);
+    Assert(!noBudget.ShouldRetry && !delayTooLong.ShouldRetry,
+        "N7.4 respects global budget before scheduling another attempt");
+}
+
 static async Task TestAlignmentShadowResultCache(string root)
 {
     var cacheRoot = Path.Combine(root, "ai-shadow-cache-isolated");
@@ -1820,6 +1859,7 @@ TestMVocalToolkitResultParser(root);
 TestVocalStemManifestValidator(root);
 await TestAutonomousAlignmentOrchestrator(root);
 await TestAlignmentShadowResultCache(root);
+TestShadowAlignmentRetryPolicy();
 var media = Path.Combine(root, "Media");
 try
 {
