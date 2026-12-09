@@ -1271,7 +1271,8 @@ Check(sectionBoundaryResult.Status == ProjectionScheduleStatus.NotDue &&
 var nextSectionReady = ValidatedProjectionScheduler.Plan(ScheduleRequest(
     position: 15.1, cues: sectionBoundaryCues));
 Check(nextSectionReady.Status == ProjectionScheduleStatus.ReadyToPrepare &&
-      nextSectionReady.Plan?.NextBlockStartSeconds == 16,
+      nextSectionReady.Plan?.NextBlockStartSeconds == 16 &&
+      nextSectionReady.Plan.NextBlockIndex == 0,
     "pré-projeção prepara o primeiro bloco da próxima seção sem misturar o verso");
 var chorusBlockResult = ValidatedProjectionScheduler.Plan(ScheduleRequest(
     position: 21.2, cues: sectionBoundaryCues));
@@ -1308,7 +1309,8 @@ var repeatedOccurrenceOnly = new[]
 var nextRepeatedOccurrence = ValidatedProjectionScheduler.Plan(ScheduleRequest(
     position: 29.1, cues: repeatedOccurrenceOnly));
 Check(nextRepeatedOccurrence.Status == ProjectionScheduleStatus.ReadyToPrepare &&
-      nextRepeatedOccurrence.Plan?.NextBlockStartSeconds == 30,
+      nextRepeatedOccurrence.Plan?.NextBlockStartSeconds == 30 &&
+      nextRepeatedOccurrence.Plan.NextBlockIndex == 0,
     "pré-projeção prepara uma nova ocorrência do refrão sem repetir a ocorrência anterior");
 
 var twentyScheduleCues = Enumerable.Range(0, 20)

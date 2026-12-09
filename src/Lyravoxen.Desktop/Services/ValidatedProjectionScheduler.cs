@@ -81,7 +81,8 @@ public static class ValidatedProjectionScheduler
             sectionEndIndex++;
 
         var currentBlockIndex = (currentLineIndex - sectionStartIndex) / request.LinesPerBlock;
-        var nextBlockStartIndex = sectionStartIndex + (currentBlockIndex + 1) * request.LinesPerBlock;
+        var nextBlockIndex = currentBlockIndex + 1;
+        var nextBlockStartIndex = sectionStartIndex + nextBlockIndex * request.LinesPerBlock;
         if (nextBlockStartIndex >= sectionEndIndex)
         {
             // The next section/occurrence starts a fresh block. Never merge its
@@ -89,6 +90,7 @@ public static class ValidatedProjectionScheduler
             if (sectionEndIndex >= lines.Count)
                 return Reject(ProjectionScheduleStatus.NoNextBlock, "no_next_block");
             nextBlockStartIndex = sectionEndIndex;
+            nextBlockIndex = 0;
         }
 
         var nextLine = lines[nextBlockStartIndex];
@@ -99,7 +101,7 @@ public static class ValidatedProjectionScheduler
 
         var plan = new ProjectionSchedulePlan(
             request.SessionId, request.VideoId, currentBlockIndex,
-            currentBlockIndex + 1, nextLine.Seconds, prepareAt,
+            nextBlockIndex, nextLine.Seconds, prepareAt,
             request.TargetLeadSeconds, nextLine.Seconds - request.PlaybackSeconds);
         return new ProjectionScheduleResult(
             ProjectionScheduleStatus.ReadyToPrepare, plan, "next_block_prepare_window_reached");

@@ -833,3 +833,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Pesquisa arquitetural: singhouse/singhouse, GiacoBot/AutoKaraoke, Ax-Easy/Ax-Easy-Lyricist-Sync-Desktop, osmanahmadxai/open-karaoke. Revisar separadamente licença de código, modelos/pesos, datasets, runtime e redistribuição. Não copiar componente AGPL/NC para pacote incompatível. Repositórios não são dependências aprovadas.
 - Limites: pesquisa e engenharia reversa apenas de interfaces/formats públicos e interoperabilidade lícita; sem Dark Web, vazamentos, bypass de DRM/autenticação ou materiais de procedência duvidosa.
 - Próximos passos: (1) concluir correção 07a por seção/ocorrência com linhas 1–10; (2) Lote 04.1: validar fingerprint existente para candidatos de cover e negativos difíceis; (3) Lote 04.2: matching subsequencial/intro variável com abstention; (4) Lote 05: resolver letra/referência vocal com origem/licença; (5) Lote 06: alinhamento de canto + stem automático licenciado; (6) Lote 07: buffer contínuo configurável e scheduler; (7) Lote 08 integração aditiva; (8) Lote 09 corpus e hardware. Não avançar integração de projeção antes da evidência.
+
+
+## Pesquisa técnica complementar (09/12/2026)
+- Ver relatório detalhado em docs/AI_SYNC_EXTERNAL_TECH_RESEARCH_2026-12-09.md.
+- Candidato prioritário de alinhamento em mix vocal: w2v-BERT 2.0 Music Lyrics CTC (MIT) com export ONNX INT8 CPU (cerca de 587 MB); treinamento não documentado, sem avaliação PT-BR específica e offsets de palavras não confiáveis. Ainda não aprovado para incorporação.
+- Turbo-Lyrics (MIT) tem caminho CPU e modelo CTC português Apache-2.0, mas requer stem vocal e o modelo português é treinado para fala, não especificamente canto.
+- Qwen3-ASR Apache-2.0 suporta português e música com canto, mas sem benchmark PT-BR cantado; ForcedAligner é de fala.
+- Sylla-600M é GPL-3.0, sem resultado PT-BR e com corpus de gravações comerciais não distribuído; apenas referência de pesquisa.
+- Essentia é AGPLv3 para uso não comercial e modelos CC BY-NC-SA; CoversBR oferece metadados/features, não áudio, sob CC BY-NC-SA. Não incluir esses componentes/dados na distribuição sem licenças compatíveis.

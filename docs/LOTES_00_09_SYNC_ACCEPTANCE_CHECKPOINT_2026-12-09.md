@@ -171,3 +171,12 @@ Continuar pelo Lote 04 apenas após registrar o pré-lote em `RETOMADA_ATUAL.md`
 - O usuário solicitou pesquisa ampla e engenharia reversa, mas não é necessário nem aceitável recorrer à Dark Web, vazamentos, bypass de proteção ou material sem proveniência. Restringir-se a fontes públicas e métodos lícitos.
 - Run #3180 / 48223658655: COMPLETED/SUCCESS; ambos jobs cloud-worker-tests e build Windows concluídos. Artefatos Equipe confirmados: portable 16247365831, x64 16246774292, installer 16246682315. CI não prova sincronismo acústico.
 - Próxima sequência: corrigir scheduler + testes de fronteira; CI; depois Lote 04.1 com suíte de identidade/cover e negativos difíceis, sem alterar player/layout/engine ativa. Score acústico permanece 92/100.
+
+
+## Pesquisa técnica complementar (09/12/2026)
+- Ver relatório detalhado em docs/AI_SYNC_EXTERNAL_TECH_RESEARCH_2026-12-09.md.
+- Candidato prioritário de alinhamento em mix vocal: w2v-BERT 2.0 Music Lyrics CTC (MIT) com export ONNX INT8 CPU (cerca de 587 MB); treinamento não documentado, sem avaliação PT-BR específica e offsets de palavras não confiáveis. Ainda não aprovado para incorporação.
+- Turbo-Lyrics (MIT) tem caminho CPU e modelo CTC português Apache-2.0, mas requer stem vocal e o modelo português é treinado para fala, não especificamente canto.
+- Qwen3-ASR Apache-2.0 suporta português e música com canto, mas sem benchmark PT-BR cantado; ForcedAligner é de fala.
+- Sylla-600M é GPL-3.0, sem resultado PT-BR e com corpus de gravações comerciais não distribuído; apenas referência de pesquisa.
+- Essentia é AGPLv3 para uso não comercial e modelos CC BY-NC-SA; CoversBR oferece metadados/features, não áudio, sob CC BY-NC-SA. Não incluir esses componentes/dados na distribuição sem licenças compatíveis.
