@@ -1,5 +1,7 @@
 using Lyravoxen;
 using System.Text.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Diagnostics;
 using System.Runtime.Intrinsics.X86;
 using System.Net;
@@ -1610,6 +1612,69 @@ var invalidScoreResult = WhisperXForcedAlignmentClient.ParseWorkerOutput(invalid
 Assert(invalidScoreResult.Words[0].AlignmentScore is null,
     "parser WhisperX descarta score bruto fora de 0..1 sem tratá-lo como confiança");
 
+var attestationRoot = Path.Combine(Path.GetTempPath(), "lyravoxen-whisperx-attestation-" + Guid.NewGuid().ToString("N"));
+var attestationModelDirectory = Path.Combine(attestationRoot, "model");
+var attestationWorkerPath = Path.Combine(attestationRoot, "align.py");
+var attestationManifestPath = Path.Combine(attestationRoot, "manifest.json");
+Directory.CreateDirectory(attestationModelDirectory);
+try
+{
+    var modelConfigPath = Path.Combine(attestationModelDirectory, "config.json");
+    var modelWeightsPath = Path.Combine(attestationModelDirectory, "weights.bin");
+    File.WriteAllText(modelConfigPath, "{\"model\":\"pt\"}");
+    File.WriteAllBytes(modelWeightsPath, Encoding.UTF8.GetBytes("authorized-model-fixture"));
+    File.WriteAllText(attestationWorkerPath, "worker-v1");
+
+    using var modelDigest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+    long modelTotalBytes = 0;
+    var modelFileCount = 0;
+    foreach (var modelFile in Directory.EnumerateFiles(attestationModelDirectory, "*", SearchOption.AllDirectories)
+                 .OrderBy(path => Path.GetRelativePath(attestationModelDirectory, path).Replace('\\', '/'), StringComparer.Ordinal))
+    {
+        var relative = Path.GetRelativePath(attestationModelDirectory, modelFile).Replace('\\', '/');
+        modelDigest.AppendData(Encoding.UTF8.GetBytes(relative));
+        modelDigest.AppendData(new byte[] { 0 });
+        var bytes = await File.ReadAllBytesAsync(modelFile);
+        modelDigest.AppendData(bytes);
+        modelTotalBytes += bytes.Length;
+        modelFileCount++;
+    }
+    var modelSha256 = Convert.ToHexString(modelDigest.GetHashAndReset()).ToLowerInvariant();
+    var workerSha256 = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(attestationWorkerPath))).ToLowerInvariant();
+    var manifest = new
+    {
+        status = "verified_offline",
+        language = "pt",
+        device = "cpu",
+        alignment_model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
+        offline = true,
+        model_directory = attestationModelDirectory,
+        model_directory_sha256 = modelSha256,
+        model_file_count = modelFileCount,
+        model_total_bytes = modelTotalBytes,
+        worker_script_sha256 = workerSha256
+    };
+    await File.WriteAllTextAsync(attestationManifestPath, JsonSerializer.Serialize(manifest));
+    Assert(WhisperXRuntimeAttestationValidator.TryValidate(attestationManifestPath, attestationModelDirectory,
+            attestationWorkerPath, out var runtimeAttestation, out _) &&
+           runtimeAttestation.ModelFileCount == 2 && runtimeAttestation.ModelTotalBytes == modelTotalBytes,
+        "14A.1 valida manifesto offline com hash real de pesos, contagem, bytes e worker");
+
+    await File.AppendAllTextAsync(modelWeightsPath, "tamper");
+    Assert(!WhisperXRuntimeAttestationValidator.TryValidate(attestationManifestPath, attestationModelDirectory,
+            attestationWorkerPath, out _, out var modelFailure) && modelFailure == "model_directory_hash_mismatch",
+        "14A.1 rejeita pesos alterados após a emissão do manifesto");
+
+    await File.WriteAllBytesAsync(modelWeightsPath, Encoding.UTF8.GetBytes("authorized-model-fixture"));
+    await File.AppendAllTextAsync(attestationWorkerPath, "tamper");
+    Assert(!WhisperXRuntimeAttestationValidator.TryValidate(attestationManifestPath, attestationModelDirectory,
+            attestationWorkerPath, out _, out var workerFailure) && workerFailure == "worker_script_hash_mismatch",
+        "14A.1 rejeita worker alterado após a emissão do manifesto");
+}
+finally
+{
+    if (Directory.Exists(attestationRoot)) Directory.Delete(attestationRoot, recursive: true);
+}
 
 var workerExecutable = Environment.ProcessPath ?? throw new InvalidOperationException("Caminho do processo de teste indisponível.");
 var workerStart = new ProcessStartInfo

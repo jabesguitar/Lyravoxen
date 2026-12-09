@@ -131,8 +131,10 @@ if ($OfflineVerify) {
     try {
         $env:HF_HUB_OFFLINE = "1"
         $env:TRANSFORMERS_OFFLINE = "1"
+        $workerScript = Join-Path $PSScriptRoot "align.py"
         $verifyArgs = @($verifier, "--model-dir", $modelDir, "--offline",
-            "--manifest-output", (Join-Path $Root "whisperx-pt-environment.json"))
+            "--manifest-output", (Join-Path $Root "whisperx-pt-environment.json"),
+            "--worker-script", $workerScript)
         if ($HashModelFiles) { $verifyArgs += "--hash-model-files" }
         & $python @verifyArgs
         if ($LASTEXITCODE -ne 0) { throw "Modelo pt não carregou em modo offline." }

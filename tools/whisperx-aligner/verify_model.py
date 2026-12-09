@@ -9,6 +9,14 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def directory_fingerprint(directory):
     digest = hashlib.sha256()
     file_count = 0
@@ -31,6 +39,7 @@ def main():
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--manifest-output", type=Path)
     parser.add_argument("--hash-model-files", action="store_true")
+    parser.add_argument("--worker-script", type=Path)
     args = parser.parse_args()
     args.model_dir.mkdir(parents=True, exist_ok=True)
     if args.offline:
@@ -64,6 +73,11 @@ def main():
             result["model_directory_sha256"] = fingerprint
             result["model_file_count"] = file_count
             result["model_total_bytes"] = total_bytes
+        if args.worker_script is not None:
+            worker_script = args.worker_script.resolve()
+            if not worker_script.is_file():
+                raise FileNotFoundError("Worker script not found: " + str(worker_script))
+            result["worker_script_sha256"] = file_sha256(worker_script)
         output = json.dumps(result, ensure_ascii=False, indent=2)
         if args.manifest_output:
             args.manifest_output.parent.mkdir(parents=True, exist_ok=True)
