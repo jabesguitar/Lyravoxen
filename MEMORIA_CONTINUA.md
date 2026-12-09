@@ -7007,3 +7007,10 @@ Corrigir a ordem da declaração de isCurrentLocalAudio no branch 13C, executar 
 - Nenhuma engine, provider, modelo, prioridade, runtime, UI, layout, player, projeção, sincronismo manual, fallback, modo offline ou branch main será alterado por esse ajuste.
 - Score acústico continua 92/100, inalterado. Não há corpus autorizado, teste acústico físico ou execução do usuário que permita elevar esse score. A CI valida contratos/estrutura, não alinhamento vocal->instrumental.
 - Próximo passo é correção isolada e CI terminal; somente depois iniciar lotes de integração seguintes. Dark Web permanece explicitamente proibida; pesquisa ampla deve limitar-se a fontes públicas, documentação, repositórios/licenças e recursos lícitos.
+
+
+## 09/12/2026 — Commit de fixture e CI #3284
+- Pré-registro de continuidade publicado antes do patch: RETOMADA commit d8ec4713ed8dadd0ebb04fe8f6fbfa4a4f847ea0; MEMORIA commit 34a8be9390f9be17502cb33fdf487bb000aa84d8; requisito sync commit e9b7bc24285cbc6b5073422ff24a6b9d4ce3558e.
+- Patch de teste enviado: commit baef71412102d8fc173dcc07c0b482ab9d4fffab, somente Program.cs; corrigido o segmento vocal do chorus de 38s para 40s para que a transição de identidade da seção anterior tenha gap positivo também no eixo vocal, sem relaxar a regra do validador.
+- Nova CI #3284 / run 48311800931 no SHA baef714, último estado observado IN_PROGRESS. Aguardando resultado terminal; ainda sem afirmação de sucesso ou avanço de lote.
+- Continuam as pendências acústicas: referência cantada autorizada -> playback instrumental por mapa de subsequência; validação PT-BR/gospel; palavras e refrões repetidos; mediana/P95/máximo/drift; corpus independente; teste físico em i5/Xeon e no aparelho remoto. Score permanece 92/100.
