@@ -7482,3 +7482,7 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 
 ## 09/12/2026 — Ajuste da assertion mobile 14G.2
 - CI #3318: AI layout parity passou; mobile Playwright teve 220 PASS e 1 FAIL por assertion estática que procurava literal `candidate_requires_human_review` no HTML. O status code é dado do snapshot, não texto hardcoded; corrigir para procurar `candidate_review` e descrição humana, mantendo as verificações de runtime.
+
+
+## 09/12/2026 — Correção mobile enviada / CI #3319
+- Ajuste mobile 14G.2 enviado em `3168013d9f5462a2e7192e46cc6f5878c75a2b4b`: assertion estática valida estado e mensagem visível; runtime segue cobrindo status code, playback ID e CanProject=false. CI #3319 / run `48356894551` queued.
