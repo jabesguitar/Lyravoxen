@@ -23,6 +23,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AutonomousAlignmentContracts.cs" Link="AutonomousAlignmentContracts.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AutonomousAlignmentOrchestrator.cs" Link="AutonomousAlignmentOrchestrator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AlignmentShadowResultCache.cs" Link="AlignmentShadowResultCache.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/ShadowAlignmentRetryPolicy.cs" Link="ShadowAlignmentRetryPolicy.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WhisperXForcedAlignmentClient.cs" Link="WhisperXForcedAlignmentClient.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WorkerProcessLifecycle.cs" Link="WorkerProcessLifecycle.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalStemManifestValidator.cs" Link="VocalStemManifestValidator.cs" />
