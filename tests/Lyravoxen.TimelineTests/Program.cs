@@ -1203,9 +1203,10 @@ ProjectionScheduleRequest ScheduleRequest(
     string expectedVideo = "abcdefghijk",
     string revision = "lyrics-a",
     string expectedRevision = "lyrics-a",
-    IReadOnlyList<ValidatedProjectionCue>? cues = null) =>
+    IReadOnlyList<ValidatedProjectionCue>? cues = null,
+    int linesPerBlock = 4) =>
     new(session, video, expectedSession, expectedVideo, revision, expectedRevision,
-        status, evidence, state, position, cues ?? approvedScheduleCues, 4, 1.0);
+        status, evidence, state, position, cues ?? approvedScheduleCues, linesPerBlock, 1.0);
 
 var scheduleNotDue = ValidatedProjectionScheduler.Plan(ScheduleRequest(position: 15.0));
 Check(scheduleNotDue.Status == ProjectionScheduleStatus.NotDue && scheduleNotDue.Plan is null,
@@ -1250,6 +1251,87 @@ var scheduleNoNext = ValidatedProjectionScheduler.Plan(ScheduleRequest(
     position: 30, cues: approvedScheduleCues.Take(4).ToList()));
 Check(scheduleNoNext.Status == ProjectionScheduleStatus.NoNextBlock,
     "preprojeção não inventa bloco seguinte");
+
+var sectionBoundaryCues = new List<ValidatedProjectionCue>
+{
+    new(10, "verso linha 1", "verso", 1),
+    new(12, "verso linha 2", "verso", 1),
+    new(14, "verso linha 3", "verso", 1),
+    new(16, "refrão linha 1", "refrão", 1),
+    new(18, "refrão linha 2", "refrão", 1),
+    new(20, "refrão linha 3", "refrão", 1),
+    new(22, "refrão linha 4", "refrão", 1),
+    new(24, "refrão linha 5", "refrão", 1)
+};
+var sectionBoundaryResult = ValidatedProjectionScheduler.Plan(ScheduleRequest(
+    position: 14.2, cues: sectionBoundaryCues));
+Check(sectionBoundaryResult.Status == ProjectionScheduleStatus.NotDue &&
+      sectionBoundaryResult.Plan is null,
+    "pré-projeção mantém o refrão como bloco separado e aguarda sua janela");
+var nextSectionReady = ValidatedProjectionScheduler.Plan(ScheduleRequest(
+    position: 15.1, cues: sectionBoundaryCues));
+Check(nextSectionReady.Status == ProjectionScheduleStatus.ReadyToPrepare &&
+      nextSectionReady.Plan?.NextBlockStartSeconds == 16,
+    "pré-projeção prepara o primeiro bloco da próxima seção sem misturar o verso");
+var chorusBlockResult = ValidatedProjectionScheduler.Plan(ScheduleRequest(
+    position: 21.2, cues: sectionBoundaryCues));
+Check(chorusBlockResult.Status == ProjectionScheduleStatus.NotDue,
+    "pré-projeção aguarda a janela do bloco seguinte dentro do refrão");
+var chorusBlockReady = ValidatedProjectionScheduler.Plan(ScheduleRequest(
+    position: 23.1, cues: sectionBoundaryCues));
+Check(chorusBlockReady.Status == ProjectionScheduleStatus.ReadyToPrepare &&
+      chorusBlockReady.Plan?.NextBlockStartSeconds == 24,
+    "pré-projeção prepara o bloco seguinte dentro da mesma ocorrência do refrão");
+var repeatedChorusCues = sectionBoundaryCues.Concat(new[]
+{
+    new ValidatedProjectionCue(30, "refrão repetido linha 1", "refrão", 2),
+    new ValidatedProjectionCue(32, "refrão repetido linha 2", "refrão", 2),
+    new ValidatedProjectionCue(34, "refrão repetido linha 3", "refrão", 2),
+    new ValidatedProjectionCue(36, "refrão repetido linha 4", "refrão", 2)
+}).ToList();
+var repeatedChorusResult = ValidatedProjectionScheduler.Plan(ScheduleRequest(
+    position: 23.1, cues: repeatedChorusCues));
+Check(repeatedChorusResult.Status == ProjectionScheduleStatus.ReadyToPrepare &&
+      repeatedChorusResult.Plan?.NextBlockStartSeconds == 24,
+    "pré-projeção termina a ocorrência atual antes de avançar para a próxima");
+var repeatedOccurrenceOnly = new[]
+{
+    new ValidatedProjectionCue(10, "refrão linha 1", "refrão", 1),
+    new ValidatedProjectionCue(12, "refrão linha 2", "refrão", 1),
+    new ValidatedProjectionCue(14, "refrão linha 3", "refrão", 1),
+    new ValidatedProjectionCue(16, "refrão linha 4", "refrão", 1),
+    new ValidatedProjectionCue(30, "refrão linha 1", "refrão", 2),
+    new ValidatedProjectionCue(32, "refrão linha 2", "refrão", 2),
+    new ValidatedProjectionCue(34, "refrão linha 3", "refrão", 2),
+    new ValidatedProjectionCue(36, "refrão linha 4", "refrão", 2)
+};
+var nextRepeatedOccurrence = ValidatedProjectionScheduler.Plan(ScheduleRequest(
+    position: 29.1, cues: repeatedOccurrenceOnly));
+Check(nextRepeatedOccurrence.Status == ProjectionScheduleStatus.ReadyToPrepare &&
+      nextRepeatedOccurrence.Plan?.NextBlockStartSeconds == 30,
+    "pré-projeção prepara uma nova ocorrência do refrão sem repetir a ocorrência anterior");
+
+var twentyScheduleCues = Enumerable.Range(0, 20)
+    .Select(index => new ValidatedProjectionCue(10 + index * 2, "linha " + (index + 1), "seção", 1))
+    .ToList();
+var oneLineBlock = ValidatedProjectionScheduler.Plan(ScheduleRequest(
+    position: 11.1, cues: twentyScheduleCues, linesPerBlock: 1));
+Check(oneLineBlock.Status == ProjectionScheduleStatus.ReadyToPrepare &&
+      oneLineBlock.Plan?.NextBlockStartSeconds == 12,
+    "pré-projeção respeita configuração de uma linha por bloco");
+var tenLineBlock = ValidatedProjectionScheduler.Plan(ScheduleRequest(
+    position: 29.1, cues: twentyScheduleCues, linesPerBlock: 10));
+Check(tenLineBlock.Status == ProjectionScheduleStatus.ReadyToPrepare &&
+      tenLineBlock.Plan?.NextBlockStartSeconds == 30,
+    "pré-projeção respeita configuração de dez linhas por bloco");
+var invalidZeroBlock = ValidatedProjectionScheduler.Plan(ScheduleRequest(
+    position: 17.1, linesPerBlock: 0));
+var invalidElevenBlock = ValidatedProjectionScheduler.Plan(ScheduleRequest(
+    position: 17.1, linesPerBlock: 11));
+Check(invalidZeroBlock.Status == ProjectionScheduleStatus.InvalidTimeline &&
+      invalidElevenBlock.Status == ProjectionScheduleStatus.InvalidTimeline,
+    "pré-projeção rejeita configurações fora do intervalo de uma a dez linhas");
+
 var scheduleInvalidClock = ValidatedProjectionScheduler.Plan(ScheduleRequest(position: double.NaN));
 Check(scheduleInvalidClock.Status == ProjectionScheduleStatus.InvalidClock,
     "preprojeção rejeita relógio inválido");

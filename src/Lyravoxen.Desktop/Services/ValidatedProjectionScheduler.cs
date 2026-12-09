@@ -65,10 +65,31 @@ public static class ValidatedProjectionScheduler
         if (currentLineIndex < 0)
             return new ProjectionScheduleResult(ProjectionScheduleStatus.NotDue, null, "before_first_line");
 
-        var currentBlockIndex = currentLineIndex / request.LinesPerBlock;
-        var nextBlockStartIndex = (currentBlockIndex + 1) * request.LinesPerBlock;
-        if (nextBlockStartIndex >= lines.Count)
-            return Reject(ProjectionScheduleStatus.NoNextBlock, "no_next_block");
+        // Blocks are scoped to one section occurrence. Never carry a page across
+        // verse/chorus boundaries or between repeated chorus occurrences.
+        var currentLine = lines[currentLineIndex];
+        var sectionStartIndex = currentLineIndex;
+        while (sectionStartIndex > 0 &&
+               string.Equals(lines[sectionStartIndex - 1].SectionId, currentLine.SectionId, StringComparison.Ordinal) &&
+               lines[sectionStartIndex - 1].OccurrenceIndex == currentLine.OccurrenceIndex)
+            sectionStartIndex--;
+
+        var sectionEndIndex = currentLineIndex + 1;
+        while (sectionEndIndex < lines.Count &&
+               string.Equals(lines[sectionEndIndex].SectionId, currentLine.SectionId, StringComparison.Ordinal) &&
+               lines[sectionEndIndex].OccurrenceIndex == currentLine.OccurrenceIndex)
+            sectionEndIndex++;
+
+        var currentBlockIndex = (currentLineIndex - sectionStartIndex) / request.LinesPerBlock;
+        var nextBlockStartIndex = sectionStartIndex + (currentBlockIndex + 1) * request.LinesPerBlock;
+        if (nextBlockStartIndex >= sectionEndIndex)
+        {
+            // The next section/occurrence starts a fresh block. Never merge its
+            // text into the current block, but keep the projection queue continuous.
+            if (sectionEndIndex >= lines.Count)
+                return Reject(ProjectionScheduleStatus.NoNextBlock, "no_next_block");
+            nextBlockStartIndex = sectionEndIndex;
+        }
 
         var nextLine = lines[nextBlockStartIndex];
         var prepareAt = Math.Max(0, nextLine.Seconds - request.TargetLeadSeconds);

@@ -50,7 +50,7 @@ public sealed record ProjectionScheduleRequest(
     ProjectionPlaybackState PlaybackState,
     double PlaybackSeconds,
     IReadOnlyList<ValidatedProjectionCue> Cues,
-    int LinesPerBlock = 4,
+    int LinesPerBlock,
     double TargetLeadSeconds = 1.0);
 
 public sealed record ProjectionSchedulePlan(
