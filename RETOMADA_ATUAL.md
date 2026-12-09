@@ -4911,3 +4911,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Verificação por leitura do arquivo: bloco bound agora aparece antes do fechamento do método Run; método Check fica após o fechamento correto da execução de testes.
 - Nova CI #3368 / run 48396853037, SHA 55369256f9322872acff5242b27949ea6ef2c632, está IN_PROGRESS na última consulta. Aguardar terminal antes de qualquer novo commit de código.
 - A falha foi estrutural no arquivo de teste; não há evidência de regressão em engine/player/UI. Não contar 14H.1 concluído até CI #3368 SUCCESS.
+
+## 09/12/2026 — Auditoria preliminar de licenças para 14I/14J (somente pesquisa, sem adoção)
+- Qwen3-ASR oficial: repositório QwenLM/Qwen3-ASR declara Apache-2.0; README oficial lista Portuguese (pt) e tipos de áudio Speech, Singing Voice e Songs with BGM. Model card Qwen/Qwen3-ASR-0.6B no Hugging Face declara licença apache-2.0 e arquivo model.safetensors de 1.88 GB. É candidato real para benchmark de transcrição cantada, mas não se presume qualidade PT-BR/gospel nem execução viável em Xeon/i5; 0.6B é pesado para distribuição leve. Nenhum peso foi baixado.
+  Fontes: https://github.com/QwenLM/Qwen3-ASR ; https://huggingface.co/Qwen/Qwen3-ASR-0.6B
+- Qwen3-ForcedAligner: documentação oficial lista português entre idiomas, mas descreve alinhamento texto-áudio de fala. Não tratar como alinhador musical/canto sem benchmark independente.
+- Demucs: código upstream MIT; licenciamento dos pesos é uma questão separada e não está claramente concedido. Não usar nem distribuir pesos Demucs até licença explícita e proveniência suficiente.
+  Fontes: https://github.com/facebookresearch/demucs ; https://demucs.net/licensing
+- MelBand RoFormer Kim: model card original KimberleyJSN/melbandroformer declara MIT; implementação de referência ZFTurbo/Music-Source-Separation-Training declara MIT. É candidato para separação vocal local; a documentação pública consultada não descreve claramente os dados de treinamento. Manter como candidato condicionado a revisão de proveniência, hash fixo, licença/NOTICE e benchmark CPU. Export ONNX fp16 de terceiros (~464 MB) é orientado a GPU e não deve ser assumido adequado ao Xeon/i5.
+  Fontes: https://huggingface.co/KimberleyJSN/melbandroformer ; https://github.com/ZFTurbo/Music-Source-Separation-Training ; https://huggingface.co/audiojs/mel-roformer
+- Decisão: não alterar engine ativa, não baixar modelos automaticamente, não adicionar peso ao instalador, não contratar API. Próxima avaliação de 14I deve comparar checkpoint MIT com hash/revisão imutáveis, formato CPU/INT8, RAM/tempo em i5/Xeon, qualidade vocal e integridade de stem; nenhuma escolha vira padrão sem resultados reais.
