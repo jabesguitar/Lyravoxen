@@ -7468,3 +7468,8 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Novos campos opcionais `IsCandidateForReview` e `PlaybackId`; candidato exige `candidate_review`, status `candidate_requires_human_review`, progresso 100/100, SessionId/PlaybackId/Revision e `CanProject=false`. Ready mantém regra anterior. JSON legado permanece compatível.
 - CI #3317 / run `48355845991` para o SHA 44359ed5 estava em andamento no último poll. Aguardar gate antes de lote de código dependente.
 - Próxima auditoria: provar se existe produtor real de `AiSyncIncrementalSessionContract.Session` no pipeline ativo. Não fabricar sessões para forçar integração 14G.3.
+
+
+## 09/12/2026 — Correção do gate 14G.2
+- CI #3317 / run `48355845991` falhou somente em `Validate AI technology parity in current layout`: teste estático ainda procurava trecho inline antigo substituído pelo renderer `renderRemoteSyncStatus`. Build ficou skipped. Correção mínima pré-registrada: atualizar `tests/ai_layout_parity.py` para exigir renderer, candidate_review, status de revisão humana, bloqueio de projeção e chamada syncstatus; preservar demais assertions.
+- Auditoria preliminar 14G.3: não há instanciação de Session em AiStudioWorkspace, AiPreparationCoordinator ou AutonomousAlignmentOrchestrator; AiPreparationIntegration publica apenas status de preparação. Fazer busca completa antes do bloqueio definitivo.
