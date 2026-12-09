@@ -878,7 +878,7 @@ public partial class MainWindow : Window
                 BibleProjectionStateText.Text = "ENVIADO AO HOLYRICS · " + referenceText;
                 RememberBibleHistory();
                 SetBibleStatus("Projetado no Holyrics: " + referenceText + " — " + source.Title, true);
-                _ = BringToFrontAsync();
+                // Não reativar a janela após cada versículo; preserve o foco atual do operador.
             }
             catch (Exception ex)
             {
