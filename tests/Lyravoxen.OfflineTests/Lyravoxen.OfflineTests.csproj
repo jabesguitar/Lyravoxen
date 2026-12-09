@@ -25,6 +25,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ShadowAlignmentRetryPolicy.cs" Link="ShadowAlignmentRetryPolicy.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ShadowAlignmentRetryCoordinator.cs" Link="ShadowAlignmentRetryCoordinator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WhisperXForcedAlignmentClient.cs" Link="WhisperXForcedAlignmentClient.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/WhisperXRuntimeAttestationValidator.cs" Link="WhisperXRuntimeAttestationValidator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WorkerProcessLifecycle.cs" Link="WorkerProcessLifecycle.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalStemManifestValidator.cs" Link="VocalStemManifestValidator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WaveAudioMetadataReader.cs" Link="WaveAudioMetadataReader.cs" />

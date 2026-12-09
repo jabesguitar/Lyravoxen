@@ -8,6 +8,7 @@ sys.path.insert(0, str(ROOT / "tools" / "whisperx-aligner"))
 import evaluate_alignment as evaluator  # noqa: E402
 import annotations_to_json as converter  # noqa: E402
 import run_validation_batch as batch  # noqa: E402
+import verify_model as model_verifier  # noqa: E402
 import tempfile
 import csv
 
@@ -119,6 +120,33 @@ def test_empty_phase_timing_batch_summary():
                 "batch vazio não pode fabricar mediana/P95")
 
 
+def test_runtime_model_and_worker_fingerprints():
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        model = root / "model"
+        model.mkdir()
+        (model / "config.json").write_text('{"model":"pt"}', encoding="utf-8")
+        (model / "weights.bin").write_bytes(b"authorized-model-fixture")
+        (model / "Vocab.json").write_text("vocab-fixture", encoding="utf-8")
+        worker = root / "align.py"
+        worker.write_text("worker-v1", encoding="utf-8")
+
+        first_hash, first_count, first_bytes = model_verifier.directory_fingerprint(model)
+        require(len(first_hash) == 64 and first_count == 3 and first_bytes > 0,
+                "fingerprint de pesos deve registrar hash, contagem e bytes")
+        worker_hash = model_verifier.file_sha256(worker)
+        require(len(worker_hash) == 64, "worker deve ter SHA-256 próprio")
+
+        (model / "weights.bin").write_bytes(b"tampered-model-fixture")
+        second_hash, second_count, second_bytes = model_verifier.directory_fingerprint(model)
+        require(second_hash != first_hash and second_count == first_count and second_bytes != first_bytes,
+                "alteração de pesos deve mudar hash e bytes do diretório")
+
+        worker.write_text("worker-v2", encoding="utf-8")
+        require(model_verifier.file_sha256(worker) != worker_hash,
+                "alteração do worker deve mudar SHA-256")
+
+
 def test_csv_score_roundtrip():
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "predicted.csv"
@@ -139,6 +167,7 @@ def main():
     test_phase_timing_validation()
     test_phase_timing_distribution_summary()
     test_empty_phase_timing_batch_summary()
+    test_runtime_model_and_worker_fingerprints()
     test_csv_score_roundtrip()
     print("OK: scores CTC validados, ausências preservadas e ocorrências/camadas isoladas.")
 
