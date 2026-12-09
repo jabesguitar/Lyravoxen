@@ -4528,3 +4528,10 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - 14G.2 está autorizado e pré-registrado: adicionar metadados opcionais de candidato ao snapshot remoto; preservar compatibilidade JSON legado e contrato Ready; candidate_review deve permanecer 100% com CanProject=false e exigir revisão humana; atualizar somente o texto do painel remoto mobile, sem alterar navegação/layout.
 - Próxima ação: implementar 14G.2 em um commit agrupado, testar contrato C#, serialização JSON legado/novo, phone.test.mjs e remote_sync_help_coverage.py; aguardar CI completa antes do 14G.3.
 - Não empilhar push de código na branch atual enquanto CI estiver ativa. É permitido preparar/documentar lotes independentes em paralelo quando não afetarem a execução. 14G.3 só integra se houver produtor real de Session; não simular sessão.
+
+
+## Atualização 09/12/2026 — 14G.2 enviado
+- 14G.1 CI #3316 / run `48353211689`: SUCCESS nos jobs cloud-worker-tests e build; artefatos Equipe Windows `16309446266`, portable `16309601182`, Installer `16309736223`.
+- 14G.2 commit `44359ed5fcc0f6584eaf5c0e78d75fd681f97af6` enviado com contrato remoto aditivo, testes JSON legado/novo e UI mobile de candidato para revisão sem projeção.
+- CI #3317 / run `48355845991` no SHA 44359ed5: em andamento no último poll. Aguardar conclusão antes de 14G.3.
+- Auditoria 14G.3 em preparação: verificar se pipeline ativo instancia e publica sessão incremental real; se não existir produtor, registrar bloqueio, sem criar sessão artificial.
