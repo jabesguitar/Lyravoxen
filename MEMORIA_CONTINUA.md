@@ -7887,3 +7887,9 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Producer CurrentPlaybackInstrumentalCandidateProducer validado por testes de contrato: arquivo local offline do player ativo, URI do player idêntica ao LibraryVideo.LocalPath, confirmação instrumental-only, track identity e lyric revision. Rejeita YouTube IFrame (sem PCM), WASAPI loopback mix, player inativo, URI divergente e arquivo ausente. Candidate NeedsReview; CanProject=false.
 - Limite mantido: serviço isolado; ainda não conectado ao evento/fluxo UI do player. O teste sintético valida contrato e origem do arquivo, não sincronismo acústico real.
 - Próximo lote elegível: 14H.3, pré-registrado acima; integrar gate de proveniência, sessão 14H.1, sequências cromáticas independentes, mapa e mapper em pipeline candidate/shadow, sem scheduler/cues/projeção.
+
+## 09/12/2026 — 14H.3 implementação atômica enviada à CI #3373
+- Commit único 26571693ff41ad4dddc481324cccd113ae8742dc inclui serviço VocalInstrumentalCandidateMappingPipeline, testes dedicados e atualização do harness/csproj em um único push, evitando múltiplas execuções canceladas.
+- Pipeline valida sessão bound 14H.1, descriptors de origem, fingerprints de extração iguais, IDs de sequência compostos por RecordingId + AudioSha256 + fingerprint, EvidenceGate, mapper de onsets e binding final de sessão. Resultado apenas NeedsReview/candidate-shadow, PublishedToScheduler=false e CanProject=false.
+- Testes incluem mapeamento de onsets em fixtures sintéticas, source/map mismatch, track identity divergente, profile mismatch, sessão obsoleta/cancelada, match ambíguo, alinhamento abstained e CancellationToken runtime.
+- CI #3373 / run 48400644399, SHA 26571693ff41ad4dddc481324cccd113ae8742dc, IN_PROGRESS na última consulta. Aguardar resultado terminal antes de novo commit de código.
