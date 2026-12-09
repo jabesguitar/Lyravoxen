@@ -4444,3 +4444,16 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Sequência 14B.4A (`0605d838`), 14E.0 (`196ff50`), 14B.4B (`88dfc09`) agora tem CI verde no commit de correção. A CI confirma compilação/testes sintéticos/estruturais e empacotamento Equipe; não comprova sincronismo musical real, qualidade acústica em playback nem variante Principal.
 - Nenhum áudio real foi presumido/embutido; corpus autorizado continua dependendo de arquivos e evidências de licença/consentimento fornecidos. Não conectar matcher a cues/player/projeção neste estágio.
 - Próxima sequência indicada pelo usuário: 14C → 14D → 14F → 14G. Próximo passo: pré-registrar os lotes, pesquisar e comparar alinhadores de canto com licenças e runtimes verificáveis; respeitar o gate e não eleger tecnologia sem benchmark PT-BR cantado real.
+
+
+## 09/12/2026 — Próxima sequência ativa: 14C → 14D → 14F → 14G
+- Pedido do usuário: avançar imediatamente nesta sequência e executar o máximo de trabalho seguro sem pedir confirmação intermediária.
+- Branch autorizada: `feature/ai-sync-batch-13c-current-session-guard`; não alterar `main`, não fazer merge, não misturar Android ou IA geral.
+- CI #3311 / run 48345509236 / SHA de código e3abfe579a12ffaea37d19f4ed4342deb1c3df8b: COMPLETED/SUCCESS. Foi validado apenas build/testes/artefatos Equipe; não comprova sincronismo acústico real nem Principal.
+- Workflow `.github/workflows/windows-build.yml`: concurrency group `lyravoxen-${{ github.ref }}`, `cancel-in-progress: true`; push de código novo cancela CI anterior. `paths-ignore` ignora Markdown. A branch batch constrói Equipe; Principal exige branch separada `feature/ai-sync-original-left`.
+- 14C: primeiro spike de alinhamento CTC específico para canto/letra conhecida, com candidato mrfakename/w2v-bert-2.0-music-lyrics-ctc (MIT declarado), sem aprovação de produção. Verificar hash/revisão, runtime ONNX/PyTorch, CPU, memória, tamanho, licença e limitações. WhisperX/stable-ts/Qwen3-ASR ficam como apoio lexical, não relógio de canto. PT-BR cantado real não está validado.
+- 14D: mapear vocal de referência para playback instrumental por eventos musicais e ocorrência, nunca copiar timestamps vocais. Candidate-only e abstenção em ambiguidade; depende de 14C e corpus autorizado.
+- 14F: orquestração incremental com sessão/revision/cancelamento, idempotência, descarte de resultado obsoleto e publicação apenas de blocos validados; depende de 14C/14D.
+- 14G: integração mínima e aditiva nas abas e remoto, por feature flag/shadow mode, somente após 14C–14F. Preservar layout azul, Principal/Equipe, sync manual, fallback/offline, player, cues e projeção.
+- Ordem: pré-registro 14C/14D/14F/14G concluído nesta atualização; implementar primeiro 14C; só avançar dependentes quando gates comprovados. Não inventar métricas nem considerar testes sintéticos como validação musical real.
+- Próxima ação: inspecionar arquivos/contratos atuais na branch, executar spike 14C e reunir benchmark/licenças; registrar arquivos tocados e CI antes de declarar qualquer lote concluído.
