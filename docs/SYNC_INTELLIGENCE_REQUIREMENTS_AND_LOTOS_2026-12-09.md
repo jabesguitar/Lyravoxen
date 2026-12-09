@@ -748,3 +748,9 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - HEAD atual de código: 88dfc092437ec757fb63fc7a01611adb812e008f. CI #3309 / run 48343045165 foi criada por push e estava IN_PROGRESS na atualização deste registro.
 - Não alegar que 14B.4A/14E.0/14B.4B estão validados até CI #3309 terminar verde. Nenhum áudio real foi incluído; fixtures são apenas sintéticas/estruturais. Nenhuma engine, UI, layout, player, cue, projeção, sync manual ou main foi alterada.
 - Próxima sequência solicitada pelo usuário: 14C → 14D → 14F → 14G, após o gate da #3309. Verificar logs, corrigir falhas reais e respeitar cancel-in-progress antes do próximo push.
+
+
+## 09/12/2026 — Correção registrada após falha da CI #3309
+- CI #3309 / run 48343045165 no SHA 88dfc092437ec757fb63fc7a01611adb812e008f: cloud-worker-tests SUCCESS; build principal SUCCESS, mas `Test cue timeline` falhou por colisão de identificador local `repeatedChorusResult` no Program.cs (já usado pelo teste do scheduler) e erros de tipagem em cascata.
+- Correção mínima pré-registrada: renomear somente a variável do novo teste 14B.4B para nome exclusivo; manter matcher, assertions, thresholds e testes anteriores intactos. Não alterar workflow nem suprimir teste.
+- Após correção, enviar novo commit e reexecutar CI completa. Lotes 14B.4A/14E.0/14B.4B permanecem enviados, mas aguardam CI verde para validação.
