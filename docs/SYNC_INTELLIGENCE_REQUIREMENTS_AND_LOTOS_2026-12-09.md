@@ -102,3 +102,10 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - Correção limitada a `ArrangementCandidateRankerTests.cs`; sem alteração de produção, XAML, player, projeção, sincronização manual ou fallback.
 - O ambiente local desta sessão não possui .NET SDK; a execução final depende da próxima CI Windows. Não declarar 04.1b concluído antes dela.
 - Próxima ação: executar CI no SHA de correção; se passar, registrar o resultado e iniciar 04.2. A falha anterior não foi escondida nem contada como sucesso.
+
+
+## Lote 05 — proveniência de letras e referência vocal (isolado)
+- Commit de código: `1824f2bb5cf8f9770403c08fe45876ae385a15ab`.
+- Novo `MusicReferenceProvenanceValidator`: exige identidade da obra/versão, origem HTTPS, hash SHA-256, fingerprint do arranjo, evidência/titularidade de direitos e estado de permissão válido; rejeita direitos desconhecidos/proibidos/expirados e permissão vencida.
+- Testes incluídos para referência ausente, licença desconhecida, expiração, URL insegura e hash ausente.
+- Escopo deliberadamente contratual: não faz scraping, não baixa letras/áudio, não declara que encontrou uma referência real e não integra ainda com UI/alinhador. Aguarda CI.
