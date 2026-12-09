@@ -95,8 +95,10 @@ public static class AsrTranscriptComparisonService
             issues);
     }
 
-    private static (int Matched, int Substitutions, int Insertions, int Deletions)
-        CalculateWordEdits(IReadOnlyList<string> reference, IReadOnlyList<string> hypothesis)
+    private sealed record WordEditCounts(int Matched, int Substitutions, int Insertions, int Deletions);
+
+    private static WordEditCounts CalculateWordEdits(
+        IReadOnlyList<string> reference, IReadOnlyList<string> hypothesis)
     {
         var distance = new int[reference.Count + 1, hypothesis.Count + 1];
         for (var i = 0; i <= reference.Count; i++) distance[i, 0] = i;
@@ -150,7 +152,7 @@ public static class AsrTranscriptComparisonService
             }
         }
 
-        return (matched, substitutions, insertions, deletions);
+        return new WordEditCounts(matched, substitutions, insertions, deletions);
     }
 
     private static int LevenshteinDistance(string reference, string hypothesis)
