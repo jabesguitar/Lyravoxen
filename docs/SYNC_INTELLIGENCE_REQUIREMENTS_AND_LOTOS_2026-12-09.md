@@ -109,3 +109,16 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - `AiSyncProgressTracker` mede etapas separadas: identidade, letras, referência vocal, alinhamento, validação acústica e fila de projeção.
 - Progresso monotônico por etapa/revisão; falha, cancelamento e revisão exigem estado próprio; 100% e `CanProject` só são liberados no estado terminal `Ready`, após todas as etapas e handoff.
 - Testes automatizados adicionados. Ainda é contrato isolado, não está conectado aos controles visuais; aguarda CI.
+
+
+## Registro de execuções — atualização 09/12/2026
+| Execução | Lote/branch | Resultado observado | Tratamento |
+|---|---|---|---|
+| #3186 / 48228215567 | 04.1b / `feature/ai-sync-equipe-right` | FAILURE em `Test cue timeline` | Fixture de negativo corrigido; não contar como aprovação. |
+| #3188 / 48229035603 | 04.1b / `feature/ai-sync-equipe-right` | SUCCESS | Correção validada pelo CI; artefatos Windows x64, portable e instalador gerados. Não é validação acústica. |
+| #3189 / 48229172565 | 04.2 / `feature/ai-sync-batch-04-2` | FAILURE em `Test cue timeline`; testes cloud passaram e build/publish avançaram até esse teste | Lote 04.2 continua pendente. Diagnosticar a saída específica do teste e corrigir antes de marcar como aprovado. |
+| #3190 / 48229642384 | 05 / `feature/ai-sync-batch-05` | IN PROGRESS no último snapshot | Aguardar resultado terminal. |
+| #3191 / 48229648034 | 06A / `feature/ai-sync-batch-06a` | IN PROGRESS no último snapshot | Aguardar resultado terminal. |
+| #3192 / 48229917166 | 07B / `feature/ai-sync-batch-07b` | QUEUED no último snapshot | Aguardar início e resultado. |
+
+Regra operacional: toda execução é contabilizada com run ID, branch, SHA, resultado, etapa que falhou e ação corretiva. FAILURE não vira SUCCESS por ter sido registrada; CANCELLED não é aprovação; IN PROGRESS/QUEUED não são resultados finais. Lotes independentes podem continuar em branches paralelas, mas integração e lotes dependentes ficam bloqueados até os gates anteriores passarem. CI verde valida apenas o que os testes cobrem, não a sincronização acústica em palco.
