@@ -1667,6 +1667,19 @@ static void TestHardwareCapabilitySnapshot(string root)
     Assert(profile.MemoryLoadBytes >= 0 && profile.HighMemoryLoadThresholdBytes >= 0,
         "U2a não reporta métricas GC negativas");
 
+    var physical = HardwareCapabilityService.GetPhysicalMemorySnapshot();
+    if (OperatingSystem.IsWindows())
+        Assert(physical.QuerySupported && physical.TotalPhysicalBytes > 0 &&
+               physical.AvailablePhysicalBytes >= 0 &&
+               physical.AvailablePhysicalBytes <= physical.TotalPhysicalBytes,
+            "U3b consulta RAM física total/disponível por GlobalMemoryStatusEx");
+    else
+        Assert(!physical.QuerySupported && physical.FailureReason == "physical_memory_unsupported_platform",
+            "U3b mantém RAM física desconhecida em plataforma sem provider Windows");
+    Assert(profile.PhysicalMemoryQuerySupported == physical.QuerySupported &&
+           profile.PhysicalMemoryTotalBytes == (physical.QuerySupported ? physical.TotalPhysicalBytes : null),
+        "U3b profile separa RAM física do orçamento de memória do GC");
+
     var existing = HardwareCapabilityService.GetStorageSnapshot(root);
     Assert(existing.DirectoryExists, "U2b reconhece diretório de staging já existente");
     Assert(existing.VolumeReady && existing.TotalSizeBytes > 0 &&
@@ -1730,6 +1743,20 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
     Assert(skipped.EligibleEngineCount == 0 &&
            skipped.Results.Single().ReasonCode == "license_unknown",
         "N7 exclui engine com licença de pesos desconhecida sem executá-la");
+    Assert(!Directory.Exists(Path.Combine(root, "orchestrator-staging-empty")),
+        "U3b não cria staging quando nenhuma engine é elegível");
+
+    var blockedForStorage = false;
+    try
+    {
+        await orchestrator.RunAsync("recording-1", audioPath, lyrics, "pt-BR", 2.0, "\\0");
+    }
+    catch (IOException ex) when (ex.Message.StartsWith("staging_volume_unavailable:", StringComparison.Ordinal))
+    {
+        blockedForStorage = true;
+    }
+    Assert(blockedForStorage,
+        "U3b bloqueia staging antes de criar pasta quando a consulta de volume falha");
 }
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
