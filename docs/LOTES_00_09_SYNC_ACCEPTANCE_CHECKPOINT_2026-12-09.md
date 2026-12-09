@@ -1,0 +1,122 @@
+> Protocolo: ler `AGENTS.md`, `MEMORIA_CONTINUA.md` e `RETOMADA_ATUAL.md` antes de qualquer continuação.
+
+# Checkpoint de auditoria e execução — 09/12/2026 — Lotes 00 a 06
+
+## Pedido do usuário
+O usuário enviou a compilação Windows build #3179 (run 48221322749, commit df8ce44) e pediu avanço em mais lotes. Reafirmou que a parte de sincronismo com IA já foi refeita três vezes sem funcionar no uso real. Prioridade: corrigir o caminho funcional de playback, identidade/letra, sincronização e pré-projeção; não repetir lotes que só criam contratos, fakes ou compilações sem aceite.
+
+## Escopo e decisões
+- Branch de trabalho desta rodada: `feature/ai-sync-equipe-right`.
+- Branch Principal/Original: `feature/ai-sync-original-left`; HEAD consultado: `dd213f5e09d3d6cd0deaf0f05fec861d97c5d7a9`.
+- Equipe no commit `df8ce44f77a902ccde6ff1735f73f27e5a540eee`.
+- Não alterar `main`, não fazer merge, não alterar Android e não redesenhar XAML/layout.
+- Preservar as duas geometrias (Equipe rail direita, Principal rail esquerda), APIs/serviços já funcionando, sincronismo manual, fallback offline, biblioteca, remoto e Holyrics.
+- Mudanças em código funcional devem ser aditivas, com fallback, testes e escopo mínimo. Não promover candidate/shadow ou timestamps estimados a sincronização validada.
+- As propostas de lote abaixo são plano de execução, não autorização para substituir engine, remover recurso ou mudar comportamento aprovado.
+
+## Evidência GitHub — compilação #3179
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/48221322749
+- Commit: https://github.com/jabesguitar/Lyravoxen/commit/df8ce44f77a902ccde6ff1735f73f27e5a540eee
+- Branch: `feature/ai-sync-equipe-right`.
+- Jobs `cloud-worker-tests` e `build`: SUCCESS.
+- O commit final corrige import de namespace na suíte de regressão. O conjunto da execução inclui Lotes 00–03, mas build verde não prova sincronização acústica real.
+- Artefatos atuais: `Lyravoxen-Equipe-Windows-x64-portable` ID 16246520173, 88,212,855 bytes; `Lyravoxen-Equipe-Windows-x64` ID 16246085763, 88,215,607 bytes; `Lyravoxen-Equipe-Installer-Windows-x64` ID 16244794159, 62,691,534 bytes. Todos sem expiração na leitura.
+- Run #3171 / 48219992143 (diagnóstico) também terminal SUCCESS nos dois jobs.
+- Run #3178 / 48221273013 foi cancelado pelo push posterior (workflow tem cancel-in-progress); não empilhar pushes enquanto houver Actions em execução.
+- Ainda não baixado/executado artefato no PC do usuário.
+
+## Lotes realizados e limites
+
+### Lote 00 — diagnóstico ampliado
+- Commit `1ae078f17122188f408cf13d0241e6365805a685`; CI #3171 SUCCESS.
+- Arquivo `MainWindow.Diagnostics.cs`: cadeia de exceções Whisper (tipo/HRESULT/mensagem interna), relatório de runtime e estado do player legível.
+- Estado `5` explicado como vídeo carregado/cued, mas ainda não tocando. Reporta VideoId e player pronto/carregando.
+- Diagnóstico melhorado; falha de carga Whisper NÃO está corrigida até receber o erro interno real do computador afetado.
+
+### Lote 01 — playback e eventos de identidade
+- Commits `b81bd878d54bc7be615312f284a70cf1ff81fca3`, `9ab41a28edd7ffc7b069d5c9cfebfa8f4d27921c`, `cea007963620d2b56706bfdd42a38dc512092581`.
+- Link manual passou a carregar com autoplay; eventos do player transmitem VideoId em ready/state/time.
+- Testes de regressão em OfflineTests.
+- Correção de import em `df8ce44`.
+- CI #3179 cobre build e testes. Reprodução física/YouTube real ainda não verificada.
+
+### Lote 02 — inventário Whisper/runtime
+- Commit `152284c58e2cc2c5ee429bb560e2b00d8fead373`.
+- Inventário de DLLs Whisper/ggml/CRT/OpenBLAS e módulos efetivamente carregados, tamanhos/versões e ISA.
+- O projeto usa Whisper.net, Whisper.net.Runtime e Runtime.NoAvx 1.8.1.
+- Política escolhe caminho NoAvx se faltar qualquer AVX/AVX2/FMA/F16C; isso precisa ser validado em hardware físico, sem inferir que CPU é incompatível.
+- Erro reportado em captura: DLL existe, AVX sim, AVX2 não, mas Windows recusou carregar whisper.dll. Possíveis causas ABI/dependência transitiva/arquitetura/runtime; causa específica ainda desconhecida.
+- Nenhum teste físico i5/Xeon/AVX2/sem AVX2 realizado nesta sessão.
+
+### Lote 03 — identidade da faixa em playlist/rádio
+- Commits `ed7aee58925f97594f4afda5a92778836ede4974`, `9ab41a28edd7ffc7b069d5c9cfebfa8f4d27921c`, `cea007963620d2b56706bfdd42a38dc512092581`.
+- Novo `MainWindow.PlayerIdentity.cs` reage a mudanças de VideoId, encerra reconhecimento antigo, limpa cues e projeção de faixa anterior, recupera ficha exata e prepara letra do novo item.
+- Candidato de outra gravação não recebe cues automaticamente.
+- Ainda não há reconhecimento de cover/composição por melodia/harmonia. Identidade atual é VideoId + metadados/resolvedor e ficha exata.
+- CI #3179 passou; playlist/radio real ainda não validada.
+
+## Achados técnicos da auditoria da cadeia atual
+
+### A. ASR atual não é o motor de playback instrumental
+- `LiveAudioTranscriptionService` captura mix de reprodução por WASAPI loopback e executa Whisper.NET local, segmentos de 5 s, timestamps por tokens.
+- `StartAutoRecognitionAsync` requer letra/cartões existentes e compara transcrição com linhas salvas.
+- Isso não identifica composição/cover e não encontra automaticamente uma letra para playback instrumental quando não existe letra de referência.
+- Qwen3-ASR client é separado de Qwen3 Chat e retorna shadow-only; não há ligação real no orquestrador de produção.
+- WhisperX usa modelo português de fala (`jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`), não modelo treinado/validado para canto.
+
+### B. Timestamps e pré-projeção ainda não são confiáveis
+- `LiveRecognition_TranscriptReceived` usa `e.AudioStartSeconds + 0.5` como tempo estimado da frase.
+- Quando linhas são puladas, `AutoSyncPlanner` cria tempos estimados; cues são marcados `NeedsReview`, não tempos observados.
+- O fluxo atual envia imediatamente o bloco recém-detectado por `PublishProjectionOnly` e `QueueHolyricsUpdate`; não existe scheduler de lead ~1 s comprovado.
+- Não tratar estimativa, cue de baixa evidência ou NeedsReview como timing acústico real/validado.
+- O caminho atual pode ser útil para rascunho/revisão; não deve ser removido nem mudar comportamento aprovado sem autorização. Criar caminho novo separado para sincronismo de playback.
+
+### C. Orquestrador/engines
+- `AutonomousAlignmentOrchestrator`, `Qwen3AsrWorkerClient`, `WhisperXForcedAlignmentClient`, `TurboLyricsLocalService`, mVocalToolkit e recovery-window executor existem, mas são candidatos/preview/shadow.
+- `VocalStemManifestValidator` só valida vocal stem; não cria stem.
+- Turbo-Lyrics exige stem vocal WAV já existente; UI pede seleção manual de stem.
+- N7 usa adapters injetados e trust provider; sem adapters reais confiáveis, engines não executam.
+- `AsrTranscriptComparisonService` calcula WER/CER lexical, sem timestamps, WordCue ou evidência acústica.
+- Qwen3 runtime permanece bloqueado: `tools/qwen3-asr/requirements-bootstrap.txt` contém só `qwen-asr==0.0.6`; não há lock transitive completo com hashes verificados. Não contornar.
+- Separador vocal N8.6/N8.7 bloqueado até licença exata de código/pesos/datasets e proveniência serem avaliadas.
+
+### D. Baseline da Principal
+- Head consultado `dd213f5e09d3d6cd0deaf0f05fec861d97c5d7a9`.
+- Os serviços compartilhados `LiveAudioTranscriptionService.cs`, `LiveAudioSegmentQueue.cs`, `MainWindow.AiSyncProfiles.cs` foram verificados com o mesmo blob SHA nas duas variantes.
+- Lotes 01–03 ainda não foram portados para Principal. A política exige portagem seletiva depois de Equipe ficar terminal/validada e revisão das diferenças de XAML.
+
+## Sequência dos próximos lotes — foco em função real
+
+### Lote 04 — identificar composição/cover para playback instrumental
+- Construir serviço isolado de fingerprint de gravação idêntica e reconhecimento de composição/cover (features de melodia/harmonia, CQT/chroma/HPCP, subsequence similarity/DTW ou alternativa licenciada).
+- Separar identidade de gravação, identidade de composição, versão/intérprete, letra e licença. Não confundir matching de título ou hash com cover identification.
+- Testar com pares autorizados da mesma música em arranjos diferentes e negativas difíceis; abster quando confiança insuficiente.
+- Não integrar à projeção até existirem resultados reais e critérios predefinidos.
+
+### Lote 05 — resolver letra e referência cantada
+- Busca em biblioteca/fonte permitida, letra exata, versões cantadas candidatas e metadados de versão/licença.
+- Não transferir timestamps de outra gravação para playback por title/artist. Alinhar composição e ocorrências explicitamente.
+- Nenhuma API paga/serviço obrigatório; manter execução local e fallback.
+
+### Lote 06 — alinhamento vocal e timeline
+- Separador vocal local apenas após licença/modelos aprovados; auto-stem em staging, manifesto hash/proveniência e validação WAV PCM.
+- Comparar engines com o mesmo áudio/letra e identificar canto, repetições, melisma, pickup, backing vocal e pausas.
+- Timestamps observados versus estimados devem ser tipados separadamente; não inventar tempo para linha omitida. Fail closed com NeedsReview.
+- Manter Whisper atual e sincronismo manual como fallback; sem troca de prioridade de engine.
+
+### Lote 07 — pré-projeção calibrada
+- Gerar timeline de ocorrências com evidência acústica suficiente; scheduler com buffer, medição lead alvo ~1 s, P95, máximo, drift, missed/duplicate/early lines.
+- Preparar bloco seguinte de quatro linhas (ou preferência configurável) antes do fim do bloco atual; mesmo bloco para projeção própria e Holyrics.
+- Sem timing confiável: bloquear projeção automática e preservar cues aprovados.
+
+### Lote 08 — integração funcional
+- Ligar o novo fluxo de forma aditiva a Ao Vivo/Próxima Música/Cadastro, com identidade e sessão compartilhadas. Manter manual/saved fallback.
+- Testes end-to-end com playlist/radio e troca de faixa, YouTube direto, biblioteca offline e Holyrics.
+
+### Lote 09 — validação acústica/hardware
+- Corpus autorizado PT-BR: mínimo 3 gravações, duas anotações humanas independentes por faixa + adjudicação; playback instrumental pareado com referência cantada de arranjo diferente.
+- Medir lexical WER/CER, cobertura, onset/offset word, linha, mediana/P95/máximo, drift, lead da pré-projeção, missed/repeated/early blocks; CPU/RAM/tempo.
+- Sem corpus/autorização disponível, documentar harness mas manter validação real pendente e score 92/100.
+
+## Próxima ação
+Continuar pelo Lote 04 apenas após registrar o pré-lote em `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e roadmap, antes do código. Começar pela auditoria/licença e pelo serviço isolado de cover identification. Não alterar player/projeção/cues ativos, XAML/layout ou prioridade de engine neste primeiro sublote. Aguardar CI terminal antes de novo push; depois portar seletivamente para Principal.
