@@ -22,6 +22,9 @@ public static class SingingAlignmentBenchmarkContractTests
         Check(SingingAlignmentBenchmarkContract.ValidateProfile(profile with { LicenseVerified = false }).ReasonCode ==
               "model_license_not_verified",
             "14C bloqueia modelo sem licença verificada");
+        Check(SingingAlignmentBenchmarkContract.ValidateProfile(profile with { ModelRevision = "mutable-main" }).ReasonCode ==
+              "engine_identity_or_runtime_missing",
+            "14C exige revisão imutável do modelo");
         Check(SingingAlignmentBenchmarkContract.ValidateProfile(profile with { SupportsFullMix = false }).ReasonCode ==
               "music_ctc_capability_missing",
             "14C exige capacidade declarada para mix musical completo");
@@ -66,6 +69,15 @@ public static class SingingAlignmentBenchmarkContractTests
         Check(metrics.FalseNegativeRate == 1d / 3d &&
               metrics.FalsePositiveRate == 0d,
             "14C separa falsos negativos de falsos positivos");
+        var accentedTruth = new[] { new SingingAlignmentBenchmarkContract.GroundTruthWord("glória", 1.0) };
+        var accentedCandidate = candidate with
+        {
+            DurationSeconds = 3,
+            Words = new[] { new SingingAlignmentBenchmarkContract.WordOnset("Glória", 1.0) }
+        };
+        Check(SingingAlignmentBenchmarkContract.Evaluate(accentedTruth, accentedCandidate).AlignedWords == 1,
+            "14C normaliza caixa sem remover acentos do português");
+
         var abstained = SingingAlignmentBenchmarkContract.Evaluate(
             groundTruth, candidate with { Abstained = true, Words = Array.Empty<SingingAlignmentBenchmarkContract.WordOnset>() });
         Check(abstained.AlignedWords == 0 && abstained.Coverage == 0d &&
