@@ -7388,3 +7388,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Pré-registro 14F: sessão incremental e cancelável, revisão/versionamento, idempotência, progresso real e publicação somente de blocos validados.
 - Pré-registro 14G: integração aditiva e feature-flag/shadow nas abas/remoto, após gates 14C–14F, sem redesenho ou regressão.
 - Corpus vocal/playback autorizado com ground truth PT-BR ainda não disponível nesta etapa; nenhum score real, percentual de sincronismo ou conclusão de qualidade pode ser inventado.
+
+
+## 09/12/2026 — Pesquisa 14C e preparo técnico 14D/14F
+- 14C foi implementado na branch ativa e submetido à CI #3313 / run 48348640533 no SHA dd4586523015628b554416fffb06d16e57a5b9fb. Cloud-worker-tests SUCCESS; build Windows ainda em andamento no último acompanhamento.
+- Candidato music-specific: w2v-bert-2.0-music-lyrics-ctc (MIT declarado, 0.6B F32, full mix, 16 kHz, até 30 s); onset de palavra/sílaba utilizável segundo o card, offsets não confiáveis e avaliação de timing ainda não publicada. Export ONNX int8 CPU (MIT declarado) usa features SeamlessM4T [1,T,160], output CTC 50 Hz, janelas 30 s/2 s overlap e SHA256SUMS. Training data incompletamente documentada. Não aprovado para produção.
+- mVocalToolkit tem código MIT e expõe TIFA/SOFA/HubertFA; licença dos modelos/pesos precisa ser auditada separadamente. WhisperX atualmente usa wav2vec2 Portuguese de fala e fica como auxiliar lexical.
+- 14D preparado em staging: mapear onsets da letra vocal para tempo do playback via DTW e mapa occurrence-aware; verificar hashes/identidades/âncoras; abster fora da ocorrência; saída candidate-only sem cues.
+- 14F preparado em staging: contrato de sessão por revisão/faixa, estados de pipeline, progresso com total estável, playback não bloqueado pela conclusão e publicação somente de blocos validados da revisão atual; cancelamento invalida publicação.
+- Nenhum áudio real, modelo baixado, integração ativa no player ou benchmark PT-BR foi executado. Próximo passo depende da CI #3313; 14G permanece condicionado aos gates 14C–14F.
