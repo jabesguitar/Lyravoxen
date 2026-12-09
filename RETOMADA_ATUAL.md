@@ -3093,3 +3093,54 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Testes que serão portados: RAM física Windows GlobalMemoryStatusEx; desconhecido em plataformas sem provider; separação RAM física/GC; snapshot storage com diretório existente/inexistente e NUL; sem pasta quando zero engines elegíveis; bloquear staging quando consulta de volume falha. O teste sintético não certifica hardware físico.
 - Aceite: testes offline e C# lint passam, Worker + build Windows SUCCESS na Principal, comparação de diffs contra Equipe confirma portagem apenas dos blocos faltantes; depois do SUCCESS duplo, N7.1/N7.2 seguem em shadow sem promover resultados.
 - Nenhuma alteração de código foi feita nesta portagem ainda. Commit documental antecede o patch.
+
+## 08/12/2026 — Retomada pós-build #3105/#3106 e proteção pré-implementação (continuidade IA)
+
+### Estado mais recente confirmado
+- Branch Equipe: `feature/ai-sync-equipe-right`; build #3106, run 48195219585, commit `fba1d7b531af30740608950e1cc69558f2ec4920`: cloud-worker-tests SUCCESS e build SUCCESS.
+- Branch Principal/original: `feature/ai-sync-original-left`; build #3105, run 48195211341, commit `8e9cb045d6c18d00cbccbae11d6f760e68238f9f`: cloud-worker-tests SUCCESS e build SUCCESS.
+- Os runs #3103 (Equipe, 48194500356) e #3104 (Principal, 48194489484) falharam no step Build por ausência de `using System.IO`; os testes de cloud-worker-tests passaram. Correção pontual foi aplicada nas respectivas branches e validada nos runs #3106/#3105.
+- Os dois commits de documentação criados após os commits apresentados pelo usuário avançaram HEADs das branches; consultar HEAD em cada retomada e não assumir que SHA do build é ainda HEAD atual.
+- O build Windows mais recente não altera por si só a pontuação de precisão musical. Score de sincronismo continua 92/100 até corpus PT-BR cantado, holdout independente e validação acústica/operacional real. Não inventar percentual nem promover score por CI de infraestrutura.
+
+### Prioridade vinculante do usuário
+Prioridade máxima: tecnologia de IA de sincronismo musical, interligação funcional das engines, aba Assistente IA e demais abas de IA, com capacidades online e offline. Avançar o máximo de lotes tecnicamente seguros por ciclo, sem pular gates e sem sacrificar estabilidade.
+
+### REGRA DO USUÁRIO — NÃO ALTERAR O QUE JÁ ESTÁ FUNCIONANDO
+Esta regra precisa ser lida e aplicada **antes de qualquer proposta de implementação e antes de cada lote**, e deve permanecer nos arquivos de retomada/memória das duas branches:
+
+1. Não modificar, substituir, remover, desativar ou reconfigurar comportamento funcional já existente sem necessidade técnica demonstrada e autorização expressa do usuário.
+2. Antes de codificar cada lote, registrar o baseline funcional que será preservado, arquivos/contratos estritamente necessários, exclusões explícitas, risco de regressão e testes que protegem o comportamento atual.
+3. Preferir sempre implementação aditiva e paralela: novos adapters/providers/engines, pipeline separado, feature flag e shadow mode; não substituir a engine principal nem mudar seleção, pesos, ordem, configuração ou provider da rota atual.
+4. Manter disponíveis a sincronização atual, fluxo manual, modo offline, armazenamento/histórico, fallback e telas/abas atuais. Não remover fallback ou caminho estável para introduzir tecnologia nova.
+5. Se uma mudança puder afetar o comportamento existente, isolá-la atrás de opção independente ou não implementá-la. Na dúvida, preservar o estado atual e criar a funcionalidade em paralelo.
+6. Nenhuma sugestão do assistente significa autorização. Alteração destrutiva, troca de engine ativa, mudança de fluxo/UX ou retirada de recurso exige aprovação explícita do usuário.
+7. Antes e depois de cada lote: testes da rota antiga, testes de contrato e unidade, integração/offline, compatibilidade online/offline, regressão de abas/UI, CI Windows, paridade Principal/Equipe e revisão do diff. Para sincronismo: gravação exata, letra/hash, PT-BR, palavras repetidas/seções, monotonicidade, confiança lexical separada da acústica, mediana/P95/máximo/drift e holdout independente.
+8. Testes fakes/sintéticos validam contratos e infraestrutura, nunca precisão musical real. Sem evidência real suficiente, declarar baixa confiança e preservar resultado anterior; não promover cues automaticamente.
+9. Manter separados os layouts: Equipe com ações à direita; Principal/original com ações à esquerda. Portar somente código comum necessário, preservando diferenças legítimas de XAML, navegação e UX.
+10. Não tocar em `main`; não fazer merge; não misturar ArteMica, quizzes ou outros projetos. Subsistemas Bíblia/Holyrics, taskbar e UI geral ficam subordinados à prioridade IA e só recebem correção mínima quando houver dependência demonstrada.
+11. A compatibilidade de CPU deve ser aditiva e baseada em capabilities verificadas; CPU básica continua suportada, sem presumir AVX/AVX2 obrigatório. GPU é opcional. Não introduzir APIs pagas nem nuvem obrigatória; processamento local/offline permanece caminho válido.
+12. Se o diff sair do escopo ou tocar comportamento funcional não relacionado, interromper a alteração, reduzir o lote e registrar o motivo antes de prosseguir.
+
+### Lotes e estado de trabalho a retomar
+- N7.1/N7.2: orquestrador `AutonomousAlignmentOrchestrator` e trust gate já existem; builds mais recentes confirmam correções de namespace e manifesto confiável, mas isso não prova adapters reais de canto nem precisão musical.
+- N7.3: auditar implementação atual antes de declarar pendente/concluído; completar cache idempotente por hash exato da gravação/áudio/letra/modelo/configuração, staging isolado, escrita atômica e validação de identidade ao ler. Preservar cache/fluxos antigos.
+- N7.4: retry determinístico e limitado apenas para falha/timeout/divergência, segmentado por seção/ocorrência e com contexto; proibir média cega e mutação de cues ativas. Relatório shadow-only.
+- N7.5: provar concorrência, timeout, cancelamento, retry, cache, proveniência/trust, execução offline e paridade entre variantes; CI verde nas duas branches antes de fechar N7.
+- N8: investigar e integrar adapter real de ASR para canto PT-BR (Qwen3-ASR, separado do chat) e separador vocal local/licenciado com código/pesos/versionamento/hash/manifesto verificados. Gerar stem em staging automaticamente, validar WAV PCM, duração, canais, sample rate e SHA-256. Não exigir escolha manual de stem. Engines desconhecidas/licença/hash não verificados não se tornam elegíveis.
+- N9: alinhamento acústico/lexical/fonético/temporal/estrutural, repetição de refrões, melisma, pickups, instrumental, drift e reprocessamento automático de janelas problemáticas. Medir em corpus independente PT-BR cantado.
+- N10: benchmark versionado, holdout independente e avaliador confiável; calibrar thresholds e permitir abstenção. Sem evidência confiável, não promover.
+- N11: integração das rotas online/offline preservando UI e layouts, testes em Ao Vivo, Biblioteca, Holyrics, remoto e hardware baixo/médio/alto (incluindo Xeon/i5 e CPU sem AVX/AVX2); artefatos Principal e Equipe separados.
+
+### Sequência obrigatória por ciclo/lote
+1. Ler `AGENTS.md`, `MEMORIA_CONTINUA.md`, `RETOMADA_ATUAL.md`, `docs/AI_AUTONOMOUS_SYNC_BATCH_ROADMAP.md` e regra de proteção acima.
+2. Verificar HEAD real das duas branches, Actions ativas e diferenças de código/layout; não trabalhar sobre SHA obsoleto.
+3. Documentar baseline, intenção, escopo, não-escopo, riscos e testes antes da alteração funcional.
+4. Implementar na Equipe em patch mínimo/aditivo; testar e validar CI.
+5. Inspecionar logs e diff completos. Corrigir a causa específica, sem mascarar falhas ou alterar comportamento antigo.
+6. Portar seletivamente para Principal; manter layout original intacto; validar CI separadamente.
+7. Comparar resultados e serviços compartilhados, registrar SHAs distintos e artefatos.
+8. Só iniciar lote dependente após ambos os builds verdes e gates de regressão aprovados.
+
+### Próxima ação
+Auditar N7.3–N7.5 no código atual de ambas as branches, mapear os adapters reais já disponíveis e os contratos de cache/retry. Registrar primeiro o plano pré-implementação. Em seguida executar N7.3 em escopo aditivo, sem trocar engine, alterar UI/abas ou promover cues. Depois N7.4 e N7.5 em lotes isolados. Avançar para N8 somente após fechar e validar N7 nas duas variantes.
