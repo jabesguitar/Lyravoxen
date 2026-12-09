@@ -4,7 +4,7 @@ using Lyravoxen.Services;
 ArrangementCandidateRankerTests.Run();
 SingingAlignmentBenchmarkContractTests.Run();
 VocalPlaybackWordOnsetMapperTests.Run();
-PlaybackChromaFrameSequenceFactoryTests.Run();
+PlaybackChromaFrameSequenceFactoryTests.Run(); // 14G.3A/14G.3B candidate-only factory gates.
 AiSyncIncrementalSessionContractTests.Run();
 AiSyncCandidateStatusAdapterTests.Run();
 

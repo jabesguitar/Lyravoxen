@@ -19,6 +19,12 @@ public static class PlaybackChromaFrameSequenceFactory
         double DurationSeconds,
         int FrameCount);
 
+    // Test seam: production uses the existing decoder; deterministic tests can simulate
+    // cancellation without depending on wall-clock races or changing the audio decoder.
+    internal static Func<string, TemporalChromaFeatureExtractor.Options, CancellationToken,
+        TemporalChromaFeatureExtractor.ExtractionResult> ExtractForTesting { get; set; } =
+        TemporalChromaFeatureExtractor.Extract;
+
     public static Result Create(
         string? audioPath,
         VocalToInstrumentalRecordingIdentity? playbackIdentity,
@@ -63,8 +69,7 @@ public static class PlaybackChromaFrameSequenceFactory
                 Convert.FromHexString(playbackIdentity.AudioSha256)))
             return Failure("playback_audio_hash_mismatch");
 
-        var extraction = TemporalChromaFeatureExtractor.Extract(
-            validatedAudioPath, options, cancellationToken);
+        var extraction = ExtractForTesting(validatedAudioPath, options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         try
         {

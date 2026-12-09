@@ -7,6 +7,20 @@ public static class PlaybackChromaFrameSequenceFactoryTests
 {
     public static void Run()
     {
+        var originalExtractor = PlaybackChromaFrameSequenceFactory.ExtractForTesting;
+        try
+        {
+            RunFactoryCases();
+            RunCancellationCase();
+        }
+        finally
+        {
+            PlaybackChromaFrameSequenceFactory.ExtractForTesting = originalExtractor;
+        }
+    }
+
+    private static void RunFactoryCases()
+    {
         var path = CreateWaveFile(22050, 8d);
         try
         {
@@ -20,20 +34,20 @@ public static class PlaybackChromaFrameSequenceFactoryTests
 
             var result = PlaybackChromaFrameSequenceFactory.Create(path, identity, options);
             Check(result.Success && result.ReasonCode == "playback_chroma_frame_sequence_created",
-                "14G.3 cria sequência temporal somente a partir do arquivo real com identidade instrumental fornecida");
+                "14G.3A cria sequência temporal a partir de fixture WAV sintética e identidade instrumental explícita");
             Check(result.Sequence is not null &&
                   result.Sequence.RecordingId == identity.RecordingId &&
                   result.Sequence.AudioSha256 == hash &&
                   result.Sequence.Frames.Count >= 8,
-                "14G.3 preserva RecordingId, SHA-256 e frames temporais do playback capturado");
+                "14G.3A preserva RecordingId, SHA-256 e frames temporais da fixture");
             Check(result.ExtractionProvenance is not null &&
                   ChromaExtractionProvenance.Validate(result.ExtractionProvenance).IsValid,
-                "14G.3 registra proveniência versionada da extração cromática");
+                "14G.3A registra proveniência versionada da extração cromática");
 
             var wrongRole = PlaybackChromaFrameSequenceFactory.Create(
                 path, identity with { Role = VocalToInstrumentalRecordingRole.VocalReference }, options);
             Check(!wrongRole.Success && wrongRole.ReasonCode == "recording_role_not_instrumental_playback",
-                "14G.3 rejeita gravação vocal apresentada como playback instrumental");
+                "14G.3B rejeita gravação vocal apresentada como playback instrumental");
 
             var wrongHash = PlaybackChromaFrameSequenceFactory.Create(
                 path, identity with { AudioSha256 = new string('a', 64) }, options);
@@ -47,15 +61,62 @@ public static class PlaybackChromaFrameSequenceFactoryTests
 
             var missingIdentity = PlaybackChromaFrameSequenceFactory.Create(path, null, options);
             Check(!missingIdentity.Success && missingIdentity.ReasonCode == "playback_identity_missing",
-                "14G.3 não inventa identidade quando ela não foi fornecida");
+                "14G.3B não inventa identidade quando ela não foi fornecida");
 
             var missingFile = PlaybackChromaFrameSequenceFactory.Create(
                 path + ".missing", identity, options);
             Check(!missingFile.Success && missingFile.ReasonCode == "playback_audio_file_missing",
-                "14G.3 abstém quando o arquivo de captura não existe");
+                "14G.3B abstém quando o arquivo de captura não existe");
         }
         finally
         {
+            try { File.Delete(path); } catch { }
+        }
+    }
+
+    private static void RunCancellationCase()
+    {
+        var path = CreateWaveFile(22050, 8d);
+        try
+        {
+            var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
+            var identity = new VocalToInstrumentalRecordingIdentity(
+                "cancel-test-recording",
+                VocalToInstrumentalRecordingRole.InstrumentalPlayback,
+                hash, 8d, "synthetic fixture only", "test-cancellation");
+            var options = new TemporalChromaFeatureExtractor.Options(
+                SampleRate: 11025, FftSize: 2048, HopSize: 512, MaximumFrames: 512);
+
+            using var cancelled = new CancellationTokenSource();
+            cancelled.Cancel();
+            var cancelledBeforeWork = false;
+            try
+            {
+                PlaybackChromaFrameSequenceFactory.Create(path, identity, options, cancelled.Token);
+            }
+            catch (OperationCanceledException) { cancelledBeforeWork = true; }
+            Check(cancelledBeforeWork,
+                "14G.3B respeita cancelamento antes de iniciar hash/extração");
+
+            var extractionCancelled = false;
+            using var duringExtraction = new CancellationTokenSource();
+            PlaybackChromaFrameSequenceFactory.ExtractForTesting = (audioPath, extractionOptions, token) =>
+            {
+                duringExtraction.Cancel();
+                token.ThrowIfCancellationRequested();
+                return TemporalChromaFeatureExtractor.Extract(audioPath, extractionOptions, token);
+            };
+            try
+            {
+                PlaybackChromaFrameSequenceFactory.Create(path, identity, options, duringExtraction.Token);
+            }
+            catch (OperationCanceledException) { extractionCancelled = true; }
+            Check(extractionCancelled,
+                "14G.3B propaga cancelamento durante a extração cromática");
+        }
+        finally
+        {
+            PlaybackChromaFrameSequenceFactory.ExtractForTesting = TemporalChromaFeatureExtractor.Extract;
             try { File.Delete(path); } catch { }
         }
     }
