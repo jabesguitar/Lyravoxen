@@ -120,3 +120,14 @@ O usuário enviou a compilação Windows build #3179 (run 48221322749, commit df
 
 ## Próxima ação
 Continuar pelo Lote 04 apenas após registrar o pré-lote em `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e roadmap, antes do código. Começar pela auditoria/licença e pelo serviço isolado de cover identification. Não alterar player/projeção/cues ativos, XAML/layout ou prioridade de engine neste primeiro sublote. Aguardar CI terminal antes de novo push; depois portar seletivamente para Principal.
+
+
+## 09/12/2026 — Lote 04: auditoria do fingerprint e gate de cover recognition
+- Reaproveitar, não duplicar, `LocalAudioFingerprintService` (blob `06cd3ab9ba2e1dc630ae6d7962fa936f2c16ff68`). Ele cria SHA-256 de conteúdo normalizado para identidade de gravação idêntica e calcula chroma temporal em 12/48 segmentos, hash global invariante a transposição e sequência de 48 segmentos comparável por DTW com rotações de pitch class.
+- Comentários do serviço definem arrangement hash/features como descoberta de candidatos somente; não validam nem aplicam perfil.
+- `SyncProfileStore.FindBestExactArrangementAsync` ainda exige igualdade exata do fingerprint de arranjo e revisão da letra; `ValidatedSyncProfileApplicator` mantém o mesmo gate. O comparador de chroma não tem chamada de produção confirmada nem teste dedicado no TimelineTests (busca de usages + inspeção dos testes não encontrou referência).
+- Lote 04, sublote 04.1: criar suíte específica de semelhança musical com fixtures determinísticas para identidade exata, cover/transposição, mudança moderada de andamento, arranjo diferente e negativos difíceis (música distinta com progressão comum, silêncio, ruído, áudio curto, intro diferente). Registrar limiares e margem entre primeiro/segundo candidato; não validar perfil nem transferir timing.
+- Lote 04, sublote 04.2: estender a representação para comparação subsequencial/recortes de duração diferente e variação de introdução, com abstention quando score/margem/duração/evidência insuficientes. Testes devem quantificar falso positivo/negativo; sem corpus autorizado, somente resultados sintéticos não contam como prova acústica.
+- Lote 05 deve consumir apenas identidade de composição como evidência para localizar letra e referência vocal, sem herdar tempo da gravação de origem. Lote 06/07 seguem separados.
+- Pesquisa/licença: Essentia, turbo-lyrics e demais candidatos estão somente documentados; não adicionar dependência/weights sem licença exata, runtime Windows e validação Intel. Não usar código AGPL ou pesos NC no produto.
+- Nenhuma alteração de código neste sublote; auditoria concluiu com bloqueio de integração. Checkpoint detalhado: `docs/LOTES_00_09_SYNC_ACCEPTANCE_CHECKPOINT_2026-12-09.md`.
