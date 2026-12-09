@@ -489,3 +489,7 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 
 ## 14B.2 — correção de multi-peak/margem espacial
 - #3297 executou o matcher; local subsequence e transposição passaram, repetition ambiguity falhou. O algoritmo agora mantém local peaks múltiplos por shift e agrupa offsets equivalentes entre shifts antes de margem. Commits c359c4f / a2d08d6. Revalidar via CI.
+
+
+## CI #3299 — timestamp fixture assertion
+- Multi-peak corrigiu ambiguidade; repeated occurrence passou. Falhou assertion de timestamps, que usa sequence inválida como referência. Reason code esperado: `reference_timestamps_invalid_or_not_strict`; atualizar teste para comparar exato.
