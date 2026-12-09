@@ -4143,3 +4143,10 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - Run 48317893104 / SHA cfa6018bd8183321b5618a3b8eb1c6c17558a354: Cloud SUCCESS 23 steps; Windows Build SUCCESS; falhou `Test cue timeline` ao compilar Program.cs, CS0019 nas linhas 1546 e 1548: `subsequenceReference.Count` é method group porque o helper retorna array. O matcher não chegou a executar; sem artefatos.
 - Correção de teste necessária: usar `.Length` no array e corrigir expectativa de playback start considerando 4 frames por símbolo/chord. A subsequência inicia em playback chord index 4 (a sequência prefixa é 3,8,2,5), portanto primeiro frame esperado é índice 16, não 3.
 - Não declarar matcher validado até o novo Test cue timeline executar o código e passar. Antes do próximo patch, atualizar registros de continuidade; depois executar CI completa.
+
+
+## 09/12/2026 — CI #3297: primeira execução 14B.2, repetição ambígua falhou
+- Run 48319095964 / SHA 72335d847f478f01d2495c702c4f13504581d06d: cloud SUCCESS 23/23; Windows build e asset/payload SUCCESS; `Test cue timeline` compilou e executou matcher. Dois testes passaram: localiza subsequência em playback maior; mantém transposição global. Falhou no teste de duas ocorrências repetidas sem distinção inequívoca; sem artefatos.
+- Causa parcial identificada: `AlignForShift` retorna somente uma candidata best por shift, descartando peaks subsequentes e impedindo cálculo de margem real entre posições. Corrigir para preservar múltiplos picos locais distintos por shift e comparar best location vs melhor concorrente espacial. Não afrouxar `MinimumMargin`.
+- Antes da correção, revisar path predecessor, scores por endpoint e cluster das mesmas bacias locais; teste repetido deve terminar Ambiguous/Abstain, sem PlaybackStartSeconds.
+- Matcher ainda experimental; extractor framewise de áudio real não existe; não declarar 14B.2 concluído.
