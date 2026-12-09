@@ -8037,3 +8037,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - O gatilho workflow_run exige arquivo receptor na branch padrão, incompatível com a regra de não alterar main; commits com GITHUB_TOKEN também não disparam push workflows subsequentes por padrão. Não contornar essas restrições.
 - Próximo trabalho segue sob execução controlada na branch `feature/ai-sync-batch-13c-current-session-guard`, com revisão do contrato real antes de 14J.6. Falha de CI bloqueia o próximo lote dependente.
 - Score funcional oficial permanece 92/100. CI verde não equivale a sincronização acústica real; áudio cantado PT-BR autorizado, ground truth temporal independente e benchmark real ainda pendentes.
+
+
+## 09/12/2026 — Execução iniciada: lote 14J.6
+- CI #3384 (#48415630352) confirmou 14J.5-R verde. O usuário reforçou que deseja lotes executados em sequência, não apenas pré-registrados.
+- 14J.6 foi implementado na branch `feature/ai-sync-batch-13c-current-session-guard`: hardening fail-closed contra reparse points/symlinks, enumeração sem seguir links, contenção de caminhos e detecção de mudanças por tamanho/timestamp durante fingerprint.
+- Testes de symlink para manifesto, arquivo e diretório adicionados; a suíte WhisperX foi registrada no Program.cs para que o harness realmente a execute.
+- Commits finais relevantes: `669aeea`, `0068aca`, `697ab0e`. Runs intermediários foram cancelados por commits posteriores; aguardar CI no SHA final, sem interpretar cancelamento como falha de teste.
+- 14J.6 ainda PENDENTE de CI terminal. Não iniciar 14J.7 até todos os gates do SHA final ficarem verdes. 14K.1 depende de 14J.7.
+- Limitação técnica registrada: verificações de metadados reduzem risco TOCTOU, mas não provam eliminação absoluta de corrida. Score permanece 92/100; não houve teste de canto real.
