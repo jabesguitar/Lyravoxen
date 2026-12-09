@@ -63,3 +63,17 @@ Run #3169 / 48216938947: cloud-worker-tests SUCCESS e build SUCCESS. Commits 0ae
 > Existe tudo. Todas essas reclamações pra esse conserto. A prioridade é o sincronismo de letras com a música e a projeção pré, pré-projeção. Ela verifica pelo download, pelo link, já faz uma pré-captação um segundo antes de, rolando a música, um segundo antes da fala do cantor, já põe a letra em projeção. Por exemplo, nós temos na aba ao vivo a linha de projeção. Então ela põe quatro linhas, por exemplo, e termina essas quatro linhas. Ela põe quatro novas linhas. Essa é nossa prioridade. É isso, bem como na IA, se funcionar, hoje merda nenhuma, não presta pra bosta nenhuma. Vocês só fez merda, isso que vocês sabem fazer. Porque é uma vontade sua, uma incapacidade de fazer algo correto. O Claude fazia isso em segundos. Você leva horas mesmo assim, faz uma merda desgraçada. E erro de layout. Layout bosta que você também não tem capacidade de ter ser proativo e ver que os modelos funcionam de uma forma, os layouts de IA são um espaço e você vê e colocar o espaço horizontal gigante sem verticalidade nenhuma
 >
 > Todas as reclamações dentro do GitHub do começo pra toda vez você ver essa mensagem e ver o que precisa corrigir, gravar as imagens, gravar as mensagens que foram escritas. Pesquise a melhor tecnologia e implementa, pelo amor de Deus, não tem como dar pra aguentar você mais não. Faz um trabalho correto direito. O trabalho foi pra trás, veio de ir pra frente. Do primeiro dia que eu pedi pra incrementar essa ferramenta, você, só fezxrrmerda, não mexeu no que já estava feito.
+
+
+## Histórico de reclamações recorrentes anteriores (retomado dos registros do projeto)
+Esta seção evita tratar os problemas de 09/12 como eventos isolados. São defeitos/expectativas já relatados em etapas anteriores e devem entrar na regressão quando forem pertinentes:
+- Sincronização manual já foi relatada como não funcional; não substituir nem quebrar o fluxo manual ao introduzir automação.
+- Letra sincronizada incorretamente, reconhecimento de música por link do YouTube e busca interna de letras já foram problemas recorrentes.
+- Prévia de projeção pequena, botões ocultos/grandes demais e navegação de Próxima Música ruim já foram reclamados; preservar o padrão amplo de pesquisa e editor em blocos.
+- Integração Holyrics: projeção própria do Lyravoxen já ficou em branco em testes; usuário pediu que Lyravoxen interrompa a projeção Holyrics sem exigir ESC. Revalidar sem regressão.
+- App já abriu links do YouTube externamente quando o requisito era abrir dentro do app.
+- Problemas anteriores de salvamento, download bloqueado pelo Chrome, builds/compilação e manual sync devem continuar no histórico de regressão.
+- Biblioteca Offline: download/importação, expiração configurável, reprodução offline, metadados e botão Baixar offline a partir de Pedidos são requisitos; não afirmar como concluídos sem teste.
+- Próxima Música: preparar faixa seguinte sem interromper a atual, prévia/confirmar letra, avançar automaticamente conforme configuração.
+- Preservar duas variantes Windows: Equipe com rail/botões à direita e Original/Principal com botões à esquerda. Não misturar projetos ArteMica ou quizzes.
+- Requisitos de compatibilidade: Windows 10/11, CPU Intel i5 e Xeon, baseline sem GPU e sem instruções x86 não suportadas; não sacrificar CPU mais antiga por uma engine GPU-only.
