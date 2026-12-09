@@ -4085,3 +4085,10 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 - O fixture intro/chorus continua com vocal start 40 e playback start 50. O teste negativo `identityTransitionOverlap` segue exigindo rejeição sem gap. Verificar também os guards `mapped_segment_has_unmatched_reason` e `unmatched_segment_reason_missing` após o patch.
 - Um primeiro write foi feito em caminho incorreto `src/Lyravoxen/Services/...`; arquivo duplicado removido em commit `a13e3258ce98d8771397edb81739eb8fd256b189`. Correção efetiva está no caminho desktop real. Revisar diff e CI antes de avançar.
 - Próxima ação: confirmar ambos os guards de motivo presentes, comparar diff final, e aguardar/obter CI completa no SHA de correção. Não elevar score acústico 92/100. Não tocar `main`, layouts, engines ou player fora deste escopo.
+
+
+## 09/12/2026 — Falha #3287: assertion de limite temporal com fixture inconsistente
+- Run #3287 / 48312976961 / SHA a13e3258ce98d8771397edb81739eb8fd256b189: cloud-worker-tests SUCCESS (23 passos), Windows Build SUCCESS, assets/payload SUCCESS; Test cue timeline avançou pelos testes 14B.1 de gap, ocorrência repetida, rejeição sem gap, monotonicidade vocal/playback, overlap, hash inválido e independência das gravações. Falhou em `14B.1 rejeita âncora além da duração da gravação correspondente`.
+- Causa do teste: fixture declara vocalDurationSeconds=180; a âncora de teste usa 175s, portanto não está fora dos limites. O validador corretamente exige TimeSeconds < DurationSeconds. Corrigir apenas fixture para valor >180s (ex.: 185s), sem relaxar o validador.
+- A CI #3287 não incluiu a última restauração das guardas mapped/unmapped, porque testou SHA a13e325; branch posterior já contém correção e restauração em bacb9d0. A próxima CI precisa testar o HEAD depois da correção de fixture e conter todos os arquivos/guardas.
+- Próxima ação: corrigir a âncora de teste 175→185 e executar cloud + Windows; só considerar 14B.1 após todo o Test cue timeline passar e artefatos serem publicados.
