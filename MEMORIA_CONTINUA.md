@@ -7366,3 +7366,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - CI #3310 / run 48344239786 repetiu CS0128/CS0266/CS1061: a primeira correção usou ReplaceAll e também renomeou o identificador preexistente do teste de scheduler; o novo identificador colidiu com ele.
 - Correção mínima pré-registrada: preservar o identificador antigo do scheduler (`repeatedChorusResult`) ou renomeá-lo isoladamente para `repeatedChorusScheduleResult`; dar ao teste adversarial um terceiro nome exclusivo (`repeatedChorusAdversarialMatch`). Alterar somente os identificadores dos dois blocos delimitados, sem mexer em asserts.
 - Não houve falha de build do app nem dos testes cloud; a falha está confinada ao compile do TimelineTests. Reexecutar CI após correção.
+
+
+## 09/12/2026 — Gate final verde da sequência 14B.4A → 14E.0 → 14B.4B
+- CI #3311 / run `48345509236` / SHA `e3abfe579a12ffaea37d19f4ed4342deb1c3df8b`: COMPLETED / SUCCESS. `cloud-worker-tests` SUCCESS e `build` SUCCESS. `Test cue timeline` SUCCESS após correção dos nomes de variáveis; artefatos Equipe publicados:
+  - Windows x64 ID `16304638811` — 88,276,362 bytes.
+  - Portable ZIP ID `16304588703` — 88,271,383 bytes.
+  - Installer ID `16305641556` — 62,722,385 bytes.
+- Correção final: commit `e3abfe579a12ffaea37d19f4ed4342deb1c3df8b` separa `repeatedChorusScheduleResult` do `repeatedChorusAdversarialMatch`; teste existente preservado e teste novo continua ativo.
+- Sequência 14B.4A (`0605d838`), 14E.0 (`196ff50`), 14B.4B (`88dfc09`) agora tem CI verde no commit de correção. A CI confirma compilação/testes sintéticos/estruturais e empacotamento Equipe; não comprova sincronismo musical real, qualidade acústica em playback nem variante Principal.
+- Nenhum áudio real foi presumido/embutido; corpus autorizado continua dependendo de arquivos e evidências de licença/consentimento fornecidos. Não conectar matcher a cues/player/projeção neste estágio.
+- Próxima sequência indicada pelo usuário: 14C → 14D → 14F → 14G. Próximo passo: pré-registrar os lotes, pesquisar e comparar alinhadores de canto com licenças e runtimes verificáveis; respeitar o gate e não eleger tecnologia sem benchmark PT-BR cantado real.
