@@ -7377,3 +7377,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Sequência 14B.4A (`0605d838`), 14E.0 (`196ff50`), 14B.4B (`88dfc09`) agora tem CI verde no commit de correção. A CI confirma compilação/testes sintéticos/estruturais e empacotamento Equipe; não comprova sincronismo musical real, qualidade acústica em playback nem variante Principal.
 - Nenhum áudio real foi presumido/embutido; corpus autorizado continua dependendo de arquivos e evidências de licença/consentimento fornecidos. Não conectar matcher a cues/player/projeção neste estágio.
 - Próxima sequência indicada pelo usuário: 14C → 14D → 14F → 14G. Próximo passo: pré-registrar os lotes, pesquisar e comparar alinhadores de canto com licenças e runtimes verificáveis; respeitar o gate e não eleger tecnologia sem benchmark PT-BR cantado real.
+
+
+## 09/12/2026 — Registro cronológico da sequência 14C → 14D → 14F → 14G
+- O usuário reiterou que a sequência seguinte deve avançar sem pausa desnecessária: 14C, 14D, 14F e 14G.
+- Base funcional imediatamente anterior: lotes 14B.4A/14E.0/14B.4B e correção de identificadores validados pela CI #3311 / run 48345509236 no SHA e3abfe579a12ffaea37d19f4ed4342deb1c3df8b. Build/TimelineTests/cloud tests e empacotamento Equipe passaram; sem evidência de alinhamento acústico PT-BR ou Principal.
+- Regra de concorrência verificada no workflow: `lyravoxen-${{ github.ref }}`, cancel-in-progress=true; paths-ignore Markdown. Não empilhar pushes de código durante CI ativa. Batch branch compila Equipe, Principal segue linha própria.
+- Pré-registro 14C: avaliar CTC music-specific para full mix/letra conhecida; candidato exploratório w2v-bert-2.0-music-lyrics-ctc (MIT declarado), mas ainda sem aprovação de produção. Investigar disponibilidade e hashes, licença/base, runtime, CPU sem AVX2, RAM, latência e janelas de 30s. WhisperX/stable-ts/Qwen ASR são auxiliares lexicais, não alinhadores de canto equivalentes.
+- Pré-registro 14D: associação vocal->instrumental via ocorrências e evidência musical local; timestamps não transferidos diretamente; candidato-only e abstenção.
+- Pré-registro 14F: sessão incremental e cancelável, revisão/versionamento, idempotência, progresso real e publicação somente de blocos validados.
+- Pré-registro 14G: integração aditiva e feature-flag/shadow nas abas/remoto, após gates 14C–14F, sem redesenho ou regressão.
+- Corpus vocal/playback autorizado com ground truth PT-BR ainda não disponível nesta etapa; nenhum score real, percentual de sincronismo ou conclusão de qualidade pode ser inventado.
