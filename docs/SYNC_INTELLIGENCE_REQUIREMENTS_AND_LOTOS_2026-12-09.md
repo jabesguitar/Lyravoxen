@@ -447,3 +447,9 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Run 48314266288 / SHA fc6c1b5: cloud SUCCESS, Windows Build SUCCESS, payload SUCCESS; `Test cue timeline` passou gaps, occurrences de refrão, zero-gap rejection, monotonicidade, hashes, recording independence e bounds; falhou no caso de mismatch de ocorrência.
 - Causa: helper Pair usa a mesma ocorrência no vocalAnchor e playbackAnchor; fixture só tinha dois pares coerentes com ocorrências diferentes, não um par cruzado. `SameMusicalIdentity` já valida OccurrenceId corretamente.
 - Correção: criar helper/overload com `vocalOccurrence` e `playbackOccurrence` separados e gerar par cross-occurrence real. Não tocar no validador.
+
+
+## CI #3288 e correção do fixture de identidade cruzada
+- Run 48314266288 / SHA fc6c1b5: cloud, Windows build e assets SUCCESS; timeline falhou apenas em cross-occurrence depois de todos os anteriores passarem. O helper antigo construía as duas âncoras com o mesmo occurrenceId e o caso não testava cross-pair.
+- Alteração de teste `PairWithIdentity` no commit 1430d242f5413608e14602c2c4aead22e56cb50c permite parâmetros vocal/playback separados e exercita mismatch real. Validador SameMusicalIdentity inalterado.
+- Nova CI necessária antes de seguir 14B.2.
