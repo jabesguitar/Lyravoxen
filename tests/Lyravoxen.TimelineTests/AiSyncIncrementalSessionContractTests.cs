@@ -31,6 +31,11 @@ public static class AiSyncIncrementalSessionContractTests
             "14F permite iniciar playback antes de toda a sincronização terminar");
         Check(AiSyncIncrementalSessionContract.CanPublishValidatedBlock(session, 7, "playback-1", true),
             "14F permite publicar bloco já validado durante o processamento incremental");
+        Check(!AiSyncIncrementalSessionContract.TryUpdateProgress(
+            session, 6, 4, 10, out _) &&
+              !AiSyncIncrementalSessionContract.TryTransition(
+                  session, 6, AiSyncIncrementalSessionContract.State.Cancelled, out _),
+            "14F rejeita atualizações e transições de uma revisão obsoleta");
         Check(!AiSyncIncrementalSessionContract.CanPublishValidatedBlock(session, 6, "playback-1", true) &&
               !AiSyncIncrementalSessionContract.CanPublishValidatedBlock(session, 7, "other-playback", true) &&
               !AiSyncIncrementalSessionContract.CanPublishValidatedBlock(session, 7, "playback-1", false),
