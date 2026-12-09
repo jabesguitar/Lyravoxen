@@ -96,18 +96,22 @@ public static class ArrangementSubsequenceMatcher
         if (candidates.Count == 0)
             return Result.Abstain("no_valid_subsequence_path");
 
+        // Collapse matches of the same playback location across tonal shifts before
+        // computing the margin. Different shifts at one location are not separate occurrences.
         var ordered = candidates
             .OrderByDescending(x => x.Score)
             .ThenBy(x => x.Start)
             .ToArray();
-        var best = ordered[0];
-        // Compare the best match with a competing location, ignoring the same peak and
-        // immediate neighbouring start positions belonging to one local basin.
-        var competitor = ordered.Skip(1)
-            .Where(x => Math.Abs(x.Start - best.Start) > Math.Max(2, best.Length / 10))
-            .Select(x => x.Score)
-            .DefaultIfEmpty(0)
-            .Max();
+        var locationPeaks = new List<Candidate>();
+        foreach (var candidate in ordered)
+        {
+            var sameLocation = locationPeaks.Any(existing =>
+                Math.Abs(existing.Start - candidate.Start) <= Math.Max(2, Math.Min(existing.Length, candidate.Length) / 10));
+            if (!sameLocation)
+                locationPeaks.Add(candidate);
+        }
+        var best = locationPeaks[0];
+        var competitor = locationPeaks.Skip(1).Select(x => x.Score).DefaultIfEmpty(0).Max();
         var margin = Math.Clamp(best.Score - competitor, 0, 1);
 
         if (best.Path.Count < options.MinimumPathFrames)
