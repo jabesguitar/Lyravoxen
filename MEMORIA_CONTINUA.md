@@ -7731,3 +7731,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Testes: WAV sintético rotulado; confirmação vocal ausente, Unknown/SystemPlaybackMix/InstrumentalStemFile rejeitados como VocalReference; hash/duração/arquivo alterado rejeitados; sequência vocal com identidade correta; duas gravações com SHA/RecordingId distintos; cross-source provenance rejeitada; cancelamento e frames inválidos. CI Windows TimelineTests + cloud-worker-tests + build/artefatos.
 - Limites: nenhum áudio real/PT-BR, letra, separação vocal, alinhamento de palavras, map builder ou sincronismo ponta-a-ponta será alegado como concluído. Não aumentar score/percentual funcional com fixtures sintéticas.
 - Dependência: só iniciar código após CI #3361 / SHA `bfddae31f0c67d99dccef6e4028838450dfc05ee` ficar terminal. Se houver falha, corrigir primeiro a causa comprovada; não empilhar push enquanto CI ativa.
+
+
+## 09/12/2026 — 14G.7 validado: CI #3361 SUCCESS
+
+- Commit: `bfddae31f0c67d99dccef6e4028838450dfc05ee`; run #3361 / `48386157278`: COMPLETED / SUCCESS. Jobs `cloud-worker-tests` ID `148597106641` SUCCESS (23 passos) e `build` ID `148598320972` SUCCESS (32 passos); nenhum passo falhou.
+- `VocalInstrumentalEvidenceGate` agora compara `map.PlaybackRecording.Provenance` com `playbackSource.SourceId` usando comparação ordinal exata. Divergência retorna `playback_source_provenance_mismatch`; o teste positivo mantém o SourceId igual ao Provenance. O gate continua candidate-only e `CanProject=false`.
+- Artefatos Equipe do run #3361 (expiram 2027-03-09T19:27:44Z): Windows x64 ID `16327052851` (88,303,430 bytes); portable ID `16326343302` (88,299,876 bytes); installer ID `16326093733` (62,740,037 bytes).
+- Próximo pré-registro: 14G.8–14G.9, já registrado em `7be2a8c559f140454fee5513bca9e720300b6241`. Produzir candidate de referência vocal apenas a partir do vocal stem explicitamente selecionado/confirmado no fluxo Turbo-Lyrics; validar hash/duração/SourceId e criar sequência cromática. Depois exigir os dois descriptors (vocal e playback) e ligar ambas as proveniências ao mapa antes do matcher/associator.
+- Limites: não alterar UI nem engine de alinhamento nesta etapa; fixtures sintéticas não provam áudio real, separação vocal, precisão PT-BR ou sincronismo. Nenhum score/percentual funcional será aumentado.
