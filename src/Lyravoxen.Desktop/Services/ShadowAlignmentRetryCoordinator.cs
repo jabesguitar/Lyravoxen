@@ -27,6 +27,8 @@ public sealed class ShadowAlignmentRetryCoordinator
             throw new ArgumentOutOfRangeException(nameof(globalBudget));
 
         var watch = Stopwatch.StartNew();
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        budget.CancelAfter(globalBudget);
         var attempts = new List<AlignmentEngineRunResult>(maximumRetries + 1);
         AlignmentEngineRunResult? last = null;
 
@@ -42,11 +44,17 @@ public sealed class ShadowAlignmentRetryCoordinator
 
             try
             {
-                last = await executeAttempt(attempt, cancellationToken).ConfigureAwait(false);
+                last = await executeAttempt(attempt, budget.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 throw;
+            }
+            catch (OperationCanceledException) when (budget.IsCancellationRequested)
+            {
+                last = BudgetResult(last, watch.Elapsed);
+                attempts.Add(last);
+                break;
             }
             attempts.Add(last);
 
@@ -57,7 +65,7 @@ public sealed class ShadowAlignmentRetryCoordinator
                 break;
 
             if (decision.Delay > TimeSpan.Zero)
-                await Task.Delay(decision.Delay, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(decision.Delay, budget.Token).ConfigureAwait(false);
         }
 
         watch.Stop();
