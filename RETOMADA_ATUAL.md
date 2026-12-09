@@ -4308,3 +4308,12 @@ Ao receber “execute”, “continue”, “envie os lotes”, “avance” ou 
 
 ### Regra de sequência
 14B.4 pode ser pré-analisado enquanto 14B.3 está em CI, mas nenhuma implementação dependente será enviada antes de 14B.3 terminal SUCCESS. 14E pode avançar apenas em infraestrutura de manifesto/anotação sem áudio; avaliação acústica fica bloqueada até existir corpus autorizado.
+
+
+## Revisão técnica adicional 14B.3 — itens obrigatórios antes do aceite (09/12/2026)
+- Revisão estática do contrato DTW encontrou dois pontos que precisam ser fechados após a CI #3306, antes de declarar 14B.3 concluído:
+  1. O path de `ArrangementSubsequenceMatcher` permite passos horizontais/verticais, portanto um índice pode repetir enquanto o outro avança. O associador não pode exigir incremento estrito em ambos os eixos; deve exigir índices não decrescentes, rejeitar apenas o par duplicado/regressivo, e aceitar timestamps repetidos quando o mesmo frame é reutilizado. Adicionar regressão para path com playback repetido e path com referência repetida.
+  2. A API atual recebe arrays de frames sem identidade de gravação. Antes de associar, deve exigir frame sets com RecordingId e AudioSha256 e comparar exatamente com as identidades vocal/playback do mapa; mismatch deve abster. Adicionar testes para ID/hash trocados e identidade correta.
+- Verificar também que a identidade SectionId/OccurrenceId/Layer do segmento selecionado possui correspondência explícita no conjunto de anchors/evidências do mapa, não somente que o mapa passa validação estrutural global.
+- Esses pontos não mudam o escopo: associador candidate-only, sem timestamp transferido, cue, SyncProfile, player ou projeção. Não alterar matcher/extrator nem thresholds; corrigir somente o contrato do associador e seus testes.
+- CI #3306 (run 48335745861, SHA de código 8005d991e0aa75172d48326b45fb47f927bd4f3a) permanece o gate em execução para correção do projeto e primeiros cenários. O aceite 14B.3 exigirá também o sublote de robustez/proveniência descrito acima e uma CI verde final.
