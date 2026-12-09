@@ -3818,3 +3818,13 @@ Use o texto copiável preparado na conversa atual: consultar primeiro `AGENTS.md
 
 ### COMANDO DE RETOMADA PARA NOVA CONVERSA
 “Retome o Lyravoxen exatamente do checkpoint GitHub de 09/12/2026. Primeiro leia AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e docs/SYNC_INTELLIGENCE_REQUIREMENTS_AND_LOTOS_2026-12-09.md na branch feature/ai-sync-batch-13c-current-session-guard. Verifique o estado terminal do CI #3263 (run 48235308774) e seus três artefatos. Não reinicie lotes concluídos, não toque main, não faça merge. Corrija somente falhas comprovadas. Depois avance os lotes 14A–14E para conectar alinhador real, mapear referência vocal para playback instrumental e validar com corpus autorizado. Não use adaptadores simulados como prova de produção, não declare sincronização funcional sem teste acústico real e projeção, e preserve os layouts Equipe/Principal. Ao aprovar Equipe, porte seletivamente para feature/ai-sync-original-left e rode CI própria.”
+
+
+## 09/12/2026 — Retomada #3263 e pré-registro 14A–14E
+- Branch: `feature/ai-sync-batch-13c-current-session-guard`; SHA da CI #3263: `0fbe6d9339e82dba6fc7d84ea3f7681a02a09220`.
+- CI #3263 / run 48235308774: cloud-worker-tests SUCCESS; Windows build SUCCESS; três artefatos Equipe publicados: Windows x64 16251822332 (88,231,650 bytes), portable 16250619675 (88,228,929 bytes), installer 16252044596 (62,692,217 bytes).
+- O lote 13C está validado quanto à guarda de sessão/build/CI, não quanto à sincronização acústica. Não confundir os critérios.
+- Baseline: AiPreparationCoordinator descobre letras/perfis; MainWindow.AiPreparationIntegration mantém Lyrics Ready em awaiting_validation; AutonomousAlignmentOrchestrator é shadow-only por padrão e não foi localizado adapter real de produção registrado; AutonomousAlignmentContracts já contém evidência/calibração/proveniência; SyncProfileStore exige identidade exata para reuso.
+- Pré-registro 14A–14E inserido em `docs/SYNC_INTELLIGENCE_REQUIREMENTS_AND_LOTOS_2026-12-09.md`: 14A evidência acústica→estado; 14B transferência vocal→instrumental; 14C regressão visual/layout; 14D compatibilidade hardware/runtime; 14E aceite com gravações autorizadas.
+- Próxima ação: rastrear o produtor real de alinhamento e a integração/runtime. Não usar adapters fakes, testes estáticos ou compilação como prova. Se não houver engine real registrada, deixar o lote bloqueado e documentar a dependência; não inventar funcionalidade.
+- Restrições: não tocar main, não fazer merge, não alterar Android; Equipe primeiro; portagem seletiva para `feature/ai-sync-original-left` somente após validação; layouts Principal/Equipe e Dark/Light intactos; sem percentuais inventados.
