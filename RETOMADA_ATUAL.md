@@ -4535,3 +4535,8 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - 14G.2 commit `44359ed5fcc0f6584eaf5c0e78d75fd681f97af6` enviado com contrato remoto aditivo, testes JSON legado/novo e UI mobile de candidato para revisão sem projeção.
 - CI #3317 / run `48355845991` no SHA 44359ed5: em andamento no último poll. Aguardar conclusão antes de 14G.3.
 - Auditoria 14G.3 em preparação: verificar se pipeline ativo instancia e publica sessão incremental real; se não existir produtor, registrar bloqueio, sem criar sessão artificial.
+
+
+## 09/12/2026 — Correção do gate 14G.2
+- CI #3317 falhou no guard `tests/ai_layout_parity.py`, que exigia trecho inline anterior; renderer foi extraído para `renderRemoteSyncStatus`. Corrigir o guard para validar a nova função, o estado candidate_review e CanProject bloqueado, sem remover checks.
+- Auditoria 14G.3 preliminar: nenhum produtor real de `AiSyncIncrementalSessionContract.Session` localizado em AiStudioWorkspace, AiPreparationCoordinator ou AutonomousAlignmentOrchestrator; confirmar antes de declarar bloqueio.
