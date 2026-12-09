@@ -2997,3 +2997,10 @@ Run Equipe #3043 / `48162691833` / SHA `f948bee57ba3b04dcbf6271f1816ce6d6f2119b6
 - Arquivos planejados: atualizar docs/U3_ENGINE_RESOURCE_BUDGET_AUDIT.md e docs/AI_AUTONOMOUS_SYNC_BATCH_ROADMAP.md; registrar em RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md.
 - Cada engine receberá status explícito: documentado, CI, medido ou desconhecido; não inventar RAM/VRAM mínima, pico de memória ou compatibilidade por família CPU. Não alterar DetermineConcurrency, contratos de execução, trust gate, player, cues ou layouts.
 - Critério: catálogo identifica o que já pode ser afirmado e lista lacunas mensuráveis para U3b/U3c/U6. Score musical permanece 92/100.
+
+## B1/H1 — correção de foco não intrusivo pré-registrada (09/12/2026)
+- Evidência: após cada ShowBibleVerseAsync, MainWindow.xaml.cs chama BringToFrontAsync. MainWindow.QuickBible.cs agenda duas tentativas (300 ms e 800 ms), manda janelas Holyrics para trás e altera Topmost, chama Activate e Focus no campo Bíblia. A ativação repetida é candidata forte ao flash de taskbar/foco.
+- Lote B1/H1 aprovado: remover apenas a chamada pós-projeção e manter método de navegação/foco por teclado intacto. Não ativar janela Lyravoxen automaticamente depois de projetar; o operador pode permanecer na janela que já estava usando. Não alterar XAML, layout, Topmost pin manual ou foco iniciado pelo próprio usuário.
+- O helper fica sem chamadas após a alteração; não excluí-lo até uma busca de referências confirmar que não é usado por outro caminho.
+- Esta etapa não resolve ainda a janela rápida Holyrics piscando se o próprio ShowVerse a ativa; é correção parcial de disputa de foco. Teste físico com duas telas continua obrigatório.
+- Após CI nas duas variantes, Lote B2 tratará a limpeza HTTP/Win32 e Lote H2 mapeará HWND/owner/class/style no computador real. Não usar SetForegroundWindow, não mudar estilos de janelas de terceiros.
