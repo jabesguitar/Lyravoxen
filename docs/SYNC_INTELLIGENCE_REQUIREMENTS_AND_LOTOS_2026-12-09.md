@@ -2043,3 +2043,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - CI #3476 / run `48482635254` confirmou push no SHA `e38384517a2b4bc0721e399d55549ed2f4ab9425` e estava QUEUED na consulta. Nenhum novo commit de código será empilhado antes do resultado terminal e leitura dos logs.
 - Lotes 14K.3A-3q/3r/3s/3t permanecem aguardando recuperação do gate Vagalume. 14K.4 bloqueado por ausência de gravações autorizadas e ground truth humano independente. Métricas acústicas reais NÃO MEDIDAS; score oficial 92/100 inalterado.
 - Restrições preservadas: somente esta branch; sem main/merge/Android/APK/DeX; layouts Principal/Equipe e motor de sincronismo preservados; IA geral online-only sem remover dependências compartilhadas.
+
+
+## 10/12/2026 — pré-execução rodada 03: remover fixture Vagalume JSON manual remanescente
+
+- Pedido atual: continuar somente na branch `feature/ai-sync-batch-13c-current-session-guard`, resolver gate Vagalume, avançar lotes sequenciais sem empilhar commits sobre CI ativa e registrar cada marco.
+- Preflight confirmado: branch autorizada; HEAD documental observado `5ecc8578ed636aabc56fd6e182bd339efadd8059`. CI #3476 / run `48482635254`, SHA `e38384517a2b4bc0721e399d55549ed2f4ab9425`, terminou FAILURE. Jobs: `cloud-worker-tests` SUCCESS; `build` FAILURE. Restore, Build, assets, bundle nativo e testes anteriores passaram; falhou somente a etapa `Test cue timeline`.
+- Logs completos do job Windows `148934507782` demonstram que os testes Vagalume novos passaram: resposta exata, música inexistente, rejeição de outro nome, Ao Vivo, Acústico e rejeição de texto extra após sufixo. A falha mudou para a assertion antiga `vagalume: aceita o mesmo nome com sufixo`, em `tests/Lyravoxen.TimelineTests/Program.cs:1006`.
+- Causa concreta: ainda existe um teste legado que constrói JSON por concatenação e injeta `lyricsBody` com quebras de linha literais; o helper novo `VagalumeApproxPayload` já serializa corretamente. Plano: substituir somente esse caso legado por chamada ao helper, preservando sua intenção e nome de teste; não alterar o parser de produção.
+- Arquivo de código planejado: `tests/Lyravoxen.TimelineTests/Program.cs`. Após o commit de pré-registro, alterar apenas essa linha, conferir diff, enviar um único commit e aguardar CI terminal no SHA exato antes de avançar.
+- Sem alterações em `main`, merge, Android/APK/DeX, layouts Principal/Equipe, player, scheduler, cues, timeline ativa ou projeção/Holyrics. IA geral online-only; não remover dependências compartilhadas do motor musical.
+- 14K.3A-3q continua aguardando gate Windows SUCCESS; 3r/3s/3t permanecem na fila. 14K.4 segue bloqueado sem gravações autorizadas e ground truth humano independente. Métricas acústicas reais NÃO MEDIDAS; score 92/100 não muda.
