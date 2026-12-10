@@ -32,10 +32,10 @@ public static class AuthorizedSingingCorpusManifestValidator
     if(a is null||string.IsNullOrWhiteSpace(a.AnnotatorId)||string.IsNullOrWhiteSpace(a.AnnotationRevision)||!annotationIds.Add(a.AnnotatorId)||!AlignmentEvidenceValidator.IsSha256(a.Sha256)){errors.Add("annotation_identity_or_hash_invalid");continue;}
     if(a.IsAdjudicated)adjudicators++;
    }
-   if(annotationIds.Count(a=>!item.Annotations.Any(x=>x.AnnotatorId.Equals(a,StringComparison.OrdinalIgnoreCase)&&x.IsAdjudicated))<2||adjudicators!=1)errors.Add("two_independent_annotations_and_one_adjudication_required");
+   var independentCount=item.Annotations.Count(a=>a is not null&&!a.IsAdjudicated&&!string.IsNullOrWhiteSpace(a.AnnotatorId));if(independentCount<2||adjudicators!=1)errors.Add("two_independent_annotations_and_one_adjudication_required");
    var assets=new[]{(item.RelativeVocalAudioPath,item.VocalAudioSha256,"vocal"),(item.RelativeInstrumentalAudioPath,item.InstrumentalAudioSha256,"instrumental"),(item.RelativeLyricsPath,item.LyricsSha256,"lyrics")};
    foreach(var asset in assets)ValidateAsset(asset.Item1,asset.Item2,asset.Item3);
-   foreach(var a in item.Annotations)ValidateAsset(a.RelativePath,a.Sha256,"annotation");
+   foreach(var a in item.Annotations)if(a is not null)ValidateAsset(a.RelativePath,a.Sha256,"annotation");
    void ValidateAsset(string relative,string expected,string label)
    {
     if(string.IsNullOrWhiteSpace(relative)||Path.IsPathRooted(relative)||!AlignmentEvidenceValidator.IsSha256(expected)){errors.Add(label+"_path_or_hash_invalid");return;}

@@ -3562,3 +3562,9 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - 14F define gate integrado proposto, dependente de 14A–14E e aceite humano; não concluído.
 - Documentos novos: 14B_REAL_VOCAL_ACOUSTIC_ALIGNMENT.md; 14C_VOCAL_TO_INSTRUMENTAL_TRANSFER.md; 14D_PHYSICAL_HARDWARE_MATRIX.md; 14E_PTBR_AUTHORIZED_CORPUS.md; 14F_END_TO_END_ACCEPTANCE_GATE.md.
 - Score acústico permanece 92/100. Nenhuma gravação real, hardware físico ou licença foi presumida.
+
+
+## 10/12/2026 — 14E.1 schema de corpus com anotação independente (CI pendente)
+- Implementado `AuthorizedSingingCorpusManifestValidator` e adicionado ao OfflineTests: valida pares vocal/instrumental, letra literal, hashes SHA-256 recalculados, referências de direitos/consentimento, três identidades musicais, partições train/calibration/holdout sem vazamento por música, dois anotadores independentes e uma adjudicação.
+- Testes estruturais criam arquivos temporários sintéticos apenas para validar integridade, caminho seguro, hash e partição; não constituem corpus PT-BR real nem ground truth acústico.
+- Correção preventiva na validação: tratar entradas de anotação nulas sem dereference; pendente validação pela CI seguinte.
