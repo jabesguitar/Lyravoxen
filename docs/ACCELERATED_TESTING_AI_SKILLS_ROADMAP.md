@@ -90,3 +90,8 @@ Em cada pedido de avanço, executar o maior número possível de lotes independe
 - FlaUI 5.0.0 foi integrado ao projeto de smoke test WPF .NET 8 e ao job isolado pós-build Equipe. Ainda aguarda CI verde; três execuções iniciais (#3542–#3544) foram canceladas por pushes subsequentes. #3545 executava SHA anterior à correção do fixture 14.3B.
 - O fixture 14.3B foi corrigido para deslocar a segunda cópia temporal, preservando monotonicidade; commit 74481503353c7d03c8d3f6f93feb0aff6c69448f, validação CI pendente.
 - Não ativar farm comercial ainda. Primeiro provar FlaUI e ampliar matriz Windows local/CI; Device Farm/BrowserStack seguem como POC sujeita a consentimento de custo e dados.
+
+
+## CI status checkpoint
+- #3545 and #3546 were cancelled by subsequent commits before validating the new harness.
+- #3547 / run 48633083802 is the first active candidate containing the FlaUI smoke test and corrected monotonic ambiguity fixture, SHA 1f8502b3ed9af041b773af11dc0cac243706c813. Await terminal results. Do not push further commits while it runs because the workflow cancels in-progress runs on the same branch.
