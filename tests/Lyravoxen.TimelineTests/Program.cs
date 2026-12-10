@@ -787,15 +787,7 @@ Check(VoiceBibleReferenceParser.TryParse("   ") is null, "voz: silêncio é recu
 Check(VoiceBibleReferenceParser.ConvertNumberWords("vinte e um") == "21", "números por extenso: vinte e um");
 
 // Marcação manual por toque (uma marca por estrofe).
-var stanzas = TapSyncPlanner.SplitStanzas("a1
-a2
-
-b1
-b2
-b3
-
-
-c1");
+var stanzas = TapSyncPlanner.SplitStanzas(string.Join("\n", new[] { "a1", "a2", "", "b1", "b2", "b3", "", "", "c1" }));
 Check(stanzas.Count == 3 && stanzas[0].Count == 2 && stanzas[1].Count == 3 && stanzas[2].Count == 1, "estrofes separadas por linha em branco");
 var noBlank = TapSyncPlanner.SplitStanzas(string.Join("
 ", Enumerable.Range(1, 9).Select(i => "linha " + i)));
@@ -813,11 +805,9 @@ Check(partialTap.Count == 5 && partialTap[^1].Text == "b3", "estrofes sem toque 
 Check(TapSyncPlanner.LinesBefore(stanzas, 2) == 5, "linhas antes da estrofe 3");
 Check(CueTimeline.BuildProjectionBlock(tapCues, TapSyncPlanner.LinesBefore(stanzas, 1), 4) == string.Join(Environment.NewLine, new[] { "a1", "a2", "b1", "b2" }), "projeção da estrofe usa o bloco rolante já existente");
 
-// Pedidos por WhatsApp (pessoa, grupo, exportação e cópia do WhatsApp Web).
-var android = string.Join(Environment.NewLine, new[]
+var noBlank = TapSyncPlanner.SplitStanzas(string.Join("\n", Enumerable.Range(1, 9).Select(i => "linha " + i)));
     "19/11/2026 20:15 - Maria: Conjunto: Jovens",
-    "1. Santo - https://youtu.be/abcdefghijk",
-    "19/11/2026 20:16 - Joao: Grande é o Senhor https://www.youtube.com/watch?v=12345678901",
+Check(TapSyncPlanner.SplitStanzas(string.Join("\n", new[] { "  ", "  " })).Count == 0, "letra vazia não gera estrofes");
     "19/11/2026 20:17 - Ana: oi pessoal"
 });
 var chat = SongRequestStore.MessagesToJson(android);
