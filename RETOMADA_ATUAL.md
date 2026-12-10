@@ -3851,3 +3851,9 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - `VocalInstrumentalAnchorMap.Build` agora exige `IAcousticAnchorEvidenceTrustProvider`; sem provedor, sem evidência completa ou se a verificação falhar, retorna InvalidAnchors e não mapeia timestamps. Hashes são validados sintaticamente antes da chamada ao trust provider.
 - Testes usam `FixtureAnchorEvidenceTrustProvider` apenas para validar o contrato, incluindo ausência de provider, evidência ausente e digest malformado. Isso NÃO é um provider real nem prova acústica; nenhuma gravação, assinatura de fornecedor ou artefato real foi introduzido.
 - Próximo gate 14B/14C continua exigindo implementação de provider real, proveniência verificável do produtor, hashes vinculados aos dois áudios e gravações autorizadas. Não reativar o booleano nem tratar fixture como evidência.
+
+## 10/12/2026 — diagnóstico e correção de CI #3570
+
+- CI #3570 / run 48653782019 / commit `50137ec1a92b8c06b9dd35eb9497d3d3e835b530`: build Windows e etapas anteriores passaram; `Test cue timeline` falhou ao compilar porque o novo serviço/teste referenciou `AlignmentEvidenceValidator`, classe não incluída no projeto `Lyravoxen.TimelineTests`.
+- Causa é dependência de teste/projeto, não falha de regra de sincronismo nem relaxamento de confiança. Correção: validar formato SHA-256 localmente no serviço isolado e no fixture provider (64 caracteres hexadecimais), remover a dependência cruzada e manter os testes de provider ausente/evidência ausente/digest inválido.
+- Nova CI necessária para validar o serviço e a suíte completa. Manter provider real ausente como BLOCKED; fixture fake não é prova acústica.

@@ -175,9 +175,12 @@ internal static class SyncBatch044To046Tests
             evidence.ProducerId == "fixture-producer" &&
             evidence.ProducerVersion == "0.0-test" &&
             evidence.MethodId == "fixture-method" &&
-            AlignmentEvidenceValidator.IsSha256(evidence.VocalAudioSha256) &&
-            AlignmentEvidenceValidator.IsSha256(evidence.InstrumentalAudioSha256) &&
-            AlignmentEvidenceValidator.IsSha256(evidence.EvidenceArtifactSha256);
+            IsSha256(evidence.VocalAudioSha256) &&
+            IsSha256(evidence.InstrumentalAudioSha256) &&
+            IsSha256(evidence.EvidenceArtifactSha256);
+
+        private static bool IsSha256(string? value) =>
+            value is { Length: 64 } && value.All(Uri.IsHexDigit);
     }
 
     private static AlignmentEngineTimeline Engine(string id, double shift, string? third = null) =>

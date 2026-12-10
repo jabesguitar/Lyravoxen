@@ -126,14 +126,19 @@ public static class VocalInstrumentalAnchorMap
         return report.Anchors[^1].InstrumentalSeconds;
     }
 
-    private static bool HasCompleteEvidence(AcousticAnchorEvidence? evidence) =>
-        evidence is not null &&
-        !string.IsNullOrWhiteSpace(evidence.ProducerId) &&
-        !string.IsNullOrWhiteSpace(evidence.ProducerVersion) &&
-        !string.IsNullOrWhiteSpace(evidence.MethodId) &&
-        AlignmentEvidenceValidator.IsSha256(evidence.VocalAudioSha256) &&
-        AlignmentEvidenceValidator.IsSha256(evidence.InstrumentalAudioSha256) &&
-        AlignmentEvidenceValidator.IsSha256(evidence.EvidenceArtifactSha256);
+    private static bool HasCompleteEvidence(AcousticAnchorEvidence? evidence)
+    {
+        if (evidence is null) return false;
+        return !string.IsNullOrWhiteSpace(evidence.ProducerId) &&
+               !string.IsNullOrWhiteSpace(evidence.ProducerVersion) &&
+               !string.IsNullOrWhiteSpace(evidence.MethodId) &&
+               IsSha256(evidence.VocalAudioSha256) &&
+               IsSha256(evidence.InstrumentalAudioSha256) &&
+               IsSha256(evidence.EvidenceArtifactSha256);
+    }
+
+    private static bool IsSha256(string? value) =>
+        value is { Length: 64 } && value.All(Uri.IsHexDigit);
 
     private static VocalInstrumentalAnchorMapReport Empty(AnchorMapStatus status, string reason) =>
         new(status, 0, 0, 0, 0, 0, Array.Empty<AcousticAlignmentAnchor>(), reason);
