@@ -5826,3 +5826,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Implementação de teste em andamento; aceite depende de CI Windows completa e três artefatos.
 - Escopo protegido: IA geral, engines, runtime, Próxima Música, Pedidos de produção, player, scheduler, projeção, layouts e Android/APK/DeX.
 - Próxima: após CI verde, expandir somente testes isolados de fixtures; retomar auditoria WhisperX de dependências/licenças em runner descartável. Métricas acústicas NÃO MEDIDAS; score 92/100.
+
+
+## 10/12/2026 — 14K.3A-3p diagnostico de fixture Vagalume
+- CI #3465 / run 48467575439 no SHA ef40ae992175af0c519190802efd872de2b01890: cloud-worker-tests SUCCESS; build falhou durante TimelineTests, não na compilação/publish. Teste específico: `vagalume: aceita o mesmo nome com sufixo` em Program.cs:977.
+- O teste fornece título retornado `Pais e Filhos - Ao Vivo` e título solicitado `Pais e Filhos`. Parse atualmente usa `LyricsPreviewService.NameMatch(typedTrack, name) < 3`, regra rígida incompatível com sufixos de versão reconhecidos em LyricsPreviewService. Manter recusa para músicas distintas; aceitar apenas sufixos de versão explícitos e normalizáveis, sem fuzzy match geral.
+- Lote 3p: ajuste mínimo em VagalumeLyricsService.Parse e teste de aceitação do sufixo/recusa de títulos diferentes. Não tocar motores IA, instalação/runtime, Próxima Música UI/fluxo operacional, Pedidos, player ou projeção.
+- Run #3466 / run 48468359197 está em progresso no SHA 6dc67958a072173710c79dda50b2ecec914c12ad. Verificar conclusão antes de publicar próximo commit para não cancelar CI ativa.
+- Score musical 92/100; métricas acústicas NÃO MEDIDAS. CI lexical/test fixture não é prova de sincronismo acústico.
