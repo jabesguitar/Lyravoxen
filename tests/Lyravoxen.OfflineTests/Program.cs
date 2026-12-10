@@ -62,6 +62,51 @@ if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
 }
 
 
+static async Task TestAiStudioAttachmentStore(string root)
+{
+    var sourceRoot = Path.Combine(root, "ai-attachment-source");
+    var storeRoot = Path.Combine(root, "ai-attachment-store");
+    Directory.CreateDirectory(sourceRoot);
+    var pngPath = Path.Combine(sourceRoot, "referencia.png");
+    var png = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0, 0, 0, 0, 0 };
+    await File.WriteAllBytesAsync(pngPath, png);
+    var first = await AiStudioAttachmentStore.ImportAsync(pngPath, storeRoot);
+    Assert(first.Category == "image" && first.MediaType == "image/png" &&
+           first.SizeBytes == png.Length && File.Exists(first.FilePath) &&
+           File.Exists(first.FilePath + ".json"),
+        "FIO-1 importa imagem por assinatura, persiste bytes e manifesto de metadados");
+    Assert(first.Sha256 == Convert.ToHexString(SHA256.HashData(png)).ToLowerInvariant(),
+        "FIO-1 calcula SHA-256 real do anexo armazenado");
+    var second = await AiStudioAttachmentStore.ImportAsync(pngPath, storeRoot);
+    Assert(first.Id != second.Id && first.FilePath != second.FilePath,
+        "FIO-1 gera IDs e destinos exclusivos sem sobrescrever anexos anteriores");
+
+    var invalidPath = Path.Combine(sourceRoot, "falso.png");
+    await File.WriteAllTextAsync(invalidPath, "não é uma imagem");
+    var invalidRejected = false;
+    try { await AiStudioAttachmentStore.ImportAsync(invalidPath, storeRoot); }
+    catch (InvalidDataException) { invalidRejected = true; }
+    Assert(invalidRejected, "FIO-1 rejeita extensão de imagem com conteúdo incompatível");
+
+    var executablePath = Path.Combine(sourceRoot, "payload.exe");
+    await File.WriteAllBytesAsync(executablePath, new byte[] { 0x4D, 0x5A, 0, 0 });
+    var executableRejected = false;
+    try { await AiStudioAttachmentStore.ImportAsync(executablePath, storeRoot); }
+    catch (InvalidDataException) { executableRejected = true; }
+    Assert(executableRejected, "FIO-1 rejeita executáveis como anexos comuns");
+
+    var tooLargeRejected = false;
+    try { await AiStudioAttachmentStore.ImportAsync(pngPath, storeRoot, png.Length - 1); }
+    catch (InvalidDataException) { tooLargeRejected = true; }
+    Assert(tooLargeRejected, "FIO-1 aplica limite de tamanho antes de persistir o arquivo");
+
+    var wavPath = Path.Combine(sourceRoot, "entrada.wav");
+    await File.WriteAllBytesAsync(wavPath, MakeWav());
+    var wav = await AiStudioAttachmentStore.ImportAsync(wavPath, storeRoot);
+    Assert(wav.Category == "audio" && wav.MediaType == "audio/wav",
+        "FIO-1 reconhece WAV PCM pela assinatura RIFF/WAVE");
+}
+
 static void TestInterruptedRuntimePromotionRecovery(string root)
 {
     static bool PairValid(string directory, string manifest)
@@ -2217,6 +2262,7 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
+await TestAiStudioAttachmentStore(root);
 TestInterruptedRuntimePromotionRecovery(root);
 TestAuthorizedSingingCorpusManifest(root);
 TestSignedAlignmentEngineTrustProvider(root);
