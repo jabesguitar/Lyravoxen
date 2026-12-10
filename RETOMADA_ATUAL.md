@@ -5432,3 +5432,43 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Próximos lotes após #3412 SUCCESS: 14K.3A-3j — revisar receipt e matriz de estados CandidateReady/NotMeasured/Rejected/Cancelled; 3k — preparar checklist executável para corpus local real e validar os requisitos de proveniência/consentimento. Em paralelo à revisão, localizar e inspecionar o runner concreto (não apenas a interface) e registrar se existe implementação funcional ou se continua ausente.
 - Próxima transição para teste real: não gastar mais lotes apenas com fixtures quando os contratos estiverem cobertos. A prioridade passa a ser ligar/validar um runner local real e rodar o par WAV autorizado, com letra/revisão exatas, mapa humano auditado e ground truth independente. Até lá, métricas acústicas seguem NÃO MEDIDAS e score 92/100 não muda.
 - Histórico corrigido: no lote 14K.3A-3c, a expectativa correta para gravações não independentes é `manifest_sources_not_independent`, não `manifest_recording_lineage_missing`. CI #3407 falhou pela expectativa incorreta; #3408 passou após correção.
+
+
+## 10/12/2026 — retomada após CI #3415: sequência 14K.3o → 14K.6 pré-registrada
+
+- Pedido do usuário: contextualizar a última compilação, encadear o máximo de lotes sem novos comandos e estimar o restante até testes reais.
+- Evidência consultada diretamente no GitHub: run #3415 / 48447076943, COMPLETED / SUCCESS, commit 56085a1322bd11477bb3d3bee96aabd1b1e0362e, branch feature/ai-sync-batch-13c-current-session-guard. O workflow passou; seus testes cobrem estado inválido de receipt e métricas contraditórias. Não mede precisão acústica.
+- Documentos lidos: AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/SYNC_INTELLIGENCE_REQUIREMENTS_AND_LOTOS_2026-12-09.md, docs/14K_LOCAL_RUNNER_ADAPTER_CONTRACT.md e docs/14K4_LOCAL_AUTHORIZED_CORPUS_CHECKLIST.md.
+- Auditoria documental 14K.3A-3o concluída: o setup atual não fixa transitivas, hashes de wheels, inventário completo de licenças nem FFmpeg; o lock Turbo-Lyrics não se aplica. Não existe lock WhisperX reproduzível aprovado. A sessão/conector não disponibiliza runner Windows x64 descartável, portanto resolução/instalação offline e pip check reais seguem pendentes.
+- Contrato 14K confirma: WhisperXForcedAlignmentClient.AlignAsync executa worker local; falta adapter concreto ISingingAlignmentLocalRunner conectado ao SingingAlignmentEvaluationOrchestrator. Não declarar wiring concluído.
+- Pré-registro sequencial:
+  1. 14K.3A-3o.1 — resolução/instalação Windows x64 CPython 3.11 CPU em runner descartável, captura de snapshot/wheels, pip check, smoke import/offline.
+  2. 14K.3A-3o.2 — inventário transitivo de licenças/notices, hashes de wheels/modelo/FFmpeg, segregação build-only/redistribuição.
+  3. 14K.3A-3o.3 — lock fechado com hashes e validação limpa --require-hashes. Não gerar pins/hashes por inferência.
+  4. 14K.3A-3o.4 — runtime offline e attestation, versão/hash de Python, PyTorch, WhisperX, worker, modelo e FFmpeg.
+  5. 14K.3A-3p.1 — contexto imutável de execução: RecordingId, AudioSha256, LyricRevisionId/SHA, modelo/revisão, RuntimeId, LicenseId/evidência e worker attestation.
+  6. 14K.3A-3p.2 — adapter ISingingAlignmentLocalRunner aditivo, sem alterar cliente estável ou seleção de engine.
+  7. 14K.3A-3p.3 — timeout/cancelamento, encerramento de árvore de processos e falhas/abstenção explícitas.
+  8. 14K.3A-3p.4 — validação criptográfica de provenance e runtime; confidence lexical/acústica não calibrada permanece null.
+  9. 14K.3A-3p.5 — integração no orquestrador em CandidateOnly; sem scheduler/player/cues/projeção.
+  10. 14K.3A-3p.6 — regressão da rota WhisperX estável, fallback, offline, engines, builds e layouts.
+  11. 14K.4.1 — verificar corpus autorizado vocal + instrumental independente e letra PT-BR autorizada.
+  12. 14K.4.2 — ground truth humano independente, adjudicação, holdout e hash.
+  13. 14K.4.3 — execução acústica real local WhisperX e comparação lexical/temporal.
+  14. 14K.4.4 — mediana/P95/máximo, cobertura, omissões/extras e drift por seção/ocorrência.
+  15. 14K.4.5 — avaliação holdout sem ajuste contaminado.
+  16. 14K.5.1 — identidade da composição/versão/arranjo no playback instrumental.
+  17. 14K.5.2 — mapa vocal→instrumental com âncoras e proveniência de ambas as gravações.
+  18. 14K.5.3 — correspondência de ocorrências, refrões repetidos, intro e variações.
+  19. 14K.5.4 — transferência temporal para o relógio do instrumental; nunca copiar timestamps crus.
+  20. 14K.5.5 — teste independente da transferência e drift.
+  21. 14K.6.1 — progresso observável por etapas reais, sem percentuais fictícios.
+  22. 14K.6.2 — preparação antecipada em Ao Vivo, Próxima Música e Pedidos, respeitando cancelamento por sessão.
+  23. 14K.6.3 — scheduler somente consome blocos validados.
+  24. 14K.6.4 — reprodução não bloqueante e processamento incremental com fallback.
+  25. 14K.6.5 — aceite operacional Principal/Equipe, builds e roteiro de teste físico/Holyrics.
+- Dependências/gates: 3o.1→3o.2→3o.3→3o.4; 3p só após estes gates e contexto provenance; 14K.4 exige corpus autorizado e ground truth; 14K.5 exige 14K.4 e mapeamento de gravações; 14K.6 exige 14K.5 validado. Lotes de documentação/testes independentes podem ser agrupados, mas não bypassar gates.
+- Restrições: apenas branch feature/ai-sync-batch-13c-current-session-guard; nunca main/merge; não tocar Android/APK/DeX, Principal/Equipe layouts, seleção/ordem de engines, worker/setup estável, player, scheduler, WordCue definitivo, sync manual/fallback, Holyrics/projeção. Implementações novas aditivas/candidate-only. Nenhum WAV ou letra privada no GitHub.
+- Critério real para prática: não é CI verde nem compilação; é runtime reproduzível atestado + adapter concreto executado + par autorizado + ground truth humano + holdout + transferência vocal→instrumental medida. Até isso, acústica = NÃO MEDIDA e score oficial permanece 92/100.
+- Estimativa de distância: 25 sublotes registrados (incluindo validações); não converter isso em percentual concluído. O primeiro teste de integração real do runner pode começar após 3o.1–3o.4 e 3p.1–3p.5; o teste de sincronização vocal→instrumental requer também 14K.4 e 14K.5. Pendência externa crítica: ambiente Windows x64 descartável e corpus autorizado/ground truth.
+- Limite de execução desta sessão: as ferramentas GitHub disponíveis permitem ler/gravar conteúdo e acionar algumas operações GitHub, mas não executam um runner Windows descartável nem mantêm sequência de ações após o término da resposta. Portanto, os lotes acima ficam PRÉ-REGISTRADOS, não são falsamente marcados como executando/CI queued.
