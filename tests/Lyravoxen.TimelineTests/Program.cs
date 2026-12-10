@@ -803,6 +803,7 @@ Check(CueTimeline.BuildProjectionBlock(tapCues, TapSyncPlanner.LinesBefore(stanz
 
 // Pedidos por WhatsApp (pessoa, grupo, exportação e cópia do WhatsApp Web).
 var android = string.Join(Environment.NewLine, new[]
+{
     "19/11/2026 20:15 - Maria: Conjunto: Jovens",
     "1. Santo - https://youtu.be/abcdefghijk",
     "19/11/2026 20:16 - Joao: Grande é o Senhor https://www.youtube.com/watch?v=12345678901",
