@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../src/Lyravoxen.Desktop/Services/PlaybackReferenceMapper.cs" Link="PlaybackReferenceMapper.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/ChromaSubsequenceAligner.cs" Link="ChromaSubsequenceAligner.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/LocalAudioFingerprintService.cs" Link="LocalAudioFingerprintService.cs" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
   </ItemGroup>
 </Project>

@@ -7,6 +7,8 @@ using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
 
+public sealed record TemporalChromaFrame(double StartSeconds, double EndSeconds, IReadOnlyList<double> Values);
+
 /// <summary>
 /// Creates a versioned, gain-normalized exact-content identity for user-provided local audio.
 /// Decoding and temporary spooling are streaming; memory use does not grow with track duration.
@@ -18,12 +20,96 @@ public static class LocalAudioFingerprintService
     private const int FingerprintSampleRate = 11025;
     private const int ReadBufferSamples = 8192;
     private const int ChromaFftSize = 4096;
+    private const int TemporalFeatureHopSize = 4096;
+    private const int TemporalFeatureFftSize = 4096;
+    private const int TemporalFeatureFftOrder = 12;
+    private const int TemporalFeatureMinFrames = 4;
+    private const int TemporalFeatureMaxFrames = 24000;
+
     private const int ChromaFftOrder = 12;
     private const int ChromaHopSize = 2048;
     private const int ChromaSegmentCount = 12;
     private const int ChromaFeatureSegmentCount = 48;
     private const string ChromaFeaturePrefix = "chroma-features-v1:";
     private const string FingerprintPrefix = "sha256:v2:";
+
+    /// <summary>
+    /// Extracts normalized chroma frames with real timestamps. Unlike ArrangementFeatures
+    /// this sequence is not aggregated into 48 track-wide bins and can support subsequence
+    /// discovery. It remains candidate evidence only, never projection authority.
+    /// </summary>
+    public static IReadOnlyList<TemporalChromaFrame> ExtractTemporalChromaFrames(
+        string audioPath, double hopSeconds = 0.25, int maximumFrames = TemporalFeatureMaxFrames)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(audioPath);
+        if (!File.Exists(audioPath)) throw new FileNotFoundException("Arquivo de áudio não encontrado.", audioPath);
+        if (!double.IsFinite(hopSeconds) || hopSeconds is < 0.05 or > 2.0)
+            throw new ArgumentOutOfRangeException(nameof(hopSeconds));
+        if (maximumFrames is < TemporalFeatureMinFrames or > TemporalFeatureMaxFrames)
+            throw new ArgumentOutOfRangeException(nameof(maximumFrames));
+
+        using var reader = new AudioFileReader(audioPath);
+        var format = reader.WaveFormat;
+        if (format.Channels < 1 || format.SampleRate < 8000)
+            throw new InvalidDataException("Formato de áudio não suportado para features temporais.");
+
+        var frameLength = TemporalFeatureFftSize;
+        var hopSamples = Math.Max(1, (int)Math.Round(hopSeconds * format.SampleRate));
+        var window = new float[frameLength];
+        var fft = new Complex[frameLength];
+        var chroma = new double[12];
+        var interleaved = new float[ReadBufferSamples];
+        var sampleFrame = 0L;
+        var windowCount = 0;
+        var nextFrameSample = frameLength;
+        var frames = new List<TemporalChromaFrame>();
+        double? previousStart = null;
+
+        while (true)
+        {
+            var read = reader.Read(interleaved, 0, interleaved.Length);
+            if (read <= 0) break;
+            var count = read / format.Channels;
+            for (var i = 0; i < count; i++)
+            {
+                var mono = 0f;
+                for (var channel = 0; channel < format.Channels; channel++)
+                    mono += interleaved[i * format.Channels + channel] / format.Channels;
+                window[windowCount++] = mono;
+                sampleFrame++;
+
+                if (windowCount == frameLength)
+                {
+                    var end = sampleFrame / (double)format.SampleRate;
+                    var start = Math.Max(0d, end - frameLength / (double)format.SampleRate);
+                    if (previousStart is null || start - previousStart.Value >= hopSeconds * 0.90)
+                    {
+                        AccumulateChroma(window, fft, format.SampleRate, chroma);
+                        var norm = Math.Sqrt(chroma.Sum(v => v * v));
+                        var normalized = norm <= 1e-12
+                            ? new double[12]
+                            : chroma.Select(v => v / norm).ToArray();
+                        frames.Add(new TemporalChromaFrame(start, end, normalized));
+                        previousStart = start;
+                        if (frames.Count > maximumFrames)
+                            throw new InvalidDataException("Áudio excedeu o limite de frames temporais permitido.");
+                    }
+                    Array.Copy(window, Math.Min(hopSamples, frameLength), window, 0,
+                        Math.Max(0, frameLength - Math.Min(hopSamples, frameLength)));
+                    windowCount = Math.Max(0, frameLength - hopSamples);
+                    if (hopSamples > frameLength)
+                    {
+                        windowCount = 0;
+                        while (sampleFrame < nextFrameSample) { /* consumed by outer sample loop */ break; }
+                    }
+                }
+            }
+        }
+        if (frames.Count < TemporalFeatureMinFrames)
+            throw new InvalidDataException("Áudio insuficiente para extrair frames temporais de cromagrama.");
+        return frames;
+    }
+
     private static readonly SemaphoreSlim FingerprintGate = new(1, 1);
 
     public static bool IsCacheValid(string audioPath, string? fingerprint, long cachedLength, long cachedLastWriteUtcTicks)
