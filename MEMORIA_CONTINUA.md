@@ -8207,3 +8207,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - CI de verificação da correção: run 48433820900, Windows build #3401, status IN_PROGRESS no registro. Aguardar conclusão; não iniciar 14K.3A-3 antes do resultado. Se falhar, diagnosticar e corrigir primeiro.
 - 14K.3A-2 permanece implementado, porém ainda não validado pela CI. 14K.3A-3 continua pré-registrado, sem código iniciado.
 - Métricas acústicas: NÃO MEDIDAS. Build/testes de contrato não comprovam sincronização real.
+
+
+## 10/12/2026 — Estado consolidado após CI #3404
+
+- #3401 run 48433820900 SUCCESS no commit 933b785c2acb94bb2a62732d0117668508d758df; ambos jobs aprovados, três artefatos Windows Equipe.
+- 14K.3A-3 commit c0304da1fded98e1557153351eb77fd6b981d8ed: testes determinísticos para request ausente, pacote incompleto, cancelamento prévio e invariantes candidate-only/não scheduler/não projetável; fakes de dependência lançam erro se chamados.
+- 14K.3A-4 harness explicitamente ligado: TimelineTests.csproj inclui SingingAlignmentEvaluationOrchestrator.cs; Program.cs registra a nova suíte. CI #3404 run 48435663933 SUCCESS, cloud-worker-tests SUCCESS e build SUCCESS. Log Windows confirma execução do TimelineTests em Release. Três artefatos Equipe publicados.
+- A suíte ainda não cobre todos os casos planejados: mutação de arquivo, divergência de manifesto/URI/hash, runner desabilitado/abstenção e mapa inválido permanecem pendentes.
+- Próxima ação: criar fixtures válidas para ampliar esses testes negativos sem simular alinhamento bem-sucedido. Não avançar para execução acústica até obter WAVs autorizados independentes, ground truth humano e attestation local.
+- Métricas acústicas permanecem **NÃO MEDIDAS**.
