@@ -6665,3 +6665,13 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - FIO-3 continua com CI #3517 verde, mas o aceite completo requer smoke test contra ComfyUI real ativo para recuperar um output produzido no serviço, não apenas o HTTP harness automatizado.
 - Contagem atual dos 18 lotes principais: 4 concluídos (04.3, FIO-0, FIO-1, FIO-2), 2 em andamento (FIO-3, FIO-4), 12 na fila; 14 ainda não concluídos.
 - Próxima ação: validar #3522; se verde, ampliar FIO-4 com entrada de vídeo/extração de áudio e formatos derivados, sem afirmar processamento de vídeo antes do smoke test; depois avançar FIO-5 e os lotes 04.4–04.6 em lote pesado. Preservar a Principal e as áreas protegidas.
+
+ 
+## 10/12/2026 — portagem seletiva Equipe→Principal preparada
+
+- O usuário exige manter Principal e Equipe sem misturar layouts, com paridade de recursos aplicáveis ao Controle Remoto e Ajuda atualizada.
+- Equipe: #3550 / 48637672937 SUCCESS completo; FlaUI confirmou janela WPF Principal do app Equipe. #3552 / 48639158067: sync-engine-tests passaram em Ubuntu 24.04 e Windows; Playwright falhou antes do browser por apt HTTP 403. #3553 retira apt update e está em andamento.
+- Principal: branch feature/ai-sync-original-left, HEAD baseline 9dbdd8ab369c43ccce0dbc326935dd5e49bcefa4; CI #3522 / 48619706903 SUCCESS no commit FIO-4 4aa72876acfe468a794e1359737e56e771d49628.
+- Auditoria confirma que Principal ainda não tem ChromaSubsequenceAligner, PlaybackReferenceMapper, projetos de teste dedicados ou FlaUI. LocalAudioFingerprintService existe sem ExtractTemporalChromaFrames e contém implementação inline do comparador DTW. Não substituir o comparador existente; adicionar somente extração temporal e novos serviços diagnósticos.
+- Próxima implementação aditiva: portar ChromaSubsequenceAligner com NMS 0.74 e PlaybackReferenceMapper com validação de ocorrência/interpolação sem extrapolação; adicionar suíte WAV/chroma/mapper para Ubuntu+Windows; adicionar FlaUI para Lyravoxen.exe; paralelizar jobs Playwright e sync engine; concurrency por branch+SHA.
+- Preservar XAML/layout Principal à esquerda, sem alteração visual, não tocar main/Equipe/Android. Playwright e Help coverage continuam obrigatórios. Não declarar sincronismo real a partir de WAV sintético.
