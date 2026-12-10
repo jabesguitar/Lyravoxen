@@ -1,8 +1,8 @@
 name: Windows build
 
 concurrency:
-  group: lyravoxen-${{ github.ref }}
-  cancel-in-progress: true
+  group: lyravoxen-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 on:
   push:
