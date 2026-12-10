@@ -1,0 +1,41 @@
+name: WhisperX Windows Runtime Audit
+
+on:
+  push:
+    branches:
+      - feature/ai-sync-batch-13c-current-session-guard
+    paths:
+      - ".github/workflows/whisperx-runtime-audit.yml"
+      - "tools/whisperx-runtime-audit.ps1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whisperx-runtime-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  resolve-windows-cpu-runtime:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup CPython 3.11 x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: "x64"
+          cache: pip
+      - name: Resolve and audit WhisperX CPU runtime
+        shell: pwsh
+        run: ./tools/whisperx-runtime-audit.ps1
+      - name: Upload diagnostic inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: whisperx-windows-cpu-runtime-audit
+          path: whisperx-runtime-audit/
+          if-no-files-found: warn
+          retention-days: 14
