@@ -89,6 +89,33 @@ internal static class SyncBatch044To046Tests
                      threeEngineReverse.P95BoundaryDisagreementMilliseconds!.Value) < .001,
             "04.6 compara todos os pares e mantém o resultado independente da ordem dos três motores");
 
+        var insertedMiddle = new AlignmentEngineTimeline("engine-insert", "1.0", new[]
+        {
+            new WordCue { Text = "graça", StartSeconds = 0, EndSeconds = .2 },
+            new WordCue { Text = "aleluia", StartSeconds = .5, EndSeconds = .7 },
+            new WordCue { Text = "e", StartSeconds = 1, EndSeconds = 1.2 },
+            new WordCue { Text = "paz", StartSeconds = 2, EndSeconds = 2.2 }
+        });
+        var insertionReport = AlignmentEngineConsensusService.Compare(new[] { e1, insertedMiddle }, 3);
+        Check(insertionReport.Status == AlignmentConsensusStatus.Divergent &&
+            insertionReport.ComparedWordCount == 3 && insertionReport.TokenConflictCount == 1 &&
+            insertionReport.P95BoundaryDisagreementMilliseconds < 1,
+            "04.6 identifica inserção sem deslocar os timestamps das palavras seguintes");
+
+        var duplicateEngine = AlignmentEngineConsensusService.Compare(new[] { e1, e1 }, 3);
+        Check(duplicateEngine.Status == AlignmentConsensusStatus.InsufficientEvidence &&
+            duplicateEngine.Issues.Contains("engine_ids_must_be_unique_per_comparison"),
+            "04.6 rejeita o mesmo engine_id repetido na comparação");
+
+        var partialIdentity = new AlignmentEngineTimeline("engine-partial", "1.0", new[]
+        {
+            new WordCue { Text = "graça", StartSeconds = 0, EndSeconds = .2, SectionId = "verse", Layer = "lead" }
+        });
+        var partialIdentityReport = AlignmentEngineConsensusService.Compare(new[] { e1, partialIdentity }, 3);
+        Check(partialIdentityReport.Status == AlignmentConsensusStatus.InsufficientEvidence &&
+            partialIdentityReport.Issues.Contains("incomplete_occurrence_identity"),
+            "04.6 abstém quando identidade de ocorrência é fornecida parcialmente");
+
         var largeTimeline = Enumerable.Range(0, 1001).Select(index => new WordCue
         {
             Text = "palavra" + index, StartSeconds = index * .25, EndSeconds = index * .25 + .1

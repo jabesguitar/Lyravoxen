@@ -3826,3 +3826,10 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Continuação 04.6: comparador alterado para diagnóstico pairwise de todos os motores, sem escolher o primeiro como referência. Cobertura é o mínimo de palavras alinhadas entre pares; conflitos contabilizam tokens não pareados entre comparações. Orçamento: até 1.000.000 células por par e 8.000.000 células totais; acima disso, abstenção.
 - Teste adicional: três motores (dois completos e um com omissão) devem gerar o mesmo diagnóstico ao inverter a ordem da lista, mantendo comparação de todos os pares.
 - Próxima CI validará o comparador pairwise. Não declarar o sublote 04.6 encerrado até timeline, build e FlaUI passarem. Próxima dependência 14A externa: trust anchors públicos aprovados e manifesto assinado real.
+
+## 10/12/2026 — CI #3568 aprovada; extensão de regressões 04.6
+
+- CI #3568 / run 48651013325 / SHA `dac3ad0b192186d28311c1178403b1b3e89f6dd0`: **COMPLETED / SUCCESS** em todos os seis jobs, incluindo timeline pairwise, build Windows, artefatos e FlaUI.
+- Três artefatos Principal não expirados: Windows x64 ID 16457283029 (88,266,342 bytes), portable ID 16457911930 (88,262,071 bytes), instalador ID 16457814127 (62,728,713 bytes).
+- 04.6 pairwise validado: todas as combinações de motores são comparadas por LCS; mínimo de palavras pareadas determina cobertura; inserções/omissões/substituições entram no total de não pareados; nenhum motor é escolhido como referência ou vencedor. Orçamento LCS por par e total protege memória/CPU.
+- Próxima extensão de testes: inserção no meio sem deslocar timestamps seguintes; engine_id duplicado; identidade de ocorrência parcial deve abster-se. Fixtures continuam sintéticos e não provam alinhamento acústico real.
