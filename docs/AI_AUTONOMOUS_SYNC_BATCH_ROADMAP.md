@@ -954,3 +954,9 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Commits Equipe: eea4a1eab4ffd9131ec001bf149d399c817c6a2b; 3edd5822a62b92ca7aae2502687491472379e670; 6f86f6e5996259a496b9880d89cae1138cc2ccde; a6d68db2f237d40008426b182e4bd6ab5ea92270; docs 9d60f0f2ac6fc0f284f39b7bb04a987f0688703b, 61bc0ac0e26fbd6beb89da052ef7367b3380594f e 3a5f750fd2603d4d06cca441ac3daba40fcbdbb7.
 - Gate seguinte: conferir a nova CI Equipe terminal; corrigir eventuais falhas; depois Lote 14.3B para extrair/alinha âncoras por subsequência/cross-similarity em features reais de áudio autorizado. Proibido inferir âncoras a partir de fixtures sintéticas.
 - Score 92/100 permanece; CI e fixtures sintéticas não mudam score.
+
+
+## Correção da CI #3526 — 10/12/2026
+- Run 48622699924 / SHA a6d68db2f237d40008426b182e4bd6ab5ea92270: cloud-worker-tests FAILED no `dotnet run` por NETSDK1022: `PlaybackReferenceMapperTests.cs` foi incluído explicitamente no csproj e automaticamente pelo SDK. Não houve erro de lógica do mapper ainda; build Windows foi skipped e sem artifacts.
+- Corrigido removendo apenas o `<Compile Include="PlaybackReferenceMapperTests.cs" />` redundante. O SDK continua incluindo o arquivo de teste por default; a referência ao serviço fora do diretório de testes permanece explícita.
+- Correção commit: 723128aac73d0e274233bd564655186addd65b9c. Próxima CI ainda precisa confirmar compile, execução das assertions e Windows build. Não declarar lote aprovado até run terminal SUCCESS.
