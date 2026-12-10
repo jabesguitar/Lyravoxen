@@ -298,3 +298,15 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - 14.3B: ChromaSubsequenceAligner agrupa janelas de playback altamente sobrepostas antes de calcular runner-up/margem, reduzindo falso empate dentro da mesma ocorrência; ocorrências distintas e repetidas continuam gerando abstenção. A extração temporal WAV foi testada com PCM sintético.
 - Evidência: CI #3552 / 48639158067, testes de sincronismo passaram em Ubuntu 24.04 e Windows. Não é validação acústica real; 14.3D/E ainda dependem de corpus autorizado e integração shadow/preview.
 - Playwright do Controle Remoto falhou antes da execução dos testes por HTTP 403 em packages.microsoft.com durante `install --with-deps`; corrigir instalação Chromium sem apt externo.
+
+ 
+## 10/12/2026 — Equipe e Principal validadas; próximo sublote 14.3D
+
+- CI #3553 / 48639551234 / SHA e6b3e2635e8e9c793860eeffb534850445b08171: SUCCESS completo. Cloud, Playwright do Controle Remoto/formulário, sync-engine-tests Ubuntu 24.04 e Windows, build Windows e FlaUI Equipe passaram.
+- CI #3554 / 48640417149 / SHA 9682f417cf263f0264af4729921b9ce18ed5785e: SUCCESS completo na branch Principal. Cloud, Playwright, sync-engine-tests Ubuntu/Windows, build e FlaUI Principal passaram. Janela `Lyravoxen | Estúdio de Letras`, versão 1.1.0.0.
+- Artefatos Principal #3554: Windows x64 ID 16453837056 (88,260,194 bytes); portable ID 16452433795 (88,256,305 bytes); installer ID 16452209078 (62,720,099 bytes). Não expirados.
+- CI #3555 (Equipe) e #3556 (Principal) validam upgrades de GitHub Actions para Node24; em andamento na última consulta. Todos os gates de teste e build passaram até agora; FlaUI Equipe e o build/instalador Principal estão em andamento.
+- 14.3A/B/C já está testado nos dois OS e nas duas linhas. Próximo sublote 14.3D: PlaybackReferenceAlignmentService para transformar segmentos temporais da gravação vocal em âncoras do playback instrumental, usando busca cromática por segmento, janelas de busca opcionais e restrição monotônica entre segmentos. Resultado permanece NeedsReview e não cria WordCue/projeção.
+- Testes 14.3D previstos: dois segmentos únicos com offsets diferentes; repetição ambígua deve abster; janela de busca explícita deve desambiguar; playback fora de ordem deve rejeitar; interpolação sem extrapolação.
+- Ainda falta 14.3E: avaliação com gravações autorizadas reais, holdout e métricas median/P95/max/drift/confiança; depois integração shadow/preview e paridade de controles no Controle Remoto + Ajuda. WAV sintético não prova sincronismo real.
+- Preservar layouts, não alterar main, não fazer merge, não alterar Android/APK/DeX.
