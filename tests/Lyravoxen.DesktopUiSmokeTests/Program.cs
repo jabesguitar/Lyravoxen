@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using FlaUI.Core;
+using FlaUI.Core.AutomationElements;
 using FlaUI.UIA3;
 
 if (args.Length != 1)
@@ -16,6 +17,7 @@ if (!File.Exists(executable))
 }
 
 Application? app = null;
+Window? mainWindow = null;
 try
 {
     app = Application.Launch(new ProcessStartInfo
@@ -25,19 +27,45 @@ try
     });
 
     using var automation = new UIA3Automation();
-    var window = app.GetMainWindow(automation, TimeSpan.FromSeconds(60));
-    if (window is null)
-        throw new InvalidOperationException("Lyravoxen did not expose a main window within 60 seconds.");
+    var deadline = DateTime.UtcNow.AddSeconds(60);
 
-    if (!window.IsEnabled)
+    // WPF may expose its configured splash screen before MainWindow. Do not
+    // mistake that transient top-level window for the application main window.
+    while (DateTime.UtcNow < deadline)
+    {
+        mainWindow = app.GetAllTopLevelWindows(automation)
+            .FirstOrDefault(window =>
+                (window.Title ?? string.Empty).Contains(
+                    "Estúdio de Letras",
+                    StringComparison.OrdinalIgnoreCase));
+
+        if (mainWindow is not null)
+            break;
+
+        if (app.Process.HasExited)
+            throw new InvalidOperationException(
+                $"Lyravoxen exited before its main window appeared (exit code {app.Process.ExitCode}).");
+
+        Thread.Sleep(TimeSpan.FromMilliseconds(500));
+    }
+
+    if (mainWindow is null)
+    {
+        var observed = app.GetAllTopLevelWindows(automation)
+            .Select(window => string.IsNullOrWhiteSpace(window.Title) ? "<untitled>" : window.Title)
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        throw new InvalidOperationException(
+            "Lyravoxen did not expose the expected 'Estúdio de Letras' main window within 60 seconds. " +
+            $"Observed top-level windows: {string.Join(" | ", observed)}.");
+    }
+
+    if (!mainWindow.IsEnabled)
         throw new InvalidOperationException("Lyravoxen main window is present but not enabled.");
 
-    var title = window.Title ?? string.Empty;
-    if (!title.Contains("Estúdio de Letras", StringComparison.OrdinalIgnoreCase))
-        throw new InvalidOperationException($"Unexpected main window title: '{title}'.");
-
+    var title = mainWindow.Title ?? string.Empty;
     var version = FileVersionInfo.GetVersionInfo(executable).FileVersion ?? "unknown";
-    Console.WriteLine($"PASS: WPF main window launched through UI Automation. Title='{title}'; FileVersion={version}.");
+    Console.WriteLine(
+        $"PASS: WPF main window launched through UI Automation. Title='{title}'; FileVersion={version}.");
     return 0;
 }
 catch (Exception ex)
@@ -49,8 +77,22 @@ finally
 {
     if (app is not null)
     {
-        try { app.Close(); }
-        catch { /* The runner will clean up the process if shutdown is already in progress. */ }
+        try
+        {
+            app.Close();
+            if (!app.Process.WaitForExit(5000) && !app.Process.HasExited)
+                app.Process.Kill(entireProcessTree: true);
+        }
+        catch
+        {
+            try
+            {
+                if (!app.Process.HasExited)
+                    app.Process.Kill(entireProcessTree: true);
+            }
+            catch { /* The runner remains the final cleanup boundary. */ }
+        }
+
         app.Dispose();
     }
 }
