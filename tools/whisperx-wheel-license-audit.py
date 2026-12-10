@@ -24,7 +24,11 @@ def sha256_bytes(data: bytes) -> str:
 
 
 def inspect_wheel(path: Path, expected_sha256: str) -> dict[str, Any]:
-    raw_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    raw_hash = digest.hexdigest()
     if raw_hash.lower() != expected_sha256.lower():
         raise ValueError(f"wheel hash mismatch: {path.name}")
 
