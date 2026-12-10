@@ -972,3 +972,10 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Run 48623101674 / #3528 / SHA 912d8a24fe9be55181756d0b003fb6423c00c47d foi CANCELLED por `cancel-in-progress` quando os commits documentais subsequentes foram enviados. Os jobs cloud-worker-tests e build ficaram cancelados; não existe resultado sobre a correção compilada neste run.
 - Para evitar mais cancelamentos: encerrar pré-registro documental em um commit único antes da próxima alteração de código; enviar um único commit de código consolidado por branch; não atualizar documentos enquanto Actions estiver em andamento. Atualizações documentais serão feitas somente após CI terminal.
 - A correção de runner está no HEAD de Equipe, mas não foi efetivamente testada pela #3528. A próxima ação é inspecionar os refs/HEAD e disparar uma única CI consolidada; aguardar terminal SUCCESS/FAILURE antes de qualquer outro push.
+
+
+## 10/12/2026 — Correção consolidada antes do novo gate Equipe
+- Run #3528 foi cancelada por novos pushes, sem resultado de teste; registrar apenas CANCELLED.
+- Nova consolidação do lote 14.3A: `Program.cs` contém agora método `TestPlaybackReferenceMapper()` e chamada explícita no runner (commit c33ebe4497010d71be186713d293bb7771c097ef). O teste não depende de arquivo auxiliar externo. `PlaybackReferenceMapper.cs` agora rejeita conflito de SectionId dentro de uma mesma OccurrenceId (commit b80d7a2a1e784fa28b299d64f91c9db689b44787).
+- O serviço mapeia somente âncoras fornecidas; não encontra âncoras em áudio, não cria cues nem libera projeção. O teste cobre offset, drift, repetição e abstenção, sem ser evidência acústica.
+- Após estes commits, não enviar mais commits até a nova Actions terminar. Documentar somente após estado terminal. Ainda não declarar 14.3A concluído.
