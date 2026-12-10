@@ -2448,19 +2448,12 @@ static async Task TestQwen3AsrWorkerClientExecution(string root)
     {
         var success = await Qwen3AsrWorkerClient.RunAsync(
             appHost, workerPath, manifestPath, manifestHash, audioPath, working,
-            TimeSpan.FromSeconds(5), CancellationToken.None);
+            TimeSpan.FromSeconds(5), CancellationToken.None,
+            arguments("--offline-test-qwen-worker-success"));
         Assert(success.ShadowOnly && success.Text == "worker controlado" &&
                success.AudioSha256 == audioHash && success.Language == "Portuguese",
             "N8.5 client executes controlled worker with no shell and binds result to input audio hash");
 
-        var malformedRejected = false;
-        try
-        {
-            await Qwen3AsrWorkerClient.RunAsync(appHost, workerPath, manifestPath, manifestHash,
-                audioPath, working, TimeSpan.FromSeconds(5), CancellationToken.None);
-        }
-        catch (Exception) { malformedRejected = true; }
-        // The malformed mode is invoked separately below to keep its assertion deterministic.
         var badJsonRequest = new EngineExecutionRequest("qwen3-asr", Qwen3AsrWorkerClient.PackageVersion,
             appHost, arguments("--offline-test-qwen-worker-malformed"), working,
             new Dictionary<string, string>(), TimeSpan.FromSeconds(5), 128_000);

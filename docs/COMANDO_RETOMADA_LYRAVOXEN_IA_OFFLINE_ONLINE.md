@@ -145,3 +145,10 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - N8.6/N8.7 seguem bloqueados pela licença dos pesos/separador vocal.
 - N10 holdout independente e avaliador externo confiável continua pré-condição de promoção.
 - Score acústico 92/100, sem alteração.
+
+
+## Correção N8.5 harness após Actions #3480 (10/12/2026)
+- O primeiro ensaio #3480 alcançou e aprovou testes N9.3a, mas falhou na primeira chamada RunAsync porque não encaminhava o argumento de worker-success para o processo filho. O binário iniciou o fluxo normal e o timeout atuou como proteção.
+- Corrigida a chamada para encaminhar explicitamente `--offline-test-qwen-worker-success`; removido bloco morto que não afirmava nada.
+- Próxima CI deve verificar JSON válido, JSON inválido, exit code 2, timeout, cancelamento e digest malformado.
+- Contrato de processo apenas: não prova inferência Qwen, CPU/RAM, nem qualidade de canto.
