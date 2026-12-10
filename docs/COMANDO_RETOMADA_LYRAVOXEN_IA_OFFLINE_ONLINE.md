@@ -271,3 +271,11 @@ Antes de alterar código, consultar AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTIN
 - O projeto PlaybackReferenceMapper.Tests ainda não executa testes do PlaybackReferenceMapper (csproj não o inclui; Program chama apenas Chroma tests) e não está no workflow. Incluir cobertura dedicada antes de considerar 14.3A validado.
 - Próximo lote: corrigir FlaUI; adicionar testes mapper + WAV feature extraction; criar job sync-engine-tests paralelo; separar Playwright do job cloud para paralelismo; mudar concurrency group para branch + SHA e não cancelar runs de commits distintos. Consolidar código em um único push e aguardar CI terminal.
 - Equipe primeiro; depois portagem seletiva para Original-left. Não alterar main/merge, XAML/layouts, engines estáveis, player/timeline ativa, nem Android/APK/DeX. Toda função aplicável ao celular deve ter paridade no Controle Remoto e Ajuda atualizada.
+
+ 
+## CHECKPOINT — CI #3550 PASS / CI #3551 AJUSTE NMS
+
+- #3550 / 48637672937 / SHA ba68f5c5bc85100312fb992d387ea359aa7713a6: SUCCESS completo. FlaUI validou janela principal `Lyravoxen | Estúdio de Letras`, habilitada, versão 1.1.0.0. Playwright remoto/form, cloud tests, Windows build e três artefatos passaram.
+- #3551 / 48638639957 / SHA 4003b54c3a2e08a2c90e4faa9fb8fa125cb8f167: cloud e Playwright passaram; sync engine falhou nos dois OS no teste de janelas sobrepostas. Threshold 0.75 deixa passar vizinho com overlap ≈0.746 e runner-up ≈0.755; ajustar para 0.74. Shim AudioContentHash deve ser não nulo.
+- Os testes de mapper e WAV ainda não rodaram devido à primeira assertion falhar. Após ajuste, executar Ubuntu 24.04 + Windows e só então considerar a suíte 14.3A/B/C aprovada.
+- Não tocar main/merge, layouts, player/timeline ativa ou Android/APK/DeX. Paridade remota e Ajuda seguem obrigatórias.
