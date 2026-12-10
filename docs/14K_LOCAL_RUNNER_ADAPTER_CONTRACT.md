@@ -50,3 +50,33 @@ Não modificar WhisperXForcedAlignmentClient, align.py, setup existente, configu
 - O model card do `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese` declara Apache-2.0. Isso permite registrar a licença declarada do modelo, mas a implantação ainda deve fixar o commit/revisão do repositório, hashear os pesos efetivamente instalados e manter o aviso/licença correspondente. Fonte: https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-portuguese.
 - A combinação de licenças não está completamente fechada apenas com essas duas referências: as dependências transitivas e a versão exata instalada também precisam ser inventariadas e analisadas. Não preencher `LicenseVerified=true` apenas com os rótulos de licença acima.
 - Decisão técnica desta etapa: não alterar o instalador nem escolher versões automaticamente. O lote 3o deve propor um lock compatível com Windows CPU/Python 3.11 e testar instalação/`pip check` em ambiente limpo, sem tocar no runtime já preparado do usuário. Só depois da revisão de compatibilidade e avisos de licença esse lock pode ser promovido.
+
+## Auditoria 14K.3A-3o — inventário do setup atual (10/12/2026)
+
+### Evidências observadas no repositório
+
+1. **Ambiente-alvo:** prepare_whisperx_pt.ps1 cria venv com CPython 3.11 64-bit e instala dependências para CPU.
+2. **Resolução não reproduzível:** o script executa `pip install --upgrade pip` sem versão; instala `torch torchaudio` pelo índice CPU sem pins e depois `whisperx psutil` sem pins. Não usa arquivo requirements WhisperX nem `--require-hashes`.
+3. **Verificação atual:** `pip check` e smoke import confirmam consistência/importabilidade naquele momento, mas não congelam versões nem provam que uma instalação futura resolverá o mesmo grafo.
+4. **Manifesto atual:** verify_model.py registra versões reportadas de Python, PyTorch e WhisperX, identificador do alinhador, caminho do modelo e, quando solicitado, hash/contagem/bytes dos pesos e SHA-256 do worker. Não registra snapshot completo das distribuições, versões transitivas, hashes dos wheels, índice/origem por pacote ou inventário de licenças.
+5. **FFmpeg:** a preparação tenta instalar Gyan.FFmpeg via WinGet sem versão fixada e registra o caminho do executável. Não registra versão, build configuration nem hash do binário no manifesto WhisperX.
+6. **Lock existente não aplicável:** src/Lyravoxen.Desktop/Services/turbo-lyrics-cpu-requirements.lock é do pipeline Turbo-Lyrics (Torch 2.15.0+cpu, faster-whisper etc.). Não contém a resolução específica WhisperX/torchaudio e não deve ser copiado ou reaproveitado.
+7. **Licenças:** as declarações upstream BSD-2-Clause do WhisperX e Apache-2.0 do model card português são apenas parte do inventário. A árvore instalada/transitiva, avisos dos wheels, termos do modelo e a distribuição/uso de FFmpeg ainda não estão fechados neste repositório.
+
+### Conclusão verificável
+
+- O setup atual é opt-in e local, mas **não é reproduzível por lock fechado**.
+- O pip check atual é uma verificação de compatibilidade pontual, não uma prova de reprodutibilidade.
+- Não há base técnica para escolher pins ou hashes de wheel apenas lendo o script. Não foram inventadas versões, hashes, licenças transitivas ou um RuntimeId.
+- Esta sessão não dispõe de um Windows descartável com CPython 3.11 para resolver, instalar e validar o grafo de dependências em CPU. Portanto, nenhum lock candidate foi promovido e nenhuma instalação real foi alegada.
+- Nenhum arquivo de produção, instalador, worker, configuração de engine ou runtime local foi modificado.
+
+### Próximos sublotes e gates
+
+- **14K.3A-3o.1 — resolução isolada:** em runner Windows x64 descartável, capturar versões e origem dos pacotes efetivamente resolvidos; confirmar disponibilidade de wheels compatíveis, pip check, smoke import e execução offline de verificação do modelo. Não usar a máquina do usuário.
+- **14K.3A-3o.2 — integridade/licenças:** produzir inventário transitivo SPDX ou equivalente, revisar notices/termos e hashes de cada wheel/modelo/FFmpeg; separar dependências apenas de build das redistribuídas.
+- **14K.3A-3o.3 — lock candidato:** gerar arquivo fechado com versões e hashes somente depois de 3o.1/3o.2. Instalar com --require-hashes em ambiente limpo e validar pip check + smoke test.
+- **14K.3A-3p — adapter:** continua BLOQUEADO até lock, licenças, RuntimeId e attestation serem verificáveis e até o contexto imutável de provenance ser passado ao runner. Não alterar o caminho WhisperX estável existente.
+- Se o CI Windows não puder acessar/baixar o modelo, o teste de lock deve separar instalação de pacotes (sem secrets) da etapa opcional de cache do modelo; não fazer download de mídia privada nem incluir pesos no repositório.
+
+**Estado:** auditoria documental 3o concluída; lock WhisperX ainda NÃO EXISTE / NÃO VALIDADO. Métricas acústicas continuam **NÃO MEDIDAS**; score oficial permanece 92/100.
