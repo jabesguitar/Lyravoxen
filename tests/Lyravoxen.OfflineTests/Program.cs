@@ -2087,6 +2087,7 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 TestInterruptedRuntimePromotionRecovery(root);
+TestAuthorizedSingingCorpusManifest(root);
 TestSignedAlignmentEngineTrustProvider(root);
 TestRuntimeDependencyLockContract(root);
 TestWhisperRuntimeSelectionPolicy();
@@ -2262,6 +2263,26 @@ static void TestSignedAlignmentEngineTrustProvider(string root)
  using(var t=new SignedAlignmentEngineTrustProvider(new[]{E(m with{ModelLicenseSpdx="NOASSERTION"})},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita licença ausente");
  using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(!t.IsTrusted(cap with{ModelRevision="latest"},ch,mh),"14A rejeita revisão divergente");
  File.AppendAllText(cp,"tamper");using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita payload alterado após assinatura");
+}
+static void TestAuthorizedSingingCorpusManifest(string root)
+{
+ var dir=Path.Combine(root,"authorized-corpus");Directory.CreateDirectory(dir);var entries=new List<AuthorizedSingingCorpusEntry>();
+ for(var i=0;i<3;i++)
+ {
+  var prefix="song"+i;var vocal=prefix+"-vocal.wav";var inst=prefix+"-instrumental.wav";var lyrics=prefix+".txt";File.WriteAllBytes(Path.Combine(dir,vocal),MakeWav().Concat(new byte[]{(byte)(i+10)}).ToArray());File.WriteAllBytes(Path.Combine(dir,inst),MakeWav().Concat(new byte[]{(byte)i}).ToArray());File.WriteAllText(Path.Combine(dir,lyrics),"Letra autorizada "+i);
+  var ann=new List<SingingCorpusAnnotation>();foreach(var who in new[]{"annotator-a","annotator-b","adjudicator"}){var path=prefix+"-"+who+".json";File.WriteAllText(Path.Combine(dir,path),"{\"recording\":\""+prefix+"\",\"reviewer\":\""+who+"\"}");ann.Add(new(who,"rev1",path,WhisperXRuntimeAttestationValidator.ComputeFileSha256(Path.Combine(dir,path)),who=="adjudicator"));}
+  entries.Add(new(prefix,"song-identity-"+i,"arrangement-"+i,vocal,WhisperXRuntimeAttestationValidator.ComputeFileSha256(Path.Combine(dir,vocal)),inst,WhisperXRuntimeAttestationValidator.ComputeFileSha256(Path.Combine(dir,inst)),lyrics,WhisperXRuntimeAttestationValidator.ComputeFileSha256(Path.Combine(dir,lyrics)),"rights-ref-"+i,"consent-ref-"+i,(SingingCorpusSplit)i,ann));
+ }
+ var manifest=new AuthorizedSingingCorpusManifest(1,"pt-BR","test-owner",DateTimeOffset.UtcNow,entries);
+ Assert(AuthorizedSingingCorpusManifestValidator.Validate(manifest,dir).IsValid,"14E valida pares, hashes e anotações independentes/adjudicadas");
+ var leaked=manifest with{Recordings=new[]{entries[0],entries[1] with{SongIdentity=entries[0].SongIdentity},entries[2]}};
+ Assert(AuthorizedSingingCorpusManifestValidator.Validate(leaked,dir).Errors.Contains("song_identity_leaks_across_splits"),"14E rejeita vazamento de música entre partições");
+ var missingReview=manifest with{Recordings=new[]{entries[0] with{Annotations=entries[0].Annotations.Take(1).ToArray()},entries[1],entries[2]}};
+ Assert(AuthorizedSingingCorpusManifestValidator.Validate(missingReview,dir).Errors.Contains("two_independent_annotations_and_one_adjudication_required"),"14E exige duas anotações independentes e adjudicação");
+ var wrongHash=manifest with{Recordings=new[]{entries[0] with{VocalAudioSha256=new string('f',64)},entries[1],entries[2]}};
+ Assert(AuthorizedSingingCorpusManifestValidator.Validate(wrongHash,dir).Errors.Contains("vocal_hash_mismatch"),"14E recalcula hash da referência vocal");
+ var traversal=manifest with{Recordings=new[]{entries[0] with{RelativeLyricsPath="../outside.txt"},entries[1],entries[2]}};
+ Assert(AuthorizedSingingCorpusManifestValidator.Validate(traversal,dir).Errors.Contains("lyrics_path_traversal"),"14E bloqueia traversal de caminho");
 }
 static void TestAutonomousAlignmentEvidenceContracts()
 {
