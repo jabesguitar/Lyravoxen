@@ -89,3 +89,10 @@ Foi criado `WhisperXRuntimeIdentityCandidateFactory` separado do validator/runne
 Regras fail-closed testadas: exige todos os hashes SHA-256, revisão de modelo de 40 ou 64 hex, arquitetura x64 e device CPU. Alterar lock, snapshot ou hash de modelo altera o RuntimeId. O resultado é sempre `CandidateOnly=true`, `EligibleForRunner=false` e status `candidate_only_external_license_and_attestation_gates_pending`. A identidade não é assinatura, prova de licença, verificação de accuracy, nem autorização para executar adapter.
 
 Testes adicionados ao TimelineTests. Build #3431 (run 48456296399) pendente no checkpoint. O adapter continua bloqueado até revisão de licença/modelo/FFmpeg e attestation verificável.
+
+
+## 14K.3A-3o.4b — snapshot hash do runtime candidato (10/12/2026)
+
+O script tools/whisperx-runtime-snapshot-audit.py compara o conjunto e as versões de pacotes entre pip-freeze.txt, lock hash, distributions.json e wheelhouse-manifest.json. Rejeita conjuntos divergentes, versões divergentes, hash de wheel/lock divergente, metadados de interpreter diferentes de CPython x64 e torch/torchaudio/torchvision sem sufixo +cpu. Gera fingerprint SHA-256 determinístico e runtime-snapshot-candidate.json com candidate_only=true e eligible_for_runner=false.
+
+Os testes cobrem consistência/determinismo, pacote ausente no wheelhouse, divergência de hash e build sem CPU. O resultado é proveniência de candidato, não prova de licença, integridade assinada, segurança, accuracy ou autorização de execução. O workflow Windows foi ampliado para executar estes testes antes do auditor de licença e incluir o JSON compacto no artifact.

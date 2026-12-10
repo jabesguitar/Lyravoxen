@@ -8510,3 +8510,17 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Próximos sublotes: 3o.4b — comparar inventário instalado, lock e wheel manifest e emitir snapshot hash determinístico; 3o.4c — model revision imutável + FFmpeg version/build/hash e notices; 3o.4d — teste de coerência cruzada entre runtime manifest, attestation existente e RuntimeId candidato. O 3p adapter segue bloqueado até licença, modelo, FFmpeg, proveniência e gates externos fechados.
 - Branch exclusiva `feature/ai-sync-batch-13c-current-session-guard`; sem main/merge/Android/APK/DeX. Preservados engine existente, player, scheduler, WordCue, sync manual/fallback, projeção/Holyrics e layouts Principal/Equipe.
 - Métricas acústicas **NÃO MEDIDAS**; não existe par de WAV autorizado + ground truth humano processado nesta etapa. Score oficial 92/100 permanece inalterado.
+
+
+## Checkpoint adicional — 10/12/2026 (3o.4a/3o.4b)
+
+- Builds #3423/run 48454303751 e #3429/run 48454855386 confirmados SUCCESS com os jobs cloud-worker-tests e build, incluindo os três artefatos da variante Equipe.
+- Auditorias #9/run 48454718227 e #10/run 48454855292: lock offline e CPU runtime passaram; teste de import falhou porque o teste importava underscore, mas o arquivo do auditor tem hífen. A correção por importlib está no commit 07b39c8b334581e39b74847cf3ae85cd4daf799d. Run #11 (48456111277) segue em execução na fase de resolução/lock; ainda não confirmou o parser.
+- O run #12 (48456541738) não criou jobs devido a YAML com escapes literais \\n introduzidos no workflow ao adicionar 3o.4b. Causa corrigida em abfc33602c461127f3bdc52ec10bc7f620210f4d; run #13 (48456603382) está PENDING no SHA corrigido.
+- Lote 14K.3A-3o.4a: WhisperXRuntimeIdentityCandidateFactory implementado com fingerprint determinístico ligado a lock, snapshot, worker, modelo e evidência de licença. Testes C# incluídos em TimelineTests. Resultado é sempre CandidateOnly=true / EligibleForRunner=false; não constitui atestação assinada ou liberação do runner.
+- Lote 14K.3A-3o.4b: whisperx-runtime-snapshot-audit.py e testes adicionados. Compara conjunto e versões entre pip-freeze, lock hash, distributions.json e wheelhouse-manifest; valida CPU torch/torchaudio/torchvision, CPython x64, calcula snapshot SHA-256 e emite JSON candidate-only. Testes incluem consistência determinística, wheel ausente, hash divergente e pacote sem sufixo CPU.
+- Workflow audit agora roda o teste do snapshot, gera runtime-snapshot-candidate.json, testa parser de licença e audita METADATA/LICENSE dentro das wheels; artifact permanece limitado aos relatórios, sem wheelhouse/venv. Execução de ponta a ponta no Windows aguarda run #13.
+- Build #3430 (run 48456111270) em execução; build #3433 (run 48456603342) na fila para validar o código C# 3o.4a e testes. Builds #3431 e #3432 foram cancelados pela concorrência, não são falhas de compilação.
+- Ainda permanecem seis declarações UNKNOWN de licença; a auditoria de conteúdo ainda não foi concluída. Não aprovar licença por metadado apenas.
+- Próximos sublotes 3o.4c/4d: fixar modelo por revisão imutável + hash real, FFmpeg version/build/hash/notices, e coerência cruzada de manifesto/attestation/RuntimeId. Adapter 3p segue bloqueado.
+- Métricas acústicas continuam NÃO MEDIDAS; sem WAV autorizado e ground truth humano processado. Score oficial 92/100 preservado. Sem main/merge/Android/APK/DeX e sem alterações nos componentes estáveis protegidos.
