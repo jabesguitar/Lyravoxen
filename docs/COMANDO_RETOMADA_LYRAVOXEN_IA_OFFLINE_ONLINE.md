@@ -260,3 +260,14 @@ Antes de alterar código, consultar AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTIN
 - Primeiro validar Equipe. Depois portar harness/workflow seletivamente para feature/ai-sync-original-left, preservando o layout Principal. Não alterar main, não fazer merge, não misturar variantes e não alterar Android/APK/DeX.
 - Playwright do Controle Remoto mobile e Help coverage passaram no run #3547. Isso não substitui teste físico no celular. Manter paridade Windows ↔ Controle Remoto para toda função aplicável e atualizar Ajuda/tutoriais.
 - Workflow usa concurrency.cancel-in-progress=true. Não enviar pushes sucessivos de código na mesma branch; consolidar patch, executar CI, aguardar conclusão e ler logs.
+
+ 
+## CHECKPOINT — CI #3548 E PRÓXIMA CORREÇÃO
+
+- Run #3548 / 48635953552 / SHA 066b1e0c481163cc0ee8b74b53abc1d73a195dd1: cloud-worker-tests SUCCESS, build SUCCESS, FlaUI job FAILURE.
+- Build e três artefatos aprovados: Windows x64 16451580597, portable 16451545669, installer 16450529041. Test cue timeline passou. Playwright mobile remote e Help coverage passaram.
+- FlaUI falhou antes de iniciar o aplicativo: CS1061 porque `Application.Process` não existe em FlaUI.Core 5.0.0. Usar `HasExited`, `ExitCode`, `Close(killIfCloseFails:false)`, `Kill()` e `GetAllTopLevelWindows(automation)`.
+- Polling da janela principal ainda não foi validado; o splash WPF foi observado em #3547, mas a correção não chegou a executar em #3548.
+- O projeto PlaybackReferenceMapper.Tests ainda não executa testes do PlaybackReferenceMapper (csproj não o inclui; Program chama apenas Chroma tests) e não está no workflow. Incluir cobertura dedicada antes de considerar 14.3A validado.
+- Próximo lote: corrigir FlaUI; adicionar testes mapper + WAV feature extraction; criar job sync-engine-tests paralelo; separar Playwright do job cloud para paralelismo; mudar concurrency group para branch + SHA e não cancelar runs de commits distintos. Consolidar código em um único push e aguardar CI terminal.
+- Equipe primeiro; depois portagem seletiva para Original-left. Não alterar main/merge, XAML/layouts, engines estáveis, player/timeline ativa, nem Android/APK/DeX. Toda função aplicável ao celular deve ter paridade no Controle Remoto e Ajuda atualizada.
