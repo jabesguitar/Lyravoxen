@@ -218,3 +218,9 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - 04.2 recebeu suíte de diagnóstico vocal→instrumental: offset constante versus drift acumulado, ocorrência de refrão distinta, camada lead/backing, identidade parcial inválida e compatibilidade legada sem identidade.
 - Escopo exclusivamente de testes de diagnóstico/ranking; não toca player, scheduler, cues ativos, projeção, sincronismo manual/fallback, UI ou APK. Fixtures são sintéticas e não alteram score acústico 92/100.
 - Próxima etapa: CI na Equipe; corrigir somente falhas reproduzíveis. Depois portar seletivamente para Principal, sem pushes concorrentes durante Actions.
+
+
+## 10/12/2026 — Lote 14.3A: mapa temporal diagnóstico referência vocal → playback
+- Implementado na Equipe `PlaybackReferenceMapper` para receber âncoras já estabelecidas por evidência externa, validar ordem temporal crescente e identidade de seção/ocorrência, medir offset e resíduos P95/máximo. Resultado permanece NeedsReview=true e não cria WordCue.
+- Testes conectados ao OfflineTests cobrem offset constante, drift, refrão com occurrence_id distinto, ordem não monotônica e âncoras insuficientes.
+- A implementação não extrai âncoras de áudio nem faz correspondência acústica. Próximo lote deve produzir âncoras reais através de cross-similarity/subsequence alignment usando features de áudio obtidas de fontes autorizadas; sem isso, 14.3A é somente infraestrutura diagnóstica.
