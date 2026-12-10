@@ -22,10 +22,15 @@ internal static class ChromaSubsequenceAlignerTests
               transposedMatch.Best.TranspositionSemitones == 8,
             "14.3B identifica rotação global de pitch-class sem perder posição temporal");
 
-        var duplicate = playback.Concat(playback.Skip(6).Take(12)).ToArray();
+        var duplicateTail = playback.Skip(6).Take(12).Select((frame, index) =>
+        {
+            var start = playback[^1].StartSeconds + 0.25 + index * 0.25;
+            return frame with { StartSeconds = start, EndSeconds = start + 0.20 };
+        }).ToArray();
+        var duplicate = playback.Concat(duplicateTail).ToArray();
         var ambiguous = ChromaSubsequenceAligner.Align(reference, duplicate, 0.75, 0.10, 6);
         Check(!ambiguous.IsComparable && ambiguous.ReasonCode == "subsequence_candidates_too_close",
-            "14.3B abstém quando duas subsequências igualmente fortes disputam top-1");
+            "14.3B abstém quando duas ocorrências temporais distintas igualmente fortes disputam top-1");
 
         var silence = Enumerable.Range(0, 14).Select(_ => Frame(0, new double[12])).ToArray();
         Check(!ChromaSubsequenceAligner.Align(reference, silence, 0.5, 0.05, 6).IsComparable,
