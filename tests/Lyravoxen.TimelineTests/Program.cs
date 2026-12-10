@@ -500,8 +500,7 @@ Check(CueTimeline.BuildProjectionBlock(tenLines, 0, 20) == string.Join(Environme
 Check(CueTimeline.BuildProjectionBlock(tenLines, -1, 4) == string.Empty, "sem frase ativa mantém projeção vazia");
 var multiLine = new[]
 {
-    new LyricCue { Seconds = 1, Text = "primeira
-segunda" },
+    new LyricCue { Seconds = 1, Text = string.Join("\n", new[] { "primeira", "segunda" }) },
     new LyricCue { Seconds = 2, Text = "terceira" },
     new LyricCue { Seconds = 3, Text = "quarta" },
     new LyricCue { Seconds = 4, Text = "quinta" }
@@ -641,8 +640,7 @@ var savedEquivalent = new LibraryVideo
     VideoId = "saved-video-001",
     TrackName = "Estamos de Pé",
     Artist = "Marcus Sales, Bruna Karla",
-    FullLyrics = "Estamos de pé\
-Firmes no Senhor",
+    FullLyrics = string.Join("\n", new[] { "Estamos de pé", "Firmes no Senhor" }),
     Cues = new List<LyricCue> { new() { Seconds = 12.0, Text = "Estamos de pé" } }
 };
 var uniqueSavedMatch = LyricsPreviewService.FindEquivalentSavedVideo(
