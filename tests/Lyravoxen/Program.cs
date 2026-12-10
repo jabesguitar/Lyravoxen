@@ -1,0 +1,2733 @@
+using Lyravoxen;
+using System.Text.Json;
+using System.Diagnostics;
+using System.Runtime.Intrinsics.X86;
+using System.Net;
+using System.Net.Http.Headers;
+using Lyravoxen.Offline;
+using Lyravoxen.Models;
+using Lyravoxen.Services;
+
+if (args.Length == 1 && args[0] == "--local-chat-inference-smoke")
+{
+    var dataRoot = Environment.GetEnvironmentVariable("LYRAVOXEN_TEST_DATA_ROOT");
+    if (string.IsNullOrWhiteSpace(dataRoot))
+        throw new InvalidOperationException("LYRAVOXEN_TEST_DATA_ROOT não foi definido pelo smoke test.");
+    var historyPath = Path.Combine(dataRoot, "LocalChat", "history.json");
+    if (File.Exists(historyPath)) File.Delete(historyPath);
+    try
+    {
+        await LocalChatRuntimeService.EnsureInstalledAsync();
+        if (!LocalChatRuntimeService.IsInstalled)
+            throw new InvalidOperationException("Runtime/modelo local não foram verificados como instalados.");
+        await LocalChatRuntimeService.StartAsync();
+        if (!LocalChatRuntimeService.IsRunning)
+            throw new InvalidOperationException("llama-server não permaneceu em execução.");
+        var answer = await LocalChatRuntimeService.SendAsync("Responda apenas com a palavra LYRAVOXEN.");
+        if (string.IsNullOrWhiteSpace(answer) || answer.Length > 4096 || !answer.Contains("LYRAVOXEN", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Inferência local não retornou o token de validação. Resposta: " + answer);
+        var history = await LocalChatRuntimeService.LoadHistoryAsync();
+        if (history.Count < 2 || history[^2].Role != "user" || history[^1].Role != "assistant" ||
+            !history[^1].Content.Contains("LYRAVOXEN", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Histórico local não persistiu a pergunta e a resposta reais.");
+        Console.WriteLine("LOCAL_CHAT_INFERENCE_OK: " + answer);
+    }
+    finally
+    {
+        await LocalChatRuntimeService.StopAsync();
+    }
+    return;
+}
+
+if (args.Length == 1 && args[0] == "--offline-test-qwen-worker-success")
+{
+    var hash = Environment.GetEnvironmentVariable("LYRAVOXEN_TEST_AUDIO_SHA256") ?? "";
+    Console.WriteLine(JsonSerializer.Serialize(new
+    {
+        schema_version = 1, status = "succeeded", engine_id = "qwen3-asr",
+        package_version = Qwen3AsrWorkerClient.PackageVersion,
+        model_repo = Qwen3AsrWorkerClient.ModelRepo,
+        model_revision = Qwen3AsrWorkerClient.ModelRevision,
+        audio_sha256 = hash, language = "Portuguese", text = "worker controlado",
+        elapsed_ms = 12.5, shadow_only = true
+    }));
+    return;
+}
+if (args.Length == 1 && args[0] == "--offline-test-qwen-worker-malformed")
+{
+    Console.WriteLine("{not-json");
+    return;
+}
+if (args.Length == 1 && args[0] == "--offline-test-qwen-worker-failed")
+{
+    Console.WriteLine(JsonSerializer.Serialize(new { schema_version = 1, status = "failed", reason_code = "manifest_hash_mismatch", shadow_only = true }));
+    Environment.ExitCode = 2;
+    return;
+}
+if (args.Length == 1 && args[0] == "--offline-test-qwen-worker-sleep")
+{
+    Console.WriteLine("worker-ready");
+    await Task.Delay(Timeout.InfiniteTimeSpan);
+    return;
+}
+if (args.Length == 1 && args[0] == "--offline-test-engine-echo")
+{
+    Console.WriteLine("executor-ok");
+    return;
+}
+
+if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker")
+{
+    Console.WriteLine("worker-ready");
+    Console.Error.WriteLine("worker-error");
+    await Task.Delay(Timeout.InfiniteTimeSpan);
+    return;
+}
+
+if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
+{
+    Console.WriteLine("worker-ready");
+    Console.Error.WriteLine("worker-error");
+    return;
+}
+
+
+static void TestInterruptedRuntimePromotionRecovery(string root)
+{
+    static bool PairValid(string directory, string manifest)
+    {
+        if (!Directory.Exists(directory) || !File.Exists(manifest))
+            return false;
+        var marker = Path.Combine(directory, "version.txt");
+        return File.Exists(marker) && File.ReadAllText(marker) == File.ReadAllText(manifest);
+    }
+
+    var interruptedRoot = Path.Combine(root, "interrupted-runtime-promotion");
+    Directory.CreateDirectory(interruptedRoot);
+    var active = Path.Combine(interruptedRoot, "venv");
+    var activeManifest = Path.Combine(interruptedRoot, "runtime.json");
+    var backup = active + ".rollback-old";
+    var backupManifest = activeManifest + ".rollback-old";
+    Directory.CreateDirectory(active);
+    Directory.CreateDirectory(backup);
+    File.WriteAllText(Path.Combine(active, "version.txt"), "new");
+    File.WriteAllText(activeManifest, "corrupt");
+    File.WriteAllText(Path.Combine(backup, "version.txt"), "old");
+    File.WriteAllText(backupManifest, "old");
+    var recovered = AtomicRuntimePromotion.RecoverInterruptedPromotion(active, activeManifest, PairValid, () => PairValid(active, activeManifest));
+    var quarantineDirectories = Directory.GetDirectories(interruptedRoot, "venv.quarantine-*");
+    var quarantinedNewRuntime = quarantineDirectories.Any(path =>
+        File.Exists(Path.Combine(path, "version.txt")) &&
+        File.ReadAllText(Path.Combine(path, "version.txt")) == "new");
+    Assert(recovered && PairValid(active, activeManifest) &&
+           File.ReadAllText(Path.Combine(active, "version.txt")) == "old" && quarantinedNewRuntime,
+        "J14 restaura par íntegro e preserva runtime interrompido em quarentena");
+
+    var manifestOnlyRoot = Path.Combine(root, "interrupted-manifest-only");
+    Directory.CreateDirectory(manifestOnlyRoot);
+    var oldRuntime = Path.Combine(manifestOnlyRoot, "venv");
+    var oldManifest = Path.Combine(manifestOnlyRoot, "runtime.json");
+    var movedManifest = oldManifest + ".rollback-only";
+    Directory.CreateDirectory(oldRuntime);
+    File.WriteAllText(Path.Combine(oldRuntime, "version.txt"), "old");
+    File.WriteAllText(movedManifest, "old");
+    var manifestRecovered = AtomicRuntimePromotion.RecoverInterruptedPromotion(oldRuntime, oldManifest, PairValid, () => PairValid(oldRuntime, oldManifest));
+    Assert(manifestRecovered && PairValid(oldRuntime, oldManifest),
+        "J14 restaura manifesto movido antes da troca do diretório");
+
+    var validRoot = Path.Combine(root, "interrupted-valid-runtime");
+    Directory.CreateDirectory(validRoot);
+    var validRuntime = Path.Combine(validRoot, "venv");
+    var validManifest = Path.Combine(validRoot, "runtime.json");
+    var staleBackup = validRuntime + ".rollback-stale";
+    var staleManifest = validManifest + ".rollback-stale";
+    Directory.CreateDirectory(validRuntime);
+    Directory.CreateDirectory(staleBackup);
+    File.WriteAllText(Path.Combine(validRuntime, "version.txt"), "new");
+    File.WriteAllText(validManifest, "new");
+    File.WriteAllText(Path.Combine(staleBackup, "version.txt"), "old");
+    File.WriteAllText(staleManifest, "old");
+    var orphanManifest = validManifest + ".rollback-orphan-without-directory";
+    File.WriteAllText(orphanManifest, "orphan");
+    var preserved = AtomicRuntimePromotion.RecoverInterruptedPromotion(validRuntime, validManifest, PairValid, () => PairValid(validRuntime, validManifest));
+    Assert(!preserved && PairValid(validRuntime, validManifest) &&
+           Directory.Exists(staleBackup) && File.Exists(staleManifest) && File.Exists(orphanManifest),
+        "J16 preserva todos os materiais de rollback quando o runtime ativo já é válido");
+
+    var incompleteRoot = Path.Combine(root, "interrupted-incomplete-backup");
+    Directory.CreateDirectory(incompleteRoot);
+    var incompleteRuntime = Path.Combine(incompleteRoot, "venv");
+    var incompleteBackup = incompleteRuntime + ".rollback-orphan";
+    Directory.CreateDirectory(incompleteBackup);
+    File.WriteAllText(Path.Combine(incompleteBackup, "version.txt"), "old");
+    var incompleteRecovered = AtomicRuntimePromotion.RecoverInterruptedPromotion(incompleteRuntime, Path.Combine(incompleteRoot, "runtime.json"), PairValid, () => false);
+    Assert(!incompleteRecovered && Directory.Exists(incompleteBackup),
+        "J14 preserva backup incompleto em vez de apagá-lo ou restaurá-lo sem manifesto");
+
+    var mismatchedRoot = Path.Combine(root, "recovery-mismatched-suffixes");
+    Directory.CreateDirectory(mismatchedRoot);
+    var mismatchedActive = Path.Combine(mismatchedRoot, "venv");
+    var mismatchedManifest = Path.Combine(mismatchedRoot, "runtime.json");
+    var directorySuffix = mismatchedActive + ".rollback-directory-id";
+    var manifestSuffix = mismatchedManifest + ".rollback-manifest-id";
+    Directory.CreateDirectory(mismatchedActive);
+    Directory.CreateDirectory(directorySuffix);
+    File.WriteAllText(Path.Combine(mismatchedActive, "version.txt"), "new");
+    File.WriteAllText(mismatchedManifest, "corrupt");
+    File.WriteAllText(Path.Combine(directorySuffix, "version.txt"), "old");
+    File.WriteAllText(manifestSuffix, "old");
+    var mismatchedRecovered = AtomicRuntimePromotion.RecoverInterruptedPromotion(
+        mismatchedActive, mismatchedManifest, PairValid, () => PairValid(mismatchedActive, mismatchedManifest));
+    Assert(!mismatchedRecovered &&
+           File.ReadAllText(Path.Combine(mismatchedActive, "version.txt")) == "new" &&
+           File.ReadAllText(mismatchedManifest) == "corrupt" &&
+           Directory.Exists(directorySuffix) && File.Exists(manifestSuffix),
+        "J16 nunca combina diretório e manifesto rollback com sufixos diferentes");
+
+    var multipleRoot = Path.Combine(root, "recovery-multiple-candidates");
+    Directory.CreateDirectory(multipleRoot);
+    var multipleActive = Path.Combine(multipleRoot, "venv");
+    var multipleManifest = Path.Combine(multipleRoot, "runtime.json");
+    var newestInvalidDirectory = multipleActive + ".rollback-newer-invalid";
+    var newestInvalidManifest = multipleManifest + ".rollback-newer-invalid";
+    var olderValidDirectory = multipleActive + ".rollback-older-valid";
+    var olderValidManifest = multipleManifest + ".rollback-older-valid";
+    Directory.CreateDirectory(multipleActive);
+    Directory.CreateDirectory(newestInvalidDirectory);
+    Directory.CreateDirectory(olderValidDirectory);
+    File.WriteAllText(Path.Combine(multipleActive, "version.txt"), "new");
+    File.WriteAllText(multipleManifest, "corrupt");
+    File.WriteAllText(Path.Combine(newestInvalidDirectory, "version.txt"), "invalid-directory");
+    File.WriteAllText(newestInvalidManifest, "invalid-manifest");
+    File.WriteAllText(Path.Combine(olderValidDirectory, "version.txt"), "old");
+    File.WriteAllText(olderValidManifest, "old");
+    Directory.SetLastWriteTimeUtc(newestInvalidDirectory, DateTime.UtcNow.AddMinutes(2));
+    Directory.SetLastWriteTimeUtc(olderValidDirectory, DateTime.UtcNow.AddMinutes(-2));
+    var multipleRecovered = AtomicRuntimePromotion.RecoverInterruptedPromotion(
+        multipleActive, multipleManifest, PairValid, () => PairValid(multipleActive, multipleManifest));
+    Assert(multipleRecovered && PairValid(multipleActive, multipleManifest) &&
+           File.ReadAllText(Path.Combine(multipleActive, "version.txt")) == "old" &&
+           Directory.Exists(newestInvalidDirectory) && File.Exists(newestInvalidManifest),
+        "J16 ignora o backup recente inválido, restaura o par íntegro e preserva candidato inválido");
+
+    var allInvalidRoot = Path.Combine(root, "recovery-no-valid-pair");
+    Directory.CreateDirectory(allInvalidRoot);
+    var allInvalidActive = Path.Combine(allInvalidRoot, "venv");
+    var allInvalidManifest = Path.Combine(allInvalidRoot, "runtime.json");
+    var invalidPairDirectory = allInvalidActive + ".rollback-invalid";
+    var invalidPairManifest = allInvalidManifest + ".rollback-invalid";
+    Directory.CreateDirectory(allInvalidActive);
+    Directory.CreateDirectory(invalidPairDirectory);
+    File.WriteAllText(Path.Combine(allInvalidActive, "version.txt"), "new");
+    File.WriteAllText(allInvalidManifest, "corrupt");
+    File.WriteAllText(Path.Combine(invalidPairDirectory, "version.txt"), "old-runtime");
+    File.WriteAllText(invalidPairManifest, "different-manifest");
+    var noValidPairRecovered = AtomicRuntimePromotion.RecoverInterruptedPromotion(
+        allInvalidActive, allInvalidManifest, PairValid, () => PairValid(allInvalidActive, allInvalidManifest));
+    Assert(!noValidPairRecovered &&
+           File.ReadAllText(Path.Combine(allInvalidActive, "version.txt")) == "new" &&
+           File.ReadAllText(allInvalidManifest) == "corrupt" &&
+           Directory.Exists(invalidPairDirectory) && File.Exists(invalidPairManifest),
+        "J16 preserva runtime ativo e todos os backups quando nenhum par é íntegro");
+}
+
+static void TestRuntimeDependencyLockContract(string root)
+{
+    var directory = Path.Combine(root, "runtime-dependency-lock");
+    Directory.CreateDirectory(directory);
+    var lockPath = Path.Combine(directory, "requirements.lock");
+    var snapshotPath = Path.Combine(directory, "runtime-dependencies.txt");
+    File.WriteAllText(lockPath, "torch==2.15.0+cpu\n");
+    File.WriteAllText(snapshotPath, "torch==2.15.0+cpu\n");
+    var lockHash = RuntimeDependencyLockContract.ComputeSha256(lockPath);
+    var snapshotHash = RuntimeDependencyLockContract.ComputeSha256(snapshotPath);
+    Assert(RuntimeDependencyLockContract.IsVerified(lockPath, snapshotPath, lockHash, snapshotHash),
+        "J13 valida lock e snapshot de dependências por SHA-256");
+    File.AppendAllText(snapshotPath, "numpy==1.26.4\n");
+    Assert(!RuntimeDependencyLockContract.IsVerified(lockPath, snapshotPath, lockHash, snapshotHash),
+        "J13 detecta alteração posterior no snapshot instalado");
+    var packagedLockPath = Path.Combine(AppContext.BaseDirectory, "turbo-lyrics-cpu-requirements.lock");
+    var packagedLock = File.ReadAllText(packagedLockPath);
+    Assert(packagedLock.Contains("typing-extensions==4.16.0", StringComparison.OrdinalIgnoreCase),
+        "J13 inclui typing-extensions exigido por PyTorch e Hugging Face no lock fechado");
+}
+
+static void TestAtomicRuntimePromotion(string root)
+{
+ var caseRoot=Path.Combine(root,"atomic-runtime-promotion");
+ var successRoot=Path.Combine(caseRoot,"success"); Directory.CreateDirectory(successRoot);
+ var active=Path.Combine(successRoot,"venv"); var staging=Path.Combine(successRoot,"venv.staging");
+ var activeManifest=Path.Combine(successRoot,"runtime.json"); var stagingManifest=Path.Combine(successRoot,"runtime.staging.json");
+ Directory.CreateDirectory(active); Directory.CreateDirectory(staging);
+ File.WriteAllText(Path.Combine(active,"version.txt"),"old"); File.WriteAllText(Path.Combine(staging,"version.txt"),"new");
+ File.WriteAllText(activeManifest,"old-manifest"); File.WriteAllText(stagingManifest,"new-manifest");
+ AtomicRuntimePromotion.Promote(staging,active,stagingManifest,activeManifest);
+ Assert(File.ReadAllText(Path.Combine(active,"version.txt"))=="new"&&File.ReadAllText(activeManifest)=="new-manifest"&&!Directory.Exists(staging)&&
+  !Directory.GetDirectories(successRoot,"venv.rollback-*").Any()&&!Directory.GetFiles(successRoot,"runtime.json.rollback-*").Any(),
+  "J18 limpa backup completo depois que a nova promoção foi validada");
+
+ var invalidRoot=Path.Combine(caseRoot,"invalid"); Directory.CreateDirectory(invalidRoot);
+ var invalidActive=Path.Combine(invalidRoot,"venv"); Directory.CreateDirectory(invalidActive);
+ File.WriteAllText(Path.Combine(invalidActive,"version.txt"),"keep"); var invalidRejected=false;
+ try{AtomicRuntimePromotion.Promote(Path.Combine(invalidRoot,"missing"),invalidActive,Path.Combine(invalidRoot,"missing.json"),Path.Combine(invalidRoot,"runtime.json"));}
+ catch(DirectoryNotFoundException){invalidRejected=true;}
+ Assert(invalidRejected&&File.ReadAllText(Path.Combine(invalidActive,"version.txt"))=="keep",
+  "J12 rejeita staging ausente sem tocar no runtime ativo");
+
+ var rollbackRoot=Path.Combine(caseRoot,"rollback"); Directory.CreateDirectory(rollbackRoot);
+ var rollbackActive=Path.Combine(rollbackRoot,"venv"); var rollbackStaging=Path.Combine(rollbackRoot,"venv.staging");
+ var blockedManifest=Path.Combine(rollbackRoot,"runtime.json"); var rollbackStagedManifest=Path.Combine(rollbackRoot,"runtime.staging.json");
+ Directory.CreateDirectory(rollbackActive); Directory.CreateDirectory(rollbackStaging); Directory.CreateDirectory(blockedManifest);
+ File.WriteAllText(Path.Combine(rollbackActive,"version.txt"),"old"); File.WriteAllText(Path.Combine(rollbackStaging,"version.txt"),"new");
+ File.WriteAllText(rollbackStagedManifest,"new-manifest"); var rolledBack=false;
+ try{AtomicRuntimePromotion.Promote(rollbackStaging,rollbackActive,rollbackStagedManifest,blockedManifest);}
+ catch(IOException){rolledBack=true;}
+ Assert(rolledBack&&File.ReadAllText(Path.Combine(rollbackActive,"version.txt"))=="old"&&
+  File.ReadAllText(Path.Combine(rollbackStaging,"version.txt"))=="new"&&Directory.Exists(blockedManifest),
+  "J12 restaura o runtime anterior quando a promoção do manifesto falha");
+
+ var externalStagingManifestRoot=Path.Combine(caseRoot,"external-staging-manifest");
+ var externalRuntimeParent=Path.Combine(externalStagingManifestRoot,"runtime");
+ var externalMetadataParent=Path.Combine(externalStagingManifestRoot,"metadata");
+ Directory.CreateDirectory(externalRuntimeParent); Directory.CreateDirectory(externalMetadataParent);
+ var externalStagingActive=Path.Combine(externalRuntimeParent,"venv");
+ var externalStaging=Path.Combine(externalRuntimeParent,"venv.staging");
+ var externalActiveManifest=Path.Combine(externalRuntimeParent,"runtime.json");
+ var externalStagingManifest=Path.Combine(externalMetadataParent,"runtime.staging.json");
+ Directory.CreateDirectory(externalStagingActive); Directory.CreateDirectory(externalStaging);
+ File.WriteAllText(Path.Combine(externalStagingActive,"version.txt"),"old");
+ File.WriteAllText(Path.Combine(externalStaging,"version.txt"),"new");
+ File.WriteAllText(externalActiveManifest,"old-manifest");
+ File.WriteAllText(externalStagingManifest,"new-manifest");
+ var externalStagingRejected=false;
+ try { AtomicRuntimePromotion.Promote(externalStaging,externalStagingActive,externalStagingManifest,externalActiveManifest); }
+ catch(InvalidOperationException) { externalStagingRejected=true; }
+ Assert(externalStagingRejected &&
+  File.ReadAllText(Path.Combine(externalStagingActive,"version.txt"))=="old" &&
+  File.ReadAllText(Path.Combine(externalStaging,"version.txt"))=="new" &&
+  File.ReadAllText(externalActiveManifest)=="old-manifest" &&
+  File.ReadAllText(externalStagingManifest)=="new-manifest",
+  "J17 rejeita manifesto staging em outro diretório sem mover runtime ou manifesto");
+
+ var externalActiveManifestRoot=Path.Combine(caseRoot,"external-active-manifest");
+ var externalActiveRuntimeParent=Path.Combine(externalActiveManifestRoot,"runtime");
+ var externalActiveMetadataParent=Path.Combine(externalActiveManifestRoot,"metadata");
+ Directory.CreateDirectory(externalActiveRuntimeParent); Directory.CreateDirectory(externalActiveMetadataParent);
+ var activeManifestExternalActive=Path.Combine(externalActiveRuntimeParent,"venv");
+ var activeManifestExternalStaging=Path.Combine(externalActiveRuntimeParent,"venv.staging");
+ var activeManifestExternalStagingManifest=Path.Combine(externalActiveRuntimeParent,"runtime.staging.json");
+ var activeManifestExternalTarget=Path.Combine(externalActiveMetadataParent,"runtime.json");
+ Directory.CreateDirectory(activeManifestExternalActive); Directory.CreateDirectory(activeManifestExternalStaging);
+ File.WriteAllText(Path.Combine(activeManifestExternalActive,"version.txt"),"old");
+ File.WriteAllText(Path.Combine(activeManifestExternalStaging,"version.txt"),"new");
+ File.WriteAllText(activeManifestExternalStagingManifest,"new-manifest");
+ File.WriteAllText(activeManifestExternalTarget,"old-manifest");
+ var externalActiveRejected=false;
+ try { AtomicRuntimePromotion.Promote(activeManifestExternalStaging,activeManifestExternalActive,activeManifestExternalStagingManifest,activeManifestExternalTarget); }
+ catch(InvalidOperationException) { externalActiveRejected=true; }
+ Assert(externalActiveRejected &&
+  File.ReadAllText(Path.Combine(activeManifestExternalActive,"version.txt"))=="old" &&
+  File.ReadAllText(Path.Combine(activeManifestExternalStaging,"version.txt"))=="new" &&
+  File.ReadAllText(activeManifestExternalStagingManifest)=="new-manifest" &&
+  File.ReadAllText(activeManifestExternalTarget)=="old-manifest",
+  "J17 rejeita manifesto ativo em outro diretório sem mover runtime ou manifesto");
+
+ var identicalPathsRoot=Path.Combine(caseRoot,"identical-paths");
+ Directory.CreateDirectory(identicalPathsRoot);
+ var identicalRuntime=Path.Combine(identicalPathsRoot,"venv");
+ var identicalManifest=Path.Combine(identicalPathsRoot,"runtime.json");
+ Directory.CreateDirectory(identicalRuntime);
+ File.WriteAllText(Path.Combine(identicalRuntime,"version.txt"),"keep");
+ File.WriteAllText(identicalManifest,"keep-manifest");
+ var identicalRuntimeRejected=false;
+ try { AtomicRuntimePromotion.Promote(identicalRuntime,identicalRuntime,identicalManifest,identicalManifest); }
+ catch(InvalidOperationException) { identicalRuntimeRejected=true; }
+ Assert(identicalRuntimeRejected &&
+  File.ReadAllText(Path.Combine(identicalRuntime,"version.txt"))=="keep" &&
+  File.ReadAllText(identicalManifest)=="keep-manifest",
+  "J17 rejeita colisão de caminhos antes de alterar runtime ou manifesto");
+
+ var unpairedDirectoryRoot=Path.Combine(caseRoot,"unpaired-directory-backup");
+ Directory.CreateDirectory(unpairedDirectoryRoot);
+ var unpairedDirectoryActive=Path.Combine(unpairedDirectoryRoot,"venv");
+ var unpairedDirectoryStaging=Path.Combine(unpairedDirectoryRoot,"venv.staging");
+ var unpairedDirectoryActiveManifest=Path.Combine(unpairedDirectoryRoot,"runtime.json");
+ var unpairedDirectoryStagingManifest=Path.Combine(unpairedDirectoryRoot,"runtime.staging.json");
+ Directory.CreateDirectory(unpairedDirectoryActive); Directory.CreateDirectory(unpairedDirectoryStaging);
+ File.WriteAllText(Path.Combine(unpairedDirectoryActive,"version.txt"),"old");
+ File.WriteAllText(Path.Combine(unpairedDirectoryStaging,"version.txt"),"new");
+ File.WriteAllText(unpairedDirectoryStagingManifest,"new-manifest");
+ AtomicRuntimePromotion.Promote(unpairedDirectoryStaging,unpairedDirectoryActive,unpairedDirectoryStagingManifest,unpairedDirectoryActiveManifest);
+ var unpairedDirectoryBackups=Directory.GetDirectories(unpairedDirectoryRoot,"venv.rollback-*");
+ var unpairedDirectoryBackup=unpairedDirectoryBackups.FirstOrDefault();
+ Assert(File.ReadAllText(Path.Combine(unpairedDirectoryActive,"version.txt"))=="new" &&
+  unpairedDirectoryBackup is not null &&
+  File.ReadAllText(Path.Combine(unpairedDirectoryBackup,"version.txt"))=="old",
+  "J18 preserva diretório rollback sem manifesto correspondente depois de promover runtime novo");
+
+ var unpairedManifestRoot=Path.Combine(caseRoot,"unpaired-manifest-backup");
+ Directory.CreateDirectory(unpairedManifestRoot);
+ var unpairedManifestActive=Path.Combine(unpairedManifestRoot,"venv");
+ var unpairedManifestStaging=Path.Combine(unpairedManifestRoot,"venv.staging");
+ var unpairedManifestActiveManifest=Path.Combine(unpairedManifestRoot,"runtime.json");
+ var unpairedManifestStagingManifest=Path.Combine(unpairedManifestRoot,"runtime.staging.json");
+ Directory.CreateDirectory(unpairedManifestStaging);
+ File.WriteAllText(Path.Combine(unpairedManifestStaging,"version.txt"),"new");
+ File.WriteAllText(unpairedManifestActiveManifest,"old-manifest");
+ File.WriteAllText(unpairedManifestStagingManifest,"new-manifest");
+ AtomicRuntimePromotion.Promote(unpairedManifestStaging,unpairedManifestActive,unpairedManifestStagingManifest,unpairedManifestActiveManifest);
+ var unpairedManifestBackups=Directory.GetFiles(unpairedManifestRoot,"runtime.json.rollback-*");
+ var unpairedManifestBackup=unpairedManifestBackups.FirstOrDefault();
+ Assert(File.ReadAllText(Path.Combine(unpairedManifestActive,"version.txt"))=="new" &&
+  unpairedManifestBackup is not null && File.ReadAllText(unpairedManifestBackup)=="old-manifest",
+  "J18 preserva manifesto rollback sem diretório correspondente depois de promover runtime novo");
+}
+
+static void TestTurboLyricsAlignmentParser(string root)
+{
+    var audio = Path.Combine(root, "turbo-lyrics-fixture.wav");
+    File.WriteAllBytes(audio, MakeWav());
+    var lyrics = "Graça e paz\nSanto, Santo";
+    var payload = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        engine = "turbo-lyrics",
+        version = "0.1.0",
+        audio_path = audio,
+        data = new
+        {
+            source = "reference",
+            alignment = "ctc-reference",
+            gate = new { passed = true, reasons = Array.Empty<string>(), metrics = new { mean_score = 0.91 } },
+            vad = new { duration_s = 4.0 }
+        },
+        words = new[]
+        {
+            new { word = "Graça", start = 0.10, end = 0.45, score = 0.93 },
+            new { word = "e", start = 0.55, end = 0.70, score = 0.90 },
+            new { word = "paz", start = 0.78, end = 1.10, score = 0.92 },
+            new { word = "Santo", start = 2.00, end = 2.35, score = 0.89 },
+            new { word = "Santo", start = 2.50, end = 2.85, score = 0.88 }
+        }
+    });
+    var preview = TurboLyricsAlignmentParser.Parse(payload, lyrics, audio, 4.0);
+    Assert(preview.GatePassed && preview.LexicallyMatched && preview.AudioIdentityMatched &&
+           preview.TimelineValid && preview.CanApply && preview.NeedsReview,
+        "B1 turbo-lyrics accepts a gated, exact PT-BR word sequence as review-only candidate");
+    Assert(preview.Words.Count == 5 && preview.Words[0].Text == "Graça" &&
+           preview.Words[3].Text == "Santo" && preview.Words[4].Text == "Santo",
+        "B1 turbo-lyrics preserves diacritics and repeated chorus occurrences in source order");
+
+    Assert(preview.OccurrenceCues.Count == 5 &&
+           preview.OccurrenceCues[3].OccurrenceNumber == 1 &&
+           preview.OccurrenceCues[4].OccurrenceNumber == 2 &&
+           preview.OccurrenceCues[3].LineIndex == 1 &&
+           preview.OccurrenceCues[4].LineIndex == 1,
+        "B3 maps repeated chorus words to distinct lexical occurrence identities and source line positions");
+
+    const string sectionedLyrics = "[Verso 1]\r\nSanto, santo!\r\n\r\n[Refrão]\r\nSanto, santo!\r\n\r\n[Refrão]\r\nSanto";
+    var sectionedPayload = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        engine = "turbo-lyrics",
+        version = "0.1.0",
+        audio_path = audio,
+        data = new
+        {
+            source = "reference",
+            alignment = "ctc-reference",
+            gate = new { passed = true, reasons = Array.Empty<string>(), metrics = new { mean_score = 0.92 } },
+            vad = new { duration_s = 4.0 }
+        },
+        words = new[]
+        {
+            new { word = "Santo", start = 0.10, end = 0.30, score = 0.91 },
+            new { word = "Santo", start = 0.35, end = 0.55, score = 0.90 },
+            new { word = "Santo", start = 1.00, end = 1.20, score = 0.92 },
+            new { word = "Santo", start = 1.25, end = 1.45, score = 0.89 },
+            new { word = "Santo", start = 2.00, end = 2.20, score = 0.88 }
+        }
+    });
+    var sectionedPreview = TurboLyricsAlignmentParser.Parse(sectionedPayload, sectionedLyrics, audio, 4.0);
+    Assert(sectionedPreview.CanApply &&
+        sectionedPreview.OccurrenceCues.Select(item => item.SectionIndex).SequenceEqual(new[] { 1, 1, 2, 2, 3 }) &&
+        sectionedPreview.OccurrenceCues.Select(item => item.SectionLabel).SequenceEqual(new[] { "Verso 1", "Verso 1", "Refrão", "Refrão", "Refrão" }),
+        "SYNC-S2 carries section identity through the alignment parser for repeated chorus passes");
+
+    var invalidModePayload = sectionedPayload.Replace("\"alignment\":\"ctc-reference\"", "\"alignment\":\"transcription\"", StringComparison.Ordinal);
+    var invalidModePreview = TurboLyricsAlignmentParser.Parse(invalidModePayload, sectionedLyrics, audio, 4.0);
+    Assert(!invalidModePreview.CanApply,
+        "SYNC-S2 rejects non-reference alignment modes before promotion");
+
+    Assert(Math.Abs(preview.Words[0].AlignmentScore!.Value - 0.93) < 0.0001 &&
+           preview.Words[0].Confidence == 1.0,
+        "B1 separates exact lexical match from raw CTC acoustic score");
+
+    var wrongAudio = TurboLyricsAlignmentParser.Parse(payload, lyrics, Path.Combine(root, "different.wav"), 4.0);
+    Assert(!wrongAudio.AudioIdentityMatched && !wrongAudio.CanApply && wrongAudio.NeedsReview,
+        "B1 rejects a result whose audio identity does not match the selected recording");
+
+    var rejectedGateJson = payload.Replace("\"passed\":true", "\"passed\":false", StringComparison.Ordinal);
+    var rejectedGate = TurboLyricsAlignmentParser.Parse(rejectedGateJson, lyrics, audio, 4.0);
+    Assert(!rejectedGate.GatePassed && !rejectedGate.CanApply && rejectedGate.NeedsReview,
+        "B1 keeps a failed engine quality gate blocked from application");
+
+    var mismatchLyrics = TurboLyricsAlignmentParser.Parse(payload, "Graça e amor\nSanto Santo", audio, 4.0);
+    Assert(!mismatchLyrics.LexicallyMatched && !mismatchLyrics.CanApply &&
+           mismatchLyrics.Issues.Any(issue => issue.Contains("letra", StringComparison.OrdinalIgnoreCase)),
+        "B1 blocks lexical mismatch instead of silently shifting words");
+
+    var outOfRangeJson = payload.Replace("\"end\":2.85", "\"end\":4.25", StringComparison.Ordinal);
+    var outOfRange = TurboLyricsAlignmentParser.Parse(outOfRangeJson, lyrics, audio, 4.0);
+    Assert(!outOfRange.TimelineValid && !outOfRange.CanApply,
+        "B1 rejects word intervals beyond the physical audio duration");
+
+    var overlapJson = payload.Replace("\"start\":0.55", "\"start\":0.30", StringComparison.Ordinal);
+    var overlap = TurboLyricsAlignmentParser.Parse(overlapJson, lyrics, audio, 4.0);
+    Assert(!overlap.TimelineValid && !overlap.CanApply,
+        "B1 rejects non-monotonic or materially overlapping CTC intervals");
+}
+
+
+static void TestMVocalToolkitResultParser(string root)
+{
+    var audioPath = Path.Combine(root, "mvocal-result-fixture.wav");
+    File.WriteAllBytes(audioPath, MakeWav());
+    const string lyrics = "Graça e paz\nSanto, Santo";
+    var raw = JsonSerializer.Serialize(new
+    {
+        status = "done",
+        result = new
+        {
+            items = new[]
+            {
+                new
+                {
+                    ok = true,
+                    audio = audioPath,
+                    text = lyrics,
+                    label = new
+                    {
+                        duration = 4.0,
+                        confidence = 0.91,
+                        tiers = new
+                        {
+                            words = new[]
+                            {
+                                new { start = 0.10, end = 0.45, text = "Graça", confidence = 0.95 },
+                                new { start = 0.48, end = 0.70, text = "e", confidence = 0.93 },
+                                new { start = 0.72, end = 1.05, text = "paz", confidence = 0.94 },
+                                new { start = 1.30, end = 1.75, text = "Santo", confidence = 0.90 },
+                                new { start = 1.80, end = 2.25, text = "Santo", confidence = 0.89 }
+                            },
+                            phones = new[]
+                            {
+                                new { start = 0.10, end = 0.20, text = "g", confidence = 0.91 },
+                                new { start = 0.20, end = 0.30, text = "ɾ", confidence = 0.90 }
+                            }
+                        }
+                    },
+                    data = new
+                    {
+                        engine = new { id = "tifa", model = "tifa-ptbr", version = "0.1.0" },
+                        diagnosis = new { agreement = 0.91, confidence = 0.88, determinacy = 0.84, monotonicity = 0.99, skipped_phonemes = 0 }
+                    },
+                    unknown_words = Array.Empty<string>()
+                }
+            }
+        }
+    });
+
+    var preview = MVocalToolkitResultParser.Parse(raw, audioPath, lyrics, 4.0);
+    Assert(preview.ItemOk && preview.AudioIdentityMatched && preview.LexicallyMatched &&
+           preview.TimelineValid && preview.CanReview && !preview.ProductionGateEnabled && preview.NeedsReview,
+        "C1 mVocalToolkit parser accepts exact-audio, exact-lyrics word/phoneme result only for human review");
+    Assert(preview.Words.Count == 5 && preview.Phonemes.Count == 2 &&
+           preview.Engine == "tifa" && Math.Abs((preview.Agreement ?? 0) - 0.91) < 0.0001,
+        "C1 mVocalToolkit parser preserves word/phoneme tiers and engine diagnosis metrics");
+
+    var wrongAudio = MVocalToolkitResultParser.Parse(raw, Path.Combine(root, "different.wav"), lyrics, 4.0);
+    Assert(!wrongAudio.AudioIdentityMatched && !wrongAudio.CanReview,
+        "C1 mVocalToolkit parser blocks results associated with a different audio path");
+
+    var wrongLyrics = MVocalToolkitResultParser.Parse(raw, audioPath, "Graça e luz\nSanto, Santo", 4.0);
+    Assert(!wrongLyrics.LexicallyMatched && !wrongLyrics.CanReview,
+        "C1 mVocalToolkit parser blocks results whose word sequence differs from reference lyrics");
+}
+
+static void TestPlaybackReferenceMapper()
+{
+    var valid = new[]
+    {
+        new PlaybackReferenceAnchor(1, 1.4, "verse", "verse_01"),
+        new PlaybackReferenceAnchor(3, 3.4, "verse", "verse_01"),
+        new PlaybackReferenceAnchor(5, 5.4, "chorus", "chorus_01"),
+        new PlaybackReferenceAnchor(7, 7.4, "chorus", "chorus_01")
+    };
+    var mapped = PlaybackReferenceMapper.Build(valid);
+    Assert(mapped.IsComparable && mapped.NeedsReview && mapped.Anchors.Count == 4,
+        "14.3A retains monotonic vocal-reference to instrumental-playback anchors as diagnostic only");
+    Assert(mapped.MedianOffsetMilliseconds == 400 && mapped.MaximumResidualMilliseconds == 0,
+        "14.3A reports constant temporal offset without fabricating word cues");
+
+    var drift = valid.Select((a, i) => a with { PlaybackSeconds = a.PlaybackSeconds + i * 0.15 }).ToArray();
+    var driftReport = PlaybackReferenceMapper.Build(drift);
+    Assert(driftReport.IsComparable && driftReport.NeedsReview && driftReport.MaximumResidualMilliseconds > 0,
+        "14.3A exposes non-constant offset as measurable residual drift");
+
+    var repeatedChorus = valid.Select(a => a with
+    {
+        OccurrenceId = a.SectionId == "chorus" ? "chorus_02" : a.OccurrenceId
+    }).ToArray();
+    var occurrences = PlaybackReferenceMapper.Build(repeatedChorus);
+    Assert(occurrences.IsComparable && occurrences.Anchors[2].OccurrenceId == "chorus_02",
+        "14.3A preserves repeated section occurrence identity");
+
+    var reversed = valid.Reverse().ToArray();
+    var rejected = PlaybackReferenceMapper.Build(reversed);
+    Assert(!rejected.IsComparable && rejected.ReasonCode == "non_monotonic_or_discontinuous_path",
+        "14.3A rejects non-monotonic temporal mapping");
+
+    var sparse = valid.Take(2).ToArray();
+    Assert(!PlaybackReferenceMapper.Build(sparse).IsComparable,
+        "14.3A abstains when anchor coverage is insufficient");
+}
+
+static void TestVocalStemManifestValidator(string root)
+{
+    var sourceDir = Path.Combine(root, "stem-validator-source");
+    var outputDir = Path.Combine(root, "stem-validator-output");
+    Directory.CreateDirectory(sourceDir);
+    Directory.CreateDirectory(outputDir);
+    var source = Path.Combine(sourceDir, "source.wav");
+    var vocal = Path.Combine(outputDir, "vocals.wav");
+    var instrumental = Path.Combine(outputDir, "instrumental.wav");
+    var sourceBytes = MakeWav();
+    var stemBytes = MakeWav();
+    File.WriteAllBytes(source, sourceBytes);
+    File.WriteAllBytes(vocal, stemBytes);
+    File.WriteAllBytes(instrumental, stemBytes);
+    static string Hash(byte[] bytes) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+    var manifest = new VocalSeparationManifest(
+        1, "synthetic-fixture", "1.0.0", "fixture-model", "fixture-rev-1",
+        "MIT", "MIT", Hash(stemBytes), Hash(sourceBytes), 0.00025, 8000, 1,
+        new[]
+        {
+            new AudioStemDescriptor(VocalStemKind.Vocals, "vocals.wav", Hash(stemBytes), stemBytes.Length, 0.00025, 8000, 1, "wav"),
+            new AudioStemDescriptor(VocalStemKind.Instrumental, "instrumental.wav", Hash(stemBytes), stemBytes.Length, 0.00025, 8000, 1, "wav")
+        });
+    var physicalSource = WaveAudioMetadataReader.Read(source);
+    Assert(physicalSource.SampleRate == 8000 && physicalSource.Channels == 1 &&
+           physicalSource.BitsPerSample == 16 && Math.Abs(physicalSource.DurationSeconds - 0.00025) < 0.000001,
+        "D1b reads physical PCM WAV sample rate, channels, bit depth and duration");
+
+    var truncatedPath = Path.Combine(sourceDir, "truncated.wav");
+    File.WriteAllBytes(truncatedPath, sourceBytes[..^2]);
+    var rejectedTruncated = false;
+    try { WaveAudioMetadataReader.Read(truncatedPath); }
+    catch (InvalidDataException) { rejectedTruncated = true; }
+    Assert(rejectedTruncated, "D1b rejects truncated RIFF/WAVE data");
+
+    var inconsistentPath = Path.Combine(sourceDir, "inconsistent.wav");
+    var inconsistentBytes = sourceBytes.ToArray();
+    BitConverter.GetBytes(32000).CopyTo(inconsistentBytes, 28);
+    File.WriteAllBytes(inconsistentPath, inconsistentBytes);
+    var rejectedInconsistent = false;
+    try { WaveAudioMetadataReader.Read(inconsistentPath); }
+    catch (InvalidDataException) { rejectedInconsistent = true; }
+    Assert(rejectedInconsistent, "D1b rejects WAV byte-rate/block-align inconsistencies");
+
+    var sourceMetadataMismatch = manifest with { SourceSampleRate = 16000 };
+    var sourceMetadataResult = VocalStemManifestValidator.Validate(sourceMetadataMismatch, source, outputDir);
+    Assert(!sourceMetadataResult.IsValid && sourceMetadataResult.Issues.Any(issue => issue.Code == "source_metadata_mismatch"),
+        "D1b rejects manifest metadata that differs from the physical source WAV");
+
+    var missingInstrumental = manifest with { Stems = new[] { manifest.Stems[0] } };
+    var requiredStemResult = VocalStemManifestValidator.Validate(missingInstrumental, source, outputDir);
+    Assert(!requiredStemResult.IsValid && requiredStemResult.Issues.Any(issue => issue.Code == "required_stems"),
+        "D1b requires both vocals and instrumental stems");
+
+    var originalTimeline = new[]
+    {
+        new WordCue { StartSeconds = 1.00, EndSeconds = 1.30, Text = "Graça" },
+        new WordCue { StartSeconds = 2.00, EndSeconds = 2.30, Text = "e" },
+        new WordCue { StartSeconds = 3.00, EndSeconds = 3.30, Text = "paz" }
+    };
+    var vocalTimeline = new[]
+    {
+        new WordCue { StartSeconds = 1.02, EndSeconds = 1.32, Text = "Graca" },
+        new WordCue { StartSeconds = 2.03, EndSeconds = 2.33, Text = "e" },
+        new WordCue { StartSeconds = 3.04, EndSeconds = 3.34, Text = "paz" }
+    };
+    var comparison = VocalAlignmentComparisonService.Compare(originalTimeline, vocalTimeline);
+    Assert(comparison.IsComparable && comparison.MatchedWordCount == 3 &&
+           comparison.MissingFromVocalCount == 0 && comparison.ExtraInVocalCount == 0,
+        "D1c compares original and vocal timelines with accent-insensitive word matching");
+    Assert(Math.Abs(comparison.MedianBoundaryDeltaMilliseconds!.Value - 30) < 0.001 &&
+           Math.Abs(comparison.P95BoundaryDeltaMilliseconds!.Value - 40) < 0.001 &&
+           Math.Abs(comparison.CumulativeDriftMilliseconds!.Value - 20) < 0.001,
+        "D1c reports median, P95 and cumulative drift from boundary deltas");
+    Assert(comparison.RequiresHumanReview,
+        "D1c comparison never approves or applies an alignment automatically");
+
+    var missingExtra = VocalAlignmentComparisonService.Compare(
+        originalTimeline,
+        new[]
+        {
+            new WordCue { StartSeconds = 1.02, EndSeconds = 1.32, Text = "Graça" },
+            new WordCue { StartSeconds = 3.04, EndSeconds = 3.34, Text = "paz" },
+            new WordCue { StartSeconds = 4.00, EndSeconds = 4.20, Text = "amém" }
+        });
+    Assert(missingExtra.IsComparable && missingExtra.MissingFromVocalCount == 1 &&
+           missingExtra.ExtraInVocalCount == 1 && missingExtra.MatchedWordCount == 2,
+        "D1c reports missing and extra words without shifting later matches");
+
+    var repeatedOriginal = new[]
+    {
+        new WordCue { StartSeconds = 1.0, EndSeconds = 1.2, Text = "Santo" },
+        new WordCue { StartSeconds = 2.0, EndSeconds = 2.2, Text = "Santo" },
+        new WordCue { StartSeconds = 3.0, EndSeconds = 3.2, Text = "Santo" }
+    };
+    var repeatedVocal = new[]
+    {
+        new WordCue { StartSeconds = 1.1, EndSeconds = 1.3, Text = "Santo" },
+        new WordCue { StartSeconds = 2.1, EndSeconds = 2.3, Text = "Santo" }
+    };
+    var repeatedComparison = VocalAlignmentComparisonService.Compare(repeatedOriginal, repeatedVocal);
+    Assert(repeatedComparison.MatchedWordCount == 2 && repeatedComparison.MissingFromVocalCount == 1,
+        "D1c preserves ordered repeated-chorus occurrences");
+
+    var occurrenceOriginal = new[]
+    {
+        new WordCue { StartSeconds = 10.0, EndSeconds = 10.3, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_01", Layer = "lead" },
+        new WordCue { StartSeconds = 40.0, EndSeconds = 40.3, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_02", Layer = "lead" }
+    };
+    var occurrenceVocal = new[]
+    {
+        new WordCue { StartSeconds = 40.1, EndSeconds = 40.4, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_02", Layer = "lead" }
+    };
+    var occurrenceComparison = VocalAlignmentComparisonService.Compare(occurrenceOriginal, occurrenceVocal);
+    Assert(occurrenceComparison.IsComparable && occurrenceComparison.MatchedWordCount == 1 &&
+           occurrenceComparison.MissingFromVocalCount == 1 &&
+           occurrenceComparison.WordDeltas.Single().OriginalIndex == 1 &&
+           occurrenceComparison.WordDeltas.Single().VocalIndex == 0,
+        "J23 pairs the second repeated chorus by occurrence identity instead of matching the first identical word");
+
+    var wrongLayer = new[]
+    {
+        new WordCue { StartSeconds = 40.1, EndSeconds = 40.4, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_02", Layer = "backing_1" }
+    };
+    var layerComparison = VocalAlignmentComparisonService.Compare(occurrenceOriginal, wrongLayer);
+    Assert(!layerComparison.IsComparable,
+        "J23 does not cross-match a lead vocal word with a backing vocal layer");
+
+    var incompleteIdentity = new[]
+    {
+        new WordCue { StartSeconds = 40.1, EndSeconds = 40.4, Text = "Amém",
+            SectionId = "chorus", OccurrenceId = "chorus_02" }
+    };
+    var incompleteIdentityComparison = VocalAlignmentComparisonService.Compare(occurrenceOriginal, incompleteIdentity);
+    Assert(!incompleteIdentityComparison.IsComparable &&
+           incompleteIdentityComparison.Issues.Any(issue => issue.Contains("section_id", StringComparison.Ordinal)),
+        "J23 rejects partially identified timelines instead of silently falling back to sequence matching");
+
+    var invalidComparison = VocalAlignmentComparisonService.Compare(
+        new[]
+        {
+            new WordCue { StartSeconds = 2.0, EndSeconds = 2.2, Text = "paz" },
+            new WordCue { StartSeconds = 1.0, EndSeconds = 1.2, Text = "Graça" }
+        },
+        vocalTimeline.Take(2).ToArray());
+    Assert(!invalidComparison.IsComparable && invalidComparison.RequiresHumanReview,
+        "D1c refuses invalid timelines and keeps NeedsReview");
+
+    var healthyWav = Path.Combine(sourceDir, "healthy-signal.wav");
+    File.WriteAllBytes(healthyWav, MakePcmWav(new short[] { -12000, 12000, 8000, -8000 }));
+    var healthySignal = WaveAudioSignalAnalyzer.Analyze(healthyWav);
+    Assert(healthySignal.SampleCount == 4 && healthySignal.PeakAmplitude < 0.5 &&
+           !healthySignal.HasClipping && !healthySignal.HasDcOffset && !healthySignal.IsMostlySilent,
+        "D1d measures a healthy synthetic PCM signal without false quality flags");
+
+    var silentWav = Path.Combine(sourceDir, "silent-signal.wav");
+    File.WriteAllBytes(silentWav, MakePcmWav(new short[] { 0, 0, 0, 0, 0, 0 }));
+    var silentSignal = WaveAudioSignalAnalyzer.Analyze(silentWav);
+    Assert(silentSignal.IsMostlySilent && silentSignal.NearSilentSampleFraction == 1 &&
+           silentSignal.RmsAmplitude == 0 && silentSignal.Flags.Contains("mostly_silent"),
+        "D1d identifies a mostly silent PCM stem");
+
+    var clippedWav = Path.Combine(sourceDir, "clipped-signal.wav");
+    File.WriteAllBytes(clippedWav, MakePcmWav(new short[] { 32767, 32767, 32767, 32767 }));
+    var clippedSignal = WaveAudioSignalAnalyzer.Analyze(clippedWav);
+    Assert(clippedSignal.HasClipping && clippedSignal.ClippedSampleFraction == 1 &&
+           clippedSignal.HasDcOffset && clippedSignal.Flags.Contains("clipping"),
+        "D1d identifies clipped PCM and DC offset without modifying the audio");
+
+
+
+    var good = VocalStemManifestValidator.Validate(manifest, source, outputDir);
+    Assert(good.IsValid && good.Issues.Count == 0,
+        "D1 accepts synthetic vocal/instrumental stems with matching hash, format and duration");
+
+    var wrongDuration = manifest with
+    {
+        Stems = manifest.Stems.Select(stem => stem with { DurationSeconds = 1.0 }).ToArray()
+    };
+    var durationResult = VocalStemManifestValidator.Validate(wrongDuration, source, outputDir);
+    Assert(!durationResult.IsValid && durationResult.Issues.Any(issue => issue.Code == "duration_mismatch"),
+        "D1 rejects stems whose duration drifts beyond 50 ms");
+
+    var traversal = manifest with
+    {
+        Stems = new[] { manifest.Stems[0] with { RelativePath = "../outside.wav" } }
+    };
+    var traversalResult = VocalStemManifestValidator.Validate(traversal, source, outputDir);
+    Assert(!traversalResult.IsValid && traversalResult.Issues.Any(issue => issue.Code == "path_traversal"),
+        "D1 rejects stem paths that escape the output directory");
+
+    var duplicateStem = manifest with
+    {
+        Stems = new[] { manifest.Stems[0], manifest.Stems[0] }
+    };
+    var duplicateResult = VocalStemManifestValidator.Validate(duplicateStem, source, outputDir);
+    Assert(!duplicateResult.IsValid && duplicateResult.Issues.Any(issue => issue.Code == "duplicate_stem"),
+        "D1 rejects duplicate stem types in one separation manifest");
+
+    var wrongSampleRate = manifest with
+    {
+        Stems = new[] { manifest.Stems[0] with { SampleRate = 16000 } }
+    };
+    var sampleRateResult = VocalStemManifestValidator.Validate(wrongSampleRate, source, outputDir);
+    Assert(!sampleRateResult.IsValid && sampleRateResult.Issues.Any(issue => issue.Code == "sample_rate_mismatch"),
+        "D1 rejects stems whose sample rate differs from the source");
+
+    var wrongHash = manifest with
+    {
+        Stems = new[] { manifest.Stems[0] with { Sha256 = new string('0', 64) } }
+    };
+    var hashResult = VocalStemManifestValidator.Validate(wrongHash, source, outputDir);
+    Assert(!hashResult.IsValid && hashResult.Issues.Any(issue => issue.Code == "stem_hash_mismatch"),
+        "D1 rejects altered stem bytes by SHA-256");
+
+    var unknownWeights = manifest with { WeightsLicenseSpdx = "unknown" };
+    var licenseResult = VocalStemManifestValidator.Validate(unknownWeights, source, outputDir);
+    Assert(!licenseResult.IsValid && licenseResult.Issues.Any(issue => issue.Code == "license"),
+        "D1 blocks model weights when their license is unknown");
+}
+
+static void Assert(bool condition, string message)
+{
+    if (!condition) throw new Exception("FAIL: " + message);
+    Console.WriteLine("PASS: " + message);
+}
+
+static byte[] MakePcmWav(short[] samples)
+{
+    var dataLength = samples.Length * sizeof(short);
+    var bytes = new byte[44 + dataLength];
+    "RIFF"u8.CopyTo(bytes.AsSpan(0, 4));
+    BitConverter.GetBytes(bytes.Length - 8).CopyTo(bytes, 4);
+    "WAVE"u8.CopyTo(bytes.AsSpan(8, 4));
+    "fmt "u8.CopyTo(bytes.AsSpan(12, 4));
+    BitConverter.GetBytes(16).CopyTo(bytes, 16);
+    BitConverter.GetBytes((short)1).CopyTo(bytes, 20);
+    BitConverter.GetBytes((short)1).CopyTo(bytes, 22);
+    BitConverter.GetBytes(8000).CopyTo(bytes, 24);
+    BitConverter.GetBytes(16000).CopyTo(bytes, 28);
+    BitConverter.GetBytes((short)2).CopyTo(bytes, 32);
+    BitConverter.GetBytes((short)16).CopyTo(bytes, 34);
+    "data"u8.CopyTo(bytes.AsSpan(36, 4));
+    BitConverter.GetBytes(dataLength).CopyTo(bytes, 40);
+    for (var index = 0; index < samples.Length; index++)
+        BitConverter.GetBytes(samples[index]).CopyTo(bytes, 44 + index * sizeof(short));
+    return bytes;
+}
+
+static byte[] MakeWav()
+{
+    var bytes = new byte[48];
+    "RIFF"u8.CopyTo(bytes.AsSpan(0, 4));
+    BitConverter.GetBytes(40).CopyTo(bytes, 4);
+    "WAVE"u8.CopyTo(bytes.AsSpan(8, 4));
+    "fmt "u8.CopyTo(bytes.AsSpan(12, 4));
+    BitConverter.GetBytes(16).CopyTo(bytes, 16);
+    BitConverter.GetBytes((short)1).CopyTo(bytes, 20);
+    BitConverter.GetBytes((short)1).CopyTo(bytes, 22);
+    BitConverter.GetBytes(8000).CopyTo(bytes, 24);
+    BitConverter.GetBytes(16000).CopyTo(bytes, 28);
+    BitConverter.GetBytes((short)2).CopyTo(bytes, 32);
+    BitConverter.GetBytes((short)16).CopyTo(bytes, 34);
+    "data"u8.CopyTo(bytes.AsSpan(36, 4));
+    BitConverter.GetBytes(4).CopyTo(bytes, 40);
+    bytes[44] = 1; bytes[45] = 2; bytes[46] = 3; bytes[47] = 4;
+    return bytes;
+}
+
+
+var d2Original = new[]
+{
+    new WordCue { StartSeconds = 0.0, EndSeconds = 0.2, Text = "Graça" },
+    new WordCue { StartSeconds = 0.3, EndSeconds = 0.5, Text = "e" },
+    new WordCue { StartSeconds = 0.6, EndSeconds = 0.8, Text = "paz" },
+    new WordCue { StartSeconds = 0.9, EndSeconds = 1.2, Text = "sempre" }
+};
+var d2Vocal = new[]
+{
+    new WordCue { StartSeconds = 0.05, EndSeconds = 0.25, Text = "Graça" },
+    new WordCue { StartSeconds = 0.35, EndSeconds = 0.55, Text = "e" },
+    new WordCue { StartSeconds = 0.58, EndSeconds = 0.70, Text = "nova" },
+    new WordCue { StartSeconds = 0.75, EndSeconds = 0.95, Text = "paz" },
+    new WordCue { StartSeconds = 1.20, EndSeconds = 1.50, Text = "sempre" }
+};
+var d2Diagnostics = VocalAlignmentDiagnosticsService.Analyze(d2Original, d2Vocal, 2);
+Assert(d2Diagnostics.NeedsReview && d2Diagnostics.Segments.Count == 2,
+    "D2-C always requires review and returns deterministic word-count segments");
+Assert(d2Diagnostics.Comparison.MissingFromVocalCount == 0 &&
+    d2Diagnostics.Comparison.ExtraInVocalCount == 1 &&
+    d2Diagnostics.Segments.Sum(segment => segment.ExtraWordCount) == 1,
+    "D2-C counts an inserted word exactly once across diagnostic segments");
+Assert(d2Diagnostics.Segments[0].InitialStartOffsetMilliseconds.HasValue &&
+    d2Diagnostics.Segments[1].SegmentDriftMilliseconds.HasValue,
+    "D2-C reports observed start offsets and segment drift separately from acoustic confidence");
+var d2Invalid = VocalAlignmentDiagnosticsService.Analyze(Array.Empty<WordCue>(), d2Vocal, 2);
+Assert(d2Invalid.NeedsReview && d2Invalid.Segments.Count == 0 &&
+    !d2Invalid.Comparison.IsComparable,
+    "D2-C safely reports invalid input without fabricating segment metrics");
+
+
+var recoveryPlan = AlignmentRecoveryWindowPlanner.Plan(
+    d2Original, d2Diagnostics, "candidate-d2", "whisperx", 2.0,
+    contextSeconds: 0.1, maximumWindowSeconds: 1.0);
+Assert(recoveryPlan.IsComparable && recoveryPlan.NeedsReview && recoveryPlan.Windows.Count > 0 &&
+    recoveryPlan.Windows.All(window => window.ShadowOnly && window.StartSeconds >= 0 &&
+        window.EndSeconds <= 2.0 && window.EndSeconds - window.StartSeconds <= 1.0 &&
+        window.RetryPlan.TargetEngineId == "whisperx"),
+    "N9 cria janelas de retry locais, limitadas, identificadas e exclusivamente shadow");
+var invalidRecoveryPlan = AlignmentRecoveryWindowPlanner.Plan(
+    Array.Empty<WordCue>(), d2Invalid, "candidate-invalid", "whisperx", 2.0);
+Assert(!invalidRecoveryPlan.IsComparable && invalidRecoveryPlan.Windows.Count == 0 &&
+    invalidRecoveryPlan.NeedsReview,
+    "N9 não cria janelas nem inventa timestamps quando a comparação é inválida");
+
+var engineManifest = new TechnologyEngineManifest(
+    "whisperx", "WhisperX", "3.1.0", "https://example.invalid/whisperx",
+    "MIT", new string('a', 64), new[] { "windows-x64", "cpu" }, true, DateTimeOffset.UtcNow);
+var engineManifestValidation = TechnologyEngineRegistry.Validate(engineManifest);
+Assert(engineManifestValidation.IsValid,
+    "V1 validates local engine manifest metadata without downloading payloads");
+var invalidEngineManifest = engineManifest with { Sha256 = "not-a-hash", LicenseId = "" };
+Assert(!TechnologyEngineRegistry.Validate(invalidEngineManifest).IsValid,
+    "V1 rejects missing license and malformed SHA-256 metadata");
+var candidateEngineManifest = engineManifest with
+{
+    Version = "3.2.0",
+    Sha256 = new string('b', 64),
+    SupportedRuntimes = new[] { "windows-x64", "cpu", "avx2" }
+};
+var upgradeAssessment = TechnologyEngineRegistry.Compare(engineManifest, candidateEngineManifest);
+Assert(upgradeAssessment.IsSameEngine && upgradeAssessment.IsNewerVersion &&
+    upgradeAssessment.HashChanged && upgradeAssessment.RuntimeCompatibilityChanged &&
+    upgradeAssessment.RequiresHumanApproval &&
+    upgradeAssessment.RollbackManifest == engineManifest,
+    "V1 compares upgrade metadata and retains current manifest as rollback without promotion");
+using var hashPayload = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("lyravoxen-engine-fixture"));
+var expectedPayloadHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+    System.Text.Encoding.UTF8.GetBytes("lyravoxen-engine-fixture"))).ToLowerInvariant();
+Assert(TechnologyEngineRegistry.VerifyPayloadHash(hashPayload, expectedPayloadHash),
+    "V1 verifies payload SHA-256 independently of engine installation");
+
+var benchmarkReference = new[]
+{
+    new WordCue { StartSeconds = 0.0, EndSeconds = 0.2, Text = "Graça" },
+    new WordCue { StartSeconds = 0.3, EndSeconds = 0.5, Text = "e" },
+    new WordCue { StartSeconds = 0.6, EndSeconds = 0.8, Text = "paz" }
+};
+var benchmarkAnnotations = new[]
+{
+    new BenchmarkHumanAnnotation("recording-01", "annotator-a", benchmarkReference, false),
+    new BenchmarkHumanAnnotation("recording-01", "annotator-b", benchmarkReference, false),
+    new BenchmarkHumanAnnotation("recording-01", "adjudicator", benchmarkReference, true)
+};
+var benchmarkRuns = new[]
+{
+    new BenchmarkEngineExecution("recording-01", "run-1", "whisperx", "3.1.0", 100, benchmarkReference),
+    new BenchmarkEngineExecution("recording-01", "run-2", "whisperx", "3.1.0", 200, benchmarkReference)
+};
+var benchmarkResult = LyricSyncBenchmarkService.AnalyzeRecording("recording-01", benchmarkAnnotations, benchmarkRuns);
+Assert(benchmarkResult.Eligible && benchmarkResult.ExecutionCount == 2 &&
+    benchmarkResult.MedianLatencyMilliseconds == 150 &&
+    benchmarkResult.MaximumLatencyMilliseconds == 200 &&
+    benchmarkResult.LexicalPrecision == 1 && benchmarkResult.LexicalCoverage == 1 &&
+    benchmarkResult.IndependentAnnotationPairCount == 1 &&
+    benchmarkResult.InterAnnotatorLexicalAgreement == 1 &&
+    benchmarkResult.MedianInterAnnotatorBoundaryDeltaMilliseconds == 0,
+    "S1 calculates latency and lexical metrics only with independent annotations, adjudication and repeated runs");
+
+Assert(benchmarkResult.WordErrorRate == 0 && benchmarkResult.CharacterErrorRate == 0 &&
+       benchmarkResult.SubstitutionOccurrences == 0 &&
+       benchmarkResult.P95ObservedBoundaryDeltaMilliseconds == 0 &&
+       benchmarkResult.MaximumObservedBoundaryDeltaMilliseconds == 0,
+    "N9.3a distinguishes measured zero lexical/temporal error from missing metrics");
+
+var substitutedCues = new[]
+{
+    new WordCue { StartSeconds = 0.0, EndSeconds = 0.2, Text = "Grato" },
+    benchmarkReference[1],
+    benchmarkReference[2]
+};
+var substitutedRuns = benchmarkRuns.Select(run => run with { Cues = substitutedCues }).ToArray();
+var substitutedBenchmark = LyricSyncBenchmarkService.AnalyzeRecording(
+    "recording-01", benchmarkAnnotations, substitutedRuns);
+Assert(substitutedBenchmark.Eligible &&
+       substitutedBenchmark.WordErrorRate is > 0 &&
+       substitutedBenchmark.CharacterErrorRate is > 0 &&
+       substitutedBenchmark.SubstitutionOccurrences == 2,
+    "N9.3a reports non-zero WER/CER and substitution counts for repeated substituted words");
+
+var insertedCues = new[]
+{
+    benchmarkReference[0],
+    benchmarkReference[1],
+    new WordCue { StartSeconds = 0.52, EndSeconds = 0.57, Text = "sempre" },
+    benchmarkReference[2]
+};
+var insertedRuns = benchmarkRuns.Select(run => run with { Cues = insertedCues }).ToArray();
+var insertedBenchmark = LyricSyncBenchmarkService.AnalyzeRecording(
+    "recording-01", benchmarkAnnotations, insertedRuns);
+Assert(insertedBenchmark.Eligible &&
+       insertedBenchmark.WordErrorRate is > 0 &&
+       insertedBenchmark.CharacterErrorRate is > 0 &&
+       insertedBenchmark.LexicalPrecision is < 1 &&
+       insertedBenchmark.LexicalCoverage == 1,
+    "N9.3a reports non-zero WER/CER and reduced precision for inserted words");
+
+var deletedCues = new[] { benchmarkReference[0], benchmarkReference[2] };
+var deletedRuns = benchmarkRuns.Select(run => run with { Cues = deletedCues }).ToArray();
+var deletedBenchmark = LyricSyncBenchmarkService.AnalyzeRecording(
+    "recording-01", benchmarkAnnotations, deletedRuns);
+Assert(deletedBenchmark.Eligible &&
+       deletedBenchmark.WordErrorRate is > 0 &&
+       deletedBenchmark.CharacterErrorRate is > 0 &&
+       deletedBenchmark.LexicalCoverage is < 1 &&
+       deletedBenchmark.LexicalPrecision == 1,
+    "N9.3a reports non-zero WER/CER and reduced coverage for omitted words");
+
+var shiftedEngineCues = benchmarkReference.Select(cue => new WordCue
+{
+    StartSeconds = cue.StartSeconds + 0.125,
+    EndSeconds = cue.EndSeconds + 0.125,
+    Text = cue.Text
+}).ToArray();
+var shiftedEngineRuns = benchmarkRuns.Select(run => run with { Cues = shiftedEngineCues }).ToArray();
+var shiftedEngineBenchmark = LyricSyncBenchmarkService.AnalyzeRecording(
+    "recording-01", benchmarkAnnotations, shiftedEngineRuns);
+Assert(shiftedEngineBenchmark.Eligible &&
+       shiftedEngineBenchmark.P95ObservedBoundaryDeltaMilliseconds is { } engineP95 &&
+       Math.Abs(engineP95 - 125) < 0.001 &&
+       shiftedEngineBenchmark.MaximumObservedBoundaryDeltaMilliseconds is { } engineMaximum &&
+       Math.Abs(engineMaximum - 125) < 0.001,
+    "N9.3a measures non-zero P95 and maximum engine boundary deltas without changing reference cues");
+
+
+var shiftedHumanCues = benchmarkReference.Select(cue => new WordCue
+{
+    StartSeconds = cue.StartSeconds + 0.05,
+    EndSeconds = cue.EndSeconds + 0.05,
+    Text = cue.Text
+}).ToArray();
+var benchmarkShiftedHumans = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0],
+        benchmarkAnnotations[1] with { Cues = shiftedHumanCues },
+        benchmarkAnnotations[2]
+    }, benchmarkRuns);
+Assert(benchmarkShiftedHumans.Eligible &&
+       benchmarkShiftedHumans.IndependentAnnotationPairCount == 1 &&
+       benchmarkShiftedHumans.MedianInterAnnotatorBoundaryDeltaMilliseconds is { } interMedian && Math.Abs(interMedian - 50) < 0.001 &&
+       benchmarkShiftedHumans.P95InterAnnotatorBoundaryDeltaMilliseconds is { } interP95 && Math.Abs(interP95 - 50) < 0.001 &&
+       benchmarkShiftedHumans.MaximumInterAnnotatorBoundaryDeltaMilliseconds is { } interMaximum && Math.Abs(interMaximum - 50) < 0.001,
+    "N5 records pairwise human boundary disagreement without suppressing the benchmark");
+
+var benchmarkThreeAnnotators = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0],
+        benchmarkAnnotations[1],
+        new BenchmarkHumanAnnotation("recording-01", "annotator-c", benchmarkReference, false),
+        benchmarkAnnotations[2]
+    }, benchmarkRuns);
+Assert(benchmarkThreeAnnotators.Eligible && benchmarkThreeAnnotators.IndependentAnnotationPairCount == 3,
+    "N5 compares every unordered pair when three independent annotators are available");
+
+var unrelatedHumanCues = new[]
+{
+    new WordCue { StartSeconds = 0.0, EndSeconds = 0.2, Text = "outra" },
+    new WordCue { StartSeconds = 0.3, EndSeconds = 0.5, Text = "melodia" }
+};
+var benchmarkUncomparableHumans = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0],
+        benchmarkAnnotations[1] with { Cues = unrelatedHumanCues },
+        benchmarkAnnotations[2]
+    }, benchmarkRuns);
+Assert(!benchmarkUncomparableHumans.Eligible &&
+       benchmarkUncomparableHumans.Issues.Any(issue => issue.Contains("cannot be compared", StringComparison.OrdinalIgnoreCase)),
+    "N5 rejects a corpus when an independent annotation cannot be compared with the adjudicated reference");
+
+var benchmarkIneligible = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[] { benchmarkAnnotations[0] }, new[] { benchmarkRuns[0] });
+Assert(!benchmarkIneligible.Eligible && !benchmarkIneligible.MedianLatencyMilliseconds.HasValue,
+    "S1 refuses to publish benchmark metrics without human and repeated-run gates");
+
+var benchmarkInvalidHuman = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0] with { Cues = Array.Empty<WordCue>() },
+        benchmarkAnnotations[1],
+        benchmarkAnnotations[2]
+    }, benchmarkRuns);
+Assert(!benchmarkInvalidHuman.Eligible && !benchmarkInvalidHuman.LexicalCoverage.HasValue &&
+       benchmarkInvalidHuman.Issues.Any(issue => issue.Contains("valid word timeline", StringComparison.Ordinal)),
+    "N2 rejects an empty independent human annotation before publishing benchmark metrics");
+
+var benchmarkDuplicateAnnotator = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0],
+        benchmarkAnnotations[1] with { AnnotatorId = "annotator-a" },
+        benchmarkAnnotations[2]
+    }, benchmarkRuns);
+Assert(!benchmarkDuplicateAnnotator.Eligible &&
+       benchmarkDuplicateAnnotator.Issues.Any(issue => issue.Contains("two independent", StringComparison.Ordinal)),
+    "N2 requires two distinct human annotator identities");
+
+var benchmarkSharedAdjudicator = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0],
+        benchmarkAnnotations[1],
+        benchmarkAnnotations[2] with { AnnotatorId = "annotator-a" }
+    }, benchmarkRuns);
+Assert(!benchmarkSharedAdjudicator.Eligible &&
+       benchmarkSharedAdjudicator.Issues.Any(issue => issue.Contains("cannot be shared", StringComparison.Ordinal)),
+    "N2 requires an adjudicator identity separate from the independent annotators");
+
+var benchmarkDuplicateRuns = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    benchmarkAnnotations,
+    new[]
+    {
+        benchmarkRuns[0],
+        benchmarkRuns[1] with { RunId = "run-1" }
+    });
+Assert(!benchmarkDuplicateRuns.Eligible &&
+       benchmarkDuplicateRuns.Issues.Any(issue => issue.Contains("RunIds must be unique", StringComparison.Ordinal)),
+    "N2 rejects duplicated engine execution identities");
+
+var benchmarkInvalidRun = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    benchmarkAnnotations,
+    new[]
+    {
+        benchmarkRuns[0],
+        benchmarkRuns[1] with { Cues = Array.Empty<WordCue>() }
+    });
+Assert(!benchmarkInvalidRun.Eligible && !benchmarkInvalidRun.MedianLatencyMilliseconds.HasValue,
+    "N2 rejects invalid engine timelines without emitting partial metrics");
+var benchmarkNullRun = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    benchmarkAnnotations,
+    new[] { benchmarkRuns[0], benchmarkRuns[1] with { Cues = null! } });
+Assert(!benchmarkNullRun.Eligible &&
+       benchmarkNullRun.Issues.Any(issue => issue.Contains("word timeline", StringComparison.Ordinal)),
+    "N2 rejects a missing engine word timeline without throwing");
+
+
+var shadowOriginal = new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça" },
+    new WordCue { StartSeconds = 0.40, EndSeconds = 0.55, Text = "e" },
+    new WordCue { StartSeconds = 0.70, EndSeconds = 1.00, Text = "paz" }
+};
+var shadowSnapshot = shadowOriginal.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text, cue.Confidence, cue.AlignmentScore)).ToArray();
+var shadowAgreement = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", shadowOriginal,
+    new[]
+    {
+        new LyricEngineCandidateResult("candidate-a", "1.2.0", new[]
+        {
+            new WordCue { StartSeconds = 0.11, EndSeconds = 0.31, Text = "Graca" },
+            new WordCue { StartSeconds = 0.41, EndSeconds = 0.56, Text = "e" },
+            new WordCue { StartSeconds = 0.71, EndSeconds = 1.01, Text = "paz" }
+        })
+    });
+Assert(shadowAgreement.NeedsReview && shadowAgreement.Observations.Count == 1 && shadowAgreement.Observations[0].IsUsable,
+    "E1 shadow router requires review even when engines agree");
+Assert(shadowAgreement.EffectiveCues.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text, cue.Confidence, cue.AlignmentScore))
+    .SequenceEqual(shadowSnapshot), "E1 shadow router preserves original timeline as effective result");
+shadowAgreement.EffectiveCues[0].Text = "mutated";
+Assert(shadowOriginal[0].Text == "Graça", "E1 shadow router returns a detached copy of original cues");
+
+var shadowDivergence = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", shadowOriginal,
+    new[]
+    {
+        new LyricEngineCandidateResult("candidate-b", "2.0.0", new[]
+        {
+            new WordCue { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça" },
+            new WordCue { StartSeconds = 0.40, EndSeconds = 0.55, Text = "não" },
+            new WordCue { StartSeconds = 0.70, EndSeconds = 1.00, Text = "paz" }
+        })
+    });
+Assert(shadowDivergence.NeedsReview && shadowDivergence.Observations.Single().HasLexicalDivergence,
+    "E1 shadow router reports lexical divergence without promoting candidate");
+
+var shadowFailures = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", shadowOriginal,
+    new[]
+    {
+        new LyricEngineCandidateResult("failed", "0.1", Array.Empty<WordCue>(), "runtime unavailable"),
+        new LyricEngineCandidateResult("timeout", "0.1", Array.Empty<WordCue>(), TimedOut: true)
+    });
+Assert(shadowFailures.NeedsReview && shadowFailures.Observations.Count == 2 &&
+    shadowFailures.Observations.All(item => !item.IsUsable),
+    "E1 shadow router retains independent engine failure and timeout diagnostics");
+
+var shadowEmpty = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", shadowOriginal,
+    Array.Empty<LyricEngineCandidateResult>());
+Assert(shadowEmpty.NeedsReview && shadowEmpty.Observations.Count == 0,
+    "E1 shadow router safely handles no alternate engines");
+
+var pairedAudioHash = new string('a', 64);
+var pairedLyricsHash = new string('b', 64);
+var pairedOriginal = new LyricEngineShadowEvidence(
+    "mVocalToolkit", "1.0.0", pairedAudioHash, pairedLyricsHash, shadowOriginal);
+var pairedCandidateCues = shadowOriginal.Select(cue => new WordCue
+{
+    StartSeconds = cue.StartSeconds + 0.02,
+    EndSeconds = cue.EndSeconds + 0.02,
+    Text = cue.Text,
+    SectionId = cue.SectionId,
+    OccurrenceId = cue.OccurrenceId,
+    Layer = cue.Layer
+}).ToArray();
+var pairedCandidate = new LyricEngineShadowEvidence(
+    "turbo-lyrics", "0.1.0", pairedAudioHash, pairedLyricsHash, pairedCandidateCues);
+var pairedComparison = LyricEngineShadowComparisonService.Compare(pairedOriginal, pairedCandidate);
+Assert(pairedComparison.IsComparable && pairedComparison.NeedsReview && !pairedComparison.CanPromote &&
+       pairedComparison.ShadowReport is { NeedsReview: true } &&
+       pairedComparison.TimingComparison is { IsComparable: true },
+    "N3 compares two engines only for identical audio/lyrics and never promotes a candidate");
+
+var pairedWrongAudio = LyricEngineShadowComparisonService.Compare(
+    pairedOriginal, pairedCandidate with { AudioSha256 = new string('c', 64) });
+Assert(!pairedWrongAudio.IsComparable && pairedWrongAudio.NeedsReview && !pairedWrongAudio.CanPromote &&
+       pairedWrongAudio.Issues.Any(issue => issue.Contains("Audio fingerprints differ", StringComparison.Ordinal)),
+    "N3 blocks paired comparison when audio fingerprints differ");
+
+var pairedWrongLyrics = LyricEngineShadowComparisonService.Compare(
+    pairedOriginal, pairedCandidate with { LyricsSha256 = new string('d', 64) });
+Assert(!pairedWrongLyrics.IsComparable &&
+       pairedWrongLyrics.Issues.Any(issue => issue.Contains("Lyric fingerprints differ", StringComparison.Ordinal)),
+    "N3 blocks paired comparison when lyric revisions differ");
+
+var pairedMalformedHash = LyricEngineShadowComparisonService.Compare(
+    pairedOriginal, pairedCandidate with { AudioSha256 = "not-a-hash" });
+Assert(!pairedMalformedHash.IsComparable &&
+       pairedMalformedHash.Issues.Any(issue => issue.Contains("valid SHA-256", StringComparison.Ordinal)),
+    "N3 blocks malformed audio fingerprints");
+
+
+var occurrencesRepeated = LyricOccurrenceIndexer.Index("Santo, santo!\n\nSanto\n\nSanto");
+Assert(occurrencesRepeated.Count == 4 &&
+    occurrencesRepeated.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3, 4 }) &&
+    occurrencesRepeated.Select(item => item.WordIndex).SequenceEqual(new[] { 0, 1, 2, 3 }),
+    "D2-A assigns ordered occurrence identities across lines and stanzas");
+Assert(occurrencesRepeated.Select(item => item.Text).SequenceEqual(new[] { "Santo", "santo", "Santo", "Santo" }) &&
+    occurrencesRepeated[2].CharacterStart > occurrencesRepeated[1].CharacterStart,
+    "D2-A preserves original spelling and exact character offsets for repeated words");
+
+var occurrencesAccent = LyricOccurrenceIndexer.Index("Graça graca GRAÇA");
+Assert(occurrencesAccent.Select(item => item.NormalizedText).Distinct().Count() == 1 &&
+    occurrencesAccent.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3 }) &&
+    occurrencesAccent.Select(item => item.Text).SequenceEqual(new[] { "Graça", "graca", "GRAÇA" }),
+    "D2-A normalizes PT-BR accents/case for matching while preserving original lyric spelling");
+
+var occurrencePositions = LyricOccurrenceIndexer.Index("Santo, santo!\n\nSanto\nSanto");
+Assert(occurrencePositions.Count == 4 &&
+    occurrencePositions.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3, 4 }),
+    "D2-B preserves sequential identity for repeated words across stanzas");
+Assert(occurrencePositions[0].LineIndex == 0 &&
+    occurrencePositions[1].LineIndex == 0 &&
+    occurrencePositions[2].LineIndex == 2 &&
+    occurrencePositions[3].LineIndex == 3 &&
+    occurrencePositions[2].StanzaIndex == 1,
+    "D2-B records line and stanza positions for repeated refrain occurrences");
+const string repeatedLyricFixture = "Santo, santo!\n\nSanto\nSanto";
+Assert(occurrencePositions.Select(item => item.Text).SequenceEqual(new[] { "Santo", "santo", "Santo", "Santo" }),
+    "D2-B preserves the exact original token spelling");
+Assert(occurrencePositions.All(item => item.CharacterLength == item.Text.Length),
+    "D2-B preserves the original token character lengths");
+Assert(occurrencePositions.All(item => item.CharacterStart >= 0 &&
+    item.CharacterStart + item.CharacterLength <= repeatedLyricFixture.Length &&
+    repeatedLyricFixture.Substring(item.CharacterStart, item.CharacterLength) == item.Text),
+    "D2-B character offsets point to the exact original source spans");
+
+var crlfOccurrences = LyricOccurrenceIndexer.Index("Santo\r\n\r\nSanto");
+Assert(crlfOccurrences.Count == 2 && crlfOccurrences[1].LineIndex == 2,
+    "D2-B handles CRLF line boundaries without losing occurrence order");
+
+const string sectionedLyrics = "[Verso 1]\r\nSanto, santo!\r\n\r\n[Refrão]\r\nSanto, santo!\r\n\r\n[Refrão]\r\nSanto";
+var sectionedOccurrences = LyricOccurrenceIndexer.Index(sectionedLyrics);
+Assert(sectionedOccurrences.Count == 5 &&
+    sectionedOccurrences.Select(item => item.SectionIndex).SequenceEqual(new[] { 1, 1, 2, 2, 3 }) &&
+    sectionedOccurrences.Select(item => item.SectionLabel).SequenceEqual(new[] { "Verso 1", "Verso 1", "Refrão", "Refrão", "Refrão" }),
+    "SYNC-S1 excludes section labels from sung tokens and identifies repeated chorus occurrences");
+Assert(sectionedOccurrences.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3, 4, 5 }) &&
+    sectionedOccurrences.All(item => sectionedLyrics.Substring(item.CharacterStart, item.CharacterLength) == item.Text),
+    "SYNC-S1 preserves global repeated-word identity and exact source offsets across sections");
+
+var accentAlignment = WordCueAligner.AlignLine("Graça e paz", new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.32, Text = "Graca" },
+    new WordCue { StartSeconds = 0.40, EndSeconds = 0.48, Text = "e" },
+    new WordCue { StartSeconds = 0.55, EndSeconds = 0.82, Text = "paz" }
+});
+Assert(accentAlignment.MatchedWordCount == 3 && accentAlignment.Cues[0].Text == "Graça",
+    "alinhador lexical PT-BR normaliza acentos sem alterar a letra de referência");
+Assert(Math.Abs(accentAlignment.Cues[0].StartSeconds - 0.10) < 0.0001 &&
+       Math.Abs(accentAlignment.Cues[2].EndSeconds - 0.82) < 0.0001,
+    "alinhador preserva timestamps originais dos tokens reconhecidos");
+
+var missingWordAlignment = WordCueAligner.AlignLine("Graça e paz", new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.32, Text = "Graça" },
+    new WordCue { StartSeconds = 0.55, EndSeconds = 0.82, Text = "paz" }
+});
+Assert(missingWordAlignment.ExpectedWordCount == 3 && missingWordAlignment.MatchedWordCount == 2,
+    "alinhador registra omissão sem fabricar timestamp para palavra ausente");
+
+var fuzzyAlignment = WordCueAligner.AlignLine("maravilhoso", new[]
+{
+    new WordCue { StartSeconds = 1.0, EndSeconds = 1.6, Text = "maravilhso" }
+});
+Assert(fuzzyAlignment.MatchedWordCount == 1 && fuzzyAlignment.LexicalSimilarity >= 0.82,
+    "alinhador aceita erro ortográfico longo somente acima do limiar fuzzy");
+
+var shortFuzzyAlignment = WordCueAligner.AlignLine("de", new[]
+{
+    new WordCue { StartSeconds = 2.0, EndSeconds = 2.1, Text = "da" }
+});
+Assert(shortFuzzyAlignment.MatchedWordCount == 0,
+    "alinhador não aplica correspondência fuzzy em palavras curtas");
+
+var invalidCueAlignment = WordCueAligner.AlignLine("Graça", new[]
+{
+    new WordCue { StartSeconds = double.NaN, EndSeconds = 0.4, Text = "Graça" }
+});
+Assert(invalidCueAlignment.MatchedWordCount == 0,
+    "alinhador ignora tokens com timestamps inválidos");
+
+var punctuationAlignment = WordCueAligner.AlignLine("Graça, e paz!", new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.32, Text = "Graça" },
+    new WordCue { StartSeconds = 0.40, EndSeconds = 0.48, Text = "e" },
+    new WordCue { StartSeconds = 0.55, EndSeconds = 0.82, Text = "paz" }
+});
+Assert(punctuationAlignment.MatchedWordCount == 3,
+    "alinhador ignora pontuação sem perder palavras da letra");
+
+var emptyLyricsAlignment = WordCueAligner.AlignLine("   ", new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.32, Text = "Graça" }
+});
+Assert(emptyLyricsAlignment.MatchedWordCount == 0 && emptyLyricsAlignment.ExpectedWordCount == 0,
+    "alinhador não cria cues para referência vazia");
+
+var outOfOrderAlignment = WordCueAligner.AlignLine("Graça e paz", new[]
+{
+    new WordCue { StartSeconds = 0.55, EndSeconds = 0.82, Text = "paz" },
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.32, Text = "Graça" },
+    new WordCue { StartSeconds = 0.40, EndSeconds = 0.48, Text = "e" }
+});
+Assert(outOfOrderAlignment.MatchedWordCount == 3 &&
+       outOfOrderAlignment.Cues.Select(cue => cue.Text).SequenceEqual(new[] { "Graça", "e", "paz" }),
+    "alinhador ordena tokens por tempo antes de associar a letra de referência");
+
+var lyricOccurrences = LyricOccurrenceIndexer.Index("Santo, Santo! Graça e graça.");
+Assert(lyricOccurrences.Count == 5 &&
+       lyricOccurrences.Select(item => item.WordIndex).SequenceEqual(new[] { 0, 1, 2, 3, 4 }),
+    "D2 assigns stable sequential identities to every lyric word occurrence");
+Assert(lyricOccurrences[0].OccurrenceNumber == 1 &&
+       lyricOccurrences[1].OccurrenceNumber == 2 &&
+       lyricOccurrences[2].OccurrenceNumber == 1 &&
+       lyricOccurrences[4].OccurrenceNumber == 2 &&
+       lyricOccurrences[2].NormalizedText == lyricOccurrences[4].NormalizedText,
+    "D2 distinguishes repeated occurrences while normalizing PT-BR accents");
+Assert("Santo, Santo! Graça e graça.".Substring(
+           lyricOccurrences[2].CharacterStart, lyricOccurrences[2].CharacterLength) == "Graça" &&
+       "Santo, Santo! Graça e graça.".Substring(
+           lyricOccurrences[4].CharacterStart, lyricOccurrences[4].CharacterLength) == "graça",
+    "D2 preserves exact source character spans and original lyric spelling");
+Assert(LyricOccurrenceIndexer.Index("   ").Count == 0 &&
+       LyricOccurrenceIndexer.Index(null).Count == 0,
+    "D2 handles empty lyric references without creating phantom occurrences");
+
+
+var phoneticUnknown = PhoneticEvidenceContract.Unknown("ptbr-recording-1", "lyrics-rev-1");
+Assert(PhoneticEvidenceContract.Validate(phoneticUnknown, lyricOccurrences).IsValid,
+    "D2-D allows explicit unknown phonetic evidence without inventing confidence");
+var invalidPhonetic = phoneticUnknown with { LanguageTag = "pt", NeedsReview = false };
+Assert(!PhoneticEvidenceContract.Validate(invalidPhonetic, lyricOccurrences).IsValid,
+    "D2-D rejects non-PT-BR tag and evidence without mandatory human review");
+var fullPhonetic = new PhoneticEvidenceDocument(
+    PhoneticEvidenceContract.CurrentSchemaVersion, "ptbr-recording-1", "pt-BR", "lyrics-rev-1",
+    PhoneticEvidenceStatus.Available,
+    lyricOccurrences.Select(item => new WordPhoneticEvidence(
+        item.WordIndex, item.OccurrenceNumber, item.Text, null,
+        new[] { new PhonemeEvidence("a", null, null, null) },
+        PhoneticEvidenceOrigin.HumanVerified, "human", "annotation-1")).ToArray(), true);
+Assert(PhoneticEvidenceContract.Validate(fullPhonetic, lyricOccurrences).IsValid,
+    "D2-D accepts occurrence-matched human phoneme evidence with unknown timings/confidence");
+var alteredPhonetic = fullPhonetic with
+{
+    Words = fullPhonetic.Words.Select((word, index) => index == 0 ? word with { SourceText = "alterado" } : word).ToArray()
+};
+Assert(!PhoneticEvidenceContract.Validate(alteredPhonetic, lyricOccurrences).IsValid,
+    "D2-D refuses phoneme evidence attached to a different source lyric occurrence");
+
+var contractsRoot = Path.Combine(Path.GetTempPath(), "lyravoxen-contract-tests-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(contractsRoot);
+var registryPath = Path.Combine(contractsRoot, "engine-registry", "registry.json");
+var persistentRegistry = new PersistentTechnologyEngineRegistry(registryPath);
+var engineV1 = new TechnologyEngineManifest("fixture-engine", "Fixture", "1.0.0",
+    "https://example.invalid/engine", "MIT", new string('a', 64), new[] { "win-x64" }, true, DateTimeOffset.UtcNow);
+var registryAfterV1 = await persistentRegistry.RegisterAsync(engineV1);
+var engineV2 = engineV1 with { Version = "2.0.0", Sha256 = new string('b', 64), RecordedAtUtc = DateTimeOffset.UtcNow };
+await persistentRegistry.RegisterAsync(engineV2);
+var registryAfterReopen = await new PersistentTechnologyEngineRegistry(registryPath).ReadAsync();
+Assert(registryAfterReopen.Revision == 2 && registryAfterReopen.History.Count == 1 &&
+       registryAfterReopen.Engines.Single().Version == "2.0.0",
+    "V1-B persists versioned engine manifests and append-only prior-version history");
+var rolledBackRegistry = await persistentRegistry.RollbackManifestAsync("fixture-engine");
+Assert(rolledBackRegistry.Engines.Single().Version == "1.0.0" &&
+       rolledBackRegistry.History.Any(item => item.Version == "2.0.0"),
+    "V1-B restores previous manifest and retains displaced version for another rollback");
+
+var corpusRoot = Path.Combine(contractsRoot, "benchmark-corpus");
+Directory.CreateDirectory(corpusRoot);
+var corpusAudioBytes1 = MakeWav();
+var corpusAudioBytes2 = MakeWav();
+var corpusAudioBytes3 = MakeWav();
+corpusAudioBytes2[^1] = 5;
+corpusAudioBytes3[^1] = 6;
+await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "recording-1.wav"), corpusAudioBytes1);
+await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "recording-2.wav"), corpusAudioBytes2);
+await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "recording-3.wav"), corpusAudioBytes3);
+var lyricsBytes1 = System.Text.Encoding.UTF8.GetBytes("letra de teste um");
+var lyricsBytes2 = System.Text.Encoding.UTF8.GetBytes("letra de teste dois");
+var lyricsBytes3 = System.Text.Encoding.UTF8.GetBytes("letra de teste três");
+await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "lyrics-1.txt"), lyricsBytes1);
+await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "lyrics-2.txt"), lyricsBytes2);
+await File.WriteAllBytesAsync(Path.Combine(corpusRoot, "lyrics-3.txt"), lyricsBytes3);
+static string AudioHash(byte[] bytes) =>
+    Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+var corpusHash1 = AudioHash(corpusAudioBytes1);
+var corpusHash2 = AudioHash(corpusAudioBytes2);
+var corpusHash3 = AudioHash(corpusAudioBytes3);
+var lyricsHash1 = AudioHash(lyricsBytes1);
+var lyricsHash2 = AudioHash(lyricsBytes2);
+var lyricsHash3 = AudioHash(lyricsBytes3);
+var corpusManifest = new BenchmarkCorpusManifest(2, "pt-BR", "authorized-owner", DateTimeOffset.UtcNow,
+    new[] { new BenchmarkCorpusRecording("recording-1", "recording-1.wav", corpusHash1,
+        "lyrics-rev-1", "consent-ref", "rights-ref", "lyrics-1.txt", lyricsHash1),
+        new BenchmarkCorpusRecording("recording-2", "recording-2.wav", corpusHash2,
+        "lyrics-rev-2", "consent-ref", "rights-ref", "lyrics-2.txt", lyricsHash2),
+        new BenchmarkCorpusRecording("recording-3", "recording-3.wav", corpusHash3,
+        "lyrics-rev-3", "consent-ref", "rights-ref", "lyrics-3.txt", lyricsHash3) });
+Assert(BenchmarkCorpusManifestValidator.Validate(corpusManifest, corpusRoot).IsValid,
+    "J22 accepts three distinct PT-BR audio files with exact UTF-8 lyric file hashes");
+
+var invalidCorpus = corpusManifest with { Recordings = corpusManifest.Recordings.Take(2).ToArray() };
+Assert(!BenchmarkCorpusManifestValidator.Validate(invalidCorpus, corpusRoot).IsValid,
+    "S1-B refuses incomplete benchmark corpora");
+
+var duplicateAudioPath = Path.Combine(corpusRoot, "recording-duplicate.wav");
+await File.WriteAllBytesAsync(duplicateAudioPath, corpusAudioBytes1);
+var duplicateHashCorpus = corpusManifest with
+{
+    Recordings = new[]
+    {
+        corpusManifest.Recordings[0],
+        corpusManifest.Recordings[1] with { RelativeAudioPath = "recording-duplicate.wav", AudioSha256 = corpusHash1 },
+        corpusManifest.Recordings[2]
+    }
+};
+Assert(!BenchmarkCorpusManifestValidator.Validate(duplicateHashCorpus, corpusRoot).IsValid,
+    "J21 rejects byte-identical recordings even when stored under different paths");
+
+var duplicatePathCorpus = corpusManifest with
+{
+    Recordings = new[]
+    {
+        corpusManifest.Recordings[0],
+        corpusManifest.Recordings[1] with { RelativeAudioPath = "recording-1.wav" },
+        corpusManifest.Recordings[2]
+    }
+};
+Assert(!BenchmarkCorpusManifestValidator.Validate(duplicatePathCorpus, corpusRoot).IsValid,
+    "J21 rejects repeated recording paths");
+
+var traversalCorpus = corpusManifest with
+{
+    Recordings = new[]
+    {
+        corpusManifest.Recordings[0] with { RelativeAudioPath = "../outside.wav" },
+        corpusManifest.Recordings[1],
+        corpusManifest.Recordings[2]
+    }
+};
+Assert(!BenchmarkCorpusManifestValidator.Validate(traversalCorpus, corpusRoot).IsValid,
+    "J21 rejects corpus path traversal");
+
+var alteredHashCorpus = corpusManifest with
+{
+    Recordings = new[]
+    {
+        corpusManifest.Recordings[0] with { AudioSha256 = new string('0', 64) },
+        corpusManifest.Recordings[1],
+        corpusManifest.Recordings[2]
+    }
+};
+Assert(!BenchmarkCorpusManifestValidator.Validate(alteredHashCorpus, corpusRoot).IsValid,
+    "J21 rejects a recording whose actual SHA-256 differs from the manifest");
+
+var alteredLyricsHashCorpus = corpusManifest with
+{
+    Recordings = new[]
+    {
+        corpusManifest.Recordings[0] with { LyricsSha256 = new string('0', 64) },
+        corpusManifest.Recordings[1],
+        corpusManifest.Recordings[2]
+    }
+};
+Assert(!BenchmarkCorpusManifestValidator.Validate(alteredLyricsHashCorpus, corpusRoot).IsValid,
+    "J22 rejects a lyric file whose actual SHA-256 differs from the manifest");
+
+var traversalLyricsCorpus = corpusManifest with
+{
+    Recordings = new[]
+    {
+        corpusManifest.Recordings[0] with { RelativeLyricsPath = "../outside.txt" },
+        corpusManifest.Recordings[1],
+        corpusManifest.Recordings[2]
+    }
+};
+Assert(!BenchmarkCorpusManifestValidator.Validate(traversalLyricsCorpus, corpusRoot).IsValid,
+    "J22 rejects lyric path traversal");
+
+var nullRecordingsCorpus = corpusManifest with { Recordings = null! };
+Assert(!BenchmarkCorpusManifestValidator.Validate(nullRecordingsCorpus, corpusRoot).IsValid,
+    "J21 rejects a null recording collection without throwing");
+
+var outsideCorpusRoot = Path.Combine(contractsRoot, "benchmark-corpus-outside");
+Directory.CreateDirectory(outsideCorpusRoot);
+var outsideAudio = Path.Combine(outsideCorpusRoot, "outside.wav");
+await File.WriteAllBytesAsync(outsideAudio, corpusAudioBytes1);
+var linkedDirectory = Path.Combine(corpusRoot, "linked-outside");
+var linkCreated = false;
+try
+{
+    Directory.CreateSymbolicLink(linkedDirectory, outsideCorpusRoot);
+    linkCreated = true;
+}
+catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+{
+    Console.WriteLine("J21 symlink test skipped: " + ex.GetType().Name);
+}
+if (linkCreated)
+{
+    var linkedCorpus = corpusManifest with
+    {
+        Recordings = new[]
+        {
+            corpusManifest.Recordings[0] with { RelativeAudioPath = "linked-outside/outside.wav" },
+            corpusManifest.Recordings[1],
+            corpusManifest.Recordings[2]
+        }
+    };
+    Assert(!BenchmarkCorpusManifestValidator.Validate(linkedCorpus, corpusRoot).IsValid,
+        "J21 rejects intermediate directory symlinks that point outside the corpus");
+    var linkedRoot = Path.Combine(contractsRoot, "benchmark-corpus-root-link");
+    Directory.CreateSymbolicLink(linkedRoot, corpusRoot);
+    Assert(!BenchmarkCorpusManifestValidator.Validate(corpusManifest, linkedRoot).IsValid,
+        "J21 rejects a symlink used as the corpus root");
+}
+
+var executorPath = Environment.ProcessPath ?? throw new InvalidOperationException("Test executable path missing.");
+var executorStart = new ProcessStartInfo
+{
+    FileName = executorPath,
+    UseShellExecute = false,
+    RedirectStandardOutput = true,
+    RedirectStandardError = true,
+    CreateNoWindow = true
+};
+if (string.Equals(Path.GetFileNameWithoutExtension(executorPath), "dotnet", StringComparison.OrdinalIgnoreCase))
+    executorStart.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);
+executorStart.ArgumentList.Add("--offline-test-engine-echo");
+var executorResult = await EngineExecutorContract.ExecuteAsync(new EngineExecutionRequest(
+    "fixture-engine", "1.0.0", executorPath, executorStart.ArgumentList.ToArray(),
+    Environment.CurrentDirectory, new Dictionary<string, string>(), TimeSpan.FromSeconds(10)));
+Assert(executorResult.Succeeded && executorResult.StandardOutput.Contains("executor-ok", StringComparison.Ordinal),
+    "E1-B launches a local worker without a shell and captures bounded output");
+
+
+try { Directory.Delete(contractsRoot, recursive: true); } catch (IOException) { }
+
+var exactOverlapBoundary = new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.40, Text = "Graça" },
+    new WordCue { StartSeconds = 0.32, EndSeconds = 0.60, Text = "e" }
+};
+Assert(WordCueTimelineValidator.IsValid(exactOverlapBoundary),
+    "validador aceita sobreposição exatamente no limite tolerado de 80 ms");
+
+var excessiveOverlap = new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.40, Text = "Graça" },
+    new WordCue { StartSeconds = 0.319, EndSeconds = 0.60, Text = "e" }
+};
+Assert(!WordCueTimelineValidator.IsValid(excessiveOverlap),
+    "validador rejeita sobreposição acima de 80 ms");
+
+var zeroDurationCue = new[]
+{
+    new WordCue { StartSeconds = 0.40, EndSeconds = 0.40, Text = "paz" }
+};
+Assert(!WordCueTimelineValidator.IsValid(zeroDurationCue),
+    "validador rejeita cue com duração zero");
+
+var negativeStartCue = new[]
+{
+    new WordCue { StartSeconds = -0.01, EndSeconds = 0.20, Text = "paz" }
+};
+Assert(!WordCueTimelineValidator.IsValid(negativeStartCue),
+    "validador rejeita cue iniciada antes de zero");
+
+Assert(!WordCueTimelineValidator.IsValid(exactOverlapBoundary, double.NaN) &&
+       !WordCueTimelineValidator.IsValid(exactOverlapBoundary, double.PositiveInfinity) &&
+       !WordCueTimelineValidator.IsValid(exactOverlapBoundary, 0.5001),
+    "validador rejeita parâmetros de sobreposição não finitos ou acima do teto seguro");
+
+
+static bool RejectWhisperX(string json)
+{
+    try
+    {
+        WhisperXForcedAlignmentClient.ParseWorkerOutput(json, "Graça e paz");
+        return false;
+    }
+    catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidDataException or
+        InvalidOperationException or FormatException or ArgumentException)
+    {
+        return true;
+    }
+}
+
+var validWhisperXJson = """
+{
+  "protocol_version": 1,
+  "status": "ok",
+  "engine": "whisperx",
+  "language_code": "pt",
+  "alignment_model": "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
+  "duration_seconds": 3.0,
+  "resources": { "cpu_percent": 24.5, "ram_mb": 512.0, "elapsed_seconds": 1.25 },
+  "words": [
+    { "start": 0.10, "end": 0.42, "word": "Graça", "score": 0.91 },
+    { "start": 0.48, "end": 0.72, "word": "e", "score": 0.88 },
+    { "start": 0.80, "end": 1.10, "word": "paz", "score": 0.93 }
+  ]
+}
+""";
+var validWhisperX = WhisperXForcedAlignmentClient.ParseWorkerOutput(validWhisperXJson, "Graça e paz");
+Assert(validWhisperX.Words.Count == 3 && Math.Abs(validWhisperX.LexicalCoverage - 1d) < 0.0001 &&
+       validWhisperX.AlignmentModel == "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
+    "parser WhisperX aceita contrato v1 válido e preserva modelo/timeline");
+Assert(validWhisperX.Resources is { CpuPercent: 24.5, RamMb: 512.0 },
+    "parser WhisperX preserva telemetria válida sem convertê-la em confiança acústica");
+
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"protocol_version\": 1", "\"protocol_version\": 2")),
+    "parser WhisperX rejeita versão de protocolo incompatível");
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"status\": \"ok\"", "\"status\": \"error\"")),
+    "parser WhisperX rejeita status de worker diferente de ok");
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"language_code\": \"pt\"", "\"language_code\": \"en\"")),
+    "parser WhisperX rejeita idioma fora do contrato pt-BR");
+Assert(RejectWhisperX(validWhisperXJson.Replace("jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", "unapproved/model")),
+    "parser WhisperX rejeita modelo de alinhamento não aprovado");
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"duration_seconds\": 3.0", "\"duration_seconds\": 0")),
+    "parser WhisperX rejeita duração não positiva");
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"cpu_percent\": 24.5", "\"cpu_percent\": -1")),
+    "parser WhisperX rejeita telemetria negativa em vez de inventar zero");
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"words\": [", "\"unexpected_words\": [")),
+    "parser WhisperX rejeita resposta sem lista de palavras");
+Assert(RejectWhisperX(validWhisperXJson.Replace("\"start\": 0.48", "\"start\": 0.30")),
+    "parser WhisperX rejeita sobreposição temporal acima do limite");
+Assert(RejectWhisperX("{ malformed json }"),
+    "parser WhisperX rejeita JSON sintaticamente inválido");
+
+var invalidScoreJson = validWhisperXJson.Replace("\"score\": 0.91", "\"score\": 1.5");
+var invalidScoreResult = WhisperXForcedAlignmentClient.ParseWorkerOutput(invalidScoreJson, "Graça e paz");
+Assert(invalidScoreResult.Words[0].AlignmentScore is null,
+    "parser WhisperX descarta score bruto fora de 0..1 sem tratá-lo como confiança");
+
+
+var workerExecutable = Environment.ProcessPath ?? throw new InvalidOperationException("Caminho do processo de teste indisponível.");
+var workerStart = new ProcessStartInfo
+{
+    FileName = workerExecutable,
+    UseShellExecute = false,
+    RedirectStandardOutput = true,
+    RedirectStandardError = true,
+    CreateNoWindow = true
+};
+var currentCommandLine = Environment.GetCommandLineArgs();
+if (string.Equals(Path.GetFileNameWithoutExtension(workerExecutable), "dotnet", StringComparison.OrdinalIgnoreCase))
+    workerStart.ArgumentList.Add(currentCommandLine[0]);
+workerStart.ArgumentList.Add("--offline-test-whisperx-worker");
+using (var workerProcess = new Process { StartInfo = workerStart })
+{
+    Assert(workerProcess.Start(), "inicia processo fixture para teste de encerramento");
+    var readyTask = workerProcess.StandardOutput.ReadLineAsync();
+    var errorOutputTask = workerProcess.StandardError.ReadToEndAsync();
+    string? ready;
+    try
+    {
+        ready = await readyTask.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+    catch
+    {
+        await WorkerProcessLifecycle.TerminateTreeAsync(workerProcess);
+        await WorkerProcessLifecycle.ObserveAsync(readyTask);
+        await WorkerProcessLifecycle.ObserveAsync(errorOutputTask);
+        throw;
+    }
+    var remainingOutputTask = workerProcess.StandardOutput.ReadToEndAsync();
+    var terminated = await WorkerProcessLifecycle.TerminateTreeAsync(workerProcess);
+    await WorkerProcessLifecycle.ObserveAsync(remainingOutputTask);
+    await WorkerProcessLifecycle.ObserveAsync(errorOutputTask);
+    Assert(ready == "worker-ready", "fixture de worker inicia e confirma canal stdout");
+    Assert(terminated && workerProcess.HasExited, "cancelamento encerra worker e aguarda saída do processo");
+}
+
+
+var brokenPipeStart = new ProcessStartInfo
+{
+    FileName = workerExecutable,
+    UseShellExecute = false,
+    RedirectStandardInput = true,
+    RedirectStandardOutput = true,
+    RedirectStandardError = true,
+    CreateNoWindow = true
+};
+if (string.Equals(Path.GetFileNameWithoutExtension(workerExecutable), "dotnet", StringComparison.OrdinalIgnoreCase))
+    brokenPipeStart.ArgumentList.Add(currentCommandLine[0]);
+brokenPipeStart.ArgumentList.Add("--offline-test-whisperx-worker-close-stdin");
+using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
+{
+    Assert(brokenPipeWorker.Start(), "inicia fixture que fecha stdin para simular BrokenPipe");
+    var readyTask = brokenPipeWorker.StandardOutput.ReadLineAsync();
+    var errorOutputTask = brokenPipeWorker.StandardError.ReadToEndAsync();
+    string? ready;
+    try
+    {
+        ready = await readyTask.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+    catch
+    {
+        await WorkerProcessLifecycle.TerminateTreeAsync(brokenPipeWorker);
+        await WorkerProcessLifecycle.ObserveAsync(readyTask);
+        await WorkerProcessLifecycle.ObserveAsync(errorOutputTask);
+        throw;
+    }
+    await brokenPipeWorker.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+    var brokenPipeDetected = false;
+    var remainingOutputTask = brokenPipeWorker.StandardOutput.ReadToEndAsync();
+    var stopped = false;
+    try
+    {
+        using var writeTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await brokenPipeWorker.StandardInput.WriteAsync(new string('x', 1024 * 1024).AsMemory(), writeTimeout.Token);
+        await brokenPipeWorker.StandardInput.FlushAsync(writeTimeout.Token);
+    }
+    catch (IOException)
+    {
+        brokenPipeDetected = true;
+    }
+    finally
+    {
+        stopped = await WorkerProcessLifecycle.TerminateTreeAsync(brokenPipeWorker);
+        await WorkerProcessLifecycle.ObserveAsync(remainingOutputTask);
+        await WorkerProcessLifecycle.ObserveAsync(errorOutputTask);
+    }
+    Assert(ready == "worker-ready", "fixture BrokenPipe confirma que stdin foi fechado");
+    Assert(brokenPipeDetected, "cliente detecta IOException quando worker fecha stdin");
+    Assert(stopped && brokenPipeWorker.HasExited, "falha de pipe permite encerrar e aguardar worker");
+}
+
+
+
+static void TestYouTubePlayerAutoplayAndIdentitySignals()
+{
+    var manualLoad = YouTubePlayerPage.Build("video1234567", "session-manual", autoplay: true);
+    Assert(manualLoad.Contains("const resumeAutoplay = true;", StringComparison.Ordinal),
+        "B1 manual YouTube load configures autoplay");
+    Assert(manualLoad.Contains("type:'state',state:event.data,videoId:player.getVideoData().video_id"),
+        "B1 player state events include the active video identity");
+    Assert(manualLoad.Contains("type:'time',seconds:player.getCurrentTime()") &&
+           manualLoad.Contains("videoId:player.getVideoData().video_id || ''"),
+        "B1 periodic playback telemetry includes active video identity");
+    var preparedOnly = YouTubePlayerPage.Build("video1234567", "session-prepared", autoplay: false);
+    Assert(preparedOnly.Contains("const resumeAutoplay = false;", StringComparison.Ordinal),
+        "B1 non-autoplay preparation remains explicitly available");
+}
+
+static void TestWhisperRuntimeSelectionPolicy()
+{
+    var full = WhisperRuntimeSelectionPolicy.Decide(System.Runtime.InteropServices.Architecture.X64, true, true, true, true, false);
+    Assert(full.ApplyRuntimeOrder && !full.CpuNoAvxOnly,
+        "U4b x64 completo prioriza CPU otimizado e mantém NoAvx como fallback");
+
+    var missingAvx = WhisperRuntimeSelectionPolicy.Decide(System.Runtime.InteropServices.Architecture.X64, false, true, true, true, false);
+    var missingAvx2 = WhisperRuntimeSelectionPolicy.Decide(System.Runtime.InteropServices.Architecture.X64, true, false, true, true, false);
+    var missingFma = WhisperRuntimeSelectionPolicy.Decide(System.Runtime.InteropServices.Architecture.X64, true, true, false, true, false);
+    var missingF16c = WhisperRuntimeSelectionPolicy.Decide(System.Runtime.InteropServices.Architecture.X64, true, true, true, false, false);
+    Assert(missingAvx.ApplyRuntimeOrder && missingAvx.CpuNoAvxOnly &&
+           missingAvx2.ApplyRuntimeOrder && missingAvx2.CpuNoAvxOnly &&
+           missingFma.ApplyRuntimeOrder && missingFma.CpuNoAvxOnly &&
+           missingF16c.ApplyRuntimeOrder && missingF16c.CpuNoAvxOnly,
+        "U4b qualquer ISA x86 ausente seleciona somente CpuNoAvx");
+
+    var arm64 = WhisperRuntimeSelectionPolicy.Decide(System.Runtime.InteropServices.Architecture.Arm64, false, false, false, false, false);
+    Assert(!arm64.ApplyRuntimeOrder && arm64.ReasonCode == "non_x86_architecture_default_order",
+        "U4b ARM64 preserva a ordem padrão do Whisper.net");
+
+    var loaded = WhisperRuntimeSelectionPolicy.Decide(System.Runtime.InteropServices.Architecture.X64, false, false, false, false, true);
+    Assert(!loaded.ApplyRuntimeOrder && loaded.ReasonCode == "runtime_already_loaded",
+        "U4b não altera seleção após runtime nativo já carregado");
+}
+
+static void TestHardwareCapabilitySnapshot(string root)
+{
+    var profile = HardwareCapabilityService.GetLocalProfile();
+    var gc = GC.GetGCMemoryInfo();
+    Assert(profile.LogicalProcessors > 0, "U2a detecta ao menos um processador lógico");
+    Assert(profile.Sse == Sse.IsSupported && profile.Sse2 == Sse2.IsSupported &&
+           profile.Avx == Avx.IsSupported && profile.Avx2 == Avx2.IsSupported &&
+           profile.Fma == Fma.IsSupported && profile.Avx512F == Avx512F.IsSupported &&
+           profile.F16C == (X86Base.IsSupported && Avx.IsSupported &&
+               (X86Base.CpuId(1, 0).Ecx & (1 << 29)) != 0),
+        "U2a reporta somente extensões efetivamente suportadas pelo runtime/CPU");
+    Assert(profile.MemoryLoadBytes == gc.MemoryLoadBytes &&
+           profile.HighMemoryLoadThresholdBytes == gc.HighMemoryLoadThresholdBytes &&
+           profile.AvailableMemoryBytes == gc.TotalAvailableMemoryBytes,
+        "U2a distingue orçamento e carga de memória do GC de RAM física livre");
+    Assert(profile.MemoryLoadBytes >= 0 && profile.HighMemoryLoadThresholdBytes >= 0,
+        "U2a não reporta métricas GC negativas");
+
+    var physical = HardwareCapabilityService.GetPhysicalMemorySnapshot();
+    if (OperatingSystem.IsWindows())
+        Assert(physical.QuerySupported && physical.TotalPhysicalBytes > 0 &&
+               physical.AvailablePhysicalBytes >= 0 &&
+               physical.AvailablePhysicalBytes <= physical.TotalPhysicalBytes,
+            "U3b consulta RAM física total/disponível por GlobalMemoryStatusEx");
+    else
+        Assert(!physical.QuerySupported && physical.FailureReason == "physical_memory_unsupported_platform",
+            "U3b mantém RAM física desconhecida em plataforma sem provider Windows");
+    Assert(profile.PhysicalMemoryQuerySupported == physical.QuerySupported &&
+           profile.PhysicalMemoryTotalBytes == (physical.QuerySupported ? physical.TotalPhysicalBytes : null),
+        "U3b profile separa RAM física do orçamento de memória do GC");
+
+    var existing = HardwareCapabilityService.GetStorageSnapshot(root);
+    Assert(existing.DirectoryExists, "U2b reconhece diretório de staging já existente");
+    Assert(existing.VolumeReady && existing.TotalSizeBytes > 0 &&
+           existing.AvailableFreeSpaceBytes >= 0 && existing.AvailableFreeSpaceBytes <= existing.TotalSizeBytes,
+        "U2b consulta volume pronto e métricas de espaço coerentes");
+
+    var missingPath = Path.Combine(root, "u2b-directory-must-not-be-created");
+    var missing = HardwareCapabilityService.GetStorageSnapshot(missingPath);
+    Assert(!missing.DirectoryExists && !Directory.Exists(missingPath),
+        "U2b diagnostica pasta ausente sem criar diretório");
+    Assert(missing.VolumeReady == existing.VolumeReady,
+        "U2b consulta o volume mesmo quando a pasta de staging ainda não existe");
+
+    var invalid = HardwareCapabilityService.GetStorageSnapshot("\0");
+    Assert(!invalid.VolumeReady && invalid.FailureReason?.StartsWith("storage_query_failed_", StringComparison.Ordinal) == true,
+        "U2b converte caminho inválido em diagnóstico sem interromper o aplicativo");
+}
+
+static void TestShadowAlignmentRetryPolicy()
+{
+    var timeout = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.TimedOut,
+        "engine_timeout", 1, 2, TimeSpan.FromSeconds(30), false);
+    Assert(timeout.ShouldRetry && timeout.NextAttempt == 2 && timeout.Delay == TimeSpan.FromSeconds(1),
+        "N7.4 retries first transient timeout with deterministic bounded delay");
+
+    var second = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.Failed,
+        "engine_exception_IOException", 2, 2, TimeSpan.FromSeconds(30), false);
+    Assert(second.ShouldRetry && second.NextAttempt == 3 && second.Delay == TimeSpan.FromSeconds(2),
+        "N7.4 allows only the configured second bounded retry");
+
+    var exhausted = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.TimedOut,
+        "engine_timeout", 3, 2, TimeSpan.FromSeconds(30), false);
+    Assert(!exhausted.ShouldRetry && exhausted.Disposition == ShadowAlignmentRetryDisposition.StopAttemptsExhausted,
+        "N7.4 stops after maximum retries");
+
+    var cancelled = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.Cancelled,
+        "global_cancelled_or_budget_exhausted", 1, 2, TimeSpan.FromSeconds(30), false);
+    var requestedCancel = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.TimedOut,
+        "engine_timeout", 1, 2, TimeSpan.FromSeconds(30), true);
+    Assert(!cancelled.ShouldRetry && !requestedCancel.ShouldRetry,
+        "N7.4 never retries explicit cancellation");
+
+    var incompatible = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.Incompatible,
+        "model_not_installed", 1, 2, TimeSpan.FromSeconds(30), false);
+    var permanent = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.Failed,
+        "candidate_identity_mismatch", 1, 2, TimeSpan.FromSeconds(30), false);
+    Assert(!incompatible.ShouldRetry && !permanent.ShouldRetry,
+        "N7.4 never retries incompatibility or identity/provenance failures");
+
+    var noBudget = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.TimedOut,
+        "engine_timeout", 1, 2, TimeSpan.Zero, false);
+    var delayTooLong = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.TimedOut,
+        "engine_timeout", 1, 2, TimeSpan.FromMilliseconds(500), false);
+    Assert(!noBudget.ShouldRetry && !delayTooLong.ShouldRetry,
+        "N7.4 respects global budget before scheduling another attempt");
+}
+
+static async Task TestShadowAlignmentRetryCoordinator()
+{
+    var coordinator = new ShadowAlignmentRetryCoordinator();
+    var calls = 0;
+    var report = await coordinator.RunAsync((attempt, token) =>
+    {
+        calls++;
+        var result = attempt == 1
+            ? new AlignmentEngineRunResult("retry-engine", "rev-1", AlignmentEngineRunStatus.TimedOut,
+                null, "engine_timeout", TimeSpan.FromMilliseconds(10))
+            : new AlignmentEngineRunResult("retry-engine", "rev-1", AlignmentEngineRunStatus.Succeeded,
+                null, "candidate_collected", TimeSpan.FromMilliseconds(10));
+        return Task.FromResult(result);
+    }, 2, TimeSpan.FromSeconds(10));
+    Assert(calls == 2 && report.Attempts.Count == 2 &&
+           report.FinalResult.Status == AlignmentEngineRunStatus.Succeeded && report.ShadowOnly,
+        "N7.4 coordinator retries a transient failure and stops after success in shadow mode");
+
+    calls = 0;
+    using var cancelled = new CancellationTokenSource();
+    cancelled.Cancel();
+    var cancellationObserved = false;
+    try
+    {
+        await coordinator.RunAsync((attempt, token) =>
+        {
+            calls++;
+            return Task.FromResult(new AlignmentEngineRunResult("retry-engine", "rev-1",
+                AlignmentEngineRunStatus.TimedOut, null, "engine_timeout", TimeSpan.Zero));
+        }, 2, TimeSpan.FromSeconds(10), cancelled.Token);
+    }
+    catch (OperationCanceledException) { cancellationObserved = true; }
+    Assert(calls == 0 && cancellationObserved,
+        "N7.4 coordinator honors cancellation before starting and never retries cancelled work");
+
+    var budgetReport = await coordinator.RunAsync(async (attempt, token) =>
+    {
+        await Task.Delay(Timeout.InfiniteTimeSpan, token);
+        return new AlignmentEngineRunResult("retry-engine", "rev-1", AlignmentEngineRunStatus.Succeeded,
+            null, "candidate_collected", TimeSpan.Zero);
+    }, 1, TimeSpan.FromMilliseconds(100));
+    Assert(budgetReport.FinalResult.Status == AlignmentEngineRunStatus.TimedOut &&
+           budgetReport.FinalResult.ReasonCode == "retry_global_budget_exhausted",
+        "N7.4 global budget cancels a hung shadow attempt and returns a bounded timeout");
+}
+
+static async Task TestAlignmentShadowResultCache(string root)
+{
+    var cacheRoot = Path.Combine(root, "ai-shadow-cache-isolated");
+    var cache = new AlignmentShadowResultCache(cacheRoot);
+    var identity = new AlignmentShadowCacheIdentity(
+        "recording-cache-1", new string('a', 64), new string('b', 64), "pt-BR",
+        "engine-cache-test", "1.0.0", "model-cache-test", "rev-1", "n7-shadow-v1", new string('c', 64));
+    const string payload = """{"status":"candidate","wordCount":3}""";
+
+    var before = await cache.TryReadAsync(identity);
+    Assert(!before.Hit && before.ReasonCode == "cache_miss", "N7.3 isolated shadow cache starts as a miss");
+    var storedHash = await cache.StoreAsync(identity, payload);
+    var hit = await cache.TryReadAsync(identity);
+    Assert(hit.Hit && hit.ReasonCode == "cache_hit" && hit.PayloadJson == payload &&
+           AlignmentEvidenceValidator.IsSha256(storedHash) && storedHash == hit.EntrySha256,
+        "N7.3 returns only a verified payload for an exact identity");
+
+    var wrongAudio = await cache.TryReadAsync(identity with { AudioSha256 = new string('d', 64) });
+    var wrongLyrics = await cache.TryReadAsync(identity with { LyricsSha256 = new string('e', 64) });
+    var wrongModel = await cache.TryReadAsync(identity with { ModelRevision = "rev-2" });
+    var wrongConfig = await cache.TryReadAsync(identity with { ConfigurationSha256 = new string('f', 64) });
+    Assert(!wrongAudio.Hit && !wrongLyrics.Hit && !wrongModel.Hit && !wrongConfig.Hit,
+        "N7.3 cache keys isolate exact audio, lyrics, model revision and configuration");
+
+    var entryPath = Directory.GetFiles(cacheRoot, "*.shadow.json").Single();
+    var serialized = await File.ReadAllTextAsync(entryPath);
+    var tampered = serialized.Replace("candidate", "tampered", StringComparison.Ordinal);
+    await File.WriteAllTextAsync(entryPath, tampered);
+    var rejectedTamper = await cache.TryReadAsync(identity);
+    Assert(!rejectedTamper.Hit && rejectedTamper.ReasonCode == "cache_payload_hash_mismatch",
+        "N7.3 detects payload tampering and fails closed");
+
+    var invalidIdentityRejected = false;
+    try { await cache.StoreAsync(identity with { AudioSha256 = "not-a-hash" }, payload); }
+    catch (ArgumentException) { invalidIdentityRejected = true; }
+    Assert(invalidIdentityRejected, "N7.3 rejects invalid input identity before cache write");
+
+    var concurrentIdentity = identity with { RecordingId = "recording-cache-concurrent" };
+    await Task.WhenAll(Enumerable.Range(0, 6).Select(index =>
+        cache.StoreAsync(concurrentIdentity, $$"""{"writer":{{index}}}""")));
+    var concurrentRead = await cache.TryReadAsync(concurrentIdentity);
+    Assert(concurrentRead.Hit, "N7.3 serializes concurrent writers and keeps a valid atomic entry");
+
+    var temporaryFile = Path.Combine(cacheRoot, ".interrupted.tmp");
+    await File.WriteAllTextAsync(temporaryFile, "{partial");
+    var unaffected = await cache.TryReadAsync(concurrentIdentity);
+    Assert(unaffected.Hit && File.Exists(temporaryFile),
+        "N7.3 ignores interrupted temporary files without pruning unrelated cache data");
+}
+
+static async Task TestAutonomousAlignmentOrchestrator(string root)
+{
+    var audioPath = Path.Combine(root, "orchestrator-fixture.wav");
+    await File.WriteAllBytesAsync(audioPath, MakeWav());
+    var lyrics = "Santo é o Senhor";
+    var active = 0;
+    var peak = 0;
+    var profile = new HardwareCapabilityProfile("test", "x64", "test cpu", 8,
+        32L * 1024 * 1024 * 1024, true, true, true, "test");
+    var adapters = new[] { "engine-a", "engine-b" }.Select(id =>
+        new TestAlignmentEngineAdapter(id, async (request, token) =>
+        {
+            var now = Interlocked.Increment(ref active);
+            int observed;
+            do { observed = peak; if (now <= observed) break; }
+            while (Interlocked.CompareExchange(ref peak, now, observed) != observed);
+            try
+            {
+                await Task.Delay(120, token);
+                return new AlignmentCandidate(id, id, "1.0", id + "-model", "rev-1",
+                    request.AudioSha256, request.LyricsSha256, request.AudioSha256, request.LanguageTag,
+                    AlignmentCandidateStatus.Succeeded, true, true, request.AudioDurationSeconds,
+                    new[] { new WordCue { StartSeconds = 0, EndSeconds = 0.5, Text = "Santo" } },
+                    Array.Empty<AlignmentCandidateMetric>());
+            }
+            finally { Interlocked.Decrement(ref active); }
+        })).ToArray();
+    var orchestrator = new AutonomousAlignmentOrchestrator(adapters,
+        new AutonomousAlignmentOrchestratorOptions(2, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5)),
+        () => profile, new TestAlignmentEngineTrustProvider());
+    var report = await orchestrator.RunAsync("recording-1", audioPath, lyrics, "pt-BR", 2.0,
+        Path.Combine(root, "orchestrator-staging"));
+    Assert(report.EligibleEngineCount == 2 && report.Results.Count == 2 &&
+           report.Results.All(result => result.Status == AlignmentEngineRunStatus.Succeeded),
+        "N7 executa adapters elegíveis e coleta candidatos com identidade exata");
+    Assert(report.MaximumConcurrency == 2 && peak == 2 && report.ShadowOnly,
+        "N7 limita concorrência pelo perfil de hardware e permanece shadow-only");
+
+    var flakyAttempts = 0;
+    var flakyAdapter = new TestAlignmentEngineAdapter("engine-flaky", (request, token) =>
+    {
+        if (Interlocked.Increment(ref flakyAttempts) == 1)
+            throw new IOException("temporary engine I/O failure");
+        return Task.FromResult(new AlignmentCandidate("candidate-flaky", "engine-flaky", "1.0",
+            "engine-flaky-model", "rev-1", request.AudioSha256, request.LyricsSha256,
+            request.AudioSha256, request.LanguageTag, AlignmentCandidateStatus.Succeeded,
+            true, true, request.AudioDurationSeconds,
+            new[] { new WordCue { StartSeconds = 0, EndSeconds = 0.5, Text = "Santo" } },
+            Array.Empty<AlignmentCandidateMetric>()));
+    });
+    var retryOrchestrator = new AutonomousAlignmentOrchestrator(new[] { flakyAdapter },
+        new AutonomousAlignmentOrchestratorOptions(1, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5)),
+        () => profile, new TestAlignmentEngineTrustProvider());
+    var retried = await retryOrchestrator.RunAsync("recording-1", audioPath, lyrics, "pt-BR", 2.0,
+        Path.Combine(root, "orchestrator-retry-staging"));
+    Assert(flakyAttempts == 2 && retried.Results.Single().Status == AlignmentEngineRunStatus.Succeeded &&
+           retried.ShadowOnly,
+        "N7.4 orchestrator retries one transient adapter failure in isolated attempt staging");
+
+    var noEngine = new AutonomousAlignmentOrchestrator(
+        new[] { new TestAlignmentEngineAdapter("no-license", (_, _) => Task.FromResult<AlignmentCandidate>(null!),
+            modelLicense: "unknown") }, hardwareProfile: () => profile);
+    var skipped = await noEngine.RunAsync("recording-1", audioPath, lyrics, "pt-BR", 2.0,
+        Path.Combine(root, "orchestrator-staging-empty"));
+    Assert(skipped.EligibleEngineCount == 0 &&
+           skipped.Results.Single().ReasonCode == "license_unknown",
+        "N7 exclui engine com licença de pesos desconhecida sem executá-la");
+    Assert(!Directory.Exists(Path.Combine(root, "orchestrator-staging-empty")),
+        "U3b não cria staging quando nenhuma engine é elegível");
+
+    var blockedForStorage = false;
+    try
+    {
+        await orchestrator.RunAsync("recording-1", audioPath, lyrics, "pt-BR", 2.0, "\0");
+    }
+    catch (IOException ex) when (ex.Message.StartsWith("staging_volume_unavailable:", StringComparison.Ordinal))
+    {
+        blockedForStorage = true;
+    }
+    Assert(blockedForStorage,
+        "U3b bloqueia staging antes de criar pasta quando a consulta de volume falha");
+}
+
+var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(root);
+TestInterruptedRuntimePromotionRecovery(root);
+TestRuntimeDependencyLockContract(root);
+TestYouTubePlayerAutoplayAndIdentitySignals();
+TestWhisperRuntimeSelectionPolicy();
+TestHardwareCapabilitySnapshot(root);
+TestAtomicRuntimePromotion(root);
+TestTurboLyricsAlignmentParser(root);
+TestMVocalToolkitResultParser(root);
+TestVocalStemManifestValidator(root);
+await TestAutonomousAlignmentOrchestrator(root);
+await TestAlignmentShadowResultCache(root);
+TestShadowAlignmentRetryPolicy();
+await TestShadowAlignmentRetryCoordinator();
+TestQwen3AsrWorkerClientContract();
+await TestQwen3AsrWorkerClientExecution(root);
+TestAsrTranscriptComparisonService();
+await TestAlignmentRecoveryWindowExecutor();
+await TestAlignmentRecoveryShadowCoordinator(root);
+    TestPlaybackReferenceMapper();
+internal static class PlaybackReferenceMapperTests
+{
+    public static void Run(Action<bool, string> assert)
+    {
+        var valid = new[]
+        {
+            new PlaybackReferenceAnchor(1, 1.4, "verse", "verse_01"),
+            new PlaybackReferenceAnchor(3, 3.4, "verse", "verse_01"),
+            new PlaybackReferenceAnchor(5, 5.4, "chorus", "chorus_01"),
+            new PlaybackReferenceAnchor(7, 7.4, "chorus", "chorus_01")
+        };
+        var mapped = PlaybackReferenceMapper.Build(valid);
+        assert(mapped.IsComparable && mapped.NeedsReview && mapped.Anchors.Count == 4,
+            "14.3A retains monotonic vocal-reference to instrumental-playback anchors as diagnostic only");
+        assert(mapped.MedianOffsetMilliseconds == 400 &&
+            mapped.MaximumResidualMilliseconds == 0,
+            "14.3A reports constant temporal offset without fabricating word cues");
+
+        var drift = valid.Select((a, i) => a with { PlaybackSeconds = a.PlaybackSeconds + i * 0.15 }).ToArray();
+        var driftReport = PlaybackReferenceMapper.Build(drift);
+        assert(driftReport.IsComparable && driftReport.NeedsReview &&
+            driftReport.MaximumResidualMilliseconds > 0,
+            "14.3A exposes non-constant offset as measurable residual drift");
+
+        var repeatedChorus = valid.Select(a => a with
+        {
+            OccurrenceId = a.SectionId == "chorus" ? "chorus_02" : a.OccurrenceId
+        }).ToArray();
+        var occurrences = PlaybackReferenceMapper.Build(repeatedChorus);
+        assert(occurrences.IsComparable && occurrences.Anchors[2].OccurrenceId == "chorus_02",
+            "14.3A preserves repeated section occurrence identity");
+
+        var reversed = valid.Reverse().ToArray();
+        var rejected = PlaybackReferenceMapper.Build(reversed);
+        assert(!rejected.IsComparable && rejected.ReasonCode == "non_monotonic_or_discontinuous_path",
+            "14.3A rejects non-monotonic temporal mapping");
+
+        var sparse = valid.Take(2).ToArray();
+        assert(!PlaybackReferenceMapper.Build(sparse).IsComparable,
+            "14.3A abstains when anchor coverage is insufficient");
+    }
+}
+TestAutonomousAlignmentEvidenceContracts();
+var media = Path.Combine(root, "Media");
+try
+{
+    var wav = MakeWav();
+    var source = Path.Combine(root, "fixture.wav");
+    await File.WriteAllBytesAsync(source, wav);
+    var service = new OfflineMediaService();
+    var first = await service.ImportLocalAsync(source, media);
+    Assert(first.Format == "wav" && File.Exists(first.FilePath), "importa WAV local e cria cópia na biblioteca");
+    var second = await service.ImportLocalAsync(source, media);
+    Assert(first.FilePath == second.FilePath && first.Sha256 == second.Sha256, "deduplica arquivo por SHA-256");
+    Assert(File.ReadAllBytes(first.FilePath).SequenceEqual(wav), "preserva bytes do áudio importado");
+
+    var mp3 = new byte[24];
+    "ID3"u8.CopyTo(mp3.AsSpan(0, 3));
+    mp3[3] = 4; mp3[4] = 0; mp3[5] = 0;
+    var mp3Source = Path.Combine(root, "fixture.mp3");
+    await File.WriteAllBytesAsync(mp3Source, mp3);
+    var mp3Imported = await service.ImportLocalAsync(mp3Source, media);
+    Assert(mp3Imported.Format == "mp3" && File.Exists(mp3Imported.FilePath), "importa MP3 local e identifica o formato pelo conteúdo");
+
+    var mp3DownloadService = new OfflineMediaService(
+        new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent(mp3) { Headers = { ContentType = new MediaTypeHeaderValue("audio/mpeg") } }
+        }),
+        resolveHost: (_, _) => Task.FromResult(new[] { IPAddress.Parse("8.8.8.8") }));
+    var mp3Downloaded = await mp3DownloadService.DownloadAsync("https://media.example/audio.mp3", media);
+    Assert(mp3Downloaded.Format == "mp3" && File.Exists(mp3Downloaded.FilePath), "baixa MP3 direto e valida a assinatura do conteúdo");
+
+    var rejectedYoutube = false;
+    try { await service.DownloadAsync("https://www.youtube.com/watch?v=abc123", media); }
+    catch (InvalidOperationException ex) when (ex.Message.Contains("não extrai áudio")) { rejectedYoutube = true; }
+    Assert(rejectedYoutube, "recusa explicitamente extração de áudio de URL do YouTube");
+
+    var privateDnsService = new OfflineMediaService(
+        new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)),
+        resolveHost: (_, _) => Task.FromResult(new[] { IPAddress.Parse("192.168.1.20") }));
+    var rejectedPrivate = false;
+    try { await privateDnsService.DownloadAsync("https://media.example/test.wav", media); }
+    catch (InvalidOperationException ex) when (ex.Message.Contains("local, privado")) { rejectedPrivate = true; }
+    Assert(rejectedPrivate, "bloqueia domínio que resolve para IP privado antes de solicitar o arquivo");
+
+    var directService = new OfflineMediaService(
+        new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent(wav) { Headers = { ContentType = new MediaTypeHeaderValue("audio/wav") } }
+        }),
+        resolveHost: (_, _) => Task.FromResult(new[] { IPAddress.Parse("8.8.8.8") }));
+    var downloaded = await directService.DownloadAsync("https://media.example/test.wav", media);
+    Assert(downloaded.Format == "wav" && File.Exists(downloaded.FilePath), "baixa arquivo WAV direto por HTTP com DNS público simulado");
+    Assert(downloaded.Sha256 == first.Sha256 && downloaded.FilePath == first.FilePath, "download direto converge para a mesma cópia deduplicada");
+
+    var redirectCalls = 0;
+    var redirectService = new OfflineMediaService(
+        new StubHandler(_ =>
+        {
+            redirectCalls++;
+            if (redirectCalls == 1)
+                return new HttpResponseMessage(HttpStatusCode.Redirect) { Headers = { Location = new Uri("https://cdn.example/final.wav") } };
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(wav) { Headers = { ContentType = new MediaTypeHeaderValue("audio/wav") } }
+            };
+        }),
+        resolveHost: (_, _) => Task.FromResult(new[] { IPAddress.Parse("8.8.4.4") }));
+    var redirected = await redirectService.DownloadAsync("https://media.example/redirect", media);
+    Assert(redirectCalls == 2 && redirected.FilePath == first.FilePath, "segue redirecionamento HTTPS limitado e valida o destino");
+
+    var redirectToPrivateCalls = 0;
+    var redirectToPrivateService = new OfflineMediaService(
+        new StubHandler(_ =>
+        {
+            redirectToPrivateCalls++;
+            return new HttpResponseMessage(HttpStatusCode.Redirect) { Headers = { Location = new Uri("https://private.example/hidden.wav") } };
+        }),
+        resolveHost: (host, _) => Task.FromResult(new[] { IPAddress.Parse(host == "private.example" ? "10.0.0.8" : "8.8.8.8") }));
+    var rejectedPrivateRedirect = false;
+    try { await redirectToPrivateService.DownloadAsync("https://media.example/redirect", media); }
+    catch (InvalidOperationException ex) when (ex.Message.Contains("local, privado")) { rejectedPrivateRedirect = true; }
+    Assert(rejectedPrivateRedirect && redirectToPrivateCalls == 1, "bloqueia redirecionamento para endereço privado antes do segundo pedido");
+
+    var oversized = new byte[2048];
+    wav.CopyTo(oversized, 0);
+    var sizeLimitedService = new OfflineMediaService(
+        new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent(oversized) { Headers = { ContentType = new MediaTypeHeaderValue("audio/wav") } }
+        }),
+        maxBytes: 1024,
+        resolveHost: (_, _) => Task.FromResult(new[] { IPAddress.Parse("8.8.8.8") }));
+    var rejectedOversized = false;
+    try { await sizeLimitedService.DownloadAsync("https://media.example/large.wav", media); }
+    catch (InvalidDataException) { rejectedOversized = true; }
+    Assert(rejectedOversized, "recusa áudio acima do limite configurado");
+
+
+    var htmlService = new OfflineMediaService(
+        new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("<html>not audio</html>") { Headers = { ContentType = new MediaTypeHeaderValue("text/html") } }
+        }),
+        resolveHost: (_, _) => Task.FromResult(new[] { IPAddress.Parse("8.8.8.8") }));
+    var rejectedHtml = false;
+    try { await htmlService.DownloadAsync("https://media.example/fake.wav", media); }
+    catch (InvalidDataException) { rejectedHtml = true; }
+    Assert(rejectedHtml, "recusa página HTML apresentada como arquivo de áudio");
+
+    Assert(BrowserRequestPolicy.ShouldBlockRequest(new Uri("https://www.youtube.com/pagead/interaction/"), new[] { "youtube.com", "googlevideo.com" }, new[] { "doubleclick.net" }, Array.Empty<string>()),
+        "bloqueia endpoint conhecido de anúncios do YouTube");
+    Assert(BrowserRequestPolicy.ShouldBlockRequest(new Uri("https://www.youtube.com/api/stats/ads"), new[] { "youtube.com", "googlevideo.com" }, Array.Empty<string>(), Array.Empty<string>()),
+        "bloqueia endpoint de estatísticas de anúncios do YouTube");
+    Assert(!BrowserRequestPolicy.ShouldBlockRequest(new Uri("https://www.youtube.com/iframe_api"), new[] { "youtube.com", "googlevideo.com" }, Array.Empty<string>(), Array.Empty<string>()),
+        "preserva API oficial do player do YouTube");
+    Assert(!BrowserRequestPolicy.ShouldBlockRequest(new Uri("https://r1.googlevideo.com/videoplayback"), new[] { "youtube.com", "googlevideo.com" }, Array.Empty<string>(), Array.Empty<string>()),
+        "preserva entrega de vídeo e áudio do YouTube");
+    Assert(!BrowserRequestPolicy.ShouldBlockRequest(new Uri("https://www.youtube.com/pagead/interaction/"), new[] { "youtube.com" }, Array.Empty<string>(), new[] { "youtube.com" }),
+        "respeita exceção do usuário para domínio do YouTube");
+
+    Assert(!BrowserRequestPolicy.ShouldBlock("www.youtube.com", new[] { "youtube.com", "googlevideo.com" }, new[] { "doubleclick.net" }, Array.Empty<string>()),
+        "preserva domínio protegido do YouTube");
+    Assert(!BrowserRequestPolicy.ShouldBlock("r1.googlevideo.com", new[] { "youtube.com", "googlevideo.com" }, new[] { "googlevideo.com" }, Array.Empty<string>()),
+        "preserva subdomínio de entrega de vídeo do YouTube");
+    Assert(BrowserRequestPolicy.ShouldBlock("ads.doubleclick.net", new[] { "youtube.com", "googlevideo.com" }, new[] { "doubleclick.net" }, Array.Empty<string>()),
+        "bloqueia subdomínio de rastreador/anúncio");
+    Assert(!BrowserRequestPolicy.ShouldBlock("ads.doubleclick.net", new[] { "youtube.com" }, new[] { "doubleclick.net" }, new[] { "doubleclick.net" }),
+        "respeita exceção de domínio permitido pelo usuário");
+    Assert(!BrowserRequestPolicy.ShouldBlock("notdoubleclick.net", new[] { "youtube.com" }, new[] { "doubleclick.net" }, Array.Empty<string>()),
+        "não bloqueia domínio por correspondência parcial insegura");
+
+    Assert(!OfflineExpiryPolicy.CanDelete("/media/song.wav", new[] { "/media/song.wav" }, Array.Empty<string>()),
+        "preserva arquivo expirado ainda referenciado por outra pasta da biblioteca");
+    Assert(!OfflineExpiryPolicy.CanDelete("/media/song.wav", Array.Empty<string>(), new[] { "/media/song.wav" }),
+        "preserva arquivo ainda referenciado por um pedido válido");
+    Assert(OfflineExpiryPolicy.CanDelete("/media/song.wav", new[] { "/media/other.wav" }, Array.Empty<string>()),
+        "remove arquivo expirado sem referências restantes");
+}
+finally
+{
+    try { Directory.Delete(root, true); } catch { }
+}
+
+
+static void TestAutonomousAlignmentEvidenceContracts()
+{
+    const string audioHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const string lyricsHash = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    const string modelHash = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+    const string calibration = "ptbr-singing-cal-v1";
+    var now = DateTimeOffset.UtcNow;
+    var lyrics = "Graça que me alcançou\nCristo me salvou";
+    var words = new List<WordCue>
+    {
+        new() { StartSeconds = 0.2, EndSeconds = 0.8, Text = "Graça", Confidence = 1 },
+        new() { StartSeconds = 0.9, EndSeconds = 1.4, Text = "que", Confidence = 1 },
+        new() { StartSeconds = 1.5, EndSeconds = 2.1, Text = "me", Confidence = 1 },
+        new() { StartSeconds = 2.2, EndSeconds = 3.0, Text = "alcançou", Confidence = 1 },
+        new() { StartSeconds = 3.2, EndSeconds = 3.8, Text = "Cristo", Confidence = 1 },
+        new() { StartSeconds = 3.9, EndSeconds = 4.4, Text = "me", Confidence = 1 },
+        new() { StartSeconds = 4.5, EndSeconds = 5.5, Text = "salvou", Confidence = 1 }
+    };
+    AlignmentEngineCapability Engine(string id) => new(
+        id, "1.0.0", id + "-pt", "rev-1", "MIT", "Apache-2.0",
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "pt-BR" },
+        true, true, true, true, true, true);
+    AlignmentMetricProvenance Provenance() => new(
+        "trusted-test-evaluator", "1.0.0", modelHash, modelHash, modelHash,
+        "test-harness", "1.0.0", "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd");
+    AlignmentCandidateMetric Metric(AlignmentEvidenceDimension dimension, double value, string unit) =>
+        new(dimension, value, unit, calibration) { Provenance = Provenance() };
+    AlignmentCandidate Candidate(string id) => new(
+        id, id, "1.0.0", id + "-pt", "rev-1",
+        audioHash, lyricsHash, modelHash, "pt-BR",
+        AlignmentCandidateStatus.Succeeded, true, true, 10,
+        words.Select(word => new WordCue
+        {
+            StartSeconds = word.StartSeconds, EndSeconds = word.EndSeconds,
+            Text = word.Text, Confidence = word.Confidence
+        }).ToArray(),
+        new[]
+        {
+            Metric(AlignmentEvidenceDimension.Acoustic, 0.95, "normalized"),
+            Metric(AlignmentEvidenceDimension.Structural, 1.0, "ratio"),
+            Metric(AlignmentEvidenceDimension.Temporal, 0.98, "normalized")
+        });
+    AlignmentEvidenceBundle Bundle() => new(
+        1, "recording-ptbr-01", audioHash, lyricsHash, "pt-BR", 10,
+        AlignmentEvidenceValidator.CountWords(lyrics), lyrics,
+        new[] { Engine("engine-a"), Engine("engine-b") },
+        new[] { Candidate("engine-a"), Candidate("engine-b") },
+        calibration, true, now)
+    {
+        CalibrationAttestation = new AlignmentCalibrationAttestation(calibration,
+            "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            modelHash, "trusted-test-evaluator", "1.0.0")
+    };
+
+    var valid = Bundle();
+    var validResult = AlignmentEvidenceValidator.Validate(valid);
+    Assert(validResult.IsValid, "N6 aceita pacote de evidências estruturalmente íntegro");
+
+    var badAudio = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a") with { AudioSha256 = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" }, Candidate("engine-b") }
+    };
+    Assert(!AlignmentEvidenceValidator.Validate(badAudio).IsValid &&
+           AlignmentEvidenceValidator.Validate(badAudio).Errors.Contains("candidate_audio_identity_mismatch"),
+        "N6 rejeita candidato alinhado em áudio diferente");
+
+    var badLyrics = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a") with { LyricsSha256 = audioHash }, Candidate("engine-b") }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(badLyrics).Errors.Contains("candidate_lyrics_identity_mismatch"),
+        "N6 rejeita candidato alinhado em revisão de letra diferente");
+
+    var badModelLicense = Bundle() with
+    {
+        AvailableEngines = new[] { Engine("engine-a") with { ModelLicenseSpdx = "unknown" }, Engine("engine-b") }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(badModelLicense).Errors.Contains("engine_license_unknown"),
+        "N6 rejeita engine ou modelo com licença desconhecida");
+
+    var badModelRevision = Bundle() with
+    {
+        AvailableEngines = new[] { Engine("engine-a") with { ModelRevision = "" }, Engine("engine-b") }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(badModelRevision).Errors.Contains("engine_identity_incomplete"),
+        "N6 exige revisão fixada do modelo");
+
+    var badDuration = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a") with { AudioDurationSeconds = double.NaN }, Candidate("engine-b") }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(badDuration).Errors.Contains("candidate_duration_mismatch"),
+        "N6 rejeita duração não finita");
+
+    var badTimeline = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a") with
+            {
+                Words = new[] { new WordCue { StartSeconds = 5, EndSeconds = 4, Text = "inválido" } }
+            }, Candidate("engine-b") }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(badTimeline).Errors.Contains("candidate_timeline_invalid"),
+        "N6 rejeita timeline fora de ordem ou intervalo inválido");
+
+    var badMetric = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a") with
+            {
+                Metrics = new[] { Metric(AlignmentEvidenceDimension.Acoustic, double.NaN, "ratio") }
+            }, Candidate("engine-b") }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(badMetric).Errors.Contains("candidate_metric_invalid"),
+        "N6 rejeita métrica NaN");
+
+    var blockedNoHoldout = Bundle() with { HasPreRegisteredHoldoutEvidence = false };
+    var noHoldoutDecision = AutonomousAlignmentPromotionPolicy.Evaluate(blockedNoHoldout, "engine-a", calibration);
+    Assert(noHoldoutDecision.Status == AlignmentPromotionStatus.Blocked &&
+           noHoldoutDecision.FailedGates.Contains("holdout_evidence_missing") &&
+           !noHoldoutDecision.CanApplyAutomatically,
+        "N6 não promove sem benchmark holdout pré-registrado");
+
+    var blockedWrongCalibration = Bundle();
+    var wrongCalibrationDecision = AutonomousAlignmentPromotionPolicy.Evaluate(
+        blockedWrongCalibration, "engine-a", "other-calibration");
+    Assert(wrongCalibrationDecision.Status == AlignmentPromotionStatus.Blocked &&
+           wrongCalibrationDecision.FailedGates.Contains("calibration_id_mismatch"),
+        "N6 não usa calibração de benchmark diferente");
+
+    var blockedOneEngine = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a"), Candidate("engine-b") with { IsIndependentEvidenceSource = false } }
+    };
+    var oneEngineDecision = AutonomousAlignmentPromotionPolicy.Evaluate(blockedOneEngine, "engine-a", calibration);
+    Assert(oneEngineDecision.FailedGates.Contains("independent_engine_count_insufficient"),
+        "N6 exige evidências independentes de mais de uma engine");
+
+    var incompleteCandidate = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a") with
+            {
+                Metrics = new[] { new AlignmentCandidateMetric(AlignmentEvidenceDimension.Lexical, 0.99, "ratio", calibration) { Provenance = Provenance() } }
+            }, Candidate("engine-b") }
+    };
+    var incompleteDecision = AutonomousAlignmentPromotionPolicy.Evaluate(incompleteCandidate, "engine-a", calibration);
+    Assert(incompleteDecision.Status == AlignmentPromotionStatus.Blocked &&
+           incompleteDecision.FailedGates.Contains("calibrated_acoustic_evidence_missing") &&
+           incompleteDecision.FailedGates.Contains("structural_validation_missing") &&
+           incompleteDecision.FailedGates.Contains("calibrated_temporal_evidence_missing"),
+        "N6 não confunde score lexical com confiança acústica/temporal calibrada");
+
+    var succeededWithRetryBlocked = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a"), Candidate("engine-b") with { Status = AlignmentCandidateStatus.TimedOut } }
+    };
+    var timeoutValidation = AlignmentEvidenceValidator.Validate(succeededWithRetryBlocked);
+    Assert(timeoutValidation.IsValid,
+        "N6 preserva timeout como estado diagnóstico sem contaminar identidade da evidência");
+
+    var untrustedDecision = AutonomousAlignmentPromotionPolicy.Evaluate(valid, "engine-a", calibration);
+    Assert(untrustedDecision.Status == AlignmentPromotionStatus.Blocked &&
+           untrustedDecision.FailedGates.Contains("calibration_attestation_untrusted") &&
+           !untrustedDecision.CanApplyAutomatically,
+        "N6 bloqueia promoção sem provedor confiável configurado");
+
+    var trustedDecision = AutonomousAlignmentPromotionPolicy.Evaluate(valid, "engine-a", calibration,
+        trustProvider: new TestAlignmentEvidenceTrustProvider());
+    Assert(trustedDecision.Status == AlignmentPromotionStatus.Approved &&
+           trustedDecision.EvidenceCandidateIds.Count == 2,
+        "N6 permite testar a política com provider falso; isso não comprova sincronismo real");
+}
+
+
+
+static void TestAsrTranscriptComparisonService()
+{
+    var exact = AsrTranscriptComparisonService.Compare(
+        "[Verso 1]\nGraça me alcançou\n[Refrão]\nSanto Santo é\nSanto Santo é",
+        "Graça me alcançou\nSanto Santo é\nSanto Santo é");
+    Assert(exact.IsComparable && exact.ExactMatch && exact.WordErrorRate == 0 &&
+           exact.CharacterErrorRate == 0 && exact.ReferenceWordCount == 9,
+        "N8.4a compara texto PT-BR, ignora cabeçalhos e preserva ocorrências repetidas do refrão");
+    Assert(exact.NeedsHumanReview && !exact.CanGenerateWordCues,
+        "N8.4a nunca transforma concordância lexical em aprovação acústica ou WordCue");
+
+    var accent = AsrTranscriptComparisonService.Compare("Graça me alcançou", "Graca me alcancou");
+    Assert(accent.IsComparable && accent.ExactMatch,
+        "N8.4a normaliza acentos sem alterar o texto original armazenado");
+
+    var substitution = AsrTranscriptComparisonService.Compare(
+        "Graça me alcançou Santo Santo é", "Graça me encontrou Santo Santo é");
+    Assert(substitution.IsComparable && substitution.SubstitutionCount > 0 &&
+           substitution.WordErrorRate > 0 && substitution.CharacterErrorRate > 0,
+        "N8.4a mede substituições lexicais com WER/CER não-zero");
+
+    var insertion = AsrTranscriptComparisonService.Compare(
+        "Graça me alcançou Santo Santo é", "Graça me alcançou extra Santo Santo é");
+    Assert(insertion.IsComparable && insertion.InsertionCount > 0 && insertion.WordErrorRate > 0,
+        "N8.4a identifica palavras extras na transcrição ASR");
+
+    var omission = AsrTranscriptComparisonService.Compare(
+        "Graça me alcançou Santo Santo é", "Graça me alcançou Santo");
+    Assert(omission.IsComparable && omission.DeletionCount > 0 && omission.WordErrorRate > 0,
+        "N8.4a identifica palavras omitidas pela transcrição ASR");
+
+    var empty = AsrTranscriptComparisonService.Compare("Graça me alcançou", "");
+    Assert(empty.IsComparable && empty.DeletionCount == 3 && empty.WordErrorRate == 1 &&
+           empty.LexicalCoverage == 0 && empty.LexicalPrecision is null &&
+           empty.NeedsHumanReview && !empty.CanGenerateWordCues,
+        "N8.4a trata transcrição vazia como omissão total, não como sucesso");
+
+    var oversized = AsrTranscriptComparisonService.Compare(
+        string.Join(" ", Enumerable.Repeat("palavra", 2000)),
+        string.Join(" ", Enumerable.Repeat("palavra", 2000)));
+    Assert(!oversized.IsComparable && oversized.Issues.Contains("word_comparison_limit_exceeded"),
+        "N8.4a bloqueia comparações acima do limite de memória/CPU configurado");
+}
+
+static async Task TestQwen3AsrWorkerClientExecution(string root)
+{
+    var appHost = Environment.ProcessPath ?? throw new InvalidOperationException("Current process path unavailable.");
+    var audioPath = Path.Combine(root, "qwen-client-audio.wav");
+    var workerPath = Path.Combine(root, "qwen-client-worker.py");
+    var manifestPath = Path.Combine(root, "qwen-client-manifest.json");
+    await File.WriteAllBytesAsync(audioPath, MakeWav());
+    await File.WriteAllTextAsync(workerPath, "# controlled test worker placeholder");
+    await File.WriteAllTextAsync(manifestPath, "{}");
+    using var sha = System.Security.Cryptography.SHA256.Create();
+    var audioHash = Convert.ToHexString(sha.ComputeHash(await File.ReadAllBytesAsync(audioPath))).ToLowerInvariant();
+    var validManifestHash = new string('c', 64);
+    var malformed = false;
+    var malformedRequest = new EngineExecutionRequest("qwen3-asr", Qwen3AsrWorkerClient.PackageVersion,
+        appHost,
+        Path.GetFileNameWithoutExtension(appHost).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+            ? new[] { Environment.GetCommandLineArgs()[0], "--offline-test-qwen-worker-malformed" }
+            : new[] { "--offline-test-qwen-worker-malformed" },
+        root, new Dictionary<string, string>(), TimeSpan.FromSeconds(5), 128_000);
+    var malformedExecution = await EngineExecutorContract.ExecuteAsync(malformedRequest);
+    try { Qwen3AsrWorkerClient.ParseOutput(malformedExecution.StandardOutput, audioHash); }
+    catch (InvalidDataException) { malformed = true; }
+    Assert(malformedExecution.Succeeded && malformed,
+        "N8.5 client rejects syntactically malformed JSON from a completed worker");
+
+    var failedRequest = malformedRequest with
+    {
+        Arguments = Path.GetFileNameWithoutExtension(appHost).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+            ? new[] { Environment.GetCommandLineArgs()[0], "--offline-test-qwen-worker-failed" }
+            : new[] { "--offline-test-qwen-worker-failed" }
+    };
+    var failed = await EngineExecutorContract.ExecuteAsync(failedRequest);
+    Assert(!failed.Succeeded && failed.ExitCode == 2,
+        "N8.5 executor preserves explicit worker failure exit code");
+
+    var sleepingRequest = malformedRequest with
+    {
+        Arguments = Path.GetFileNameWithoutExtension(appHost).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+            ? new[] { Environment.GetCommandLineArgs()[0], "--offline-test-qwen-worker-sleep" }
+            : new[] { "--offline-test-qwen-worker-sleep" },
+        Timeout = TimeSpan.FromMilliseconds(250)
+    };
+    var timedOut = await EngineExecutorContract.ExecuteAsync(sleepingRequest);
+    Assert(timedOut.TimedOut && !timedOut.Succeeded,
+        "N8.5 worker timeout terminates process and reports timed-out state");
+
+    using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(250));
+    var cancelled = await EngineExecutorContract.ExecuteAsync(
+        sleepingRequest with { Timeout = TimeSpan.FromSeconds(10) }, cancellation.Token);
+    Assert(cancelled.Cancelled && !cancelled.Succeeded,
+        "N8.5 worker cancellation terminates process tree and reports cancelled state");
+
+    var digestRejected = false;
+    try
+    {
+        await Qwen3AsrWorkerClient.RunAsync(appHost, workerPath, manifestPath, "not-a-hash",
+            audioPath, root, TimeSpan.FromSeconds(1), CancellationToken.None);
+    }
+    catch (ArgumentException) { digestRejected = true; }
+    Assert(digestRejected,
+        "N8.5 Qwen client rejects a malformed trusted-manifest digest before process launch");
+
+    var missingWorkerRejected = false;
+    try
+    {
+        await Qwen3AsrWorkerClient.RunAsync(appHost, Path.Combine(root, "missing-worker.py"),
+            manifestPath, validManifestHash, audioPath, root, TimeSpan.FromSeconds(1), CancellationToken.None);
+    }
+    catch (FileNotFoundException) { missingWorkerRejected = true; }
+    Assert(missingWorkerRejected,
+        "N8.5 Qwen client rejects a missing worker executable before process launch");
+}
+
+static void TestQwen3AsrWorkerClientContract()
+{
+    var audioHash = new string('a', 64);
+    var valid = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        schema_version = 1, status = "succeeded", engine_id = "qwen3-asr",
+        package_version = Qwen3AsrWorkerClient.PackageVersion,
+        model_repo = Qwen3AsrWorkerClient.ModelRepo,
+        model_revision = Qwen3AsrWorkerClient.ModelRevision,
+        audio_sha256 = audioHash, language = "Portuguese", text = "letra de teste",
+        elapsed_ms = 125.5, shadow_only = true
+    });
+    var parsed = Qwen3AsrWorkerClient.ParseOutput(valid, audioHash);
+    Assert(parsed.ShadowOnly && parsed.Text == "letra de teste" &&
+           parsed.EngineId == "qwen3-asr" && parsed.ModelRevision == Qwen3AsrWorkerClient.ModelRevision,
+        "N8.3 aceita apenas identidade Qwen pinada e mantém transcrição shadow-only");
+    var rejectedHash = false;
+    try { Qwen3AsrWorkerClient.ParseOutput(valid, new string('b', 64)); }
+    catch (InvalidDataException) { rejectedHash = true; }
+    Assert(rejectedHash, "N8.3 rejeita saída vinculada a áudio diferente");
+    var wrongRevision = valid.Replace(Qwen3AsrWorkerClient.ModelRevision, "main", StringComparison.Ordinal);
+    var rejectedRevision = false;
+    try { Qwen3AsrWorkerClient.ParseOutput(wrongRevision, audioHash); }
+    catch (InvalidDataException) { rejectedRevision = true; }
+    Assert(rejectedRevision, "N8.3 rejeita revisão de modelo não pinada");
+}
+
+static async Task TestAlignmentRecoveryWindowExecutor()
+{
+    var retry = new AlignmentRetryPlan("candidate-1", "lexical_gap", "engine-test",
+        1.0, 4.0, 1, 2);
+    var window = new AlignmentRecoveryWindow(0, 1.0, 4.0, 0, 2,
+        new[] { 0 }, new[] { "lexical_gap" }, retry);
+    var plan = new AlignmentRecoveryWindowPlan(true, true, new[] { window }, Array.Empty<string>());
+    var calls = 0;
+    var executor = new AlignmentRecoveryWindowExecutor();
+    var report = await executor.ExecuteAsync(plan, (w, attempt, token) =>
+    {
+        calls++;
+        return Task.FromResult(new AlignmentEngineRunResult("engine-test", "rev-1",
+            calls == 1 ? AlignmentEngineRunStatus.TimedOut : AlignmentEngineRunStatus.Succeeded,
+            null, calls == 1 ? "engine_timeout" : "candidate_collected", TimeSpan.FromMilliseconds(5)));
+    }, TimeSpan.FromSeconds(20), maximumRetries: 1);
+    Assert(report.ShadowOnly && report.Windows.Count == 1 &&
+           report.Windows[0].ShadowOnly && calls == 2 &&
+           report.Windows[0].FinalResult.Status == AlignmentEngineRunStatus.Succeeded,
+        "N9.1 executa janelas em sequência com retry transitório e sem promover cues");
+    var invalid = await executor.ExecuteAsync(
+        new AlignmentRecoveryWindowPlan(false, true, new[] { window }, new[] { "not_comparable" }),
+        (w, attempt, token) => throw new InvalidOperationException("must_not_run"),
+        TimeSpan.FromSeconds(1));
+    Assert(invalid.Windows.Count == 0 && invalid.ShadowOnly,
+        "N9.1 não executa plano não comparável");
+}
+
+
+static async Task TestAlignmentRecoveryShadowCoordinator(string root)
+{
+    var audioPath = Path.Combine(root, "recovery-shadow-fixture.wav");
+    var audio = MakeWav();
+    await File.WriteAllBytesAsync(audioPath, audio);
+    var lyrics = "Graça e paz";
+    var original = new[]
+    {
+        new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" },
+        new WordCue { StartSeconds = 0.30, EndSeconds = 0.48, Text = "e" },
+        new WordCue { StartSeconds = 0.60, EndSeconds = 0.85, Text = "paz" }
+    };
+    var candidateWords = new[]
+    {
+        new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" },
+        new WordCue { StartSeconds = 0.64, EndSeconds = 0.89, Text = "paz" }
+    };
+    var snapshot = original.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text)).ToArray();
+    var coordinator = new AlignmentRecoveryShadowCoordinator();
+    var calls = 0;
+    var report = await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+        "recording-shadow-1", audioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
+        "engine-shadow", "revision-shadow-1", original, candidateWords),
+        (window, attempt, audioSha, lyricsSha, token) =>
+        {
+            calls++;
+            Assert(window.RetryPlan.CandidateId == "candidate-shadow-1" &&
+                   window.RetryPlan.TargetEngineId == "engine-shadow" &&
+                   audioSha == Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(audio)).ToLowerInvariant() &&
+                   lyricsSha == Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(lyrics))).ToLowerInvariant(),
+                "N9.2 binds recovery window to exact candidate, engine, audio and lyric identities");
+            var candidate = new AlignmentCandidate("candidate-shadow-1", "engine-shadow", "1.0",
+                "model-shadow", "revision-shadow-1", audioSha, lyricsSha, audioSha, "pt-BR",
+                AlignmentCandidateStatus.Succeeded, true, true, 1.0,
+                new[] { new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" } },
+                Array.Empty<AlignmentCandidateMetric>());
+            return Task.FromResult(new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
+                AlignmentEngineRunStatus.Succeeded, candidate, "candidate_collected", TimeSpan.FromMilliseconds(3)));
+        }, TimeSpan.FromSeconds(5), maximumRetries: 0);
+    Assert(report.ShadowOnly && report.Plan.IsComparable && report.Plan.NeedsReview &&
+           report.Plan.Windows.Count > 0 && report.Execution.ShadowOnly && calls > 0 &&
+           report.Execution.Windows.All(item => item.FinalResult.Status == AlignmentEngineRunStatus.Succeeded),
+        "N9.2 integrates diagnostics, planner and bounded executor in shadow-only mode");
+    Assert(original.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text)).SequenceEqual(snapshot),
+        "N9.2 never mutates production WordCue timeline");
+
+    var rejectedWrongEngine = false;
+    try
+    {
+        await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+            "recording-shadow-1", audioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
+            "engine-shadow", "revision-shadow-1", original, candidateWords),
+            (window, attempt, audioSha, lyricsSha, token) => Task.FromResult(
+                new AlignmentEngineRunResult("other-engine", "revision-shadow-1",
+                    AlignmentEngineRunStatus.Succeeded, null, "unexpected", TimeSpan.Zero)),
+            TimeSpan.FromSeconds(2), maximumRetries: 0);
+    }
+    catch (InvalidDataException) { rejectedWrongEngine = true; }
+    Assert(rejectedWrongEngine, "N9.2 rejects a recovery result attributed to another engine");
+}
+
+sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        => Task.FromResult(respond(request));
+}
+
+
+sealed class TestAlignmentEvidenceTrustProvider : IAlignmentEvidenceTrustProvider
+{
+    public bool IsTrusted(AlignmentCalibrationAttestation attestation) =>
+        attestation.EvaluatorId == "trusted-test-evaluator" &&
+        attestation.CalibrationId == "ptbr-singing-cal-v1";
+}
+
+sealed class TestAlignmentEngineAdapter(
+    string engineId,
+    Func<AlignmentEngineRequest, CancellationToken, Task<AlignmentCandidate>> align,
+    string modelLicense = "Apache-2.0") : IAutonomousAlignmentEngineAdapter
+{
+    public AlignmentEngineCapability Capability { get; } = new(
+        engineId, "1.0", engineId + "-model", "rev-1", "MIT", modelLicense,
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "pt-BR" },
+        true, true, true, true, true, true);
+    public string CodeSha256 => new string('a', 64);
+    public string ModelSha256 => new string('b', 64);
+    public Task<AlignmentCandidate> AlignAsync(AlignmentEngineRequest request, CancellationToken cancellationToken)
+        => align(request, cancellationToken);
+}
+
+sealed class TestAlignmentEngineTrustProvider : IAlignmentEngineTrustProvider
+{
+    public bool IsTrusted(AlignmentEngineCapability capability, string codeSha256, string modelSha256) =>
+        capability.EngineId.StartsWith("engine-", StringComparison.Ordinal) &&
+        codeSha256 == new string('a', 64) && modelSha256 == new string('b', 64);
+}
