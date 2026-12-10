@@ -78,8 +78,15 @@ public static class ChromaSubsequenceAligner
             .ThenByDescending(x => x.Coverage)
             .ThenBy(x => x.PlaybackStartIndex)
             .ThenBy(x => x.TranspositionSemitones).ToArray();
-        var distinctStart = ranked.Where(x => x.PlaybackStartIndex != ranked[0].PlaybackStartIndex ||
-                                              x.TranspositionSemitones != ranked[0].TranspositionSemitones).ToArray();
+        // Pitch-rotation variants of the same playback occurrence are one location,
+        // not competing candidates. Margin must compare distinct temporal starts.
+        var distinctStart = ranked
+            .Where(x => x.PlaybackStartIndex != ranked[0].PlaybackStartIndex)
+            .GroupBy(x => x.PlaybackStartIndex)
+            .Select(group => group.OrderByDescending(x => x.Similarity).First())
+            .OrderByDescending(x => x.Similarity)
+            .ThenBy(x => x.PlaybackStartIndex)
+            .ToArray();
         var runnerUp = distinctStart.FirstOrDefault()?.Similarity ?? 0d;
         var margin = Math.Max(0d, ranked[0].Similarity - runnerUp);
         if (ranked[0].Similarity < minimumSimilarity)
