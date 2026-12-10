@@ -8724,3 +8724,17 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Próxima ação: verificar o workflow associado ao SHA `c6ef418` ou, se o trigger não ocorrer, conferir o motivo antes de iniciar novo run. Depois, revisar o `Test cue timeline`; se ainda falhar, corrigir somente o erro demonstrado. Não abrir lote 14K.3p/14K.4 sem passar o gate.
 - Lotes seguintes permanecem: 14K.3A-3o.4e candidate-only lock/snapshot/runtime identity/attestation; revisão humana de LICENSE/NOTICE; 14K.3p adapter local apenas após licenças/modelo/FFmpeg/provenance; 14K.4 com gravações autorizadas vocal+instrumental e ground truth humano independente.
 - Métricas acústicas **NÃO MEDIDAS**; score oficial **92/100**. CI estrutural e fixtures não provam sincronização musical real.
+
+
+## 10/12/2026 — pré-registro da correção CI #3464 e separação de escopo
+
+- Pedido do usuário: contextualizar a dificuldade relativa entre IA geral, motor de sincronização musical e fluxos Próxima Música/Pedidos; avançar lotes diretamente no GitHub sem arriscar a aba IA geral.
+- Entrada observada: Windows build #3464, run 48466378082, branch `feature/ai-sync-batch-13c-current-session-guard`, SHA `6d5a876eae24f88dc6a9fd3b827c3f9874d2369b`, conclusão FAILURE.
+- Diagnóstico pelo log do job `build`: `cloud-worker-tests` SUCCESS; build/publish .NET SUCCESS; verificação do chat local Qwen3 offline SUCCESS; `Test cue timeline` falhou ao compilar `tests/Lyravoxen.TimelineTests/Program.cs(805,53)` com CS1514 `{ expected`. Empacotamento e uploads foram corretamente skipped após falha do teste.
+- O trecho 805 do HEAD atual, ainda que sintaticamente pareça correto em contexto, é `var android = string.Join(Environment.NewLine, new[]`; investigar estado completo do arquivo e commits entre o SHA do run e HEAD para identificar divergência/fixture quebrada. Não supor falha em engine/instalador.
+- Nenhuma alteração foi feita em runtime, engines, instaladores, aba IA geral, Próxima Música, Pedidos ou seus fluxos de produção.
+- Prioridade operacional: corrigir exclusivamente a região do fixture da suíte de TimelineTests; ampliar/regredir os testes existentes para WhatsApp/Pedidos/Próxima Música sem modificar serviços de produção. Validar build e artefatos depois do teste passar.
+- Proteções absolutas: preservar Qwen3 Chat, runtime e dependências atuais; não editar WhisperX, Qwen3-ASR, separação vocal, worker, player, scheduler, cues definitivos, projeção/Holyrics, sync manual/fallback, UI/layout, Android/APK/DeX, Principal/Equipe ou `main`; branch de trabalho exclusiva acima.
+- Próximos lotes pré-planejados, após correção e CI verde: (1) ampliar testes de fixture/pedidos WhatsApp com casos Android/iOS/Web/formulário sem tocar código operacional; (2) adicionar regressões de preservação/ordenação de pedidos e metadados; (3) retomar 14K.3A-3o.1 em runner Windows descartável para inventariar dependências WhisperX sem alterar instalação; (4) 14K.3A-3o.2 licenças e hashes; (5) 14K.3A-3o.3 lock com hashes somente após evidências completas. 14K.3A-3p permanece bloqueado pelos gates de lock, licença e attestation; 14K.4 aguarda par WAV autorizado + ground truth independente.
+- Métricas acústicas seguem NÃO MEDIDAS; score oficial 92/100 inalterado. CI/fixtures/build não demonstram sincronismo acústico real.
+- O usuário manifestou preocupação com alterações na aba IA geral; não há autorização para mudanças nessa aba além da manutenção documental de fronteiras de escopo.
