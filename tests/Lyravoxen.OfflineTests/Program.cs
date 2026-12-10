@@ -2064,6 +2064,7 @@ await TestQwen3AsrWorkerClientExecution(root);
 TestAsrTranscriptComparisonService();
 await TestAlignmentRecoveryWindowExecutor();
 await TestAlignmentRecoveryShadowCoordinator(root);
+PlaybackReferenceMapperTests.Run((condition, message) => Assert(condition, message));
 TestAutonomousAlignmentEvidenceContracts();
 var media = Path.Combine(root, "Media");
 try
