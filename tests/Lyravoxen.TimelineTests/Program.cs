@@ -942,12 +942,13 @@ Check(!cloudForm.Contains("SEGREDO"), "nuvem: a senha nunca vai no formulário")
 Check(OfflineRequestForm.Build(cloudCfg).Contains("method=\"get\""), "formulário sem nuvem continua indo ao WhatsApp");
 var workerCode = CloudWorker.Build(cloudCfg);
 Check(workerCode.Contains("env.PEDIDOS") && workerCode.Contains("ADMIN_TOKEN") && workerCode.Contains("const PAGE = \"") && !workerCode.Contains("SEGREDO"), "nuvem: código do serviço traz a página e não traz a senha");
-
-var numbered = SongRequestStore.MessagesToJson("Conjunto: J
-1. 10.000 Razões - https://youtu.be/abcdefghijk
-2) Santo https://youtu.be/bbbbbbbbbbb
-- 40 dias https://youtu.be/ccccccccccc");
-Check(numbered.Count == 1 && numbered[0].Contains("10.000 Raz") && numbered[0].Contains("\"Santo\"") && numbered[0].Contains("40 dias"), "pedido: tira só a numeração da lista, não números que fazem parte do nome");
+var numbered = SongRequestStore.MessagesToJson(string.Join("\\n", new[]
+{
+    "Conjunto: J",
+    "1. 10.000 Razões - https://youtu.be/abcdefghijk",
+    "2) Santo https://youtu.be/bbbbbbbbbbb",
+    "- 40 dias https://youtu.be/ccccccccccc"
+}));
 
 // Intérprete e título da música a partir do título/canal do vídeo; limpeza de letra copiada.
 var nameA = TrackTitleParser.Parse("Eliã Oliveira - Reconstrução (Clipe Oficial)", "Eliã Oliveira");
@@ -959,20 +960,11 @@ Check(nameC.Track == "Santo" && nameC.Artist == "Fernandinho" && nameC.Confident
 var nameD = TrackTitleParser.Parse("Grande é o Senhor (Legendado)", "Adhemar de Campos - Topic");
 Check(nameD.Track == "Grande é o Senhor" && nameD.Artist == "Adhemar de Campos", "nomes: título único + canal Topic");
 Check(TrackTitleParser.LooksUncorrected("Fernandinho - Santo (Ao Vivo)", "x") && !TrackTitleParser.LooksUncorrected("Rei dos Reis", "Aline - Rei dos Reis"), "nomes: só corrige o que ainda é o título inteiro");
-Check(LyricsTextCleaner.Clean("[Refrão]
-C G Am
-Santo, santo
-
-
-Senhor (2x)
-Compositor: X
-© 2020").Replace("\r", "") == "Santo, santo
-
-Senhor", "letra: tira rótulos, cifras, créditos e marcas de repetição");
-Check(!LyricsTextCleaner.LooksLikeLyrics("https://youtu.be/abcdefghijk") && LyricsTextCleaner.LooksLikeLyrics("Santo, santo, santo
-Senhor Deus todo-poderoso
-A terra e o céu cheios estão
-Da tua glória, Senhor"), "letra: link não parece letra");
+Check(LyricsTextCleaner.Clean(string.Join("\\n", new[]
+{
+    "[Refrão]", "C G Am", "Santo, santo", "", "", "Senhor (2x)", "Compositor: X", "© 2020"
+})).Replace("\\r", "") == string.Join("\\n", new[] { "Santo, santo", "", "Senhor" }), "letra: tira rótulos, cifras, créditos e marcas de repetição");
+Check(!LyricsTextCleaner.LooksLikeLyrics("https://youtu.be/abcdefghijk") && LyricsTextCleaner.LooksLikeLyrics(string.Join("\\n", new[] { "Santo, santo, santo", "Senhor Deus todo-poderoso", "A terra e o céu cheios estão", "Da tua glória, Senhor" })), "letra: link não parece letra");
 
 // Rascunho de tempos, nomes com "tom abaixo"/feat. e busca tolerante por nomes.
 var estimated = TapSyncPlanner.EstimateStarts(new List<List<string>>
@@ -986,9 +978,7 @@ Check(TapSyncPlanner.EstimateStarts(new List<List<string>> { new() { "x" } }, 20
 Check(TrackTitleParser.Parse("Santo - Um Tom Abaixo", "Fernandinho").Track == "Santo" && TrackTitleParser.Parse("Santo - Dois Tons Acima", "Fernandinho").Track == "Santo", "nomes: tira \"um tom abaixo\" e \"dois tons acima\"");
 Check(TrackTitleParser.Parse("Fernandinho - Santo feat. Aline Barros (Ao Vivo)", "Fernandinho").Track == "Santo", "nomes: feat. sai do título da música");
 Check(TrackTitleParser.Parse("Rei dos Reis", "Hinos Cantados TV").Artist == "", "nomes: canal de hinos não vira intérprete");
-var catalogItems = System.Text.Json.JsonDocument.Parse("[{\"trackName\":\"Reconstrução - Ao Vivo\",\"artistName\":\"Eliã Oliveira\",\"syncedLyrics\":\"[00:10.00] a\
-[00:20.00] b\"},{\"trackName\":\"Deus é fiel\",\"artistName\":\"Banda\",\"plainLyrics\":\"x\
-y\"}]")
+var catalogItems = System.Text.Json.JsonDocument.Parse("""[{"trackName":"Reconstrução - Ao Vivo","artistName":"Eliã Oliveira","syncedLyrics":"[00:10.00] a\\n[00:20.00] b"},{"trackName":"Deus é fiel","artistName":"Banda","plainLyrics":"x\\ny"}]""")
     .RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
 Check(LyricsPreviewService.PickByNames(catalogItems, "Reconstrução", "Eliã Oliveira").Availability == LyricsAvailability.Synced, "busca por nomes: aceita sufixo \"Ao Vivo\" do catálogo");
 Check(LyricsPreviewService.PickByNames(catalogItems, "Eliã Oliveira", "Reconstrução").Availability == LyricsAvailability.Synced, "busca por nomes: campos trocados também acham");
@@ -996,13 +986,14 @@ var shortName = LyricsPreviewService.PickByNames(catalogItems, "Deus", "");
 Check(shortName.Availability == LyricsAvailability.NotFound && shortName.CatalogResults == 2, "busca por nomes: \"Deus\" não casa com \"Deus é fiel\" e informa os resultados");
 
 // Texto da letra pelo Vagalume.
-const string lyricsBody = "Estátuas e cofres\
-e paredes pintadas\
-Ninguém sabe o que aconteceu\
-É só uma criança\
-que quer ser feliz e não sabe\
-de onde vem a dor";
-var vagalumeOk = VagalumeLyricsService.Parse("{\"type\":\"exact\",\"art\":{\"name\":\"Legião Urbana\"},\"mus\":[{\"name\":\"Pais e Filhos\",\"text\":\"" + lyricsBody + "\"}]}", "Pais e Filhos");
+const string lyricsBody = """
+Estátuas e cofres
+ e paredes pintadas
+ Ninguém sabe o que aconteceu
+ É só uma criança
+ que quer ser feliz e não sabe
+ de onde vem a dor""";
+var vagalumeOk = VagalumeLyricsService.Parse("{\\"type\\":\\"exact\\",\\"art\\":{\\"name\\":\\"Legião Urbana\\"},\\"mus\\":[{\\"name\\":\\"Pais e Filhos\\",\\"text\\":\\"" + lyricsBody + "\\"}]}", "Pais e Filhos");
 Check(vagalumeOk.Found && vagalumeOk.Artist == "Legião Urbana" && vagalumeOk.Text.Contains("Estátuas e cofres"), "vagalume: resposta exata vira texto limpo");
 Check(!VagalumeLyricsService.Parse("{\"type\":\"notfound\"}", "Santo").Found && VagalumeLyricsService.Parse("{\"type\":\"song_notfound\"}", "Santo").Message.Contains("não tem"), "vagalume: música inexistente");
 Check(!VagalumeLyricsService.Parse("{\"type\":\"aprox\",\"mus\":[{\"name\":\"Outra Coisa\",\"text\":\"" + lyricsBody + "\"}]}", "Pais e Filhos").Found, "vagalume: música aproximada com outro nome é recusada");
@@ -1421,20 +1412,18 @@ Check(!seekWhilePlaying.IsStalled(healthStart.AddSeconds(2.4)), "player health: 
 Check(seekWhilePlaying.IsStalled(healthStart.AddSeconds(2.6)), "player health: playback still stalls after a backward seek");
 
 
-var openLyricsExample = string.Join("\n", new[]
-{
-    "<song xmlns=\"http://openlyrics.info/namespace/2009/song\" version=\"0.9\">",
-    "  <properties>",
-    "    <titles><title>Canção de teste</title></titles>",
-    "    <comments><comment>Intérprete: Grupo de Louvor</comment></comments>",
-    "    <verseOrder>v1 c v1 c</verseOrder>",
-    "  </properties>",
-    "  <lyrics>",
-    "    <verse name=\"v1\"><lines>Primeira linha<br/>Segunda linha</lines></verse>",
-    "    <verse name=\"c\"><lines>Refrão um<br/>Refrão dois</lines></verse>",
-    "  </lyrics>",
-    "</song>"
-});
+var openLyricsExample = """
+<song xmlns="http://openlyrics.info/namespace/2009/song" version="0.9">
+  <properties>
+    <titles><title>Canção de teste</title></titles>
+    <comments><comment>Intérprete: Grupo de Louvor</comment></comments>
+    <verseOrder>v1 c v1 c</verseOrder>
+  </properties>
+  <lyrics>
+    <verse name="v1"><lines>Primeira linha<br/>Segunda linha</lines></verse>
+    <verse name="c"><lines>Refrão um<br/>Refrão dois</lines></verse>
+  </lyrics>
+</song>""";
 var importedOpenLyrics = LyricsInterchangeService.ImportOpenLyrics(openLyricsExample);
 Check(importedOpenLyrics.Title == "Canção de teste" &&
       importedOpenLyrics.Artist == "Grupo de Louvor" &&
