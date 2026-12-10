@@ -49,7 +49,7 @@ class ModelFfmpegCandidateTests(unittest.TestCase):
 
     def test_missing_immutable_revision_is_not_invented(self):
         with tempfile.TemporaryDirectory() as temp:
-            _, model, _, _ = self._fixture(Path(temp), with_revision=False)
+            _, model, _, _, _ = self._fixture(Path(temp), with_revision=False)
             revision, status = find_immutable_model_revision(model)
             self.assertIsNone(revision)
             self.assertEqual(status, "model_revision_missing_or_ambiguous")
