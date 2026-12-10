@@ -1777,3 +1777,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Ainda permanecem seis declarações UNKNOWN de licença; a auditoria de conteúdo ainda não foi concluída. Não aprovar licença por metadado apenas.
 - Próximos sublotes 3o.4c/4d: fixar modelo por revisão imutável + hash real, FFmpeg version/build/hash/notices, e coerência cruzada de manifesto/attestation/RuntimeId. Adapter 3p segue bloqueado.
 - Métricas acústicas continuam NÃO MEDIDAS; sem WAV autorizado e ground truth humano processado. Score oficial 92/100 preservado. Sem main/merge/Android/APK/DeX e sem alterações nos componentes estáveis protegidos.
+
+
+## 10/12/2026 — lote 14K.3A-3o.4c e estado das filas
+
+- 14K.3A-3o.4c criado: auditor candidate-only de modelo pt e FFmpeg. Coleta fingerprint do diretório, tenta identificar uma única revisão imutável do modelo no layout Hugging Face snapshots/<commit>, verifica o hash real do worker contra o manifesto e coleta versão + SHA-256 do binário FFmpeg. Rejeita manifesto online/não verificado, divergência de hash/model identity, worker sem hash e falha no probe do FFmpeg. Nunca promove para runner.
+- Arquivos adicionados: tools/whisperx-aligner/audit_model_ffmpeg_candidate.py e tests/tools/test_whisperx_model_ffmpeg_candidate.py. Testes cobrem revisão identificável, revisão ausente sem inventar, hash do modelo divergente e manifesto online. A validação do parser está pendente no CI; fixture de FFmpeg usa runner simulado, portanto não é teste de FFmpeg real.
+- Workflow WhisperX atualizado para executar testes do coletor de modelo/FFmpeg, snapshot runtime e auditor de licenças; os três scripts só geram evidência candidate-only. Último commit de código desta sequência: afb4a1ae5bca7658cd1c875565cb86597cd81b7e.
+- A concorrência de GitHub Actions substituiu execuções pendentes antigas: auditorias #13–#17 foram CANCELLED antes de executar o job, ao serem substituídas por pushes posteriores; não são falhas de teste. Auditoria #11 (48456111277) segue em execução no checkpoint anterior; auditoria #18 (48457067712) é a fila atual no SHA mais recente.
+- Windows #3433 (48456603342) segue em execução; Windows #3438 (48457067767) está pendente para o SHA mais recente. Builds #3423 e #3429 permanecem SUCCESS. Não declarar os novos lotes aprovados antes dos respectivos resultados.
+- 3o.4a e 3o.4b estão implementados candidate-only, aguardando CI. 3o.4c está implementado como coletor de evidências, aguardando CI e dados reais do modelo/FFmpeg. 3o.2 licença ainda aberto: seis distribuições UNKNOWN; 3p adapter segue bloqueado.
+- Métricas acústicas NÃO MEDIDAS; não há WAV autorizado + ground truth humano processado. Score 92/100 preservado. Branch exclusiva feature/ai-sync-batch-13c-current-session-guard; sem main/merge/Android/APK/DeX e sem alterações nas engines estáveis, player, scheduler, WordCue, sync manual/fallback, projeção/Holyrics ou layouts.

@@ -96,3 +96,10 @@ Testes adicionados ao TimelineTests. Build #3431 (run 48456296399) pendente no c
 O script tools/whisperx-runtime-snapshot-audit.py compara o conjunto e as versões de pacotes entre pip-freeze.txt, lock hash, distributions.json e wheelhouse-manifest.json. Rejeita conjuntos divergentes, versões divergentes, hash de wheel/lock divergente, metadados de interpreter diferentes de CPython x64 e torch/torchaudio/torchvision sem sufixo +cpu. Gera fingerprint SHA-256 determinístico e runtime-snapshot-candidate.json com candidate_only=true e eligible_for_runner=false.
 
 Os testes cobrem consistência/determinismo, pacote ausente no wheelhouse, divergência de hash e build sem CPU. O resultado é proveniência de candidato, não prova de licença, integridade assinada, segurança, accuracy ou autorização de execução. O workflow Windows foi ampliado para executar estes testes antes do auditor de licença e incluir o JSON compacto no artifact.
+
+
+## 14K.3A-3o.4c — evidência do modelo pt e FFmpeg (10/12/2026)
+
+O script tools/whisperx-aligner/audit_model_ffmpeg_candidate.py inspeciona manifesto offline verificado, hash/contagem/bytes do diretório do modelo, revisão imutável no cache Hugging Face (somente se exatamente uma pasta snapshots/<commit> for identificada), hash real do worker e versão/hash do binário FFmpeg. Não tenta baixar modelo, não modifica setup e não altera worker.
+
+Se a revisão do modelo não puder ser identificada, retorna revisão null + reason code; não infere o branch main como revisão. O relatório é candidate-only, elegibilidade do runner false e revisão externa de licença pendente. O teste do FFmpeg injeta um processo de versão simulado para validar parser/hash, não atesta o FFmpeg instalado no PC. O dado real só será coletado quando o manifesto e diretório local reais forem fornecidos/inspecionados em máquina autorizada.
