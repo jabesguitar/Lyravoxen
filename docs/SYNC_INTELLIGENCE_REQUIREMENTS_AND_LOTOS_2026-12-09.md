@@ -2054,3 +2054,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Arquivo de código planejado: `tests/Lyravoxen.TimelineTests/Program.cs`. Após o commit de pré-registro, alterar apenas essa linha, conferir diff, enviar um único commit e aguardar CI terminal no SHA exato antes de avançar.
 - Sem alterações em `main`, merge, Android/APK/DeX, layouts Principal/Equipe, player, scheduler, cues, timeline ativa ou projeção/Holyrics. IA geral online-only; não remover dependências compartilhadas do motor musical.
 - 14K.3A-3q continua aguardando gate Windows SUCCESS; 3r/3s/3t permanecem na fila. 14K.4 segue bloqueado sem gravações autorizadas e ground truth humano independente. Métricas acústicas reais NÃO MEDIDAS; score 92/100 não muda.
+
+
+## 10/12/2026 — comando operacional noturno atualizado
+
+- Ordem expressa do usuário: manter progresso do Lyravoxen sem depender de novos comandos dele durante a madrugada/manhã.
+- Automação existente atualizada com sucesso: **Lyravoxen — avanço noturno**, ID `6b1a2f25434c81919dc9b6ea595d6aca`, ativa em `America/Maceio`, oito execuções horárias programadas de 04:00 a 11:00 inclusive, iniciando em 11/12/2026 às 04:00.
+- Prompt persistente atualizado: cada rodada deve executar trabalho concreto, não apenas preflight; se CI bloquear mudanças no gate ativo, deve avançar auditorias e documentação independentes sem tocar nos arquivos/contratos em validação; seguir 14K.3A-3q, 3r, 3s, 3t e 14K.4 condicionado a corpus autorizado/ground truth; registrar cada marco e preparar a retomada sem depender de nova mensagem.
+- Limite técnico não removido: automações têm frequência máxima de uma execução por hora e não permanecem em execução entre rodadas. Portanto, há oito oportunidades automáticas na janela, não um processo contínuo nem garantia de que cada rodada concluirá build ou todos os lotes. Não prometer execução ininterrupta.
+- Gate de código vigente no momento deste registro: CI #3477 / run `48487725881`, SHA `eacc6f3b4574c9d1bb9d3c2623902d39f118b19f`, ainda em andamento na última consulta. Não empilhar commits de código sobre ele.
+- Restrições mantidas: branch `feature/ai-sync-batch-13c-current-session-guard` apenas; sem main/merge/Android/APK/DeX; preservar Principal/Equipe e funções aprovadas; IA geral online-only, motor musical sem remoção de dependências compartilhadas; sincronismo acústico real não medido, score oficial 92/100.
