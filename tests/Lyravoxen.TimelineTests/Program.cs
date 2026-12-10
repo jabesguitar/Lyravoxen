@@ -840,7 +840,7 @@ Check(LyricsPreviewService.Normalize("Reconstrução!") == "reconstrucao", "pré
 Check(LyricsPreviewService.LrcTextLines("[00:12.30] Primeira linha
 [00:20.00][00:40.00]Refrão
 [00:50.00]").SequenceEqual(new[] { "Primeira linha", "Refrão" }), "prévia: tira tempos do .lrc");
-var catalog = System.Text.Json.JsonDocument.Parse("""
+var catalog = System.Text.Json.JsonDocument.Parse(@"
 [{"trackName":"Deus","artistName":"Outro","plainLyrics":"x
 y
 z
@@ -851,7 +851,7 @@ a
 b"},
  {"trackName":"Reconstrução","artistName":"Eliã Oliveira","syncedLyrics":"[00:10.00] Nada mais
 [00:15.00] Resta"}]
-""").RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
+").RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
 var picked = LyricsPreviewService.Pick(catalog, "Reconstrução - Eliã Oliveira (Clipe Oficial)", "Eliã Oliveira");
 Check(picked.Availability == LyricsAvailability.Synced && picked.ArtistMatches && picked.Preview.StartsWith("Nada mais"), "prévia: prefere letra sincronizada e mostra as primeiras linhas");
 Check(LyricsPreviewService.Pick(catalog, "Deus é fiel - Banda", "Canal").Availability == LyricsAvailability.NotFound, "prévia: nome curto dentro de outro título não conta");
@@ -867,7 +867,7 @@ Resta", "prévia: escolha guarda frases e texto completo para confirmar");
 var byNames = LyricsPreviewService.Pick(catalog, "Reconstrução - Eliã Oliveira", "Eliã Oliveira");
 Check(byNames.Availability == LyricsAvailability.Synced && byNames.ArtistMatches, "prévia: busca por música e autor digitados");
 
-var requestCandidateCatalog = System.Text.Json.JsonDocument.Parse("""
+var requestCandidateCatalog = System.Text.Json.JsonDocument.Parse(@"
 [
  {"trackName":"Reconstrução","artistName":"Eliã Oliveira","plainLyrics":"Texto sem tempos
 Linha dois
@@ -877,7 +877,7 @@ Linha quatro"},
 [00:15.00] Resta"},
  {"trackName":"Outra música","artistName":"Outro cantor","plainLyrics":"não deve aparecer"}
 ]
-""").RootElement.EnumerateArray().Select(item => item.Clone()).ToList();
+").RootElement.EnumerateArray().Select(item => item.Clone()).ToList();
 var requestCandidates = LyricsPreviewService.CandidatesByNames(requestCandidateCatalog, "Reconstrução", "Eliã Oliveira");
 Check(requestCandidates.Count == 2, "Pedidos: lista somente candidatos que combinam com título e intérprete");
 Check(requestCandidates[0].Availability == LyricsAvailability.Synced && requestCandidates[0].CueCount == 2,
@@ -1013,7 +1013,7 @@ Check(LyricsSourceSettings.SafeKey("abc-123_DEF ;'\"") == "abc-123_DEF", "vagalu
 
 // Análise inicial da estrutura da letra: texto-fonte separado das ocorrências de execução.
 var structuredLyrics = LyricsStructureAnalyzer.Analyze(
-    """Estrofe 1
+    @"Estrofe 1
 Quando eu clamo, tu me ouves
 E me sustentas em amor
 
@@ -1035,7 +1035,7 @@ E tua graça bastará
 
 [Coro 2x]
 Santo, santo é o Senhor
-Digno de todo louvor""");
+Digno de todo louvor");
 var chorusSection = structuredLyrics.Sections.Single(section => section.Kind == LyricsSectionKind.Chorus);
 Check(structuredLyrics.ExecutionOrder.Count == 7, "estrutura: cria 3 estrofes + 2 entradas do coro + coro final 2x (7 ocorrências)");
 Check(chorusSection.OccurrenceCount == 4, "estrutura: mesmo coro explícito aponta para quatro ocorrências");
@@ -1048,7 +1048,7 @@ Check(structuredLyrics.ExecutionOrder[0].Kind == LyricsSectionKind.Verse &&
       structuredLyrics.ExecutionOrder[3].Kind == LyricsSectionKind.Chorus,
     "estrutura: mantém sequência estrofe-coro-estrofe-coro");
 var inferredLyrics = LyricsStructureAnalyzer.Analyze(
-    """Quando eu clamo tu me ouves
+    @"Quando eu clamo tu me ouves
 E me sustentas em amor
 
 Santo santo é o Senhor
@@ -1058,7 +1058,7 @@ Mesmo na noite eu cantarei
 Tua promessa guardarei
 
 Santo, santo é o Senhor!
-Digno de todo louvor.""");
+Digno de todo louvor.");
 Check(inferredLyrics.Sections.Count == 3, "estrutura: blocos repetidos compartilham um bloco-fonte");
 Check(inferredLyrics.Sections.Count(section => section.Kind == LyricsSectionKind.Chorus) == 1,
     "estrutura: identifica bloco repetido sem rótulo como provável coro");
@@ -1066,8 +1066,8 @@ Check(inferredLyrics.ExecutionOrder.Count(item => item.Kind == LyricsSectionKind
     "estrutura: mantém duas ocorrências do coro repetido");
 Check(inferredLyrics.Sections.Any(section => section.NeedsReview),
     "estrutura: partes únicas sem rótulo ficam sinalizadas para revisão, não são classificadas por palpite");
-var plainVerse = LyricsStructureAnalyzer.Analyze("""Uma parte sem rótulo
-Outra linha""");
+var plainVerse = LyricsStructureAnalyzer.Analyze(@"Uma parte sem rótulo
+Outra linha");
 Check(plainVerse.ExecutionOrder.Count == 1 && plainVerse.ExecutionOrder[0].Kind == LyricsSectionKind.Unknown,
     "estrutura: não inventa que um bloco único é estrofe sem evidência");
 // Regra de geração de cartões reproduzindo a letra da captura real do usuário.
@@ -1135,18 +1135,18 @@ Check(!LyricsSequenceOperations.MoveOccurrence(groupedCards, 0, -1, item => item
       !LyricsSequenceOperations.MoveOccurrence(groupedCards, groupedCards.Count - 1, 1, item => item.Section, item => item.Occurrence),
     "sequence: cannot move first occurrence up or last occurrence down");
 
-var explicitRepeat = LyricsStructureAnalyzer.Analyze("""[Refrão 2x]
+var explicitRepeat = LyricsStructureAnalyzer.Analyze(@"[Refrão 2x]
 Canta ao Senhor
-Toda a terra""");
+Toda a terra");
 Check(explicitRepeat.ExecutionOrder.Count == 2 &&
       explicitRepeat.ExecutionOrder.All(item => item.Kind == LyricsSectionKind.Chorus),
     "estrutura: interpreta indicação explícita de refrão duas vezes");
 var accentedRepeat = LyricsStructureAnalyzer.Analyze(
-    """[Refrão]
+    @"[Refrão]
 Glória ao Rei
 
 [Refrão]
-Glória ao Rei""");
+Glória ao Rei");
 Check(accentedRepeat.Sections.Count == 1 && accentedRepeat.Sections[0].OccurrenceCount == 2,
     "estrutura: rótulos e textos iguais reutilizam identidade de bloco");
 
@@ -1156,7 +1156,7 @@ var archivePath = Path.Combine(Path.GetTempPath(), "lyravoxen-structure-" + Guid
 try
 {
     var archiveAnalysis = LyricsStructureAnalyzer.Analyze(
-        """[Estrofe 1]
+        @"[Estrofe 1]
 Primeira parte
 
 [Coro]
@@ -1166,14 +1166,14 @@ Canta ao Senhor
 Segunda parte
 
 [Coro]
-Canta ao Senhor""");
+Canta ao Senhor");
     var archiveVideo = new LibraryVideo
     {
         VideoId = "structure-test-video",
         Url = "https://youtu.be/structure-test",
         TrackName = "Música de teste",
         Artist = "Intérprete de teste",
-        FullLyrics = """[Estrofe 1]
+        FullLyrics = @"[Estrofe 1]
 Primeira parte
 
 [Coro]
@@ -1183,7 +1183,7 @@ Canta ao Senhor
 Segunda parte
 
 [Coro]
-Canta ao Senhor""",
+Canta ao Senhor",
         Sections = archiveAnalysis.Sections,
         ExecutionOrder = archiveAnalysis.ExecutionOrder.Select(item => new LyricsExecutionOccurrence
         {
@@ -1287,8 +1287,8 @@ var draftSource = new LibraryVideo
     CopyrightNotice = "© 2026 Editora Teste",
     CcliSongNumber = "987654",
     Artist = "Intérprete original",
-    FullLyrics = """Verso original
-Coro original""",
+    FullLyrics = @"Verso original
+Coro original",
     Cues = new List<LyricCue>
     {
         new() { Seconds = 10, Text = "Verso original", SectionId = "v1", OccurrenceIndex = 1, SourceLineIndex = 0, IsManual = true }
@@ -1323,8 +1323,8 @@ Check(draftSource.TrackName == "Canção original" &&
       draftSource.CopyrightNotice == "© 2026 Editora Teste" &&
       draftSource.CcliSongNumber == "987654" &&
       draftSource.Artist == "Intérprete original" &&
-      draftSource.FullLyrics == """Verso original
-Coro original""" &&
+      draftSource.FullLyrics == @"Verso original
+Coro original" &&
       Math.Abs(draftSource.Cues[0].Seconds - 10) < 0.001 &&
       draftSource.Cues[0].Text == "Verso original" &&
       draftSource.Sections[0].Lines[0] == "Verso original" &&
@@ -1421,7 +1421,7 @@ Check(!seekWhilePlaying.IsStalled(healthStart.AddSeconds(2.4)), "player health: 
 Check(seekWhilePlaying.IsStalled(healthStart.AddSeconds(2.6)), "player health: playback still stalls after a backward seek");
 
 
-var openLyricsExample = """
+var openLyricsExample = @"
 <song xmlns="http://openlyrics.info/namespace/2009/song" version="0.9">
   <properties>
     <titles><title>Canção de teste</title></titles>
@@ -1433,7 +1433,7 @@ var openLyricsExample = """
     <verse name="c"><lines>Refrão um<br/>Refrão dois</lines></verse>
   </lyrics>
 </song>
-""";
+";
 var importedOpenLyrics = LyricsInterchangeService.ImportOpenLyrics(openLyricsExample);
 Check(importedOpenLyrics.Title == "Canção de teste" &&
       importedOpenLyrics.Artist == "Grupo de Louvor" &&
@@ -1441,7 +1441,7 @@ Check(importedOpenLyrics.Title == "Canção de teste" &&
       importedOpenLyrics.FullLyrics.Split("Refrão um", StringSplitOptions.None).Length - 1 == 2,
     "OpenLyrics: importa título, intérprete e ordem com refrão repetido");
 var exportedOpenLyrics = LyricsInterchangeService.ExportOpenLyrics("Canção de teste", "Autor da letra", "Grupo de Louvor",
-    """[Verso 1]
+    @"[Verso 1]
 Primeira linha
 Segunda linha
 
@@ -1455,12 +1455,12 @@ Segunda linha
 
 [Coro]
 Refrão um
-Refrão dois""");
+Refrão dois");
 var roundTripOpenLyrics = LyricsInterchangeService.ImportOpenLyrics(exportedOpenLyrics);
 Check(roundTripOpenLyrics.FullLyrics.Split("Refrão um", StringSplitOptions.None).Length - 1 == 2 &&
       roundTripOpenLyrics.FullLyrics.Contains("Segunda linha", StringComparison.Ordinal),
     "OpenLyrics: exportação e reimportação preservam linhas e repetições");
-var sequenceSource = """
+var sequenceSource = @"
 [Verso 1]
 Linha um
 Linha dois
@@ -1470,7 +1470,7 @@ Linha quatro
 [Coro]
 Refrão da canção
 Resposta do povo
-""";
+";
 var sequenceAnalysis = LyricsStructureAnalyzer.Analyze(sequenceSource);
 var customOrder = sequenceAnalysis.ExecutionOrder.AsEnumerable().Reverse().ToList();
 var customOpenLyrics = LyricsInterchangeService.ExportOpenLyrics(
@@ -1497,10 +1497,10 @@ Check(reorderedVerseImport.FullLyrics.IndexOf("Linha três", StringComparison.Or
       reorderedVerseImport.FullLyrics.IndexOf("Linha um", StringComparison.Ordinal),
     "OpenLyrics: preserva a ordem visual personalizada dos cartões da mesma estrofe");
 
-var importedLrc = LyricsInterchangeService.ImportLrc("""[ti:Louvor]
+var importedLrc = LyricsInterchangeService.ImportLrc(@"[ti:Louvor]
 [ar:Grupo]
 [00:01.25]Primeira frase
-[00:03.50]Segunda frase""");
+[00:03.50]Segunda frase");
 Check(importedLrc.Title == "Louvor" && importedLrc.Artist == "Grupo" &&
       importedLrc.Cues.Count == 2 && Math.Abs(importedLrc.Cues[0].Seconds - 1.25) < 0.001,
     "LRC: importa metadados e tempos decimais");
@@ -1518,7 +1518,7 @@ Check(roundTripOpenLyrics.Composer == "Autor da letra" &&
       roundTripOpenLyrics.Artist == "Grupo de Louvor",
     "OpenLyrics: exportação conserva autor da letra e intérprete em campos separados");
 
-var openSongExample = """
+var openSongExample = @"
 <song>
   <title>Hino OpenSong</title>
   <author>Autor do hino</author>
@@ -1530,7 +1530,7 @@ var openSongExample = """
  Outra linha
 ]]></lyrics>
 </song>
-""";
+";
 var importedOpenSong = LyricsInterchangeService.ImportOpenSong(openSongExample);
 Check(importedOpenSong.Title == "Hino OpenSong" &&
       importedOpenSong.Composer == "Autor do hino" &&
@@ -1538,7 +1538,7 @@ Check(importedOpenSong.Title == "Hino OpenSong" &&
       importedOpenSong.FullLyrics.Contains("[Coro]", StringComparison.Ordinal),
     "OpenSong: importa títulos, autoria e seções");
 
-var numberedOpenSong = LyricsInterchangeService.ImportOpenSong("""
+var numberedOpenSong = LyricsInterchangeService.ImportOpenSong(@"
 <song>
   <title>Marcadores numerados</title>
   <author>Autoria</author>
@@ -1556,7 +1556,7 @@ Introdução um
 Final um
 ]]></lyrics>
 </song>
-""");
+");
 Check(numberedOpenSong.FullLyrics.Contains("[Verso 2]", StringComparison.Ordinal) &&
       numberedOpenSong.FullLyrics.Contains("[Coro 1]", StringComparison.Ordinal) &&
       numberedOpenSong.FullLyrics.Contains("[Ponte 1]", StringComparison.Ordinal) &&
@@ -1565,7 +1565,7 @@ Check(numberedOpenSong.FullLyrics.Contains("[Verso 2]", StringComparison.Ordinal
       numberedOpenSong.FullLyrics.Contains("[Final 1]", StringComparison.Ordinal),
     "OpenSong: normaliza códigos de seção com número");
 
-var importedSrt = LyricsInterchangeService.ImportSrt("""
+var importedSrt = LyricsInterchangeService.ImportSrt(@"
 1
 00:00:01,250 --> 00:00:03,000
 Primeira frase
@@ -1573,7 +1573,7 @@ Primeira frase
 2
 00:00:03,500 --> 00:00:05,000
 Segunda frase
-""");
+");
 Check(importedSrt.Cues.Count == 2 &&
       Math.Abs(importedSrt.Cues[0].Seconds - 1.25) < 0.001 &&
       importedSrt.Cues[1].Text == "Segunda frase",
@@ -1583,7 +1583,7 @@ Check(srtAgain.Cues.Count == 2 && srtAgain.Cues[0].Text == "Primeira frase",
     "SRT: exportação e reimportação preservam frases");
 
 
-var ccliUsrSample = """
+var ccliUsrSample = @"
 [File]
 Type=SongSelect Import File
 Version=3.0
@@ -1596,7 +1596,7 @@ Themes=Adoração/tLouvor
 Keys=A
 Fields=Vers 1/tChorus 1/tBridge 1
 Words=Primeira linha/nSegunda linha/tCoro começa aqui | coro continua/tPonte da canção
-""";
+";
 var ccliUsr = LyricsInterchangeService.Import("canção.usr", ccliUsrSample);
 Check(ccliUsr.Title == "Canção CCLI de Teste" &&
       ccliUsr.Composer.Contains("LeBlanc", StringComparison.Ordinal) &&
@@ -1609,7 +1609,7 @@ Check(ccliUsr.FullLyrics.Contains("[Verso 1]", StringComparison.Ordinal) &&
       ccliUsr.FullLyrics.Contains("Segunda linha", StringComparison.Ordinal),
     "CCLI USR: preserva blocos e linhas codificadas");
 
-var ccliTxtSample = """
+var ccliTxtSample = @"
 Amazing Grace
 
 Verse 1
@@ -1626,7 +1626,7 @@ John Newton | Traditional
 For use solely with the SongSelect Terms of Use.
 All rights Reserved. www.ccli.com
 CCLI License No. 123456
-""";
+";
 var ccliTxt = LyricsInterchangeService.Import("amazing-grace.txt", ccliTxtSample);
 Check(ccliTxt.Title == "Amazing Grace" &&
       ccliTxt.CcliSongNumber == "1234567" &&
@@ -1642,20 +1642,20 @@ var ccliBin = LyricsInterchangeService.Import("download.bin", ccliUsrSample);
 Check(ccliBin.CcliSongNumber == "2672885" && ccliBin.Title == ccliUsr.Title,
     "CCLI BIN: aceita o formato binário-textual usado por algumas versões do SongSelect");
 
-var publicDomainJson = """
+var publicDomainJson = @"
 [
   {"title":"Amazing Grace","author":"John Newton","year":"1779","category":"Gospel hymns","lyrics":"Amazing grace, how sweet the sound\
 That saved a wretch like me."},
   {"title":"Other Hymn","author":"Unknown","year":"1900","category":"Folk songs","lyrics":"A different hymn text."}
 ]
-""";
+";
 var publicDomainImport = LyricsInterchangeService.Import("lyrics_data.json", publicDomainJson, "Amazing Grace");
 Check(publicDomainImport.Title == "Amazing Grace" &&
       publicDomainImport.Artist == "John Newton" &&
       publicDomainImport.FullLyrics.Contains("saved a wretch", StringComparison.Ordinal),
     "Public Domain JSON: selects the current title and keeps author separate from composer");
 var cc0Import = LyricsInterchangeService.ImportPublicDomainJson(
-    """{"songs":[{"title":"CC0 Gospel","author":"Community","lyrics":"Original CC0 text."}]}""",
+    @"{"songs":[{"title":"CC0 Gospel","author":"Community","lyrics":"Original CC0 text."}]}",
     "CC0 Gospel");
 Check(cc0Import.Title == "CC0 Gospel" && cc0Import.Artist == "Community",
     "Public Domain JSON: supports object roots containing a songs array");

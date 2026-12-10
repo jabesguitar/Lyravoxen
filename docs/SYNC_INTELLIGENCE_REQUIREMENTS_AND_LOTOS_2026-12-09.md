@@ -1850,3 +1850,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Critério de saída: CI Windows no SHA deste commit, TimelineTests, build e artefatos reais; revisar diff para confirmar que apenas fixtures foram alteradas. Nenhuma CI verde será interpretada como medição acústica.
 - Próximos lotes: 14K.3A-3o.4e (reconciliação candidate-only de lock/snapshot/attestation); revisão humana de notices/licenças pendentes; avaliação real FFmpeg/model revision com evidências de runner. 14K.3p segue bloqueado até licenças, modelo imutável, FFmpeg e provenance/attestation estarem comprovados. 14K.4 requer WAV autorizado e ground truth humano.
 - Métricas acústicas: NÃO MEDIDAS. Score funcional/acústico oficial 92/100, sem alteração.
+
+
+## 10/12/2026 — Windows build #3446: segunda falha do lote de fixtures e correção de delimitadores
+
+- Run #3446 `48459530633`, SHA `cb5510977ead77090c4df853c596da62bbcf8ffc`: `cloud-worker-tests` SUCCESS; Windows build FAILURE apenas em `Test cue timeline`. Os gates offline Windows e inferência real offline Qwen3 passaram; restore NuGet, setup Rust e cache Cargo também passaram.
+- Causa comprovada no log: a conversão anterior usou raw string literal C# com delimitadores `"""` no mesmo alinhamento do conteúdo, gerando `CS8997 Unterminated raw string literal` e erros sintáticos em cascata (primeiro erro em Program.cs linha 1149). Portanto, a correção cb55109 não foi suficiente e não pode ser considerada aprovada.
+- Correção proposta nesta etapa: substituir os 22 pares de delimitadores multilinha por strings verbatim C# `@"..."`, cuja sintaxe permite quebras de linha literais e preserva o texto. Manter o separador `string.Join("\\n", ...)` e a entrada TXT escapada. Escopo continua limitado a fixtures de `tests/Lyravoxen.TimelineTests/Program.cs`.
+- Branch exclusiva `feature/ai-sync-batch-13c-current-session-guard`; sem tocar em main/merge, Android/APK/DeX, layouts Principal/Equipe, runtime, engines, player, scheduler, WordCue, sync manual/fallback ou projeção.
+- Próxima validação obrigatória: Windows build no novo SHA e teste TimelineTests; não avançar lotes dependentes até este gate. CI estrutural não comprova sincronismo acústico. Métricas acústicas NÃO MEDIDAS; score oficial 92/100 sem alteração.
+- Auditoria WhisperX #22 / run `48458120376` segue SUCCESS no SHA d6235be; ela não cobre a correção de TimelineTests.
