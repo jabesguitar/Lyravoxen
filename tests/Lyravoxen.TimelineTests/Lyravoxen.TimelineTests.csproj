@@ -74,7 +74,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalInstrumentalCandidateMappingPipeline.cs" Link="VocalInstrumentalCandidateMappingPipeline.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueDraftCandidateAdapter.cs" Link="WordCueDraftCandidateAdapter.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AutonomousAlignmentContracts.cs" Link="AutonomousAlignmentContracts.cs" />
-    <Compile Include="../../src/Lyravoxen.Desktop/Services/WhisperXRuntimeAttestationValidator.cs" Link="WhisperXRuntimeAttestationValidator.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/WhisperXRuntimeAttestationValidator.cs" Link="WhisperXRuntimeAttestationValidator.cs" />\n    <Compile Include="../../src/Lyravoxen.Desktop/Services/WhisperXRuntimeIdentityCandidate.cs" Link="WhisperXRuntimeIdentityCandidate.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SingingAlignmentExecutionReceipt.cs" Link="SingingAlignmentExecutionReceipt.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SingingAlignmentEvaluationOrchestrator.cs" Link="SingingAlignmentEvaluationOrchestrator.cs" />
   </ItemGroup>

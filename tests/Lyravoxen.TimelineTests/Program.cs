@@ -16,7 +16,7 @@ VocalInstrumentalCandidateMappingPipelineTests.Run(); // 14H.3 session-bound voc
 WordCueDraftCandidateAdapterTests.Run(); // 14H.4 review-only WordCue draft adapter.
 AuthorizedCorpusManifestTests.Run(); // 14I.1 rights, consent and integrity gates.
 EvaluationHoldoutPlannerTests.Run(); // 14I.2 deterministic leakage-resistant partitions
-WhisperXRuntimeAttestationValidatorTests.Run(); // 14J.5/14J.6 offline attestation integrity and fail-closed path checks.
+WhisperXRuntimeAttestationValidatorTests.Run(); // 14J.5/14J.6 offline attestation integrity and fail-closed path checks.\nWhisperXRuntimeIdentityCandidateTests.Run(); // 14K.3A-3o.4a deterministic, fail-closed runtime identity.
 SingingAlignmentExecutionReceiptTests.Run(); // 14K.3A-1 immutable metadata receipt validation.
 SingingAlignmentEvaluationOrchestratorTests.Run(); // 14K.3A-3 deterministic fail-closed orchestration.
 
