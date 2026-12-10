@@ -197,3 +197,12 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Score acústico permanece 92/100. Fixtures sintéticas, CI e compilação não comprovam qualidade musical. Pendente teste real com playback instrumental, corpus autorizado, Intel i5/Xeon e aceitação Holyrics.
 - Restrições preservadas: sem `main`, merge, Android/APK, XAML/UI/layout, player, timeline/cues de runtime, projeção, sincronismo manual ou fallback.
 - Próxima etapa: retomar lotes 04.1b/04.2 na Equipe: negativos difíceis, ranking top-1/top-2, margem/abstenção e mapeamento referência vocal → instrumental; manter diagnóstico/preview sem liberar projeção até os gates reais.
+
+ 
+## CHECKPOINT — PORTAGEM PRINCIPAL 14.3A–14.3C
+
+- Branch: feature/ai-sync-original-left. Baseline HEAD: 9dbdd8ab369c43ccce0dbc326935dd5e49bcefa4. CI #3522 / 48619706903 SUCCESS para FIO-4 (commit 4aa72876acfe468a794e1359737e56e771d49628).
+- Equipe validada: #3550 SUCCESS completo (FlaUI); #3552 sync-engine-tests SUCCESS em Ubuntu e Windows; #3553 remove apt externo do Playwright e está em andamento.
+- Principal ainda não tem ChromaSubsequenceAligner, PlaybackReferenceMapper, test project ou FlaUI. LocalAudioFingerprintService existe, mas sem extração temporal; preservar seu comparador inline e adicionar somente ExtractTemporalChromaFrames.
+- Portar serviços diagnósticos e testes de forma aditiva; adicionar sync-engine-tests em Ubuntu 24.04/Windows, separar Playwright do cloud job, adicionar FlaUI no executável Principal `Lyravoxen.exe`. Não tocar XAML/layout, player, cues de runtime, fallback/offline, main, Equipe ou Android/APK/DeX.
+- Controle Remoto e Help coverage continuam gates. WAV sintético não valida sincronismo acústico real.
