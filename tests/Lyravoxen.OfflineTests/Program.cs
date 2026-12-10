@@ -748,6 +748,28 @@ static void TestVocalStemManifestValidator(string root)
         "D1 blocks model weights when their license is unknown");
 }
 
+static void TestMVocalToolkitAlignmentEngineAdapterContract()
+{
+    var capability = new AlignmentEngineCapability(
+        "mVocalToolkit", "1.0.0", "pt-model", "revision-1",
+        "MIT", "MIT", new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "pt" },
+        true, true, true, true, true, true);
+    var adapter = new MVocalToolkitAlignmentEngineAdapter(
+        new MVocalToolkitClient(), capability, new string('a', 64), new string('b', 64),
+        TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(10));
+    Assert(adapter.Capability == capability && adapter.CodeSha256 == new string('a', 64) &&
+           adapter.ModelSha256 == new string('b', 64),
+        "14B adapter accepts complete identity and SHA-256 attestations");
+    var rejected = false;
+    try { _ = new MVocalToolkitAlignmentEngineAdapter(new MVocalToolkitClient(), capability, "invalid", new string('b', 64)); }
+    catch (ArgumentException) { rejected = true; }
+    Assert(rejected, "14B adapter rejects malformed code hash");
+    var wrongEngine = false;
+    try { _ = new MVocalToolkitAlignmentEngineAdapter(new MVocalToolkitClient(), capability with { EngineId = "other" }, new string('a', 64), new string('b', 64)); }
+    catch (ArgumentException) { wrongEngine = true; }
+    Assert(wrongEngine, "14B adapter rejects mismatched engine identity");
+}
+
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new Exception("FAIL: " + message);
@@ -2095,6 +2117,7 @@ TestHardwareCapabilitySnapshot(root);
 TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
+TestMVocalToolkitAlignmentEngineAdapterContract();
 TestVocalStemManifestValidator(root);
 await TestAutonomousAlignmentOrchestrator(root);
 await TestAlignmentShadowResultCache(root);
