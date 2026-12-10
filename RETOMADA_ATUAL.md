@@ -1,3 +1,14 @@
+## 10/12/2026 — nova falha Vagalume e correção isolada #3475
+
+- CI #3473 / run 48473025686 (SHA a4b85958ea36c483b96050f0ea6fbda7c3f81a38): cloud-worker-tests SUCCESS; Windows build FAILURE em TimelineTests, assertion `vagalume: aceita versão ao vivo do mesmo nome` (Program.cs:998).
+- CI #3474 / run 48473048191 (SHA d631ea0904f9d951e88b083edc4c648f2e0fdd03): mesmo resultado e mesma assertion. Os testes novos de Acústico/texto extra ainda não foram alcançados porque o teste Ao Vivo falha primeiro.
+- Causa localizada no parser: a regra compartilhada `LyricsPreviewService.NameMatch` não está se comportando conforme o contrato do Vagalume neste caso. Não considerar a tentativa anterior validada.
+- Correção seguinte enviada em `05e7f3fc879bf3f2eafc94a14e0aee7d374467a4`: parser Vagalume compara título normalizado exato ou sufixo de edição conhecido completo por lista explícita; rejeita qualquer outro complemento. Não altera os demais componentes.
+- CI #3475 / run 48474815296 para SHA 05e7f3f está QUEUED na última consulta. Aguardar resultado terminal; não enviar outro código até ler os logs do #3475.
+- Fila 14K.3A-3q/3r/3s/3t/14K.4 permanece conforme docs/14K_BATCH_QUEUE_2026-12-10.md. O lote 3q não está concluído até a associação/abstenção e a pipeline inteira passarem. 14K.4 exige gravações autorizadas e ground truth humano.
+- IA geral somente online; motor musical preserva caminhos local/offline/online. Sem alteração de main, merge, Android/APK/DeX ou layouts. Score oficial 92/100; sincronismo acústico real NÃO MEDIDO.
+- Automação noturna criada: verificações recorrentes de hora em hora, 12 execuções programadas a partir de 19:00 America/Maceio. Ela retoma o prompt da fila e pode avançar apenas enquanto os gates e permissões permitirem; não é execução contínua ininterrupta e não garante compilação aprovada.
+
 
 ## 10/12/2026 — correção Vagalume e ampliação dos casos 14K.3A-3q
 
