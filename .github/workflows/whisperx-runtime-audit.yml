@@ -11,6 +11,8 @@ on:
       - "tools/whisperx-lock-candidate.ps1"
       - "tools/whisperx-wheel-license-audit.py"
       - "tools/whisperx-runtime-snapshot-audit.py"
+      - "tools/whisperx-aligner/audit_model_ffmpeg_candidate.py"
+      - "tests/tools/test_whisperx_model_ffmpeg_candidate.py"
       - "tests/tools/test_whisperx_runtime_snapshot_audit.py"
       - "tests/tools/test_whisperx_wheel_license_audit.py"
   workflow_dispatch:
@@ -39,6 +41,9 @@ jobs:
       - name: Build and validate Windows CPU hash-lock candidate
         shell: pwsh
         run: ./tools/whisperx-lock-candidate.ps1
+      - name: Test model and FFmpeg candidate evidence collector
+        shell: pwsh
+        run: python -m unittest discover -s tests/tools -p "test_whisperx_model_ffmpeg_candidate.py"
       - name: Test runtime snapshot consistency auditor
         shell: pwsh
         run: python -m unittest discover -s tests/tools -p "test_whisperx_runtime_snapshot_audit.py"
