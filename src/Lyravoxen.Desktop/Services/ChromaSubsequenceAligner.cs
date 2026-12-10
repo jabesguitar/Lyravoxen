@@ -1,0 +1,161 @@
+namespace Lyravoxen.Services;
+
+public sealed record TemporalChromaFrame(double StartSeconds, double EndSeconds, IReadOnlyList<double> Values);
+
+public sealed record SubsequenceMatchCandidate(
+    int ReferenceStartIndex,
+    int ReferenceEndIndex,
+    int PlaybackStartIndex,
+    int PlaybackEndIndex,
+    double Similarity,
+    double Coverage,
+    int TranspositionSemitones,
+    double PlaybackStartSeconds,
+    double PlaybackEndSeconds);
+
+public sealed record SubsequenceAlignmentResult(
+    bool IsComparable,
+    bool NeedsReview,
+    SubsequenceMatchCandidate? Best,
+    double? RunnerUpSimilarity,
+    double Margin,
+    string ReasonCode);
+
+/// <summary>
+/// Discovery-only sliding subsequence matcher for timestamped chroma frames.
+/// Current v1 uses a fixed frame correspondence; variable-tempo DTW is a later extension.
+/// It never creates word cues or authorizes projection.
+/// </summary>
+public static class ChromaSubsequenceAligner
+{
+    private const double SameOccurrenceOverlapThreshold = 0.74;
+    public static SubsequenceAlignmentResult Align(
+        IReadOnlyList<TemporalChromaFrame> reference,
+        IReadOnlyList<TemporalChromaFrame> playback,
+        double minimumSimilarity = 0.78,
+        double minimumMargin = 0.06,
+        int minimumReferenceFrames = 6)
+    {
+        if (reference is null || playback is null ||
+            !double.IsFinite(minimumSimilarity) || minimumSimilarity is < 0 or > 1 ||
+            !double.IsFinite(minimumMargin) || minimumMargin is < 0 or > 1 ||
+            minimumReferenceFrames is < 3 or > 10000)
+            return Empty("invalid_subsequence_input");
+        if (reference.Count < minimumReferenceFrames || playback.Count < reference.Count)
+            return Empty("insufficient_frame_coverage");
+        if (!ValidFrames(reference) || !ValidFrames(playback))
+            return Empty("invalid_temporal_frames");
+        var referenceHop = MedianHop(reference);
+        var playbackHop = MedianHop(playback);
+        if (!double.IsFinite(referenceHop) || !double.IsFinite(playbackHop) ||
+            Math.Abs(referenceHop - playbackHop) > Math.Max(0.02, referenceHop * 0.10))
+            return Empty("incompatible_frame_hop");
+
+        var candidates = new List<SubsequenceMatchCandidate>();
+        for (var shift = 0; shift < 12; shift++)
+        for (var start = 0; start <= playback.Count - reference.Count; start++)
+        {
+            var total = 0d;
+            var matched = 0;
+            for (var i = 0; i < reference.Count; i++)
+            {
+                var score = Cosine(reference[i].Values, playback[start + i].Values, shift);
+                if (!double.IsFinite(score)) continue;
+                total += score;
+                matched++;
+            }
+            var coverage = matched / (double)reference.Count;
+            if (matched == 0) continue;
+            var similarity = total / matched;
+            if (!double.IsFinite(similarity)) continue;
+            var startSeconds = playback[start].StartSeconds;
+            var endSeconds = playback[start + reference.Count - 1].EndSeconds;
+            candidates.Add(new SubsequenceMatchCandidate(
+                0, reference.Count - 1, start, start + reference.Count - 1,
+                Math.Clamp(similarity, 0, 1), coverage, shift, startSeconds, endSeconds));
+        }
+        if (candidates.Count == 0) return Empty("no_valid_subsequence_candidate");
+        var ranked = candidates.OrderByDescending(x => x.Similarity)
+            .ThenByDescending(x => x.Coverage)
+            .ThenBy(x => x.PlaybackStartIndex)
+            .ThenBy(x => x.TranspositionSemitones).ToArray();
+
+        // Sliding windows around one physical occurrence overlap heavily. Suppress
+        // neighboring windows before computing ambiguity; repeated phrases at
+        // separate playback locations remain independent candidates.
+        var occurrencePeaks = new List<SubsequenceMatchCandidate>();
+        foreach (var candidate in ranked)
+        {
+            if (occurrencePeaks.Any(peak => TemporalOverlapRatio(candidate, peak) >= SameOccurrenceOverlapThreshold))
+                continue;
+            occurrencePeaks.Add(candidate);
+        }
+
+        var best = occurrencePeaks[0];
+        var runnerUp = occurrencePeaks.Skip(1).FirstOrDefault()?.Similarity ?? 0d;
+        var margin = Math.Max(0d, best.Similarity - runnerUp);
+        if (best.Similarity < minimumSimilarity)
+            return new SubsequenceAlignmentResult(false, true, null, runnerUp, margin,
+                "best_subsequence_below_similarity_threshold");
+        if (margin < minimumMargin)
+            return new SubsequenceAlignmentResult(false, true, null, runnerUp, margin,
+                "subsequence_candidates_too_close");
+        return new SubsequenceAlignmentResult(true, true, best, runnerUp, margin,
+            "subsequence_discovery_requires_acoustic_validation");
+    }
+
+    private static double TemporalOverlapRatio(SubsequenceMatchCandidate left, SubsequenceMatchCandidate right)
+    {
+        var intersection = Math.Max(0d,
+            Math.Min(left.PlaybackEndSeconds, right.PlaybackEndSeconds) -
+            Math.Max(left.PlaybackStartSeconds, right.PlaybackStartSeconds));
+        var shorterDuration = Math.Min(
+            left.PlaybackEndSeconds - left.PlaybackStartSeconds,
+            right.PlaybackEndSeconds - right.PlaybackStartSeconds);
+        return shorterDuration <= 0 ? 0d : intersection / shorterDuration;
+    }
+
+    private static double MedianHop(IReadOnlyList<TemporalChromaFrame> frames)
+    {
+        if (frames.Count < 2) return double.NaN;
+        var deltas = frames.Zip(frames.Skip(1), (a, b) => b.StartSeconds - a.StartSeconds)
+            .OrderBy(x => x).ToArray();
+        var i = deltas.Length / 2;
+        return deltas.Length % 2 == 0 ? (deltas[i - 1] + deltas[i]) / 2d : deltas[i];
+    }
+
+    private static bool ValidFrames(IReadOnlyList<TemporalChromaFrame> frames)
+    {
+        for (var i = 0; i < frames.Count; i++)
+        {
+            var f = frames[i];
+            if (f is null || !double.IsFinite(f.StartSeconds) || !double.IsFinite(f.EndSeconds) ||
+                f.StartSeconds < 0 || f.EndSeconds <= f.StartSeconds || f.Values is null ||
+                f.Values.Count != 12 || f.Values.Any(v => !double.IsFinite(v) || v < 0) ||
+                (i > 0 && (f.StartSeconds <= frames[i - 1].StartSeconds ||
+                           f.EndSeconds <= frames[i - 1].EndSeconds)))
+                return false;
+        }
+        return true;
+    }
+
+    private static double Cosine(IReadOnlyList<double> a, IReadOnlyList<double> b, int shift)
+    {
+        var dot = 0d;
+        var na = 0d;
+        var nb = 0d;
+        for (var p = 0; p < 12; p++)
+        {
+            var av = a[p];
+            var bv = b[(p + shift) % 12];
+            dot += av * bv;
+            na += av * av;
+            nb += bv * bv;
+        }
+        if (na <= 1e-12 || nb <= 1e-12) return 0d;
+        return Math.Clamp(dot / Math.Sqrt(na * nb), 0d, 1d);
+    }
+
+    private static SubsequenceAlignmentResult Empty(string reason) =>
+        new(false, true, null, null, 0d, reason);
+}

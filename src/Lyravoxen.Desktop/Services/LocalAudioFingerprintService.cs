@@ -24,6 +24,87 @@ public static class LocalAudioFingerprintService
     private const int ChromaFeatureSegmentCount = 48;
     private const string ChromaFeaturePrefix = "chroma-features-v1:";
     private const string FingerprintPrefix = "sha256:v2:";
+    private const int TemporalFeatureMinFrames = 4;
+    private const int TemporalFeatureMaxFrames = 24000;
+
+    /// <summary>
+    /// Extracts normalized chroma frames with real timestamps. This sequence is
+    /// candidate evidence only and never creates cues or authorizes projection.
+    /// </summary>
+    public static IReadOnlyList<TemporalChromaFrame> ExtractTemporalChromaFrames(
+        string audioPath, double hopSeconds = 0.25, int maximumFrames = TemporalFeatureMaxFrames)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(audioPath);
+        if (!File.Exists(audioPath)) throw new FileNotFoundException("Arquivo de áudio não encontrado.", audioPath);
+        if (!double.IsFinite(hopSeconds) || hopSeconds is < 0.05 or > 2.0)
+            throw new ArgumentOutOfRangeException(nameof(hopSeconds));
+        if (maximumFrames is < TemporalFeatureMinFrames or > TemporalFeatureMaxFrames)
+            throw new ArgumentOutOfRangeException(nameof(maximumFrames));
+
+        using var reader = new AudioFileReader(audioPath);
+        var format = reader.WaveFormat;
+        if (format.Channels < 1 || format.SampleRate < 8000)
+            throw new InvalidDataException("Formato de áudio não suportado para features temporais.");
+
+        var frameLength = ChromaFftSize;
+        var hopSamples = Math.Max(1, (int)Math.Round(hopSeconds * format.SampleRate));
+        var window = new float[frameLength];
+        var fft = new Complex[frameLength];
+        var chroma = new double[12];
+        var interleaved = new float[ReadBufferSamples];
+        var sampleFrame = 0L;
+        var windowCount = 0;
+        var samplesToSkip = 0;
+        var frames = new List<TemporalChromaFrame>();
+        while (true)
+        {
+            var read = reader.Read(interleaved, 0, interleaved.Length);
+            if (read <= 0) break;
+            var count = read / format.Channels;
+            for (var i = 0; i < count; i++)
+            {
+                var mono = 0f;
+                for (var channel = 0; channel < format.Channels; channel++)
+                    mono += interleaved[i * format.Channels + channel] / format.Channels;
+                sampleFrame++;
+                if (samplesToSkip > 0)
+                {
+                    samplesToSkip--;
+                    continue;
+                }
+
+                window[windowCount++] = mono;
+                if (windowCount != frameLength) continue;
+
+                var end = sampleFrame / (double)format.SampleRate;
+                var start = Math.Max(0d, end - frameLength / (double)format.SampleRate);
+                AccumulateChroma(window, fft, format.SampleRate, chroma);
+                var norm = Math.Sqrt(chroma.Sum(v => v * v));
+                var normalized = norm <= 1e-12
+                    ? new double[12]
+                    : chroma.Select(v => v / norm).ToArray();
+                frames.Add(new TemporalChromaFrame(start, end, normalized));
+                if (frames.Count > maximumFrames)
+                    throw new InvalidDataException("Áudio excedeu o limite de frames temporais permitido.");
+
+                if (hopSamples >= frameLength)
+                {
+                    windowCount = 0;
+                    samplesToSkip = hopSamples - frameLength;
+                }
+                else
+                {
+                    var overlap = frameLength - hopSamples;
+                    Array.Copy(window, hopSamples, window, 0, overlap);
+                    windowCount = overlap;
+                }
+            }
+        }
+        if (frames.Count < TemporalFeatureMinFrames)
+            throw new InvalidDataException("Áudio insuficiente para extrair frames temporais de cromagrama.");
+        return frames;
+    }
+
     private static readonly SemaphoreSlim FingerprintGate = new(1, 1);
 
     public static bool IsCacheValid(string audioPath, string? fingerprint, long cachedLength, long cachedLastWriteUtcTicks)

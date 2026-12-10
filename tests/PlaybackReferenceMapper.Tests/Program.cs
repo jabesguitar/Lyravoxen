@@ -1,0 +1,150 @@
+using System.Text;
+using Lyravoxen.Services;
+
+ChromaTests.Run();
+MapperTests.Run();
+AudioExtractionTests.Run();
+Console.WriteLine("OK: suíte de alinhamento cromático, mapa vocal→instrumental e extração WAV concluída.");
+
+internal static class ChromaTests
+{
+    public static void Run()
+    {
+        var reference = Enumerable.Range(0, 12).Select(i => Frame(i, Pattern(i))).ToArray();
+        var playback = Enumerable.Range(0, 24)
+            .Select(i => Frame(i, i >= 6 && i < 18 ? Pattern(i - 6) : Distractor(i)))
+            .ToArray();
+        var match = ChromaSubsequenceAligner.Align(reference, playback, 0.75, 0.05, 6);
+        Check(match.IsComparable && match.Best?.PlaybackStartIndex == 6 &&
+              match.Best.PlaybackEndIndex == 17 && match.NeedsReview,
+            "14.3B localiza sequência dentro do playback e mantém revisão");
+        var overlapping = ChromaSubsequenceAligner.Align(reference, playback, 0.75, 0.25, 6);
+        Check(overlapping.IsComparable && overlapping.Best?.PlaybackStartIndex == 6 &&
+              overlapping.Margin >= 0.25 && (overlapping.RunnerUpSimilarity ?? 0) < 0.75,
+            "14.3B agrupa janelas sobrepostas da mesma ocorrência");
+        var transposed = ChromaSubsequenceAligner.Align(reference,
+            playback.Select(f => f with { Values = Rotate(f.Values, 4) }).ToArray(), 0.75, 0.05, 6);
+        Check(transposed.IsComparable && transposed.Best?.PlaybackStartIndex == 6 &&
+              transposed.Best.TranspositionSemitones == 8,
+            "14.3B identifica transposição sem alterar posição temporal");
+        var duplicateStart = playback[^1].StartSeconds + 0.25;
+        var duplicateTail = playback.Skip(6).Take(12).Select((frame, index) =>
+            frame with { StartSeconds = duplicateStart + index * 0.25, EndSeconds = duplicateStart + index * 0.25 + 0.20 });
+        var ambiguous = ChromaSubsequenceAligner.Align(reference, playback.Concat(duplicateTail).ToArray(), 0.75, 0.10, 6);
+        Check(!ambiguous.IsComparable && ambiguous.ReasonCode == "subsequence_candidates_too_close",
+            "14.3B abstém quando duas ocorrências distintas igualmente fortes disputam top-1");
+        var silence = Enumerable.Range(0, 14).Select(i => Frame(i, new double[12])).ToArray();
+        Check(!ChromaSubsequenceAligner.Align(reference, silence, 0.5, 0.05, 6).IsComparable,
+            "14.3B rejeita silêncio");
+        var malformed = new[] { new TemporalChromaFrame(0, 0.2, new double[11]) };
+        Check(!ChromaSubsequenceAligner.Align(malformed, playback).IsComparable,
+            "14.3B rejeita dimensão inválida");
+    }
+
+    private static TemporalChromaFrame Frame(int i, double[] v) => new(i * 0.25, i * 0.25 + 0.20, v);
+    private static double[] Pattern(int i)
+    {
+        var values = new double[12]; values[i % 12] = 0.9; values[(i * 5 + 3) % 12] = 0.3; return Normalize(values);
+    }
+    private static double[] Distractor(int i)
+    {
+        var values = new double[12]; values[(i * 7 + 2) % 12] = 1; values[(i * 3 + 9) % 12] = 0.2; return Normalize(values);
+    }
+    private static double[] Rotate(IReadOnlyList<double> v, int shift) => Enumerable.Range(0, 12).Select(i => v[(i + shift) % 12]).ToArray();
+    private static double[] Normalize(double[] values) { var n = Math.Sqrt(values.Sum(x => x * x)); return values.Select(x => x / n).ToArray(); }
+    private static void Check(bool condition, string message) { if (!condition) throw new Exception("Falha: " + message); Console.WriteLine("OK: " + message); }
+}
+
+internal static class MapperTests
+{
+    public static void Run()
+    {
+        var map = PlaybackReferenceMapper.Build(new[]
+        {
+            new PlaybackReferenceAnchor(0, 0.5, "verse", "verse-1"),
+            new PlaybackReferenceAnchor(5, 5.7, "verse", "verse-1"),
+            new PlaybackReferenceAnchor(10, 11.0, "chorus", "chorus-1"),
+            new PlaybackReferenceAnchor(15, 16.3, "chorus", "chorus-1")
+        });
+        Check(map.IsComparable && map.NeedsReview && map.Anchors.Count == 4, "14.3A constrói mapa diagnóstico monotônico");
+        Check(PlaybackReferenceMapper.TryMapPlaybackSeconds(map, 12.5, out var mapped) && Math.Abs(mapped - 13.65) < 0.001,
+            "14.3C interpola tempo vocal para playback");
+        Check(!PlaybackReferenceMapper.TryMapPlaybackSeconds(map, -0.1, out _) &&
+              !PlaybackReferenceMapper.TryMapPlaybackSeconds(map, 15.1, out _), "14.3C proíbe extrapolação");
+        var reentry = PlaybackReferenceMapper.Build(new[]
+        {
+            new PlaybackReferenceAnchor(0, 0.5, "verse", "verse-1"),
+            new PlaybackReferenceAnchor(5, 5.7, "verse", "verse-1"),
+            new PlaybackReferenceAnchor(10, 11, "chorus", "chorus-1"),
+            new PlaybackReferenceAnchor(15, 16.3, "verse", "verse-1")
+        });
+        Check(!reentry.IsComparable && reentry.ReasonCode == "occurrence_reappears_after_later_occurrence",
+            "14.3A rejeita reentrada de identidade de ocorrência");
+        var conflict = PlaybackReferenceMapper.Build(new[]
+        {
+            new PlaybackReferenceAnchor(0, 0.5, "verse", "occurrence-1"),
+            new PlaybackReferenceAnchor(5, 5.7, "chorus", "occurrence-1"),
+            new PlaybackReferenceAnchor(10, 11, "bridge", "occurrence-2"),
+            new PlaybackReferenceAnchor(15, 16.3, "bridge", "occurrence-2")
+        });
+        Check(!conflict.IsComparable && conflict.ReasonCode == "occurrence_section_identity_conflict",
+            "14.3A rejeita identidade de seção contraditória");
+        var backwards = PlaybackReferenceMapper.Build(new[]
+        {
+            new PlaybackReferenceAnchor(0, 0.5, "verse", "verse-1"),
+            new PlaybackReferenceAnchor(5, 5.7, "verse", "verse-1"),
+            new PlaybackReferenceAnchor(10, 5.6, "chorus", "chorus-1"),
+            new PlaybackReferenceAnchor(15, 16.3, "chorus", "chorus-1")
+        });
+        Check(!backwards.IsComparable && backwards.ReasonCode == "non_monotonic_or_discontinuous_path",
+            "14.3A rejeita retrocesso no playback");
+    }
+    private static void Check(bool condition, string message) { if (!condition) throw new Exception("Falha: " + message); Console.WriteLine("OK: " + message); }
+}
+
+internal static class AudioExtractionTests
+{
+    public static void Run()
+    {
+        var audioPath = Path.Combine(Path.GetTempPath(), "lyravoxen-chroma-" + Guid.NewGuid().ToString("N") + ".wav");
+        var silencePath = Path.Combine(Path.GetTempPath(), "lyravoxen-silence-" + Guid.NewGuid().ToString("N") + ".wav");
+        try
+        {
+            WritePcmWave(audioPath, false);
+            var frames = LocalAudioFingerprintService.ExtractTemporalChromaFrames(audioPath, 0.25);
+            Check(frames.Count >= 20, "14.3B decodifica WAV PCM e extrai frames temporais");
+            Check(frames.All(f => f.Values.Count == 12 && f.Values.All(v => double.IsFinite(v) && v >= 0)) &&
+                  frames.Zip(frames.Skip(1)).All(p => p.First.StartSeconds < p.Second.StartSeconds && p.First.EndSeconds < p.Second.EndSeconds),
+                "14.3B preserva timestamps monotônicos e cromagramas válidos");
+            Check(frames.Any(f => Math.Sqrt(f.Values.Sum(v => v * v)) > 0.9), "14.3B extrai cromagrama não nulo de sinal sintético");
+            WritePcmWave(silencePath, true);
+            var silent = LocalAudioFingerprintService.ExtractTemporalChromaFrames(silencePath, 0.25);
+            Check(silent.Count >= 20 && silent.All(f => f.Values.All(v => v == 0)), "14.3B representa silêncio como vetor nulo");
+        }
+        finally
+        {
+            try { if (File.Exists(audioPath)) File.Delete(audioPath); } catch { }
+            try { if (File.Exists(silencePath)) File.Delete(silencePath); } catch { }
+        }
+    }
+    private static void WritePcmWave(string path, bool silence)
+    {
+        const int rate = 22050, seconds = 6, channels = 1;
+        const short bits = 16;
+        var count = rate * seconds; var dataBytes = count * channels * bits / 8;
+        var frequencies = new[] { 220d, 261.63d, 329.63d, 392d };
+        using var stream = File.Create(path); using var writer = new BinaryWriter(stream);
+        writer.Write(Encoding.ASCII.GetBytes("RIFF")); writer.Write(36 + dataBytes);
+        writer.Write(Encoding.ASCII.GetBytes("WAVE")); writer.Write(Encoding.ASCII.GetBytes("fmt "));
+        writer.Write(16); writer.Write((short)1); writer.Write((short)channels); writer.Write(rate);
+        writer.Write(rate * channels * bits / 8); writer.Write((short)(channels * bits / 8)); writer.Write(bits);
+        writer.Write(Encoding.ASCII.GetBytes("data")); writer.Write(dataBytes);
+        for (var i = 0; i < count; i++)
+        {
+            var time = i / (double)rate; var frequency = frequencies[Math.Min(3, (int)(time / 1.5))];
+            var sample = silence ? 0d : 0.45d * Math.Sin(2d * Math.PI * frequency * time);
+            writer.Write((short)Math.Clamp((int)Math.Round(sample * short.MaxValue), short.MinValue, short.MaxValue));
+        }
+    }
+    private static void Check(bool condition, string message) { if (!condition) throw new Exception("Falha: " + message); Console.WriteLine("OK: " + message); }
+}

@@ -1,7 +1,7 @@
 name: Windows build
 
 concurrency:
-  group: lyravoxen-${{ github.ref }}
+  group: lyravoxen-${{ github.ref }}-${{ github.sha }}
   # Keep an active validation run alive; queue the next run instead of cancelling it.
   cancel-in-progress: false
 
@@ -55,10 +55,25 @@ jobs:
         run: |
           python extract.py
           node worker.test.mjs
-      - name: Install Playwright Chromium
+
+  remote-control-tests:
+    name: Remote Control and public form (Playwright)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install Playwright Chromium without external apt updates
         run: |
           npm install --prefix /tmp/lyravoxen-playwright playwright
-          npx --yes --package=playwright playwright install chromium
+          node /tmp/lyravoxen-playwright/node_modules/playwright/cli.js install chromium
       - name: Test public request form
         working-directory: tests/js
         env:
@@ -74,9 +89,26 @@ jobs:
           python extract.py
           node phone.test.mjs
 
+  sync-engine-tests:
+    name: Sync engine tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Test chroma alignment, reference mapping and WAV extraction
+        run: dotnet run --project tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj -c Release
+
   build:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feature/lyrics-structure-fast-sync') || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/offline-library-on-redesign' || github.ref == 'refs/heads/feature/lyrics-structure-fast-sync' || github.ref == 'refs/heads/feature/equipe-layout-right-sidebar' || github.ref == 'refs/heads/feature/ai-sync-equipe-right' || github.ref == 'refs/heads/feature/ai-sync-original-left'
-    needs: cloud-worker-tests
+    needs: [cloud-worker-tests, remote-control-tests, sync-engine-tests]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -254,3 +286,23 @@ jobs:
             if ($name -notin $names) { throw "Required release artifact was not published: $name" }
           }
           if ($expected.Count -ne 3) { throw "Internal release artifact expectation must contain exactly three items." }
+
+  desktop-ui-smoke:
+    name: Desktop UI smoke test (Principal / FlaUI)
+    if: github.ref == 'refs/heads/feature/ai-sync-original-left'
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Download published Principal application
+        uses: actions/download-artifact@v4
+        with:
+          name: Lyravoxen-Principal-Windows-x64
+          path: artifacts/windows-x64
+      - name: Verify published Principal WPF window with FlaUI
+        run: dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- artifacts/windows-x64/Lyravoxen.exe
