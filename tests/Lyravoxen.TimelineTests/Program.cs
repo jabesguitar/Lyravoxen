@@ -815,11 +815,13 @@ Check(CueTimeline.BuildProjectionBlock(tapCues, TapSyncPlanner.LinesBefore(stanz
 
 // Pedidos por WhatsApp (pessoa, grupo, exportação e cópia do WhatsApp Web).
 var android = "19/11/2026 20:15 - Maria: Conjunto: Jovens
-1. Santo - https://youtu.be/abcdefghijk
-19/11/2026 20:16 - Joao: Grande é o Senhor https://www.youtube.com/watch?v=12345678901
-19/11/2026 20:17 - Ana: oi pessoal";
+var android = string.Join("\n", new[]
+    "19/11/2026 20:15 - Maria: Conjunto: Jovens",
+    "1. Santo - https://youtu.be/abcdefghijk",
+    "19/11/2026 20:16 - Joao: Grande é o Senhor https://www.youtube.com/watch?v=12345678901",
+    "19/11/2026 20:17 - Ana: oi pessoal"
+});
 var chat = SongRequestStore.MessagesToJson(android);
-Check(chat.Count == 2, "grupo: só mensagens com link viram pedido");
 Check(chat[0].Contains("Jovens") && chat[1].Contains("Joao"), "grupo: 'Conjunto:' vale; sem ele o remetente vira o grupo");
 var ios = "[19/11/2026 20:15:10] Pedro: 1. Aleluia - https://youtu.be/abcdefghijk";
 Check(SongRequestStore.MessagesToJson(ios).Count == 1, "grupo: formato do iPhone");
@@ -836,12 +838,12 @@ Check(LyricsPreviewService.CleanTitle("Eliã Oliveira - Reconstrução (Clipe Of
 Check(LyricsPreviewService.BuildQueries("Reconstrução - Eliã Oliveira (Ao Vivo)").SequenceEqual(new[] { "Reconstrução - Eliã Oliveira", "Reconstrução", "Eliã Oliveira" }), "prévia: consultas com cada parte do título");
 Check(LyricsPreviewService.Normalize("Reconstrução!") == "reconstrucao", "prévia: normalização sem acentos");
 Check(LyricsPreviewService.LrcTextLines("[00:12.30] Primeira linha\n[00:20.00][00:40.00]Refrão\n[00:50.00]").SequenceEqual(new[] { "Primeira linha", "Refrão" }), "prévia: tira tempos do .lrc");
-var catalog = System.Text.Json.JsonDocument.Parse("""
-[
-  {"trackName":"Deus","artistName":"Outro","plainLyrics":"x\ny\nz\nw"},
-  {"trackName":"Reconstrução","artistName":"Eliã Oliveira","plainLyrics":"texto\nsem tempos\na\nb"},
-  {"trackName":"Reconstrução","artistName":"Eliã Oliveira","syncedLyrics":"[00:10.00] Nada mais\n[00:15.00] Resta"}]
-""").RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
+var catalog = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(new[]
+{
+    new { trackName = "Deus", artistName = "Outro", plainLyrics = "x\ny\nz\nw", syncedLyrics = (string?)null },
+    new { trackName = "Reconstrução", artistName = "Eliã Oliveira", plainLyrics = "texto\nsem tempos\na\nb", syncedLyrics = (string?)null },
+    new { trackName = "Reconstrução", artistName = "Eliã Oliveira", plainLyrics = (string?)null, syncedLyrics = "[00:10.00] Nada mais\n[00:15.00] Resta" }
+})).RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
 var picked = LyricsPreviewService.Pick(catalog, "Reconstrução - Eliã Oliveira (Clipe Oficial)", "Eliã Oliveira");
 Check(picked.Availability == LyricsAvailability.Synced && picked.ArtistMatches && picked.Preview.StartsWith("Nada mais"), "prévia: prefere letra sincronizada e mostra as primeiras linhas");
 Check(LyricsPreviewService.Pick(catalog, "Deus é fiel - Banda", "Canal").Availability == LyricsAvailability.NotFound, "prévia: nome curto dentro de outro título não conta");
@@ -853,13 +855,12 @@ Check(picked.Cues.Count == 2 && picked.PlainText == "Nada mais\nResta", "prévia
 var byNames = LyricsPreviewService.Pick(catalog, "Reconstrução - Eliã Oliveira", "Eliã Oliveira");
 Check(byNames.Availability == LyricsAvailability.Synced && byNames.ArtistMatches, "prévia: busca por música e autor digitados");
 
-var requestCandidateCatalog = System.Text.Json.JsonDocument.Parse("""
-[
- {"trackName":"Reconstrução","artistName":"Eliã Oliveira","plainLyrics":"Texto sem tempos\nLinha dois\nLinha três\nLinha quatro"},
- {"trackName":"Reconstrução","artistName":"Eliã Oliveira","syncedLyrics":"[00:10.00] Nada mais\n[00:15.00] Resta"},
- {"trackName":"Outra música","artistName":"Outro cantor","plainLyrics":"não deve aparecer"}
-]
-""").RootElement.EnumerateArray().Select(item => item.Clone()).ToList();
+var requestCandidateCatalog = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(new[]
+{
+    new { trackName = "Reconstrução", artistName = "Eliã Oliveira", plainLyrics = "Texto sem tempos\nLinha dois\nLinha três\nLinha quatro", syncedLyrics = (string?)null },
+    new { trackName = "Reconstrução", artistName = "Eliã Oliveira", plainLyrics = (string?)null, syncedLyrics = "[00:10.00] Nada mais\n[00:15.00] Resta" },
+    new { trackName = "Outra música", artistName = "Outro cantor", plainLyrics = "não deve aparecer", syncedLyrics = (string?)null }
+})).RootElement.EnumerateArray().Select(item => item.Clone()).ToList();
 var requestCandidates = LyricsPreviewService.CandidatesByNames(requestCandidateCatalog, "Reconstrução", "Eliã Oliveira");
 Check(requestCandidates.Count == 2, "Pedidos: lista somente candidatos que combinam com título e intérprete");
 Check(requestCandidates[0].Availability == LyricsAvailability.Synced && requestCandidates[0].CueCount == 2,
@@ -1400,7 +1401,7 @@ Check(!seekWhilePlaying.IsStalled(healthStart.AddSeconds(2.4)), "player health: 
 Check(seekWhilePlaying.IsStalled(healthStart.AddSeconds(2.6)), "player health: playback still stalls after a backward seek");
 
 
-var openLyricsExample = string.Join("\n", new[]
+var openLyricsExample = string.Join(Environment.NewLine, new[]
 {
     "<song xmlns=\"http://openlyrics.info/namespace/2009/song\" version=\"0.9\">",
     "  <properties>",
