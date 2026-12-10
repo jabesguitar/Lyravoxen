@@ -844,3 +844,43 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Portados também os testes diagnósticos vocal→instrumental: offset constante, drift acumulado, refrões de ocorrências distintas, camadas vocais, identidade parcial e compatibilidade legada. A comparação continua sem autorizar aplicação de cues.
 - A portagem preserva o layout Principal e não altera player, scheduler, timeline ativa, projeção, sync manual/fallback ou Android/APK. A CI própria da Principal ainda precisa validar a portagem.
 - Fixtures são sintéticas. Score acústico continua 92/100; não contar isso como evidência de canto PT-BR real.
+
+
+## 10/12/2026 — Protocolo de execução centralizada e fila consolidada 04.3–14F
+
+### Decisão operacional do usuário
+- O desenvolvimento passa a ocorrer primeiro e de forma centralizada na branch `feature/ai-sync-original-left` (Principal).
+- Executar e consolidar os lotes compatíveis na Principal: implementação, testes, correções, revisão de diff, validação automatizada e documentação.
+- Somente depois do conjunto aprovado será feita portagem seletiva para `feature/ai-sync-equipe-right`, preservando o layout Equipe (controles à direita), diferenças próprias e funcionalidades específicas. A Equipe terá CI de validação final; não repetir nela o desenvolvimento já concluído na Principal.
+- Não fazer merge entre branches, não alterar `main`, Android/APK/DeX, XAML/layout, player, scheduler, cues/timeline ativa, projeção/Holyrics, sync manual ou fallback sem lote e autorização específicos.
+- Para economizar Actions, agrupar mudanças compatíveis em um commit por rodada/branch e evitar commits sucessivos enquanto CI estiver ativa (`cancel-in-progress`). Não sacrificar gates ou esconder falhas para reduzir tempo.
+
+### Estado de entrada verificado
+- Principal commit `171c931b43caf8e7284961254e48af379320efca`, portagem 04.1b/04.2.
+- CI Principal #3488 / run `48582200280`: **COMPLETED / SUCCESS**, jobs `cloud-worker-tests` e `build` SUCCESS, atualizado em 10/12/2026. A portagem 04.1b/04.2 está validada por CI na Principal.
+- Equipe mantém o commit `389bca6d59feae9bb0b17c0c99252e670e70e911` e sua CI #3487 / run `48581003648` SUCCESS; não iniciar nova alteração nela até a portagem final consolidada.
+- Testes 04.1b/04.2 cobrem ranking de arranjos, empate/margem/abstenção, ordenação determinística, features malformadas e comparação diagnóstica de timelines vocal/original. Fixtures são sintéticas; não demonstram reconhecimento de arranjo real nem sincronismo acústico.
+- Score de evidência acústica permanece **92/100**. CI #3488 não altera esse score.
+
+### Fila solicitada — execução sequencial na Principal
+1. **04.3 — Intro/outro variável e correspondência parcial de arranjo:** tratar introduções/finais diferentes, cortes e transições; medir cobertura de trecho comum, posição relativa e margem; rejeitar correspondências curtas/ambíguas. Não assumir que semelhança harmônica identifica composição.
+2. **04.4 — Seções e ocorrências repetidas:** mapear verso/pré-refrão/refrão/ponte, distinguir refrões repetidos e repetições omitidas/adicionadas; preservar occurrence_id e layer; impedir cruzamento entre ocorrências homônimas.
+3. **04.5 — Transferência temporal vocal→instrumental:** construir mapa monotônico de âncoras/eventos entre referência vocal e playback instrumental, modelar offset e drift local, estimar incerteza/cobertura e abster quando faltarem âncoras acústicas independentes. A comparação lexical de WordCue não é prova de alinhamento do instrumental; não copiar timestamps crus nem liberar cues sem áudio e anchors reais.
+4. **04.6 — Consenso/divergência entre motores:** normalizar resultados por fonte/modelo/versão, comparar tokens, limites, confiança e cobertura; calibrar divergência e abstention; nunca fazer média cega de timestamps nem promover motor sem benchmark independente.
+5. **14A — Trust, integridade e proveniência do alinhador:** completar atestação independente de runtime/modelos/worker, hashes, versões, licença, origem e validação fail-closed; separar trust de qualidade acústica.
+6. **14B — Alinhamento acústico de referência vocal:** adapter real para áudio autorizado, onsets/durações por palavra/sílaba e métricas; manter shadow/review até benchmark.
+7. **14C — Transferência de referência para playback instrumental:** mapear eventos musicais e correspondência de arranjo, quantificar erro/uncertainty/drift; não exigir vocal no playback e não inferir alinhamento por letra apenas.
+8. **14D — Matriz física e desempenho:** testes em Intel i5/Xeon e perfis CPU/AVX, RAM/latência, concorrência e fallback; resultados precisam ser coletados em hardware real, não presumidos por CI hospedada.
+9. **14E — Corpus PT-BR autorizado e holdout independente:** gravações com direitos/consentimento e proveniência, duas anotações independentes, adjudicação, holdout não usado no ajuste e métricas WER/CER/onset/P50/P95/máximo/drift.
+10. **14F — Gate integrado de aceitação ponta a ponta (proposta operacional):** combinar 14A–14E e demonstrar pipeline completo em gravações autorizadas: identificar composição/arranjo, obter letra e referência, alinhar vocal, transferir ao instrumental, validar confiança/abstenção, produzir relatório reproduzível e testar playback/projeção/Holyrics. Exige evidência real e aprovação humana; não é considerado concluído por testes sintéticos, CI ou build.
+
+### Regras de avanço e dependências
+- Fazer o máximo de trabalho independente em uma rodada consolidada, mas manter os lotes em sequência lógica; se um gate bloquear dependentes, avançar apenas tarefas não dependentes e registrar o bloqueio com evidência.
+- Antes de cada push, consultar Actions ativas na Principal; aguardar terminal para evitar cancelamento de CI. Preferir um único commit consolidado por rodada.
+- Cada lote: escopo explícito → implementação mínima → testes direcionados → suíte relevante → revisão de diff → CI terminal → registro de evidência e limitações.
+- Não usar mocks/fixtures como prova acústica. Resultados reais precisam registrar SHA do áudio/letra/modelo, licença/consentimento, equipamento, versão, métricas e protocolo.
+- A transferência para Equipe é uma etapa final separada, seletiva, com diff revisado e CI própria; não executar em paralelo com desenvolvimento Principal.
+- Se a execução desta conversa terminar, não presumir que o agente continuará trabalhando em segundo plano. A automação agendada existente é um mecanismo separado, sujeito aos horários e limites configurados; ela não equivale a uma execução contínua ininterrupta.
+
+### Próxima ação imediata
+- Iniciar 04.3–04.6 em uma rodada consolidada na Principal, depois avançar 14A–14F conforme dependências e evidências disponíveis. Primeiro revisar serviços e contratos existentes para não duplicar implementação. Portagem Equipe somente após o pacote Principal estar aprovado.
