@@ -3563,3 +3563,8 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Run #3533 / 48623636844 falhou novamente em CS8803 (Program.cs linha 2110) porque o método ainda estava depois de tipos auxiliares. O log do CI apontou a linha do método; inspeção do HEAD localizou o primeiro método top-level estático existente (`TestVocalStemManifestValidator`) antes da declaração de tipos.
 - Correção efetiva: movido `TestPlaybackReferenceMapper()` para a região de funções top-level, imediatamente antes de `TestVocalStemManifestValidator`, no commit `181301619608207af8a9b36ee0c4c039824bb4d4`. Verificação estrutural: índice do novo método 33245, primeira classe auxiliar `StubHandler` no índice 35179.
 - A CI #3533 ainda é FAILURE; esta nova alteração precisa de uma CI própria. Não houve PASS do lote 14.3A ainda.
+
+
+## Correção estrutural final do teste 14.3A — 10/12/2026
+- #3534 / 48623800051 falhou novamente em CS8803, agora apontando a linha 630: a região de funções top-level já tinha cruzado declarações de tipos. O método separado foi removido e suas assertions foram inseridas diretamente no runner top-level após `TestAlignmentRecoveryShadowCoordinator(root)`, antes de qualquer tipo. Não há mais função `TestPlaybackReferenceMapper()` nem chamada auxiliar; os asserts executam inline no mesmo corpo do programa.
+- Commit corretivo: `508f70232c295d04c5f151e6fb92bcc8a1e25a42`. Próxima CI é o primeiro gate que pode validar essa estrutura. O serviço mapper permanece incluído no `.csproj`; score acústico 92/100 e estado musical pendente inalterados.
