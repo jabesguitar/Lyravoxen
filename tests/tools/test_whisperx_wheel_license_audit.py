@@ -1,12 +1,18 @@
 import hashlib
-import sys
+import importlib.util
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
-from whisperx_wheel_license_audit import inspect_wheel
+REPO_ROOT = Path(__file__).resolve().parents[2]
+AUDITOR_PATH = REPO_ROOT / "tools" / "whisperx-wheel-license-audit.py"
+SPEC = importlib.util.spec_from_file_location("whisperx_wheel_license_audit", AUDITOR_PATH)
+if SPEC is None or SPEC.loader is None:
+    raise ImportError(f"cannot load wheel license auditor from {AUDITOR_PATH}")
+AUDITOR = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(AUDITOR)
+inspect_wheel = AUDITOR.inspect_wheel
 
 
 class WheelLicenseAuditTests(unittest.TestCase):
