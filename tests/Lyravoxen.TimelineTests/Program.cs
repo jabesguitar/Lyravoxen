@@ -1003,7 +1003,7 @@ Check(!VagalumeLyricsService.Parse(VagalumeApproxPayload("Outra Coisa"), "Pais e
 Check(VagalumeLyricsService.Parse(VagalumeApproxPayload("Pais e Filhos - Ao Vivo"), "Pais e Filhos").Found, "vagalume: aceita versão ao vivo do mesmo nome");
 Check(VagalumeLyricsService.Parse(VagalumeApproxPayload("Pais e Filhos - Acústico"), "Pais e Filhos").Found, "vagalume: aceita sufixo acústico reconhecido");
 Check(!VagalumeLyricsService.Parse(VagalumeApproxPayload("Pais e Filhos Ao Vivo Outra Versão"), "Pais e Filhos").Found, "vagalume: rejeita texto extra após sufixo de edição");
-Check(VagalumeLyricsService.Parse("{\"type\":\"aprox\",\"mus\":[{\"name\":\"Pais e Filhos - Ao Vivo\",\"text\":\"" + lyricsBody + "\"}]}", "Pais e Filhos").Found, "vagalume: aceita o mesmo nome com sufixo");
+Check(VagalumeLyricsService.Parse(VagalumeApproxPayload("Pais e Filhos - Ao Vivo"), "Pais e Filhos").Found, "vagalume: aceita o mesmo nome com sufixo");
 Check(!VagalumeLyricsService.Parse(VagalumeApproxPayload("Pais e Filhos Outra Música"), "Pais e Filhos").Found, "vagalume: não aceita texto adicional como sufixo");
 Check(!VagalumeLyricsService.Parse("não é json", "x").Found && !VagalumeLyricsService.Parse("{\"type\":\"exact\",\"mus\":[{\"name\":\"X\",\"text\":\"curto\"}]}", "X").Found, "vagalume: resposta inválida ou texto curto");
 Check(LyricsSourceSettings.SafeKey("abc-123_DEF ;'\"") == "abc-123_DEF", "vagalume: chave só com letras, números, - e _");
