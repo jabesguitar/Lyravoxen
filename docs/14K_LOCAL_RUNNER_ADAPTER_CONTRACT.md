@@ -103,3 +103,12 @@ Os testes cobrem consistência/determinismo, pacote ausente no wheelhouse, diver
 O script tools/whisperx-aligner/audit_model_ffmpeg_candidate.py inspeciona manifesto offline verificado, hash/contagem/bytes do diretório do modelo, revisão imutável no cache Hugging Face (somente se exatamente uma pasta snapshots/<commit> for identificada), hash real do worker e versão/hash do binário FFmpeg. Não tenta baixar modelo, não modifica setup e não altera worker.
 
 Se a revisão do modelo não puder ser identificada, retorna revisão null + reason code; não infere o branch main como revisão. O relatório é candidate-only, elegibilidade do runner false e revisão externa de licença pendente. O teste do FFmpeg injeta um processo de versão simulado para validar parser/hash, não atesta o FFmpeg instalado no PC. O dado real só será coletado quando o manifesto e diretório local reais forem fornecidos/inspecionados em máquina autorizada.
+
+
+## Estado de CI 10/12/2026 — runtime candidate lots 3o.4a–3o.4c
+
+- 3o.4a: RuntimeIdentityCandidateFactory foi adicionado com hash determinístico de lock, snapshot, worker, modelo e evidência de licença; sempre candidate-only e não elegível para runner. A validação do build que inclui esta classe ainda aguarda correção do TimelineTests.csproj e Program.cs após #3433.
+- 3o.4b: runtime snapshot auditor compara pins/versões/hash entre freeze, lock, distributions e wheel manifest; exige CPython 3.11 x64 e torch family +cpu. Relatório candidate-only.
+- 3o.4c: coletor de evidência local para revisão do modelo Hugging Face e FFmpeg. A revisão só é reportada quando há exatamente um snapshot commit identificável; worker hash é comparado com o manifesto; FFmpeg version/hash é recolhido. Testes usam fixture e processo simulado, não medem o modelo ou FFmpeg real.
+- Auditoria #11 comprovou a execução do auditor de wheels; resultado e classes de pendência estão em docs/14K_WHISPERX_LICENSE_REVIEW.md. As novas alterações de excerpt/snapshot/model collector ainda aguardam CI #18/#21.
+- O adapter WhisperX continua bloqueado até aprovação externa de licenças/modelo/FFmpeg e atestação verificável.

@@ -40,3 +40,15 @@ A primeira chamada de pip-licenses não incluía pacotes de sistema. A auditoria
 ## Decisão
 
 3o.2 permanece **EM REVISÃO** até que o artifact com `--with-system`, a correspondência dos seis pacotes com os artefatos exatos, os termos do modelo e a origem/licença do FFmpeg estejam documentados. O lock gerado pelo lote 3o.3 é apenas candidato técnico e não pode ser promovido ao instalador enquanto este gate estiver aberto.
+
+
+## Resultado de inspeção de wheels — run #11 (10/12/2026)
+
+Artifact: 16358414017; SHA-256 ZIP: f9db02b3bd7753bdc56a46f3b329c127ac803bd74559064545b726628d948831. O auditor abriu as 107 wheels e conferiu o METADATA e arquivos LICENSE/LICENCE/COPYING/NOTICE incluídos em cada arquivo. Teste de parser passou (3 testes) e o relatório terminou com REVIEW_REQUIRED.
+
+- 17 wheels têm arquivo de licença, mas não informam License/License-Expression no METADATA: colorama 0.4.6; Jinja2 3.1.6; markdown-it-py 4.3.0; mdurl 0.1.2; omegaconf 2.4.0; optuna 5.1.0; pyannote-core 6.1.0; pyannote-database 6.3.0; pyannote-metrics 4.3.0; pyannote-pipeline 4.1.0; pyannoteai-sdk 0.4.0; safetensors 0.8.0; setuptools 65.5.0; torch-pitch-shift 1.2.5; torchaudio 2.8.0+cpu; torchcodec 0.7.0; wcwidth 0.9.6.
+- 2 wheels têm License: UNKNOWN: primePy 1.3 e pytorch-metric-learning 2.9.0 (este último inclui arquivo LICENSE, mas o campo METADATA continua UNKNOWN).
+- 1 wheel sem campo nem arquivo de licença identificado: tokenizers 0.22.2.
+- Os seis itens que pip-licenses anteriormente classificava UNKNOWN entre pyannote-core/database/metrics/pipeline, pyannoteai-sdk e torchcodec têm arquivos LICENSE no wheel. A evidência permite revisão textual, mas não é aprovação legal.
+
+Interpretação: 20 pacotes permanecem em revisão manual; 17 têm evidência textual empacotada, 2 têm metadados UNKNOWN e 1 não apresentou evidência no wheel. O artifact 16358414017 contém hashes e paths, mas não texto integral. O auditor foi atualizado para incluir excertos limitados dos arquivos de licença no próximo artifact. Nenhum pacote está marcado como legalmente aprovado. É necessário conferir avisos completos, versão exata e obrigações de redistribuição, além de licença/termos do modelo e FFmpeg.
