@@ -20,6 +20,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/MVocalToolkitClient.cs" Link="MVocalToolkitClient.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/MVocalToolkitResultParser.cs" Link="MVocalToolkitResultParser.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/MVocalToolkitAlignmentEngineAdapter.cs" Link="MVocalToolkitAlignmentEngineAdapter.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/MVocalToolkitTrustedHostComposition.cs" Link="MVocalToolkitTrustedHostComposition.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueTimelineValidator.cs" Link="WordCueTimelineValidator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AutonomousAlignmentContracts.cs" Link="AutonomousAlignmentContracts.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AutonomousAlignmentOrchestrator.cs" Link="AutonomousAlignmentOrchestrator.cs" />
