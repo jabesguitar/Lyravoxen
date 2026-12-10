@@ -5965,3 +5965,15 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Causa concreta identificada no teste: os casos aproximados constroem JSON concatenando `lyricsBody` diretamente entre aspas, mas a letra contém quebras de linha reais. O JSON fica inválido. O caso exato usa `JsonSerializer.Serialize` e passa. A falha é da fixture, não evidência de defeito na regra de sufixo do parser.
 - Plano desta execução: registrar esta pré-execução; alterar somente os fixtures aproximados em `tests/Lyravoxen.TimelineTests/Program.cs` para serializar objetos com `JsonSerializer.Serialize`; preservar os casos positivo/negativos; aguardar CI no SHA resultante. Nenhum teste local está disponível nesta execução; CI será a validação.
 - Lotes seguintes continuam bloqueados até CI Windows terminal SUCCESS. 14K.4 continua sem corpus autorizado/ground truth humano; sincronismo acústico real NÃO MEDIDO; score oficial 92/100 não muda.
+
+
+## 10/12/2026 — rodada automática 02: correção das fixtures Vagalume enviada
+
+- Preflight confirmou HEAD anterior `498b062fafdf7bfc94679d661277b423e9511dba` e a branch autorizada. Os runs #3473 (`48473025686`), #3474 (`48473048191`) e #3475 (`48474815296`) existem e terminaram FAILURE.
+- Logs completos de #3475: job Windows `148908535394`; Build, validação de assets e bundle nativo SUCCESS; `Test cue timeline` FAILURE na assertion Ao Vivo (Program.cs:998); packaging/ZIP/installer/artifacts foram skipped. O restante da bateria anterior à assertion falhou? Não: casos exato, inexistente, nome aproximado diferente passaram.
+- Diagnóstico preciso: a fixture de respostas `aprox` concatenava `lyricsBody` contendo quebras de linha literais dentro de uma string JSON, produzindo JSON inválido. O caso `exact` já usa `JsonSerializer.Serialize` e passa. A evidência aponta para defeito no teste, não para o parser de produção.
+- Pré-registro feito antes do código em quatro arquivos, commits: `cc566446ad1b775065d1fcba2cd00ae4ab4bb866` (retomada), `3c6b7b445fb0530383e7bc32a856c28f8fa03c8a` (memória), `7be0d69da5761cc2564ff2db1168532731ddbda3` (requisitos/lotes), `3b85a3febf81be3c638be75953d7b873255d4594` (fila).
+- Correção isolada enviada em `e38384517a2b4bc0721e399d55549ed2f4ab9425`: somente `tests/Lyravoxen.TimelineTests/Program.cs`; fixtures aproximadas agora serializam objetos com `JsonSerializer.Serialize`, incluindo casos negativo, Ao Vivo, Acústico, texto extra e sufixo inválido. `VagalumeLyricsService.cs` não foi alterado.
+- CI #3476 / run `48482635254` confirmou push no SHA `e38384517a2b4bc0721e399d55549ed2f4ab9425` e estava QUEUED na consulta. Nenhum novo commit de código será empilhado antes do resultado terminal e leitura dos logs.
+- Lotes 14K.3A-3q/3r/3s/3t permanecem aguardando recuperação do gate Vagalume. 14K.4 bloqueado por ausência de gravações autorizadas e ground truth humano independente. Métricas acústicas reais NÃO MEDIDAS; score oficial 92/100 inalterado.
+- Restrições preservadas: somente esta branch; sem main/merge/Android/APK/DeX; layouts Principal/Equipe e motor de sincronismo preservados; IA geral online-only sem remover dependências compartilhadas.
