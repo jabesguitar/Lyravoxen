@@ -774,6 +774,61 @@ static void TestMVocalToolkitAlignmentEngineAdapterContract()
     Assert(wrongEngine, "14B adapter rejects mismatched engine identity");
 }
 
+static void TestMVocalToolkitTrustedHostComposition(string root)
+{
+    var directory = Path.Combine(root, "mvocal-host-composition");
+    Directory.CreateDirectory(directory);
+    var codePath = Path.Combine(directory, "engine.payload");
+    var modelPath = Path.Combine(directory, "model");
+    Directory.CreateDirectory(modelPath);
+    File.WriteAllText(codePath, "authorized engine payload");
+    File.WriteAllText(Path.Combine(modelPath, "weights.bin"), "authorized model payload");
+    var codeHash = WhisperXRuntimeAttestationValidator.ComputeFileSha256(codePath);
+    var modelHash = WhisperXRuntimeAttestationValidator.ComputeDirectoryFingerprint(modelPath).Sha256;
+    const string keyId = "mvocal-host-test-key";
+    using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    var publicKey = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
+    var now = DateTimeOffset.UtcNow;
+    var manifest = new SignedAlignmentEngineManifest(
+        1, keyId, "mVocalToolkit", "1.0.0", codeHash, "MIT", new string('d', 64),
+        "pt-model", "revision-1", modelHash, "Apache-2.0", new string('e', 64),
+        true, true, true, new[] { "pt-BR" }, now.AddMinutes(-1), now.AddHours(1), "mvocal-host-manifest");
+    var signature = Convert.ToBase64String(signer.SignData(
+        JsonSerializer.SerializeToUtf8Bytes(manifest), HashAlgorithmName.SHA256));
+    var entry = new SignedAlignmentEngineManifestEntry(manifest, signature, codePath, modelPath);
+    var runtime = new MVocalToolkitStatus(true, "1.0.0", "cpu", true,
+        new[] { new MVocalToolkitModel("pt-model", "Português", "mfa", true) }, "runtime ready");
+    var client = new MVocalToolkitClient();
+
+    var missingAnchorAccepted = MVocalToolkitTrustedHostComposition.TryCreate(
+        client, runtime, new[] { entry }, new Dictionary<string, string>(), null,
+        out var missingHost, out var missingReason);
+    Assert(!missingAnchorAccepted && missingHost is null &&
+           missingReason == "host_trust_anchors_missing",
+        "14B.3 keeps mVocal host disabled when host trust anchors are absent");
+
+    var accepted = MVocalToolkitTrustedHostComposition.TryCreate(
+        client, runtime, new[] { entry }, new Dictionary<string, string> { [keyId] = publicKey }, null,
+        out var host, out var reason);
+    using (host)
+    {
+        Assert(accepted && host is not null && host.ShadowOnly &&
+               !host.CanPromoteAutomatically && reason == "trusted_mvocal_shadow_host_ready",
+            "14B.3 composes mVocal adapter only after signed manifest, payload hashes, runtime model and host key all match");
+    }
+
+    var wrongRuntime = runtime with
+    {
+        PortugueseModels = new[] { new MVocalToolkitModel("other-model", "Outro", "mfa", true) }
+    };
+    var wrongModelAccepted = MVocalToolkitTrustedHostComposition.TryCreate(
+        client, wrongRuntime, new[] { entry }, new Dictionary<string, string> { [keyId] = publicKey }, null,
+        out var wrongModelHost, out var wrongModelReason);
+    Assert(!wrongModelAccepted && wrongModelHost is null &&
+           wrongModelReason == "signed_mvocal_model_not_installed",
+        "14B.3 refuses host composition when the exact signed model is not installed");
+}
+
 static void TestVocalToInstrumentalAnchorMapper()
 {
     var vocal = new[]
@@ -2172,6 +2227,7 @@ TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
 TestMVocalToolkitAlignmentEngineAdapterContract();
+TestMVocalToolkitTrustedHostComposition(root);
 TestVocalToInstrumentalAnchorMapper();
 TestVocalStemManifestValidator(root);
 await TestAutonomousAlignmentOrchestrator(root);
