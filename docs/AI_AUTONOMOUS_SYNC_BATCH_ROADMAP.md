@@ -979,3 +979,9 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Nova consolidação do lote 14.3A: `Program.cs` contém agora método `TestPlaybackReferenceMapper()` e chamada explícita no runner (commit c33ebe4497010d71be186713d293bb7771c097ef). O teste não depende de arquivo auxiliar externo. `PlaybackReferenceMapper.cs` agora rejeita conflito de SectionId dentro de uma mesma OccurrenceId (commit b80d7a2a1e784fa28b299d64f91c9db689b44787).
 - O serviço mapeia somente âncoras fornecidas; não encontra âncoras em áudio, não cria cues nem libera projeção. O teste cobre offset, drift, repetição e abstenção, sem ser evidência acústica.
 - Após estes commits, não enviar mais commits até a nova Actions terminar. Documentar somente após estado terminal. Ainda não declarar 14.3A concluído.
+
+
+## Correção CI #3531 — C# top-level statements (10/12/2026)
+- Run 48623352009 / #3531 / SHA c33ebe4497010d71be186713d293bb7771c097ef: `cloud-worker-tests` FAILURE em compile (`CS8803: Top-level statements must precede namespace and type declarations`); build Windows skipped, sem artifacts.
+- Causa: o método `TestPlaybackReferenceMapper()` foi anexado depois de declarações de tipos ao fim do Program.cs. Corrigido movendo o método para a região de métodos top-level antes da primeira declaração de tipo, mantendo a chamada do teste no runner.
+- Commit da correção: c367095d0a7b5f02b15c2db8551352fe17ceeb3f. Não foi enviado commit posterior ainda; a próxima CI deve confirmar a compilação/testes e Windows build. O lote segue em validação.
