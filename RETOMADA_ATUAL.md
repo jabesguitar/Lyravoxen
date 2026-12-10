@@ -5516,3 +5516,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Gate 3o.2: inventário coletado, revisão de licenças ainda BLOQUEADA pelos 11 itens acima. Gate 3o.3: lock candidato não aprovado até validação hash em ambiente limpo e fechamento da revisão de licenças/modelo/FFmpeg. Não usar candidate lock no instalador.
 - Próximo após audit #4: inspecionar wheelhouse, lock, validação --require-hashes e lista de pendências; corrigir somente falhas comprovadas. Adapter 3p segue bloqueado até runtime/lock/attestation/provenance aprovados.
 - Métricas acústicas seguem NÃO MEDIDAS; sem corpus autorizado e ground truth humano processados. Score histórico 92/100 permanece sem alteração.
+
+
+## Atualização de execução 14K.3A-3o (10/12/2026 — checkpoint desta rodada)
+
+- Lote 14K.3A-3o.1: PASSOU em Windows x64/Python 3.11.9 no run 48451511972. O runtime efetivamente instalado foi WhisperX 3.8.6 + torch/torchaudio/torchvision CPU 2.8.0/2.8.0/0.23.0 com sufixo +cpu; CUDA False; pip check e smoke imports passaram.
+- Lote 14K.3A-3o.2: evidência upstream preliminar registrada em docs/14K_WHISPERX_LICENSE_REVIEW.md (commit cfbf190d545d6f92cc680e79dcf4a4452e32baec). O primeiro inventário omitiu pacotes de sistema; script atualizado para --with-system em f407fcc6823434b600305aec302dded17c6b5493. Ainda falta confirmar o novo artifact e revisão de modelo/FFmpeg/artefatos exatos; não marcar licença aprovada.
+- Lote 14K.3A-3o.3: gerador de wheelhouse/lock candidato com hashes SHA-256 e teste de instalação offline --require-hashes criado em tools/whisperx-lock-candidate.ps1 (commit 5e4130c74e082c664ebee2baf7628741a08434ae), adicionado ao workflow em ef54472aa001861f1ae7883a6bcc8475f53175c8. O candidato ainda não foi validado: run #4 48452504170 permanece in_progress na etapa 3o.1, e etapa de lock está pending. Run #5 48452638656 está pending para repetir a auditoria já com --with-system. Não afirmar lock aprovado.
+- Windows build #3419/run 48451511984: SUCCESS. Windows build #3421/run 48452504163: CANCELLED; não é falha de código. Windows build #3422/run 48452638657: pending no último checkpoint.
+- Não foram alterados main, merge, Android/APK/DeX, instalador de produção, player, scheduler, projeção ou layouts. Tudo permanece na branch feature/ai-sync-batch-13c-current-session-guard.
+- Métricas acústicas continuam NÃO MEDIDAS; não houve processamento de gravação autorizada/ground truth. O score histórico 92/100 permanece intacto.
