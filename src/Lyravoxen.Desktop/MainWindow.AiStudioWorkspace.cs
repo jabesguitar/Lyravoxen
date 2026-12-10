@@ -859,6 +859,7 @@ public partial class MainWindow
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var prompt = new TextBox { MinHeight = 110, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 14, Padding = new Thickness(10), ToolTip = "Descreva o que deseja criar em português brasileiro." };
             grid.Children.Add(prompt);
             var checkpointSelector = new System.Windows.Controls.ComboBox
@@ -881,6 +882,73 @@ public partial class MainWindow
             var output = new TextBlock { Text = help + Environment.NewLine + Environment.NewLine + "A execução só será habilitada quando o motor local, o modelo e o workflow real forem verificados.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
             Grid.SetRow(output, 3);
             grid.Children.Add(output);
+            string? lastPromptId = null;
+            var artifactList = new ListBox
+            {
+                Height = 96, Margin = new Thickness(0, 6, 0, 0),
+                Background = preview, Foreground = foreground, BorderBrush = border,
+                DisplayMemberPath = nameof(ComfyUiGeneratedArtifact.FileName)
+            };
+            var artifactButtons = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+            var retrieve = new Button
+            {
+                Content = "Recuperar arquivo gerado",
+                Padding = new Thickness(10, 6, 10, 6), IsEnabled = false,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            var saveArtifact = new Button
+            {
+                Content = "Baixar / salvar arquivo",
+                Padding = new Thickness(10, 6, 10, 6), IsEnabled = false
+            };
+            artifactButtons.Children.Add(retrieve);
+            artifactButtons.Children.Add(saveArtifact);
+            var artifactPanel = new StackPanel();
+            artifactPanel.Children.Add(artifactButtons);
+            artifactPanel.Children.Add(artifactList);
+            Grid.SetRow(artifactPanel, 4);
+            grid.Children.Add(artifactPanel);
+            artifactList.SelectionChanged += (_, _) =>
+                saveArtifact.IsEnabled = artifactList.SelectedItem is ComfyUiGeneratedArtifact;
+
+            retrieve.Click += async (_, _) =>
+            {
+                if (string.IsNullOrWhiteSpace(lastPromptId)) return;
+                retrieve.IsEnabled = false;
+                output.Text = "Consultando histórico do ComfyUI e recuperando os bytes finais...";
+                try
+                {
+                    var storage = Path.Combine(WhisperXSetupService.DataRoot, "AIStudio", "Attachments");
+                    var artifacts = await ComfyUiLocalService.RetrieveGeneratedArtifactsAsync(lastPromptId, storage);
+                    artifactList.ItemsSource = artifacts;
+                    saveArtifact.IsEnabled = false;
+                    output.Text = artifacts.Count == 0
+                        ? "Ainda não há arquivo final no histórico desta tarefa. Aguarde o ComfyUI concluir e tente recuperar novamente."
+                        : "Arquivos recuperados e validados: " + artifacts.Count + ". Selecione um item e use Baixar / salvar arquivo.";
+                }
+                catch (Exception ex) { output.Text = "Falha ao recuperar o arquivo gerado: " + ex.Message; }
+                finally { retrieve.IsEnabled = !string.IsNullOrWhiteSpace(lastPromptId); }
+            };
+            saveArtifact.Click += (_, _) =>
+            {
+                if (artifactList.SelectedItem is not ComfyUiGeneratedArtifact selected) return;
+                var dialog = new SaveFileDialog
+                {
+                    Title = "Salvar arquivo gerado",
+                    FileName = selected.FileName,
+                    Filter = "Arquivo gerado|*" + Path.GetExtension(selected.FileName) + "|Todos os arquivos|*.*",
+                    AddExtension = false,
+                    OverwritePrompt = true
+                };
+                if (dialog.ShowDialog() != true) return;
+                try
+                {
+                    File.Copy(selected.FilePath, dialog.FileName, overwrite: true);
+                    output.Text = "Arquivo salvo em: " + dialog.FileName;
+                }
+                catch (Exception ex) { output.Text = "Não foi possível salvar o arquivo: " + ex.Message; }
+            };
+
             detect.Click += async (_, _) =>
             {
                 detect.IsEnabled = false;
@@ -925,6 +993,10 @@ public partial class MainWindow
                     if (engine.Contains("Wan", StringComparison.OrdinalIgnoreCase))
                     {
                         var job = await ComfyUiLocalService.QueueWanTextToVideoAsync(prompt.Text);
+                        lastPromptId = job.PromptId;
+                        retrieve.IsEnabled = true;
+                        artifactList.ItemsSource = null;
+                        saveArtifact.IsEnabled = false;
                         output.Text = "Vídeo enviado à fila local do ComfyUI. ID: " + job.PromptId +
                             Environment.NewLine + job.Message +
                             Environment.NewLine + "Configuração inicial: Wan 2.1 1.3B, 832x480, 33 quadros a 16 FPS. O arquivo será salvo na pasta de saída configurada no ComfyUI.";
@@ -936,6 +1008,10 @@ public partial class MainWindow
                         return;
                     }
                     var imageJob = await ComfyUiLocalService.QueueImageGenerationAsync(prompt.Text, checkpoint);
+                    lastPromptId = imageJob.PromptId;
+                    retrieve.IsEnabled = true;
+                    artifactList.ItemsSource = null;
+                    saveArtifact.IsEnabled = false;
                     output.Text = "Imagem enviada à fila local do ComfyUI. ID: " + imageJob.PromptId +
                         Environment.NewLine + imageJob.Message +
                         Environment.NewLine + "O arquivo será salvo na pasta de saída configurada no ComfyUI. O Lyravoxen não executou código externo.";
