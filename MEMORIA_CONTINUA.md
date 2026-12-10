@@ -6675,3 +6675,10 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Auditoria confirma que Principal ainda não tem ChromaSubsequenceAligner, PlaybackReferenceMapper, projetos de teste dedicados ou FlaUI. LocalAudioFingerprintService existe sem ExtractTemporalChromaFrames e contém implementação inline do comparador DTW. Não substituir o comparador existente; adicionar somente extração temporal e novos serviços diagnósticos.
 - Próxima implementação aditiva: portar ChromaSubsequenceAligner com NMS 0.74 e PlaybackReferenceMapper com validação de ocorrência/interpolação sem extrapolação; adicionar suíte WAV/chroma/mapper para Ubuntu+Windows; adicionar FlaUI para Lyravoxen.exe; paralelizar jobs Playwright e sync engine; concurrency por branch+SHA.
 - Preservar XAML/layout Principal à esquerda, sem alteração visual, não tocar main/Equipe/Android. Playwright e Help coverage continuam obrigatórios. Não declarar sincronismo real a partir de WAV sintético.
+
+ 
+## 10/12/2026 — auditoria e atualização de GitHub Actions para Node 24
+
+- CI #3553 passou integralmente; os logs ainda registraram aviso de depreciação Node.js 20 em actions/checkout@v4, actions/download-artifact@v4 e actions/setup-dotnet@v4.
+- Auditoria dos releases oficiais e action.yml confirmou runtimes Node 24 nas versões atuais: checkout v7.0.1, setup-dotnet v6.1.0, setup-node v7.2.0, setup-python v7.1.0, cache v6.1.0, upload-artifact v7.0.2 e download-artifact v8.0.2.
+- Próximo commit atualizará apenas as referências de actions no workflow; sem mudança de produto, UI, engines ou artefatos. Validar novamente build, cache, upload/download e FlaUI em cada branch.

@@ -3719,3 +3719,10 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Escopo protegido: nenhuma alteração em XAML, geometria, navegação à esquerda, player, projeção, cues de runtime, fallback/offline, outras abas, Android/APK/DeX ou branch Equipe. Não copiar XAML nem substituir arquivos de layout.
 - Paridade: Playwright do Controle Remoto continuará como gate obrigatório; qualquer função futura aplicável ao operador móvel deve ter equivalente remoto e Ajuda/tutorial atualizado. Esta portagem atual é de serviços diagnósticos e testes, sem nova interface de usuário.
 - Critério: CI Principal deve aprovar sync-engine-tests em Ubuntu/Windows, cloud, Playwright, build e FlaUI; artefatos Principal devem ser gerados. Testes WAV são sintéticos e não comprovam sincronismo musical real.
+
+ 
+## 10/12/2026 — auditoria e atualização de GitHub Actions para Node 24
+
+- CI #3553 passou integralmente; os logs ainda registraram aviso de depreciação Node.js 20 em actions/checkout@v4, actions/download-artifact@v4 e actions/setup-dotnet@v4.
+- Auditoria dos releases oficiais e action.yml confirmou runtimes Node 24 nas versões atuais: checkout v7.0.1, setup-dotnet v6.1.0, setup-node v7.2.0, setup-python v7.1.0, cache v6.1.0, upload-artifact v7.0.2 e download-artifact v8.0.2.
+- Próximo commit atualizará apenas as referências de actions no workflow; sem mudança de produto, UI, engines ou artefatos. Validar novamente build, cache, upload/download e FlaUI em cada branch.
