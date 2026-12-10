@@ -34,12 +34,18 @@ public static class ChromaSubsequenceAligner
         IReadOnlyList<TemporalChromaFrame> playback,
         double minimumSimilarity = 0.78,
         double minimumMargin = 0.06,
-        int minimumReferenceFrames = 6)
+        int minimumReferenceFrames = 6,
+        double minimumPlaybackStartSeconds = 0,
+        double? maximumPlaybackStartSeconds = null)
     {
         if (reference is null || playback is null ||
             !double.IsFinite(minimumSimilarity) || minimumSimilarity is < 0 or > 1 ||
             !double.IsFinite(minimumMargin) || minimumMargin is < 0 or > 1 ||
-            minimumReferenceFrames is < 3 or > 10000)
+            minimumReferenceFrames is < 3 or > 10000 ||
+            !double.IsFinite(minimumPlaybackStartSeconds) || minimumPlaybackStartSeconds < 0 ||
+            (maximumPlaybackStartSeconds.HasValue &&
+             (!double.IsFinite(maximumPlaybackStartSeconds.Value) ||
+              maximumPlaybackStartSeconds.Value < minimumPlaybackStartSeconds)))
             return Empty("invalid_subsequence_input");
         if (reference.Count < minimumReferenceFrames || playback.Count < reference.Count)
             return Empty("insufficient_frame_coverage");
@@ -55,6 +61,11 @@ public static class ChromaSubsequenceAligner
         for (var shift = 0; shift < 12; shift++)
         for (var start = 0; start <= playback.Count - reference.Count; start++)
         {
+            var candidateStartSeconds = playback[start].StartSeconds;
+            if (candidateStartSeconds < minimumPlaybackStartSeconds ||
+                (maximumPlaybackStartSeconds.HasValue && candidateStartSeconds > maximumPlaybackStartSeconds.Value))
+                continue;
+
             var total = 0d;
             var matched = 0;
             for (var i = 0; i < reference.Count; i++)
