@@ -3767,3 +3767,23 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Run #3562 / 48643328343: sync engine Windows/Ubuntu, Playwright, Cloud Worker e build/artifacts passaram; falha exclusiva no Desktop UI smoke test. Não contar run como verde completo.
 - CI do commit `f93cef0` deverá comprovar compilação do harness e execução FlaUI. Até o resultado terminal, não declarar smoke test corrigido nem portagem 14.3D integralmente aprovada na Principal.
 - A portagem de alinhamento de seções 14.3D continua diagnóstica/NeedsReview, sem criar WordCue ou autorizar projeção. Features/cromagramas sintéticos não provam sincronismo acústico real. A medição real PT-BR autorizada e holdout independente continuam pendentes.
+
+
+## 10/12/2026 — CI #3563 aprovada e protocolo de continuidade máxima por rodada
+
+- CI #3563 / run 48644996474 / commit de código `f93cef006e329cf88cba2daf5bbd9e6aee3724e5`: **COMPLETED / SUCCESS**. Todos os seis jobs passaram: cloud-worker-tests, sync engine Ubuntu 24.04, Remote Control/public form Playwright, sync engine Windows, build Windows e Desktop UI smoke test Principal/FlaUI.
+- O FlaUI executou com sucesso a etapa `Verify published Principal WPF window with FlaUI`; o harness que enumerava HWNDs por PID e evitava capturar o parâmetro `out` está validado nesta CI.
+- Artefatos publicados e não expirados: Principal Windows x64 ID `16456051521` (88,264,713 bytes); portable ID `16455451667` (88,259,187 bytes); instalador ID `16455628295` (62,728,929 bytes). Verificação do workflow confirmou os três artefatos.
+- O run valida build, testes automatizados e smoke da janela WPF; não é evidência de sincronismo acústico real. Não altera o score acústico 92/100 nem substitui gravações PT-BR autorizadas, holdout independente e validação física.
+- HEAD da Principal no momento do registro: `4b54ecc2fdfb31e815960730cf21d3e69e7408d9`; a CI #3563 foi executada no commit de código `f93cef0`. Os commits posteriores na branch foram documentais.
+
+### Regra obrigatória de continuidade máxima em toda conversa que receber uma compilação
+
+- Quando o usuário enviar uma compilação, tratá-la como gatilho para uma rodada de trabalho contínua do Lyravoxen: identificar run/branch/SHA, verificar todos os jobs, logs e artefatos; ler os registros de continuidade; retomar do próximo lote real ainda não concluído.
+- Não encerrar a rodada apenas porque uma compilação terminou, passou, falhou ou porque um lote foi concluído. Depois de cada resultado terminal: analisar, corrigir se necessário, preparar o próximo lote, implementar o máximo de trabalho independente seguro, executar testes, revisar diff, registrar e disparar a próxima validação quando apropriado.
+- Enquanto uma CI estiver ativa, continuar imediatamente as auditorias, leituras, análise de código, desenho do patch e preparação de testes que não exijam push. Não ficar apenas aguardando o usuário enviar outra mensagem.
+- Ao terminar uma CI, voltar ao ciclo de trabalho na mesma conversa, sem exigir que o usuário escreva “avance” ou “continue”. A conversa só deve ser encerrada quando não houver mais ação útil e segura executável nesta rodada, ou quando faltar insumo externo indispensável (por exemplo, gravação autorizada, credencial, decisão do usuário ou acesso físico).
+- Consolidar alterações compatíveis; antes de push, conferir Actions ativas e a política de concorrência do workflow para não cancelar nem substituir validação útil. Não criar commits vazios ou meramente cosméticos para simular continuidade.
+- Limite técnico transparente: o assistente não executa trabalho indefinidamente em segundo plano depois que a resposta termina, e o GitHub Actions só executa tarefas já programadas. A continuidade máxima descrita aqui é operacional dentro de cada rodada ativa da conversa; não prometer agente autônomo entre mensagens.
+- Manter fonte única Principal `feature/ai-sync-original-left`; não tocar `main`, não fazer merge, não desenvolver em paralelo na Equipe e não alterar Android/APK/DeX, layouts/XAML, player, scheduler, cues/timeline ativa, projeção/Holyrics, sync manual ou fallback fora de autorização específica.
+- Próxima sequência após #3563: fechar revisão integrada 04.4–04.6 (já há contratos/testes em `SyncBatch044To046Tests.cs`, confirmar execução no job e gaps de validação); avançar 14A trust/proveniência independente; preparar 14B/14C somente com adapters/áudio autorizados reais; 14D hardware físico; 14E corpus/holdout autorizado; 14F aceite integrado. Não contar fixtures sintéticas como prova acústica.
