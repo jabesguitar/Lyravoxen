@@ -2087,6 +2087,7 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 TestInterruptedRuntimePromotionRecovery(root);
+TestSignedAlignmentEngineTrustProvider(root);
 TestRuntimeDependencyLockContract(root);
 TestWhisperRuntimeSelectionPolicy();
 TestHardwareCapabilitySnapshot(root);
@@ -2245,6 +2246,23 @@ finally
 }
 
 
+static void TestSignedAlignmentEngineTrustProvider(string root)
+{
+ var d=Path.Combine(root,"signed-trust");Directory.CreateDirectory(d);var cp=Path.Combine(d,"engine.dll");var mp=Path.Combine(d,"model");Directory.CreateDirectory(mp);File.WriteAllText(cp,"code");File.WriteAllText(Path.Combine(mp,"weights.bin"),"model");
+ var ch=WhisperXRuntimeAttestationValidator.ComputeFileSha256(cp);var mh=WhisperXRuntimeAttestationValidator.ComputeDirectoryFingerprint(mp).Sha256;const string kid="ephemeral-test-key",eid="signed-engine",ev="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";using var signer=ECDsa.Create(ECCurve.NamedCurves.nistP256);var pub=Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());var now=DateTimeOffset.UtcNow;
+ SignedAlignmentEngineManifest M()=>new(1,kid,eid,"1.0",ch,"MIT",ev,"model","rev1",mh,"Apache-2.0",ev,true,true,true,new[]{"pt-BR"},now.AddMinutes(-1),now.AddHours(1),"manifest1");
+ SignedAlignmentEngineManifestEntry E(SignedAlignmentEngineManifest m)=>new(m,Convert.ToBase64String(signer.SignData(JsonSerializer.SerializeToUtf8Bytes(m),HashAlgorithmName.SHA256)),cp,mp);
+ var m=M();var e=E(m);var anchors=new Dictionary<string,string>{{kid,pub}};var cap=new AlignmentEngineCapability(eid,"1.0","model","rev1","MIT","Apache-2.0",new HashSet<string>{"pt-BR"},true,true,true,true,true,true);
+ using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(t.IsTrusted(cap,ch,mh),"14A verifica assinatura e hashes exatos");
+ using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},new Dictionary<string,string>(),nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A falha fechado sem trust anchor");
+ using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,new[]{kid},now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita chave revogada");
+ using(var t=new SignedAlignmentEngineTrustProvider(new[]{E(m with{ExpiresAtUtc=now.AddMinutes(-1)})},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita manifesto expirado");
+ using(var t=new SignedAlignmentEngineTrustProvider(new[]{e with{SignatureBase64=Convert.ToBase64String(new byte[64])}},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita assinatura inválida");
+ using(var t=new SignedAlignmentEngineTrustProvider(new[]{E(m with{KeyId="unknown"})},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita chave desconhecida");
+ using(var t=new SignedAlignmentEngineTrustProvider(new[]{E(m with{ModelLicenseSpdx="NOASSERTION"})},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita licença ausente");
+ using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(!t.IsTrusted(cap with{ModelRevision="latest"},ch,mh),"14A rejeita revisão divergente");
+ File.AppendAllText(cp,"tamper");using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita payload alterado após assinatura");
+}
 static void TestAutonomousAlignmentEvidenceContracts()
 {
     const string audioHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
