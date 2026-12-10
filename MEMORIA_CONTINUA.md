@@ -8738,3 +8738,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Próximos lotes pré-planejados, após correção e CI verde: (1) ampliar testes de fixture/pedidos WhatsApp com casos Android/iOS/Web/formulário sem tocar código operacional; (2) adicionar regressões de preservação/ordenação de pedidos e metadados; (3) retomar 14K.3A-3o.1 em runner Windows descartável para inventariar dependências WhisperX sem alterar instalação; (4) 14K.3A-3o.2 licenças e hashes; (5) 14K.3A-3o.3 lock com hashes somente após evidências completas. 14K.3A-3p permanece bloqueado pelos gates de lock, licença e attestation; 14K.4 aguarda par WAV autorizado + ground truth independente.
 - Métricas acústicas seguem NÃO MEDIDAS; score oficial 92/100 inalterado. CI/fixtures/build não demonstram sincronismo acústico real.
 - O usuário manifestou preocupação com alterações na aba IA geral; não há autorização para mudanças nessa aba além da manutenção documental de fronteiras de escopo.
+
+
+## 10/12/2026 — plano de correção mínima do fixture WhatsApp (CI #3464)
+- Evidência: o SHA do run contém bloco inválido em `Program.cs`: array initializer `new[]` sem `{`, seguido por linha de teste TapSync duplicada e fixture WhatsApp deslocada.
+- Mudança planejada: reconstruir apenas o bloco `android` como `string.Join(Environment.NewLine, new[] { ... });`; preservar os quatro fixtures existentes, as verificações seguintes e os testes de Próxima Música.
+- Nenhum código de produção, interface, player, Pedidos, YouTube, IA geral ou runtime será alterado.
+- Aceite: TimelineTests/build completos em CI; depois verificar artefatos Windows, portable e installer.
+- Próxima sequência: testes adicionais de regressão em fixtures isolados; em paralelo documental, N8 WhisperX lock/licenças apenas em ambiente runner, sem alterar pacote instalado.
+- Métricas acústicas NÃO MEDIDAS; score 92/100 sem alteração.
