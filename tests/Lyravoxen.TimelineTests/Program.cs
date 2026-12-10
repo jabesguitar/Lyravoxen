@@ -1642,13 +1642,7 @@ var ccliBin = LyricsInterchangeService.Import("download.bin", ccliUsrSample);
 Check(ccliBin.CcliSongNumber == "2672885" && ccliBin.Title == ccliUsr.Title,
     "CCLI BIN: aceita o formato binário-textual usado por algumas versões do SongSelect");
 
-var publicDomainJson = @"
-[
-  {"title":"Amazing Grace","author":"John Newton","year":"1779","category":"Gospel hymns","lyrics":"Amazing grace, how sweet the sound\
-That saved a wretch like me."},
-  {"title":"Other Hymn","author":"Unknown","year":"1900","category":"Folk songs","lyrics":"A different hymn text."}
-]
-";
+var publicDomainJson = "[{\"title\":\"Amazing Grace\",\"author\":\"John Newton\",\"year\":\"1779\",\"category\":\"Gospel hymns\",\"lyrics\":\"Amazing grace, how sweet the sound\\nThat saved a wretch like me.\"},{\"title\":\"Other Hymn\",\"author\":\"Unknown\",\"year\":\"1900\",\"category\":\"Folk songs\",\"lyrics\":\"A different hymn text.\"}]";
 var publicDomainImport = LyricsInterchangeService.Import("lyrics_data.json", publicDomainJson, "Amazing Grace");
 Check(publicDomainImport.Title == "Amazing Grace" &&
       publicDomainImport.Artist == "John Newton" &&

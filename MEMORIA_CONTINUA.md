@@ -8616,3 +8616,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Correção pontual: trocar somente a fixture JSON inline para string C# comum com aspas internas escapadas; preservar o conteúdo JSON e os asserts. Sem alteração de runtime, engine, worker, UI, layout ou comportamento de produção.
 - Próximo gate: nova CI Windows deve executar `Test cue timeline` com sucesso no SHA corrigido. Não considerar o lote concluído antes desse resultado.
 - Auditoria WhisperX #22 separada; não valida esta correção. Métricas acústicas: NÃO MEDIDAS; score oficial 92/100 sem alteração. CI estrutural não comprova sincronismo acústico.
+
+
+## 10/12/2026 — Windows build #3448: correção da fixture JSON multilinha
+
+- Run #3448 / `48461163173`, SHA `28d2b0de228adf9bbc8ac13a3cfb4b9f24b305a3`: `cloud-worker-tests` SUCCESS; Windows build FAILURE no `Test cue timeline`.
+- Causa comprovada no log: a fixture `publicDomainJson` permanecia como string verbatim `@"..."` com aspas JSON não duplicadas e quebra de linha no literal. O ajuste anterior corrigiu a fixture CC0 inline, mas não essa fixture de catálogo.
+- Correção deste lote: representar o catálogo JSON como uma string C# comum de uma linha, com aspas escapadas e `\\n` preservado como escape JSON no texto. Conteúdo semântico e asserts permanecem os mesmos. Alteração somente em `tests/Lyravoxen.TimelineTests/Program.cs`.
+- Próximo gate obrigatório: CI Windows no novo SHA, especialmente `Test cue timeline`; não avançar para alterações dependentes até confirmar sucesso.
+- Sem alterações em runtime, engines, worker, player, scheduler, WordCue, UI, layouts, Android/APK/DeX ou `main`. Métricas acústicas NÃO MEDIDAS; score oficial 92/100 sem alteração.
