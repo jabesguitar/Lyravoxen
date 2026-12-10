@@ -123,3 +123,16 @@ Ao usuário enviar a última compilação/execução GitHub Actions, localizar o
 
 ## Estado de retomada
 A etapa de compilação/empacotamento Principal e Equipe está concluída e os seis artefatos foram confirmados. Próxima etapa: N8.4 + N9.3a como primeiro ciclo paralelo de implementação; N8.5 harness em seguida/concorrente somente se arquivos independentes e gates permitirem. N10 depende de holdout/provider. N8.6/N8.7 ficam bloqueados por licença. Score 92/100. Os testes físicos permanecem pendentes.
+
+
+## 10/12/2026 — 14K.3A-3c enviado; CI #3407 em fila
+
+- Checkpoint de entrada: CI #3406 / run 48439039712 / commit 64bfc0918e1efc1ca15f650c853ec254af2c1780 COMPLETED/SUCCESS nos jobs `cloud-worker-tests` e `build`. TimelineTests, build Windows e verificação dos três artefatos passaram. Essa CI não executou teste acústico real.
+- O sublote 14K.3A-3c foi enviado no commit `a61efa3cdd6f55e48e0290db9bef9446e0cc4803`. Diff restrito ao arquivo `tests/Lyravoxen.TimelineTests/SingingAlignmentEvaluationOrchestratorTests.cs`.
+- Novos casos: consentimento não verificado (`manifest_consent_not_verified`); uso diferente de `synchronization-evaluation` (`manifest_requested_use_not_permitted`); gravações duplicadas com linhagem conflitante (`manifest_recording_lineage_missing`); revisão de sessão obsoleta (`session_binding_stale_or_mismatched`). Todos exigem rejeição e invariantes CandidateOnly=true / PublishedToScheduler=false / CanProject=false.
+- Revisão do diff feita; serviço de produção, engines, runtime, worker, player, scheduler, WordCue, projeção, sincronismo manual/fallback, UI/layouts e Android não foram alterados.
+- CI #3407 / run 48440178445 para SHA `a61efa3cdd6f55e48e0290db9bef9446e0cc4803`: QUEUED. Não declarar 14K.3A-3c concluído até conclusão de `cloud-worker-tests` e `build`, incluindo TimelineTests e artefatos.
+- Próximo lote pré-planejado após CI #3407 SUCCESS: 14K.3A-3d, ampliar testes de cancelamento durante uma dependência em execução e validação de receipt CandidateReady sem ground truth, mantendo candidate-only. Se a CI falhar, diagnosticar logs e corrigir somente a causa demonstrada antes de continuar.
+- 14K.4 permanece bloqueado até existir par WAV vocal/instrumental autorizado e independente, letra PT-BR exata/revisão, mapa humano auditado, ground truth humano independente e engine/runtime/worker atestado no ambiente local. Não enviar mídia ao GitHub.
+- Métricas acústicas: NÃO MEDIDAS. Score oficial permanece 92/100; não alterar com base em testes sintéticos ou build.
+- Branch permitida: `feature/ai-sync-batch-13c-current-session-guard`. Sem `main`, merge, Android/APK/DeX ou alterações nas branches Principal/Equipe.
