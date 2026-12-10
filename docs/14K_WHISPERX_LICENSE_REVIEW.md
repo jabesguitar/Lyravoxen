@@ -52,3 +52,8 @@ Artifact: 16358414017; SHA-256 ZIP: f9db02b3bd7753bdc56a46f3b329c127ac803bd74559
 - Os seis itens que pip-licenses anteriormente classificava UNKNOWN entre pyannote-core/database/metrics/pipeline, pyannoteai-sdk e torchcodec têm arquivos LICENSE no wheel. A evidência permite revisão textual, mas não é aprovação legal.
 
 Interpretação: 20 pacotes permanecem em revisão manual; 17 têm evidência textual empacotada, 2 têm metadados UNKNOWN e 1 não apresentou evidência no wheel. O artifact 16358414017 contém hashes e paths, mas não texto integral. O auditor foi atualizado para incluir excertos limitados dos arquivos de licença no próximo artifact. Nenhum pacote está marcado como legalmente aprovado. É necessário conferir avisos completos, versão exata e obrigações de redistribuição, além de licença/termos do modelo e FFmpeg.
+
+
+## Nota sobre a próxima evidência ampliada
+
+O artifact 16358414017 demonstrou que 17 wheels carregam LICENSE/NOTICE, mas o METADATA não contém License/License-Expression; 2 têm License=UNKNOWN; 1 não apresenta evidência no wheel. O auditor foi atualizado para incluir excertos textuais limitados dos arquivos empacotados (máximo 12.000 caracteres por arquivo), além de hash/path, sem emitir parecer legal automático. A validação dessa ampliação está na fila de auditoria #21. Até a inspeção textual e revisão de notices, todos os itens permanecem em revisão manual.

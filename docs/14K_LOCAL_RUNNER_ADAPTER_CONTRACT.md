@@ -112,3 +112,10 @@ Se a revisão do modelo não puder ser identificada, retorna revisão null + rea
 - 3o.4c: coletor de evidência local para revisão do modelo Hugging Face e FFmpeg. A revisão só é reportada quando há exatamente um snapshot commit identificável; worker hash é comparado com o manifesto; FFmpeg version/hash é recolhido. Testes usam fixture e processo simulado, não medem o modelo ou FFmpeg real.
 - Auditoria #11 comprovou a execução do auditor de wheels; resultado e classes de pendência estão em docs/14K_WHISPERX_LICENSE_REVIEW.md. As novas alterações de excerpt/snapshot/model collector ainda aguardam CI #18/#21.
 - O adapter WhisperX continua bloqueado até aprovação externa de licenças/modelo/FFmpeg e atestação verificável.
+
+
+## 14K.3A-3o.4d — validação cruzada de RuntimeId candidato e attestation
+
+WhisperXRuntimeIdentityCandidateValidator recalcula a identidade candidata a partir do input tipado, compara RuntimeId/fingerprint, exige CandidateOnly=true e EligibleForRunner=false e cruza ModelId/ModelDirectorySha256/WorkerScriptSha256 com a attestation local verificada. Falha fechada em ausência, stale fingerprint, modelo/pesos/worker divergentes ou tentativa de promoção prematura. Não valida assinatura externa, licença, calibração ou accuracy; não executa runner e não integra no player/scheduler.
+
+Testes C# adicionados para correspondência, hash de modelo divergente, hash de worker divergente, fingerprint stale, elegibilidade prematura e attestation ausente. Build #3444 aguarda validar o código e o projeto de testes após a correção de XML do build #3433.
