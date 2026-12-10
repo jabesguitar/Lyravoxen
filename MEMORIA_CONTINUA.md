@@ -6639,3 +6639,14 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Limites: nenhum serviço cloud pago será habilitado sem consentimento; não guardar gravações privadas em device farms; não enviar áudio/lyrics a terceiros sem autorização; não afirmar compatibilidade universal com dispositivos sem matriz de resultados.
 - Último commit documental conhecido antes deste roteiro: `1378e34b1095cc60b4d97d43816309eb56501afe`. Esse commit não gerou workflow push porque o workflow ignora arquivos Markdown (`paths-ignore`). A CI #3541 continua a última CI de código conhecida; verificar novas execuções antes de qualquer novo push.
 
+
+
+## 10/12/2026 — Implementação inicial de skills e FlaUI; fixture 14.3B corrigido
+
+- Skills locais versionadas em .agents/skills/: audio-sync-evaluation (commit 01fb61e72d902146e29b6ff39379d9f518d4ce40), device-farm-testing (ceee6982fd2cf3c74a8a17e99d0f5dd49105f817), ci-failure-triage (3a2e87181107b197864af1dbf36ee0e36ce86f4d), tool-and-model-audit (b41a631e16825b7016ce006a6adf40dddb9f8c44), índice 4de34367222d07bfa307e429461126399a08ba53. Skills são instruções de agente, não engines ou modelos instalados.
+- FlaUI integrado inicialmente no Equipe: projeto tests/Lyravoxen.DesktopUiSmokeTests, pacotes FlaUI.Core/UIA3 5.0.0 e job isolado Desktop UI smoke test (Equipe / FlaUI) no workflow. Commits: csproj 765bd8d07f00ac3d2bc4305d3a8d38d02cf5bf13; harness 54af23586ea6abdad1b745af6887273100b3242a; workflow abe0c77b691809fac69632b26a9e3c277378730b; diagnóstico de versão 341141532a4a96e1b237b87096cd81c00193d729.
+- Runs #3542 (48632766864), #3543 (48632773708) e #3544 (48632782678) foram cancelados pela sequência de pushes na mesma branch, coerente com concurrency.cancel-in-progress: true. Não usar como prova de falha do FlaUI nem de aprovação.
+- CI #3545 (48632836770) iniciou no SHA 341141532a4a96e1b237b87096cd81c00193d729; no momento deste registro o job cloud-worker-tests ainda executava OfflineTests. O HEAD da branch já avançou para 74481503353c7d03c8d3f6f93feb0aff6c69448f; portanto #3545 não valida esse commit posterior.
+- Inspeção do teste 14.3B encontrou fixture temporalmente inválido: a cópia duplicada reutilizava timestamps antigos e fazia o relógio voltar. Corrigido em 74481503353c7d03c8d3f6f93feb0aff6c69448f deslocando a segunda ocorrência para timestamps monotônicos. É correção de teste, não alteração da engine. Ainda requer CI no SHA novo.
+- Próximo passo: deixar #3545 terminar; depois executar CI no HEAD 744815... sem empilhar pushes. Confirmar primeiro que o fixture corrigido passa e que o job FlaUI realmente inicia o executável WPF e encontra o título da janela. Não declarar validação antes de SUCCESS.
+- FlaUI 5.0.0 escolhido porque o NuGet declara suporte .NET 8; FlaUI 6.0 passou a focar .NET 10 e removeu .NET 6. Fontes: https://www.nuget.org/packages/FlaUI.Core/5.0.0 e https://github.com/FlaUI/FlaUI/blob/main/CHANGELOG.md.
