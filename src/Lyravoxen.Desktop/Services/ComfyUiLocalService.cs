@@ -123,12 +123,14 @@ public static class ComfyUiLocalService
     }
 
     public static async Task<IReadOnlyList<ComfyUiGeneratedArtifact>> RetrieveGeneratedArtifactsAsync(
-        string promptId, string storageRoot, CancellationToken token = default)
+        string promptId, string storageRoot, CancellationToken token = default, HttpClient? httpClient = null)
     {
-        if (string.IsNullOrWhiteSpace(promptId))
-            throw new ArgumentException("Informe o identificador da geração.", nameof(promptId));
+        if (string.IsNullOrWhiteSpace(promptId) || promptId.Length > 128 ||
+            promptId.Any(ch => !(char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_')))
+            throw new ArgumentException("Identificador de tarefa ComfyUI inválido.", nameof(promptId));
+        var client = httpClient ?? Http;
         var historyUrl = "http://127.0.0.1:8188/history/" + Uri.EscapeDataString(promptId);
-        using var historyResponse = await Http.GetAsync(historyUrl, token).ConfigureAwait(false);
+        using var historyResponse = await client.GetAsync(historyUrl, token).ConfigureAwait(false);
         if (historyResponse.StatusCode == System.Net.HttpStatusCode.NotFound)
             return Array.Empty<ComfyUiGeneratedArtifact>();
         historyResponse.EnsureSuccessStatusCode();
@@ -142,7 +144,7 @@ public static class ComfyUiLocalService
             var query = "filename=" + Uri.EscapeDataString(output.FileName) +
                 "&subfolder=" + Uri.EscapeDataString(output.Subfolder) +
                 "&type=output";
-            using var fileResponse = await Http.GetAsync(
+            using var fileResponse = await client.GetAsync(
                 "http://127.0.0.1:8188/view?" + query,
                 HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
             fileResponse.EnsureSuccessStatusCode();

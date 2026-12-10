@@ -95,6 +95,64 @@ static void TestComfyUiOutputManifestParser()
     Assert(traversalRejected, "FIO-3 rejeita prompt ID com tentativa de path traversal");
 }
 
+static async Task TestComfyUiArtifactRetrieval(string root)
+{
+    var storage = Path.Combine(root, "comfyui-artifacts");
+    var png = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0, 0, 0, 0, 0 };
+    var requests = new List<string>();
+    using var client = new HttpClient(new StubHandler(request =>
+    {
+        requests.Add(request.RequestUri!.PathAndQuery);
+        if (request.RequestUri.AbsolutePath == "/history/prompt-123")
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                {"prompt-123":{"outputs":{"7":{"images":[
+                  {"filename":"result image.png","subfolder":"Lyravoxen/final","type":"output"},
+                  {"filename":"../escape.png","subfolder":"","type":"output"},
+                  {"filename":"preview.png","subfolder":"","type":"temp"}
+                ]}}}}
+                """)
+            };
+        if (request.RequestUri.AbsolutePath == "/view")
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(png) };
+        return new HttpResponseMessage(HttpStatusCode.NotFound);
+    }));
+    var artifacts = await ComfyUiLocalService.RetrieveGeneratedArtifactsAsync(
+        "prompt-123", storage, httpClient: client);
+    Assert(artifacts.Count == 1 && artifacts[0].FileName == "result image.png" &&
+           File.Exists(artifacts[0].FilePath) && artifacts[0].SizeBytes == png.Length &&
+           artifacts[0].Attachment.Sha256 == Convert.ToHexString(SHA256.HashData(png)).ToLowerInvariant(),
+        "FIO-3 recupera output final HTTP do ComfyUI, importa bytes e valida SHA-256");
+    Assert(requests.Count == 2 && requests[0] == "/history/prompt-123" &&
+           requests[1].StartsWith("/view?filename=result%20image.png&subfolder=Lyravoxen%2Ffinal&type=output", StringComparison.Ordinal),
+        "FIO-3 consulta apenas o endpoint local de histórico e baixa caminho de saída escapado");
+
+    var callsBeforeInvalidId = requests.Count;
+    var invalidIdRejected = false;
+    try { await ComfyUiLocalService.RetrieveGeneratedArtifactsAsync("../prompt-123", storage, httpClient: client); }
+    catch (ArgumentException) { invalidIdRejected = true; }
+    Assert(invalidIdRejected && requests.Count == callsBeforeInvalidId,
+        "FIO-3 rejeita prompt ID inválido antes de qualquer requisição HTTP");
+
+    using var missingClient = new HttpClient(new StubHandler(_ =>
+        new HttpResponseMessage(HttpStatusCode.NotFound)));
+    var missing = await ComfyUiLocalService.RetrieveGeneratedArtifactsAsync(
+        "prompt-missing", storage, httpClient: missingClient);
+    Assert(missing.Count == 0, "FIO-3 trata tarefa ainda não disponível como lista vazia sem fabricar arquivo");
+
+    using var failedClient = new HttpClient(new StubHandler(_ =>
+        new HttpResponseMessage(HttpStatusCode.InternalServerError)));
+    var serverFailurePropagated = false;
+    try
+    {
+        await ComfyUiLocalService.RetrieveGeneratedArtifactsAsync(
+            "prompt-failed", storage, httpClient: failedClient);
+    }
+    catch (HttpRequestException) { serverFailurePropagated = true; }
+    Assert(serverFailurePropagated, "FIO-3 propaga falha HTTP do ComfyUI sem registrar artefato falso");
+}
+
 static async Task TestAiStudioAttachmentStore(string root)
 {
     var sourceRoot = Path.Combine(root, "ai-attachment-source");
@@ -2322,6 +2380,7 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 TestComfyUiOutputManifestParser();
+await TestComfyUiArtifactRetrieval(root);
 await TestAiStudioAttachmentStore(root);
 await TestAiStudioTextAttachmentReader(root);
 TestInterruptedRuntimePromotionRecovery(root);
