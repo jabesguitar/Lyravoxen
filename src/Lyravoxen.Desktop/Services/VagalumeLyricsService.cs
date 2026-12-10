@@ -57,7 +57,13 @@ internal static class VagalumeLyricsService
             var text = Str(first, "text");
             var foundArtist = root.TryGetProperty("art", out var art) ? Str(art, "name") : "";
             if (string.IsNullOrWhiteSpace(text)) return Fail("O Vagalume achou a música, mas sem o texto da letra.");
-            if (LyricsPreviewService.NameMatch(typedTrack, name) < 3)
+            // Accept only explicitly recognized edition suffixes; do not broaden to arbitrary fuzzy title matches.
+            var requestedName = LyricsPreviewService.Normalize(typedTrack);
+            var returnedName = LyricsPreviewService.Normalize(name);
+            var isRecognizedVersion = new[] { "ao vivo", "live", "acustico", "acoustic", "remix", "versao karaoke", "karaoke", "playback" }
+                .Any(suffix => returnedName == requestedName + suffix.Replace(" ", "") ||
+                               returnedName.StartsWith(requestedName + suffix, StringComparison.Ordinal));
+            if (LyricsPreviewService.NameMatch(typedTrack, name) < 3 && !isRecognizedVersion)
                 return Fail("O Vagalume achou outra música (" + name + "). Confira os nomes.");
             var cleaned = LyricsTextCleaner.Clean(text);
             if (!LyricsTextCleaner.LooksLikeLyrics(cleaned)) return Fail("O texto que o Vagalume devolveu é curto demais para ser uma letra.");
