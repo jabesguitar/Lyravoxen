@@ -1,0 +1,84 @@
+using Lyravoxen.Models;
+using Lyravoxen.Services;
+
+internal static class SyncBatch044To046Tests
+{
+    public static void Run()
+    {
+        var repeatedA = new[] {
+            Cue("graça", 0, "chorus", "chorus-1"), Cue("e", .3, "chorus", "chorus-1"),
+            Cue("paz", .6, "chorus", "chorus-1"),
+            Cue("graça", 10, "chorus", "chorus-2"), Cue("e", 10.3, "chorus", "chorus-2"),
+            Cue("paz", 10.6, "chorus", "chorus-2")
+        };
+        var repeatedB = new[] {
+            Cue("graça", .1, "chorus", "chorus-1"), Cue("e", .4, "chorus", "chorus-1"),
+            Cue("paz", .7, "chorus", "chorus-1"),
+            Cue("graça", 10.1, "chorus", "chorus-2"), Cue("e", 10.4, "chorus", "chorus-2"),
+            Cue("paz", 10.7, "chorus", "chorus-2")
+        };
+        var repeated = VocalAlignmentComparisonService.Compare(repeatedA, repeatedB);
+        Check(repeated.IsComparable && repeated.MatchedWordCount == 6,
+            "04.4 preserva as duas ocorrências distintas do refrão repetido");
+
+        var omittedOccurrence = VocalAlignmentComparisonService.Compare(repeatedA, repeatedB.Take(3).ToArray());
+        Check(omittedOccurrence.IsComparable && omittedOccurrence.MissingFromVocalCount == 3,
+            "04.4 detecta ocorrência inteira omitida sem cruzar refrões homônimos");
+
+        var anchors = new[] {
+            Anchor("a", 1, 1.2), Anchor("b", 10, 10.3), Anchor("c", 20, 20.5), Anchor("d", 30, 30.7)
+        };
+        var map = VocalInstrumentalAnchorMap.Build(anchors, 32, 32);
+        Check(map.Status == AnchorMapStatus.Mapped && map.Coverage >= .8 &&
+            VocalInstrumentalAnchorMap.MapTime(map, 15) is > 15 and < 16,
+            "04.5 mapeia tempo por interpolação monotônica entre âncoras acústicas");
+
+        var lexicalOnly = anchors.Select(a => a with { IsIndependentAcousticEvidence = false }).ToArray();
+        Check(VocalInstrumentalAnchorMap.Build(lexicalOnly, 32, 32).Status == AnchorMapStatus.InvalidAnchors,
+            "04.5 rejeita âncoras apenas lexicais ou sem evidência acústica independente");
+
+        var crossed = new[] { Anchor("a", 1, 1), Anchor("b", 10, 9), Anchor("c", 20, 21) };
+        Check(VocalInstrumentalAnchorMap.Build(crossed, 30, 30).Status == AnchorMapStatus.InvalidAnchors,
+            "04.5 rejeita mapa temporal não monotônico");
+
+        Check(VocalInstrumentalAnchorMap.MapTime(map, .5) is null,
+            "04.5 não extrapola fora da faixa coberta pelas âncoras");
+
+        var e1 = Engine("engine-a", 0);
+        var e2 = Engine("engine-b", .025);
+        var consensus = AlignmentEngineConsensusService.Compare(new[] { e1, e2 }, 3);
+        Check(consensus.Status == AlignmentConsensusStatus.Consensus &&
+            consensus.P95BoundaryDisagreementMilliseconds <= 80 && !consensus.ProducesMergedTimeline,
+            "04.6 reconhece consenso sem fundir nem fazer média dos timestamps");
+
+        var e3 = Engine("engine-c", .4);
+        var divergent = AlignmentEngineConsensusService.Compare(new[] { e1, e3 }, 3);
+        Check(divergent.Status == AlignmentConsensusStatus.Divergent &&
+            divergent.MaximumBoundaryDisagreementMilliseconds >= 400,
+            "04.6 identifica divergência temporal elevada entre motores");
+
+        var tokenConflict = Engine("engine-conflict", 0, "outra");
+        Check(AlignmentEngineConsensusService.Compare(new[] { e1, tokenConflict }, 3).Status ==
+            AlignmentConsensusStatus.Divergent,
+            "04.6 sinaliza conflito lexical entre motores sem média cega");
+    }
+
+    private static WordCue Cue(string text, double start, string section, string occurrence) => new()
+    {
+        Text = text, StartSeconds = start, EndSeconds = start + .2,
+        SectionId = section, OccurrenceId = occurrence, Layer = "lead"
+    };
+
+    private static AcousticAlignmentAnchor Anchor(string id, double vocal, double instrumental) =>
+        new(id, vocal, instrumental, .95, true);
+
+    private static AlignmentEngineTimeline Engine(string id, double shift, string? third = null) =>
+        new(id, "1.0", new[] { "graça", "e", third ?? "paz" }.Select((word, index) =>
+            new WordCue { Text = word, StartSeconds = index + shift, EndSeconds = index + shift + .2 }).ToArray());
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new Exception("Falha: " + message);
+        Console.WriteLine("OK: " + message);
+    }
+}

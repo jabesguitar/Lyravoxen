@@ -1,3 +1,12 @@
+## 10/12/2026 — execução técnica 04.4–04.6 em andamento
+- 04.3 CI #3489 / run 48587029968: COMPLETED / SUCCESS nos jobs cloud-worker-tests e build. HEAD anterior confirmado em 65d9bef6db4af57d2e4a9f4b0d3f7d827ac10619.
+- Commit documental de retomada manual: 61e120300bfeca192285a975a3ec481e3df62e8e.
+- Implementação preparada para lote consolidado: 04.4 regressões de ocorrências repetidas/omitidas; 04.5 mapa piecewise-linear monotônico baseado exclusivamente em âncoras acústicas independentes, com cobertura, offset/drift e proxy de incerteza (não erro medido), sem criação de cues; 04.6 diagnóstico de consenso entre engines versionadas, com conflitos de tokens e divergência P95/máximo, sem média ou promoção.
+- Os testes novos são contratuais/sintéticos e não provam sincronismo acústico real. 14A trust independente, 14B adapter acústico real, 14C validação real da transferência, 14D hardware físico, 14E corpus autorizado e 14F aceite integrado permanecem dependentes de recursos/evidências externos; não serão falsamente marcados como concluídos.
+- Nenhuma UI/XAML, player, scheduler, cue ativa, projeção, sync manual, fallback, Android, Equipe ou main alterados.
+
+---
+
 ## 10/12/2026 — retomada em execução manual sequencial (sem automação noturna)
 
 - Pedido do usuário: interromper o avanço noturno, pois somente uma das oito execuções previstas ocorreu e o mecanismo consumiu tempo sem entregar sequência útil. Automação `Lyravoxen — avanço noturno` foi pausada pelo assistente; não reativar.

@@ -911,3 +911,11 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 
 ---
 
+
+
+## 10/12/2026 — implementação 04.4–04.6 preparada
+- 04.4: ampliar regressões de ocorrências homônimas, refrão repetido e ocorrência omitida; comparador existente já usa chaves de seção/ocorrência/camada.
+- 04.5: serviço de mapa temporal monotônico e piecewise-linear; exige >=3 âncoras acústicas independentes, identidade única, confiança mínima, monotonicidade e cobertura. Não cria cues; não extrapola fora do trecho ancorado. A incerteza é proxy de confiança, não erro empírico.
+- 04.6: comparação diagnóstica de múltiplas timelines versionadas, cobertura, conflito lexical e divergência de fronteiras; não faz média de timestamps nem promove resultado.
+- Os casos automatizados são sintéticos para validar contratos/abstenção. Nenhum deles constitui prova acústica de áudio real.
+- 14A–14F permanecem na fila: 14A exige trust provider independente; 14B/14C exigem adapter e gravações autorizadas; 14D hardware físico; 14E corpus autorizado/holdout; 14F gate de aceite humano ponta a ponta.

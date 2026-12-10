@@ -1171,6 +1171,7 @@ Check(!LyricsCloudSyncService.IsNewer(syncOlder, syncLocal) &&
 ArrangementCandidateRankerTests.Run();
 ArrangementSubsequenceMatcherTests.Run();
 VocalAlignmentComparisonTests.Run();
+SyncBatch044To046Tests.Run();
 RemoteAiSyncStatusContractTests.Run();
 
 Console.WriteLine("Todos os testes de timeline, projeção, navegação sem barreira, referências bíblicas, voz, toque, biblioteca offline e saúde do player passaram.");
