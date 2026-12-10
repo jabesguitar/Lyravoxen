@@ -51,6 +51,25 @@ internal static class SingingAlignmentEvaluationOrchestratorTests
                 "14K.3A-3d cancels deterministically while the local runner is active and stops before mapping.");
             CheckCandidateOnly(cancelledDuringRunner, "cancelled in-flight runner");
         }
+        var readyDependencies = new ScriptedDependencies(
+            new[] { vocalSnapshot, playbackSnapshot, vocalSnapshot, playbackSnapshot },
+            runnerResult: CreateRunnerResult(vocalHash), mappingIsCandidate: true);
+        var readyOrchestrator = new SingingAlignmentEvaluationOrchestrator(
+            readyDependencies, readyDependencies, readyDependencies,
+            () => DateTimeOffset.Parse("2026-12-09T20:00:00Z"));
+        var ready = readyOrchestrator.ExecuteAsync(validPackage).GetAwaiter().GetResult();
+        Check(ready.Status == SingingAlignmentExecutionStatus.CandidateReady &&
+              ready.Receipt is not null &&
+              ready.Receipt.Status == SingingAlignmentExecutionStatus.CandidateReady &&
+              ready.Receipt.MedianOnsetErrorSeconds is null &&
+              ready.Receipt.P95OnsetErrorSeconds is null &&
+              SingingAlignmentExecutionReceipt.Validate(ready.Receipt).IsValid &&
+              readyDependencies.IntegrityCalls == 4 &&
+              readyDependencies.RunnerCalls == 1 &&
+              readyDependencies.MappingCalls == 1,
+            "14K.3A-3e emits a valid CandidateReady receipt with null acoustic metrics when no independent ground truth exists.");
+        CheckCandidateOnly(ready, "CandidateReady receipt without ground truth");
+
         var invalidMap = validPackage with
         {
             Map = validPackage.Map with { EvidenceSetId = "" }
