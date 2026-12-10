@@ -8315,3 +8315,18 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Proteções: somente feature/ai-sync-batch-13c-current-session-guard; sem main, merge, Android/APK/DeX, Principal/Equipe, player, scheduler, WordCue definitivo, sincronismo manual/fallback ou projeção/Holyrics.
 
 ---
+
+
+## 10/12/2026 — 14K.3A-3m implementado; 3n/3o pré-planejados
+
+- CI #3413 / run 48445901426, SHA 58b35559126554e0940e5330756cf6310e8d1da5: SUCCESS nos dois jobs.
+- Lote 14K.3A-3m implementado em `d037ab11dff27bb41c75fbb1b9ab8c02b3809c45` e `56085a1322bd11477bb3d3bee96aabd1b1e0362e`: `SingingAlignmentExecutionReceipt.Validate` rejeita status desconhecido e exige métricas de erro nulas para qualquer status diferente de EvaluationComplete; testes cobrem CandidateReady/Rejected/Cancelled/Failed com métricas contraditórias.
+- CI #3414 / run 48447071659 valida o commit do validador e está IN_PROGRESS no job cloud-worker-tests. CI #3415 / run 48447076943 valida o commit de testes e está PENDING na fila. Não afirmar que o segundo SHA já foi validado pela CI. Workflow `cancel-in-progress=false`; fila sequencial preservada.
+- Lote 14K.3A-3n: criado `docs/14K_LOCAL_RUNNER_ADAPTER_CONTRACT.md` com os campos de contexto que faltam para ligar o runner sem inventar RecordingId/proveniência.
+- Auditoria de licença: WhisperX declara BSD-2-Clause e a versão atual da branch principal consultada é 3.8.7rc1; PyPI apresenta 3.8.6 como release publicado. O model card do alinhador português declara Apache-2.0. As dependências transitivas ainda exigem inventário e lock fechado. Referências oficiais: https://github.com/m-bain/whisperX, https://github.com/m-bain/whisperX/blob/main/pyproject.toml, https://pypi.org/project/whisperx/ e https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-portuguese.
+- **Pré-registro 14K.3A-3o:** inventariar dependências/versões e licenças transitivas; propor lock reproduzível para Windows CPU/Python 3.11, validar em ambiente descartável e `pip check`; não modificar runtime local existente nem promover versão sem CI limpa e revisão de compatibilidade.
+- **Pré-registro 14K.3A-3p:** adapter runner só depois de 3n/3o, com contexto de proveniência, licença verificável, runtime lockado, attestation vinculada e saída lexical sem atribuir confiança acústica não calibrada.
+- Checklist 14K.4: `docs/14K4_LOCAL_AUTHORIZED_CORPUS_CHECKLIST.md`; aguardando par WAV autorizado e ground truth humano independente. Métricas acústicas continuam NÃO MEDIDAS; score oficial 92/100.
+- Proteções inalteradas: somente `feature/ai-sync-batch-13c-current-session-guard`; sem `main`, merge, Android/APK/DeX, Principal/Equipe, player, scheduler, WordCue definitivo, sincronismo manual/fallback ou projeção/Holyrics.
+
+---
