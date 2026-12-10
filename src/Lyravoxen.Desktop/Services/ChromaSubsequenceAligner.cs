@@ -28,6 +28,7 @@ public sealed record SubsequenceAlignmentResult(
 /// </summary>
 public static class ChromaSubsequenceAligner
 {
+    private const double SameOccurrenceOverlapThreshold = 0.74;
     public static SubsequenceAlignmentResult Align(
         IReadOnlyList<TemporalChromaFrame> reference,
         IReadOnlyList<TemporalChromaFrame> playback,
@@ -85,7 +86,7 @@ public static class ChromaSubsequenceAligner
         var occurrencePeaks = new List<SubsequenceMatchCandidate>();
         foreach (var candidate in ranked)
         {
-            if (occurrencePeaks.Any(peak => TemporalOverlapRatio(candidate, peak) >= 0.75))
+            if (occurrencePeaks.Any(peak => TemporalOverlapRatio(candidate, peak) >= SameOccurrenceOverlapThreshold))
                 continue;
             occurrencePeaks.Add(candidate);
         }
