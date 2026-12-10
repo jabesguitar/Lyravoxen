@@ -99,9 +99,9 @@ static Window? FindMainWindow(
     Window? found = null;
     queryError = null;
 
-    EnumWindows((handle, _) =>
+    NativeMethods.EnumWindows((handle, _) =>
     {
-        GetWindowThreadProcessId(handle, out var processId);
+        NativeMethods.GetWindowThreadProcessId(handle, out var processId);
         if (processId != (uint)app.ProcessId) return true;
 
         var title = GetWindowTitle(handle);
@@ -127,17 +127,20 @@ static Window? FindMainWindow(
 static string GetWindowTitle(IntPtr handle)
 {
     var buffer = new StringBuilder(512);
-    _ = GetWindowText(handle, buffer, buffer.Capacity);
+    _ = NativeMethods.GetWindowText(handle, buffer, buffer.Capacity);
     return buffer.ToString();
 }
 
-private delegate bool EnumWindowsProc(IntPtr handle, IntPtr parameter);
+internal static class NativeMethods
+{
+    internal delegate bool EnumWindowsProc(IntPtr handle, IntPtr parameter);
 
-[DllImport("user32.dll", SetLastError = true)]
-private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
+    [DllImport("user32.dll", SetLastError = true)]
+    internal static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
 
-[DllImport("user32.dll", SetLastError = true)]
-private static extern uint GetWindowThreadProcessId(IntPtr handle, out uint processId);
+    [DllImport("user32.dll", SetLastError = true)]
+    internal static extern uint GetWindowThreadProcessId(IntPtr handle, out uint processId);
 
-[DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-private static extern int GetWindowText(IntPtr handle, StringBuilder text, int maxCount);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    internal static extern int GetWindowText(IntPtr handle, StringBuilder text, int maxCount);
+}
