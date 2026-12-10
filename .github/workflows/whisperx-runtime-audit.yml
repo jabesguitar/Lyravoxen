@@ -9,7 +9,7 @@ on:
       - ".github/workflows/whisperx-runtime-audit.yml"
       - "tools/whisperx-runtime-audit.ps1"
       - "tools/whisperx-lock-candidate.ps1"
-      - "tools/whisperx-wheel-license-audit.py"
+      - "tools/whisperx-wheel-license-audit.py"\n      - "tools/whisperx-runtime-snapshot-audit.py"\n      - "tests/tools/test_whisperx_runtime_snapshot_audit.py"
       - "tests/tools/test_whisperx_wheel_license_audit.py"
   workflow_dispatch:
 
@@ -37,7 +37,7 @@ jobs:
       - name: Build and validate Windows CPU hash-lock candidate
         shell: pwsh
         run: ./tools/whisperx-lock-candidate.ps1
-      - name: Test wheel license evidence parser
+      - name: Test runtime snapshot consistency auditor\n        shell: pwsh\n        run: python -m unittest discover -s tests/tools -p "test_whisperx_runtime_snapshot_audit.py"\n      - name: Build candidate runtime snapshot fingerprint\n        shell: pwsh\n        run: python ./tools/whisperx-runtime-snapshot-audit.py --root whisperx-runtime-audit\n      - name: Test wheel license evidence parser
         shell: pwsh
         run: python -m unittest discover -s tests/tools -p "test_whisperx_wheel_license_audit.py"
       - name: Audit exact wheel license metadata
@@ -56,6 +56,6 @@ jobs:
             whisperx-runtime-audit/requirements-windows-py311-cpu-candidate.lock
             whisperx-runtime-audit/wheelhouse-manifest.json
             whisperx-runtime-audit/license-review-required.json
-            whisperx-runtime-audit/wheel-license-evidence.json
+            whisperx-runtime-audit/wheel-license-evidence.json\n            whisperx-runtime-audit/runtime-snapshot-candidate.json
           if-no-files-found: warn
           retention-days: 14
