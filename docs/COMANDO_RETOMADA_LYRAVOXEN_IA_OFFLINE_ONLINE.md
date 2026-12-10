@@ -1,3 +1,12 @@
+## DECISÃO EXPLÍCITA DO USUÁRIO — IA GERAL SOMENTE ONLINE (10/12/2026)
+
+- **Pedido aprovado pelo usuário:** retirar a exigência de funcionamento offline exclusivamente da aba **IA geral** (chat, geração de imagens/vídeos e recursos próprios dessa aba). A IA geral poderá depender de internet e de serviços/motores online. Não exigir instalação local de LLMs/pesos para essa aba.
+- **Não se aplica ao sincronismo musical:** o motor de sincronização permanece independente e deve funcionar pelo conjunto mais amplo de caminhos tecnicamente viáveis (online e local/offline quando suportado), para áudio com voz e playback instrumental. Não remover WhisperX, Qwen3-ASR, separação vocal, aligners, caches, runtimes, referências ou capacidades offline do motor de sincronização por causa desta decisão.
+- **Atualização solicitada:** botão na IA geral, por exemplo “Verificar e atualizar tecnologias”. Ao clicar, consultar manifesto/release oficial versionado; exibir componentes e versões disponíveis; validar origem, assinatura quando disponível, SHA-256, licença, compatibilidade e dependências; baixar para staging, validar e aplicar de forma transacional com rollback. Não executar código remoto arbitrário nem atualizar silenciosamente. O botão e o updater ainda precisam ser implementados e testados; esta decisão não significa que já existam.
+- **Limites:** internet é necessária para usar a IA geral e para consultar/baixar atualizações. Falha de conexão deve informar indisponibilidade sem corromper histórico/configuração. Preservar conversas, arquivos e dados do usuário. Não desinstalar runtimes/modelos existentes nesta etapa; primeiro auditar consumidores e remover apenas dependências exclusivas da IA geral em lote próprio, sem tocar no sync.
+- **Proteções:** não alterar layout Principal/Equipe, player, Ao Vivo, Próxima Música, Pedidos, Biblioteca, sincronismo manual/fallback, scheduler, cues, projeção/Holyrics, Android/APK/DeX ou main. Não misturar IA geral com o motor de sincronização.
+- **Registro de processo:** esta decisão foi documentada após a correção de teste Vagalume enviada no commit 5cc9447b718658ce6ec410bedaa4c96683075472; a sequência não observou a exigência documental prévia de AGENTS.md, então este registro passa a ser o checkpoint formal antes do próximo lote funcional.
+
 # COMANDO DE RETOMADA — LYRAVOXEN IA HÍBRIDA
 
 
