@@ -8299,3 +8299,19 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 
 ---
 
+
+
+## 10/12/2026 — CI #3413 verde e pré-registro 14K.3A-3m
+
+> Seguir AGENTS.md antes de qualquer implementação; preservar engines, fallback, player, scheduler, layouts e projeção.
+
+- CI #3413 / run 48445901426, commit 58b35559126554e0940e5330756cf6310e8d1da5: cloud-worker-tests SUCCESS e build SUCCESS. A matriz de receipt 14K.3A-3j passou; trata-se de validação estrutural/CI, não de precisão acústica.
+- Branch exclusiva: feature/ai-sync-batch-13c-current-session-guard; HEAD consultado: 37495704d87bcbf251b15b61d93f0649a48865cc.
+- Auditoria adicional do contrato SingingAlignmentExecutionReceipt.Validate: atualmente valida NotMeasured com métricas nulas e EvaluationComplete com métricas/hash, mas não rejeita enumeração de status desconhecida nem métricas de medição em estados não conclusivos (CandidateReady/Rejected/Cancelled/Failed). Isso permite receipt semanticamente contraditório se construído fora do orquestrador.
+- **Pré-registro 14K.3A-3m:** fortalecer validação do receipt para aceitar apenas status definidos; exigir métricas de erro nulas para todo status diferente de EvaluationComplete; preservar o requisito de ResultSha256/mediana/P95/ExpectedWords para EvaluationComplete; testar CandidateReady e estados terminais com métricas fabricadas e status desconhecido. Não alterar o orquestrador nem criar dados de ground truth.
+- **14K.3A-3l continua bloqueado para wiring:** o processo WhisperX local existe, mas o ISingingAlignmentLocalRunner recebe apenas caminho e letra, não recebe o RecordingId autorizado nem contexto de provenance; o setup instala dependências sem versões fixadas e não há prova da licença/revisão imutável exigidas pelo EngineProfile. Não inventar esses campos nem ligar o runner até contrato/contexto e licenças/runtime serem comprovados. Próximo lote deve preparar especificação aditiva de contexto e pinning/licença, sem alterar o caminho WhisperX existente.
+- **14K.4** permanece condicionado a par WAV autorizado e ground truth humano independente. Checklist local já criado em docs/14K4_LOCAL_AUTHORIZED_CORPUS_CHECKLIST.md.
+- Métricas acústicas: **NÃO MEDIDAS**. Score oficial: 92/100, sem alteração.
+- Proteções: somente feature/ai-sync-batch-13c-current-session-guard; sem main, merge, Android/APK/DeX, Principal/Equipe, player, scheduler, WordCue definitivo, sincronismo manual/fallback ou projeção/Holyrics.
+
+---
