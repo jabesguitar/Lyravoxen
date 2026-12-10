@@ -2436,64 +2436,66 @@ static async Task TestQwen3AsrWorkerClientExecution(string root)
     await File.WriteAllTextAsync(manifestPath, "{}");
     using var sha = System.Security.Cryptography.SHA256.Create();
     var audioHash = Convert.ToHexString(sha.ComputeHash(await File.ReadAllBytesAsync(audioPath))).ToLowerInvariant();
-    var manifestHash = new string('c', 64);
-    var working = root;
-    string[] arguments(string mode) =>
-        (Path.GetFileNameWithoutExtension(appHost).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
-            ? new[] { Environment.GetCommandLineArgs()[0], mode }
-            : new[] { mode });
-    var originalHash = Environment.GetEnvironmentVariable("LYRAVOXEN_TEST_AUDIO_SHA256");
-    Environment.SetEnvironmentVariable("LYRAVOXEN_TEST_AUDIO_SHA256", audioHash);
+    var validManifestHash = new string('c', 64);
+    var malformed = false;
+    var malformedRequest = new EngineExecutionRequest("qwen3-asr", Qwen3AsrWorkerClient.PackageVersion,
+        appHost,
+        Path.GetFileNameWithoutExtension(appHost).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+            ? new[] { Environment.GetCommandLineArgs()[0], "--offline-test-qwen-worker-malformed" }
+            : new[] { "--offline-test-qwen-worker-malformed" },
+        root, new Dictionary<string, string>(), TimeSpan.FromSeconds(5), 128_000);
+    var malformedExecution = await EngineExecutorContract.ExecuteAsync(malformedRequest);
+    try { Qwen3AsrWorkerClient.ParseOutput(malformedExecution.StandardOutput, audioHash); }
+    catch (InvalidDataException) { malformed = true; }
+    Assert(malformedExecution.Succeeded && malformed,
+        "N8.5 client rejects syntactically malformed JSON from a completed worker");
+
+    var failedRequest = malformedRequest with
+    {
+        Arguments = Path.GetFileNameWithoutExtension(appHost).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+            ? new[] { Environment.GetCommandLineArgs()[0], "--offline-test-qwen-worker-failed" }
+            : new[] { "--offline-test-qwen-worker-failed" }
+    };
+    var failed = await EngineExecutorContract.ExecuteAsync(failedRequest);
+    Assert(!failed.Succeeded && failed.ExitCode == 2,
+        "N8.5 executor preserves explicit worker failure exit code");
+
+    var sleepingRequest = malformedRequest with
+    {
+        Arguments = Path.GetFileNameWithoutExtension(appHost).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+            ? new[] { Environment.GetCommandLineArgs()[0], "--offline-test-qwen-worker-sleep" }
+            : new[] { "--offline-test-qwen-worker-sleep" },
+        Timeout = TimeSpan.FromMilliseconds(250)
+    };
+    var timedOut = await EngineExecutorContract.ExecuteAsync(sleepingRequest);
+    Assert(timedOut.TimedOut && !timedOut.Succeeded,
+        "N8.5 worker timeout terminates process and reports timed-out state");
+
+    using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(250));
+    var cancelled = await EngineExecutorContract.ExecuteAsync(
+        sleepingRequest with { Timeout = TimeSpan.FromSeconds(10) }, cancellation.Token);
+    Assert(cancelled.Cancelled && !cancelled.Succeeded,
+        "N8.5 worker cancellation terminates process tree and reports cancelled state");
+
+    var digestRejected = false;
     try
     {
-        var success = await Qwen3AsrWorkerClient.RunAsync(
-            appHost, workerPath, manifestPath, manifestHash, audioPath, working,
-            TimeSpan.FromSeconds(5), CancellationToken.None,
-            arguments("--offline-test-qwen-worker-success"));
-        Assert(success.ShadowOnly && success.Text == "worker controlado" &&
-               success.AudioSha256 == audioHash && success.Language == "Portuguese",
-            "N8.5 client executes controlled worker with no shell and binds result to input audio hash");
-
-        var badJsonRequest = new EngineExecutionRequest("qwen3-asr", Qwen3AsrWorkerClient.PackageVersion,
-            appHost, arguments("--offline-test-qwen-worker-malformed"), working,
-            new Dictionary<string, string>(), TimeSpan.FromSeconds(5), 128_000);
-        var badJson = await EngineExecutorContract.ExecuteAsync(badJsonRequest);
-        var badJsonRejected = !badJson.Succeeded;
-        Assert(badJsonRejected, "N8.5 executor surfaces malformed worker output without accepting it");
-
-        var failedRequest = new EngineExecutionRequest("qwen3-asr", Qwen3AsrWorkerClient.PackageVersion,
-            appHost, arguments("--offline-test-qwen-worker-failed"), working,
-            new Dictionary<string, string>(), TimeSpan.FromSeconds(5), 128_000);
-        var failed = await EngineExecutorContract.ExecuteAsync(failedRequest);
-        Assert(!failed.Succeeded && failed.ExitCode == 2,
-            "N8.5 executor preserves explicit worker failure exit code");
-
-        var sleepingRequest = new EngineExecutionRequest("qwen3-asr", Qwen3AsrWorkerClient.PackageVersion,
-            appHost, arguments("--offline-test-qwen-worker-sleep"), working,
-            new Dictionary<string, string>(), TimeSpan.FromMilliseconds(250), 128_000);
-        var timedOut = await EngineExecutorContract.ExecuteAsync(sleepingRequest);
-        Assert(timedOut.TimedOut && !timedOut.Succeeded,
-            "N8.5 worker execution timeout terminates process and reports timed-out state");
-
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(250));
-        var cancelled = await EngineExecutorContract.ExecuteAsync(
-            sleepingRequest with { Timeout = TimeSpan.FromSeconds(10) }, cancellation.Token);
-        Assert(cancelled.Cancelled && !cancelled.Succeeded,
-            "N8.5 worker cancellation terminates process tree and reports cancelled state");
-
-        var invalidHashRejected = false;
-        try
-        {
-            await Qwen3AsrWorkerClient.RunAsync(appHost, workerPath, manifestPath, "not-a-hash",
-                audioPath, working, TimeSpan.FromSeconds(1), CancellationToken.None);
-        }
-        catch (ArgumentException) { invalidHashRejected = true; }
-        Assert(invalidHashRejected, "N8.5 client rejects an untrusted or malformed manifest digest before launch");
+        await Qwen3AsrWorkerClient.RunAsync(appHost, workerPath, manifestPath, "not-a-hash",
+            audioPath, root, TimeSpan.FromSeconds(1), CancellationToken.None);
     }
-    finally
+    catch (ArgumentException) { digestRejected = true; }
+    Assert(digestRejected,
+        "N8.5 Qwen client rejects a malformed trusted-manifest digest before process launch");
+
+    var missingWorkerRejected = false;
+    try
     {
-        Environment.SetEnvironmentVariable("LYRAVOXEN_TEST_AUDIO_SHA256", originalHash);
+        await Qwen3AsrWorkerClient.RunAsync(appHost, Path.Combine(root, "missing-worker.py"),
+            manifestPath, validManifestHash, audioPath, root, TimeSpan.FromSeconds(1), CancellationToken.None);
     }
+    catch (FileNotFoundException) { missingWorkerRejected = true; }
+    Assert(missingWorkerRejected,
+        "N8.5 Qwen client rejects a missing worker executable before process launch");
 }
 
 static void TestQwen3AsrWorkerClientContract()

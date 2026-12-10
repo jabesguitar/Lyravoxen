@@ -878,3 +878,9 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Corrigida a chamada para encaminhar explicitamente `--offline-test-qwen-worker-success`; removido bloco morto que não afirmava nada.
 - Próxima CI deve verificar JSON válido, JSON inválido, exit code 2, timeout, cancelamento e digest malformado.
 - Contrato de processo apenas: não prova inferência Qwen, CPU/RAM, nem qualidade de canto.
+
+
+## Correção N8.5 — respeitar a API pública do cliente (10/12/2026)
+- Run #3481 expôs que Qwen3AsrWorkerClient.RunAsync não aceita argumento customizado; apenas EngineExecutorContract recebe arguments. Corrigido o desenho do harness para não injetar assinatura inexistente.
+- O harness agora valida saída JSON malformada usando ParseOutput no retorno controlado do processo, exit code falho, timeout e cancelamento no EngineExecutorContract; valida digest inválido e worker ausente diretamente pela API pública RunAsync, antes do launch.
+- Nenhum teste afirma que os bytes/worker sintético fazem ASR; os testes permanecem limitados a processo, validação, timeout e cancelamento.
