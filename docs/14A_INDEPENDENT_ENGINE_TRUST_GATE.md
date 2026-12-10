@@ -1,55 +1,37 @@
 # 14A — Trust independente para engines de alinhamento
 
-**Branch de desenvolvimento:** `feature/ai-sync-original-left` (Principal)
-**Estado:** auditoria concluída; implementação criptográfica ainda pendente; promoção permanece bloqueada.
+**Branch:** `feature/ai-sync-original-left` (Principal)
+**Estado em 10/12/2026:** verificador criptográfico implementado e coberto por testes; provisionamento de trust anchor de produção e manifesto real continuam pendentes. Promoção de engines permanece bloqueada até existir autoridade legítima.
 
-## Diagnóstico confirmado no HEAD c8f830d
+## Implementação confirmada no HEAD 314d850
 
-1. `AutonomousAlignmentOrchestrator` já exige `IAlignmentEngineTrustProvider` não nulo e `IsTrusted(...)` verdadeiro para elegibilidade. Ausência do provider exclui a engine.
-2. A interface não tem implementação de produção identificada. O adapter fornece `CodeSha256` e `ModelSha256`; esses valores podem ser autodeclarados e não constituem atestação.
-3. `WhisperXRuntimeAttestationValidator` recalcula hashes do diretório de modelo e do script worker e compara com manifesto local. O próprio código delimita corretamente que isso é integridade local, não assinatura de origem, licença aprovada ou precisão acústica.
-4. O trust provider da calibração N6 também é uma interface injetada; sem raiz independente, a política permanece BLOCKED.
+- `SignedAlignmentEngineTrustProvider.cs` implementa verificação ECDSA/SHA-256 de manifestos, importação de trust anchors SPKI fornecidos pelo host, validade temporal, revogação, validação de licenças/evidências e recomputação de hashes de código/modelo.
+- `AutonomousAlignmentOrchestrator` exige `IAlignmentEngineTrustProvider` e só considera elegíveis adapters cujas capacidades, licenças, hashes e identidade coincidam com a declaração confiável.
+- `tests/Lyravoxen.OfflineTests/Program.cs` contém testes com chave efêmera para assinatura válida e cenários negativos (ausência de anchor, revogação, expiração, assinatura/chave/identidade/licença/hash inválidos).
+- `WhisperXRuntimeAttestationValidator` verifica integridade local do payload WhisperX; isso não substitui a proveniência assinada nem prova precisão acústica.
+- `MVocalToolkitClient` consulta um serviço local em loopback, submete jobs e consulta seu estado. `MVocalToolkitResultParser` valida identidade do áudio, correspondência lexical e timeline, mas retorna somente preview de revisão: `ProductionGateEnabled=false`, `NeedsReview=true`.
 
-## Contrato exigido para fechar 14A
+## Limite que não pode ser removido por código fictício
 
-Um manifesto assinado por uma autoridade independente deve vincular, no mínimo:
+O verificador criptográfico existe, mas a auditoria não encontrou configuração de produção com chave pública legítima, manifesto emitido por autoridade independente e inventário/licenças verificadas dos payloads reais. Não inserir chave inventada, assinatura de teste, licença presumida ou trust anchor efêmero no pacote de produção. Sem configuração válida, a política deve continuar deny-all.
 
-- schema e identificador do emissor/chave, validade temporal e política de revogação;
-- engine ID, versão, origem imutável (release/tag/commit) e hash do payload de código/runtime efetivamente instalado;
-- model ID, revisão imutável, hash dos bytes efetivamente instalados e origem do download;
-- licença SPDX do código e dos pesos/modelo, referência da evidência de licença e status de redistribuição;
-- worker/adapter hash, plataforma/arquitetura suportada e versão do manifesto.
+## Critérios restantes para fechar 14A
 
-A assinatura deve cobrir uma serialização canônica versionada do manifesto. O verificador deve validar assinatura, chave confiável, validade/revogação, identidade exata e hashes recalculados localmente. Qualquer campo ausente, chave desconhecida, assinatura inválida, hash divergente, licença pendente ou manifesto expirado deve retornar deny/abstain com reason code estável.
+1. Definir owner/autoridade legítima que assina manifestos e controla a chave privada fora do repositório.
+2. Provisionar a chave pública SPKI por canal de release/configuração revisado e documentado.
+3. Emitir manifesto assinado que vincule engine ID/versão, model ID/revisão, origem imutável, hashes reais de código/worker/modelo, plataformas, capacidades e licenças/evidências SPDX.
+4. Validar a cadeia em instalação limpa e confirmar que alteração de payload, chave revogada, expiração ou licença pendente resulta em abstention.
+5. Manter confiança de engine separada da qualidade acústica: trust não equivale a precisão em canto PT-BR.
 
-## Separação de responsabilidades
+## Próxima execução
 
-- Integridade local: hash calculado dos bytes instalados.
-- Proveniência/autenticidade: assinatura verificada por chave pública provisionada fora do pacote de engine.
-- Licença: evidência documental por artefato exato; assinatura não substitui análise jurídica/licença.
-- Qualidade acústica: benchmark/corpus independente; trust não é score musical.
+- Não duplicar o verificador já existente.
+- Integrar o cliente mVocalToolkit com ciclo de vida completo do job (health/catalog → submit → poll/timeout/cancel → parser), mantendo resultado em revisão.
+- Fazer o orquestrador consumir apenas adapter cuja identidade/hash/licença possa ser atestada pelo trust store legítimo; enquanto esse provisionamento não existir, registrar `engine_manifest_trust_provider_missing`/`engine_manifest_untrusted` e não promover.
+- Avançar em paralelo apenas no harness de avaliação e nos diagnósticos de transferência, sem declarar alinhamento real até haver áudio autorizado e ground truth independente.
 
-Não fixar chave pública fictícia nem gerar assinatura de teste como se fosse confiança de produção. O verificador pode aceitar trust anchors injetados pelo host; testes usarão chaves efêmeras exclusivamente para provar o protocolo. A configuração de produção deve permanecer deny-all enquanto não houver chave legítima provisionada por processo revisado.
+## Evidência e estado
 
-## Critérios de teste
-
-- assinatura válida + identidade e hashes exatos → trusted no teste isolado;
-- assinatura alterada, payload alterado, chave desconhecida ou chave removida → untrusted;
-- engine/version/model/revision/hash divergentes → untrusted;
-- licença ausente/NOASSERTION/pending → untrusted;
-- manifesto expirado ou revogado → untrusted;
-- ausência de trust store/provider → deny-all;
-- rotação de chave deve suportar sobreposição controlada e revogação sem aceitar manifests antigos revogados.
-
-## Dependências externas que impedem conclusão
-
-1. Autoridade/owner legítimo para emitir os manifests e operar a chave privada de assinatura.
-2. Trust anchor público obtido por canal independente e provisionado no host/release process.
-3. Inventário dos hashes reais dos runtimes, workers e modelos baixados no ambiente de instalação.
-4. Fechamento de licenças pendentes por artefato exato.
-
-Até esses itens existirem, 14A fica **AUDITED / BLOCKED**, engines não são promovidas e o score acústico permanece 92/100. Fixtures criptográficas futuras não serão evidência de confiança de produção.
-
-## Próxima ação técnica
-
-Implementar o verificador de manifesto assinado e testes com chaves efêmeras, mantendo a implementação de produção sem trust anchor (deny-all). Em seguida avançar para os gates 14B/14C somente quando houver engine real e gravação PT-BR autorizada; preparar 14D/14E como protocolos de medição e corpus, sem inventar hardware ou gravações.
+- Última compilação informada: Windows build #3496, run 48596590233, commit 314d850, SUCCESS.
+- O commit #3496 corrigiu somente o import `System.IO` no validador do corpus; não altera a capacidade acústica.
+- Score acústico permanece 92/100 conforme o registro existente; não elevar sem resultados reais adjudicados.

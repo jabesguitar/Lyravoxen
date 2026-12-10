@@ -3573,3 +3573,16 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 ## 10/12/2026 — correção de namespace no 14A.2
 - CI #3492 / run 48595134166: cloud-worker-tests SUCCESS; build Windows FAILED exclusivamente porque `SignedAlignmentEngineTrustProvider.cs` usava `IOException` e `Directory` sem importar `System.IO`. Log/erro: CS0103 para ambos símbolos. Não houve falha nos testes offline.
 - Correção aplicada no commit seguinte: adicionar `using System.IO;` explicitamente. CI #3494 está validando a etapa de corpus; próximo run inclui esta correção e validação completa do trust provider.
+
+ 
+## 10/12/2026 — Auditoria pós-CI #3496 e correção do estado 14A
+
+- HEAD confirmado em `feature/ai-sync-original-left`: `314d8500a708475b7f187c077949324c4cee0433`; run #3496 / 48596590233 concluído com SUCCESS nos jobs `cloud-worker-tests` e `build`. A alteração do commit foi apenas adicionar `using System.IO` ao validador do corpus.
+- Corrigida a leitura anterior de 14A: o verificador `SignedAlignmentEngineTrustProvider` já existe no código, com ECDSA/SHA-256, anchors SPKI injetados pelo host, expiração, revogação, licenças/evidências e hashes recalculados. Os testes usam chave efêmera e não são confiança de produção.
+- `AutonomousAlignmentOrchestrator` já exige trust provider e bloqueia engines não confiáveis. Não foi identificado provisionamento de trust anchor de produção nem manifesto real assinado; manter deny-all até provisionamento legítimo.
+- `MVocalToolkitClient` implementa health, catálogo pt, submit, poll e cancel contra serviço local 127.0.0.1:8765. `MVocalToolkitResultParser` exige identidade do áudio, sequência lexical e timeline de palavras/fonemas; permanece review-only (`ProductionGateEnabled=false`, `NeedsReview=true`). O fluxo atual de preparação WhisperX também salva perfil como NeedsReview.
+- Não foi encontrada implementação de produção de `IAutonomousAlignmentEngineAdapter` conectada ao orquestrador. Portanto a lacuna prioritária é integrar o ciclo de vida real do motor ao adapter/orquestrador, sem contornar o trust gate.
+- 14B/14C seguem sem evidência de alinhamento acústico real ou transferência vocal→instrumental. 14D depende dos computadores físicos; 14E depende de corpus com direitos/consentimento e anotações independentes; 14F depende dos gates anteriores.
+- Próximos lotes consolidados: (1) adapter mVocalToolkit end-to-end com submit/poll/cancel/timeout, identidade/hash e parser; (2) testes de integração do adapter com falha/abstenção e áudio/letra divergentes; (3) harness de avaliação com métricas onset/offset, cobertura e drift contra anotação adjudicada; (4) preparação do mapeamento de âncoras vocais/instrumentais sem copiar timestamps; (5) regressão de layouts Principal/Equipe em branches separadas após Principal.
+- Limites explícitos: sem inventar trust anchor, licença, corpus, hardware ou percentuais. CI verde comprova build/testes automatizados, não sincronismo musical real. Escopo preservado: Principal; não alterar main, Android/APK, layout Equipe ou desktop fora deste branch.
+- Próxima ação humana indispensável para 14E: disponibilizar par vocal + instrumental de uma música com autorização de uso e letra literal correspondente; ampliar para mínimo operacional de três músicas para holdout.

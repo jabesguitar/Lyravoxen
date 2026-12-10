@@ -6538,3 +6538,11 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - 14F define gate integrado proposto, dependente de 14A–14E e aceite humano; não concluído.
 - Documentos novos: 14B_REAL_VOCAL_ACOUSTIC_ALIGNMENT.md; 14C_VOCAL_TO_INSTRUMENTAL_TRANSFER.md; 14D_PHYSICAL_HARDWARE_MATRIX.md; 14E_PTBR_AUTHORIZED_CORPUS.md; 14F_END_TO_END_ACCEPTANCE_GATE.md.
 - Score acústico permanece 92/100. Nenhuma gravação real, hardware físico ou licença foi presumida.
+
+ 
+### 10/12/2026 — Atualização pós-CI #3496
+- HEAD Principal confirmado: `314d850`, run 48596590233 SUCCESS. Correção de compilação em corpus validator; sem mudança na capacidade acústica.
+- 14A: `SignedAlignmentEngineTrustProvider` e testes criptográficos já implementados. Falta trust anchor/manifesto de produção legítimos; manter deny-all sem provisionamento externo.
+- mVocalToolkit: cliente local já tem health/catalog/submit/poll/cancel; parser retorna preview review-only, não promoção automática. Próximo alvo é integração real desse ciclo no adapter/orquestrador, com trust e identidade estritos.
+- 14B/14C ainda sem áudio real adjudicado e sem transferência vocal→instrumental validada. 14D requer medição nos i5/Xeon físicos; 14E requer pares de áudio autorizados e anotações; 14F depende de todos.
+- Não contar testes sintéticos, build, parser ou manifesto local como prova acústica. Score permanece 92/100. Branches e limites preservados: apenas Principal nesta etapa; não tocar main, Android/APK ou layout Equipe.
