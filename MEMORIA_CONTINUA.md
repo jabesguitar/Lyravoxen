@@ -8636,3 +8636,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Arquivos planejados: somente `tests/Lyravoxen.TimelineTests/Program.cs` para implementação; depois atualizar esta retomada, memória contínua e plano de lotes com SHA/CI real.
 - Proteções: nenhuma alteração em runtime, engine, worker, player, scheduler, WordCue, UI, layouts Principal/Equipe, Android/APK/DeX ou `main`. Não iniciar lotes dependentes até o gate de compilação passar.
 - Estado: correção planejada, ainda não implementada neste pré-registro. Métricas acústicas NÃO MEDIDAS; score oficial 92/100 inalterado.
+
+
+## 10/12/2026 — Correção implementada da fixture OpenLyrics após CI #3449
+
+- Pré-registro realizado antes do código no commit `29dcc6871fed1189fb2be033183523b4e07df216`.
+- Implementação: commit desta etapa substitui a string verbatim XML por `string.Join("\\n", new[] { ... })`, com aspas XML escapadas. O conteúdo XML e os asserts de importação permanecem semanticamente iguais.
+- Revisão das demais fixtures verbatim de `Program.cs`: as outras strings multilinha verificadas não contêm atributos/aspas duplas não escapadas; mantidas sem alteração para reduzir diff.
+- Escopo de código: somente `tests/Lyravoxen.TimelineTests/Program.cs`. Nenhuma alteração de produção.
+- Próximo gate: Windows build completo e execução de `Test cue timeline` no novo SHA. Não considerar corrigido até CI SUCCESS.
+- Métricas acústicas NÃO MEDIDAS; score oficial 92/100 inalterado.

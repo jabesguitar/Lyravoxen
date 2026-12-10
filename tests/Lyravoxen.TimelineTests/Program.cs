@@ -1421,19 +1421,20 @@ Check(!seekWhilePlaying.IsStalled(healthStart.AddSeconds(2.4)), "player health: 
 Check(seekWhilePlaying.IsStalled(healthStart.AddSeconds(2.6)), "player health: playback still stalls after a backward seek");
 
 
-var openLyricsExample = @"
-<song xmlns="http://openlyrics.info/namespace/2009/song" version="0.9">
-  <properties>
-    <titles><title>Canção de teste</title></titles>
-    <comments><comment>Intérprete: Grupo de Louvor</comment></comments>
-    <verseOrder>v1 c v1 c</verseOrder>
-  </properties>
-  <lyrics>
-    <verse name="v1"><lines>Primeira linha<br/>Segunda linha</lines></verse>
-    <verse name="c"><lines>Refrão um<br/>Refrão dois</lines></verse>
-  </lyrics>
-</song>
-";
+var openLyricsExample = string.Join("\n", new[]
+{
+    "<song xmlns=\"http://openlyrics.info/namespace/2009/song\" version=\"0.9\">",
+    "  <properties>",
+    "    <titles><title>Canção de teste</title></titles>",
+    "    <comments><comment>Intérprete: Grupo de Louvor</comment></comments>",
+    "    <verseOrder>v1 c v1 c</verseOrder>",
+    "  </properties>",
+    "  <lyrics>",
+    "    <verse name=\"v1\"><lines>Primeira linha<br/>Segunda linha</lines></verse>",
+    "    <verse name=\"c\"><lines>Refrão um<br/>Refrão dois</lines></verse>",
+    "  </lyrics>",
+    "</song>"
+});
 var importedOpenLyrics = LyricsInterchangeService.ImportOpenLyrics(openLyricsExample);
 Check(importedOpenLyrics.Title == "Canção de teste" &&
       importedOpenLyrics.Artist == "Grupo de Louvor" &&
