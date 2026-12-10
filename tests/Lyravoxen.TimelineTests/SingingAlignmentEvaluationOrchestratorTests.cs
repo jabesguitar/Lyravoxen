@@ -110,7 +110,7 @@ internal static class SingingAlignmentEvaluationOrchestratorTests
         };
         var duplicateIdentityResult = orchestrator.ExecuteAsync(duplicateIdentityManifest).GetAwaiter().GetResult();
         Check(duplicateIdentityResult.Status == SingingAlignmentExecutionStatus.Rejected &&
-              duplicateIdentityResult.ReasonCode == "manifest_recording_lineage_missing",
+              duplicateIdentityResult.ReasonCode == "manifest_sources_not_independent",
             "14K.3A-3c rejects duplicate recording IDs with conflicting source lineage.");
         CheckCandidateOnly(duplicateIdentityResult, "duplicate recording identity");
 
