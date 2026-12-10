@@ -80,3 +80,12 @@ Não modificar WhisperXForcedAlignmentClient, align.py, setup existente, configu
 - Se o CI Windows não puder acessar/baixar o modelo, o teste de lock deve separar instalação de pacotes (sem secrets) da etapa opcional de cache do modelo; não fazer download de mídia privada nem incluir pesos no repositório.
 
 **Estado:** auditoria documental 3o concluída; lock WhisperX ainda NÃO EXISTE / NÃO VALIDADO. Métricas acústicas continuam **NÃO MEDIDAS**; score oficial permanece 92/100.
+
+
+## 14K.3A-3o.4a — identidade determinística do runtime candidato (10/12/2026)
+
+Foi criado `WhisperXRuntimeIdentityCandidateFactory` separado do validator/runner existente. O factory compõe um RuntimeId por SHA-256 de campos canônicos: Python, arquitetura x64, CPU, WhisperX, torch/torchaudio/torchvision, hash do lock, hash do snapshot de pacotes, worker SHA-256, ModelId, revisão imutável do modelo, hash dos pesos e hash da evidência de licença.
+
+Regras fail-closed testadas: exige todos os hashes SHA-256, revisão de modelo de 40 ou 64 hex, arquitetura x64 e device CPU. Alterar lock, snapshot ou hash de modelo altera o RuntimeId. O resultado é sempre `CandidateOnly=true`, `EligibleForRunner=false` e status `candidate_only_external_license_and_attestation_gates_pending`. A identidade não é assinatura, prova de licença, verificação de accuracy, nem autorização para executar adapter.
+
+Testes adicionados ao TimelineTests. Build #3431 (run 48456296399) pendente no checkpoint. O adapter continua bloqueado até revisão de licença/modelo/FFmpeg e attestation verificável.
