@@ -6657,3 +6657,17 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - #3546 / run 48632925756 (SHA 74481503353c7d03c8d3f6f93feb0aff6c69448f) também foi CANCELLED por push subsequente; não validou a correção temporal.
 - #3547 / run 48633083802 está IN_PROGRESS/QUEUED no SHA `1f8502b3ed9af041b773af11dc0cac243706c813`, que contém FlaUI, workflow e fixture de timestamps monotônicos, além da asserção de janela habilitada. Na última consulta, cloud-worker-tests havia iniciado no passo checkout; aguardar resultado terminal e ler todos os jobs.
 - Causa das interrupções: múltiplos commits sequenciais na mesma branch acionaram `concurrency.cancel-in-progress: true`. Regra reforçada: consolidar alterações relacionadas e evitar novos pushes até run terminar. Não fazer novo push enquanto #3547 estiver ativo.
+
+ 
+## 10/12/2026 — CI #3547 concluído: build e sincronismo aprovados; harness FlaUI precisa corrigir (Equipe)
+
+- Pedido do usuário: avançar continuamente, usando o máximo de tecnologias e testes simultâneos seguros, sem reiniciar trabalho concluído.
+- Evidência GitHub Actions: run #3547, ID 48633083802, SHA 1f8502b3ed9af041b773af11dc0cac243706c813, branch feature/ai-sync-equipe-right, conclusão FAILURE.
+- Resultado por job: cloud-worker-tests SUCCESS; build SUCCESS; Desktop UI smoke test (Equipe / FlaUI) FAILURE.
+- O job cloud aprovou offline media service, Help coverage, C# static checks, AI technology parity, assets/worker payload, WhisperX diagnostics, Qwen3-ASR manifest guards, Cloudflare Worker, formulário público e página mobile do Controle Remoto via Playwright.
+- O job build aprovou teste offline Windows, inferência local Qwen3 Chat smoke, restore, engine Rust de adblock, publish, assets, timeline, pacote portable, instalador e verificação dos três artefatos. O passo Test cue timeline terminou SUCCESS; a correção temporal do fixture 14.3B foi exercitada neste SHA.
+- Falha FlaUI: job 149467070421 baixou corretamente o artefato publicado (digest SHA-256 conferido), iniciou o executável e encontrou a janela transitória WPF `Please wait while the application opens`. O harness chamou GetMainWindow e validou o primeiro título imediatamente, falhando porque esperava `Estúdio de Letras`. O csproj inclui SplashScreen `Assets/LyravoxenSplash_Compact.png`, enquanto MainWindow.xaml define `Lyravoxen | Estúdio de Letras`. Causa provável é seleção prematura do splash pelo harness; ainda falta corrigir e validar. O finally também não encerrou o processo automaticamente e o runner limpou órfãos.
+- Correção planejada, não executada: enumerar top-level windows até encontrar o título da MainWindow por até 60 segundos, verificar IsEnabled e versão; cleanup direcionado ao processo iniciado, kill apenas como fallback. Alterar somente harness de teste e, se necessário, configuração do job.
+- Proteções: não alterar XAML/layouts, engine, player, cues/timeline, funcionalidades estáveis ou Android/APK/DeX; não mexer em main nem fazer merge. Após Equipe verde, portar seletivamente para Original-left.
+- Controle Remoto: Playwright mobile page passou no mesmo run; isso não valida aparelho físico. Toda nova funcionalidade Windows aplicável ao operador móvel deve ter paridade remota e Ajuda/tutoriais atualizados.
+- Evitar push de código em sequência na mesma branch: workflow usa concurrency.cancel-in-progress=true. Agrupar mudanças e aguardar run terminal.
