@@ -1927,3 +1927,16 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Run #3454 / 48463875846 / SHA `e1b46e29fdf952949471d557cf96a3cc919f59e0`: pendente, aguardando a execução #3451 pela fila de concorrência.
 - Sem alteração de código desde o SHA e1b46e2; a branch recebeu apenas commits Markdown de continuidade, ignorados pelo workflow conforme `paths-ignore`. Não lançar novo commit de código até término dos runs ativos.
 - Métricas acústicas NÃO MEDIDAS; score 92/100 preservado.
+
+
+## 10/12/2026 — CI #3451 e fila #3454–#3456: resultado e correções do parser C#
+
+- #3451 / run `48463753803` / SHA `92daf90a7bfbc4dcf714b6121a1f4136ee0982d0`: `cloud-worker-tests` SUCCESS e build principal do produto SUCCESS; testes transacionais offline, inferência Qwen3 offline, build do motor nativo e verificação de assets passaram. O único failure foi `Test cue timeline`.
+- Diagnóstico detalhado do log #3451: ainda havia fixtures C# multilinha comuns em linhas 828–912 (clipboard, catálogo JSON, LRC, SplitStanzas, FullLyrics), além de delimitadores incorretos de raw strings em Vagalume e OpenLyrics. O compilador apontou CS1003/CS1026/CS1010 e CS9000 no arquivo `Program.cs`. São erros de sintaxe de fixtures; não houve failure no produto/engine.
+- #3454 / run `48463875846` / SHA `e1b46e29fdf952949471d557cf96a3cc919f59e0`: `cloud-worker-tests` SUCCESS; build Windows está em execução na última consulta. O gate `Test cue timeline` ainda não tem resultado terminal.
+- #3455 / run `48464463866` / SHA `854134e312b78628b8836048e49fe61dbe0786be`: CANCELLED por chegada de correção subsequente; não contar como sucesso/falha.
+- #3456 / run `48464587809` / SHA `e2159c8ffa29f8c1c8bfba609355597cb7b09dda`: PENDING na última consulta; contém reparo consolidado das fixtures e escapes, somente em `tests/Lyravoxen.TimelineTests/Program.cs`.
+- Mudanças do lote em andamento: reduziram strings multilinha C# frágeis para `string.Join("\\n", ...)`, JSON estruturado via `JsonSerializer.Serialize`, e XML de OpenLyrics formado em linhas com aspas corretamente escapadas. Assertions/semântica pretendidas preservadas; aguarda validação compilador/teste real.
+- Branch recebeu commits docs-only de continuidade `bdee9c6`, `75bc3e9` e `564f23f`, ignorados pelo workflow por `paths-ignore`. HEAD de código do reparo corrente é `e2159c8`; nenhuma alteração em produção.
+- **Próximo gate:** concluir #3454 e #3456 no SHA exato; revisar o primeiro erro de compilador, se existir. Não iniciar 14K.3p ou 14K.4 antes dos gates técnicos/legais e corpus autorizado.
+- Métricas acústicas **NÃO MEDIDAS**; score oficial **92/100** preservado. Build/fixture green não significa alinhamento musical real.
