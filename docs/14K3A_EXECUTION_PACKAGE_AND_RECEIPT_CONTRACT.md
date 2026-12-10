@@ -97,3 +97,13 @@ No edits to main, no merge, no Android/APK/DeX, no Principal/Equipe UI layout, n
 - CI de verificação da correção: run 48433820900, Windows build #3401, status IN_PROGRESS no registro. Aguardar conclusão; não iniciar 14K.3A-3 antes do resultado. Se falhar, diagnosticar e corrigir primeiro.
 - 14K.3A-2 permanece implementado, porém ainda não validado pela CI. 14K.3A-3 continua pré-registrado, sem código iniciado.
 - Métricas acústicas: NÃO MEDIDAS. Build/testes de contrato não comprovam sincronização real.
+
+
+## 10/12/2026 — CI e integração do harness
+
+- CI #3401 / run 48433820900 / commit 933b785c2acb94bb2a62732d0117668508d758df: SUCCESS (cloud-worker-tests + build).
+- 14K.3A-3 commit c0304da1fded98e1557153351eb77fd6b981d8ed adiciona testes determinísticos para request ausente, pacote incompleto, cancelamento antes do processamento e invariantes candidate-only. Dependências fake são configuradas para falhar se invocadas.
+- 14K.3A-4: o projeto TimelineTests compila explicitamente SingingAlignmentEvaluationOrchestrator.cs e Program.cs registra a suíte. CI #3404 / run 48435663933 / commit c0304da: SUCCESS em ambos jobs. O log Windows confirma execução do comando TimelineTests em Release; três artefatos Equipe publicados.
+- Cobertura pendente: arquivo alterado durante execução; manifesto/URI/hash divergente; runner desabilitado ou abstendo-se; mapa inválido. Não inferir que esses casos estão testados.
+- A CI valida contratos/compilação, não alinhamento acústico. 14K.4 só poderá ser executado com par autorizado de WAVs independentes, revisão exata da letra, mapa auditado, ground truth humano e attestation local.
+- Métricas acústicas: **NÃO MEDIDAS**.
