@@ -330,3 +330,11 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Score acústico permanece 92/100. Fixtures sintéticas, CI e compilação não comprovam qualidade musical. Pendente teste real com playback instrumental, corpus autorizado, Intel i5/Xeon e aceitação Holyrics.
 - Restrições preservadas: sem `main`, merge, Android/APK, XAML/UI/layout, player, timeline/cues de runtime, projeção, sincronismo manual ou fallback.
 - Próxima etapa: retomar lotes 04.1b/04.2 na Equipe: negativos difíceis, ranking top-1/top-2, margem/abstenção e mapeamento referência vocal → instrumental; manter diagnóstico/preview sem liberar projeção até os gates reais.
+
+
+## Portagem seletiva 04.1b/04.2 — Principal (10/12/2026)
+- A Equipe validou a suíte 04.1b/04.2 na CI #3487 / run `48581003648`, COMPLETED/SUCCESS nos jobs Cloud Worker e Windows build, incluindo Test cue timeline e os três artifacts.
+- Portados para Principal os serviços de ranking de arranjos (chroma/DTW com transposição global, margem e abstenção) e testes de ranking: negativo difícil, transposição, empate top-1/top-2, ordenação determinística, limiar inválido e features malformadas.
+- Portados também os testes diagnósticos vocal→instrumental: offset constante, drift acumulado, refrões de ocorrências distintas, camadas vocais, identidade parcial e compatibilidade legada. A comparação continua sem autorizar aplicação de cues.
+- A portagem preserva o layout Principal e não altera player, scheduler, timeline ativa, projeção, sync manual/fallback ou Android/APK. A CI própria da Principal ainda precisa validar a portagem.
+- Fixtures são sintéticas. Score acústico continua 92/100; não contar isso como evidência de canto PT-BR real.
