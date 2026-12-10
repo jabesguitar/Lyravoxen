@@ -41,7 +41,7 @@ with open("whisperx-runtime-audit/distributions.json", "w", encoding="utf-8") as
 '@ | python -
 
 python -m pip freeze --all | Out-File -FilePath (Join-Path $report "pip-freeze.txt") -Encoding utf8
-pip-licenses --format=json --with-urls --with-license-file --output-file (Join-Path $report "licenses.json")
+pip-licenses --with-system --format=json --with-urls --with-license-file --output-file (Join-Path $report "licenses.json")
 if ($LASTEXITCODE -ne 0) { throw "pip-licenses CLI failed" }
 
 python -c "import torch, torchaudio, torchvision, whisperx, psutil; assert '+cpu' in torch.__version__, torch.__version__; assert '+cpu' in torchaudio.__version__, torchaudio.__version__; assert '+cpu' in torchvision.__version__, torchvision.__version__; assert not torch.cuda.is_available(); print('torch',torch.__version__,'cuda',torch.cuda.is_available()); print('torchaudio',torchaudio.__version__); print('torchvision',torchvision.__version__); print('whisperx',getattr(whisperx,'__version__','unknown')); print('psutil',psutil.__version__)"
