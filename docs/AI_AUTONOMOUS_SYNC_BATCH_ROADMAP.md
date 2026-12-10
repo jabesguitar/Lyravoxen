@@ -884,3 +884,10 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 
 ### Próxima ação imediata
 - Iniciar 04.3–04.6 em uma rodada consolidada na Principal, depois avançar 14A–14F conforme dependências e evidências disponíveis. Primeiro revisar serviços e contratos existentes para não duplicar implementação. Portagem Equipe somente após o pacote Principal estar aprovado.
+
+
+## 04.3 — matcher de subsequência de arranjo (10/12/2026)
+- Implementado em Principal um matcher isolado de sequência de features chroma em janelas locais, permitindo que o candidato tenha introdução/final adicionais ou variação de extensão.
+- Retorna faixa candidata, similaridade, cobertura, margem e estado Matched/Ambiguous/NoMatch/InvalidInput; valida vetores finitos, não negativos, 12 dimensões e não silenciosos; limita entradas e parâmetros; colapsa janelas sobrepostas ao avaliar hipóteses repetidas não sobrepostas.
+- Casos automatizados adicionados: intro/outro diferentes, mesma passagem repetida em duas posições (abstenção), negativo difícil, silêncio e threshold inválido.
+- Limite: usa features sintéticas fornecidas ao contrato; não extrai áudio, não identifica composição, não estima timestamps e não autoriza cues/projeção. Thresholds são parâmetros provisórios, não calibrados em corpus PT-BR. 04.3 permanece em validação CI até resultado terminal.

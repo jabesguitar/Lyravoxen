@@ -3494,3 +3494,13 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 
 ### Próxima ação imediata
 - Iniciar 04.3–04.6 em uma rodada consolidada na Principal, depois avançar 14A–14F conforme dependências e evidências disponíveis. Primeiro revisar serviços e contratos existentes para não duplicar implementação. Portagem Equipe somente após o pacote Principal estar aprovado.
+
+
+## 10/12/2026 — Implementação 04.3 na Principal (CI pendente)
+- Protocolo centralizado registrado no commit `7be6a8e22cd9659f09a3f2c7d43474586f3d9391`; CI anterior #3488 / `48582200280` SUCCESS.
+- Implementado `ArrangementSubsequenceMatcher` para busca de subsequência local em features chroma, tolerando intro/outro adicionais e variação de extensão dentro de cobertura mínima; retorna intervalo, similaridade, cobertura, margem e abstenção para ocorrências repetidas ambíguas.
+- Testes 04.3 adicionados para intro/outro diferentes, duplicidade não sobreposta, negativo difícil, silêncio e threshold inválido.
+- Arquivos: `src/Lyravoxen.Desktop/Services/ArrangementSubsequenceMatcher.cs`, `tests/Lyravoxen.TimelineTests/ArrangementSubsequenceMatcherTests.cs`, `tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj` e `tests/Lyravoxen.TimelineTests/Program.cs`.
+- Ainda não enviado: revisar diff e conferir se o contrato/threshold é adequado; depois um único commit consolidado e CI. Não contar como validado até CI terminal.
+- Limite de evidência: testes sintéticos de features, não análise de gravações; não demonstram identidade musical, transferência vocal/instrumental ou sincronismo acústico. Score continua 92/100.
+- Próximo: 04.4 — fortalecer ocorrências de seções repetidas; depois 04.5/04.6 e gates 14A–14F conforme dependências e corpus autorizado.

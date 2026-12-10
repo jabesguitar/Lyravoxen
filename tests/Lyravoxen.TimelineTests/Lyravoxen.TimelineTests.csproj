@@ -44,6 +44,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/CloudWorker.cs" Link="CloudWorker.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementFeatureComparer.cs" Link="ArrangementFeatureComparer.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementCandidateRanker.cs" Link="ArrangementCandidateRanker.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementSubsequenceMatcher.cs" Link="ArrangementSubsequenceMatcher.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentComparisonService.cs" Link="VocalAlignmentComparisonService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/RemoteAiSyncStatusContract.cs" Link="RemoteAiSyncStatusContract.cs" />
   </ItemGroup>
