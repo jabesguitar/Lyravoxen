@@ -6705,3 +6705,10 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Não declarar sincronismo real: o áudio de teste é sintético. Falta corpus autorizado com vocal de referência e playback instrumental, holdout independente e métricas acústicas.
 - Playwright falhou apenas na instalação de dependências: `playwright install --with-deps` provocou apt update e o repositório packages.microsoft.com retornou HTTP 403. O navegador ainda não chegou a executar. Corrigir removendo `--with-deps` e baixando Chromium sem apt.
 - Próxima etapa: CI completo verde; portar seletivamente harness e suíte de testes para Original-left; avançar 14.3D/14.3E com gravações autorizadas e integração shadow/preview, sem projeção automática.
+
+ 
+## 10/12/2026 — auditoria e atualização de GitHub Actions para Node 24
+
+- CI #3553 passou integralmente; os logs ainda registraram aviso de depreciação Node.js 20 em actions/checkout@v4, actions/download-artifact@v4 e actions/setup-dotnet@v4.
+- Auditoria dos releases oficiais e action.yml confirmou runtimes Node 24 nas versões atuais: checkout v7.0.1, setup-dotnet v6.1.0, setup-node v7.2.0, setup-python v7.1.0, cache v6.1.0, upload-artifact v7.0.2 e download-artifact v8.0.2.
+- Próximo commit atualizará apenas as referências de actions no workflow; sem mudança de produto, UI, engines ou artefatos. Validar novamente build, cache, upload/download e FlaUI em cada branch.

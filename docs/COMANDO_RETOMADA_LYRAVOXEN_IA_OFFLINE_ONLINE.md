@@ -289,3 +289,10 @@ Antes de alterar código, consultar AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTIN
 - Não é validação acústica real; falta gravação autorizada vocal+instrumental e holdout.
 - Playwright falhou porque `--with-deps` tentou atualizar apt e packages.microsoft.com retornou HTTP 403. Retirar `--with-deps`, usar CLI local para `install chromium`, testar launch.
 - Próximo: CI completo verde; depois portagem seletiva para Original-left e lotes 14.3D/E. Sem main/merge/Android/APK/DeX; paridade remota e Ajuda mantidas.
+
+ 
+## 10/12/2026 — auditoria e atualização de GitHub Actions para Node 24
+
+- CI #3553 passou integralmente; os logs ainda registraram aviso de depreciação Node.js 20 em actions/checkout@v4, actions/download-artifact@v4 e actions/setup-dotnet@v4.
+- Auditoria dos releases oficiais e action.yml confirmou runtimes Node 24 nas versões atuais: checkout v7.0.1, setup-dotnet v6.1.0, setup-node v7.2.0, setup-python v7.1.0, cache v6.1.0, upload-artifact v7.0.2 e download-artifact v8.0.2.
+- Próximo commit atualizará apenas as referências de actions no workflow; sem mudança de produto, UI, engines ou artefatos. Validar novamente build, cache, upload/download e FlaUI em cada branch.

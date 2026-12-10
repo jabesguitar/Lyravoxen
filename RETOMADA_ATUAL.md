@@ -3664,3 +3664,10 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Falha Playwright: `Install Playwright Chromium` chamou `playwright install --with-deps`; o apt falhou ao consultar `packages.microsoft.com/ubuntu/24.04/prod` com HTTP 403. Não é falha do Controle Remoto nem do teste de browser. Próximo patch: retirar `--with-deps` e instalar apenas o binário Chromium via CLI local do pacote já instalado; os runners já têm dependências comuns. Se o lançamento do browser apontar biblioteca ausente, adicionar apenas dependências Ubuntu específicas sem atualizar todos os repositórios externos.
 - Próximo: corrigir instalação Playwright, CI completo verde; depois portar seletivamente os testes e FlaUI para Principal/Original-left, sem alterar layout. Em seguida avançar 14.3D/14.3E: comparação de áudio autorizado, mediana/P95/máximo/drift/holdout e integração shadow/preview sem liberar cues/projeção antes dos gates.
 - Não alterar main, não fazer merge, preservar Principal/Equipe e Android/APK/DeX. Paridade de operações aplicáveis no Controle Remoto e Ajuda/tutoriais atualizados seguem obrigatórias.
+
+ 
+## 10/12/2026 — auditoria e atualização de GitHub Actions para Node 24
+
+- CI #3553 passou integralmente; os logs ainda registraram aviso de depreciação Node.js 20 em actions/checkout@v4, actions/download-artifact@v4 e actions/setup-dotnet@v4.
+- Auditoria dos releases oficiais e action.yml confirmou runtimes Node 24 nas versões atuais: checkout v7.0.1, setup-dotnet v6.1.0, setup-node v7.2.0, setup-python v7.1.0, cache v6.1.0, upload-artifact v7.0.2 e download-artifact v8.0.2.
+- Próximo commit atualizará apenas as referências de actions no workflow; sem mudança de produto, UI, engines ou artefatos. Validar novamente build, cache, upload/download e FlaUI em cada branch.
