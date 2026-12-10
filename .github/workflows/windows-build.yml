@@ -68,10 +68,10 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-      - name: Install Playwright Chromium
+      - name: Install Playwright Chromium without external apt updates
         run: |
           npm install --prefix /tmp/lyravoxen-playwright playwright
-          npx --yes --package=playwright playwright install --with-deps chromium
+          node /tmp/lyravoxen-playwright/node_modules/playwright/cli.js install chromium
       - name: Test public request form
         working-directory: tests/js
         env:
