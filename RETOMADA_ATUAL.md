@@ -3809,3 +3809,11 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Correção de concorrência no mesmo commit: workflow `.github/workflows/windows-build.yml` agora usa `group: lyravoxen-${{ github.ref }}` (por branch, sem SHA) e `cancel-in-progress: false`. Isso serializa runs por branch e preserva a ativa; GitHub mantém no máximo uma execução pendente por grupo, portanto commits devem continuar consolidados e sequenciais.
 - CI #3566 / run `48648159788` / SHA `fc0fc09f578d8dac9953df6bdf264342af4952b7`: disparada e **IN_PROGRESS** no último check; jobs cloud-worker-tests, Playwright e sync engine Ubuntu/Windows em execução. A etapa Test cue timeline precisa confirmar os novos casos antes de declarar 04.6 aprovado.
 - Próxima ação: acompanhar #3566 até terminal; se falhar, ler o log específico e corrigir causa raiz; se passar, registrar 04.6 validado por CI. Depois avançar a integração 14A apenas com trust anchors e evidências de licença reais; o provider ainda não está ligado ao runtime e não há chave de fornecedor aprovada no repositório. Não tocar main, Equipe, Android/APK/DeX nem áreas protegidas.
+
+## 10/12/2026 — CI #3566 aprovada e hardening 14A iniciado
+
+- CI #3566 / run 48648159788 / SHA `fc0fc09f578d8dac9953df6bdf264342af4952b7`: **COMPLETED / SUCCESS** em todos os seis jobs: cloud-worker-tests, sync engine Ubuntu, Playwright, sync engine Windows, build e Desktop UI smoke test Principal/FlaUI.
+- A etapa `Test cue timeline` passou com os novos casos 04.6: omissão inicial alinhada por sequência, inversão da ordem dos motores, refrões com occurrence_id e abstenção pelo orçamento LCS. A correção do fixture foi validada sem reduzir cobertura.
+- Três artefatos Principal não expirados: Windows x64 ID `16456922081` (88,266,326 bytes); portable ID `16457206775` (88,262,296 bytes); instalador ID `16455669484` (62,727,761 bytes).
+- A configuração de concorrência por branch está validada no commit; `cancel-in-progress: false` preserva o run ativo e o grupo não inclui SHA.
+- Próximo sublote 14A: validar o conteúdo dos arquivos de evidência de licença, não apenas o formato SHA-256 declarado. A composição runtime continua bloqueada até trust anchors públicos aprovados e manifesto real assinado; testes usam chaves efêmeras e não representam confiança de fornecedor.

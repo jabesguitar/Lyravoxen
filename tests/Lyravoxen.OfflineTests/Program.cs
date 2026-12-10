@@ -1062,17 +1062,23 @@ static void TestMVocalToolkitTrustedHostComposition(string root)
     File.WriteAllText(Path.Combine(modelPath, "weights.bin"), "authorized model payload");
     var codeHash = WhisperXRuntimeAttestationValidator.ComputeFileSha256(codePath);
     var modelHash = WhisperXRuntimeAttestationValidator.ComputeDirectoryFingerprint(modelPath).Sha256;
+    var codeLicensePath = Path.Combine(directory, "engine-LICENSE.txt");
+    var modelLicensePath = Path.Combine(directory, "model-LICENSE.txt");
+    File.WriteAllText(codeLicensePath, "MIT license evidence fixture");
+    File.WriteAllText(modelLicensePath, "Apache-2.0 license evidence fixture");
+    var codeLicenseHash = WhisperXRuntimeAttestationValidator.ComputeFileSha256(codeLicensePath);
+    var modelLicenseHash = WhisperXRuntimeAttestationValidator.ComputeFileSha256(modelLicensePath);
     const string keyId = "mvocal-host-test-key";
     using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     var publicKey = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
     var now = DateTimeOffset.UtcNow;
     var manifest = new SignedAlignmentEngineManifest(
-        1, keyId, "mVocalToolkit", "1.0.0", codeHash, "MIT", new string('d', 64),
-        "pt-model", "revision-1", modelHash, "Apache-2.0", new string('e', 64),
+        1, keyId, "mVocalToolkit", "1.0.0", codeHash, "MIT", codeLicenseHash,
+        "pt-model", "revision-1", modelHash, "Apache-2.0", modelLicenseHash,
         true, true, true, new[] { "pt-BR" }, now.AddMinutes(-1), now.AddHours(1), "mvocal-host-manifest");
     var signature = Convert.ToBase64String(signer.SignData(
         JsonSerializer.SerializeToUtf8Bytes(manifest), HashAlgorithmName.SHA256));
-    var entry = new SignedAlignmentEngineManifestEntry(manifest, signature, codePath, modelPath);
+    var entry = new SignedAlignmentEngineManifestEntry(manifest, signature, codePath, modelPath, codeLicensePath, modelLicensePath);
     var runtime = new MVocalToolkitStatus(true, "1.0.0", "cpu", true,
         new[] { new MVocalToolkitModel("pt-model", "Português", "mfa", true) }, "runtime ready");
     var client = new MVocalToolkitClient();
@@ -1104,6 +1110,14 @@ static void TestMVocalToolkitTrustedHostComposition(string root)
     Assert(!wrongModelAccepted && wrongModelHost is null &&
            wrongModelReason == "signed_mvocal_model_not_installed",
         "14B.3 refuses host composition when the exact signed model is not installed");
+
+    File.AppendAllText(codeLicensePath, "tamper");
+    var tamperedLicenseAccepted = MVocalToolkitTrustedHostComposition.TryCreate(
+        client, runtime, new[] { entry }, new Dictionary<string, string> { [keyId] = publicKey }, null,
+        out var tamperedLicenseHost, out var tamperedLicenseReason);
+    Assert(!tamperedLicenseAccepted && tamperedLicenseHost is null &&
+           tamperedLicenseReason == "signed_mvocal_manifest_or_payload_untrusted",
+        "14A rejects changed license evidence after manifest signature");
 }
 
 static void TestVocalToInstrumentalAnchorMapper()
@@ -2667,9 +2681,10 @@ finally
 static void TestSignedAlignmentEngineTrustProvider(string root)
 {
  var d=Path.Combine(root,"signed-trust");Directory.CreateDirectory(d);var cp=Path.Combine(d,"engine.dll");var mp=Path.Combine(d,"model");Directory.CreateDirectory(mp);File.WriteAllText(cp,"code");File.WriteAllText(Path.Combine(mp,"weights.bin"),"model");
- var ch=WhisperXRuntimeAttestationValidator.ComputeFileSha256(cp);var mh=WhisperXRuntimeAttestationValidator.ComputeDirectoryFingerprint(mp).Sha256;const string kid="ephemeral-test-key",eid="signed-engine",ev="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";using var signer=ECDsa.Create(ECCurve.NamedCurves.nistP256);var pub=Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());var now=DateTimeOffset.UtcNow;
- SignedAlignmentEngineManifest M()=>new(1,kid,eid,"1.0",ch,"MIT",ev,"model","rev1",mh,"Apache-2.0",ev,true,true,true,new[]{"pt-BR"},now.AddMinutes(-1),now.AddHours(1),"manifest1");
- SignedAlignmentEngineManifestEntry E(SignedAlignmentEngineManifest m)=>new(m,Convert.ToBase64String(signer.SignData(JsonSerializer.SerializeToUtf8Bytes(m),HashAlgorithmName.SHA256)),cp,mp);
+ var clp=Path.Combine(d,"engine-LICENSE.txt");var mlp=Path.Combine(d,"model-LICENSE.txt");File.WriteAllText(clp,"MIT license evidence");File.WriteAllText(mlp,"Apache-2.0 license evidence");
+ var ch=WhisperXRuntimeAttestationValidator.ComputeFileSha256(cp);var mh=WhisperXRuntimeAttestationValidator.ComputeDirectoryFingerprint(mp).Sha256;var clh=WhisperXRuntimeAttestationValidator.ComputeFileSha256(clp);var mlh=WhisperXRuntimeAttestationValidator.ComputeFileSha256(mlp);const string kid="ephemeral-test-key",eid="signed-engine";using var signer=ECDsa.Create(ECCurve.NamedCurves.nistP256);var pub=Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());var now=DateTimeOffset.UtcNow;
+ SignedAlignmentEngineManifest M()=>new(1,kid,eid,"1.0",ch,"MIT",clh,"model","rev1",mh,"Apache-2.0",mlh,true,true,true,new[]{"pt-BR"},now.AddMinutes(-1),now.AddHours(1),"manifest1");
+ SignedAlignmentEngineManifestEntry E(SignedAlignmentEngineManifest m)=>new(m,Convert.ToBase64String(signer.SignData(JsonSerializer.SerializeToUtf8Bytes(m),HashAlgorithmName.SHA256)),cp,mp,clp,mlp);
  var m=M();var e=E(m);var anchors=new Dictionary<string,string>{{kid,pub}};var cap=new AlignmentEngineCapability(eid,"1.0","model","rev1","MIT","Apache-2.0",new HashSet<string>{"pt-BR"},true,true,true,true,true,true);
  using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(t.IsTrusted(cap,ch,mh),"14A verifica assinatura e hashes exatos");
  using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},new Dictionary<string,string>(),nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A falha fechado sem trust anchor");
@@ -2680,6 +2695,7 @@ static void TestSignedAlignmentEngineTrustProvider(string root)
  using(var t=new SignedAlignmentEngineTrustProvider(new[]{E(m with{ModelLicenseSpdx="NOASSERTION"})},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita licença ausente");
  using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(!t.IsTrusted(cap with{ModelRevision="latest"},ch,mh),"14A rejeita revisão divergente");
  File.AppendAllText(cp,"tamper");using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita payload alterado após assinatura");
+ File.WriteAllText(cp,"code");File.AppendAllText(clp,"tamper");using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita arquivo de evidência de licença alterado após assinatura");
 }
 static void TestAuthorizedSingingCorpusManifest(string root)
 {
