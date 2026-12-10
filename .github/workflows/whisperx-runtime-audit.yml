@@ -1,4 +1,5 @@
 name: WhisperX Windows Runtime Audit
+# Keep wheelhouse and offline validation venv ephemeral; publish only compact evidence artifacts.
 
 on:
   push:
