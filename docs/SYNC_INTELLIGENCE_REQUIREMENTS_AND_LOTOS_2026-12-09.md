@@ -269,3 +269,15 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - A integração 14G.3 segue bloqueada: o workspace contém alinhamentos reais mVocalToolkit/Turbo-Lyrics, porém não há produtor que instancie/atualize `AiSyncIncrementalSessionContract.Session` nem conexão real com `VocalPlaybackWordOnsetMapper`. Não inventar SessionId/PlaybackId, não tratar alinhamento vocal como alinhamento do playback instrumental, não liberar cues/projeção. Próxima etapa possível: projetar a ligação a partir de dados reais disponíveis, mantendo `CanProject=false`, somente quando fonte de áudio instrumental e identidade exata forem comprovadas.
 - Proteções: preservar as engines, fallback/offline, sincronismo manual, player, cues, scheduler, projeção/Holyrics, geometria dos layouts Principal à esquerda e Equipe à direita. Nenhum XAML foi intencionalmente alterado nesta portagem.
 - Estado no momento do registro: portagem funcional 14G.2 em CI nas duas variantes; aprovação final e quatro artefatos (Principal x64/portable, Equipe x64/portable) pendentes.
+
+ 
+## Rodada 10/12/2026 — N9.3a / retomada após #3477
+- Entrada #3477 / run 48487725881 / eacc6f3 corrige apenas fixture Vagalume e não prova sincronismo acústico.
+- HEADs consultados: Equipe 71e19a66b6e1df79f8ed80b055e8d445b6b2073c (#3347 SUCCESS); Principal 7fbce85b3cf1eb247fdcd9a976153d53fb733211 (#3346 SUCCESS).
+- N9.3a foi implementado primeiro na Equipe no commit f99e166c2ba735727ad4cd157c85622a91f92870; run #3478 / 48575064593 foi disparado e estava IN_PROGRESS na última consulta.
+- Esta portagem seletiva acrescenta os mesmos casos de regression ao teste isolado Principal, sem copiar XAML/layout ou alterar funcionalidades em runtime.
+- Cobertura: substituição, inserção, omissão, WER/CER não-zero, P95/máximo temporal não-zero, ausência como null versus medição efetiva zero e contrato do corpus com SHA separado áudio/letra.
+- Todas as entradas são sintéticas/temporárias, para testar fórmulas e validação de schema apenas. Não contam como músicas, consentimento ou evidência acústica reais.
+- N8.4 continua BLOCKED: requirements-bootstrap.txt fixa somente qwen-asr==0.0.6; lock transitivo com hashes de wheels e cadeia de confiança do manifesto não foram fornecidos/confirmados. Não inventar hashes.
+- Qwen3-ASR segue não confiável/shadow-only; smoke Windows CPU com canto PT-BR autorizado permanece pendente.
+- Score acústico 92/100, sem alteração. Não alterar main, Android/APK, XAML, layout, player, timeline/cues ativas, projeção, sync manual ou fallback.

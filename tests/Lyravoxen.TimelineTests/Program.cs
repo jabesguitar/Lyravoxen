@@ -1168,6 +1168,116 @@ Check(!LyricsCloudSyncService.IsNewer(syncOlder, syncLocal) &&
       LyricsCloudSyncService.IsNewer(syncTieBreak, syncLocal),
     "cloud sync: conflito tem resultado determinístico por data UTC e desempate por aparelho/revisão");
 
+
+ 
+// N9.3a — lexical and temporal benchmark regression fixtures (synthetic; not acoustic evidence).
+var benchmarkReference = new List<WordCue>
+{
+ new() { StartSeconds=0.10, EndSeconds=0.40, Text="graca" },
+ new() { StartSeconds=0.60, EndSeconds=0.90, Text="e" },
+ new() { StartSeconds=1.10, EndSeconds=1.40, Text="paz" }
+};
+var benchmarkAnnotatorA = new List<WordCue>
+{
+ new() { StartSeconds=0.11, EndSeconds=0.41, Text="graca" },
+ new() { StartSeconds=0.61, EndSeconds=0.91, Text="e" },
+ new() { StartSeconds=1.11, EndSeconds=1.41, Text="paz" }
+};
+var benchmarkAnnotatorB = new List<WordCue>
+{
+ new() { StartSeconds=0.12, EndSeconds=0.42, Text="graca" },
+ new() { StartSeconds=0.62, EndSeconds=0.92, Text="e" },
+ new() { StartSeconds=1.12, EndSeconds=1.42, Text="paz" }
+};
+var benchmarkSubstitution = new List<WordCue>
+{
+ new() { StartSeconds=0.20, EndSeconds=0.50, Text="graca" },
+ new() { StartSeconds=0.70, EndSeconds=1.00, Text="fe" },
+ new() { StartSeconds=1.20, EndSeconds=1.50, Text="paz" }
+};
+var benchmarkInsertion = new List<WordCue>
+{
+ new() { StartSeconds=0.20, EndSeconds=0.50, Text="graca" },
+ new() { StartSeconds=0.70, EndSeconds=1.00, Text="e" },
+ new() { StartSeconds=1.00, EndSeconds=1.10, Text="amem" },
+ new() { StartSeconds=1.30, EndSeconds=1.60, Text="paz" }
+};
+var benchmarkOmission = new List<WordCue>
+{
+ new() { StartSeconds=0.20, EndSeconds=0.50, Text="graca" },
+ new() { StartSeconds=1.20, EndSeconds=1.50, Text="paz" }
+};
+var benchmarkAnnotations = new[]
+{
+ new BenchmarkHumanAnnotation("n93a-synthetic-001","annotator-a",benchmarkAnnotatorA,false),
+ new BenchmarkHumanAnnotation("n93a-synthetic-001","annotator-b",benchmarkAnnotatorB,false),
+ new BenchmarkHumanAnnotation("n93a-synthetic-001","adjudicator-c",benchmarkReference,true)
+};
+var benchmarkRuns = new[]
+{
+ new BenchmarkEngineExecution("n93a-synthetic-001","run-substitution","synthetic-engine","1.0",100,benchmarkSubstitution),
+ new BenchmarkEngineExecution("n93a-synthetic-001","run-insertion","synthetic-engine","1.0",110,benchmarkInsertion),
+ new BenchmarkEngineExecution("n93a-synthetic-001","run-omission","synthetic-engine","1.0",120,benchmarkOmission)
+};
+var benchmarkResult = LyricSyncBenchmarkService.AnalyzeRecording(
+ "n93a-synthetic-001",benchmarkAnnotations,benchmarkRuns);
+Check(benchmarkResult.Eligible && benchmarkResult.RequiresHumanReview,
+ "N9.3a requires independent annotators, adjudication and human review");
+Check(benchmarkResult.SubstitutionOccurrences>0 && benchmarkResult.WordErrorRate is >0 &&
+ benchmarkResult.CharacterErrorRate is >0,
+ "N9.3a reports non-zero substitution, WER and CER");
+Check(benchmarkResult.MissingOccurrences>0 && benchmarkResult.ExtraOccurrences>0,
+ "N9.3a separates omitted and inserted words");
+Check(benchmarkResult.P95ObservedBoundaryDeltaMilliseconds is >0 &&
+ benchmarkResult.MaximumObservedBoundaryDeltaMilliseconds is >0,
+ "N9.3a reports non-zero P95 and maximum temporal boundary error");
+var benchmarkMissing = LyricSyncBenchmarkService.AnalyzeRecording(
+ "n93a-synthetic-001",benchmarkAnnotations,Array.Empty<BenchmarkEngineExecution>());
+Check(!benchmarkMissing.Eligible && benchmarkMissing.WordErrorRate is null &&
+ benchmarkMissing.CharacterErrorRate is null &&
+ benchmarkMissing.P95ObservedBoundaryDeltaMilliseconds is null,
+ "N9.3a represents missing measurements as null, not zero");
+var benchmarkZero = LyricSyncBenchmarkService.AnalyzeRecording(
+ "n93a-synthetic-001",benchmarkAnnotations,new[]
+ {
+  new BenchmarkEngineExecution("n93a-synthetic-001","run-perfect-a","synthetic-engine","1.0",100,benchmarkReference),
+  new BenchmarkEngineExecution("n93a-synthetic-001","run-perfect-b","synthetic-engine","1.0",100,benchmarkReference)
+ });
+Check(benchmarkZero.Eligible && benchmarkZero.WordErrorRate==0 &&
+ benchmarkZero.CharacterErrorRate==0,
+ "N9.3a distinguishes measured zero errors from missing measurement");
+var benchmarkCorpusRoot=Path.Combine(Path.GetTempPath(),"lyravoxen-n93a-"+Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(benchmarkCorpusRoot);
+try
+{
+ Directory.CreateDirectory(Path.Combine(benchmarkCorpusRoot,"audio"));
+ Directory.CreateDirectory(Path.Combine(benchmarkCorpusRoot,"lyrics"));
+ string HashBenchmarkFile(string path)
+ {
+  using var algorithm=System.Security.Cryptography.SHA256.Create();
+  using var stream=File.OpenRead(path);
+  return Convert.ToHexString(algorithm.ComputeHash(stream)).ToLowerInvariant();
+ }
+ var corpusRecords=new List<BenchmarkCorpusRecording>();
+ for(var index=1;index<=3;index++)
+ {
+  var id="synthetic-"+index;
+  var audioPath=Path.Combine(benchmarkCorpusRoot,"audio",id+".wav");
+  var lyricsPath=Path.Combine(benchmarkCorpusRoot,"lyrics",id+".txt");
+  File.WriteAllBytes(audioPath,new byte[]{0x52,0x49,0x46,0x46,(byte)index,0x00,0x00,0x00});
+  File.WriteAllText(lyricsPath,"texto sintético "+index);
+  corpusRecords.Add(new BenchmarkCorpusRecording(id,"audio/"+id+".wav",HashBenchmarkFile(audioPath),
+   "synthetic-lyrics-r1","synthetic-consent-ref-"+index,"synthetic-rights-ref-"+index,
+   "lyrics/"+id+".txt",HashBenchmarkFile(lyricsPath)));
+ }
+ var syntheticCorpus=new BenchmarkCorpusManifest(2,"pt-BR","synthetic-test-owner",
+  DateTimeOffset.UtcNow,corpusRecords);
+ var syntheticCorpusCheck=BenchmarkCorpusManifestValidator.Validate(syntheticCorpus,benchmarkCorpusRoot);
+ Check(syntheticCorpusCheck.IsValid,
+  "N9.3a validates separate audio/lyrics SHA-256 and consent/rights references (synthetic only)");
+}
+finally { Directory.Delete(benchmarkCorpusRoot,recursive:true); }
+
 RemoteAiSyncStatusContractTests.Run();
 
 Console.WriteLine("Todos os testes de timeline, projeção, navegação sem barreira, referências bíblicas, voz, toque, biblioteca offline e saúde do player passaram.");

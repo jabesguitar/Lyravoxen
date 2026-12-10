@@ -43,5 +43,8 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/OfflineRequestForm.cs" Link="OfflineRequestForm.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/CloudWorker.cs" Link="CloudWorker.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/RemoteAiSyncStatusContract.cs" Link="RemoteAiSyncStatusContract.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricSyncBenchmarkService.cs" Link="LyricSyncBenchmarkService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentComparisonService.cs" Link="VocalAlignmentComparisonService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/BenchmarkCorpusManifest.cs" Link="BenchmarkCorpusManifest.cs" />
   </ItemGroup>
 </Project>
