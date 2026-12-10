@@ -21,7 +21,10 @@ public sealed record ComfyUiLocalStatus(bool Available, string Message, string P
 /// <summary>Inspects only the local ComfyUI API bound to loopback; it never runs arbitrary workflows or nodes.</summary>
 public static class ComfyUiLocalService
 {
-    private static readonly HttpClient Http = new()
+    private static readonly HttpClient Http = new(new HttpClientHandler
+    {
+        AllowAutoRedirect = false
+    })
     {
         Timeout = TimeSpan.FromSeconds(8)
     };

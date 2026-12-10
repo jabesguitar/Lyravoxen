@@ -72,6 +72,7 @@ static void TestComfyUiOutputManifestParser()
           "7": { "images": [
             { "filename": "result.png", "subfolder": "Lyravoxen", "type": "output" },
             { "filename": "../escape.png", "subfolder": "", "type": "output" },
+            { "filename": "subfolder-escape.png", "subfolder": "../outside", "type": "output" },
             { "filename": "unfinished.png", "subfolder": "", "type": "temp" }
           ]},
           "50": { "videos": [
@@ -151,6 +152,25 @@ static async Task TestComfyUiArtifactRetrieval(string root)
     }
     catch (HttpRequestException) { serverFailurePropagated = true; }
     Assert(serverFailurePropagated, "FIO-3 propaga falha HTTP do ComfyUI sem registrar artefato falso");
+
+    var redirectCalls = 0;
+    using var redirectClient = new HttpClient(new StubHandler(_ =>
+    {
+        redirectCalls++;
+        return new HttpResponseMessage(HttpStatusCode.Redirect)
+        {
+            Headers = { Location = new Uri("https://example.invalid/external-artifact") }
+        };
+    }));
+    var redirectRejected = false;
+    try
+    {
+        await ComfyUiLocalService.RetrieveGeneratedArtifactsAsync(
+            "prompt-redirect", storage, httpClient: redirectClient);
+    }
+    catch (HttpRequestException) { redirectRejected = true; }
+    Assert(redirectRejected && redirectCalls == 1,
+        "FIO-3 não segue redirecionamento HTTP para fora do serviço local ComfyUI");
 }
 
 static async Task TestAiStudioAttachmentStore(string root)
