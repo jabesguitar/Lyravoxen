@@ -8699,3 +8699,18 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - **Próximo passo imediato:** esperar #3456 (em andamento) e #3459 (pendente) terminar; conferir logs do step `Test cue timeline` no SHA exato. Se #3459 falhar, corrigir primeiro erro demonstrado em um único commit, validar que a alteração ficou na branch e aguardar o workflow. Não enviar novos lotes de código durante o gate.
 - Próximos lotes funcionais continuam bloqueados até testes Windows passarem: 14K.3A-3o.4e candidate-only audit; depois revisão humana das licenças/NOTICE; depois 14K.3p adapter local somente após licença, modelo, FFmpeg e runtime/provenance; 14K.4 requer WAV vocal+instrumental autorizados e ground truth humano independente.
 - Métricas acústicas: **NÃO MEDIDAS**. Score oficial: **92/100**. Build verde não prova sincronização musical real.
+
+
+## 10/12/2026 — resultados #3456 e novo gate #3459–#3463
+
+- #3456 / run `48464587809` / SHA `e2159c8ffa29f8c1c8bfba609355597cb7b09dda`: `cloud-worker-tests` SUCCESS; job Windows falhou somente no step `Test cue timeline`. Erros identificados em torno de 790–804: fixtures manuais por toque com strings comuns contendo quebras físicas de linha; corrigidas para `string.Join("\\n", ...)`.
+- #3457 (run `48465044610`) e #3458 (run `48465061562`) CANCELLED quando correções subsequentes foram submetidas; não são resultados de teste.
+- #3459 / run `48465255105` / SHA `6e6fe204e98603e1d96fda14114f6dbdf4859974`: `cloud-worker-tests` SUCCESS (23/23); job Windows atualmente in_progress; aguardando início/execução do build.
+- #3460 (run `48465617831`) e #3461 (run `48465651175`) CANCELLED pelas correções seguintes.
+- #3462 / run `48465699175` / SHA `2581da4af73a02f7cef7e2ade30e78b628104fe4`: CANCELLED por novo push.
+- #3463 / run `48465756087` / SHA `4d585507abd254f012506d9226e99c22cf4b9e34`: PENDING; contém reparos adicionais detectados em auditoria estática de fixtures multilinha nas regiões 501–507 e 639–646.
+- Auditoria textual estática após #3463 não detectou outros inícios de strings C# comuns multilinha nos padrões pesquisados; literais `@"..."` restantes são verbatim multilinha deliberados e não foram alterados. A auditoria é auxiliar, não substitui compilação C#.
+- Próxima ação: não enviar outro commit de código até o job Windows #3459 terminar e #3463 ser validado; ler logs do step `Test cue timeline` e aplicar correção mínima comprovada por diagnóstico.
+- Código limitado a `tests/Lyravoxen.TimelineTests/Program.cs`; nada de produção/Android/DeX/layouts foi alterado. Nenhum merge/main.
+- Os lotes 14K.3A-3o.4e/14K.3p/14K.4 continuam na sequência de gates já definida; não foram executados nesta janela por causa da falha dos testes.
+- Métricas acústicas NÃO MEDIDAS; score oficial preservado em 92/100.
