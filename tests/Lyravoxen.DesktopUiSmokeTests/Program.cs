@@ -97,6 +97,7 @@ static Window? FindMainWindow(
 {
     var titles = new List<string>();
     Window? found = null;
+    Exception? localQueryError = null;
     queryError = null;
 
     NativeMethods.EnumWindows((handle, _) =>
@@ -115,11 +116,12 @@ static Window? FindMainWindow(
         }
         catch (COMException ex)
         {
-            queryError = ex;
+            localQueryError = ex;
             return true;
         }
     }, IntPtr.Zero);
 
+    queryError = localQueryError;
     observedTitles = titles.ToArray();
     return found;
 }
