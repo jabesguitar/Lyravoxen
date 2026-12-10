@@ -142,7 +142,7 @@ public static class ComfyUiLocalService
             var query = "filename=" + Uri.EscapeDataString(output.FileName) +
                 "&subfolder=" + Uri.EscapeDataString(output.Subfolder) +
                 "&type=output";
-            using var fileResponse = await ArtifactHttp.GetAsync(
+            using var fileResponse = await Http.GetAsync(
                 "http://127.0.0.1:8188/view?" + query,
                 HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
             fileResponse.EnsureSuccessStatusCode();
