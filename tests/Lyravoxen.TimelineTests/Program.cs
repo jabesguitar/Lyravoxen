@@ -18,6 +18,7 @@ AuthorizedCorpusManifestTests.Run(); // 14I.1 rights, consent and integrity gate
 EvaluationHoldoutPlannerTests.Run(); // 14I.2 deterministic leakage-resistant partitions
 WhisperXRuntimeAttestationValidatorTests.Run(); // 14J.5/14J.6 offline attestation integrity and fail-closed path checks.
 WhisperXRuntimeIdentityCandidateTests.Run(); // 14K.3A-3o.4a deterministic, fail-closed runtime identity.
+WhisperXRuntimeIdentityCandidateValidatorTests.Run(); // 14K.3A-3o.4d model/worker attestation consistency gate.
 SingingAlignmentExecutionReceiptTests.Run(); // 14K.3A-1 immutable metadata receipt validation.
 SingingAlignmentEvaluationOrchestratorTests.Run(); // 14K.3A-3 deterministic fail-closed orchestration.
 
