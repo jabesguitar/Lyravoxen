@@ -6,6 +6,12 @@ using System.Text.Json;
 namespace Lyravoxen.Services;
 
 public sealed record ComfyUiImageJobResult(bool Accepted, string PromptId, string Message);
+public sealed record ComfyUiGeneratedArtifact(AiStudioAttachment Attachment, string NodeId, string OutputKind)
+{
+    public string FileName => Attachment.OriginalFileName;
+    public string FilePath => Attachment.FilePath;
+    public long SizeBytes => Attachment.SizeBytes;
+}
 public sealed record ComfyUiWanModelStatus(bool Available, string Message, string UnetName, string ClipName, string VaeName);
 
 public sealed record ComfyUiLocalStatus(bool Available, string Message, string PythonVersion,
@@ -114,6 +120,43 @@ public static class ComfyUiLocalService
         {
             return new ComfyUiWanModelStatus(false, "Não foi possível consultar os modelos Wan: " + ex.Message, "", "", "");
         }
+    }
+
+    public static async Task<IReadOnlyList<ComfyUiGeneratedArtifact>> RetrieveGeneratedArtifactsAsync(
+        string promptId, string storageRoot, CancellationToken token = default)
+    {
+        if (string.IsNullOrWhiteSpace(promptId))
+            throw new ArgumentException("Informe o identificador da geração.", nameof(promptId));
+        var historyUrl = "http://127.0.0.1:8188/history/" + Uri.EscapeDataString(promptId);
+        using var historyResponse = await Http.GetAsync(historyUrl, token).ConfigureAwait(false);
+        if (historyResponse.StatusCode == System.Net.HttpStatusCode.NotFound)
+            return Array.Empty<ComfyUiGeneratedArtifact>();
+        historyResponse.EnsureSuccessStatusCode();
+        var historyJson = await historyResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+        var outputs = ComfyUiOutputManifestParser.Parse(historyJson, promptId);
+        var artifacts = new List<ComfyUiGeneratedArtifact>();
+
+        foreach (var output in outputs)
+        {
+            token.ThrowIfCancellationRequested();
+            var query = "filename=" + Uri.EscapeDataString(output.FileName) +
+                "&subfolder=" + Uri.EscapeDataString(output.Subfolder) +
+                "&type=output";
+            using var fileResponse = await ArtifactHttp.GetAsync(
+                "http://127.0.0.1:8188/view?" + query,
+                HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+            fileResponse.EnsureSuccessStatusCode();
+            if (fileResponse.Content.Headers.ContentLength is long length &&
+                (length <= 0 || length > AiStudioAttachmentStore.DefaultMaximumFileBytes))
+                throw new InvalidDataException("O artefato retornado pelo ComfyUI está vazio ou excede o limite permitido.");
+            await using var stream = await fileResponse.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+            var attachment = await AiStudioAttachmentStore.ImportStreamAsync(
+                stream, output.FileName, storageRoot, AiStudioAttachmentStore.DefaultMaximumFileBytes, token)
+                .ConfigureAwait(false);
+            artifacts.Add(new ComfyUiGeneratedArtifact(attachment, output.NodeId, output.OutputKind));
+        }
+
+        return artifacts;
     }
 
     public static async Task<ComfyUiImageJobResult> QueueWanTextToVideoAsync(

@@ -62,6 +62,39 @@ if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
 }
 
 
+static void TestComfyUiOutputManifestParser()
+{
+    const string promptId = "prompt-123";
+    var json = """
+    {
+      "prompt-123": {
+        "outputs": {
+          "7": { "images": [
+            { "filename": "result.png", "subfolder": "Lyravoxen", "type": "output" },
+            { "filename": "../escape.png", "subfolder": "", "type": "output" },
+            { "filename": "unfinished.png", "subfolder": "", "type": "temp" }
+          ]},
+          "50": { "videos": [
+            { "filename": "clip.mp4", "subfolder": "video", "type": "output" },
+            { "filename": "bad.exe", "subfolder": "", "type": "output" }
+          ]}
+        }
+      }
+    }
+    """;
+    var parsed = ComfyUiOutputManifestParser.Parse(json, promptId);
+    Assert(parsed.Count == 2 &&
+           parsed.Any(item => item.FileName == "result.png" && item.OutputKind == "images") &&
+           parsed.Any(item => item.FileName == "clip.mp4" && item.OutputKind == "videos"),
+        "FIO-3 recupera referências de imagem/vídeo final e filtra temporários e extensões perigosas");
+    Assert(ComfyUiOutputManifestParser.Parse("{}", promptId).Count == 0,
+        "FIO-3 não inventa artefato quando a tarefa ainda não tem histórico final");
+    var traversalRejected = false;
+    try { ComfyUiOutputManifestParser.Parse(json, "../prompt-123"); }
+    catch (ArgumentException) { traversalRejected = true; }
+    Assert(traversalRejected, "FIO-3 rejeita prompt ID com tentativa de path traversal");
+}
+
 static async Task TestAiStudioAttachmentStore(string root)
 {
     var sourceRoot = Path.Combine(root, "ai-attachment-source");
@@ -2262,7 +2295,7 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
-await TestAiStudioAttachmentStore(root);
+TestComfyUiOutputManifestParser();\nawait TestAiStudioAttachmentStore(root);
 TestInterruptedRuntimePromotionRecovery(root);
 TestAuthorizedSingingCorpusManifest(root);
 TestSignedAlignmentEngineTrustProvider(root);
