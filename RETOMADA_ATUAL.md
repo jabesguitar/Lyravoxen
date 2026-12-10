@@ -3817,3 +3817,12 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Três artefatos Principal não expirados: Windows x64 ID `16456922081` (88,266,326 bytes); portable ID `16457206775` (88,262,296 bytes); instalador ID `16455669484` (62,727,761 bytes).
 - A configuração de concorrência por branch está validada no commit; `cancel-in-progress: false` preserva o run ativo e o grupo não inclui SHA.
 - Próximo sublote 14A: validar o conteúdo dos arquivos de evidência de licença, não apenas o formato SHA-256 declarado. A composição runtime continua bloqueada até trust anchors públicos aprovados e manifesto real assinado; testes usam chaves efêmeras e não representam confiança de fornecedor.
+
+## 10/12/2026 — CI #3567 aprovada; 14A license evidence validada; 04.6 pairwise em andamento
+
+- CI #3567 / run 48649596814 / SHA `d369b7941f69c8839996e1007c22ea50a0844e10`: COMPLETED/SUCCESS em todos os seis jobs, incluindo Desktop UI smoke test Principal/FlaUI. Três artefatos Principal verificados: Windows x64 ID 16458845374 (88,266,490 bytes), portable ID 16457897224 (88,262,684 bytes), installer ID 16458057305 (62,726,439 bytes).
+- 14A sublote de evidência de licença: `SignedAlignmentEngineManifestEntry` agora exige caminhos para evidências de licença do código e do modelo; `SignedAlignmentEngineTrustProvider` calcula SHA-256 dos arquivos reais e compara com os valores assinados no manifesto. Testes adulteram cada evidência após assinatura e exigem rejeição. OfflineTests e build passaram em #3567.
+- Limite preservado: testes usam chaves ECDSA efêmeras e arquivos de licença fixture. Não provam trust anchor de fornecedor, licença comercial, assinatura oficial nem integração runtime. A composição ainda exige chaves públicas provisionadas pelo host; a Aba IA não foi conectada a uma chave inventada.
+- Continuação 04.6: comparador alterado para diagnóstico pairwise de todos os motores, sem escolher o primeiro como referência. Cobertura é o mínimo de palavras alinhadas entre pares; conflitos contabilizam tokens não pareados entre comparações. Orçamento: até 1.000.000 células por par e 8.000.000 células totais; acima disso, abstenção.
+- Teste adicional: três motores (dois completos e um com omissão) devem gerar o mesmo diagnóstico ao inverter a ordem da lista, mantendo comparação de todos os pares.
+- Próxima CI validará o comparador pairwise. Não declarar o sublote 04.6 encerrado até timeline, build e FlaUI passarem. Próxima dependência 14A externa: trust anchors públicos aprovados e manifesto assinado real.

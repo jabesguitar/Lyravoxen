@@ -17,15 +17,16 @@ public sealed record AlignmentEngineConsensusReport(
 }
 
 /// <summary>
-/// Diagnoses agreement across independently versioned engines. Timelines are aligned by
-/// ordered token sequence (and occurrence identity when supplied), not by raw array index.
-/// It deliberately does not average timestamps, select a winner, or promote a timeline.
+/// Diagnoses agreement across every engine pair. Timelines are aligned by ordered token
+/// sequence (and occurrence identity when supplied), never by raw array index. It does not
+/// average timestamps, select a winner, merge timelines, or promote cues.
 /// </summary>
 public static class AlignmentEngineConsensusService
 {
     private const int MaximumEngines = 12;
     private const int MaximumCues = 2500;
-    private const int MaximumLcsCells = 1_000_000;
+    private const int MaximumLcsCellsPerPair = 1_000_000;
+    private const long MaximumTotalLcsCells = 8_000_000;
 
     public static AlignmentEngineConsensusReport Compare(
         IReadOnlyList<AlignmentEngineTimeline>? timelines,
@@ -54,49 +55,47 @@ public static class AlignmentEngineConsensusService
         if (usesOccurrenceIdentity && eligible.SelectMany(t => t.Cues).Any(c => !HasCompleteOccurrenceIdentity(c)))
             return Empty("incomplete_occurrence_identity");
 
-        var reference = eligible[0].Cues;
-        var referenceKeys = reference.Select(c => BuildKey(c, usesOccurrenceIdentity)).ToArray();
-        var alignments = new List<int[]>(eligible.Length) { Enumerable.Range(0, reference.Count).ToArray() };
-        var unmatchedCount = 0;
-
-        for (var engineIndex = 1; engineIndex < eligible.Length; engineIndex++)
-        {
-            var candidate = eligible[engineIndex].Cues;
-            var candidateKeys = candidate.Select(c => BuildKey(c, usesOccurrenceIdentity)).ToArray();
-            if ((long)referenceKeys.Length * candidateKeys.Length > MaximumLcsCells)
-                return Empty("sequence_alignment_budget_exceeded");
-            var mapping = AlignByLcs(referenceKeys, candidateKeys);
-            alignments.Add(mapping);
-            unmatchedCount += mapping.Count(index => index < 0);
-            var matchedCandidate = mapping.Where(index => index >= 0).ToHashSet();
-            unmatchedCount += candidateKeys.Length - matchedCandidate.Count;
-        }
-
         var boundaryDeltas = new List<double>();
-        var compared = 0;
-        for (var wordIndex = 0; wordIndex < reference.Count; wordIndex++)
+        var pairMatchedCounts = new List<int>();
+        var unmatchedCount = 0;
+        long totalLcsCells = 0;
+
+        for (var leftEngine = 0; leftEngine < eligible.Length; leftEngine++)
         {
-            var matched = new List<WordCue>();
-            for (var engineIndex = 0; engineIndex < eligible.Length; engineIndex++)
+            var leftCues = eligible[leftEngine].Cues;
+            var leftKeys = leftCues.Select(c => BuildKey(c, usesOccurrenceIdentity)).ToArray();
+            for (var rightEngine = leftEngine + 1; rightEngine < eligible.Length; rightEngine++)
             {
-                var mappedIndex = alignments[engineIndex][wordIndex];
-                if (mappedIndex >= 0) matched.Add(eligible[engineIndex].Cues[mappedIndex]);
-            }
-            if (matched.Count < 2) continue;
-            compared++;
-            for (var i = 0; i < matched.Count; i++)
-            for (var j = i + 1; j < matched.Count; j++)
-            {
-                boundaryDeltas.Add(Math.Abs(matched[i].StartSeconds - matched[j].StartSeconds) * 1000d);
-                boundaryDeltas.Add(Math.Abs(matched[i].EndSeconds - matched[j].EndSeconds) * 1000d);
+                var rightCues = eligible[rightEngine].Cues;
+                var rightKeys = rightCues.Select(c => BuildKey(c, usesOccurrenceIdentity)).ToArray();
+                var cells = (long)leftKeys.Length * rightKeys.Length;
+                if (cells > MaximumLcsCellsPerPair || totalLcsCells + cells > MaximumTotalLcsCells)
+                    return Empty("sequence_alignment_budget_exceeded");
+                totalLcsCells += cells;
+
+                var mapping = AlignByLcs(leftKeys, rightKeys);
+                var matchedCount = mapping.Count(index => index >= 0);
+                pairMatchedCounts.Add(matchedCount);
+                unmatchedCount += (leftCues.Count - matchedCount) + (rightCues.Count - matchedCount);
+
+                for (var wordIndex = 0; wordIndex < mapping.Length; wordIndex++)
+                {
+                    var mappedIndex = mapping[wordIndex];
+                    if (mappedIndex < 0) continue;
+                    var left = leftCues[wordIndex];
+                    var right = rightCues[mappedIndex];
+                    boundaryDeltas.Add(Math.Abs(left.StartSeconds - right.StartSeconds) * 1000d);
+                    boundaryDeltas.Add(Math.Abs(left.EndSeconds - right.EndSeconds) * 1000d);
+                }
             }
         }
 
-        var coverage = (double)compared / expectedWordCount;
+        var compared = pairMatchedCounts.Min();
+        var coverage = Math.Min(1d, (double)compared / expectedWordCount);
         if (boundaryDeltas.Count == 0)
             return new(AlignmentConsensusStatus.InsufficientEvidence, eligible.Length, compared,
                 unmatchedCount, coverage, null, null,
-                new[] { "no_common_token_positions_with_two_engines" });
+                new[] { "no_common_token_positions_between_engine_pairs" });
 
         var sorted = boundaryDeltas.OrderBy(value => value).ToArray();
         var p95 = Percentile(sorted, 0.95);
@@ -106,40 +105,40 @@ public static class AlignmentEngineConsensusService
             ? AlignmentConsensusStatus.Consensus : AlignmentConsensusStatus.Divergent;
         var issues = new List<string>();
         if (unmatchedCount > 0)
-            issues.Add($"{unmatchedCount} sequence position(s) were unmatched (substitution, omission, or insertion).");
-        if (coverage < minimumCoverage) issues.Add("Common token coverage is below threshold.");
-        if (p95 > agreementToleranceMilliseconds) issues.Add("P95 boundary disagreement exceeds tolerance.");
-        issues.Add("Diagnostic only: sequence alignment was used for comparison; no timestamp averaging, engine selection, or cue promotion performed.");
+            issues.Add($"{unmatchedCount} unmatched sequence token(s) across pairwise engine comparisons (substitution, omission, or insertion).");
+        if (coverage < minimumCoverage) issues.Add("Minimum pairwise common-token coverage is below threshold.");
+        if (p95 > agreementToleranceMilliseconds) issues.Add("P95 pairwise boundary disagreement exceeds tolerance.");
+        issues.Add("Pairwise diagnostic only: no timestamp averaging, engine selection, timeline merge, or cue promotion performed.");
         return new(status, eligible.Length, compared, unmatchedCount, coverage, p95, max, issues);
     }
 
-    private static int[] AlignByLcs(IReadOnlyList<string> reference, IReadOnlyList<string> candidate)
+    private static int[] AlignByLcs(IReadOnlyList<string> left, IReadOnlyList<string> right)
     {
-        var n = reference.Count;
-        var m = candidate.Count;
+        var n = left.Count;
+        var m = right.Count;
         var lcs = new int[n + 1, m + 1];
         for (var i = n - 1; i >= 0; i--)
         for (var j = m - 1; j >= 0; j--)
-            lcs[i, j] = string.Equals(reference[i], candidate[j], StringComparison.Ordinal)
+            lcs[i, j] = string.Equals(left[i], right[j], StringComparison.Ordinal)
                 ? lcs[i + 1, j + 1] + 1
                 : Math.Max(lcs[i + 1, j], lcs[i, j + 1]);
 
         var mapping = Enumerable.Repeat(-1, n).ToArray();
-        var ri = 0;
-        var ci = 0;
-        while (ri < n && ci < m)
+        var leftIndex = 0;
+        var rightIndex = 0;
+        while (leftIndex < n && rightIndex < m)
         {
-            if (string.Equals(reference[ri], candidate[ci], StringComparison.Ordinal))
+            if (string.Equals(left[leftIndex], right[rightIndex], StringComparison.Ordinal))
             {
-                mapping[ri++] = ci++;
+                mapping[leftIndex++] = rightIndex++;
             }
-            else if (lcs[ri + 1, ci] >= lcs[ri, ci + 1])
+            else if (lcs[leftIndex + 1, rightIndex] >= lcs[leftIndex, rightIndex + 1])
             {
-                ri++;
+                leftIndex++;
             }
             else
             {
-                ci++;
+                rightIndex++;
             }
         }
         return mapping;

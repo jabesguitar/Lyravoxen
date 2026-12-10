@@ -79,6 +79,16 @@ internal static class SyncBatch044To046Tests
             reversedOmission.P95BoundaryDisagreementMilliseconds < 30,
             "04.6 mantém o alinhamento correto mesmo quando a ordem dos motores é invertida");
 
+        var fullSecond = Engine("engine-full-second", .01);
+        var threeEngineForward = AlignmentEngineConsensusService.Compare(new[] { e1, fullSecond, omittedFirst }, 3);
+        var threeEngineReverse = AlignmentEngineConsensusService.Compare(new[] { omittedFirst, fullSecond, e1 }, 3);
+        Check(threeEngineForward.ComparedWordCount == 2 && threeEngineReverse.ComparedWordCount == 2 &&
+            threeEngineForward.TokenConflictCount == 2 && threeEngineReverse.TokenConflictCount == 2 &&
+            Math.Abs(threeEngineForward.Coverage - threeEngineReverse.Coverage) < .000001 &&
+            Math.Abs(threeEngineForward.P95BoundaryDisagreementMilliseconds!.Value -
+                     threeEngineReverse.P95BoundaryDisagreementMilliseconds!.Value) < .001,
+            "04.6 compara todos os pares e mantém o resultado independente da ordem dos três motores");
+
         var largeTimeline = Enumerable.Range(0, 1001).Select(index => new WordCue
         {
             Text = "palavra" + index, StartSeconds = index * .25, EndSeconds = index * .25 + .1
