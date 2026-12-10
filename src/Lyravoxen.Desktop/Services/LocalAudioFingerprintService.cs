@@ -7,8 +7,6 @@ using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
 
-public sealed record TemporalChromaFrame(double StartSeconds, double EndSeconds, IReadOnlyList<double> Values);
-
 /// <summary>
 /// Creates a versioned, gain-normalized exact-content identity for user-provided local audio.
 /// Decoding and temporary spooling are streaming; memory use does not grow with track duration.
@@ -61,10 +59,8 @@ public static class LocalAudioFingerprintService
         var interleaved = new float[ReadBufferSamples];
         var sampleFrame = 0L;
         var windowCount = 0;
-        var nextFrameSample = frameLength;
+        var samplesToSkip = 0;
         var frames = new List<TemporalChromaFrame>();
-        double? previousStart = null;
-
         while (true)
         {
             var read = reader.Read(interleaved, 0, interleaved.Length);
@@ -75,33 +71,37 @@ public static class LocalAudioFingerprintService
                 var mono = 0f;
                 for (var channel = 0; channel < format.Channels; channel++)
                     mono += interleaved[i * format.Channels + channel] / format.Channels;
-                window[windowCount++] = mono;
                 sampleFrame++;
-
-                if (windowCount == frameLength)
+                if (samplesToSkip > 0)
                 {
-                    var end = sampleFrame / (double)format.SampleRate;
-                    var start = Math.Max(0d, end - frameLength / (double)format.SampleRate);
-                    if (previousStart is null || start - previousStart.Value >= hopSeconds * 0.90)
-                    {
-                        AccumulateChroma(window, fft, format.SampleRate, chroma);
-                        var norm = Math.Sqrt(chroma.Sum(v => v * v));
-                        var normalized = norm <= 1e-12
-                            ? new double[12]
-                            : chroma.Select(v => v / norm).ToArray();
-                        frames.Add(new TemporalChromaFrame(start, end, normalized));
-                        previousStart = start;
-                        if (frames.Count > maximumFrames)
-                            throw new InvalidDataException("Áudio excedeu o limite de frames temporais permitido.");
-                    }
-                    Array.Copy(window, Math.Min(hopSamples, frameLength), window, 0,
-                        Math.Max(0, frameLength - Math.Min(hopSamples, frameLength)));
-                    windowCount = Math.Max(0, frameLength - hopSamples);
-                    if (hopSamples > frameLength)
-                    {
-                        windowCount = 0;
-                        while (sampleFrame < nextFrameSample) { /* consumed by outer sample loop */ break; }
-                    }
+                    samplesToSkip--;
+                    continue;
+                }
+
+                window[windowCount++] = mono;
+                if (windowCount != frameLength) continue;
+
+                var end = sampleFrame / (double)format.SampleRate;
+                var start = Math.Max(0d, end - frameLength / (double)format.SampleRate);
+                AccumulateChroma(window, fft, format.SampleRate, chroma);
+                var norm = Math.Sqrt(chroma.Sum(v => v * v));
+                var normalized = norm <= 1e-12
+                    ? new double[12]
+                    : chroma.Select(v => v / norm).ToArray();
+                frames.Add(new TemporalChromaFrame(start, end, normalized));
+                if (frames.Count > maximumFrames)
+                    throw new InvalidDataException("Áudio excedeu o limite de frames temporais permitido.");
+
+                if (hopSamples >= frameLength)
+                {
+                    windowCount = 0;
+                    samplesToSkip = hopSamples - frameLength;
+                }
+                else
+                {
+                    var overlap = frameLength - hopSamples;
+                    Array.Copy(window, hopSamples, window, 0, overlap);
+                    windowCount = overlap;
                 }
             }
         }

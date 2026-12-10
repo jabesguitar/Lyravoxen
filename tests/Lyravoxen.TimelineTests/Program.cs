@@ -1,6 +1,7 @@
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
+ChromaSubsequenceAlignerTests.Run();
 ArrangementCandidateRankerTests.Run();
 VocalAlignmentComparisonTests.Run();
 
