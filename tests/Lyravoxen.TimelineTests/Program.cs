@@ -993,7 +993,7 @@ Estátuas e cofres
  É só uma criança
  que quer ser feliz e não sabe
  de onde vem a dor""";
-var vagalumeOk = VagalumeLyricsService.Parse("""{"type":"exact","art":{"name":"Legião Urbana"},"mus":[{"name":"Pais e Filhos","text":"PLACEHOLDER"}]}""".Replace("PLACEHOLDER", lyricsBody), "Pais e Filhos");
+var vagalumeOk = VagalumeLyricsService.Parse("""{"type":"exact","art":{"name":"Legião Urbana"},"mus":[{"name":"Pais e Filhos","text":"PLACEHOLDER"}]}""".Replace("PLACEHOLDER", System.Text.Json.JsonSerializer.Serialize(lyricsBody).Trim('"')), "Pais e Filhos");
 Check(vagalumeOk.Found && vagalumeOk.Artist == "Legião Urbana" && vagalumeOk.Text.Contains("Estátuas e cofres"), "vagalume: resposta exata vira texto limpo");
 Check(!VagalumeLyricsService.Parse("{\"type\":\"notfound\"}", "Santo").Found && VagalumeLyricsService.Parse("{\"type\":\"song_notfound\"}", "Santo").Message.Contains("não tem"), "vagalume: música inexistente");
 Check(!VagalumeLyricsService.Parse("{\"type\":\"aprox\",\"mus\":[{\"name\":\"Outra Coisa\",\"text\":\"" + lyricsBody + "\"}]}", "Pais e Filhos").Found, "vagalume: música aproximada com outro nome é recusada");
