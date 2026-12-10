@@ -6595,6 +6595,11 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Novo commit: a76d9d8ca4d08d077bbc5bf37d987f8b48908634. Esta é a revisão estrutural efetiva. Nenhuma CI nova foi considerada ainda; aguardar execução sem novos pushes.
 
 
+## Pré-registro de execução — 14.3A mapper em correção (10/12/2026)
+- Última alteração de código: commit `181301619608207af8a9b36ee0c4c039824bb4d4`, que move `TestPlaybackReferenceMapper()` antes do primeiro tipo auxiliar, para a região de funções top-level estáticas.
+- Runs anteriores #3526, #3527 e #3531/#3533 falharam por integração do teste (Compile duplicado, classe de teste fora do projeto e CS8803); #3528/#3530 canceladas. Nenhuma dessas runs aprova 14.3A.
+- Aguardar a CI do commit de código e não enviar outro push durante execução. Só após terminal SUCCESS seguir para 14.3B; se falhar, corrigir a causa pelo log e consolidar novo push único.
+
 ## Reposicionamento efetivo do teste 14.3A — 10/12/2026
 - Run #3533 / 48623636844 falhou novamente em CS8803 (Program.cs linha 2110) porque o método ainda estava depois de tipos auxiliares. O log do CI apontou a linha do método; inspeção do HEAD localizou o primeiro método top-level estático existente (`TestVocalStemManifestValidator`) antes da declaração de tipos.
 - Correção efetiva: movido `TestPlaybackReferenceMapper()` para a região de funções top-level, imediatamente antes de `TestVocalStemManifestValidator`, no commit `181301619608207af8a9b36ee0c4c039824bb4d4`. Verificação estrutural: índice do novo método 33245, primeira classe auxiliar `StubHandler` no índice 35179.
