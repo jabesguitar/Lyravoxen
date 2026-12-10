@@ -820,7 +820,6 @@ var android = string.Join(Environment.NewLine, new[]
     "19/11/2026 20:16 - Joao: Grande é o Senhor https://www.youtube.com/watch?v=12345678901",
     "19/11/2026 20:17 - Ana: oi pessoal"
 });
-});
 var chat = SongRequestStore.MessagesToJson(android);
 Check(chat[0].Contains("Jovens") && chat[1].Contains("Joao"), "grupo: 'Conjunto:' vale; sem ele o remetente vira o grupo");
 var ios = "[19/11/2026 20:15:10] Pedro: 1. Aleluia - https://youtu.be/abcdefghijk";
@@ -967,7 +966,7 @@ var shortName = LyricsPreviewService.PickByNames(catalogItems, "Deus", "");
 Check(shortName.Availability == LyricsAvailability.NotFound && shortName.CatalogResults == 2, "busca por nomes: \"Deus\" não casa com \"Deus é fiel\" e informa os resultados");
 
 // Texto da letra pelo Vagalume.
-const string lyricsBody = string.Join("\n", new[]
+var lyricsBody = string.Join("\n", new[]
 {
     "Estátuas e cofres",
     "e paredes pintadas",
