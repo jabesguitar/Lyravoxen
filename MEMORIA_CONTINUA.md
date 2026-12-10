@@ -6683,3 +6683,15 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Correção planejada: trocar acesso `app.Process` por API pública FlaUI; encerrar com `Close(killIfCloseFails:false)` e `Kill()` como fallback. Acrescentar testes reais de leitura WAV para LocalAudioFingerprintService, testes do mapper (monotonicidade, identidade de ocorrência, abstenção e interpolação) e job CI separado para testes de sincronismo.
 - Melhorias de CI planejadas: paralelizar cloud tests, Playwright do Controle Remoto e sync-engine tests; usar grupo de concorrência por SHA para impedir cancelamentos entre commits diferentes. Manter pushes consolidados e aguardar resultados.
 - Preservar layouts Principal/Equipe, não alterar main, não fazer merge, não tocar Android/APK/DeX. Paridade Windows ↔ Controle Remoto e atualização de Ajuda/tutoriais seguem critérios obrigatórios.
+
+ 
+## 10/12/2026 — CI #3550 aprovado; CI #3551 encontrou limite de NMS a calibrar
+
+- #3550 / 48637672937 / SHA ba68f5c5bc85100312fb992d387ea359aa7713a6: todos os jobs SUCCESS (cloud, Playwright público/mobile, build Windows e FlaUI). FlaUI confirmou janela WPF real `Lyravoxen | Estúdio de Letras`, IsEnabled e FileVersion 1.1.0.0 no artefato publicado com SHA-256 verificado.
+- Artefatos #3550: Windows x64 16451202413 (88,240,134 bytes), portable 16451337306 (88,236,921 bytes), installer 16451257413 (62,706,072 bytes), todos não expirados.
+- #3551 / 48638639957 / SHA 4003b54c3a2e08a2c90e4faa9fb8fa125cb8f167: cloud-worker-tests SUCCESS e Playwright remote/public SUCCESS; sync-engine-tests falhou em Ubuntu 24.04 e Windows na assertion de agrupamento de janelas vizinhas. Build/artefatos foram bloqueados corretamente.
+- Diagnóstico: threshold NMS 0.75 não suprimiu a janela deslocada em 0.75s porque overlap ratio ≈0.746. A simulação determinística calculou runner-up ≈0.755 e margem ≈0.245; reduzir threshold para 0.74 deve agrupar esse vizinho, mantendo repetição com 1.5s de distância como candidato independente.
+- Projeto de teste compilou em ambos os OS. A execução passou localização de sequência e similaridade/cobertura antes de parar no teste NMS. Mapper e WAV ainda não foram exercitados nessa run.
+- Warning CS8603 é causado pelo shim de teste com AudioContentHash nullable; alinhar tipo a string não nula do modelo real.
+- Próximo patch: NMS threshold 0.74 + shim não nulo; reexecutar ambos OS. Em seguida validar mapper 14.3A/14.3C, extrapolação bloqueada, identidade de ocorrência e WAV PCM sintético. Fixture sintética testa pipeline, não comprova sincronismo real.
+- Pipeline paralelo agora executa cloud tests, Playwright remoto e sync engine (Ubuntu/Windows); build aguarda os três. Concurrency por SHA mantém runs anteriores vivas.
