@@ -3586,3 +3586,12 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Próximos lotes consolidados: (1) adapter mVocalToolkit end-to-end com submit/poll/cancel/timeout, identidade/hash e parser; (2) testes de integração do adapter com falha/abstenção e áudio/letra divergentes; (3) harness de avaliação com métricas onset/offset, cobertura e drift contra anotação adjudicada; (4) preparação do mapeamento de âncoras vocais/instrumentais sem copiar timestamps; (5) regressão de layouts Principal/Equipe em branches separadas após Principal.
 - Limites explícitos: sem inventar trust anchor, licença, corpus, hardware ou percentuais. CI verde comprova build/testes automatizados, não sincronismo musical real. Escopo preservado: Principal; não alterar main, Android/APK, layout Equipe ou desktop fora deste branch.
 - Próxima ação humana indispensável para 14E: disponibilizar par vocal + instrumental de uma música com autorização de uso e letra literal correspondente; ampliar para mínimo operacional de três músicas para holdout.
+
+
+## 10/12/2026 — Lote 14B.1: integração executável mVocalToolkit (em andamento)
+- Pedido do usuário: avançar com implementação concreta e fazer o GitHub Actions executar; o commit anterior só documental foi ignorado por paths-ignore.
+- Intenção: adicionar adapter real entre MVocalToolkitClient, MVocalToolkitResultParser e IAutonomousAlignmentEngineAdapter, com polling limitado, cancelamento remoto, identidade e hash já exigidos pelo orquestrador.
+- Arquivo planejado: src/Lyravoxen.Desktop/Services/MVocalToolkitAlignmentEngineAdapter.cs. Testes: adicionar cobertura no OfflineTests para validações puras do adapter, se viável sem serviço externo.
+- Preservar: Principal; não alterar main, Equipe, Android/APK, XAML, player, projeção, cues, sincronismo manual ou engines existentes. Adapter novo permanece shadow-only/review-only.
+- Segurança: sem trust anchor/manifesto de produção, o orquestrador deve continuar negando elegibilidade; sem serviço/modelo instalado, nenhuma alegação de execução real. Não inferir precisão acústica de confiança lexical.
+- Estado: preparação registrada antes da implementação; próxima ação é adicionar o adapter e disparar CI por alteração C#.
