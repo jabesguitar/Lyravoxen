@@ -789,11 +789,9 @@ Check(VoiceBibleReferenceParser.ConvertNumberWords("vinte e um") == "21", "núme
 // Marcação manual por toque (uma marca por estrofe).
 var stanzas = TapSyncPlanner.SplitStanzas(string.Join("\n", new[] { "a1", "a2", "", "b1", "b2", "b3", "", "", "c1" }));
 Check(stanzas.Count == 3 && stanzas[0].Count == 2 && stanzas[1].Count == 3 && stanzas[2].Count == 1, "estrofes separadas por linha em branco");
-var noBlank = TapSyncPlanner.SplitStanzas(string.Join("
-", Enumerable.Range(1, 9).Select(i => "linha " + i)));
+var noBlank = TapSyncPlanner.SplitStanzas(string.Join("\\n", Enumerable.Range(1, 9).Select(i => "linha " + i)));
 Check(noBlank.Count == 3 && noBlank[0].Count == 4 && noBlank[2].Count == 1, "sem linha em branco: grupos de 4 linhas");
-Check(TapSyncPlanner.SplitStanzas("  
- ").Count == 0, "letra vazia não gera estrofes");
+Check(TapSyncPlanner.SplitStanzas(string.Join("\\n", new[] { "  ", "  " })).Count == 0, "letra vazia não gera estrofes");
 
 var tapCues = TapSyncPlanner.BuildCues(stanzas, new[] { 10d, 20d, 40d });
 Check(tapCues.Count == 6, "uma frase por linha da letra");
