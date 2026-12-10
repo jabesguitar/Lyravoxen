@@ -1,3 +1,20 @@
+## 10/12/2026 — CI #3414/#3415 verdes; auditoria documental 14K.3A-3o concluída
+
+- CI #3414 / run 48447071659: COMPLETED / SUCCESS no SHA d037ab11dff27bb41c75fbb1b9ab8c02b3809c45.
+- CI #3415 / run 48447076943: COMPLETED / SUCCESS no SHA 56085a1322bd11477bb3d3bee96aabd1b1e0362e.
+- Os dois runs validaram o contrato de receipt e os testes de status desconhecido/métricas contraditórias. Não são evidência de alinhamento acústico real.
+- Auditoria 14K.3A-3o registrada em docs/14K_LOCAL_RUNNER_ADAPTER_CONTRACT.md, commit 22ccdbf70ea91fdcd898f09663f7c84f81bd36c5. O instalador atual instala pip, torch/torchaudio, whisperx e psutil sem pins fechados; pip check/smoke import não garantem reprodutibilidade. O manifesto registra versão declarada Python/Torch/WhisperX e hashes do modelo/worker, mas não snapshot transitivo, hashes de wheels ou inventário de licenças. FFmpeg WinGet também não está versionado/atestado.
+- O lock turbo-lyrics-cpu-requirements.lock é específico de outro pipeline e não foi reutilizado. Nenhum pin/hash/licença foi inventado. Sem runner Windows x64 descartável nesta sessão, a resolução/instalação WhisperX não foi executada e nenhum lock foi promovido.
+- Nenhum arquivo de produção/runtime/worker/instalador foi alterado; nenhuma engine foi selecionada ou substituída.
+- **Pré-registro 14K.3A-3o.1:** executar resolução e instalação em runner Windows x64 descartável, registrar snapshot completo, validar wheels CPython 3.11 CPU, pip check, smoke import e execução offline. Separar a etapa de pacotes da preparação opcional de pesos.
+- **Pré-registro 14K.3A-3o.2:** inventariar licenças/notices e hashes de wheels, modelo e FFmpeg, incluindo transitivas; separar build-only de redistribuição.
+- **Pré-registro 14K.3A-3o.3:** gerar lock com hashes somente após 3o.1/3o.2 e validar instalação limpa com --require-hashes.
+- **14K.3A-3p permanece BLOQUEADO** até lock fechado, licenças verificadas, RuntimeId/attestation e contexto de provenance imutável.
+- 14K.4 continua aguardando par WAV autorizado e ground truth humano independente. Métricas acústicas: NÃO MEDIDAS. Score oficial: 92/100, inalterado.
+- Proteções: branch feature/ai-sync-batch-13c-current-session-guard; sem main, merge, Android/APK/DeX, alterações Principal/Equipe, player, scheduler, WordCue definitivo, sync manual/fallback ou projeção/Holyrics.
+
+---
+
 ## 10/12/2026 — pré-registro 14K.3A-3o: inventário do runtime WhisperX
 
 - Pedido do usuário: “avance mais lotes”; continuidade autorizada na branch exclusiva `feature/ai-sync-batch-13c-current-session-guard`.
