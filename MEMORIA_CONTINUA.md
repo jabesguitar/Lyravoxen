@@ -6723,3 +6723,17 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Run #3562 / 48643328343: sync engine Windows/Ubuntu, Playwright, Cloud Worker e build/artifacts passaram; falha exclusiva no Desktop UI smoke test. Não contar run como verde completo.
 - CI do commit `f93cef0` deverá comprovar compilação do harness e execução FlaUI. Até o resultado terminal, não declarar smoke test corrigido nem portagem 14.3D integralmente aprovada na Principal.
 - A portagem de alinhamento de seções 14.3D continua diagnóstica/NeedsReview, sem criar WordCue ou autorizar projeção. Features/cromagramas sintéticos não provam sincronismo acústico real. A medição real PT-BR autorizada e holdout independente continuam pendentes.
+
+
+## 10/12/2026 — retomada da Principal após #3572
+
+- Pedido do usuário: retomar do último commit confirmado e avançar em sequência, evitando pausas desnecessárias entre etapas e compilações durante sua ausência.
+- Confirmado HEAD Principal `1258d974d3d9cfd69db0a22f8c35769ed7178f82`, branch `feature/ai-sync-original-left`.
+- CI #3572 / run `48656185513`: SUCCESS em seis jobs (Cloud Worker, sync tests Windows, Playwright, sync tests Ubuntu, build Windows e FlaUI Principal).
+- Artifacts: Windows x64 `16461066185`, 88,267,966 bytes; portable `16462045370`, 88,265,433 bytes; installer `16461770705`, 62,729,509 bytes; todos não expirados na consulta, expiração 10/03/2027 21:52 UTC.
+- Serviço `VocalInstrumentalAnchorMap` revisto: trust provider obrigatório; hashes de áudio vocal/instrumental e artefato validados; produtor/versão/método e hashes precisam coincidir em todas as âncoras; monotonicidade estrita; cobertura/confiança mínimas; mapeamento interpolado sem extrapolação; exige revisão humana.
+- Regressões cobrem provider/evidência ausentes, digest malformado, sessão com áudio misturado, mapa não monotônico e extrapolação. Não repetir nem reabrir esses testes sem nova falha.
+- mVocalToolkit permanece sem trust anchor/manifesto assinado de fornecedor identificável, portanto 14A externo fica BLOCKED; provider fake não atesta fornecedor.
+- 14B–14E continuam condicionados a engine acústica de produção, gravações autorizadas, holdout com anotação independente e testes físicos Intel i5/Xeon. Não contabilizar CI/fixture como sincronismo real; score acústico permanece 92/100.
+- Próxima etapa sugerida: hardening adicional do contrato/mapa apenas quando demonstrar lacuna real, ou integração com provider de confiança externa quando uma fonte verificável for disponibilizada. Preservar Principal-first e portagem Equipe somente após pacote consolidado.
+- Limite de execução: a sessão não fica rodando em background depois de encerrada; Actions executa somente workflows já definidos, não cria novos lotes de código sozinho.
