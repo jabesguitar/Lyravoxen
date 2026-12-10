@@ -2,7 +2,8 @@ name: Windows build
 
 concurrency:
   group: lyravoxen-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep an active validation run alive; queue the next run instead of cancelling it.
+  cancel-in-progress: false
 
 on:
   push:

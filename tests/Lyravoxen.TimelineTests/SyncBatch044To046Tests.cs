@@ -37,7 +37,7 @@ internal static class SyncBatch044To046Tests
         Check(VocalInstrumentalAnchorMap.Build(lexicalOnly, 32, 32).Status == AnchorMapStatus.InvalidAnchors,
             "04.5 rejeita âncoras apenas lexicais ou sem evidência acústica independente");
 
-        var crossed = new[] { Anchor("a", 1, 1), Anchor("b", 10, 9), Anchor("c", 20, 21) };
+        var crossed = new[] { Anchor("a", 1, 1), Anchor("b", 10, 22), Anchor("c", 20, 21) };
         Check(VocalInstrumentalAnchorMap.Build(crossed, 30, 30).Status == AnchorMapStatus.InvalidAnchors,
             "04.5 rejeita mapa temporal não monotônico");
 

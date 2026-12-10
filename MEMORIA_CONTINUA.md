@@ -1,3 +1,11 @@
+
+
+## 10/12/2026 — correção da CI #3490 e proteção da fila
+- CI #3490 / run 48589805948: cloud-worker-tests SUCCESS; build Windows FAILED no teste `04.5 rejeita mapa temporal não monotônico`. A falha foi causada por um fixture incorreto: os anchors instrumentais 1, 9, 21 eram estritamente crescentes e, portanto, monotônicos. Corrigir o fixture para 1, 22, 21, que realmente cruza a ordem temporal. Não foi uma falha do algoritmo nesse caso.
+- A configuração do workflow Principal usava `cancel-in-progress: true`, que cancelava uma validação ativa quando outro push chegava na mesma branch. Alterado para `false` para preservar a execução ativa e permitir que uma execução seguinte aguarde.
+- Limite importante: o GitHub mantém no máximo uma execução pendente por grupo de concorrência; novas execuções pendentes podem substituir a anterior. Isso impede cancelamento da ativa, mas não cria um agente de desenvolvimento autônomo nem garante fila ilimitada de lotes.
+- Continuidade real de lotes de código ainda exige um executor de agente com credenciais e permissões, ou commits pré-preparados. GitHub Actions sozinho só executa o que está programado; não inventa nem corrige código C# sem um agente de codificação configurado. A correção automática desta rodada é limitada ao fixture determinístico, seguida por nova CI.
+- Próxima ação: CI da correção; se verde, avançar com lote 14A na Principal. Se falhar, analisar logs e corrigir antes de seguir.
 ## 10/12/2026 — execução técnica 04.4–04.6 em andamento
 - 04.3 CI #3489 / run 48587029968: COMPLETED / SUCCESS nos jobs cloud-worker-tests e build. HEAD anterior confirmado em 65d9bef6db4af57d2e4a9f4b0d3f7d827ac10619.
 - Commit documental de retomada manual: 61e120300bfeca192285a975a3ec481e3df62e8e.

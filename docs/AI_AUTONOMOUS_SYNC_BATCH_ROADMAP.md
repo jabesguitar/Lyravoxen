@@ -919,3 +919,11 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - 04.6: comparação diagnóstica de múltiplas timelines versionadas, cobertura, conflito lexical e divergência de fronteiras; não faz média de timestamps nem promove resultado.
 - Os casos automatizados são sintéticos para validar contratos/abstenção. Nenhum deles constitui prova acústica de áudio real.
 - 14A–14F permanecem na fila: 14A exige trust provider independente; 14B/14C exigem adapter e gravações autorizadas; 14D hardware físico; 14E corpus autorizado/holdout; 14F gate de aceite humano ponta a ponta.
+
+
+## 10/12/2026 — correção da CI #3490 e proteção da fila
+- CI #3490 / run 48589805948: cloud-worker-tests SUCCESS; build Windows FAILED no teste `04.5 rejeita mapa temporal não monotônico`. A falha foi causada por um fixture incorreto: os anchors instrumentais 1, 9, 21 eram estritamente crescentes e, portanto, monotônicos. Corrigir o fixture para 1, 22, 21, que realmente cruza a ordem temporal. Não foi uma falha do algoritmo nesse caso.
+- A configuração do workflow Principal usava `cancel-in-progress: true`, que cancelava uma validação ativa quando outro push chegava na mesma branch. Alterado para `false` para preservar a execução ativa e permitir que uma execução seguinte aguarde.
+- Limite importante: o GitHub mantém no máximo uma execução pendente por grupo de concorrência; novas execuções pendentes podem substituir a anterior. Isso impede cancelamento da ativa, mas não cria um agente de desenvolvimento autônomo nem garante fila ilimitada de lotes.
+- Continuidade real de lotes de código ainda exige um executor de agente com credenciais e permissões, ou commits pré-preparados. GitHub Actions sozinho só executa o que está programado; não inventa nem corrige código C# sem um agente de codificação configurado. A correção automática desta rodada é limitada ao fixture determinístico, seguida por nova CI.
+- Próxima ação: CI da correção; se verde, avançar com lote 14A na Principal. Se falhar, analisar logs e corrigir antes de seguir.
