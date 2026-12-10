@@ -8607,3 +8607,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Branch exclusiva `feature/ai-sync-batch-13c-current-session-guard`; sem tocar em main/merge, Android/APK/DeX, layouts Principal/Equipe, runtime, engines, player, scheduler, WordCue, sync manual/fallback ou projeção.
 - Próxima validação obrigatória: Windows build no novo SHA e teste TimelineTests; não avançar lotes dependentes até este gate. CI estrutural não comprova sincronismo acústico. Métricas acústicas NÃO MEDIDAS; score oficial 92/100 sem alteração.
 - Auditoria WhisperX #22 / run `48458120376` segue SUCCESS no SHA d6235be; ela não cobre a correção de TimelineTests.
+
+
+## 10/12/2026 — Windows build #3447: diagnóstico e correção pontual da fixture JSON
+
+- Run #3447 / `48460353893`, SHA `83f0fef7ed4307e92877bf96a606faa3779cc5f7`: `cloud-worker-tests` SUCCESS; job Windows FAILURE no step `Test cue timeline`. Build, publish, assets e motores nativos passaram; empacotamento/uploads foram skipped após a falha.
+- Causa comprovada no log: erros `CS1003` em `tests/Lyravoxen.TimelineTests/Program.cs:1658`. A string verbatim C# `@"..."` continha JSON com aspas internas não duplicadas. A conversão anterior para verbatim resolveu as quebras multilinha, mas deixou este literal JSON inválido.
+- Correção pontual: trocar somente a fixture JSON inline para string C# comum com aspas internas escapadas; preservar o conteúdo JSON e os asserts. Sem alteração de runtime, engine, worker, UI, layout ou comportamento de produção.
+- Próximo gate: nova CI Windows deve executar `Test cue timeline` com sucesso no SHA corrigido. Não considerar o lote concluído antes desse resultado.
+- Auditoria WhisperX #22 separada; não valida esta correção. Métricas acústicas: NÃO MEDIDAS; score oficial 92/100 sem alteração. CI estrutural não comprova sincronismo acústico.

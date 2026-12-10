@@ -1655,7 +1655,7 @@ Check(publicDomainImport.Title == "Amazing Grace" &&
       publicDomainImport.FullLyrics.Contains("saved a wretch", StringComparison.Ordinal),
     "Public Domain JSON: selects the current title and keeps author separate from composer");
 var cc0Import = LyricsInterchangeService.ImportPublicDomainJson(
-    @"{"songs":[{"title":"CC0 Gospel","author":"Community","lyrics":"Original CC0 text."}]}",
+    "{\"songs\":[{\"title\":\"CC0 Gospel\",\"author\":\"Community\",\"lyrics\":\"Original CC0 text.\"}]}",
     "CC0 Gospel");
 Check(cc0Import.Title == "CC0 Gospel" && cc0Import.Artist == "Community",
     "Public Domain JSON: supports object roots containing a songs array");
