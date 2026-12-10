@@ -308,3 +308,13 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Run #3485 falhou antes de executar os testes por texto Markdown anexado indevidamente no fim de `Program.cs`, causando CS8803/CS1024/CS1056. A correção atual remove apenas esse texto intruso do fonte; a explicação permanece somente nestes registros.
 - Todos os testes anteriores no log #3485, incluindo N9.3a, passaram; porém o harness N8.5 completo não foi executado nesse run.
 - Próxima CI deve confirmar a compilação e então todos os casos de timeout/cancelamento/preflight.
+
+
+## Checkpoint da rodada — Principal (10/12/2026)
+- N9.3a validado em #3479 / 48575250966, commit f84f3daf05f56e5613a1ab357341529f0b83704a, COMPLETED/SUCCESS, três artefatos Windows publicados e verificados.
+- Portagem N8.5 harness em andamento: commits 5035a2a (primeira portagem), 80220df (corrige abstenção JSON), 6fcc6fc (não acopla teste ao exit code específico) e 45d89c0 (remove comentário Markdown acidental do Program.cs).
+- #3483 falhou pela asserção de saída malformada; #3484 falhou por exigir exit code 2; #3485 falhou por comentário Markdown anexado no fonte C#. Não contar nenhuma como verde.
+- #3486 (commit 45d89c0) estava em andamento na última consulta; suíte OfflineTests, N9.3a, checks C#, paridade AI, assets, WhisperX/Qwen guards, Cloudflare Worker e formulário público passaram; teste da página remota móvel estava em execução. Build Windows ainda não iniciou.
+- Depois de #3486 terminal: revisar qualquer falha real; se Cloud Worker SUCCESS, aguardar build Windows, Test cue timeline e três artifacts. Não lançar commit de código na branch enquanto Actions estiver ativo por causa de cancel-in-progress.
+- N8.5 harness é teste de processo/JSON/timeout/cancelamento, não inferência Qwen nem sincronismo cantado real. N8.4/N10/N8.6/N8.7 continuam bloqueados conforme os gates do projeto. Score acústico 92/100.
+- Restrições: sem main/merge/Android/APK, sem alterações de XAML/layout, player, timeline/cues em runtime, projeção ou sync manual/fallback.
