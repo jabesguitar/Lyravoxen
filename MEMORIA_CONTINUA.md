@@ -6655,3 +6655,13 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Commit atual de código #3521: 356426b5fdce14bc3f6f8ed9956eb48bd0ea5132. Adiciona SendResearchAsync isolado, sem carregar nem alterar o histórico do Chat, e reduz o orçamento do prompt para caber no contexto do Qwen3-0.6B (ctx-size 2048). CI #3521 / run 48617760191 está IN_PROGRESS no último checkpoint.
 - Contagem principal segue 18 lotes; 3 concluídos (04.3, FIO-0, FIO-1), 2 em andamento (FIO-2, FIO-3), 13 na fila; 15 não concluídos. FIO-2 aguarda validação final do #3521. FIO-3 tem CI #3517 verde, mas ainda depende de smoke test com ComfyUI real.
 - Próxima ação: acompanhar #3521 até terminal; depois avançar a integração de mídia da IA Musical (áudio, letras/legendas e derivados) e 04.4–04.6, em commits consolidados. Não tocar em main, Equipe ou Android.
+
+
+## 10/12/2026 — FIO-2 concluído e FIO-4 submetido
+
+- CI #3521 / run 48617760191, commit de código 356426b5fdce14bc3f6f8ed9956eb48bd0ea5132: **SUCCESS** em cloud-worker-tests e Windows build. Validou o método SendResearchAsync isolado, sem histórico compartilhado, orçamento de contexto compatível com Qwen3-0.6B, testes offline, inferência Qwen3, build, timeline e os três artefatos Windows Principal.
+- FIO-2 agora concluído: Chat e Pesquisa aceitam fontes textuais locais, seleção múltipla, remoção, armazenamento comum, extração UTF-8 limitada, prévia, atribuição de fonte, controle de truncamento e consulta local. Pesquisa usa chamada isolada e não injeta histórico do Chat. Imagens/áudio/vídeo/binários ainda exigem motores próprios; isso não é parte do aceite textual FIO-2.
+- FIO-4 enviado no commit 4aa72876acfe468a794e1359737e56e771d49628: seleção de áudio no mVocalToolkit importa e valida cópia no store comum; vocal stem WAV também passa por assinatura e hash; botão Importar letra/legenda aceita TXT/LRC/SRT/VTT UTF-8, só aplica conteúdo integral e registra hash da fonte. Testes cobrem MP3, LRC, SRT e codificação inválida. CI #3522 / run 48619706903 está IN_PROGRESS no último checkpoint.
+- FIO-3 continua com CI #3517 verde, mas o aceite completo requer smoke test contra ComfyUI real ativo para recuperar um output produzido no serviço, não apenas o HTTP harness automatizado.
+- Contagem atual dos 18 lotes principais: 4 concluídos (04.3, FIO-0, FIO-1, FIO-2), 2 em andamento (FIO-3, FIO-4), 12 na fila; 14 ainda não concluídos.
+- Próxima ação: validar #3522; se verde, ampliar FIO-4 com entrada de vídeo/extração de áudio e formatos derivados, sem afirmar processamento de vídeo antes do smoke test; depois avançar FIO-5 e os lotes 04.4–04.6 em lote pesado. Preservar a Principal e as áreas protegidas.

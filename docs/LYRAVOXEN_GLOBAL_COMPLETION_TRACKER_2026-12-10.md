@@ -19,9 +19,9 @@ Para eliminar duplicação entre documentos antigos, esta é a contagem operacio
 |---|---:|---:|---:|---:|
 | Sincronismo e aceite musical | 10 | 1 | 0 | 9 |
 | Arquivos universais da Aba IA (FIO-0 a FIO-7) | 8 | 1 | 3 | 4 |
-| **Total consolidado** | **18** | **3** | **2** | **13** |
+| **Total consolidado** | **18** | **4** | **2** | **12** |
 
-**Como contar:** sincronismo = 04.3, 04.4, 04.5, 04.6 e 14A, 14B, 14C, 14D, 14E, 14F. Arquivos = FIO-0 até FIO-7. FIO-0 é inventário concluído; 04.3 foi implementado e teve CI #3488 SUCCESS. FIO-1 teve armazenamento, hashes, metadados, limites e testes offline validados no CI #3515; FIO-2 e FIO-3 seguem em andamento. O total de 15 lotes ainda não concluídos inclui 2 em andamento e 13 ainda na fila.
+**Como contar:** sincronismo = 04.3, 04.4, 04.5, 04.6 e 14A, 14B, 14C, 14D, 14E, 14F. Arquivos = FIO-0 até FIO-7. FIO-0 é inventário concluído; 04.3 foi implementado e teve CI #3488 SUCCESS. FIO-1 teve armazenamento, hashes, metadados, limites e testes offline validados no CI #3515; FIO-2 e FIO-3 seguem em andamento. O total de 14 lotes ainda não concluídos inclui 2 em andamento e 12 ainda na fila.
   
 **Não somar novamente** N7/N8/N9/N10/N11, S/M/C/P/V e U/L/J: esses roteiros mais antigos contêm sublotes, dependências e itens sobrepostos às 18 entregas consolidadas. Seus requisitos continuam válidos como critérios técnicos; não são lotes extras na contagem geral.
 
@@ -42,9 +42,9 @@ Para eliminar duplicação entre documentos antigos, esta é a contagem operacio
 ### B. Arquivos universais da Aba IA — 8 lotes
 - [x] **FIO-0** Inventário inicial de Chat, Pesquisa, Imagens, Vídeos, IA Musical, Projetos e ComfyUI.
 - [x] **FIO-1** Store comum de anexos/artefatos, hash, assinatura inicial, metadados e limites — implementação e testes offline validados no CI #3515 (SUCCESS).
-- [ ] **FIO-2** Anexar múltiplos arquivos ao Chat/Pesquisa, prévia e extração textual segura — Chat e Pesquisa com fontes locais/Qwen implementados; CI #3520 SUCCESS; refinamento isolado/context budget no #3521 em validação.
+- [x] **FIO-2** Anexar múltiplos arquivos ao Chat/Pesquisa, prévia e extração textual segura — Chat e Pesquisa textual local concluídos e validados no CI #3521 (SUCCESS).
 - [ ] **FIO-3** Recuperar e baixar outputs reais de ComfyUI Imagens/Vídeos — código e UI enviados; aguardando correção de CI e smoke test com ComfyUI ativo.
-- [ ] **FIO-4** Entrada multimídia da IA Musical: áudio/vídeo/letras/legendas/MIDI e derivados.
+- [ ] **FIO-4** Entrada multimídia da IA Musical: áudio e letras/legendas importados no store comum; CI #3522 pendente; vídeo/MIDI/derivados ainda por integrar.
 - [ ] **FIO-5** Capacidades e entrada/saída nos demais agentes, Projetos, histórico persistente e exportação.
 - [ ] **FIO-6** Segurança, limites, cancelamento, retenção, falhas e paridade Principal/Equipe.
 - [ ] **FIO-7** Aceite real com arquivos e motores, regressão, artefatos e portagem seletiva à Equipe.
@@ -89,7 +89,7 @@ Para eliminar duplicação entre documentos antigos, esta é a contagem operacio
 - Testes novos de FIO-3 aprovados: recuperação do histórico ComfyUI, requisição /view com parâmetros escapados, importação dos bytes no store comum, SHA-256, ID inválido sem HTTP, 404 sem artefato inventado, erro HTTP 500 propagado, bloqueio de redirect externo e rejeição de subfolder path traversal.
 - Três artefatos publicados no run #3517: Lyravoxen-Principal-Windows-x64, Lyravoxen-Principal-Windows-x64-portable e Lyravoxen-Principal-Installer-Windows-x64.
 - FIO-3 permanece em andamento até smoke test contra ComfyUI real ativo; os testes HTTP automatizados não substituem o serviço real. FIO-2 permanece em andamento: Chat textual implementado, falta integração Pesquisa e motores apropriados para multimídia.
-- Contagem principal: 18 lotes; 3 concluídos (04.3, FIO-0, FIO-1), 2 em andamento (FIO-2, FIO-3), 13 na fila; 15 não concluídos.
+- Contagem principal: 18 lotes; 4 concluídos (04.3, FIO-0, FIO-1, FIO-2), 2 em andamento (FIO-3, FIO-4), 12 na fila; 14 não concluídos.
 - Run #3516 foi cancelado porque outro push substituiu a única vaga pendente do grupo de concorrência. O CI #3517 mais recente validou o conteúdo consolidado. Para evitar recorrência, próximos lotes de código devem ser consolidados e enviados em um commit por ciclo; aguardar o run iniciar/terminar antes de outro push, sem retirar testes.
 - Próxima execução: avançar FIO-2/FIO-4 em lote maior e, em paralelo quando compatível, 04.4–04.6. Não declarar sincronismo acústico real sem gravações autorizadas, âncoras extraídas de áudio real e validação física.
 
@@ -103,3 +103,13 @@ Para eliminar duplicação entre documentos antigos, esta é a contagem operacio
 - Commit atual de código #3521: 356426b5fdce14bc3f6f8ed9956eb48bd0ea5132. Adiciona SendResearchAsync isolado, sem carregar nem alterar o histórico do Chat, e reduz o orçamento do prompt para caber no contexto do Qwen3-0.6B (ctx-size 2048). CI #3521 / run 48617760191 está IN_PROGRESS no último checkpoint.
 - Contagem principal segue 18 lotes; 3 concluídos (04.3, FIO-0, FIO-1), 2 em andamento (FIO-2, FIO-3), 13 na fila; 15 não concluídos. FIO-2 aguarda validação final do #3521. FIO-3 tem CI #3517 verde, mas ainda depende de smoke test com ComfyUI real.
 - Próxima ação: acompanhar #3521 até terminal; depois avançar a integração de mídia da IA Musical (áudio, letras/legendas e derivados) e 04.4–04.6, em commits consolidados. Não tocar em main, Equipe ou Android.
+
+
+## 10/12/2026 — FIO-2 concluído e FIO-4 submetido
+
+- CI #3521 / run 48617760191, commit de código 356426b5fdce14bc3f6f8ed9956eb48bd0ea5132: **SUCCESS** em cloud-worker-tests e Windows build. Validou o método SendResearchAsync isolado, sem histórico compartilhado, orçamento de contexto compatível com Qwen3-0.6B, testes offline, inferência Qwen3, build, timeline e os três artefatos Windows Principal.
+- FIO-2 agora concluído: Chat e Pesquisa aceitam fontes textuais locais, seleção múltipla, remoção, armazenamento comum, extração UTF-8 limitada, prévia, atribuição de fonte, controle de truncamento e consulta local. Pesquisa usa chamada isolada e não injeta histórico do Chat. Imagens/áudio/vídeo/binários ainda exigem motores próprios; isso não é parte do aceite textual FIO-2.
+- FIO-4 enviado no commit 4aa72876acfe468a794e1359737e56e771d49628: seleção de áudio no mVocalToolkit importa e valida cópia no store comum; vocal stem WAV também passa por assinatura e hash; botão Importar letra/legenda aceita TXT/LRC/SRT/VTT UTF-8, só aplica conteúdo integral e registra hash da fonte. Testes cobrem MP3, LRC, SRT e codificação inválida. CI #3522 / run 48619706903 está IN_PROGRESS no último checkpoint.
+- FIO-3 continua com CI #3517 verde, mas o aceite completo requer smoke test contra ComfyUI real ativo para recuperar um output produzido no serviço, não apenas o HTTP harness automatizado.
+- Contagem atual dos 18 lotes principais: 4 concluídos (04.3, FIO-0, FIO-1, FIO-2), 2 em andamento (FIO-3, FIO-4), 12 na fila; 14 ainda não concluídos.
+- Próxima ação: validar #3522; se verde, ampliar FIO-4 com entrada de vídeo/extração de áudio e formatos derivados, sem afirmar processamento de vídeo antes do smoke test; depois avançar FIO-5 e os lotes 04.4–04.6 em lote pesado. Preservar a Principal e as áreas protegidas.
