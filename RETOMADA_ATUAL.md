@@ -5554,3 +5554,17 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - 3p continua bloqueado por licença/runtime/modelo/FFmpeg e proveniência. Não tocar WhisperXForcedAlignmentClient, worker/setup estável, engines, player, scheduler, WordCue, sync manual/fallback, projeção/Holyrics ou layouts Principal/Equipe.
 - Branch exclusiva: `feature/ai-sync-batch-13c-current-session-guard`; sem main, merge, Android/APK/DeX.
 - Métricas acústicas: **NÃO MEDIDAS**. Sem WAV autorizado + ground truth humano processado. Score oficial 92/100 preservado.
+
+
+## Checkpoint final desta rodada — 10/12/2026
+
+- HEAD da branch no momento do registro: `9c6edb23107a9eb1842a97bcd52b59e82167aa62`.
+- Resultado confirmado: audit #4/run 48452504170 SUCCESS; audit #5/run 48452638656 SUCCESS. O runtime CPython 3.11 x64/WhisperX 3.8.6 com PyTorch CPU passou pip check, smoke import e instalação offline com `--require-hashes`; lock candidato cobre 107/107 wheels e reporta 6 licenças UNKNOWN. 3o.3 candidato validado, 3o.2 ainda bloqueado.
+- Novo auditor de metadados por wheel + testes unitários está commitado. Workflow corrigido para YAML válido, inclui teste do parser e auditoria do wheelhouse, e publica apenas os relatórios/lock/manifest, excluindo wheelhouse e venv de 1,8 GB. Commit funcional: `6c0fb5ec7cf7987efb13cedb9a39b6f07ed1e373`; commit de acionamento: `9c6edb23107a9eb1842a97bcd52b59e82167aa62`.
+- Runs #6/#7/#8 (48454314991, 48454361911, 48454369807) falharam sem jobs por YAML inválido; correção registrada. Não contam como validação.
+- Auditoria #9/run 48454718227 está IN_PROGRESS no step de resolução; auditoria #10/run 48454855292 está PENDING para o mesmo SHA final. Aguardando teste unitário, relatório wheel-license-evidence.json e artifact compacto.
+- Windows build #3422/run 48452638657 SUCCESS. Build #3423/run 48454303751 ainda IN_PROGRESS (cloud-worker-tests SUCCESS; build em execução). Builds #3427 e #3428 foram CANCELLED; não são falhas de código. Build #3429/run 48454855386 está PENDING no SHA final.
+- Próxima ação na retomada: acompanhar audit #9 e build #3423; depois audit #10/build #3429 se necessário. Se o auditor identificar UNKNOWN, revisar os seis pacotes com os arquivos exatos do wheel e tags upstream; não declarar licença aprovada automaticamente.
+- 14K.3A-3o.4a (RuntimeId/attestation candidate-only) permanece pré-registrado e ainda não implementado. 14K.3p adapter continua bloqueado até fechamento de licença, FFmpeg, modelo, runtime e proveniência. Não alterar o runner estável nem integrar candidate output ao scheduler/player/projeção.
+- Proteções mantidas: apenas `feature/ai-sync-batch-13c-current-session-guard`; sem main/merge/Android/APK/DeX; sem alterações em engines existentes, player, scheduler, WordCue, sync manual/fallback, projeção/Holyrics ou layouts Principal/Equipe.
+- Métricas acústicas **NÃO MEDIDAS**; nenhum áudio autorizado/ground truth foi processado. Score oficial permanece 92/100.
