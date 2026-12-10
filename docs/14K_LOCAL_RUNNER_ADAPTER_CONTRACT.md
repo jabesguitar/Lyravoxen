@@ -43,3 +43,10 @@ O orquestrador deve construir o contexto a partir do pacote já validado e pass�
 ## Proteções
 
 Não modificar WhisperXForcedAlignmentClient, align.py, setup existente, configuração/seleção de engine, UI, player, scheduler, WordCue definitivo, sincronismo manual, fallback ou projeção nesta fase de especificação. Não enviar WAV/letra ao GitHub. A ausência de corpus autorizado mantém métricas acústicas como **NÃO MEDIDAS** e score oficial 92/100.
+## Auditoria de licenças e versão — 10/12/2026
+
+- O repositório oficial m-bain/whisperX declara licença BSD-2-Clause; o pyproject atual da branch principal exibe versão 3.8.7rc1 e dependências com intervalos amplos, não um lock fechado. Fonte: https://github.com/m-bain/whisperX e https://github.com/m-bain/whisperX/blob/main/pyproject.toml.
+- A página oficial do pacote PyPI indica release 3.8.6 em 25/05/2026 e licença BSD-2-Clause. A existência de release não substitui a seleção/pin e a verificação do artefato instalado. Fonte: https://pypi.org/project/whisperx/.
+- O model card do `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese` declara Apache-2.0. Isso permite registrar a licença declarada do modelo, mas a implantação ainda deve fixar o commit/revisão do repositório, hashear os pesos efetivamente instalados e manter o aviso/licença correspondente. Fonte: https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-portuguese.
+- A combinação de licenças não está completamente fechada apenas com essas duas referências: as dependências transitivas e a versão exata instalada também precisam ser inventariadas e analisadas. Não preencher `LicenseVerified=true` apenas com os rótulos de licença acima.
+- Decisão técnica desta etapa: não alterar o instalador nem escolher versões automaticamente. O lote 3o deve propor um lock compatível com Windows CPU/Python 3.11 e testar instalação/`pip check` em ambiente limpo, sem tocar no runtime já preparado do usuário. Só depois da revisão de compatibilidade e avisos de licença esse lock pode ser promovido.
