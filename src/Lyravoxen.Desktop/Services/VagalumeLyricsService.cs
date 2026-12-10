@@ -62,7 +62,7 @@ internal static class VagalumeLyricsService
             var returnedName = LyricsPreviewService.Normalize(name);
             var isRecognizedVersion = new[] { "ao vivo", "live", "acustico", "acoustic", "remix", "versao karaoke", "karaoke", "playback" }
                 .Select(LyricsPreviewService.Normalize)
-                .Any(suffix => returnedName == requestedName + suffix);
+                .Any(suffix => returnedName == requestedName + " " + suffix);
             if (LyricsPreviewService.NameMatch(typedTrack, name) < 3 && !isRecognizedVersion)
                 return Fail("O Vagalume achou outra música (" + name + "). Confira os nomes.");
             var cleaned = LyricsTextCleaner.Clean(text);
