@@ -829,55 +829,38 @@ Check(SongRequestStore.LooksLikeRequest(web) && SongRequestStore.LooksLikeReques
 https://youtu.be/abcdefghijk"), "área de transferência: reconhece pedido");
 Check(!SongRequestStore.LooksLikeRequest("https://youtu.be/abcdefghijk") && !SongRequestStore.LooksLikeRequest("bom dia"), "área de transferência: link solto é ignorado");
 var token = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("{\"grupo\":\"\",\"itens\":[{\"nome\":\"A\",\"link\":\"https://youtu.be/abcdefghijk\"}]}"));
-Check(SongRequestStore.MessagesToJson("[19/11/2026 20:15:10] Rui: 🎵 Pedido
-#LYRA:" + token)[0].Contains("Rui"), "formulário: remetente preenche o grupo vazio");
+Check(SongRequestStore.MessagesToJson("[19/11/2026 20:15:10] Rui: 🎵 Pedido\\n#LYRA:" + token)[0].Contains("Rui"), "formulário: remetente preenche o grupo vazio");
 Check(WhatsAppSettings.NormalizeGroupLink("veja https://chat.whatsapp.com/AbCdEfGhIjKlMn?x=1") == "https://chat.whatsapp.com/AbCdEfGhIjKlMn" && WhatsAppSettings.NormalizeGroupLink("https://exemplo.com/x") == "", "link de convite do grupo");
 
 // Prévia de letra da próxima música.
 Check(LyricsPreviewService.CleanTitle("Eliã Oliveira - Reconstrução (Clipe Oficial) [HD]") == "Eliã Oliveira - Reconstrução", "prévia: título limpo");
 Check(LyricsPreviewService.BuildQueries("Reconstrução - Eliã Oliveira (Ao Vivo)").SequenceEqual(new[] { "Reconstrução - Eliã Oliveira", "Reconstrução", "Eliã Oliveira" }), "prévia: consultas com cada parte do título");
 Check(LyricsPreviewService.Normalize("Reconstrução!") == "reconstrucao", "prévia: normalização sem acentos");
-Check(LyricsPreviewService.LrcTextLines("[00:12.30] Primeira linha
-[00:20.00][00:40.00]Refrão
-[00:50.00]").SequenceEqual(new[] { "Primeira linha", "Refrão" }), "prévia: tira tempos do .lrc");
-var catalog = System.Text.Json.JsonDocument.Parse(@"
-[{"trackName":"Deus","artistName":"Outro","plainLyrics":"x
-y
-z
-w"},
- {"trackName":"Reconstrução","artistName":"Eliã Oliveira","plainLyrics":"texto
-sem tempos
-a
-b"},
- {"trackName":"Reconstrução","artistName":"Eliã Oliveira","syncedLyrics":"[00:10.00] Nada mais
-[00:15.00] Resta"}]
-").RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
+Check(LyricsPreviewService.LrcTextLines("[00:12.30] Primeira linha\\n[00:20.00][00:40.00]Refrão\\n[00:50.00]").SequenceEqual(new[] { "Primeira linha", "Refrão" }), "prévia: tira tempos do .lrc");
+var catalog = System.Text.Json.JsonDocument.Parse("""
+[
+  {"trackName":"Deus","artistName":"Outro","plainLyrics":"x\\ny\\nz\\nw"},
+  {"trackName":"Reconstrução","artistName":"Eliã Oliveira","plainLyrics":"texto\\nsem tempos\\na\\nb"},
+  {"trackName":"Reconstrução","artistName":"Eliã Oliveira","syncedLyrics":"[00:10.00] Nada mais\\n[00:15.00] Resta"}]
+""").RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
 var picked = LyricsPreviewService.Pick(catalog, "Reconstrução - Eliã Oliveira (Clipe Oficial)", "Eliã Oliveira");
 Check(picked.Availability == LyricsAvailability.Synced && picked.ArtistMatches && picked.Preview.StartsWith("Nada mais"), "prévia: prefere letra sincronizada e mostra as primeiras linhas");
 Check(LyricsPreviewService.Pick(catalog, "Deus é fiel - Banda", "Canal").Availability == LyricsAvailability.NotFound, "prévia: nome curto dentro de outro título não conta");
 Check(LyricsPreviewService.Pick(new System.Text.Json.JsonElement[0], "Qualquer", "x").Availability == LyricsAvailability.NotFound, "prévia: sem resultados = não encontrada");
 
-var lrcCues = LyricsPreviewService.ParseLrc("[ti:x]
-[00:12.30] A
-[01:05.5][02:00.0] B
-[03:00.00]");
+var lrcCues = LyricsPreviewService.ParseLrc("[ti:x]\\n[00:12.30] A\\n[01:05.5][02:00.0] B\\n[03:00.00]");
 Check(lrcCues.Count == 3 && lrcCues[0].Text == "A" && Math.Abs(lrcCues[1].Seconds - 65.5) < 0.001 && lrcCues[2].Seconds == 120, "prévia: .lrc vira frases com tempo (várias marcas por linha)");
-Check(picked.Cues.Count == 2 && picked.PlainText == "Nada mais
-Resta", "prévia: escolha guarda frases e texto completo para confirmar");
+Check(picked.Cues.Count == 2 && picked.PlainText == "Nada mais\\nResta", "prévia: escolha guarda frases e texto completo para confirmar");
 var byNames = LyricsPreviewService.Pick(catalog, "Reconstrução - Eliã Oliveira", "Eliã Oliveira");
 Check(byNames.Availability == LyricsAvailability.Synced && byNames.ArtistMatches, "prévia: busca por música e autor digitados");
 
-var requestCandidateCatalog = System.Text.Json.JsonDocument.Parse(@"
+var requestCandidateCatalog = System.Text.Json.JsonDocument.Parse("""
 [
- {"trackName":"Reconstrução","artistName":"Eliã Oliveira","plainLyrics":"Texto sem tempos
-Linha dois
-Linha três
-Linha quatro"},
- {"trackName":"Reconstrução","artistName":"Eliã Oliveira","syncedLyrics":"[00:10.00] Nada mais
-[00:15.00] Resta"},
+ {"trackName":"Reconstrução","artistName":"Eliã Oliveira","plainLyrics":"Texto sem tempos\\nLinha dois\\nLinha três\\nLinha quatro"},
+ {"trackName":"Reconstrução","artistName":"Eliã Oliveira","syncedLyrics":"[00:10.00] Nada mais\\n[00:15.00] Resta"},
  {"trackName":"Outra música","artistName":"Outro cantor","plainLyrics":"não deve aparecer"}
 ]
-").RootElement.EnumerateArray().Select(item => item.Clone()).ToList();
+""").RootElement.EnumerateArray().Select(item => item.Clone()).ToList();
 var requestCandidates = LyricsPreviewService.CandidatesByNames(requestCandidateCatalog, "Reconstrução", "Eliã Oliveira");
 Check(requestCandidates.Count == 2, "Pedidos: lista somente candidatos que combinam com título e intérprete");
 Check(requestCandidates[0].Availability == LyricsAvailability.Synced && requestCandidates[0].CueCount == 2,
@@ -885,11 +868,10 @@ Check(requestCandidates[0].Availability == LyricsAvailability.Synced && requestC
 Check(requestCandidates.Any(item => item.Availability == LyricsAvailability.PlainOnly && item.CueCount == 0),
     "Pedidos: candidatos somente texto nunca são rotulados como sincronizados");
 
-var requestStanzas = TapSyncPlanner.SplitStanzas("Primeira linha
-Segunda linha
-
-Terceira linha
-Quarta linha");
+var requestStanzas = TapSyncPlanner.SplitStanzas(string.Join("\\n", new[]
+{
+    "Primeira linha", "Segunda linha", "", "Terceira linha", "Quarta linha"
+}));
 var requestStanzaCues = TapSyncPlanner.BuildCues(
     requestStanzas.Select(stanza => (IReadOnlyList<string>)stanza).ToList(),
     new[] { 12.0, 24.0 });
@@ -908,8 +890,7 @@ try
         Url = "https://www.youtube.com/watch?v=request-lyrics-exact-video",
         TrackName = "Reconstrução",
         Artist = "Eliã Oliveira",
-        FullLyrics = "Nada mais
-Resta",
+FullLyrics = "Nada mais\\nResta",
         Cues = requestCandidates[0].Cues.Select(cue => new LyricCue
         {
             Seconds = cue.Seconds, Text = cue.Text, IsManual = cue.IsManual, NeedsReview = cue.NeedsReview
@@ -986,14 +967,18 @@ var shortName = LyricsPreviewService.PickByNames(catalogItems, "Deus", "");
 Check(shortName.Availability == LyricsAvailability.NotFound && shortName.CatalogResults == 2, "busca por nomes: \"Deus\" não casa com \"Deus é fiel\" e informa os resultados");
 
 // Texto da letra pelo Vagalume.
-const string lyricsBody = """
-Estátuas e cofres
- e paredes pintadas
- Ninguém sabe o que aconteceu
- É só uma criança
- que quer ser feliz e não sabe
- de onde vem a dor""";
-var vagalumeOk = VagalumeLyricsService.Parse("""{"type":"exact","art":{"name":"Legião Urbana"},"mus":[{"name":"Pais e Filhos","text":"PLACEHOLDER"}]}""".Replace("PLACEHOLDER", System.Text.Json.JsonSerializer.Serialize(lyricsBody).Trim('"')), "Pais e Filhos");
+const string lyricsBody = string.Join("\\n", new[]
+{
+    "Estátuas e cofres", "e paredes pintadas", "Ninguém sabe o que aconteceu",
+    "É só uma criança", "que quer ser feliz e não sabe", "de onde vem a dor"
+});
+var vagalumePayload = System.Text.Json.JsonSerializer.Serialize(new
+{
+    type = "exact",
+    art = new { name = "Legião Urbana" },
+    mus = new[] { new { name = "Pais e Filhos", text = lyricsBody } }
+});
+var vagalumeOk = VagalumeLyricsService.Parse(vagalumePayload, "Pais e Filhos");
 Check(vagalumeOk.Found && vagalumeOk.Artist == "Legião Urbana" && vagalumeOk.Text.Contains("Estátuas e cofres"), "vagalume: resposta exata vira texto limpo");
 Check(!VagalumeLyricsService.Parse("{\"type\":\"notfound\"}", "Santo").Found && VagalumeLyricsService.Parse("{\"type\":\"song_notfound\"}", "Santo").Message.Contains("não tem"), "vagalume: música inexistente");
 Check(!VagalumeLyricsService.Parse("{\"type\":\"aprox\",\"mus\":[{\"name\":\"Outra Coisa\",\"text\":\"" + lyricsBody + "\"}]}", "Pais e Filhos").Found, "vagalume: música aproximada com outro nome é recusada");
@@ -1412,18 +1397,20 @@ Check(!seekWhilePlaying.IsStalled(healthStart.AddSeconds(2.4)), "player health: 
 Check(seekWhilePlaying.IsStalled(healthStart.AddSeconds(2.6)), "player health: playback still stalls after a backward seek");
 
 
-var openLyricsExample = """
-<song xmlns="http://openlyrics.info/namespace/2009/song" version="0.9">
-  <properties>
-    <titles><title>Canção de teste</title></titles>
-    <comments><comment>Intérprete: Grupo de Louvor</comment></comments>
-    <verseOrder>v1 c v1 c</verseOrder>
-  </properties>
-  <lyrics>
-    <verse name="v1"><lines>Primeira linha<br/>Segunda linha</lines></verse>
-    <verse name="c"><lines>Refrão um<br/>Refrão dois</lines></verse>
-  </lyrics>
-</song>""";
+var openLyricsExample = string.Join("\\n", new[]
+{
+    "<song xmlns=\\"http://openlyrics.info/namespace/2009/song\\" version=\\"0.9\\">",
+    "  <properties>",
+    "    <titles><title>Canção de teste</title></titles>",
+    "    <comments><comment>Intérprete: Grupo de Louvor</comment></comments>",
+    "    <verseOrder>v1 c v1 c</verseOrder>",
+    "  </properties>",
+    "  <lyrics>",
+    "    <verse name=\\"v1\\"><lines>Primeira linha<br/>Segunda linha</lines></verse>",
+    "    <verse name=\\"c\\"><lines>Refrão um<br/>Refrão dois</lines></verse>",
+    "  </lyrics>",
+    "</song>"
+});
 var importedOpenLyrics = LyricsInterchangeService.ImportOpenLyrics(openLyricsExample);
 Check(importedOpenLyrics.Title == "Canção de teste" &&
       importedOpenLyrics.Artist == "Grupo de Louvor" &&
