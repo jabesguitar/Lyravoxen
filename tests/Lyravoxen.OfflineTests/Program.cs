@@ -285,13 +285,16 @@ static void TestRuntimeDependencyLockContract(string root)
     Directory.CreateDirectory(directory);
     var lockPath = Path.Combine(directory, "requirements.lock");
     var snapshotPath = Path.Combine(directory, "runtime-dependencies.txt");
-    File.WriteAllText(lockPath, "torch==2.15.0+cpu\n");
-    File.WriteAllText(snapshotPath, "torch==2.15.0+cpu\n");
+    File.WriteAllText(lockPath, "torch==2.15.0+cpu
+");
+    File.WriteAllText(snapshotPath, "torch==2.15.0+cpu
+");
     var lockHash = RuntimeDependencyLockContract.ComputeSha256(lockPath);
     var snapshotHash = RuntimeDependencyLockContract.ComputeSha256(snapshotPath);
     Assert(RuntimeDependencyLockContract.IsVerified(lockPath, snapshotPath, lockHash, snapshotHash),
         "J13 valida lock e snapshot de dependências por SHA-256");
-    File.AppendAllText(snapshotPath, "numpy==1.26.4\n");
+    File.AppendAllText(snapshotPath, "numpy==1.26.4
+");
     Assert(!RuntimeDependencyLockContract.IsVerified(lockPath, snapshotPath, lockHash, snapshotHash),
         "J13 detecta alteração posterior no snapshot instalado");
     var packagedLockPath = Path.Combine(AppContext.BaseDirectory, "turbo-lyrics-cpu-requirements.lock");
@@ -435,7 +438,8 @@ static void TestTurboLyricsAlignmentParser(string root)
 {
     var audio = Path.Combine(root, "turbo-lyrics-fixture.wav");
     File.WriteAllBytes(audio, MakeWav());
-    var lyrics = "Graça e paz\nSanto, Santo";
+    var lyrics = "Graça e paz
+Santo, Santo";
     var payload = System.Text.Json.JsonSerializer.Serialize(new
     {
         engine = "turbo-lyrics",
@@ -472,7 +476,14 @@ static void TestTurboLyricsAlignmentParser(string root)
            preview.OccurrenceCues[4].LineIndex == 1,
         "B3 maps repeated chorus words to distinct lexical occurrence identities and source line positions");
 
-    const string sectionedLyrics = "[Verso 1]\r\nSanto, santo!\r\n\r\n[Refrão]\r\nSanto, santo!\r\n\r\n[Refrão]\r\nSanto";
+    const string sectionedLyrics = "[Verso 1]\r
+Santo, santo!\r
+\r
+[Refrão]\r
+Santo, santo!\r
+\r
+[Refrão]\r
+Santo";
     var sectionedPayload = System.Text.Json.JsonSerializer.Serialize(new
     {
         engine = "turbo-lyrics",
@@ -518,7 +529,8 @@ static void TestTurboLyricsAlignmentParser(string root)
     Assert(!rejectedGate.GatePassed && !rejectedGate.CanApply && rejectedGate.NeedsReview,
         "B1 keeps a failed engine quality gate blocked from application");
 
-    var mismatchLyrics = TurboLyricsAlignmentParser.Parse(payload, "Graça e amor\nSanto Santo", audio, 4.0);
+    var mismatchLyrics = TurboLyricsAlignmentParser.Parse(payload, "Graça e amor
+Santo Santo", audio, 4.0);
     Assert(!mismatchLyrics.LexicallyMatched && !mismatchLyrics.CanApply &&
            mismatchLyrics.Issues.Any(issue => issue.Contains("letra", StringComparison.OrdinalIgnoreCase)),
         "B1 blocks lexical mismatch instead of silently shifting words");
@@ -539,7 +551,8 @@ static void TestMVocalToolkitResultParser(string root)
 {
     var audioPath = Path.Combine(root, "mvocal-result-fixture.wav");
     File.WriteAllBytes(audioPath, MakeWav());
-    const string lyrics = "Graça e paz\nSanto, Santo";
+    const string lyrics = "Graça e paz
+Santo, Santo";
     var raw = JsonSerializer.Serialize(new
     {
         status = "done",
@@ -596,7 +609,8 @@ static void TestMVocalToolkitResultParser(string root)
     Assert(!wrongAudio.AudioIdentityMatched && !wrongAudio.CanReview,
         "C1 mVocalToolkit parser blocks results associated with a different audio path");
 
-    var wrongLyrics = MVocalToolkitResultParser.Parse(raw, audioPath, "Graça e luz\nSanto, Santo", 4.0);
+    var wrongLyrics = MVocalToolkitResultParser.Parse(raw, audioPath, "Graça e luz
+Santo, Santo", 4.0);
     Assert(!wrongLyrics.LexicallyMatched && !wrongLyrics.CanReview,
         "C1 mVocalToolkit parser blocks results whose word sequence differs from reference lyrics");
 }
@@ -1376,7 +1390,11 @@ Assert(!pairedMalformedHash.IsComparable &&
     "N3 blocks malformed audio fingerprints");
 
 
-var occurrencesRepeated = LyricOccurrenceIndexer.Index("Santo, santo!\n\nSanto\n\nSanto");
+var occurrencesRepeated = LyricOccurrenceIndexer.Index("Santo, santo!
+
+Santo
+
+Santo");
 Assert(occurrencesRepeated.Count == 4 &&
     occurrencesRepeated.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3, 4 }) &&
     occurrencesRepeated.Select(item => item.WordIndex).SequenceEqual(new[] { 0, 1, 2, 3 }),
@@ -1391,7 +1409,10 @@ Assert(occurrencesAccent.Select(item => item.NormalizedText).Distinct().Count() 
     occurrencesAccent.Select(item => item.Text).SequenceEqual(new[] { "Graça", "graca", "GRAÇA" }),
     "D2-A normalizes PT-BR accents/case for matching while preserving original lyric spelling");
 
-var occurrencePositions = LyricOccurrenceIndexer.Index("Santo, santo!\n\nSanto\nSanto");
+var occurrencePositions = LyricOccurrenceIndexer.Index("Santo, santo!
+
+Santo
+Santo");
 Assert(occurrencePositions.Count == 4 &&
     occurrencePositions.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3, 4 }),
     "D2-B preserves sequential identity for repeated words across stanzas");
@@ -1401,7 +1422,10 @@ Assert(occurrencePositions[0].LineIndex == 0 &&
     occurrencePositions[3].LineIndex == 3 &&
     occurrencePositions[2].StanzaIndex == 1,
     "D2-B records line and stanza positions for repeated refrain occurrences");
-const string repeatedLyricFixture = "Santo, santo!\n\nSanto\nSanto";
+const string repeatedLyricFixture = "Santo, santo!
+
+Santo
+Santo";
 Assert(occurrencePositions.Select(item => item.Text).SequenceEqual(new[] { "Santo", "santo", "Santo", "Santo" }),
     "D2-B preserves the exact original token spelling");
 Assert(occurrencePositions.All(item => item.CharacterLength == item.Text.Length),
@@ -1411,11 +1435,20 @@ Assert(occurrencePositions.All(item => item.CharacterStart >= 0 &&
     repeatedLyricFixture.Substring(item.CharacterStart, item.CharacterLength) == item.Text),
     "D2-B character offsets point to the exact original source spans");
 
-var crlfOccurrences = LyricOccurrenceIndexer.Index("Santo\r\n\r\nSanto");
+var crlfOccurrences = LyricOccurrenceIndexer.Index("Santo\r
+\r
+Santo");
 Assert(crlfOccurrences.Count == 2 && crlfOccurrences[1].LineIndex == 2,
     "D2-B handles CRLF line boundaries without losing occurrence order");
 
-const string sectionedLyrics = "[Verso 1]\r\nSanto, santo!\r\n\r\n[Refrão]\r\nSanto, santo!\r\n\r\n[Refrão]\r\nSanto";
+const string sectionedLyrics = "[Verso 1]\r
+Santo, santo!\r
+\r
+[Refrão]\r
+Santo, santo!\r
+\r
+[Refrão]\r
+Santo";
 var sectionedOccurrences = LyricOccurrenceIndexer.Index(sectionedLyrics);
 Assert(sectionedOccurrences.Count == 5 &&
     sectionedOccurrences.Select(item => item.SectionIndex).SequenceEqual(new[] { 1, 1, 2, 2, 3 }) &&
@@ -2295,7 +2328,8 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
-TestComfyUiOutputManifestParser();\nawait TestAiStudioAttachmentStore(root);
+TestComfyUiOutputManifestParser();
+await TestAiStudioAttachmentStore(root);
 TestInterruptedRuntimePromotionRecovery(root);
 TestAuthorizedSingingCorpusManifest(root);
 TestSignedAlignmentEngineTrustProvider(root);
@@ -2504,7 +2538,8 @@ static void TestAutonomousAlignmentEvidenceContracts()
     const string modelHash = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
     const string calibration = "ptbr-singing-cal-v1";
     var now = DateTimeOffset.UtcNow;
-    var lyrics = "Graça que me alcançou\nCristo me salvou";
+    var lyrics = "Graça que me alcançou
+Cristo me salvou";
     var words = new List<WordCue>
     {
         new() { StartSeconds = 0.2, EndSeconds = 0.8, Text = "Graça", Confidence = 1 },
