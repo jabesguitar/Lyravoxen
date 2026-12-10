@@ -6633,3 +6633,14 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Run #3516 foi cancelado por substituição da vaga pendente do concurrency group quando o commit seguinte foi enviado. O run ativo #3515 não foi cancelado. Depois de #3517, ajustar o workflow para preservar execuções futuras sem enfraquecer os testes.
 - Contagem consolidada: 18 lotes principais; 3 concluídos (04.3, FIO-0, FIO-1), 2 em andamento (FIO-2, FIO-3), 13 na fila; 15 ainda não concluídos. FIO-2 parcial (Chat, falta Pesquisa/multimodal); FIO-3 aguarda CI final e ComfyUI real.
 - Próximo: fechar #3517, corrigir logs se houver falha, ajustar concorrência e avançar lotes maiores de FIO-2/FIO-4 e 04.4–04.6. Preservar Principal, Equipe, player, projeção, sync manual/fallback, main e Android.
+
+
+## 10/12/2026 — CI #3517 integral aprovado
+
+- CI #3517 / run 48614878437, commit de código af6d2089eec5518659d180697bd63b6929f9f459: **SUCCESS** em cloud-worker-tests e Windows build. Testes offline Windows, compilação/publicação, timeline, empacotamento e verificação dos três artefatos Principal concluídos.
+- Testes novos de FIO-3 aprovados: recuperação do histórico ComfyUI, requisição /view com parâmetros escapados, importação dos bytes no store comum, SHA-256, ID inválido sem HTTP, 404 sem artefato inventado, erro HTTP 500 propagado, bloqueio de redirect externo e rejeição de subfolder path traversal.
+- Três artefatos publicados no run #3517: Lyravoxen-Principal-Windows-x64, Lyravoxen-Principal-Windows-x64-portable e Lyravoxen-Principal-Installer-Windows-x64.
+- FIO-3 permanece em andamento até smoke test contra ComfyUI real ativo; os testes HTTP automatizados não substituem o serviço real. FIO-2 permanece em andamento: Chat textual implementado, falta integração Pesquisa e motores apropriados para multimídia.
+- Contagem principal: 18 lotes; 3 concluídos (04.3, FIO-0, FIO-1), 2 em andamento (FIO-2, FIO-3), 13 na fila; 15 não concluídos.
+- Run #3516 foi cancelado porque outro push substituiu a única vaga pendente do grupo de concorrência. O CI #3517 mais recente validou o conteúdo consolidado. Para evitar recorrência, próximos lotes de código devem ser consolidados e enviados em um commit por ciclo; aguardar o run iniciar/terminar antes de outro push, sem retirar testes.
+- Próxima execução: avançar FIO-2/FIO-4 em lote maior e, em paralelo quando compatível, 04.4–04.6. Não declarar sincronismo acústico real sem gravações autorizadas, âncoras extraídas de áudio real e validação física.
