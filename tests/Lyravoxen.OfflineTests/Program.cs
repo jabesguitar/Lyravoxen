@@ -760,6 +760,10 @@ static void TestMVocalToolkitAlignmentEngineAdapterContract()
     Assert(adapter.Capability == capability && adapter.CodeSha256 == new string('a', 64) &&
            adapter.ModelSha256 == new string('b', 64),
         "14B adapter accepts complete identity and SHA-256 attestations");
+    Assert(MVocalToolkitAlignmentEngineAdapter.IsReportedModelMatch("pt-model", capability) &&
+           !MVocalToolkitAlignmentEngineAdapter.IsReportedModelMatch("different-model", capability) &&
+           !MVocalToolkitAlignmentEngineAdapter.IsReportedModelMatch("n/d", capability),
+        "14B adapter rejects missing or mismatched model identity returned by the runtime");
     var rejected = false;
     try { _ = new MVocalToolkitAlignmentEngineAdapter(new MVocalToolkitClient(), capability, "invalid", new string('b', 64)); }
     catch (ArgumentException) { rejected = true; }

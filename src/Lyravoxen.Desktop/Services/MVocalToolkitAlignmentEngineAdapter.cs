@@ -81,6 +81,9 @@ public sealed class MVocalToolkitAlignmentEngineAdapter : IAutonomousAlignmentEn
 
             var preview = MVocalToolkitResultParser.Parse(job.RawJson, request.AudioPath,
                 request.LyricsText, request.AudioDurationSeconds);
+            var reportedModelMatches = IsReportedModelMatch(preview.Model, Capability);
+            if (!reportedModelMatches)
+                throw new InvalidDataException("mVocalToolkit returned a model identity different from the trusted capability.");
             var metrics = new List<AlignmentCandidateMetric>();
             AddMetric(metrics, AlignmentEvidenceDimension.Lexical,
                 preview.LexicallyMatched ? 1d : 0d, "exact_sequence_match");
@@ -116,13 +119,19 @@ public sealed class MVocalToolkitAlignmentEngineAdapter : IAutonomousAlignmentEn
                     ? null
                     : "review_gate_blocked:" + string.Join(",", preview.Issues.Take(8)));
         }
-        catch (OperationCanceledException)
+        catch
         {
+            // A polling/network/parser failure must not leave a remote alignment job running.
             try { await _client.CancelJobAsync(job.Id, CancellationToken.None).ConfigureAwait(false); }
-            catch (Exception ex) when (ex is InvalidOperationException or System.Net.Http.HttpRequestException or TaskCanceledException) { }
+            catch (Exception ex) when (ex is InvalidOperationException or System.Net.Http.HttpRequestException or TaskCanceledException or IOException) { }
             throw;
         }
     }
+
+    internal static bool IsReportedModelMatch(string? reportedModel, AlignmentEngineCapability capability) =>
+        !string.IsNullOrWhiteSpace(reportedModel) &&
+        !string.Equals(reportedModel, "n/d", StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(reportedModel, capability.ModelId, StringComparison.Ordinal);
 
     private static bool IsTerminal(string? status) =>
         IsSuccessful(status) || string.Equals(status, "failed", StringComparison.OrdinalIgnoreCase) ||
