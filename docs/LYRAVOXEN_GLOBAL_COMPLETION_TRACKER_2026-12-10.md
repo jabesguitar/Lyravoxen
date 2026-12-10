@@ -18,10 +18,10 @@ Para eliminar duplicação entre documentos antigos, esta é a contagem operacio
 | Frente | Lotes principais | Concluídos | Em andamento / CI pendente | Na fila |
 |---|---:|---:|---:|---:|
 | Sincronismo e aceite musical | 10 | 1 | 0 | 9 |
-| Arquivos universais da Aba IA (FIO-0 a FIO-7) | 8 | 1 | 2 | 5 |
-| **Total consolidado** | **18** | **2** | **2** | **14** |
+| Arquivos universais da Aba IA (FIO-0 a FIO-7) | 8 | 1 | 3 | 4 |
+| **Total consolidado** | **18** | **2** | **3** | **13** |
 
-**Como contar:** sincronismo = 04.3, 04.4, 04.5, 04.6 e 14A, 14B, 14C, 14D, 14E, 14F. Arquivos = FIO-0 até FIO-7. FIO-0 é inventário concluído; 04.3 foi implementado e teve CI #3488 SUCCESS. FIO-1 e FIO-3 têm implementação enviada, mas ainda não validadas; por isso contam como em andamento, não como concluídas. O total de 16 lotes restantes inclui 2 em andamento e 14 ainda na fila.
+**Como contar:** sincronismo = 04.3, 04.4, 04.5, 04.6 e 14A, 14B, 14C, 14D, 14E, 14F. Arquivos = FIO-0 até FIO-7. FIO-0 é inventário concluído; 04.3 foi implementado e teve CI #3488 SUCCESS. FIO-1 e FIO-3 têm implementação enviada, mas ainda não validadas; por isso contam como em andamento, não como concluídas. O total de 16 lotes restantes inclui 3 em andamento e 13 ainda na fila.
   
 **Não somar novamente** N7/N8/N9/N10/N11, S/M/C/P/V e U/L/J: esses roteiros mais antigos contêm sublotes, dependências e itens sobrepostos às 18 entregas consolidadas. Seus requisitos continuam válidos como critérios técnicos; não são lotes extras na contagem geral.
 
@@ -42,7 +42,7 @@ Para eliminar duplicação entre documentos antigos, esta é a contagem operacio
 ### B. Arquivos universais da Aba IA — 8 lotes
 - [x] **FIO-0** Inventário inicial de Chat, Pesquisa, Imagens, Vídeos, IA Musical, Projetos e ComfyUI.
 - [ ] **FIO-1** Store comum de anexos/artefatos, hash, assinatura inicial, metadados e limites — código enviado; aguardando correção de CI.
-- [ ] **FIO-2** Anexar múltiplos arquivos ao Chat/Pesquisa, prévia e extração textual segura.
+- [ ] **FIO-2** Anexar múltiplos arquivos ao Chat/Pesquisa, prévia e extração textual segura — primeira etapa do Chat implementada; CI pendente.
 - [ ] **FIO-3** Recuperar e baixar outputs reais de ComfyUI Imagens/Vídeos — código e UI enviados; aguardando correção de CI e smoke test com ComfyUI ativo.
 - [ ] **FIO-4** Entrada multimídia da IA Musical: áudio/vídeo/letras/legendas/MIDI e derivados.
 - [ ] **FIO-5** Capacidades e entrada/saída nos demais agentes, Projetos, histórico persistente e exportação.
@@ -51,8 +51,10 @@ Para eliminar duplicação entre documentos antigos, esta é a contagem operacio
 
 ## 4. Falhas de CI em correção
 - Run #3507 / 48609777032: cloud tests SUCCESS; build Windows FAILED por falta de `using System.IO;` em `AiStudioAttachmentStore.cs`. Correção enviada no commit `9d7943a4dd539077b72b77c9bd96cdbc082e7a8f`.
-- Run #3511 / 48610588839: cloud tests FAILED porque `tests/help_coverage.py` exigiu documentação dos botões “Recuperar arquivo gerado” e “Baixar / salvar arquivo”. Ambos foram adicionados a `MainWindow.Help.cs` no mesmo commit corretivo `9d7943a4dd539077b72b77c9bd96cdbc082e7a8f`.
-- A validação do SHA corretivo ainda precisa ser localizada/confirmada. Não declarar FIO-1/FIO-3 verdes até o novo run terminal passar nos jobs relevantes.
+- Run #3511 / 48610588839: cloud tests FAILED porque `tests/help_coverage.py` exigiu documentação dos botões “Recuperar arquivo gerado” e “Baixar / salvar arquivo”. Ambos foram adicionados a `MainWindow.Help.cs` no commit corretivo `9d7943a4dd539077b72b77c9bd96cdbc082e7a8f`.
+- Run #3512 / 48611594937 no SHA corretivo falhou ao instalar dependências de Chromium via `--with-deps`: imagem Ubuntu não disponibilizou pacotes de fontes. A correção removeu apenas a instalação de pacotes do sistema (`playwright install chromium`), mantendo os testes Playwright ativos.
+- FIO-2 iniciado: `AiStudioTextAttachmentReader` lê TXT/MD/CSV/JSON/XML/YAML/LOG/legendas/código UTF-8 com limites de bytes/caracteres; Chat ganhou seleção múltipla até 8 arquivos, remoção, armazenamento e inclusão de texto/código no contexto local. Arquivos binários ficam anexados e identificados, mas o Qwen3 textual informa que não os interpreta; motores visuais/áudio serão conectados em lotes posteriores. Testes offline cobrem leitura, truncamento, limite e rejeição de imagem como texto.
+- Commits FIO-2: `239d62d67737a7355c0c9ecbaecef56ef23d1803` e hardening de erro de leitura `0637a821a76b9e7dbab561ebea996a727fc3d6e1`. Run #3513 / 48612318776 para o primeiro commit está IN_PROGRESS em C# static checks; o commit seguinte deve ter run pendente ou aguardando criação. Não declarar FIO-1/FIO-2/FIO-3 verdes até CI terminal no SHA final.
 
 ## 5. Dependências externas — avançar software sem fingir aceite
 - Corpus: usuário precisa fornecer/autorizar gravações PT-BR gospel, vocal + instrumental e letra exata; duas anotações independentes e adjudicação. Áudio privado não vai para GitHub/CI.
