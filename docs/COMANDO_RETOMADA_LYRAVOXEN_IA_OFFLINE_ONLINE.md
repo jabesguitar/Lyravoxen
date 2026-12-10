@@ -1,3 +1,13 @@
+## 10/12/2026 — correção Vagalume e próxima fila 14K
+
+- Diagnóstico confirmado: #3472 falhou somente em `Test cue timeline`, assertion de versão Ao Vivo; `cloud-worker-tests` SUCCESS e Build/asset validation passaram. Artefatos finais não foram publicados porque os passos seguintes foram skipped.
+- Commit `a4b85958ea36c483b96050f0ea6fbda7c3f81a38`: Vagalume reutiliza `LyricsPreviewService.NameMatch` para reconhecer sufixos de edição sem duplicar normalização.
+- Commit `d631ea0904f9d951e88b083edc4c648f2e0fdd03`: testes adicionais para Acústico e rejeição de texto extra; casos anteriores de Ao Vivo e nome não relacionado foram mantidos.
+- Documentação de continuidade atualizada em commits `dd6b9810c1161d43de6b953a056d1f3e2bb63fdc` (retomada) e `942d041b894fece3ce91edb7335e39ce6c5639cb` (memória).
+- Sequência solicitada: completar 14K.3A-3q; depois 3r (gates de mapeamento/evidência); 3s (identidade/metadados Próxima Música); 3t (inventário WhisperX); 14K.4 (gravações autorizadas e anotação humana independente). Respeitar CI terminal e dependências; não afirmar execução em cadeia após o fim da sessão.
+- Decisão do usuário: IA geral somente online; motor de sincronismo preserva online/local/offline; nenhuma remoção de componentes compartilhados sem auditoria. Botão de atualização tecnológica online segue pendente.
+- Score 92/100 inalterado; sincronismo acústico real NÃO MEDIDO; 14K.4 bloqueado até corpus autorizado e ground truth humano.
+
 ## 10/12/2026 — retomada 14K.3A-3q, falha #3472 e decisão IA geral online
 
 - Entrada fornecida pelo usuário: Windows build #3472 / run 48471806422 / commit 8b9d70365d197576346c2efd08521ded34f08461, branch `feature/ai-sync-batch-13c-current-session-guard`.
