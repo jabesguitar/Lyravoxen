@@ -254,6 +254,27 @@ Check(VocalToInstrumentalOccurrenceAssociator.Associate(
       == "frame_recording_identity_mismatch",
     "14B.3 rejeita frames cuja identidade/hash não corresponde à gravação vocal do mapa");
 
+var wrongPlaybackSequence = playbackOccurrenceSequence with { AudioSha256 = new string('d', 64) };
+Check(VocalToInstrumentalOccurrenceAssociator.Associate(
+        occurrenceMatch, repeatedChorusMap, vocalOccurrenceSequence, wrongPlaybackSequence).ReasonCode
+      == "frame_recording_identity_mismatch",
+    "14K.3A-3q rejeita hash divergente também no playback instrumental");
+
+var outOfBoundsVocalFrames = vocalOccurrenceFrames
+    .Select((frame, index) => index == 3 ? frame with { TimeSeconds = 181 } : frame)
+    .ToArray();
+var outOfBoundsVocalSequence = vocalOccurrenceSequence with { Frames = outOfBoundsVocalFrames };
+Check(VocalToInstrumentalOccurrenceAssociator.Associate(
+        occurrenceMatch, repeatedChorusMap, outOfBoundsVocalSequence, playbackOccurrenceSequence).ReasonCode
+      == "path_timestamps_invalid_or_out_of_bounds",
+    "14K.3A-3q abstém quando timestamp do frame vocal ultrapassa a duração da gravação");
+
+var invalidConfidenceMatch = occurrenceMatch with { Score = 1.01 };
+Check(VocalToInstrumentalOccurrenceAssociator.Associate(
+        invalidConfidenceMatch, repeatedChorusMap, vocalOccurrenceSequence, playbackOccurrenceSequence).ReasonCode
+      == "match_confidence_invalid",
+    "14K.3A-3q rejeita score fora do intervalo mesmo com path estruturalmente válido");
+
 var wrongOccurrenceEvidenceMap = repeatedChorusMap with
 {
     Segments = new[]
