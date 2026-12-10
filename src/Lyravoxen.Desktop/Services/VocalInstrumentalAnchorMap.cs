@@ -83,6 +83,10 @@ public static class VocalInstrumentalAnchorMap
             return Empty(AnchorMapStatus.InvalidAnchors, "acoustic_evidence_trust_provider_failed");
         }
 
+        var sessionEvidence = anchors[0].Evidence!;
+        if (anchors.Skip(1).Any(a => !SameEvidenceSession(sessionEvidence, a.Evidence!)))
+            return Empty(AnchorMapStatus.InvalidAnchors, "acoustic_evidence_session_mismatch");
+
         for (var i = 1; i < anchors.Count; i++)
             if (anchors[i].VocalSeconds <= anchors[i - 1].VocalSeconds ||
                 anchors[i].InstrumentalSeconds <= anchors[i - 1].InstrumentalSeconds)
@@ -139,6 +143,13 @@ public static class VocalInstrumentalAnchorMap
 
     private static bool IsSha256(string? value) =>
         value is { Length: 64 } && value.All(Uri.IsHexDigit);
+
+    private static bool SameEvidenceSession(AcousticAnchorEvidence expected, AcousticAnchorEvidence actual) =>
+        string.Equals(expected.ProducerId, actual.ProducerId, StringComparison.Ordinal) &&
+        string.Equals(expected.ProducerVersion, actual.ProducerVersion, StringComparison.Ordinal) &&
+        string.Equals(expected.MethodId, actual.MethodId, StringComparison.Ordinal) &&
+        string.Equals(expected.VocalAudioSha256, actual.VocalAudioSha256, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(expected.InstrumentalAudioSha256, actual.InstrumentalAudioSha256, StringComparison.OrdinalIgnoreCase);
 
     private static VocalInstrumentalAnchorMapReport Empty(AnchorMapStatus status, string reason) =>
         new(status, 0, 0, 0, 0, 0, Array.Empty<AcousticAlignmentAnchor>(), reason);

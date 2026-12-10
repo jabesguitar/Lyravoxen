@@ -51,6 +51,14 @@ internal static class SyncBatch044To046Tests
             AnchorMapStatus.InvalidAnchors,
             "04.5 rejeita evidência com digest malformado antes de mapear timestamps");
 
+        var mixedAudioEvidence = anchors.Select((a, index) => index == 1
+            ? a with { Evidence = a.Evidence! with { VocalAudioSha256 = new string('d', 64) } }
+            : a).ToArray();
+        var mixedAudioReport = VocalInstrumentalAnchorMap.Build(mixedAudioEvidence, 32, 32, anchorTrust);
+        Check(mixedAudioReport.Status == AnchorMapStatus.InvalidAnchors &&
+            mixedAudioReport.ReasonCode == "acoustic_evidence_session_mismatch",
+            "04.5 rejeita âncoras provenientes de hashes de áudio diferentes");
+
         var crossed = new[] { Anchor("a", 1, 1), Anchor("b", 10, 22), Anchor("c", 20, 21) };
         Check(VocalInstrumentalAnchorMap.Build(crossed, 30, 30, anchorTrust).Status == AnchorMapStatus.InvalidAnchors,
             "04.5 rejeita mapa temporal não monotônico");

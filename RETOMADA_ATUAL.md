@@ -3857,3 +3857,11 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - CI #3570 / run 48653782019 / commit `50137ec1a92b8c06b9dd35eb9497d3d3e835b530`: build Windows e etapas anteriores passaram; `Test cue timeline` falhou ao compilar porque o novo serviço/teste referenciou `AlignmentEvidenceValidator`, classe não incluída no projeto `Lyravoxen.TimelineTests`.
 - Causa é dependência de teste/projeto, não falha de regra de sincronismo nem relaxamento de confiança. Correção: validar formato SHA-256 localmente no serviço isolado e no fixture provider (64 caracteres hexadecimais), remover a dependência cruzada e manter os testes de provider ausente/evidência ausente/digest inválido.
 - Nova CI necessária para validar o serviço e a suíte completa. Manter provider real ausente como BLOCKED; fixture fake não é prova acústica.
+
+## 10/12/2026 — CI #3571 aprovada; novo gate de consistência de sessão acústica
+
+- CI #3571 / run 48654873235 / SHA `b237716ebd57f819138f8e344023717817b07d64`: **COMPLETED / SUCCESS** em todos os seis jobs, incluindo Test cue timeline e FlaUI.
+- Artefatos Principal verificados: Windows x64 ID `16458649928` (88,267,719 bytes); portable ID `16459334726` (88,265,164 bytes); installer ID `16460396570` (62,728,567 bytes).
+- O contrato 04.5 fail-closed compila e passa os testes sem depender de AlignmentEvidenceValidator no projeto TimelineTests. O formato SHA-256 é validado localmente; ausência de trust provider ou evidência incompleta continua bloqueando o mapa.
+- Novo hardening: todas as âncoras de um mesmo mapa devem compartilhar ProducerId, ProducerVersion, MethodId, VocalAudioSha256 e InstrumentalAudioSha256. Evidências de arquivos/execuções diferentes não podem ser misturadas; novo teste exige abstenção quando um hash de áudio diverge.
+- O trust provider de produção e as gravações autorizadas continuam pendentes. Fixture provider apenas valida o contrato; não atesta precisão acústica nem origem de fornecedor.
