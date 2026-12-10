@@ -61,6 +61,32 @@ internal static class SyncBatch044To046Tests
         Check(AlignmentEngineConsensusService.Compare(new[] { e1, tokenConflict }, 3).Status ==
             AlignmentConsensusStatus.Divergent,
             "04.6 sinaliza conflito lexical entre motores sem média cega");
+
+        var omittedFirst = new AlignmentEngineTimeline("engine-omission", "1.0",
+            new[] { "e", "paz" }.Select((word, index) => new WordCue
+            {
+                Text = word, StartSeconds = index + .025, EndSeconds = index + .225
+            }).ToArray());
+        var omissionAware = AlignmentEngineConsensusService.Compare(new[] { e1, omittedFirst }, 3);
+        Check(omissionAware.Status == AlignmentConsensusStatus.Divergent &&
+            omissionAware.ComparedWordCount == 2 && omissionAware.TokenConflictCount == 1 &&
+            omissionAware.Coverage < .8 &&
+            omissionAware.P95BoundaryDisagreementMilliseconds < 30,
+            "04.6 alinha por sequência e não compara por índice após omissão inicial");
+
+        var repeatedIdentityA = new AlignmentEngineTimeline("engine-repeat-a", "1.0", new[]
+        {
+            Cue("santo", 1, "chorus", "chorus-1"), Cue("santo", 2, "chorus", "chorus-1"),
+            Cue("santo", 10, "chorus", "chorus-2")
+        });
+        var repeatedIdentityB = new AlignmentEngineTimeline("engine-repeat-b", "1.0", new[]
+        {
+            Cue("santo", 1.02, "chorus", "chorus-1"), Cue("santo", 10.02, "chorus", "chorus-2")
+        });
+        var repeatedIdentity = AlignmentEngineConsensusService.Compare(
+            new[] { repeatedIdentityA, repeatedIdentityB }, 3);
+        Check(repeatedIdentity.ComparedWordCount == 2 && repeatedIdentity.TokenConflictCount == 1,
+            "04.6 preserva identidade das ocorrências ao comparar palavras repetidas");
     }
 
     private static WordCue Cue(string text, double start, string section, string occurrence) => new()
