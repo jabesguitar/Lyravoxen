@@ -1,3 +1,14 @@
+## 10/12/2026 — 14K.3A-3q parcial enviado (guards de associação)
+
+- Commit de testes: 8b9d70365d197576346c2efd08521ded34f08461 em tests/Lyravoxen.TimelineTests/Program.cs.
+- Escopo: somente testes candidate/shadow do VocalToInstrumentalOccurrenceAssociator; sem alteração de produção, player, scheduler, cues, timeline, Ao Vivo, UI ou projeção.
+- Cobertura adicionada: hash divergente da gravação instrumental; timestamp vocal fora da duração declarada; score de confiança fora de [0,1]. As três verificações exigem abstenção com reason code específico.
+- Testes são validação de contrato/estrutura com fixtures sintéticas; não são prova de alinhamento acústico real nem de transferência temporal funcional.
+- CI #3471 / run 48471561838 / SHA 5cc9447b718658ce6ec410bedaa4c96683075472 ainda IN_PROGRESS no último polling, no step Test mobile remote page. O commit 8b9d703... foi enviado enquanto #3471 estava ativa; verificar se a política de concorrência enfileirou a nova execução. Não assumir #3472 até localizar run real na API.
+- Próximo: confirmar a execução para 8b9d703...; se houver run, ler todos os jobs/logs e corrigir apenas falha comprovada. Em seguida, ampliar 14K.3A-3q com casos adicionais somente se não duplicarem as assertions existentes. Depois 3r (gates de mapeamento/abstenção) e 3s (regressões de identidade/metadados Próxima Música), mantendo o motor de sync separado da IA geral.
+- Decisão IA geral somente online está registrada no comando, AGENTS, retomada e memória. Sync continua com opções online/local/offline; não remover dependências compartilhadas.
+- Score oficial 92/100 inalterado; métricas acústicas reais NÃO MEDIDAS; corpus autorizado 14K.4 pendente.
+
 ## 10/12/2026 — diagnóstico CI #3469/#3470, correção Vagalume e retomada de lotes
 
 - Branch confirmada: feature/ai-sync-batch-13c-current-session-guard. HEAD funcional consultado: 5cc9447b718658ce6ec410bedaa4c96683075472. Não alterar main, não fazer merge e não tocar em Android/APK/DeX, layouts Principal/Equipe, IA geral fora do escopo aprovado, player, Ao Vivo, Próxima Música, Pedidos, biblioteca, sync manual/fallback, scheduler, cues ou Holyrics.
