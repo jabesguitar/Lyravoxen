@@ -16,7 +16,8 @@ VocalInstrumentalCandidateMappingPipelineTests.Run(); // 14H.3 session-bound voc
 WordCueDraftCandidateAdapterTests.Run(); // 14H.4 review-only WordCue draft adapter.
 AuthorizedCorpusManifestTests.Run(); // 14I.1 rights, consent and integrity gates.
 EvaluationHoldoutPlannerTests.Run(); // 14I.2 deterministic leakage-resistant partitions
-WhisperXRuntimeAttestationValidatorTests.Run(); // 14J.5/14J.6 offline attestation integrity and fail-closed path checks.\nWhisperXRuntimeIdentityCandidateTests.Run(); // 14K.3A-3o.4a deterministic, fail-closed runtime identity.
+WhisperXRuntimeAttestationValidatorTests.Run(); // 14J.5/14J.6 offline attestation integrity and fail-closed path checks.
+WhisperXRuntimeIdentityCandidateTests.Run(); // 14K.3A-3o.4a deterministic, fail-closed runtime identity.
 SingingAlignmentExecutionReceiptTests.Run(); // 14K.3A-1 immutable metadata receipt validation.
 SingingAlignmentEvaluationOrchestratorTests.Run(); // 14K.3A-3 deterministic fail-closed orchestration.
 
@@ -498,7 +499,8 @@ Check(CueTimeline.BuildProjectionBlock(tenLines, 0, 20) == string.Join(Environme
 Check(CueTimeline.BuildProjectionBlock(tenLines, -1, 4) == string.Empty, "sem frase ativa mantém projeção vazia");
 var multiLine = new[]
 {
-    new LyricCue { Seconds = 1, Text = "primeira\nsegunda" },
+    new LyricCue { Seconds = 1, Text = "primeira
+segunda" },
     new LyricCue { Seconds = 2, Text = "terceira" },
     new LyricCue { Seconds = 3, Text = "quarta" },
     new LyricCue { Seconds = 4, Text = "quinta" }
@@ -638,7 +640,8 @@ var savedEquivalent = new LibraryVideo
     VideoId = "saved-video-001",
     TrackName = "Estamos de Pé",
     Artist = "Marcus Sales, Bruna Karla",
-    FullLyrics = "Estamos de pé\\nFirmes no Senhor",
+    FullLyrics = "Estamos de pé\
+Firmes no Senhor",
     Cues = new List<LyricCue> { new() { Seconds = 12.0, Text = "Estamos de pé" } }
 };
 var uniqueSavedMatch = LyricsPreviewService.FindEquivalentSavedVideo(
@@ -783,11 +786,21 @@ Check(VoiceBibleReferenceParser.TryParse("   ") is null, "voz: silêncio é recu
 Check(VoiceBibleReferenceParser.ConvertNumberWords("vinte e um") == "21", "números por extenso: vinte e um");
 
 // Marcação manual por toque (uma marca por estrofe).
-var stanzas = TapSyncPlanner.SplitStanzas("a1\na2\n\nb1\nb2\nb3\n\n\nc1");
+var stanzas = TapSyncPlanner.SplitStanzas("a1
+a2
+
+b1
+b2
+b3
+
+
+c1");
 Check(stanzas.Count == 3 && stanzas[0].Count == 2 && stanzas[1].Count == 3 && stanzas[2].Count == 1, "estrofes separadas por linha em branco");
-var noBlank = TapSyncPlanner.SplitStanzas(string.Join("\n", Enumerable.Range(1, 9).Select(i => "linha " + i)));
+var noBlank = TapSyncPlanner.SplitStanzas(string.Join("
+", Enumerable.Range(1, 9).Select(i => "linha " + i)));
 Check(noBlank.Count == 3 && noBlank[0].Count == 4 && noBlank[2].Count == 1, "sem linha em branco: grupos de 4 linhas");
-Check(TapSyncPlanner.SplitStanzas("  \n ").Count == 0, "letra vazia não gera estrofes");
+Check(TapSyncPlanner.SplitStanzas("  
+ ").Count == 0, "letra vazia não gera estrofes");
 
 var tapCues = TapSyncPlanner.BuildCues(stanzas, new[] { 10d, 20d, 40d });
 Check(tapCues.Count == 6, "uma frase por linha da letra");
@@ -800,7 +813,10 @@ Check(TapSyncPlanner.LinesBefore(stanzas, 2) == 5, "linhas antes da estrofe 3");
 Check(CueTimeline.BuildProjectionBlock(tapCues, TapSyncPlanner.LinesBefore(stanzas, 1), 4) == string.Join(Environment.NewLine, new[] { "a1", "a2", "b1", "b2" }), "projeção da estrofe usa o bloco rolante já existente");
 
 // Pedidos por WhatsApp (pessoa, grupo, exportação e cópia do WhatsApp Web).
-var android = "19/11/2026 20:15 - Maria: Conjunto: Jovens\n1. Santo - https://youtu.be/abcdefghijk\n19/11/2026 20:16 - Joao: Grande é o Senhor https://www.youtube.com/watch?v=12345678901\n19/11/2026 20:17 - Ana: oi pessoal";
+var android = "19/11/2026 20:15 - Maria: Conjunto: Jovens
+1. Santo - https://youtu.be/abcdefghijk
+19/11/2026 20:16 - Joao: Grande é o Senhor https://www.youtube.com/watch?v=12345678901
+19/11/2026 20:17 - Ana: oi pessoal";
 var chat = SongRequestStore.MessagesToJson(android);
 Check(chat.Count == 2, "grupo: só mensagens com link viram pedido");
 Check(chat[0].Contains("Jovens") && chat[1].Contains("Joao"), "grupo: 'Conjunto:' vale; sem ele o remetente vira o grupo");
@@ -808,37 +824,56 @@ var ios = "[19/11/2026 20:15:10] Pedro: 1. Aleluia - https://youtu.be/abcdefghij
 Check(SongRequestStore.MessagesToJson(ios).Count == 1, "grupo: formato do iPhone");
 var web = "[20:15, 19/11/2026] Lia: Hosana https://youtu.be/abcdefghijk";
 Check(SongRequestStore.MessagesToJson(web).Count == 1, "grupo: formato do WhatsApp Web");
-Check(SongRequestStore.LooksLikeRequest(web) && SongRequestStore.LooksLikeRequest("Conjunto: X\nhttps://youtu.be/abcdefghijk"), "área de transferência: reconhece pedido");
+Check(SongRequestStore.LooksLikeRequest(web) && SongRequestStore.LooksLikeRequest("Conjunto: X
+https://youtu.be/abcdefghijk"), "área de transferência: reconhece pedido");
 Check(!SongRequestStore.LooksLikeRequest("https://youtu.be/abcdefghijk") && !SongRequestStore.LooksLikeRequest("bom dia"), "área de transferência: link solto é ignorado");
 var token = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("{\"grupo\":\"\",\"itens\":[{\"nome\":\"A\",\"link\":\"https://youtu.be/abcdefghijk\"}]}"));
-Check(SongRequestStore.MessagesToJson("[19/11/2026 20:15:10] Rui: 🎵 Pedido\n#LYRA:" + token)[0].Contains("Rui"), "formulário: remetente preenche o grupo vazio");
+Check(SongRequestStore.MessagesToJson("[19/11/2026 20:15:10] Rui: 🎵 Pedido
+#LYRA:" + token)[0].Contains("Rui"), "formulário: remetente preenche o grupo vazio");
 Check(WhatsAppSettings.NormalizeGroupLink("veja https://chat.whatsapp.com/AbCdEfGhIjKlMn?x=1") == "https://chat.whatsapp.com/AbCdEfGhIjKlMn" && WhatsAppSettings.NormalizeGroupLink("https://exemplo.com/x") == "", "link de convite do grupo");
 
 // Prévia de letra da próxima música.
 Check(LyricsPreviewService.CleanTitle("Eliã Oliveira - Reconstrução (Clipe Oficial) [HD]") == "Eliã Oliveira - Reconstrução", "prévia: título limpo");
 Check(LyricsPreviewService.BuildQueries("Reconstrução - Eliã Oliveira (Ao Vivo)").SequenceEqual(new[] { "Reconstrução - Eliã Oliveira", "Reconstrução", "Eliã Oliveira" }), "prévia: consultas com cada parte do título");
 Check(LyricsPreviewService.Normalize("Reconstrução!") == "reconstrucao", "prévia: normalização sem acentos");
-Check(LyricsPreviewService.LrcTextLines("[00:12.30] Primeira linha\n[00:20.00][00:40.00]Refrão\n[00:50.00]").SequenceEqual(new[] { "Primeira linha", "Refrão" }), "prévia: tira tempos do .lrc");
+Check(LyricsPreviewService.LrcTextLines("[00:12.30] Primeira linha
+[00:20.00][00:40.00]Refrão
+[00:50.00]").SequenceEqual(new[] { "Primeira linha", "Refrão" }), "prévia: tira tempos do .lrc");
 var catalog = System.Text.Json.JsonDocument.Parse("""
-[{"trackName":"Deus","artistName":"Outro","plainLyrics":"x\ny\nz\nw"},
- {"trackName":"Reconstrução","artistName":"Eliã Oliveira","plainLyrics":"texto\nsem tempos\na\nb"},
- {"trackName":"Reconstrução","artistName":"Eliã Oliveira","syncedLyrics":"[00:10.00] Nada mais\n[00:15.00] Resta"}]
+[{"trackName":"Deus","artistName":"Outro","plainLyrics":"x
+y
+z
+w"},
+ {"trackName":"Reconstrução","artistName":"Eliã Oliveira","plainLyrics":"texto
+sem tempos
+a
+b"},
+ {"trackName":"Reconstrução","artistName":"Eliã Oliveira","syncedLyrics":"[00:10.00] Nada mais
+[00:15.00] Resta"}]
 """).RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
 var picked = LyricsPreviewService.Pick(catalog, "Reconstrução - Eliã Oliveira (Clipe Oficial)", "Eliã Oliveira");
 Check(picked.Availability == LyricsAvailability.Synced && picked.ArtistMatches && picked.Preview.StartsWith("Nada mais"), "prévia: prefere letra sincronizada e mostra as primeiras linhas");
 Check(LyricsPreviewService.Pick(catalog, "Deus é fiel - Banda", "Canal").Availability == LyricsAvailability.NotFound, "prévia: nome curto dentro de outro título não conta");
 Check(LyricsPreviewService.Pick(new System.Text.Json.JsonElement[0], "Qualquer", "x").Availability == LyricsAvailability.NotFound, "prévia: sem resultados = não encontrada");
 
-var lrcCues = LyricsPreviewService.ParseLrc("[ti:x]\n[00:12.30] A\n[01:05.5][02:00.0] B\n[03:00.00]");
+var lrcCues = LyricsPreviewService.ParseLrc("[ti:x]
+[00:12.30] A
+[01:05.5][02:00.0] B
+[03:00.00]");
 Check(lrcCues.Count == 3 && lrcCues[0].Text == "A" && Math.Abs(lrcCues[1].Seconds - 65.5) < 0.001 && lrcCues[2].Seconds == 120, "prévia: .lrc vira frases com tempo (várias marcas por linha)");
-Check(picked.Cues.Count == 2 && picked.PlainText == "Nada mais\nResta", "prévia: escolha guarda frases e texto completo para confirmar");
+Check(picked.Cues.Count == 2 && picked.PlainText == "Nada mais
+Resta", "prévia: escolha guarda frases e texto completo para confirmar");
 var byNames = LyricsPreviewService.Pick(catalog, "Reconstrução - Eliã Oliveira", "Eliã Oliveira");
 Check(byNames.Availability == LyricsAvailability.Synced && byNames.ArtistMatches, "prévia: busca por música e autor digitados");
 
 var requestCandidateCatalog = System.Text.Json.JsonDocument.Parse("""
 [
- {"trackName":"Reconstrução","artistName":"Eliã Oliveira","plainLyrics":"Texto sem tempos\nLinha dois\nLinha três\nLinha quatro"},
- {"trackName":"Reconstrução","artistName":"Eliã Oliveira","syncedLyrics":"[00:10.00] Nada mais\n[00:15.00] Resta"},
+ {"trackName":"Reconstrução","artistName":"Eliã Oliveira","plainLyrics":"Texto sem tempos
+Linha dois
+Linha três
+Linha quatro"},
+ {"trackName":"Reconstrução","artistName":"Eliã Oliveira","syncedLyrics":"[00:10.00] Nada mais
+[00:15.00] Resta"},
  {"trackName":"Outra música","artistName":"Outro cantor","plainLyrics":"não deve aparecer"}
 ]
 """).RootElement.EnumerateArray().Select(item => item.Clone()).ToList();
@@ -849,7 +884,11 @@ Check(requestCandidates[0].Availability == LyricsAvailability.Synced && requestC
 Check(requestCandidates.Any(item => item.Availability == LyricsAvailability.PlainOnly && item.CueCount == 0),
     "Pedidos: candidatos somente texto nunca são rotulados como sincronizados");
 
-var requestStanzas = TapSyncPlanner.SplitStanzas("Primeira linha\nSegunda linha\n\nTerceira linha\nQuarta linha");
+var requestStanzas = TapSyncPlanner.SplitStanzas("Primeira linha
+Segunda linha
+
+Terceira linha
+Quarta linha");
 var requestStanzaCues = TapSyncPlanner.BuildCues(
     requestStanzas.Select(stanza => (IReadOnlyList<string>)stanza).ToList(),
     new[] { 12.0, 24.0 });
@@ -868,7 +907,8 @@ try
         Url = "https://www.youtube.com/watch?v=request-lyrics-exact-video",
         TrackName = "Reconstrução",
         Artist = "Eliã Oliveira",
-        FullLyrics = "Nada mais\nResta",
+        FullLyrics = "Nada mais
+Resta",
         Cues = requestCandidates[0].Cues.Select(cue => new LyricCue
         {
             Seconds = cue.Seconds, Text = cue.Text, IsManual = cue.IsManual, NeedsReview = cue.NeedsReview
@@ -902,7 +942,10 @@ Check(OfflineRequestForm.Build(cloudCfg).Contains("method=\"get\""), "formulári
 var workerCode = CloudWorker.Build(cloudCfg);
 Check(workerCode.Contains("env.PEDIDOS") && workerCode.Contains("ADMIN_TOKEN") && workerCode.Contains("const PAGE = \"") && !workerCode.Contains("SEGREDO"), "nuvem: código do serviço traz a página e não traz a senha");
 
-var numbered = SongRequestStore.MessagesToJson("Conjunto: J\n1. 10.000 Razões - https://youtu.be/abcdefghijk\n2) Santo https://youtu.be/bbbbbbbbbbb\n- 40 dias https://youtu.be/ccccccccccc");
+var numbered = SongRequestStore.MessagesToJson("Conjunto: J
+1. 10.000 Razões - https://youtu.be/abcdefghijk
+2) Santo https://youtu.be/bbbbbbbbbbb
+- 40 dias https://youtu.be/ccccccccccc");
 Check(numbered.Count == 1 && numbered[0].Contains("10.000 Raz") && numbered[0].Contains("\"Santo\"") && numbered[0].Contains("40 dias"), "pedido: tira só a numeração da lista, não números que fazem parte do nome");
 
 // Intérprete e título da música a partir do título/canal do vídeo; limpeza de letra copiada.
@@ -915,8 +958,20 @@ Check(nameC.Track == "Santo" && nameC.Artist == "Fernandinho" && nameC.Confident
 var nameD = TrackTitleParser.Parse("Grande é o Senhor (Legendado)", "Adhemar de Campos - Topic");
 Check(nameD.Track == "Grande é o Senhor" && nameD.Artist == "Adhemar de Campos", "nomes: título único + canal Topic");
 Check(TrackTitleParser.LooksUncorrected("Fernandinho - Santo (Ao Vivo)", "x") && !TrackTitleParser.LooksUncorrected("Rei dos Reis", "Aline - Rei dos Reis"), "nomes: só corrige o que ainda é o título inteiro");
-Check(LyricsTextCleaner.Clean("[Refrão]\nC G Am\nSanto, santo\n\n\nSenhor (2x)\nCompositor: X\n© 2020").Replace("\r", "") == "Santo, santo\n\nSenhor", "letra: tira rótulos, cifras, créditos e marcas de repetição");
-Check(!LyricsTextCleaner.LooksLikeLyrics("https://youtu.be/abcdefghijk") && LyricsTextCleaner.LooksLikeLyrics("Santo, santo, santo\nSenhor Deus todo-poderoso\nA terra e o céu cheios estão\nDa tua glória, Senhor"), "letra: link não parece letra");
+Check(LyricsTextCleaner.Clean("[Refrão]
+C G Am
+Santo, santo
+
+
+Senhor (2x)
+Compositor: X
+© 2020").Replace("\r", "") == "Santo, santo
+
+Senhor", "letra: tira rótulos, cifras, créditos e marcas de repetição");
+Check(!LyricsTextCleaner.LooksLikeLyrics("https://youtu.be/abcdefghijk") && LyricsTextCleaner.LooksLikeLyrics("Santo, santo, santo
+Senhor Deus todo-poderoso
+A terra e o céu cheios estão
+Da tua glória, Senhor"), "letra: link não parece letra");
 
 // Rascunho de tempos, nomes com "tom abaixo"/feat. e busca tolerante por nomes.
 var estimated = TapSyncPlanner.EstimateStarts(new List<List<string>>
@@ -930,7 +985,9 @@ Check(TapSyncPlanner.EstimateStarts(new List<List<string>> { new() { "x" } }, 20
 Check(TrackTitleParser.Parse("Santo - Um Tom Abaixo", "Fernandinho").Track == "Santo" && TrackTitleParser.Parse("Santo - Dois Tons Acima", "Fernandinho").Track == "Santo", "nomes: tira \"um tom abaixo\" e \"dois tons acima\"");
 Check(TrackTitleParser.Parse("Fernandinho - Santo feat. Aline Barros (Ao Vivo)", "Fernandinho").Track == "Santo", "nomes: feat. sai do título da música");
 Check(TrackTitleParser.Parse("Rei dos Reis", "Hinos Cantados TV").Artist == "", "nomes: canal de hinos não vira intérprete");
-var catalogItems = System.Text.Json.JsonDocument.Parse("[{\"trackName\":\"Reconstrução - Ao Vivo\",\"artistName\":\"Eliã Oliveira\",\"syncedLyrics\":\"[00:10.00] a\\n[00:20.00] b\"},{\"trackName\":\"Deus é fiel\",\"artistName\":\"Banda\",\"plainLyrics\":\"x\\ny\"}]")
+var catalogItems = System.Text.Json.JsonDocument.Parse("[{\"trackName\":\"Reconstrução - Ao Vivo\",\"artistName\":\"Eliã Oliveira\",\"syncedLyrics\":\"[00:10.00] a\
+[00:20.00] b\"},{\"trackName\":\"Deus é fiel\",\"artistName\":\"Banda\",\"plainLyrics\":\"x\
+y\"}]")
     .RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
 Check(LyricsPreviewService.PickByNames(catalogItems, "Reconstrução", "Eliã Oliveira").Availability == LyricsAvailability.Synced, "busca por nomes: aceita sufixo \"Ao Vivo\" do catálogo");
 Check(LyricsPreviewService.PickByNames(catalogItems, "Eliã Oliveira", "Reconstrução").Availability == LyricsAvailability.Synced, "busca por nomes: campos trocados também acham");
@@ -938,7 +995,12 @@ var shortName = LyricsPreviewService.PickByNames(catalogItems, "Deus", "");
 Check(shortName.Availability == LyricsAvailability.NotFound && shortName.CatalogResults == 2, "busca por nomes: \"Deus\" não casa com \"Deus é fiel\" e informa os resultados");
 
 // Texto da letra pelo Vagalume.
-const string lyricsBody = "Estátuas e cofres\\ne paredes pintadas\\nNinguém sabe o que aconteceu\\nÉ só uma criança\\nque quer ser feliz e não sabe\\nde onde vem a dor";
+const string lyricsBody = "Estátuas e cofres\
+e paredes pintadas\
+Ninguém sabe o que aconteceu\
+É só uma criança\
+que quer ser feliz e não sabe\
+de onde vem a dor";
 var vagalumeOk = VagalumeLyricsService.Parse("{\"type\":\"exact\",\"art\":{\"name\":\"Legião Urbana\"},\"mus\":[{\"name\":\"Pais e Filhos\",\"text\":\"" + lyricsBody + "\"}]}", "Pais e Filhos");
 Check(vagalumeOk.Found && vagalumeOk.Artist == "Legião Urbana" && vagalumeOk.Text.Contains("Estátuas e cofres"), "vagalume: resposta exata vira texto limpo");
 Check(!VagalumeLyricsService.Parse("{\"type\":\"notfound\"}", "Santo").Found && VagalumeLyricsService.Parse("{\"type\":\"song_notfound\"}", "Santo").Message.Contains("não tem"), "vagalume: música inexistente");
@@ -950,7 +1012,29 @@ Check(LyricsSourceSettings.SafeKey("abc-123_DEF ;'\"") == "abc-123_DEF", "vagalu
 
 // Análise inicial da estrutura da letra: texto-fonte separado das ocorrências de execução.
 var structuredLyrics = LyricsStructureAnalyzer.Analyze(
-    "Estrofe 1\nQuando eu clamo, tu me ouves\nE me sustentas em amor\n\n[Coro]\nSanto, santo é o Senhor\nDigno de todo louvor\n\nEstrofe 2\nMesmo na noite eu cantarei\nTua promessa guardarei\n\n[Coro]\nSanto, santo é o Senhor\nDigno de todo louvor\n\nEstrofe 3\nTua luz me conduzirá\nE tua graça bastará\n\n[Coro 2x]\nSanto, santo é o Senhor\nDigno de todo louvor");
+    "Estrofe 1
+Quando eu clamo, tu me ouves
+E me sustentas em amor
+
+[Coro]
+Santo, santo é o Senhor
+Digno de todo louvor
+
+Estrofe 2
+Mesmo na noite eu cantarei
+Tua promessa guardarei
+
+[Coro]
+Santo, santo é o Senhor
+Digno de todo louvor
+
+Estrofe 3
+Tua luz me conduzirá
+E tua graça bastará
+
+[Coro 2x]
+Santo, santo é o Senhor
+Digno de todo louvor");
 var chorusSection = structuredLyrics.Sections.Single(section => section.Kind == LyricsSectionKind.Chorus);
 Check(structuredLyrics.ExecutionOrder.Count == 7, "estrutura: cria 3 estrofes + 2 entradas do coro + coro final 2x (7 ocorrências)");
 Check(chorusSection.OccurrenceCount == 4, "estrutura: mesmo coro explícito aponta para quatro ocorrências");
@@ -963,7 +1047,17 @@ Check(structuredLyrics.ExecutionOrder[0].Kind == LyricsSectionKind.Verse &&
       structuredLyrics.ExecutionOrder[3].Kind == LyricsSectionKind.Chorus,
     "estrutura: mantém sequência estrofe-coro-estrofe-coro");
 var inferredLyrics = LyricsStructureAnalyzer.Analyze(
-    "Quando eu clamo tu me ouves\nE me sustentas em amor\n\nSanto santo é o Senhor\nDigno de todo louvor\n\nMesmo na noite eu cantarei\nTua promessa guardarei\n\nSanto, santo é o Senhor!\nDigno de todo louvor.");
+    "Quando eu clamo tu me ouves
+E me sustentas em amor
+
+Santo santo é o Senhor
+Digno de todo louvor
+
+Mesmo na noite eu cantarei
+Tua promessa guardarei
+
+Santo, santo é o Senhor!
+Digno de todo louvor.");
 Check(inferredLyrics.Sections.Count == 3, "estrutura: blocos repetidos compartilham um bloco-fonte");
 Check(inferredLyrics.Sections.Count(section => section.Kind == LyricsSectionKind.Chorus) == 1,
     "estrutura: identifica bloco repetido sem rótulo como provável coro");
@@ -971,11 +1065,13 @@ Check(inferredLyrics.ExecutionOrder.Count(item => item.Kind == LyricsSectionKind
     "estrutura: mantém duas ocorrências do coro repetido");
 Check(inferredLyrics.Sections.Any(section => section.NeedsReview),
     "estrutura: partes únicas sem rótulo ficam sinalizadas para revisão, não são classificadas por palpite");
-var plainVerse = LyricsStructureAnalyzer.Analyze("Uma parte sem rótulo\nOutra linha");
+var plainVerse = LyricsStructureAnalyzer.Analyze("Uma parte sem rótulo
+Outra linha");
 Check(plainVerse.ExecutionOrder.Count == 1 && plainVerse.ExecutionOrder[0].Kind == LyricsSectionKind.Unknown,
     "estrutura: não inventa que um bloco único é estrofe sem evidência");
 // Regra de geração de cartões reproduzindo a letra da captura real do usuário.
-var screenshotLyrics = string.Join("\n", new[]
+var screenshotLyrics = string.Join("
+", new[]
 {
     "E é por isso que eu Te Amo Cristo",
     "É por isso que Te amo Senhor",
@@ -1039,12 +1135,18 @@ Check(!LyricsSequenceOperations.MoveOccurrence(groupedCards, 0, -1, item => item
       !LyricsSequenceOperations.MoveOccurrence(groupedCards, groupedCards.Count - 1, 1, item => item.Section, item => item.Occurrence),
     "sequence: cannot move first occurrence up or last occurrence down");
 
-var explicitRepeat = LyricsStructureAnalyzer.Analyze("[Refrão 2x]\nCanta ao Senhor\nToda a terra");
+var explicitRepeat = LyricsStructureAnalyzer.Analyze("[Refrão 2x]
+Canta ao Senhor
+Toda a terra");
 Check(explicitRepeat.ExecutionOrder.Count == 2 &&
       explicitRepeat.ExecutionOrder.All(item => item.Kind == LyricsSectionKind.Chorus),
     "estrutura: interpreta indicação explícita de refrão duas vezes");
 var accentedRepeat = LyricsStructureAnalyzer.Analyze(
-    "[Refrão]\nGlória ao Rei\n\n[Refrão]\nGlória ao Rei");
+    "[Refrão]
+Glória ao Rei
+
+[Refrão]
+Glória ao Rei");
 Check(accentedRepeat.Sections.Count == 1 && accentedRepeat.Sections[0].OccurrenceCount == 2,
     "estrutura: rótulos e textos iguais reutilizam identidade de bloco");
 
@@ -1054,14 +1156,34 @@ var archivePath = Path.Combine(Path.GetTempPath(), "lyravoxen-structure-" + Guid
 try
 {
     var archiveAnalysis = LyricsStructureAnalyzer.Analyze(
-        "[Estrofe 1]\nPrimeira parte\n\n[Coro]\nCanta ao Senhor\n\n[Estrofe 2]\nSegunda parte\n\n[Coro]\nCanta ao Senhor");
+        "[Estrofe 1]
+Primeira parte
+
+[Coro]
+Canta ao Senhor
+
+[Estrofe 2]
+Segunda parte
+
+[Coro]
+Canta ao Senhor");
     var archiveVideo = new LibraryVideo
     {
         VideoId = "structure-test-video",
         Url = "https://youtu.be/structure-test",
         TrackName = "Música de teste",
         Artist = "Intérprete de teste",
-        FullLyrics = "[Estrofe 1]\nPrimeira parte\n\n[Coro]\nCanta ao Senhor\n\n[Estrofe 2]\nSegunda parte\n\n[Coro]\nCanta ao Senhor",
+        FullLyrics = "[Estrofe 1]
+Primeira parte
+
+[Coro]
+Canta ao Senhor
+
+[Estrofe 2]
+Segunda parte
+
+[Coro]
+Canta ao Senhor",
         Sections = archiveAnalysis.Sections,
         ExecutionOrder = archiveAnalysis.ExecutionOrder.Select(item => new LyricsExecutionOccurrence
         {
@@ -1165,7 +1287,8 @@ var draftSource = new LibraryVideo
     CopyrightNotice = "© 2026 Editora Teste",
     CcliSongNumber = "987654",
     Artist = "Intérprete original",
-    FullLyrics = "Verso original\nCoro original",
+    FullLyrics = "Verso original
+Coro original",
     Cues = new List<LyricCue>
     {
         new() { Seconds = 10, Text = "Verso original", SectionId = "v1", OccurrenceIndex = 1, SourceLineIndex = 0, IsManual = true }
@@ -1200,7 +1323,8 @@ Check(draftSource.TrackName == "Canção original" &&
       draftSource.CopyrightNotice == "© 2026 Editora Teste" &&
       draftSource.CcliSongNumber == "987654" &&
       draftSource.Artist == "Intérprete original" &&
-      draftSource.FullLyrics == "Verso original\nCoro original" &&
+      draftSource.FullLyrics == "Verso original
+Coro original" &&
       Math.Abs(draftSource.Cues[0].Seconds - 10) < 0.001 &&
       draftSource.Cues[0].Text == "Verso original" &&
       draftSource.Sections[0].Lines[0] == "Verso original" &&
@@ -1317,7 +1441,21 @@ Check(importedOpenLyrics.Title == "Canção de teste" &&
       importedOpenLyrics.FullLyrics.Split("Refrão um", StringSplitOptions.None).Length - 1 == 2,
     "OpenLyrics: importa título, intérprete e ordem com refrão repetido");
 var exportedOpenLyrics = LyricsInterchangeService.ExportOpenLyrics("Canção de teste", "Autor da letra", "Grupo de Louvor",
-    "[Verso 1]\nPrimeira linha\nSegunda linha\n\n[Coro]\nRefrão um\nRefrão dois\n\n[Verso 1]\nPrimeira linha\nSegunda linha\n\n[Coro]\nRefrão um\nRefrão dois");
+    "[Verso 1]
+Primeira linha
+Segunda linha
+
+[Coro]
+Refrão um
+Refrão dois
+
+[Verso 1]
+Primeira linha
+Segunda linha
+
+[Coro]
+Refrão um
+Refrão dois");
 var roundTripOpenLyrics = LyricsInterchangeService.ImportOpenLyrics(exportedOpenLyrics);
 Check(roundTripOpenLyrics.FullLyrics.Split("Refrão um", StringSplitOptions.None).Length - 1 == 2 &&
       roundTripOpenLyrics.FullLyrics.Contains("Segunda linha", StringComparison.Ordinal),
@@ -1359,7 +1497,10 @@ Check(reorderedVerseImport.FullLyrics.IndexOf("Linha três", StringComparison.Or
       reorderedVerseImport.FullLyrics.IndexOf("Linha um", StringComparison.Ordinal),
     "OpenLyrics: preserva a ordem visual personalizada dos cartões da mesma estrofe");
 
-var importedLrc = LyricsInterchangeService.ImportLrc("[ti:Louvor]\n[ar:Grupo]\n[00:01.25]Primeira frase\n[00:03.50]Segunda frase");
+var importedLrc = LyricsInterchangeService.ImportLrc("[ti:Louvor]
+[ar:Grupo]
+[00:01.25]Primeira frase
+[00:03.50]Segunda frase");
 Check(importedLrc.Title == "Louvor" && importedLrc.Artist == "Grupo" &&
       importedLrc.Cues.Count == 2 && Math.Abs(importedLrc.Cues[0].Seconds - 1.25) < 0.001,
     "LRC: importa metadados e tempos decimais");
@@ -1368,7 +1509,9 @@ var lrcRoundTrip = LyricsInterchangeService.ImportLrc(exportedLrc);
 Check(lrcRoundTrip.Cues.Count == 2 && lrcRoundTrip.Cues[1].Text == "Segunda frase" &&
       Math.Abs(lrcRoundTrip.Cues[1].Seconds - 3.5) < 0.001,
     "LRC: exportação e reimportação preservam frases e tempos");
-Check(LyricsInterchangeService.Import("letra.txt", " linha 1 \n\n linha 2 ").FullLyrics ==
+Check(LyricsInterchangeService.Import("letra.txt", " linha 1 
+
+ linha 2 ").FullLyrics ==
       "linha 1" + Environment.NewLine + "" + Environment.NewLine + "linha 2",
     "TXT: normaliza texto sem apagar separação de estrofes");
 
@@ -1503,7 +1646,8 @@ Check(ccliBin.CcliSongNumber == "2672885" && ccliBin.Title == ccliUsr.Title,
 
 var publicDomainJson = """
 [
-  {"title":"Amazing Grace","author":"John Newton","year":"1779","category":"Gospel hymns","lyrics":"Amazing grace, how sweet the sound\\nThat saved a wretch like me."},
+  {"title":"Amazing Grace","author":"John Newton","year":"1779","category":"Gospel hymns","lyrics":"Amazing grace, how sweet the sound\
+That saved a wretch like me."},
   {"title":"Other Hymn","author":"Unknown","year":"1900","category":"Folk songs","lyrics":"A different hymn text."}
 ]
 """;
