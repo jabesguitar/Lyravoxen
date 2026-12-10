@@ -8687,3 +8687,15 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Branch recebeu commits docs-only de continuidade `bdee9c6`, `75bc3e9` e `564f23f`, ignorados pelo workflow por `paths-ignore`. HEAD de código do reparo corrente é `e2159c8`; nenhuma alteração em produção.
 - **Próximo gate:** concluir #3454 e #3456 no SHA exato; revisar o primeiro erro de compilador, se existir. Não iniciar 14K.3p ou 14K.4 antes dos gates técnicos/legais e corpus autorizado.
 - Métricas acústicas **NÃO MEDIDAS**; score oficial **92/100** preservado. Build/fixture green não significa alinhamento musical real.
+
+
+## 10/12/2026 — atualização de fixtures / runs #3454–#3459
+
+- #3454 (run `48463875846`, SHA `e1b46e29fdf952949471d557cf96a3cc919f59e0`) finalizou com FAILURE somente no step `Test cue timeline`; `cloud-worker-tests` SUCCESS. O compilador ainda apontou fechamento duplicado após fixture WhatsApp (cascata CS1022/CS1010 etc.) e literal Vagalume declarado como `const string` com inicializador `string.Join` (não constante), além de raw string em outra fixture.
+- #3455 (`48464463866`, SHA `854134e`) CANCELLED; #3457 (`48465044610`, SHA `e8c4f45`) CANCELLED; #3458 (`48465061562`, SHA `67444f1`) CANCELLED por pushes de correção subsequentes. Cancelled não representa falha funcional nem aprovação.
+- #3456 (run `48464587809`, SHA `e2159c8ffa29f8c1c8bfba609355597cb7b09dda`) está IN_PROGRESS; `cloud-worker-tests` SUCCESS. Última consulta: build Windows está em `Build native adblock engine`, 13 etapas anteriores SUCCESS e nenhuma falha; `Test cue timeline` ainda PENDING.
+- #3459 (run `48465255105`, SHA `6e6fe204e98603e1d96fda14114f6dbdf4859974`) PENDING na última consulta. Commit removeu de forma verificada exatamente um `});` duplicado imediatamente antes de `var chat = SongRequestStore.MessagesToJson(android);` e substituiu `const string lyricsBody = string.Join(...)` por `var lyricsBody = string.Join(...)`. O arquivo foi relido após o commit; não afirmar aprovação antes do CI.
+- Os commits de código de fixtures continuam limitados a `tests/Lyravoxen.TimelineTests/Program.cs`; nenhum arquivo de produção, Android/APK/DeX, layouts Principal/Equipe ou `main` foi alterado. As correções anteriores nem sempre foram completas; preservar este histórico de tentativa/erro.
+- **Próximo passo imediato:** esperar #3456 (em andamento) e #3459 (pendente) terminar; conferir logs do step `Test cue timeline` no SHA exato. Se #3459 falhar, corrigir primeiro erro demonstrado em um único commit, validar que a alteração ficou na branch e aguardar o workflow. Não enviar novos lotes de código durante o gate.
+- Próximos lotes funcionais continuam bloqueados até testes Windows passarem: 14K.3A-3o.4e candidate-only audit; depois revisão humana das licenças/NOTICE; depois 14K.3p adapter local somente após licença, modelo, FFmpeg e runtime/provenance; 14K.4 requer WAV vocal+instrumental autorizados e ground truth humano independente.
+- Métricas acústicas: **NÃO MEDIDAS**. Score oficial: **92/100**. Build verde não prova sincronização musical real.
