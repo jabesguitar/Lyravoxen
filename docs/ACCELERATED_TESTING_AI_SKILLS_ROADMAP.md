@@ -95,3 +95,14 @@ Em cada pedido de avanço, executar o maior número possível de lotes independe
 ## CI status checkpoint
 - #3545 and #3546 were cancelled by subsequent commits before validating the new harness.
 - #3547 / run 48633083802 is the first active candidate containing the FlaUI smoke test and corrected monotonic ambiguity fixture, SHA 1f8502b3ed9af041b773af11dc0cac243706c813. Await terminal results. Do not push further commits while it runs because the workflow cancels in-progress runs on the same branch.
+
+ 
+## Atualização 10/12/2026 — execução paralela e sincronismo 14.3A/B/C
+
+- Pipeline Equipe agora executa em paralelo: cloud-worker-tests, Playwright do Controle Remoto/formulário e sync-engine-tests (Ubuntu 24.04 + Windows). O build Windows aguarda os três gates. Desktop UI smoke FlaUI é job isolado após o build.
+- Concorrência identificada por branch + SHA, `cancel-in-progress: false`; commits diferentes não cancelam uma validação ativa.
+- CI #3550 (48637672937) SUCCESS completo, incluindo FlaUI com janela Principal do app, versão 1.1.0.0, e três artefatos.
+- CI #3552 (48639158067): sync-engine-tests SUCCESS em Ubuntu e Windows; cloud SUCCESS; Playwright instalação Chromium falhou por HTTP 403 no repositório apt da Microsoft; build skipped.
+- 14.3A/B/C: mapper de referência, identidade de ocorrência/seção, interpolação sem extrapolação, chroma subsequence com NMS de janelas sobrepostas, transposição, abstenção em repetição distinta, extração WAV PCM sintético. Todos os testes passaram nos dois OS.
+- 14.3D pendente: corpus autorizado vocal + instrumental, avaliação holdout, mediana/P95/máximo/drift e confiança lexical/acústica separadas.
+- 14.3E pendente: integração shadow/preview e paridade do Controle Remoto/Ajuda, sem promover cues ou projeção automática antes da validação real.
