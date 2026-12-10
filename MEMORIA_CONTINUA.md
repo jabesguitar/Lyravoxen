@@ -6565,3 +6565,11 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Testes do mapper nos commits 731f532/be2d6f5. CI #3502 pendente no último polling; confirmar resultado no SHA atual.
 - Bloqueios: trust anchor/manifesto de produção ausentes; mVocalToolkit não comprovado instalado/executado em ambiente real; não há extração automática de âncoras; corpus autorizado/adjudicado ausente; testes i5/Xeon e aceite Holyrics pendentes.
 - Issue #162 atualizada. Escopo preservado: Principal; sem main/Equipe/Android/XAML/layout/player/cues ativos.
+
+## 10/12/2026 — 14B.3 composição host-side assinada (em validação CI)
+- Correção de compilação do adapter: commit 6b85556398069d6edae0a0a4a03082feb2ea4a61 adicionou System.IO; CI #3503 / run 48605881934 SUCCESS nos jobs cloud-worker-tests e build Windows.
+- 14B.3: criado MVocalToolkitTrustedHostComposition.cs (commit 5accc166b72e2e605a20494b162283b5de3aceb1). A composição exige runtime disponível, modelo português exato instalado, manifesto único mVocalToolkit, assinatura ECDSA/hash dos payloads conferidos por SignedAlignmentEngineTrustProvider e chave pública provisionada pelo host. Sem trust anchor, assinatura, payload ou modelo correspondente, falha fechado.
+- A composição gera apenas AutonomousAlignmentOrchestrator shadow-only; não promove cues nem ativa sincronização automática. A aplicação ainda não chama esta composição no fluxo de playback: o passo seguinte é conectar um bootstrap host com configuração assinada administrada, sem inventar chaves/manifestos nem alterar UI/player.
+- Testes de composição incluídos no Program.cs; csproj atualizado para compilar a nova classe. Commit de inclusão: 7fed2b9fea4c52319646c9b36e4983b8934b64ab; commit de testes: 8f2510f486d4e754d3205b72b4aabcfe4965be5a.
+- CI #3504 / run 48607486606 estava ativa em cloud-worker-tests; CI #3505 / run 48607504310 foi cancelada/substituída; CI #3506 / run 48607553669 estava pendente e contém o estado final dos testes e da classe host. Não declarar 14B.3 validado até #3506 terminar com build Windows SUCCESS.
+- Limites: testes de composição com chave efêmera são testes contratuais, não trust de produção. Nenhuma chave de produção foi criada; sem configuração legítima, produção continua deny-all. Nenhum áudio autorizado ou teste acústico real foi executado.
