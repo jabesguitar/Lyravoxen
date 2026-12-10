@@ -849,3 +849,15 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Lote 04.1 inicial preparado: comparador de chroma testável e regressões sintéticas para mesma sequência, transposição, sequência não relacionada, silêncio e payload inválido. Próxima etapa é ampliar para negativos difíceis e margem top-1/top-2 sem calibrar thresholds com dados sintéticos.
 - Lote 04.2: subsequência/recortes/intro variável e caminho de mapeamento de tempo entre gravação vocal e playback instrumental.
 - Pesquisa técnica e revisão de licenças em `docs/AI_SYNC_EXTERNAL_TECH_RESEARCH_2026-12-09.md`.
+
+ 
+## Rodada 10/12/2026 — retomada após Windows build #3477
+- Entrada: build #3477 / run 48487725881 / commit eacc6f3, correção somente de fixture Vagalume. Não é evidência de sincronismo acústico.
+- HEADs consultados: Equipe 71e19a66b6e1df79f8ed80b055e8d445b6b2073c (run #3347 / 48364368282 SUCCESS); Principal 7fbce85b3cf1eb247fdcd9a976153d53fb733211 (run #3346 / 48364357971 SUCCESS).
+- Estado preservado: N8.3 worker Qwen3-ASR scaffold; N9.1 planner/executor; N9.2 shadow coordinator; N9.3 base benchmark. Não reiniciar.
+- Ordem do checkpoint mais recente: N8.4 lock transitivo/hashes/trust manifest; N9.3a regressões WER/CER e erro temporal não-zero; N8.5 harness Windows CPU; N10 holdout/calibração; N8.6/N8.7 bloqueados por licença.
+- N8.4 permanece BLOQUEADO: requirements-bootstrap.txt fixa apenas qwen-asr==0.0.6; não há requirements.lock nem hashes transitivos por wheel/plataforma. Não inventar hashes e não habilitar Qwen3-ASR para produção.
+- N9.3a acrescenta fixtures sintéticas exclusivamente para provar cálculo/semântica de benchmark; não representam gravação musical nem corpus autorizado. RequiresHumanReview continua obrigatório.
+- Testes do manifesto usam arquivos temporários sintéticos apenas para verificar contrato de SHA-256, separação áudio/letra, caminho, idioma e referências de consentimento/direitos. Não declarar corpus PT-BR validado.
+- Não alterar engine ativa, WordCue/timeline/projeção de runtime, XAML, player, sync manual/fallback, layouts, main ou Android/APK.
+- Score acústico oficial permanece 92/100; teste físico e corpus real autorizado seguem pendentes.

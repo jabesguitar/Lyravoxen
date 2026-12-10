@@ -116,3 +116,21 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - 14G.3 permanece bloqueado: os alinhamentos mVocalToolkit/Turbo-Lyrics não instanciam a sessão incremental nem invocam o mapper vocal→playback. Exigir identidade do playback instrumental e execução real do mapper; não inventar IDs/sessão, não publicar cues nem liberar projeção. Manter `CanProject=false`.
 - Preservar engines, fallback/offline, sincronismo manual, player, cues, scheduler, projeção/Holyrics e layout Equipe com navegação à direita. Não houve mudança planejada no XAML.
 - Estado deste registro: portagem funcional 14G.2 está em CI; aprovação e artefatos Equipe x64/portable/installer aguardam gate final.
+
+ 
+## Rodada 10/12/2026 — retomada após Windows build #3477
+- Entrada: build #3477 / run 48487725881 / commit eacc6f3, correção somente de fixture Vagalume. Não é evidência de sincronismo acústico.
+- HEADs consultados: Equipe 71e19a66b6e1df79f8ed80b055e8d445b6b2073c (run #3347 / 48364368282 SUCCESS); Principal 7fbce85b3cf1eb247fdcd9a976153d53fb733211 (run #3346 / 48364357971 SUCCESS).
+- Estado preservado: N8.3 worker Qwen3-ASR scaffold; N9.1 planner/executor; N9.2 shadow coordinator; N9.3 base benchmark. Não reiniciar.
+- Ordem do checkpoint mais recente: N8.4 lock transitivo/hashes/trust manifest; N9.3a regressões WER/CER e erro temporal não-zero; N8.5 harness Windows CPU; N10 holdout/calibração; N8.6/N8.7 bloqueados por licença.
+- N8.4 permanece BLOQUEADO: requirements-bootstrap.txt fixa apenas qwen-asr==0.0.6; não há requirements.lock nem hashes transitivos por wheel/plataforma. Não inventar hashes e não habilitar Qwen3-ASR para produção.
+- N9.3a acrescenta fixtures sintéticas exclusivamente para provar cálculo/semântica de benchmark; não representam gravação musical nem corpus autorizado. RequiresHumanReview continua obrigatório.
+- Testes do manifesto usam arquivos temporários sintéticos apenas para verificar contrato de SHA-256, separação áudio/letra, caminho, idioma e referências de consentimento/direitos. Não declarar corpus PT-BR validado.
+- Não alterar engine ativa, WordCue/timeline/projeção de runtime, XAML, player, sync manual/fallback, layouts, main ou Android/APK.
+- Score acústico oficial permanece 92/100; teste físico e corpus real autorizado seguem pendentes.
+
+## N9.3a — testes instrumentados na rodada 10/12/2026
+- Cobertura adicionada ao executable TimelineTests: substituições, inserções, omissões, WER/CER não-zero, deltas temporais P95/máximo não-zero e ausência versus zero.
+- O projeto isolado inclui agora as fontes do benchmark, comparador e validador do manifesto de corpus.
+- Manifesto exercitado com três entradas, SHA-256 para áudio e letra, IDs únicos, pt-BR e referências de consentimento/direitos. Todos os artefatos são temporários/sintéticos; não contam como dataset autorizado.
+- RequiresHumanReview permanece true; nenhuma fixture promove WordCue ou timing.
