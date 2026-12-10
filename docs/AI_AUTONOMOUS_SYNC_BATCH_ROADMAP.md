@@ -945,3 +945,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - 04.2 recebeu suíte de diagnóstico vocal→instrumental: offset constante versus drift acumulado, ocorrência de refrão distinta, camada lead/backing, identidade parcial inválida e compatibilidade legada sem identidade.
 - Escopo exclusivamente de testes de diagnóstico/ranking; não toca player, scheduler, cues ativos, projeção, sincronismo manual/fallback, UI ou APK. Fixtures são sintéticas e não alteram score acústico 92/100.
 - Próxima etapa: CI na Equipe; corrigir somente falhas reproduzíveis. Depois portar seletivamente para Principal, sem pushes concorrentes durante Actions.
+
+
+## 10/12/2026 — Atualização após build #3522 e lote 14.3A
+- #3522 (run 48619706903; Original Left; SHA 4aa72876acfe468a794e1359737e56e771d49628) terminal SUCCESS nos jobs cloud-worker-tests e build Windows, três artefatos verificados. O diff foi de importação de áudio/letra/legenda; não é prova acústica.
+- Execução principal continua Equipe primeiro e Original Left depois, por portagem seletiva.
+- 14.3A introduziu PlaybackReferenceMapper e testes de monotonicidade, offset, drift, ocorrência repetida e abstenção. É diagnóstico de âncoras de referência vocal→instrumental já fornecidas, não extração acústica, não geração de cues e não autorização de projeção.
+- Commits Equipe: eea4a1eab4ffd9131ec001bf149d399c817c6a2b; 3edd5822a62b92ca7aae2502687491472379e670; 6f86f6e5996259a496b9880d89cae1138cc2ccde; a6d68db2f237d40008426b182e4bd6ab5ea92270; docs 9d60f0f2ac6fc0f284f39b7bb04a987f0688703b, 61bc0ac0e26fbd6beb89da052ef7367b3380594f e 3a5f750fd2603d4d06cca441ac3daba40fcbdbb7.
+- Gate seguinte: conferir a nova CI Equipe terminal; corrigir eventuais falhas; depois Lote 14.3B para extrair/alinha âncoras por subsequência/cross-similarity em features reais de áudio autorizado. Proibido inferir âncoras a partir de fixtures sintéticas.
+- Score 92/100 permanece; CI e fixtures sintéticas não mudam score.
