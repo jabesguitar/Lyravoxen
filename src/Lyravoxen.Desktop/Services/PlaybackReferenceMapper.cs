@@ -43,12 +43,17 @@ public static class PlaybackReferenceMapper
             pair.Second.ReferenceSeconds - pair.First.ReferenceSeconds > maximumAnchorGapSeconds ||
             pair.Second.PlaybackSeconds - pair.First.PlaybackSeconds > maximumAnchorGapSeconds))
             return Empty("non_monotonic_or_discontinuous_path");
-        if (anchors.Select(a => a.OccurrenceId).Distinct(StringComparer.Ordinal).Count() < 1)
-            return Empty("missing_occurrence_identity");
+        // Consecutive anchors must stay within the same occurrence or advance to a new one;
+        // an occurrence cannot reappear after a later section without an explicit new ID.
+        for (var i = 1; i < anchors.Count; i++)
+        {
+            if (string.Equals(anchors[i - 1].OccurrenceId, anchors[i].OccurrenceId, StringComparison.Ordinal) &&
+                !string.Equals(anchors[i - 1].SectionId, anchors[i].SectionId, StringComparison.Ordinal))
+                return Empty("occurrence_section_identity_conflict");
+        }
 
-        var offsets = anchors.Select(a => (a.PlaybackSeconds - a.ReferenceSeconds) * 1000d)
-            .OrderBy(x => x).ToArray();
-        var median = Percentile(offsets, 0.50);
+        var offsets = anchors.Select(a => (a.PlaybackSeconds - a.ReferenceSeconds) * 1000d).ToArray();
+        var median = Percentile(offsets.OrderBy(x => x).ToArray(), 0.50);
         var residuals = offsets.Select(x => Math.Abs(x - median)).OrderBy(x => x).ToArray();
         return new PlaybackReferenceMapResult(true, true, anchors.ToArray(), median,
             Percentile(residuals, 0.95), residuals[^1], "diagnostic_map_requires_acoustic_validation");
