@@ -6588,3 +6588,8 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Run 48623352009 / #3531 / SHA c33ebe4497010d71be186713d293bb7771c097ef: `cloud-worker-tests` FAILURE em compile (`CS8803: Top-level statements must precede namespace and type declarations`); build Windows skipped, sem artifacts.
 - Causa: o método `TestPlaybackReferenceMapper()` foi anexado depois de declarações de tipos ao fim do Program.cs. Corrigido movendo o método para a região de métodos top-level antes da primeira declaração de tipo, mantendo a chamada do teste no runner.
 - Commit da correção: c367095d0a7b5f02b15c2db8551352fe17ceeb3f. Não foi enviado commit posterior ainda; a próxima CI deve confirmar a compilação/testes e Windows build. O lote segue em validação.
+
+
+## Ajuste da correção CS8803 — 10/12/2026
+- Revisão do HEAD posterior à primeira correção constatou que o método `TestPlaybackReferenceMapper()` ainda permanecia após a primeira declaração de tipo; a posição anterior não tinha sido corrigida de fato. Foi movido agora para imediatamente antes de `sealed class StubHandler`, mantendo a chamada no runner.
+- Novo commit: a76d9d8ca4d08d077bbc5bf37d987f8b48908634. Esta é a revisão estrutural efetiva. Nenhuma CI nova foi considerada ainda; aguardar execução sem novos pushes.
