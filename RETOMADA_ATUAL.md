@@ -5834,3 +5834,10 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Lote 3p: ajuste mínimo em VagalumeLyricsService.Parse e teste de aceitação do sufixo/recusa de títulos diferentes. Não tocar motores IA, instalação/runtime, Próxima Música UI/fluxo operacional, Pedidos, player ou projeção.
 - Run #3466 / run 48468359197 está em progresso no SHA 6dc67958a072173710c79dda50b2ecec914c12ad. Verificar conclusão antes de publicar próximo commit para não cancelar CI ativa.
 - Score musical 92/100; métricas acústicas NÃO MEDIDAS. CI lexical/test fixture não é prova de sincronismo acústico.
+
+
+## 10/12/2026 — registro prévio da implementação 14K.3A-3p
+- CI #3465 falhou em uma asserção lexical de Vagalume: espera aceitar título-base acompanhado de sufixo de versão reconhecido, mas rejeitar título diferente.
+- Arquivos planejados: `src/Lyravoxen.Desktop/Services/VagalumeLyricsService.cs` (normalização conservadora de sufixos conhecidos) e `tests/Lyravoxen.TimelineTests/Program.cs` (casos positivos/negativos). Nenhuma alteração na UI ou no fluxo da aba Próxima Música.
+- A implementação não tocará engines/modelos/runtime, aba IA geral, Pedidos, YouTube/player, scheduler ou projeção.
+- Critério: teste de sufixo conhecido passa e teste de nome distinto continua recusado; CI Windows integral e artefatos precisam terminar SUCCESS.
