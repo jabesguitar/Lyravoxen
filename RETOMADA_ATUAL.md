@@ -1,3 +1,20 @@
+## 10/12/2026 — retomada em execução manual sequencial (sem automação noturna)
+
+- Pedido do usuário: interromper o avanço noturno, pois somente uma das oito execuções previstas ocorreu e o mecanismo consumiu tempo sem entregar sequência útil. Automação `Lyravoxen — avanço noturno` foi pausada pelo assistente; não reativar.
+- Regra operacional atual: avançar nesta conversa, em lotes sequenciais, enquanto o usuário estiver presente e emitir comandos de continuidade. Não afirmar execução em segundo plano nem pré-registro automático que não dispara trabalho.
+- Ordem aprovada: 04.3 → 04.4 → 04.5 → 04.6 → 14A → 14B → 14C → 14D → 14E → 14F. Desenvolvimento exclusivamente em `feature/ai-sync-original-left`; portagem seletiva para Equipe só após pacote Principal.
+- 04.3 commit `65d9bef6db4af57d2e4a9f4b0d3f7d827ac10619`; CI #3489 / run `48587029968` COMPLETED / SUCCESS. Jobs cloud-worker-tests e build SUCCESS; três artefatos do workflow foram publicados conforme o job de verificação. Isso valida build/testes automatizados, não sincronismo acústico real.
+- HEAD Principal confirmado: `65d9bef6db4af57d2e4a9f4b0d3f7d827ac10619`. Nenhuma CI de código está ativa neste checkpoint.
+- 04.4 tem base implementada em `VocalAlignmentComparisonService`: chaves por section_id/occurrence_id/layer, LCS e abstenção quando identidade parcial. A rodada deve ampliar casos de repetição/omissão/inserção e garantir que refrões homônimos não cruzem ocorrências.
+- 04.5: implementar contrato de mapa vocal→instrumental que aceite somente âncoras acústicas independentes, monotonicidade, cobertura, offset/drift e incerteza declarada; sem áudio/âncoras reais, retornar abstenção e não produzir cues.
+- 04.6: implementar diagnóstico de consenso entre engines por token/limites/confiança/cobertura; não calcular média cega de timestamps nem aprovar automaticamente.
+- 14A: 14A.1 de integridade local já existe; trust independente continua pendente. Não tratar hash autodeclarado pelo adapter como atestação.
+- 14B/14C dependem de adapters e gravações autorizadas reais; não alegar implementação acústica real sem engine validada. 14D exige i5/Xeon físicos; 14E exige corpus PT-BR autorizado, duas anotações e holdout; 14F é gate de aceite integrado proposto, não conclusão automática.
+- Restrições: não alterar main, Android/APK/DeX, XAML/layout, player, scheduler, cues/timeline ativa, projeção/Holyrics, sync manual ou fallback. Não mexer em Equipe até portagem final. Score acústico permanece 92/100.
+- Próxima ação: executar 04.4–04.6 em implementação isolada e testes; avançar 14A somente onde houver provider independente comprovável; registrar bloqueios reais para 14B–14F sem preencher lacunas com fixtures.
+
+---
+
 
 
 ## 08/12/2026 — Correção N7 de namespace + trust gate enviada; nova CI ativa
