@@ -1912,3 +1912,10 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - **Próxima ação:** aguardar #3451 e #3454 terminarem; revisar logs do `Test cue timeline` no SHA exato. Se falhar, corrigir somente a primeira causa de compilador demonstrada em commit único, depois aguardar novo SHA terminal. Se passar, executar revisão completa do diff/artefatos das duas variantes antes de avançar lotes funcionais.
 - **Lotes técnicos pré-registrados mas bloqueados:** 14K.3A-3o.4e (reconciliação candidate-only do lock/snapshot/RuntimeId/attestation) pode avançar somente após CI de fixtures terminar; revisão humana de LICENSE/NOTICE continua pendente; 14K.3p adapter continua bloqueado por revisão de licenças/modelo/FFmpeg/runtime/provenance; 14K.4 depende de WAV vocal + instrumental autorizado e ground truth humano independente.
 - Métricas acústicas: **NÃO MEDIDAS**. Score oficial permanece **92/100**. Testes/fixtures/CI estrutural não provam sincronização acústica real.
+
+
+## 10/12/2026 — atualização do gate Windows #3451 (status parcial)
+
+- Run #3451 / 48463753803 / SHA `92daf90a7bfbc4dcf714b6121a1f4136ee0982d0`: `cloud-worker-tests` terminou SUCCESS. No job Windows `build`, passaram: testes transacionais offline, verificação de inferência Qwen3 offline, NuGet restore e setup/cache do toolchain Rust. O step atual na última consulta foi `Build native adblock engine`; `Test cue timeline` ainda não havia começado. Run ainda IN_PROGRESS, sem conclusão final.
+- Run #3454 / 48463875846 / SHA `e1b46e29fdf952949471d557cf96a3cc919f59e0`: continua PENDING atrás do #3451.
+- Nenhum lote funcional ou alteração de produção iniciada enquanto os gates de fixtures não terminarem. Métricas acústicas NÃO MEDIDAS; score 92/100 inalterado.
