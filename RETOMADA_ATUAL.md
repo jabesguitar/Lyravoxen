@@ -5320,3 +5320,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - 14K.4 permanece bloqueado até existir par WAV vocal/instrumental autorizado e independente, letra PT-BR exata/revisão, mapa humano auditado, ground truth humano independente e engine/runtime/worker atestado no ambiente local. Não enviar mídia ao GitHub.
 - Métricas acústicas: NÃO MEDIDAS. Score oficial permanece 92/100; não alterar com base em testes sintéticos ou build.
 - Branch permitida: `feature/ai-sync-batch-13c-current-session-guard`. Sem `main`, merge, Android/APK/DeX ou alterações nas branches Principal/Equipe.
+
+
+## Atualização de continuidade — 2026-12-09 — 14K.3A-3c corrigido
+- CI #3408 / run 48441242240, commit `77ff5d9ae4bbc5addfb4ee9cb0e72d877af78372`: SUCCESS nos jobs `cloud-worker-tests` e `build`; etapas TimelineTests, build Windows e verificação dos três artefatos concluídas.
+- Correção após CI #3407: a expectativa do teste de RecordingId duplicado foi ajustada de `manifest_recording_lineage_missing` para o código efetivamente emitido pelo contrato, `manifest_sources_not_independent`. A falha #3407 foi de expectativa de teste; nenhum código de produção foi alterado nessa correção.
+- 14K.3A-3c: concluído no nível de testes automatizados/CI. Isso NÃO comprova sincronização acústica real.
+- Próximo lote técnico previsto: 14K.3A-3d, cancelamento determinístico durante execução do runner, somente após inspecionar a implementação real do orquestrador e manter invariantes CandidateOnly.
+- Prioridade para validação real: preparar um ensaio local com par WAV vocal + instrumental autorizado e independente, letra PT-BR exata/revisão, mapa de âncoras auditado e ground truth humano independente. Sem esses insumos, qualquer número de precisão/drift será NÃO MEDIDO; não usar fixtures sintéticas como evidência funcional.
+- Métricas acústicas continuam NÃO MEDIDAS; score oficial permanece 92/100. Branch exclusiva: `feature/ai-sync-batch-13c-current-session-guard`; não tocar `main`, merge, Android/APK/DeX ou layouts Principal/Equipe.
