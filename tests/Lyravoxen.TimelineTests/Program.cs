@@ -814,12 +814,12 @@ Check(TapSyncPlanner.LinesBefore(stanzas, 2) == 5, "linhas antes da estrofe 3");
 Check(CueTimeline.BuildProjectionBlock(tapCues, TapSyncPlanner.LinesBefore(stanzas, 1), 4) == string.Join(Environment.NewLine, new[] { "a1", "a2", "b1", "b2" }), "projeção da estrofe usa o bloco rolante já existente");
 
 // Pedidos por WhatsApp (pessoa, grupo, exportação e cópia do WhatsApp Web).
-var android = "19/11/2026 20:15 - Maria: Conjunto: Jovens
-var android = string.Join("\n", new[]
+var android = string.Join(Environment.NewLine, new[]
     "19/11/2026 20:15 - Maria: Conjunto: Jovens",
     "1. Santo - https://youtu.be/abcdefghijk",
     "19/11/2026 20:16 - Joao: Grande é o Senhor https://www.youtube.com/watch?v=12345678901",
     "19/11/2026 20:17 - Ana: oi pessoal"
+});
 });
 var chat = SongRequestStore.MessagesToJson(android);
 Check(chat[0].Contains("Jovens") && chat[1].Contains("Joao"), "grupo: 'Conjunto:' vale; sem ele o remetente vira o grupo");
