@@ -8770,3 +8770,15 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Arquivos planejados: `src/Lyravoxen.Desktop/Services/VagalumeLyricsService.cs` (normalização conservadora de sufixos conhecidos) e `tests/Lyravoxen.TimelineTests/Program.cs` (casos positivos/negativos). Nenhuma alteração na UI ou no fluxo da aba Próxima Música.
 - A implementação não tocará engines/modelos/runtime, aba IA geral, Pedidos, YouTube/player, scheduler ou projeção.
 - Critério: teste de sufixo conhecido passa e teste de nome distinto continua recusado; CI Windows integral e artefatos precisam terminar SUCCESS.
+
+
+## 10/12/2026 — lotes seguintes pré-registrados com CI #3468 na fila
+- Branch HEAD: `feature/ai-sync-batch-13c-current-session-guard`; commit de teste Vagalume `211c641cc76f10263b9ff48bd732fc952f69846a`.
+- Estado de CI no momento do registro: #3468 / run 48468834039 QUEUED para o SHA de teste; #3467 cancelado após commit posterior; #3466 terminou FAILURE no teste Vagalume anterior. A fila deve ser inspecionada por resultados terminais antes de novo push.
+- Próximo lote 14K.3A-3q (pré-registrado, NÃO iniciado): após #3468 SUCCESS, revisar diff e testes do Vagalume, executar/validar toda suíte, Windows build e três artefatos; se falhar, corrigir apenas o primeiro erro observado.
+- Lote 14K.3A-3r (pré-registrado): expandir matriz Vagalume apenas com variações explícitas de sufixo reconhecido (Ao Vivo/Live/Acústico/Remix) e manter negativos para nome diferente, sem correspondência fuzzy abrangente.
+- Lote 14K.3A-3s (pré-registrado): revisar regressão do fluxo Próxima Música em nível de testes (identidade de vídeo, metadados, consulta de letra e não sobrescrita de dados) sem mudar fluxo de produção/interface.
+- Lote 14K.3A-3t (pré-registrado): retomar inventário WhisperX Python 3.11 CPU em runner Windows descartável: snapshot de todas dependências, hashes de wheels, notices/licenças, FFmpeg; nenhuma atualização de runtime instalado. Gerar lock --require-hashes somente após resolução verificável.
+- Lotes ASR/canto e separação vocal seguem gates separados: Qwen3-ASR não é Qwen3 Chat; pesos/licença/runtime não validados não são instalados. 14K.4 bloqueado até par WAV autorizado, letra exata e ground truth humano independente.
+- Proteção reiterada pelo usuário: aba IA geral está congelada para melhorias funcionais neste ciclo; preservar estado atual. Nenhuma alteração em Pedido de produção, Próxima Música operacional, YouTube, player, scheduler, cue/timeline, sync manual/fallback, projeção/Holyrics, layouts ou APK.
+- Score musical 92/100; métricas acústicas NÃO MEDIDAS. Nenhuma CI/fixture foi tratada como prova de precisão temporal.
