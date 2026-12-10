@@ -5504,3 +5504,15 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Próximo gate: concluir 3o.1 com instalação limpa, pip check, imports e CPU assertions; então revisar o inventário transitivo/licenças em 3o.2. Não gerar lock/hashes antes de fixar e revisar a árvore completa. Adapter 3p continua bloqueado.
 - Build #3418/run 48449834141: sucesso nos jobs cloud-worker-tests e Windows build; três artefatos de Equipe gerados. Isso valida o build, não o alinhamento acústico.
 - Métricas acústicas permanecem NÃO MEDIDAS; nenhum áudio autorizado/ground truth foi processado. Não alterar o score histórico 92/100.
+
+
+## Checkpoint 14K.3A-3o.1 concluído; 3o.2/3o.3 em execução (10/12/2026)
+
+- Auditoria Windows x64 run #3: https://github.com/jabesguitar/Lyravoxen/actions/runs/48451511972 — SUCCESS. Python 3.11.9 x64; WhisperX 3.8.6; torch 2.8.0+cpu, torchaudio 2.8.0+cpu, torchvision 0.23.0+cpu; CUDA False; pip check sem dependências quebradas; smoke import concluído. Artifact ID 16357451145, SHA-256 do ZIP 79070af65aa4d40e7f49192d17f99c7e78923082de4d1ae7eb39e4c06f053325.
+- Build Windows #3419/run 48451511984: SUCCESS nos jobs cloud-worker-tests e build; não é prova de alinhamento acústico.
+- Análise do artifact: 107 distribuições instaladas, 102 registros em licenses.json. Foram encontrados 6 pacotes com licença UNKNOWN (pyannote-core 6.1.0, pyannote-database 6.3.0, pyannote-metrics 4.3.0, pyannote-pipeline 4.1.0, pyannoteai-sdk 0.4.0, torchcodec 0.7.0) e 5 distribuições sem entrada correspondente (pip 26.3, pip-licenses 5.5.5, prettytable 3.19.0, setuptools 65.5.0, wcwidth 0.9.6). Isso é bloqueio para aprovação de licença/redistribuição; não inferir licenças.
+- Novo script candidate: tools/whisperx-lock-candidate.ps1 (commit 5e4130c74e082c664ebee2baf7628741a08434ae). Faz download apenas de wheels para o conjunto exato resolvido, gera hashes SHA-256 e lock candidato Windows/Python 3.11, registra manifest do wheelhouse e lista de licenças pendentes; instala em venv limpa usando --no-index/--find-links/--require-hashes, roda pip check e smoke CPU. Não promove o lock.
+- Workflow atualizado para executar o candidato após 3o.1 e publicar artifact: commit ef54472aa001861f1ae7883a6bcc8475f53175c8. Audit run #4: 48452504170 (em execução). Build Windows #3421: 48452504163 (pendente no último registro).
+- Gate 3o.2: inventário coletado, revisão de licenças ainda BLOQUEADA pelos 11 itens acima. Gate 3o.3: lock candidato não aprovado até validação hash em ambiente limpo e fechamento da revisão de licenças/modelo/FFmpeg. Não usar candidate lock no instalador.
+- Próximo após audit #4: inspecionar wheelhouse, lock, validação --require-hashes e lista de pendências; corrigir somente falhas comprovadas. Adapter 3p segue bloqueado até runtime/lock/attestation/provenance aprovados.
+- Métricas acústicas seguem NÃO MEDIDAS; sem corpus autorizado e ground truth humano processados. Score histórico 92/100 permanece sem alteração.
