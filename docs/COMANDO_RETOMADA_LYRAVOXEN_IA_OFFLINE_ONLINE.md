@@ -213,3 +213,15 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - CI #3553 passou integralmente; os logs ainda registraram aviso de depreciação Node.js 20 em actions/checkout@v4, actions/download-artifact@v4 e actions/setup-dotnet@v4.
 - Auditoria dos releases oficiais e action.yml confirmou runtimes Node 24 nas versões atuais: checkout v7.0.1, setup-dotnet v6.1.0, setup-node v7.2.0, setup-python v7.1.0, cache v6.1.0, upload-artifact v7.0.2 e download-artifact v8.0.2.
 - Próximo commit atualizará apenas as referências de actions no workflow; sem mudança de produto, UI, engines ou artefatos. Validar novamente build, cache, upload/download e FlaUI em cada branch.
+
+ 
+## 10/12/2026 — Principal validada com 14.3A/B/C e FlaUI
+
+- CI #3554 / 48640417149 / SHA 9682f417cf263f0264af4729921b9ce18ed5785e: SUCCESS completo. Cloud, Playwright do Controle Remoto/formulário, sync-engine-tests Ubuntu 24.04 e Windows, build Principal e FlaUI passaram.
+- FlaUI iniciou o artefato publicado, localizou `Lyravoxen | Estúdio de Letras`, confirmou janela habilitada e FileVersion 1.1.0.0.
+- Artefatos Principal #3554: Windows x64 ID 16453837056 (88,260,194 bytes); portable ID 16452433795 (88,256,305 bytes); installer ID 16452209078 (62,720,099 bytes). Todos não expirados.
+- Portagem aditiva 14.3A/B/C concluída sem alteração de XAML/layout ou player: mapper, interpolação sem extrapolação, alinhador cromático, extração temporal WAV e testes em Ubuntu/Windows.
+- CI #3556 valida versões Node24 de GitHub Actions; na última consulta, cloud, Playwright, sync tests Ubuntu/Windows passaram e build Windows estava em andamento.
+- Próximo sublote 14.3D: serviço que combina segmentos temporais da voz de referência com playback instrumental, gera âncoras monotônicas e produz mapa diagnóstico NeedsReview. Não criar WordCue nem autorizar projeção automática.
+- 14.3E ainda depende de gravações autorizadas reais, holdout e métricas acústicas. Depois, integração shadow/preview e paridade do Controle Remoto/Ajuda.
+- Preservar layout Principal à esquerda, não tocar main/Equipe/Android/APK/DeX.
