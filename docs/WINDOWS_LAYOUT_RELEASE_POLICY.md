@@ -97,3 +97,8 @@ A portagem da verificação WhisperX para `feature/ai-sync-original-left` não a
 - N7 permanece shadow-only com adapters de teste; D1 usa WAV/stems sintéticos; N6 continua bloqueando promoção sem trust provider confiável. A CI não contém gravação PT-BR autorizada nem comparação vocal→instrumental real.
 - A aceitação real anterior continua pendente (issue #159 e failure register). Não considerar o sucesso de build como resolução das três tentativas frustradas. Nenhuma porcentagem declarada.
 - Próxima ação técnica: 14A.2 — trust provider independente, licença/proveniência e benchmark/holdout; depois adapter acústico real. 14B — mapa de subsequência de alta resolução vocal→instrumental. 14C — inspeção visual/manual Principal/Equipe. 14D — matriz física. 14E — gravações autorizadas e anotações independentes.
+
+ 
+## 10/12/2026 — portagem de testes diagnósticos para Principal
+
+A portagem Equipe→Principal de 14.3A–14.3C e dos harnesses FlaUI/Playwright é exclusivamente de serviços de diagnóstico, testes e workflow. Não copiar nem alterar XAML, geometria, navegação esquerda, player, projeção ou outras áreas. Principal permanece em `feature/ai-sync-original-left`; Equipe permanece em `feature/ai-sync-equipe-right`. Validar ambos os workflows e os artefatos próprios antes de declarar paridade. Toda função de operador aplicável ao celular deve permanecer acessível no Controle Remoto, com Ajuda/tutoriais atualizados.
