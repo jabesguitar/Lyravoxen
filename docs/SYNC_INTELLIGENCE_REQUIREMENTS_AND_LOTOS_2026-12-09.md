@@ -188,3 +188,13 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - Após término do #3482, portar seletivamente N8.5 para Principal, atualizar docs das duas variantes e executar CI própria da Principal.
 - Depois dos gates N8, retomar os lotes musicais 04.1b/04.2: negativos difíceis, ranking top-1/top-2, margem/abstenção e mapeamento de cover/referência vocal para instrumental. Não integrar ao scheduler/projeção antes da evidência.
 - Score acústico permanece **92/100**. Faltam corpus real autorizado, inferência cantada efetiva, holdout e ensaios físicos Intel i5/Xeon/Holyrics.
+
+
+## Checkpoint final da rodada — Equipe (10/12/2026)
+- Commit de código N9.3a: f99e166c2ba735727ad4cd157c85622a91f92870. Portagem N9.3a também validada na Principal pelo run #3479.
+- N8.5 harness de processo: commit e9ceefe27088386869838e4cc39857d821ff2338, run #3482 / 48576546399 **COMPLETED / SUCCESS** nos jobs cloud-worker-tests e build Windows. A suíte OfflineTests, build, cue timeline, installer e verificação dos 3 artifacts terminaram com sucesso.
+- Artefatos Equipe: Windows x64 ID 16420646579 (88,231,448 bytes; sha256 e5bd0c2097a5a6d749709a2485f898965913cd73cd977acda562e208d9cf1550); portable ID 16419997359 (88,229,623 bytes; sha256 f65cdceccdb64f299e3adbc181344d9c326b5d81a23fcaab62544ce134d6d3f2); installer ID 16418279637 (62,696,922 bytes; sha256 c8f3ce4f9e42754b5cba8ee9365ceb1fc349e01251ae99e3db655603ccaac16c).
+- N8.5 aqui é somente harness de processo/JSON, timeout, cancelamento e validação prévia. Não instala/carrega Qwen, não faz inferência musical e não mede qualidade de canto.
+- N8.4 permanece BLOCKED por ausência de lock transitivo/hash verificável de wheels e trust manifest completo; N10 por falta de corpus cantado autorizado/avaliador independente; N8.6/N8.7 por licença dos pesos exatos de separação.
+- N9.3a usa fixtures sintéticas para testar a matemática WER/CER/temporal. Isso não representa acurácia acústica. Score permanece 92/100; ensaios reais i5/Xeon/Holyrics continuam pendentes.
+- Preservados main, sem merge, Android/APK, UI/layout/XAML, player, cues runtime, projeção, sync manual/fallback.
