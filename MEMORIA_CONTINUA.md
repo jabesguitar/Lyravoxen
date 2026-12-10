@@ -6711,3 +6711,15 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Próxima portagem aditiva para Principal: PlaybackReferenceAlignmentService, busca por faixa de tempo no ChromaSubsequenceAligner e testes 14.3D. Preservar método existente de fingerprint, comparador inline, XAML/layout, player, cues e demais áreas.
 - O serviço gera somente mapa NeedsReview; não cria WordCue nem autoriza projeção. Testes são cromagramas sintéticos, não evidência de sincronismo acústico real.
 - CI #3559/#3561 valida o harness FlaUI baseado em HWND e as actions Node24 na Principal; ainda em execução.
+
+
+## 10/12/2026 — correção FlaUI e regra operacional Principal-first
+- O usuário confirmou que, para economizar tempo e GitHub Actions, a Principal (`feature/ai-sync-original-left`) será a fonte única de implementação e validação durante o desenvolvimento dos lotes.
+- Centralizar na Principal os lotes compatíveis, correções, testes e documentação, agrupando alterações em commits consolidados. Consultar Actions ativas antes de cada push e não empilhar commits enquanto CI estiver executando.
+- Somente após concluir e validar o pacote integrado na Principal, criar/atualizar a Equipe (`feature/ai-sync-equipe-right`) por portagem seletiva a partir da Principal, preservando layout à direita e diferenças próprias. Executar na Equipe somente a validação final; não repetir desenvolvimento/testes intermediários já aprovados.
+- Continuam proibidos: alteração de `main`, merges, Android/APK/DeX e mudanças em XAML/layout, player, scheduler, cues/timeline ativa, projeção/Holyrics, sync manual ou fallback fora dos lotes autorizados.
+- Diagnóstico dos runs recentes: #3560/#3561 e os jobs FlaUI relacionados falharam por erros de compilação no harness (`CS8803`/`CS0106` após tentativa anterior e `CS1628` por captura do parâmetro `out queryError` dentro do callback de `EnumWindows`). Logs anteriores também mostraram timeout de UI Automation em enumeração global; o uso de HWND Win32 por PID foi mantido.
+- Correção aplicada na Principal: commit `f93cef006e329cf88cba2daf5bbd9e6aee3724e5`, arquivo `tests/Lyravoxen.DesktopUiSmokeTests/Program.cs`. O callback agora grava exceção em variável local e atribui ao parâmetro `out` após `EnumWindows`; mantém PID, título esperado e anexo `FromHandle(hwnd)`. Esta mudança só corrige o harness de teste, não o produto nem a interface.
+- Run #3562 / 48643328343: sync engine Windows/Ubuntu, Playwright, Cloud Worker e build/artifacts passaram; falha exclusiva no Desktop UI smoke test. Não contar run como verde completo.
+- CI do commit `f93cef0` deverá comprovar compilação do harness e execução FlaUI. Até o resultado terminal, não declarar smoke test corrigido nem portagem 14.3D integralmente aprovada na Principal.
+- A portagem de alinhamento de seções 14.3D continua diagnóstica/NeedsReview, sem criar WordCue ou autorizar projeção. Features/cromagramas sintéticos não provam sincronismo acústico real. A medição real PT-BR autorizada e holdout independente continuam pendentes.
