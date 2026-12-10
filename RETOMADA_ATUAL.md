@@ -3595,3 +3595,16 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Preservar: Principal; não alterar main, Equipe, Android/APK, XAML, player, projeção, cues, sincronismo manual ou engines existentes. Adapter novo permanece shadow-only/review-only.
 - Segurança: sem trust anchor/manifesto de produção, o orquestrador deve continuar negando elegibilidade; sem serviço/modelo instalado, nenhuma alegação de execução real. Não inferir precisão acústica de confiança lexical.
 - Estado: preparação registrada antes da implementação; próxima ação é adicionar o adapter e disparar CI por alteração C#.
+
+ 
+## 10/12/2026 — Lotes 14B.1–14C.1 (atualização de execução)
+- CI #3497 / run 48600716903, SHA 126547a: SUCCESS em cloud-worker-tests e build Windows.
+- CI #3498 / run 48600890936, SHA 5013868: SUCCESS em cloud-worker-tests e build Windows; os testes offline incluíram o adapter mVocalToolkit e os artefatos Windows passaram pela etapa de verificação.
+- 14B.1: criado MVocalToolkitAlignmentEngineAdapter sobre o cliente/parser já existentes; health/catálogo, submit, polling, timeout, cancelamento, identidade de áudio/letra e saída estritamente review-only.
+- 14B.2: commit 0db1f9b adiciona validação do model ID reportado pelo runtime e cancelamento remoto em falhas pós-submit. CI #3499 / run 48602991245 em andamento no último polling.
+- 14C.1: criado VocalToInstrumentalAnchorMapper (d79cfdb), que transforma cues vocais por interpolação temporal piecewise-linear apenas dentro do intervalo coberto por pelo menos três âncoras acústicas independentes, monotônicas, não ambíguas e com hash de evidência. Não extrapola e nunca aplica automaticamente.
+- Testes 14C adicionados em commits 731f532 e be2d6f5: mapa monotônico, âncora cruzada, ambiguidade e extrapolação proibida. CI #3502 / run 48603296793 estava pendente; #3500 e #3501 foram canceladas/substituídas por execuções mais novas. Validar #3502 no SHA be2d6f5.
+- Issue #162 atualizada com o estado e bloqueios.
+- Ainda não há trust anchor/manifesto de produção, serviço local confirmado, gravações autorizadas, extração acústica automática de âncoras, corpus adjudicado, medições físicas i5/Xeon nem aceite Holyrics.
+- Próximo: finalizar CI #3499/#3502, depois composição segura host-side do adapter/trust, extração/associação de âncoras e harness acústico. Manter deny-all sem confiança legítima.
+- Restrições: somente Principal nesta rodada; sem main, Equipe, Android/APK, XAML, player, cues ativos ou layout. Fixtures e CI não são evidência de sincronismo real.
