@@ -211,3 +211,10 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - Score acústico oficial segue **92/100**. Fixtures sintéticas, CI e sucesso de compilação não são prova de sincronismo musical real. Pendente: benchmark cantado autorizado, ensaio físico Intel i5/Xeon, playback instrumental e aceitação Holyrics.
 - Escopo preservado: sem main, merge, Android/APK, mudanças de UI/XAML/layout, player, projeção, cues/timeline ativos, sync manual ou fallback.
 - Próxima etapa de engenharia: retomar 04.1b/04.2 em Equipe, com negativos difíceis, ranking top-1/top-2, margem e abstenção, depois mapeamento de referência vocal para playback instrumental. Manter somente descoberta/diagnóstico até dados reais e gates legais/qualidade passarem.
+
+
+## Rodada de avanço — lotes 04.1b/04.2 (10/12/2026)
+- 04.1b ampliado com testes determinísticos para transposição global, negativo difícil não-transposto, empate top-1/top-2 com abstenção, ordenação estável e limiar não finito; features malformadas nunca promovem candidato.
+- 04.2 recebeu suíte de diagnóstico vocal→instrumental: offset constante versus drift acumulado, ocorrência de refrão distinta, camada lead/backing, identidade parcial inválida e compatibilidade legada sem identidade.
+- Escopo exclusivamente de testes de diagnóstico/ranking; não toca player, scheduler, cues ativos, projeção, sincronismo manual/fallback, UI ou APK. Fixtures são sintéticas e não alteram score acústico 92/100.
+- Próxima etapa: CI na Equipe; corrigir somente falhas reproduzíveis. Depois portar seletivamente para Principal, sem pushes concorrentes durante Actions.

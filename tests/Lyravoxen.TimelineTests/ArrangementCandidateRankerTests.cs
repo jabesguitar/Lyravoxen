@@ -24,6 +24,39 @@ internal static class ArrangementCandidateRankerTests
               unique.Best?.CandidateId == "match" && unique.Margin >= 0.05,
             "04.1b ranqueia candidato único e exige margem mínima");
 
+        var shiftedReference = Features(5);
+        var transposed = ArrangementCandidateRanker.Rank(reference, new[]
+        {
+            new ArrangementCandidate("transposed", shiftedReference),
+            new ArrangementCandidate("unrelated", unrelated)
+        }, minimumSimilarity: 0.70, minimumMargin: 0.05);
+        Check(transposed.Status == ArrangementMatchStatus.Matched &&
+              transposed.Best?.CandidateId == "transposed" &&
+              transposed.Best.Similarity >= 0.99,
+            "04.1b reconhece transposição global como arranjo relacionado sem confundir negativo difícil");
+
+        var reordered = ArrangementCandidateRanker.Rank(reference, new[]
+        {
+            new ArrangementCandidate("z-match", reference),
+            new ArrangementCandidate("a-match", reference),
+            new ArrangementCandidate("negative", unrelated)
+        }, minimumSimilarity: 0.70, minimumMargin: 0.05);
+        Check(reordered.Status == ArrangementMatchStatus.Ambiguous &&
+              reordered.Best is null &&
+              reordered.Ranked.Take(2).Select(item => item.CandidateId)
+                  .SequenceEqual(new[] { "a-match", "z-match" }),
+            "04.1b ordena empates deterministicamente e abstém quando top-1/top-2 empatam");
+
+        var invalidThreshold = ArrangementCandidateRanker.Rank(reference,
+            new[] { new ArrangementCandidate("one", reference) }, minimumSimilarity: double.NaN);
+        Check(invalidThreshold.Status == ArrangementMatchStatus.InvalidInput,
+            "04.1b rejeita limiar não finito");
+
+        var malformed = ArrangementCandidateRanker.Rank(reference,
+            new[] { new ArrangementCandidate("malformed", "chroma-features-v1:not-base64") });
+        Check(malformed.Status == ArrangementMatchStatus.NoMatch && malformed.Best is null,
+            "04.1b conteúdo de features malformado nunca é promovido");
+
         var silence = "chroma-features-v1:" + Convert.ToBase64String(new byte[576]);
         var weak = ArrangementCandidateRanker.Rank(reference,
             new[] { new ArrangementCandidate("silence", silence) });

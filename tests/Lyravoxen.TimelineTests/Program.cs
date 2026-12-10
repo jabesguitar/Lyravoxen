@@ -2,6 +2,7 @@ using Lyravoxen.Models;
 using Lyravoxen.Services;
 
 ArrangementCandidateRankerTests.Run();
+VocalAlignmentComparisonTests.Run();
 
 static void Check(bool condition, string name)
 {
