@@ -787,3 +787,9 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - N8.4 continua BLOCKED: requirements-bootstrap.txt fixa somente qwen-asr==0.0.6; lock transitivo com hashes de wheels e cadeia de confiança do manifesto não foram fornecidos/confirmados. Não inventar hashes.
 - Qwen3-ASR segue não confiável/shadow-only; smoke Windows CPU com canto PT-BR autorizado permanece pendente.
 - Score acústico 92/100, sem alteração. Não alterar main, Android/APK, XAML, layout, player, timeline/cues ativas, projeção, sync manual ou fallback.
+
+
+## Portagem seletiva N8.5 — rodada 10/12/2026
+- Espelhado para Principal o harness de processo controlado da Equipe, com API pública Qwen3AsrWorkerClient e EngineExecutorContract respeitadas.
+- Testes de JSON malformado, exit code de falha, timeout, cancelamento, digest inválido e worker ausente. Harness não instala/carrega Qwen, não faz inferência cantada e não conta como teste acústico.
+- Portagem aguarda CI própria; usar logs e resultado terminal. A Equipe ainda está validando o commit e9ceefe (#3482).

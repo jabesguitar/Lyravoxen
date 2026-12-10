@@ -59,3 +59,9 @@ Demucs foi avaliado apenas como candidato, não aprovado para redistribuição:
 - Engine ativa, manual sync, fallback, cache da biblioteca, histórico, projeção, cues e layouts.
 - Main, merge, Android/APK e branches diferentes.
 - Demucs weights enquanto a licença exata não estiver resolvida.
+
+
+## Portagem seletiva N8.5 — rodada 10/12/2026
+- Espelhado para Principal o harness de processo controlado da Equipe, com API pública Qwen3AsrWorkerClient e EngineExecutorContract respeitadas.
+- Testes de JSON malformado, exit code de falha, timeout, cancelamento, digest inválido e worker ausente. Harness não instala/carrega Qwen, não faz inferência cantada e não conta como teste acústico.
+- Portagem aguarda CI própria; usar logs e resultado terminal. A Equipe ainda está validando o commit e9ceefe (#3482).
