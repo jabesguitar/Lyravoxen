@@ -236,3 +236,9 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - Run 48622923519 revelou CS0103: PlaybackReferenceMapperTests não estava visível, pois o SDK inclui arquivos implícitos somente do diretório do projeto e a classe separada ficava numa subpasta/fora do compile glob esperado após organização específica. O step OfflineTests falhou; build foi pulado; sem artifacts.
 - Correção consolidada: movida a classe de assertions do mapper para o final do Program.cs, arquivo já compilado no projeto; chamada direta removida e teste invocado no próprio runner. Removido o arquivo auxiliar redundante PlaybackReferenceMapperTests.cs. O serviço PlaybackReferenceMapper.cs permanece ligado explicitamente via csproj.
 - Commits corretivos: Program.cs 912d8a24fe9be55181756d0b003fb6423c00c47d; remoção do arquivo auxiliar 8064585706b1303cc7fabc84a6b22ced5b398466. Próxima CI deve validar compile + asserts + Windows build. Ainda não declarar 14.3A aprovado.
+
+
+## Interrupção operacional #3528 — 10/12/2026
+- Run 48623101674 / #3528 / SHA 912d8a24fe9be55181756d0b003fb6423c00c47d foi CANCELLED por `cancel-in-progress` quando os commits documentais subsequentes foram enviados. Os jobs cloud-worker-tests e build ficaram cancelados; não existe resultado sobre a correção compilada neste run.
+- Para evitar mais cancelamentos: encerrar pré-registro documental em um commit único antes da próxima alteração de código; enviar um único commit de código consolidado por branch; não atualizar documentos enquanto Actions estiver em andamento. Atualizações documentais serão feitas somente após CI terminal.
+- A correção de runner está no HEAD de Equipe, mas não foi efetivamente testada pela #3528. A próxima ação é inspecionar os refs/HEAD e disparar uma única CI consolidada; aguardar terminal SUCCESS/FAILURE antes de qualquer outro push.
