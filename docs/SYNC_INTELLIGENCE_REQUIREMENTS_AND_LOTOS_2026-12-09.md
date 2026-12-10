@@ -157,3 +157,34 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - Run #3481 expôs que Qwen3AsrWorkerClient.RunAsync não aceita argumento customizado; apenas EngineExecutorContract recebe arguments. Corrigido o desenho do harness para não injetar assinatura inexistente.
 - O harness agora valida saída JSON malformada usando ParseOutput no retorno controlado do processo, exit code falho, timeout e cancelamento no EngineExecutorContract; valida digest inválido e worker ausente diretamente pela API pública RunAsync, antes do launch.
 - Nenhum teste afirma que os bytes/worker sintético fazem ASR; os testes permanecem limitados a processo, validação, timeout e cancelamento.
+
+
+## Estado consolidado da rodada — 10/12/2026 (atualizado após #3479 e #3482)
+
+### Commits enviados
+- Equipe N9.3a: `f99e166c2ba735727ad4cd157c85622a91f92870` — benchmark lexical/temporal ligado ao projeto de testes isolado.
+- Principal N9.3a: `f84f3daf05f56e5613a1ab357341529f0b83704a` — portagem seletiva, layout independente preservado.
+- Equipe N8.5 tentativa inicial: `22082ac3dc404630085719731f04621a57ea6b08` — #3480 falhou por timeout no subcomando fixture.
+- Equipe N8.5 tentativa 2: `945f72c9c3850bf59a6af5279d3ea00d1c944be0` — #3481 falhou por argumento inexistente na API pública RunAsync.
+- Equipe N8.5 correção atual: `e9ceefe27088386869838e4cc39857d821ff2338` — respeita API pública; ParseOutput recebe JSON controlado; timeout/cancelamento ficam no EngineExecutorContract. Run #3482 já passou cloud-worker-tests e está em build Windows.
+
+### CI e artifacts
+- Principal #3479 / run `48575250966` / SHA `f84f3daf05f56e5613a1ab357341529f0b83704a`: **COMPLETED / SUCCESS**. Cloud Worker e build Windows passaram, incluindo testes transacionais, Qwen Chat offline, Restore, build nativo, assets, Test cue timeline, installer e verificação dos três artifacts.
+  - Windows x64 artifact `16420660387`, 88,192,105 bytes, SHA-256 `842052da0392bfc5583ee881f983baa42b96da2302d61d5ddb773ebbb271c7a4`.
+  - Portable ZIP artifact `16418848185`, 88,189,970 bytes, SHA-256 `777908eceb7b7cfa023ce96326c9f2c83dbc08945328e6b38d3f8940d7f79b99`.
+  - Installer artifact `16420655503`, 62,670,950 bytes, SHA-256 `a4d67ecd641ad528892d77a12ea0e3da7933e0dda6d4ec2b205a34675db151fc`.
+- Equipe #3482 / run `48576546399` / SHA `e9ceefe27088386869838e4cc39857d821ff2338`: cloud-worker-tests **SUCCESS**; job Windows build **IN_PROGRESS** na última verificação. Sem artifacts ainda.
+- Equipe #3478 foi CANCELLED por `cancel-in-progress` ao enviar outra revisão; #3480 e #3481 foram FAILURE diagnosticadas. Não contar como sucesso.
+
+### Lotes e interpretação dos testes
+- N9.3a: código implementado nas duas variantes. Logs #3480 mostraram aprovação de substituição, inserção, omissão, WER/CER não-zero, P95/máximo temporal não-zero e `null` versus zero; build #3479 validou o lado Principal em run terminal SUCCESS. Equipe aguarda build Windows #3482. Fixtures são sintéticas e não demonstram precisão em música.
+- N8.5: harness de processo em validação na Equipe; #3482 precisa concluir build Windows e teste OfflineTests para considerar aprovado. Harness é apenas contrato de processo/JSON/timeout/cancelamento — não carrega Qwen, não faz inferência ASR e não mede canto.
+- N8.4: BLOQUEADO até lock Python transitivo, hashes por wheel/plataforma e trust manifest real. Não inventar hashes.
+- N10: BLOQUEADO até corpus cantado PT-BR autorizado, anotações independentes/adjudicação e avaliador confiável.
+- N8.6/N8.7: BLOQUEADOS por licença dos pesos exatos de separação vocal.
+
+### Restrições preservadas e próxima ação
+- Nenhuma alteração em `main`, nenhum merge, nenhuma alteração em Android/APK, XAML/layout, player, projeção, cues/timeline ativa, sync manual ou fallback.
+- Após término do #3482, portar seletivamente N8.5 para Principal, atualizar docs das duas variantes e executar CI própria da Principal.
+- Depois dos gates N8, retomar os lotes musicais 04.1b/04.2: negativos difíceis, ranking top-1/top-2, margem/abstenção e mapeamento de cover/referência vocal para instrumental. Não integrar ao scheduler/projeção antes da evidência.
+- Score acústico permanece **92/100**. Faltam corpus real autorizado, inferência cantada efetiva, holdout e ensaios físicos Intel i5/Xeon/Holyrics.
