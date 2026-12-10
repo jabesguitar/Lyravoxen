@@ -3538,3 +3538,15 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Ainda não enviado: revisar diff e conferir se o contrato/threshold é adequado; depois um único commit consolidado e CI. Não contar como validado até CI terminal.
 - Limite de evidência: testes sintéticos de features, não análise de gravações; não demonstram identidade musical, transferência vocal/instrumental ou sincronismo acústico. Score continua 92/100.
 - Próximo: 04.4 — fortalecer ocorrências de seções repetidas; depois 04.5/04.6 e gates 14A–14F conforme dependências e corpus autorizado.
+
+
+## 10/12/2026 — 14A trust gate: auditoria de proveniência independente
+
+- CI #3491 / run 48591658379, SHA c8f830d6a73b0c9f7fb7862c1f6b196f3035c13c: COMPLETED / SUCCESS nos jobs cloud-worker-tests e build. Isso libera a rodada seguinte, mas não atesta qualidade acústica.
+- Auditoria dos contratos existentes: AutonomousAlignmentOrchestrator já exige IAlignmentEngineTrustProvider não nulo para tornar um adapter elegível e falha fechado quando ausente; porém a interface não possui implementação de produção identificada no branch. CodeSha256/ModelSha256 continuam sendo declarados pelo adapter e não bastam como atestação independente.
+- WhisperXRuntimeAttestationValidator verifica hashes reais de diretório de modelo e worker contra manifesto local, mas o próprio contrato declara que isso é integridade local, não assinatura confiável, aprovação de licença ou prova de precisão cantada.
+- AlignmentEvidenceTrustProvider de N6 também é uma interface injetada; não foi localizada raiz de confiança/assinatura independente provisionada. Portanto 14A NÃO está concluído e nenhum adapter pode ser tratado como trusted apenas por manifesto local, hash autodeclarado ou teste fake.
+- Resultado 14A desta rodada: lacuna concreta identificada e documentada; promoção permanece BLOCKED. Não inserir chave pública, assinatura ou licença inventada. Para fechar a cadeia é necessário provisionar uma autoridade de confiança independente com chave pública fixa por configuração segura/revisada, manifesto assinado que vincule engine ID/versão, hash do código/runtime, model ID/revision/hash, origem imutável, SPDX e expiração/revogação; validar assinatura antes de elegibilidade. O segredo de assinatura nunca deve estar no repositório nem ser solicitado no chat.
+- Próximo trabalho permitido sem essa chave: implementar contrato/verificador criptográfico desacoplado com trust anchors fornecidos pelo host, testes positivos apenas com chave efêmera de teste e negativos para assinatura inválida, chave desconhecida, expiração, revogação, identidade/hash/licença divergentes. O provider de produção deve continuar ausente/deny-all até existir trust anchor legítimo provisionado.
+- Dependências reais 14B/14C: nenhum resultado de fixture, adapter simulado ou manifesto local será considerado alinhamento acústico real; precisam de runtime/engine efetivamente instalado e gravação PT-BR autorizada.
+- Escopo preservado: apenas Principal; sem main/merge/Equipe/Android/XAML/UI/player/cues/projeção/sync manual/fallback. Score acústico permanece 92/100.
