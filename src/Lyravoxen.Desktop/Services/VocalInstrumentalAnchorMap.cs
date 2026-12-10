@@ -2,9 +2,18 @@ namespace Lyravoxen.Services;
 
 public enum AnchorMapStatus { Mapped, InsufficientAnchors, InvalidAnchors, LowCoverage, LowConfidence }
 
+public sealed record AcousticAnchorEvidence(
+    string ProducerId, string ProducerVersion, string MethodId,
+    string VocalAudioSha256, string InstrumentalAudioSha256, string EvidenceArtifactSha256);
+
+public interface IAcousticAnchorEvidenceTrustProvider
+{
+    bool IsTrusted(AcousticAnchorEvidence evidence);
+}
+
 public sealed record AcousticAlignmentAnchor(
     string AnchorId, double VocalSeconds, double InstrumentalSeconds,
-    double Confidence, bool IsIndependentAcousticEvidence);
+    double Confidence, AcousticAnchorEvidence? Evidence);
 
 public sealed record VocalInstrumentalAnchorMapReport(
     AnchorMapStatus Status, double Coverage, double MedianOffsetMilliseconds,
@@ -17,9 +26,9 @@ public sealed record VocalInstrumentalAnchorMapReport(
 }
 
 /// <summary>
-/// Builds a monotonic, piecewise-linear time map from independently detected acoustic events.
+/// Builds a monotonic, piecewise-linear time map only from independently trusted acoustic events.
 /// It never creates or applies lyric cues. The uncertainty field is a confidence-derived proxy,
-/// not an empirically measured timing error.
+/// not an empirically measured timing error. Missing trust provider means fail-closed abstention.
 /// </summary>
 public static class VocalInstrumentalAnchorMap
 {
@@ -29,6 +38,16 @@ public static class VocalInstrumentalAnchorMap
         IReadOnlyList<AcousticAlignmentAnchor>? anchors,
         double vocalDurationSeconds,
         double instrumentalDurationSeconds,
+        double minimumCoverage = 0.35,
+        double minimumConfidence = 0.75) =>
+        Build(anchors, vocalDurationSeconds, instrumentalDurationSeconds, null,
+            minimumCoverage, minimumConfidence);
+
+    public static VocalInstrumentalAnchorMapReport Build(
+        IReadOnlyList<AcousticAlignmentAnchor>? anchors,
+        double vocalDurationSeconds,
+        double instrumentalDurationSeconds,
+        IAcousticAnchorEvidenceTrustProvider? evidenceTrustProvider,
         double minimumCoverage = 0.35,
         double minimumConfidence = 0.75)
     {
@@ -42,13 +61,27 @@ public static class VocalInstrumentalAnchorMap
         if (anchors.Count < 3)
             return Empty(AnchorMapStatus.InsufficientAnchors, "at_least_three_acoustic_anchors_required");
         if (anchors.Count > MaxAnchors || anchors.Any(a =>
-            string.IsNullOrWhiteSpace(a.AnchorId) || !a.IsIndependentAcousticEvidence ||
+            string.IsNullOrWhiteSpace(a.AnchorId) ||
             !double.IsFinite(a.VocalSeconds) || !double.IsFinite(a.InstrumentalSeconds) ||
             !double.IsFinite(a.Confidence) || a.Confidence < 0 || a.Confidence > 1 ||
             a.VocalSeconds < 0 || a.VocalSeconds > vocalDurationSeconds ||
             a.InstrumentalSeconds < 0 || a.InstrumentalSeconds > instrumentalDurationSeconds) ||
             anchors.Select(a => a.AnchorId).Distinct(StringComparer.Ordinal).Count() != anchors.Count)
-            return Empty(AnchorMapStatus.InvalidAnchors, "anchor_invalid_or_not_independent_acoustic_evidence");
+            return Empty(AnchorMapStatus.InvalidAnchors, "anchor_invalid_or_duplicate");
+
+        if (evidenceTrustProvider is null)
+            return Empty(AnchorMapStatus.InvalidAnchors, "acoustic_evidence_trust_provider_required");
+
+        try
+        {
+            if (anchors.Any(a => !HasCompleteEvidence(a.Evidence) ||
+                !evidenceTrustProvider.IsTrusted(a.Evidence!)))
+                return Empty(AnchorMapStatus.InvalidAnchors, "acoustic_evidence_untrusted_or_incomplete");
+        }
+        catch (Exception)
+        {
+            return Empty(AnchorMapStatus.InvalidAnchors, "acoustic_evidence_trust_provider_failed");
+        }
 
         for (var i = 1; i < anchors.Count; i++)
             if (anchors[i].VocalSeconds <= anchors[i - 1].VocalSeconds ||
@@ -72,7 +105,7 @@ public static class VocalInstrumentalAnchorMap
         var localDrifts = offsets.Zip(offsets.Skip(1), (left, right) => Math.Abs(right - left)).ToArray();
         var uncertainty = anchors.Average(a => (1d - a.Confidence) * 250d);
         return new(AnchorMapStatus.Mapped, coverage, median, offsets[^1] - offsets[0],
-            localDrifts.Max(), uncertainty, anchors.ToArray(), "monotonic_acoustic_anchor_map_ready_review_required");
+            localDrifts.Max(), uncertainty, anchors.ToArray(), "trusted_monotonic_acoustic_anchor_map_ready_review_required");
     }
 
     public static double? MapTime(VocalInstrumentalAnchorMapReport report, double vocalSeconds)
@@ -92,6 +125,15 @@ public static class VocalInstrumentalAnchorMap
         }
         return report.Anchors[^1].InstrumentalSeconds;
     }
+
+    private static bool HasCompleteEvidence(AcousticAnchorEvidence? evidence) =>
+        evidence is not null &&
+        !string.IsNullOrWhiteSpace(evidence.ProducerId) &&
+        !string.IsNullOrWhiteSpace(evidence.ProducerVersion) &&
+        !string.IsNullOrWhiteSpace(evidence.MethodId) &&
+        AlignmentEvidenceValidator.IsSha256(evidence.VocalAudioSha256) &&
+        AlignmentEvidenceValidator.IsSha256(evidence.InstrumentalAudioSha256) &&
+        AlignmentEvidenceValidator.IsSha256(evidence.EvidenceArtifactSha256);
 
     private static VocalInstrumentalAnchorMapReport Empty(AnchorMapStatus status, string reason) =>
         new(status, 0, 0, 0, 0, 0, Array.Empty<AcousticAlignmentAnchor>(), reason);

@@ -28,17 +28,31 @@ internal static class SyncBatch044To046Tests
         var anchors = new[] {
             Anchor("a", 1, 1.2), Anchor("b", 10, 10.3), Anchor("c", 20, 20.5), Anchor("d", 30, 30.7)
         };
-        var map = VocalInstrumentalAnchorMap.Build(anchors, 32, 32);
+        var anchorTrust = new FixtureAnchorEvidenceTrustProvider();
+        var mapWithoutTrust = VocalInstrumentalAnchorMap.Build(anchors, 32, 32);
+        Check(mapWithoutTrust.Status == AnchorMapStatus.InvalidAnchors &&
+            mapWithoutTrust.ReasonCode == "acoustic_evidence_trust_provider_required",
+            "04.5 exige provedor confiável de evidência acústica e não aceita booleano autodeclarado");
+
+        var map = VocalInstrumentalAnchorMap.Build(anchors, 32, 32, anchorTrust);
         Check(map.Status == AnchorMapStatus.Mapped && map.Coverage >= .8 &&
             VocalInstrumentalAnchorMap.MapTime(map, 15) is > 15 and < 16,
             "04.5 mapeia tempo por interpolação monotônica entre âncoras acústicas");
 
-        var lexicalOnly = anchors.Select(a => a with { IsIndependentAcousticEvidence = false }).ToArray();
-        Check(VocalInstrumentalAnchorMap.Build(lexicalOnly, 32, 32).Status == AnchorMapStatus.InvalidAnchors,
-            "04.5 rejeita âncoras apenas lexicais ou sem evidência acústica independente");
+        var lexicalOnly = anchors.Select(a => a with { Evidence = null }).ToArray();
+        Check(VocalInstrumentalAnchorMap.Build(lexicalOnly, 32, 32, anchorTrust).Status == AnchorMapStatus.InvalidAnchors,
+            "04.5 rejeita âncoras sem artefato de evidência acústica verificável");
+
+        var malformedEvidence = anchors.Select(a => a with
+        {
+            Evidence = a.Evidence! with { EvidenceArtifactSha256 = "not-a-sha256" }
+        }).ToArray();
+        Check(VocalInstrumentalAnchorMap.Build(malformedEvidence, 32, 32, anchorTrust).Status ==
+            AnchorMapStatus.InvalidAnchors,
+            "04.5 rejeita evidência com digest malformado antes de mapear timestamps");
 
         var crossed = new[] { Anchor("a", 1, 1), Anchor("b", 10, 22), Anchor("c", 20, 21) };
-        Check(VocalInstrumentalAnchorMap.Build(crossed, 30, 30).Status == AnchorMapStatus.InvalidAnchors,
+        Check(VocalInstrumentalAnchorMap.Build(crossed, 30, 30, anchorTrust).Status == AnchorMapStatus.InvalidAnchors,
             "04.5 rejeita mapa temporal não monotônico");
 
         Check(VocalInstrumentalAnchorMap.MapTime(map, .5) is null,
@@ -151,7 +165,20 @@ internal static class SyncBatch044To046Tests
     };
 
     private static AcousticAlignmentAnchor Anchor(string id, double vocal, double instrumental) =>
-        new(id, vocal, instrumental, .95, true);
+        new(id, vocal, instrumental, .95, new AcousticAnchorEvidence(
+            "fixture-producer", "0.0-test", "fixture-method",
+            new string('a', 64), new string('b', 64), new string('c', 64)));
+
+    private sealed class FixtureAnchorEvidenceTrustProvider : IAcousticAnchorEvidenceTrustProvider
+    {
+        public bool IsTrusted(AcousticAnchorEvidence evidence) =>
+            evidence.ProducerId == "fixture-producer" &&
+            evidence.ProducerVersion == "0.0-test" &&
+            evidence.MethodId == "fixture-method" &&
+            AlignmentEvidenceValidator.IsSha256(evidence.VocalAudioSha256) &&
+            AlignmentEvidenceValidator.IsSha256(evidence.InstrumentalAudioSha256) &&
+            AlignmentEvidenceValidator.IsSha256(evidence.EvidenceArtifactSha256);
+    }
 
     private static AlignmentEngineTimeline Engine(string id, double shift, string? third = null) =>
         new(id, "1.0", new[] { "graça", "e", third ?? "paz" }.Select((word, index) =>
