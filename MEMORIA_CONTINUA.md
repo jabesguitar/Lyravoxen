@@ -6695,3 +6695,13 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Warning CS8603 é causado pelo shim de teste com AudioContentHash nullable; alinhar tipo a string não nula do modelo real.
 - Próximo patch: NMS threshold 0.74 + shim não nulo; reexecutar ambos OS. Em seguida validar mapper 14.3A/14.3C, extrapolação bloqueada, identidade de ocorrência e WAV PCM sintético. Fixture sintética testa pipeline, não comprova sincronismo real.
 - Pipeline paralelo agora executa cloud tests, Playwright remoto e sync engine (Ubuntu/Windows); build aguarda os três. Concurrency por SHA mantém runs anteriores vivas.
+
+ 
+## 10/12/2026 — 14.3A/B/C testados em Ubuntu e Windows; Playwright bloqueado por repositório externo
+
+- CI #3552 / 48639158067 / SHA 48f021316fcc9f21601c482234819504b2667ec0: cloud-worker-tests SUCCESS; sync-engine-tests Ubuntu 24.04 SUCCESS; sync-engine-tests Windows SUCCESS; Remote Control/Playwright FAILURE; build skipped por gate.
+- 14.3A/B/C validados por testes automatizados nos dois OS: subsequence chroma, supressão de janelas sobrepostas, transposição, abstenção em repetição distinta, silêncio, dimensões inválidas; mapper de referência vocal→instrumental com identidade de ocorrência/seção, monotonicidade, interpolação e bloqueio de extrapolação; extração temporal de WAV PCM sintético com timestamps e vetor de 12 pitch classes.
+- A correção de overlap 0.74 passou nos dois OS. O projeto de testes incluiu o mapper real e a extração de WAV, antes sem execução ativa.
+- Não declarar sincronismo real: o áudio de teste é sintético. Falta corpus autorizado com vocal de referência e playback instrumental, holdout independente e métricas acústicas.
+- Playwright falhou apenas na instalação de dependências: `playwright install --with-deps` provocou apt update e o repositório packages.microsoft.com retornou HTTP 403. O navegador ainda não chegou a executar. Corrigir removendo `--with-deps` e baixando Chromium sem apt.
+- Próxima etapa: CI completo verde; portar seletivamente harness e suíte de testes para Original-left; avançar 14.3D/14.3E com gravações autorizadas e integração shadow/preview, sem projeção automática.
