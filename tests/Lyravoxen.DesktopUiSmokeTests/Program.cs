@@ -42,9 +42,9 @@ try
         if (mainWindow is not null)
             break;
 
-        if (app.Process.HasExited)
+        if (app.HasExited)
             throw new InvalidOperationException(
-                $"Lyravoxen exited before its main window appeared (exit code {app.Process.ExitCode}).");
+                $"Lyravoxen exited before its main window appeared (exit code {app.ExitCode}).");
 
         Thread.Sleep(TimeSpan.FromMilliseconds(500));
     }
@@ -79,16 +79,18 @@ finally
     {
         try
         {
-            app.Close();
-            if (!app.Process.WaitForExit(5000) && !app.Process.HasExited)
-                app.Process.Kill(entireProcessTree: true);
+            // Close gracefully first. FlaUI 5.0.0 exposes HasExited/Close/Kill,
+            // not the underlying Process property.
+            app.Close(killIfCloseFails: false);
+            if (!app.HasExited)
+                app.Kill();
         }
         catch
         {
             try
             {
-                if (!app.Process.HasExited)
-                    app.Process.Kill(entireProcessTree: true);
+                if (!app.HasExited)
+                    app.Kill();
             }
             catch { /* The runner remains the final cleanup boundary. */ }
         }

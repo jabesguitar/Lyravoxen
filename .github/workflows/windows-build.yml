@@ -54,6 +54,20 @@ jobs:
         run: |
           python extract.py
           node worker.test.mjs
+
+  remote-control-tests:
+    name: Remote Control and public form (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
       - name: Install Playwright Chromium
         run: |
           npm install --prefix /tmp/lyravoxen-playwright playwright
@@ -75,7 +89,7 @@ jobs:
 
   build:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feature/lyrics-structure-fast-sync') || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/offline-library-on-redesign' || github.ref == 'refs/heads/feature/lyrics-structure-fast-sync' || github.ref == 'refs/heads/feature/equipe-layout-right-sidebar' || github.ref == 'refs/heads/feature/ai-sync-equipe-right' || github.ref == 'refs/heads/feature/ai-sync-original-left'
-    needs: cloud-worker-tests
+    needs: [cloud-worker-tests, remote-control-tests]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
