@@ -3865,3 +3865,18 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - O contrato 04.5 fail-closed compila e passa os testes sem depender de AlignmentEvidenceValidator no projeto TimelineTests. O formato SHA-256 é validado localmente; ausência de trust provider ou evidência incompleta continua bloqueando o mapa.
 - Novo hardening: todas as âncoras de um mesmo mapa devem compartilhar ProducerId, ProducerVersion, MethodId, VocalAudioSha256 e InstrumentalAudioSha256. Evidências de arquivos/execuções diferentes não podem ser misturadas; novo teste exige abstenção quando um hash de áudio diverge.
 - O trust provider de produção e as gravações autorizadas continuam pendentes. Fixture provider apenas valida o contrato; não atesta precisão acústica nem origem de fornecedor.
+
+
+## 10/12/2026 — retomada após CI #3572 (19h, Principal)
+
+- Pedido do usuário: continuar a partir da última compilação reportada, avançando o máximo de lotes possível durante sua ausência; ao terminar ou falhar uma CI, retomar a próxima ação sem aguardar novo comando dentro da mesma sessão.
+- Escopo respeitado nesta retomada: somente a branch `feature/ai-sync-original-left`; nenhum push em `main`, nenhuma mesclagem, nenhuma alteração Android/APK/DeX, XAML/layout, player, scheduler, cues/timeline ativa, projeção, sync manual/fallback ou branch Equipe nesta rodada.
+- HEAD verificado: `1258d974d3d9cfd69db0a22f8c35769ed7178f82`, commit `fix(sync): bind acoustic anchors to one audio evidence session`.
+- CI #3572 / run `48656185513`: COMPLETED / SUCCESS. Jobs aprovados: Cloud Worker, Sync engine tests Windows, Playwright Remote Control/public form, Sync engine tests Ubuntu, Windows build e Desktop UI smoke/FlaUI Principal.
+- Artefatos do run #3572, ainda não expirados: Principal Windows x64 ID `16461066185` (88,267,966 bytes); Principal portable ID `16462045370` (88,265,433 bytes); Principal installer ID `16461770705` (62,729,509 bytes). Expiração informada: 10/03/2027 21:52 UTC.
+- Revisão do serviço `VocalInstrumentalAnchorMap`: exige provider de trust, hashes SHA-256 válidos, sessão uniforme (produtor/versão/método e os dois áudios), monotonicidade estrita, cobertura e confiança. Não extrapola fora da faixa coberta, não cria WordCue e exige revisão humana.
+- Testes existentes já cobrem provider ausente, evidência ausente/malformada, mistura de hash de áudio entre âncoras, monotonicidade, interpolação e ausência de extrapolação. Não duplicar esses casos.
+- Limite crítico 14A: fornecedor mVocalToolkit não publica atualmente trust anchor/manifesto assinado verificável; não inventar chave nem considerar assinatura/fixture como confiança oficial. Provider real continua BLOCKED.
+- Limite crítico 14B–14E: adapter acústico de produção, gravações autorizadas PT-BR, dupla anotação/holdout independente e matriz física i5/Xeon continuam pendentes. CI e fixtures sintéticas não validam precisão musical. Score acústico permanece 92/100, sem alteração.
+- Próximo avanço seguro: mapear interfaces reais disponíveis para o provider de trust externo e para a aquisição/validação de âncoras acústicas; adicionar integração somente quando houver produtor verificável e artefatos autorizados. Enquanto isso, avançar em hardening não dependente (p.ex. limites/estabilidade do mapa, diagnósticos e documentação) sem promover resultado a acústico real.
+- Regra de continuidade operacional: esta sessão pode executar ações sequenciais enquanto estiver ativa, mas não mantém execução autônoma após terminar a resposta; GitHub Actions executa workflows definidos e não desenvolve nem prepara o próximo lote automaticamente. Não prometer atividade contínua entre turnos.
