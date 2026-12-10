@@ -135,3 +135,13 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Testes do manifesto usam arquivos temporários sintéticos apenas para verificar contrato de SHA-256, separação áudio/letra, caminho, idioma e referências de consentimento/direitos. Não declarar corpus PT-BR validado.
 - Não alterar engine ativa, WordCue/timeline/projeção de runtime, XAML, player, sync manual/fallback, layouts, main ou Android/APK.
 - Score acústico oficial permanece 92/100; teste físico e corpus real autorizado seguem pendentes.
+
+ 
+## N8.5 — harness de execução do cliente Qwen3-ASR (10/12/2026)
+- Adicionado harness controlado de processo para o cliente Qwen3AsrWorkerClient: sucesso JSON vinculado ao SHA de áudio, erro JSON, exit code falho, timeout, cancelamento e digest do manifesto inválido.
+- O harness executa o próprio binário de teste em modo worker controlado, sem shell, sem Python, sem pacote Qwen instalado e sem baixar ou carregar pesos. Essa camada valida apenas o contrato de processo/JSON/timeout/cancelamento.
+- NÃO é smoke de inferência Qwen3-ASR; não prova instalação, execução CPU, desempenho ou precisão em canto PT-BR.
+- Smoke real permanece bloqueado até lock transitivo/hashes (N8.4), manifesto confiável com arquivos reais, e gravação cantada PT-BR autorizada.
+- N8.6/N8.7 seguem bloqueados pela licença dos pesos/separador vocal.
+- N10 holdout independente e avaliador externo confiável continua pré-condição de promoção.
+- Score acústico 92/100, sem alteração.

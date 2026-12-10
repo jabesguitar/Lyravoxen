@@ -134,3 +134,13 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - O projeto isolado inclui agora as fontes do benchmark, comparador e validador do manifesto de corpus.
 - Manifesto exercitado com três entradas, SHA-256 para áudio e letra, IDs únicos, pt-BR e referências de consentimento/direitos. Todos os artefatos são temporários/sintéticos; não contam como dataset autorizado.
 - RequiresHumanReview permanece true; nenhuma fixture promove WordCue ou timing.
+
+ 
+## N8.5 — harness de execução do cliente Qwen3-ASR (10/12/2026)
+- Adicionado harness controlado de processo para o cliente Qwen3AsrWorkerClient: sucesso JSON vinculado ao SHA de áudio, erro JSON, exit code falho, timeout, cancelamento e digest do manifesto inválido.
+- O harness executa o próprio binário de teste em modo worker controlado, sem shell, sem Python, sem pacote Qwen instalado e sem baixar ou carregar pesos. Essa camada valida apenas o contrato de processo/JSON/timeout/cancelamento.
+- NÃO é smoke de inferência Qwen3-ASR; não prova instalação, execução CPU, desempenho ou precisão em canto PT-BR.
+- Smoke real permanece bloqueado até lock transitivo/hashes (N8.4), manifesto confiável com arquivos reais, e gravação cantada PT-BR autorizada.
+- N8.6/N8.7 seguem bloqueados pela licença dos pesos/separador vocal.
+- N10 holdout independente e avaliador externo confiável continua pré-condição de promoção.
+- Score acústico 92/100, sem alteração.

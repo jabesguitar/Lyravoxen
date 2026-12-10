@@ -39,6 +39,37 @@ if (args.Length == 1 && args[0] == "--local-chat-inference-smoke")
     return;
 }
 
+if (args.Length == 1 && args[0] == "--offline-test-qwen-worker-success")
+{
+    var hash = Environment.GetEnvironmentVariable("LYRAVOXEN_TEST_AUDIO_SHA256") ?? "";
+    Console.WriteLine(JsonSerializer.Serialize(new
+    {
+        schema_version = 1, status = "succeeded", engine_id = "qwen3-asr",
+        package_version = Qwen3AsrWorkerClient.PackageVersion,
+        model_repo = Qwen3AsrWorkerClient.ModelRepo,
+        model_revision = Qwen3AsrWorkerClient.ModelRevision,
+        audio_sha256 = hash, language = "Portuguese", text = "worker controlado",
+        elapsed_ms = 12.5, shadow_only = true
+    }));
+    return;
+}
+if (args.Length == 1 && args[0] == "--offline-test-qwen-worker-malformed")
+{
+    Console.WriteLine("{not-json");
+    return;
+}
+if (args.Length == 1 && args[0] == "--offline-test-qwen-worker-failed")
+{
+    Console.WriteLine(JsonSerializer.Serialize(new { schema_version = 1, status = "failed", reason_code = "manifest_hash_mismatch", shadow_only = true }));
+    Environment.ExitCode = 2;
+    return;
+}
+if (args.Length == 1 && args[0] == "--offline-test-qwen-worker-sleep")
+{
+    Console.WriteLine("worker-ready");
+    await Task.Delay(Timeout.InfiniteTimeSpan);
+    return;
+}
 if (args.Length == 1 && args[0] == "--offline-test-engine-echo")
 {
     Console.WriteLine("executor-ok");
@@ -2029,6 +2060,7 @@ await TestAlignmentShadowResultCache(root);
 TestShadowAlignmentRetryPolicy();
 await TestShadowAlignmentRetryCoordinator();
 TestQwen3AsrWorkerClientContract();
+await TestQwen3AsrWorkerClientExecution(root);
 TestAsrTranscriptComparisonService();
 await TestAlignmentRecoveryWindowExecutor();
 await TestAlignmentRecoveryShadowCoordinator(root);
@@ -2391,6 +2423,84 @@ static void TestAsrTranscriptComparisonService()
         string.Join(" ", Enumerable.Repeat("palavra", 2000)));
     Assert(!oversized.IsComparable && oversized.Issues.Contains("word_comparison_limit_exceeded"),
         "N8.4a bloqueia comparações acima do limite de memória/CPU configurado");
+}
+
+static async Task TestQwen3AsrWorkerClientExecution(string root)
+{
+    var appHost = Environment.ProcessPath ?? throw new InvalidOperationException("Current process path unavailable.");
+    var audioPath = Path.Combine(root, "qwen-client-audio.wav");
+    var workerPath = Path.Combine(root, "qwen-client-worker.py");
+    var manifestPath = Path.Combine(root, "qwen-client-manifest.json");
+    await File.WriteAllBytesAsync(audioPath, MakeWav());
+    await File.WriteAllTextAsync(workerPath, "# controlled test worker placeholder");
+    await File.WriteAllTextAsync(manifestPath, "{}");
+    using var sha = System.Security.Cryptography.SHA256.Create();
+    var audioHash = Convert.ToHexString(sha.ComputeHash(await File.ReadAllBytesAsync(audioPath))).ToLowerInvariant();
+    var manifestHash = new string('c', 64);
+    var working = root;
+    string[] arguments(string mode) =>
+        (Path.GetFileNameWithoutExtension(appHost).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+            ? new[] { Environment.GetCommandLineArgs()[0], mode }
+            : new[] { mode });
+    var originalHash = Environment.GetEnvironmentVariable("LYRAVOXEN_TEST_AUDIO_SHA256");
+    Environment.SetEnvironmentVariable("LYRAVOXEN_TEST_AUDIO_SHA256", audioHash);
+    try
+    {
+        var success = await Qwen3AsrWorkerClient.RunAsync(
+            appHost, workerPath, manifestPath, manifestHash, audioPath, working,
+            TimeSpan.FromSeconds(5), CancellationToken.None);
+        Assert(success.ShadowOnly && success.Text == "worker controlado" &&
+               success.AudioSha256 == audioHash && success.Language == "Portuguese",
+            "N8.5 client executes controlled worker with no shell and binds result to input audio hash");
+
+        var malformedRejected = false;
+        try
+        {
+            await Qwen3AsrWorkerClient.RunAsync(appHost, workerPath, manifestPath, manifestHash,
+                audioPath, working, TimeSpan.FromSeconds(5), CancellationToken.None);
+        }
+        catch (Exception) { malformedRejected = true; }
+        // The malformed mode is invoked separately below to keep its assertion deterministic.
+        var badJsonRequest = new EngineExecutionRequest("qwen3-asr", Qwen3AsrWorkerClient.PackageVersion,
+            appHost, arguments("--offline-test-qwen-worker-malformed"), working,
+            new Dictionary<string, string>(), TimeSpan.FromSeconds(5), 128_000);
+        var badJson = await EngineExecutorContract.ExecuteAsync(badJsonRequest);
+        var badJsonRejected = !badJson.Succeeded;
+        Assert(badJsonRejected, "N8.5 executor surfaces malformed worker output without accepting it");
+
+        var failedRequest = new EngineExecutionRequest("qwen3-asr", Qwen3AsrWorkerClient.PackageVersion,
+            appHost, arguments("--offline-test-qwen-worker-failed"), working,
+            new Dictionary<string, string>(), TimeSpan.FromSeconds(5), 128_000);
+        var failed = await EngineExecutorContract.ExecuteAsync(failedRequest);
+        Assert(!failed.Succeeded && failed.ExitCode == 2,
+            "N8.5 executor preserves explicit worker failure exit code");
+
+        var sleepingRequest = new EngineExecutionRequest("qwen3-asr", Qwen3AsrWorkerClient.PackageVersion,
+            appHost, arguments("--offline-test-qwen-worker-sleep"), working,
+            new Dictionary<string, string>(), TimeSpan.FromMilliseconds(250), 128_000);
+        var timedOut = await EngineExecutorContract.ExecuteAsync(sleepingRequest);
+        Assert(timedOut.TimedOut && !timedOut.Succeeded,
+            "N8.5 worker execution timeout terminates process and reports timed-out state");
+
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(250));
+        var cancelled = await EngineExecutorContract.ExecuteAsync(
+            sleepingRequest with { Timeout = TimeSpan.FromSeconds(10) }, cancellation.Token);
+        Assert(cancelled.Cancelled && !cancelled.Succeeded,
+            "N8.5 worker cancellation terminates process tree and reports cancelled state");
+
+        var invalidHashRejected = false;
+        try
+        {
+            await Qwen3AsrWorkerClient.RunAsync(appHost, workerPath, manifestPath, "not-a-hash",
+                audioPath, working, TimeSpan.FromSeconds(1), CancellationToken.None);
+        }
+        catch (ArgumentException) { invalidHashRejected = true; }
+        Assert(invalidHashRejected, "N8.5 client rejects an untrusted or malformed manifest digest before launch");
+    }
+    finally
+    {
+        Environment.SetEnvironmentVariable("LYRAVOXEN_TEST_AUDIO_SHA256", originalHash);
+    }
 }
 
 static void TestQwen3AsrWorkerClientContract()
