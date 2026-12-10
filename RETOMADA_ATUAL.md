@@ -5737,3 +5737,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Run #3451 / 48463753803 / SHA `92daf90a7bfbc4dcf714b6121a1f4136ee0982d0`: `cloud-worker-tests` terminou SUCCESS. No job Windows `build`, passaram: testes transacionais offline, verificação de inferência Qwen3 offline, NuGet restore e setup/cache do toolchain Rust. O step atual na última consulta foi `Build native adblock engine`; `Test cue timeline` ainda não havia começado. Run ainda IN_PROGRESS, sem conclusão final.
 - Run #3454 / 48463875846 / SHA `e1b46e29fdf952949471d557cf96a3cc919f59e0`: continua PENDING atrás do #3451.
 - Nenhum lote funcional ou alteração de produção iniciada enquanto os gates de fixtures não terminarem. Métricas acústicas NÃO MEDIDAS; score 92/100 inalterado.
+
+
+## 10/12/2026 — atualização do run #3451 durante Build Windows
+
+- Run #3451 / 48463753803 / SHA `92daf90a7bfbc4dcf714b6121a1f4136ee0982d0`: concluídos SUCCESS os testes transacionais offline, Qwen3 offline, NuGet restore, toolchain Rust, cache e Build nativo. Também passou o Build do aplicativo Windows. Na última consulta, o job estava na etapa de download/empacotamento da extensão oficial uBlock Origin Lite, sem falhas registradas; `Test cue timeline` ainda não havia começado.
+- Run #3454 / 48463875846 / SHA `e1b46e29fdf952949471d557cf96a3cc919f59e0`: pendente, aguardando a execução #3451 pela fila de concorrência.
+- Sem alteração de código desde o SHA e1b46e2; a branch recebeu apenas commits Markdown de continuidade, ignorados pelo workflow conforme `paths-ignore`. Não lançar novo commit de código até término dos runs ativos.
+- Métricas acústicas NÃO MEDIDAS; score 92/100 preservado.
