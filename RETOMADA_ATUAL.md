@@ -5294,3 +5294,16 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Próximo: ampliar os cenários fail-closed ainda não cobertos com fixtures válidas e isoladas (runner desabilitado/abstenção, mapa/manifesto/URI/hash divergente, mutação durante avaliação), sem criar fake de sucesso. Depois avaliar a prontidão de 14K.4.
 - 14K.4 continua bloqueado por dependências externas: par vocal/instrumental WAV autorizado e independente, letra/revisão exata, mapa auditado, ground truth humano independente e attestation local válida. Nenhum áudio será enviado ao GitHub.
 - Métricas acústicas: **NÃO MEDIDAS**. Preservadas as superfícies protegidas e a branch exclusiva.
+
+
+## 10/12/2026 — pré-registro 14K.3A-3b após CI #3405
+
+- Pedido do usuário: “avança”. A CI #3405 / run 48437753191 / commit 650178f41ded5842971c14540bbc0b6eb44d5816 concluiu SUCCESS nos jobs `cloud-worker-tests` e `build`; três artefatos Equipe foram publicados (Installer, portable e Windows x64).
+- HEAD confirmado da branch autorizada: `650178f41ded5842971c14540bbc0b6eb44d5816`. Nenhuma escrita em `main`, merge, Android/APK/DeX ou branches Principal/Equipe.
+- Intenção do próximo sublote: ampliar os testes fail-closed do orquestrador sem produzir alinhamento artificial. Cobrir: runner que se abstém; hash do WAV divergente do manifesto antes da execução; snapshots de áudio diferentes antes/depois da avaliação; provenance/attestation inválida do runner. Todos os retornos devem permanecer CandidateOnly=true, PublishedToScheduler=false e CanProject=false.
+- Arquivo de código planejado: somente `tests/Lyravoxen.TimelineTests/SingingAlignmentEvaluationOrchestratorTests.cs`. Continuidade: `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e este pré-registro.
+- Baseline protegido: orquestrador 14K.3A-2, engines/runtimes existentes, runner real opt-in, fallback/offline, sincronismo manual, player, clock, cues, scheduler, WordCue definitivo, projeção/Holyrics, controle remoto e layouts Principal/Equipe. Não alterar comportamento de produção nem UI.
+- Estratégia: fakes determinísticos de integridade/runner/mapper, sem arquivos de áudio, sem métricas, sem receipt CandidateReady, sem alterar thresholds e sem chamar serviços externos. Rejeições/abstenções devem provar que dependências posteriores não são chamadas quando o gate anterior falha.
+- Dependências: CI #3405 verde; harness TimelineTests já ligado e executado pela CI #3404/#3405. 14K.4 continua bloqueado por WAVs autorizados independentes, letra exata, mapa auditado, ground truth humano e attestation local real.
+- Critério de aceite: TimelineTests + build Windows + cloud-worker-tests SUCCESS no SHA exato; revisão do diff restrita ao arquivo planejado e documentos de continuidade. Falha exige log e correção mínima antes de outro lote.
+- Métricas acústicas: **NÃO MEDIDAS**. A CI #3405 valida apenas os testes e a compilação executados.
