@@ -42,3 +42,14 @@ Os casos restantes — manifesto/URI/hash divergente, runner desabilitado/absten
 - Diff limitado aos arquivos acima e à documentação de continuidade.
 - CI SUCCESS não é evidência de alinhamento acústico real.
 - Métricas acústicas permanecem **NÃO MEDIDAS** até 14K.4 com WAVs autorizados e ground truth humano independente.
+
+
+## 10/12/2026 — execução e validação CI
+
+- Implementação concluída no commit `c0304da1fded98e1557153351eb77fd6b981d8ed`.
+- Arquivos: novo `SingingAlignmentEvaluationOrchestratorTests.cs`; registro no `Program.cs`; inclusão explícita do orquestrador no `Lyravoxen.TimelineTests.csproj`.
+- Testes incluídos: request ausente; pacote incompleto rejeitado antes de chamar adapters; cancelamento antes do início; invariantes candidate-only e não projetável; adapters configurados para detectar chamadas indevidas.
+- CI #3404 / run 48435663933: SUCCESS nos jobs cloud-worker-tests e build. O log Windows confirma execução do TimelineTests em Release. Três artefatos Equipe publicados.
+- O escopo implementado é parcial e explícito. Não foram testados ainda arquivo mutado durante a execução, manifesto/URI/hash divergente, runner desabilitado/abstenção ou mapa inválido. Esses testes permanecem pendentes para lotes seguintes.
+- 14K.3A-4 (wiring e CI) considerado validado pelo mesmo run #3404.
+- Não é prova de alinhamento acústico. Métricas continuam **NÃO MEDIDAS**.
