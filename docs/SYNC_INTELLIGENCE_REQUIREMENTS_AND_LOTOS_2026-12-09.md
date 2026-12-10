@@ -2022,3 +2022,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Próxima ação: verificar o workflow associado ao SHA `c6ef418` ou, se o trigger não ocorrer, conferir o motivo antes de iniciar novo run. Depois, revisar o `Test cue timeline`; se ainda falhar, corrigir somente o erro demonstrado. Não abrir lote 14K.3p/14K.4 sem passar o gate.
 - Lotes seguintes permanecem: 14K.3A-3o.4e candidate-only lock/snapshot/runtime identity/attestation; revisão humana de LICENSE/NOTICE; 14K.3p adapter local apenas após licenças/modelo/FFmpeg/provenance; 14K.4 com gravações autorizadas vocal+instrumental e ground truth humano independente.
 - Métricas acústicas **NÃO MEDIDAS**; score oficial **92/100**. CI estrutural e fixtures não provam sincronização musical real.
+
+## 10/12/2026 — pré-execução rodada automática 02: corrigir fixture JSON do Vagalume
+
+- Pedido: retomar somente nesta branch, resolver o gate Vagalume antes dos lotes 14K.3A-3q/3r/3s/3t; preservar main, Android/APK/DeX e layouts Principal/Equipe.
+- Estado real: HEAD `498b062fafdf7bfc94679d661277b423e9511dba`; #3473 (`48473025686`), #3474 (`48473048191`) e #3475 (`48474815296`) todos FAILURE. #3475 testou SHA `05e7f3fc879bf3f2eafc94a14e0aee7d374467a4`.
+- Logs completos do job Windows `148908535394` confirmam que Restore/Build/assets/native bundle passaram; `Test cue timeline` falhou na linha 998 em `vagalume: aceita versão ao vivo do mesmo nome`. A bateria anterior passou até a rejeição de música aproximada com outro nome.
+- Causa concreta identificada no teste: os casos aproximados constroem JSON concatenando `lyricsBody` diretamente entre aspas, mas a letra contém quebras de linha reais. O JSON fica inválido. O caso exato usa `JsonSerializer.Serialize` e passa. A falha é da fixture, não evidência de defeito na regra de sufixo do parser.
+- Plano desta execução: registrar esta pré-execução; alterar somente os fixtures aproximados em `tests/Lyravoxen.TimelineTests/Program.cs` para serializar objetos com `JsonSerializer.Serialize`; preservar os casos positivo/negativos; aguardar CI no SHA resultante. Nenhum teste local está disponível nesta execução; CI será a validação.
+- Lotes seguintes continuam bloqueados até CI Windows terminal SUCCESS. 14K.4 continua sem corpus autorizado/ground truth humano; sincronismo acústico real NÃO MEDIDO; score oficial 92/100 não muda.
