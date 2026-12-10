@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/whisperx-runtime-audit.yml"
       - "tools/whisperx-runtime-audit.ps1"
+      - "tools/whisperx-lock-candidate.ps1"
   workflow_dispatch:
 
 permissions:
@@ -30,6 +31,9 @@ jobs:
       - name: Resolve and audit WhisperX CPU runtime
         shell: pwsh
         run: ./tools/whisperx-runtime-audit.ps1
+      - name: Build and validate Windows CPU hash-lock candidate
+        shell: pwsh
+        run: ./tools/whisperx-lock-candidate.ps1
       - name: Upload diagnostic inventory
         if: always()
         uses: actions/upload-artifact@v4
