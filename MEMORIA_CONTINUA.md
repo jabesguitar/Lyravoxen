@@ -8401,3 +8401,15 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Critério real para prática: não é CI verde nem compilação; é runtime reproduzível atestado + adapter concreto executado + par autorizado + ground truth humano + holdout + transferência vocal→instrumental medida. Até isso, acústica = NÃO MEDIDA e score oficial permanece 92/100.
 - Estimativa de distância: 25 sublotes registrados (incluindo validações); não converter isso em percentual concluído. O primeiro teste de integração real do runner pode começar após 3o.1–3o.4 e 3p.1–3p.5; o teste de sincronização vocal→instrumental requer também 14K.4 e 14K.5. Pendência externa crítica: ambiente Windows x64 descartável e corpus autorizado/ground truth.
 - Limite de execução desta sessão: as ferramentas GitHub disponíveis permitem ler/gravar conteúdo e acionar algumas operações GitHub, mas não executam um runner Windows descartável nem mantêm sequência de ações após o término da resposta. Portanto, os lotes acima ficam PRÉ-REGISTRADOS, não são falsamente marcados como executando/CI queued.
+
+
+## 10/12/2026 — 14K.3A-3o.1 iniciado em runner Windows x64
+
+- Para acelerar o primeiro gate real, foi criado um workflow isolado `.github/workflows/whisperx-runtime-audit.yml` e script `tools/whisperx-runtime-audit.ps1`. O workflow usa runner descartável Windows x64 / CPython 3.11, resolve PyTorch CPU + WhisperX + psutil, executa pip check, coleta snapshot de distribuições, pip freeze, inventário de licenças e smoke import. Não altera instalador/runtime do aplicativo nem cria lock automaticamente.
+- Commit do script: 168b4ad5b295bfe51fdee855391ef2de2683cb06.
+- Commit do workflow: 719d647ec66e1ee7a07af560c9ce4aefc91fac5e.
+- Execução de auditoria: run 48449753482, workflow "WhisperX Windows Runtime Audit", status IN_PROGRESS; job resolve-windows-cpu-runtime iniciado. Ainda não há resultado de resolução, pip check, licenças ou import; não marcar 3o.1 concluído.
+- CI de produto #3416 / run 48449747562 no commit 168b4ad5b295bfe51fdee855391ef2de2683cb06: IN_PROGRESS no job cloud-worker-tests.
+- CI de produto para commit 719d647ec66e1ee7a07af560c9ce4aefc91fac5e: run 48449753367, PENDING.
+- Próximo: acompanhar run 48449753482 e corrigir apenas falhas comprovadas; depois revisar o inventário e construir 3o.2/3o.3 sem inventar versões, licenças ou hashes. 3p permanece bloqueado até lock e attestation verificáveis.
+- A alteração é aditiva e isolada; sem alteração do cliente WhisperX estável, seleção de engine, player, scheduler, WordCue, sync manual/fallback, layouts, Android/APK/DeX ou main.
