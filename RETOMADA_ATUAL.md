@@ -5818,3 +5818,11 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Aceite: TimelineTests/build completos em CI; depois verificar artefatos Windows, portable e installer.
 - Próxima sequência: testes adicionais de regressão em fixtures isolados; em paralelo documental, N8 WhisperX lock/licenças apenas em ambiente runner, sem alterar pacote instalado.
 - Métricas acústicas NÃO MEDIDAS; score 92/100 sem alteração.
+
+
+## 10/12/2026 — registro do reparo mínimo CI #3464
+- O diff do SHA que falhou revelou erro exato no bloco WhatsApp: `new[]` sem bloco `{`, linha `var noBlank` duplicada e fixture truncada/deslocada.
+- Plano: reconstruir apenas o inicializador `android` e manter os casos Android/iOS/Web/formulário e testes da prévia subsequentes. Nenhum serviço de produção ou área funcional foi modificada.
+- Implementação de teste em andamento; aceite depende de CI Windows completa e três artefatos.
+- Escopo protegido: IA geral, engines, runtime, Próxima Música, Pedidos de produção, player, scheduler, projeção, layouts e Android/APK/DeX.
+- Próxima: após CI verde, expandir somente testes isolados de fixtures; retomar auditoria WhisperX de dependências/licenças em runner descartável. Métricas acústicas NÃO MEDIDAS; score 92/100.
