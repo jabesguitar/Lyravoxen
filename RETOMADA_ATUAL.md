@@ -3708,3 +3708,14 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - FIO-3 continua com CI #3517 verde, mas o aceite completo requer smoke test contra ComfyUI real ativo para recuperar um output produzido no serviço, não apenas o HTTP harness automatizado.
 - Contagem atual dos 18 lotes principais: 4 concluídos (04.3, FIO-0, FIO-1, FIO-2), 2 em andamento (FIO-3, FIO-4), 12 na fila; 14 ainda não concluídos.
 - Próxima ação: validar #3522; se verde, ampliar FIO-4 com entrada de vídeo/extração de áudio e formatos derivados, sem afirmar processamento de vídeo antes do smoke test; depois avançar FIO-5 e os lotes 04.4–04.6 em lote pesado. Preservar a Principal e as áreas protegidas.
+
+ 
+## 10/12/2026 — preparação da portagem seletiva Equipe → Principal (14.3A–14.3C + testes Windows)
+
+- Baseline Principal/Original: branch `feature/ai-sync-original-left`, HEAD antes desta etapa `9dbdd8ab369c43ccce0dbc326935dd5e49bcefa4`. CI #3522 / run 48619706903 / commit `4aa72876acfe468a794e1359737e56e771d49628` terminou SUCCESS (FIO-4 importação de áudio/letra).
+- Equipe validada para portagem seletiva: CI #3550 / 48637672937 SUCCESS completo, incluindo FlaUI; CI #3552 / 48639158067 teve sync-engine-tests SUCCESS em Ubuntu 24.04 e Windows, mas Playwright falhou antes do browser por HTTP 403 no apt Microsoft; correção sem apt está em CI #3553.
+- Auditoria da Principal: `ChromaSubsequenceAligner.cs`, `PlaybackReferenceMapper.cs`, `tests/PlaybackReferenceMapper.Tests` e `tests/Lyravoxen.DesktopUiSmokeTests` não existem nesta branch. `LocalAudioFingerprintService.cs` existe, mas não contém `ExtractTemporalChromaFrames`; sua implementação inline de `CompareArrangementFeatures` é diferente da Equipe, porém a funcionalidade é equivalente e deve ser preservada.
+- Plano aditivo: portar os dois serviços 14.3B/14.3A, adicionar somente o método temporal WAV ao LocalAudioFingerprintService Principal, preservando seu comparador inline; adicionar testes de mapper/chroma/WAV e FlaUI; paralelizar cloud, Playwright e sync-engine tests; adicionar FlaUI para o executável Principal `Lyravoxen.exe`.
+- Escopo protegido: nenhuma alteração em XAML, geometria, navegação à esquerda, player, projeção, cues de runtime, fallback/offline, outras abas, Android/APK/DeX ou branch Equipe. Não copiar XAML nem substituir arquivos de layout.
+- Paridade: Playwright do Controle Remoto continuará como gate obrigatório; qualquer função futura aplicável ao operador móvel deve ter equivalente remoto e Ajuda/tutorial atualizado. Esta portagem atual é de serviços diagnósticos e testes, sem nova interface de usuário.
+- Critério: CI Principal deve aprovar sync-engine-tests em Ubuntu/Windows, cloud, Playwright, build e FlaUI; artefatos Principal devem ser gerados. Testes WAV são sintéticos e não comprovam sincronismo musical real.
