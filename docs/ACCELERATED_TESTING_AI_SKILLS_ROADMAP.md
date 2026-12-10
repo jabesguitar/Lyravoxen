@@ -1,0 +1,85 @@
+# Roteiro mestre — aceleração de testes, sincronismo e skills
+
+> Protocolo obrigatório: leia primeiro [AGENTS.md](../AGENTS.md), [RETOMADA_ATUAL.md](../RETOMADA_ATUAL.md), [MEMORIA_CONTINUA.md](../MEMORIA_CONTINUA.md) e [comando de retomada](COMANDO_RETOMADA_LYRAVOXEN_IA_OFFLINE_ONLINE.md). Este plano registra propostas aprovadas pelo usuário, mas cada integração técnica continua sujeita aos gates de compatibilidade, licença, custo e qualidade.
+
+## Objetivo
+Acelerar o desenvolvimento sem regressões, acrescentando automação em múltiplos ambientes, skills versionadas para agentes e avaliação comparativa de tecnologias de áudio. Preservar o trabalho existente e provar ganhos antes de substituir qualquer motor.
+
+## Decisões do usuário
+- Usar plataformas de testes em vários aparelhos/ambientes quando forem viáveis e acelerarem o projeto.
+- Implementar tecnologias e skills de sincronismo quando forem excelentes para a arquitetura e apresentarem ganho comprovado.
+- Implementar skills de agente de IA úteis para testes, diagnóstico e avaliação.
+- Registrar roteiro, comandos, propostas, decisões, resultados e pendências no GitHub para que a última compilação/retomada recupere a continuidade.
+
+## Guardrails
+- Não alterar `main`, não fazer merge e não misturar Principal/Equipe.
+- Não alterar Android/APK/DeX neste ciclo.
+- Não redesenhar layouts, não alterar UI/XAML, player, cues, timeline ativa ou comportamento estável sem autorização específica.
+- Não substituir engines/modelos atuais por conveniência. Novos motores começam em benchmark isolado ou shadow mode.
+- Não contratar/ativar serviços pagos nem consumir créditos cloud sem aprovação explícita.
+- Não enviar gravações, letras ou dados privados a serviços de terceiros sem autorização.
+- Diferenciar testes de compilação, sintéticos, UI, hardware físico e acústica real.
+- Não atribuir percentuais funcionais sem evidência correspondente.
+
+## Mapa de execução
+
+### Lote A — Fechar o bloqueador 14.3B (imediato)
+1. Inspecionar `ChromaSubsequenceAligner` e `ChromaSubsequenceAlignerTests`.
+2. Reproduzir os dois casos: múltiplas janelas/transposições da mesma ocorrência e duas ocorrências temporais distintas com scores iguais.
+3. Definir identidade temporal de ocorrência e agrupamento/deduplicação sem eliminar alternativas reais.
+4. Calcular margem top-1/top-2 entre grupos de ocorrências independentes.
+5. Manter abstention/NeedsReview quando duas ocorrências independentes forem indistinguíveis.
+6. Rodar TimelineTests e CI Windows; registrar log e SHA. Não aceitar apenas compilação.
+
+### Lote B — Skills versionadas para agentes
+Criar skills locais em `.agents/skills/`:
+- `audio-sync-evaluation`: benchmark acústico, métricas, corpus autorizado, abstenção e comparação de engines.
+- `device-farm-testing`: matriz de aparelhos/OS, automação, coleta de evidências, privacidade e custo.
+- `ci-failure-triage`: localizar primeiro erro causal, separar falha de código/runner/rede, impedir pushes que cancelem jobs úteis.
+- `tool-and-model-audit`: manutenção, licença, hashes, dependências, segurança, custo, benchmark e rollback.
+Cada skill terá SKILL.md com gatilhos, entradas, passos, saídas, critérios de aceitação e proibições. São instruções de agente; não alegar que são modelos instalados.
+
+### Lote C — Automação desktop/web
+- Playwright já existe no workflow para formulário público e página remota mobile; manter e ampliar regressões de navegação/fluxos sem confundir página web mobile com app Android nativo.
+- Avaliar FlaUI para o aplicativo WPF .NET 8 no runner Windows. Começar com smoke tests não destrutivos: iniciar app, verificar janela, navegação principal, ausência de crash e encerramento limpo.
+- Job Windows UI separado/opt-in para evitar alongar ou fragilizar o build de release. Capturar screenshot/log e versionar os resultados.
+- WinAppDriver apenas se FlaUI não cobrir requisito real; verificar manutenção antes.
+
+### Lote D — Dispositivos reais e matriz de hardware
+- Mobile: Appium/Maestro e farms somente se houver pacote Android/iOS ativo e autorizado. Não adicionar Detox (React Native) à stack WPF.
+- Desktop: matriz de Windows 10/11, resoluções, escala DPI, CPU Intel i5 e Xeon, RAM e áudio; automatizar o que for possível e manter teste físico para áudio/latência.
+- POC opcional: AWS Device Farm ou BrowserStack, comparar custo, aparelhos disponíveis, integração CI, logs e privacidade. Nenhuma assinatura/compra sem consentimento.
+- Se não houver build instalável compatível, não criar integração vazia; registrar bloqueio.
+
+### Lote E — Benchmark de tecnologias de sincronismo
+- Baseline: motores atuais WhisperX/mVocalToolkit/Turbo-Lyrics e contratos existentes, preservados.
+- Candidatos: MFA, librosa, madmom, DTW (DTAIDistance/tslearn), mir_eval, Qwen3-ASR/ForcedAligner já registrados no comando, e separação vocal licenciada.
+- Essentia só após revisão da licença AGPL-3.0; stable-ts não como dependência central (arquivado); Demucs upstream arquivado/sem manutenção ativa, auditar forks e pesos.
+- Corpus: gravações PT-BR cantadas autorizadas, voz solo, banda, backing vocals, ao vivo, refrões repetidos, transposição, andamento alterado, intro/outro e instrumental sem voz.
+- Métricas: WER/CER, erro temporal mediano/P95/máximo, drift, cobertura, top-1/top-2, margem, precisão de ocorrência, taxa de abstenção e custo/tempo/RAM/CPU.
+- Promover somente candidato que melhore baseline em holdout, com licença compatível, proveniência verificável e fallback. Nenhum timestamp fake ou sintético conta como prova acústica.
+
+### Lote F — Integração gradual e portabilidade
+1. Equipe primeiro; validar CI e evidências.
+2. Comparar diffs e portar seletivamente para Principal/Original-left, preservando diferenças próprias.
+3. Confirmar CI e artefatos de cada variante.
+4. Atualizar RETOMADA_ATUAL, MEMORIA_CONTINUA e comando de retomada após cada marco.
+
+## Critérios de conclusão
+- 14.3B: dois cenários opostos passam (deduplicação da mesma ocorrência; abstenção para ocorrências distintas equivalentes).
+- Skills: arquivos versionados, instruções acionáveis e teste/revisão por agente; não confundir com engines.
+- UI desktop: smoke test FlaUI real em runner Windows com evidências; não apenas build.
+- Device farm: POC executada com dispositivo/build real, custo e evidências; ou bloqueio claramente documentado.
+- Sincronismo: benchmark holdout com áudio cantado autorizado e relatório reproduzível.
+- Integração: CI verde, diff restrito, fallback preservado, nenhum layout ou função estável regredida.
+
+## Estado inicial deste roteiro — 10/12/2026
+- #3540 e #3541 falharam no mesmo teste 14.3B de ambiguidade; detalhes em [catálogo de toolchain](TESTING_E_AI_TOOLCHAIN_CATALOG_2026-12-10.md).
+- Playwright já está instalado no job cloud para testes do formulário e página remota.
+- App Windows é WPF `net8.0-windows`; FlaUI é o candidato coerente para desktop.
+- Nenhum farm externo está contratado/integrado; nenhum custo foi autorizado.
+- Nenhum motor novo foi promovido; baseline deve ser preservado.
+- Skills locais ainda serão criadas após este registro de plano.
+
+## Regra operacional de aceleração
+Em cada pedido de avanço, executar o maior número possível de lotes independentes e seguros. Paralelizar somente tarefas sem conflito de arquivos, branches, dependências ou recursos. Não fazer commits simultâneos na mesma branch quando workflow usa `cancel-in-progress: true`; concluir/inspecionar uma execução antes de enviar o próximo push útil. Nunca pular a leitura dos logs nem declarar conclusão sem evidência.
