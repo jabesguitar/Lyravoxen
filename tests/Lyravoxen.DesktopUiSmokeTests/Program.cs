@@ -33,7 +33,8 @@ try
     if (!title.Contains("Estúdio de Letras", StringComparison.OrdinalIgnoreCase))
         throw new InvalidOperationException($"Unexpected main window title: '{title}'.");
 
-    Console.WriteLine($"PASS: WPF main window launched and exposed through UI Automation. Title='{title}'.");
+    var version = FileVersionInfo.GetVersionInfo(executable).FileVersion ?? "unknown";
+    Console.WriteLine($"PASS: WPF main window launched through UI Automation. Title='{title}'; FileVersion={version}.");
     return 0;
 }
 catch (Exception ex)
