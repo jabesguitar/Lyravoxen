@@ -19,9 +19,9 @@ Para eliminar duplicação entre documentos antigos, esta é a contagem operacio
 |---|---:|---:|---:|---:|
 | Sincronismo e aceite musical | 10 | 1 | 0 | 9 |
 | Arquivos universais da Aba IA (FIO-0 a FIO-7) | 8 | 1 | 3 | 4 |
-| **Total consolidado** | **18** | **2** | **3** | **13** |
+| **Total consolidado** | **18** | **3** | **2** | **13** |
 
-**Como contar:** sincronismo = 04.3, 04.4, 04.5, 04.6 e 14A, 14B, 14C, 14D, 14E, 14F. Arquivos = FIO-0 até FIO-7. FIO-0 é inventário concluído; 04.3 foi implementado e teve CI #3488 SUCCESS. FIO-1 e FIO-3 têm implementação enviada, mas ainda não validadas; por isso contam como em andamento, não como concluídas. O total de 16 lotes restantes inclui 3 em andamento e 13 ainda na fila.
+**Como contar:** sincronismo = 04.3, 04.4, 04.5, 04.6 e 14A, 14B, 14C, 14D, 14E, 14F. Arquivos = FIO-0 até FIO-7. FIO-0 é inventário concluído; 04.3 foi implementado e teve CI #3488 SUCCESS. FIO-1 teve armazenamento, hashes, metadados, limites e testes offline validados no CI #3515; FIO-2 e FIO-3 seguem em andamento. O total de 15 lotes ainda não concluídos inclui 2 em andamento e 13 ainda na fila.
   
 **Não somar novamente** N7/N8/N9/N10/N11, S/M/C/P/V e U/L/J: esses roteiros mais antigos contêm sublotes, dependências e itens sobrepostos às 18 entregas consolidadas. Seus requisitos continuam válidos como critérios técnicos; não são lotes extras na contagem geral.
 
@@ -41,7 +41,7 @@ Para eliminar duplicação entre documentos antigos, esta é a contagem operacio
 
 ### B. Arquivos universais da Aba IA — 8 lotes
 - [x] **FIO-0** Inventário inicial de Chat, Pesquisa, Imagens, Vídeos, IA Musical, Projetos e ComfyUI.
-- [ ] **FIO-1** Store comum de anexos/artefatos, hash, assinatura inicial, metadados e limites — código enviado; aguardando correção de CI.
+- [x] **FIO-1** Store comum de anexos/artefatos, hash, assinatura inicial, metadados e limites — implementação e testes offline validados no CI #3515 (SUCCESS).
 - [ ] **FIO-2** Anexar múltiplos arquivos ao Chat/Pesquisa, prévia e extração textual segura — primeira etapa do Chat implementada; CI pendente.
 - [ ] **FIO-3** Recuperar e baixar outputs reais de ComfyUI Imagens/Vídeos — código e UI enviados; aguardando correção de CI e smoke test com ComfyUI ativo.
 - [ ] **FIO-4** Entrada multimídia da IA Musical: áudio/vídeo/letras/legendas/MIDI e derivados.
@@ -68,3 +68,16 @@ Para eliminar duplicação entre documentos antigos, esta é a contagem operacio
 2. Corrigir qualquer falha real e consolidar FIO-1/FIO-3; depois iniciar FIO-2 e avançar em lotes agrupados compatíveis.
 3. Em paralelo na trilha musical, executar 04.4–04.6 antes de fechar os gates 14A–14F; não copiar timestamps entre vocal e instrumental sem âncoras reais.
 4. Atualizar este painel, `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md` a cada marco validado.
+
+
+## 10/12/2026 — CI #3515 aprovado e FIO-3 endurecido
+
+- Branch mantida: feature/ai-sync-original-left; HEAD de código no lote FIO-3: af6d2089eec5518659d180697bd63b6929f9f459. Nenhuma alteração em main, Android/APK ou Equipe.
+- CI #3515 / run 48614362221, commit 180407b3c59e8db26d0ce08446d46e5ee2e81060: SUCCESS nos jobs cloud-worker-tests e Windows build. Incluiu testes offline Windows, inferência real local Qwen3, compilação/publicação Windows, teste de timeline e produção/verificação dos três artefatos Principal: Windows x64, ZIP portátil e instalador.
+- FIO-1 agora concluído na fila principal: armazenamento local com IDs únicos, SHA-256, manifesto de metadados, allowlist/assinatura inicial e limites foi validado nos testes offline e no build.
+- Correção de compilação FIO-3 no commit 180407b3: adiciona using System.IO ao parser e substitui a referência inexistente ArtifactHttp pelo HttpClient local já configurado. CI #3515 comprovou a compilação dessa correção.
+- FIO-3 reforçado no commit f9991db3974b1e3e6c3d360f097eb3cfbcbc7abe: injeção opcional de HttpClient para teste determinístico; teste integrado de histórico → endpoint /view → armazenamento → SHA-256; prompt ID inválido não gera requisição; 404 retorna lista vazia; HTTP 500 é propagado. O run #3516 / 48614680203 foi CANCELLED quando uma execução mais recente substituiu a única vaga pendente do grupo de concorrência.
+- Commit af6d2089eec5518659d180697bd63b6929f9f459: bloqueia redirecionamentos externos no HttpClient local e amplia teste contra subfolder path traversal. CI #3517 / 48614878437 está IN_PROGRESS no último checkpoint; aguardar resultado final antes de novo commit de código.
+- Atenção à fila: cancel-in-progress: false impede cancelar o run ativo, mas o GitHub mantém apenas um run pendente por concurrency group; um novo push pode substituir o pendente anterior. Para preservar todos os lotes, revisar a estratégia de concorrência do workflow após #3517, sem desativar testes nem criar paralelismo excessivo.
+- Contagem principal atual: 18 lotes; 3 concluídos (04.3, FIO-0, FIO-1), 2 em andamento (FIO-2, FIO-3), 13 na fila; 15 ainda não concluídos. FIO-2 continua parcial porque Pesquisa e interpretação multimodal ainda não estão cobertas. FIO-3 ainda depende de CI no SHA final e smoke test com ComfyUI real.
+- Próxima ação: acompanhar #3517 até terminal; corrigir eventual falha real; consolidar CI e teste de recuperação; depois ajustar concorrência para não perder execuções pendentes e avançar FIO-2/FIO-4 e 04.4–04.6 em lote pesado. Sem alegar sincronismo acústico real sem corpus autorizado e teste físico.

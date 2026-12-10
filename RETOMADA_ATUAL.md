@@ -3664,3 +3664,15 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - CI #3513 / run 48612318776, SHA do primeiro FIO-2, estava IN_PROGRESS em C# static checks no último check. Aguardar run do SHA final `0637a821...` e corrigir logs reais antes de novos lotes de código.
 - Contagem atual no painel: 18 lotes principais; 2 concluídos (04.3 e FIO-0 inventário), 3 em andamento (FIO-1, FIO-2, FIO-3), 13 na fila. Restam 16 não validados. Não somar novamente sublotes N7/N8/N9/N10/N11, S/M/C/P/V ou U/L/J.
 - Prioridade permanente reiterada: máxima velocidade de conclusão; agrupar lotes compatíveis, desenvolver componentes não bloqueados enquanto aguardam corpus/hardware/serviço real, reduzir confirmações e burocracia sem remover não regressão, segurança, integridade ou aceite real.
+
+
+## 10/12/2026 — continuidade após CI #3515
+
+- CI #3515 / run 48614362221, commit 180407b3c59e8db26d0ce08446d46e5ee2e81060: SUCCESS nos testes em nuvem e build Windows Principal. Inferência real local Qwen3, testes offline Windows, build/publicação, timeline e os três artefatos (build x64, portátil ZIP e instalador) concluídos.
+- FIO-1 foi validado e encerrado como lote principal: store comum, SHA-256, metadados, limites e testes passaram.
+- Correção FIO-3 no commit 180407b3: Path resolvido com using System.IO; referência ArtifactHttp inexistente substituída pelo HttpClient local. Build passou no #3515.
+- Teste de recuperação HTTP com HttpClient injetável no commit f9991db3974b1e3e6c3d360f097eb3cfbcbc7abe: histórico, download de bytes, armazenamento, SHA-256, ID inválido, 404 e 500.
+- Hardening no commit af6d2089eec5518659d180697bd63b6929f9f459: bloqueio de redirecionamentos externos e rejeição de path traversal no subfolder. CI #3517 / run 48614878437 em andamento.
+- Run #3516 foi cancelado por substituição da vaga pendente do concurrency group quando o commit seguinte foi enviado. O run ativo #3515 não foi cancelado. Depois de #3517, ajustar o workflow para preservar execuções futuras sem enfraquecer os testes.
+- Contagem consolidada: 18 lotes principais; 3 concluídos (04.3, FIO-0, FIO-1), 2 em andamento (FIO-2, FIO-3), 13 na fila; 15 ainda não concluídos. FIO-2 parcial (Chat, falta Pesquisa/multimodal); FIO-3 aguarda CI final e ComfyUI real.
+- Próximo: fechar #3517, corrigir logs se houver falha, ajustar concorrência e avançar lotes maiores de FIO-2/FIO-4 e 04.4–04.6. Preservar Principal, Equipe, player, projeção, sync manual/fallback, main e Android.
