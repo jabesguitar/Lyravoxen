@@ -101,6 +101,7 @@ def build_candidate(
     manifest_path: Path,
     model_directory: Path,
     ffmpeg_binary: Path,
+    worker_script: Path,
     runner: Callable[..., Any] = subprocess.run,
 ) -> dict[str, Any]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
@@ -108,6 +109,9 @@ def build_candidate(
         raise ValueError("offline_model_manifest_not_verified")
     if manifest.get("alignment_model") != MODEL_ID:
         raise ValueError("alignment_model_identity_mismatch")
+    declared_model_directory = manifest.get("model_directory")
+    if declared_model_directory and Path(declared_model_directory).resolve() != model_directory.resolve():
+        raise ValueError("model_directory_identity_mismatch")
     model = model_directory_fingerprint(model_directory)
     if manifest.get("model_directory_sha256", "").lower() != model["sha256"]:
         raise ValueError("model_directory_hash_mismatch")
@@ -116,6 +120,9 @@ def build_candidate(
     worker_hash = manifest.get("worker_script_sha256")
     if not isinstance(worker_hash, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", worker_hash):
         raise ValueError("worker_script_hash_missing_or_invalid")
+    actual_worker_hash = file_sha256(worker_script)
+    if actual_worker_hash.lower() != worker_hash.lower():
+        raise ValueError("worker_script_hash_mismatch")
     revision, revision_status = find_immutable_model_revision(model_directory)
     ffmpeg = inspect_ffmpeg(ffmpeg_binary, runner=runner)
     return {
@@ -126,7 +133,7 @@ def build_candidate(
         "model_revision": revision,
         "model_revision_status": revision_status,
         "model_directory": model,
-        "worker_script_sha256": manifest.get("worker_script_sha256"),
+        "worker_script_sha256": actual_worker_hash,
         "ffmpeg": ffmpeg,
         "license_review": "pending",
         "disclaimer": "Evidence collection only. Does not prove model terms, FFmpeg redistribution rights, signed trust, or singing accuracy.",
@@ -138,9 +145,10 @@ def main() -> int:
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--model-dir", required=True, type=Path)
     parser.add_argument("--ffmpeg", required=True, type=Path)
+    parser.add_argument("--worker-script", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    candidate = build_candidate(args.manifest, args.model_dir, args.ffmpeg)
+    candidate = build_candidate(args.manifest, args.model_dir, args.ffmpeg, args.worker_script)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(candidate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print("MODEL_FFMPEG_CANDIDATE_OK revision_status=" + candidate["model_revision_status"] + " candidate_only=true")
