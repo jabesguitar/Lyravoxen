@@ -62,6 +62,68 @@ internal static class SingingAlignmentEvaluationOrchestratorTests
             "14K.3A-3 rejects a manifest URI that does not bind to the selected local input.");
         CheckCandidateOnly(invalidUriResult, "manifest URI mismatch");
 
+        var unauthorizedManifest = validPackage with
+        {
+            Manifest = validPackage.Manifest with
+            {
+                Assets = validPackage.Manifest.Assets.Select(asset => asset with
+                {
+                    ConsentVerified = false
+                }).ToArray()
+            }
+        };
+        var unauthorizedResult = orchestrator.ExecuteAsync(unauthorizedManifest).GetAwaiter().GetResult();
+        Check(unauthorizedResult.Status == SingingAlignmentExecutionStatus.Rejected &&
+              unauthorizedResult.ReasonCode == "manifest_consent_not_verified",
+            "14K.3A-3c rejects a manifest with withdrawn consent before processing.");
+        CheckCandidateOnly(unauthorizedResult, "unverified consent");
+
+        var wrongUseManifest = validPackage with
+        {
+            Manifest = validPackage.Manifest with
+            {
+                Assets = validPackage.Manifest.Assets.Select(asset => asset with
+                {
+                    PermittedUses = new[] { "archival-only" }
+                }).ToArray()
+            }
+        };
+        var wrongUseResult = orchestrator.ExecuteAsync(wrongUseManifest).GetAwaiter().GetResult();
+        Check(wrongUseResult.Status == SingingAlignmentExecutionStatus.Rejected &&
+              wrongUseResult.ReasonCode == "manifest_requested_use_not_permitted",
+            "14K.3A-3c rejects a manifest without synchronization-evaluation permission.");
+        CheckCandidateOnly(wrongUseResult, "manifest use not permitted");
+
+        var duplicateIdentityManifest = validPackage with
+        {
+            Manifest = validPackage.Manifest with
+            {
+                Assets = new[]
+                {
+                    validPackage.Manifest.Assets[0],
+                    validPackage.Manifest.Assets[1] with
+                    {
+                        RecordingId = validPackage.Manifest.Assets[0].RecordingId
+                    }
+                }
+            }
+        };
+        var duplicateIdentityResult = orchestrator.ExecuteAsync(duplicateIdentityManifest).GetAwaiter().GetResult();
+        Check(duplicateIdentityResult.Status == SingingAlignmentExecutionStatus.Rejected &&
+              duplicateIdentityResult.ReasonCode == "manifest_recording_lineage_missing",
+            "14K.3A-3c rejects duplicate recording IDs with conflicting source lineage.");
+        CheckCandidateOnly(duplicateIdentityResult, "duplicate recording identity");
+
+        var staleSession = validPackage with
+        {
+            ExpectedSessionRevision = validPackage.ExpectedSessionRevision + 1
+        };
+        var staleSessionResult = orchestrator.ExecuteAsync(staleSession).GetAwaiter().GetResult();
+        Check(staleSessionResult.Status == SingingAlignmentExecutionStatus.Rejected &&
+              staleSessionResult.ReasonCode == "session_binding_stale_or_mismatched",
+            "14K.3A-3c rejects a stale session revision before invoking adapters.");
+        CheckCandidateOnly(staleSessionResult, "stale session revision");
+
         var disabledRunner = new ThrowIfCalledDependencies(enabled: false);
         var disabledOrchestrator = new SingingAlignmentEvaluationOrchestrator(
             disabledRunner, disabledRunner, disabledRunner,
