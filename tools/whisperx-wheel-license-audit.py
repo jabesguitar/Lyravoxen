@@ -23,6 +23,10 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def canonicalize_name(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
 def inspect_wheel(path: Path, expected_sha256: str) -> dict[str, Any]:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -62,9 +66,15 @@ def inspect_wheel(path: Path, expected_sha256: str) -> dict[str, Any]:
             "license_expression": license_expression,
             "license_file_fields": license_files,
             "license_evidence_files": evidence,
-            "status": "EVIDENCE_PRESENT_REQUIRES_HUMAN_REVIEW"
-                if (metadata_license or license_expression or evidence)
-                else "REVIEW_REQUIRED_NO_LICENSE_METADATA_OR_FILES",
+            "status": (
+                "REVIEW_REQUIRED_UNKNOWN_LICENSE_METADATA"
+                if (metadata_license or "").strip().lower() in {"unknown", "unknown license", "unknown license metadata"}
+                else "REVIEW_REQUIRED_LICENSE_FILE_ONLY"
+                if not (metadata_license or license_expression) and evidence
+                else "REVIEW_REQUIRED_NO_LICENSE_METADATA_OR_FILES"
+                if not (metadata_license or license_expression) and not evidence
+                else "EVIDENCE_PRESENT_REQUIRES_HUMAN_REVIEW"
+            ),
         }
 
 
@@ -90,17 +100,21 @@ def main() -> int:
         row = inspect_wheel(wheel_path, item["sha256"])
         if row["distribution"] is None or row["version"] is None:
             raise SystemExit(f"wheel metadata identity missing: {wheel_name}")
-        if row["distribution"].lower().replace("_", "-") != item["name"].lower().replace("_", "-"):
+        if canonicalize_name(row["distribution"]) != canonicalize_name(item["name"]):
             raise SystemExit(f"distribution name mismatch: {wheel_name}")
         if row["version"] != item["version"]:
             raise SystemExit(f"distribution version mismatch: {wheel_name}")
         rows.append(row)
 
-    unresolved = [r for r in rows if r["status"] == "REVIEW_REQUIRED_NO_LICENSE_METADATA_OR_FILES"]
+    unresolved = [r for r in rows if r["status"].startswith("REVIEW_REQUIRED")]
+    unknown_metadata = [r for r in rows if r["status"] == "REVIEW_REQUIRED_UNKNOWN_LICENSE_METADATA"]
+    license_file_only = [r for r in rows if r["status"] == "REVIEW_REQUIRED_LICENSE_FILE_ONLY"]
     report = {
         "status": "REVIEW_REQUIRED" if unresolved else "METADATA_AND_LICENSE_FILES_INVENTORIED_REQUIRES_HUMAN_REVIEW",
         "wheel_count": len(rows),
         "unresolved_count": len(unresolved),
+        "unknown_metadata_count": len(unknown_metadata),
+        "license_file_only_count": len(license_file_only),
         "unresolved": unresolved,
         "packages": sorted(rows, key=lambda r: (r["distribution"].lower(), r["version"])),
         "disclaimer": "Wheel metadata and bundled license files are evidence only; verify exact upstream terms, notices, model/weights and FFmpeg before any redistribution decision.",

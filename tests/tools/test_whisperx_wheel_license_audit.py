@@ -10,17 +10,23 @@ from whisperx_wheel_license_audit import inspect_wheel
 
 
 class WheelLicenseAuditTests(unittest.TestCase):
+    def _wheel(self, temp, metadata, license_text=None):
+        wheel = Path(temp) / "demo-1.0-py3-none-any.whl"
+        with zipfile.ZipFile(wheel, "w") as archive:
+            archive.writestr("demo-1.0.dist-info/METADATA", metadata)
+            if license_text is not None:
+                archive.writestr("demo-1.0.dist-info/LICENSE", license_text)
+        return wheel
+
     def test_reads_metadata_and_license_file_with_hash(self):
         with tempfile.TemporaryDirectory() as temp:
-            wheel = Path(temp) / "demo-1.0-py3-none-any.whl"
             license_bytes = b"MIT License\n"
-            with zipfile.ZipFile(wheel, "w") as archive:
-                archive.writestr(
-                    "demo-1.0.dist-info/METADATA",
-                    "Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n"
-                    "License: MIT\nLicense-File: LICENSE\n",
-                )
-                archive.writestr("demo-1.0.dist-info/LICENSE", license_bytes)
+            wheel = self._wheel(
+                temp,
+                "Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n"
+                "License: MIT\nLicense-File: LICENSE\n",
+                license_bytes,
+            )
             result = inspect_wheel(wheel, hashlib.sha256(wheel.read_bytes()).hexdigest())
             self.assertEqual(result["metadata_license"], "MIT")
             self.assertEqual(result["version"], "1.0")
@@ -30,14 +36,22 @@ class WheelLicenseAuditTests(unittest.TestCase):
             )
             self.assertEqual(result["status"], "EVIDENCE_PRESENT_REQUIRES_HUMAN_REVIEW")
 
+    def test_unknown_metadata_stays_unresolved_even_with_license_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            wheel = self._wheel(
+                temp,
+                "Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nLicense: UNKNOWN\n",
+                b"License text\n",
+            )
+            result = inspect_wheel(wheel, hashlib.sha256(wheel.read_bytes()).hexdigest())
+            self.assertEqual(result["status"], "REVIEW_REQUIRED_UNKNOWN_LICENSE_METADATA")
+
     def test_rejects_wheel_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:
-            wheel = Path(temp) / "demo-1.0-py3-none-any.whl"
-            with zipfile.ZipFile(wheel, "w") as archive:
-                archive.writestr(
-                    "demo-1.0.dist-info/METADATA",
-                    "Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n",
-                )
+            wheel = self._wheel(
+                temp,
+                "Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n",
+            )
             with self.assertRaisesRegex(ValueError, "wheel hash mismatch"):
                 inspect_wheel(wheel, "0" * 64)
 

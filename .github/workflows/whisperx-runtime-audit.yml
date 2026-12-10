@@ -7,7 +7,9 @@ on:
     paths:
       - ".github/workflows/whisperx-runtime-audit.yml"
       - "tools/whisperx-runtime-audit.ps1"
-      - "tools/whisperx-lock-candidate.ps1"\n      - "tools/whisperx-wheel-license-audit.py"\n      - "tests/tools/test_whisperx_wheel_license_audit.py"
+      - "tools/whisperx-lock-candidate.ps1"
+      - "tools/whisperx-wheel-license-audit.py"
+      - "tests/tools/test_whisperx_wheel_license_audit.py"
   workflow_dispatch:
 
 permissions:
@@ -34,11 +36,25 @@ jobs:
       - name: Build and validate Windows CPU hash-lock candidate
         shell: pwsh
         run: ./tools/whisperx-lock-candidate.ps1
-      - name: Test wheel license evidence parser\n        shell: pwsh\n        run: python -m unittest discover -s tests/tools -p "test_whisperx_wheel_license_audit.py"\n      - name: Audit exact wheel license metadata\n        shell: pwsh\n        run: python ./tools/whisperx-wheel-license-audit.py --root whisperx-runtime-audit\n      - name: Upload diagnostic inventory
+      - name: Test wheel license evidence parser
+        shell: pwsh
+        run: python -m unittest discover -s tests/tools -p "test_whisperx_wheel_license_audit.py"
+      - name: Audit exact wheel license metadata
+        shell: pwsh
+        run: python ./tools/whisperx-wheel-license-audit.py --root whisperx-runtime-audit
+      - name: Upload diagnostic inventory
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: whisperx-windows-cpu-runtime-audit
-          path: whisperx-runtime-audit/
+          path: |
+            whisperx-runtime-audit/distributions.json
+            whisperx-runtime-audit/licenses.json
+            whisperx-runtime-audit/pip-freeze.txt
+            whisperx-runtime-audit/install-transcript.txt
+            whisperx-runtime-audit/requirements-windows-py311-cpu-candidate.lock
+            whisperx-runtime-audit/wheelhouse-manifest.json
+            whisperx-runtime-audit/license-review-required.json
+            whisperx-runtime-audit/wheel-license-evidence.json
           if-no-files-found: warn
           retention-days: 14
