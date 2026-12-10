@@ -1837,3 +1837,16 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Gate: validar a sintaxe/CI Windows no SHA final; inspecionar diff e confirmar somente fixtures de teste alteradas. Não empilhar lotes dependentes enquanto a auditoria #22 ou uma CI necessária estiver ativa caso concorrência da branch cancele a execução.
 - Próximos lotes independentes ainda elegíveis após gate: 14K.3A-3o.4e auditoria de consistência final de evidências runtime/licenças (sem promoção); revisar os 20 artefatos LICENSE/NOTICE pendentes e evidência FFmpeg real quando runner e arquivo estiverem disponíveis. 14K.3p adapter continua bloqueado por licença/revisão de modelo/FFmpeg/proveniência/attestation; 14K.4 precisa WAV autorizado e ground truth humano.
 - Métricas acústicas continuam NÃO MEDIDAS; score oficial 92/100. CI estrutural não é sincronismo real.
+
+
+## 10/12/2026 — Windows build #3445: causa raiz e saneamento isolado dos fixtures
+
+- Pedido do usuário: contextualizar o último run e avançar o máximo de lotes seguros na rodada.
+- Branch restrita: `feature/ai-sync-batch-13c-current-session-guard`; HEAD antes do commit funcional desta etapa: `0e447d038a7b81f370dfa6275a9825877267dd4e`. Sem escrita em `main`, sem merge e sem alterações Android/APK/DeX, Principal/Equipe, engines/runtimes/workers, player/scheduler/cues ativos, sync manual/fallback, layouts ou projeção/Holyrics.
+- Windows build #3445 / run `48458120380`, SHA `d6235be51ba96d837fce3ba1f4f8eb7e435a9606`: cloud-worker-tests SUCCESS; build FAILURE exclusivamente em `Test cue timeline`. Build, publish, assets e engines nativas passaram antes do teste; criação/upload de pacotes foi skipped em consequência da falha.
+- Log exato: `CS1010 Newline in constant` e erros C# sintáticos em cascata em `tests/Lyravoxen.TimelineTests/Program.cs`. A origem são strings de fixture com quebras de linha literais dentro de aspas comuns. Não é o import do auditor snapshot, que foi alterado no commit d6235be.
+- Correção deste lote: strings multilinha de fixtures convertidas para raw string literals C#; separador de `string.Join` e entrada TXT passaram a explicitar `\\n`. Texto esperado e assertions permanecem inalterados. Único arquivo de código: `tests/Lyravoxen.TimelineTests/Program.cs`.
+- Auditoria #22 / run `48458120376` estava `in_progress` no job de resolução WhisperX em Windows CPU e usa SHA d6235be; não é validação desta correção. Acompanhar seus logs separadamente.
+- Critério de saída: CI Windows no SHA deste commit, TimelineTests, build e artefatos reais; revisar diff para confirmar que apenas fixtures foram alteradas. Nenhuma CI verde será interpretada como medição acústica.
+- Próximos lotes: 14K.3A-3o.4e (reconciliação candidate-only de lock/snapshot/attestation); revisão humana de notices/licenças pendentes; avaliação real FFmpeg/model revision com evidências de runner. 14K.3p segue bloqueado até licenças, modelo imutável, FFmpeg e provenance/attestation estarem comprovados. 14K.4 requer WAV autorizado e ground truth humano.
+- Métricas acústicas: NÃO MEDIDAS. Score funcional/acústico oficial 92/100, sem alteração.
