@@ -286,6 +286,15 @@ static async Task TestAiStudioTextAttachmentReader(string root)
     try { await AiStudioTextAttachmentReader.ReadAsync(stored, maximumBytes: 4); }
     catch (InvalidDataException) { tooLarge = true; }
     Assert(tooLarge, "FIO-2 aplica limite de bytes antes de ler anexo textual");
+
+    var boundaryText = new string('a', 31) + "é" + " conteúdo UTF-8 válido";
+    var boundaryPath = Path.Combine(root, "utf8-boundary.txt");
+    await File.WriteAllTextAsync(boundaryPath, boundaryText, new System.Text.UTF8Encoding(false));
+    var boundaryStored = await AiStudioAttachmentStore.ImportAsync(
+        boundaryPath, Path.Combine(root, "chat-attachment-store"));
+    var boundaryRead = await AiStudioTextAttachmentReader.ReadAsync(boundaryStored);
+    Assert(boundaryRead.Text == boundaryText,
+        "FIO-2 aceita UTF-8 válido quando o prefixo de 32 bytes termina no meio de um caractere multibyte");
 }
 
 static void TestInterruptedRuntimePromotionRecovery(string root)

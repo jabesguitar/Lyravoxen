@@ -215,7 +215,17 @@ public static class AiStudioAttachmentStore
         {
             if (bytes.Contains((byte)0))
                 throw new InvalidDataException("O arquivo textual contém bytes nulos e não será tratado como texto.");
-            try { _ = new UTF8Encoding(false, true).GetString(bytes); }
+            try
+            {
+                // The 32-byte signature prefix can end in the middle of a valid UTF-8 code point.
+                // A non-flushing decoder validates complete sequences without rejecting that boundary;
+                // the full file is decoded strictly by AiStudioTextAttachmentReader before model use.
+                var decoder = new UTF8Encoding(false, true).GetDecoder();
+                var prefixBytes = bytes.ToArray();
+                var prefixChars = new char[prefixBytes.Length];
+                decoder.Convert(prefixBytes, 0, prefixBytes.Length, prefixChars, 0, prefixChars.Length,
+                    flush: false, out _, out _, out _);
+            }
             catch (DecoderFallbackException) { throw new InvalidDataException("O arquivo textual não contém um cabeçalho UTF-8 válido."); }
             return (CodeExtensions.Contains(extension) ? "code" : "text", "text/plain");
         }

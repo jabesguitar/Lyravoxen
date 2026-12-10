@@ -921,6 +921,12 @@ public partial class MainWindow
                 Background = preview, Foreground = foreground, BorderBrush = border,
                 DisplayMemberPath = nameof(AiStudioAttachment.OriginalFileName)
             };
+            var sourcePreview = new TextBox
+            {
+                MinHeight = 44, MaxHeight = 80, IsReadOnly = true, AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(8), ToolTip = "Prévia limitada do arquivo textual selecionado."
+            };
             var sourceQuestion = new TextBox
             {
                 MinHeight = 48, MaxHeight = 72, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
@@ -949,6 +955,8 @@ public partial class MainWindow
             sourceContent.Children.Add(sourceStatus);
             sourceContent.Children.Add(sourceButtons);
             sourceContent.Children.Add(sourceList);
+            sourceContent.Children.Add(new TextBlock { Text = "Prévia da fonte selecionada", Foreground = muted, Margin = new Thickness(0, 2, 0, 2) });
+            sourceContent.Children.Add(sourcePreview);
             sourceContent.Children.Add(sourceQuestion);
             sourceContent.Children.Add(sourceAnswer);
             var sourceExpander = new Expander
@@ -966,8 +974,27 @@ public partial class MainWindow
                 removeSource.IsEnabled = sourceList.SelectedItem is AiStudioAttachment;
                 sourceExpander.Header = "Fontes locais e IA (" + researchAttachments.Count + "/8)";
             }
-            sourceList.SelectionChanged += (_, _) =>
-                removeSource.IsEnabled = sourceList.SelectedItem is AiStudioAttachment;
+            sourceList.SelectionChanged += async (_, _) =>
+            {
+                if (sourceList.SelectedItem is not AiStudioAttachment selected)
+                {
+                    removeSource.IsEnabled = false;
+                    sourcePreview.Clear();
+                    return;
+                }
+                removeSource.IsEnabled = true;
+                try
+                {
+                    var previewContent = await AiStudioTextAttachmentReader.ReadAsync(
+                        selected, maximumCharacters: 1000,
+                        maximumBytes: AiStudioTextAttachmentReader.DefaultMaximumBytes);
+                    sourcePreview.Text = previewContent.Text;
+                }
+                catch (Exception ex)
+                {
+                    sourcePreview.Text = "Prévia indisponível: " + ex.Message;
+                }
+            };
             attachSources.Click += async (_, _) =>
             {
                 var dialog = new OpenFileDialog
