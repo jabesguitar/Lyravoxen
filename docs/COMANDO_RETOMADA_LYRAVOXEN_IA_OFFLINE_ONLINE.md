@@ -225,3 +225,12 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Próximo sublote 14.3D: serviço que combina segmentos temporais da voz de referência com playback instrumental, gera âncoras monotônicas e produz mapa diagnóstico NeedsReview. Não criar WordCue nem autorizar projeção automática.
 - 14.3E ainda depende de gravações autorizadas reais, holdout e métricas acústicas. Depois, integração shadow/preview e paridade do Controle Remoto/Ajuda.
 - Preservar layout Principal à esquerda, não tocar main/Equipe/Android/APK/DeX.
+
+ 
+## 10/12/2026 — diagnóstico FlaUI após upgrade Node 24
+
+- CI #3555 (Equipe) e #3556 (Principal): cloud, Playwright, sync-engine-tests Ubuntu/Windows e build/artefatos SUCCESS. Falha exclusiva no job FlaUI.
+- Download Artifact v8 baixou os artefatos corretamente e conferiu SHA-256. Não houve erro de empacotamento nem de runtime da aplicação reportado antes do teste.
+- Erro FlaUI: COMException 0x80131505 `Operation timed out` em `Application.GetAllTopLevelWindows`, dentro de UIAutomation `FindAllChildren` global filtrado por PID. O método de enumeração global do desktop é o ponto instável; não é evidência de falha do executável.
+- Correção do harness: enumerar HWNDs Win32 com `EnumWindows`, filtrar pelo `Application.ProcessId`, ler título por `GetWindowText`, anexar FlaUI com `automation.FromHandle(hwnd).AsWindow()` e manter retry para COMException transitória. Continuar exigindo título `Estúdio de Letras`, IsEnabled e versão do executável.
+- Não alterar o produto, XAML, player ou layout. Reexecutar FlaUI em Equipe e Principal.
