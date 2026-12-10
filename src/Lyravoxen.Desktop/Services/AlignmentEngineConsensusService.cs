@@ -25,6 +25,7 @@ public static class AlignmentEngineConsensusService
 {
     private const int MaximumEngines = 12;
     private const int MaximumCues = 2500;
+    private const int MaximumLcsCells = 1_000_000;
 
     public static AlignmentEngineConsensusReport Compare(
         IReadOnlyList<AlignmentEngineTimeline>? timelines,
@@ -62,6 +63,8 @@ public static class AlignmentEngineConsensusService
         {
             var candidate = eligible[engineIndex].Cues;
             var candidateKeys = candidate.Select(c => BuildKey(c, usesOccurrenceIdentity)).ToArray();
+            if ((long)referenceKeys.Length * candidateKeys.Length > MaximumLcsCells)
+                return Empty("sequence_alignment_budget_exceeded");
             var mapping = AlignByLcs(referenceKeys, candidateKeys);
             alignments.Add(mapping);
             unmatchedCount += mapping.Count(index => index < 0);

@@ -1,8 +1,8 @@
 name: Windows build
 
 concurrency:
-  group: lyravoxen-${{ github.ref }}-${{ github.sha }}
-  # Keep an active validation run alive; queue the next run instead of cancelling it.
+  group: lyravoxen-${{ github.ref }}
+  # Serialize runs per branch; keep active validation alive and allow one pending run.
   cancel-in-progress: false
 
 on:

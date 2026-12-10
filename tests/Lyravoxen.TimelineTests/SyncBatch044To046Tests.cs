@@ -65,7 +65,7 @@ internal static class SyncBatch044To046Tests
         var omittedFirst = new AlignmentEngineTimeline("engine-omission", "1.0",
             new[] { "e", "paz" }.Select((word, index) => new WordCue
             {
-                Text = word, StartSeconds = index + .025, EndSeconds = index + .225
+                Text = word, StartSeconds = index + 1 + .025, EndSeconds = index + 1 + .225
             }).ToArray());
         var omissionAware = AlignmentEngineConsensusService.Compare(new[] { e1, omittedFirst }, 3);
         Check(omissionAware.Status == AlignmentConsensusStatus.Divergent &&
@@ -73,6 +73,24 @@ internal static class SyncBatch044To046Tests
             omissionAware.Coverage < .8 &&
             omissionAware.P95BoundaryDisagreementMilliseconds < 30,
             "04.6 alinha por sequência e não compara por índice após omissão inicial");
+        var reversedOmission = AlignmentEngineConsensusService.Compare(new[] { omittedFirst, e1 }, 3);
+        Check(reversedOmission.Status == AlignmentConsensusStatus.Divergent &&
+            reversedOmission.ComparedWordCount == 2 && reversedOmission.TokenConflictCount == 1 &&
+            reversedOmission.P95BoundaryDisagreementMilliseconds < 30,
+            "04.6 mantém o alinhamento correto mesmo quando a ordem dos motores é invertida");
+
+        var largeTimeline = Enumerable.Range(0, 1001).Select(index => new WordCue
+        {
+            Text = "palavra" + index, StartSeconds = index * .25, EndSeconds = index * .25 + .1
+        }).ToArray();
+        var budgetReport = AlignmentEngineConsensusService.Compare(new[]
+        {
+            new AlignmentEngineTimeline("engine-large-a", "1.0", largeTimeline),
+            new AlignmentEngineTimeline("engine-large-b", "1.0", largeTimeline)
+        }, 1001);
+        Check(budgetReport.Status == AlignmentConsensusStatus.InsufficientEvidence &&
+            budgetReport.Issues.Contains("sequence_alignment_budget_exceeded"),
+            "04.6 respeita orçamento de memória e abstém em sequências extensas");
 
         var repeatedIdentityA = new AlignmentEngineTimeline("engine-repeat-a", "1.0", new[]
         {
