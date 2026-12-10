@@ -279,3 +279,13 @@ Antes de alterar código, consultar AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTIN
 - #3551 / 48638639957 / SHA 4003b54c3a2e08a2c90e4faa9fb8fa125cb8f167: cloud e Playwright passaram; sync engine falhou nos dois OS no teste de janelas sobrepostas. Threshold 0.75 deixa passar vizinho com overlap ≈0.746 e runner-up ≈0.755; ajustar para 0.74. Shim AudioContentHash deve ser não nulo.
 - Os testes de mapper e WAV ainda não rodaram devido à primeira assertion falhar. Após ajuste, executar Ubuntu 24.04 + Windows e só então considerar a suíte 14.3A/B/C aprovada.
 - Não tocar main/merge, layouts, player/timeline ativa ou Android/APK/DeX. Paridade remota e Ajuda seguem obrigatórias.
+
+ 
+## CHECKPOINT — 14.3A/B/C PASSOU EM UBUNTU + WINDOWS
+
+- #3552 / 48639158067 / SHA 48f021316fcc9f21601c482234819504b2667ec0: cloud SUCCESS; sync-engine-tests Ubuntu 24.04 e Windows SUCCESS; Playwright FAILURE no passo de instalação Chromium; build/FlaUI skipped.
+- 14.3A mapper: monotonicidade, seção/ocorrência, reentrada de ocorrência e interpolação vocal→playback com extrapolação proibida passaram.
+- 14.3B chroma/WAV: subsequência, transposição, janelas sobrepostas agrupadas, duas ocorrências distintas provocam abstenção, silêncio rejeitado, dimensão inválida e WAV PCM sintético com timestamps monotônicos passaram.
+- Não é validação acústica real; falta gravação autorizada vocal+instrumental e holdout.
+- Playwright falhou porque `--with-deps` tentou atualizar apt e packages.microsoft.com retornou HTTP 403. Retirar `--with-deps`, usar CLI local para `install chromium`, testar launch.
+- Próximo: CI completo verde; depois portagem seletiva para Original-left e lotes 14.3D/E. Sem main/merge/Android/APK/DeX; paridade remota e Ajuda mantidas.
