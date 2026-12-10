@@ -242,3 +242,13 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Próxima portagem aditiva para Principal: PlaybackReferenceAlignmentService, busca por faixa de tempo no ChromaSubsequenceAligner e testes 14.3D. Preservar método existente de fingerprint, comparador inline, XAML/layout, player, cues e demais áreas.
 - O serviço gera somente mapa NeedsReview; não cria WordCue nem autoriza projeção. Testes são cromagramas sintéticos, não evidência de sincronismo acústico real.
 - CI #3559/#3561 valida o harness FlaUI baseado em HWND e as actions Node24 na Principal; ainda em execução.
+
+
+## 10/12/2026 — Continuidade máxima automática por rodada de conversa
+
+Ao receber do usuário uma compilação do GitHub Actions, iniciar imediatamente a continuidade do Lyravoxen sem exigir um comando adicional de “avance”. Verificar run, branch, SHA, jobs, logs e artefatos; consultar os documentos de retomada; identificar o próximo lote pendente real. Não parar após diagnóstico, correção, lote ou CI terminal: executar em sequência as análises, implementações, testes, revisões, correções e validações úteis e seguras que couberem na conversa. Enquanto uma CI estiver ativa, preparar análises e patches que não exijam push; ao terminar, retomar o ciclo e disparar a próxima validação quando seguro. Consolidar commits compatíveis e verificar concorrência para não cancelar nem substituir CI útil. Registrar resultados e próximo passo nos documentos. A rodada termina somente quando não houver outra ação útil e segura possível ou faltar insumo externo indispensável. Limite: não há execução indefinida em segundo plano após o término da resposta; GitHub Actions executa apenas workflows já programados. Manter Principal-first, sem main/merge/Equipe paralela/Android/APK/DeX e sem alterações de áreas protegidas. Sincronismo acústico real exige gravações autorizadas, holdout independente e evidência mensurável; CI sintética/build não basta.
+
+### Evidência mais recente
+- CI #3563 / run 48644996474 / commit de código f93cef006e329cf88cba2daf5bbd9e6aee3724e5: COMPLETED / SUCCESS em todos os seis jobs, incluindo Desktop UI smoke test Principal/FlaUI.
+- Três artefatos Principal verificados e não expirados: Windows x64 ID 16456051521; portable ID 16455451667; Installer ID 16455628295.
+- HEAD Principal observado: 4b54ecc2fdfb31e815960730cf21d3e69e7408d9. Próximo ciclo: revisar 04.4–04.6 integrados e avançar 14A trust/proveniência; 14B–14F dependem de adapters, gravações, hardware e holdout conforme gates.
