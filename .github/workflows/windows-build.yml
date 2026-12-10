@@ -253,3 +253,23 @@ jobs:
             if ($name -notin $names) { throw "Required release artifact was not published: $name" }
           }
           if ($expected.Count -ne 3) { throw "Internal release artifact expectation must contain exactly three items." }
+
+  desktop-ui-smoke:
+    name: Desktop UI smoke test (Equipe / FlaUI)
+    if: github.ref == 'refs/heads/feature/ai-sync-equipe-right'
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Download published Equipe application
+        uses: actions/download-artifact@v4
+        with:
+          name: Lyravoxen-Equipe-Windows-x64
+          path: artifacts/windows-x64
+      - name: Launch WPF application and inspect main window with FlaUI
+        run: dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- artifacts/windows-x64/LyravoxenEquipe.exe
