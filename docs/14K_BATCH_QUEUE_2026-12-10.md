@@ -39,3 +39,10 @@
 4. Agrupar o máximo de sublotes independentes sem quebrar gates; commits de código não devem cancelar CI necessária.
 5. Ler jobs e logs completos; verificar artefatos de release somente quando o build chegar aos passos de packaging.
 6. Atualizar a fila e os checkpoints com resultado factual.
+
+
+## Atualização operacional — pós-envio #3473/#3474
+- A documentação de fila foi criada no commit `1fb7562f154d4c5460bff91a2a37ab7c5b9eb127`.
+- Último estado verificado: #3473 / run `48473025686` no SHA `a4b85958ea36c483b96050f0ea6fbda7c3f81a38`, `cloud-worker-tests` IN_PROGRESS; #3474 / run `48473048191` no SHA `d631ea0904f9d951e88b083edc4c648f2e0fdd03`, PENDING sem jobs iniciados.
+- Próxima ação obrigatória: aguardar os dois estados terminais, ler logs do Windows build e confirmar TimelineTests. Se ambos passarem, retomar 14K.3A-3q e agrupar 3r apenas se os testes usarem arquivos e contratos independentes. Se falhar, corrigir causa real antes da sequência.
+- A fila não executa automaticamente fora da sessão. Nenhum gatilho persistente/Actions orchestrator foi habilitado.
