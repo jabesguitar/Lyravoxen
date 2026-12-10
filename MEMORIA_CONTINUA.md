@@ -8625,3 +8625,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Correção deste lote: representar o catálogo JSON como uma string C# comum de uma linha, com aspas escapadas e `\\n` preservado como escape JSON no texto. Conteúdo semântico e asserts permanecem os mesmos. Alteração somente em `tests/Lyravoxen.TimelineTests/Program.cs`.
 - Próximo gate obrigatório: CI Windows no novo SHA, especialmente `Test cue timeline`; não avançar para alterações dependentes até confirmar sucesso.
 - Sem alterações em runtime, engines, worker, player, scheduler, WordCue, UI, layouts, Android/APK/DeX ou `main`. Métricas acústicas NÃO MEDIDAS; score oficial 92/100 sem alteração.
+
+
+## 10/12/2026 — Pré-registro da correção da fixture OpenLyrics após CI #3449
+
+- Pedido do usuário: avançar o máximo de lotes possível nesta rodada.
+- Evidência: CI #3449 / run `48461872553`, SHA `798df91707dcc9dbda1de7b8d6edab60ef8b6820`: `cloud-worker-tests` SUCCESS; Windows build FAILURE em `Test cue timeline`.
+- Diagnóstico: `tests/Lyravoxen.TimelineTests/Program.cs:1424-1436` contém fixture XML OpenLyrics declarada como string verbatim C# `@"..."`, mas atributos XML usam aspas duplas não duplicadas. Erros CS1002/CS1001/CS1003 são consequência dessa fixture.
+- Intenção do próximo commit de implementação: alterar somente a representação da fixture para `string.Join("\\n", new[] { ... })` com strings C# comuns e aspas XML escapadas; preservar o XML lógico e asserts. Revisar todas as outras fixtures verbatim do arquivo para confirmar se possuem aspas internas que exigem escape.
+- Arquivos planejados: somente `tests/Lyravoxen.TimelineTests/Program.cs` para implementação; depois atualizar esta retomada, memória contínua e plano de lotes com SHA/CI real.
+- Proteções: nenhuma alteração em runtime, engine, worker, player, scheduler, WordCue, UI, layouts Principal/Equipe, Android/APK/DeX ou `main`. Não iniciar lotes dependentes até o gate de compilação passar.
+- Estado: correção planejada, ainda não implementada neste pré-registro. Métricas acústicas NÃO MEDIDAS; score oficial 92/100 inalterado.
