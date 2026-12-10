@@ -942,7 +942,7 @@ Check(!cloudForm.Contains("SEGREDO"), "nuvem: a senha nunca vai no formulário")
 Check(OfflineRequestForm.Build(cloudCfg).Contains("method=\"get\""), "formulário sem nuvem continua indo ao WhatsApp");
 var workerCode = CloudWorker.Build(cloudCfg);
 Check(workerCode.Contains("env.PEDIDOS") && workerCode.Contains("ADMIN_TOKEN") && workerCode.Contains("const PAGE = \"") && !workerCode.Contains("SEGREDO"), "nuvem: código do serviço traz a página e não traz a senha");
-var numbered = SongRequestStore.MessagesToJson(string.Join("\\n", new[]
+var numbered = SongRequestStore.MessagesToJson(string.Join("\n", new[]
 {
     "Conjunto: J",
     "1. 10.000 Razões - https://youtu.be/abcdefghijk",
@@ -960,11 +960,11 @@ Check(nameC.Track == "Santo" && nameC.Artist == "Fernandinho" && nameC.Confident
 var nameD = TrackTitleParser.Parse("Grande é o Senhor (Legendado)", "Adhemar de Campos - Topic");
 Check(nameD.Track == "Grande é o Senhor" && nameD.Artist == "Adhemar de Campos", "nomes: título único + canal Topic");
 Check(TrackTitleParser.LooksUncorrected("Fernandinho - Santo (Ao Vivo)", "x") && !TrackTitleParser.LooksUncorrected("Rei dos Reis", "Aline - Rei dos Reis"), "nomes: só corrige o que ainda é o título inteiro");
-Check(LyricsTextCleaner.Clean(string.Join("\\n", new[]
+Check(LyricsTextCleaner.Clean(string.Join("\n", new[]
 {
     "[Refrão]", "C G Am", "Santo, santo", "", "", "Senhor (2x)", "Compositor: X", "© 2020"
-})).Replace("\\r", "") == string.Join("\\n", new[] { "Santo, santo", "", "Senhor" }), "letra: tira rótulos, cifras, créditos e marcas de repetição");
-Check(!LyricsTextCleaner.LooksLikeLyrics("https://youtu.be/abcdefghijk") && LyricsTextCleaner.LooksLikeLyrics(string.Join("\\n", new[] { "Santo, santo, santo", "Senhor Deus todo-poderoso", "A terra e o céu cheios estão", "Da tua glória, Senhor" })), "letra: link não parece letra");
+})).Replace("\r", "") == string.Join("\n", new[] { "Santo, santo", "", "Senhor" }), "letra: tira rótulos, cifras, créditos e marcas de repetição");
+Check(!LyricsTextCleaner.LooksLikeLyrics("https://youtu.be/abcdefghijk") && LyricsTextCleaner.LooksLikeLyrics(string.Join("\n", new[] { "Santo, santo, santo", "Senhor Deus todo-poderoso", "A terra e o céu cheios estão", "Da tua glória, Senhor" })), "letra: link não parece letra");
 
 // Rascunho de tempos, nomes com "tom abaixo"/feat. e busca tolerante por nomes.
 var estimated = TapSyncPlanner.EstimateStarts(new List<List<string>>
@@ -993,7 +993,7 @@ Estátuas e cofres
  É só uma criança
  que quer ser feliz e não sabe
  de onde vem a dor""";
-var vagalumeOk = VagalumeLyricsService.Parse("{\\"type\\":\\"exact\\",\\"art\\":{\\"name\\":\\"Legião Urbana\\"},\\"mus\\":[{\\"name\\":\\"Pais e Filhos\\",\\"text\\":\\"" + lyricsBody + "\\"}]}", "Pais e Filhos");
+var vagalumeOk = VagalumeLyricsService.Parse("""{"type":"exact","art":{"name":"Legião Urbana"},"mus":[{"name":"Pais e Filhos","text":""" + lyricsBody + """"}]}""", "Pais e Filhos");
 Check(vagalumeOk.Found && vagalumeOk.Artist == "Legião Urbana" && vagalumeOk.Text.Contains("Estátuas e cofres"), "vagalume: resposta exata vira texto limpo");
 Check(!VagalumeLyricsService.Parse("{\"type\":\"notfound\"}", "Santo").Found && VagalumeLyricsService.Parse("{\"type\":\"song_notfound\"}", "Santo").Message.Contains("não tem"), "vagalume: música inexistente");
 Check(!VagalumeLyricsService.Parse("{\"type\":\"aprox\",\"mus\":[{\"name\":\"Outra Coisa\",\"text\":\"" + lyricsBody + "\"}]}", "Pais e Filhos").Found, "vagalume: música aproximada com outro nome é recusada");
