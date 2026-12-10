@@ -1006,3 +1006,17 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 ## Correção estrutural final do teste 14.3A — 10/12/2026
 - #3534 / 48623800051 falhou novamente em CS8803, agora apontando a linha 630: a região de funções top-level já tinha cruzado declarações de tipos. O método separado foi removido e suas assertions foram inseridas diretamente no runner top-level após `TestAlignmentRecoveryShadowCoordinator(root)`, antes de qualquer tipo. Não há mais função `TestPlaybackReferenceMapper()` nem chamada auxiliar; os asserts executam inline no mesmo corpo do programa.
 - Commit corretivo: `508f70232c295d04c5f151e6fb92bcc8a1e25a42`. Próxima CI é o primeiro gate que pode validar essa estrutura. O serviço mapper permanece incluído no `.csproj`; score acústico 92/100 e estado musical pendente inalterados.
+
+
+## Checkpoint validado #3538 — 10/12/2026
+- Execução: https://github.com/jabesguitar/Lyravoxen/actions/runs/48624857868 — run id 48624857868; branch `feature/ai-sync-equipe-right`; commit `c04934edde4bb390987af13c319066f13abae6ba`.
+- Resultado terminal: cloud-worker-tests success; Windows build success. Etapas relevantes com SUCCESS: OfflineTests, Help coverage, C# static checks, AI technology parity, assets/worker, WhisperX diagnostics, Qwen3-ASR guards, Cloudflare Worker, Playwright Chromium, formulário público e página remota; Windows: testes transacionais, inferência real Qwen3 offline, restore, Rust/native adblock, build, payload, bundle native engine, extensão oficial uBlock Origin Lite, cue timeline, ZIP portable, installer e verificação dos 3 artefatos.
+- Artefatos publicados e íntegros:
+- Lyravoxen-Equipe-Windows-x64: ID 16444269227; 88234542 bytes; expired=false.
+- Lyravoxen-Equipe-Windows-x64-portable: ID 16444212883; 88233385 bytes; expired=false.
+- Lyravoxen-Equipe-Installer-Windows-x64: ID 16443263519; 62701154 bytes; expired=false.
+- `tests/Lyravoxen.OfflineTests/Program.cs` foi restaurado do checkpoint verde #3487 (`389bca6d59feae9bb0b17c0c99252e670e70e911`); a validação do mapper está isolada em `tests/PlaybackReferenceMapper.Tests/`, sem alterar a estrutura do runner original.
+- Lote 14.3A: `PlaybackReferenceMapper` é diagnóstico-only. Recebe âncoras previamente fornecidas, valida monotonicidade/identidade de ocorrência e mede offset/resíduo; mantém `NeedsReview=true`. Não extrai âncoras do áudio, não gera WordCue, não aciona scheduler nem libera projeção. O projeto de teste separado ainda precisa de execução dedicada na CI antes de considerar suas assertions aprovadas.
+- Limite: #3538 comprova testes cloud, testes da aplicação e build/empacotamento Windows da Equipe. Não comprova sincronismo acústico real voz→instrumental nem teste prático em PC i5/Xeon/Holyrics com gravações cantadas PT-BR autorizadas. Score acústico oficial permanece 92/100; não aumentar por CI ou fixtures.
+- Próxima ação técnica: Lote 14.3B para extrair âncoras acústicas reais via alinhamento por subsequência/cross-similarity em gravações autorizadas pareadas vocal/instrumental; medir offset, P95, máximo e drift; manter shadow-only e abstenção quando ambíguo. Equipe primeiro; após CI verde e amostras reais, portagem seletiva para Original Left.
+- Restrições mantidas: não alterar main, não mesclar, não alterar Android/APK, XAML/layout, player, timeline ativa, sync manual, projeção ou fallback.
