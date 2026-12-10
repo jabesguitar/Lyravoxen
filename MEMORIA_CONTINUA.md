@@ -1,3 +1,14 @@
+## 10/12/2026 — rodada automática 01: preflight Vagalume (#3475 em execução)
+
+- Branch confirmada: `feature/ai-sync-batch-13c-current-session-guard`. HEAD observado antes deste registro: `ea8327e8734f6f6608ccfaad694847eb0e9e66f7` (checkpoint documental); não foi feita alteração de código nesta rodada.
+- Run #3473 / `48473025686` (SHA `a4b85958ea36c483b96050f0ea6fbda7c3f81a38`): cloud-worker-tests SUCCESS; job Windows build FAILURE no step Test cue timeline. #3474 / `48473048191` (SHA `d631ea0904f9d951e88b083edc4c648f2e0fdd03`): mesmo padrão de falha no Windows build; cloud-worker-tests SUCCESS.
+- Run #3475 / `48474815296` foi confirmado pela API: commit `05e7f3fc879bf3f2eafc94a14e0aee7d374467a4`, título “fix(lyrics): explicitly validate Vagalume edition suffixes”; cloud-worker-tests SUCCESS; job Windows build ainda IN_PROGRESS, step Build em execução na última consulta. A tentativa de obter logs enquanto o job estava ativo retornou BlobNotFound; isso não é evidência de sucesso nem de falha. Aguardar estado terminal e logs.
+- O diff de `05e7f3f` limita a validação do Vagalume a título exato ou um sufixo de edição explicitamente conhecido, evitando fuzzy matching. Testes presentes: título exato, nome diferente, Ao Vivo, Acústico e texto adicional após sufixo. Ainda não validados pelo run #3475.
+- Workflow Windows confirma `paths-ignore: '*.md', '**/*.md'` e `concurrency.cancel-in-progress: false`; por isso este checkpoint documental não cancela a CI de código em andamento. Nenhuma mudança funcional foi enviada.
+- A branch HEAD documental `ea8327e...` está à frente do SHA do run #3475, mas apenas por commits Markdown ignorados pelo workflow. O SHA testado continua sendo exatamente `05e7f3f...`.
+- Lotes 14K.3A-3q/3r/3s/3t não foram iniciados nesta rodada para não ultrapassar o gate Vagalume pendente. 14K.4 continua bloqueado por ausência de corpus autorizado e ground truth humano independente. Sincronismo acústico real permanece NÃO MEDIDO; score oficial registrado permanece 92/100.
+- Próxima ação obrigatória: aguardar #3475 terminar, ler logs completos do job Windows build e confirmar TimelineTests e artefatos. Se falhar, corrigir apenas a causa comprovada e acrescentar regressão; se passar, retomar 3q e avaliar agrupamento seguro de 3r. Não alterar `main`, não fazer merge, não tocar Android/APK/DeX nem layouts Principal/Equipe.
+
 ## 10/12/2026 — nova falha Vagalume e correção isolada #3475
 
 - CI #3473 / run 48473025686 (SHA a4b85958ea36c483b96050f0ea6fbda7c3f81a38): cloud-worker-tests SUCCESS; Windows build FAILURE em TimelineTests, assertion `vagalume: aceita versão ao vivo do mesmo nome` (Program.cs:998).
