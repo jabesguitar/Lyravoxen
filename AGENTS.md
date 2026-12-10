@@ -1,3 +1,7 @@
+## EXCEÇÃO APROVADA — IA GERAL SOMENTE ONLINE (10/12/2026)
+
+A regra de preservação do modo offline tem uma exceção delimitada e aprovada pelo usuário: a aba IA geral passa a depender de internet e serviços/motores online. Essa exceção **não alcança o motor de sincronização musical**, que permanece independente e deve preservar/avaliar todas as rotas tecnicamente viáveis, inclusive local/offline. Não remover runtime compartilhado, pesos, cache ou ferramentas até mapear consumidores e provar que são exclusivos da IA geral. Qualquer remoção deve ser aditiva/isolada, testada e registrada. A IA geral deverá ter botão de verificação/atualização de tecnologias com origem oficial, versões, hashes/assinaturas, licença, compatibilidade, staging e rollback; não executar código remoto arbitrário nem atualizar silenciosamente. O botão ainda precisa ser implementado.
+
 # Lyravoxen — instruções obrigatórias para agentes
 
 **Este arquivo é a primeira leitura obrigatória em qualquer tarefa deste repositório.** Não comece a investigar, propor alterações, editar código, responder sobre o estado ou executar tarefas com base apenas em memória da conversa.
