@@ -178,8 +178,51 @@ internal static class SingingAlignmentEvaluationOrchestratorTests
               readyDependencies.RunnerCalls == 1 &&
               readyDependencies.MappingCalls == 1,
             "14K.3A-3e emits a valid CandidateReady receipt with null acoustic metrics when no independent ground truth exists.");
-        CheckCandidateOnly(ready, "CandidateReady receipt without ground truth");
+        CheckCandidateOnlyWithReceipt(ready, "CandidateReady receipt without ground truth");
+        var invalidCompleteReceipt = ready.Receipt! with
+        {
+            Status = SingingAlignmentExecutionStatus.EvaluationComplete,
+            ReasonCode = "evaluation_complete"
+        };
+        var invalidCompleteValidation = SingingAlignmentExecutionReceipt.Validate(invalidCompleteReceipt);
+        Check(!invalidCompleteValidation.IsValid &&
+              invalidCompleteValidation.ReasonCode == "evaluation_complete_requires_ground_truth_metrics",
+            "14K.3A-3f rejects EvaluationComplete receipts that have no independent ground-truth metrics.");
 
+
+        var mappingRejectedDependencies = new ScriptedDependencies(
+            new[] { vocalSnapshot, playbackSnapshot },
+            runnerResult: CreateRunnerResult(vocalHash), mappingIsCandidate: false);
+        var mappingRejectedOrchestrator = new SingingAlignmentEvaluationOrchestrator(
+            mappingRejectedDependencies, mappingRejectedDependencies, mappingRejectedDependencies,
+            () => DateTimeOffset.Parse("2026-12-09T20:00:00Z"));
+        var mappingRejected = mappingRejectedOrchestrator.ExecuteAsync(validPackage).GetAwaiter().GetResult();
+        Check(mappingRejected.Status == SingingAlignmentExecutionStatus.Rejected &&
+              mappingRejected.ReasonCode == "mapping_mapping_rejected" &&
+              mappingRejectedDependencies.IntegrityCalls == 2 &&
+              mappingRejectedDependencies.RunnerCalls == 1 &&
+              mappingRejectedDependencies.MappingCalls == 1,
+            "14K.3A-3h rejects a runner candidate when the independent mapping evaluator rejects it.");
+        CheckCandidateOnly(mappingRejected, "mapping rejection");
+
+        var playbackChangedDependencies = new ScriptedDependencies(
+            new[]
+            {
+                vocalSnapshot, playbackSnapshot, vocalSnapshot,
+                playbackSnapshot with { Sha256 = new string('e', 64) }
+            },
+            runnerResult: CreateRunnerResult(vocalHash), mappingIsCandidate: true);
+        var playbackChangedOrchestrator = new SingingAlignmentEvaluationOrchestrator(
+            playbackChangedDependencies, playbackChangedDependencies, playbackChangedDependencies,
+            () => DateTimeOffset.Parse("2026-12-09T20:00:00Z"));
+        var playbackChanged = playbackChangedOrchestrator.ExecuteAsync(validPackage).GetAwaiter().GetResult();
+        Check(playbackChanged.Status == SingingAlignmentExecutionStatus.Rejected &&
+              playbackChanged.ReasonCode == "audio_changed_during_evaluation" &&
+              playbackChangedDependencies.IntegrityCalls == 4 &&
+              playbackChangedDependencies.RunnerCalls == 1 &&
+              playbackChangedDependencies.MappingCalls == 1,
+            "14K.3A-3i rejects instrumental playback mutation detected after candidate mapping.");
+        CheckCandidateOnly(playbackChanged, "instrumental mutation during evaluation");
 
         var abstainingDependencies = new ScriptedDependencies(
             new[] { vocalSnapshot, playbackSnapshot }, runnerResult: null);
@@ -406,6 +449,14 @@ internal static class SingingAlignmentEvaluationOrchestratorTests
         Check(result.CandidateOnly && !result.PublishedToScheduler && !result.CanProject &&
               result.Receipt is null,
             $"14K.3A-3 keeps {scenario} candidate-only and non-projectable.");
+    }
+
+    private static void CheckCandidateOnlyWithReceipt(
+        SingingAlignmentEvaluationResult result, string scenario)
+    {
+        Check(result.CandidateOnly && !result.PublishedToScheduler && !result.CanProject &&
+              result.Receipt is not null,
+            $"14K.3A-3 keeps {scenario} candidate-only, non-projectable, and receipt-bound.");
     }
 
     private static void Check(bool condition, string message)
