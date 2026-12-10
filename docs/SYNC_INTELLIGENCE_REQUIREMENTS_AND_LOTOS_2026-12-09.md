@@ -1967,3 +1967,13 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Código limitado a `tests/Lyravoxen.TimelineTests/Program.cs`; nada de produção/Android/DeX/layouts foi alterado. Nenhum merge/main.
 - Os lotes 14K.3A-3o.4e/14K.3p/14K.4 continuam na sequência de gates já definida; não foram executados nesta janela por causa da falha dos testes.
 - Métricas acústicas NÃO MEDIDAS; score oficial preservado em 92/100.
+
+## 10/12/2026 — estado final da rodada de fixtures / #3464 e HEAD c6ef418
+
+- #3464 / run `48466378082` / SHA testado `6d5a876eae24f88dc6a9fd3b827c3f9874d2369b`: `cloud-worker-tests` SUCCESS (23/23), incluindo C# static checks, worker payload, auditorias WhisperX/Qwen3 e Playwright (formulário público 25 OK/0 falhas; página mobile 221 OK/0 falhas). Build Windows passou pelo motor nativo, Build do app e assets; falhou exclusivamente em `Test cue timeline` com `CS1514 { expected` na linha 805 do `Program.cs`.
+- Diagnóstico: a falha era uma construção sintática do bloco de fixture Android/WhatsApp logo após as fixtures de toque. O trecho foi reescrito por limites exatos `var android` → `var chat`, sem alterar as assertions. Novo commit `c6ef418ecd9f100e17426a571fda2d1c9fc0b612`; leitura direta do SHA confirmou bloco completo com fechamento `});` e continuação `var chat`.
+- Estado de CI: até a última consulta, Actions listava #3464 como run mais recente (falha) e não apresentava run associado ao SHA `c6ef418`. Branch HEAD confirmado em `c6ef418`; **gatilho de CI ainda sem confirmação**. Não declarar correção compilada ou aprovada até execução Windows em SHA c6ef418 terminar.
+- Correções anteriores deixaram resíduos em tentativas intermediárias; conservar a trilha de commits e as falhas/cancelamentos como histórico, sem contar cancelled como aprovação. Commits de código exclusivamente em `tests/Lyravoxen.TimelineTests/Program.cs`; sem produção, Android/APK/DeX, layouts Principal/Equipe, `main` ou merge.
+- Próxima ação: verificar o workflow associado ao SHA `c6ef418` ou, se o trigger não ocorrer, conferir o motivo antes de iniciar novo run. Depois, revisar o `Test cue timeline`; se ainda falhar, corrigir somente o erro demonstrado. Não abrir lote 14K.3p/14K.4 sem passar o gate.
+- Lotes seguintes permanecem: 14K.3A-3o.4e candidate-only lock/snapshot/runtime identity/attestation; revisão humana de LICENSE/NOTICE; 14K.3p adapter local apenas após licenças/modelo/FFmpeg/provenance; 14K.4 com gravações autorizadas vocal+instrumental e ground truth humano independente.
+- Métricas acústicas **NÃO MEDIDAS**; score oficial **92/100**. CI estrutural e fixtures não provam sincronização musical real.
