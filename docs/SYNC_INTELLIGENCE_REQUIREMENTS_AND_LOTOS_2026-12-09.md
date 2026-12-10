@@ -290,3 +290,11 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - Limite: #3538 comprova testes cloud, testes da aplicação e build/empacotamento Windows da Equipe. Não comprova sincronismo acústico real voz→instrumental nem teste prático em PC i5/Xeon/Holyrics com gravações cantadas PT-BR autorizadas. Score acústico oficial permanece 92/100; não aumentar por CI ou fixtures.
 - Próxima ação técnica: Lote 14.3B para extrair âncoras acústicas reais via alinhamento por subsequência/cross-similarity em gravações autorizadas pareadas vocal/instrumental; medir offset, P95, máximo e drift; manter shadow-only e abstenção quando ambíguo. Equipe primeiro; após CI verde e amostras reais, portagem seletiva para Original Left.
 - Restrições mantidas: não alterar main, não mesclar, não alterar Android/APK, XAML/layout, player, timeline ativa, sync manual, projeção ou fallback.
+ 
+## 10/12/2026 — Sub-lotes 14.3A–14.3C: implementação e evidência de teste
+
+- 14.3A: PlaybackReferenceMapper passou a rejeitar reentrada de uma identidade de ocorrência após avançar para outra, conflito de SectionId e caminhos não monotônicos; mantém NeedsReview=true.
+- 14.3C: adicionada interpolação entre âncoras para obter tempo candidato no playback; extrapolação fora do intervalo de âncoras é proibida. A saída continua diagnóstica e não cria WordCue nem autoriza projeção.
+- 14.3B: ChromaSubsequenceAligner agrupa janelas de playback altamente sobrepostas antes de calcular runner-up/margem, reduzindo falso empate dentro da mesma ocorrência; ocorrências distintas e repetidas continuam gerando abstenção. A extração temporal WAV foi testada com PCM sintético.
+- Evidência: CI #3552 / 48639158067, testes de sincronismo passaram em Ubuntu 24.04 e Windows. Não é validação acústica real; 14.3D/E ainda dependem de corpus autorizado e integração shadow/preview.
+- Playwright do Controle Remoto falhou antes da execução dos testes por HTTP 403 em packages.microsoft.com durante `install --with-deps`; corrigir instalação Chromium sem apt externo.
