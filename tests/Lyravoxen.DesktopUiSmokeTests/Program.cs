@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
 using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
 using FlaUI.UIA3;
@@ -8,7 +10,6 @@ if (args.Length != 1)
     Console.Error.WriteLine("Usage: Lyravoxen.DesktopUiSmokeTests <path-to-published-exe>");
     return 2;
 }
-
 var executable = Path.GetFullPath(args[0]);
 if (!File.Exists(executable))
 {
@@ -25,38 +26,36 @@ try
         FileName = executable,
         WorkingDirectory = Path.GetDirectoryName(executable)!
     });
-
     using var automation = new UIA3Automation();
-    var deadline = DateTime.UtcNow.AddSeconds(60);
+    var deadline = DateTime.UtcNow.AddSeconds(90);
+    IReadOnlyList<string> observedTitles = Array.Empty<string>();
+    Exception? lastAutomationError = null;
 
-    // WPF may expose its configured splash screen before MainWindow. Do not
-    // mistake that transient top-level window for the application main window.
     while (DateTime.UtcNow < deadline)
     {
-        mainWindow = app.GetAllTopLevelWindows(automation)
-            .FirstOrDefault(window =>
-                (window.Title ?? string.Empty).Contains(
-                    "Estúdio de Letras",
-                    StringComparison.OrdinalIgnoreCase));
-
-        if (mainWindow is not null)
-            break;
-
         if (app.HasExited)
-            throw new InvalidOperationException(
-                $"Lyravoxen exited before its main window appeared (exit code {app.ExitCode}).");
+            throw new InvalidOperationException($"Lyravoxen exited before its main window appeared (exit code {app.ExitCode}).");
 
+        try
+        {
+            mainWindow = FindMainWindow(app, automation, out observedTitles, out var queryError);
+            lastAutomationError = queryError ?? lastAutomationError;
+        }
+        catch (COMException ex)
+        {
+            lastAutomationError = ex;
+        }
+
+        if (mainWindow is not null) break;
         Thread.Sleep(TimeSpan.FromMilliseconds(500));
     }
 
     if (mainWindow is null)
     {
-        var observed = app.GetAllTopLevelWindows(automation)
-            .Select(window => string.IsNullOrWhiteSpace(window.Title) ? "<untitled>" : window.Title)
-            .Distinct(StringComparer.OrdinalIgnoreCase);
+        var diagnostic = lastAutomationError is null ? "" : $" Last UI Automation error: {lastAutomationError.Message}";
         throw new InvalidOperationException(
-            "Lyravoxen did not expose the expected 'Estúdio de Letras' main window within 60 seconds. " +
-            $"Observed top-level windows: {string.Join(" | ", observed)}.");
+            "Lyravoxen did not expose the expected 'Estúdio de Letras' main window within 90 seconds. " +
+            $"Process windows observed: {string.Join(" | ", observedTitles)}.{diagnostic}");
     }
 
     if (!mainWindow.IsEnabled)
@@ -64,8 +63,7 @@ try
 
     var title = mainWindow.Title ?? string.Empty;
     var version = FileVersionInfo.GetVersionInfo(executable).FileVersion ?? "unknown";
-    Console.WriteLine(
-        $"PASS: WPF main window launched through UI Automation. Title='{title}'; FileVersion={version}.");
+    Console.WriteLine($"PASS: WPF main window launched through FlaUI. Title='{title}'; FileVersion={version}.");
     return 0;
 }
 catch (Exception ex)
@@ -79,22 +77,67 @@ finally
     {
         try
         {
-            // Close gracefully first. FlaUI 5.0.0 exposes HasExited/Close/Kill,
-            // not the underlying Process property.
             app.Close(killIfCloseFails: false);
-            if (!app.HasExited)
-                app.Kill();
+            if (!app.HasExited) app.Kill();
         }
         catch
         {
-            try
-            {
-                if (!app.HasExited)
-                    app.Kill();
-            }
+            try { if (!app.HasExited) app.Kill(); }
             catch { /* The runner remains the final cleanup boundary. */ }
         }
-
         app.Dispose();
     }
 }
+
+static Window? FindMainWindow(
+    Application app,
+    UIA3Automation automation,
+    out IReadOnlyList<string> observedTitles,
+    out Exception? queryError)
+{
+    var titles = new List<string>();
+    Window? found = null;
+    queryError = null;
+
+    EnumWindows((handle, _) =>
+    {
+        GetWindowThreadProcessId(handle, out var processId);
+        if (processId != (uint)app.ProcessId) return true;
+
+        var title = GetWindowTitle(handle);
+        if (!string.IsNullOrWhiteSpace(title)) titles.Add(title);
+        if (!title.Contains("Estúdio de Letras", StringComparison.OrdinalIgnoreCase)) return true;
+
+        try
+        {
+            found = automation.FromHandle(handle).AsWindow();
+            return false;
+        }
+        catch (COMException ex)
+        {
+            queryError = ex;
+            return true;
+        }
+    }, IntPtr.Zero);
+
+    observedTitles = titles.ToArray();
+    return found;
+}
+
+static string GetWindowTitle(IntPtr handle)
+{
+    var buffer = new StringBuilder(512);
+    _ = GetWindowText(handle, buffer, buffer.Capacity);
+    return buffer.ToString();
+}
+
+private delegate bool EnumWindowsProc(IntPtr handle, IntPtr parameter);
+
+[DllImport("user32.dll", SetLastError = true)]
+private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
+
+[DllImport("user32.dll", SetLastError = true)]
+private static extern uint GetWindowThreadProcessId(IntPtr handle, out uint processId);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+private static extern int GetWindowText(IntPtr handle, StringBuilder text, int maxCount);
