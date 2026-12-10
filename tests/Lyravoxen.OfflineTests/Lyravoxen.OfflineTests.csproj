@@ -35,6 +35,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WaveAudioMetadataReader.cs" Link="WaveAudioMetadataReader.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WaveAudioSignalAnalyzer.cs" Link="WaveAudioSignalAnalyzer.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentComparisonService.cs" Link="VocalAlignmentComparisonService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalToInstrumentalAnchorMapper.cs" Link="VocalToInstrumentalAnchorMapper.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentDiagnosticsService.cs" Link="VocalAlignmentDiagnosticsService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AlignmentRecoveryWindowPlanner.cs" Link="AlignmentRecoveryWindowPlanner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AlignmentRecoveryWindowExecutor.cs" Link="AlignmentRecoveryWindowExecutor.cs" />
