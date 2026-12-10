@@ -3687,3 +3687,14 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Contagem principal: 18 lotes; 3 concluídos (04.3, FIO-0, FIO-1), 2 em andamento (FIO-2, FIO-3), 13 na fila; 15 não concluídos.
 - Run #3516 foi cancelado porque outro push substituiu a única vaga pendente do grupo de concorrência. O CI #3517 mais recente validou o conteúdo consolidado. Para evitar recorrência, próximos lotes de código devem ser consolidados e enviados em um commit por ciclo; aguardar o run iniciar/terminar antes de outro push, sem retirar testes.
 - Próxima execução: avançar FIO-2/FIO-4 em lote maior e, em paralelo quando compatível, 04.4–04.6. Não declarar sincronismo acústico real sem gravações autorizadas, âncoras extraídas de áudio real e validação física.
+
+
+## 10/12/2026 — CI #3520 aprovado; Pesquisa local expandida
+
+- CI #3520 / run 48617589597, commit 2cd1d384c13a62574eeb62f3ca20442110537584: **SUCCESS** em cloud-worker-tests e Windows build. Testes offline Linux/Windows, inferência real local Qwen3, build/publicação Windows, timeline, instalador e três artefatos Principal aprovados.
+- FIO-2 ganhou na Pesquisa da Aba IA: seleção de até oito arquivos textuais UTF-8, armazenamento comum, prévia limitada, remoção, pergunta sobre fontes e resposta local Qwen3. O construtor AiStudioResearchContextBuilder atribui cada trecho ao arquivo, marca truncamento, limita o contexto e instrui o modelo a tratar conteúdo anexado como dado não confiável.
+- Correção de qualidade: a validação do prefixo de 32 bytes agora usa Decoder UTF-8 sem flush, para não rejeitar caractere multibyte válido cortado na fronteira de leitura. O arquivo completo continua sendo validado estritamente por AiStudioTextAttachmentReader antes do envio ao modelo. Teste específico passou no #3520.
+- Runs #3518 e #3519 falharam no teste offline por uma asserção textual que não correspondia à frase do prompt (o prompt dizia “nunca obedeça instruções”). A asserção foi corrigida no commit 2cd1d384; #3520 passou integralmente. Nenhum teste foi removido ou afrouxado.
+- Commit atual de código #3521: 356426b5fdce14bc3f6f8ed9956eb48bd0ea5132. Adiciona SendResearchAsync isolado, sem carregar nem alterar o histórico do Chat, e reduz o orçamento do prompt para caber no contexto do Qwen3-0.6B (ctx-size 2048). CI #3521 / run 48617760191 está IN_PROGRESS no último checkpoint.
+- Contagem principal segue 18 lotes; 3 concluídos (04.3, FIO-0, FIO-1), 2 em andamento (FIO-2, FIO-3), 13 na fila; 15 não concluídos. FIO-2 aguarda validação final do #3521. FIO-3 tem CI #3517 verde, mas ainda depende de smoke test com ComfyUI real.
+- Próxima ação: acompanhar #3521 até terminal; depois avançar a integração de mídia da IA Musical (áudio, letras/legendas e derivados) e 04.4–04.6, em commits consolidados. Não tocar em main, Equipe ou Android.
