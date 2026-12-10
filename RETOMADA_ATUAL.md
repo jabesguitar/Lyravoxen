@@ -3747,3 +3747,11 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Erro FlaUI: COMException 0x80131505 `Operation timed out` em `Application.GetAllTopLevelWindows`, dentro de UIAutomation `FindAllChildren` global filtrado por PID. O método de enumeração global do desktop é o ponto instável; não é evidência de falha do executável.
 - Correção do harness: enumerar HWNDs Win32 com `EnumWindows`, filtrar pelo `Application.ProcessId`, ler título por `GetWindowText`, anexar FlaUI com `automation.FromHandle(hwnd).AsWindow()` e manter retry para COMException transitória. Continuar exigindo título `Estúdio de Letras`, IsEnabled e versão do executável.
 - Não alterar o produto, XAML, player ou layout. Reexecutar FlaUI em Equipe e Principal.
+
+ 
+## 10/12/2026 — sublote 14.3D aprovado na Equipe; portagem Principal
+
+- CI #3557 / 48642374782 na Equipe: sync-engine-tests SUCCESS em Ubuntu 24.04 e Windows, cloud SUCCESS e Playwright SUCCESS. Os seis novos checks 14.3D passaram: alinhamento de seções vocais ao playback, offsets por seção, mapa diagnóstico, abstenção em repetição ambígua, desambiguação por janela explícita e rejeição de segmentos fora de ordem. Build/instalador Equipe ainda finalizando na última consulta.
+- Próxima portagem aditiva para Principal: PlaybackReferenceAlignmentService, busca por faixa de tempo no ChromaSubsequenceAligner e testes 14.3D. Preservar método existente de fingerprint, comparador inline, XAML/layout, player, cues e demais áreas.
+- O serviço gera somente mapa NeedsReview; não cria WordCue nem autoriza projeção. Testes são cromagramas sintéticos, não evidência de sincronismo acústico real.
+- CI #3559/#3561 valida o harness FlaUI baseado em HWND e as actions Node24 na Principal; ainda em execução.
