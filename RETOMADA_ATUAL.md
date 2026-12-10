@@ -1,3 +1,15 @@
+
+## 10/12/2026 — correção Vagalume e ampliação dos casos 14K.3A-3q
+
+- A falha #3472 foi isolada ao step Test cue timeline, assertion de aceitação de versão Ao Vivo; compilação e etapas anteriores do build passaram, cloud-worker-tests SUCCESS.
+- Correção enviada em `a4b85958ea36c483b96050f0ea6fbda7c3f81a38`: `VagalumeLyricsService.Parse` passou a reutilizar `LyricsPreviewService.NameMatch`, o mesmo matcher já usado para reconhecer títulos com sufixos oficiais; evitada duplicação de regra de normalização.
+- Testes enviados em `d631ea0904f9d951e88b083edc4c648f2e0fdd03`: mantida assertion Ao Vivo, adicionadas assertions para sufixo Acústico reconhecido e texto extra após versão rejeitado. A assertion negativa para “Outra Música” permanece.
+- As alterações de Vagalume não alteram UI/Próxima Música operacional, player, sincronismo, scheduler, cues ou layouts. CI dos commits corretivos ainda precisa terminar no SHA atual; não declarar aprovado até Windows build/TimelineTests SUCCESS.
+- Próxima sequência solicitada pelo usuário (sem executar fora dos gates): 14K.3A-3q concluir association/abstention guards; 14K.3A-3r mapping/evidence gates; 14K.3A-3s proteção da identidade/metadados Próxima Música; 14K.3A-3t inventário WhisperX; 14K.4 corpus autorizado + referência humana independente.
+- Retomar máximo avanço com commits agrupados por escopo e arquivos independentes, evitando múltiplos pushes que cancelam ou invalidam CI. Não empilhar lotes com o mesmo arquivo/mesmo gate antes da conclusão do CI atual.
+- IA geral permanece somente online conforme decisão expressa. Sincronismo musical mantém rotas local/offline/online tecnicamente úteis. Não remover runtime compartilhado. Botão de atualização segura da aba IA geral permanece solicitado, mas ainda não implementado.
+- Métricas acústicas reais NÃO MEDIDAS; score oficial 92/100; 14K.4 bloqueado até mídia autorizada e ground truth humano independente.
+
 ## 10/12/2026 — retomada 14K.3A-3q, falha #3472 e decisão IA geral online
 
 - Entrada fornecida pelo usuário: Windows build #3472 / run 48471806422 / commit 8b9d70365d197576346c2efd08521ded34f08461, branch `feature/ai-sync-batch-13c-current-session-guard`.
