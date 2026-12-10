@@ -553,44 +553,6 @@ static void TestMVocalToolkitResultParser(string root)
         "C1 mVocalToolkit parser blocks results whose word sequence differs from reference lyrics");
 }
 
-
-
-sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
-{
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        => Task.FromResult(respond(request));
-}
-
-
-sealed class TestAlignmentEvidenceTrustProvider : IAlignmentEvidenceTrustProvider
-{
-    public bool IsTrusted(AlignmentCalibrationAttestation attestation) =>
-        attestation.EvaluatorId == "trusted-test-evaluator" &&
-        attestation.CalibrationId == "ptbr-singing-cal-v1";
-}
-
-sealed class TestAlignmentEngineAdapter(
-    string engineId,
-    Func<AlignmentEngineRequest, CancellationToken, Task<AlignmentCandidate>> align,
-    string modelLicense = "Apache-2.0") : IAutonomousAlignmentEngineAdapter
-{
-    public AlignmentEngineCapability Capability { get; } = new(
-        engineId, "1.0", engineId + "-model", "rev-1", "MIT", modelLicense,
-        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "pt-BR" },
-        true, true, true, true, true, true);
-    public string CodeSha256 => new string('a', 64);
-    public string ModelSha256 => new string('b', 64);
-    public Task<AlignmentCandidate> AlignAsync(AlignmentEngineRequest request, CancellationToken cancellationToken)
-        => align(request, cancellationToken);
-}
-
-sealed class TestAlignmentEngineTrustProvider : IAlignmentEngineTrustProvider
-{
-    public bool IsTrusted(AlignmentEngineCapability capability, string codeSha256, string modelSha256) =>
-        capability.EngineId.StartsWith("engine-", StringComparison.Ordinal) &&
-        codeSha256 == new string('a', 64) && modelSha256 == new string('b', 64);
-}
-
 static void TestVocalStemManifestValidator(string root)
 {
     var sourceDir = Path.Combine(root, "stem-validator-source");
@@ -2102,9 +2064,6 @@ await TestQwen3AsrWorkerClientExecution(root);
 TestAsrTranscriptComparisonService();
 await TestAlignmentRecoveryWindowExecutor();
 await TestAlignmentRecoveryShadowCoordinator(root);
-
-
-
 TestAutonomousAlignmentEvidenceContracts();
 var media = Path.Combine(root, "Media");
 try
@@ -2654,4 +2613,40 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
     }
     catch (InvalidDataException) { rejectedWrongEngine = true; }
     Assert(rejectedWrongEngine, "N9.2 rejects a recovery result attributed to another engine");
+}
+
+sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        => Task.FromResult(respond(request));
+}
+
+
+sealed class TestAlignmentEvidenceTrustProvider : IAlignmentEvidenceTrustProvider
+{
+    public bool IsTrusted(AlignmentCalibrationAttestation attestation) =>
+        attestation.EvaluatorId == "trusted-test-evaluator" &&
+        attestation.CalibrationId == "ptbr-singing-cal-v1";
+}
+
+sealed class TestAlignmentEngineAdapter(
+    string engineId,
+    Func<AlignmentEngineRequest, CancellationToken, Task<AlignmentCandidate>> align,
+    string modelLicense = "Apache-2.0") : IAutonomousAlignmentEngineAdapter
+{
+    public AlignmentEngineCapability Capability { get; } = new(
+        engineId, "1.0", engineId + "-model", "rev-1", "MIT", modelLicense,
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "pt-BR" },
+        true, true, true, true, true, true);
+    public string CodeSha256 => new string('a', 64);
+    public string ModelSha256 => new string('b', 64);
+    public Task<AlignmentCandidate> AlignAsync(AlignmentEngineRequest request, CancellationToken cancellationToken)
+        => align(request, cancellationToken);
+}
+
+sealed class TestAlignmentEngineTrustProvider : IAlignmentEngineTrustProvider
+{
+    public bool IsTrusted(AlignmentEngineCapability capability, string codeSha256, string modelSha256) =>
+        capability.EngineId.StartsWith("engine-", StringComparison.Ordinal) &&
+        codeSha256 == new string('a', 64) && modelSha256 == new string('b', 64);
 }
