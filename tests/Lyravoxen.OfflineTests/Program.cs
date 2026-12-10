@@ -2645,10 +2645,3 @@ sealed class TestAlignmentEngineTrustProvider : IAlignmentEngineTrustProvider
         capability.EngineId.StartsWith("engine-", StringComparison.Ordinal) &&
         codeSha256 == new string('a', 64) && modelSha256 == new string('b', 64);
 }
-
-
-## Correção adicional Principal após #3484 (10/12/2026)
-- A primeira checagem de JSON malformado passou após correção. A execução ainda falhou na checagem de ExitCode num worker fixture executado via `dotnet` host; a asserção do número exato não é estável nesse bootstrap.
-- Ajustada a expectativa para o contrato observável: um worker com status failed precisa retornar `Succeeded=false`, sem exigir que o launcher reflita exatamente o código 2 quando há host intermediário.
-- Permanecem testes explícitos para timeout/cancelamento e pré-validação de digest/caminho; não relaxa sucesso nem integridade.
-- Run #3484 não validou o harness completo; nova CI necessária.

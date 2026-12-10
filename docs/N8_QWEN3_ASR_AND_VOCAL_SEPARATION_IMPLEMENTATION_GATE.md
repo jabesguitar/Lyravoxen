@@ -79,3 +79,10 @@ Demucs foi avaliado apenas como candidato, não aprovado para redistribuição:
 - Ajustada a expectativa para o contrato observável: um worker com status failed precisa retornar `Succeeded=false`, sem exigir que o launcher reflita exatamente o código 2 quando há host intermediário.
 - Permanecem testes explícitos para timeout/cancelamento e pré-validação de digest/caminho; não relaxa sucesso nem integridade.
 - Run #3484 não validou o harness completo; nova CI necessária.
+
+
+## Correção adicional Principal após #3484 — diagnóstico consolidado (10/12/2026)
+- A primeira checagem de JSON malformado passou após correção. O teste seguinte não preservou exit code esperado do worker fixture via `dotnet` host; ajustada a asserção para `Succeeded=false` sem exigir o inteiro 2.
+- Run #3485 falhou antes de executar os testes por texto Markdown anexado indevidamente no fim de `Program.cs`, causando CS8803/CS1024/CS1056. A correção atual remove apenas esse texto intruso do fonte; a explicação permanece somente nestes registros.
+- Todos os testes anteriores no log #3485, incluindo N9.3a, passaram; porém o harness N8.5 completo não foi executado nesse run.
+- Próxima CI deve confirmar a compilação e então todos os casos de timeout/cancelamento/preflight.
