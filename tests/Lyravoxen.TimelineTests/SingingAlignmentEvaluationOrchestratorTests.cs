@@ -74,6 +74,71 @@ internal static class SingingAlignmentEvaluationOrchestratorTests
 
         Check(dependencies.InvocationCount == 0 && disabledRunner.InvocationCount == 0,
             "14K.3A-3 must not invoke integrity, runner or mapping adapters on rejected requests or a disabled runner.");
+
+        var vocalHash = new string('a', 64);
+        var playbackHash = new string('b', 64);
+        var vocalSnapshot = new SingingAlignmentAudioIntegrity(vocalHash, 1024, 100, 120, 48000);
+        var playbackSnapshot = new SingingAlignmentAudioIntegrity(playbackHash, 2048, 200, 120, 48000);
+
+        var abstainingDependencies = new ScriptedDependencies(
+            new[] { vocalSnapshot, playbackSnapshot }, runnerResult: null);
+        var abstainingOrchestrator = new SingingAlignmentEvaluationOrchestrator(
+            abstainingDependencies, abstainingDependencies, abstainingDependencies,
+            () => DateTimeOffset.Parse("2026-12-09T20:00:00Z"));
+        var abstained = abstainingOrchestrator.ExecuteAsync(validPackage).GetAwaiter().GetResult();
+        Check(abstained.Status == SingingAlignmentExecutionStatus.NotMeasured &&
+              abstained.ReasonCode == "local_runner_abstained" &&
+              abstainingDependencies.IntegrityCalls == 2 &&
+              abstainingDependencies.RunnerCalls == 1 &&
+              abstainingDependencies.MappingCalls == 0,
+            "14K.3A-3 records explicit runner abstention and stops before mapping.");
+        CheckCandidateOnly(abstained, "runner abstention");
+
+        var mismatchedHashDependencies = new ScriptedDependencies(
+            new[] { vocalSnapshot with { Sha256 = new string('d', 64) }, playbackSnapshot },
+            runnerResult: CreateRunnerResult(vocalHash));
+        var mismatchedHashOrchestrator = new SingingAlignmentEvaluationOrchestrator(
+            mismatchedHashDependencies, mismatchedHashDependencies, mismatchedHashDependencies,
+            () => DateTimeOffset.Parse("2026-12-09T20:00:00Z"));
+        var mismatchedHash = mismatchedHashOrchestrator.ExecuteAsync(validPackage).GetAwaiter().GetResult();
+        Check(mismatchedHash.Status == SingingAlignmentExecutionStatus.Rejected &&
+              mismatchedHash.ReasonCode == "audio_hash_manifest_mismatch" &&
+              mismatchedHashDependencies.RunnerCalls == 0 &&
+              mismatchedHashDependencies.MappingCalls == 0,
+            "14K.3A-3 rejects a local audio hash that differs from its authorized manifest before runner invocation.");
+        CheckCandidateOnly(mismatchedHash, "audio hash mismatch");
+
+        var changedDependencies = new ScriptedDependencies(
+            new[]
+            {
+                vocalSnapshot, playbackSnapshot,
+                vocalSnapshot with { Sha256 = new string('e', 64) }, playbackSnapshot
+            },
+            runnerResult: CreateRunnerResult(vocalHash), mappingIsCandidate: true);
+        var changedOrchestrator = new SingingAlignmentEvaluationOrchestrator(
+            changedDependencies, changedDependencies, changedDependencies,
+            () => DateTimeOffset.Parse("2026-12-09T20:00:00Z"));
+        var changed = changedOrchestrator.ExecuteAsync(validPackage).GetAwaiter().GetResult();
+        Check(changed.Status == SingingAlignmentExecutionStatus.Rejected &&
+              changed.ReasonCode == "audio_changed_during_evaluation" &&
+              changedDependencies.IntegrityCalls == 4 &&
+              changedDependencies.RunnerCalls == 1 &&
+              changedDependencies.MappingCalls == 1,
+            "14K.3A-3 rejects changed audio snapshots after candidate evaluation.");
+        CheckCandidateOnly(changed, "audio mutation during evaluation");
+
+        var invalidAttestationDependencies = new ScriptedDependencies(
+            new[] { vocalSnapshot, playbackSnapshot },
+            runnerResult: CreateRunnerResult(vocalHash) with { AttestationFingerprint = "invalid" });
+        var invalidAttestationOrchestrator = new SingingAlignmentEvaluationOrchestrator(
+            invalidAttestationDependencies, invalidAttestationDependencies, invalidAttestationDependencies,
+            () => DateTimeOffset.Parse("2026-12-09T20:00:00Z"));
+        var invalidAttestation = invalidAttestationOrchestrator.ExecuteAsync(validPackage).GetAwaiter().GetResult();
+        Check(invalidAttestation.Status == SingingAlignmentExecutionStatus.Rejected &&
+              invalidAttestation.ReasonCode == "runner_provenance_or_output_invalid" &&
+              invalidAttestationDependencies.MappingCalls == 0,
+            "14K.3A-3 rejects an invalid runner attestation before mapping.");
+        CheckCandidateOnly(invalidAttestation, "invalid runner attestation");
     }
 
     private static SingingAlignmentEvaluationRequest BuildRequest(string runId = "run-14k3a3")
@@ -162,6 +227,77 @@ internal static class SingingAlignmentEvaluationOrchestratorTests
             lyricRevisionId, new string('c', 64), "playback-1", trackIdentity,
             "vocal-asset-1", "instrumental-asset-1", cancellationGenerationId, 1,
             session, manifest, map, profile);
+    }
+
+
+    private static SingingAlignmentLocalRunnerResult CreateRunnerResult(string audioHash)
+    {
+        const string engineId = "engine-fixture";
+        var profile = new SingingAlignmentBenchmarkContract.EngineProfile(
+            engineId, SingingAlignmentBenchmarkContract.EngineKind.MusicSpecificCtc,
+            "model-fixture", new string('1', 40), new string('f', 64),
+            "runtime-fixture", "license-fixture", true, 16000, 30,
+            SupportsFullMix: true, SupportsKnownLyrics: true);
+        var candidate = new SingingAlignmentBenchmarkContract.CandidateResult(
+            SingingAlignmentBenchmarkContract.CurrentSchemaVersion, engineId,
+            "vocal-recording-fixture", audioHash, 120, false, true, false,
+            new[] { new SingingAlignmentBenchmarkContract.WordOnset("palavra", 1, 0.9, 0.9) });
+        return new SingingAlignmentLocalRunnerResult(
+            profile, candidate, new string('c', 64), new string('d', 64));
+    }
+
+    private sealed class ScriptedDependencies :
+        ISingingAlignmentAudioIntegrityVerifier,
+        ISingingAlignmentLocalRunner,
+        ISingingAlignmentCandidateMappingEvaluator
+    {
+        private readonly SingingAlignmentAudioIntegrity[] _snapshots;
+        private readonly SingingAlignmentLocalRunnerResult? _runnerResult;
+        private readonly bool _mappingIsCandidate;
+
+        public ScriptedDependencies(
+            SingingAlignmentAudioIntegrity[] snapshots,
+            SingingAlignmentLocalRunnerResult? runnerResult,
+            bool mappingIsCandidate = false)
+        {
+            _snapshots = snapshots;
+            _runnerResult = runnerResult;
+            _mappingIsCandidate = mappingIsCandidate;
+        }
+
+        public bool IsExplicitlyEnabled => true;
+        public int IntegrityCalls { get; private set; }
+        public int RunnerCalls { get; private set; }
+        public int MappingCalls { get; private set; }
+
+        public Task<SingingAlignmentAudioIntegrity> InspectAsync(
+            string path, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var index = IntegrityCalls++;
+            if (index >= _snapshots.Length)
+                throw new InvalidOperationException("Unexpected extra integrity inspection.");
+            return Task.FromResult(_snapshots[index]);
+        }
+
+        public Task<SingingAlignmentLocalRunnerResult?> RunAsync(
+            string vocalWavPath, string exactLyrics, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            RunnerCalls++;
+            return Task.FromResult(_runnerResult);
+        }
+
+        public Task<(bool IsCandidate, string ReasonCode)> EvaluateAsync(
+            AiSyncIncrementalSessionContract.Session session,
+            VocalToInstrumentalMapBundle map,
+            SingingAlignmentBenchmarkContract.CandidateResult vocalAlignment,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            MappingCalls++;
+            return Task.FromResult((_mappingIsCandidate, _mappingIsCandidate ? "mapping_candidate" : "mapping_rejected"));
+        }
     }
 
     private static void CheckCandidateOnly(SingingAlignmentEvaluationResult result, string scenario)
