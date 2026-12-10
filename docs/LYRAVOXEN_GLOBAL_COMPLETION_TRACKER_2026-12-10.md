@@ -1,0 +1,68 @@
+# Lyravoxen — Painel Geral de Conclusão
+**Atualizado:** 10/12/2026 · **Branch de execução:** `feature/ai-sync-original-left`  
+**Prioridade operacional reafirmada pelo usuário:** terminar o projeto o mais rápido possível, avançando o máximo de lotes compatíveis por rodada e removendo barreiras operacionais desnecessárias.
+
+## 1. Regra de velocidade e continuidade
+1. Priorizar conclusão do produto, não prolongar a conversa com microplanejamento.
+2. Agrupar lotes independentes e mudanças compatíveis em commits consolidados; não criar sublotes artificiais só para aumentar contagem.
+3. Enquanto um gate externo estiver pendente (corpus autorizado, hardware físico, serviço real), avançar em paralelo nos componentes de software que não dependem dele; manter o gate externo explicitamente pendente.
+4. Corrigir falhas de CI pelo erro real do log e retomar a fila. Evitar commits de código que substituam uma execução pendente; usar um commit consolidado por rodada e acompanhar até o estado terminal quando possível.
+5. Não aguardar o usuário para decisões técnicas reversíveis e aditivas já cobertas pelo escopo; registrar propostas como propostas. Pedir confirmação somente para decisões destrutivas, alteração de escopo, troca de engine, envio remoto de arquivos ou mudança de comportamento aprovado.
+6. Preservar os fluxos que já funcionam, layouts Principal/Equipe, player, projeção, sincronismo manual/fallback, biblioteca, e restrições de main/Android. Segurança, integridade e evidência real não são barreiras dispensáveis.
+7. Não prometer execução em segundo plano contínua. Executar o máximo viável durante a sessão ativa e deixar a próxima ação exata registrada.
+8. Informar progresso por lotes principais, nunca por microtarefas. Não inventar percentuais nem contar código enviado como validado.
+
+## 2. Contagem geral — lotes principais
+Para eliminar duplicação entre documentos antigos, esta é a contagem operacional consolidada das duas frentes centrais que faltam para o objetivo atual:
+
+| Frente | Lotes principais | Concluídos | Em andamento / CI pendente | Na fila |
+|---|---:|---:|---:|---:|
+| Sincronismo e aceite musical | 10 | 1 | 0 | 9 |
+| Arquivos universais da Aba IA (FIO-0 a FIO-7) | 8 | 1 | 2 | 5 |
+| **Total consolidado** | **18** | **2** | **2** | **14** |
+
+**Como contar:** sincronismo = 04.3, 04.4, 04.5, 04.6 e 14A, 14B, 14C, 14D, 14E, 14F. Arquivos = FIO-0 até FIO-7. FIO-0 é inventário concluído; 04.3 foi implementado e teve CI #3488 SUCCESS. FIO-1 e FIO-3 têm implementação enviada, mas ainda não validadas; por isso contam como em andamento, não como concluídas. O total de 16 lotes restantes inclui 2 em andamento e 14 ainda na fila.
+  
+**Não somar novamente** N7/N8/N9/N10/N11, S/M/C/P/V e U/L/J: esses roteiros mais antigos contêm sublotes, dependências e itens sobrepostos às 18 entregas consolidadas. Seus requisitos continuam válidos como critérios técnicos; não são lotes extras na contagem geral.
+
+## 3. Fila consolidada e estado
+
+### A. Sincronismo e aceite musical — 10 lotes
+- [x] **04.3** Correspondência parcial de arranjo / intro-outro variável — código e CI #3488 validados; fixtures sintéticas não provam identificação acústica real.
+- [ ] **04.4** Seções, ocorrências e refrões repetidos — identidade de ocorrência/camada, inserções e omissões sem cruzamento.
+- [ ] **04.5** Transferência temporal vocal → playback instrumental — âncoras acústicas independentes, monotonicidade, offset, drift e abstenção.
+- [ ] **04.6** Consenso/divergência entre engines — confiança lexical/acústica separada, cobertura, divergência e abstention.
+- [ ] **14A** Trust, integridade e proveniência do alinhador — adapter real, trust provider independente e manifesto confiável.
+- [ ] **14B** Alinhamento acústico real da referência vocal — onsets/durações de palavras/sílabas em áudio autorizado.
+- [ ] **14C** Transferência da referência vocal para o playback instrumental — correspondência de arranjo/eventos e métricas de erro.
+- [ ] **14D** Matriz física de hardware/desempenho — Intel i5/Xeon, CPU/RAM/latência/fallback em máquinas reais.
+- [ ] **14E** Corpus PT-BR autorizado + anotações independentes, adjudicação e holdout.
+- [ ] **14F** Aceite ponta a ponta — identificar gravação, letra, alinhar vocal, transferir ao instrumental, tocar/projetar/Holyrics e relatório reproduzível.
+
+### B. Arquivos universais da Aba IA — 8 lotes
+- [x] **FIO-0** Inventário inicial de Chat, Pesquisa, Imagens, Vídeos, IA Musical, Projetos e ComfyUI.
+- [ ] **FIO-1** Store comum de anexos/artefatos, hash, assinatura inicial, metadados e limites — código enviado; aguardando correção de CI.
+- [ ] **FIO-2** Anexar múltiplos arquivos ao Chat/Pesquisa, prévia e extração textual segura.
+- [ ] **FIO-3** Recuperar e baixar outputs reais de ComfyUI Imagens/Vídeos — código e UI enviados; aguardando correção de CI e smoke test com ComfyUI ativo.
+- [ ] **FIO-4** Entrada multimídia da IA Musical: áudio/vídeo/letras/legendas/MIDI e derivados.
+- [ ] **FIO-5** Capacidades e entrada/saída nos demais agentes, Projetos, histórico persistente e exportação.
+- [ ] **FIO-6** Segurança, limites, cancelamento, retenção, falhas e paridade Principal/Equipe.
+- [ ] **FIO-7** Aceite real com arquivos e motores, regressão, artefatos e portagem seletiva à Equipe.
+
+## 4. Falhas de CI em correção
+- Run #3507 / 48609777032: cloud tests SUCCESS; build Windows FAILED por falta de `using System.IO;` em `AiStudioAttachmentStore.cs`. Correção enviada no commit `9d7943a4dd539077b72b77c9bd96cdbc082e7a8f`.
+- Run #3511 / 48610588839: cloud tests FAILED porque `tests/help_coverage.py` exigiu documentação dos botões “Recuperar arquivo gerado” e “Baixar / salvar arquivo”. Ambos foram adicionados a `MainWindow.Help.cs` no mesmo commit corretivo `9d7943a4dd539077b72b77c9bd96cdbc082e7a8f`.
+- A validação do SHA corretivo ainda precisa ser localizada/confirmada. Não declarar FIO-1/FIO-3 verdes até o novo run terminal passar nos jobs relevantes.
+
+## 5. Dependências externas — avançar software sem fingir aceite
+- Corpus: usuário precisa fornecer/autorizar gravações PT-BR gospel, vocal + instrumental e letra exata; duas anotações independentes e adjudicação. Áudio privado não vai para GitHub/CI.
+- Hardware: testes em Intel i5 e Xeon precisam ser executados nos equipamentos físicos. CI hospedada e detecção de CPU não substituem isso.
+- ComfyUI: smoke test de geração/recuperação/download exige serviço local ativo e workflow/modelo compatível instalado.
+- Trust: não criar chave de produção, assinatura ou manifesto fictício. Sem chave confiável provisionada, produção continua fail-closed.
+- Enquanto esses recursos não estiverem disponíveis, terminar contratos, integração, UI, harnesses, diagnósticos e testes de falha que não dependam deles; deixar o aceite real claramente pendente.
+
+## 6. Próxima ação
+1. Confirmar o CI do commit corretivo `9d7943a4dd539077b72b77c9bd96cdbc082e7a8f`.
+2. Corrigir qualquer falha real e consolidar FIO-1/FIO-3; depois iniciar FIO-2 e avançar em lotes agrupados compatíveis.
+3. Em paralelo na trilha musical, executar 04.4–04.6 antes de fechar os gates 14A–14F; não copiar timestamps entre vocal e instrumental sem âncoras reais.
+4. Atualizar este painel, `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md` a cada marco validado.
