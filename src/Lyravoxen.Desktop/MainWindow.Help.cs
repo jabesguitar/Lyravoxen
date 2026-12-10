@@ -319,6 +319,10 @@ public partial class MainWindow
             new HelpItem("Enviar mensagem", "Envia a pergunta ao servidor local em 127.0.0.1:11444/v1/chat/completions. Não chama ChatGPT, API paga ou serviço remoto. As últimas mensagens são mantidas no histórico local."),
             new HelpItem("Anexar arquivos", "Permite selecionar até oito arquivos por mensagem. Arquivos de texto e código em UTF-8 são lidos com limite de tamanho e incluídos no contexto local. Outros formatos são armazenados e identificados, mas o Qwen3-0.6B textual não interpreta imagens, áudio, vídeo ou documentos binários; esses formatos serão encaminhados a motores especializados nas próximas etapas."),
             new HelpItem("Remover anexo", "Remove da mensagem preparada o arquivo selecionado antes do envio. A cópia já importada permanece na pasta local de anexos até a política de retenção/limpeza ser aplicada."),
+            new HelpItem("Fontes locais e IA", "Expande a área de fontes da Pesquisa. Permite anexar até oito arquivos textuais, consultar o conteúdo com Qwen3 local e visualizar a resposta. A consulta não envia arquivos à internet."),
+            new HelpItem("Anexar fontes locais", "Importa até oito arquivos textuais UTF-8, com limite de 96 KiB por arquivo, para o armazenamento local compartilhado da Aba IA."),
+            new HelpItem("Remover fonte", "Retira a fonte selecionada da consulta atual. O arquivo já importado permanece no armazenamento local."),
+            new HelpItem("Perguntar à IA local", "Combina a pergunta e as fontes selecionadas dentro do limite de contexto e consulta o Qwen3 executado em 127.0.0.1. O conteúdo dos arquivos é tratado como dado não confiável; a IA não consulta a internet.")
             new HelpItem("Parar motor", "Encerra o processo llama-server local. O histórico da conversa permanece salvo neste computador."),
 
             new HelpItem("⌕ Buscar offline", "Pesquisa títulos, intérpretes e trechos de letras já salvos na biblioteca deste computador. Não usa internet."),

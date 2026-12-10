@@ -865,6 +865,7 @@ public partial class MainWindow
             var grid = new Grid();
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             var row = new Grid { Margin = new Thickness(0, 0, 0, 8) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -913,8 +914,140 @@ public partial class MainWindow
             Grid.SetRow(navigationRow, 1);
             grid.Children.Add(navigationRow);
 
+            var researchAttachments = new List<AiStudioAttachment>();
+            var sourceList = new ListBox
+            {
+                Height = 64, Margin = new Thickness(0, 4, 0, 4),
+                Background = preview, Foreground = foreground, BorderBrush = border,
+                DisplayMemberPath = nameof(AiStudioAttachment.OriginalFileName)
+            };
+            var sourceQuestion = new TextBox
+            {
+                MinHeight = 48, MaxHeight = 72, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(8),
+                ToolTip = "Pergunte sobre os arquivos locais selecionados."
+            };
+            var sourceAnswer = new TextBox
+            {
+                MinHeight = 54, MaxHeight = 104, IsReadOnly = true, AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(8), Margin = new Thickness(0, 4, 0, 0)
+            };
+            var sourceStatus = new TextBlock
+            {
+                Text = "Até 8 fontes textuais locais. A consulta usa Qwen3 local e não envia os arquivos à internet.",
+                Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4)
+            };
+            var sourceButtons = new WrapPanel();
+            var attachSources = new Button { Content = "Anexar fontes locais", Padding = new Thickness(9, 5, 9, 5), Margin = new Thickness(0, 0, 6, 0) };
+            var removeSource = new Button { Content = "Remover fonte", Padding = new Thickness(9, 5, 9, 5), IsEnabled = false, Margin = new Thickness(0, 0, 6, 0) };
+            var askSources = new Button { Content = "Perguntar à IA local", Padding = new Thickness(9, 5, 9, 5), Background = accent };
+            sourceButtons.Children.Add(attachSources);
+            sourceButtons.Children.Add(removeSource);
+            sourceButtons.Children.Add(askSources);
+            var sourceContent = new StackPanel { Margin = new Thickness(6, 2, 6, 6) };
+            sourceContent.Children.Add(sourceStatus);
+            sourceContent.Children.Add(sourceButtons);
+            sourceContent.Children.Add(sourceList);
+            sourceContent.Children.Add(sourceQuestion);
+            sourceContent.Children.Add(sourceAnswer);
+            var sourceExpander = new Expander
+            {
+                Header = "Fontes locais e IA (0/8)", IsExpanded = false,
+                Content = sourceContent, Margin = new Thickness(0, 0, 0, 8)
+            };
+            Grid.SetRow(sourceExpander, 2);
+            grid.Children.Add(sourceExpander);
+
+            void RefreshResearchSources()
+            {
+                sourceList.ItemsSource = null;
+                sourceList.ItemsSource = researchAttachments.ToArray();
+                removeSource.IsEnabled = sourceList.SelectedItem is AiStudioAttachment;
+                sourceExpander.Header = "Fontes locais e IA (" + researchAttachments.Count + "/8)";
+            }
+            sourceList.SelectionChanged += (_, _) =>
+                removeSource.IsEnabled = sourceList.SelectedItem is AiStudioAttachment;
+            attachSources.Click += async (_, _) =>
+            {
+                var dialog = new OpenFileDialog
+                {
+                    Title = "Anexar fontes textuais à Pesquisa",
+                    Filter = "Fontes textuais|*.txt;*.md;*.csv;*.json;*.xml;*.yaml;*.yml;*.log;*.srt;*.vtt;*.lrc;*.ini;*.toml;*.sql;*.cs;*.py;*.js;*.ts;*.html;*.css;*.sh|Todos os arquivos|*.*",
+                    CheckFileExists = true, Multiselect = true
+                };
+                if (dialog.ShowDialog() != true) return;
+                var storage = Path.Combine(WhisperXSetupService.DataRoot, "AIStudio", "Attachments");
+                var added = 0;
+                var errors = new List<string>();
+                foreach (var file in dialog.FileNames)
+                {
+                    if (researchAttachments.Count >= 8) break;
+                    try
+                    {
+                        var imported = await AiStudioAttachmentStore.ImportAsync(
+                            file, storage, AiStudioTextAttachmentReader.DefaultMaximumBytes);
+                        researchAttachments.Add(imported);
+                        added++;
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+                    {
+                        errors.Add(Path.GetFileName(file) + ": " + ex.Message);
+                    }
+                }
+                RefreshResearchSources();
+                sourceStatus.Text = (added > 0 ? added + " fonte(s) adicionada(s). " : "") +
+                    (researchAttachments.Count >= 8 ? "Limite de 8 fontes atingido. " : "") +
+                    (errors.Count > 0 ? string.Join(" | ", errors.Take(3)) : "Fontes guardadas localmente; nenhum arquivo foi enviado à internet.");
+            };
+            removeSource.Click += (_, _) =>
+            {
+                if (sourceList.SelectedItem is AiStudioAttachment selected)
+                    researchAttachments.RemoveAll(item => item.Id == selected.Id);
+                RefreshResearchSources();
+            };
+            askSources.Click += async (_, _) =>
+            {
+                if (researchAttachments.Count == 0)
+                {
+                    sourceStatus.Text = "Anexe pelo menos uma fonte textual antes de perguntar.";
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(sourceQuestion.Text))
+                {
+                    sourceStatus.Text = "Digite uma pergunta sobre as fontes locais.";
+                    return;
+                }
+                askSources.IsEnabled = false;
+                attachSources.IsEnabled = false;
+                removeSource.IsEnabled = false;
+                sourceStatus.Text = "Lendo fontes e preparando contexto local...";
+                try
+                {
+                    var extracted = new List<AiStudioTextAttachmentContent>();
+                    foreach (var attachment in researchAttachments)
+                        extracted.Add(await AiStudioTextAttachmentReader.ReadAsync(
+                            attachment, maximumCharacters: 1000,
+                            maximumBytes: AiStudioTextAttachmentReader.DefaultMaximumBytes));
+                    var prompt = AiStudioResearchContextBuilder.BuildPrompt(sourceQuestion.Text, extracted);
+                    sourceStatus.Text = "Consultando Qwen3 local. Nenhum arquivo ou pergunta será enviado a serviço remoto...";
+                    sourceAnswer.Text = await LocalChatRuntimeService.SendAsync(prompt);
+                    sourceStatus.Text = "Resposta local concluída. Fontes e pergunta permaneceram neste computador.";
+                }
+                catch (Exception ex)
+                {
+                    sourceStatus.Text = "Não foi possível consultar as fontes: " + ex.Message;
+                }
+                finally
+                {
+                    askSources.IsEnabled = true;
+                    attachSources.IsEnabled = true;
+                    removeSource.IsEnabled = sourceList.SelectedItem is AiStudioAttachment;
+                }
+            };
+
             var browser = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(2, 10, 24) };
-            Grid.SetRow(browser, 2);
+            Grid.SetRow(browser, 3);
             grid.Children.Add(browser);
             var browserReady = false;
             async Task EnsureBrowserAsync()
