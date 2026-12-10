@@ -6563,3 +6563,9 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Run 48622699924 / SHA a6d68db2f237d40008426b182e4bd6ab5ea92270: cloud-worker-tests FAILED no `dotnet run` por NETSDK1022: `PlaybackReferenceMapperTests.cs` foi incluído explicitamente no csproj e automaticamente pelo SDK. Não houve erro de lógica do mapper ainda; build Windows foi skipped e sem artifacts.
 - Corrigido removendo apenas o `<Compile Include="PlaybackReferenceMapperTests.cs" />` redundante. O SDK continua incluindo o arquivo de teste por default; a referência ao serviço fora do diretório de testes permanece explícita.
 - Correção commit: 723128aac73d0e274233bd564655186addd65b9c. Próxima CI ainda precisa confirmar compile, execução das assertions e Windows build. Não declarar lote aprovado até run terminal SUCCESS.
+
+
+## Correção CI #3527 — classe de teste fora do projeto (10/12/2026)
+- Run 48622923519 revelou CS0103: PlaybackReferenceMapperTests não estava visível, pois o SDK inclui arquivos implícitos somente do diretório do projeto e a classe separada ficava numa subpasta/fora do compile glob esperado após organização específica. O step OfflineTests falhou; build foi pulado; sem artifacts.
+- Correção consolidada: movida a classe de assertions do mapper para o final do Program.cs, arquivo já compilado no projeto; chamada direta removida e teste invocado no próprio runner. Removido o arquivo auxiliar redundante PlaybackReferenceMapperTests.cs. O serviço PlaybackReferenceMapper.cs permanece ligado explicitamente via csproj.
+- Commits corretivos: Program.cs 912d8a24fe9be55181756d0b003fb6423c00c47d; remoção do arquivo auxiliar 8064585706b1303cc7fabc84a6b22ced5b398466. Próxima CI deve validar compile + asserts + Windows build. Ainda não declarar 14.3A aprovado.
