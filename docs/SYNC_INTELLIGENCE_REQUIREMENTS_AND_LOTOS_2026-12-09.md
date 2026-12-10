@@ -224,3 +224,9 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - Implementado na Equipe `PlaybackReferenceMapper` para receber âncoras já estabelecidas por evidência externa, validar ordem temporal crescente e identidade de seção/ocorrência, medir offset e resíduos P95/máximo. Resultado permanece NeedsReview=true e não cria WordCue.
 - Testes conectados ao OfflineTests cobrem offset constante, drift, refrão com occurrence_id distinto, ordem não monotônica e âncoras insuficientes.
 - A implementação não extrai âncoras de áudio nem faz correspondência acústica. Próximo lote deve produzir âncoras reais através de cross-similarity/subsequence alignment usando features de áudio obtidas de fontes autorizadas; sem isso, 14.3A é somente infraestrutura diagnóstica.
+
+
+## Correção da CI #3526 — 10/12/2026
+- Run 48622699924 / SHA a6d68db2f237d40008426b182e4bd6ab5ea92270: cloud-worker-tests FAILED no `dotnet run` por NETSDK1022: `PlaybackReferenceMapperTests.cs` foi incluído explicitamente no csproj e automaticamente pelo SDK. Não houve erro de lógica do mapper ainda; build Windows foi skipped e sem artifacts.
+- Corrigido removendo apenas o `<Compile Include="PlaybackReferenceMapperTests.cs" />` redundante. O SDK continua incluindo o arquivo de teste por default; a referência ao serviço fora do diretório de testes permanece explícita.
+- Correção commit: 723128aac73d0e274233bd564655186addd65b9c. Próxima CI ainda precisa confirmar compile, execução das assertions e Windows build. Não declarar lote aprovado até run terminal SUCCESS.
