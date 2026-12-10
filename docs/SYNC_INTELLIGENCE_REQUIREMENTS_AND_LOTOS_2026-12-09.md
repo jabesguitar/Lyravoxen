@@ -287,3 +287,10 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Espelhado para Principal o harness de processo controlado da Equipe, com API pública Qwen3AsrWorkerClient e EngineExecutorContract respeitadas.
 - Testes de JSON malformado, exit code de falha, timeout, cancelamento, digest inválido e worker ausente. Harness não instala/carrega Qwen, não faz inferência cantada e não conta como teste acústico.
 - Portagem aguarda CI própria; usar logs e resultado terminal. A Equipe ainda está validando o commit e9ceefe (#3482).
+
+
+## Correção portagem N8.5 na Principal após Actions #3483 (10/12/2026)
+- O log de #3483 mostrou que EngineExecutorContract retorna Succeeded=false para worker com saída JSON malformada (process exit != 0), conforme contrato fail-closed. O teste tinha a expectativa invertida ao exigir Succeeded=true antes de parse.
+- Corrigido: primeiro confirmar abstenção do executor em saída malformada/exit code; em separado invocar Qwen3AsrWorkerClient.ParseOutput com JSON malformado e confirmar InvalidDataException.
+- Mantidos os testes de código de saída, timeout, cancelamento, digest inválido e worker ausente. Nenhum relaxamento do gate de integridade.
+- Run #3483 FAILURE foi causado exclusivamente por essa asserção do teste em OfflineTests; os demais testes executados antes da asserção passaram. Nova execução é necessária para validar a correção e o restante da build.

@@ -2429,7 +2429,6 @@ static async Task TestQwen3AsrWorkerClientExecution(string root)
     using var sha = System.Security.Cryptography.SHA256.Create();
     var audioHash = Convert.ToHexString(sha.ComputeHash(await File.ReadAllBytesAsync(audioPath))).ToLowerInvariant();
     var validManifestHash = new string('c', 64);
-    var malformed = false;
     var malformedRequest = new EngineExecutionRequest("qwen3-asr", Qwen3AsrWorkerClient.PackageVersion,
         appHost,
         Path.GetFileNameWithoutExtension(appHost).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
@@ -2437,10 +2436,13 @@ static async Task TestQwen3AsrWorkerClientExecution(string root)
             : new[] { "--offline-test-qwen-worker-malformed" },
         root, new Dictionary<string, string>(), TimeSpan.FromSeconds(5), 128_000);
     var malformedExecution = await EngineExecutorContract.ExecuteAsync(malformedRequest);
-    try { Qwen3AsrWorkerClient.ParseOutput(malformedExecution.StandardOutput, audioHash); }
-    catch (InvalidDataException) { malformed = true; }
-    Assert(malformedExecution.Succeeded && malformed,
-        "N8.5 client rejects syntactically malformed JSON from a completed worker");
+    Assert(!malformedExecution.Succeeded && !string.IsNullOrWhiteSpace(malformedExecution.Failure),
+        "N8.5 process executor abstains on malformed JSON with a non-zero process exit");
+    var malformedRejected = false;
+    try { Qwen3AsrWorkerClient.ParseOutput("{not-json", audioHash); }
+    catch (InvalidDataException) { malformedRejected = true; }
+    Assert(malformedRejected,
+        "N8.5 Qwen parser rejects syntactically malformed JSON independently of process execution");
 
     var failedRequest = malformedRequest with
     {
