@@ -6555,3 +6555,13 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Preservar: Principal; não alterar main, Equipe, Android/APK, XAML, player, projeção, cues, sincronismo manual ou engines existentes. Adapter novo permanece shadow-only/review-only.
 - Segurança: sem trust anchor/manifesto de produção, o orquestrador deve continuar negando elegibilidade; sem serviço/modelo instalado, nenhuma alegação de execução real. Não inferir precisão acústica de confiança lexical.
 - Estado: preparação registrada antes da implementação; próxima ação é adicionar o adapter e disparar CI por alteração C#.
+
+ 
+## 10/12/2026 — progresso concreto 14B.1–14C.1
+- #3497 (SHA 126547a) e #3498 (SHA 5013868) SUCCESS em cloud-worker-tests e build Windows.
+- Adapter mVocalToolkit criado: ciclo health/catalog → submit → poll → timeout/cancel → parser; saída review-only.
+- 14B.2: commit 0db1f9b valida model ID do resultado e tenta cancelar jobs remotos após falhas. CI #3499 ainda em andamento no último polling.
+- 14C.1: commit d79cfdb implementa mapeamento vocal→instrumental por âncoras independentes e monotônicas, com similaridade/margem mínimas, hashes, limite de escala e sem extrapolação; nunca aplica automaticamente.
+- Testes do mapper nos commits 731f532/be2d6f5. CI #3502 pendente no último polling; confirmar resultado no SHA atual.
+- Bloqueios: trust anchor/manifesto de produção ausentes; mVocalToolkit não comprovado instalado/executado em ambiente real; não há extração automática de âncoras; corpus autorizado/adjudicado ausente; testes i5/Xeon e aceite Holyrics pendentes.
+- Issue #162 atualizada. Escopo preservado: Principal; sem main/Equipe/Android/XAML/layout/player/cues ativos.
