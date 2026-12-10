@@ -66,7 +66,17 @@ class RuntimeSnapshotAuditTests(unittest.TestCase):
             root = Path(temp)
             self._fixture(root)
             freeze = root / "pip-freeze.txt"
-            freeze.write_text(freeze.read_text().replace("2.8.0+cpu", "2.8.0"), encoding="utf-8")
+            freeze.write_text(freeze.read_text().replace("torch==2.8.0+cpu", "torch==2.8.0"), encoding="utf-8")
+            lock = root / "requirements-windows-py311-cpu-candidate.lock"
+            lock.write_text(lock.read_text().replace("torch==2.8.0+cpu", "torch==2.8.0"), encoding="utf-8")
+            distributions = root / "distributions.json"
+            payload = json.loads(distributions.read_text(encoding="utf-8"))
+            payload["packages"]["torch"]["version"] = "2.8.0"
+            distributions.write_text(json.dumps(payload), encoding="utf-8")
+            manifest = root / "wheelhouse-manifest.json"
+            rows = json.loads(manifest.read_text(encoding="utf-8"))
+            next(row for row in rows if row["name"] == "torch")["version"] = "2.8.0"
+            manifest.write_text(json.dumps(rows), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "CPU-only"):
                 build_snapshot(root)
 
