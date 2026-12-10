@@ -925,3 +925,16 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - N8.4 permanece BLOCKED por ausência de lock transitivo/hash verificável de wheels e trust manifest completo; N10 por falta de corpus cantado autorizado/avaliador independente; N8.6/N8.7 por licença dos pesos exatos de separação.
 - N9.3a usa fixtures sintéticas para testar a matemática WER/CER/temporal. Isso não representa acurácia acústica. Score permanece 92/100; ensaios reais i5/Xeon/Holyrics continuam pendentes.
 - Preservados main, sem merge, Android/APK, UI/layout/XAML, player, cues runtime, projeção, sync manual/fallback.
+
+
+## Fechamento final da rodada — 10/12/2026
+- Principal N8.5: commit `6fcc6fcac88c36259a775bcc0ad2cb6d0293e340` mais limpeza `45d89c01b3201e7c893e6c35ca74910897166671`; run #3486 / `48578388443` **COMPLETED / SUCCESS** em Cloud Worker e Windows build. A suíte OfflineTests completa, C# static checks, paridade, assets, Qwen guards, cue timeline, instalador e validação dos 3 artifacts passaram.
+- Artefatos Principal: Windows x64 ID `16421985267`, 88,192,078 bytes, SHA-256 `3d81b3378a0c24c01348ce0a9c68d323acf8979c6bd8528417f82fac23ac6145`; portable ZIP ID `16419219299`, 88,189,843 bytes, SHA-256 `71a338c7f9c94ab2867b95f83c35e27431cf61ad928608ed526b5c3b4344d5e4`; installer ID `16420388951`, 62,675,800 bytes, SHA-256 `91c819004f17f5f44673f9b2d8f4029bae7f35ec45f6b09740efdea1a5c690e7`.
+- Equipe N8.5 e N9.3a: run #3482 / `48576546399` **COMPLETED / SUCCESS**, com Cloud Worker, Windows build, Test cue timeline, installer e verificação dos 3 artifacts aprovados.
+- Principal N9.3a: run #3479 / `48575250966` **COMPLETED / SUCCESS**. Resultado e artifacts também permanecem verificados.
+- N9.3a está validado em ambos os branches. N8.5 está validado em ambos os branches, limitado ao harness de processo/JSON, timeout, cancelamento, validação de digest e caminhos. Não existe ainda smoke real Qwen3-ASR cantado.
+- Falhas intermediárias não apagadas do histórico: Equipe #3478 CANCELLED por cancel-in-progress; #3480 e #3481 falhas de harness diagnosticadas/corrigidas. Principal #3483/#3484/#3485 falhas de contrato/asserção/fonte, corrigidas antes do #3486 verde.
+- N8.4 permanece BLOCKED por lock Python transitivo/hash e trust manifest; N10 por corpus cantado PT-BR autorizado e avaliador independente; N8.6/N8.7 pelo licensing dos pesos de separação vocal.
+- Score acústico oficial segue **92/100**. Fixtures sintéticas, CI e sucesso de compilação não são prova de sincronismo musical real. Pendente: benchmark cantado autorizado, ensaio físico Intel i5/Xeon, playback instrumental e aceitação Holyrics.
+- Escopo preservado: sem main, merge, Android/APK, mudanças de UI/XAML/layout, player, projeção, cues/timeline ativos, sync manual ou fallback.
+- Próxima etapa de engenharia: retomar 04.1b/04.2 em Equipe, com negativos difíceis, ranking top-1/top-2, margem e abstenção, depois mapeamento de referência vocal para playback instrumental. Manter somente descoberta/diagnóstico até dados reais e gates legais/qualidade passarem.
