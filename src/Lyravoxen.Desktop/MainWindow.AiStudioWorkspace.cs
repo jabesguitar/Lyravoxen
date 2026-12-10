@@ -599,6 +599,7 @@ public partial class MainWindow
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             var status = new TextBlock
             {
@@ -627,7 +628,89 @@ public partial class MainWindow
                 ToolTip = "Escreva sua pergunta. Ctrl+Enter envia."
             };
             Grid.SetRow(input, 2);
+
             grid.Children.Add(input);
+
+            var pendingAttachments = new List<AiStudioAttachment>();
+            var attachmentList = new ListBox
+            {
+                Height = 64, MinWidth = 220, Margin = new Thickness(0, 4, 8, 4),
+                Background = preview, Foreground = foreground, BorderBrush = border,
+                DisplayMemberPath = nameof(AiStudioAttachment.OriginalFileName)
+            };
+            var attachmentButtons = new WrapPanel { Margin = new Thickness(0, 2, 0, 4) };
+            var attach = new Button
+            {
+                Content = "Anexar arquivos", Padding = new Thickness(10, 6, 10, 6),
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            var removeAttachment = new Button
+            {
+                Content = "Remover anexo", Padding = new Thickness(10, 6, 10, 6),
+                IsEnabled = false
+            };
+            var attachmentStatus = new TextBlock
+            {
+                Text = "Até 8 arquivos por envio. O modelo local atual lê texto/código; mídia binária fica guardada, mas requer motor visual/áudio próprio.",
+                Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4)
+            };
+            attachmentButtons.Children.Add(attach);
+            attachmentButtons.Children.Add(removeAttachment);
+            var attachmentPanel = new StackPanel();
+            attachmentPanel.Children.Add(attachmentButtons);
+            attachmentPanel.Children.Add(attachmentList);
+            attachmentPanel.Children.Add(attachmentStatus);
+            Grid.SetRow(attachmentPanel, 3);
+            grid.Children.Add(attachmentPanel);
+
+            void RefreshAttachmentList()
+            {
+                attachmentList.ItemsSource = null;
+                attachmentList.ItemsSource = pendingAttachments.ToArray();
+                removeAttachment.IsEnabled = attachmentList.SelectedItem is AiStudioAttachment;
+                attachmentStatus.Text = pendingAttachments.Count == 0
+                    ? "Até 8 arquivos por envio. O modelo local atual lê texto/código; mídia binária fica guardada, mas requer motor visual/áudio próprio."
+                    : "Anexos preparados: " + pendingAttachments.Count + "/8. Texto/código será incluído no contexto; imagem/áudio/vídeo/documentos binários ficam guardados e identificados, mas não são interpretados pelo Qwen3 textual.";
+            }
+            attachmentList.SelectionChanged += (_, _) =>
+                removeAttachment.IsEnabled = attachmentList.SelectedItem is AiStudioAttachment;
+            attach.Click += async (_, _) =>
+            {
+                var dialog = new OpenFileDialog
+                {
+                    Title = "Anexar arquivos à conversa",
+                    Multiselect = true,
+                    Filter = "Arquivos suportados|*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp;*.tif;*.tiff;*.wav;*.mp3;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.mp4;*.mov;*.m4v;*.mkv;*.webm;*.avi;*.pdf;*.docx;*.xlsx;*.pptx;*.rtf;*.txt;*.md;*.csv;*.json;*.xml;*.yaml;*.yml;*.log;*.srt;*.vtt;*.lrc;*.ini;*.toml;*.sql;*.cs;*.py;*.js;*.ts;*.html;*.css;*.sh;*.mid;*.midi;*.zip|Todos os arquivos|*.*"
+                };
+                if (dialog.ShowDialog() != true) return;
+                var storage = Path.Combine(WhisperXSetupService.DataRoot, "AIStudio", "Attachments");
+                var added = 0;
+                var errors = new List<string>();
+                foreach (var file in dialog.FileNames)
+                {
+                    if (pendingAttachments.Count >= 8)
+                    {
+                        errors.Add("Limite de 8 anexos por mensagem atingido.");
+                        break;
+                    }
+                    try
+                    {
+                        var imported = await AiStudioAttachmentStore.ImportAsync(file, storage);
+                        pendingAttachments.Add(imported);
+                        added++;
+                    }
+                    catch (Exception ex) { errors.Add(Path.GetFileName(file) + ": " + ex.Message); }
+                }
+                RefreshAttachmentList();
+                attachmentStatus.Text = (added > 0 ? added + " arquivo(s) anexado(s). " : "") +
+                    (errors.Count > 0 ? string.Join(" | ", errors.Take(3)) : attachmentStatus.Text);
+            };
+            removeAttachment.Click += (_, _) =>
+            {
+                if (attachmentList.SelectedItem is AiStudioAttachment selected)
+                    pendingAttachments.RemoveAll(item => item.Id == selected.Id);
+                RefreshAttachmentList();
+            };
 
             var buttons = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
             var install = new Button
@@ -651,7 +734,7 @@ public partial class MainWindow
             buttons.Children.Add(install);
             buttons.Children.Add(send);
             buttons.Children.Add(stop);
-            Grid.SetRow(buttons, 3);
+            Grid.SetRow(buttons, 4);
             grid.Children.Add(buttons);
 
             async Task RefreshConversationAsync()
@@ -701,14 +784,41 @@ public partial class MainWindow
             async Task SendMessageAsync()
             {
                 var message = input.Text.Trim();
-                if (message.Length == 0) return;
+                if (message.Length == 0 && pendingAttachments.Count == 0) return;
+                if (message.Length == 0) message = "Analise os arquivos anexados e explique o que é possível concluir.";
+                var prompt = new System.Text.StringBuilder(message);
+                foreach (var attachment in pendingAttachments)
+                {
+                    if (attachment.Category is "text" or "code")
+                    {
+                        var extracted = await AiStudioTextAttachmentReader.ReadAsync(attachment);
+                        prompt.AppendLine().AppendLine().Append("[Arquivo: ").Append(extracted.FileName).AppendLine("]");
+                        prompt.AppendLine(extracted.Text);
+                    }
+                    else
+                    {
+                        prompt.AppendLine().AppendLine()
+                            .Append("[Anexo armazenado: ").Append(attachment.OriginalFileName)
+                            .Append("; categoria=").Append(attachment.Category)
+                            .Append("; tipo=").Append(attachment.MediaType)
+                            .Append("; tamanho=").Append(attachment.SizeBytes).AppendLine(" bytes]");
+                        prompt.Append("O modelo Qwen3 local desta conversa é somente textual e não interpretou os bytes deste anexo.");
+                    }
+                }
+                if (prompt.Length > 48_000)
+                {
+                    status.Text = "O conteúdo combinado ultrapassa o limite de segurança do chat. Remova anexos ou reduza os arquivos.";
+                    return;
+                }
                 send.IsEnabled = false;
                 install.IsEnabled = false;
                 status.Text = "Gerando resposta no modelo local...";
                 try
                 {
-                    await LocalChatRuntimeService.SendAsync(message);
+                    await LocalChatRuntimeService.SendAsync(prompt.ToString());
                     input.Clear();
+                    pendingAttachments.Clear();
+                    RefreshAttachmentList();
                     await RefreshConversationAsync();
                     status.Text = "Resposta produzida localmente. Internet não utilizada.";
                     stop.IsEnabled = true;

@@ -140,6 +140,32 @@ static async Task TestAiStudioAttachmentStore(string root)
         "FIO-1 reconhece WAV PCM pela assinatura RIFF/WAVE");
 }
 
+static async Task TestAiStudioTextAttachmentReader(string root)
+{
+    var source = Path.Combine(root, "chat-attachment.txt");
+    await File.WriteAllTextAsync(source, "Diagnóstico local: erro de sincronização\nLinha 2.", new System.Text.UTF8Encoding(false));
+    var stored = await AiStudioAttachmentStore.ImportAsync(source, Path.Combine(root, "chat-attachment-store"));
+    var read = await AiStudioTextAttachmentReader.ReadAsync(stored);
+    Assert(read.FileName == "chat-attachment.txt" && read.Text.Contains("erro de sincronização") && !read.Truncated,
+        "FIO-2 lê anexo TXT UTF-8 e preserva o conteúdo no contexto do chat");
+    var limited = await AiStudioTextAttachmentReader.ReadAsync(stored, maximumCharacters: 8);
+    Assert(limited.Truncated && limited.Text.StartsWith("Diagnóst"),
+        "FIO-2 limita caracteres e sinaliza truncamento sem exceder o orçamento");
+
+    var imagePath = Path.Combine(root, "chat-attachment.png");
+    await File.WriteAllBytesAsync(imagePath, new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0 });
+    var image = await AiStudioAttachmentStore.ImportAsync(imagePath, Path.Combine(root, "chat-attachment-store"));
+    var rejected = false;
+    try { await AiStudioTextAttachmentReader.ReadAsync(image); }
+    catch (InvalidDataException) { rejected = true; }
+    Assert(rejected, "FIO-2 impede que bytes binários sejam tratados como texto pelo Qwen3 local");
+
+    var tooLarge = false;
+    try { await AiStudioTextAttachmentReader.ReadAsync(stored, maximumBytes: 4); }
+    catch (InvalidDataException) { tooLarge = true; }
+    Assert(tooLarge, "FIO-2 aplica limite de bytes antes de ler anexo textual");
+}
+
 static void TestInterruptedRuntimePromotionRecovery(string root)
 {
     static bool PairValid(string directory, string manifest)
@@ -2297,6 +2323,7 @@ var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.Ne
 Directory.CreateDirectory(root);
 TestComfyUiOutputManifestParser();
 await TestAiStudioAttachmentStore(root);
+await TestAiStudioTextAttachmentReader(root);
 TestInterruptedRuntimePromotionRecovery(root);
 TestAuthorizedSingingCorpusManifest(root);
 TestSignedAlignmentEngineTrustProvider(root);

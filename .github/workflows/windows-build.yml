@@ -58,7 +58,7 @@ jobs:
       - name: Install Playwright Chromium
         run: |
           npm install --prefix /tmp/lyravoxen-playwright playwright
-          npx --yes --package=playwright playwright install --with-deps chromium
+          npx --yes --package=playwright playwright install chromium
       - name: Test public request form
         working-directory: tests/js
         env:
