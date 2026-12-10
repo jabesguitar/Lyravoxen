@@ -35,12 +35,12 @@ class ModelFfmpegCandidateTests(unittest.TestCase):
         ffmpeg = root / "ffmpeg.exe"
         ffmpeg.write_bytes(b"fake-ffmpeg-binary")
         runner = lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout="ffmpeg version 7.1 test build\n", stderr="")
-        return manifest, model, ffmpeg, runner
+        return manifest, model, ffmpeg, worker, runner
 
     def test_collects_model_revision_and_ffmpeg_hash_as_candidate_only(self):
         with tempfile.TemporaryDirectory() as temp:
-            manifest, model, ffmpeg, runner = self._fixture(Path(temp))
-            result = build_candidate(manifest, model, ffmpeg, runner=runner)
+            manifest, model, ffmpeg, worker, runner = self._fixture(Path(temp))
+            result = build_candidate(manifest, model, ffmpeg, worker, runner=runner)
             self.assertEqual(result["model_revision"], "a" * 40)
             self.assertEqual(result["ffmpeg"]["version_line"], "ffmpeg version 7.1 test build")
             self.assertEqual(result["ffmpeg"]["sha256"], hashlib.sha256(ffmpeg.read_bytes()).hexdigest())
@@ -56,21 +56,21 @@ class ModelFfmpegCandidateTests(unittest.TestCase):
 
     def test_rejects_model_manifest_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:
-            manifest, model, ffmpeg, runner = self._fixture(Path(temp))
+            manifest, model, ffmpeg, worker, runner = self._fixture(Path(temp))
             data = json.loads(manifest.read_text())
             data["model_directory_sha256"] = "0" * 64
             manifest.write_text(json.dumps(data))
             with self.assertRaisesRegex(ValueError, "model_directory_hash_mismatch"):
-                build_candidate(manifest, model, ffmpeg, runner=runner)
+                build_candidate(manifest, model, ffmpeg, worker, runner=runner)
 
     def test_rejects_unverified_or_online_manifest(self):
         with tempfile.TemporaryDirectory() as temp:
-            manifest, model, ffmpeg, runner = self._fixture(Path(temp))
+            manifest, model, ffmpeg, worker, runner = self._fixture(Path(temp))
             data = json.loads(manifest.read_text())
             data["offline"] = False
             manifest.write_text(json.dumps(data))
             with self.assertRaisesRegex(ValueError, "offline_model_manifest_not_verified"):
-                build_candidate(manifest, model, ffmpeg, runner=runner)
+                build_candidate(manifest, model, ffmpeg, worker, runner=runner)
 
 
 if __name__ == "__main__":
