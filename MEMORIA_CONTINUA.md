@@ -6593,3 +6593,9 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 ## Ajuste da correção CS8803 — 10/12/2026
 - Revisão do HEAD posterior à primeira correção constatou que o método `TestPlaybackReferenceMapper()` ainda permanecia após a primeira declaração de tipo; a posição anterior não tinha sido corrigida de fato. Foi movido agora para imediatamente antes de `sealed class StubHandler`, mantendo a chamada no runner.
 - Novo commit: a76d9d8ca4d08d077bbc5bf37d987f8b48908634. Esta é a revisão estrutural efetiva. Nenhuma CI nova foi considerada ainda; aguardar execução sem novos pushes.
+
+
+## Reposicionamento efetivo do teste 14.3A — 10/12/2026
+- Run #3533 / 48623636844 falhou novamente em CS8803 (Program.cs linha 2110) porque o método ainda estava depois de tipos auxiliares. O log do CI apontou a linha do método; inspeção do HEAD localizou o primeiro método top-level estático existente (`TestVocalStemManifestValidator`) antes da declaração de tipos.
+- Correção efetiva: movido `TestPlaybackReferenceMapper()` para a região de funções top-level, imediatamente antes de `TestVocalStemManifestValidator`, no commit `181301619608207af8a9b36ee0c4c039824bb4d4`. Verificação estrutural: índice do novo método 33245, primeira classe auxiliar `StubHandler` no índice 35179.
+- A CI #3533 ainda é FAILURE; esta nova alteração precisa de uma CI própria. Não houve PASS do lote 14.3A ainda.
