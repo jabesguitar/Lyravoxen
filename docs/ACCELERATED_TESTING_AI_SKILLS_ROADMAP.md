@@ -83,3 +83,10 @@ Cada skill terá SKILL.md com gatilhos, entradas, passos, saídas, critérios de
 
 ## Regra operacional de aceleração
 Em cada pedido de avanço, executar o maior número possível de lotes independentes e seguros. Paralelizar somente tarefas sem conflito de arquivos, branches, dependências ou recursos. Não fazer commits simultâneos na mesma branch quando workflow usa `cancel-in-progress: true`; concluir/inspecionar uma execução antes de enviar o próximo push útil. Nunca pular a leitura dos logs nem declarar conclusão sem evidência.
+
+
+## Atualização de execução — 10/12/2026
+- Quatro skills locais foram criadas em .agents/skills/ (audio-sync-evaluation, device-farm-testing, ci-failure-triage, tool-and-model-audit).
+- FlaUI 5.0.0 foi integrado ao projeto de smoke test WPF .NET 8 e ao job isolado pós-build Equipe. Ainda aguarda CI verde; três execuções iniciais (#3542–#3544) foram canceladas por pushes subsequentes. #3545 executava SHA anterior à correção do fixture 14.3B.
+- O fixture 14.3B foi corrigido para deslocar a segunda cópia temporal, preservando monotonicidade; commit 74481503353c7d03c8d3f6f93feb0aff6c69448f, validação CI pendente.
+- Não ativar farm comercial ainda. Primeiro provar FlaUI e ampliar matriz Windows local/CI; Device Farm/BrowserStack seguem como POC sujeita a consentimento de custo e dados.
