@@ -32,6 +32,25 @@ internal static class SingingAlignmentEvaluationOrchestratorTests
         CheckCandidateOnly(cancelled, "cancelled request");
 
         var validPackage = BuildValidRequest();
+
+        var blockingDependencies = new BlockingRunnerDependencies();
+        var blockingOrchestrator = new SingingAlignmentEvaluationOrchestrator(
+            blockingDependencies, blockingDependencies, blockingDependencies,
+            () => DateTimeOffset.Parse("2026-12-09T20:00:00Z"));
+        using (var inFlightCancellation = new CancellationTokenSource())
+        {
+            var inFlight = blockingOrchestrator.ExecuteAsync(validPackage, inFlightCancellation.Token);
+            blockingDependencies.RunnerStarted.Task.WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult();
+            inFlightCancellation.Cancel();
+            var cancelledDuringRunner = inFlight.GetAwaiter().GetResult();
+            Check(cancelledDuringRunner.Status == SingingAlignmentExecutionStatus.Cancelled &&
+                  cancelledDuringRunner.ReasonCode == "cancelled" &&
+                  blockingDependencies.IntegrityCalls == 2 &&
+                  blockingDependencies.RunnerCalls == 1 &&
+                  blockingDependencies.MappingCalls == 0,
+                "14K.3A-3d cancels deterministically while the local runner is active and stops before mapping.");
+            CheckCandidateOnly(cancelledDuringRunner, "cancelled in-flight runner");
+        }
         var invalidMap = validPackage with
         {
             Map = validPackage.Map with { EvidenceSetId = "" }
@@ -372,6 +391,54 @@ internal static class SingingAlignmentEvaluationOrchestratorTests
     private static void Check(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private sealed class BlockingRunnerDependencies :
+        ISingingAlignmentAudioIntegrityVerifier,
+        ISingingAlignmentLocalRunner,
+        ISingingAlignmentCandidateMappingEvaluator
+    {
+        private readonly TaskCompletionSource<bool> _runnerStarted =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _integrityCalls;
+        private int _runnerCalls;
+        private int _mappingCalls;
+
+        public TaskCompletionSource<bool> RunnerStarted => _runnerStarted;
+        public int IntegrityCalls => _integrityCalls;
+        public int RunnerCalls => _runnerCalls;
+        public int MappingCalls => _mappingCalls;
+        public bool IsExplicitlyEnabled => true;
+
+        public Task<SingingAlignmentAudioIntegrity> InspectAsync(
+            string path, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            _integrityCalls++;
+            var vocal = path.Contains("vocal", StringComparison.OrdinalIgnoreCase);
+            return Task.FromResult(vocal
+                ? new SingingAlignmentAudioIntegrity(new string('a', 64), 1024, 100, 120, 48000)
+                : new SingingAlignmentAudioIntegrity(new string('b', 64), 2048, 200, 120, 48000));
+        }
+
+        public async Task<SingingAlignmentLocalRunnerResult?> RunAsync(
+            string vocalWavPath, string exactLyrics, CancellationToken cancellationToken)
+        {
+            _runnerCalls++;
+            _runnerStarted.TrySetResult(true);
+            await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+
+        public Task<(bool IsCandidate, string ReasonCode)> EvaluateAsync(
+            AiSyncIncrementalSessionContract.Session session,
+            VocalToInstrumentalMapBundle map,
+            SingingAlignmentBenchmarkContract.CandidateResult vocalAlignment,
+            CancellationToken cancellationToken)
+        {
+            _mappingCalls++;
+            return Task.FromResult((false, "unexpected_mapping_after_cancel"));
+        }
     }
 
     private sealed class ThrowIfCalledDependencies :
