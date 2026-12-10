@@ -5282,3 +5282,15 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - CI de verificação da correção: run 48433820900, Windows build #3401, status IN_PROGRESS no registro. Aguardar conclusão; não iniciar 14K.3A-3 antes do resultado. Se falhar, diagnosticar e corrigir primeiro.
 - 14K.3A-2 permanece implementado, porém ainda não validado pela CI. 14K.3A-3 continua pré-registrado, sem código iniciado.
 - Métricas acústicas: NÃO MEDIDAS. Build/testes de contrato não comprovam sincronização real.
+
+
+## 10/12/2026 — 14K.3A-3 e 14K.3A-4 validados pela CI #3404
+
+- CI #3401 / run 48433820900 / commit 933b785c2acb94bb2a62732d0117668508d758df: SUCCESS nos jobs cloud-worker-tests e build; três artefatos Windows Equipe. Corrigiu a compilação do orquestrador com import explícito System.IO.
+- 14K.3A-3 commit final: c0304da1fded98e1557153351eb77fd6b981d8ed. Adiciona SingingAlignmentEvaluationOrchestratorTests.cs, registra no Program.cs e inclui explicitamente o orquestrador no TimelineTests.csproj.
+- Cobertura comprovada do 14K.3A-3: request ausente, pacote incompleto rejeitado antes de chamar dependências, cancelamento prévio e invariantes CandidateOnly=true / PublishedToScheduler=false / CanProject=false; fakes detectam chamadas inesperadas. Não afirmar que os demais cenários negativos já estão cobertos.
+- CI #3404 / run 48435663933 / commit c0304da: COMPLETED/SUCCESS. Jobs cloud-worker-tests e build passaram. O log do job Windows confirma execução do comando `dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release`. Três artefatos Equipe publicados: Installer, portable e Windows x64.
+- 14K.3A-4 (wiring/harness/CI) validado na CI #3404. Isso valida os testes de contrato e a integração do harness, não sincronização acústica real.
+- Próximo: ampliar os cenários fail-closed ainda não cobertos com fixtures válidas e isoladas (runner desabilitado/abstenção, mapa/manifesto/URI/hash divergente, mutação durante avaliação), sem criar fake de sucesso. Depois avaliar a prontidão de 14K.4.
+- 14K.4 continua bloqueado por dependências externas: par vocal/instrumental WAV autorizado e independente, letra/revisão exata, mapa auditado, ground truth humano independente e attestation local válida. Nenhum áudio será enviado ao GitHub.
+- Métricas acústicas: **NÃO MEDIDAS**. Preservadas as superfícies protegidas e a branch exclusiva.
