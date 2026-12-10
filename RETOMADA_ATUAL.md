@@ -3568,3 +3568,8 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Implementado `AuthorizedSingingCorpusManifestValidator` e adicionado ao OfflineTests: valida pares vocal/instrumental, letra literal, hashes SHA-256 recalculados, referências de direitos/consentimento, três identidades musicais, partições train/calibration/holdout sem vazamento por música, dois anotadores independentes e uma adjudicação.
 - Testes estruturais criam arquivos temporários sintéticos apenas para validar integridade, caminho seguro, hash e partição; não constituem corpus PT-BR real nem ground truth acústico.
 - Correção preventiva na validação: tratar entradas de anotação nulas sem dereference; pendente validação pela CI seguinte.
+
+
+## 10/12/2026 — correção de namespace no 14A.2
+- CI #3492 / run 48595134166: cloud-worker-tests SUCCESS; build Windows FAILED exclusivamente porque `SignedAlignmentEngineTrustProvider.cs` usava `IOException` e `Directory` sem importar `System.IO`. Log/erro: CS0103 para ambos símbolos. Não houve falha nos testes offline.
+- Correção aplicada no commit seguinte: adicionar `using System.IO;` explicitamente. CI #3494 está validando a etapa de corpus; próximo run inclui esta correção e validação completa do trust provider.
