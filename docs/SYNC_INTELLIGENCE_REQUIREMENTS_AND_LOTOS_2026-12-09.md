@@ -1708,3 +1708,16 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Windows build #3419/run 48451511984: SUCCESS. Windows build #3421/run 48452504163: CANCELLED; não é falha de código. Windows build #3422/run 48452638657: pending no último checkpoint.
 - Não foram alterados main, merge, Android/APK/DeX, instalador de produção, player, scheduler, projeção ou layouts. Tudo permanece na branch feature/ai-sync-batch-13c-current-session-guard.
 - Métricas acústicas continuam NÃO MEDIDAS; não houve processamento de gravação autorizada/ground truth. O score histórico 92/100 permanece intacto.
+
+
+## 10/12/2026 — pré-registro da próxima rodada 14K (auditoria de wheels e attestation)
+
+- Pedido do usuário nesta rodada: avançar o máximo possível de lotes, respeitando gates e preservando a rota WhisperX existente.
+- Evidência confirmada: auditoria Windows run 48452504170 SUCCESS; job 148832022107 passou em CPython 3.11 x64, WhisperX 3.8.6, PyTorch CPU 2.8.0+cpu, torchaudio 2.8.0+cpu, torchvision 0.23.0+cpu, pip check e smoke import. O script de lock informou `LOCK_CANDIDATE_OK packages=107 wheels=107 unresolved_licenses=11`; isso valida a instalação offline com hashes do candidato, mas não aprova licenças nem redistribuição. Artifact 16357916485, SHA-256 ZIP 47b654588c17bb534ec71a75fe497f9d8c8c41727a4f747bb273f196ec051a96.
+- Auditoria run 48452638656 está IN_PROGRESS no passo de lock candidato; o passo de resolução/inventário já terminou. Aguardar conclusão e artifact antes de afirmar que `--with-system` fechou as cinco entradas ausentes.
+- Build #3422 / run 48452638657 SUCCESS nos jobs cloud-worker-tests e Windows build; artefatos Equipe Installer, portable e ZIP publicados. Build não mede alinhamento acústico.
+- Próximo lote independente a preparar após o registro: **14K.3A-3o.2b — auditoria de metadados de licença por wheel**: ler diretamente METADATA/License-File de cada wheel, vincular ao SHA-256 do wheelhouse-manifest, separar declarações ausentes/UNKNOWN e produzir relatório JSON/Markdown sem marcar licença como aprovada. O script será apenas diagnóstico, sem alterar instalador/runtime.
+- **14K.3A-3o.4a — contrato de attestation do runtime**: especificar e testar a composição de RuntimeId a partir do hash do lock aprovado, snapshot de distribuições, versão Python/PyTorch/WhisperX, arquitetura e modo CPU; manter estado CANDIDATE enquanto licença/modelo/FFmpeg não estiverem aprovados. Não integrar no runner ainda.
+- **14K.3A-3p permanece bloqueado** até runtime, lock, licenças, modelo/FFmpeg e attestation verificáveis. A implementação do adapter não será antecipada por conveniência.
+- Baseline protegido: WhisperXForcedAlignmentClient, worker/setup estável, seleção/ordem de engines, player, scheduler, WordCue, sync manual/fallback, projeção/Holyrics e layouts Principal/Equipe sem alterações. Apenas branch `feature/ai-sync-batch-13c-current-session-guard`; sem main/merge/Android/APK/DeX.
+- Métricas acústicas continuam **NÃO MEDIDAS**; não há par WAV autorizado + ground truth humano processado. Score oficial 92/100 permanece inalterado.
