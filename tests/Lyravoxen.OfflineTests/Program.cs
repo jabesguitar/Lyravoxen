@@ -774,6 +774,56 @@ static void TestMVocalToolkitAlignmentEngineAdapterContract()
     Assert(wrongEngine, "14B adapter rejects mismatched engine identity");
 }
 
+static void TestVocalToInstrumentalAnchorMapper()
+{
+    var vocal = new[]
+    {
+        new WordCue { StartSeconds = 1.0, EndSeconds = 1.5, Text = "Graça", Confidence = 0.8,
+            SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+        new WordCue { StartSeconds = 3.0, EndSeconds = 3.5, Text = "e", Confidence = 0.9,
+            SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" }
+    };
+    var anchors = new[]
+    {
+        new AcousticAnchorPair("v-1", "i-1", 0.5, 0.6, 0.97, 0.25, new string('a', 64), true),
+        new AcousticAnchorPair("v-2", "i-2", 2.5, 2.7, 0.96, 0.22, new string('b', 64), true),
+        new AcousticAnchorPair("v-3", "i-3", 4.5, 4.9, 0.98, 0.30, new string('c', 64), true)
+    };
+    var mapped = VocalToInstrumentalAnchorMapper.Map(vocal, anchors, 5.0, 5.5);
+    Assert(mapped.Status == VocalToInstrumentalTransferStatus.MappedForReview &&
+           mapped.MappedCues.Count == 2 && mapped.MappedCues[0].StartSeconds > vocal[0].StartSeconds &&
+           mapped.MappedCues[0].Text == vocal[0].Text &&
+           mapped.MappedCues[0].OccurrenceId == vocal[0].OccurrenceId &&
+           mapped.RequiresHumanReview && !mapped.CanApplyAutomatically,
+        "14C maps vocal cues piecewise from independent acoustic anchors while preserving occurrence identity and review gate");
+
+    var reversed = anchors.Select((anchor, index) => index == 1
+        ? anchor with { TargetTimeSeconds = 0.5 }
+        : anchor).ToArray();
+    var nonMonotonic = VocalToInstrumentalAnchorMapper.Map(vocal, reversed, 5.0, 5.5);
+    Assert(nonMonotonic.Status == VocalToInstrumentalTransferStatus.Blocked &&
+           nonMonotonic.MappedCues.Count == 0 &&
+           nonMonotonic.Issues.Contains("anchor_order_not_strictly_monotonic"),
+        "14C rejects crossing vocal-to-instrumental anchors instead of forcing a time map");
+
+    var ambiguous = anchors.Select((anchor, index) => index == 1
+        ? anchor with { AmbiguityMargin = 0.01 }
+        : anchor).ToArray();
+    var lowConfidence = VocalToInstrumentalAnchorMapper.Map(vocal, ambiguous, 5.0, 5.5);
+    Assert(lowConfidence.Status == VocalToInstrumentalTransferStatus.Blocked &&
+           lowConfidence.Issues.Contains("anchor_match_is_weak_or_ambiguous"),
+        "14C abstains when an acoustic anchor match is ambiguous");
+
+    var outside = new[]
+    {
+        new WordCue { StartSeconds = 0.2, EndSeconds = 0.4, Text = "Intro" }
+    };
+    var noExtrapolation = VocalToInstrumentalAnchorMapper.Map(outside, anchors, 5.0, 5.5);
+    Assert(noExtrapolation.Status == VocalToInstrumentalTransferStatus.Blocked &&
+           noExtrapolation.Issues.Contains("cue_outside_anchor_span_extrapolation_forbidden"),
+        "14C forbids extrapolating cues outside the independently anchored interval");
+}
+
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new Exception("FAIL: " + message);
@@ -2122,6 +2172,7 @@ TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
 TestMVocalToolkitAlignmentEngineAdapterContract();
+TestVocalToInstrumentalAnchorMapper();
 TestVocalStemManifestValidator(root);
 await TestAutonomousAlignmentOrchestrator(root);
 await TestAlignmentShadowResultCache(root);
