@@ -95,6 +95,8 @@ def build_snapshot(root: Path) -> dict[str, Any]:
     python_version = distributions_payload.get("python")
     if implementation != "CPython" or architecture != 64 or not isinstance(python_version, str) or not python_version:
         raise ValueError("runtime interpreter identity is not CPython x64")
+    if not python_version.startswith("3.11."):
+        raise ValueError("runtime_python_version_unsupported")
     for required in ("torch", "torchaudio", "torchvision"):
         version = freeze.get(required, (None, None))[0]
         if not version or "+cpu" not in version:

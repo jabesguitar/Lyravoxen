@@ -61,6 +61,17 @@ class RuntimeSnapshotAuditTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "lock/wheel hash mismatch"):
                 build_snapshot(root)
 
+    def test_rejects_python_version_outside_311(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self._fixture(root)
+            distributions = root / "distributions.json"
+            payload = json.loads(distributions.read_text(encoding="utf-8"))
+            payload["python"] = "3.12.1"
+            distributions.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "runtime_python_version_unsupported"):
+                build_snapshot(root)
+
     def test_rejects_non_cpu_torch(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

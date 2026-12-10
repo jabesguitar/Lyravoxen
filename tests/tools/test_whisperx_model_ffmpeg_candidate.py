@@ -27,6 +27,7 @@ class ModelFfmpegCandidateTests(unittest.TestCase):
             "status": "verified_offline",
             "offline": True,
             "alignment_model": "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
+            "model_directory": str(model.resolve()),
             "model_directory_sha256": fingerprint["sha256"],
             "model_file_count": fingerprint["file_count"],
             "model_total_bytes": fingerprint["total_bytes"],

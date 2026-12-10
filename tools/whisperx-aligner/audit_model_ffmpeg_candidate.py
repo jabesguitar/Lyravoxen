@@ -120,6 +120,8 @@ def build_candidate(
     worker_hash = manifest.get("worker_script_sha256")
     if not isinstance(worker_hash, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", worker_hash):
         raise ValueError("worker_script_hash_missing_or_invalid")
+    if worker_script.is_symlink():
+        raise ValueError("worker_script_is_symlink")
     actual_worker_hash = file_sha256(worker_script)
     if actual_worker_hash.lower() != worker_hash.lower():
         raise ValueError("worker_script_hash_mismatch")
