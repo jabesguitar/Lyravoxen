@@ -5484,3 +5484,12 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - CI de produto para commit 719d647ec66e1ee7a07af560c9ce4aefc91fac5e: run 48449753367, PENDING.
 - Próximo: acompanhar run 48449753482 e corrigir apenas falhas comprovadas; depois revisar o inventário e construir 3o.2/3o.3 sem inventar versões, licenças ou hashes. 3p permanece bloqueado até lock e attestation verificáveis.
 - A alteração é aditiva e isolada; sem alteração do cliente WhisperX estável, seleção de engine, player, scheduler, WordCue, sync manual/fallback, layouts, Android/APK/DeX ou main.
+
+
+## 10/12/2026 — correção do workflow de auditoria WhisperX e nova execução
+
+- Primeira tentativa 14K.3A-3o.1: run 48449753482 FAILURE antes da instalação. Causa comprovada nos logs: `actions/setup-python@v5` com `cache: pip` exige requirements.txt/pyproject.toml, inexistentes na raiz; nenhum pacote WhisperX foi instalado e nenhum teste de runtime ocorreu.
+- Correção mínima: removido apenas `cache: pip` do workflow. Commit: eb8de66daf95f5493f72b1e08f74cc56d81f55f8.
+- Nova execução: WhisperX Windows Runtime Audit run 48449834158, job resolve-windows-cpu-runtime IN_PROGRESS. Etapas de setup Python e resolução ainda não concluídas na última consulta.
+- CI Windows de produto #3418 / run 48449834141 no mesmo SHA: PENDING. Build #3416 / run 48449747562 continua separado; não inferir resultado.
+- 3o.1 continua EM EXECUÇÃO, não concluído. Próxima ação é ler o resultado do run 48449834158; se houver falha, corrigir apenas a causa registrada. Não avançar para lock ou adapter sem inventário real.
