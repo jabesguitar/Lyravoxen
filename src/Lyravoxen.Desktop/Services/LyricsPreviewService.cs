@@ -576,7 +576,22 @@ internal static class LyricsPreviewService
         preview.Cues.Count >= 2 &&
         preview.PlainText.Trim().Length >= 10;
 
-    public static int NameMatch(string typed, string found) => NameScore(Normalize(CleanTitle(typed)), Normalize(found));
+    public static int NameMatch(string typed, string found)
+    {
+        var normalizedTyped = Normalize(CleanTitle(typed));
+        var normalizedFound = Normalize(found);
+        if (normalizedTyped.Length == 0 || normalizedFound.Length == 0) return 0;
+        if (normalizedTyped == normalizedFound) return 4;
+
+        // Accept recognized version suffixes such as "Ao Vivo" or "Acústico"
+        // without accepting a different song that merely shares some words.
+        var typedWords = normalizedTyped.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var foundWords = normalizedFound.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (typedWords.Length > 0 && foundWords.Length >= typedWords.Length &&
+            foundWords.Take(typedWords.Length).SequenceEqual(typedWords, StringComparer.Ordinal))
+            return 3;
+        return NameScore(normalizedTyped, normalizedFound);
+    }
 
     /// <summary>0 a 4: quanto o nome encontrado combina com o digitado (4 = igual, 3 = um contém o outro, 1 = palavras em comum).</summary>
     private static int NameScore(string typed, string found)
