@@ -986,7 +986,7 @@ public partial class MainWindow
                 try
                 {
                     var previewContent = await AiStudioTextAttachmentReader.ReadAsync(
-                        selected, maximumCharacters: 1000,
+                        selected, maximumCharacters: 350,
                         maximumBytes: AiStudioTextAttachmentReader.DefaultMaximumBytes);
                     sourcePreview.Text = previewContent.Text;
                 }
@@ -1054,11 +1054,11 @@ public partial class MainWindow
                     var extracted = new List<AiStudioTextAttachmentContent>();
                     foreach (var attachment in researchAttachments)
                         extracted.Add(await AiStudioTextAttachmentReader.ReadAsync(
-                            attachment, maximumCharacters: 1000,
+                            attachment, maximumCharacters: 350,
                             maximumBytes: AiStudioTextAttachmentReader.DefaultMaximumBytes));
                     var prompt = AiStudioResearchContextBuilder.BuildPrompt(sourceQuestion.Text, extracted);
                     sourceStatus.Text = "Consultando Qwen3 local. Nenhum arquivo ou pergunta será enviado a serviço remoto...";
-                    sourceAnswer.Text = await LocalChatRuntimeService.SendAsync(prompt);
+                    sourceAnswer.Text = await LocalChatRuntimeService.SendResearchAsync(prompt);
                     sourceStatus.Text = "Resposta local concluída. Fontes e pergunta permaneceram neste computador.";
                 }
                 catch (Exception ex)

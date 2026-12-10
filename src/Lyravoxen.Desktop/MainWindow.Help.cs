@@ -322,7 +322,7 @@ public partial class MainWindow
             new HelpItem("Fontes locais e IA", "Expande a área de fontes da Pesquisa. Permite anexar até oito arquivos textuais, consultar o conteúdo com Qwen3 local e visualizar a resposta. A consulta não envia arquivos à internet."),
             new HelpItem("Anexar fontes locais", "Importa até oito arquivos textuais UTF-8, com limite de 96 KiB por arquivo, para o armazenamento local compartilhado da Aba IA."),
             new HelpItem("Remover fonte", "Retira a fonte selecionada da consulta atual. O arquivo já importado permanece no armazenamento local."),
-            new HelpItem("Perguntar à IA local", "Combina a pergunta e as fontes selecionadas dentro do limite de contexto e consulta o Qwen3 executado em 127.0.0.1. O conteúdo dos arquivos é tratado como dado não confiável; a IA não consulta a internet."),
+            new HelpItem("Perguntar à IA local", "Combina a pergunta e as fontes selecionadas dentro do limite de contexto e consulta o Qwen3 executado em 127.0.0.1 em uma chamada isolada, sem carregar ou alterar o histórico do Chat. O conteúdo dos arquivos é tratado como dado não confiável; a IA não consulta a internet."),
             new HelpItem("Prévia da fonte", "Ao selecionar uma fonte textual local, exibe uma prévia limitada e segura do conteúdo UTF-8 antes da consulta à IA.") ,
             new HelpItem("Parar motor", "Encerra o processo llama-server local. O histórico da conversa permanece salvo neste computador."),
 

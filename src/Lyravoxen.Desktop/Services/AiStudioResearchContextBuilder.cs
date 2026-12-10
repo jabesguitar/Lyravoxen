@@ -7,9 +7,9 @@ namespace Lyravoxen.Services;
 public static class AiStudioResearchContextBuilder
 {
     public const int MaximumSources = 8;
-    public const int MaximumQuestionCharacters = 2000;
-    public const int MaximumSourceCharacters = 9000;
-    public const int MaximumPromptCharacters = 11500;
+    public const int MaximumQuestionCharacters = 800;
+    public const int MaximumSourceCharacters = 3300;
+    public const int MaximumPromptCharacters = 5000;
 
     public static string BuildPrompt(
         string question,
