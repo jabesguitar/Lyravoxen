@@ -29,6 +29,9 @@ try
     if (window is null)
         throw new InvalidOperationException("Lyravoxen did not expose a main window within 60 seconds.");
 
+    if (!window.IsEnabled)
+        throw new InvalidOperationException("Lyravoxen main window is present but not enabled.");
+
     var title = window.Title ?? string.Empty;
     if (!title.Contains("Estúdio de Letras", StringComparison.OrdinalIgnoreCase))
         throw new InvalidOperationException($"Unexpected main window title: '{title}'.");
