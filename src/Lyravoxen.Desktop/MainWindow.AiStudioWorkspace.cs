@@ -194,16 +194,20 @@ public partial class MainWindow
             mvtPanel.Children.Add(new TextBlock { Text = "Alinhamento experimental com mVocalToolkit — áudio local", Foreground = accent, FontWeight = FontWeights.SemiBold });
             var mvtLyrics = new TextBox { MinHeight = 68, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(8), Margin = new Thickness(0, 6, 0, 6), ToolTip = "Cole a letra exata da gravação selecionada." };
             mvtPanel.Children.Add(mvtLyrics);
+            var mvtLyricsSource = new TextBlock { Text = "Letra digitada ou colada manualmente.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+            mvtPanel.Children.Add(mvtLyricsSource);
             var mvtActions = new WrapPanel();
             var mvtModelSelector = new System.Windows.Controls.ComboBox { Width = 250, MinHeight = 34, IsEnabled = false, DisplayMemberPath = nameof(MVocalToolkitModel.Name), ToolTip = "Modelo anunciado pelo catálogo Portuguese do serviço local." };
             var mvtCheck = new Button { Content = "Verificar modelos", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0) };
             var mvtChooseAudio = new Button { Content = "Selecionar áudio", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0) };
+            var mvtImportLyrics = new Button { Content = "Importar letra/legenda", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0) };
             var mvtAlign = new Button { Content = "Alinhar letra", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0), Background = accent };
             var mvtRefresh = new Button { Content = "Consultar tarefa", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0), IsEnabled = false };
             var mvtCancel = new Button { Content = "Cancelar tarefa", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(6, 0, 0, 0), IsEnabled = false };
             mvtActions.Children.Add(mvtModelSelector);
             mvtActions.Children.Add(mvtCheck);
             mvtActions.Children.Add(mvtChooseAudio);
+            mvtActions.Children.Add(mvtImportLyrics);
             mvtActions.Children.Add(mvtAlign);
             mvtActions.Children.Add(mvtRefresh);
             mvtActions.Children.Add(mvtCancel);
@@ -395,22 +399,61 @@ public partial class MainWindow
                 }
                 finally { mvtCheck.IsEnabled = true; }
             };
-            mvtChooseAudio.Click += (_, _) =>
+            mvtChooseAudio.Click += async (_, _) =>
             {
                 var dialog = new OpenFileDialog
                 {
                     Title = "Selecione a gravação para alinhar",
-                    Filter = "Arquivos de áudio|*.wav;*.mp3;*.flac;*.ogg;*.m4a;*.aac;*.wma|Todos os arquivos|*.*",
+                    Filter = "Áudio compatível|*.wav;*.mp3;*.flac;*.ogg;*.opus;*.m4a;*.aac|Todos os arquivos|*.*",
                     CheckFileExists = true,
                     Multiselect = false
                 };
-                if (dialog.ShowDialog() == true)
+                if (dialog.ShowDialog() != true) return;
+                try
                 {
-                    mvtAudioPath = dialog.FileName;
+                    var imported = await AiStudioAttachmentStore.ImportAsync(
+                        dialog.FileName, Path.Combine(WhisperXSetupService.DataRoot, "AIStudio", "Attachments"));
+                    mvtAudioPath = imported.FilePath;
                     latestMvtPreview = null;
                     mvtJobAudioSha256 = null;
                     mvtJobLyricsSha256 = null;
-                    mvtFilePath.Text = mvtAudioPath;
+                    mvtFilePath.Text = imported.OriginalFileName + " | " +
+                        (imported.SizeBytes / 1024) + " KiB | SHA-256 " + imported.Sha256[..12];
+                    mvtStatus.Text = "Áudio importado e validado no armazenamento comum da Aba IA. O alinhamento usa a cópia local.";
+                }
+                catch (Exception ex)
+                {
+                    mvtStatus.Text = "Não foi possível importar o áudio: " + ex.Message;
+                }
+            };
+            mvtImportLyrics.Click += async (_, _) =>
+            {
+                var dialog = new OpenFileDialog
+                {
+                    Title = "Importar letra ou legenda",
+                    Filter = "Letras e legendas|*.txt;*.lrc;*.srt;*.vtt|Todos os arquivos|*.*",
+                    CheckFileExists = true, Multiselect = false
+                };
+                if (dialog.ShowDialog() != true) return;
+                try
+                {
+                    var imported = await AiStudioAttachmentStore.ImportAsync(
+                        dialog.FileName, Path.Combine(WhisperXSetupService.DataRoot, "AIStudio", "Attachments"),
+                        AiStudioTextAttachmentReader.DefaultMaximumBytes);
+                    var extracted = await AiStudioTextAttachmentReader.ReadAsync(imported);
+                    if (extracted.Truncated)
+                    {
+                        mvtStatus.Text = "A letra/legenda excede o limite de 12.000 caracteres e não foi aplicada. Divida o arquivo para preservar o conteúdo integral.";
+                        return;
+                    }
+                    mvtLyrics.Text = extracted.Text;
+                    mvtLyricsSource.Text = "Fonte importada: " + imported.OriginalFileName +
+                        " | SHA-256 " + imported.Sha256[..12];
+                    mvtStatus.Text = "Letra/legenda importada integralmente. Confira se corresponde exatamente à gravação antes de alinhar.";
+                }
+                catch (Exception ex)
+                {
+                    mvtStatus.Text = "Não foi possível importar a letra/legenda: " + ex.Message;
                 }
             };
             mvtAlign.Click += async (_, _) =>
@@ -466,21 +509,32 @@ public partial class MainWindow
                 }
                 catch (Exception ex) { mvtStatus.Text = "Falha ao cancelar tarefa: " + ex.Message; }
             };
-            turboChooseStem.Click += (_, _) =>
+            turboChooseStem.Click += async (_, _) =>
             {
                 var dialog = new OpenFileDialog
                 {
                     Title = "Selecione a voz isolada (vocal stem) em WAV PCM",
                     Filter = "Vocal stem WAV|*.wav", CheckFileExists = true, Multiselect = false
                 };
-                if (dialog.ShowDialog() == true)
+                if (dialog.ShowDialog() != true) return;
+                try
                 {
-                    turboAudioPath = dialog.FileName;
+                    var imported = await AiStudioAttachmentStore.ImportAsync(
+                        dialog.FileName, Path.Combine(WhisperXSetupService.DataRoot, "AIStudio", "Attachments"));
+                    if (imported.MediaType != "audio/wav")
+                        throw new InvalidDataException("O vocal stem precisa ser WAV PCM válido.");
+                    turboAudioPath = imported.FilePath;
                     latestTurboPreview = null;
                     turboJobAudioSha256 = null;
                     turboJobLyricsSha256 = null;
-                    turboAudioLabel.Text = turboAudioPath;
+                    turboAudioLabel.Text = imported.OriginalFileName + " | " +
+                        (imported.SizeBytes / 1024) + " KiB | SHA-256 " + imported.Sha256[..12];
+                    turboStatus.Text = "Vocal stem importado e validado no armazenamento comum. O resultado continuará NeedsReview.";
                     turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared;
+                }
+                catch (Exception ex)
+                {
+                    turboStatus.Text = "Não foi possível importar o vocal stem: " + ex.Message;
                 }
             };
             turboCancel.Click += (_, _) => turboOperationCancellation?.Cancel();

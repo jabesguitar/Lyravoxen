@@ -217,6 +217,48 @@ static async Task TestComfyUiArtifactRetrieval(string root)
         "FIO-3 não segue redirecionamento HTTP para fora do serviço local ComfyUI");
 }
 
+static async Task TestAiStudioMusicInputAttachments(string root)
+{
+    var store = Path.Combine(root, "music-input-store");
+    var mp3Path = Path.Combine(root, "music-reference.mp3");
+    var mp3Bytes = new byte[] { 0x49, 0x44, 0x33, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0xFB, 0x90, 0x64 };
+    await File.WriteAllBytesAsync(mp3Path, mp3Bytes);
+    var mp3 = await AiStudioAttachmentStore.ImportAsync(mp3Path, store);
+    Assert(mp3.Category == "audio" && mp3.MediaType == "audio/mpeg" &&
+           File.Exists(mp3.FilePath) && mp3.Sha256 == Convert.ToHexString(SHA256.HashData(mp3Bytes)).ToLowerInvariant(),
+        "FIO-4 importa áudio MP3 para o store comum com assinatura e hash real");
+
+    var lrcPath = Path.Combine(root, "music-lyrics.lrc");
+    const string lrcText = "[00:01.20]Primeira linha\n[00:04.50]Segunda linha";
+    await File.WriteAllTextAsync(lrcPath, lrcText, new System.Text.UTF8Encoding(false));
+    var lrc = await AiStudioAttachmentStore.ImportAsync(
+        lrcPath, store, AiStudioTextAttachmentReader.DefaultMaximumBytes);
+    var lyrics = await AiStudioTextAttachmentReader.ReadAsync(lrc);
+    Assert(lyrics.Text == lrcText && lrc.Category == "text",
+        "FIO-4 importa letra LRC com timestamps e preserva o texto integral");
+
+    var srtPath = Path.Combine(root, "music-subtitles.srt");
+    const string srtText = "1\n00:00:01,000 --> 00:00:02,000\nLetra da legenda\n";
+    await File.WriteAllTextAsync(srtPath, srtText, new System.Text.UTF8Encoding(false));
+    var srt = await AiStudioAttachmentStore.ImportAsync(
+        srtPath, store, AiStudioTextAttachmentReader.DefaultMaximumBytes);
+    var subtitles = await AiStudioTextAttachmentReader.ReadAsync(srt);
+    Assert(subtitles.Text == srtText && subtitles.Text.Contains("-->", StringComparison.Ordinal),
+        "FIO-4 importa legenda SRT e preserva timestamps para revisão");
+
+    var invalidLyrics = Path.Combine(root, "invalid-lyrics.lrc");
+    await File.WriteAllBytesAsync(invalidLyrics, new byte[] { 0xFF, 0xFE, 0xFD });
+    var invalidRejected = false;
+    try
+    {
+        var stored = await AiStudioAttachmentStore.ImportAsync(
+            invalidLyrics, store, AiStudioTextAttachmentReader.DefaultMaximumBytes);
+        await AiStudioTextAttachmentReader.ReadAsync(stored);
+    }
+    catch (InvalidDataException) { invalidRejected = true; }
+    Assert(invalidRejected, "FIO-4 rejeita legenda que não esteja em UTF-8 válido");
+}
+
 static async Task TestAiStudioAttachmentStore(string root)
 {
     var sourceRoot = Path.Combine(root, "ai-attachment-source");
@@ -2454,6 +2496,7 @@ var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.Ne
 Directory.CreateDirectory(root);
 TestComfyUiOutputManifestParser();
 TestAiStudioResearchContextBuilder();
+await TestAiStudioMusicInputAttachments(root);
 await TestComfyUiArtifactRetrieval(root);
 await TestAiStudioAttachmentStore(root);
 await TestAiStudioTextAttachmentReader(root);
