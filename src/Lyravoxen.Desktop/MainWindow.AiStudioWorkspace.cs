@@ -791,7 +791,13 @@ public partial class MainWindow
                 {
                     if (attachment.Category is "text" or "code")
                     {
-                        var extracted = await AiStudioTextAttachmentReader.ReadAsync(attachment);
+                        AiStudioTextAttachmentContent extracted;
+                        try { extracted = await AiStudioTextAttachmentReader.ReadAsync(attachment); }
+                        catch (Exception ex)
+                        {
+                            status.Text = "Não foi possível ler o anexo " + attachment.OriginalFileName + ": " + ex.Message;
+                            return;
+                        }
                         prompt.AppendLine().AppendLine().Append("[Arquivo: ").Append(extracted.FileName).AppendLine("]");
                         prompt.AppendLine(extracted.Text);
                     }
