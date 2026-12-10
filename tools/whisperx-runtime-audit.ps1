@@ -8,8 +8,11 @@ Start-Transcript -Path (Join-Path $report "install-transcript.txt") -Force
 python --version
 python -c "import struct,sys; assert struct.calcsize('P')*8 == 64; assert sys.version_info[:2] == (3,11); print('CPython',sys.version)"
 python -m pip install --upgrade pip
-python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+# Resolve the complete WhisperX dependency graph first. WhisperX constrains the
+# torch family, so pin the CPU wheels AFTER dependency resolution to prevent
+# PyPI's CUDA-capable/default wheels from replacing the CPU build.
 python -m pip install whisperx psutil pip-licenses
+python -m pip install --force-reinstall --no-deps torch==2.8.0+cpu torchaudio==2.8.0+cpu torchvision==0.23.0+cpu --index-url https://download.pytorch.org/whl/cpu
 
 python -m pip check
 if ($LASTEXITCODE -ne 0) { throw "pip check failed" }
@@ -38,10 +41,10 @@ with open("whisperx-runtime-audit/distributions.json", "w", encoding="utf-8") as
 '@ | python -
 
 python -m pip freeze --all | Out-File -FilePath (Join-Path $report "pip-freeze.txt") -Encoding utf8
-python -m pip-licenses --format=json --with-urls --with-license-file --output-file (Join-Path $report "licenses.json")
-if ($LASTEXITCODE -ne 0) { throw "pip-licenses failed" }
+pip-licenses --format=json --with-urls --with-license-file --output-file (Join-Path $report "licenses.json")
+if ($LASTEXITCODE -ne 0) { throw "pip-licenses CLI failed" }
 
-python -c "import torch, torchaudio, whisperx, psutil; print('torch',torch.__version__,'cuda',torch.cuda.is_available()); print('torchaudio',torchaudio.__version__); print('whisperx',getattr(whisperx,'__version__','unknown')); print('psutil',psutil.__version__)"
-if ($LASTEXITCODE -ne 0) { throw "WhisperX CPU smoke import failed" }
+python -c "import torch, torchaudio, torchvision, whisperx, psutil; assert '+cpu' in torch.__version__, torch.__version__; assert '+cpu' in torchaudio.__version__, torchaudio.__version__; assert '+cpu' in torchvision.__version__, torchvision.__version__; assert not torch.cuda.is_available(); print('torch',torch.__version__,'cuda',torch.cuda.is_available()); print('torchaudio',torchaudio.__version__); print('torchvision',torchvision.__version__); print('whisperx',getattr(whisperx,'__version__','unknown')); print('psutil',psutil.__version__)"
+if ($LASTEXITCODE -ne 0) { throw "WhisperX CPU smoke import/CPU assertion failed" }
 
 Stop-Transcript
