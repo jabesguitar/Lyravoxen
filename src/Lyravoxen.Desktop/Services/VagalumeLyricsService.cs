@@ -57,9 +57,22 @@ internal static class VagalumeLyricsService
             var text = Str(first, "text");
             var foundArtist = root.TryGetProperty("art", out var art) ? Str(art, "name") : "";
             if (string.IsNullOrWhiteSpace(text)) return Fail("O Vagalume achou a música, mas sem o texto da letra.");
-            // Reuse the shared title matcher: it normalizes recognized edition suffixes
-            // consistently (for example, "Ao Vivo") while rejecting unrelated extra words.
-            if (LyricsPreviewService.NameMatch(typedTrack, name) < 3)
+            // The Vagalume "aprox" response may include a recognized edition after
+            // the exact requested title. Accept only a single known suffix; do not use
+            // fuzzy word overlap here because it can confuse two different songs.
+            var requestedName = LyricsPreviewService.Normalize(typedTrack);
+            var returnedName = LyricsPreviewService.Normalize(name);
+            var editionSuffixes = new HashSet<string>(StringComparer.Ordinal)
+            {
+                "ao vivo", "live", "acustico", "acoustic", "remix",
+                "versao karaoke", "karaoke", "playback"
+            };
+            var isExactTitle = returnedName == requestedName;
+            var suffix = returnedName.StartsWith(requestedName + " ", StringComparison.Ordinal)
+                ? returnedName[(requestedName.Length + 1)..]
+                : "";
+            var isRecognizedEdition = requestedName.Length > 0 && editionSuffixes.Contains(suffix);
+            if (!isExactTitle && !isRecognizedEdition)
                 return Fail("O Vagalume achou outra música (" + name + "). Confira os nomes.");
             var cleaned = LyricsTextCleaner.Clean(text);
             if (!LyricsTextCleaner.LooksLikeLyrics(cleaned)) return Fail("O texto que o Vagalume devolveu é curto demais para ser uma letra.");
