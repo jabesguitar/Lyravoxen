@@ -78,25 +78,40 @@ public static class ChromaSubsequenceAligner
             .ThenByDescending(x => x.Coverage)
             .ThenBy(x => x.PlaybackStartIndex)
             .ThenBy(x => x.TranspositionSemitones).ToArray();
-        // Pitch-rotation variants of the same playback occurrence are one location,
-        // not competing candidates. Margin must compare distinct temporal starts.
-        var distinctStart = ranked
-            .Where(x => x.PlaybackStartIndex != ranked[0].PlaybackStartIndex)
-            .GroupBy(x => x.PlaybackStartIndex)
-            .Select(group => group.OrderByDescending(x => x.Similarity).First())
-            .OrderByDescending(x => x.Similarity)
-            .ThenBy(x => x.PlaybackStartIndex)
-            .ToArray();
-        var runnerUp = distinctStart.FirstOrDefault()?.Similarity ?? 0d;
-        var margin = Math.Max(0d, ranked[0].Similarity - runnerUp);
-        if (ranked[0].Similarity < minimumSimilarity)
+
+        // Sliding windows around one physical occurrence overlap heavily. Suppress
+        // neighboring windows before computing ambiguity; repeated phrases at
+        // separate playback locations remain independent candidates.
+        var occurrencePeaks = new List<SubsequenceMatchCandidate>();
+        foreach (var candidate in ranked)
+        {
+            if (occurrencePeaks.Any(peak => TemporalOverlapRatio(candidate, peak) >= 0.75))
+                continue;
+            occurrencePeaks.Add(candidate);
+        }
+
+        var best = occurrencePeaks[0];
+        var runnerUp = occurrencePeaks.Skip(1).FirstOrDefault()?.Similarity ?? 0d;
+        var margin = Math.Max(0d, best.Similarity - runnerUp);
+        if (best.Similarity < minimumSimilarity)
             return new SubsequenceAlignmentResult(false, true, null, runnerUp, margin,
                 "best_subsequence_below_similarity_threshold");
         if (margin < minimumMargin)
             return new SubsequenceAlignmentResult(false, true, null, runnerUp, margin,
                 "subsequence_candidates_too_close");
-        return new SubsequenceAlignmentResult(true, true, ranked[0], runnerUp, margin,
+        return new SubsequenceAlignmentResult(true, true, best, runnerUp, margin,
             "subsequence_discovery_requires_acoustic_validation");
+    }
+
+    private static double TemporalOverlapRatio(SubsequenceMatchCandidate left, SubsequenceMatchCandidate right)
+    {
+        var intersection = Math.Max(0d,
+            Math.Min(left.PlaybackEndSeconds, right.PlaybackEndSeconds) -
+            Math.Max(left.PlaybackStartSeconds, right.PlaybackStartSeconds));
+        var shorterDuration = Math.Min(
+            left.PlaybackEndSeconds - left.PlaybackStartSeconds,
+            right.PlaybackEndSeconds - right.PlaybackStartSeconds);
+        return shorterDuration <= 0 ? 0d : intersection / shorterDuration;
     }
 
     private static double MedianHop(IReadOnlyList<TemporalChromaFrame> frames)

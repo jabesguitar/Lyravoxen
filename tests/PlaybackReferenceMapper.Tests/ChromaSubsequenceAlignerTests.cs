@@ -15,18 +15,30 @@ internal static class ChromaSubsequenceAlignerTests
         Check(match.Best!.Similarity > 0.99 && match.Best.Coverage == 1,
             "14.3B exige similaridade e cobertura completas no fixture determinístico");
 
+        var overlapping = ChromaSubsequenceAligner.Align(reference, playback, 0.75, 0.25, 6);
+        Check(overlapping.IsComparable && overlapping.Best?.PlaybackStartIndex == 6 &&
+              overlapping.Margin >= 0.25 && (overlapping.RunnerUpSimilarity ?? 0) < 0.75,
+            "14.3B agrupa janelas deslizantes sobrepostas da mesma ocorrência antes de medir ambiguidade");
+
         var transposedPlayback = playback.Select(f => f with { Values = Rotate(f.Values, 4) }).ToArray();
         var transposed = ChromaSubsequenceAligner.Align(reference, transposedPlayback, 0.75, 0.05, 6);
         Check(transposed.IsComparable && transposed.Best?.PlaybackStartIndex == 6 &&
               transposed.Best.TranspositionSemitones == 8,
             "14.3B identifica rotação global de pitch-class e mantém a posição temporal");
 
-        var ambiguousPlayback = playback.Concat(playback.Skip(6).Take(12)).ToArray();
+        var duplicateStart = playback[^1].StartSeconds + 0.25;
+        var duplicateTail = playback.Skip(6).Take(12).Select((frame, index) =>
+            frame with
+            {
+                StartSeconds = duplicateStart + index * 0.25,
+                EndSeconds = duplicateStart + index * 0.25 + 0.20
+            });
+        var ambiguousPlayback = playback.Concat(duplicateTail).ToArray();
         var ambiguous = ChromaSubsequenceAligner.Align(reference, ambiguousPlayback, 0.75, 0.10, 6);
         Check(!ambiguous.IsComparable && ambiguous.ReasonCode == "subsequence_candidates_too_close",
-            "14.3B abstém quando duas subsequências igualmente fortes disputam o melhor resultado");
+            "14.3B abstém quando duas ocorrências temporalmente distintas igualmente fortes disputam top-1");
 
-        var silence = Enumerable.Range(0, 14).Select(_ => Frame(0, new double[12])).ToArray();
+        var silence = Enumerable.Range(0, 14).Select(i => Frame(i, new double[12])).ToArray();
         Check(!ChromaSubsequenceAligner.Align(reference, silence, 0.5, 0.05, 6).IsComparable,
             "14.3B não promove silêncio");
 

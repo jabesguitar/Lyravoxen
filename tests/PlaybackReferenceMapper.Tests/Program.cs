@@ -1,9 +1,7 @@
 using Lyravoxen.Services;
 
 ChromaSubsequenceAlignerTests.Run();
+PlaybackReferenceMapperTests.Run();
+LocalAudioFingerprintServiceTests.Run();
 
-static void Check(bool condition, string name)
-{
-    if (!condition) throw new Exception("Falha: " + name);
-    Console.WriteLine("OK: " + name);
-}
+Console.WriteLine("OK: suíte de alinhamento cromático, mapa vocal→instrumental e extração WAV concluída.");

@@ -57,7 +57,7 @@ jobs:
 
   remote-control-tests:
     name: Remote Control and public form (Playwright)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node.js
@@ -87,9 +87,26 @@ jobs:
           python extract.py
           node phone.test.mjs
 
+  sync-engine-tests:
+    name: Sync engine tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Test chroma alignment, reference mapping and WAV extraction
+        run: dotnet run --project tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj -c Release
+
   build:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feature/lyrics-structure-fast-sync') || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/offline-library-on-redesign' || github.ref == 'refs/heads/feature/lyrics-structure-fast-sync' || github.ref == 'refs/heads/feature/equipe-layout-right-sidebar' || github.ref == 'refs/heads/feature/ai-sync-equipe-right' || github.ref == 'refs/heads/feature/ai-sync-original-left'
-    needs: [cloud-worker-tests, remote-control-tests]
+    needs: [cloud-worker-tests, remote-control-tests, sync-engine-tests]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

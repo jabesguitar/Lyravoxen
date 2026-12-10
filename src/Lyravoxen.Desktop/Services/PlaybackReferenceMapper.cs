@@ -43,13 +43,23 @@ public static class PlaybackReferenceMapper
             pair.Second.ReferenceSeconds - pair.First.ReferenceSeconds > maximumAnchorGapSeconds ||
             pair.Second.PlaybackSeconds - pair.First.PlaybackSeconds > maximumAnchorGapSeconds))
             return Empty("non_monotonic_or_discontinuous_path");
-        // Consecutive anchors must stay within the same occurrence or advance to a new one;
-        // an occurrence cannot reappear after a later section without an explicit new ID.
+        // One occurrence must retain one section identity and may not reappear
+        // after the sequence has advanced to a later occurrence.
+        var completedOccurrences = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 1; i < anchors.Count; i++)
         {
-            if (string.Equals(anchors[i - 1].OccurrenceId, anchors[i].OccurrenceId, StringComparison.Ordinal) &&
-                !string.Equals(anchors[i - 1].SectionId, anchors[i].SectionId, StringComparison.Ordinal))
-                return Empty("occurrence_section_identity_conflict");
+            var previous = anchors[i - 1];
+            var current = anchors[i];
+            if (string.Equals(previous.OccurrenceId, current.OccurrenceId, StringComparison.Ordinal))
+            {
+                if (!string.Equals(previous.SectionId, current.SectionId, StringComparison.Ordinal))
+                    return Empty("occurrence_section_identity_conflict");
+                continue;
+            }
+
+            completedOccurrences.Add(previous.OccurrenceId);
+            if (completedOccurrences.Contains(current.OccurrenceId))
+                return Empty("occurrence_reappears_after_later_occurrence");
         }
 
         var offsets = anchors.Select(a => (a.PlaybackSeconds - a.ReferenceSeconds) * 1000d).ToArray();
@@ -57,6 +67,40 @@ public static class PlaybackReferenceMapper
         var residuals = offsets.Select(x => Math.Abs(x - median)).OrderBy(x => x).ToArray();
         return new PlaybackReferenceMapResult(true, true, anchors.ToArray(), median,
             Percentile(residuals, 0.95), residuals[^1], "diagnostic_map_requires_acoustic_validation");
+    }
+
+    /// <summary>
+    /// Interpolates a candidate playback time between monotonic anchors.
+    /// The result remains diagnostic-only because Build always sets NeedsReview=true.
+    /// Extrapolation is intentionally prohibited.
+    /// </summary>
+    public static bool TryMapPlaybackSeconds(
+        PlaybackReferenceMapResult? map, double referenceSeconds, out double playbackSeconds)
+    {
+        playbackSeconds = 0;
+        if (map is null || !map.IsComparable || map.Anchors is null || map.Anchors.Count < 2 ||
+            !double.IsFinite(referenceSeconds))
+            return false;
+
+        var anchors = map.Anchors;
+        if (referenceSeconds < anchors[0].ReferenceSeconds ||
+            referenceSeconds > anchors[^1].ReferenceSeconds)
+            return false;
+
+        for (var i = 1; i < anchors.Count; i++)
+        {
+            var right = anchors[i];
+            if (referenceSeconds > right.ReferenceSeconds) continue;
+            var left = anchors[i - 1];
+            var referenceSpan = right.ReferenceSeconds - left.ReferenceSeconds;
+            var playbackSpan = right.PlaybackSeconds - left.PlaybackSeconds;
+            if (referenceSpan <= 0 || playbackSpan <= 0) return false;
+            var fraction = (referenceSeconds - left.ReferenceSeconds) / referenceSpan;
+            playbackSeconds = left.PlaybackSeconds + fraction * playbackSpan;
+            return double.IsFinite(playbackSeconds) && playbackSeconds >= 0;
+        }
+
+        return false;
     }
 
     private static PlaybackReferenceMapResult Empty(string reason) =>
