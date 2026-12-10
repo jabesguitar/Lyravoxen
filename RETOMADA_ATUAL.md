@@ -3550,3 +3550,15 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Próximo trabalho permitido sem essa chave: implementar contrato/verificador criptográfico desacoplado com trust anchors fornecidos pelo host, testes positivos apenas com chave efêmera de teste e negativos para assinatura inválida, chave desconhecida, expiração, revogação, identidade/hash/licença divergentes. O provider de produção deve continuar ausente/deny-all até existir trust anchor legítimo provisionado.
 - Dependências reais 14B/14C: nenhum resultado de fixture, adapter simulado ou manifesto local será considerado alinhamento acústico real; precisam de runtime/engine efetivamente instalado e gravação PT-BR autorizada.
 - Escopo preservado: apenas Principal; sem main/merge/Equipe/Android/XAML/UI/player/cues/projeção/sync manual/fallback. Score acústico permanece 92/100.
+
+
+## 10/12/2026 — 14A.2 e gates 14B–14F
+- Commit de código 14A.2: `0d98ee8fc868c7d9d113139647714ebb92bb62b1`. Implementado `SignedAlignmentEngineTrustProvider`: assinatura ECDSA/SHA-256, trust anchors SPKI injetados pelo host, janela de validade, revogação, licença/evidência e recomputação de hashes de payloads. Testes criptográficos usam chave efêmera; não constituem autoridade de produção.
+- 14A permanece parcial: não há chave pública de produção provisionada nem aprovação de licenças reais. Sem trust anchor, deny-all. CI #3492 / run 48595134166 está em andamento; não declarar compilação/testes aprovados antes do resultado terminal.
+- 14B especifica alinhamento acústico vocal com referência humana; bloqueado por engine elegível e gravação autorizada.
+- 14C especifica transferência por eventos/arranjo com âncoras independentes; mapa 04.5 não extrai nem valida âncoras reais.
+- 14D define medições i5/Xeon/ISA/RAM/latência; medições físicas pendentes.
+- 14E define corpus autorizado, partições sem vazamento, duas anotações, adjudicação e holdout; corpus real pendente.
+- 14F define gate integrado proposto, dependente de 14A–14E e aceite humano; não concluído.
+- Documentos novos: 14B_REAL_VOCAL_ACOUSTIC_ALIGNMENT.md; 14C_VOCAL_TO_INSTRUMENTAL_TRANSFER.md; 14D_PHYSICAL_HARDWARE_MATRIX.md; 14E_PTBR_AUTHORIZED_CORPUS.md; 14F_END_TO_END_ACCEPTANCE_GATE.md.
+- Score acústico permanece 92/100. Nenhuma gravação real, hardware físico ou licença foi presumida.

@@ -1,0 +1,9 @@
+# 14E — Corpus PT-BR autorizado, anotações e holdout
+
+**Estado:** protocolo pronto; corpus real precisa ser fornecido/validado com direitos e consentimento.
+
+Cada gravação: recording ID, SHA-256, formato/PCM, taxa/canais/duração, origem, titular dos direitos, autorização/licença para processamento e avaliação, retenção e consentimento. Não incluir mídia privada em repositório público; hash não substitui licença.
+
+Separar treino/calibração/holdout por música/arranjo, sem recortes da mesma gravação em partições distintas. Pré-registrar holdout antes de ajustar limiares. Duas pessoas anotam independentemente início/fim por palavra e eventos/seções; adjudicador resolve divergências com trilha auditável. Preservar transcrição literal, pontuação/ocorrências, melismas, sustentações, backing vocals, repetições, omissões, entradas instrumentais e intervalos sem voz.
+
+Métricas: WER/CER, cobertura lexical, omissões/extras, onset/offset mediano/P95/máximo, drift por seção, correspondência vocal→instrumental, abstenção e falsos positivos por música e agregado. Mínimo operacional proposto: 3 músicas PT-BR distintas autorizadas, cada uma com referência vocal e playback instrumental; ampliar antes de alegar generalização. Sem autorização documentada, arquivo inelegível. Nenhum corpus foi inventado/incorporado nesta rodada.
