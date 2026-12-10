@@ -247,3 +247,16 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - #3546 / run 48632925756 (SHA 74481503353c7d03c8d3f6f93feb0aff6c69448f) também foi CANCELLED por push subsequente; não validou a correção temporal.
 - #3547 / run 48633083802 está IN_PROGRESS/QUEUED no SHA `1f8502b3ed9af041b773af11dc0cac243706c813`, que contém FlaUI, workflow e fixture de timestamps monotônicos, além da asserção de janela habilitada. Na última consulta, cloud-worker-tests havia iniciado no passo checkout; aguardar resultado terminal e ler todos os jobs.
 - Causa das interrupções: múltiplos commits sequenciais na mesma branch acionaram `concurrency.cancel-in-progress: true`. Regra reforçada: consolidar alterações relacionadas e evitar novos pushes até run terminar. Não fazer novo push enquanto #3547 estiver ativo.
+
+ 
+## CHECKPOINT DE CONTINUIDADE — CI #3547 E FLAUI
+
+Antes de alterar código, consultar AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e docs/WINDOWS_LAYOUT_RELEASE_POLICY.md.
+
+- Run #3547 / 48633083802, SHA 1f8502b3ed9af041b773af11dc0cac243706c813: cloud-worker-tests SUCCESS; Windows build SUCCESS; FlaUI smoke FAILURE.
+- Test cue timeline passou, confirmando o fixture temporal 14.3B no SHA executado.
+- Falha isolada no harness FlaUI: GetMainWindow retornou primeiro o splash WPF `Please wait while the application opens`; MainWindow.xaml declara `Lyravoxen | Estúdio de Letras`. Corrigir harness para enumerar janelas top-level e aguardar a janela principal até 60s; não alterar o produto para satisfazer um teste defeituoso sem evidência.
+- Encerrar o processo iniciado de modo confiável no finally; evitar deixar processo órfão no runner.
+- Primeiro validar Equipe. Depois portar harness/workflow seletivamente para feature/ai-sync-original-left, preservando o layout Principal. Não alterar main, não fazer merge, não misturar variantes e não alterar Android/APK/DeX.
+- Playwright do Controle Remoto mobile e Help coverage passaram no run #3547. Isso não substitui teste físico no celular. Manter paridade Windows ↔ Controle Remoto para toda função aplicável e atualizar Ajuda/tutoriais.
+- Workflow usa concurrency.cancel-in-progress=true. Não enviar pushes sucessivos de código na mesma branch; consolidar patch, executar CI, aguardar conclusão e ler logs.
