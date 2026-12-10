@@ -240,3 +240,10 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Inspeção do teste 14.3B encontrou fixture temporalmente inválido: a cópia duplicada reutilizava timestamps antigos e fazia o relógio voltar. Corrigido em 74481503353c7d03c8d3f6f93feb0aff6c69448f deslocando a segunda ocorrência para timestamps monotônicos. É correção de teste, não alteração da engine. Ainda requer CI no SHA novo.
 - Próximo passo: deixar #3545 terminar; depois executar CI no HEAD 744815... sem empilhar pushes. Confirmar primeiro que o fixture corrigido passa e que o job FlaUI realmente inicia o executável WPF e encontra o título da janela. Não declarar validação antes de SUCCESS.
 - FlaUI 5.0.0 escolhido porque o NuGet declara suporte .NET 8; FlaUI 6.0 passou a focar .NET 10 e removeu .NET 6. Fontes: https://www.nuget.org/packages/FlaUI.Core/5.0.0 e https://github.com/FlaUI/FlaUI/blob/main/CHANGELOG.md.
+
+
+## 10/12/2026 — Atualização de execução CI #3545–#3547
+- #3545 / run 48632836770 (SHA 341141532a4a96e1b237b87096cd81c00193d729) foi CANCELLED por push subsequente; não validou FlaUI nem fixture.
+- #3546 / run 48632925756 (SHA 74481503353c7d03c8d3f6f93feb0aff6c69448f) também foi CANCELLED por push subsequente; não validou a correção temporal.
+- #3547 / run 48633083802 está IN_PROGRESS/QUEUED no SHA `1f8502b3ed9af041b773af11dc0cac243706c813`, que contém FlaUI, workflow e fixture de timestamps monotônicos, além da asserção de janela habilitada. Na última consulta, cloud-worker-tests havia iniciado no passo checkout; aguardar resultado terminal e ler todos os jobs.
+- Causa das interrupções: múltiplos commits sequenciais na mesma branch acionaram `concurrency.cancel-in-progress: true`. Regra reforçada: consolidar alterações relacionadas e evitar novos pushes até run terminar. Não fazer novo push enquanto #3547 estiver ativo.
