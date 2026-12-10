@@ -1,3 +1,17 @@
+## 10/12/2026 — pré-registro 14K.3A-3o: inventário do runtime WhisperX
+
+- Pedido do usuário: “avance mais lotes”; continuidade autorizada na branch exclusiva `feature/ai-sync-batch-13c-current-session-guard`.
+- Gate confirmado antes deste lote: CI #3414 / run 48447071659 SUCCESS (SHA d037ab11dff27bb41c75fbb1b9ab8c02b3809c45) e CI #3415 / run 48447076943 SUCCESS (SHA 56085a1322bd11477bb3d3bee96aabd1b1e0362e). Ambos validam testes/contratos; não medem precisão acústica.
+- HEAD documental de entrada: 5038a90372fd8d89ea31902c480d34fee7bd5c8c.
+- Intenção 3o: auditar o instalador e o worker WhisperX para mapear dependências diretas/transitivas, versões realmente registradas, artefatos por Windows x64/CPython 3.11, licenças/notices, hashes e lacunas de attestation. A auditoria é documental e não altera instalação/runtime.
+- Evidência inicial: `prepare_whisperx_pt.ps1` atualiza pip sem versão, instala `torch torchaudio` pelo índice CPU e instala `whisperx psutil` sem pins; executa `pip check` e smoke import. O manifesto atual registra versões de Python/PyTorch/WhisperX e hashes do modelo/worker, mas não congela nem atesta o grafo transitivo. O lock `turbo-lyrics-cpu-requirements.lock` pertence a outro pipeline e não pode ser reutilizado como lock WhisperX.
+- Arquivos permitidos nesta etapa: documentação 14K e continuidade. Proibido nesta etapa: modificar `prepare_whisperx_pt.ps1`, `verify_model.py`, `align.py`, `WhisperXSetupService`, `WhisperXForcedAlignmentClient`, runtime já instalado, seleção de engine, fallback, player, scheduler, WordCue, UI/layouts, Android/APK/DeX ou branches Principal/Equipe.
+- Testes/validação planejados: inventário do código e do setup; conferência dos metadados de distribuição e licenças; lock candidate apenas se houver resolução completa verificável; instalação/ `pip check` em ambiente Windows descartável e CPU; validação de todos os wheels/hashes. Sem ambiente Windows descartável, não alegar compatibilidade ou promover pins.
+- Critério de saída: relatório distingue fato observado, declaração upstream e pendência; não declara LicenseVerified nem RuntimeId imutável sem evidência. Próximo 3p permanece bloqueado até lock e licenças comprovados.
+- Métricas acústicas: NÃO MEDIDAS; score oficial 92/100 preservado. Nenhuma mídia/letra privada será enviada ao GitHub.
+
+---
+
 ## 10/12/2026 — 14K.3A-3m implementado; 3n/3o pré-planejados
 
 - CI #3413 / run 48445901426, SHA 58b35559126554e0940e5330756cf6310e8d1da5: SUCCESS nos dois jobs.
