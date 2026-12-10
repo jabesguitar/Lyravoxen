@@ -25,8 +25,10 @@ def file_sha256(path: Path) -> str:
 
 
 def model_directory_fingerprint(root: Path) -> dict[str, Any]:
+    if root.is_symlink():
+        raise ValueError("model_directory_contains_symlink")
     root = root.resolve(strict=True)
-    if root.is_symlink() or not root.is_dir():
+    if not root.is_dir():
         raise ValueError("model_directory_invalid")
     entries = []
     for path in root.rglob("*"):
@@ -75,6 +77,8 @@ def inspect_ffmpeg(
     binary_path: Path,
     runner: Callable[..., Any] = subprocess.run,
 ) -> dict[str, str]:
+    if binary_path.is_symlink():
+        raise ValueError("ffmpeg_binary_is_symlink")
     binary_path = binary_path.resolve(strict=True)
     if not binary_path.is_file():
         raise ValueError("ffmpeg_binary_missing")
@@ -109,6 +113,9 @@ def build_candidate(
         raise ValueError("model_directory_hash_mismatch")
     if manifest.get("model_file_count") != model["file_count"] or manifest.get("model_total_bytes") != model["total_bytes"]:
         raise ValueError("model_directory_inventory_mismatch")
+    worker_hash = manifest.get("worker_script_sha256")
+    if not isinstance(worker_hash, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", worker_hash):
+        raise ValueError("worker_script_hash_missing_or_invalid")
     revision, revision_status = find_immutable_model_revision(model_directory)
     ffmpeg = inspect_ffmpeg(ffmpeg_binary, runner=runner)
     return {
