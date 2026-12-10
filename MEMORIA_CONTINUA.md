@@ -6671,3 +6671,15 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Proteções: não alterar XAML/layouts, engine, player, cues/timeline, funcionalidades estáveis ou Android/APK/DeX; não mexer em main nem fazer merge. Após Equipe verde, portar seletivamente para Original-left.
 - Controle Remoto: Playwright mobile page passou no mesmo run; isso não valida aparelho físico. Toda nova funcionalidade Windows aplicável ao operador móvel deve ter paridade remota e Ajuda/tutoriais atualizados.
 - Evitar push de código em sequência na mesma branch: workflow usa concurrency.cancel-in-progress=true. Agrupar mudanças e aguardar run terminal.
+
+ 
+## 10/12/2026 — Resultado terminal CI #3548 e auditoria de cobertura de testes
+
+- Run #3548 / 48635953552, SHA 066b1e0c481163cc0ee8b74b53abc1d73a195dd1, Equipe: FAILURE geral; cloud-worker-tests SUCCESS; build SUCCESS; Desktop UI smoke test FlaUI FAILURE.
+- O build gerou e verificou os três artefatos: Windows x64 ID 16451580597 (88,240,124 bytes), portable ID 16451545669 (88,236,933 bytes), installer ID 16450529041 (62,710,641 bytes); nenhum expirado.
+- Test cue timeline passou no build Windows. A página mobile do Controle Remoto, formulário público, Help coverage, paridade IA, WhisperX/Qwen/Worker e demais verificações cloud também passaram.
+- FlaUI não chegou a executar o app: compilação do harness falhou com CS1061 porque `FlaUI.Core.Application` 5.0.0 não possui propriedade pública `Process`. A inspeção da versão 5.0.0 confirmou API pública `HasExited`, `ExitCode`, `Close(bool killIfCloseFails = true)`, `Kill()`, `GetAllTopLevelWindows(automation)`. O diagnóstico anterior do splash WPF permanece hipótese até o harness compilar e executar.
+- Auditoria adicional: projeto `tests/PlaybackReferenceMapper.Tests` contém teste Chroma e referência a LocalAudioFingerprintService, mas Program.cs só chama ChromaSubsequenceAlignerTests.Run(); csproj não compila PlaybackReferenceMapper.cs e o workflow atual não executa o projeto. Assim, mapper 14.3A ainda não tem teste automatizado ativo. 14.3B está coberto por TimelineTests/Build.
+- Correção planejada: trocar acesso `app.Process` por API pública FlaUI; encerrar com `Close(killIfCloseFails:false)` e `Kill()` como fallback. Acrescentar testes reais de leitura WAV para LocalAudioFingerprintService, testes do mapper (monotonicidade, identidade de ocorrência, abstenção e interpolação) e job CI separado para testes de sincronismo.
+- Melhorias de CI planejadas: paralelizar cloud tests, Playwright do Controle Remoto e sync-engine tests; usar grupo de concorrência por SHA para impedir cancelamentos entre commits diferentes. Manter pushes consolidados e aguardar resultados.
+- Preservar layouts Principal/Equipe, não alterar main, não fazer merge, não tocar Android/APK/DeX. Paridade Windows ↔ Controle Remoto e atualização de Ajuda/tutoriais seguem critérios obrigatórios.
