@@ -1675,3 +1675,14 @@ Executar os três lotes nesta ordem, sem solicitar confirmação intermediária.
 - Nova execução: WhisperX Windows Runtime Audit run 48449834158, job resolve-windows-cpu-runtime IN_PROGRESS. Etapas de setup Python e resolução ainda não concluídas na última consulta.
 - CI Windows de produto #3418 / run 48449834141 no mesmo SHA: PENDING. Build #3416 / run 48449747562 continua separado; não inferir resultado.
 - 3o.1 continua EM EXECUÇÃO, não concluído. Próxima ação é ler o resultado do run 48449834158; se houver falha, corrigir apenas a causa registrada. Não avançar para lock ou adapter sem inventário real.
+
+
+## Continuidade 14K.3A-3o.1 — execução Windows real e correção (10/12/2026)
+
+- Execução audit #2: https://github.com/jabesguitar/Lyravoxen/actions/runs/48449834158 — CPython 3.11 x64 instalado; WhisperX 3.8.6 e dependências instalados; `pip check` passou; a auditoria falhou no inventário de licenças porque o script chamou `python -m pip-licenses`, embora o pacote exponha o comando `pip-licenses`. O artifact de diagnóstico foi preservado (ID 16356910524).
+- A inspeção também mostrou que a resolução de WhisperX substituiu PyTorch CPU por wheels sem sufixo `+cpu`. Isso não foi aceito como runtime CPU.
+- Correção commitada: `3ef055d71a05a9a1c22a845e7a3bcc6d4c333cb3` — executar a resolução WhisperX primeiro; reinstalar depois as wheels CPU versionadas Torch 2.8.0+cpu, torchaudio 2.8.0+cpu e torchvision 0.23.0+cpu; executar `pip-licenses` pela CLI; exigir sufixo +cpu e CUDA indisponível no smoke test.
+- Nova auditoria #3: run 48451511972, em execução no Windows x64. Build Windows #3419: run 48451511984, em execução. Não declarar sucesso até conclusão e leitura dos logs/artifact.
+- Próximo gate: concluir 3o.1 com instalação limpa, pip check, imports e CPU assertions; então revisar o inventário transitivo/licenças em 3o.2. Não gerar lock/hashes antes de fixar e revisar a árvore completa. Adapter 3p continua bloqueado.
+- Build #3418/run 48449834141: sucesso nos jobs cloud-worker-tests e Windows build; três artefatos de Equipe gerados. Isso valida o build, não o alinhamento acústico.
+- Métricas acústicas permanecem NÃO MEDIDAS; nenhum áudio autorizado/ground truth foi processado. Não alterar o score histórico 92/100.
