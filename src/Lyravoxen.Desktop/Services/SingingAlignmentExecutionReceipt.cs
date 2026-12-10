@@ -38,6 +38,7 @@ public sealed record SingingAlignmentExecutionReceipt(
     {
         if (receipt is null) return Invalid("receipt_missing");
         if (receipt.SchemaVersion != CurrentSchemaVersion) return Invalid("receipt_schema_unsupported");
+        if (!Enum.IsDefined(receipt.Status)) return Invalid("receipt_status_unsupported");
         if (string.IsNullOrWhiteSpace(receipt.RunId) || string.IsNullOrWhiteSpace(receipt.ReasonCode))
             return Invalid("receipt_identity_missing");
         if (receipt.CompletedAtUtc < receipt.StartedAtUtc) return Invalid("receipt_time_order_invalid");
@@ -73,9 +74,11 @@ public sealed record SingingAlignmentExecutionReceipt(
             return Invalid("receipt_metrics_invalid");
         if (receipt.ResultSha256 is not null && !IsSha256(receipt.ResultSha256))
             return Invalid("receipt_result_hash_invalid");
-        if (receipt.Status == SingingAlignmentExecutionStatus.NotMeasured &&
+        if (receipt.Status != SingingAlignmentExecutionStatus.EvaluationComplete &&
             (receipt.MedianOnsetErrorSeconds is not null || receipt.P95OnsetErrorSeconds is not null))
-            return Invalid("not_measured_must_have_null_metrics");
+            return Invalid(receipt.Status == SingingAlignmentExecutionStatus.NotMeasured
+                ? "not_measured_must_have_null_metrics"
+                : "non_complete_status_must_have_null_metrics");
         if (receipt.Status == SingingAlignmentExecutionStatus.EvaluationComplete &&
             (receipt.ResultSha256 is null || receipt.MedianOnsetErrorSeconds is null ||
              receipt.P95OnsetErrorSeconds is null || receipt.ExpectedWords == 0))
