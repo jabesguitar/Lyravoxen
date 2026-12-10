@@ -52,6 +52,19 @@ class WheelLicenseAuditTests(unittest.TestCase):
             result = inspect_wheel(wheel, hashlib.sha256(wheel.read_bytes()).hexdigest())
             self.assertEqual(result["status"], "REVIEW_REQUIRED_UNKNOWN_LICENSE_METADATA")
 
+
+    def test_license_file_without_metadata_is_evidence_not_approved(self):
+        with tempfile.TemporaryDirectory() as temp:
+            wheel = self._wheel(
+                temp,
+                "Metadata-Version: 2.1\\nName: demo\\nVersion: 1.0\\n",
+                b"MIT License\\nPermission is hereby granted.",
+            )
+            result = inspect_wheel(wheel, hashlib.sha256(wheel.read_bytes()).hexdigest())
+            self.assertEqual(result["status"], "EVIDENCE_LICENSE_FILE_ONLY_REQUIRES_HUMAN_REVIEW")
+            self.assertIn("MIT License", result["license_evidence_files"][0]["text_excerpt"])
+            self.assertFalse(result["license_evidence_files"][0]["text_truncated"])
+
     def test_rejects_wheel_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:
             wheel = self._wheel(
