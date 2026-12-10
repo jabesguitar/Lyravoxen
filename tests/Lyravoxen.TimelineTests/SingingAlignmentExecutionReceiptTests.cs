@@ -44,6 +44,32 @@ internal static class SingingAlignmentExecutionReceiptTests
         Check(receipt.CandidateOnly && !receipt.PublishedToScheduler && !receipt.CanProject,
             "Receipt must never authorize projection or scheduler publication.");
 
+        Check(!SingingAlignmentExecutionReceipt.Validate(receipt with
+        {
+            Status = (SingingAlignmentExecutionStatus)999
+        }).IsValid, "Receipt must reject an unknown execution status.");
+
+        foreach (var nonCompleteStatus in new[]
+        {
+            SingingAlignmentExecutionStatus.CandidateReady,
+            SingingAlignmentExecutionStatus.Rejected,
+            SingingAlignmentExecutionStatus.Cancelled,
+            SingingAlignmentExecutionStatus.Failed
+        })
+        {
+            var contradictoryReceipt = receipt with
+            {
+                Status = nonCompleteStatus,
+                ReasonCode = nonCompleteStatus.ToString().ToLowerInvariant(),
+                MedianOnsetErrorSeconds = 0.01,
+                P95OnsetErrorSeconds = 0.02
+            };
+            var validation = SingingAlignmentExecutionReceipt.Validate(contradictoryReceipt);
+            Check(!validation.IsValid &&
+                  validation.ReasonCode == "non_complete_status_must_have_null_metrics",
+                $"{nonCompleteStatus} receipt must reject onset metrics without completed ground-truth evaluation.");
+        }
+
         var candidateReady = receipt with
         {
             Status = SingingAlignmentExecutionStatus.CandidateReady,
