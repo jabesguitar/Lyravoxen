@@ -56,7 +56,14 @@ def inspect_wheel(path: Path, expected_sha256: str) -> dict[str, Any]:
                                      "note": "oversized-license-file-not-hashed"})
                     continue
                 content = archive.read(member)
-                evidence.append({"path": member, "size_bytes": len(content), "sha256": sha256_bytes(content)})
+                decoded = content.decode("utf-8", errors="replace")
+                evidence.append({
+                    "path": member,
+                    "size_bytes": len(content),
+                    "sha256": sha256_bytes(content),
+                    "text_excerpt": decoded[:12000],
+                    "text_truncated": len(decoded) > 12000,
+                })
         return {
             "wheel": path.name,
             "wheel_sha256": raw_hash,
@@ -69,7 +76,7 @@ def inspect_wheel(path: Path, expected_sha256: str) -> dict[str, Any]:
             "status": (
                 "REVIEW_REQUIRED_UNKNOWN_LICENSE_METADATA"
                 if (metadata_license or "").strip().lower() in {"unknown", "unknown license", "unknown license metadata"}
-                else "REVIEW_REQUIRED_LICENSE_FILE_ONLY"
+                else "EVIDENCE_LICENSE_FILE_ONLY_REQUIRES_HUMAN_REVIEW"
                 if not (metadata_license or license_expression) and evidence
                 else "REVIEW_REQUIRED_NO_LICENSE_METADATA_OR_FILES"
                 if not (metadata_license or license_expression) and not evidence
@@ -108,11 +115,12 @@ def main() -> int:
 
     unresolved = [r for r in rows if r["status"].startswith("REVIEW_REQUIRED")]
     unknown_metadata = [r for r in rows if r["status"] == "REVIEW_REQUIRED_UNKNOWN_LICENSE_METADATA"]
-    license_file_only = [r for r in rows if r["status"] == "REVIEW_REQUIRED_LICENSE_FILE_ONLY"]
+    license_file_only = [r for r in rows if r["status"] == "EVIDENCE_LICENSE_FILE_ONLY_REQUIRES_HUMAN_REVIEW"]
     report = {
         "status": "REVIEW_REQUIRED" if unresolved else "METADATA_AND_LICENSE_FILES_INVENTORIED_REQUIRES_HUMAN_REVIEW",
         "wheel_count": len(rows),
         "unresolved_count": len(unresolved),
+        "review_required_count": len(unresolved) + len(license_file_only),
         "unknown_metadata_count": len(unknown_metadata),
         "license_file_only_count": len(license_file_only),
         "unresolved": unresolved,
