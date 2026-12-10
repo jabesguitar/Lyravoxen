@@ -6546,3 +6546,12 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - mVocalToolkit: cliente local já tem health/catalog/submit/poll/cancel; parser retorna preview review-only, não promoção automática. Próximo alvo é integração real desse ciclo no adapter/orquestrador, com trust e identidade estritos.
 - 14B/14C ainda sem áudio real adjudicado e sem transferência vocal→instrumental validada. 14D requer medição nos i5/Xeon físicos; 14E requer pares de áudio autorizados e anotações; 14F depende de todos.
 - Não contar testes sintéticos, build, parser ou manifesto local como prova acústica. Score permanece 92/100. Branches e limites preservados: apenas Principal nesta etapa; não tocar main, Android/APK ou layout Equipe.
+
+
+## 10/12/2026 — Lote 14B.1: integração executável mVocalToolkit (em andamento)
+- Pedido do usuário: avançar com implementação concreta e fazer o GitHub Actions executar; o commit anterior só documental foi ignorado por paths-ignore.
+- Intenção: adicionar adapter real entre MVocalToolkitClient, MVocalToolkitResultParser e IAutonomousAlignmentEngineAdapter, com polling limitado, cancelamento remoto, identidade e hash já exigidos pelo orquestrador.
+- Arquivo planejado: src/Lyravoxen.Desktop/Services/MVocalToolkitAlignmentEngineAdapter.cs. Testes: adicionar cobertura no OfflineTests para validações puras do adapter, se viável sem serviço externo.
+- Preservar: Principal; não alterar main, Equipe, Android/APK, XAML, player, projeção, cues, sincronismo manual ou engines existentes. Adapter novo permanece shadow-only/review-only.
+- Segurança: sem trust anchor/manifesto de produção, o orquestrador deve continuar negando elegibilidade; sem serviço/modelo instalado, nenhuma alegação de execução real. Não inferir precisão acústica de confiança lexical.
+- Estado: preparação registrada antes da implementação; próxima ação é adicionar o adapter e disparar CI por alteração C#.
