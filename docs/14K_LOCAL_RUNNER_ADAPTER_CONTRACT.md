@@ -119,3 +119,8 @@ Se a revisão do modelo não puder ser identificada, retorna revisão null + rea
 WhisperXRuntimeIdentityCandidateValidator recalcula a identidade candidata a partir do input tipado, compara RuntimeId/fingerprint, exige CandidateOnly=true e EligibleForRunner=false e cruza ModelId/ModelDirectorySha256/WorkerScriptSha256 com a attestation local verificada. Falha fechada em ausência, stale fingerprint, modelo/pesos/worker divergentes ou tentativa de promoção prematura. Não valida assinatura externa, licença, calibração ou accuracy; não executa runner e não integra no player/scheduler.
 
 Testes C# adicionados para correspondência, hash de modelo divergente, hash de worker divergente, fingerprint stale, elegibilidade prematura e attestation ausente. Build #3444 aguarda validar o código e o projeto de testes após a correção de XML do build #3433.
+
+
+## 14K.3A-3o.4d — estado de CI e correções de import/XML
+
+O coletor modelo/FFmpeg passou seus quatro testes no run #18, mas o runtime snapshot auditor falhou antes de executar por importação do arquivo com hífen. O teste foi corrigido para carregar o script por caminho explícito (importlib). A auditoria #22 valida a correção. O build #3441 falhou num SHA anterior à correção do XML do TimelineTests.csproj/Program.cs; o build #3445 está na fila para validar os arquivos corrigidos e o validator 3o.4d.
