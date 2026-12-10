@@ -1,11 +1,17 @@
+import importlib.util
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
-from whisperx_runtime_snapshot_audit import build_snapshot
+REPO_ROOT = Path(__file__).resolve().parents[2]
+AUDITOR_PATH = REPO_ROOT / "tools" / "whisperx-runtime-snapshot-audit.py"
+SPEC = importlib.util.spec_from_file_location("whisperx_runtime_snapshot_audit", AUDITOR_PATH)
+if SPEC is None or SPEC.loader is None:
+    raise ImportError(f"cannot load runtime snapshot auditor from {AUDITOR_PATH}")
+AUDITOR = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(AUDITOR)
+build_snapshot = AUDITOR.build_snapshot
 
 
 class RuntimeSnapshotAuditTests(unittest.TestCase):
