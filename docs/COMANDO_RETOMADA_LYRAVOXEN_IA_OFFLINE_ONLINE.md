@@ -185,3 +185,15 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Depois de #3486 terminal: revisar qualquer falha real; se Cloud Worker SUCCESS, aguardar build Windows, Test cue timeline e três artifacts. Não lançar commit de código na branch enquanto Actions estiver ativo por causa de cancel-in-progress.
 - N8.5 harness é teste de processo/JSON/timeout/cancelamento, não inferência Qwen nem sincronismo cantado real. N8.4/N10/N8.6/N8.7 continuam bloqueados conforme os gates do projeto. Score acústico 92/100.
 - Restrições: sem main/merge/Android/APK, sem alterações de XAML/layout, player, timeline/cues em runtime, projeção ou sync manual/fallback.
+
+
+## Fechamento final da rodada — 10/12/2026
+- Principal N8.5: commit `6fcc6fcac88c36259a775bcc0ad2cb6d0293e340` mais limpeza `45d89c01b3201e7c893e6c35ca74910897166671`; run #3486 / `48578388443` **COMPLETED / SUCCESS** nos jobs Cloud Worker e Windows. OfflineTests completa, C# static checks, paridade, assets, Qwen guards, cue timeline, instalador e verificação dos 3 artifacts passaram.
+- Artefatos Principal: Windows x64 ID `16421985267`, 88,192,078 bytes, SHA-256 `3d81b3378a0c24c01348ce0a9c68d323acf8979c6bd8528417f82fac23ac6145`; portable ID `16419219299`, 88,189,843 bytes, SHA-256 `71a338c7f9c94ab2867b95f83c35e27431cf61ad928608ed526b5c3b4344d5e4`; installer ID `16420388951`, 62,675,800 bytes, SHA-256 `91c819004f17f5f44673f9b2d8f4029bae7f35ec45f6b09740efdea1a5c690e7`.
+- N9.3a: Principal run #3479 / `48575250966` COMPLETED/SUCCESS; Equipe #3482 / `48576546399` COMPLETED/SUCCESS.
+- N8.5 harness de processo/JSON, timeout, cancelamento, digest/caminho: Principal #3486 COMPLETED/SUCCESS; Equipe #3482 COMPLETED/SUCCESS. Não é inferência real Qwen3-ASR nem prova de sincronismo cantado.
+- N8.4 segue BLOCKED por lock Python transitivo/hashes/trust manifest; N10 por corpus PT-BR cantado autorizado e avaliador independente; N8.6/N8.7 por licença dos pesos de separação vocal.
+- Falhas intermediárias registradas: #3483/#3484/#3485 foram diagnosticadas e corrigidas antes de #3486 verde.
+- Score acústico permanece 92/100. Fixtures sintéticas, CI e compilação não comprovam qualidade musical. Pendente teste real com playback instrumental, corpus autorizado, Intel i5/Xeon e aceitação Holyrics.
+- Restrições preservadas: sem `main`, merge, Android/APK, XAML/UI/layout, player, timeline/cues de runtime, projeção, sincronismo manual ou fallback.
+- Próxima etapa: retomar lotes 04.1b/04.2 na Equipe: negativos difíceis, ranking top-1/top-2, margem/abstenção e mapeamento referência vocal → instrumental; manter diagnóstico/preview sem liberar projeção até os gates reais.
