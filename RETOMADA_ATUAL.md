@@ -3955,3 +3955,13 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Próximo sublote 14C.2, pré-registrado para ambas as branches: acrescentar assinatura ECDSA verificável às evidências acústicas, com KeyId, assinatura sobre payload canônico, issued/expires, trust anchors explícitos, revogação e fail-closed. Testes usarão chaves efêmeras de fixture; nenhuma chave de teste será provisionada no host. A composição de produção continuará bloqueada até existir trust anchor legítimo.
 - Arquivos planejados: `VocalToInstrumentalAnchorMapper.cs` em ambas as branches (campos assinados), novo `SignedAcousticAnchorPairEvidenceTrustProvider.cs`, testes nos respectivos projetos isolados, e atualização dos dois registros de continuidade em ambas as branches. Preservar engines ativas, layouts, player, scheduler, timeline/cues, projeção, sync manual/fallback, Android/APK/DeX e main.
 - Antes do código 14C.2: atualizar os registros em ambas as branches com a intenção/arquivos/fora de escopo; depois implementar, executar CI consolidada nas duas variantes e verificar os seis artefatos novamente.
+
+
+### Detalhamento técnico pré-código — 14C.2
+
+- Estender `AcousticAnchorPairEvidence` com campos opcionais e retrocompatíveis: `SchemaVersion=1`, `KeyId`, `IssuedAtUtc`, `ExpiresAtUtc` e `SignatureBase64`. Os sete campos atuais de identidade/sessão/hash permanecem na mesma ordem.
+- Criar `SignedAcousticAnchorPairEvidenceTrustProvider` (ECDSA P-256, chave pública SubjectPublicKeyInfo em Base64, SHA-256), com allowlist explícita de KeyId, lista de revogação, janela de validade UTC e descarte seguro das instâncias ECDsa.
+- A assinatura cobre payload JSON canônico versionado, com ordem fixa de campos e hashes normalizados em lowercase; exclui apenas SignatureBase64. O payload inclui session, producer/version/method, hashes vocal/playback/evento, KeyId e issued/expires.
+- Rejeitar schema desconhecido, campos obrigatórios vazios, hash inválido, chave ausente/revogada/desconhecida, assinatura Base64 inválida, assinatura adulterada, issued no futuro, expiry vencida ou intervalo de validade invertido. Exceções do provider mantêm o mapper fail-closed.
+- Testes usarão uma chave ECDSA P-256 gerada em memória, descartada ao fim do teste. Cobrir assinatura válida, integração do mapper com todos os anchors assinados, payload adulterado, assinatura malformada, chave desconhecida, chave revogada, evidência futura e expirada. Nenhuma chave fixture será incluída no repositório nem no runtime do produto.
+- O provider criptográfico será uma implementação disponível, mas não será instalado/composto como confiança de produção sem chave pública legítima do fornecedor, provisionada fora dos testes e validada pelo processo 14A.
