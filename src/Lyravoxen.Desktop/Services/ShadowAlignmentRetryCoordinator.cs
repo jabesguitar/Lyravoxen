@@ -65,7 +65,22 @@ public sealed class ShadowAlignmentRetryCoordinator
                 break;
 
             if (decision.Delay > TimeSpan.Zero)
-                await Task.Delay(decision.Delay, budget.Token).ConfigureAwait(false);
+            {
+                try
+                {
+                    await Task.Delay(decision.Delay, budget.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (OperationCanceledException) when (budget.IsCancellationRequested)
+                {
+                    last = BudgetResult(last, watch.Elapsed);
+                    attempts.Add(last);
+                    break;
+                }
+            }
         }
 
         watch.Stop();
