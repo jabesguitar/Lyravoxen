@@ -8,6 +8,7 @@ LocalAudioFingerprintServiceTests.Run();
 PlaybackReferenceAlignmentTests.Run();
 VocalPlaybackShadowPreviewServiceTests.Run();
 VocalPlaybackWordMappingTests.Run();
+TurboOperationSessionGuardTests.Run();
 VocalToInstrumentalAnchorMapperTests.Run();
 SignedAcousticAnchorPairEvidenceTrustProviderTests.Run();
 await HardwareBenchmarkExecutionServiceTests.RunAsync();
@@ -415,6 +416,28 @@ internal static class VocalPlaybackWordMappingTests
             "14F-C2 exige mapa diagnóstico válido e marcado para revisão");
     }
 
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new Exception("Falha: " + message);
+        Console.WriteLine("OK: " + message);
+    }
+}
+
+
+internal static class TurboOperationSessionGuardTests
+{
+    public static void Run()
+    {
+        var guard = new TurboOperationSessionGuard();
+        Check(guard.TryBegin(out var first), "14F-C3 inicia uma sessão de operação");
+        Check(!guard.TryBegin(out _), "14F-C3 rejeita operação concorrente");
+        Check(guard.IsCurrent(first), "14F-C3 reconhece a sessão ativa");
+        Check(guard.End(first), "14F-C3 encerra somente a sessão proprietária");
+        Check(!guard.IsCurrent(first), "14F-C3 invalida a sessão encerrada");
+        Check(guard.TryBegin(out var second), "14F-C3 permite nova sessão após encerramento");
+        guard.Invalidate();
+        Check(!guard.IsCurrent(second) && !guard.End(second), "14F-C3 descarta resultado de sessão invalidada");
+    }
     private static void Check(bool condition, string message)
     {
         if (!condition) throw new Exception("Falha: " + message);

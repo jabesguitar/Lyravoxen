@@ -7063,3 +7063,13 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - Regras de segurança: proibir extrapolação; exigir mapa comparável e NeedsReview; rejeitar tempos inválidos, índices fora de ordem, sobreposição vocal, intervalos instrumentais degenerados ou não monotônicos; manter saída diagnóstica, sem criar/aplicar WordCue, sem alterar timeline, player ou projeção.
 - Critério de aceite: testes de interpolação, fora das âncoras, sobreposição, ordem e mapa inválido; CI terminal Windows/Ubuntu e teste visual; nenhuma alegação de precisão acústica real baseada em fixtures.
 - Estado: implementação enviada neste commit consolidado; aguardando CI. Próxima etapa planejada: 14F-C3, proteção de sessão obsoleta/cancelamento/concorrência.
+
+
+## 11/12/2026 — lote 14F-C3: guarda de sessão e descarte de resultados obsoletos (Equipe)
+- Base: 034e7601956fc0ba923070a577ccbefcea8dee8c; escopo exclusivo da variante Equipe/direita.
+- Auditoria anterior confirmou risco de substituição/descarte do mesmo CancellationTokenSource em operações concorrentes, controles de seleção ainda ativos durante preparação/CTC e aceitação de resultado CTC após alteração da letra ou do áudio.
+- Implementação: TurboOperationSessionGuard serializa operações, identifica a sessão proprietária, rejeita concorrência e invalida resultados de sessões encerradas/superadas. Cada handler usa token local e só a sessão proprietária encerra e descarta sua fonte de cancelamento.
+- O CTC captura caminho completo, letra imutável e hashes; após o await verifica cancelamento, hash atual do áudio, hash atual da letra e identidade da sessão antes de publicar latestTurboPreview. Resultado obsoleto é descartado.
+- Durante preparação/CTC, seleção do instrumental e alinhamento playback ficam desabilitados; controles são restaurados ao terminar. Nenhum player, cue/timeline ativa, projeção, fallback/manual sync ou layout foi alterado.
+- Testes adicionados para início, concorrência, identidade da sessão, encerramento e invalidação. São testes de contrato/sessão, não prova de sincronismo acústico real.
+- Estado: commit consolidado enviado; aguardar CI terminal antes de novo push. Próximo lote planejado: 14.3D-B1.

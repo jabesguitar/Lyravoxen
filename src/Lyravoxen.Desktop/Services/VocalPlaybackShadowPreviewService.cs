@@ -154,3 +154,36 @@ public static class VocalPlaybackShadowPreviewService
         return normalized.Trim('-');
     }
 }
+
+
+/// <summary>Serializes shadow CTC operations and rejects results from superseded sessions.</summary>
+public sealed class TurboOperationSessionGuard
+{
+    private readonly object _sync = new();
+    private long _generation;
+    private bool _active;
+    public bool TryBegin(out long sessionId)
+    {
+        lock (_sync)
+        {
+            if (_active) { sessionId = _generation; return false; }
+            _active = true; sessionId = ++_generation; return true;
+        }
+    }
+    public bool IsCurrent(long sessionId)
+    {
+        lock (_sync) return _active && sessionId == _generation;
+    }
+    public bool End(long sessionId)
+    {
+        lock (_sync)
+        {
+            if (!_active || sessionId != _generation) return false;
+            _active = false; return true;
+        }
+    }
+    public long Invalidate()
+    {
+        lock (_sync) { _active = false; return ++_generation; }
+    }
+}

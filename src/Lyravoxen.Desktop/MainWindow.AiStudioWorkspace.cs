@@ -412,6 +412,7 @@ public partial class MainWindow
             }
             string? turboAudioPath = null;
             CancellationTokenSource? turboOperationCancellation = null;
+            var turboSessionGuard = new TurboOperationSessionGuard();
             mvtCheck.Click += async (_, _) =>
             {
                 mvtCheck.IsEnabled = false;
@@ -526,18 +527,26 @@ public partial class MainWindow
                 if (System.Windows.MessageBox.Show(
                     "Preparar turbo-lyrics v0.1.0 em ambiente Python separado? Instala PyTorch CPU e dependências, reutiliza o checkpoint português já baixado pelo WhisperX e não altera o ambiente WhisperX. O checkpoint é de fala, não foi treinado em canto. Continuar?",
                     "Preparar alinhador CTC experimental", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
-                turboOperationCancellation?.Dispose();
+                if (!turboSessionGuard.TryBegin(out var turboSessionId))
+                {
+                    turboStatus.Text = "Já existe uma operação CTC em andamento. Aguarde ou cancele antes de iniciar outra.";
+                    return;
+                }
                 turboOperationCancellation = new CancellationTokenSource();
+                var operationCancellation = turboOperationCancellation;
+                var operationToken = operationCancellation.Token;
                 turboPrepare.IsEnabled = false;
                 turboChooseStem.IsEnabled = false;
                 turboAlign.IsEnabled = false;
+                turboChoosePlayback.IsEnabled = false;
+                turboAlignPlayback.IsEnabled = false;
                 turboCancel.IsEnabled = true;
                 turboPreview.Text = "Preparando ambiente CPU isolado...";
                 try
                 {
                     await TurboLyricsLocalService.PrepareAsync(
                         new Progress<string>(message => turboStatus.Text = message),
-                        turboOperationCancellation.Token);
+                        operationToken);
                     turboStatus.Text = "Motor CTC preparado. Selecione um vocal stem WAV para executar em modo sombra.";
                     turboPrepare.Content = "Verificar/Reparar motor CTC";
                 }
@@ -551,8 +560,12 @@ public partial class MainWindow
                     turboAlignPlayback.IsEnabled = File.Exists(turboPlaybackPath ?? "") &&
                         latestTurboPreview?.OccurrenceCues.Count > 0 && File.Exists(turboJobAudioPath ?? "");
                     turboCancel.IsEnabled = false;
-                    turboOperationCancellation?.Dispose();
-                    turboOperationCancellation = null;
+                    if (turboSessionGuard.IsCurrent(turboSessionId))
+                    {
+                        turboSessionGuard.End(turboSessionId);
+                        operationCancellation.Dispose();
+                        if (ReferenceEquals(turboOperationCancellation, operationCancellation)) turboOperationCancellation = null;
+                    }
                 }
             };
             turboAlign.Click += async (_, _) =>
@@ -568,23 +581,41 @@ public partial class MainWindow
                 if (System.Windows.MessageBox.Show(
                     "Confirma que o arquivo selecionado contém voz isolada (vocal stem), e não a mixagem completa? O resultado será somente uma prévia para revisão; nada será enviado à projeção.",
                     "Confirmar vocal stem", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
-                turboOperationCancellation?.Dispose();
+                if (!turboSessionGuard.TryBegin(out var turboSessionId))
+                {
+                    turboStatus.Text = "Já existe uma operação CTC em andamento. Aguarde ou cancele antes de iniciar outra.";
+                    return;
+                }
                 turboOperationCancellation = new CancellationTokenSource();
+                var operationCancellation = turboOperationCancellation;
+                var operationToken = operationCancellation.Token;
                 turboPrepare.IsEnabled = false;
                 turboChooseStem.IsEnabled = false;
+                turboChoosePlayback.IsEnabled = false;
+                turboAlignPlayback.IsEnabled = false;
                 turboAlign.IsEnabled = false;
                 turboCancel.IsEnabled = true;
                 turboPreview.Text = "Executando CTC em CPU. A timeline original permanece intacta...";
                 try
                 {
-                    turboJobAudioPath = Path.GetFullPath(turboAudioPath);
+                    var capturedAudioPath = Path.GetFullPath(turboAudioPath);
+                    var capturedLyrics = mvtLyrics.Text.Trim();
+                    var capturedLyricsHash = ComputeLyricsSha256(capturedLyrics);
+                    turboJobAudioPath = capturedAudioPath;
                     latestTurboPreview = null;
-                    turboJobAudioSha256 = await ComputeAudioSha256Async(turboJobAudioPath);
-                    turboJobLyricsSha256 = ComputeLyricsSha256(mvtLyrics.Text.Trim());
+                    turboJobAudioSha256 = await ComputeAudioSha256Async(capturedAudioPath);
+                    turboJobLyricsSha256 = capturedLyricsHash;
+                    var capturedAudioHash = turboJobAudioSha256;
                     var preview = await TurboLyricsLocalService.AlignReferenceAsync(
-                        turboJobAudioPath, mvtLyrics.Text,
+                        capturedAudioPath, capturedLyrics,
                         new Progress<string>(message => turboStatus.Text = message),
-                        turboOperationCancellation.Token);
+                        operationToken);
+                    operationToken.ThrowIfCancellationRequested();
+                    var currentAudioHash = await ComputeAudioSha256Async(capturedAudioPath);
+                    if (!string.Equals(capturedLyricsHash, ComputeLyricsSha256(mvtLyrics.Text.Trim()), StringComparison.OrdinalIgnoreCase) ||
+                        !string.Equals(capturedAudioHash, currentAudioHash, StringComparison.OrdinalIgnoreCase) ||
+                        !turboSessionGuard.IsCurrent(turboSessionId))
+                        throw new OperationCanceledException("Entradas ou sessão mudaram durante o CTC; resultado antigo descartado.");
                     latestTurboPreview = preview;
                     RenderPairedShadowComparison();
                     var lines = new List<string>
@@ -626,10 +657,15 @@ public partial class MainWindow
                 {
                     turboPrepare.IsEnabled = true;
                     turboChooseStem.IsEnabled = true;
+                    turboChoosePlayback.IsEnabled = true;
                     turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
                     turboCancel.IsEnabled = false;
-                    turboOperationCancellation?.Dispose();
-                    turboOperationCancellation = null;
+                    if (turboSessionGuard.IsCurrent(turboSessionId))
+                    {
+                        turboSessionGuard.End(turboSessionId);
+                        operationCancellation.Dispose();
+                        if (ReferenceEquals(turboOperationCancellation, operationCancellation)) turboOperationCancellation = null;
+                    }
                 }
             };
             turboChoosePlayback.Click += (_, _) =>
@@ -666,8 +702,14 @@ public partial class MainWindow
                 var capturedWordCues = latestTurboPreview.OccurrenceCues
                     .Select(cue => new VocalPlaybackWordCue(cue.WordIndex, cue.Text,
                         cue.StartSeconds, cue.EndSeconds)).ToArray();
-                turboOperationCancellation?.Dispose();
+                if (!turboSessionGuard.TryBegin(out var turboSessionId))
+                {
+                    turboStatus.Text = "Já existe uma operação CTC em andamento. Aguarde ou cancele antes de iniciar outra.";
+                    return;
+                }
                 turboOperationCancellation = new CancellationTokenSource();
+                var operationCancellation = turboOperationCancellation;
+                var operationToken = operationCancellation.Token;
                 var token = turboOperationCancellation.Token;
                 turboPrepare.IsEnabled = false;
                 turboChooseStem.IsEnabled = false;
@@ -745,8 +787,12 @@ public partial class MainWindow
                         latestTurboPreview?.OccurrenceCues.Count > 0 &&
                         File.Exists(turboJobAudioPath ?? "");
                     turboCancel.IsEnabled = false;
-                    turboOperationCancellation?.Dispose();
-                    turboOperationCancellation = null;
+                    if (turboSessionGuard.IsCurrent(turboSessionId))
+                    {
+                        turboSessionGuard.End(turboSessionId);
+                        operationCancellation.Dispose();
+                        if (ReferenceEquals(turboOperationCancellation, operationCancellation)) turboOperationCancellation = null;
+                    }
                 }
             };
             var note = new TextBlock { Text = "Regra de palco: identidade da gravação não comprovada = não projetar letra. O alinhamento só começa depois da validação. Testes mVocalToolkit permanecem isolados do fluxo Ao Vivo.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };

@@ -79,3 +79,13 @@ Para Python, usar os módulos realmente presentes e declarados no workflow. Não
 - Mostrar até 30 palavras com intervalos vocal → instrumental, sempre NeedsReview e sem aplicar cues, timeline ou projeção.
 - Testar interpolação, abstenção fora das âncoras, sobreposição e ordem; fixtures são testes de contrato, não prova acústica real.
 - Base prevista: commit `68325e4ed12ec0a48f2ee71119b56db5a9d75c4e`; commit consolidado do lote e CI terminal antes do 14F-C3.
+
+
+## 11/12/2026 — lote 14F-C3: guarda de sessão e descarte de resultados obsoletos (Equipe)
+- Base: 034e7601956fc0ba923070a577ccbefcea8dee8c; escopo exclusivo da variante Equipe/direita.
+- Auditoria anterior confirmou risco de substituição/descarte do mesmo CancellationTokenSource em operações concorrentes, controles de seleção ainda ativos durante preparação/CTC e aceitação de resultado CTC após alteração da letra ou do áudio.
+- Implementação: TurboOperationSessionGuard serializa operações, identifica a sessão proprietária, rejeita concorrência e invalida resultados de sessões encerradas/superadas. Cada handler usa token local e só a sessão proprietária encerra e descarta sua fonte de cancelamento.
+- O CTC captura caminho completo, letra imutável e hashes; após o await verifica cancelamento, hash atual do áudio, hash atual da letra e identidade da sessão antes de publicar latestTurboPreview. Resultado obsoleto é descartado.
+- Durante preparação/CTC, seleção do instrumental e alinhamento playback ficam desabilitados; controles são restaurados ao terminar. Nenhum player, cue/timeline ativa, projeção, fallback/manual sync ou layout foi alterado.
+- Testes adicionados para início, concorrência, identidade da sessão, encerramento e invalidação. São testes de contrato/sessão, não prova de sincronismo acústico real.
+- Estado: commit consolidado enviado; aguardar CI terminal antes de novo push. Próximo lote planejado: 14.3D-B1.
