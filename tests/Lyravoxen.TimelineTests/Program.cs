@@ -1172,6 +1172,7 @@ ArrangementCandidateRankerTests.Run();
 ArrangementSubsequenceMatcherTests.Run();
 TempoWarpedChromaSubsequenceMatcherTests.Run();
 AiSyncIncrementalSessionContractTests.Run();
+VocalPlaybackIncrementalSessionOrchestratorTests.Run();
 VocalAlignmentComparisonTests.Run();
 SyncBatch044To046Tests.Run();
 RemoteAiSyncStatusContractTests.Run();

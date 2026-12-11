@@ -1,0 +1,113 @@
+using Lyravoxen.Services;
+
+public static class VocalPlaybackIncrementalSessionOrchestratorTests
+{
+    public static void Run()
+    {
+        var vocal = BuildFrames(40, 3);
+        var playback = BuildPlayback(vocal, 60, 8);
+        var vocalHash = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(vocal);
+        var playbackHash = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(playback);
+        var session = CreateSession(vocalHash, playbackHash);
+        var service = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+            return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(
+                path == "vocal.wav" ? vocal : playback);
+        });
+        var segments = new[]
+        {
+            new VocalReferenceSegment("verse","verse-1",0,4.5),
+            new VocalReferenceSegment("chorus","chorus-1",5,9.5)
+        };
+        var result = service.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            .GetAwaiter().GetResult();
+        Check(result.IsComparable && result.Session.CurrentState == AiSyncIncrementalSessionContract.State.Ready &&
+              result.Session.CompletedWorkUnits == 4 && result.ProgressPercent == 100 &&
+              result.Map is { IsComparable:true, NeedsReview:true } &&
+              Math.Abs(result.Map.MedianOffsetMilliseconds!.Value - 2000) < 1,
+            "14F.1 completes bound vocal-to-playback session with validated candidate map and human review");
+
+        var stale = service.AlignAsync(session,2,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            .GetAwaiter().GetResult();
+        Check(!stale.IsComparable &&
+              stale.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
+              stale.ReasonCode == "candidate_binding_or_revision_stale",
+            "14F.1 refuses to publish a result from an obsolete revision");
+
+        var wrongLyrics = service.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-old",
+            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            .GetAwaiter().GetResult();
+        Check(!wrongLyrics.IsComparable && wrongLyrics.ReasonCode == "session_binding_or_source_mismatch",
+            "14F.1 rejects a changed lyric revision before extraction");
+
+        var wrongProvenanceSession = CreateSession(new string('0',64),playbackHash);
+        var wrongProvenance = service.AlignAsync(wrongProvenanceSession,1,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            .GetAwaiter().GetResult();
+        Check(wrongProvenance.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
+              wrongProvenance.ReasonCode == "vocal_sequence_provenance_mismatch",
+            "14F.1 abstains when extracted vocal sequence provenance differs from bound session");
+
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        var cancelledService = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+            Task.FromCanceled<IReadOnlyList<TemporalChromaFrame>>(token));
+        var cancelledResult = cancelledService.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments,cancelled.Token)
+            .GetAwaiter().GetResult();
+        Check(cancelledResult.Session.CurrentState == AiSyncIncrementalSessionContract.State.Cancelled,
+            "14F.1 cancellation is terminal and cannot publish a candidate");
+    }
+
+    private static AiSyncIncrementalSessionContract.Session CreateSession(string vocalHash,string playbackHash) =>
+        new("session-14f1","playback-01",1,AiSyncIncrementalSessionContract.State.Queued,0,0)
+        {
+            Binding = new AiSyncIncrementalSessionContract.SourceBinding(
+                "vocal-source","playback-source","track-01","lyrics-rev-4","generation-1",
+                vocalHash,playbackHash)
+        };
+
+    private static TemporalChromaFrame[] BuildFrames(int count,int seed)
+    {
+        var frames=new TemporalChromaFrame[count];
+        for(var i=0;i<count;i++)
+        {
+            var values=new double[12];
+            var pitch=(i*7+i*i*3+seed*5)%12;
+            values[pitch]=1;
+            values[(pitch+4)%12]=0.12;
+            frames[i]=new TemporalChromaFrame(i*0.25,(i+1)*0.25,values);
+        }
+        return frames;
+    }
+
+    private static TemporalChromaFrame[] BuildPlayback(
+        IReadOnlyList<TemporalChromaFrame> vocal,int count,int insertionIndex)
+    {
+        var frames=new TemporalChromaFrame[count];
+        for(var i=0;i<count;i++)
+        {
+            double[] values;
+            if(i>=insertionIndex && i<insertionIndex+vocal.Count)
+                values=vocal[i-insertionIndex].Values.ToArray();
+            else
+            {
+                values=new double[12];
+                var pitch=(i*5+i*i*7+9)%12;
+                values[pitch]=1;
+                values[(pitch+6)%12]=0.1;
+            }
+            frames[i]=new TemporalChromaFrame(i*0.25,(i+1)*0.25,values);
+        }
+        return frames;
+    }
+
+    private static void Check(bool condition,string name)
+    {
+        if(!condition)throw new Exception("Falha: "+name);
+        Console.WriteLine("OK: "+name);
+    }
+}

@@ -230,3 +230,11 @@
 - Adicionado \`AnalyzeEngineSet\`: agrupa saídas por engine/versão e calcula resumo lado a lado por gravação, mantendo para cada engine os gates de duas anotações independentes, adjudicação única e execuções repetidas.
 - Métricas agregadas: latência mediana/P95, WER, CER, cobertura lexical e drift observado; resultados por gravação e recusas permanecem visíveis. Não cria ranking de promoção nem autorização de uso automático.
 - Teste compara WhisperX e mVocalToolkit com o mesmo conjunto sintético adjudicado. É verificação do harness, não corpus real nem benchmark de engine em gravações autorizadas.
+
+
+
+## 14F.1 — sessão incremental integrada ao alinhamento vocal→playback
+- Adicionado \`VocalPlaybackIncrementalSessionOrchestrator\`: recebe extrator de frames injetável, valida SourceBinding, revisão da letra, track, playback, geração de cancelamento e proveniência das sequências extraídas.
+- Fluxo: Queued → ExtractingAudio → AligningVocal → MappingPlayback → Ready, com 4 unidades de trabalho monotônicas. Rejeita provenance divergente, revisão obsoleta, fontes não independentes, cancelamento e mapa sem anchors válidos.
+- Usa \`PlaybackReferenceAlignmentService\` e \`PlaybackReferenceMapper\`; devolve mapa candidate-only e NeedsReview=true. Não cria cues, não modifica timeline, não executa player e não projeta.
+- Testes com frames sintéticos validam mapa vocal→instrumental, progresso 100%, offset, revisão obsoleta, lyric revision divergente, provenance adulterada e cancelamento. A integração com a UI/worker real e gravações autorizadas permanece pendente.
