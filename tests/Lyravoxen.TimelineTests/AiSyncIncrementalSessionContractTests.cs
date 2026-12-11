@@ -89,6 +89,28 @@ public static class AiSyncIncrementalSessionContractTests
         };
         Check(AiSyncIncrementalSessionContract.ValidateBoundSession(bound).IsValid,
             "14H.1 valida binding completo da sessão sem quebrar o contrato legado");
+        bool CanPublishBound(AiSyncIncrementalSessionContract.Session candidate)
+        {
+            var candidateBinding = candidate.Binding!;
+            return AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
+                candidate, candidate.Revision, candidate.PlaybackId,
+                candidateBinding.TrackIdentity, candidateBinding.LyricRevisionId,
+                candidateBinding.CancellationGenerationId, candidateBinding.VocalSourceId,
+                candidateBinding.PlaybackSourceId, candidateBinding.VocalSequenceProvenanceId,
+                candidateBinding.PlaybackSequenceProvenanceId, true);
+        }
+        var earlyBoundPlayback = bound with
+        {
+            CurrentState = AiSyncIncrementalSessionContract.State.ExtractingAudio,
+            CompletedWorkUnits = 1,
+            TotalWorkUnits = 10
+        };
+        Check(AiSyncIncrementalSessionContract.CanStartPlayback(earlyBoundPlayback) &&
+              !CanPublishBound(earlyBoundPlayback),
+            "14F.8 early playback at 10 percent cannot publish a bound candidate during extraction");
+        Check(!CanPublishBound(bound with { CurrentState = AiSyncIncrementalSessionContract.State.Abstained }) &&
+              !CanPublishBound(bound with { CurrentState = AiSyncIncrementalSessionContract.State.Failed }),
+            "14F.8 abstained and failed sessions cannot publish bound candidates");
         Check(AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
             bound, bound.Revision, bound.PlaybackId, "youtube:track-01",
             "lyrics-revision-sha-01", "cancel-generation-01",
