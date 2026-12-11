@@ -409,8 +409,7 @@ public static class AcousticAnchorEvidenceArtifactValidator
     private static bool ReadDouble(System.Text.Json.JsonElement e,string name,out double value)
     {
         value=double.NaN;
-        if (!e.TryGetProperty(name,out var p) || !p.TryGetDouble()) return false;
-        value=p.GetDouble();
+        if (!e.TryGetProperty(name,out var p) || !p.TryGetDouble(out value)) return false;
         return double.IsFinite(value);
     }
 }

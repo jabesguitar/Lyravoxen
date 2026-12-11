@@ -1170,6 +1170,7 @@ Check(!LyricsCloudSyncService.IsNewer(syncOlder, syncLocal) &&
 
 ArrangementCandidateRankerTests.Run();
 ArrangementSubsequenceMatcherTests.Run();
+AiSyncIncrementalSessionContractTests.Run();
 VocalAlignmentComparisonTests.Run();
 SyncBatch044To046Tests.Run();
 RemoteAiSyncStatusContractTests.Run();

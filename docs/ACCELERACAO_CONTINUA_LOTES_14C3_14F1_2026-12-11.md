@@ -201,3 +201,17 @@
 - IA offline geral pertence a outro projeto e não é escopo desta branch.
 - Proibições preservadas: main, merge, Equipe em paralelo, Android/APK/DeX, XAML/layout, player, scheduler, timeline ativa, projeção/Holyrics, sync manual e fallback.
 - Score permanece 92/100 até corpus autorizado, holdout independente, trust anchor, hardware físico i5/Xeon e aceite playback/Holyrics.
+
+
+
+## CI #3604 — falha localizada e correção preparada
+- Commit \`d4177dd55374129cf0a28171edf14cbe7d226014\`, run 48698575844: cloud-worker-tests FAILURE por CS7036 em \`AcousticAnchorEvidenceArtifactValidator.ReadDouble\` (JsonElement.TryGetDouble exige parâmetro out). Sync Windows/Ubuntu e Playwright SUCCESS; build/FlaUI skipped pelo gate.
+- Correção: capturar o valor diretamente em \`TryGetDouble(out value)\` e validar finitude. Nenhuma alteração de comportamento ou trust.
+
+## 14F — recuperação da sessão incremental anterior
+- A implementação 14F já existia na branch de trabalho \`feature/ai-sync-batch-13c-current-session-guard\`: estados Queued/ExtractingAudio/AligningVocal/MappingPlayback/Ready/Abstained/Cancelled/Failed, progresso por unidades concluídas, cancelamento, bloqueio de revisão/playback obsoletos e publicação apenas de blocos validados.
+- Portar seletivamente para Principal o contrato e testes existentes, preservando compatibilidade legada e exigindo binding estrito de fontes vocal/playback, faixa, revisão da letra, geração de cancelamento e proveniência de sequência. Não ligar a projeção nem alterar player/scheduler.
+
+## 14B.2 — reconciliação de paridade
+- Histórico recuperado: F (testes/validação) aprovado em CI #3301; G (extrator chroma temporal) foi implementado no branch de trabalho no commit \`0b191ef90d1c5993d171f6919ad755927989c536\`; H (robustez tempo/ruído) no commit \`b64f35d0fcd6d7216aa265e77f2acf6c552c83fa\`, CI #3304 SUCCESS.
+- A Principal atual já contém \`ChromaSubsequenceAligner\`, \`PlaybackReferenceAlignmentService\` e extração temporal em \`LocalAudioFingerprintService\`; não sobrescrever esses contratos pelo matcher antigo. Verificar cobertura equivalente e portar somente lacunas, sem duplicar extratores/matchers.
