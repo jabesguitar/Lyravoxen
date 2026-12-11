@@ -7503,3 +7503,9 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Em conjunto com 14F.9.1, cobertura verifica cancelamento no início, cancelamento durante a segunda extração, falha IO durante extração, divergência de revisão da letra, divergência de playback e mismatch de proveniência.
 - Testes de contrato/orquestração com fixtures sintéticas não equivalem a gravação autorizada, prova acústica, integração do player nem medição física. Score acústico oficial permanece 92/100.
 - CI do commit `617f420...` pendente; não declarar sucesso antes do estado terminal.
+
+## 11/12/2026 — 14F.9.3: extração vocal vazia falha em modo fechado
+- Commit de teste: `511854578e7534fa9f44368d7511f3ef42bcf1d4`.
+- Regressão adicionada em `VocalPlaybackIncrementalSessionOrchestratorTests.cs`: quando o extrator retorna sequência vocal vazia, a operação termina em `Failed` com `session_failed_ArgumentException`, mantém progresso em 0/4, não chama a extração do playback e não publica mapa/candidato.
+- A alteração cobre uma entrada estruturalmente inválida na fronteira do extrator; não altera produção nem relaxa os gates de proveniência.
+- CI da nova revisão deve concluir antes de marcar o teste como validado. Fixtures sintéticas não representam sincronismo acústico real. Score acústico oficial permanece 92/100.
