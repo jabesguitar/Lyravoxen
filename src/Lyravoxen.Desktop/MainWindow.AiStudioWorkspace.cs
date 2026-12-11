@@ -657,7 +657,7 @@ public partial class MainWindow
                 var capturedVocal = turboJobAudioPath;
                 var capturedPlayback = turboPlaybackPath;
                 var capturedCues = latestTurboPreview.OccurrenceCues
-                    .Select(cue => new VocalPlaybackOccurrence(cue.SectionIndex, cue.OccurrenceNumber,
+                    .Select(cue => new VocalPlaybackOccurrence(cue.SectionIndex, cue.StanzaIndex,
                         cue.StartSeconds, cue.EndSeconds, cue.SectionLabel)).ToArray();
                 turboOperationCancellation?.Dispose();
                 turboOperationCancellation = new CancellationTokenSource();
