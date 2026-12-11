@@ -4319,3 +4319,17 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Não introduzida chave de produção, não houve alteração de UI/player/timeline/cues/projeção. Não alterar main nem feature/ai-sync-equipe-right.
 - 14C.1 segue NÃO CONCLUÍDO até uma CI integral verde. 14E/14F acústico real seguem NOT VALIDATED/BLOCKED sem gravações autorizadas e adjudicação. Score acústico oficial permanece 92/100; CI sintética não altera métrica.
 - Próxima ação: obter execução limpa para HEAD 61d67f9; analisar todos os jobs, corrigir falhas objetivas, e somente após CI verde registrar 14C.1 concluído e avançar para o próximo lote 14C/14D pré-registrado. Não empilhar mudanças sobre jobs ainda ativos.
+
+
+## 11/12/2026 — aceleração paralela externa e checkpoint #3645
+
+- Novo plano operacional completo: `docs/ACCELERACAO_PARALELA_AGENTES_E_DEVICE_FARMS_2026-12-11.md`.
+- CI #3645 / run `48755777089` / SHA `b64a1381017e04c342af1dc0b97b1c813fe9ab1d`: **SUCCESS 6/6**. Sync Windows, sync Ubuntu 24.04, Cloud Worker, Playwright, build Windows com OfflineTests/Qwen3/Rust AdBlock/pacotes e FlaUI Principal passaram. Reutilizar esta evidência; não repetir sem alteração que justifique.
+- A estratégia aprovada para avaliação é paralelizar agentes e testes fora da fila única do GitHub: Codex Cloud, Claude Code, GitHub Copilot coding agent e OpenHands; Playwright sharding/BrowserStack Automate para web; VMs Windows independentes + FlaUI para WPF; Google Developer Device Platform Device Run, BrowserStack App Automate e Sauce Labs para testes mobile quando houver pacote aplicável.
+- O catálogo anterior já continha Appium, Maestro, Playwright, FlaUI, AWS Device Farm, BrowserStack, Sauce Labs, Kobiton, TestMu/LambdaTest, Google Device Platform e skills. Consultar o catálogo antes de criar duplicatas.
+- **Não ativar serviço pago ou credencial sem autorização do usuário.** As integrações dependem de contas, planos, quotas, secrets e acessos externos. Nenhuma integração foi instalada nesta alteração documental.
+- Principal-first continua obrigatório: `feature/ai-sync-original-left`; depois portar seletivamente para `feature/ai-sync-equipe-right`. Corrigir qualquer instrução antiga conflitante do catálogo que diga Equipe-first.
+- Meta solicitada: reduzir o ciclo em 80–90%; ainda não medida. Só declarar o ganho após comparar tempo, cobertura, concorrência e regressões. Alvo de planejamento inferior a meio dia não elimina dependências externas.
+- Não reiniciar projeto, não reimplementar sampler psutil dos lotes 61–63, não enfraquecer gates, não alterar main/Equipe/Android/APK/DeX/layout/player/scheduler/cues/timeline/projeção/sync manual/fallback.
+- Bloqueios para conclusão acústica integral permanecem: trust anchor/manifesto legítimo 14A, adapter licenciado e elegível 14B, corpus PT-BR autorizado com duas anotações + adjudicação 14E, hardware físico i5/Xeon 14D e aceite Holyrics 14F. Score acústico 92/100 permanece inalterado.
+- Próxima ação: auditar o pipeline e dividir apenas suítes independentes em shards/runners paralelos; preparar evidências padronizadas; delegar tarefas isoladas a agentes somente após confirmar acessos e sem sobreposição de arquivos.
