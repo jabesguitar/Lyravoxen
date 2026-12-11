@@ -3965,3 +3965,13 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Rejeitar schema desconhecido, campos obrigatórios vazios, hash inválido, chave ausente/revogada/desconhecida, assinatura Base64 inválida, assinatura adulterada, issued no futuro, expiry vencida ou intervalo de validade invertido. Exceções do provider mantêm o mapper fail-closed.
 - Testes usarão uma chave ECDSA P-256 gerada em memória, descartada ao fim do teste. Cobrir assinatura válida, integração do mapper com todos os anchors assinados, payload adulterado, assinatura malformada, chave desconhecida, chave revogada, evidência futura e expirada. Nenhuma chave fixture será incluída no repositório nem no runtime do produto.
 - O provider criptográfico será uma implementação disponível, mas não será instalado/composto como confiança de produção sem chave pública legítima do fornecedor, provisionada fora dos testes e validada pelo processo 14A.
+
+
+## 10/12/2026 — 14C.2 ECDSA validado na Principal
+
+- Commit `e63bdee41ab9bfa60af8882a46beb12c09a01ecf` adicionou `SignedAcousticAnchorPairEvidenceTrustProvider.cs`, campos assinados retrocompatíveis ao contrato, teste ECDSA e referência no OfflineTests.
+- CI #3577 / run 48684599905: SUCCESS em todos os seis jobs (cloud-worker-tests, Sync engine Windows/Ubuntu, Playwright, build Windows e FlaUI Principal).
+- Artefatos Principal SHA `e63bdee`: Windows x64 ID `16473157781`, 88,271,549 bytes, SHA-256 `25a9e61c9962b0c737f4d2073d03433efdf5a6a4f821e1b87ad302ad2e3414bf`; portable ID `16474460193`, 88,268,219 bytes, SHA-256 `31b90a2860e3a020fbdb53d632ab4a0bf72cec797aed3e4e2c79e45173053fcb`; installer ID `16473403442`, 62,721,850 bytes, SHA-256 `e1cd4d8561ecfd865e423a42062abbf92dd6afe838322f50da0d4c0d0c5527d4`. Todos não expirados; validade até 11/03/2027 UTC.
+- Provider ECDSA valida assinatura SHA-256 sobre payload JSON canônico, KeyId allowlisted, revogação, schema version, issued/expires UTC, hashes e falha fechada. Testes usam chave P-256 efêmera; nenhuma chave fixture é persistida.
+- Limite: provider está disponível como implementação, mas ainda não foi composto no host com trust anchor legítimo do fornecedor. 14C segue PARTIAL/BLOCKED para produção até provisionar chave legítima e validar eventos extraídos de gravações autorizadas. Score 92/100.
+- Próximo trabalho: auditar a instrumentação já existente de hardware/benchmark antes de abrir 14D.1; não criar harness duplicado se os serviços existentes cobrirem a medição i5/Xeon.
