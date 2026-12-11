@@ -7166,3 +7166,36 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - 14E-B2 enviado em seguida: `annotations_to_json.py --require-identities` passa a exigir os três campos no CSV de referência e previsão e rejeitar valores vazios; modo exploratório legado permanece opcional. Testes Python cobrem CSV válido, cabeçalho ausente, valor vazio e preservação dos campos. Runbook de aceite atualizado para usar conversão estrita.
 - Próximo gate: CI do commit 14E-B2. Após CI verde, auditoria final do runner/manifesto e critérios de aceite, depois 14F regressão final e pacote Equipe. A validação acústica real ainda depende de três gravações PT-BR autorizadas, letras exatas, duas anotações independentes + adjudicação e ensaio físico Windows/Holyrics em i5/Xeon.
 - O catálogo de agentes gratuitos e a regra de oferta/consentimento para novos projetos permanecem em `docs/AGENT_REGISTRY_REUSE.md`; não afirmar que Kilo/OpenCode/Copilot/Antigravity foram executados no Lyravoxen. Nesta rodada, o agente externo comprovado continua sendo Claude Sonnet 5.5 via Railway/OpenHands, com uso/créditos, não gratuito.
+
+
+## Retomada e execução dos lotes — 11/12/2026 (após Windows build #3699)
+
+### Ponto de partida verificado no GitHub
+- Branch ativa: `feature/ai-sync-equipe-right`; último commit confirmado: `2ce0ad259f1d69b92f44f2c4af3a265566c79c3a` (`test(corpus): allow shared lyric text across recordings`).
+- GitHub Actions run #3699 / ID `48836292511`: COMPLETED / SUCCESS. Jobs verdes: `cloud-worker-tests`, sync engine tests em Windows e Ubuntu, Playwright Controle Remoto/formulário, build Windows e FlaUI Equipe.
+- Artefatos não expirados: installer Equipe ID `16551447810` (SHA-256 `f07177cacbd28bad3d43756e901cebba0d2b990d6f7c4c8d435f5cf75402ab7c`); Windows x64 ID `16550623665` (SHA-256 `1d747f07b09e2bd8ab4b1c6fa809e88a0776a7ff8495ba4e7cf4265ecce5fc9f`); portable ID `16550568840` (SHA-256 `e4db6b5d589f91d7ae0d130410ed385edf6fa8b374dd8e0a29d0f376e890c111`).
+- O teste adicionado em #3699 comprova apenas aceitação de arquivos de letra distintos com conteúdo textual compartilhado, preservando unicidade de hashes de áudio. Não comprova transcrição/alinhamento cantado ou transferência acústica real.
+
+### Protocolo obrigatório mantido
+- Principal/Equipe continuam em branches separadas; não tocar `main`, não fazer merge, não alterar Android/APK/DeX.
+- Equipe primeiro; após revisão e CI terminal, portar seletivamente para `feature/ai-sync-original-left`. Não copiar XAML/layout nem alterar UI/player/projeção/cues ativos/sync manual/fallback sem lote específico e autorização registrada.
+- Não enviar commits enquanto uma Actions estiver ativa na mesma branch (`cancel-in-progress: true`). Consolidar cada lote em um único commit e só continuar após CI terminal.
+- Não creditar percentual funcional ou score acústico por compilação/fixtures. Último score formal herdado: 92/100; permanece 92/100.
+
+### Próxima sequência técnica recuperada (não reiniciar etapas concluídas)
+- O registro de 09/12 mandava executar 04.1b e 04.2; o checkpoint posterior detalha 14.3A–14.3D e deixa 14.3E (corpus autorizado) pendente. A infraestrutura de mapper recebe âncoras prévias e NÃO as extrai do áudio.
+- Código atual já contém `ChromaSubsequenceAligner`, `PlaybackReferenceAlignmentService`, `VocalToInstrumentalAnchorMapper`, `VocalPlaybackShadowPreviewService`, `VocalAlignmentComparisonService`, `AutonomousAlignmentOrchestrator`, validador de corpus e diagnóstico PCM. Não reconstruir estes componentes.
+- #3699 passou `Test chroma alignment, reference mapping and WAV extraction` em Windows e Ubuntu. Isso confirma os testes automatizados presentes, não a extração de âncoras em canto PT-BR real.
+
+### Pré-registro desta rodada: 14.3E-0 / auditoria de prontidão acústica
+- Intenção: auditar ligação de ponta a ponta entre WAV vocal/instrumental autorizados, extração de chroma por janela, descoberta de subsequência, criação de âncoras, mapper e métricas median/P95/max/drift. Identificar exatamente o primeiro elo ainda não implementado ou não conectado.
+- Área potencial: serviços de diagnóstico/shadow e testes dedicados; arquivos efetivos só serão definidos após auditoria do diff e do código da branch.
+- Comportamento preservado: engine ativa, perfil validado, cue timeline, playback, scheduler, projeção, sincronismo manual/fallback, cache, histórico, layouts Principal/Equipe.
+- Fora do escopo: alterar seleção/prioridade de engines, promover WordCue, ativar projeção, exigir GPU, instalar pesos sem licença, commitar áudios/letras autorizadas, modificar XAML/Windows UI geral, main ou Android.
+- Testes de regressão: identidade e hashes de entrada, PCM inválido/curto/silêncio, gravação/arranjo diferente, repetição de refrão, transposição, variação de tempo/intro, top-1/top-2 e margem, monotonicidade, offset/P95/max/drift, abstenção; preservar 14.3A-D e todos os testes existentes.
+- Só depois desta auditoria poderá ser pré-registrado lote de produção estreito. Sem corpus real autorizado disponível no repositório (não armazenar mídia protegida), 14.3E permanece pendente; preparar runbook para o proprietário fornecer corpus local e anotações.
+
+### Estado operacional dos agentes
+- GitHub Actions é o agente de validação automatizada e está confirmado no run #3699.
+- O projeto Railway `Lyravoxen Night Engineering` possui serviço OpenHands ativo, mas as ferramentas disponíveis nesta sessão não expõem uma ação que inicie tarefa de coding agent nesse serviço; não afirmar execução paralela. Não alterar/deployar o serviço.
+- O agente principal desta sessão executou leitura do repositório, inspeção de código, jobs, artifacts e registros. Não houve ainda commit de código nesta retomada.
