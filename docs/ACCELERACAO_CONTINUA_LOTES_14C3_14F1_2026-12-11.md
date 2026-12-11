@@ -166,3 +166,8 @@
 - Correção consolidada iniciada com commits `0230fc2`, `5fd630d`, `8cd5f92`: serviço agora injeta o extrator temporal, inclui `System.IO`, disponibiliza JSON canônico exato, separa `FeatureFingerprintSha256` e faz `FingerprintSha256` corresponder ao hash do artefato; OfflineTests liga explicitamente ChromaSubsequenceAligner, PlaybackReferenceMapper e PlaybackReferenceAlignmentService; testes cobrem hashes reais dos arquivos e mutação durante extração.
 - CI #3601 / run 48693647708 / SHA `0230fc24d31294c993c191bdc03bb16f41a12519`: IN_PROGRESS; primeira etapa de serviço e jobs de sync/cloud estão executando. CI #3602 foi CANCELLED por concorrência; CI #3603 / run 48693658880 / SHA `8cd5f92ad8295c108121e44ffaec2f8b7fd60555` está PENDING e contém o conjunto final serviço + csproj + testes. Não enviar outro push de código até #3601/#3603 terminais.
 - Não marcar 14C.3 como concluído até #3603 verde e revisão dos testes; depois prosseguir 14C.4.
+
+
+## CI #3601 — validação intermediária do serviço isolado
+- CI #3601 / run 48693647708 / SHA `0230fc24d31294c993c191bdc03bb16f41a12519`: sync Ubuntu SUCCESS; cloud-worker-tests FAILED porque esta execução foi disparada pelo commit intermediário do serviço antes do commit do csproj; log confirma os mesmos tipos ainda não ligados (`TemporalChromaFrame`, `VocalReferenceSegment`, `PlaybackReferenceSegmentDiagnostic`). Sync Windows e Playwright ainda estavam em andamento na última consulta.
+- A correção do csproj está no commit subsequente `5fd630d`; a validação completa com csproj + testes está no #3603 / run 48693658880, pendente. Não tratar #3601 como teste do pacote completo e não enviar novos pushes de código.
