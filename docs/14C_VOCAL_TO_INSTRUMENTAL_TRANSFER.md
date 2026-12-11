@@ -71,3 +71,20 @@ O mapa 04.5 é contrato matemático condicionado a âncoras; não extrai eventos
 - Exigir correspondência 1:1, sem duplicatas, entre cada candidato e a evidência assinada: SessionId, ProducerId/Version, MethodId, hashes vocal/playback, SourceEventId, TargetEventId, timestamps, similarity, margin e fingerprint. Para compatibilidade com o contrato 14C.2, `FingerprintSha256` e `EvidenceArtifactSha256` devem ser iguais ao hash do artefato; `FeatureFingerprintSha256` permanece no conteúdo canônico como fingerprint de sinal.
 - A ponte não assina e não possui chave privada. Só aceita evidências assinadas pelo signer externo e verificadas por `IAcousticAnchorPairEvidenceTrustProvider`; chamar o mapper existente sem bypass. Resultado permitido: `MappedForReview`, `RequiresHumanReview=true`, `CanApplyAutomatically=false`.
 - Casos negativos: artefato alterado, JSON/hash divergente, evidência faltante/excedente, replay de sessão, arquivo vocal/playback trocado, IDs/tempos/scores adulterados, fingerprint divergente, assinatura inválida/expirada/chave desconhecida/revogada e provider ausente/exception. Qualquer falha resulta BLOCKED sem WordCue aplicado.
+
+
+
+## 11/12/2026 — retomada #3603 e fila de aceleração
+
+- #3603 / run 48693658880 / SHA \`8cd5f92ad8295c108121e44ffaec2f8b7fd60555\`: 6/6 jobs SUCCESS; artefatos Principal Windows x64 16478497396, portable 16478342769 e installer 16477363925 conferidos.
+- 14C.3 validado em CI para contratos sintéticos, hash dos arquivos e mutation guard. Não é validação acústica real.
+- Próximo lote: 14C.4, ponte do artefato canônico integral para mapper, com SHA-256 UTF-8, identidade de sessão/produtor/método/áudios, IDs únicos, cobertura 1:1, campos de tempo/similarity/margin/fingerprint e bloqueio de adulteração. Trust provider externo continua obrigatório; sem assinatura/âncora legítima, bloquear.
+- 14B.1: benchmark shadow PT-BR e adapters existentes. 14B.2: ainda não existe no plano anterior; definir aceite após relatório de 14B.1, sem trocar engine ativa.
+- 14D.1.1: separar métricas host/worker, PID, CPU, working set e pico, com telemetria ausente explícita.
+- 14E.1: completar regressões do manifesto local; três gravações, vocal/instrumental/letra, direitos/consentimento, hashes, duas anotações e adjudicação, splits por música. Não subir mídia protegida.
+- 14A.2: manter deny-all sem chave pública/manifesto legítimo do fornecedor.
+- 14F.1: gate E2E contratual após os demais gates; manter NeedsReview e fallback manual.
+- A referência “14F.E” não está definida no plano. Não criar lote duplicado; 14E.1 é o lote de corpus.
+- IA offline geral pertence a outro projeto e não é escopo desta branch.
+- Proibições preservadas: main, merge, Equipe em paralelo, Android/APK/DeX, XAML/layout, player, scheduler, timeline ativa, projeção/Holyrics, sync manual e fallback.
+- Score permanece 92/100 até corpus autorizado, holdout independente, trust anchor, hardware físico i5/Xeon e aceite playback/Holyrics.

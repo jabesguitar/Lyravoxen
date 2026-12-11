@@ -1141,6 +1141,27 @@ static void TestAcousticAnchorCandidateProducer()
     var targetHash = new string('e', 64);
     var first = AcousticAnchorCandidateProducer.ProduceFromFrames(
         "session-14c3", sourceHash, targetHash, source, target, segments);
+    var bridgeAnchors = first.Candidates.Select(candidate => new AcousticAnchorPair(
+        candidate.SourceEventId,candidate.TargetEventId,candidate.SourceTimeSeconds,candidate.TargetTimeSeconds,
+        candidate.FeatureSimilarity,candidate.AmbiguityMargin,candidate.FingerprintSha256,true,
+        new AcousticAnchorPairEvidence(first.SessionId,first.ProducerId,first.ProducerVersion,first.MethodId,
+            first.SourceAudioSha256,first.TargetAudioSha256,first.EvidenceArtifactSha256,
+            SourceEventId:candidate.SourceEventId,TargetEventId:candidate.TargetEventId,
+            SourceTimeSeconds:candidate.SourceTimeSeconds,TargetTimeSeconds:candidate.TargetTimeSeconds,
+            FeatureSimilarity:candidate.FeatureSimilarity,AmbiguityMargin:candidate.AmbiguityMargin,
+            FingerprintSha256:candidate.FeatureFingerprintSha256))).ToArray();
+    Assert(AcousticAnchorEvidenceArtifactValidator.TryValidate(first.EvidenceArtifactJson,
+        first.EvidenceArtifactSha256,first.SessionId,first.ProducerId,first.ProducerVersion,first.MethodId,
+        first.SourceAudioSha256,first.TargetAudioSha256,bridgeAnchors,out var artifactReason) && artifactReason=="",
+        "14C.4 validates exact canonical artifact bytes and one-to-one anchor fields");
+    Assert(!AcousticAnchorEvidenceArtifactValidator.TryValidate(first.EvidenceArtifactJson+" ",
+        first.EvidenceArtifactSha256,first.SessionId,first.ProducerId,first.ProducerVersion,first.MethodId,
+        first.SourceAudioSha256,first.TargetAudioSha256,bridgeAnchors,out _),
+        "14C.4 rejects byte-level artifact mutation");
+    Assert(!AcousticAnchorEvidenceArtifactValidator.TryValidate(first.EvidenceArtifactJson,
+        first.EvidenceArtifactSha256,first.SessionId,first.ProducerId,first.ProducerVersion,first.MethodId,
+        first.SourceAudioSha256,first.TargetAudioSha256,bridgeAnchors.Take(bridgeAnchors.Length-1).ToArray(),out _),
+        "14C.4 rejects missing anchors and unconsumed candidates");
     Assert(first.IsComparable && first.NeedsReview && first.Candidates.Count == 4 &&
            first.EvidenceArtifactSha256.Length == 64 && !string.IsNullOrWhiteSpace(first.EvidenceArtifactJson) &&
            first.Candidates.All(item => item.FingerprintSha256 == first.EvidenceArtifactSha256 &&
@@ -1448,19 +1469,23 @@ static void TestHardwareBenchmarkExecutionService()
     {
         var m=HardwareBenchmarkExecutionService.MeasureAsync("run-14d-01","cold","fixture,engine","1.0.0","worker-fixture-1",
             new string('a',64),new string('b',64),.5,
-            async token=>{await Task.Delay(20,token);return "completed";}).GetAwaiter().GetResult();
+            async token=>{await Task.Delay(20,token);return "completed";},
+            workerProcessIdProvider: () => Environment.ProcessId).GetAwaiter().GetResult();
         Assert(m.Result=="completed" && m.Snapshot.RunKind=="cold" &&
             double.IsFinite(m.Snapshot.RealTimeFactor) && m.Snapshot.Hardware.LogicalProcessors>=1,
             "14D.1 captures hardware, process and real-time metrics");
         Assert(m.Snapshot.ProcessCpuMilliseconds is null || double.IsFinite(m.Snapshot.ProcessCpuMilliseconds.Value),
             "14D.1 CPU time is finite or explicitly unavailable");
+        Assert(m.Snapshot.WorkerProcessId == Environment.ProcessId && m.Snapshot.WorkerTelemetryAvailable,
+            "14D.1.1 captures worker PID and worker-scoped memory telemetry separately from host");
         var json=Path.Combine(root,"nested","report.json");
         var csv=Path.Combine(root,"nested","report.csv");
         HardwareBenchmarkExecutionService.ExportJsonAsync(json,new[]{m.Snapshot}).GetAwaiter().GetResult();
         HardwareBenchmarkExecutionService.ExportCsvAsync(csv,new[]{m.Snapshot}).GetAwaiter().GetResult();
         Assert(File.ReadAllText(json).Contains("run-14d-01") && File.ReadAllText(json).Contains("CpuIdentifier"),
             "14D.1 exports JSON hardware metadata");
-        Assert(File.ReadAllText(csv).Contains("\"fixture,engine\"") && File.ReadAllText(csv).Contains("RealTimeFactor"),
+        Assert(File.ReadAllText(csv).Contains("\"fixture,engine\"") && File.ReadAllText(csv).Contains("RealTimeFactor") &&
+            File.ReadAllText(csv).Contains("WorkerProcessCpuMilliseconds") && File.ReadAllText(csv).Contains("WorkerTelemetryAvailable"),
             "14D.1 exports CSV benchmark columns");
         var badHash=false;
         try{HardwareBenchmarkExecutionService.MeasureAsync("bad","warm","engine","1","worker","invalid",

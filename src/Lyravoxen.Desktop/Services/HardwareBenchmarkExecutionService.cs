@@ -12,7 +12,14 @@ public sealed record HardwareBenchmarkRun(
     string WorkerVersion, string AudioSha256, string ModelSha256, double AudioDurationSeconds,
     double ElapsedMilliseconds, double? ProcessCpuMilliseconds, double? AverageCpuPercentOfMachine,
     long? WorkingSetBytes, long? PeakWorkingSetBytes, long ManagedMemoryBytes,
-    double RealTimeFactor, HardwareCapabilityProfile Hardware);
+    double RealTimeFactor, HardwareCapabilityProfile Hardware)
+{
+    public int? WorkerProcessId { get; init; }
+    public double? WorkerProcessCpuMilliseconds { get; init; }
+    public long? WorkerWorkingSetBytes { get; init; }
+    public long? WorkerPeakWorkingSetBytes { get; init; }
+    public bool WorkerTelemetryAvailable { get; init; }
+}
 
 public sealed record HardwareBenchmarkMeasurement<T>(T Result, HardwareBenchmarkRun Snapshot);
 
@@ -24,7 +31,8 @@ public static class HardwareBenchmarkExecutionService
     public static async Task<HardwareBenchmarkMeasurement<T>> MeasureAsync<T>(
         string runId, string runKind, string engineId, string engineVersion, string workerVersion,
         string audioSha256, string modelSha256, double audioDurationSeconds,
-        Func<CancellationToken, Task<T>> execute, CancellationToken cancellationToken = default)
+        Func<CancellationToken, Task<T>> execute, CancellationToken cancellationToken = default,
+        Func<int?>? workerProcessIdProvider = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
         ArgumentException.ThrowIfNullOrWhiteSpace(engineId);
@@ -43,10 +51,16 @@ public static class HardwareBenchmarkExecutionService
         var capturedAt = DateTimeOffset.UtcNow;
         using var process = Process.GetCurrentProcess();
         var cpuBefore = TryReadCpuMilliseconds(process);
+        var workerPidBefore = TryGetWorkerPid(workerProcessIdProvider);
+        using var workerBefore = TryGetProcess(workerPidBefore);
+        var workerCpuBefore = workerBefore is null ? null : TryReadCpuMilliseconds(workerBefore);
         var stopwatch = Stopwatch.StartNew();
         var result = await execute(cancellationToken).ConfigureAwait(false);
         stopwatch.Stop();
         process.Refresh();
+        var workerPidAfter = TryGetWorkerPid(workerProcessIdProvider);
+        using var workerAfter = TryGetProcess(workerPidBefore ?? workerPidAfter);
+        if (workerAfter is not null) workerAfter.Refresh();
 
         var elapsed = Math.Max(0,stopwatch.Elapsed.TotalMilliseconds);
         var cpuAfter = TryReadCpuMilliseconds(process);
@@ -55,11 +69,21 @@ public static class HardwareBenchmarkExecutionService
         double? cpuPercent = cpuDelta.HasValue && elapsed > 0
             ? Math.Clamp(cpuDelta.Value/(elapsed*Math.Max(1,hardware.LogicalProcessors))*100,0,100) : null;
 
+        var workerCpuAfter = workerAfter is null ? null : TryReadCpuMilliseconds(workerAfter);
+        double? workerCpuDelta = workerCpuBefore.HasValue && workerCpuAfter.HasValue
+            ? Math.Max(0,workerCpuAfter.Value-workerCpuBefore.Value) : null;
         var snapshot = new HardwareBenchmarkRun(runId,capturedAt,runKind.ToLowerInvariant(),
             engineId,engineVersion,workerVersion,audioSha256.ToLowerInvariant(),modelSha256.ToLowerInvariant(),
             audioDurationSeconds,elapsed,cpuDelta,cpuPercent,TryReadWorkingSet(process,false),
             TryReadWorkingSet(process,true),GC.GetTotalMemory(false),
-            elapsed/(audioDurationSeconds*1000.0),hardware);
+            elapsed/(audioDurationSeconds*1000.0),hardware)
+        {
+            WorkerProcessId = workerAfter?.Id ?? workerPidBefore ?? workerPidAfter,
+            WorkerProcessCpuMilliseconds = workerCpuDelta,
+            WorkerWorkingSetBytes = workerAfter is null ? null : TryReadWorkingSet(workerAfter,false),
+            WorkerPeakWorkingSetBytes = workerAfter is null ? null : TryReadWorkingSet(workerAfter,true),
+            WorkerTelemetryAvailable = workerAfter is not null
+        };
         return new HardwareBenchmarkMeasurement<T>(result,snapshot);
     }
 
@@ -75,7 +99,7 @@ public static class HardwareBenchmarkExecutionService
     {
         ValidateExport(filePath,runs);
         var b=new StringBuilder();
-        b.AppendLine("RunId,CapturedAtUtc,RunKind,EngineId,EngineVersion,WorkerVersion,AudioSha256,ModelSha256,AudioDurationSeconds,ElapsedMilliseconds,ProcessCpuMilliseconds,AverageCpuPercentOfMachine,WorkingSetBytes,PeakWorkingSetBytes,ManagedMemoryBytes,RealTimeFactor,OperatingSystem,Architecture,CpuIdentifier,LogicalProcessors,AvailableMemoryBytes,PhysicalMemoryQuerySupported,PhysicalMemoryTotalBytes,PhysicalMemoryAvailableBytes,Avx,Avx2,Fma,RecommendedProfile");
+        b.AppendLine("RunId,CapturedAtUtc,RunKind,EngineId,EngineVersion,WorkerVersion,AudioSha256,ModelSha256,AudioDurationSeconds,ElapsedMilliseconds,ProcessCpuMilliseconds,AverageCpuPercentOfMachine,WorkingSetBytes,PeakWorkingSetBytes,ManagedMemoryBytes,RealTimeFactor,WorkerProcessId,WorkerProcessCpuMilliseconds,WorkerWorkingSetBytes,WorkerPeakWorkingSetBytes,WorkerTelemetryAvailable,OperatingSystem,Architecture,CpuIdentifier,LogicalProcessors,AvailableMemoryBytes,PhysicalMemoryQuerySupported,PhysicalMemoryTotalBytes,PhysicalMemoryAvailableBytes,Avx,Avx2,Fma,RecommendedProfile");
         foreach(var run in runs)
         {
             var h=run.Hardware;
@@ -85,7 +109,9 @@ public static class HardwareBenchmarkExecutionService
                 run.RunKind,run.EngineId,run.EngineVersion,run.WorkerVersion,run.AudioSha256,run.ModelSha256,
                 Number(run.AudioDurationSeconds),Number(run.ElapsedMilliseconds),Number(run.ProcessCpuMilliseconds),
                 Number(run.AverageCpuPercentOfMachine),Number(run.WorkingSetBytes),Number(run.PeakWorkingSetBytes),
-                Number(run.ManagedMemoryBytes),Number(run.RealTimeFactor),h.OperatingSystem,h.Architecture,
+                Number(run.ManagedMemoryBytes),Number(run.RealTimeFactor),Number(run.WorkerProcessId),
+                Number(run.WorkerProcessCpuMilliseconds),Number(run.WorkerWorkingSetBytes),Number(run.WorkerPeakWorkingSetBytes),
+                run.WorkerTelemetryAvailable.ToString(CultureInfo.InvariantCulture),h.OperatingSystem,h.Architecture,
                 h.CpuIdentifier,Number(h.LogicalProcessors),Number(h.AvailableMemoryBytes),
                 h.PhysicalMemoryQuerySupported.ToString(CultureInfo.InvariantCulture),Number(h.PhysicalMemoryTotalBytes),
                 Number(h.PhysicalMemoryAvailableBytes),h.Avx.ToString(CultureInfo.InvariantCulture),
@@ -110,6 +136,21 @@ public static class HardwareBenchmarkExecutionService
         var dir=Path.GetDirectoryName(full);
         if(!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
         await File.WriteAllTextAsync(full,content,new UTF8Encoding(false),token).ConfigureAwait(false);
+    }
+
+    private static int? TryGetWorkerPid(Func<int?>? provider)
+    {
+        try { return provider?.Invoke(); }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or NotSupportedException)
+        { return null; }
+    }
+
+    private static Process? TryGetProcess(int? processId)
+    {
+        if (!processId.HasValue || processId.Value <= 0) return null;
+        try { return Process.GetProcessById(processId.Value); }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception or NotSupportedException)
+        { return null; }
     }
 
     private static double? TryReadCpuMilliseconds(Process process)

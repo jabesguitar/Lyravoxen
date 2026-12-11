@@ -226,6 +226,26 @@ public static class VocalToInstrumentalAnchorMapper
             new[] { "diagnostic_mapping_only_human_review_required" });
     }
 
+
+    public static VocalToInstrumentalTransferReport MapWithArtifact(
+        IReadOnlyList<WordCue> vocalCues, IReadOnlyList<AcousticAnchorPair> anchors,
+        double sourceDurationSeconds, double targetDurationSeconds,
+        string evidenceArtifactJson, string evidenceArtifactSha256,
+        IAcousticAnchorPairEvidenceTrustProvider? evidenceTrustProvider,
+        double minimumFeatureSimilarity = 0.85, double minimumAmbiguityMargin = 0.10,
+        double minimumLocalScale = 0.50, double maximumLocalScale = 2.00)
+    {
+        if (anchors is null || anchors.Count == 0 || anchors[0]?.Evidence is null)
+            return Blocked(anchors?.Count ?? 0,new[] { "acoustic_artifact_evidence_missing" });
+        var e=anchors[0].Evidence!;
+        if (!AcousticAnchorEvidenceArtifactValidator.TryValidate(evidenceArtifactJson,evidenceArtifactSha256,
+            e.SessionId,e.ProducerId,e.ProducerVersion,e.MethodId,e.SourceAudioSha256,e.TargetAudioSha256,
+            anchors,out var reason))
+            return Blocked(anchors.Count,new[] { string.IsNullOrWhiteSpace(reason) ? "acoustic_artifact_invalid" : reason });
+        return Map(vocalCues,anchors,sourceDurationSeconds,targetDurationSeconds,evidenceTrustProvider,
+            minimumFeatureSimilarity,minimumAmbiguityMargin,minimumLocalScale,maximumLocalScale);
+    }
+
     private static bool HasCompleteEvidence(AcousticAnchorPairEvidence? evidence) =>
         evidence is not null &&
         !string.IsNullOrWhiteSpace(evidence.SessionId) &&
@@ -282,4 +302,115 @@ public static class VocalToInstrumentalAnchorMapper
     private static VocalToInstrumentalTransferReport Blocked(int count, IReadOnlyList<string> issues) =>
         new(VocalToInstrumentalTransferStatus.Blocked, Array.Empty<WordCue>(), count,
             0, 0, issues.Distinct(StringComparer.Ordinal).ToArray());
+}
+
+
+/// <summary>Validates the complete canonical candidate artifact; never signs or creates trust.</summary>
+public static class AcousticAnchorEvidenceArtifactValidator
+{
+    public static bool TryValidate(string artifactJson, string artifactSha256,
+        string sessionId, string producerId, string producerVersion, string methodId,
+        string sourceAudioSha256, string targetAudioSha256,
+        IReadOnlyList<AcousticAnchorPair> anchors, out string reasonCode)
+    {
+        reasonCode = "acoustic_artifact_invalid";
+        if (string.IsNullOrWhiteSpace(artifactJson) ||
+            !AlignmentEvidenceValidator.IsSha256(artifactSha256) ||
+            string.IsNullOrWhiteSpace(sessionId) || anchors is null ||
+            anchors.Count is < VocalToInstrumentalAnchorMapper.MinimumAnchorCount or > VocalToInstrumentalAnchorMapper.MaximumAnchorCount)
+            return false;
+        try
+        {
+            var bytes = System.Text.Encoding.UTF8.GetBytes(artifactJson);
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+            if (!string.Equals(hash, artifactSha256, StringComparison.OrdinalIgnoreCase))
+            { reasonCode = "acoustic_artifact_sha256_mismatch"; return false; }
+            using var doc = System.Text.Json.JsonDocument.Parse(bytes);
+            var root = doc.RootElement;
+            if (root.ValueKind != System.Text.Json.JsonValueKind.Object ||
+                !ReadString(root,"SessionId",out var actualSession) ||
+                !ReadString(root,"ProducerId",out var actualProducer) ||
+                !ReadString(root,"ProducerVersion",out var actualVersion) ||
+                !ReadString(root,"MethodId",out var actualMethod) ||
+                !ReadString(root,"SourceAudioSha256",out var actualSource) ||
+                !ReadString(root,"TargetAudioSha256",out var actualTarget) ||
+                !root.TryGetProperty("SchemaVersion",out var schema) || !schema.TryGetInt32(out var version) || version != 1 ||
+                !root.TryGetProperty("Candidates",out var candidates) || candidates.ValueKind != System.Text.Json.JsonValueKind.Array)
+            { reasonCode = "acoustic_artifact_schema_invalid"; return false; }
+            if (actualSession != sessionId || actualProducer != producerId ||
+                actualVersion != producerVersion || actualMethod != methodId ||
+                !string.Equals(actualSource,sourceAudioSha256,StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(actualTarget,targetAudioSha256,StringComparison.OrdinalIgnoreCase))
+            { reasonCode = "acoustic_artifact_identity_mismatch"; return false; }
+            if (candidates.GetArrayLength() != anchors.Count)
+            { reasonCode = "acoustic_artifact_anchor_count_mismatch"; return false; }
+
+            var index = new Dictionary<(string Source,string Target),System.Text.Json.JsonElement>();
+            var sourceIds = new HashSet<string>(StringComparer.Ordinal);
+            var targetIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var c in candidates.EnumerateArray())
+            {
+                if (c.ValueKind != System.Text.Json.JsonValueKind.Object ||
+                    !ReadString(c,"SourceEventId",out var sourceId) ||
+                    !ReadString(c,"TargetEventId",out var targetId) ||
+                    !ReadString(c,"FeatureFingerprintSha256",out var featureHash) ||
+                    !ReadString(c,"SectionId",out _) || !ReadString(c,"OccurrenceId",out _) ||
+                    !ReadDouble(c,"SourceTimeSeconds",out _) || !ReadDouble(c,"TargetTimeSeconds",out _) ||
+                    !ReadDouble(c,"FeatureSimilarity",out _) || !ReadDouble(c,"AmbiguityMargin",out _) ||
+                    !AlignmentEvidenceValidator.IsSha256(featureHash) ||
+                    !sourceIds.Add(sourceId) || !targetIds.Add(targetId) ||
+                    !index.TryAdd((sourceId,targetId),c))
+                { reasonCode = "acoustic_artifact_candidate_invalid_or_duplicate"; return false; }
+            }
+
+            var matched = new HashSet<(string Source,string Target)>();
+            foreach (var anchor in anchors)
+            {
+                var e = anchor?.Evidence;
+                if (anchor is null || e is null ||
+                    !index.TryGetValue((anchor.SourceEventId,anchor.TargetEventId),out var c) ||
+                    !matched.Add((anchor.SourceEventId,anchor.TargetEventId)) ||
+                    !ReadString(c,"FeatureFingerprintSha256",out var featureFingerprint) ||
+                    !ReadDouble(c,"SourceTimeSeconds",out var sourceTime) ||
+                    !ReadDouble(c,"TargetTimeSeconds",out var targetTime) ||
+                    !ReadDouble(c,"FeatureSimilarity",out var similarity) ||
+                    !ReadDouble(c,"AmbiguityMargin",out var margin))
+                { reasonCode = "acoustic_artifact_anchor_not_found"; return false; }
+                if (e.SchemaVersion != 1 || e.SessionId != actualSession ||
+                    e.ProducerId != actualProducer || e.ProducerVersion != actualVersion || e.MethodId != actualMethod ||
+                    !string.Equals(e.SourceAudioSha256,actualSource,StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(e.TargetAudioSha256,actualTarget,StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(e.EvidenceArtifactSha256,artifactSha256,StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(anchor.FingerprintSha256,artifactSha256,StringComparison.OrdinalIgnoreCase) ||
+                    e.SourceEventId != anchor.SourceEventId || e.TargetEventId != anchor.TargetEventId ||
+                    !sourceTime.Equals(anchor.SourceTimeSeconds) || !targetTime.Equals(anchor.TargetTimeSeconds) ||
+                    !similarity.Equals(anchor.FeatureSimilarity) || !margin.Equals(anchor.AmbiguityMargin) ||
+                    !string.Equals(featureFingerprint,e.FingerprintSha256,StringComparison.OrdinalIgnoreCase))
+                { reasonCode = "acoustic_artifact_anchor_fields_mismatch"; return false; }
+            }
+            if (matched.Count != index.Count)
+            { reasonCode = "acoustic_artifact_unconsumed_candidate"; return false; }
+            reasonCode = "";
+            return true;
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or ArgumentException or
+            System.Security.Cryptography.CryptographicException or InvalidOperationException)
+        { reasonCode = "acoustic_artifact_parse_failed"; return false; }
+    }
+
+    private static bool ReadString(System.Text.Json.JsonElement e,string name,out string value)
+    {
+        value="";
+        if (!e.TryGetProperty(name,out var p) || p.ValueKind != System.Text.Json.JsonValueKind.String) return false;
+        value=p.GetString() ?? "";
+        return !string.IsNullOrWhiteSpace(value);
+    }
+
+    private static bool ReadDouble(System.Text.Json.JsonElement e,string name,out double value)
+    {
+        value=double.NaN;
+        if (!e.TryGetProperty(name,out var p) || !p.TryGetDouble()) return false;
+        value=p.GetDouble();
+        return double.IsFinite(value);
+    }
 }
