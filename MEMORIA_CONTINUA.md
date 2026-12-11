@@ -6746,3 +6746,15 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Proteções: não alterar XAML/layout Equipe, Player, scheduler, cues/timeline ativa, projeção/Holyrics, sync manual/fallback, controle remoto fora do necessário, Android/APK/DeX ou main. Preservar os serviços 14.3A–D atuais e seus testes. Provider de teste será explicitamente fixture; não alegar confiança acústica de produção.
 - Sequência: este pré-registro vem antes de qualquer código; aplicar patch aditivo e correção mínima; executar uma CI consolidada; ler logs se houver falha; após SUCCESS verificar os três artefatos Equipe e atualizar os registros.
 - Score acústico permanece 92/100; 14C.1 ainda depende de trust provider real, trust anchor legítimo e gravações autorizadas para produção.
+
+
+## 10/12/2026 — portagem Equipe 14C.1 enviada; CI ainda não apareceu
+
+- Commit funcional único: `27d412a29b282fed450977d14334488ba41d2770` — `feat(sync): port trusted 14C anchors and fix Equipe FlaUI smoke`.
+- Arquivos alterados (somente quatro): novo `src/Lyravoxen.Desktop/Services/VocalToInstrumentalAnchorMapper.cs`; `tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj`; `tests/PlaybackReferenceMapper.Tests/Program.cs`; `tests/Lyravoxen.DesktopUiSmokeTests/Program.cs`.
+- A portagem adiciona contrato tipado de proveniência, provider externo obrigatório, mesma sessão/producer/version/method, hashes SHA-256 dos dois áudios e do artefato por evento, fail-closed e resultado somente MappedForReview. Os serviços `PlaybackReferenceMapper`, `PlaybackReferenceAlignmentService`, `ChromaSubsequenceAligner` e os testes 14.3A–D foram preservados; não houve alteração de XAML/layout.
+- A suíte isolada `PlaybackReferenceMapper.Tests` agora inclui regressões 14C.1 para provider ausente/rejeitado/com exceção, evidência ausente, sessão e hashes cruzados, fingerprint/artefato, booleano legado, identidade de evento, monotonicidade, ambiguidade, escala, não extrapolação e identidade de ocorrência.
+- Correção FlaUI: CS1628 eliminado usando `localQueryError` dentro da callback `EnumWindows` e atribuição a `queryError` após o retorno; preservados filtro por PID, enumeração Win32 e inspeção da janela Principal/Equipe.
+- Verificação do commit: branch HEAD foi movido para `27d412a`; diff contém apenas os quatro arquivos listados. Na primeira consulta, `fetch_commit_workflow_runs` e status combinado ainda não retornaram execução/status para esse SHA. Não declarar CI disparada ou aprovada; acompanhar Actions. Se não surgir run, usar somente um mecanismo real disponível; não inventar workflow dispatch.
+- Score acústico permanece 92/100. O provider nos testes é fixture; não há ainda provider criptográfico acústico de produção, trust anchor provisionado ou gravações autorizadas. A portagem valida contrato, não sincronismo real.
+- Próximo passo: conferir CI do SHA exato `27d412a`; corrigir por logs qualquer falha; após SUCCESS verificar os três artefatos Equipe. Não fazer portagem inversa nem alterar Principal, main, Android/APK/DeX ou layouts.
