@@ -7421,3 +7421,15 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - **Aceite:** testes sync Ubuntu e Windows verdes; CI consolidada em Equipe, com build/artefatos; métricas sem regressão; documentação atualizada. Fixtures de tons continuam testes de DSP sintético, não prova de alinhamento vocal cantado.
 - **Proteções:** somente Equipe neste sublote; não tocar UI, cues, player, scheduler, projeção, layouts, Android/APK/DeX, Principal ou main. A portagem para Principal só começa após CI verde e análise específica da implementação daquela branch.
 - **Situação da #3728:** run 48850250636, SHA 719cb81a204d1d92dab0a2df86b46f21cf6d4bab. Sync Ubuntu/Windows, Worker e Playwright SUCCESS; job build ainda em andamento na última leitura durante Run transactional offline tests on Windows. Não declarar aprovação terminal ainda.
+
+
+## 11/12/2026 — retomada do Sistema de Atualização do Estúdio IA
+
+- Usuário direcionou explicitamente a execução para os lotes do sistema de atualização; não confundir com lotes PCM de sincronismo musical.
+- #3728 / run 48850250636 no SHA 719cb81a204d1d92dab0a2df86b46f21cf6d4bab foi confirmado COMPLETED/SUCCESS, com seis jobs verdes: Sync Ubuntu, Sync Windows, Cloud Worker, Playwright, Windows build e FlaUI Equipe.
+- Artefatos Equipe: Windows x64 16556619804, portable 16558486745, installer 16557831440.
+- AiEngineUpdateCatalogService consulta GitHub/Hugging Face; download GitHub exige HTTPS e digest SHA-256 e vai para EngineStaging, sem executar/ativar. TechnologyEngineRegistry, PersistentTechnologyEngineRegistry e AtomicRuntimePromotion existem; TUF/Sigstore, download HF por hash LFS, extração segura, adapters/health checks e promoção integrada continuam pendentes.
+- Painel Atualizações lista tecnologias e baixa asset verificado; não anunciar instalação/upgrade operacional.
+- Plano sequencial U1–U8 criado em docs/AI_UPDATE_SYSTEM_BATCH_PLAN.md. U1 hardening staging; U2 HF por arquivo; U3 manifestos/compatibilidade; U4 TUF/Sigstore; U5 instalação isolada; U6 health/promoção/rollback; U7 painel/fila; U8 paridade e quatro artefatos.
+- U1 pré-registrado, ainda não implementado. Próxima ação: hardening do staging com testes offline para nome/path, SHA-256, concorrência/cancelamento/limpeza; validar Equipe, depois portar seletivamente e validar Principal.
+- Preservar main, Android/APK/DeX, layouts, pipeline musical, engine ativa e jobs em execução. Não fazer push concorrente enquanto Actions estiver ativa.
