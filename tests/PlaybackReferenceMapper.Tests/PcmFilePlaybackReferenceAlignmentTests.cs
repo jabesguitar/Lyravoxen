@@ -10,8 +10,8 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
         {
             var vocal = Path.Combine(root, "vocal.wav");
             var instrumental = Path.Combine(root, "instrumental.wav");
-            WriteSectionSequence(vocal, 16000, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
-            WriteSectionSequence(instrumental, 16000, [7, 18, 2, 13, 22, 5, 16, 9, 1, 20, 11, 4, 15, 0, 19, 8, 23, 6, 14, 3, 21, 10, 17, 12, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
+            WriteHarmonicSections(vocal, 16000, [new[] { 0, 4, 7 }, new[] { 2, 5, 9 }]);
+            WriteHarmonicSections(instrumental, 16000, [new[] { 7, 11, 2 }, new[] { 9, 0, 4 }, new[] { 0, 4, 7 }, new[] { 2, 5, 9 }]);
             var segments = new[]
             {
                 new VocalReferenceSegment("verse", "verse-1", 0, 12),
@@ -37,8 +37,7 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
                 "14.3E.1 extrai ambos WAVs, preserva hashes e permanece em revisão");
 
             var repeatedPlayback = Path.Combine(root, "repeated-instrumental.wav");
-            var repeatedSequence = Enumerable.Range(0, 24).Concat(Enumerable.Range(0, 24)).ToArray();
-            WriteSectionSequence(repeatedPlayback, 16000, repeatedSequence);
+            WriteHarmonicSections(repeatedPlayback, 16000, [new[] { 0, 4, 7 }, new[] { 2, 5, 9 }, new[] { 0, 4, 7 }, new[] { 2, 5, 9 }]);
             var ambiguous = PcmFilePlaybackReferenceAlignmentService.AlignForReview(
                 vocal, repeatedPlayback, segments, options);
             Check(!ambiguous.IsComparable && ambiguous.NeedsReview &&
@@ -59,7 +58,7 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
 
             var outside = PcmFilePlaybackReferenceAlignmentService.AlignForReview(
                 vocal, instrumental,
-                new[] { segments[0], new VocalReferenceSegment("chorus", "chorus-1", 55, 60) },
+                new[] { segments[0], new VocalReferenceSegment("chorus", "chorus-1", 23, 30) },
                 options);
             Check(!outside.IsComparable && outside.ReasonCode == "vocal_segment_outside_source_audio",
                 "14.3E.1 rejeita segmento além da duração real do WAV vocal");
@@ -72,11 +71,11 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
         }
     }
 
-    private static void WriteSectionSequence(string path, int sampleRate, int[] pitchClasses)
+    private static void WriteHarmonicSections(string path, int sampleRate, int[][] sectionPitchClasses)
     {
-        const int secondsPerSection = 1;
-        const double amplitude = 11000;
-        var frames = sampleRate * pitchClasses.Length * secondsPerSection;
+        const int secondsPerSection = 12;
+        const double amplitudePerTone = 3500;
+        var frames = sampleRate * secondsPerSection * sectionPitchClasses.Length;
         var dataBytes = checked(frames * 2);
         using var stream = File.Create(path);
         using var writer = new BinaryWriter(stream);
@@ -86,10 +85,14 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
         writer.Write("data"u8); writer.Write(dataBytes);
         for (var i = 0; i < frames; i++)
         {
-            var section = Math.Min(pitchClasses.Length - 1, i / sampleRate);
-            var frequency = 130.812783 * Math.Pow(2, pitchClasses[section] / 12d);
-            var phase = 2 * Math.PI * frequency * i / sampleRate;
-            writer.Write((short)Math.Round(Math.Sin(phase) * amplitude));
+            var section = Math.Min(sectionPitchClasses.Length - 1, i / (sampleRate * secondsPerSection));
+            var sample = 0d;
+            foreach (var pitchClass in sectionPitchClasses[section])
+            {
+                var frequency = 130.812783 * Math.Pow(2, pitchClass / 12d);
+                sample += Math.Sin(2 * Math.PI * frequency * i / sampleRate) * amplitudePerTone;
+            }
+            writer.Write((short)Math.Clamp(Math.Round(sample), short.MinValue, short.MaxValue));
         }
     }
 

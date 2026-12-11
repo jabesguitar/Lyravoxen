@@ -421,3 +421,12 @@ Próximo incremento autorizado no escopo de engenharia: serviço de porta de ent
 - Controle negativo adicionado: playback contém duas cópias do par C major/D minor; espera `subsequence_candidates_too_close` na primeira seção e abstenção, sem relaxar thresholds.
 - Novo blob da suíte atualizado: `5eeaeed5a11c22339ce55a365ff4d07f7eff8cc7`; fixture é sintético de harmônicos, só testa a lógica e integração, não canto vocal real.
 - Score formal segue 92/100. Não promover para Principal até CI e revisão; corpus PT-BR real autorizado ainda necessário.
+
+ 
+## Correção do teste #3709 — método harmônico não incluído no commit (11/12/2026)
+
+- #3709 / run 48843630884 / commit 16c207046 terminou falha em Windows e Ubuntu porque a chamada `WriteHarmonicSections` foi registrada sem substituir o método antigo `WriteSectionSequence`; o compilador reportou CS0103. Outros jobs worker e Playwright passaram; build/FlaUI foram skipped após falha de sync.
+- O arquivo corrente confirma que a branch ainda tinha o gerador de nota isolada de 1 segundo, não o método harmônico. Preparado novo blob de teste `359dc7449254c593c2d219090c070a7318e9b580`, agora substituindo corretamente o método existente por acordes harmônicos de 12 segundos e alterando o playback positivo para duas seções-alvo únicas após duas seções decoy.
+- O controle negativo foi atualizado para playback com duas ocorrências de cada acorde em quatro seções (12s cada), exigindo abstenção por `subsequence_candidates_too_close`.
+- Assertion positiva permanece rigorosa: `Alignment.IsComparable`, mapa não nulo, duas seções comparáveis e score >= threshold. Não reduzir similaridade nem margem.
+- Fixture sintético de harmônicos é teste de wiring/matcher, nunca evidência de sincronização vocal. Score formal segue 92/100. Novo commit e CI próprios ainda pendentes.
