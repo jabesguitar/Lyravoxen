@@ -28,7 +28,9 @@ public sealed record SubsequenceAlignmentResult(
 /// </summary>
 public static class ChromaSubsequenceAligner
 {
-    private const double SameOccurrenceOverlapThreshold = 0.74;
+    // Windows sharing a majority of their duration belong to one physical occurrence.
+    // Distinct repeated sections with non-overlapping windows remain independent candidates.
+    private const double SameOccurrenceOverlapThreshold = 0.50;
     public static SubsequenceAlignmentResult Align(
         IReadOnlyList<TemporalChromaFrame> reference,
         IReadOnlyList<TemporalChromaFrame> playback,
