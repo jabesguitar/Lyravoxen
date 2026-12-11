@@ -51,16 +51,14 @@ public static class PcmFilePlaybackReferenceAlignmentService
             return Empty("insufficient_reviewed_vocal_segments");
 
         var extractionOptions = options.ExtractionOptions ?? new PcmChromaExtractionOptions();
-        var vocal = PcmWaveChromaFeatureExtractor.Extract(
-            vocalReferenceWavPath, extractionOptions, cancellationToken);
+        var vocal = ExtractSafely(vocalReferenceWavPath, extractionOptions, cancellationToken, out var vocalFailure);
         if (!vocal.IsComparable || vocal.Metadata is null || vocal.AudioSha256 is null)
-            return Failed("vocal_chroma_extraction_failed", vocal, null);
+            return Failed(vocalFailure is null ? "vocal_chroma_extraction_failed" : $"vocal_{vocalFailure}", vocal, null);
 
-        var instrumental = PcmWaveChromaFeatureExtractor.Extract(
-            instrumentalPlaybackWavPath, extractionOptions, cancellationToken);
+        var instrumental = ExtractSafely(instrumentalPlaybackWavPath, extractionOptions, cancellationToken, out var instrumentalFailure);
         if (!instrumental.IsComparable || instrumental.Metadata is null ||
             instrumental.AudioSha256 is null)
-            return Failed("instrumental_chroma_extraction_failed", vocal, instrumental);
+            return Failed(instrumentalFailure is null ? "instrumental_chroma_extraction_failed" : $"instrumental_{instrumentalFailure}", vocal, instrumental);
         if (string.Equals(vocal.AudioSha256, instrumental.AudioSha256, StringComparison.Ordinal))
             return Failed("vocal_and_instrumental_audio_are_identical", vocal, instrumental);
         if (vocal.Frames.Count < options.MinimumReferenceFrames ||
@@ -83,6 +81,40 @@ public static class PcmFilePlaybackReferenceAlignmentService
             vocal.AudioSha256, instrumental.AudioSha256,
             vocal.Metadata.DurationSeconds, instrumental.Metadata.DurationSeconds,
             vocal, instrumental, alignment);
+    }
+
+    private static PcmChromaExtractionResult ExtractSafely(
+        string path, PcmChromaExtractionOptions options, CancellationToken cancellationToken,
+        out string? failureCode)
+    {
+        try
+        {
+            failureCode = null;
+            return PcmWaveChromaFeatureExtractor.Extract(path, options, cancellationToken);
+        }
+        catch (FileNotFoundException)
+        {
+            failureCode = "wav_file_not_found";
+        }
+        catch (DirectoryNotFoundException)
+        {
+            failureCode = "wav_directory_not_found";
+        }
+        catch (UnauthorizedAccessException)
+        {
+            failureCode = "wav_access_denied";
+        }
+        catch (InvalidDataException)
+        {
+            failureCode = "invalid_wav_data";
+        }
+        catch (IOException)
+        {
+            failureCode = "wav_read_failed";
+        }
+
+        return new PcmChromaExtractionResult(false, failureCode, null, null,
+            Array.Empty<TemporalChromaFrame>(), 0);
     }
 
     private static double MedianHop(IReadOnlyList<TemporalChromaFrame> frames)

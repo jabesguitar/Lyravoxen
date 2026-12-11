@@ -28,12 +28,13 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
                   result.InstrumentalAudioSha256 is { Length: 64 } &&
                   result.VocalAudioSha256 != result.InstrumentalAudioSha256 &&
                   result.VocalExtraction?.Frames.Count > 0 &&
-                  result.InstrumentalExtraction?.Frames.Count > 0,
+                  result.InstrumentalExtraction?.Frames.Count > 0 &&
+                  result.Alignment is not null && result.Alignment.NeedsReview,
                 "14.3E.1 extrai ambos WAVs, preserva hashes e permanece em revisão");
 
             var missing = PcmFilePlaybackReferenceAlignmentService.AlignForReview(
                 Path.Combine(root, "missing.wav"), instrumental, segments, options);
-            Check(!missing.IsComparable && missing.ReasonCode == "vocal_chroma_extraction_failed",
+            Check(!missing.IsComparable && missing.ReasonCode == "vocal_wav_file_not_found",
                 "14.3E.1 falha fechada quando o WAV vocal está ausente");
 
             var oneSection = PcmFilePlaybackReferenceAlignmentService.AlignForReview(

@@ -4158,3 +4158,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Lição: janelas de 7 s sobre 20 s com hop 1 s geram 14 frames não sobrepostos no critério de cobertura; o caso é curto apenas em relação a MinimumFrames após a filtragem. Teste assertivo deve verificar o contrato real, não supor ausência de frames pela duração.
 - O componente continua novo/experimental, exclusivamente diagnóstico. O cálculo de chroma v1 é FFT + pitch-class bins, não substitui CQT/NNLS/HPSS, DTW variável ou anotações humanas, não mede precisão PT-BR e não é liberado para cue/scheduler/projeção.
 - Todos os três documentos de continuidade permanecem atualizados. Score acústico formal segue 92/100.
+
+ 
+## Incremento 14.3E.1 — wrapper PCM → alinhamento segmentado em modo shadow (11/12/2026)
+
+- Escopo implementado em commit Git object ainda não publicado: serviço `PcmFilePlaybackReferenceAlignmentService`, que lê dois WAV PCM, extrai chroma temporal em ambas as gravações com os mesmos parâmetros, valida hashes distintos, hop idêntico, mínimo de frames e limites de segmento, então chama `PlaybackReferenceAlignmentService.AlignSegments`.
+- O serviço exige segmentos fornecidos/revisados por humanos, mínimo de duas seções. O alinhador segue fixed-hop e ainda não oferece DTW variável; hops incompatíveis são recusados.
+- A resposta carrega SHA-256/duração/relatórios de extração e alinhamento e permanece `NeedsReview=true`. Não gera trust evidence assinada, WordCue, timeline, scheduler ou projeção.
+- Teste dedicado usa sequências senoidais sintéticas apenas para validar wiring de API/PCM e gates de segurança; não conta como evidência de precisão acústica com canto PT-BR. Corpus real autorizado e holdout adjudicado continuam pendentes; score formal 92/100.
+- Revisão antes de publicar identificou que o extractor propaga IOException para arquivo ausente; wrapper corrigido para converter FileNotFound/DirectoryNotFound/UnauthorizedAccess/InvalidData/IOException em códigos reason fail-closed. Teste assertivo de missing WAV foi atualizado para `vocal_wav_file_not_found`. Ainda sem CI do wrapper, aguardando submissão validada na branch.
