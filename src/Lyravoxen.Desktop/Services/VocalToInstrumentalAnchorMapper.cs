@@ -141,7 +141,7 @@ public static class VocalToInstrumentalAnchorMapper
 
             var evidence = anchor?.Evidence;
             if (anchor is null || !HasCompleteEvidence(evidence) ||
-                !IsSha256(anchor.FingerprintSha256) ||
+                !AcousticAnchorEvidenceArtifactValidator.IsSha256(anchor.FingerprintSha256) ||
                 !string.Equals(anchor.FingerprintSha256, evidence!.FingerprintSha256,
                     StringComparison.OrdinalIgnoreCase))
             {
@@ -252,16 +252,16 @@ public static class VocalToInstrumentalAnchorMapper
         !string.IsNullOrWhiteSpace(evidence.ProducerId) &&
         !string.IsNullOrWhiteSpace(evidence.ProducerVersion) &&
         !string.IsNullOrWhiteSpace(evidence.MethodId) &&
-        IsSha256(evidence.SourceAudioSha256) &&
-        IsSha256(evidence.TargetAudioSha256) &&
-        IsSha256(evidence.EvidenceArtifactSha256) &&
+        AcousticAnchorEvidenceArtifactValidator.IsSha256(evidence.SourceAudioSha256) &&
+        AcousticAnchorEvidenceArtifactValidator.IsSha256(evidence.TargetAudioSha256) &&
+        AcousticAnchorEvidenceArtifactValidator.IsSha256(evidence.EvidenceArtifactSha256) &&
         !string.IsNullOrWhiteSpace(evidence.SourceEventId) &&
         !string.IsNullOrWhiteSpace(evidence.TargetEventId) &&
         double.IsFinite(evidence.SourceTimeSeconds) &&
         double.IsFinite(evidence.TargetTimeSeconds) &&
         double.IsFinite(evidence.FeatureSimilarity) &&
         double.IsFinite(evidence.AmbiguityMargin) &&
-        IsSha256(evidence.FingerprintSha256);
+        AcousticAnchorEvidenceArtifactValidator.IsSha256(evidence.FingerprintSha256);
 
     private static bool EvidenceMatchesAnchor(AcousticAnchorPairEvidence evidence, AcousticAnchorPair anchor) =>
         string.Equals(evidence.SourceEventId, anchor.SourceEventId, StringComparison.Ordinal) &&
@@ -413,6 +413,6 @@ public static class AcousticAnchorEvidenceArtifactValidator
         return double.IsFinite(value);
     }
 
-    private static bool IsSha256(string? value) =>
+    public static bool IsSha256(string? value) =>
         value is { Length: 64 } && value.All(Uri.IsHexDigit);
 }
