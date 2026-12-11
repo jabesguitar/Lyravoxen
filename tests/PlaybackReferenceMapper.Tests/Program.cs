@@ -86,8 +86,8 @@ internal static class PlaybackReferenceAlignmentTests
             minimumMargin: 0.10, minimumReferenceFrames: 6);
         Check(!invalidWindow.IsComparable &&
               invalidWindow.Segments.Count == 1 &&
-              invalidWindow.Segments[0].ReasonCode == "invalid_subsequence_input",
-            "14.3D rejeita janela de busca invertida sem produzir mapa");
+              invalidWindow.Segments[0].ReasonCode == "playback_search_window_conflicts_with_sequence",
+            "14.3D rejeita janela de busca invertida como conflito de sequência sem produzir mapa");
 
         var invalidGap = PlaybackReferenceAlignmentService.AlignSegments(
             reference, playback, segments, minimumSimilarity: 0.78,
