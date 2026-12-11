@@ -114,7 +114,7 @@ static Window? FindMainWindow(
             found = automation.FromHandle(handle).AsWindow();
             return false;
         }
-        catch (COMException ex)
+        catch (Exception ex) when (ex is COMException or TimeoutException)
         {
             localQueryError = ex;
             return true;
