@@ -131,11 +131,11 @@ internal static class AcousticAnchorEvidenceContractTests
         Check(replayedSession.Status == VocalToInstrumentalTransferStatus.Blocked,
             "14C.4 rejects an artifact replayed under a different session identity");
 
-        var alteredArtifact = VocalToInstrumentalAnchorMapper.MapWithArtifact(
+        var alteredArtifactReport = VocalToInstrumentalAnchorMapper.MapWithArtifact(
             BuildCues(), signedAnchors, 6, 10,
             fixture.Result.EvidenceArtifactJson + " ",
             fixture.Result.EvidenceArtifactSha256, trustedProvider);
-        Check(alteredArtifact.Status == VocalToInstrumentalTransferStatus.Blocked,
+        Check(alteredArtifactReport.Status == VocalToInstrumentalTransferStatus.Blocked,
             "14C.4 rejects canonical artifact byte tampering at the mapper boundary");
 
         using var expiredProvider = new SignedAcousticAnchorPairEvidenceTrustProvider(
