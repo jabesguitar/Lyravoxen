@@ -116,11 +116,11 @@ Uma sugestão do agente não vira requisito aprovado sem confirmação do usuár
 3. Implementações novas devem ser **aditivas e isoladas** sempre que possível: adapter/engine/plugin/pipeline novo, feature flag ou modo shadow, contrato versionado, diagnósticos claros e fallback para a rota estável já existente.
 4. **Não substituir a engine principal nem mudar a seleção ativa por conveniência.** Não alterar prioridade, pesos, ordem, provider, modelo, runtime, licença ou configuração de uma engine existente sem evidência comparativa, gate de qualidade aprovado e autorização explícita.
 5. Nunca remover fallback estável, modo offline, funcionamento local, armazenamento, histórico, sincronismo manual, operação atual da aba IA ou integração já validada para introduzir uma nova tecnologia. A rota anterior deve continuar disponível até a nova rota provar equivalência ou superioridade em testes relevantes.
-6. Testes obrigatórios antes da implementação e após cada lote: baseline da rota atual; contrato/API; testes unitários/offline; integração/worker; paridade Principal e Equipe; regressão de UI/abas; build; logs sem dados sensíveis. Para sincronismo musical, testar identidade exata de áudio/letra, PT-BR, palavras repetidas/seções, monotonicidade temporal, confiança lexical separada da acústica, mediana/P95/drift e holdout independente. Teste sintético não equivale a validação acústica real.
+6. Testes obrigatórios antes da implementação e após cada lote: baseline da rota atual; contrato/API; testes unitários/offline; integração/worker; regressão de UI/abas e build **somente na Principal**. A Equipe permanece congelada e não recebe portagem nem suíte por lote; recebe a cópia final e somente compilação/verificação de entrega. Para sincronismo musical, testar identidade exata de áudio/letra, PT-BR, palavras repetidas/seções, monotonicidade temporal, confiança lexical separada da acústica, mediana/P95/drift e holdout independente. Teste sintético não equivale a validação acústica real.
 7. Se o diff alterar comportamento funcional existente não necessário ao lote, **parar e reduzir o escopo**; não aceitar o patch até o comportamento ser preservado. Em caso de dúvida, manter o comportamento atual e criar caminho novo em paralelo.
 8. Não considerar sugestão do assistente como aprovação. Qualquer troca de engine/tecnologia, remoção de recurso ou mudança de comportamento requer confirmação expressa do usuário.
 9. Alterações de Bíblia/Holyrics, taskbar, UI geral ou outros subsistemas ficam subordinadas à prioridade IA/sincronismo. Não podem atrasar, alterar ou quebrar engines, aba Assistente IA, abas de IA ou pipeline de sincronismo. Só tratar correção transversal se houver dependência comprovada e patch mínimo isolado.
-10. Preservar os layouts Principal e Equipe; portar mudanças comuns seletivamente, sem copiar ou substituir XAML/posições específicas.
+10. Preservar o layout Principal durante o desenvolvimento. A Equipe permanece congelada; no encerramento, copiar a Principal e alterar exclusivamente a lateral (botões/abas/ícones) para o lado oposto, conforme docs/PRINCIPAL_FIRST_FINAL_EQUIPE_COPY_PROTOCOL.md.
 
 ### Checklist de autorização e proteção pré-implementação
 
@@ -130,7 +130,7 @@ Uma sugestão do agente não vira requisito aprovado sem confirmação do usuár
 - [ ] Engines existentes continuam configuradas e disponíveis.
 - [ ] Plano de rollback e logs sem segredos preparados.
 - [ ] Testes de regressão relacionados escolhidos e executáveis.
-- [ ] Paridade Principal/Equipe preservada.
+- [ ] Principal validada; Equipe congelada até a cópia final (sem testes/portagens duplicados por lote).
 - [ ] Escopo e diferenças registrados na retomada e memória antes do commit funcional.
 
 **Regra de aceite:** se não for possível demonstrar que o comportamento que já funciona foi preservado, o lote não está aprovado para implementação/merge. Preferir não implementar a arriscar regressão.
