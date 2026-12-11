@@ -281,8 +281,11 @@ public sealed class AiEngineUpdateCatalogService
                 }
                 await output.FlushAsync(token).ConfigureAwait(false);
             }
-            await using var verify = File.OpenRead(temporary);
-            var actual = Convert.ToHexString(await SHA256.HashDataAsync(verify, token).ConfigureAwait(false)).ToLowerInvariant();
+            string actual;
+            await using (var verify = File.OpenRead(temporary))
+            {
+                actual = Convert.ToHexString(await SHA256.HashDataAsync(verify, token).ConfigureAwait(false)).ToLowerInvariant();
+            }
             if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actual), Convert.FromHexString(expectedHash)))
                 throw new InvalidDataException("SHA-256 não confere. O artefato foi descartado.");
             token.ThrowIfCancellationRequested();
