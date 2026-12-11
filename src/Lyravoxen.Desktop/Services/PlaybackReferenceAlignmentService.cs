@@ -78,8 +78,8 @@ public static class PlaybackReferenceAlignmentService
         foreach (var segment in segments)
         {
             var referenceSlice = referenceFrames
-                .Where(frame => frame.StartSeconds < segment.EndSeconds &&
-                                frame.EndSeconds > segment.StartSeconds)
+                .Where(frame => frame.StartSeconds >= segment.StartSeconds &&
+                                frame.EndSeconds <= segment.EndSeconds)
                 .ToArray();
             if (referenceSlice.Length < minimumReferenceFrames)
             {

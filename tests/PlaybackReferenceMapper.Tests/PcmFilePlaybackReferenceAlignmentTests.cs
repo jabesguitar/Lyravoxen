@@ -11,7 +11,7 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
             var vocal = Path.Combine(root, "vocal.wav");
             var instrumental = Path.Combine(root, "instrumental.wav");
             WriteSectionSequence(vocal, 16000, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
-            WriteSectionSequence(instrumental, 16000, [7, 18, 2, 13, 22, 5, 16, 9, 1, 20, 11, 4, 15, 0, 19, 8, 23, 6, 14, 3, 21, 10, 17, 12]);
+            WriteSectionSequence(instrumental, 16000, [7, 18, 2, 13, 22, 5, 16, 9, 1, 20, 11, 4, 15, 0, 19, 8, 23, 6, 14, 3, 21, 10, 17, 12, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
             var segments = new[]
             {
                 new VocalReferenceSegment("verse", "verse-1", 0, 12),
