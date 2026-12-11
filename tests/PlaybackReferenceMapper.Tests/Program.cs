@@ -360,4 +360,10 @@ internal static class VocalPlaybackShadowPreviewServiceTests
         Check(invalid.Count == 0,
             "14F-C1 rejeita sobreposição temporal dentro de uma ocorrência vocal");
     }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new Exception("Falha: " + message);
+        Console.WriteLine("OK: " + message);
+    }
 }
