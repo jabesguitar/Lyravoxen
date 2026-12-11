@@ -20,7 +20,14 @@ public sealed record AcousticAnchorPairEvidence(
     string KeyId = "",
     DateTimeOffset IssuedAtUtc = default,
     DateTimeOffset ExpiresAtUtc = default,
-    string SignatureBase64 = "");
+    string SignatureBase64 = "",
+    string SourceEventId = "",
+    string TargetEventId = "",
+    double SourceTimeSeconds = double.NaN,
+    double TargetTimeSeconds = double.NaN,
+    double FeatureSimilarity = double.NaN,
+    double AmbiguityMargin = double.NaN,
+    string FingerprintSha256 = "");
 
 public interface IAcousticAnchorPairEvidenceTrustProvider
 {
@@ -142,6 +149,9 @@ public static class VocalToInstrumentalAnchorMapper
                 continue;
             }
 
+            if (!EvidenceMatchesAnchor(evidence!, anchor))
+                issues.Add("anchor_fields_do_not_match_signed_evidence");
+
             if (session is null)
                 session = evidence;
             else if (!SameEvidenceSession(session, evidence!))
@@ -224,7 +234,23 @@ public static class VocalToInstrumentalAnchorMapper
         !string.IsNullOrWhiteSpace(evidence.MethodId) &&
         AlignmentEvidenceValidator.IsSha256(evidence.SourceAudioSha256) &&
         AlignmentEvidenceValidator.IsSha256(evidence.TargetAudioSha256) &&
-        AlignmentEvidenceValidator.IsSha256(evidence.EvidenceArtifactSha256);
+        AlignmentEvidenceValidator.IsSha256(evidence.EvidenceArtifactSha256) &&
+        !string.IsNullOrWhiteSpace(evidence.SourceEventId) &&
+        !string.IsNullOrWhiteSpace(evidence.TargetEventId) &&
+        double.IsFinite(evidence.SourceTimeSeconds) &&
+        double.IsFinite(evidence.TargetTimeSeconds) &&
+        double.IsFinite(evidence.FeatureSimilarity) &&
+        double.IsFinite(evidence.AmbiguityMargin) &&
+        AlignmentEvidenceValidator.IsSha256(evidence.FingerprintSha256);
+
+    private static bool EvidenceMatchesAnchor(AcousticAnchorPairEvidence evidence, AcousticAnchorPair anchor) =>
+        string.Equals(evidence.SourceEventId, anchor.SourceEventId, StringComparison.Ordinal) &&
+        string.Equals(evidence.TargetEventId, anchor.TargetEventId, StringComparison.Ordinal) &&
+        evidence.SourceTimeSeconds.Equals(anchor.SourceTimeSeconds) &&
+        evidence.TargetTimeSeconds.Equals(anchor.TargetTimeSeconds) &&
+        evidence.FeatureSimilarity.Equals(anchor.FeatureSimilarity) &&
+        evidence.AmbiguityMargin.Equals(anchor.AmbiguityMargin) &&
+        string.Equals(evidence.FingerprintSha256, anchor.FingerprintSha256, StringComparison.OrdinalIgnoreCase);
 
     private static bool SameEvidenceSession(AcousticAnchorPairEvidence expected, AcousticAnchorPairEvidence actual) =>
         string.Equals(expected.SessionId, actual.SessionId, StringComparison.Ordinal) &&
