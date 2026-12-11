@@ -10,12 +10,12 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
         {
             var vocal = Path.Combine(root, "vocal.wav");
             var instrumental = Path.Combine(root, "instrumental.wav");
-            WriteSequence(vocal, 16000, 40, 0);
-            WriteSequence(instrumental, 16000, 50, 8);
+            WriteSectionSequence(vocal, 16000, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
+            WriteSectionSequence(instrumental, 16000, [7, 18, 2, 13, 22, 5, 16, 9, 1, 20, 11, 4, 15, 0, 19, 8, 23, 6, 14, 3, 21, 10, 17, 12]);
             var segments = new[]
             {
                 new VocalReferenceSegment("verse", "verse-1", 0, 12),
-                new VocalReferenceSegment("chorus", "chorus-1", 14, 26)
+                new VocalReferenceSegment("chorus", "chorus-1", 12, 24)
             };
             var options = new PcmFilePlaybackAlignmentOptions(
                 ExtractionOptions: new PcmChromaExtractionOptions(
@@ -60,11 +60,11 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
         }
     }
 
-    private static void WriteSequence(string path, int sampleRate, int seconds, int offset)
+    private static void WriteSectionSequence(string path, int sampleRate, int[] pitchClasses)
     {
-        var notes = new[] { 261.625565, 329.627557, 391.995436, 293.664768,
-            349.228231, 440.0, 261.625565, 391.995436 };
-        var frames = sampleRate * seconds;
+        const int secondsPerSection = 1;
+        const double amplitude = 11000;
+        var frames = sampleRate * pitchClasses.Length * secondsPerSection;
         var dataBytes = checked(frames * 2);
         using var stream = File.Create(path);
         using var writer = new BinaryWriter(stream);
@@ -74,10 +74,10 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
         writer.Write("data"u8); writer.Write(dataBytes);
         for (var i = 0; i < frames; i++)
         {
-            var elapsed = i / (double)sampleRate;
-            var beat = (int)Math.Floor(elapsed / 1.5) + offset;
-            var frequency = notes[((beat % notes.Length) + notes.Length) % notes.Length];
-            writer.Write((short)Math.Round(Math.Sin(2 * Math.PI * frequency * i / sampleRate) * 12000));
+            var section = Math.Min(pitchClasses.Length - 1, i / sampleRate);
+            var frequency = 130.812783 * Math.Pow(2, pitchClasses[section] / 12d);
+            var phase = 2 * Math.PI * frequency * i / sampleRate;
+            writer.Write((short)Math.Round(Math.Sin(phase) * amplitude));
         }
     }
 

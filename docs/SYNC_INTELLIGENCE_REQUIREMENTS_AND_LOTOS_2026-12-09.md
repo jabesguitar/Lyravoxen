@@ -402,3 +402,12 @@ Próximo incremento autorizado no escopo de engenharia: serviço de porta de ent
 - O teste fixture usa sequência sintética repetida, por isso a expectativa mais estrita pode revelar margem ambígua/repetição. Não ajustar threshold para “forçar verde”; verificar os motivos do matcher e projetar uma fixture não periódica, com trechos diferentes nas duas seções e uma única ocorrência de cada uma no playback.
 - Ainda não houve commit funcional do gate mais estrito; o blob de teste preparado é `976759f4f0506dc0ed9bb3f8463778ef2356b9a7`.
 - Próxima sequência: trocar o fixture de ondas senoidais periódicas por padrão aperiódico controlado e com intervalo de exclusividade plausível; testar separadamente abstenção em repetição; exigir comparable=true no caso positivo. Não chamar fixture sintética de teste real de canto.
+
+
+## Correção do fixture positivo 14.3E.1 — #3707 (11/12/2026)
+
+- O gate estrito introduzido no commit 61d9a8f falhou em Ubuntu no caso positivo: teste só verificava hashes/extração antes, e ao exigir Alignment.IsComparable a sequência anterior de oito notas repetida por períodos de 12s provocou múltiplos candidatos equivalentes e abstenção (comportamento correto do matcher).
+- O fixture agora é aperiódico e cada pitch-class é único por seção; duas seções contíguas de 12s em vocal e uma única ocorrência correspondente em instrumental reordenado, para exigir mapa comparável sem duplicação periódica. Novo blob do teste: 81ecb73a2b5de18afbb4e995727c08f261a49033.
+- A expectativa permanece: Alignment.IsComparable, Map não nulo, 2 segmentos e Similarity por segmento >= threshold; não afrouxar MinimumMargin/MinimumSimilarity para obter green.
+- A run #3707 (commit 61d9a8f) permanece associada ao teste antigo e deve ser considerada falha. O fixture corrigido necessita commit e CI própria.
+- Adicionar controle negativo específico com repetição real do mesmo trecho, que deve abster por candidatos próximos. Ambos são fixtures sintéticos de mecanismo, não teste vocal real.
