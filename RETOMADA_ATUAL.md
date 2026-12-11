@@ -4313,3 +4313,15 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Remover o teste shiftVariants que concatena 12 arrays com timestamps reiniciados; reforçar a assertion de overlap para explicitar agrupamento de shifts e manter o teste transposedPlayback. A cobertura de abstenção por duplicação permanece.
 - **Aceite:** quatro âncoras estritamente crescentes; mapa PCM comparável; repetição ambígua continua abstendo; testes do aligner em Windows/Ubuntu; Worker, Playwright, build e FlaUI verdes.
 - **Escopo:** somente testes e docs na feature/ai-sync-equipe-right; sem main, merge, Principal/Original, Android/APK/DeX, UI, player, cues, scheduler ou projeção. Fixtures sintéticos não provam canto PT-BR; score 92/100.
+
+
+## Fechamento 14.3E.1–14.3E.3 e pré-registro 14.3E.4 — calibração da taxa efetiva do FFT (11/12/2026)
+
+- **CI #3727:** run 48848624811, SHA f509908b95f4285d35ce0f96315bde5618628528, COMPLETED / SUCCESS, 6/6 jobs: Sync Ubuntu, Sync Windows, Cloud Worker, Playwright, Windows build e FlaUI Equipe. Artefatos publicados: Windows x64 16556803291; portable 16556843259; installer 16556493791.
+- **Lotes cobertos pela suíte verde:** PCM WAV → chroma → alinhamento por seções; hashes distintos; mapa com quatro âncoras monotônicas; abstenção em duas ocorrências equivalentes; falha fechada para arquivo ausente/segmento inválido; rotação cromática; 14.3A/B/C/D; 14F-C1/C2/C3. Tudo sintético/contrato, não valida canto humano nem altera score 92/100.
+- **Auditoria 14.3E.4:** PcmWaveChromaFeatureExtractor reduz cada janela para até 4096 amostras por indexação espaçada, mas calcula frequência e Nyquist usando o sampleRate original. A taxa efetiva dos dados FFT é sampleRate * bins / windowSamples. A discrepância depende de sample rate e WindowSeconds; o teste atual cobre apenas 16 kHz/1s e não protege 44,1/48 kHz nem a janela padrão de 2s.
+- **Intenção:** usar a taxa efetiva do sinal decimado para frequency-bin e Nyquist, preservando a classe cromática independente do sample rate e da duração da janela.
+- **Arquivos planejados:** src/Lyravoxen.Desktop/Services/PcmWaveChromaFeatureExtractor.cs e tests/PlaybackReferenceMapper.Tests/PcmWaveChromaFeatureExtractorTests.cs; adicionar matriz C4/A4 para 16 kHz, 44,1 kHz e 48 kHz com janelas 1s e 2s. Manter hash, timestamps, cancelamento, limites de memória, silêncio e opções existentes.
+- **Critério:** classes de pitch esperadas idênticas entre sample rates e janelas; testes Windows/Ubuntu e CI completa 6/6. Não alterar thresholds de alinhamento nem promover saída para projeção.
+- **Limite explicitado:** este lote corrige a escala de frequência após decimação. Filtragem anti-alias antes da decimação será auditada separadamente; não declarar o extrator plenamente calibrado até validar esse risco também.
+- **Proteções:** somente feature/ai-sync-equipe-right; sem main, merge, Principal/Original, Android/APK/DeX, UI, player, cues, scheduler ou projeção. Sem corpus autorizado real; score formal 92/100.
