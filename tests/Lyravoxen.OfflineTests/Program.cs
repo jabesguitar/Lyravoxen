@@ -1122,6 +1122,13 @@ static void TestMVocalToolkitTrustedHostComposition(string root)
 
 static void TestVocalToInstrumentalAnchorMapper()
 {
+    var sourceAudioHash = new string('d', 64);
+    var targetAudioHash = new string('e', 64);
+    AcousticAnchorPairEvidence Evidence(string artifactHash, string sessionId = "session-14c",
+        string sourceHash = null, string targetHash = null) =>
+        new(sessionId, "fixture-producer", "1.2.0", "acoustic-event-match-v2",
+            sourceHash ?? sourceAudioHash, targetHash ?? targetAudioHash, artifactHash);
+
     var vocal = new[]
     {
         new WordCue { StartSeconds = 1.0, EndSeconds = 1.5, Text = "Graça", Confidence = 0.8,
@@ -1131,22 +1138,82 @@ static void TestVocalToInstrumentalAnchorMapper()
     };
     var anchors = new[]
     {
-        new AcousticAnchorPair("v-1", "i-1", 0.5, 0.6, 0.97, 0.25, new string('a', 64), true),
-        new AcousticAnchorPair("v-2", "i-2", 2.5, 2.7, 0.96, 0.22, new string('b', 64), true),
-        new AcousticAnchorPair("v-3", "i-3", 4.5, 4.9, 0.98, 0.30, new string('c', 64), true)
+        new AcousticAnchorPair("v-1", "i-1", 0.5, 0.6, 0.97, 0.25, new string('a', 64), true,
+            Evidence(new string('a', 64))),
+        new AcousticAnchorPair("v-2", "i-2", 2.5, 2.7, 0.96, 0.22, new string('b', 64), true,
+            Evidence(new string('b', 64))),
+        new AcousticAnchorPair("v-3", "i-3", 4.5, 4.9, 0.98, 0.30, new string('c', 64), true,
+            Evidence(new string('c', 64)))
     };
-    var mapped = VocalToInstrumentalAnchorMapper.Map(vocal, anchors, 5.0, 5.5);
+    var trust = new TestAcousticAnchorPairEvidenceTrustProvider();
+
+    var legacyNoProvider = VocalToInstrumentalAnchorMapper.Map(vocal, anchors, 5.0, 5.5);
+    Assert(legacyNoProvider.Status == VocalToInstrumentalTransferStatus.Blocked &&
+           legacyNoProvider.Issues.Contains("acoustic_anchor_evidence_trust_provider_required"),
+        "14C.1 compatibility overload fails closed without an external evidence trust provider");
+
+    var mapped = VocalToInstrumentalAnchorMapper.Map(vocal, anchors, 5.0, 5.5, trust);
     Assert(mapped.Status == VocalToInstrumentalTransferStatus.MappedForReview &&
            mapped.MappedCues.Count == 2 && mapped.MappedCues[0].StartSeconds > vocal[0].StartSeconds &&
            mapped.MappedCues[0].Text == vocal[0].Text &&
            mapped.MappedCues[0].OccurrenceId == vocal[0].OccurrenceId &&
            mapped.RequiresHumanReview && !mapped.CanApplyAutomatically,
-        "14C maps vocal cues piecewise from independent acoustic anchors while preserving occurrence identity and review gate");
+        "14C.1 maps only trusted same-session acoustic anchors and preserves review-only status");
+
+    var legacyFlagIgnored = anchors.Select((anchor, index) => index == 1
+        ? anchor with { IndependentlyExtracted = false }
+        : anchor).ToArray();
+    Assert(VocalToInstrumentalAnchorMapper.Map(vocal, legacyFlagIgnored, 5.0, 5.5, trust).Status ==
+           VocalToInstrumentalTransferStatus.MappedForReview,
+        "14C.1 uses trusted typed evidence rather than the legacy self-declared boolean");
+
+    var missingEvidence = anchors.Select(anchor => anchor with { Evidence = null }).ToArray();
+    Assert(VocalToInstrumentalAnchorMapper.Map(vocal, missingEvidence, 5.0, 5.5, trust).Issues
+            .Contains("anchor_lacks_independent_acoustic_provenance"),
+        "14C.1 rejects anchors without typed acoustic evidence");
+
+    var rejectedProvider = new TestAcousticAnchorPairEvidenceTrustProvider(trust: false);
+    Assert(VocalToInstrumentalAnchorMapper.Map(vocal, anchors, 5.0, 5.5, rejectedProvider).Issues
+            .Contains("anchor_evidence_untrusted_or_incomplete"),
+        "14C.1 rejects evidence not accepted by the external trust provider");
+
+    var throwingProvider = new TestAcousticAnchorPairEvidenceTrustProvider(throwOnTrust: true);
+    Assert(VocalToInstrumentalAnchorMapper.Map(vocal, anchors, 5.0, 5.5, throwingProvider).Issues
+            .Contains("anchor_evidence_trust_provider_failed"),
+        "14C.1 fails closed when the evidence trust provider throws");
+
+    var crossSession = anchors.Select((anchor, index) => index == 1
+        ? anchor with { Evidence = anchor.Evidence! with { SessionId = "session-other" } }
+        : anchor).ToArray();
+    Assert(VocalToInstrumentalAnchorMapper.Map(vocal, crossSession, 5.0, 5.5, trust).Issues
+            .Contains("anchor_evidence_session_mismatch"),
+        "14C.1 rejects anchors mixed across extraction sessions");
+
+    var crossSourceAudio = anchors.Select((anchor, index) => index == 2
+        ? anchor with { Evidence = anchor.Evidence! with { SourceAudioSha256 = new string('f', 64) } }
+        : anchor).ToArray();
+    Assert(VocalToInstrumentalAnchorMapper.Map(vocal, crossSourceAudio, 5.0, 5.5, trust).Issues
+            .Contains("anchor_evidence_session_mismatch"),
+        "14C.1 rejects vocal audio hash changes inside one anchor session");
+
+    var crossTargetAudio = anchors.Select((anchor, index) => index == 2
+        ? anchor with { Evidence = anchor.Evidence! with { TargetAudioSha256 = new string('f', 64) } }
+        : anchor).ToArray();
+    Assert(VocalToInstrumentalAnchorMapper.Map(vocal, crossTargetAudio, 5.0, 5.5, trust).Issues
+            .Contains("anchor_evidence_session_mismatch"),
+        "14C.1 rejects instrumental playback hash changes inside one anchor session");
+
+    var wrongArtifact = anchors.Select((anchor, index) => index == 1
+        ? anchor with { Evidence = anchor.Evidence! with { EvidenceArtifactSha256 = new string('9', 64) } }
+        : anchor).ToArray();
+    Assert(VocalToInstrumentalAnchorMapper.Map(vocal, wrongArtifact, 5.0, 5.5, trust).Issues
+            .Contains("anchor_lacks_independent_acoustic_provenance"),
+        "14C.1 binds each event fingerprint to its exact evidence artifact hash");
 
     var reversed = anchors.Select((anchor, index) => index == 1
         ? anchor with { TargetTimeSeconds = 0.5 }
         : anchor).ToArray();
-    var nonMonotonic = VocalToInstrumentalAnchorMapper.Map(vocal, reversed, 5.0, 5.5);
+    var nonMonotonic = VocalToInstrumentalAnchorMapper.Map(vocal, reversed, 5.0, 5.5, trust);
     Assert(nonMonotonic.Status == VocalToInstrumentalTransferStatus.Blocked &&
            nonMonotonic.MappedCues.Count == 0 &&
            nonMonotonic.Issues.Contains("anchor_order_not_strictly_monotonic"),
@@ -1155,7 +1222,7 @@ static void TestVocalToInstrumentalAnchorMapper()
     var ambiguous = anchors.Select((anchor, index) => index == 1
         ? anchor with { AmbiguityMargin = 0.01 }
         : anchor).ToArray();
-    var lowConfidence = VocalToInstrumentalAnchorMapper.Map(vocal, ambiguous, 5.0, 5.5);
+    var lowConfidence = VocalToInstrumentalAnchorMapper.Map(vocal, ambiguous, 5.0, 5.5, trust);
     Assert(lowConfidence.Status == VocalToInstrumentalTransferStatus.Blocked &&
            lowConfidence.Issues.Contains("anchor_match_is_weak_or_ambiguous"),
         "14C abstains when an acoustic anchor match is ambiguous");
@@ -1164,7 +1231,7 @@ static void TestVocalToInstrumentalAnchorMapper()
     {
         new WordCue { StartSeconds = 0.2, EndSeconds = 0.4, Text = "Intro" }
     };
-    var noExtrapolation = VocalToInstrumentalAnchorMapper.Map(outside, anchors, 5.0, 5.5);
+    var noExtrapolation = VocalToInstrumentalAnchorMapper.Map(outside, anchors, 5.0, 5.5, trust);
     Assert(noExtrapolation.Status == VocalToInstrumentalTransferStatus.Blocked &&
            noExtrapolation.Issues.Contains("cue_outside_anchor_span_extrapolation_forbidden"),
         "14C forbids extrapolating cues outside the independently anchored interval");
@@ -1172,7 +1239,7 @@ static void TestVocalToInstrumentalAnchorMapper()
     var duplicateSourceEvent = anchors.Select((anchor, index) => index == 1
         ? anchor with { SourceEventId = anchors[0].SourceEventId }
         : anchor).ToArray();
-    var duplicateSourceReport = VocalToInstrumentalAnchorMapper.Map(vocal, duplicateSourceEvent, 5.0, 5.5);
+    var duplicateSourceReport = VocalToInstrumentalAnchorMapper.Map(vocal, duplicateSourceEvent, 5.0, 5.5, trust);
     Assert(duplicateSourceReport.Status == VocalToInstrumentalTransferStatus.Blocked &&
            duplicateSourceReport.Issues.Contains("anchor_event_identity_missing_or_duplicate"),
         "14C rejects duplicate source event identity instead of reusing one vocal event");
@@ -1180,7 +1247,7 @@ static void TestVocalToInstrumentalAnchorMapper()
     var duplicateTargetEvent = anchors.Select((anchor, index) => index == 2
         ? anchor with { TargetEventId = anchors[1].TargetEventId }
         : anchor).ToArray();
-    var duplicateTargetReport = VocalToInstrumentalAnchorMapper.Map(vocal, duplicateTargetEvent, 5.0, 5.5);
+    var duplicateTargetReport = VocalToInstrumentalAnchorMapper.Map(vocal, duplicateTargetEvent, 5.0, 5.5, trust);
     Assert(duplicateTargetReport.Status == VocalToInstrumentalTransferStatus.Blocked &&
            duplicateTargetReport.Issues.Contains("anchor_event_identity_missing_or_duplicate"),
         "14C rejects duplicate playback event identity instead of mapping two vocal events to one target");
@@ -1188,7 +1255,7 @@ static void TestVocalToInstrumentalAnchorMapper()
     var excessiveLocalScale = anchors.Select((anchor, index) => index == 1
         ? anchor with { TargetTimeSeconds = 4.7 }
         : anchor).ToArray();
-    var scaleReport = VocalToInstrumentalAnchorMapper.Map(vocal, excessiveLocalScale, 5.0, 5.5);
+    var scaleReport = VocalToInstrumentalAnchorMapper.Map(vocal, excessiveLocalScale, 5.0, 5.5, trust);
     Assert(scaleReport.Status == VocalToInstrumentalTransferStatus.Blocked &&
            scaleReport.Issues.Contains("local_time_scale_out_of_bounds"),
         "14C abstains when local vocal-to-playback time scale exceeds the configured bounds");
@@ -3144,4 +3211,15 @@ sealed class TestAlignmentEngineTrustProvider : IAlignmentEngineTrustProvider
     public bool IsTrusted(AlignmentEngineCapability capability, string codeSha256, string modelSha256) =>
         capability.EngineId.StartsWith("engine-", StringComparison.Ordinal) &&
         codeSha256 == new string('a', 64) && modelSha256 == new string('b', 64);
+}
+
+sealed class TestAcousticAnchorPairEvidenceTrustProvider(bool trust = true, bool throwOnTrust = false)
+    : IAcousticAnchorPairEvidenceTrustProvider
+{
+    public bool IsTrusted(AcousticAnchorPairEvidence evidence)
+    {
+        if (throwOnTrust) throw new InvalidOperationException("fixture_trust_provider_failure");
+        return trust && evidence.ProducerId == "fixture-producer" &&
+               evidence.ProducerVersion == "1.2.0" && evidence.MethodId == "acoustic-event-match-v2";
+    }
 }
