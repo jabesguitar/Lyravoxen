@@ -507,6 +507,8 @@ public partial class MainWindow
                 {
                     turboAudioPath = dialog.FileName;
                     latestTurboPreview = null;
+                    turboJobAudioPath = null;
+                    turboAlignPlayback.IsEnabled = false;
                     turboJobAudioSha256 = null;
                     turboJobLyricsSha256 = null;
                     turboAudioLabel.Text = turboAudioPath;
@@ -649,7 +651,9 @@ public partial class MainWindow
             {
                 if (string.IsNullOrWhiteSpace(turboJobAudioPath) || !File.Exists(turboJobAudioPath) ||
                     string.IsNullOrWhiteSpace(turboPlaybackPath) || !File.Exists(turboPlaybackPath) ||
-                    latestTurboPreview is null || latestTurboPreview.OccurrenceCues.Count == 0)
+                    latestTurboPreview is null || latestTurboPreview.OccurrenceCues.Count == 0 ||
+                    !string.Equals(turboJobLyricsSha256, ComputeLyricsSha256(mvtLyrics.Text.Trim()),
+                        StringComparison.OrdinalIgnoreCase))
                 {
                     turboStatus.Text = "Conclua primeiro o alinhamento CTC do vocal e selecione o instrumental correspondente.";
                     return;
@@ -662,6 +666,9 @@ public partial class MainWindow
                 turboOperationCancellation?.Dispose();
                 turboOperationCancellation = new CancellationTokenSource();
                 var token = turboOperationCancellation.Token;
+                turboPrepare.IsEnabled = false;
+                turboChooseStem.IsEnabled = false;
+                turboAlign.IsEnabled = false;
                 turboChoosePlayback.IsEnabled = false;
                 turboAlignPlayback.IsEnabled = false;
                 turboCancel.IsEnabled = true;
@@ -719,6 +726,10 @@ public partial class MainWindow
                 }
                 finally
                 {
+                    turboPrepare.IsEnabled = true;
+                    turboChooseStem.IsEnabled = true;
+                    turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared &&
+                        !string.IsNullOrWhiteSpace(turboAudioPath) && File.Exists(turboAudioPath);
                     turboChoosePlayback.IsEnabled = true;
                     turboAlignPlayback.IsEnabled = File.Exists(turboPlaybackPath ?? "") &&
                         latestTurboPreview?.OccurrenceCues.Count > 0 &&
