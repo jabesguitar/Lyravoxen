@@ -54,6 +54,35 @@ def test_occurrence_and_layer_isolation():
     require(len(groups) == 3, "ocorrências e camadas devem permanecer isoladas")
 
 
+def test_strict_temporal_order_validation():
+    ordered = evaluator.valid([
+        {"word": "santo", "start": 0.1, "end": 0.3, "section_id": "verse", "occurrence_id": "1", "layer": "lead"},
+        {"word": "senhor", "start": 0.31, "end": 0.6, "section_id": "verse", "occurrence_id": "1", "layer": "lead"},
+        {"word": "gloria", "start": 0.12, "end": 0.4, "section_id": "verse", "occurrence_id": "1", "layer": "backing"},
+    ], "reference")
+    evaluator.validate_temporal_order(ordered, "reference")
+    backwards_start = evaluator.valid([
+        {"word": "santo", "start": 0.4, "end": 0.6, "section_id": "verse", "occurrence_id": "1", "layer": "lead"},
+        {"word": "senhor", "start": 0.2, "end": 0.3, "section_id": "verse", "occurrence_id": "1", "layer": "lead"},
+    ], "reference")
+    try:
+        evaluator.validate_temporal_order(backwards_start, "reference")
+    except ValueError as exc:
+        require("non-monotonic timing" in str(exc), "erro temporal deve identificar ordem regressiva")
+    else:
+        raise AssertionError("início regressivo na mesma camada deve ser rejeitado")
+    backwards_end = evaluator.valid([
+        {"word": "santo", "start": 0.1, "end": 0.7, "section_id": "verse", "occurrence_id": "1", "layer": "lead"},
+        {"word": "senhor", "start": 0.5, "end": 0.6, "section_id": "verse", "occurrence_id": "1", "layer": "lead"},
+    ], "predicted")
+    try:
+        evaluator.validate_temporal_order(backwards_end, "predicted")
+    except ValueError as exc:
+        require("non-monotonic timing" in str(exc), "fim temporal regressivo deve ser rejeitado")
+    else:
+        raise AssertionError("fim regressivo na mesma camada deve ser rejeitado")
+
+
 def test_phase_timing_validation():
     timings = batch.validate_timings({
         "imports_seconds": 1.23456,
@@ -136,6 +165,7 @@ def test_csv_score_roundtrip():
 def main():
     test_score_validation_and_distribution()
     test_occurrence_and_layer_isolation()
+    test_strict_temporal_order_validation()
     test_phase_timing_validation()
     test_phase_timing_distribution_summary()
     test_empty_phase_timing_batch_summary()

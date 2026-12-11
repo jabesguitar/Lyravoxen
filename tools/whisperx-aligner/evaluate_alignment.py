@@ -67,6 +67,27 @@ def identity_key(item):
     return tuple(item[field] for field in IDENTITY_FIELDS)
 
 
+def validate_temporal_order(items, label):
+    """Reject backwards timestamps within each identified vocal section/occurrence/layer."""
+    groups = defaultdict(list)
+    for index, item in enumerate(items):
+        groups[identity_key(item)].append((index, item))
+    for identity, entries in groups.items():
+        previous = None
+        for index, item in entries:
+            if previous is not None:
+                previous_index, prior = previous
+                if item["start"] < prior["start"] or item["end"] < prior["end"]:
+                    identity_text = "/".join(identity)
+                    raise ValueError(
+                        f"{label}[{index}] has non-monotonic timing in identity "
+                        f"{identity_text!r} after item {previous_index}"
+                    )
+            previous = (index, item)
+
+
+
+
 def lcs_pairs(ref, pred):
     n, m = len(ref), len(pred)
     dp = [[0] * (m + 1) for _ in range(n + 1)]
@@ -208,6 +229,8 @@ def main():
                     missing = [field for field in IDENTITY_FIELDS if not item[field]]
                     if missing:
                         raise ValueError(label + "[" + str(index) + "] is missing required identity fields: " + ", ".join(missing))
+            validate_temporal_order(ref, "reference")
+            validate_temporal_order(pred, "predicted")
         try:
             tolerance = float(payload.get("tolerance_ms", 150))
         except (TypeError, ValueError) as exc:
