@@ -535,3 +535,12 @@ Próximo incremento autorizado no escopo de engenharia: serviço de porta de ent
 - CI #3725 / run 48847723732 / SHA a31df03: primeiro segmento `best_subsequence_below_similarity_threshold` sob bounds incorretos [32,32], sem best position. O teste WAV instrumental nesta versão contém decoy 0–16s, alvo C-major 16–32s, decoy 32–48s, alvo D-minor 48–64s. Portanto o primeiro alvo correto está em 16s, não 32s.
 - Novo teste blob `d90dc16e940adbffa14dfaa6bcb19d9f091fb726` corrige apenas Minimum/MaximumPlaybackStartSeconds do primeiro segmento para 16; segundo permanece 48. Thresholds inalterados. Busca positiva conhecida/limitada; negativo repetido permanece livre e deve abster.
 - Esta alteração corrige incoerência do fixture (não algoritmo), precisa de CI própria.
+
+
+## Pré-registro 14.3E.3 — remover busca fixa e separar âncoras vocais contíguas (11/12/2026)
+
+- #3726 / run 48848316403 / SHA 0974304 tentou fixar o primeiro match em 16s e o segundo em 48s. Isso evita o erro de posição da tentativa anterior, mas mantém a mesma fronteira vocal 16s duplicada entre o fim de verse [0,16] e o início de chorus [16,32]. O mapper exige ReferenceSeconds estritamente crescente.
+- **Correção planejada:** primeira seção vocal [0,15], segunda [16,32], sem MinimumPlaybackStartSeconds/MaximumPlaybackStartSeconds. A busca deve continuar global. Playback permanece [decoy 0,1,6] → [C 0,4,7] → [decoy 2,4,11] → [D 2,5,9]; os matches esperados observados em #3723 foram 16s e 48s.
+- Remover o teste shiftVariants que concatena 12 arrays com timestamps reiniciados; reforçar a assertion de overlap para explicitar agrupamento de shifts e manter o teste transposedPlayback. A cobertura de abstenção por duplicação permanece.
+- **Aceite:** quatro âncoras estritamente crescentes; mapa PCM comparável; repetição ambígua continua abstendo; testes do aligner em Windows/Ubuntu; Worker, Playwright, build e FlaUI verdes.
+- **Escopo:** somente testes e docs na feature/ai-sync-equipe-right; sem main, merge, Principal/Original, Android/APK/DeX, UI, player, cues, scheduler ou projeção. Fixtures sintéticos não provam canto PT-BR; score 92/100.
