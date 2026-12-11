@@ -3962,3 +3962,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Automação antiga Principal-first `e437ecff-609c-4655-b44d-58089fff738b` mantida desabilitada; não reativar enquanto instruções/checkpoint não forem atualizados e o acesso Railway de escrita não for comprovado.
 - Serviço OpenHands continua implantado, mas não está conectado como source do repo Lyravoxen; por isso não pode presumir acesso/push. A automação ativa serve para auditoria read-only com acesso Railway FULL, porém não promete alterações nem commits.
 - Nenhuma mudança foi feita no código funcional; o commit #3660 segue último código validado. Próxima execução programada é auditoria, não compilação nem patch automático.
+
+
+## 11/12/2026 — pré-registro lote 14F-B1: orçamento global durante backoff shadow
+- Pedido: avançar em paralelo com agentes e execução direta, priorizando sincronismo IA, sem regressões.
+- Base: HEAD documental Equipe `a4a37dd10d63c16809d6d1e3ade2e2229f762916`; último código com CI verde #3660 permanece `484530d7929c5764562c93dbc00e2d345416858c`.
+- Auditoria própria identificou lacuna em `src/Lyravoxen.Desktop/Services/ShadowAlignmentRetryCoordinator.cs`: o cancelamento por orçamento global é tratado quando ocorre dentro de `executeAttempt`, mas o `Task.Delay(..., budget.Token)` do backoff fica fora do tratamento; se o budget expirar durante a espera, a OCE escapa em vez de retornar diagnóstico `retry_global_budget_exhausted`. Cancelamento externo do usuário deve continuar sendo propagado.
+- Arquivos planejados para lote único: `ShadowAlignmentRetryCoordinator.cs` e `tests/Lyravoxen.OfflineTests/Program.cs` (teste direcionado se houver forma determinística sem temporização frágil). Nenhum outro serviço, UI, layout, player, cue, projeção ou fallback será tocado.
+- Critério de pronto: budget cancelado durante backoff retorna relatório TimedOut com razão global; cancelamento externo continua propagando; tentativa não excede budget; testes offline direcionados passam; CI terminal da branch.
+- Execução Railway tentada via automação `2710fabe-30f1-49b8-a8b6-d6232a80b235`; run `7cffc87d-71c8-40c3-b92f-f292d26d4091` falhou antes de iniciar agente com `Agent usage limit reached`. Não há subagente externo em execução nesta etapa. Auditoria técnica feita diretamente nesta sessão.
