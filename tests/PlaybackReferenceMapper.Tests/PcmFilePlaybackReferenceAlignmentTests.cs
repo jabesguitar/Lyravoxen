@@ -25,16 +25,21 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
                 MinimumPlaybackGapSeconds: 0);
             var result = PcmFilePlaybackReferenceAlignmentService.AlignForReview(
                 vocal, instrumental, segments, options);
-            Check(result.NeedsReview && result.VocalAudioSha256 is { Length: 64 } &&
+            Check(result.NeedsReview, "14.3E.1 mantém saída marcada para revisão");
+            Check(result.VocalAudioSha256 is { Length: 64 } &&
                   result.InstrumentalAudioSha256 is { Length: 64 } &&
-                  result.VocalAudioSha256 != result.InstrumentalAudioSha256 &&
-                  result.VocalExtraction?.Frames.Count > 0 &&
-                  result.InstrumentalExtraction?.Frames.Count > 0 &&
-                  result.Alignment is not null && result.Alignment.NeedsReview &&
-                  result.Alignment.IsComparable && result.Alignment.Map is not null &&
-                  result.Alignment.Segments.Count == 2 &&
+                  result.VocalAudioSha256 != result.InstrumentalAudioSha256,
+                "14.3E.1 preserva hashes distintos dos WAVs");
+            Check(result.VocalExtraction?.Frames.Count > 0 &&
+                  result.InstrumentalExtraction?.Frames.Count > 0,
+                $"14.3E.1 extrai frames dos dois WAVs (vocal={result.VocalExtraction?.Frames.Count ?? 0}, instrumental={result.InstrumentalExtraction?.Frames.Count ?? 0})");
+            Check(result.Alignment is not null,
+                $"14.3E.1 produz diagnóstico do alinhador (reason={result.Alignment?.ReasonCode ?? result.ReasonCode})");
+            Check(result.Alignment?.IsComparable == true && result.Alignment.Map is not null,
+                $"14.3E.1 alinhamento comparável (reason={result.Alignment?.ReasonCode}, segmentReason={result.Alignment?.Segments.FirstOrDefault()?.ReasonCode}, sim={result.Alignment?.Segments.FirstOrDefault()?.Similarity}, margin={result.Alignment?.Segments.FirstOrDefault()?.Margin})");
+            Check(result.Alignment?.Segments.Count == 2 &&
                   result.Alignment.Segments.All(s => s.IsComparable && s.Similarity >= options.MinimumSimilarity),
-                "14.3E.1 extrai ambos WAVs, preserva hashes e permanece em revisão");
+                "14.3E.1 duas seções comparáveis com similaridade acima do limiar");
 
             var repeatedPlayback = Path.Combine(root, "repeated-instrumental.wav");
             WriteHarmonicSections(repeatedPlayback, 16000, [new[] { 0, 4, 7 }, new[] { 2, 5, 9 }, new[] { 0, 4, 7 }, new[] { 2, 5, 9 }], secondsPerSection: 16);

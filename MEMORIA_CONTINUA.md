@@ -7283,3 +7283,11 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - Novo blob do teste preparado e não publicado ainda: `30d97d927d4b19d3bfb388858aedfc22ffdaf75b`. Precisa entrar em commit único após confirmar as Actions ativas.
 - Warning de análise encontrado em WaveAudioMetadataReader: CA2014 por stackalloc dentro do loop de chunks; e nullable warning CS8629 em Program.cs. Não é a causa desta falha atual, mas recomenda correção limitada futura (reusar Span fora do loop) depois do gate de alinhamento.
 - Fixtures permanecem ondas harmônicas sintéticas, não vocal humano. Score formal segue 92/100.
+
+ 
+## Diagnóstico detalhado de #3715 — gate comparável ainda falha (11/12/2026)
+
+- #3715 / run 48844581561 / commit 0ea68cf: cloud-worker SUCCESS; Ubuntu sync FAILED no gate positivo; Windows sync e Playwright ainda em andamento quando capturado. A suíte base do extrator passou todos os 6 testes; falha ocorre na primeira verificação ampla do wrapper.
+- O fixture atual usa blocos de acordes estáveis de 16s, janela 2s/hop 0,5s; o AlignSegments seleciona somente frames integralmente dentro de cada segmento. Ainda não sabemos se a falha específica é de comparable, mapa, número de segmentos ou limiar.
+- Próximo diagnóstico, preparado como blob de teste `5c7fb35412de550bae2d99db3e0b214953b9ddcb`: subdivide a assertion em gates separados para NeedsReview, hashes distintos, frames de ambos WAVs, existência de Alignment, IsComparable/map e duas seções. A assertion de comparable imprime `ReasonCode`, razão da primeira seção, Similarity e Margin.
+- Não mudar limiares nem algoritmo antes dessa saída. Fixture sintético harmônico é apenas teste mecânico, não sincronização vocal real. Score permanece 92/100.
