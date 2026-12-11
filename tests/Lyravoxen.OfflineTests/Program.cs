@@ -1476,8 +1476,10 @@ static void TestHardwareBenchmarkExecutionService()
             "14D.1 captures hardware, process and real-time metrics");
         Assert(m.Snapshot.ProcessCpuMilliseconds is null || double.IsFinite(m.Snapshot.ProcessCpuMilliseconds.Value),
             "14D.1 CPU time is finite or explicitly unavailable");
-        Assert(m.Snapshot.WorkerProcessId == Environment.ProcessId && m.Snapshot.WorkerTelemetryAvailable,
-            "14D.1.1 captures worker PID and worker-scoped memory telemetry separately from host");
+        Assert(m.Snapshot.WorkerProcessId == Environment.ProcessId && m.Snapshot.WorkerTelemetryAvailable &&
+            m.Snapshot.WorkerProcessCpuMilliseconds.HasValue && m.Snapshot.WorkerWorkingSetBytes.HasValue &&
+            m.Snapshot.WorkerPeakWorkingSetBytes.HasValue,
+            "14D.1.1 captures worker PID, CPU delta and process memory fields when the worker is alive");
         var json=Path.Combine(root,"nested","report.json");
         var csv=Path.Combine(root,"nested","report.csv");
         HardwareBenchmarkExecutionService.ExportJsonAsync(json,new[]{m.Snapshot}).GetAwaiter().GetResult();
