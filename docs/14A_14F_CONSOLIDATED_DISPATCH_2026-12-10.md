@@ -64,3 +64,13 @@
 - Teste adicional verifica que substituição do fingerprint individual é rejeitada, independentemente do hash do artefato.
 - Sem alteração de confiança: EvidenceArtifactSha256 = hash do JSON canônico; FeatureFingerprintSha256 = fingerprint individual; assinatura ECDSA continua exigida para confiança. O produtor permanece unsigned/candidate-only; resultado não aplica automaticamente.
 - Não alterar trust anchors de produção, UI, player, scheduler, cues, timeline, projeção, Android, main ou Equipe. 14C.1 só fecha após CI integral verde. 14E/14F continuam NOT VALIDATED sem gravações autorizadas e adjudicação; score acústico permanece 92/100.
+
+
+## 11/12/2026 — checkpoint #3645 e despacho de aceleração paralela
+
+- CI #3645 / run `48755777089` / SHA `b64a1381017e04c342af1dc0b97b1c813fe9ab1d`: SUCCESS 6/6 (sync Windows, sync Ubuntu, Cloud Worker, Playwright, Windows build/Qwen3/offline/native AdBlock/artifacts e FlaUI Principal). Certifica somente os gates automatizados executados.
+- Estratégia e catálogo operacional: `docs/ACCELERACAO_PARALELA_AGENTES_E_DEVICE_FARMS_2026-12-11.md`.
+- Agentes a avaliar em workspaces isolados: Codex Cloud, Claude Code, GitHub Copilot coding agent e OpenHands. Nenhum acesso/instalação é presumido; revisar diffs e não permitir merges automáticos.
+- Testes web: Playwright sharding e BrowserStack Automate. WPF nativo: VMs Windows independentes + FlaUI (BrowserStack/Sauce browser cloud não substituem execução nativa WPF). Mobile: Google Developer Device Platform Device Run, BrowserStack App Automate ou Sauce Labs somente quando o build mobile for escopo autorizado.
+- Não contratar/acionar serviços pagos sem aprovação. Medir o ganho real antes de afirmar 80–90%.
+- Próxima atividade: preparar matriz de shards e evidências em tarefas isoladas, sem modificar player, scheduler, cues/timeline, projeção, fallback, layouts, Android/APK/DeX, main ou branch Equipe.
