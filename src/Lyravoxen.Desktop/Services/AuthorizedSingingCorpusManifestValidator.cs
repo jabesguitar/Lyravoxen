@@ -49,6 +49,7 @@ public static class AuthorizedSingingCorpusManifestValidator
      var current=root;for(var i=0;i<segments.Length;i++){current=Path.Combine(current,segments[i]);var attr=File.GetAttributes(current);if((attr&FileAttributes.ReparsePoint)!=0){errors.Add(label+"_symlink_rejected");return;}if(i==segments.Length-1?!File.Exists(current):!Directory.Exists(current)){errors.Add(label+"_file_missing");return;}}
      if(!paths.Add(full)){errors.Add("corpus_asset_path_reused");return;}
      using var stream=new FileStream(full,FileMode.Open,FileAccess.Read,FileShare.Read);var actual=Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();if(!string.Equals(actual,expected,StringComparison.OrdinalIgnoreCase)){errors.Add(label+"_hash_mismatch");return;}if(!hashes.Add(actual))errors.Add(label+"_duplicate_content_hash");
+     if(label=="annotation"){var annotationValidation=SingingCorpusAnnotationCsvValidator.Validate(full);foreach(var error in annotationValidation.Errors)errors.Add(error);}
      if(label=="lyrics"){var text=File.ReadAllText(full,new UTF8Encoding(false,true));if(string.IsNullOrWhiteSpace(text))errors.Add("lyrics_asset_empty");}
     }
     catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or DecoderFallbackException){errors.Add(label+"_asset_unreadable");}

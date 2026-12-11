@@ -585,8 +585,8 @@ static void TestAuthorizedSingingCorpusManifest(string root)
         var annotations = new List<SingingCorpusAnnotation>();
         foreach (var who in new[] { "annotator-a", "annotator-b", "adjudicator" })
         {
-            var path = prefix + "-" + who + ".json";
-            File.WriteAllText(Path.Combine(dir, path), "{\"recording\":\"" + prefix + "\",\"reviewer\":\"" + who + "\"}");
+            var path = prefix + "-" + who + ".csv";
+            File.WriteAllText(Path.Combine(dir, path), "word,start,end,section_id,occurrence_id,layer,score\\nGraça,0.10,0.45,verse-1,occ-1," + who + ",0.98\\n");
             annotations.Add(new(who, "rev1", path, HashFile(Path.Combine(dir, path)), who == "adjudicator"));
         }
         entries.Add(new(prefix, "song-identity-" + i, "arrangement-" + i,
@@ -641,6 +641,24 @@ static void TestAuthorizedSingingCorpusManifest(string root)
     var missingRights = manifest with { Recordings = new[] { entries[0] with { RightsReference = "", ConsentReference = "" }, entries[1], entries[2] } };
     Assert(AuthorizedSingingCorpusManifestValidator.Validate(missingRights, dir).Errors.Contains("rights_or_consent_reference_missing"),
         "14E requires rights and consent references");
+
+    var badHeaderPath = Path.Combine(dir, "bad-annotation-header.csv");
+    File.WriteAllText(badHeaderPath, "word,start\\nGraça,0.1\\n");
+    var badHeader = manifest with { Recordings = new[] { entries[0] with { Annotations = new[] { entries[0].Annotations[0] with { RelativePath = "bad-annotation-header.csv", Sha256 = HashFile(badHeaderPath) }, entries[0].Annotations[1], entries[0].Annotations[2] } }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(badHeader, dir).Errors.Contains("annotation_csv_header_missing"),
+        "14E rejects annotation CSV without word/start/end columns");
+
+    var badIntervalPath = Path.Combine(dir, "bad-annotation-interval.csv");
+    File.WriteAllText(badIntervalPath, "word,start,end\\nGraça,0.8,0.2\\n");
+    var badInterval = manifest with { Recordings = new[] { entries[0] with { Annotations = new[] { entries[0].Annotations[0] with { RelativePath = "bad-annotation-interval.csv", Sha256 = HashFile(badIntervalPath) }, entries[0].Annotations[1], entries[0].Annotations[2] } }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(badInterval, dir).Errors.Contains("annotation_csv_interval_invalid"),
+        "14E rejects annotation intervals whose end does not follow start");
+
+    var badScorePath = Path.Combine(dir, "bad-annotation-score.csv");
+    File.WriteAllText(badScorePath, "word,start,end,score\\nGraça,0.1,0.4,1.2\\n");
+    var badScore = manifest with { Recordings = new[] { entries[0] with { Annotations = new[] { entries[0].Annotations[0] with { RelativePath = "bad-annotation-score.csv", Sha256 = HashFile(badScorePath) }, entries[0].Annotations[1], entries[0].Annotations[2] } }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(badScore, dir).Errors.Contains("annotation_csv_score_invalid"),
+        "14E rejects annotation scores outside zero to one");
 }
 
 static void TestVocalStemManifestValidator(string root)

@@ -15,6 +15,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PersistentTechnologyEngineRegistry.cs" Link="PersistentTechnologyEngineRegistry.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/BenchmarkCorpusManifest.cs" Link="BenchmarkCorpusManifest.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AuthorizedSingingCorpusManifestValidator.cs" Link="AuthorizedSingingCorpusManifestValidator.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/SingingCorpusAnnotationCsvValidator.cs" Link="SingingCorpusAnnotationCsvValidator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/WordCue.cs" Link="WordCue.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueAligner.cs" Link="WordCueAligner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricOccurrenceIndexer.cs" Link="LyricOccurrenceIndexer.cs" />
