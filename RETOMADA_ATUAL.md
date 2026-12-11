@@ -4523,3 +4523,14 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Limite da evidência: valores de RAM/VRAM/CPU dos modelos upstream não foram inventados nem preenchidos; a maioria permanece unknown. O teste é contratual/sintético, não prova pressão física real em i5/Xeon.
 - Próximo lote pré-registrado: U3d — ampliar cenários de compatibilidade para arquitetura, processadores, RAM física total/disponível, storage não pronto/insuficiente, feature ISA desconhecida, avisos de recomendação e não inferência de RAM a partir do tamanho do modelo. Reutilizar HardwareCapabilityService e sampler existente; não duplicar coletor.
 - Equipe permanece congelada; nenhuma alteração ou CI duplicada nela.
+
+## 11/12/2026 — checkpoint de retomada após #3747
+- Última compilação informada/validada: Windows build #3747, run `48864676392`, SHA `dbeaaa8d8363b5943e9886b2407a997b2923dc1e`, branch `feature/ai-sync-original-left`; SUCCESS 6/6 jobs e três artefatos publicados (x64 `16563558703`, portable `16564357444`, installer `16564877166`).
+- U3d fechado no commit de entrada. Não repetir.
+- Estado: 14C.3 implementado; 14C.4 é próxima pendência de integração entre artefato canônico JSON, evidências assinadas externas e VocalToInstrumentalAnchorMapper. Não assinar no cliente, não criar chave de fornecedor, não liberar automaticamente. Sem trust anchor legítimo, deny-all/NeedsReview.
+- 14D.1.1 tem telemetria worker em snapshot via PID e exportação; faltam amostragem periódica integrada ao worker real e testes físicos i5/Xeon. Reutilizar sampler psutil existente dos Lotes 61–63.
+- 14E.1 tem validador do manifesto; corpus real PT-BR autorizado e anotações independentes ainda não foram disponibilizados.
+- 14B.1 permanece shadow-only por ausência de engine online de canto com endpoint/credencial validados; não inventar acesso.
+- Próxima ação: implementar/testar 14C.4 em Principal, registrando antes a intenção no histórico/retomada/memória. Depois continuar somente lotes seguros e não dependentes de insumo externo.
+- A branch Equipe permanece congelada até a cópia final, alterando apenas lado da navegação. Sem main, merge, Android/APK/DeX, layout, player, scheduler, timeline/cues ativos, projeção, sync manual ou fallback.
+- Score acústico permanece 92/100; build/fixtures não comprovam sincronismo musical real.
