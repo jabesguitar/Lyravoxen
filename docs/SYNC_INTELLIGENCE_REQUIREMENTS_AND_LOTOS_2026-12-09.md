@@ -365,3 +365,13 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - Primeira execução de teste: run #3700 / 48839021229 vinculada ao SHA f458e0a. Ubuntu compilou, cinco testes passaram (normalização, timestamps monotônicos, C4->Dó, silêncio e opções inválidas); falhou somente assertion de áudio curto devido à expectativa incorreta de ReasonCode. Cloud-worker-tests passou. Windows e Playwright ainda em andamento na última checagem. Run #3700 não é verde.
 - Correção de teste enviada separadamente em commit 46ea2fc4319c33b7622f3064b884c579ed4978ea: assertion agora espera `insufficient_non_silent_chroma_frames`, que é o código que o extrator realmente retorna quando a janela longa gera menos que MinimumFrames. Importante: o run #3700 é para SHA anterior; o commit corretivo ainda precisa de CI própria.
 - Nenhuma produção/cue/layout/player/projeção foi ativada. Sem corpus real PT-BR, não medir qualidade de alinhamento; score acústico oficial permanece 92/100.
+
+ 
+## Auditoria do 14.3E — três execuções de correção e estado atual (11/12/2026)
+
+- Run #3700 / 48839021229 no commit f458e0a: FAILED em ambos os runners Ubuntu/Windows no teste de áudio curto. O extractor compilou e passou normalização, timestamps monotônicos, identificação de C4, rejeição de silêncio e opções inválidas. Cloud worker e Playwright passaram. Build e FlaUI foram skipped por dependência dos sync engine tests.
+- Tentativa de correção 1: commit 46ea2fc alterou a assertion para reason code `insufficient_non_silent_chroma_frames`. Run #3701 / 48839166697 repetiu a falha porque o arquivo WAV de 20 s, com janela de 7 s/hop 1 s e MinimumFrames=3, na verdade produz várias janelas válidas; a hipótese de áudio curto estava errada. Não contar #3701 como sucesso.
+- Correção efetiva seguinte: o caso agora exige também `Frames.Count == 0`, hash presente e duração lida de 20s, além do reason code de abstenção. Commit atual: `6bd57c2933b387cd6f423cdaa36e73e694cc5a55`. CI desse SHA é necessária; ainda sem sucesso confirmado.
+- Lição: janelas de 7 s sobre 20 s com hop 1 s geram 14 frames não sobrepostos no critério de cobertura; o caso é curto apenas em relação a MinimumFrames após a filtragem. Teste assertivo deve verificar o contrato real, não supor ausência de frames pela duração.
+- O componente continua novo/experimental, exclusivamente diagnóstico. O cálculo de chroma v1 é FFT + pitch-class bins, não substitui CQT/NNLS/HPSS, DTW variável ou anotações humanas, não mede precisão PT-BR e não é liberado para cue/scheduler/projeção.
+- Todos os três documentos de continuidade permanecem atualizados. Score acústico formal segue 92/100.
