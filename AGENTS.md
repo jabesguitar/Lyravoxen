@@ -158,3 +158,17 @@ Leia e cumpra também [`docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`](docs/WINDOWS_LAY
 - A infraestrutura Railway/OpenHands e a automação já foram encontradas implantadas e habilitadas. O acesso Railway→GitHub para escrita continua bloqueado pela ausência de autorização da GitHub App; não contornar nem solicitar token no chat.
 - Recuperar e revisar os patches 14C.5 e 14E.1 por caminho autorizado; eles não foram publicados. Consultar status das tarefas Railway a cada retomada.
 - Atualizar este registro, `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md` após cada marco real.
+
+
+## REGRA SUPERIOR DO USUÁRIO — PRINCIPAL ÚNICA DURANTE O DESENVOLVIMENTO (11/12/2026)
+
+Esta regra substitui a seção 8 deste arquivo e qualquer política/checklist antigo que exija desenvolvimento, portagem ou testes duplicados nas duas variantes. Consultar docs/PRINCIPAL_FIRST_FINAL_EQUIPE_COPY_PROTOCOL.md.
+
+- Implementar e testar todos os lotes exclusivamente em feature/ai-sync-original-left (Principal).
+- Manter feature/ai-sync-equipe-right congelada até a conclusão integral do projeto.
+- A Equipe é uma cópia da Principal criada originalmente depois do aplicativo. Ao final, copiar a Principal concluída para a Equipe e mudar somente a posição dos botões/abas/ícones da navegação lateral para o lado oposto. Não alterar funções, serviços, conteúdo, proporções ou demais layouts.
+- Não portar nem testar cada lote nas duas branches. Não executar build/suíte funcional duplicados.
+- Após a cópia final, executar somente revisão de diff/layout, compilação final e verificação dos artefatos da Equipe; reutilizar os resultados funcionais já validados na Principal.
+- Registrar esta precedência em todos os novos comandos de retomada e instruções de agentes.
+- O usuário informou que retirou a versão/execução de IA offline para economizar. Não reintroduzir IA offline, downloads de modelos ou runtimes sem nova autorização expressa.
+- Reutilizar o catálogo e registro de agentes existentes; não duplicar agentes/automação, não presumir conexão ou execução sem evidência, e não repetir tarefas concluídas.

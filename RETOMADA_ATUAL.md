@@ -4456,3 +4456,14 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Commits de implementação: `4aac52edc52c9d43fed99c93ca2d266613a385a9`; correção/robustez: `a5af1cccc7ffb7b9328ccbb14d7953520196de87`.
 - Pendências antes de aprovar U2: confirmar CI/build/OfflineTests; verificar paginação/limites da API de árvore HF; confirmar formato real de metadados em snapshots grandes; ampliar testes de commit SHA inválido e árvore vazia. Não declarar U2 concluído até essas verificações.
 - Nenhuma alteração foi feita na branch Equipe nesta etapa.
+## 11/12/2026 — DECISÃO REAFIRMADA: CÓPIA FINAL DA PRINCIPAL PARA EQUIPE; NÃO DUPLICAR EXECUÇÃO
+- O usuário esclareceu que o aplicativo nasceu como uma única versão Principal. A Equipe foi criada posteriormente como cópia, mudando apenas a lateral dos botões; esse procedimento já foi realizado anteriormente e compilado com sucesso.
+- Regra vinculante: implementar e validar todos os lotes somente em feature/ai-sync-original-left (Principal). Manter feature/ai-sync-equipe-right congelada durante o desenvolvimento.
+- No encerramento integral, copiar a Principal concluída para Equipe e mudar exclusivamente a navegação lateral: botões/abas/ícones passam do lado da Principal para o lado oposto na Equipe. Não mudar funcionalidades, serviços, conteúdo, dimensões ou demais elementos.
+- Não fazer portagem, compilação ou suíte de testes duplicada a cada lote. Na Equipe, somente revisão final de diferenças laterais, integridade e uma compilação de entrega. A bateria funcional da Principal é a referência.
+- Esta decisão prevalece sobre a seção 8 antiga de AGENTS.md, sobre docs/WINDOWS_LAYOUT_RELEASE_POLICY.md e sobre qualquer instrução histórica de paridade/testes paralelos. Não apagar o histórico; aplicar a precedência atual.
+- O usuário informou que removeu/desativou a versão de IA offline para economizar. Não reintroduzir downloads de modelos, runtimes ou execução offline sem autorização expressa.
+- Antes de cada lote, consultar commits, testes, logs, artefatos, inventário de serviços e agentes já registrados. Reutilizar resultados verdes; repetir somente quando houver mudança relevante, regressão ou evidência insuficiente. Não recriar componentes equivalentes.
+- Consultar docs/REGISTRO_OPERACIONAL_PERMANENTE_AGENTES_E_TECNOLOGIAS_2026-12-11.md e docs/TESTING_E_AI_TOOLCHAIN_CATALOG_2026-12-10.md; reutilizar agentes existentes e gratuitos quando realmente disponíveis. Não afirmar execução/push de agente sem evidência verificável. Respeitar o bloqueio Railway→GitHub já documentado.
+- Protocolo completo e checklist de encerramento: docs/PRINCIPAL_FIRST_FINAL_EQUIPE_COPY_PROTOCOL.md.
+- Esta entrada será considerada efetivamente registrada somente após confirmação do commit GitHub que a contém.

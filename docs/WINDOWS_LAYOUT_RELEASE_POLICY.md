@@ -102,3 +102,18 @@ A portagem da verificação WhisperX para `feature/ai-sync-original-left` não a
 ## 10/12/2026 — portagem de testes diagnósticos para Principal
 
 A portagem Equipe→Principal de 14.3A–14.3C e dos harnesses FlaUI/Playwright é exclusivamente de serviços de diagnóstico, testes e workflow. Não copiar nem alterar XAML, geometria, navegação esquerda, player, projeção ou outras áreas. Principal permanece em `feature/ai-sync-original-left`; Equipe permanece em `feature/ai-sync-equipe-right`. Validar ambos os workflows e os artefatos próprios antes de declarar paridade. Toda função de operador aplicável ao celular deve permanecer acessível no Controle Remoto, com Ajuda/tutoriais atualizados.
+
+
+## REGRA SUPERIOR APROVADA PELO USUÁRIO — CÓPIA FINAL, NÃO PARALELISMO (11/12/2026)
+
+Esta seção substitui a regra anterior de implementar/testar em paralelo nas duas variantes e os checklists de paridade por lote. O usuário confirmou que a Equipe foi originalmente criada como cópia da Principal, mudando somente os botões da navegação lateral de um lado para o outro, procedimento já realizado e compilado anteriormente.
+
+1. Desenvolver e validar exclusivamente na Principal (feature/ai-sync-original-left).
+2. Congelar a Equipe (feature/ai-sync-equipe-right) até o encerramento de todos os lotes e testes da Principal.
+3. No fechamento, copiar a Principal completa para a Equipe e alterar exclusivamente a lateral: posição dos botões, abas e ícones passa para o lado oposto. Todo o resto deve permanecer funcional e visualmente equivalente.
+4. Não portar lote por lote, não executar duas CIs funcionais, não repetir a suíte Principal na Equipe.
+5. Na Equipe, após a cópia final, realizar somente revisão de diff/layout, compilação final e verificação dos artefatos de entrega.
+6. Esta regra tem precedência sobre qualquer instrução anterior deste arquivo que exija duas implementações, duas suítes ou quatro artefatos a cada ciclo intermediário.
+7. Não alterar main, não fazer merge e não tocar Android/APK/DeX.
+
+Detalhes e checklist: docs/PRINCIPAL_FIRST_FINAL_EQUIPE_COPY_PROTOCOL.md.
