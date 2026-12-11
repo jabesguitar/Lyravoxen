@@ -7088,3 +7088,16 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - A execução #3686 detectou duplicação da classe PlaybackReferenceMapperTests: o projeto já possui essa classe em PlaybackReferenceMapperTests.cs, enquanto Program.cs apenas a invoca. A definição duplicada adicionada em Program.cs foi removida; os novos casos foram incorporados à classe existente.
 - Falha observada foi de compilação dos testes (CS0101/CS0111), não de cálculo de drift. Nenhuma aprovação funcional foi atribuída à alteração antes da correção.
 - Próximo passo: nova CI após este commit; manter o lote 14.3D-B1 aberto até Ubuntu, Windows e build concluírem com sucesso.
+
+
+## 11/12/2026 — retomada após Windows build #3687
+
+- Última CI informada e verificada nesta sessão: Windows build #3687, run `48822149772`, commit `693f60ab82f1b671181f5bde8ea911cb673832cd`, evento `push`, `COMPLETED / SUCCESS`.
+- A correção `fix(sync): merge drift checks into existing mapper tests` moveu os casos de offset estável, drift linear, gap excessivo e resíduos para a classe de teste já existente, removendo a definição duplicada que causou CS0101/CS0111 na execução #3686.
+- Regras lidas nesta retomada: `AGENTS.md`, `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`, `docs/ACCELERACAO_PARALELA_AGENTES_E_DEVICES.md`, roteiro de sincronismo e checkpoint. Branches oficiais confirmadas existentes: `feature/ai-sync-equipe-right` e `feature/ai-sync-original-left`.
+- Não há agente externo comprovadamente em execução; Copilot, Gemini CLI, Aider, Cline/Roo, CodeRabbit, Qodo, Jules e Kilo permanecem ferramentas candidatas sem sessão/retorno autenticado verificável. Railway continua fora da fila por limite de uso, sem novas execuções pagas.
+- Auditoria do código confirmou `PlaybackReferenceAlignmentService` e `PlaybackReferenceMapper` já implementados. O alinhador cromático atual documenta correspondência de quadro fixo; DTW/andamento variável permanece extensão futura. Não alterar isso sem lote específico e benchmark.
+- Próximo lote técnico: 14.3D-B2, revisar negativos difíceis de repetição/transposição/andamento e limites de confiança/abstenção, sem alterar player, WordCue, timeline ativa, projeção, sync manual/fallback ou layouts. Primeiro obter CI terminal mais ampla no SHA atual; a #3687 foi apenas Windows build e não é gate completo de ambas as variantes.
+- Depois: 14E-B1/B2, auditoria do manifesto/corpus autorizado, anotação independente e holdout. Se não houver gravações PT-BR autorizadas e adjudicação disponíveis, registrar bloqueio, sem inventar medições.
+- Somente após Equipe validada, planejar portagem seletiva e revisão de diff em `feature/ai-sync-original-left`; branches são divergentes, portanto proibidos merge/rebase/cópia em massa. `main`, Android/APK/DeX e layouts permanecem protegidos.
+- Nenhum percentual de progresso foi recalculado; CI verde de compilação não é evidência de sincronismo acústico real. Score oficial continua inalterado até validação real.
