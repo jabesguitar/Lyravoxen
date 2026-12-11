@@ -141,8 +141,8 @@ public static class VocalToInstrumentalAnchorMapper
 
             var evidence = anchor?.Evidence;
             if (anchor is null || !HasCompleteEvidence(evidence) ||
-                !AlignmentEvidenceValidator.IsSha256(anchor.FingerprintSha256) ||
-                !string.Equals(anchor.FingerprintSha256, evidence!.EvidenceArtifactSha256,
+                !IsSha256(anchor.FingerprintSha256) ||
+                !string.Equals(anchor.FingerprintSha256, evidence!.FingerprintSha256,
                     StringComparison.OrdinalIgnoreCase))
             {
                 issues.Add("anchor_lacks_independent_acoustic_provenance");
@@ -252,16 +252,16 @@ public static class VocalToInstrumentalAnchorMapper
         !string.IsNullOrWhiteSpace(evidence.ProducerId) &&
         !string.IsNullOrWhiteSpace(evidence.ProducerVersion) &&
         !string.IsNullOrWhiteSpace(evidence.MethodId) &&
-        AlignmentEvidenceValidator.IsSha256(evidence.SourceAudioSha256) &&
-        AlignmentEvidenceValidator.IsSha256(evidence.TargetAudioSha256) &&
-        AlignmentEvidenceValidator.IsSha256(evidence.EvidenceArtifactSha256) &&
+        IsSha256(evidence.SourceAudioSha256) &&
+        IsSha256(evidence.TargetAudioSha256) &&
+        IsSha256(evidence.EvidenceArtifactSha256) &&
         !string.IsNullOrWhiteSpace(evidence.SourceEventId) &&
         !string.IsNullOrWhiteSpace(evidence.TargetEventId) &&
         double.IsFinite(evidence.SourceTimeSeconds) &&
         double.IsFinite(evidence.TargetTimeSeconds) &&
         double.IsFinite(evidence.FeatureSimilarity) &&
         double.IsFinite(evidence.AmbiguityMargin) &&
-        AlignmentEvidenceValidator.IsSha256(evidence.FingerprintSha256);
+        IsSha256(evidence.FingerprintSha256);
 
     private static bool EvidenceMatchesAnchor(AcousticAnchorPairEvidence evidence, AcousticAnchorPair anchor) =>
         string.Equals(evidence.SourceEventId, anchor.SourceEventId, StringComparison.Ordinal) &&
@@ -308,6 +308,8 @@ public static class VocalToInstrumentalAnchorMapper
 /// <summary>Validates the complete canonical candidate artifact; never signs or creates trust.</summary>
 public static class AcousticAnchorEvidenceArtifactValidator
 {
+    private static bool IsSha256(string? value) =>
+        value is { Length: 64 } && value.All(Uri.IsHexDigit);
     public static bool TryValidate(string artifactJson, string artifactSha256,
         string sessionId, string producerId, string producerVersion, string methodId,
         string sourceAudioSha256, string targetAudioSha256,
@@ -315,7 +317,7 @@ public static class AcousticAnchorEvidenceArtifactValidator
     {
         reasonCode = "acoustic_artifact_invalid";
         if (string.IsNullOrWhiteSpace(artifactJson) ||
-            !AlignmentEvidenceValidator.IsSha256(artifactSha256) ||
+            !IsSha256(artifactSha256) ||
             string.IsNullOrWhiteSpace(sessionId) || anchors is null ||
             anchors.Count is < VocalToInstrumentalAnchorMapper.MinimumAnchorCount or > VocalToInstrumentalAnchorMapper.MaximumAnchorCount)
             return false;
@@ -357,7 +359,7 @@ public static class AcousticAnchorEvidenceArtifactValidator
                     !ReadString(c,"SectionId",out _) || !ReadString(c,"OccurrenceId",out _) ||
                     !ReadDouble(c,"SourceTimeSeconds",out _) || !ReadDouble(c,"TargetTimeSeconds",out _) ||
                     !ReadDouble(c,"FeatureSimilarity",out _) || !ReadDouble(c,"AmbiguityMargin",out _) ||
-                    !AlignmentEvidenceValidator.IsSha256(featureHash) ||
+                    !IsSha256(featureHash) ||
                     !sourceIds.Add(sourceId) || !targetIds.Add(targetId) ||
                     !index.TryAdd((sourceId,targetId),c))
                 { reasonCode = "acoustic_artifact_candidate_invalid_or_duplicate"; return false; }
@@ -414,9 +416,3 @@ public static class AcousticAnchorEvidenceArtifactValidator
     }
 }
 
-
-internal static class AlignmentEvidenceValidator
-{
-    public static bool IsSha256(string? value) =>
-        value is { Length: 64 } && value.All(Uri.IsHexDigit);
-}
