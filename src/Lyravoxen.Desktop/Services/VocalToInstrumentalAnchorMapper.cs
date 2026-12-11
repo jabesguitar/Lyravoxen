@@ -416,7 +416,7 @@ public static class AcousticAnchorEvidenceArtifactValidator
 
 internal static class AlignmentEvidenceHash
 {
-    public static bool AlignmentEvidenceHash.IsSha256(string? value) =>
+    public static bool IsSha256(string? value) =>
         value is { Length: 64 } && value.All(Uri.IsHexDigit);
 }
 
