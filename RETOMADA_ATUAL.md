@@ -4358,3 +4358,19 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Auditoria paralela: Linux 2 vCPU executou suítes C#/Playwright; 25 forms + 165 phone passaram. FlaUI/build Windows/Qwen3 PowerShell não executáveis nesse runner. Sem baseline CI comparável, ganho percentual não medido.
 - Próxima ação: recuperar patches 14C.5/14E.1 por caminho autorizado; continuar 14B/14D em agentes sem sobreposição; medir duração dos jobs do run 48755777089 antes de alterar workflows.
 - Em toda retomada, consultar automação, runs e tarefas Railway antes de iniciar agentes novos. Não recriar infraestrutura já existente.
+
+ 
+## 11/12/2026 — retomada após CI #3646 e auditoria dos agentes
+
+- Branch Principal: `feature/ai-sync-original-left`.
+- HEAD remoto confirmado: `5f3f3e4e47bcc7a06262c9c3fadbea1b7e346244`.
+- Commit `5f3f3e4e`: 14C.5 — validação estrutural de WAV/PCM antes da extração e tratamento de `InvalidDataException` como bloqueio fail-closed.
+- CI #3646 / run `48762343233`, SHA `5f3f3e4e47bcc7a06262c9c3fadbea1b7e346244`: **SUCCESS 6/6**. Sync Windows, Sync Ubuntu, Cloud Worker, Playwright, Windows build e FlaUI Principal concluídos com sucesso. Evidência: https://github.com/jabesguitar/Lyravoxen/actions/runs/48762343233.
+- Não repetir os seis gates sem alteração que os invalide. A CI não valida áudio cantado real, corpus adjudicado ou hardware físico.
+- Auditoria do runner `PlaybackReferenceMapper.Tests`: `AcousticAnchorEvidenceContractTests.cs` já é compilado e chamado pelo `Program.cs`; `dotnet run --project tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj -c Release` passou com 42 linhas OK. Não criar wiring duplicado.
+- 14E.2: agente produziu patch experimental isolado, 38 verificações passaram; arquivos declarados: `HoldoutPreRegistrationValidator.cs` e projeto `tests/Lyravoxen.HoldoutPreRegistration.Tests`. SHA-256 do diff: `d0104964e1dce0c7467a2561db534e9276565407063fe58a5053c4fb60ffa6f8`. **Patch não foi publicado e não está disponível no GitHub nem no workspace desta sessão**; não registrar como integrado/concluído. Contrato continua proposta experimental, não política oficial.
+- Railway: duas execuções falharam com HTTP 402 por limite de uso do agente. Uma tarefa 14D e uma auditoria 14A/14B/14F terminaram sem patch. Acesso de leitura ao repo funcionou, mas o agente Railway recebeu recusa de credencial no `git push --dry-run`; não presumir escrita Railway autorizada. O conector GitHub do ChatGPT segue com escrita confirmada.
+- 14F.1 já está integrado no caller do AI Studio: seleção de WAV instrumental, comparação vocal→playback, proveniência/hash e resultado candidate-only/NeedsReview. A retomada antiga de 14F.1 foi superada pelos commits `605ba691`, `924f30cf`, `2b925d8` e pelo 14F.2 em `2fe0c0b`; não reimplementar essa integração.
+- Próxima ação interna: revisão de robustez do parser RIFF/WAVE em `AcousticAnchorCandidateProducer.ValidateWavPcm`. Verificar se o tamanho declarado do contêiner RIFF limita corretamente a leitura de chunks e se há testes negativos para tamanho declarado inconsistente. Só alterar o menor escopo necessário; preservar o fail-closed e o score acústico 92/100.
+- Bloqueios externos mantidos: trust anchor legítimo/manifesto 14A; corpus PT-BR autorizado com duas anotações e adjudicação 14E; hardware físico i5/Xeon 14D; aceite humano Holyrics 14F. Não afirmar sincronismo acústico real.
+- Proteções: não alterar `main`, não fazer merge, não misturar layouts, não tocar Android/APK/DeX, não duplicar sampler dos Lotes 61–63, não alterar cues/timeline/projeção ativa, sync manual ou fallback.
