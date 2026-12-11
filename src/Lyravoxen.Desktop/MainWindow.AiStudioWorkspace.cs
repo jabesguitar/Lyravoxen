@@ -665,9 +665,13 @@ public partial class MainWindow
                 turboChoosePlayback.IsEnabled = false;
                 turboAlignPlayback.IsEnabled = false;
                 turboCancel.IsEnabled = true;
-                turboStatus.Text = "Extraindo cromagramas temporais do vocal e do instrumental. Somente análise em sombra...";
+                turboStatus.Text = "Verificando identidade dos dois arquivos e extraindo cromagramas temporais. Somente análise em sombra...";
                 try
                 {
+                    var vocalHashBefore = await ComputeAudioSha256Async(capturedVocal);
+                    var playbackHashBefore = await ComputeAudioSha256Async(capturedPlayback);
+                    if (!string.Equals(vocalHashBefore, turboJobAudioSha256, StringComparison.OrdinalIgnoreCase))
+                        throw new IOException("O vocal stem mudou desde o alinhamento CTC; execute o alinhamento novamente.");
                     var result = await Task.Run(() =>
                     {
                         token.ThrowIfCancellationRequested();
@@ -677,10 +681,17 @@ public partial class MainWindow
                         token.ThrowIfCancellationRequested();
                         return VocalPlaybackShadowPreviewService.Align(vocalFrames, playbackFrames, capturedCues);
                     }, token);
+                    var vocalHashAfter = await ComputeAudioSha256Async(capturedVocal);
+                    var playbackHashAfter = await ComputeAudioSha256Async(capturedPlayback);
+                    if (!string.Equals(vocalHashBefore, vocalHashAfter, StringComparison.OrdinalIgnoreCase) ||
+                        !string.Equals(playbackHashBefore, playbackHashAfter, StringComparison.OrdinalIgnoreCase))
+                        throw new IOException("Um dos arquivos de áudio mudou durante a extração; resultado descartado.");
                     var lines = new List<string>
                     {
                         "",
                         "ALINHAMENTO VOCAL → PLAYBACK INSTRUMENTAL (MODO SOMBRA)",
+                        "SHA-256 vocal: " + vocalHashAfter,
+                        "SHA-256 instrumental: " + playbackHashAfter,
                         "Comparável: " + (result.IsComparable ? "SIM" : "NÃO"),
                         "NeedsReview: SIM | Aplicação automática: NÃO | Projeção: NÃO",
                         "Segmentos: " + result.Segments.Count,
