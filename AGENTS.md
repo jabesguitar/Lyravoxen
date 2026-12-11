@@ -134,3 +134,17 @@ Leia e cumpra também [`docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`](docs/WINDOWS_LAY
 **Regra de aceite:** se não for possível demonstrar que o comportamento que já funciona foi preservado, o lote não está aprovado para implementação/merge. Preferir não implementar a arriscar regressão.
 
 **Regra de continuidade:** a cada retomada, ler esta regra antes de executar qualquer lote. Não assumir aprovação implícita de mudanças propostas pelo assistente.
+
+
+## 12. Aceleração paralela externa — leitura e execução obrigatórias
+
+- Plano operacional: `docs/ACCELERACAO_PARALELA_AGENTES_E_DEVICE_FARMS_2026-12-11.md`.
+- Catálogo: `docs/TESTING_E_AI_TOOLCHAIN_CATALOG_2026-12-10.md`.
+- Em toda nova sessão, antes de iniciar trabalho, ler os dois documentos e verificar o checkpoint em `RETOMADA_ATUAL.md`. Não reiniciar o projeto.
+- O GitHub é a fonte da verdade e o ledger de tarefas/evidências, mas não deve ser o único executor nem depender de uma única fila de CI. Sempre que houver integrações autorizadas, distribuir tarefas independentes por agentes/workspaces externos e testes por shards/runners paralelos.
+- Agentes candidatos prioritários: OpenHands Automation + Agent Server/SDK (dispatcher persistente por schedule/webhook/evento), Codex Cloud, Claude Code e GitHub Copilot coding agent. Testes: Playwright workers/sharding, BrowserStack para web/mobile, VMs Windows independentes com FlaUI para WPF; Google Developer Device Platform Device Run/Sauce Labs somente no escopo mobile autorizado.
+- **Persistência real exige configuração:** agente/serviço instalado, credenciais autorizadas, secrets, runner/VM e dispatcher ativo. Não afirmar que agentes continuam trabalhando entre conversas se isso não estiver configurado e confirmado. Se estiver ausente, informar o bloqueio e não simular execução.
+- Cada tarefa externa precisa de escopo isolado, branch/worktree própria, arquivos delimitados, saída com diff, comandos, logs, SHA e artefatos. Integrador revisa antes de incorporar. Proibido merge automático ou acesso de escrita a `main`.
+- Não disparar serviços pagos sem aprovação. Nunca armazenar tokens ou dados privados no Git.
+- Meta solicitada de redução de ciclo: 80–90%. Perseguir com paralelismo real e medir contra baseline com a mesma cobertura; não prometer percentual não medido nem reduzir qualidade para alcançá-lo.
+- Preservar as restrições de escopo e a regra Principal-first já definidas neste arquivo e em `RETOMADA_ATUAL.md`.
