@@ -461,3 +461,9 @@
 - Artefatos #3767, não expirados; expiração `2027-03-11T22:27:24Z`: Windows x64 ID `16577245253` (88,334,127 bytes), portable ID `16576366496` (88,327,757 bytes), installer ID `16576132608` (62,782,632 bytes). Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/48889128092.
 - #3766 / `48889122614` também SUCCESS 6/6 para o commit de export `bd19cf4`; #3767 valida o commit com teste `025f5de`.
 - Limite de evidência: teste sintético CSV/identidade e CI não validam áudio, música, sincronismo acústico nem vocal→instrumental real. Não há corpus PT-BR autorizado, anotações independentes, holdout ou trust anchor. Score oficial permanece 92/100.
+
+## 11/12/2026 — Pré-registro 14E.1c: chamar o avaliador estrito real no teste
+- Auditoria do teste `test_predicted_csv_does_not_invent_layer_or_occurrence` mostrou que ele valida a ausência de identidades, mas duplica manualmente a regra de `--require-identities` em vez de executar o CLI real `tools/whisperx-aligner/evaluate_alignment.py`.
+- Intenção: alterar somente `tests/whisperx_evaluator_tests.py`; substituir a verificação manual por subprocess real com `sys.executable`, JSON temporário e `evaluate_alignment.py --require-identities`; exigir exit code 2 e JSON status invalid_input com indicação de `predicted[0]` e os três campos. Também validar caminho anotado completo retorna zero e JSON status measured/no_matches sem alterar o avaliador.
+- Reutilizar CSV pendente exportado e parser já existente; nenhuma identidade humana será inventada. Manter os outros testes e arquivos intocados; sem áudio/corpus, sem alteração a produção/engines/UI/player/scheduler/timeline/Equipe/main/Android.
+- Critério: suite `tests/whisperx_evaluator_tests.py` verde no Cloud Worker CI; nova rodada Principal completa precisa concluir 6/6, incluindo build/FlaUI.
