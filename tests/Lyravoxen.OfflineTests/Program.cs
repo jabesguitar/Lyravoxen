@@ -2260,10 +2260,64 @@ static void TestAiEngineUpdateStagingContracts()
         if (!rejected) throw new InvalidOperationException("U1 accepted unsafe artifact name: " + unsafeName);
     }
 }
+
+static async Task TestAiEngineUpdateStagingHttp(string root)
+{
+    var bytes = System.Text.Encoding.UTF8.GetBytes("verified engine package bytes");
+    var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+    var update = new AiEngineUpdate("test", "Test engine", "example/repo", "test", "1.0", "test",
+        "https://github.com/example/repo/releases", null, true, "engine.zip",
+        "https://github.com/example/repo/releases/download/v1/engine.zip", hash, "MIT", "test");
+    var staging = Path.Combine(root, "ai-update-http-staging");
+    var calls = 0;
+    using var client = new HttpClient(new StubHandler(_ =>
+    {
+        Interlocked.Increment(ref calls);
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
+    }));
+    var service = new AiEngineUpdateCatalogService(client);
+    var downloaded = await service.DownloadVerifiedAssetAsync(update, staging);
+    Assert(File.Exists(downloaded) &&
+           Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(downloaded))).ToLowerInvariant() == hash &&
+           calls == 1, "U1 downloads a real HTTP response into staging and verifies its SHA-256");
+    var reused = await service.DownloadVerifiedAssetAsync(update, staging);
+    Assert(reused == downloaded && calls == 1, "U1 reuses an existing staged artifact only after re-verifying its digest");
+
+    var badUpdate = update with { Sha256 = new string('0', 64) };
+    var badStaging = Path.Combine(root, "ai-update-bad-digest");
+    var digestRejected = false;
+    try { await service.DownloadVerifiedAssetAsync(badUpdate, badStaging); }
+    catch (InvalidDataException) { digestRejected = true; }
+    Assert(digestRejected && Directory.Exists(badStaging) &&
+           !Directory.EnumerateFiles(badStaging).Any(), "U1 rejects a mismatched digest and removes partial staging files");
+
+    using var failedClient = new HttpClient(new StubHandler(_ =>
+        new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)));
+    var failed = false;
+    try { await new AiEngineUpdateCatalogService(failedClient).DownloadVerifiedAssetAsync(update,
+        Path.Combine(root, "ai-update-http-failure")); }
+    catch (HttpRequestException) { failed = true; }
+    var failedDir = Path.Combine(root, "ai-update-http-failure");
+    Assert(failed && Directory.Exists(failedDir) && !Directory.EnumerateFiles(failedDir).Any(),
+        "U1 propagates HTTP failure without leaving partial files");
+
+    var concurrentDir = Path.Combine(root, "ai-update-concurrent");
+    using var concurrentClient = new HttpClient(new StubHandler(_ =>
+        new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) }));
+    var concurrentService = new AiEngineUpdateCatalogService(concurrentClient);
+    var concurrent = await Task.WhenAll(
+        concurrentService.DownloadVerifiedAssetAsync(update, concurrentDir),
+        concurrentService.DownloadVerifiedAssetAsync(update, concurrentDir));
+    Assert(concurrent[0] == concurrent[1] &&
+           Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(concurrent[0]))).ToLowerInvariant() == hash &&
+           !Directory.EnumerateFiles(concurrentDir, "*.partial").Any(),
+        "U1 concurrent downloads converge on one verified artifact without partial leftovers");
+}
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 TestInterruptedRuntimePromotionRecovery(root);
 TestAiEngineUpdateStagingContracts();
+await TestAiEngineUpdateStagingHttp(root);
 TestRuntimeDependencyLockContract(root);
 TestYouTubePlayerAutoplayAndIdentitySignals();
 TestWhisperRuntimeSelectionPolicy();
