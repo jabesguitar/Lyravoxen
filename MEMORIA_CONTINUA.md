@@ -7497,3 +7497,9 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Novo caso injeta falha IO durante extração do playback: exige estado Failed, preserva 1/4 unidade concluída e bloqueia mapa/candidato.
 - Estes testes exercitam transições reais do orquestrador com fixtures sintéticas; não comprovam alinhamento acústico real, desempenho físico ou integração do botão/player.
 - CI do commit deve concluir antes de declarar cobertura validada. Score acústico oficial permanece 92/100.
+
+## 11/12/2026 — 14F.9.2 publicado: rejeição antes de abrir áudio
+- Commit `617f420275d212781f894de87af30a28874dc841` acrescenta regressão: playbackId divergente deve retornar `session_binding_or_source_mismatch` antes de chamar qualquer extractor de áudio.
+- Em conjunto com 14F.9.1, cobertura verifica cancelamento no início, cancelamento durante a segunda extração, falha IO durante extração, divergência de revisão da letra, divergência de playback e mismatch de proveniência.
+- Testes de contrato/orquestração com fixtures sintéticas não equivalem a gravação autorizada, prova acústica, integração do player nem medição física. Score acústico oficial permanece 92/100.
+- CI do commit `617f420...` pendente; não declarar sucesso antes do estado terminal.
