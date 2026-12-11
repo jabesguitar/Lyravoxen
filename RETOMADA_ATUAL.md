@@ -3870,3 +3870,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - CI #3658 revelou erro exato no teste positivo: `annotation_duplicate_content_hash`.
 - Causa: os fixtures de anotações eram idênticos entre as três músicas sintéticas (mesma palavra, tempos e identidade de seção), apesar de serem arquivos distintos. O validador corretamente rejeita conteúdo duplicado globalmente para impedir reutilização inadvertida de uma anotação entre gravações.
 - Correção mínima: incluir identidade de seção/ocorrência derivada do índice da música no conteúdo CSV sintético, preservando o mesmo formato e os limites de validação. Não enfraquecer a regra de hash.
+
+ 
+## 11/12/2026 — 14E.3 annotation CSV: testes de conteúdo aprovados
+
+- CI #3659 / SHA `ae448ce38a3c1d98a159506b54bcc3646d89d7e4`: cloud-worker SUCCESS; 15 verificações 14E passaram, incluindo CSV válido, header obrigatório, intervalos e score. Sync Windows, Sync Ubuntu e Playwright também SUCCESS. Build Windows ainda em execução.
+- Erro anterior #3658 identificado: `annotation_duplicate_content_hash` devido aos fixtures de três músicas terem bytes CSV idênticos. Corrigido ao variar section_id/occurrence_id por música; regra de hash global foi mantida.
+- Validador CSV agora usa o formato já consumido por `annotations_to_json.py`/`evaluate_alignment.py`: `word,start,end` obrigatórios; `score` opcional 0..1; identidades de seção/ocorrência/layer opcionais; tempos finitos, início não negativo e fim maior que início.
+- Limite: a validação garante estrutura dos arquivos, não a qualidade acústica ou semântica das anotações.
+- Após CI terminal, portar seletivamente para Principal: novo `SingingCorpusAnnotationCsvValidator.cs`, integração no validador do manifesto, inclusão no csproj de testes e casos negativos CSV. A correção FlaUI já está validada/portada.
