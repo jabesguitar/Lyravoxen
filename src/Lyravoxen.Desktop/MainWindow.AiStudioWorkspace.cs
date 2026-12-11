@@ -546,6 +546,8 @@ public partial class MainWindow
                     turboPrepare.IsEnabled = true;
                     turboChooseStem.IsEnabled = true;
                     turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
+                    turboAlignPlayback.IsEnabled = File.Exists(turboPlaybackPath ?? "") &&
+                        latestTurboPreview?.OccurrenceCues.Count > 0 && File.Exists(turboJobAudioPath ?? "");
                     turboCancel.IsEnabled = false;
                     turboOperationCancellation?.Dispose();
                     turboOperationCancellation = null;
