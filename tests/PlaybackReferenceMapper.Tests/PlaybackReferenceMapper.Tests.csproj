@@ -11,6 +11,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ChromaSubsequenceAligner.cs" Link="ChromaSubsequenceAligner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PlaybackReferenceMapper.cs" Link="PlaybackReferenceMapper.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PlaybackReferenceAlignmentService.cs" Link="PlaybackReferenceAlignmentService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalPlaybackShadowPreviewService.cs" Link="VocalPlaybackShadowPreviewService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalToInstrumentalAnchorMapper.cs" Link="VocalToInstrumentalAnchorMapper.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SignedAcousticAnchorPairEvidenceTrustProvider.cs" Link="SignedAcousticAnchorPairEvidenceTrustProvider.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueTimelineValidator.cs" Link="WordCueTimelineValidator.cs" />
