@@ -7540,3 +7540,12 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Não criar identidade a partir de ordem prevista, texto ou score. A camada vocal pode ser lead/backing/harmony/ad-lib e só anotação humana pode identificar. O avaliador --require-identities deve rejeitar predições antes da anotação. Manter avaliação não obrigatória legacy compatível.
 - Fora do escopo: produção WPF, engines, orquestrador, playback, player/scheduler, timeline/cues ativa, projeção/Holyrics, layout, Equipe, main, Android/APK/DeX, pipeline offline geral. Nenhum áudio/manifesto/consentimento é criado.
 - Critério: tests/whisperx_evaluator_tests.py em CI; todas as regressões atuais permanecem verdes; diff limitado aos dois arquivos; sem corpus ou timestamps sintéticos apresentados como prova musical.
+
+## 11/12/2026 — 14E.1b implementado; CI #3766 pendente
+- Pedido do usuário: continuar os lotes automaticamente e registrar cada marco na Principal.
+- Auditoria: run_validation_batch.py exportava section_id/occurrence_id vazios, mas atribuía layer=lead por suposição. Isso poderia transformar uma previsão não anotada em alegação de camada lead.
+- Implementação: `tools/whisperx-aligner/run_validation_batch.py` agora exporta `section_id`, `occurrence_id` e `layer` vazios até anotação humana. Preserva palavra, timestamps, score, estrutura CSV e demais resultados.
+- Testes: `tests/whisperx_evaluator_tests.py` adiciona teste de regressão garantindo que identidades não anotadas permaneçam ausentes e que a avaliação estrita (`--require-identities`) rejeite a predição até anotação humana.
+- Commits: export `bd19cf4287348d8ce467c1fe912d062bc83698e1`; testes `025f5de5bb870170b3bee151f84d5a4e49ba7a4d`.
+- CI #3766 / run 48889122614 foi criada no primeiro commit (SHA `bd19cf4`); ela valida o export antes do commit de teste. Branch HEAD após os dois commits: `025f5de5bb870170b3bee151f84d5a4e49ba7a4d`. **Aguardar uma CI cujo SHA inclua o commit de testes antes de declarar 14E.1b validado.**
+- Sem corpus, licença/consentimento ou anotação humana; este lote não valida áudio musical. Score acústico oficial segue 92/100. Sem alterações no worker, modelo, engine, WPF, UI, player, scheduler, timeline/cues, projeção, Equipe, main ou Android.
