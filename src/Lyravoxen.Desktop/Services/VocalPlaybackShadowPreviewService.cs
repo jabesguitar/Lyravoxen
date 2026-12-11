@@ -8,12 +8,15 @@ namespace Lyravoxen.Services;
 /// Builds ordered vocal section/occurrence spans from the CTC shadow result and
 /// aligns those spans against an instrumental chroma sequence. Diagnostic only.
 /// </summary>
+public sealed record VocalPlaybackOccurrence(
+    int SectionIndex, int OccurrenceNumber, double StartSeconds, double EndSeconds, string? SectionLabel = null);
+
 public static class VocalPlaybackShadowPreviewService
 {
     public static PlaybackReferenceAlignmentResult Align(
         IReadOnlyList<TemporalChromaFrame> vocalFrames,
         IReadOnlyList<TemporalChromaFrame> playbackFrames,
-        IReadOnlyList<TurboLyricsOccurrenceCue> occurrenceCues)
+        IReadOnlyList<VocalPlaybackOccurrence> occurrenceCues)
     {
         var segments = BuildSegments(occurrenceCues);
         if (segments.Count < 2)
@@ -62,7 +65,7 @@ public static class VocalPlaybackShadowPreviewService
         return segments;
     }
 
-    private static bool ValidCue(TurboLyricsOccurrenceCue cue) =>
+    private static bool ValidCue(VocalPlaybackOccurrence cue) =>
         cue is not null && cue.SectionIndex >= 0 && cue.OccurrenceNumber >= 0 &&
         double.IsFinite(cue.StartSeconds) && double.IsFinite(cue.EndSeconds) &&
         cue.StartSeconds >= 0 && cue.EndSeconds > cue.StartSeconds;
