@@ -1,4 +1,6 @@
 // AGENTS.md is the repository's source-of-truth protocol.
+using System.IO;
+
 namespace Lyravoxen.Services;
 
 public sealed record PcmFilePlaybackAlignmentOptions(
