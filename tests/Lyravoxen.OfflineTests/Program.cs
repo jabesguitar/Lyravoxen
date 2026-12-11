@@ -1332,7 +1332,7 @@ static void TestVocalToInstrumentalAnchorMapper()
         : anchor).ToArray();
     Assert(VocalToInstrumentalAnchorMapper.Map(vocal, wrongArtifact, 5.0, 5.5, trust).Issues
             .Contains("anchor_lacks_independent_acoustic_provenance"),
-        "14C.1 binds each event fingerprint to its exact evidence artifact hash");
+        "14C.1 rejects evidence bound to a different canonical artifact hash");
 
     var reversed = anchors.Select((anchor, index) => index == 1
         ? anchor with
