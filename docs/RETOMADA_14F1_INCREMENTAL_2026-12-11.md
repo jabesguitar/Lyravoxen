@@ -42,3 +42,17 @@
 4. Rodar CI Principal e revisar FlaUI.
 5. Só então avaliar portagem seletiva para Equipe, começando por reconciliar a ausência dos serviços incrementais.
 6. Não declarar sincronismo acústico real validado sem áudio autorizado e evidência adjudicada.
+
+
+## Integração de runtime — 11/12/2026 (continuação)
+- Commit `605ba69170a2aac79eef6e84897c5099e1362d49`: adicionou ao painel Turbo-Lyrics seleção separada de instrumental WAV e ação “Comparar vocal × playback”. Usa `OccurrenceCues` para segmentar por seção/estrofe, SHA-256 antes/depois, proveniência independente, sessão incremental e resultado apenas diagnóstico/NeedsReview.
+- O run `48719886077` falhou apenas no gate de cobertura da Ajuda: os dois rótulos novos não estavam documentados; os testes de sincronismo Windows/Ubuntu e Playwright passaram. Correção em `924f30cf69db759907e036bf6ffedd57639df1c7` documentou ambos os controles.
+- Run `48720025454` — SUCCESS 6/6, incluindo Help coverage, build Windows, pacote portable/installer e FlaUI Principal.
+- Commit `2b925d801090fb76da728dd2f2e8f0883ff1bce8`: adiciona bloqueio se a letra mudou após o CTC e se o SHA do vocal mudou desde a prévia; também elimina warning nullable `CS8629` do teste.
+- Run `48720762590` — SUCCESS em todos os seis jobs: Cloud Worker, Playwright, sync Windows/Ubuntu, build Windows e FlaUI Principal. Artefatos: x64 `16490681316`, portable `16490487706`, installer `16490252895`.
+- O gate de build e o smoke test de janela passaram; isso comprova compilação e abertura do WPF, não uma sessão acústica real com áudio fornecido pelo usuário.
+
+## Próxima validação
+- Testar a seleção separada de WAV e o fluxo com gravações reais autorizadas, verificando segmentos identificados, hash vocal igual ao da prévia CTC, hash estável durante extração, proveniência independente, âncoras monotônicas e abstinência em caso de ambiguidade.
+- Não aplicar cues nem projetar. Registrar mediana/P95/máximo/drift após adjudicação humana.
+- A branch Equipe continua sem os dois serviços incrementais; portagem requer reconciliar primeiro os serviços e o layout, sem cópia cega.

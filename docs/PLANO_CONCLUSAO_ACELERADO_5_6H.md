@@ -51,3 +51,11 @@ Trust anchor legítimo do fornecedor, corpus privado autorizado e aceite em hard
 - O contrato incremental e o orquestrador estão testados, mas ainda não ligados ao caller do Estúdio de IA. A próxima implementação é adicionar seleção separada do instrumental e executar o orquestrador usando as ocorrências do preview vocal; manter candidate-only/NeedsReview.
 - A branch Equipe não contém os dois serviços incrementais; não portar os testes isoladamente nem copiar layouts. Fazer portagem seletiva depois da integração Principal.
 - Validação acústica real autorizada permanece NOT VALIDATED; score permanece 92/100. Ver `docs/RETOMADA_14F1_INCREMENTAL_2026-12-11.md` para SHAs, jobs, artefatos, limitações e sequência.
+
+
+## Checkpoint de integração 14F.1 — 11/12/2026 (runtime)
+- Integração Principal em `MainWindow.AiStudioWorkspace.cs`: botão para selecionar instrumental WAV separado e comparar vocal stem alinhado com playback. O caller reutiliza `VocalPlaybackIncrementalSessionOrchestrator`, hashes antes/depois e bindings de fonte/letra/sessão; resultado é candidate-only/NeedsReview.
+- Guardas adicionais: bloqueia letra alterada após o preview CTC e vocal cujo SHA mudou desde a prévia. A Ajuda documenta os dois controles novos.
+- Run #48719886077 falhou no Help coverage por rótulos sem documentação; correção em `924f30cf`. Run #48720025454 SUCCESS 6/6. Commit `2b925d8` adiciona guardas e remove warning CS8629; run #48720762590 SUCCESS em todos os jobs, incluindo FlaUI. Artefatos: x64 16490681316, portable 16490487706, installer 16490252895.
+- Próxima etapa: teste controlado com gravações reais autorizadas e validação humana; não inferir qualidade acústica a partir de build ou fixtures. Score 92/100 permanece inalterado.
+- A branch Equipe ainda não possui `AiSyncIncrementalSessionContract` nem `VocalPlaybackIncrementalSessionOrchestrator`; não portar os testes isoladamente.
