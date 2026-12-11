@@ -4143,3 +4143,14 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - #3611 / run 48703476695 / commit 79da2e6: cloud, sync Windows/Ubuntu e Playwright SUCCESS; build Windows chegou ao teste de timeline e falhou corretamente por ambiguidade sintética (`subsequence_candidates_too_close`).
 - A sessão foi Abstained em 3/4; o gate não publicou mapa ambíguo. Fixture one-hot tinha janelas vizinhas cromaticamente próximas. Próxima correção usa vetores determinísticos densos para produzir ocorrência única; thresholds permanecem.
 - 14D.1.1 métricas do processo WhisperX preparadas, ainda não commitadas/CI-validated.
+
+
+# 11/12/2026 — rodada a partir da CI #3612
+- Última CI do checkpoint: #3612 / run 48704143994 / commit `861742034b515926a2c38fdbe84397038b059408`, branch `feature/ai-sync-original-left`, COMPLETED/SUCCESS com 6/6 jobs: Playwright, Sync Windows, Sync Ubuntu, Cloud Worker, build Windows e FlaUI Principal.
+- Commit #3612 alterou fixture de `VocalPlaybackIncrementalSessionOrchestratorTests` para vetores cromáticos determinísticos densos e não periódicos. Não reduziu thresholds. O contrato incremental passou; não prova áudio real.
+- 14D.1.1: serviço na Principal já expõe PID, CPU delta, working set e pico do worker via provider opcional; esse provider ainda depende do caller real e a captura é pontual antes/depois, não amostragem contínua. O pico é PeakWorkingSet do processo desde sua criação, não pico isolado da inferência. ManagedMemory é snapshot GC.
+- Commit #3613 / run 48705535972 / SHA `7e152a754fbb2e1e630c723175fb1b3a8274ca79`: reforçou testes para exigir PID, CPU delta, working set atual/pico do worker quando vivo. Sync Windows/Ubuntu, Cloud Worker e Playwright SUCCESS; job build Windows em andamento na última leitura, iniciado pelos testes Offline transacionais. FlaUI e artefatos aguardam build.
+- Commit #3614 / run 48705602608 / SHA `71a21862a87b498b23f0929b64c8bcce95e5595a`: amplia assertions para confirmar colunas CSV PID/CPU/working-set/availability do worker. Run pendente atrás da #3613 por serialização do workflow; não declarar sucesso antes de terminal.
+- Fila sequencial ativa no GitHub Actions. Não enviar outro commit de código na Principal até #3613 concluir; depois validar #3614 e corrigir somente a partir de logs.
+- Score acústico oficial permanece 92/100. CI, contrato e fixtures sintéticas não alteram score. Continuam pendentes corpus cantado PT-BR autorizado, duas anotações e adjudicação, holdout por música, trust anchor legítimo de fornecedor, chamada do worker/UI real, execução física i5/Xeon e aceitação playback/Holyrics.
+- Restrições mantidas: não alterar `main`, sem merge, sem Android/APK/DeX, sem XAML/layout, player, scheduler, timeline/cues ativos, projeção/Holyrics, sync manual ou fallback. Preservar Principal e Equipe como branches independentes.
