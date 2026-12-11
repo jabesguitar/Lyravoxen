@@ -1142,8 +1142,9 @@ static void TestAcousticAnchorCandidateProducer()
     var first = AcousticAnchorCandidateProducer.ProduceFromFrames(
         "session-14c3", sourceHash, targetHash, source, target, segments);
     Assert(first.IsComparable && first.NeedsReview && first.Candidates.Count == 4 &&
-           first.EvidenceArtifactSha256.Length == 64 &&
-           first.Candidates.All(item => item.FingerprintSha256.Length == 64 &&
+           first.EvidenceArtifactSha256.Length == 64 && !string.IsNullOrWhiteSpace(first.EvidenceArtifactJson) &&
+           first.Candidates.All(item => item.FingerprintSha256 == first.EvidenceArtifactSha256 &&
+               item.FeatureFingerprintSha256.Length == 64 &&
                item.FeatureSimilarity >= 0.78 && item.AmbiguityMargin >= 0.06),
         "14C.3 emits four monotonic, review-only candidate events with fingerprints and canonical artifact hash");
     var repeated = AcousticAnchorCandidateProducer.ProduceFromFrames(
@@ -1158,6 +1159,40 @@ static void TestAcousticAnchorCandidateProducer()
     Assert(changedSession.IsComparable &&
            changedSession.EvidenceArtifactSha256 != first.EvidenceArtifactSha256,
         "14C.3 binds the session identity into the canonical artifact hash");
+
+    var root = Path.Combine(Path.GetTempPath(), "lyravoxen-14c3-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(root);
+    try
+    {
+        var sourcePath = Path.Combine(root, "vocal.wav");
+        var targetPath = Path.Combine(root, "playback.wav");
+        var sourceBytes = new byte[] { 1, 2, 3, 4, 5 };
+        var targetBytes = new byte[] { 9, 8, 7, 6, 5 };
+        File.WriteAllBytes(sourcePath, sourceBytes);
+        File.WriteAllBytes(targetPath, targetBytes);
+        var byPath = (string path) => Path.GetFullPath(path) == Path.GetFullPath(sourcePath) ? source : target;
+        var fileResult = AcousticAnchorCandidateProducer.ProduceFromAudioFiles(
+            "session-files", sourcePath, targetPath, segments, byPath);
+        Assert(fileResult.IsComparable &&
+               fileResult.SourceAudioSha256 == Convert.ToHexString(SHA256.HashData(sourceBytes)).ToLowerInvariant() &&
+               fileResult.TargetAudioSha256 == Convert.ToHexString(SHA256.HashData(targetBytes)).ToLowerInvariant(),
+            "14C.3 binds exact SHA-256 identities of vocal and playback files around extraction");
+
+        var mutation = AcousticAnchorCandidateProducer.ProduceFromAudioFiles(
+            "session-mutation", sourcePath, targetPath, segments,
+            path =>
+            {
+                if (Path.GetFullPath(path) == Path.GetFullPath(targetPath))
+                    File.AppendAllText(targetPath, "mutated");
+                return Path.GetFullPath(path) == Path.GetFullPath(sourcePath) ? source : target;
+            });
+        Assert(!mutation.IsComparable && mutation.ReasonCode == "audio_file_changed_during_extraction",
+            "14C.3 blocks candidate production when either audio file changes during extraction");
+    }
+    finally
+    {
+        Directory.Delete(root, recursive: true);
+    }
     var invalidHash = AcousticAnchorCandidateProducer.ProduceFromFrames(
         "session-14c3", "not-a-hash", targetHash, source, target, segments);
     Assert(!invalidHash.IsComparable && invalidHash.ReasonCode == "audio_sha256_invalid" &&
