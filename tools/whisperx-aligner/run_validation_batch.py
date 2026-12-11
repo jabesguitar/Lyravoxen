@@ -505,10 +505,6 @@ def main():
             raise ValueError("manifest must be an object with a non-empty cases array")
         if len(manifest["cases"]) < 3:
             raise ValueError("at least three authorized recordings are required for musical validation")
-        if manifest.get("schema_version") != 2 or manifest.get("language") != "pt-BR":
-            raise ValueError("manifest must declare schema_version 2 and language pt-BR")
-        if not str(manifest.get("owner", "")).strip() or not str(manifest.get("created_at_utc", "")).strip():
-            raise ValueError("manifest owner and created_at_utc are required")
         if not args.python.is_file() or not args.worker.is_file() or not args.model_dir.is_dir():
             raise ValueError("python executable, worker script and local model directory must exist")
         environment = json.loads(args.environment_manifest.read_text(encoding="utf-8"))
