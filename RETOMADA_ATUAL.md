@@ -3804,3 +3804,11 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Próximo micro-lote aditivo, sem alterar produção: adicionar testes negativos específicos para identidade de anotador duplicada, múltiplos adjudicadores, reutilização de caminho de ativo, letra vazia e ausência de referência de direitos/consentimento.
 - Arquivo planejado: somente `tests/Lyravoxen.OfflineTests/Program.cs`; nenhuma alteração de runtime, contrato, engine, layout ou fluxo.
 - Aceite: os casos devem verificar códigos estáveis já emitidos pelo validador; CI terminal no SHA exato. Fixtures permanecem sintéticas e não são corpus autorizado real.
+
+ 
+## 11/12/2026 — pré-registro 14E.2 Equipe: integridade dos fixtures WAV
+
+- CI #3651 validou 11 testes 14E no cloud worker; CI #3652 está verificando os testes negativos adicionais.
+- Auditoria do fixture detectou que os WAVs de teste recebiam um byte anexado depois do limite RIFF declarado. O validador de manifesto apenas calcula SHA e não decodifica áudio, então os testes passavam, mas o fixture não representava WAV fisicamente íntegro.
+- Próximo lote test-only: gerar vocal/instrumental modificando bytes de amostra dentro do chunk `data` do WAV válido; verificar metadados físicos via `WaveAudioMetadataReader`. Nenhuma mudança no validador ou no runtime.
+- Arquivo planejado: somente `tests/Lyravoxen.OfflineTests/Program.cs`. Aceite: fixtures WAV válidos e CI terminal; não equivale a corpus real autorizado nem teste de alinhamento.
