@@ -6,6 +6,7 @@ ChromaSubsequenceAlignerTests.Run();
 PlaybackReferenceMapperTests.Run();
 LocalAudioFingerprintServiceTests.Run();
 PlaybackReferenceAlignmentTests.Run();
+VocalPlaybackShadowPreviewServiceTests.Run();
 VocalToInstrumentalAnchorMapperTests.Run();
 SignedAcousticAnchorPairEvidenceTrustProviderTests.Run();
 await HardwareBenchmarkExecutionServiceTests.RunAsync();
@@ -329,5 +330,34 @@ internal static class HardwareBenchmarkExecutionServiceTests
     {
         if(!ok)throw new Exception("Falha: "+message);
         Console.WriteLine("OK: "+message);
+    }
+}
+
+
+internal static class VocalPlaybackShadowPreviewServiceTests
+{
+    public static void Run()
+    {
+        var cues = new[]
+        {
+            new TurboLyricsOccurrenceCue(0, 1, 0, 0, 0, "Santo", 0.0, 0.4, 0.9, "Verso"),
+            new TurboLyricsOccurrenceCue(1, 1, 1, 0, 0, "é", 0.5, 0.8, 0.9, "Verso"),
+            new TurboLyricsOccurrenceCue(2, 2, 0, 1, 1, "Santo", 3.0, 3.4, 0.9, "Refrão"),
+            new TurboLyricsOccurrenceCue(3, 2, 1, 1, 1, "Senhor", 3.5, 3.9, 0.9, "Refrão")
+        };
+        var segments = VocalPlaybackShadowPreviewService.BuildSegments(cues);
+        Check(segments.Count == 2 && segments[0].OccurrenceId != segments[1].OccurrenceId &&
+              segments[0].SectionId.Contains("verso", StringComparison.Ordinal) &&
+              Math.Abs(segments[0].StartSeconds) < 0.0001 &&
+              Math.Abs(segments[0].EndSeconds - 0.8) < 0.0001 &&
+              Math.Abs(segments[1].StartSeconds - 3.0) < 0.0001 &&
+              Math.Abs(segments[1].EndSeconds - 3.9) < 0.0001,
+            "14F-C1 agrupa palavras por seção/ocorrência em spans ordenados e estáveis");
+        var invalid = VocalPlaybackShadowPreviewService.BuildSegments(new[]
+        {
+            cues[0], cues[1] with { StartSeconds = 0.3, EndSeconds = 0.7 }
+        });
+        Check(invalid.Count == 0,
+            "14F-C1 rejeita sobreposição temporal dentro de uma ocorrência vocal");
     }
 }
