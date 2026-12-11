@@ -1317,6 +1317,42 @@ static void TestSignedAcousticAnchorPairEvidenceTrustProvider()
 }
 
 
+static void TestHardwareBenchmarkExecutionService()
+{
+    var root=Path.Combine(Path.GetTempPath(),"lyravoxen-hardware-benchmark-"+Guid.NewGuid().ToString("N"));
+    try
+    {
+        var m=HardwareBenchmarkExecutionService.MeasureAsync("run-14d-01","cold","fixture-engine","1.0.0","worker-fixture-1",
+            new string('a',64),new string('b',64),.5,
+            async token=>{await Task.Delay(20,token);return "completed";}).GetAwaiter().GetResult();
+        Assert(m.Result=="completed" && m.Snapshot.RunKind=="cold" &&
+            double.IsFinite(m.Snapshot.RealTimeFactor) && m.Snapshot.Hardware.LogicalProcessors>=1,
+            "14D.1 captures hardware, process and real-time metrics");
+        Assert(m.Snapshot.ProcessCpuMilliseconds is null || double.IsFinite(m.Snapshot.ProcessCpuMilliseconds.Value),
+            "14D.1 CPU time is finite or explicitly unavailable");
+        var json=Path.Combine(root,"nested","report.json");
+        var csv=Path.Combine(root,"nested","report.csv");
+        HardwareBenchmarkExecutionService.ExportJsonAsync(json,new[]{m.Snapshot}).GetAwaiter().GetResult();
+        HardwareBenchmarkExecutionService.ExportCsvAsync(csv,new[]{m.Snapshot}).GetAwaiter().GetResult();
+        Assert(File.ReadAllText(json).Contains("run-14d-01") && File.ReadAllText(json).Contains("CpuIdentifier"),
+            "14D.1 exports JSON hardware metadata");
+        Assert(File.ReadAllText(csv).Contains("fixture-engine") && File.ReadAllText(csv).Contains("RealTimeFactor"),
+            "14D.1 exports CSV benchmark columns");
+        var badHash=false;
+        try{HardwareBenchmarkExecutionService.MeasureAsync("bad","warm","engine","1","worker","invalid",
+            new string('b',64),1,_=>Task.FromResult(true)).GetAwaiter().GetResult();}
+        catch(ArgumentException){badHash=true;}
+        Assert(badHash,"14D.1 rejects malformed audio hashes");
+        var badKind=false;
+        try{HardwareBenchmarkExecutionService.MeasureAsync("bad","ambient","engine","1","worker",
+            new string('a',64),new string('b',64),1,_=>Task.FromResult(true)).GetAwaiter().GetResult();}
+        catch(ArgumentOutOfRangeException){badKind=true;}
+        Assert(badKind,"14D.1 accepts only cold/warm run classes");
+    }
+    finally{if(Directory.Exists(root))Directory.Delete(root,true);}
+}
+
+
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new Exception("FAIL: " + message);
@@ -2667,6 +2703,7 @@ TestSignedAlignmentEngineTrustProvider(root);
 TestRuntimeDependencyLockContract(root);
 TestWhisperRuntimeSelectionPolicy();
 TestHardwareCapabilitySnapshot(root);
+TestHardwareBenchmarkExecutionService();
 TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
