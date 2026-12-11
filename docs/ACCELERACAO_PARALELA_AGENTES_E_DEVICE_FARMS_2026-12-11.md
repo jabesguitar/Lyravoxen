@@ -130,3 +130,10 @@ Este plano não é uma lista descartável de sugestões. Em toda nova sessão/ag
 - Assim que esses acessos existirem, primeira implantação: OpenHands Automation como dispatcher persistente + Codex/Claude/Copilot como executores selecionáveis + GitHub como ledger/fonte da verdade + Playwright shards + VMs Windows/FlaUI.
 - Não guardar tokens, chaves privadas, gravações privadas ou credenciais no repositório. Usar secrets/secret manager e permissões mínimas.
 
+
+
+## Registro operacional permanente e estado real de ativação (11/12/2026)
+
+Consultar obrigatoriamente `docs/REGISTRO_OPERACIONAL_PERMANENTE_AGENTES_E_TECNOLOGIAS_2026-12-11.md` em toda retomada. Ele registra o serviço OpenHands implantado, a automação Railway existente, o trigger diário 04h Brasília, o modelo Claude Sonnet 5.5, permissões, IDs de tarefas, resultados de execução, hashes dos patches não publicados, inventário de tecnologias e checklist reutilizável para projetos novos.
+
+Correção do estado anterior: OpenHands e a automação Railway foram efetivamente encontrados implantados e habilitados. A Railway GitHub App, porém, não possui autorização de escrita em `jabesguitar/Lyravoxen`; portanto os agentes produziram patches em workspaces isolados, mas não conseguiram publicá-los. Não contornar permissões nem declarar patches integrados. Os detalhes e hashes estão no registro operacional.
