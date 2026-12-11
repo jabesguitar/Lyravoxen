@@ -5,8 +5,26 @@ namespace Lyravoxen.Services;
 public enum VocalToInstrumentalTransferStatus { MappedForReview, Blocked }
 
 /// <summary>
-/// A matched, independently extracted acoustic event in vocal and instrumental recordings.
-/// FingerprintSha256 identifies the event-feature evidence artifact, not the audio itself.
+/// Verifiable provenance asserted by an evidence producer for one matched event.
+/// The session fields must be identical across all anchors; the artifact hash is per event.
+/// </summary>
+public sealed record AcousticAnchorPairEvidence(
+    string SessionId,
+    string ProducerId,
+    string ProducerVersion,
+    string MethodId,
+    string SourceAudioSha256,
+    string TargetAudioSha256,
+    string EvidenceArtifactSha256);
+
+public interface IAcousticAnchorPairEvidenceTrustProvider
+{
+    bool IsTrusted(AcousticAnchorPairEvidence evidence);
+}
+
+/// <summary>
+/// Legacy IndependentlyExtracted is retained for source compatibility only and is never
+/// accepted as proof. Evidence must be supplied and accepted by a trusted provider.
 /// </summary>
 public sealed record AcousticAnchorPair(
     string SourceEventId,
@@ -16,7 +34,8 @@ public sealed record AcousticAnchorPair(
     double FeatureSimilarity,
     double AmbiguityMargin,
     string FingerprintSha256,
-    bool IndependentlyExtracted);
+    bool IndependentlyExtracted,
+    AcousticAnchorPairEvidence? Evidence = null);
 
 public sealed record VocalToInstrumentalTransferReport(
     VocalToInstrumentalTransferStatus Status,
@@ -32,8 +51,9 @@ public sealed record VocalToInstrumentalTransferReport(
 
 /// <summary>
 /// Maps a vocal reference timeline onto an instrumental playback timeline using only
-/// independently extracted acoustic anchor pairs. It never estimates anchors from lyrics,
-/// copies raw timestamps, extrapolates outside the anchor span, or applies cues to playback.
+/// independently extracted acoustic anchor pairs with trusted, same-session provenance.
+/// It never estimates anchors from lyrics, copies raw timestamps, extrapolates outside the
+/// anchor span, or applies cues to playback.
 /// </summary>
 public static class VocalToInstrumentalAnchorMapper
 {
@@ -41,11 +61,28 @@ public static class VocalToInstrumentalAnchorMapper
     public const int MaximumAnchorCount = 5000;
     public const int MaximumCueCount = 10000;
 
+    /// <summary>
+    /// Compatibility overload. Without an external trust provider the mapper abstains.
+    /// The legacy IndependentlyExtracted flag is deliberately not treated as evidence.
+    /// </summary>
     public static VocalToInstrumentalTransferReport Map(
         IReadOnlyList<WordCue> vocalCues,
         IReadOnlyList<AcousticAnchorPair> anchors,
         double sourceDurationSeconds,
         double targetDurationSeconds,
+        double minimumFeatureSimilarity = 0.85,
+        double minimumAmbiguityMargin = 0.10,
+        double minimumLocalScale = 0.50,
+        double maximumLocalScale = 2.00) =>
+        Map(vocalCues, anchors, sourceDurationSeconds, targetDurationSeconds, null,
+            minimumFeatureSimilarity, minimumAmbiguityMargin, minimumLocalScale, maximumLocalScale);
+
+    public static VocalToInstrumentalTransferReport Map(
+        IReadOnlyList<WordCue> vocalCues,
+        IReadOnlyList<AcousticAnchorPair> anchors,
+        double sourceDurationSeconds,
+        double targetDurationSeconds,
+        IAcousticAnchorPairEvidenceTrustProvider? evidenceTrustProvider,
         double minimumFeatureSimilarity = 0.85,
         double minimumAmbiguityMargin = 0.10,
         double minimumLocalScale = 0.50,
@@ -68,8 +105,12 @@ public static class VocalToInstrumentalAnchorMapper
         if (anchors.Count < MinimumAnchorCount || anchors.Count > MaximumAnchorCount)
             issues.Add("insufficient_or_excessive_acoustic_anchors");
 
+        if (evidenceTrustProvider is null)
+            issues.Add("acoustic_anchor_evidence_trust_provider_required");
+
         var sourceIds = new HashSet<string>(StringComparer.Ordinal);
         var targetIds = new HashSet<string>(StringComparer.Ordinal);
+        AcousticAnchorPairEvidence? session = null;
         foreach (var anchor in anchors)
         {
             if (anchor is null || string.IsNullOrWhiteSpace(anchor.SourceEventId) ||
@@ -85,9 +126,31 @@ public static class VocalToInstrumentalAnchorMapper
                 anchor.FeatureSimilarity < minimumFeatureSimilarity ||
                 !double.IsFinite(anchor.AmbiguityMargin) || anchor.AmbiguityMargin < minimumAmbiguityMargin)
                 issues.Add("anchor_match_is_weak_or_ambiguous");
-            if (anchor is null || !anchor.IndependentlyExtracted ||
-                !AlignmentEvidenceValidator.IsSha256(anchor.FingerprintSha256))
+
+            var evidence = anchor?.Evidence;
+            if (anchor is null || !HasCompleteEvidence(evidence) ||
+                !AlignmentEvidenceValidator.IsSha256(anchor.FingerprintSha256) ||
+                !string.Equals(anchor.FingerprintSha256, evidence!.EvidenceArtifactSha256,
+                    StringComparison.OrdinalIgnoreCase))
+            {
                 issues.Add("anchor_lacks_independent_acoustic_provenance");
+                continue;
+            }
+
+            if (session is null)
+                session = evidence;
+            else if (!SameEvidenceSession(session, evidence!))
+                issues.Add("anchor_evidence_session_mismatch");
+
+            try
+            {
+                if (evidenceTrustProvider is not null && !evidenceTrustProvider.IsTrusted(evidence!))
+                    issues.Add("anchor_evidence_untrusted_or_incomplete");
+            }
+            catch (Exception)
+            {
+                issues.Add("anchor_evidence_trust_provider_failed");
+            }
         }
 
         if (issues.Count > 0) return Blocked(anchors.Count, issues);
@@ -147,6 +210,24 @@ public static class VocalToInstrumentalAnchorMapper
             scales.Max(),
             new[] { "diagnostic_mapping_only_human_review_required" });
     }
+
+    private static bool HasCompleteEvidence(AcousticAnchorPairEvidence? evidence) =>
+        evidence is not null &&
+        !string.IsNullOrWhiteSpace(evidence.SessionId) &&
+        !string.IsNullOrWhiteSpace(evidence.ProducerId) &&
+        !string.IsNullOrWhiteSpace(evidence.ProducerVersion) &&
+        !string.IsNullOrWhiteSpace(evidence.MethodId) &&
+        AlignmentEvidenceValidator.IsSha256(evidence.SourceAudioSha256) &&
+        AlignmentEvidenceValidator.IsSha256(evidence.TargetAudioSha256) &&
+        AlignmentEvidenceValidator.IsSha256(evidence.EvidenceArtifactSha256);
+
+    private static bool SameEvidenceSession(AcousticAnchorPairEvidence expected, AcousticAnchorPairEvidence actual) =>
+        string.Equals(expected.SessionId, actual.SessionId, StringComparison.Ordinal) &&
+        string.Equals(expected.ProducerId, actual.ProducerId, StringComparison.Ordinal) &&
+        string.Equals(expected.ProducerVersion, actual.ProducerVersion, StringComparison.Ordinal) &&
+        string.Equals(expected.MethodId, actual.MethodId, StringComparison.Ordinal) &&
+        string.Equals(expected.SourceAudioSha256, actual.SourceAudioSha256, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(expected.TargetAudioSha256, actual.TargetAudioSha256, StringComparison.OrdinalIgnoreCase);
 
     private static double? MapTime(double sourceTime, IReadOnlyList<AcousticAnchorPair> anchors)
     {
