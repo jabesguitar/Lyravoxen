@@ -7370,3 +7370,10 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - O primeiro match foi encontrado em 16s, o segundo em 48s; portanto os anchors podem ter um espaço de 33s entre o fim da seção 1 (aprox 31s) e o início da seção 2 (48s), excedendo maximumAnchorGapSeconds=20. É necessário definir limites de busca positivos corretamente e conferir anchors previstos.
 - Próximo passo: editar o arquivo realmente retornado de HEAD `debde805`, delimitar primeiro start no intervalo de 32s e segundo start depois do fim do primeiro dentro da sequência, e acrescentar diagnóstico de anchors para validar a continuidade. Não relaxar limite 20s nem mapper.
 - Score acústico formal permanece 92/100; fixtures continuam sintéticos.
+
+ 
+## Ajuste de posição do fixture — confirmação da ordem real dos blocos (11/12/2026)
+
+- CI #3725 / run 48847723732 / SHA a31df03: primeiro segmento `best_subsequence_below_similarity_threshold` sob bounds incorretos [32,32], sem best position. O teste WAV instrumental nesta versão contém decoy 0–16s, alvo C-major 16–32s, decoy 32–48s, alvo D-minor 48–64s. Portanto o primeiro alvo correto está em 16s, não 32s.
+- Novo teste blob `d90dc16e940adbffa14dfaa6bcb19d9f091fb726` corrige apenas Minimum/MaximumPlaybackStartSeconds do primeiro segmento para 16; segundo permanece 48. Thresholds inalterados. Busca positiva conhecida/limitada; negativo repetido permanece livre e deve abster.
+- Esta alteração corrige incoerência do fixture (não algoritmo), precisa de CI própria.

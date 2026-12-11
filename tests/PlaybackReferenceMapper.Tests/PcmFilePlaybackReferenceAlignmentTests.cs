@@ -14,7 +14,7 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
             WriteHarmonicSections(instrumental, 16000, [new[] { 0, 1, 6 }, new[] { 0, 4, 7 }, new[] { 2, 4, 11 }, new[] { 2, 5, 9 }], secondsPerSection: 16);
             var segments = new[]
             {
-                new VocalReferenceSegment("verse", "verse-1", 0, 16, MinimumPlaybackStartSeconds: 32, MaximumPlaybackStartSeconds: 32),
+                new VocalReferenceSegment("verse", "verse-1", 0, 16, MinimumPlaybackStartSeconds: 16, MaximumPlaybackStartSeconds: 16),
                 new VocalReferenceSegment("chorus", "chorus-1", 16, 32, MinimumPlaybackStartSeconds: 48, MaximumPlaybackStartSeconds: 48)
             };
             var options = new PcmFilePlaybackAlignmentOptions(
