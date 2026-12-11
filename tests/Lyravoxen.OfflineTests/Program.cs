@@ -597,8 +597,9 @@ static void TestAuthorizedSingingCorpusManifest(string root)
     }
 
     var manifest = new AuthorizedSingingCorpusManifest(1, "pt-BR", "test-owner", DateTimeOffset.UtcNow, entries);
-    Assert(AuthorizedSingingCorpusManifestValidator.Validate(manifest, dir).IsValid,
-        "14E validates vocal/instrumental pairs, lyrics, hashes, independent annotations and adjudication");
+    var validManifestResult = AuthorizedSingingCorpusManifestValidator.Validate(manifest, dir);
+    Assert(validManifestResult.IsValid,
+        "14E validates vocal/instrumental pairs, lyrics, hashes, independent annotations and adjudication: " + string.Join("|", validManifestResult.Errors));
 
     var invalidSplit = manifest with { Recordings = new[] { entries[0] with { Split = (SingingCorpusSplit)99 }, entries[1], entries[2] } };
     Assert(AuthorizedSingingCorpusManifestValidator.Validate(invalidSplit, dir).Errors.Contains("recording_split_invalid"),

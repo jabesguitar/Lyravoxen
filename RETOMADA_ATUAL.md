@@ -3857,3 +3857,9 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Próximo micro-lote: adicionar validador CSV isolado, reutilizar exatamente esses campos/limites, ligar à validação de cada asset de anotação e converter fixtures para CSV válido. Acrescentar testes negativos para header ausente, intervalo inválido e score fora de faixa.
 - Arquivos planejados: novo `src/Lyravoxen.Desktop/Services/SingingCorpusAnnotationCsvValidator.cs`; atualizar `AuthorizedSingingCorpusManifestValidator.cs`, `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj` e `Program.cs`; atualizar checkpoint/memória.
 - Fora do escopo: não inferir/validar conteúdo musical sem áudio autorizado; não alterar engine, alinhamento, limiares, runtime ou projeção. A validação CSV prova apenas estrutura temporal anotada, não correção da anotação.
+
+ 
+## 11/12/2026 — CI #3656: 14E.3 annotation CSV validation needs correction
+
+- Commit `1d50e789`, cloud-worker failed in the first positive assertion: a valid three-annotation manifest was rejected after CSV validation was added. Sync Windows/Ubuntu passed. Exact CSV validator error code is not yet visible because the assertion currently omits its error list.
+- Next diagnostic: include `SingingCorpusAnnotationCsvValidator.Validate(...).Errors` in the positive assertion message, rerun, then fix only the parser/fixture mismatch. Do not relax required word/start/end, finite timing, end>start or score 0..1 rules.
