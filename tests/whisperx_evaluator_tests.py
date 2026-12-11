@@ -162,6 +162,47 @@ def test_csv_score_roundtrip():
 
 
 
+def test_converter_requires_identities_in_strict_mode():
+    with tempfile.TemporaryDirectory() as directory:
+        valid_path = Path(directory) / "valid.csv"
+        valid_path.write_text(
+            "word,start,end,section_id,occurrence_id,layer\n"
+            "Santo,0.1,0.4,verse,1,lead\n",
+            encoding="utf-8"
+        )
+        words = converter.read_words(valid_path, "reference", require_identities=True)
+        require(words[0]["section_id"] == "verse" and words[0]["occurrence_id"] == "1" and
+                words[0]["layer"] == "lead",
+                "conversor estrito deve preservar a identidade completa")
+
+        missing_header_path = Path(directory) / "missing-header.csv"
+        missing_header_path.write_text(
+            "word,start,end\nSanto,0.1,0.4\n",
+            encoding="utf-8"
+        )
+        try:
+            converter.read_words(missing_header_path, "reference", require_identities=True)
+        except ValueError as exc:
+            require("missing required identity columns" in str(exc),
+                    "erro deve apontar cabeçalho de identidade ausente")
+        else:
+            raise AssertionError("modo estrito deve rejeitar colunas de identidade ausentes")
+
+        missing_value_path = Path(directory) / "missing-value.csv"
+        missing_value_path.write_text(
+            "word,start,end,section_id,occurrence_id,layer\n"
+            "Santo,0.1,0.4,verse,1,\n",
+            encoding="utf-8"
+        )
+        try:
+            converter.read_words(missing_value_path, "predicted", require_identities=True)
+        except ValueError as exc:
+            require("missing required identity field layer" in str(exc),
+                    "erro deve apontar campo de identidade vazio")
+        else:
+            raise AssertionError("modo estrito deve rejeitar valor de identidade vazio")
+
+
 def main():
     test_score_validation_and_distribution()
     test_occurrence_and_layer_isolation()
@@ -170,7 +211,8 @@ def main():
     test_phase_timing_distribution_summary()
     test_empty_phase_timing_batch_summary()
     test_csv_score_roundtrip()
-    print("OK: scores CTC validados, ausências preservadas e ocorrências/camadas isoladas.")
+    test_converter_requires_identities_in_strict_mode()
+    print("OK: scores CTC validados, identidades estritas e ocorrências/camadas isoladas.")
 
 
 if __name__ == "__main__":

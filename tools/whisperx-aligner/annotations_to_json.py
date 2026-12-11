@@ -11,12 +11,16 @@ FIELDS = ("word", "start", "end")
 IDENTITY_FIELDS = ("section_id", "occurrence_id", "layer")
 
 
-def read_words(path, label):
+def read_words(path, label, require_identities=False):
     words = []
     with path.open("r", encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
         if reader.fieldnames is None or not set(FIELDS).issubset(reader.fieldnames):
             raise ValueError(f"{label} CSV must contain columns: {', '.join(FIELDS)}")
+        if require_identities:
+            missing_headers = [field for field in IDENTITY_FIELDS if field not in reader.fieldnames]
+            if missing_headers:
+                raise ValueError(f"{label} CSV is missing required identity columns: {', '.join(missing_headers)}")
         for line, row in enumerate(reader, start=2):
             word = (row.get("word") or "").strip()
             try:
@@ -37,6 +41,8 @@ def read_words(path, label):
                 item["score"] = score
             for field in IDENTITY_FIELDS:
                 value = (row.get(field) or "").strip()
+                if require_identities and not value:
+                    raise ValueError(f"{label} line {line}: missing required identity field {field}")
                 if value:
                     item[field] = value
             words.append(item)
@@ -59,6 +65,8 @@ def main():
     parser.add_argument("reference_csv", type=Path)
     parser.add_argument("predicted_csv", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--require-identities", action="store_true",
+                        help="Require section_id, occurrence_id and layer on every CSV row.")
     parser.add_argument("--tolerance-ms", type=float, default=150)
     parser.add_argument("--cpu-percent", type=float)
     parser.add_argument("--ram-mb", type=float)
@@ -69,8 +77,8 @@ def main():
             raise ValueError("tolerance-ms must be finite and non-negative")
         payload = {
             "tolerance_ms": args.tolerance_ms,
-            "reference": read_words(args.reference_csv, "reference"),
-            "predicted": read_words(args.predicted_csv, "predicted"),
+            "reference": read_words(args.reference_csv, "reference", args.require_identities),
+            "predicted": read_words(args.predicted_csv, "predicted", args.require_identities),
         }
         metrics = {
             "cpu_percent": optional_metric(args.cpu_percent, "cpu-percent"),

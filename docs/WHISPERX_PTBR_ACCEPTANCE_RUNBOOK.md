@@ -78,7 +78,7 @@ Converter e avaliar cada faixa:
 
 ```powershell
 $tools = "C:\CAMINHO\DO\REPOSITORIO\tools\whisperx-aligner"
-& $python (Join-Path $tools "annotations_to_json.py") (Join-Path $root "annotations\faixa-01-reference.csv") (Join-Path $root "annotations\faixa-01-predicted.csv") --output (Join-Path $root "annotations\faixa-01-evaluation.json") --tolerance-ms 150
+& $python (Join-Path $tools "annotations_to_json.py") (Join-Path $root "annotations\faixa-01-reference.csv") (Join-Path $root "annotations\faixa-01-predicted.csv") --output (Join-Path $root "annotations\faixa-01-evaluation.json") --tolerance-ms 150 --require-identities
 if ($LASTEXITCODE -ne 0) { throw "Conversão de anotações falhou." }
 & $python (Join-Path $tools "evaluate_alignment.py") (Join-Path $root "annotations\faixa-01-evaluation.json") --output (Join-Path $root "annotations\faixa-01-report.json") --require-identities
 if ($LASTEXITCODE -ne 0) { throw "Avaliação falhou." }

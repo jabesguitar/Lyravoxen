@@ -160,3 +160,12 @@ Para Python, usar os módulos realmente presentes e declarados no workflow. Não
 - Ubuntu Sync, Windows Sync e Playwright passaram; build/FlaUI foram skipped pela falha de OfflineTests.
 - Correção seguinte: atualizar fixtures de intervalo inválido e score inválido para incluir identidades válidas, preservando o foco de cada teste; corrigir também escapes de newline nos três novos fixtures de identidade para que escrevam CSVs reais em vez de texto com barra+n literal.
 - Não afrouxar o validador. O próximo CI deve demonstrar que os testes negativos de cabeçalho/valor/monotonicidade e os testes anteriores de intervalo/score passam juntos.
+
+
+## 11/12/2026 — CI #3696 aprovada e lote 14E-B2
+
+- CI #3696 / run `48833149855` / commit `5f88c0eb05b3e0947fe9cf3d75475109565bae20`: COMPLETED / SUCCESS, seis jobs aprovados. Sync Ubuntu, Sync Windows, cloud-worker-tests, Playwright, build Windows e FlaUI passaram. Os OfflineTests passaram após corrigir os fixtures para incluir identidade nos casos que pretendiam testar intervalo/score.
+- 14E-B1: validador C# agora exige `section_id`, `occurrence_id`, `layer` no cabeçalho e por linha; rejeita regressão temporal dentro do grupo de identidade. CI verde confirma estrutura e regressão automatizada, não precisão de anotação humana.
+- 14E-B2 enviado em seguida: `annotations_to_json.py --require-identities` passa a exigir os três campos no CSV de referência e previsão e rejeitar valores vazios; modo exploratório legado permanece opcional. Testes Python cobrem CSV válido, cabeçalho ausente, valor vazio e preservação dos campos. Runbook de aceite atualizado para usar conversão estrita.
+- Próximo gate: CI do commit 14E-B2. Após CI verde, auditoria final do runner/manifesto e critérios de aceite, depois 14F regressão final e pacote Equipe. A validação acústica real ainda depende de três gravações PT-BR autorizadas, letras exatas, duas anotações independentes + adjudicação e ensaio físico Windows/Holyrics em i5/Xeon.
+- O catálogo de agentes gratuitos e a regra de oferta/consentimento para novos projetos permanecem em `docs/AGENT_REGISTRY_REUSE.md`; não afirmar que Kilo/OpenCode/Copilot/Antigravity foram executados no Lyravoxen. Nesta rodada, o agente externo comprovado continua sendo Claude Sonnet 5.5 via Railway/OpenHands, com uso/créditos, não gratuito.

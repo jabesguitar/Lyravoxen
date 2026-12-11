@@ -232,3 +232,8 @@ A auditoria identificou que o worker retorna CPU média do processo e RSS observ
 - O setup de preparação de canto permanece integrado no app: Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente. Primeira preparação requer internet e espaço em disco; execução de validação posterior exige modelo offline verificado.
 - Progresso oficial do motor IA permanece **92/100**. Os 6 pontos acústicos continuam condicionados a três gravações pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas. Os 2 pontos finais dependem de aceite físico no Windows/Holyrics. CI/build não substituem esses testes.
 - Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
+
+
+## Lote 14E-B2 — conversão estrita de identidades
+
+O conversor `annotations_to_json.py` oferece agora `--require-identities`. No aceite final, aplicar esta opção para exigir `section_id`, `occurrence_id` e `layer` no cabeçalho e em todas as linhas dos CSVs de referência e previsão. Sem a opção, o modo exploratório legado continua aceitando identidades opcionais; a avaliação final deve sempre combinar conversão estrita com `evaluate_alignment.py --require-identities`. Os testes cobrem cabeçalho ausente, valor vazio e preservação dos três campos. Isso valida o contrato dos dados, não a precisão das marcações humanas.
