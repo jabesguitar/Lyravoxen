@@ -21,7 +21,8 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
                 ExtractionOptions: new PcmChromaExtractionOptions(
                     WindowSeconds: 2, HopSeconds: 0.5, MinimumFrames: 6,
                     MinimumFrameRms: 0.0001),
-                MinimumSimilarity: 0.70, MinimumMargin: 0.02, MinimumReferenceFrames: 6);
+                MinimumSimilarity: 0.70, MinimumMargin: 0.02, MinimumReferenceFrames: 6,
+                MinimumPlaybackGapSeconds: 0);
             var result = PcmFilePlaybackReferenceAlignmentService.AlignForReview(
                 vocal, instrumental, segments, options);
             Check(result.NeedsReview && result.VocalAudioSha256 is { Length: 64 } &&
@@ -58,7 +59,7 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
 
             var outside = PcmFilePlaybackReferenceAlignmentService.AlignForReview(
                 vocal, instrumental,
-                new[] { segments[0], new VocalReferenceSegment("chorus", "chorus-1", 35, 45) },
+                new[] { segments[0], new VocalReferenceSegment("chorus", "chorus-1", 55, 60) },
                 options);
             Check(!outside.IsComparable && outside.ReasonCode == "vocal_segment_outside_source_audio",
                 "14.3E.1 rejeita segmento além da duração real do WAV vocal");
