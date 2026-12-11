@@ -3835,3 +3835,16 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - CI #3653 (fixtures WAV fisicamente válidos) está em andamento; cloud, Sync Windows/Ubuntu e Playwright já passaram, build pendente. CI #3654 (captura de TimeoutException no probe UIA por janela) foi enfileirada; objetivo é tornar o smoke test resiliente a timeout individual.
 - O validador de corpus é infraestrutura de contrato; não verifica o conteúdo semântico interno das anotações nem executa alinhamento acústico. 14E segue **parcial/bloqueado para aceite real** até receber gravações PT-BR gospel autorizadas, anotação por duas pessoas e adjudicação.
 - Próxima sequência: concluir #3653 e #3654; após validação Equipe, portar seletivamente os testes adicionais e a correção de FlaUI para Principal. Não misturar layouts nem alterar main/Android.
+
+ 
+## 11/12/2026 — 14E.2 + FlaUI: CI #3653/#3654
+
+- CI #3653 / run `48803725340`, SHA `8660fd7936302e29288398f89cab5841488c2d43`: cloud-worker, Sync Windows/Ubuntu, Playwright e build passaram; FlaUI Equipe falhou com o mesmo `TimeoutException: UIA Timeout` ao enumerar a janela. O lote test-only de fixtures WAV passou; os WAVs agora alteram amostras dentro do chunk `data` e são lidos por `WaveAudioMetadataReader`.
+- CI #3654 / run `48803909171`, SHA `709ca7e02cace8a37892a9d03d81b18d30c6100b`: **SUCCESS 6/6**, incluindo FlaUI Equipe. Capturar `TimeoutException` junto de `COMException` no probe por janela permitiu retry e o smoke test passou.
+- Artefatos #3654:
+  - Windows x64 ID `16534665619`, 88,267,020 bytes, SHA-256 `07711042a776b904c751f77cee0497a644d74c655875d97940b78c5e430877d3`.
+  - Portable ID `16533920859`, 88,261,978 bytes, SHA-256 `7f86f1faf653c69c67946115f094ab9fc767f9f652b1272e49a87ea22886b86b`.
+  - Installer ID `16532916769`, 62,717,451 bytes, SHA-256 `2c2919f56515e9487d4e47c88acdd60ed2994e26aad9e9242564f43a310e0e30`.
+  - Todos não expirados; validade padrão até 11/03/2027.
+- Portagem seletiva para Principal registrada e commitada em `63aab5de`: os 14E testes expandidos/fixtures WAV válidos e a captura de timeout UIA foram copiados sem alterar XAML/layout. CI Principal #3655 / run `48805053794` está queued no momento do registro.
+- 14E permanece parcial para aceite real: faltam gravações autorizadas, anotações reais e adjudicação. CI/fixtures não demonstram alinhamento acústico.
