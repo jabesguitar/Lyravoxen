@@ -3004,6 +3004,75 @@ static void TestHuggingFaceTreeIntegrity()
     }
 }
 
+static async Task TestHuggingFaceTreePaginationHttp()
+{
+    var firstPage = new Uri("https://huggingface.co/api/models/org/model/tree/0123456789012345678901234567890123456789?recursive=true&expand=true");
+    var pageOne = """[{"type":"file","path":"config.json","size":128}]""";
+    var pageTwo = """[{"type":"file","path":"model.safetensors","size":4096,"lfs":{"oid":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}]""";
+    var requested = new List<string>();
+    using var client = new HttpClient(new StubHandler(request =>
+    {
+        requested.Add(request.RequestUri!.AbsoluteUri);
+        var response = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(requested.Count == 1 ? pageOne : pageTwo, Encoding.UTF8, "application/json"),
+            RequestMessage = new HttpRequestMessage(HttpMethod.Get, request.RequestUri)
+        };
+        if (requested.Count == 1)
+            response.Headers.TryAddWithoutValidation("Link",
+                "<https://huggingface.co/api/models/org/model/tree/0123456789012345678901234567890123456789?recursive=true&expand=true&cursor=next>; rel=\"next\"");
+        return response;
+    }));
+    var pages = await AiEngineUpdateCatalogService.FetchHuggingFaceTreePagesAsync(client, firstPage);
+    var files = AiEngineUpdateCatalogService.ParseHuggingFaceTreePages(pages);
+    Assert(requested.Count == 2 && pages.Count == 2 && files.Count == 2 &&
+           requested[1].Contains("cursor=next", StringComparison.Ordinal) &&
+           files[1].HasVerifiedLfsDigest,
+        "U2.1 executes the full paginated HTTP flow and aggregates immutable snapshot pages");
+
+    var loopRequests = 0;
+    using var loopClient = new HttpClient(new StubHandler(request =>
+    {
+        loopRequests++;
+        var response = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(pageOne, Encoding.UTF8, "application/json"),
+            RequestMessage = new HttpRequestMessage(HttpMethod.Get, request.RequestUri)
+        };
+        response.Headers.TryAddWithoutValidation("Link", "<" + firstPage.AbsoluteUri + ">; rel=\"next\"");
+        return response;
+    }));
+    var loopRejected = false;
+    try { await AiEngineUpdateCatalogService.FetchHuggingFaceTreePagesAsync(loopClient, firstPage); }
+    catch (InvalidDataException) { loopRejected = true; }
+    Assert(loopRejected && loopRequests == 1,
+        "U2.1 stops a repeated-page cursor before issuing a duplicate HTTP request");
+
+    var redirectRejected = false;
+    using var redirectClient = new HttpClient(new StubHandler(request =>
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(pageOne, Encoding.UTF8, "application/json"),
+            RequestMessage = new HttpRequestMessage(HttpMethod.Get,
+                "https://evil.example/api/models/org/model/tree/0123456789012345678901234567890123456789?recursive=true&expand=true")
+        };
+        return response;
+    }));
+    try { await AiEngineUpdateCatalogService.FetchHuggingFaceTreePagesAsync(redirectClient, firstPage); }
+    catch (InvalidDataException) { redirectRejected = true; }
+    Assert(redirectRejected, "U2.1 rejects a response redirected outside the Hugging Face snapshot origin");
+
+    var invalidStartRejected = false;
+    try
+    {
+        await AiEngineUpdateCatalogService.FetchHuggingFaceTreePagesAsync(
+            client, new Uri("https://evil.example/api/models/org/model/tree/abc"));
+    }
+    catch (InvalidDataException) { invalidStartRejected = true; }
+    Assert(invalidStartRejected, "U2.1 rejects an untrusted initial tree URI");
+}
+
 static async Task TestAiEngineUpdateStagingHttp(string root)
 {
     var bytes = System.Text.Encoding.UTF8.GetBytes("verified engine package bytes");
@@ -3067,6 +3136,7 @@ await TestAiStudioTextAttachmentReader(root);
 TestInterruptedRuntimePromotionRecovery(root);
 TestAiEngineUpdateStagingContracts();
 TestHuggingFaceTreeIntegrity();
+await TestHuggingFaceTreePaginationHttp();
 await TestAiEngineUpdateStagingHttp(root);
 TestAuthorizedSingingCorpusManifest(root);
 TestSignedAlignmentEngineTrustProvider(root);

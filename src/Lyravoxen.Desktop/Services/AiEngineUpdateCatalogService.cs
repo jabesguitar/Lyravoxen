@@ -92,7 +92,7 @@ public sealed class AiEngineUpdateCatalogService
             progress?.Report("Consultando " + source.Name + "...");
             try { results.Add(await CheckOneAsync(source, token).ConfigureAwait(false)); }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or InvalidDataException or OverflowException)
             {
                 results.Add(new AiEngineUpdate(source.Id, source.Name, source.Repository, source.Purpose, "Indisponível",
                     ex.Message, "https://github.com/" + source.Repository, null, false, null, null, null,
@@ -146,37 +146,19 @@ public sealed class AiEngineUpdateCatalogService
 
         var initialTreeUri = new Uri("https://huggingface.co/api/models/" + model.Repository +
             "/tree/" + sha + "?recursive=true&expand=true");
-        var pageUri = initialTreeUri;
-        var visitedPages = new HashSet<string>(StringComparer.Ordinal);
-        var pageJson = new List<string>();
-        const int maximumTreePages = 1000;
-        while (true)
-        {
-            token.ThrowIfCancellationRequested();
-            if (pageJson.Count >= maximumTreePages)
-                throw new InvalidDataException("O snapshot Hugging Face excedeu o limite seguro de páginas.");
-            if (!visitedPages.Add(pageUri.AbsoluteUri))
-                throw new InvalidDataException("A paginação da árvore Hugging Face repetiu uma página.");
-
-            using var treeRequest = new HttpRequestMessage(HttpMethod.Get, pageUri);
-            treeRequest.Headers.Accept.Clear();
-            treeRequest.Headers.Accept.ParseAdd("application/json");
-            using var treeResponse = await Http.SendAsync(treeRequest, HttpCompletionOption.ResponseHeadersRead, token)
-                .ConfigureAwait(false);
-            treeResponse.EnsureSuccessStatusCode();
-            pageJson.Add(await treeResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false));
-
-            var linkHeader = treeResponse.Headers.TryGetValues("Link", out var linkValues)
-                ? string.Join(", ", linkValues)
-                : null;
-            var nextPage = GetNextHuggingFaceTreePageUri(linkHeader, pageUri);
-            if (nextPage is null) break;
-            pageUri = nextPage;
-        }
+        var pageJson = await FetchHuggingFaceTreePagesAsync(Http, initialTreeUri, token).ConfigureAwait(false);
 
         var files = ParseHuggingFaceTreePages(pageJson);
         var verified = files.Count(file => file.HasVerifiedLfsDigest);
-        var totalBytes = files.Sum(file => file.Size);
+        long totalBytes = 0;
+        try
+        {
+            foreach (var file in files) totalBytes = checked(totalBytes + file.Size);
+        }
+        catch (OverflowException ex)
+        {
+            throw new InvalidDataException("A soma dos tamanhos do snapshot excedeu o limite Int64.", ex);
+        }
         var shortSha = sha[..12];
         return new AiEngineUpdate(model.Id, model.Name, model.Repository, model.Purpose, shortSha,
             "Snapshot imutável; " + files.Count + " arquivo(s), " + verified + " com SHA-256 LFS verificado; " +
@@ -189,11 +171,63 @@ public sealed class AiEngineUpdateCatalogService
             files);
     }
 
+    public static async Task<IReadOnlyList<string>> FetchHuggingFaceTreePagesAsync(
+        HttpClient client, Uri firstPage, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(firstPage);
+        if (!IsHuggingFaceTreePageUri(firstPage))
+            throw new InvalidDataException("A URI inicial não pertence ao endpoint HTTPS de árvore do Hugging Face.");
+
+        var pageUri = firstPage;
+        var visitedPages = new HashSet<string>(StringComparer.Ordinal);
+        var pageJson = new List<string>();
+        const int maximumTreePages = 1000;
+        while (true)
+        {
+            token.ThrowIfCancellationRequested();
+            if (pageJson.Count >= maximumTreePages)
+                throw new InvalidDataException("O snapshot Hugging Face excedeu o limite seguro de páginas.");
+            if (!visitedPages.Add(pageUri.AbsoluteUri))
+                throw new InvalidDataException("A paginação da árvore Hugging Face repetiu uma página.");
+
+            using var request = new HttpRequestMessage(HttpMethod.Get, pageUri);
+            request.Headers.Accept.Clear();
+            request.Headers.Accept.ParseAdd("application/json");
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
+                .ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+
+            var effectiveUri = response.RequestMessage?.RequestUri;
+            if (effectiveUri is null || !IsHuggingFaceTreePageUri(effectiveUri) ||
+                !string.Equals(effectiveUri.AbsolutePath, pageUri.AbsolutePath, StringComparison.Ordinal) ||
+                !string.Equals(effectiveUri.Query, pageUri.Query, StringComparison.Ordinal))
+                throw new InvalidDataException("A resposta da árvore Hugging Face veio de redirecionamento/rota inesperada.");
+
+            pageJson.Add(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+            var linkHeader = response.Headers.TryGetValues("Link", out var linkValues)
+                ? string.Join(", ", linkValues)
+                : null;
+            var nextPage = GetNextHuggingFaceTreePageUri(linkHeader, pageUri);
+            if (nextPage is null) return pageJson;
+            pageUri = nextPage;
+        }
+    }
+
+    private static bool IsHuggingFaceTreePageUri(Uri uri) =>
+        string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(uri.Host, "huggingface.co", StringComparison.OrdinalIgnoreCase) &&
+        uri.Port == 443 && string.IsNullOrEmpty(uri.UserInfo) && string.IsNullOrEmpty(uri.Fragment) &&
+        uri.AbsolutePath.StartsWith("/api/models/", StringComparison.Ordinal) &&
+        uri.AbsolutePath.Contains("/tree/", StringComparison.Ordinal);
+
     public static bool IsValidGitCommitSha(string? value) =>
         value is { Length: 40 } && value.All(Uri.IsHexDigit);
 
     public static Uri? GetNextHuggingFaceTreePageUri(string? linkHeader, Uri currentPage)
     {
+        if (!IsHuggingFaceTreePageUri(currentPage))
+            throw new InvalidDataException("A página atual não pertence ao endpoint HTTPS de árvore do Hugging Face.");
         if (string.IsNullOrWhiteSpace(linkHeader)) return null;
         Uri? next = null;
         foreach (System.Text.RegularExpressions.Match match in
