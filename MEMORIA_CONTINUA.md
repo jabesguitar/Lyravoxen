@@ -7207,3 +7207,14 @@ Confirmações desta sessão:
 - Auditoria de CI: OpenHands Linux 2 vCPU executou testes C#/Playwright; 25 forms e 165 phone passaram. FlaUI/WPF, build Windows e Qwen3 PowerShell dependem de runner Windows. Nenhuma medição comparável demonstrou ainda ganho de 80–90%.
 
 Próxima retomada deve ler o registro operacional antes de agir, verificar tarefas Railway já existentes, recuperar os patches por caminho autorizado, continuar agentes em escopos sem sobreposição e não repetir gates verdes sem motivo. Score acústico permanece 92/100 e a validação acústica real continua dependente de corpus PT-BR autorizado, holdout independente e adjudicação.
+
+ 
+## 11/12/2026 — execução após CI #3646
+
+- Confirmado HEAD `5f3f3e4e47bcc7a06262c9c3fadbea1b7e346244` e CI #3646 / run `48762343233` SUCCESS 6/6. O commit 14C.5 adiciona validação RIFF/WAVE PCM antes da extração e trata `InvalidDataException` como bloqueio; reutilizar essa evidência, sem repetir gates verdes.
+- O projeto `PlaybackReferenceMapper.Tests` já compila/chama `AcousticAnchorEvidenceContractTests`; execução isolada passou com 42 linhas OK. Não duplicar o wiring.
+- Agente 14E.2 reportou 38 verificações aprovadas para um validador experimental de pré-registro de holdout, mas o patch ficou somente na VM do agente (SHA-256 diff `d0104964e1dce0c7467a2561db534e9276565407063fe58a5053c4fb60ffa6f8`) e não foi publicado/recuperado. Não afirmar integração nem reconstruir como contrato oficial sem revisão.
+- Railway atingiu limite de uso (HTTP 402) em duas tarefas. Auditorias 14D e 14A/14B/14F não publicaram patch. Railway fetch funcionou, mas o agente não obteve credencial de push; GitHub connector do ChatGPT continua com permissão de escrita. Não confundir essas permissões.
+- Auditoria confirmou que 14F.1 runtime já está integrado ao AI Studio (instrumental WAV separado, comparação vocal→playback, hashes/proveniência, candidate-only/NeedsReview) e 14F.2 segmenta ocorrências; não repetir essa integração.
+- Próximo micro-lote proposto: hardening do parser RIFF/WAVE em `AcousticAnchorCandidateProducer.ValidateWavPcm`, verificando limites do tamanho declarado do contêiner e acrescentando testes negativos somente se houver lacuna comprovada. Score acústico permanece 92/100; nenhuma validação acústica real foi realizada nesta etapa.
+- Dependências de produção ainda abertas: trust anchor/manifesto legítimo 14A; gravações PT-BR autorizadas, duas anotações e adjudicação 14E; host físico i5/Xeon 14D; aceite Holyrics 14F. Manter fail-closed e fallback manual.
