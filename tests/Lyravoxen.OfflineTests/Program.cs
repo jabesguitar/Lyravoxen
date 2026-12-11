@@ -1168,6 +1168,34 @@ static void TestVocalToInstrumentalAnchorMapper()
     Assert(noExtrapolation.Status == VocalToInstrumentalTransferStatus.Blocked &&
            noExtrapolation.Issues.Contains("cue_outside_anchor_span_extrapolation_forbidden"),
         "14C forbids extrapolating cues outside the independently anchored interval");
+
+    var duplicateSourceEvent = anchors.Select((anchor, index) => index == 1
+        ? anchor with { SourceEventId = anchors[0].SourceEventId }
+        : anchor).ToArray();
+    var duplicateSourceReport = VocalToInstrumentalAnchorMapper.Map(vocal, duplicateSourceEvent, 5.0, 5.5);
+    Assert(duplicateSourceReport.Status == VocalToInstrumentalTransferStatus.Blocked &&
+           duplicateSourceReport.Issues.Contains("anchor_event_identity_missing_or_duplicate"),
+        "14C rejects duplicate source event identity instead of reusing one vocal event");
+
+    var duplicateTargetEvent = anchors.Select((anchor, index) => index == 2
+        ? anchor with { TargetEventId = anchors[1].TargetEventId }
+        : anchor).ToArray();
+    var duplicateTargetReport = VocalToInstrumentalAnchorMapper.Map(vocal, duplicateTargetEvent, 5.0, 5.5);
+    Assert(duplicateTargetReport.Status == VocalToInstrumentalTransferStatus.Blocked &&
+           duplicateTargetReport.Issues.Contains("anchor_event_identity_missing_or_duplicate"),
+        "14C rejects duplicate playback event identity instead of mapping two vocal events to one target");
+
+    var excessiveLocalScale = anchors.Select((anchor, index) => index == 1
+        ? anchor with { TargetTimeSeconds = 4.7 }
+        : anchor).ToArray();
+    var scaleReport = VocalToInstrumentalAnchorMapper.Map(vocal, excessiveLocalScale, 5.0, 5.5);
+    Assert(scaleReport.Status == VocalToInstrumentalTransferStatus.Blocked &&
+           scaleReport.Issues.Contains("local_time_scale_out_of_bounds"),
+        "14C abstains when local vocal-to-playback time scale exceeds the configured bounds");
+
+    Assert(mapped.MappedCues.All(cue => cue.SectionId == "verse" &&
+           cue.OccurrenceId == "verse_01" && cue.Layer == "lead"),
+        "14C preserves section, occurrence and vocal layer identity after diagnostic transfer");
 }
 
 static void Assert(bool condition, string message)
