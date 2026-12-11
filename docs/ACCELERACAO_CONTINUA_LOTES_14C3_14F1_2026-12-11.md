@@ -255,3 +255,10 @@
 ## CI #3610 — correção do diagnóstico de 14F.1
 - A falha do build foi no próprio código de diagnóstico: os nomes `Status` e `PlaybackEndSeconds` não existem em `PlaybackReferenceSegmentDiagnostic`. O contrato usa `IsComparable`, `PlaybackStartSeconds`, `Similarity`, `Margin` e `ReasonCode`.
 - Corrigir somente os nomes de propriedades; o teste funcional final ainda não foi executado no build Windows. Próxima CI deve imprimir diagnóstico válido antes da asserção.
+
+
+
+## CI #3611 — causa identificada no teste de 14F.1
+- O build Windows executou o diagnóstico: sessão foi corretamente para Abstained em 3/4, motivo \`segment_alignment_abstained\`; o segmento verse foi recusado com \`subsequence_candidates_too_close\`. Isso é um fail-closed correto, não um defeito do gate.
+- A fixture one-hot tinha vetores muito semelhantes em janelas deslocadas. A correção substitui o padrão periódico por vetores cromáticos determinísticos densos e independentes, preservando os limiares de similarity/margin. Não baixar threshold nem forçar mapa.
+- Próxima CI deve confirmar mapa sintético inequívoco em Windows/Ubuntu e build; gravações reais continuam necessárias para qualidade acústica.

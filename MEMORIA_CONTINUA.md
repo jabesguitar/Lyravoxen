@@ -6989,3 +6989,9 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - #3607 commit 58a237b: 14B.1 multi-engine shadow summary; build Windows e core gates concluídos (CI terminal SUCCESS).
 - #3608 commit 6f6d5be: 14F.1 vocal→playback incremental contract passou sync Windows/Ubuntu, cloud worker e Playwright; build Windows falhou por falta de System.IO import para IOException/InvalidDataException. Correção mínima pendente de CI.
 - 14F.1 ainda não está ligado à UI/worker real. Score 92/100; corpus, trust anchor, hardware e Holyrics permanecem gates.
+
+
+## 11/12/2026 — #3611
+- 14F.1 build Windows falhou por fixture ambígua, não por session contract: estado Abstained, progresso 3/4, razão segment_alignment_abstained / subsequence_candidates_too_close. Fail-closed preservado.
+- Correção: vetores cromáticos determinísticos densos para fixture inequívoca; não reduzir thresholds. Aguardando nova CI.
+- 14D.1.1 captura real de PID/CPU/peak RAM do processo WhisperX preparada; ainda não enviada.

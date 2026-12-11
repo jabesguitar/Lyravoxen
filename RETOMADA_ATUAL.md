@@ -4137,3 +4137,9 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - #3608 / run 48701674488 / commit 6f6d5be: sync Windows/Ubuntu, cloud worker e Playwright SUCCESS. Build Windows falhou em dois nomes de exceção por falta de `using System.IO` no novo orquestrador 14F.1; correção preparada, FlaUI skipped. Próximo commit adiciona somente import e atualiza o registro.
 - 14F.1 contrato E2E vocal→playback passou nos sync tests, mas a integração com UI/worker real ainda depende de caller e corpus autorizado.
 - Manter 14B.2 candidate-only; 14B.1 shadow-only; 14C.4 NeedsReview; sem projeção automática.
+
+
+## 11/12/2026 — #3611 diagnóstico 14F.1
+- #3611 / run 48703476695 / commit 79da2e6: cloud, sync Windows/Ubuntu e Playwright SUCCESS; build Windows chegou ao teste de timeline e falhou corretamente por ambiguidade sintética (`subsequence_candidates_too_close`).
+- A sessão foi Abstained em 3/4; o gate não publicou mapa ambíguo. Fixture one-hot tinha janelas vizinhas cromaticamente próximas. Próxima correção usa vetores determinísticos densos para produzir ocorrência única; thresholds permanecem.
+- 14D.1.1 métricas do processo WhisperX preparadas, ainda não commitadas/CI-validated.

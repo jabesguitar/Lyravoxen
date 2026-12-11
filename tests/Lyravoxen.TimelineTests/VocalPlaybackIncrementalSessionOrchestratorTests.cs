@@ -76,10 +76,7 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
         var frames=new TemporalChromaFrame[count];
         for(var i=0;i<count;i++)
         {
-            var values=new double[12];
-            var pitch=(i*7+i*i*3+seed*5)%12;
-            values[pitch]=1;
-            values[(pitch+4)%12]=0.12;
+            var values=BuildVector(i,seed);
             frames[i]=new TemporalChromaFrame(i*0.25,(i+1)*0.25,values);
         }
         return frames;
@@ -96,14 +93,24 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
                 values=vocal[i-insertionIndex].Values.ToArray();
             else
             {
-                values=new double[12];
-                var pitch=(i*5+i*i*7+9)%12;
-                values[pitch]=1;
-                values[(pitch+6)%12]=0.1;
+                values=BuildVector(i+1000,9);
             }
             frames[i]=new TemporalChromaFrame(i*0.25,(i+1)*0.25,values);
         }
         return frames;
+    }
+
+
+    private static double[] BuildVector(int frame,int seed)
+    {
+        var values=new double[12];
+        var state=unchecked((uint)(seed*7919+frame*104729+0x9E3779B9));
+        for(var pitch=0;pitch<12;pitch++)
+        {
+            state=unchecked(state*1664525u+1013904223u);
+            values[pitch]=0.05+((state>>8)&0xFFFF)/65535d;
+        }
+        return values;
     }
 
     private static void Check(bool condition,string name)
