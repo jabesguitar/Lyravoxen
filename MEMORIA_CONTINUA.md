@@ -1,5 +1,57 @@
 
 
+## 11/12/2026 — REGISTRO PERMANENTE DE NÃO-RETRABALHO, ATIVOS E EVIDÊNCIAS
+
+### Regra inviolável de progresso
+- **Não repetir trabalho certificado.** Antes de criar código, ferramenta, sampler, adapter, benchmark, teste ou pipeline, pesquisar este registro, o roadmap, os commits e os artefatos existentes.
+- Um resultado SUCCESS com SHA/run identificados vira ativo certificado para o escopo exato que foi testado. Reutilizar o resultado; não reconstruir nem reexecutar apenas por rotina.
+- Reabrir um ativo somente se houver: (a) falha nova reproduzível; (b) regressão demonstrada; (c) mudança explícita de requisito; ou (d) evidência anterior insuficiente para a afirmação que se pretende fazer. Registrar motivo, evidência e menor correção possível.
+- Testes verdes não são repetidos por padrão. Se uma CI consolidada for necessária por alteração nova, executar apenas os gates impactados e dependências obrigatórias; preservar evidências verdes anteriores e explicar a razão da validação.
+- Nunca substituir uma implementação existente por uma segunda implementação equivalente sem prova técnica de que a primeira é insuficiente. Preferir extensão e integração do componente já implantado.
+- Nunca apagar histórico, reduzir thresholds, enfraquecer gates, trocar evidência real por fixture, marcar pendência como concluída ou declarar perfeição/inerrância sem medição.
+- Em cada lote: identificar ativo reutilizado, lacuna objetiva, patch mínimo, critério de aceite, evidência nova e o que explicitamente NÃO foi refeito.
+
+### Ativo certificado — amostragem de processos dos Lotes 61–63
+- O sampler da árvore de processos já existe em `tools/whisperx-aligner/run_validation_batch.py`, usando `psutil`.
+- Cobertura registrada: PID/process tree e descendentes, CPU amostrada, RSS/memória, pico observado, intervalo de amostragem e `sampling_error_count`.
+- **Status: trabalho previamente validado nos Lotes 61–63; não recriar outro sampler em C#, Python ou workflow.**
+- Reutilizar o runner e seus dados. Só corrigir se uma falha concreta no sampler existente for reproduzida e apontada por teste/log. A instrumentação adicional 14D.1.1 deve ser tratada como cobertura/contrato e não como justificativa para duplicar o coletor.
+- Distinção obrigatória: telemetria amostrada não é perfilamento contínuo nem prova de qualidade acústica. Não ampliar a afirmação além dos campos realmente coletados.
+
+### Inventário técnico a reutilizar — não duplicar
+- Alinhamento e áudio: WhisperX; mVocalToolkit (campos de confiança lexical/acústica); Whisper.NET; Qwen3-ASR; FFmpeg; librosa; extração temporal de chroma em `LocalAudioFingerprintService.ExtractTemporalChromaFrames`; DTW/subsequence alignment; separação vocal já presente no projeto.
+- Serviços existentes identificados: `VocalPlaybackIncrementalSessionOrchestrator`; `PlaybackReferenceAlignmentService`; `ChromaSubsequenceAligner`; `AutonomousAlignmentOrchestrator`; `MVocalToolkitTrustedHostComposition`; `WhisperXForcedAlignmentClient`; `TurboLyricsLocalService`; `LocalAudioFingerprintService`.
+- Integração de produto já existente: `MainWindow.AiStudioWorkspace.cs`, `MainWindow.AiPreparationIntegration.cs`, `MainWindow.AiQuickPanel.cs` e seleção de vocal stem. Auditar o caller real antes de criar outro fluxo.
+- Infraestrutura de execução: `EngineExecutorContract`, `WorkerProcessLifecycle`, `HardwareCapabilityService`, worker Cloudflare e manifestos/guards existentes.
+- Testes/gates existentes: OfflineTests transacionais, sync Windows e Ubuntu, Cloud Worker, Playwright, FlaUI Principal, Qwen3 offline inference, verificação de assets/payload, build Windows e publicação dos pacotes x64/portable/installer.
+- Empacotamento nativo: Rust/native AdBlock e bundle uBlock Origin Lite já fazem parte do pipeline validado.
+- Ferramentas já catalogadas no repositório em `docs/TESTING_E_AI_TOOLCHAIN_CATALOG_2026-12-10.md`; consultar antes de recomendar/instalar ferramentas equivalentes.
+- Não reintroduzir stable-ts sem justificativa: projeto upstream arquivado. Auditar licença antes de adicionar Essentia (AGPL) ou qualquer dependência.
+
+### Evidências recentes e limites
+- CI #3613 / run 48705535972 / SHA 7e152a754fbb2e1e630c723175fb1b3a8274ca79: SUCCESS 6/6. Validou gates automatizados e publicou artefatos Principal x64/portable/installer (IDs 16482218623, 16482528140, 16483922615).
+- CI #3614 / run 48705602608 / SHA 71a21862a87b498b23f0929b64c8bcce95e5595a: falha isolada na assertion de CSV com aspas; PID/CPU/memória do worker passaram. Não reimplementar a telemetria.
+- Correção de teste: commit a728784abf1a078f903dc6621b5fd5470f0fcd97.
+- CI #3615 / run 48706888085 / SHA a728784abf1a078f903dc6621b5fd5470f0fcd97: SUCCESS em todos os seis jobs: Sync Windows, Sync Ubuntu, Cloud Worker, Playwright, Windows build/Qwen3 offline/native AdBlock/artefatos e FlaUI Principal. Artefatos verificados pelo workflow.
+- #3615 confirma build e contratos/testes automatizados. **Não** confirma alinhamento acústico real de canto, transferência vocal→instrumental em gravação real, precisão PT-BR adjudicada, nem aceitação física em i5/Xeon/Holyrics.
+- Score acústico permanece 92/100 até avaliação real independente e corpus autorizado. Não inflar score por build verde.
+
+### Política de qualidade do sincronismo
+- Objetivo de qualidade: desempenho e precisão máximos tecnicamente demonstráveis, com engines complementares concorrentes quando isso acrescentar evidência independente; não sacrificar precisão por velocidade.
+- Não criar “votação” cega nem fazer média de timestamps conflitantes. Comparar tokens, limites, confiança lexical/acústica, cobertura, drift, mediana/P95/máximo e proveniência por engine/version/hash; abster-se quando não houver evidência suficiente.
+- Alinhamento instrumental deve depender de âncoras acústicas independentes e mapeamento monotônico vocal→instrumental. Sem âncoras reais confiáveis, retornar NeedsReview/abstenção e não criar cues nem projetar automaticamente.
+- Candidate-only/review gate pode ser integrado ao caller real sem alterar player, scheduler, timeline/cues ativos, projeção, sync manual ou fallback.
+- “Quase perfeito” é objetivo de engenharia, não promessa. Medir erro em áudio cantado PT-BR autorizado, com duas anotações independentes e holdout; reportar mediana, P95, máximo, drift, cobertura e abstenções. Não chamar fixtures sintéticas de validação acústica.
+
+### Regras de branches, continuidade e execução
+- Principal: `feature/ai-sync-original-left`; Equipe: `feature/ai-sync-equipe-right`. Implementar e validar Principal primeiro; portar seletivamente e validar Equipe preservando diferenças de layout.
+- Proibido alterar `main`, fazer merge, misturar layouts, alterar Android/APK/DeX, player, scheduler, timeline/cues ativos, projeção/Holyrics, sync manual ou fallback.
+- GitHub é a fonte de verdade. Registrar cada lote com data, branch, SHA, run ID, jobs, artefatos, hashes e pendências. Não afirmar que memória foi salva sem commit confirmado.
+- Janela solicitada pelo usuário: concluir o escopo de engenharia remanescente em até cinco horas; meta operacional agressiva, sem prometer aceite externo que dependa de áudio autorizado ou hardware físico indisponível.
+- O trabalho deve avançar no que falta e corrigir somente falhas demonstradas. Nunca voltar a construir o sampler 61–63 ou qualquer ativo já certificado.
+
+
+
 ## 10/12/2026 — correção da CI #3490 e proteção da fila
 - CI #3490 / run 48589805948: cloud-worker-tests SUCCESS; build Windows FAILED no teste `04.5 rejeita mapa temporal não monotônico`. A falha foi causada por um fixture incorreto: os anchors instrumentais 1, 9, 21 eram estritamente crescentes e, portanto, monotônicos. Corrigir o fixture para 1, 22, 21, que realmente cruza a ordem temporal. Não foi uma falha do algoritmo nesse caso.
 - A configuração do workflow Principal usava `cancel-in-progress: true`, que cancelava uma validação ativa quando outro push chegava na mesma branch. Alterado para `false` para preservar a execução ativa e permitir que uma execução seguinte aguarde.
