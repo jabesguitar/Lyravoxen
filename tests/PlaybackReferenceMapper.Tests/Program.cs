@@ -63,6 +63,38 @@ internal static class PlaybackReferenceAlignmentTests
               Math.Abs(constrained.Segments[0].PlaybackStartSeconds.Value - 4.0) < 0.001,
             "14.3D janela explícita desambigua repetição e preserva sequência monotônica");
 
+        var conflictingWindowSegments = new[]
+        {
+            segments[0],
+            new VocalReferenceSegment("chorus", "chorus-1", 3, 5, 0, 4.5)
+        };
+        var conflictingWindow = PlaybackReferenceAlignmentService.AlignSegments(
+            reference, playback, conflictingWindowSegments, minimumSimilarity: 0.78,
+            minimumMargin: 0.10, minimumReferenceFrames: 6, minimumPlaybackGapSeconds: 0.05);
+        Check(!conflictingWindow.IsComparable &&
+              conflictingWindow.Segments.Count == 2 &&
+              conflictingWindow.Segments[1].ReasonCode == "playback_search_window_conflicts_with_sequence",
+            "14.3D abstém quando a janela da próxima seção conflita com o fim da seção anterior");
+
+        var invalidWindowSegments = new[]
+        {
+            new VocalReferenceSegment("verse", "verse-1", 0, 2, 5, 4),
+            segments[1]
+        };
+        var invalidWindow = PlaybackReferenceAlignmentService.AlignSegments(
+            reference, playback, invalidWindowSegments, minimumSimilarity: 0.78,
+            minimumMargin: 0.10, minimumReferenceFrames: 6);
+        Check(!invalidWindow.IsComparable &&
+              invalidWindow.Segments.Count == 1 &&
+              invalidWindow.Segments[0].ReasonCode == "invalid_subsequence_input",
+            "14.3D rejeita janela de busca invertida sem produzir mapa");
+
+        var invalidGap = PlaybackReferenceAlignmentService.AlignSegments(
+            reference, playback, segments, minimumSimilarity: 0.78,
+            minimumMargin: 0.10, minimumReferenceFrames: 6, minimumPlaybackGapSeconds: double.NaN);
+        Check(!invalidGap.IsComparable && invalidGap.ReasonCode == "invalid_alignment_options",
+            "14.3D rejeita gap mínimo não finito antes do alinhamento");
+
         var unordered = PlaybackReferenceAlignmentService.AlignSegments(reference, playback,
             new[] { segments[1], segments[0] });
         Check(!unordered.IsComparable && unordered.ReasonCode == "non_monotonic_reference_segments",
