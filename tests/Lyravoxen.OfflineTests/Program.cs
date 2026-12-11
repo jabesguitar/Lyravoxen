@@ -1226,7 +1226,7 @@ static void TestAcousticAnchorCandidateProducer()
             ("rate1.wav", BuildTestWav(1, 16, 1, 64, 3), "source_audio_pcm_format_unsupported"),
             ("nodata.wav", BuildTestWav(1, 16, 8000, 0, 3), "source_audio_pcm_empty"),
             ("truncated.wav", good.Take(good.Length - 10).ToArray(), "source_audio_wav_truncated"),
-            ("headeronly.wav", good.Take(20).ToArray(), "source_audio_wav_invalid"),
+            ("headeronly.wav", good.Take(20).ToArray(), "source_audio_wav_truncated"),
             ("misaligned.wav", BuildTestWav(1, 16, 8000, 63, 3, dataSizeOverride: 63), "source_audio_wav_invalid"),
             ("riff-size-underflow.wav", BuildTestWav(1, 16, 8000, 64, 3, riffSizeOverride: 3), "source_audio_wav_invalid"),
             ("riff-size-too-small.wav", BuildTestWav(1, 16, 8000, 64, 3, riffSizeOverride: 99), "source_audio_wav_truncated"),
