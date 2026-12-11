@@ -2938,17 +2938,49 @@ static void TestAiEngineUpdateStagingContracts()
 
 static void TestHuggingFaceTreeIntegrity()
 {
-    var valid = """[
-      {"type":"file","path":"config.json","size":128,"oid":"git-sha1-config"},
-      {"type":"file","path":"model.safetensors","size":4096,"oid":"git-sha1-object",
-       "lfs":{"oid":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":4096}},
-      {"type":"directory","path":"nested","size":0}
-    ]""";
+    var valid = """[{"type":"file","path":"config.json","size":128,"oid":"git-sha1-config"},{"type":"file","path":"model.safetensors","size":4096,"oid":"git-sha1-object","lfs":{"oid":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":4096}},{"type":"file","path":"second.safetensors","size":512,"lfs":{"sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","size":512}},{"type":"directory","path":"nested","size":0}]""";
     var files = AiEngineUpdateCatalogService.ParseHuggingFaceTree(valid);
-    Assert(files.Count == 2 && !files[0].HasVerifiedLfsDigest &&
+    Assert(files.Count == 3 && !files[0].HasVerifiedLfsDigest &&
            files[1].HasVerifiedLfsDigest && files[1].LfsSha256 == new string('a', 64) &&
-           files[1].GitOid == "git-sha1-object",
-        "U2 distinguishes Git object IDs from per-file LFS SHA-256 digests");
+           files[1].GitOid == "git-sha1-object" &&
+           files[2].HasVerifiedLfsDigest && files[2].LfsSha256 == new string('b', 64),
+        "U2 distinguishes Git object IDs from both supported per-file LFS SHA-256 fields");
+    Assert(AiEngineUpdateCatalogService.IsValidGitCommitSha(new string('a', 40)) &&
+           !AiEngineUpdateCatalogService.IsValidGitCommitSha(new string('a', 39)) &&
+           !AiEngineUpdateCatalogService.IsValidGitCommitSha(new string('g', 40)),
+        "U2 accepts only immutable 40-character hexadecimal commit IDs");
+    Assert(AiEngineUpdateCatalogService.ParseHuggingFaceTree("[]").Count == 0,
+        "U2 accepts a valid empty tree without inventing files");
+
+    var current = new Uri("https://huggingface.co/api/models/org/model/tree/0123456789012345678901234567890123456789?recursive=true&expand=true");
+    var next = AiEngineUpdateCatalogService.GetNextHuggingFaceTreePageUri(
+        "<https://huggingface.co/api/models/org/model/tree/0123456789012345678901234567890123456789?recursive=true&expand=true&cursor=abc>; rel=\"next\", <https://huggingface.co/api/models/org/model/tree/0123456789012345678901234567890123456789?cursor=prev>; rel=\"prev\"",
+        current);
+    Assert(next is not null && next.Query.Contains("cursor=abc", StringComparison.Ordinal),
+        "U2 follows the Hugging Face Link rel=next cursor");
+    Assert(AiEngineUpdateCatalogService.GetNextHuggingFaceTreePageUri(null, current) is null,
+        "U2 stops pagination when no next link is present");
+
+    var externalRejected = false;
+    try { AiEngineUpdateCatalogService.GetNextHuggingFaceTreePageUri("<https://evil.example/tree?cursor=x>; rel=\"next\"", current); }
+    catch (InvalidDataException) { externalRejected = true; }
+    Assert(externalRejected, "U2 rejects pagination links to external hosts");
+
+    var routeRejected = false;
+    try { AiEngineUpdateCatalogService.GetNextHuggingFaceTreePageUri("<https://huggingface.co/api/models/other/tree/abc?cursor=x>; rel=\"next\"", current); }
+    catch (InvalidDataException) { routeRejected = true; }
+    Assert(routeRejected, "U2 rejects pagination links that change the immutable snapshot route");
+
+    var pageOne = """[{"type":"file","path":"config.json","size":128}]""";
+    var pageTwo = """[{"type":"file","path":"model.safetensors","size":4096,"lfs":{"oid":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}]""";
+    var pagedFiles = AiEngineUpdateCatalogService.ParseHuggingFaceTreePages(new[] { pageOne, pageTwo });
+    Assert(pagedFiles.Count == 2 && pagedFiles[1].HasVerifiedLfsDigest,
+        "U2 combines all pages of one immutable tree");
+    var crossPageDuplicateRejected = false;
+    try { AiEngineUpdateCatalogService.ParseHuggingFaceTreePages(new[] { pageOne, pageOne }); }
+    catch (InvalidDataException) { crossPageDuplicateRejected = true; }
+    Assert(crossPageDuplicateRejected, "U2 rejects duplicate paths across pages");
+
     foreach (var invalid in new[]
     {
         """[{"type":"file","path":"../escape.bin","size":1}]""",
@@ -2957,6 +2989,9 @@ static void TestHuggingFaceTreeIntegrity()
         """[{"type":"file","path":"a.bin","size":1,"lfs":{"oid":"sha256:bad"}}]""",
         """[{"type":"file","path":"a.bin","size":1,"lfs":{"oid":"md5:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}]""",
         """[{"type":"file","path":"a.bin","lfs":{"oid":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}]""",
+        """[{"type":"file","path":"a.bin","size":1,"lfs":{"sha256":"bad"}}]""",
+        """[{"type":"file","path":"a.bin","size":1,"lfs":{"oid":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}]""",
+        """[{"type":"file","path":"a.bin","size":1,"lfs":{"oid":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":2}}]""",
         """{"type":"file","path":"a.bin","size":1}""",
         """[null]"""
     })

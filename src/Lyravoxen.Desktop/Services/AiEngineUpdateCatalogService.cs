@@ -141,16 +141,40 @@ public sealed class AiEngineUpdateCatalogService
             var declaredLicense = GetString(card, "license");
             if (!string.IsNullOrWhiteSpace(declaredLicense)) license += " | model card: " + declaredLicense;
         }
-        if (sha.Length != 40 || !sha.All(Uri.IsHexDigit))
+        if (!IsValidGitCommitSha(sha))
             throw new InvalidDataException("O Hugging Face não retornou um commit SHA imutável válido.");
-        using var treeRequest = new HttpRequestMessage(HttpMethod.Get,
-            "https://huggingface.co/api/models/" + model.Repository + "/tree/" + sha + "?recursive=true&expand=true");
-        treeRequest.Headers.Accept.Clear();
-        treeRequest.Headers.Accept.ParseAdd("application/json");
-        using var treeResponse = await Http.SendAsync(treeRequest, token).ConfigureAwait(false);
-        treeResponse.EnsureSuccessStatusCode();
-        var treeJson = await treeResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false);
-        var files = ParseHuggingFaceTree(treeJson);
+
+        var initialTreeUri = new Uri("https://huggingface.co/api/models/" + model.Repository +
+            "/tree/" + sha + "?recursive=true&expand=true");
+        var pageUri = initialTreeUri;
+        var visitedPages = new HashSet<string>(StringComparer.Ordinal);
+        var pageJson = new List<string>();
+        const int maximumTreePages = 1000;
+        while (true)
+        {
+            token.ThrowIfCancellationRequested();
+            if (pageJson.Count >= maximumTreePages)
+                throw new InvalidDataException("O snapshot Hugging Face excedeu o limite seguro de páginas.");
+            if (!visitedPages.Add(pageUri.AbsoluteUri))
+                throw new InvalidDataException("A paginação da árvore Hugging Face repetiu uma página.");
+
+            using var treeRequest = new HttpRequestMessage(HttpMethod.Get, pageUri);
+            treeRequest.Headers.Accept.Clear();
+            treeRequest.Headers.Accept.ParseAdd("application/json");
+            using var treeResponse = await Http.SendAsync(treeRequest, HttpCompletionOption.ResponseHeadersRead, token)
+                .ConfigureAwait(false);
+            treeResponse.EnsureSuccessStatusCode();
+            pageJson.Add(await treeResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+
+            var linkHeader = treeResponse.Headers.TryGetValues("Link", out var linkValues)
+                ? string.Join(", ", linkValues)
+                : null;
+            var nextPage = GetNextHuggingFaceTreePageUri(linkHeader, pageUri);
+            if (nextPage is null) break;
+            pageUri = nextPage;
+        }
+
+        var files = ParseHuggingFaceTreePages(pageJson);
         var verified = files.Count(file => file.HasVerifiedLfsDigest);
         var totalBytes = files.Sum(file => file.Size);
         var shortSha = sha[..12];
@@ -160,9 +184,60 @@ public sealed class AiEngineUpdateCatalogService
             "https://huggingface.co/" + model.Repository + "/tree/" + sha, modified, false,
             null, null, null, license,
             verified == files.Count && files.Count > 0
-                ? "Árvore inspecionada. Cada arquivo LFS possui digest SHA-256; pesos continuam sem download automático."
-                : "Árvore inspecionada. Arquivos sem digest LFS SHA-256 permanecem inelegíveis para download/instalação automática.",
+                ? "Árvore imutável completa inspecionada em " + pageJson.Count + " página(s). Cada arquivo LFS possui digest SHA-256; pesos continuam sem download automático."
+                : "Árvore imutável completa inspecionada em " + pageJson.Count + " página(s). Arquivos sem digest LFS SHA-256 permanecem inelegíveis para download/instalação automática.",
             files);
+    }
+
+    public static bool IsValidGitCommitSha(string? value) =>
+        value is { Length: 40 } && value.All(Uri.IsHexDigit);
+
+    public static Uri? GetNextHuggingFaceTreePageUri(string? linkHeader, Uri currentPage)
+    {
+        if (string.IsNullOrWhiteSpace(linkHeader)) return null;
+        Uri? next = null;
+        foreach (System.Text.RegularExpressions.Match match in
+                 System.Text.RegularExpressions.Regex.Matches(linkHeader, @"<(?<url>[^>]+)>(?<parameters>[^,]*)"))
+        {
+            var parameters = match.Groups["parameters"].Value;
+            if (!System.Text.RegularExpressions.Regex.IsMatch(parameters,
+                    @"\brel\s*=\s*""?next""?", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                continue;
+            if (next is not null)
+                throw new InvalidDataException("O cabeçalho Link contém mais de uma página seguinte.");
+
+            var target = match.Groups["url"].Value;
+            if (!Uri.TryCreate(currentPage, target, out var candidate) ||
+                !string.Equals(candidate.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(candidate.Host, currentPage.Host, StringComparison.OrdinalIgnoreCase) ||
+                candidate.Port != 443 ||
+                !string.Equals(candidate.AbsolutePath, currentPage.AbsolutePath, StringComparison.Ordinal) ||
+                !string.IsNullOrEmpty(candidate.Fragment))
+                throw new InvalidDataException("O cabeçalho Link apontou para uma origem ou rota inesperada.");
+            next = candidate;
+        }
+
+        if (next is null && System.Text.RegularExpressions.Regex.IsMatch(linkHeader,
+                @"\brel\s*=\s*""?next""?", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            throw new InvalidDataException("O cabeçalho Link contém uma referência next malformada.");
+        return next;
+    }
+
+    public static IReadOnlyList<HuggingFaceModelFile> ParseHuggingFaceTreePages(IEnumerable<string> pages)
+    {
+        ArgumentNullException.ThrowIfNull(pages);
+        var files = new List<HuggingFaceModelFile>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var page in pages)
+        {
+            foreach (var file in ParseHuggingFaceTree(page))
+            {
+                if (!seen.Add(file.Path))
+                    throw new InvalidDataException("A árvore paginada contém caminho duplicado: " + file.Path);
+                files.Add(file);
+            }
+        }
+        return files;
     }
 
     public static IReadOnlyList<HuggingFaceModelFile> ParseHuggingFaceTree(string json)
@@ -182,20 +257,41 @@ public sealed class AiEngineUpdateCatalogService
                 path.Contains('\\') || path.Split('/').Any(part => part is "" or "." or "..") ||
                 path.Any(char.IsControl) || !seen.Add(path))
                 throw new InvalidDataException("A árvore contém caminho de arquivo inválido ou duplicado.");
-            if (!item.TryGetProperty("size", out var sizeElement) || !sizeElement.TryGetInt64(out var size) || size < 0)
+            if (!item.TryGetProperty("size", out var sizeElement) ||
+                !sizeElement.TryGetInt64(out var size) || size < 0)
                 throw new InvalidDataException("Tamanho de arquivo ausente ou inválido: " + path);
+
             var gitOid = GetString(item, "oid");
             string? lfsSha256 = null;
             if (item.TryGetProperty("lfs", out var lfs) && lfs.ValueKind == JsonValueKind.Object)
             {
                 var lfsOid = GetString(lfs, "oid");
+                var rawSha256 = GetString(lfs, "sha256");
+                string? oidSha256 = null;
+                string? fieldSha256 = null;
                 if (!string.IsNullOrWhiteSpace(lfsOid))
                 {
                     if (!lfsOid.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ||
                         !IsValidSha256(lfsOid[7..]))
-                        throw new InvalidDataException("Digest LFS SHA-256 inválido: " + path);
-                    lfsSha256 = lfsOid[7..].ToLowerInvariant();
+                        throw new InvalidDataException("Digest LFS OID SHA-256 inválido: " + path);
+                    oidSha256 = lfsOid[7..].ToLowerInvariant();
                 }
+                if (!string.IsNullOrWhiteSpace(rawSha256))
+                {
+                    var digest = rawSha256.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
+                        ? rawSha256[7..]
+                        : rawSha256;
+                    if (!IsValidSha256(digest))
+                        throw new InvalidDataException("Campo LFS sha256 inválido: " + path);
+                    fieldSha256 = digest.ToLowerInvariant();
+                }
+                if (oidSha256 is not null && fieldSha256 is not null &&
+                    !string.Equals(oidSha256, fieldSha256, StringComparison.Ordinal))
+                    throw new InvalidDataException("Os campos LFS oid e sha256 divergem: " + path);
+                if (lfs.TryGetProperty("size", out var lfsSizeElement) &&
+                    (!lfsSizeElement.TryGetInt64(out var lfsSize) || lfsSize < 0 || lfsSize != size))
+                    throw new InvalidDataException("Tamanho LFS diverge do tamanho do arquivo: " + path);
+                lfsSha256 = oidSha256 ?? fieldSha256;
             }
             files.Add(new HuggingFaceModelFile(path, size, lfsSha256, gitOid, lfsSha256 is not null));
         }
