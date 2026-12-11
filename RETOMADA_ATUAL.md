@@ -4645,3 +4645,11 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Para próximos projetos: antes de iniciar, apresentar ao usuário o catálogo de agentes/ferramentas realmente disponíveis naquele momento, distinguindo gratuitos, pagos, conectados, desconectados e sujeitos a quota. Perguntar se deseja utilizá-los; não instalar, autorizar, comprar ou iniciar serviços sem consentimento. Preferência operacional: assistente como executor principal e agentes como especialistas auxiliares, sem dependência de Railway.
 - Estado do projeto no momento desta decisão: HEAD Principal `cfebe4f4ac8c620969554a3381bc501fb82bb6f3`; último CI #3760 SUCCESS 6/6; score acústico oficial 92/100 sem alteração. Próximos gates ainda dependem de corpus PT-BR autorizado, manifesto/trust anchor verificável e testes físicos i5/Xeon/Holyrics. CI sintético não substitui validação acústica real.
 - Esta decisão registra uma preferência operacional do usuário; não altera por si só a arquitetura, os requisitos acústicos ou os critérios de aceite.
+
+
+## 11/12/2026 — Bloco 1 em execução: fechar lacuna de regressão 14F.8
+- Pedido confirmado nesta retomada: avançar sem solicitar novo comando entre etapas seguras; trabalhar na Principal `feature/ai-sync-original-left`.
+- Auditoria do contrato `AiSyncIncrementalSessionContract.CanPublishBoundCandidate` confirmou que a produção já restringe publicação a `MappingPlayback` ou `Ready`, com binding completo, revisão, fontes, hashes/proveniência e bloco validado. Não alterar esse comportamento.
+- Lacuna objetiva: `AiSyncIncrementalSessionContractTests.Run()` já cobre rejeição de `ExtractingAudio`, `Abstained` e `Failed` em 14F.8, mas não contém a regressão explícita para `Cancelled`, embora a fila 14F.8 exija esse caso.
+- Intenção pré-registrada: acrescentar teste de regressão para `Cancelled` usando sessão bound, comprovando simultaneamente que `CanPublishBoundCandidate` e `CanStartPlayback` negam uma sessão cancelada. Alterar somente `tests/Lyravoxen.TimelineTests/AiSyncIncrementalSessionContractTests.cs`; não tocar produção, player, scheduler, timeline, cues, UI, layouts, main, Equipe ou Android.
+- Aceite: o runner Timeline executa a nova assertion; CI da Principal deve concluir os jobs aplicáveis. Trata-se de cobertura contratual, não de prova de sincronismo acústico real. Score permanece 92/100.
