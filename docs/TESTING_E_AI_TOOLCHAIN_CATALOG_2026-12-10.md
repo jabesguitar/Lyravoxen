@@ -80,3 +80,35 @@ Categorias a procurar: Audio Signal Processing; Forced Alignment; Music Informat
 
 ## 8. Integridade dos indicadores
 Registrar somente resultados observados. Não atribuir percentuais funcionais sem teste real correspondente. Compilação, teste sintético, UI em emulador e execução em aparelho real são evidências diferentes. Fixture sintético não equivale a validação com gravação musical real.
+
+
+## 9. Agentes de engenharia e orquestração paralela (pesquisa 11/12/2026)
+| Ferramenta | Link | Uso potencial | Limites/controles |
+|---|---|---|---|
+| OpenAI Codex Cloud | https://help.openai.com/pt-br/articles/20001545-using-codex-cloud | tarefas isoladas em VMs cloud, edição e execução de testes; ambiente reutilizável | requer acesso/plano, repo conectado e ambiente configurado; revisar diffs/commits |
+| Claude Code | https://code.claude.com/docs/en/overview | subagentes, sessões paralelas/background, auditoria e tarefas de engenharia | requer instalação/conta; limitar permissões e worktrees |
+| GitHub Copilot coding agent | https://github.com/features/copilot | delegar issues e acompanhar sessões paralelas | recursos/agents dependem do plano e configuração |
+| OpenHands Agent Canvas/SDK | https://github.com/OpenHands/OpenHands ; https://github.com/OpenHands/software-agent-sdk | orquestrar vários agentes self-hosted em Docker/VM/cloud; integra agentes ACP | exige infraestrutura, modelos, secrets e configuração próprios |
+
+## 10. Matriz de device farms e limites de aplicação
+| Ferramenta | Link | Uso apropriado | Limite para este projeto |
+|---|---|---|---|
+| BrowserStack Automate | https://www.browserstack.com/docs/automate/playwright | Playwright em browsers/desktop OS; sessões paralelas | não substitui VM Windows com FlaUI para janela WPF nativa |
+| BrowserStack App Automate | https://www.browserstack.com/docs/app-automate/appium/overview | Appium/Espresso/XCUITest/Maestro em aparelhos reais Android/iOS | requer pacote mobile e licenças de paralelismo; não aplicar ao escopo desktop atual |
+| Sauce Labs Virtual Device Cloud | https://saucelabs.com/products/virtual-device-cloud | matrizes virtuais browser/OS em paralelo | conferir limites e preço do plano |
+| Sauce Labs Real Device Cloud | https://saucelabs.com/products/mobile-testing/real-device-cloud | Android/iOS físicos, automação Appium/Espresso/XCUITest | não substitui teste nativo WPF |
+| Google Developer Device Platform — Device Run | https://docs.cloud.google.com/developer-device-platform/device-run | Android físico/virtual e iOS físico; múltiplos dispositivos e shards | Preview/Pre-GA; validar região, quotas, API, custo e disponibilidade |
+| Firebase Test Lab | https://firebase.google.com/docs/test-lab/migrate | matriz de testes Android existente | tratar migração para Developer Device Platform; não criar nova dependência estrutural |
+| VMs Windows (Azure VM Scale Sets/DevTest Labs ou AWS EC2 Windows) | https://learn.microsoft.com/azure/virtual-machine-scale-sets/overview ; https://docs.aws.amazon.com/AWSEC2/latest/WindowsGuide/ | runners Windows independentes para FlaUI/WPF e testes nativos | custo/quotas; requer orquestração, licenças e artefatos seguros |
+
+## 11. Paralelização sem perda de qualidade
+- Playwright suporta workers locais e sharding em múltiplas máquinas com `--shard=x/y`; shards independentes podem executar em paralelo. Referências: https://playwright.dev/docs/test-sharding e https://playwright.dev/docs/test-parallel.
+- Separar execução por tipo: (a) testes unitários/contratuais; (b) Windows nativo FlaUI; (c) browser E2E; (d) áudio/harness; (e) device farm mobile quando autorizado. Só paralelizar testes independentes e isolar diretórios/artefatos.
+- O workflow Windows atual serializa runs por branch com `cancel-in-progress: false`; manter essa proteção para não cancelar uma CI ativa. Ganho de paralelismo deve vir de shards/runners dentro de uma execução ou de infraestrutura externa, não de pushes concorrentes.
+- Para WPF, usar VMs Windows com FlaUI. BrowserStack/Sauce de navegador não são prova de execução do app desktop nativo.
+- Para sincronismo, executar engines em paralelo apenas sobre o mesmo corpus autorizado, preservando versão/hash/proveniência e métricas independentes. Não fazer média cega nem reduzir thresholds.
+
+## 12. Precedência e correção de registro
+- Regra vigente: **Principal-first** em `feature/ai-sync-original-left`, portagem seletiva posterior para `feature/ai-sync-equipe-right`. Esta regra prevalece sobre qualquer texto anterior neste catálogo que diga “Validar Equipe primeiro”.
+- Plano de execução, agentes, pré-requisitos, matriz de até cinco horas e critérios para medir a meta de aceleração: `docs/ACCELERACAO_PARALELA_AGENTES_E_DEVICE_FARMS_2026-12-11.md`.
+- Não ativar serviços pagos, credenciais ou agentes externos sem acesso e autorização explícitos. Meta 80–90% é objetivo não medido; reportar somente ganho comprovado.
