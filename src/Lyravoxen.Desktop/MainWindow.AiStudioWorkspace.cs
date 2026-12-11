@@ -254,9 +254,21 @@ public partial class MainWindow
             {
                 Content = "Cancelar", Padding = new Thickness(8, 6, 8, 6), IsEnabled = false
             };
+            var turboChoosePlayback = new Button
+            {
+                Content = "Selecionar instrumental WAV", Padding = new Thickness(8, 6, 8, 6),
+                Margin = new Thickness(6, 0, 6, 0)
+            };
+            var turboAlignPlayback = new Button
+            {
+                Content = "Comparar vocal × playback", Padding = new Thickness(8, 6, 8, 6),
+                IsEnabled = false
+            };
             turboActions.Children.Add(turboPrepare);
             turboActions.Children.Add(turboChooseStem);
             turboActions.Children.Add(turboAlign);
+            turboActions.Children.Add(turboChoosePlayback);
+            turboActions.Children.Add(turboAlignPlayback);
             turboActions.Children.Add(turboCancel);
             var turboAudioLabel = new TextBlock
             {
@@ -274,10 +286,29 @@ public partial class MainWindow
                 TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 Padding = new Thickness(6), Text = "A prévia de palavras e os motivos do gate aparecerão aqui."
             };
+            var turboPlaybackLabel = new TextBlock
+            {
+                Text = "Nenhum instrumental WAV selecionado.", Foreground = muted,
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 3)
+            };
+            var turboPlaybackStatus = new TextBlock
+            {
+                Text = "A comparação vocal → instrumental será somente diagnóstica e exigirá revisão humana.",
+                Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 5)
+            };
+            var turboPlaybackPreview = new TextBox
+            {
+                MinHeight = 56, MaxHeight = 150, IsReadOnly = true, AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(6), Text = "Offsets, similaridade e segmentos serão exibidos aqui."
+            };
             turboStack.Children.Add(turboActions);
             turboStack.Children.Add(turboAudioLabel);
             turboStack.Children.Add(turboStatus);
             turboStack.Children.Add(turboPreview);
+            turboStack.Children.Add(turboPlaybackLabel);
+            turboStack.Children.Add(turboPlaybackStatus);
+            turboStack.Children.Add(turboPlaybackPreview);
             turboPanel.Child = turboStack;
             mvtPanel.Children.Add(turboPanel);
             Grid.SetRow(mvtPanel, 4);
@@ -291,6 +322,7 @@ public partial class MainWindow
             string? mvtJobLyricsSha256 = null;
             string? turboAudioPath = null;
             string? turboJobAudioPath = null;
+            string? turboPlaybackAudioPath = null;
             string? turboJobAudioSha256 = null;
             string? turboJobLyricsSha256 = null;
             MVocalToolkitAlignmentPreview? latestMvtPreview = null;
@@ -525,6 +557,9 @@ public partial class MainWindow
                         throw new InvalidDataException("O vocal stem precisa ser WAV PCM válido.");
                     turboAudioPath = imported.FilePath;
                     latestTurboPreview = null;
+                    turboAlignPlayback.IsEnabled = false;
+                    turboPlaybackPreview.Clear();
+                    turboPlaybackStatus.Text = "Selecione/alinha novamente o vocal stem antes de comparar com o instrumental.";
                     turboJobAudioSha256 = null;
                     turboJobLyricsSha256 = null;
                     turboAudioLabel.Text = imported.OriginalFileName + " | " +
@@ -614,7 +649,175 @@ public partial class MainWindow
                 {
                     turboPrepare.IsEnabled = true; turboChooseStem.IsEnabled = true;
                     turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
+                    turboAlignPlayback.IsEnabled = latestTurboPreview is { CanApply: true, NeedsReview: true } &&
+                        !string.IsNullOrWhiteSpace(turboPlaybackAudioPath);
                     turboCancel.IsEnabled = false; turboOperationCancellation?.Dispose(); turboOperationCancellation = null;
+                }
+            };
+            turboChoosePlayback.Click += async (_, _) =>
+            {
+                var dialog = new OpenFileDialog
+                {
+                    Title = "Selecione o áudio instrumental de playback em WAV PCM",
+                    Filter = "Playback WAV|*.wav", CheckFileExists = true, Multiselect = false
+                };
+                if (dialog.ShowDialog() != true) return;
+                try
+                {
+                    var imported = await AiStudioAttachmentStore.ImportAsync(
+                        dialog.FileName, Path.Combine(WhisperXSetupService.DataRoot, "AIStudio", "Attachments"));
+                    if (imported.MediaType != "audio/wav")
+                        throw new InvalidDataException("O playback precisa ser um arquivo WAV válido.");
+                    _ = WaveAudioMetadataReader.Read(imported.FilePath);
+                    turboPlaybackAudioPath = imported.FilePath;
+                    turboPlaybackLabel.Text = imported.OriginalFileName + " | " +
+                        (imported.SizeBytes / 1024) + " KiB | SHA-256 " + imported.Sha256[..12];
+                    turboPlaybackPreview.Clear();
+                    turboPlaybackStatus.Text = "Instrumental importado. A comparação só será liberada após um vocal stem alinhado e elegível para revisão.";
+                    turboAlignPlayback.IsEnabled = latestTurboPreview is { CanApply: true, NeedsReview: true };
+                }
+                catch (Exception ex)
+                {
+                    turboPlaybackStatus.Text = "Não foi possível importar o instrumental: " + ex.Message;
+                    turboAlignPlayback.IsEnabled = false;
+                }
+            };
+            turboAlignPlayback.Click += async (_, _) =>
+            {
+                if (latestTurboPreview is not { CanApply: true, NeedsReview: true } preview ||
+                    string.IsNullOrWhiteSpace(turboJobAudioPath) ||
+                    string.IsNullOrWhiteSpace(turboPlaybackAudioPath) ||
+                    preview.OccurrenceCues.Count != preview.Words.Count)
+                {
+                    turboPlaybackStatus.Text = "Conclua um alinhamento vocal elegível e selecione um instrumental WAV. A correspondência lexical/temporal precisa estar íntegra.";
+                    return;
+                }
+
+                var segments = preview.OccurrenceCues
+                    .GroupBy(cue => new { cue.SectionIndex, cue.StanzaIndex })
+                    .Select(group => new VocalReferenceSegment(
+                        "section-" + group.Key.SectionIndex.ToString("D3", System.Globalization.CultureInfo.InvariantCulture),
+                        "section-" + group.Key.SectionIndex.ToString("D3", System.Globalization.CultureInfo.InvariantCulture) +
+                        "-stanza-" + group.Key.StanzaIndex.ToString("D3", System.Globalization.CultureInfo.InvariantCulture),
+                        group.Min(cue => cue.StartSeconds),
+                        group.Max(cue => cue.EndSeconds)))
+                    .OrderBy(segment => segment.StartSeconds)
+                    .ToArray();
+                if (segments.Length < 2)
+                {
+                    turboPlaybackStatus.Text = "São necessários pelo menos dois segmentos de letra separados por seção/estrofe para comparar o playback. Revise os cabeçalhos [Verso], [Refrão] etc. na letra.";
+                    turboPlaybackPreview.Clear();
+                    return;
+                }
+
+                var vocalPath = Path.GetFullPath(turboJobAudioPath);
+                var playbackPath = Path.GetFullPath(turboPlaybackAudioPath);
+                if (string.Equals(vocalPath, playbackPath,
+                    OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                {
+                    turboPlaybackStatus.Text = "A referência vocal e o instrumental precisam ser arquivos independentes.";
+                    return;
+                }
+
+                turboOperationCancellation?.Dispose();
+                turboOperationCancellation = new CancellationTokenSource();
+                var token = turboOperationCancellation.Token;
+                turboPrepare.IsEnabled = false;
+                turboChooseStem.IsEnabled = false;
+                turboAlign.IsEnabled = false;
+                turboChoosePlayback.IsEnabled = false;
+                turboAlignPlayback.IsEnabled = false;
+                turboCancel.IsEnabled = true;
+                turboPlaybackPreview.Text = "Extraindo características temporais do vocal e do instrumental. Nenhuma timeline será alterada...";
+                try
+                {
+                    var vocalHashBefore = await ComputeAudioSha256Async(vocalPath);
+                    var playbackHashBefore = await ComputeAudioSha256Async(playbackPath);
+                    var vocalFrames = await Task.Run(
+                        () => LocalAudioFingerprintService.ExtractTemporalChromaFrames(vocalPath), token);
+                    var playbackFrames = await Task.Run(
+                        () => LocalAudioFingerprintService.ExtractTemporalChromaFrames(playbackPath), token);
+                    token.ThrowIfCancellationRequested();
+                    var vocalHashAfter = await ComputeAudioSha256Async(vocalPath);
+                    var playbackHashAfter = await ComputeAudioSha256Async(playbackPath);
+                    if (!string.Equals(vocalHashBefore, vocalHashAfter, StringComparison.OrdinalIgnoreCase) ||
+                        !string.Equals(playbackHashBefore, playbackHashAfter, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("Um dos arquivos de áudio mudou durante a extração; comparação cancelada.");
+
+                    var vocalProvenance = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(vocalFrames);
+                    var playbackProvenance = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(playbackFrames);
+                    var lyricRevisionId = turboJobLyricsSha256 ?? ComputeLyricsSha256(mvtLyrics.Text.Trim());
+                    var cancellationGenerationId = Guid.NewGuid().ToString("N");
+                    var vocalSourceId = "vocal:" + vocalHashBefore;
+                    var playbackSourceId = "playback:" + playbackHashBefore;
+                    var trackIdentity = "track:" + playbackHashBefore;
+                    var session = new AiSyncIncrementalSessionContract.Session(
+                        Guid.NewGuid().ToString("N"), playbackHashBefore, 1,
+                        AiSyncIncrementalSessionContract.State.Queued, 0, 0)
+                    {
+                        Binding = new AiSyncIncrementalSessionContract.SourceBinding(
+                            vocalSourceId, playbackSourceId, trackIdentity, lyricRevisionId,
+                            cancellationGenerationId, vocalProvenance, playbackProvenance)
+                    };
+                    var orchestrator = new VocalPlaybackIncrementalSessionOrchestrator((sourcePath, cancellationToken) =>
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        if (string.Equals(sourcePath, vocalPath, StringComparison.Ordinal))
+                            return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocalFrames);
+                        if (string.Equals(sourcePath, playbackPath, StringComparison.Ordinal))
+                            return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(playbackFrames);
+                        throw new InvalidOperationException("O orquestrador solicitou uma fonte de áudio não vinculada.");
+                    });
+                    var result = await orchestrator.AlignAsync(
+                        session, 1, playbackHashBefore, trackIdentity, lyricRevisionId,
+                        cancellationGenerationId, vocalSourceId, playbackSourceId,
+                        vocalPath, playbackPath, segments, token);
+
+                    var lines = new List<string>
+                    {
+                        "Estado da sessão: " + result.Session.CurrentState,
+                        "Resultado: " + result.ReasonCode,
+                        "Candidato comparável: " + (result.IsComparable ? "SIM" : "NÃO"),
+                        "Revisão humana obrigatória: " + (result.NeedsReview ? "SIM" : "NÃO"),
+                        "Âncoras diagnósticas: " + (result.Map?.Anchors.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0"),
+                        "Segmentos comparáveis: " + result.Segments.Count(segment => segment.IsComparable) + "/" + segments.Length,
+                        "SHA vocal: " + vocalHashBefore[..12] + " | SHA playback: " + playbackHashBefore[..12],
+                        "Proveniência vocal: " + vocalProvenance[..12] + " | playback: " + playbackProvenance[..12],
+                        "A timeline, as cues ativas e a projeção permaneceram intactas."
+                    };
+                    lines.AddRange(result.Segments.Select(segment =>
+                        segment.SectionId + "/" + segment.OccurrenceId + " | playback " +
+                        (segment.PlaybackStartSeconds?.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) ?? "n/d") +
+                        " s | similaridade " +
+                        (segment.Similarity?.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) ?? "n/d") +
+                        " | margem " +
+                        (segment.Margin?.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) ?? "n/d") +
+                        " | " + segment.ReasonCode));
+                    turboPlaybackPreview.Text = string.Join(Environment.NewLine, lines);
+                    turboPlaybackStatus.Text = result.IsComparable
+                        ? "Mapa vocal → instrumental produzido somente como candidato. Revisão humana obrigatória; nada foi aplicado ao palco."
+                        : "A comparação se absteve ou foi bloqueada. Consulte os motivos; nenhuma timeline foi alterada.";
+                }
+                catch (OperationCanceledException)
+                {
+                    turboPlaybackStatus.Text = "Comparação vocal → instrumental cancelada. Timeline e projeção preservadas.";
+                }
+                catch (Exception ex)
+                {
+                    turboPlaybackStatus.Text = "Falha na comparação vocal → instrumental: " + ex.Message;
+                    turboPlaybackPreview.Text = ex.ToString();
+                }
+                finally
+                {
+                    turboPrepare.IsEnabled = true;
+                    turboChooseStem.IsEnabled = true;
+                    turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
+                    turboChoosePlayback.IsEnabled = true;
+                    turboAlignPlayback.IsEnabled = latestTurboPreview is { CanApply: true, NeedsReview: true } &&
+                        !string.IsNullOrWhiteSpace(turboPlaybackAudioPath);
+                    turboCancel.IsEnabled = false;
+                    turboOperationCancellation?.Dispose();
+                    turboOperationCancellation = null;
                 }
             };
             var note = new TextBlock { Text = "Regra de palco: o caminho do arquivo não equivale a fingerprint acústico. Sem validação real da gravação e revisão humana, não projetar letra. mVocalToolkit e Turbo-Lyrics permanecem em modo sombra.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
