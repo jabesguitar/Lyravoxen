@@ -4359,3 +4359,14 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Preservar layout Principal à esquerda e Equipe à direita.
 - Avançar em lotes com agentes disponíveis, sem inventar porcentagens, CI, artefatos ou evidência acústica.
 - O usuário pediu continuidade sem comandos repetidos; isso não autoriza alegar execução autônoma em background. Cada alteração deve ser publicada e comprovada no GitHub na sessão ativa.
+
+
+## 11/12/2026 — 14.3E.5 pré-registrado: aliasing da decimação PCM
+
+- **Ativo preservado:** implementação PCM em `src/Lyravoxen.Desktop/Services/PcmWaveChromaFeatureExtractor.cs`; calibração efetiva FFT/large windows de `719cb81` e testes C4/A4 de 16/44,1/48 kHz com janelas 1s/2s. Não recriar extrator nem sampler.
+- **Lacuna objetiva:** para janelas maiores que 4096 amostras, o extrator seleciona uniformemente até 4096 pontos sem filtro anti-alias antes da redução de taxa. O cálculo `effectiveSampleRate` corrige o eixo de frequência do FFT, mas não remove energia acima do novo Nyquist que pode dobrar para falsas frequências.
+- **Patch mínimo proposto:** aplicar filtro low-pass anti-alias determinístico à janela antes da amostragem uniforme quando `windowSamples > 4096`; preservar caminho existente quando não há decimação. Preferir implementação simples, estável e limitada em memória/CPU; sem dependência nova. Não alterar thresholds do matcher nem anchors.
+- **Cobertura exigida:** tons em banda útil, tom fora do novo Nyquist com frequência escolhida para aliasar para classe diferente, mistura útil+fora de banda, sample rates 16/44,1/48k e janelas 1s/2s. Verificar pitch-class útil estável e rejeição/supressão da energia aliasada. Ficar atento a tom em 44,1/48k, janela 2s efetiva ~4,096kHz; novo Nyquist ~2,048kHz.
+- **Aceite:** testes sync Ubuntu e Windows verdes; CI consolidada em Equipe, com build/artefatos; métricas sem regressão; documentação atualizada. Fixtures de tons continuam testes de DSP sintético, não prova de alinhamento vocal cantado.
+- **Proteções:** somente Equipe neste sublote; não tocar UI, cues, player, scheduler, projeção, layouts, Android/APK/DeX, Principal ou main. A portagem para Principal só começa após CI verde e análise específica da implementação daquela branch.
+- **Situação da #3728:** run 48850250636, SHA 719cb81a204d1d92dab0a2df86b46f21cf6d4bab. Sync Ubuntu/Windows, Worker e Playwright SUCCESS; job build ainda em andamento na última leitura durante Run transactional offline tests on Windows. Não declarar aprovação terminal ainda.
