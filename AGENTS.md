@@ -92,16 +92,18 @@ Identifique sempre:
 Uma sugestão do agente não vira requisito aprovado sem confirmação do usuário. Em dúvida, mantenha-a como proposta. Nunca apresente teste não executado ou recurso não implementado como concluído.
 
 
-## 8. Regra permanente — duas versões oficiais do Lyravoxen Windows
+## 8. Regra permanente — Principal única durante desenvolvimento; Equipe por cópia final
 
-Leia e cumpra também [`docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`](docs/WINDOWS_LAYOUT_RELEASE_POLICY.md) em toda tarefa que afete o produto Windows.
+**Regra superior aprovada pelo usuário em 11/12/2026.** Esta seção substitui as regras anteriores de desenvolvimento e testes em paralelo nas duas variantes. Leia também docs/PRINCIPAL_FIRST_FINAL_EQUIPE_COPY_PROTOCOL.md.
 
-- Manter sempre as duas variantes: **Principal/Original** (navegação à esquerda) e **Equipe** (navegação à direita).
-- Toda alteração funcional Windows deve ser portada e validada nas duas variantes, salvo impedimento documentado ou autorização expressa do usuário.
-- Preservar integralmente a geometria e a organização visual aprovadas de cada layout: dimensões, alturas, larguras, margens, espaçamentos, proporções, alinhamentos, ordem e posição. Não redesenhar nem trocar XAMLs entre variantes.
-- O padrão de entrega é quatro artefatos: Principal instalável, Principal portable, Equipe instalável e Equipe portable. Uma entrega incompleta deve ser identificada como parcial.
-- Confirmar CI e artefatos reais para ambas as variantes antes de declarar conclusão. Registrar SHA, execução, artefatos, testes e pendências em `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md`.
-- “Principal” não é a branch Git `main`. Não alterar `main`, não fazer merge automático e não misturar Android, ArteMica ou quizzes.
+- O aplicativo foi originalmente criado como uma única versão Principal. A Equipe foi criada depois como cópia, mudando somente os botões da navegação lateral de um lado para o outro. O usuário confirma que essa cópia e compilação final já foram realizadas anteriormente.
+- Durante TODO o desenvolvimento, implementar e validar exclusivamente em feature/ai-sync-original-left (Principal).
+- Manter feature/ai-sync-equipe-right congelada até que todos os lotes e testes da Principal estejam concluídos.
+- Não portar lote por lote, não implementar duas variantes em paralelo e não executar duas suítes/builds funcionais repetidos.
+- Ao final, copiar a Principal concluída para a Equipe e alterar exclusivamente a posição da navegação lateral: abas, ícones e botões passam para o lado oposto. Não mudar funções, serviços, conteúdo, dimensões, proporções ou demais elementos.
+- Após a cópia, executar na Equipe somente revisão de diff/layout, compilação final e verificação dos artefatos de entrega. Não repetir a suíte funcional completa já aprovada na Principal.
+- Não alterar main, não fazer merge automático e não tocar Android/APK/DeX.
+- Esta regra prevalece sobre checklists, comandos, documentos e instruções históricas que peçam implementação, portagem, CI ou testes funcionais duplicados nas duas variantes.
 
 ## REGRA PERMANENTE DE PROTEÇÃO DO QUE JÁ FUNCIONA — PRIORIDADE IA/SINCRONISMO (09/12/2026)
 
