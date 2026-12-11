@@ -14,6 +14,7 @@ Concluir a entrega funcional mínima usando os componentes existentes. Não reco
 - Engines já presentes: WhisperX, mVocalToolkit, Whisper.NET, Qwen3-ASR, FFmpeg, librosa/chroma/DTW e vocal separation.
 - Testes já disponíveis: OfflineTests, sync Windows/Ubuntu, Cloud Worker, Playwright, FlaUI.
 - Usar runners GitHub Actions windows-latest e ubuntu-24.04 como VMs para build/teste automatizado. Não alegar que substituem Intel i5/Xeon físicos ou teste real de projeção.
+- A amostragem periódica da árvore de processos já existe em tools/whisperx-aligner/run_validation_batch.py (psutil, descendentes, RSS máximo observado, CPU amostrada, intervalo e sampling_error_count; histórico dos Lotes 61–63). Reutilizar esse runner; não criar outro coletor em C# nem repetir esse trabalho.
 
 ## Sequência e timebox
 1. 0:00–0:30 — concluir #3615, verificar três artefatos e não repetir 14D se verde.
