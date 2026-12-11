@@ -73,7 +73,7 @@ public static class AcousticAnchorCandidateProducer
             return ProduceFromFrames(sessionId, sourceBefore, targetBefore,
                 sourceFrames, targetFrames, segments, minimumSimilarity, minimumMargin, minimumReferenceFrames);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             return Blocked(sessionId, "", "", ex is InvalidDataException
                 ? "audio_extraction_rejected"
