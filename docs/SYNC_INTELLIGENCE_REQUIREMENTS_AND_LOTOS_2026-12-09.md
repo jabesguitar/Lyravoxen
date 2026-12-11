@@ -355,3 +355,13 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - Dependência de teste real: mídia autorizada não é armazenada no GitHub. Corpus local exige três gravações cantadas PT-BR autorizadas, versão instrumental pareada, anotações humanas independentes e adjudicação. Sem corpus, somente contratos/fixtures podem ser validados e o status acústico não sobe.
 - Proteções de build: consolidar cada lote em um único commit; não fazer push se houver Actions ativa na branch. Registrar falhas reais por log; não tratar cancelamentos como aprovação.
 - Agentes: usar CI GitHub para validação automatizada e agente principal para revisão; o serviço OpenHands no Railway foi localizado mas, nesta sessão, não há ação executável para iniciar um agente de código nele. Nenhuma tarefa externa foi declarada como iniciada.
+
+ 
+## Incremento 14.3E — extrator WAV cromático e gate CI (11/12/2026)
+
+- Commit de código enviado para Equipe: f458e0aff98e598118c452fb8c59bbe821535baf (`feat(sync): extract timestamped chroma from PCM WAV for shadow alignment`).
+- Arquivos: novo `PcmWaveChromaFeatureExtractor.cs`; suíte nova `PcmWaveChromaFeatureExtractorTests.cs`; projeto de testes incluiu WaveAudioMetadataReader e extrator; runner chama a suíte.
+- O extrator aceita RIFF/WAVE integer PCM já suportado por WaveAudioMetadataReader, gera janelas temporais, calcula espectro com FFT radix-2 e normaliza vetor de 12 classes de pitch. Inclui SHA-256, limites de memória/tamanho, cancelamento, silêncio e validação de opções. É representação exploratória, não chroma calibrado nem evidência de precisão musical.
+- Primeira execução de teste: run #3700 / 48839021229 vinculada ao SHA f458e0a. Ubuntu compilou, cinco testes passaram (normalização, timestamps monotônicos, C4->Dó, silêncio e opções inválidas); falhou somente assertion de áudio curto devido à expectativa incorreta de ReasonCode. Cloud-worker-tests passou. Windows e Playwright ainda em andamento na última checagem. Run #3700 não é verde.
+- Correção de teste enviada separadamente em commit 46ea2fc4319c33b7622f3064b884c579ed4978ea: assertion agora espera `insufficient_non_silent_chroma_frames`, que é o código que o extrator realmente retorna quando a janela longa gera menos que MinimumFrames. Importante: o run #3700 é para SHA anterior; o commit corretivo ainda precisa de CI própria.
+- Nenhuma produção/cue/layout/player/projeção foi ativada. Sem corpus real PT-BR, não medir qualidade de alinhamento; score acústico oficial permanece 92/100.
