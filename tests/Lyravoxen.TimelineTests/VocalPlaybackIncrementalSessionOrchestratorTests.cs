@@ -61,6 +61,39 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
             .GetAwaiter().GetResult();
         Check(cancelledResult.Session.CurrentState == AiSyncIncrementalSessionContract.State.Cancelled,
             "14F.1 cancellation is terminal and cannot publish a candidate");
+        using var midExtractionCancellation = new CancellationTokenSource();
+        var extractionCalls = 0;
+        var midExtractionService = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+        {
+            extractionCalls++;
+            if (extractionCalls == 1)
+                return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
+            midExtractionCancellation.Cancel();
+            return Task.FromCanceled<IReadOnlyList<TemporalChromaFrame>>(midExtractionCancellation.Token);
+        });
+        var midExtractionResult = midExtractionService.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments,
+            midExtractionCancellation.Token).GetAwaiter().GetResult();
+        Check(extractionCalls == 2 &&
+              midExtractionResult.Session.CurrentState == AiSyncIncrementalSessionContract.State.Cancelled &&
+              midExtractionResult.Session.CompletedWorkUnits == 1 &&
+              midExtractionResult.Session.TotalWorkUnits == 4 &&
+              midExtractionResult.ProgressPercent == 25 &&
+              !midExtractionResult.IsComparable && midExtractionResult.Map is null,
+            "14F.9 cancellation during playback extraction preserves measured 25 percent and blocks candidate publication");
+
+        var failedExtractionService = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+        {
+            if (path == "vocal.wav") return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
+            throw new IOException("fixture extraction failure");
+        });
+        var failedExtraction = failedExtractionService.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            .GetAwaiter().GetResult();
+        Check(failedExtraction.Session.CurrentState == AiSyncIncrementalSessionContract.State.Failed &&
+              failedExtraction.Session.CompletedWorkUnits == 1 &&
+              !failedExtraction.IsComparable && failedExtraction.Map is null,
+            "14F.9 playback extraction failure is terminal after one measured completed unit and cannot publish");
     }
 
     private static AiSyncIncrementalSessionContract.Session CreateSession(string vocalHash,string playbackHash) =>
