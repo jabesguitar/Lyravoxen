@@ -10,12 +10,12 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
         {
             var vocal = Path.Combine(root, "vocal.wav");
             var instrumental = Path.Combine(root, "instrumental.wav");
-            WriteHarmonicSections(vocal, 16000, [new[] { 0, 4, 7 }, new[] { 2, 5, 9 }]);
-            WriteHarmonicSections(instrumental, 16000, [new[] { 1, 3, 6, 10 }, new[] { 0, 2, 6, 8 }, new[] { 0, 4, 7 }, new[] { 2, 5, 9 }]);
+            WriteHarmonicSections(vocal, 16000, [new[] { 0, 4, 7 }, new[] { 2, 5, 9 }], secondsPerSection: 16);
+            WriteHarmonicSections(instrumental, 16000, [new[] { 7, 11, 2 }, new[] { 9, 0, 4 }, new[] { 0, 4, 7 }, new[] { 2, 5, 9 }], secondsPerSection: 16);
             var segments = new[]
             {
-                new VocalReferenceSegment("verse", "verse-1", 0, 12),
-                new VocalReferenceSegment("chorus", "chorus-1", 12, 24)
+                new VocalReferenceSegment("verse", "verse-1", 0, 16),
+                new VocalReferenceSegment("chorus", "chorus-1", 16, 32)
             };
             var options = new PcmFilePlaybackAlignmentOptions(
                 ExtractionOptions: new PcmChromaExtractionOptions(
@@ -37,7 +37,7 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
                 "14.3E.1 extrai ambos WAVs, preserva hashes e permanece em revisão");
 
             var repeatedPlayback = Path.Combine(root, "repeated-instrumental.wav");
-            WriteHarmonicSections(repeatedPlayback, 16000, [new[] { 0, 4, 7 }, new[] { 2, 5, 9 }, new[] { 0, 4, 7 }, new[] { 2, 5, 9 }]);
+            WriteHarmonicSections(repeatedPlayback, 16000, [new[] { 0, 4, 7 }, new[] { 2, 5, 9 }, new[] { 0, 4, 7 }, new[] { 2, 5, 9 }], secondsPerSection: 16);
             var ambiguous = PcmFilePlaybackReferenceAlignmentService.AlignForReview(
                 vocal, repeatedPlayback, segments, options);
             Check(!ambiguous.IsComparable && ambiguous.NeedsReview &&
@@ -58,7 +58,7 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
 
             var outside = PcmFilePlaybackReferenceAlignmentService.AlignForReview(
                 vocal, instrumental,
-                new[] { segments[0], new VocalReferenceSegment("chorus", "chorus-1", 23, 30) },
+                new[] { segments[0], new VocalReferenceSegment("chorus", "chorus-1", 31, 38) },
                 options);
             Check(!outside.IsComparable && outside.ReasonCode == "vocal_segment_outside_source_audio",
                 "14.3E.1 rejeita segmento além da duração real do WAV vocal");
@@ -71,9 +71,8 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
         }
     }
 
-    private static void WriteHarmonicSections(string path, int sampleRate, int[][] sectionPitchClasses)
+    private static void WriteHarmonicSections(string path, int sampleRate, int[][] sectionPitchClasses, int secondsPerSection)
     {
-        const int secondsPerSection = 12;
         const double amplitudePerTone = 3500;
         var frames = sampleRate * secondsPerSection * sectionPitchClasses.Length;
         var dataBytes = checked(frames * 2);

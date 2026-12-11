@@ -430,3 +430,14 @@ Próximo incremento autorizado no escopo de engenharia: serviço de porta de ent
 - O controle negativo foi atualizado para playback com duas ocorrências de cada acorde em quatro seções (12s cada), exigindo abstenção por `subsequence_candidates_too_close`.
 - Assertion positiva permanece rigorosa: `Alignment.IsComparable`, mapa não nulo, duas seções comparáveis e score >= threshold. Não reduzir similaridade nem margem.
 - Fixture sintético de harmônicos é teste de wiring/matcher, nunca evidência de sincronização vocal. Score formal segue 92/100. Novo commit e CI próprios ainda pendentes.
+
+ 
+## Revisão da fixture #3713 — margens das janelas e segmentos (11/12/2026)
+
+- #3713 (run 48844072148) reproduziu o erro de compilação anterior em Ubuntu (WriteHarmonicSections ausente no commit anterior) e a cópia de teste com gerador harmônico posterior falhou ainda no gate positivo. A sequência #3710 e #3711 foram commits de investigação/ordenação, ambas com falha no teste; #3712 ainda estava em progresso durante a consulta.
+- Auditoria de PlaybackReferenceAlignmentService.AlignSegments confirmou seleção estrita de frames inteiramente contidos no segmento: frame.StartSeconds >= segment.StartSeconds e frame.EndSeconds <= segment.EndSeconds. Não usar janelas que cruzam as bordas da seção.
+- Novo fixture preparado: blocos harmônicos constantes de 16s, com limites vocal [0,16] e [16,32], janela de extração 2s/hop 0,5s. Isso fornece margens de 2s e quantidade >= 6 de frames internos, sem janelas de transição. Playback mantém duas seções decoy antes de uma ocorrência de cada acorde-alvo.
+- Negativo: playback repete os mesmos dois blocos-alvo duas vezes; exige abstention no primeiro bloco por duas ocorrências equivalentes. Segmento fora da fonte alterado para [31,38], excedendo duração 32s.
+- Novo blob do teste preparado e não publicado ainda: `30d97d927d4b19d3bfb388858aedfc22ffdaf75b`. Precisa entrar em commit único após confirmar as Actions ativas.
+- Warning de análise encontrado em WaveAudioMetadataReader: CA2014 por stackalloc dentro do loop de chunks; e nullable warning CS8629 em Program.cs. Não é a causa desta falha atual, mas recomenda correção limitada futura (reusar Span fora do loop) depois do gate de alinhamento.
+- Fixtures permanecem ondas harmônicas sintéticas, não vocal humano. Score formal segue 92/100.
