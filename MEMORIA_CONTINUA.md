@@ -6861,3 +6861,18 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Diagnóstico: o helper já captura `COMException`, mas FlaUI encapsula timeout em `TimeoutException`; essa exceção escapa do callback e encerra a inspeção inteira.
 - Próximo lote test-harness-only: capturar `TimeoutException` junto com `COMException` no probe individual da janela, registrar como `queryError` e continuar enumeração/retry. Não alterar app, XAML, layout ou runtime.
 - Arquivo planejado: `tests/Lyravoxen.DesktopUiSmokeTests/Program.cs`. Validar por CI FlaUI Equipe; após sucesso, portar seletivamente para Principal.
+
+ 
+## 11/12/2026 — 14E.0/14E.1 Equipe validados em CI #3652
+
+- SHA validado: `ef51e84969ad703902953054ae03523aeb8db5ff`; run `48802920838`; resultado **SUCCESS 6/6**: cloud-worker-tests, Sync Windows, Sync Ubuntu, Playwright, build Windows e FlaUI Equipe.
+- Os logs do cloud worker confirmam 11 casos 14E aprovados: pares vocal/instrumental/letra, hashes, splits, enum inválido, vazamento de música entre partições, duas anotações independentes/uma adjudicação, anotador duplicado, adjudicação múltipla, caminho reutilizado, letra vazia e direitos/consentimento.
+- Artefatos Equipe publicados e verificados:
+  - Windows x64 ID `16532965711`, 88,267,028 bytes, SHA-256 `a2ceaeea0ac42fc69f13510bab233ff3175345b2ffdaf3c99853602c9a22afb5`.
+  - Portable ID `16532241036`, 88,261,949 bytes, SHA-256 `f53e5342cc2562afd5db03cf58dd1cba059dc0d22a8b8aa9cf7f897cad663482`.
+  - Installer ID `16531921512`, 62,726,787 bytes, SHA-256 `e032104849a6d55488862f4056569e134aa1a97851757e251d25b6ef83e562d2`.
+  - Todos não expirados; validade até 11/03/2027 14:29:41 UTC.
+- CI #3651 no SHA inicial `de906178` falhou em FlaUI com `TimeoutException: UIA Timeout`; o build e testes de código passaram. CI #3652 confirmou FlaUI Equipe SUCCESS sem alteração no produto.
+- CI #3653 (fixtures WAV fisicamente válidos) está em andamento; cloud, Sync Windows/Ubuntu e Playwright já passaram, build pendente. CI #3654 (captura de TimeoutException no probe UIA por janela) foi enfileirada; objetivo é tornar o smoke test resiliente a timeout individual.
+- O validador de corpus é infraestrutura de contrato; não verifica o conteúdo semântico interno das anotações nem executa alinhamento acústico. 14E segue **parcial/bloqueado para aceite real** até receber gravações PT-BR gospel autorizadas, anotação por duas pessoas e adjudicação.
+- Próxima sequência: concluir #3653 e #3654; após validação Equipe, portar seletivamente os testes adicionais e a correção de FlaUI para Principal. Não misturar layouts nem alterar main/Android.
