@@ -16,3 +16,10 @@ O mapa 04.5 é contrato matemático condicionado a âncoras; não extrai eventos
 - Preserva texto, seção, ocorrência e camada. A saída é sempre `MappedForReview`, `RequiresHumanReview=true`, `CanApplyAutomatically=false`.
 - Testes OfflineTests cobrem mapeamento, âncoras cruzadas, baixa margem e extrapolação proibida. Esses testes validam o algoritmo com âncoras sintéticas; não provam extração acústica nem transferência real.
 - Pendente: extrator e matcher de eventos diretamente de áudio autorizado, avaliação contra anotações independentes e holdout.
+
+
+## Auditoria de integridade 14C.2 — achado para correção
+- Revisão do contrato encontrou um risco concreto: a assinatura ECDSA cobre o hash do artefato de cada âncora, mas o mapper recebe separadamente IDs dos eventos, tempos e scores e não recebe/recalcula o conteúdo canônico do artefato. Portanto, um par de âncoras poderia ser alterado mantendo o mesmo hash assinado, sem que o mapper detecte que os campos consumidos divergem do artefato.
+- Próximo lote de código: vincular criptograficamente os campos efetivamente consumidos (source/target event IDs, source/target timestamps, fingerprint e, se usados na elegibilidade, similarity/margin) à evidência assinada; comparar os valores recebidos com os valores assinados antes de mapear. Manter compatibilidade apenas via overload legado que abstenha; não confiar em campos autodeclarados nem no booleano IndependentlyExtracted.
+- Testes negativos obrigatórios: alterar isoladamente ID, timestamp vocal, timestamp playback, fingerprint e scores mantendo a evidência original; todos devem resultar BLOCKED. Teste positivo com evidência assinada íntegra deve permanecer MappedForReview.
+- Ainda não implementado nem validado por CI nesta auditoria. Não declarar 14C fechado; sem áudio real continua bloqueado.
