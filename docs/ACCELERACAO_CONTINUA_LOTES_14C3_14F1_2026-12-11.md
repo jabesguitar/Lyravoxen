@@ -112,3 +112,13 @@
 ## Catálogo externo de testes incorporado à Principal
 
 - O catálogo reutilizável de frameworks, farms de dispositivos, projetos de áudio/música e skills foi espelhado para esta branch em docs/TESTING_E_AI_TOOLCHAIN_CATALOG_2026-12-10.md (origem validada na branch Equipe). Usar Playwright e FlaUI nos gates existentes; pytest e ferramentas MIR/DTW como harnesses de avaliação quando apropriado. Appium/Maestro só entram se houver alvo mobile autorizado, e farms comerciais exigem aprovação de custo. Não instalar nem assumir serviço externo ativo apenas por estar catalogado.
+
+
+## Registro de execução — 14C.3
+
+- Estado: EM ANDAMENTO na branch feature/ai-sync-original-left.
+- Pré-condição atendida: CI #3594 / run 48691681010 COMPLETED / SUCCESS nos seis jobs, incluindo FlaUI e build Windows com três artefatos verificados.
+- Ação: produtor isolado de candidatos acústicos com hashes de origem/destino antes e depois da extração, eventos/âncoras diagnósticos determinísticos, artefato canônico e rejeição de mutação/ambiguidade/entrada inválida.
+- Não produzir assinatura de confiança no cliente, não gerar WordCue e não autorizar aplicação/projeção. O trust provider existente permanece fail-closed.
+- Proteções: não alterar XAML/layout, player, scheduler, cues/timeline ativa, projeção/Holyrics, sync manual/fallback, Android/APK/DeX, main ou Equipe em paralelo.
+- Critério de saída: testes específicos e CI Principal completos verdes; sincronismo real continua não validado sem corpus autorizado e anotação independente.
