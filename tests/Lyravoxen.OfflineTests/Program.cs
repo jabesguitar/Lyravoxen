@@ -1275,7 +1275,11 @@ static void TestVocalToInstrumentalAnchorMapper()
         "14C rejects duplicate playback event identity instead of mapping two vocal events to one target");
 
     var excessiveLocalScale = anchors.Select((anchor, index) => index == 1
-        ? anchor with { TargetTimeSeconds = 4.7 }
+        ? anchor with
+        {
+            TargetTimeSeconds = 4.7,
+            Evidence = anchor.Evidence! with { TargetTimeSeconds = 4.7 }
+        }
         : anchor).ToArray();
     var scaleReport = VocalToInstrumentalAnchorMapper.Map(vocal, excessiveLocalScale, 5.0, 5.5, trust);
     Assert(scaleReport.Status == VocalToInstrumentalTransferStatus.Blocked &&
