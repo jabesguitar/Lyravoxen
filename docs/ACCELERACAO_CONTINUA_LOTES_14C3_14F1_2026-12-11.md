@@ -250,3 +250,8 @@
 ## CI #3609 — divergência Windows no teste 14F.1
 - Sync Windows/Ubuntu, cloud worker e Playwright SUCCESS; build Windows falhou no teste final de publicação do mapa incremental 14F.1. O log identifica apenas a asserção agregada; a causa específica (estado/progresso/mapa/offset/segmentos) ainda não foi isolada.
 - Próxima execução imprime diagnóstico de estado, progresso, motivo, comparabilidade, quantidade de anchors, offset e segmentos. Não relaxar gate nem aceitar resultado sem mapa validado.
+
+
+## CI #3610 — correção do diagnóstico de 14F.1
+- A falha do build foi no próprio código de diagnóstico: os nomes `Status` e `PlaybackEndSeconds` não existem em `PlaybackReferenceSegmentDiagnostic`. O contrato usa `IsComparable`, `PlaybackStartSeconds`, `Similarity`, `Margin` e `ReasonCode`.
+- Corrigir somente os nomes de propriedades; o teste funcional final ainda não foi executado no build Windows. Próxima CI deve imprimir diagnóstico válido antes da asserção.
