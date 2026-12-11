@@ -4056,3 +4056,11 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Arquivos previstos: novo serviço em src/Lyravoxen.Desktop/Services/, inclusão explícita no csproj de OfflineTests e testes isolados em Program.cs; atualizar docs 14C, plano de aceleração e memória após validação.
 - #3594 sucesso não significa sincronismo acústico real. Score permanece 92/100; corpus autorizado PT-BR, duas anotações independentes/adjudicação/holdout e trust anchor legítimo continuam pendentes.
 - Próxima ação: implementar 14C.3, executar testes, revisar diff e disparar CI; após terminal SUCCESS avançar 14C.4.
+
+
+## 11/12/2026 — 14C.3 implementado; CI #3600 pendente
+- CI #3594 / run 48691681010 foi verificada terminal SUCCESS nos seis jobs, incluindo FlaUI e build Windows/artefatos.
+- Implementação inicial 14C.3 enviada à Principal. Serviço novo: `AcousticAnchorCandidateProducer.cs`; inclusão no OfflineTests csproj; novos testes em Program.cs para eventos/IDs/fingerprints/hash canônico, determinismo, sessão, hash inválido e silêncio.
+- Commits: `ee2639c`, `5d18ed2`, `8393883`, `7deccad`, `458f80b`, `52ad257`. CI #3600 / run 48692971840 para SHA `52ad257b4e9f6cd99edccf99e6ba4a55bd90ce62` estava PENDING; aguardar jobs e logs antes de novo push de código.
+- Revisão pendente 14C.3: expor JSON canônico do artefato para assinatura por host externo; limitar sessão e quantidade de segmentos. Preparar sem push enquanto CI ativa.
+- Não considerar 14C.3 validado até CI terminal verde. Não assina, não cria cues, não promove nem projeta. Score acústico 92/100; dados reais autorizados e anotação independente seguem pendentes.
