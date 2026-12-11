@@ -1322,7 +1322,7 @@ static void TestHardwareBenchmarkExecutionService()
     var root=Path.Combine(Path.GetTempPath(),"lyravoxen-hardware-benchmark-"+Guid.NewGuid().ToString("N"));
     try
     {
-        var m=HardwareBenchmarkExecutionService.MeasureAsync("run-14d-01","cold","fixture-engine","1.0.0","worker-fixture-1",
+        var m=HardwareBenchmarkExecutionService.MeasureAsync("run-14d-01","cold","fixture,engine","1.0.0","worker-fixture-1",
             new string('a',64),new string('b',64),.5,
             async token=>{await Task.Delay(20,token);return "completed";}).GetAwaiter().GetResult();
         Assert(m.Result=="completed" && m.Snapshot.RunKind=="cold" &&
@@ -1336,7 +1336,7 @@ static void TestHardwareBenchmarkExecutionService()
         HardwareBenchmarkExecutionService.ExportCsvAsync(csv,new[]{m.Snapshot}).GetAwaiter().GetResult();
         Assert(File.ReadAllText(json).Contains("run-14d-01") && File.ReadAllText(json).Contains("CpuIdentifier"),
             "14D.1 exports JSON hardware metadata");
-        Assert(File.ReadAllText(csv).Contains("fixture-engine") && File.ReadAllText(csv).Contains("RealTimeFactor"),
+        Assert(File.ReadAllText(csv).Contains("\"fixture,engine\"") && File.ReadAllText(csv).Contains("RealTimeFactor"),
             "14D.1 exports CSV benchmark columns");
         var badHash=false;
         try{HardwareBenchmarkExecutionService.MeasureAsync("bad","warm","engine","1","worker","invalid",
