@@ -6904,3 +6904,10 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 
 - Commit `1d50e789`, cloud-worker failed in the first positive assertion: a valid three-annotation manifest was rejected after CSV validation was added. Sync Windows/Ubuntu passed. Exact CSV validator error code is not yet visible because the assertion currently omits its error list.
 - Next diagnostic: include `SingingCorpusAnnotationCsvValidator.Validate(...).Errors` in the positive assertion message, rerun, then fix only the parser/fixture mismatch. Do not relax required word/start/end, finite timing, end>start or score 0..1 rules.
+
+ 
+## 11/12/2026 — diagnóstico 14E.3: hashes duplicados nos fixtures CSV
+
+- CI #3658 revelou erro exato no teste positivo: `annotation_duplicate_content_hash`.
+- Causa: os fixtures de anotações eram idênticos entre as três músicas sintéticas (mesma palavra, tempos e identidade de seção), apesar de serem arquivos distintos. O validador corretamente rejeita conteúdo duplicado globalmente para impedir reutilização inadvertida de uma anotação entre gravações.
+- Correção mínima: incluir identidade de seção/ocorrência derivada do índice da música no conteúdo CSV sintético, preservando o mesmo formato e os limites de validação. Não enfraquecer a regra de hash.

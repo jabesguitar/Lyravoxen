@@ -586,7 +586,7 @@ static void TestAuthorizedSingingCorpusManifest(string root)
         foreach (var who in new[] { "annotator-a", "annotator-b", "adjudicator" })
         {
             var path = prefix + "-" + who + ".csv";
-            File.WriteAllText(Path.Combine(dir, path), "word,start,end,section_id,occurrence_id,layer,score\nGraça,0.10,0.45,verse-1,occ-1," + who + ",0.98\n");
+            File.WriteAllText(Path.Combine(dir, path), "word,start,end,section_id,occurrence_id,layer,score\nGraça,0.10,0.45,verse-" + i + ",occ-" + i + "," + who + ",0.98\n");
             annotations.Add(new(who, "rev1", path, HashFile(Path.Combine(dir, path)), who == "adjudicator"));
         }
         entries.Add(new(prefix, "song-identity-" + i, "arrangement-" + i,
