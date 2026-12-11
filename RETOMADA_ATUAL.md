@@ -4044,3 +4044,15 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Decisão vigente do usuário: IA geral offline retirada do escopo. Não desenvolver novos modelos/runtimes offline para IA geral. Preservar testes offline, validadores, arquivos de áudio locais e componentes de sincronismo existentes até prova e autorização de mudança.
 - Sequência operacional: finalizar #3594; corrigir se falhar; após SUCCESS iniciar 14C.3 e 14C.4; preparar 14B.1/14D.1.1/14E.1 em paralelo sem push; executar 14A.2 somente fail-closed até existir trust anchor real; 14F.1 depois dos gates. Principal-first; Equipe só recebe portagem seletiva após pacote Principal verde.
 - Bloqueios reais: gravações PT-BR autorizadas com vocal/playback, duas anotações independentes e adjudicação/holdout; trust anchor/manifesto legítimos de fornecedor; credenciais/endpoints de engines quando necessários; hardware i5/Xeon e palco/Holyrics. Score acústico permanece 92/100.
+
+
+## 11/12/2026 — estado operacional 14C.3
+
+- Comando permanente de continuidade consultado e aplicado. Não solicitar novo comando entre lotes enquanto houver trabalho útil e seguro na sessão.
+- CI #3594 / run 48691681010 / SHA 1ebf89f829db546aabc6bcd795ca862be383a325: COMPLETED / SUCCESS em seis jobs, incluindo FlaUI. Build Windows e verificação dos três artefatos passaram.
+- Lote atual: 14C.3 — produtor diagnóstico de eventos acústicos com proveniência de vocal/playback, em feature/ai-sync-original-left.
+- Escopo: adicionar serviço isolado que calcule SHA-256 dos dois arquivos antes/depois da extração, produza IDs/timestamps/métricas determinísticas e hash canônico dos campos consumidos; falhar fechado em mutação/áudio inválido/ambiguidade. Não assinar evidência nem criar chave; assinatura externa confiável é gate separado.
+- Proteções: sem WordCue, autoapply, projeção, player, scheduler, timeline ativa, XAML/layout, sync manual/fallback, Android/APK/DeX, Equipe paralela, main ou merge. Manter NeedsReview.
+- Arquivos previstos: novo serviço em src/Lyravoxen.Desktop/Services/, inclusão explícita no csproj de OfflineTests e testes isolados em Program.cs; atualizar docs 14C, plano de aceleração e memória após validação.
+- #3594 sucesso não significa sincronismo acústico real. Score permanece 92/100; corpus autorizado PT-BR, duas anotações independentes/adjudicação/holdout e trust anchor legítimo continuam pendentes.
+- Próxima ação: implementar 14C.3, executar testes, revisar diff e disparar CI; após terminal SUCCESS avançar 14C.4.
