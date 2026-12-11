@@ -6758,3 +6758,18 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Verificação do commit: branch HEAD foi movido para `27d412a`; diff contém apenas os quatro arquivos listados. Na primeira consulta, `fetch_commit_workflow_runs` e status combinado ainda não retornaram execução/status para esse SHA. Não declarar CI disparada ou aprovada; acompanhar Actions. Se não surgir run, usar somente um mecanismo real disponível; não inventar workflow dispatch.
 - Score acústico permanece 92/100. O provider nos testes é fixture; não há ainda provider criptográfico acústico de produção, trust anchor provisionado ou gravações autorizadas. A portagem valida contrato, não sincronismo real.
 - Próximo passo: conferir CI do SHA exato `27d412a`; corrigir por logs qualquer falha; após SUCCESS verificar os três artefatos Equipe. Não fazer portagem inversa nem alterar Principal, main, Android/APK/DeX ou layouts.
+
+
+## 10/12/2026 — Equipe 14C.1 e FlaUI validados; próximo sublote 14C.2
+
+- CI #3576 / run 48683180299 / commit `27d412a29b282fed450977d14334488ba41d2770`: COMPLETED / SUCCESS em seis jobs: cloud-worker-tests, Sync engine tests Windows, Sync engine tests Ubuntu, Playwright Remote Control/public form, build Windows e Desktop UI smoke Equipe/FlaUI.
+- O projeto isolado `PlaybackReferenceMapper.Tests` passou nos dois OS, incluindo os novos testes 14C.1 e as regressões cromáticas/segmentadas 14.3A–D. Cloud e Playwright passaram. Build Windows e smoke FlaUI Equipe passaram; a falha CS1628 do #3560 foi corrigida com variável local na callback e confirmada nesta execução.
+- Artefatos Equipe verificados para SHA `27d412a`:
+  - Installer ID `16473139149`, 62,720,581 bytes, SHA-256 `62bbc0f701cd5f7c9056a996297c40ee449d2731bfc7a481a7daba470d2c2e23`.
+  - Portable ID `16471574334`, 88,249,132 bytes, SHA-256 `4f6d3ecc905d91008bc2f5cb52c1fab18af75c8e6c14b2a33e1129a06ae0299b`.
+  - Windows x64 ID `16471459685`, 88,251,406 bytes, SHA-256 `11c0f489e2bc719b1eb21974faed5a2d11b5960a47cf33f61c0b531a73802102`.
+  - Todos não expirados na consulta; validade até 11/03/2027 UTC.
+- 14C.1 foi portado de forma aditiva; os serviços 14.3A–D e os layouts foram preservados. O provider de teste é fixture e não autentica fornecedor real. Não alegar sincronismo acústico real; score permanece 92/100.
+- Próximo sublote proposto no escopo aprovado de confiança de evidência: 14C.2 — implementar verificador criptográfico ECDSA para atestações de evidência acústica (KeyId, assinatura, issued/expires, payload canônico), com trust anchors explícitos, revogação e fail-closed. As chaves usadas nos testes serão efêmeras de fixture; nenhuma chave de teste será aceita em produção. O host continua bloqueado até trust anchor legítimo provisionado.
+- Arquivos planejados 14C.2: ambos os serviços `VocalToInstrumentalAnchorMapper.cs` (adicionar campos assinados ao contrato), novo `SignedAcousticAnchorPairEvidenceTrustProvider.cs`, projeto de testes correspondente (OfflineTests Principal e PlaybackReferenceMapper.Tests Equipe), e os dois registros de continuidade em ambas as branches. Não alterar engine ativa, player, scheduler, timeline/cues, XAML/layout, projeção/Holyrics, sync manual/fallback, Android/APK/DeX ou main.
+- Antes do código: pré-registrar esta etapa em ambas as branches; testar assinatura válida, assinatura adulterada, chave desconhecida/revogada, validade futura/expirada, payload/hash adulterado, sessão cruzada e preservação dos testes atuais. Provider permanece desconectado da composição de produção até existir chave pública legítima.
