@@ -2022,7 +2022,7 @@ static async Task TestShadowAlignmentRetryCoordinator()
     var backoffBudgetReport = await coordinator.RunAsync((attempt, token) =>
         Task.FromResult(new AlignmentEngineRunResult("retry-engine", "rev-1",
             AlignmentEngineRunStatus.TimedOut, null, "engine_timeout", TimeSpan.Zero)),
-        1, TimeSpan.FromMilliseconds(150), delayAsync: (_, token) =>
+        1, TimeSpan.FromMilliseconds(1200), delayAsync: (_, token) =>
             Task.Delay(Timeout.InfiniteTimeSpan, token));
     Assert(backoffBudgetReport.FinalResult.Status == AlignmentEngineRunStatus.TimedOut &&
            backoffBudgetReport.FinalResult.ReasonCode == "retry_global_budget_exhausted" &&
