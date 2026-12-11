@@ -18,7 +18,8 @@ public sealed class ShadowAlignmentRetryCoordinator
         Func<int, CancellationToken, Task<AlignmentEngineRunResult>> executeAttempt,
         int maximumRetries,
         TimeSpan globalBudget,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Func<TimeSpan, CancellationToken, Task>? delayAsync = null)
     {
         ArgumentNullException.ThrowIfNull(executeAttempt);
         if (maximumRetries is < 0 or > ShadowAlignmentRetryPolicy.MaximumAllowedRetries)
@@ -68,7 +69,10 @@ public sealed class ShadowAlignmentRetryCoordinator
             {
                 try
                 {
-                    await Task.Delay(decision.Delay, budget.Token).ConfigureAwait(false);
+                    if (delayAsync is null)
+                        await Task.Delay(decision.Delay, budget.Token).ConfigureAwait(false);
+                    else
+                        await delayAsync(decision.Delay, budget.Token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
