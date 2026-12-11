@@ -409,9 +409,9 @@ internal static class AcousticAnchorEvidenceContractTests
         var fixture = BuildCandidateArtifact();
         Check(fixture.Result.IsComparable && fixture.Result.NeedsReview &&
               fixture.Result.ReasonCode == "candidate_artifact_requires_external_signature_and_human_review" &&
-              fixture.Result.Candidates.Count >= VocalToInstrumentalAnchorMapper.MinimumAnchorCount &&
+              fixture.Result.Candidates.Count == 4 &&
               fixture.Result.EvidenceArtifactSha256.Length == 64,
-            "14C.1 producer emits unsigned candidate artifact and never claims trust");
+            "14C.1 producer emits two-boundary events per segment as unsigned review-only candidates");
 
         var anchors = BuildAnchors(fixture.Result);
         Check(AcousticAnchorEvidenceArtifactValidator.TryValidate(
