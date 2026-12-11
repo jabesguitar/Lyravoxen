@@ -343,3 +343,15 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - GitHub Actions é o agente de validação automatizada e está confirmado no run #3699.
 - O projeto Railway `Lyravoxen Night Engineering` possui serviço OpenHands ativo, mas as ferramentas disponíveis nesta sessão não expõem uma ação que inicie tarefa de coding agent nesse serviço; não afirmar execução paralela. Não alterar/deployar o serviço.
 - O agente principal desta sessão executou leitura do repositório, inspeção de código, jobs, artifacts e registros. Não houve ainda commit de código nesta retomada.
+
+ 
+## Pré-registro do próximo incremento — 14.3E-0 / fechamento do caminho acústico (11/12/2026)
+
+- Base de código: Equipe após o checkpoint #3699; nenhuma alteração de produção feita nesta etapa.
+- Lacuna constatada: PlaybackReferenceAlignmentService.AlignSegments consome TemporalChromaFrame pré-extraídos e segmentos temporais fornecidos. ChromaSubsequenceAligner faz busca de correspondência em frames já existentes. PlaybackReferenceMapper interpola âncoras já produzidas. VocalToInstrumentalAnchorMapper bloqueia a transferência sem evidência assinada/confiável de mesma sessão. A extração/produção verificável dessas âncoras ainda não está demonstrada pelo build #3699.
+- Objetivo do incremento proposto: fechar apenas a ligação shadow/diagnóstica entre arquivos PCM de origem vocal e instrumental autorizados, extração temporal de características e produção de pares de âncoras com proveniência verificável, sem criar/alterar cues ativos, sem selecionar engine ativa e sem liberar projeção.
+- Escopo candidato: novos contratos/adaptador de extração acústica e testes dedicados; conectar ao serviço de alinhamento existente só após revisar a API e os testes. Sem alteração em UI, XAML, player, scheduler, timeline ativa, projeção, sync manual/fallback, cache estável, layouts ou main.
+- Gates: hashes SHA-256 dos dois áudios; PCM e duração válidos; frames monotônicos; correspondências por ocorrência/seção; negativos difíceis e repetição de refrão; top-1/top-2 e margem; offsets/escala local/drift; abstenção em ambiguidade; evidência de mesma sessão com assinatura e expiração; revisão humana sempre obrigatória.
+- Dependência de teste real: mídia autorizada não é armazenada no GitHub. Corpus local exige três gravações cantadas PT-BR autorizadas, versão instrumental pareada, anotações humanas independentes e adjudicação. Sem corpus, somente contratos/fixtures podem ser validados e o status acústico não sobe.
+- Proteções de build: consolidar cada lote em um único commit; não fazer push se houver Actions ativa na branch. Registrar falhas reais por log; não tratar cancelamentos como aprovação.
+- Agentes: usar CI GitHub para validação automatizada e agente principal para revisão; o serviço OpenHands no Railway foi localizado mas, nesta sessão, não há ação executável para iniciar um agente de código nele. Nenhuma tarefa externa foi declarada como iniciada.
