@@ -1229,7 +1229,11 @@ static void TestVocalToInstrumentalAnchorMapper()
         "14C.1 binds each event fingerprint to its exact evidence artifact hash");
 
     var reversed = anchors.Select((anchor, index) => index == 1
-        ? anchor with { TargetTimeSeconds = 0.5 }
+        ? anchor with
+        {
+            TargetTimeSeconds = 0.5,
+            Evidence = anchor.Evidence! with { TargetTimeSeconds = 0.5 }
+        }
         : anchor).ToArray();
     var nonMonotonic = VocalToInstrumentalAnchorMapper.Map(vocal, reversed, 5.0, 5.5, trust);
     Assert(nonMonotonic.Status == VocalToInstrumentalTransferStatus.Blocked &&
