@@ -4579,3 +4579,10 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Workflow #3754 / run `48871611802` foi observado em execução no commit de criação do arquivo. Como o registro no entrypoint ocorreu no commit subsequente, não considerar a suíte 14F.5 validada até localizar e aguardar a CI correspondente ao SHA `098f03c664452d8a51b240d4722e153deabeca0f` (ou confirmar que o run incorpora esse SHA). Não fazer pushes concorrentes enquanto o workflow serializado estiver em andamento.
 - Natureza da evidência: regressões determinísticas do contrato de interpolação; não são gravações reais, não validam canto/tempo acústico e não alteram score 92/100. Sem mudança em produção, UI, timeline, cues, projeção, player, scheduler, trust provider, layout, Equipe ou main.
 - Próxima ação: aguardar CI do SHA com o registro incluído, corrigir apenas falhas reproduzíveis e depois executar auditoria final do fluxo candidate-only e checklist de cópia final Principal→Equipe.
+
+
+## 11/12/2026 — resultado final 14F.3/14F.4 (#3753)
+- Run #3753 `48868906981`, SHA `a6d5936ea6a15d65a2cc7948b5885d95560d3073`: **SUCCESS 6/6**; FlaUI Principal finalizado SUCCESS. O workflow integrou as regressões 14F.3 e 14F.4.
+- Artefatos da Principal publicados e confirmados não expirados: Windows x64 ID `16566268887` (88,334,025 bytes); portable ID `16567712888` (88,327,250 bytes); installer ID `16567638420` (62,776,977 bytes). Expiração informada: 11/03/2027 20:27:01 UTC.
+- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/48868906981
+- Estes resultados validam CI/build/UI smoke e testes sintéticos de contrato; não substituem corpus acústico PT-BR, assinatura/trust de fornecedor, campanhas físicas i5/Xeon ou aceite Holyrics.
