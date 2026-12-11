@@ -26,7 +26,7 @@ public static class VocalPlaybackShadowPreviewService
     }
 
     public static IReadOnlyList<VocalReferenceSegment> BuildSegments(
-        IReadOnlyList<TurboLyricsOccurrenceCue> occurrenceCues)
+        IReadOnlyList<VocalPlaybackOccurrence> occurrenceCues)
     {
         ArgumentNullException.ThrowIfNull(occurrenceCues);
         if (occurrenceCues.Count == 0) return Array.Empty<VocalReferenceSegment>();
