@@ -53,3 +53,14 @@
 - Não relaxar nenhuma barreira: SHA do JSON canônico, session/producer/method, source/target audio hashes, event IDs, timestamps, similaridade/margem, ECDSA, chave revogada/expirada, mesma sessão, monotonicidade, escala, cobertura e sem extrapolação permanecem exigidos.
 - Esta correção é apenas para tornar coerentes os campos criptograficamente distintos; não cria trust anchor, não assina em produção e não autoriza timeline/projeção. Resultado continua MappedForReview/NeedsReview.
 - Próximo código: corrigir a comparação única no mapper e corrigir o fixture; adicionar teste de fingerprint divergente e executar CI consolidada após #3627 liberar a fila. Não alterar UI, player, timeline, cue ou branch Equipe.
+
+
+### 14C.1 — diagnóstico #3637 e correções do fixture (11/12/2026)
+
+- #3637 falhou: os dois runners de sync rejeitaram o fixture canônico porque os anchors foram enviados sem Evidence tipada. A suíte foi corrigida para construir evidência vinculada ao artefato e ao fingerprint por evento.
+- O cloud-worker também rejeitou o fixture legado 14C.4: o anchor usava o hash do artefato no lugar do fingerprint individual. Program.cs agora usa FeatureFingerprintSha256.
+- #3638 confirmou Windows e Ubuntu SUCCESS, mas cloud-worker FAILURE por usar SHA anterior à correção de Program.cs; Playwright ainda estava em execução. #3639 e #3640 cancelados por commits posteriores.
+- HEAD de código antes dos commits de documentação: 61d67f9b4b848db41052a779292d1e5e0d56d1b5. A próxima execução deve validar esse HEAD mais os commits documentais; não inferir sucesso de runs cancelados/intermediários.
+- Teste adicional verifica que substituição do fingerprint individual é rejeitada, independentemente do hash do artefato.
+- Sem alteração de confiança: EvidenceArtifactSha256 = hash do JSON canônico; FeatureFingerprintSha256 = fingerprint individual; assinatura ECDSA continua exigida para confiança. O produtor permanece unsigned/candidate-only; resultado não aplica automaticamente.
+- Não alterar trust anchors de produção, UI, player, scheduler, cues, timeline, projeção, Android, main ou Equipe. 14C.1 só fecha após CI integral verde. 14E/14F continuam NOT VALIDATED sem gravações autorizadas e adjudicação; score acústico permanece 92/100.
