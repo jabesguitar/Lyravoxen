@@ -6837,3 +6837,11 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - `Sync engine tests (ubuntu-24.04)` passou. `cloud-worker-tests` falhou ao compilar `tests/Lyravoxen.OfflineTests/Program.cs`, linha 580, por escape incorreto de aspas na string JSON do fixture de anotação. Causa identificada exatamente; não é falha do validador.
 - Correção planejada: ajustar somente a string do fixture para JSON válido; manter contrato, validador e demais testes inalterados. Aguardar CI completa e registrar os demais gates.
 - A execução ainda estava ativa para Playwright e Sync Windows na última consulta; não declarar CI terminal.
+
+ 
+## 11/12/2026 — pré-registro 14E.1 Equipe: ampliar testes negativos do corpus
+
+- Baseline: commit `de906178` introduziu validador e testes; CI correspondente falhou apenas por sintaxe de aspas no fixture. Commit `ea1c069f` corrigiu a string JSON; CI #3651 está validando essa correção.
+- Próximo micro-lote aditivo, sem alterar produção: adicionar testes negativos específicos para identidade de anotador duplicada, múltiplos adjudicadores, reutilização de caminho de ativo, letra vazia e ausência de referência de direitos/consentimento.
+- Arquivo planejado: somente `tests/Lyravoxen.OfflineTests/Program.cs`; nenhuma alteração de runtime, contrato, engine, layout ou fluxo.
+- Aceite: os casos devem verificar códigos estáveis já emitidos pelo validador; CI terminal no SHA exato. Fixtures permanecem sintéticas e não são corpus autorizado real.
