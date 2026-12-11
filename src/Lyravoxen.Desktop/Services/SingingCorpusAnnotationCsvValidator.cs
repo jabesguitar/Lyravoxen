@@ -9,8 +9,8 @@ public sealed record SingingCorpusAnnotationCsvValidation(bool IsValid, IReadOnl
 
 /// <summary>
 /// Validates the CSV word-annotation format consumed by annotations_to_json.py and evaluate_alignment.py.
-/// Required columns are word,start,end; score and section/occurrence/layer identities are optional.
-/// This checks structure only, not whether a human annotation is acoustically correct.
+/// Required columns are word,start,end,section_id,occurrence_id,layer; score is optional.
+/// This checks structure and timeline order only, not whether a human annotation is acoustically correct.
 /// </summary>
 public static class SingingCorpusAnnotationCsvValidator
 {
@@ -74,8 +74,11 @@ public static class SingingCorpusAnnotationCsvValidator
                     string.IsNullOrWhiteSpace(layer))
                     errors.Add("annotation_csv_identity_missing");
 
-                var validInterval = TryFinite(fields[startIndex], out var start) &&
-                    TryFinite(fields[endIndex], out var end) && start >= 0 && end > start;
+                var start = 0d;
+                var end = 0d;
+                var startIsFinite = TryFinite(fields[startIndex], out start);
+                var endIsFinite = TryFinite(fields[endIndex], out end);
+                var validInterval = startIsFinite && endIsFinite && start >= 0 && end > start;
                 if (!validInterval)
                 {
                     errors.Add("annotation_csv_interval_invalid");

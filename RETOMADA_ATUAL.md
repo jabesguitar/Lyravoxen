@@ -4067,3 +4067,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Regra futura do usuário: em projetos novos, antes de implementar, apresentar agentes gratuitos primeiro, depois free tiers limitados e pagos; informar limites, requisitos e privacidade; perguntar "Quer que eu utilize estes agentes neste projeto? Sim ou não?" e só ativar após aprovação. Limites gratuitos são aceitáveis e podem ser distribuídos entre ferramentas. Não pedir nova aprovação para equipe já aprovada do Lyravoxen.
 - Nenhuma das ferramentas gratuitas acima foi comprovada executando neste projeto nesta sessão. A lista é inventário de opções para conectar/autorizar, não alegação de uso.
 - Não há medição de economia de horas atribuível aos agentes. Não converter taxa de conclusão de tarefas em percentual funcional.
+
+
+## 11/12/2026 — correção da CI #3694 e reenvio 14E-B1
+
+- CI #3694 / run `48832516049` / commit `55640a8df6cd76bb4d47f2f47b00d5f691581b36`: FAILURE em cloud-worker-tests, etapa `Test offline media service`; Ubuntu Sync, Windows Sync e Playwright passaram; build/FlaUI foram skipped por dependência.
+- Erro reproduzido no compilador: CS0165, variável local `end` possivelmente não atribuída no avaliador de intervalo do `SingingCorpusAnnotationCsvValidator.cs`. Causa: short-circuit de `&&` envolvendo parâmetros `out`.
+- Correção em preparação no lote 14E-B1: inicializar `start` e `end` antes de executar as duas conversões finitas separadamente; depois calcular `validInterval`. Atualizar comentário XML para refletir as três colunas de identidade obrigatórias.
+- Não retirar as validações novas: cabeçalho e cada linha devem conter `section_id`, `occurrence_id`, `layer`; início/fim devem ser monotônicos dentro de cada grupo. Fixtures negativas permanecem necessárias.
+- Próximo gate: CI após correção deve passar OfflineTests em Linux/Windows, depois build/FlaUI. Não declarar 14E-B1 concluído antes de CI verde.
