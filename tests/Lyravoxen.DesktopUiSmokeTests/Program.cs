@@ -36,14 +36,20 @@ try
         if (app.HasExited)
             throw new InvalidOperationException($"Lyravoxen exited before its main window appeared (exit code {app.ExitCode}).");
 
-        try
+        // Keep EnumWindows limited to Win32 metadata. UI Automation COM calls
+        // are performed only after the native enumeration callback has returned.
+        var candidates = FindCandidateWindows(app.ProcessId, out observedTitles);
+        foreach (var candidate in candidates)
         {
-            mainWindow = FindMainWindow(app, automation, out observedTitles, out var queryError);
-            lastAutomationError = queryError ?? lastAutomationError;
-        }
-        catch (COMException ex)
-        {
-            lastAutomationError = ex;
+            try
+            {
+                mainWindow = automation.FromHandle(candidate.Handle).AsWindow();
+                if (mainWindow is not null) break;
+            }
+            catch (Exception ex) when (ex is COMException or TimeoutException)
+            {
+                lastAutomationError = ex;
+            }
         }
 
         if (mainWindow is not null) break;
@@ -57,6 +63,9 @@ try
             "Lyravoxen did not expose the expected 'Estúdio de Letras' main window within 90 seconds. " +
             $"Process windows observed: {string.Join(" | ", observedTitles)}.{diagnostic}");
     }
+
+    if (!mainWindow.Title.Contains("Estúdio de Letras", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException($"Unexpected WPF main window title: '{mainWindow.Title}'.");
 
     if (!mainWindow.IsEnabled)
         throw new InvalidOperationException("Lyravoxen main window is present but not enabled.");
@@ -89,41 +98,29 @@ finally
     }
 }
 
-static Window? FindMainWindow(
-    Application app,
-    UIA3Automation automation,
-    out IReadOnlyList<string> observedTitles,
-    out Exception? queryError)
+static IReadOnlyList<WindowCandidate> FindCandidateWindows(int processId, out IReadOnlyList<string> observedTitles)
 {
     var titles = new List<string>();
-    Window? found = null;
-    Exception? localQueryError = null;
-    queryError = null;
+    var candidates = new List<WindowCandidate>();
 
     NativeMethods.EnumWindows((handle, _) =>
     {
-        NativeMethods.GetWindowThreadProcessId(handle, out var processId);
-        if (processId != (uint)app.ProcessId) return true;
+        NativeMethods.GetWindowThreadProcessId(handle, out var ownerProcessId);
+        if (ownerProcessId != (uint)processId) return true;
 
         var title = GetWindowTitle(handle);
-        if (!string.IsNullOrWhiteSpace(title)) titles.Add(title);
-        if (!title.Contains("Estúdio de Letras", StringComparison.OrdinalIgnoreCase)) return true;
+        if (!string.IsNullOrWhiteSpace(title))
+        {
+            titles.Add(title);
+            if (title.Contains("Estúdio de Letras", StringComparison.OrdinalIgnoreCase))
+                candidates.Add(new WindowCandidate(handle, title));
+        }
 
-        try
-        {
-            found = automation.FromHandle(handle).AsWindow();
-            return false;
-        }
-        catch (Exception ex) when (ex is COMException or TimeoutException)
-        {
-            localQueryError = ex;
-            return true;
-        }
+        return true;
     }, IntPtr.Zero);
 
-    queryError = localQueryError;
     observedTitles = titles.ToArray();
-    return found;
+    return candidates;
 }
 
 static string GetWindowTitle(IntPtr handle)
@@ -133,11 +130,14 @@ static string GetWindowTitle(IntPtr handle)
     return buffer.ToString();
 }
 
+internal sealed record WindowCandidate(IntPtr Handle, string Title);
+
 internal static class NativeMethods
 {
     internal delegate bool EnumWindowsProc(IntPtr handle, IntPtr parameter);
 
     [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
 
     [DllImport("user32.dll", SetLastError = true)]
