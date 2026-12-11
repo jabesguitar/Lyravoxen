@@ -1230,14 +1230,15 @@ static void TestVocalToInstrumentalAnchorMapper()
 {
     var sourceAudioHash = new string('d', 64);
     var targetAudioHash = new string('e', 64);
-    AcousticAnchorPairEvidence Evidence(string artifactHash, string sourceEventId, string targetEventId,
+    var canonicalArtifactHash = new string('8', 64);
+    AcousticAnchorPairEvidence Evidence(string artifactHash, string eventFingerprint, string sourceEventId, string targetEventId,
         double sourceTime, double targetTime, double similarity, double margin, string sessionId = "session-14c",
         string sourceHash = null, string targetHash = null) =>
         new(sessionId, "fixture-producer", "1.2.0", "acoustic-event-match-v2",
             sourceHash ?? sourceAudioHash, targetHash ?? targetAudioHash, artifactHash,
             SourceEventId: sourceEventId, TargetEventId: targetEventId,
             SourceTimeSeconds: sourceTime, TargetTimeSeconds: targetTime,
-            FeatureSimilarity: similarity, AmbiguityMargin: margin, FingerprintSha256: artifactHash);
+            FeatureSimilarity: similarity, AmbiguityMargin: margin, FingerprintSha256: eventFingerprint);
 
     var vocal = new[]
     {
@@ -1249,11 +1250,11 @@ static void TestVocalToInstrumentalAnchorMapper()
     var anchors = new[]
     {
         new AcousticAnchorPair("v-1", "i-1", 0.5, 0.6, 0.97, 0.25, new string('a', 64), true,
-            Evidence(new string('a', 64), "v-1", "i-1", 0.5, 0.6, 0.97, 0.25)),
+            Evidence(canonicalArtifactHash, new string('a', 64), "v-1", "i-1", 0.5, 0.6, 0.97, 0.25)),
         new AcousticAnchorPair("v-2", "i-2", 2.5, 2.7, 0.96, 0.22, new string('b', 64), true,
-            Evidence(new string('b', 64), "v-2", "i-2", 2.5, 2.7, 0.96, 0.22)),
+            Evidence(canonicalArtifactHash, new string('b', 64), "v-2", "i-2", 2.5, 2.7, 0.96, 0.22)),
         new AcousticAnchorPair("v-3", "i-3", 4.5, 4.9, 0.98, 0.30, new string('c', 64), true,
-            Evidence(new string('c', 64), "v-3", "i-3", 4.5, 4.9, 0.98, 0.30))
+            Evidence(canonicalArtifactHash, new string('c', 64), "v-3", "i-3", 4.5, 4.9, 0.98, 0.30))
     };
     var trust = new TestAcousticAnchorPairEvidenceTrustProvider();
 
