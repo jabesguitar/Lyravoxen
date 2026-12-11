@@ -7330,3 +7330,13 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - Novo fixture blob preparado `e783c6fd0a252f99c443ef4b0d9fce2cc601bef6`: o positivo agora define MinimumPlaybackStartSeconds e MaximumPlaybackStartSeconds iguais a 32s para o primeiro acorde e 48s para o segundo, alinhados à montagem known-layout do WAV. O negativo repetido continua sem bounds e ainda precisa abster.
 - Essa restrição existe somente no fixture determinístico para verificar correspondência no local exato; não é descoberta automática nem teste acústico real. Não reduzir thresholds.
 - O agrupamento por transposição continua como hipótese; exigir suíte dedicada e avaliar impacto da margem na repetição física e transposição global antes de aceitar como solução geral. Score acústico permanece 92/100.
+
+
+## Pré-registro corretivo 14.3E.2 — fixture sem transposição e âncoras estritamente ordenadas (11/12/2026)
+
+- #3720 / run 48846681054 / SHA 59b4cde restringiu o positivo às posições 32s e 48s. O matcher então produziu similaridade 0.9999999989442084 e margem 0.6146038691475832, mas o mapper rejeitou non_monotonic_or_discontinuous_path: as seções encontradas são contíguas, fazendo o fim da primeira âncora coincidir com o início da segunda. A busca exata também não valida descoberta global sem janela.
+- **Novo fixture positivo:** playback ordenado como decoy não transposto [0,1,6], alvo C [0,4,7], decoy não transposto [2,4,11], alvo D [2,5,9]. Assim, C e D ficam separados por uma seção decoy, com âncoras de playback estritamente crescentes. Remover as janelas de busca fixas e voltar a usar segmentos sem limites de playback.
+- **Correção do alinhador:** remover o filtro que só agrupa candidatos com mesmo TranspositionSemitones. O teste 14.3B de variantes de rotação já exige que shifts diferentes no mesmo intervalo temporal sejam agrupados como uma ocorrência; a condição do commit #3719 contradiz esse contrato.
+- Manter SameOccurrenceOverlapThreshold=0.74, MinimumSimilarity=0.70, MinimumMargin=0.02 e o controle negativo com duas ocorrências do par vocal/playback. Não relaxar thresholds.
+- **Aceite:** positivo sem janela fixa produz mapa comparável e duas seções; negativo repetido abstém; teste 14.3B de rotação passa; sync Windows/Ubuntu, Worker, Playwright e depois build/FlaUI verdes. Fixtures continuam sintéticos, não evidência de canto PT-BR real; score 92/100.
+- **Escopo:** somente feature/ai-sync-equipe-right; sem main, merge, Principal/Original, Android/APK/DeX, UI, player, cues, scheduler ou projeção.
