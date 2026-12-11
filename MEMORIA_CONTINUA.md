@@ -7178,3 +7178,14 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Não reiniciar projeto, não reimplementar sampler psutil dos lotes 61–63, não enfraquecer gates, não alterar main/Equipe/Android/APK/DeX/layout/player/scheduler/cues/timeline/projeção/sync manual/fallback.
 - Bloqueios para conclusão acústica integral permanecem: trust anchor/manifesto legítimo 14A, adapter licenciado e elegível 14B, corpus PT-BR autorizado com duas anotações + adjudicação 14E, hardware físico i5/Xeon 14D e aceite Holyrics 14F. Score acústico 92/100 permanece inalterado.
 - Próxima ação: auditar o pipeline e dividir apenas suítes independentes em shards/runners paralelos; preparar evidências padronizadas; delegar tarefas isoladas a agentes somente após confirmar acessos e sem sobreposição de arquivos.
+
+
+## 11/12/2026 — protocolo persistente de agentes externos e testes paralelos
+
+- Instrução obrigatória para toda nova conversa/agente: ler `AGENTS.md` e `docs/ACCELERACAO_PARALELA_AGENTES_E_DEVICE_FARMS_2026-12-11.md` antes de qualquer execução. O plano define tecnologias, distribuição de tarefas, requisitos de acesso, evidências e continuidade.
+- GitHub continua como fonte da verdade/registro, mas não será tratado como executor único. Estratégia: OpenHands Automation + Agent Server/SDK como dispatcher persistente por agenda/webhook/evento, agentes Codex Cloud/Claude Code/Copilot em workspaces isolados e Playwright sharding/VMs Windows + FlaUI para testes paralelos.
+- Device farms: BrowserStack/Sauce para navegadores e mobile; Google Developer Device Platform Device Run como alternativa mobile em Preview. Mobile só quando o pacote mobile for escopo autorizado; não alterar Android/APK/DeX nesta fase.
+- Estado confirmado em 11/12: plano e instruções foram commitados; integrações externas ainda NÃO estão instaladas/conectadas, nenhum token/secret foi configurado e nenhum agente externo foi iniciado. Não afirmar execução contínua entre conversas até provisionar e verificar o dispatcher e os executores.
+- Meta operacional do usuário: redução de 80–90% do tempo de ciclo sem perda de qualidade. Executar paralelismo e medir baseline/tempo/cobertura; não declarar número garantido sem medição nem reduzir critérios para atingir meta.
+- Próximo passo técnico: provisionar dispatcher e agentes com acesso mínimo, registrar credenciais no secret manager (nunca no Git), criar workspaces/branches isolados, distribuir as frentes 14A/14B, 14C, 14D, 14E/14F e infraestrutura de testes sem sobreposição; integrar somente após revisão.
+- Último commit documental das instruções de agente: `b59425baae1d6e9e638565bc34776e6fbd8f15fc`; plano detalhado atualizado no commit `7edeea28aa69747ef8c4f216ad7e47fb4a1d6171`.
