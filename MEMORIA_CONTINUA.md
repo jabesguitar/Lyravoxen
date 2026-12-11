@@ -6927,3 +6927,91 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - CI #3659: cloud-worker, Playwright, Sync Windows/Ubuntu e testes offline Windows passaram; o build final falhou somente porque `SingingCorpusAnnotationCsvValidator.cs` referenciava `IOException` sem `using System.IO;` explícito no projeto Desktop.
 - Correção: adicionar `using System.IO;` explícito. Não alterar regras CSV, schema ou testes.
 - Próxima execução deve validar o build completo e FlaUI; após sucesso, portar o validador CSV para Principal.
+
+
+## 11/12/2026 — Retomada após CI #3660 / run 48807402606
+
+### Última compilação confirmada
+- Repositório: `jabesguitar/Lyravoxen`.
+- Branch executada: `feature/ai-sync-equipe-right`.
+- Commit/SHA: `484530d7929c5764562c93dbc00e2d345416858c` (`fix(sync): import IO namespace for annotation CSV validator`).
+- Run: [Windows build #3660](https://github.com/jabesguitar/Lyravoxen/actions/runs/48807402606), ID `48807402606`, evento `push`, terminal `COMPLETED / SUCCESS`.
+- Jobs confirmados no run: `Sync engine tests (windows-latest)`, `Sync engine tests (ubuntu-24.04)`, `Remote Control and public form (Playwright)`, `cloud-worker-tests`, `build` e `Desktop UI smoke test (Equipe / FlaUI)`: todos `SUCCESS`.
+- O build verificou restore, testes offline Windows, inferência Qwen3 chat local, engine nativa de adblock, build Windows, assets/payload, cue timeline, ZIP portable, installer e verificação dos três artefatos. O run também não substitui ensaio acústico real.
+
+### Contexto técnico preservado
+- Esta continuação é exclusivamente a linha de sincronismo acústico IA da variante Equipe/direita. Não reiniciar lotes validados, não reescrever serviços existentes sem evidência.
+- 14E.0/14E.1 e 14E.2 têm cobertura de contrato/fixtures; 14E.3 tem validador de CSV e teste estrutural do formato `word,start,end`, `score` opcional 0..1, identidades opcionais e intervalos finitos. O import `System.IO` resolveu a falha de compilação do #3659.
+- O validador CSV e o manifesto atestam formato, caminhos, hashes, identidade/splits e estrutura das anotações; não atestam verdade semântica ou precisão musical das anotações.
+- O mapeamento vocal→instrumental/PlaybackReferenceMapper e ChromaSubsequenceAligner permanece diagnóstico/NeedsReview/shadow-only; não criar WordCue ativo nem liberar scheduler/projeção com evidência sintética.
+- Bloqueio de aceitação acústica: requer gravações PT-BR cantadas autorizadas, pares vocal/instrumental/letra do mesmo arranjo, anotações independentes e adjudicação, holdout separado por música, avaliação reproduzível e métricas mediana/P95/máximo/drift/confiança. Sem corpus real não elevar score acústico oficial (mantê-lo em 92/100).
+
+### Agentes e ferramentas — inventário honesto
+- GitHub App Codex Connector: instalado no usuário `jabesguitar`, instalação `181796036`; acesso ao repo verificado, permissão de push declarada pelo GitHub connector. Pode ler/escrever arquivos e consultar Actions pelo conector.
+- Railway: projeto `Lyravoxen Night Engineering` (`3f3ef7bd-5aea-40c8-a756-bee72d36752e`), environment `production` (`b6602158-9cf2-4e05-854e-59ecda86bbb7`), serviço `OpenHands` implantado (`SUCCESS`) com volume persistente de 500 MB. O serviço está baseado em `dektionstudio/railway-template-images` / `main`, não no repo Lyravoxen. Tentativa de criar automação de auditoria foi recusada: `jabesguitar/Lyravoxen is not connected to a service in this environment`. Nenhuma automação de PR ou cron foi criada.
+- Histórico Railway de agentes: auditorias read-only concluídas; houve entregas locais não publicadas (14D, validações 14E e 14F/preview), algumas sem patch anexável; houve falhas `402 Payment Required: Agent usage limit reached`; tentativas anteriores de push de alguns agentes foram negadas por credencial do Railway. Workspaces locais não são commits do GitHub. Reaproveitar apenas após recuperar patch e confirmar diff/base/testes.
+- Agentes externos citados pelo usuário para cadastro/distribuição: GitHub Copilot Free, Gemini CLI, Aider, Cline, Roo Code, CodeRabbit, Qodo, Jules, GitHub Copilot CLI e Kilo Code. Não há credenciais/sessões conectadas verificáveis dessas ferramentas nesta execução; não afirmar que foram invocadas. Distribuir tarefas via prompts do próximo bloco e receber PR/patch para revisão.
+
+### Próximas tarefas pequenas e paralelizáveis — pré-planejamento
+1. [PARALELO / read-only] **14F-A — auditoria da integração shadow/preview**. Arquivos: procurar `VocalPlaybackShadowPreviewService`, `VocalReferenceSegmentBuilder`, chamadas em `MainWindow.AiStudioWorkspace.cs` e testes dedicados. Critério: mapear caminho efetivamente ligado, gates de NeedsReview/ShadowOnly, identidade de sessão, cancelamento e ausência de mutação de cues.
+2. [PARALELO / read-only] **14.3D-A — alinhamento por segmentos**. Arquivos: `PlaybackReferenceAlignmentService`, `PlaybackReferenceMapper`, `ChromaSubsequenceAligner` e projetos de teste correspondentes. Critério: listar algoritmos, métricas, cenários negativos e comandos de teste que realmente executam.
+3. [PARALELO / read-only] **14E-A — integridade do corpus**. Arquivos: `AuthorizedSingingCorpusManifestValidator.cs`, `SingingCorpusAnnotationCsvValidator.cs`, utilitários WhisperX/evaluator e workflow. Critério: separar cada gate de estrutura/formato da evidência acústica; identificar se os assets autorizados reais existem sem copiar conteúdo protegido.
+4. [PARALELO / read-only] **14D-A — benchmark em hardware**. Arquivos: `run_validation_batch.py`, testes benchmark e workflow. Critério: definir comandos reproduzíveis em Intel i5 e Xeon, três repetições cold/warm e limites de comparação; não fabricar medições locais.
+5. [SEQUENCIAL / após auditorias] **14F-B — correções funcionais pequenas**. Implementar apenas lacunas reproduzíveis confirmadas nas tarefas 1–4, em um commit consolidado, sem interface/layout/player/projeção.
+6. [SEQUENCIAL / após CI verde Equipe] **Portagem seletiva Original Left**. Comparar antes os HEADs reais de `feature/ai-sync-original-left` e `feature/ai-sync-equipe-right`; aplicar apenas mudanças compatíveis, preservando layout Principal/esquerda. Não fazer merge.
+
+### Comandos de validação direcionada
+- Sync tests: `dotnet run --project tests/Lyravoxen.SyncEngine.Tests/Lyravoxen.SyncEngine.Tests.csproj` (executar apenas se esse caminho existir no checkout; confirmar workflow se o nome do projeto diferir).
+- Offline tests: `dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj`.
+- Testes mapper/segmentos: localizar o `.csproj` dedicado real e executar `dotnet test <caminho-confirmado>.csproj`.
+- Avaliador WhisperX: `python -m unittest tests.whisperx_evaluator_tests` (confirmar módulo no checkout; não usar como medida acústica real).
+- Playwright remoto: executar o comando de teste já declarado no workflow; instalar Chromium sem `--with-deps`/apt externo, conforme correção prévia do 403.
+- CI completa somente após o lote documental/pré-registro e um lote de código consolidado; não disparar pushes concorrentes com `cancel-in-progress`.
+- Para confirmar resultado do workflow: `gh run view 48807402606 --repo jabesguitar/Lyravoxen`; para job logs: `gh run view <RUN_ID> --repo jabesguitar/Lyravoxen --log`.
+
+### Restrições permanentes
+- Não alterar `main`, não mesclar, não misturar projetos, não alterar Android/APK/DeX.
+- Trabalhar primeiro em `feature/ai-sync-equipe-right`; depois portar seletivamente para `feature/ai-sync-original-left`.
+- Preservar as duas interfaces Principal/esquerda e Equipe/direita.
+- Sem alterar layout/XAML, player, cues/timeline ativos, sync manual/fallback ou projeção nesta linha, salvo autorização específica.
+- Fixtures sintéticas, testes de contratos, static checks e CI verde não são prova de sincronismo musical real.
+
+### Estado exato ao fechar este registro
+- Último commit de código validado: `484530d7929c5764562c93dbc00e2d345416858c`.
+- Último CI: #3660 / run `48807402606` / `SUCCESS 6/6`.
+- Branch atual de trabalho: `feature/ai-sync-equipe-right`.
+- Nenhuma mudança de código adicional realizada após o commit validado.
+- Próxima ação: concluir pré-registro na documentação das duas branches; depois executar as quatro auditorias paralelas, escolher o maior lote de correções independentes que os achados sustentem, rodar os testes direcionados e uma CI terminal por branch.
+
+
+
+## Matriz de agentes externos e regras de distribuição (11/12/2026)
+
+Este registro é um catálogo operacional, não uma afirmação de que ferramentas estão instaladas, autenticadas ou em execução. Só marcar um agente como ativo quando houver sessão identificável, tarefa enviada, retorno e/ou PR verificável.
+
+| Ferramenta | Uso recomendado | Entrada/saída esperada | Status nesta sessão |
+|---|---|---|---|
+| GitHub Copilot Free / Copilot CLI | leitura de contexto, correções pequenas C#/.NET, teste dirigido e revisão de diff | issue/branch específica → commit/PR; respeitar AGENTS.md | não conectado aqui |
+| Gemini CLI | auditoria independente de algoritmos, áudio, edge cases e licenças | relatório técnico com arquivos/linhas/testes; sem editar arquivos de outro agente | não conectado aqui |
+| Aider | edição controlada de lote único, commit isolado | somente arquivos atribuídos; reportar diff, testes, SHA | não conectado aqui |
+| Cline / Roo Code / Kilo Code | tarefas de IDE com contexto do repo e terminal | patch/branch por tarefa; sem compartilhar arquivos de runtime simultaneamente | não conectado aqui |
+| CodeRabbit | revisão automática de PR/diff | comentários de revisão; não aceitar alterações sem conferir | não conectado aqui |
+| Qodo | geração/revisão de testes de unidade e integração | testes negativos/contratos; não confundir fixture com prova acústica | não conectado aqui |
+| Jules | tarefa de engenharia em branch isolada | PR draft com critérios de aceite e logs | não conectado aqui |
+| OpenHands (Railway) | auditoria ou patch independente em worktree isolado | branch/PR, sem modificar checkout de outra tarefa | serviço implantado; automação não criada porque repo não conectado ao serviço; limite 402 em tarefas anteriores |
+| GitHub Actions + GitHub connector | CI oficial, logs, artefatos e commits/documentação | run/SHA terminal e três artefatos da variante quando aplicável | conectado; #3660 sucesso |
+
+### Regras para paralelismo real
+- Paralelizar apenas leitura/auditoria e testes em módulos independentes. Antes da edição, atribuir arquivos exclusivos a cada agente; dois agentes nunca editam o mesmo arquivo simultaneamente.
+- Não permitir que agentes externos façam push concorrente na mesma branch; recolher PRs/patches, revisar diffs e consolidar um commit por lote para evitar cancelar Actions.
+- Todo agente deve ler `AGENTS.md`, `MEMORIA_CONTINUA.md`, `RETOMADA_ATUAL.md` e o roadmap de sync antes de atuar.
+- Entregáveis mínimos: branch/base SHA, arquivos alterados, diff/PR, comandos completos executados, saída de testes, limitações, confirmação explícita de que main/Android/layout/player/projeção ficaram intocados.
+- Rejeitar relatório sem evidência, alegação de teste não executado e uso de mocks como prova de qualidade acústica.
+
+### Prompts de atribuição independente
+1. **Auditor 14F**: “Faça somente leitura na branch informada. Audite integração efetiva do VocalPlaybackShadowPreviewService/VocalReferenceSegmentBuilder, gates shadow/NeedsReview, sessão obsoleta e cancelamento. Cite caminhos, símbolos, linhas e testes. Não altere arquivos.”
+2. **Auditor 14.3D**: “Faça somente leitura. Audite PlaybackReferenceAlignmentService/Mapper/ChromaSubsequenceAligner e cobertura de teste; catalogue ambiguidade, repetição de refrão, transposição, monotonicidade, offset/drift e abstenção. Não altere arquivos.”
+3. **Auditor 14E**: “Faça somente leitura. Audite manifestos, direitos/consentimento, hashes, anotações e evaluator; diferencie contrato estrutural de avaliação acústica. Não acessar nem publicar gravações sem autorização.”
+4. **Auditor 14D**: “Faça somente leitura. Inspecione benchmark e seus comandos, determine o que mede, dependências e como executar em i5/Xeon; não invente resultados nem simule medições físicas.”
+5. **Implementador (somente após auditorias)**: “Implemente apenas os achados aprovados/reproduzíveis em arquivos atribuídos. Pré-registre, rode testes direcionados, mostre diff, não faça push até revisão e não toque em áreas protegidas.”
+
