@@ -7,6 +7,7 @@ PlaybackReferenceMapperTests.Run();
 LocalAudioFingerprintServiceTests.Run();
 PlaybackReferenceAlignmentTests.Run();
 VocalPlaybackShadowPreviewServiceTests.Run();
+VocalPlaybackWordMappingTests.Run();
 VocalToInstrumentalAnchorMapperTests.Run();
 SignedAcousticAnchorPairEvidenceTrustProviderTests.Run();
 await HardwareBenchmarkExecutionServiceTests.RunAsync();
@@ -359,6 +360,59 @@ internal static class VocalPlaybackShadowPreviewServiceTests
         });
         Check(invalid.Count == 0,
             "14F-C1 rejeita sobreposição temporal dentro de uma ocorrência vocal");
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new Exception("Falha: " + message);
+        Console.WriteLine("OK: " + message);
+    }
+}
+
+
+internal static class VocalPlaybackWordMappingTests
+{
+    public static void Run()
+    {
+        var anchors = new[]
+        {
+            new PlaybackReferenceAnchor(1, 2, "verse", "verse-1"),
+            new PlaybackReferenceAnchor(3, 4, "verse", "verse-1"),
+            new PlaybackReferenceAnchor(5, 7, "chorus", "chorus-1"),
+            new PlaybackReferenceAnchor(7, 9, "chorus", "chorus-1")
+        };
+        var map = PlaybackReferenceMapper.Build(anchors);
+        var words = new[]
+        {
+            new VocalPlaybackWordCue(0, "Graça", 2, 2.4),
+            new VocalPlaybackWordCue(1, "e", 2.5, 2.8),
+            new VocalPlaybackWordCue(2, "paz", 5.5, 5.9)
+        };
+        var mapped = VocalPlaybackShadowPreviewService.MapWordsForReview(map, words);
+        Check(mapped.IsComparable && mapped.NeedsReview && mapped.Words.Count == 3 &&
+              Math.Abs(mapped.Words[0].PlaybackStartSeconds - 3.0) < 0.0001 &&
+              Math.Abs(mapped.Words[0].PlaybackEndSeconds - 3.4) < 0.0001 &&
+              Math.Abs(mapped.Words[2].PlaybackStartSeconds - 7.5) < 0.0001,
+            "14F-C2 transfere tempos de palavras por interpolação entre âncoras, somente para revisão");
+
+        var outside = VocalPlaybackShadowPreviewService.MapWordsForReview(map,
+            new[] { new VocalPlaybackWordCue(0, "Intro", 0.2, 0.5) });
+        Check(!outside.IsComparable && outside.ReasonCode == "word_outside_reference_anchors",
+            "14F-C2 abstém sem extrapolar palavras fora das âncoras");
+
+        var overlap = VocalPlaybackShadowPreviewService.MapWordsForReview(map,
+            new[] { words[0], words[1] with { StartSeconds = 2.3, EndSeconds = 2.8 } });
+        Check(!overlap.IsComparable && overlap.ReasonCode == "overlapping_vocal_words",
+            "14F-C2 rejeita intervalos vocais sobrepostos");
+
+        var unordered = VocalPlaybackShadowPreviewService.MapWordsForReview(map,
+            new[] { words[1], words[0] });
+        Check(!unordered.IsComparable && unordered.ReasonCode == "invalid_or_unordered_vocal_word",
+            "14F-C2 rejeita índices de palavras fora de ordem");
+
+        var invalidMap = map with { NeedsReview = false };
+        Check(!VocalPlaybackShadowPreviewService.MapWordsForReview(invalidMap, words).IsComparable,
+            "14F-C2 exige mapa diagnóstico válido e marcado para revisão");
     }
 
     private static void Check(bool condition, string message)

@@ -3981,3 +3981,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Plano máximo pré-registrado: 12 lotes sequenciais, IDs 14F-C1, 14F-C2, 14F-C3, 14.3D-B1, 14.3D-B2, 14E-B1, 14E-B2, 14D-B1, 14D-B2, 14P-A1, 14P-A2 e 14Z-FINAL. Não significa que os 12 já foram executados nem que continuarão após o encerramento da sessão; cada um depende de evidência, testes e CI terminal.
 - Último HEAD de código observado antes do registro: `4b8ee740569d6297278476163cdc361eeb604793`. Run #3664 / `48811608458`: cloud-worker, Sync Windows, Sync Ubuntu e Playwright SUCCESS; build ainda IN_PROGRESS na última consulta. Não declarar CI completa até estado terminal.
 - Próxima ação: aguardar/consultar run #3664; depois iniciar 14F-C1 com pré-registro e auditoria real do call graph antes de editar código. Um commit consolidado por lote; sem push concorrente.
+
+
+## 11/12/2026 — pré-registro e implementação do lote 14F-C2
+- Base: branch `feature/ai-sync-equipe-right`, commit validado #3683 `68325e4ed12ec0a48f2ee71119b56db5a9d75c4e`.
+- Escopo: transferir intervalos individuais de palavras CTC do vocal para o playback instrumental usando somente `PlaybackReferenceMapper.TryMapPlaybackSeconds` e âncoras já produzidas pelo alinhamento segmentado.
+- Arquivos de código: `VocalPlaybackShadowPreviewService.cs`, `MainWindow.AiStudioWorkspace.cs`, `tests/PlaybackReferenceMapper.Tests/Program.cs`.
+- Regras de segurança: proibir extrapolação; exigir mapa comparável e NeedsReview; rejeitar tempos inválidos, índices fora de ordem, sobreposição vocal, intervalos instrumentais degenerados ou não monotônicos; manter saída diagnóstica, sem criar/aplicar WordCue, sem alterar timeline, player ou projeção.
+- Critério de aceite: testes de interpolação, fora das âncoras, sobreposição, ordem e mapa inválido; CI terminal Windows/Ubuntu e teste visual; nenhuma alegação de precisão acústica real baseada em fixtures.
+- Estado: implementação enviada neste commit consolidado; aguardando CI. Próxima etapa planejada: 14F-C3, proteção de sessão obsoleta/cancelamento/concorrência.

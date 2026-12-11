@@ -71,3 +71,11 @@ Para Python, usar os módulos realmente presentes e declarados no workflow. Não
 **Implementação:** “Implemente apenas os achados reproduzíveis pré-registrados e atribuídos a você. Não toque em main, outra variante, Android/APK/DeX, UI/layout/XAML, player, cues ativos, projeção ou fallback. Rode somente testes dos arquivos alterados. Entregue diff, comandos, saída e SHA; não faça push concorrente.”
 
 **Review:** “Revise o diff como revisor independente. Não implemente. Procure mudanças de comportamento fora do escopo, regressões, insegurança, contratos incompatíveis e testes ausentes. Não considere fixtures/CI como evidência de sincronismo musical real.”
+
+
+### 14F-C2 — transferência de tempos por palavra (Equipe/direita)
+- Implementar mapeamento de cada intervalo CTC vocal para o playback instrumental por interpolação entre âncoras segmentadas já aprovadas.
+- Recusar extrapolação, mapa inválido/não comparável, palavras inválidas ou sobrepostas e resultado não monotônico.
+- Mostrar até 30 palavras com intervalos vocal → instrumental, sempre NeedsReview e sem aplicar cues, timeline ou projeção.
+- Testar interpolação, abstenção fora das âncoras, sobreposição e ordem; fixtures são testes de contrato, não prova acústica real.
+- Base prevista: commit `68325e4ed12ec0a48f2ee71119b56db5a9d75c4e`; commit consolidado do lote e CI terminal antes do 14F-C3.

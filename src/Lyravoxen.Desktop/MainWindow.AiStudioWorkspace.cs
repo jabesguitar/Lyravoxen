@@ -663,6 +663,9 @@ public partial class MainWindow
                 var capturedCues = latestTurboPreview.OccurrenceCues
                     .Select(cue => new VocalPlaybackOccurrence(cue.SectionIndex, cue.StanzaIndex,
                         cue.StartSeconds, cue.EndSeconds, cue.SectionLabel)).ToArray();
+                var capturedWordCues = latestTurboPreview.OccurrenceCues
+                    .Select(cue => new VocalPlaybackWordCue(cue.WordIndex, cue.Text,
+                        cue.StartSeconds, cue.EndSeconds)).ToArray();
                 turboOperationCancellation?.Dispose();
                 turboOperationCancellation = new CancellationTokenSource();
                 var token = turboOperationCancellation.Token;
@@ -710,7 +713,14 @@ public partial class MainWindow
                             ? $"instrumental={segment.PlaybackStartSeconds:0.000}s | similaridade={segment.Similarity:0.000} | margem={segment.Margin:0.000}"
                             : "ABSTENÇÃO: " + segment.ReasonCode)));
                     if (result.Map is { } map)
+                    {
                         lines.Add($"Offset mediano={map.MedianOffsetMilliseconds:0.0}ms | P95 residual={map.P95ResidualMilliseconds:0.0}ms | máximo={map.MaximumResidualMilliseconds:0.0}ms");
+                        var wordMapping = VocalPlaybackShadowPreviewService.MapWordsForReview(map, capturedWordCues);
+                        lines.Add($"Palavras transferidas para revisão: {wordMapping.Words.Count}/{capturedWordCues.Length} | motivo={wordMapping.ReasonCode}");
+                        lines.Add("Tempos por palavra (vocal → instrumental; somente diagnóstico):");
+                        lines.AddRange(wordMapping.Words.Take(30).Select(word =>
+                            $"{word.WordIndex + 1}. {word.Text}: {word.VocalStartSeconds:0.000}-{word.VocalEndSeconds:0.000}s → {word.PlaybackStartSeconds:0.000}-{word.PlaybackEndSeconds:0.000}s"));
+                    }
                     turboPreview.Text += Environment.NewLine + string.Join(Environment.NewLine, lines);
                     turboStatus.Text = result.IsComparable
                         ? "Mapa diagnóstico disponível. Revisão humana obrigatória; nenhuma cue ou projeção foi alterada."

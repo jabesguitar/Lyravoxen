@@ -11,6 +11,19 @@ namespace Lyravoxen.Services;
 public sealed record VocalPlaybackOccurrence(
     int SectionIndex, int StanzaIndex, double StartSeconds, double EndSeconds, string? SectionLabel = null);
 
+
+public sealed record VocalPlaybackWordCue(
+    int WordIndex, string Text, double StartSeconds, double EndSeconds);
+
+public sealed record VocalPlaybackMappedWord(
+    int WordIndex, string Text,
+    double VocalStartSeconds, double VocalEndSeconds,
+    double PlaybackStartSeconds, double PlaybackEndSeconds);
+
+public sealed record VocalPlaybackWordMappingResult(
+    bool IsComparable, bool NeedsReview,
+    IReadOnlyList<VocalPlaybackMappedWord> Words, string ReasonCode);
+
 public static class VocalPlaybackShadowPreviewService
 {
     public static PlaybackReferenceAlignmentResult Align(
@@ -64,6 +77,58 @@ public static class VocalPlaybackShadowPreviewService
         segments.Add(Create(sectionIndex, stanzaIndex, start, end, first.SectionLabel));
         return segments;
     }
+
+
+    /// <summary>
+    /// Maps individual CTC word intervals through a validated segment map.
+    /// Extrapolation, invalid order, overlap and any non-monotonic result abstain.
+    /// This output is review-only and cannot be applied to the live cue timeline.
+    /// </summary>
+    public static VocalPlaybackWordMappingResult MapWordsForReview(
+        PlaybackReferenceMapResult? map,
+        IReadOnlyList<VocalPlaybackWordCue> words)
+    {
+        ArgumentNullException.ThrowIfNull(words);
+        if (map is null || !map.IsComparable || !map.NeedsReview ||
+            map.Anchors is null || map.Anchors.Count < 4)
+            return EmptyWordMapping("reference_map_unavailable_or_untrusted");
+        if (words.Count == 0)
+            return EmptyWordMapping("no_vocal_words");
+
+        var mapped = new List<VocalPlaybackMappedWord>(words.Count);
+        var previousWordIndex = -1;
+        double previousVocalEnd = -1;
+        double previousPlaybackEnd = -1;
+        foreach (var word in words)
+        {
+            if (word is null || word.WordIndex <= previousWordIndex ||
+                string.IsNullOrWhiteSpace(word.Text) ||
+                !double.IsFinite(word.StartSeconds) || !double.IsFinite(word.EndSeconds) ||
+                word.StartSeconds < 0 || word.EndSeconds <= word.StartSeconds)
+                return EmptyWordMapping("invalid_or_unordered_vocal_word");
+            if (word.StartSeconds < previousVocalEnd)
+                return EmptyWordMapping("overlapping_vocal_words");
+            if (!PlaybackReferenceMapper.TryMapPlaybackSeconds(map, word.StartSeconds, out var playbackStart) ||
+                !PlaybackReferenceMapper.TryMapPlaybackSeconds(map, word.EndSeconds, out var playbackEnd))
+                return EmptyWordMapping("word_outside_reference_anchors");
+            if (!double.IsFinite(playbackStart) || !double.IsFinite(playbackEnd) ||
+                playbackEnd <= playbackStart || playbackStart < previousPlaybackEnd)
+                return EmptyWordMapping("non_monotonic_or_overlapping_playback_words");
+
+            mapped.Add(new VocalPlaybackMappedWord(
+                word.WordIndex, word.Text, word.StartSeconds, word.EndSeconds,
+                playbackStart, playbackEnd));
+            previousWordIndex = word.WordIndex;
+            previousVocalEnd = word.EndSeconds;
+            previousPlaybackEnd = playbackEnd;
+        }
+
+        return new VocalPlaybackWordMappingResult(true, true, mapped.ToArray(),
+            "word_times_mapped_for_human_review_only");
+    }
+
+    private static VocalPlaybackWordMappingResult EmptyWordMapping(string reason) =>
+        new(false, true, Array.Empty<VocalPlaybackMappedWord>(), reason);
 
     private static bool ValidCue(VocalPlaybackOccurrence cue) =>
         cue is not null && cue.SectionIndex >= 0 && cue.StanzaIndex >= 0 &&
