@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -20,6 +21,7 @@ public sealed class AiEngineUpdateCatalogService
     private static readonly HttpClient Http = CreateClient();
     private static readonly HttpClient DownloadHttp = CreateDownloadClient();
     private readonly HttpClient _downloadHttp;
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> DownloadLocks = new(StringComparer.OrdinalIgnoreCase);
     private static readonly object CacheLock = new();
     private static IReadOnlyList<AiEngineUpdate>? CachedSnapshot;
     private static DateTimeOffset CachedSnapshotAt;
@@ -217,6 +219,25 @@ public sealed class AiEngineUpdateCatalogService
 
     public async Task<string> DownloadVerifiedAssetAsync(AiEngineUpdate update, string stagingDirectory,
         IProgress<long>? bytesProgress = null, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        if (update.AssetName is null || update.Sha256 is null || !IsValidSha256(update.Sha256))
+            throw new InvalidOperationException("Este motor não publicou um artefato com SHA-256 verificável.");
+        var lockKey = Path.Combine(Path.GetFullPath(stagingDirectory), GetSafeAssetFileName(update.AssetName) + "." + update.Sha256.ToLowerInvariant()[..12]);
+        var gate = DownloadLocks.GetOrAdd(lockKey, static _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            return await DownloadVerifiedAssetCoreAsync(update, stagingDirectory, bytesProgress, token).ConfigureAwait(false);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task<string> DownloadVerifiedAssetCoreAsync(AiEngineUpdate update, string stagingDirectory,
+        IProgress<long>? bytesProgress, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(update);
         if (update.AssetUrl is null || update.Sha256 is null || update.AssetName is null || !IsValidSha256(update.Sha256))
