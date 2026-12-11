@@ -11,11 +11,11 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
             var vocal = Path.Combine(root, "vocal.wav");
             var instrumental = Path.Combine(root, "instrumental.wav");
             WriteHarmonicSections(vocal, 16000, [new[] { 0, 4, 7 }, new[] { 2, 5, 9 }], secondsPerSection: 16);
-            WriteHarmonicSections(instrumental, 16000, [new[] { 1, 6, 10 }, new[] { 3, 8, 11 }, new[] { 0, 4, 7 }, new[] { 2, 5, 9 }], secondsPerSection: 16);
+            WriteHarmonicSections(instrumental, 16000, [new[] { 0, 1, 6 }, new[] { 0, 4, 7 }, new[] { 2, 4, 11 }, new[] { 2, 5, 9 }], secondsPerSection: 16);
             var segments = new[]
             {
-                new VocalReferenceSegment("verse", "verse-1", 0, 16, MinimumPlaybackStartSeconds: 32, MaximumPlaybackStartSeconds: 32),
-                new VocalReferenceSegment("chorus", "chorus-1", 16, 32, MinimumPlaybackStartSeconds: 48, MaximumPlaybackStartSeconds: 48)
+                new VocalReferenceSegment("verse", "verse-1", 0, 16),
+                new VocalReferenceSegment("chorus", "chorus-1", 16, 32)
             };
             var options = new PcmFilePlaybackAlignmentOptions(
                 ExtractionOptions: new PcmChromaExtractionOptions(

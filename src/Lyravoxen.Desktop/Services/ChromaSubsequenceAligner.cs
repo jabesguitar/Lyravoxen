@@ -98,7 +98,6 @@ public static class ChromaSubsequenceAligner
         foreach (var candidate in ranked)
         {
             if (occurrencePeaks.Any(peak =>
-                peak.TranspositionSemitones == candidate.TranspositionSemitones &&
                 TemporalOverlapRatio(candidate, peak) >= SameOccurrenceOverlapThreshold))
                 continue;
             occurrencePeaks.Add(candidate);
