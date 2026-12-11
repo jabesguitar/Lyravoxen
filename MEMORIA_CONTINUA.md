@@ -6752,3 +6752,12 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Preservar branch Principal `feature/ai-sync-original-left`; não tocar `main`, Equipe, Android/APK/DeX, XAML/layout, player, scheduler, cues/timeline ativa, projeção, sync manual ou fallback. Score acústico permanece 92/100.
 - Esta etapa registra o despacho integrado e as dependências reais; não afirma implementação ou validação acústica que não ocorreu. Próxima ação técnica: revisar todos os chamadores de `AcousticAnchorPair`, implementar proveniência de sessão validada em modo compatível, adicionar testes negativos e executar uma CI consolidada. Aguardar corpus e trust anchor legítimos para gates externos.
 - Limite operacional: esta sessão não continua executando em background após o fim da resposta; o push inicia somente os workflows configurados.
+
+
+## 10/12/2026 — testes adicionais 14C enviados; CI pendente
+
+- Commit `0acc7929d1eb620774f646e2c546c6b373997471` adiciona quatro regressões em `tests/Lyravoxen.OfflineTests/Program.cs`: identidade duplicada de evento vocal, identidade duplicada de evento playback, escala temporal local fora dos limites e preservação de seção/ocorrência/camada após mapeamento.
+- Alteração é exclusivamente de testes; nenhum timestamp de produção, engine ativa, UI, player, projeção ou fallback foi alterado.
+- O pacote documental consolidado 14A–14F foi registrado no commit `8f6fb464206d581ba58fb9c63c3d6be74450ccbc` e arquivo `docs/14A_14F_CONSOLIDATED_DISPATCH_2026-12-10.md`.
+- A consulta de Actions não encontrou execução para o SHA `0acc7929`; o workflow `windows-build.yml` ignora alterações exclusivamente Markdown e não foi encontrado recurso conectado para disparar `workflow_dispatch`. O ambiente desta sessão também não tem .NET SDK (`dotnet: command not found`). Portanto, os novos testes estão ENVIADOS, mas NÃO EXECUTADOS/VALIDADOS; não declarar CI verde.
+- Próxima ação necessária: executar o workflow no GitHub para o SHA `0acc7929` ou realizar push autenticado que dispare Actions; corrigir qualquer falha antes de avançar para implementação adicional. 14A–14F permanecem nos estados BLOCKED/PARTIAL descritos no despacho consolidado; score acústico 92/100.
