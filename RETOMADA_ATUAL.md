@@ -4025,3 +4025,9 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Limitação registrada em docs/14D_PHYSICAL_HARDWARE_MATRIX.md: PeakWorkingSet64 representa pico desde o início do processo, não pico da inferência; CPU/memória são do processo Lyravoxen, não de worker externo; memória gerenciada é snapshot instantâneo. Não chamar de medição por worker/inferência sem amostragem e PID do processo-alvo.
 - Nenhum teste físico em i5/Xeon foi executado. Nenhuma evidência acústica real foi criada. Score acústico permanece 92/100.
 - Próxima ação: aguardar CI do commit dba26f9, corrigir apenas falhas comprovadas, depois avançar para a próxima unidade do roadmap na Principal. Não iniciar push concorrente na mesma branch. Manter 14A–14F com os bloqueios de autoridade de trust, engine acústica elegível, gravações autorizadas, corpus adjudicado e aceite humano.
+
+
+## 11/12/2026 — achado de integridade criptográfica no 14C.2 (a corrigir)
+- Revisão do `VocalToInstrumentalAnchorMapper` e `SignedAcousticAnchorPairEvidenceTrustProvider` identificou que a assinatura cobre o hash do artefato, mas o mapper consome IDs, tempos e scores recebidos separadamente sem comparar esses valores com o conteúdo assinado. Assim, uma alteração dos campos do anchor mantendo o mesmo artefato/hash assinado pode passar pela verificação atual.
+- Correção planejada: incluir no payload assinado os campos efetivamente usados pelo mapper (IDs de evento, timestamps de origem/destino, fingerprint e scores usados nos gates) e comparar exatamente antes do mapeamento. Adicionar testes de adulteração isolada de cada campo, preservando o caso positivo.
+- Achado documentado em `docs/14C_VOCAL_TO_INSTRUMENTAL_TRANSFER.md`. Não corrigido ainda; não alegar que 14C está seguro/fechado. Próxima tarefa após CI #3587: implementar 14C.2 em commit consolidado Principal, executar CI terminal e somente então seguir.
