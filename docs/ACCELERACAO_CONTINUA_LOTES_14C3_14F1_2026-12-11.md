@@ -305,3 +305,8 @@
 - O usuário retirou execução/instalação de IA geral offline por custo; manter funcionalidades locais específicas do alinhamento e verificações já existentes, sem baixar novos modelos nem reintroduzir IA geral offline.
 - Score acústico permanece 92/100. Build, testes sintéticos e harness não elevam score nem comprovam alinhamento cantado PT-BR real.
 - Próxima fila técnica segura: 14C.4 — conectar o artefato canônico integral a evidências assinadas por host externo e ao mapper, com verificações 1:1 e ataques negativos, mantendo provider real obrigatório e CanApplyAutomatically=false; em seguida rever pendências não bloqueadas de 14B.1/14D.1.1/14E.1 e 14A.2 fail-closed, sem promover confiança sem âncora legítima.
+
+## CI #3748 — falha localizada no fixture 14C.4 e correção mínima
+- Run `48866700724`, commit `aef3e23de1fa379fb94149046df4325203d1763d`, Windows build #3748: Sync engine Windows e Ubuntu falharam ao compilar `AcousticAnchorEvidenceContractTests.cs`; logs mostram CS0128 (nome local `alteredArtifact` duplicado) e CS1061 (`Status` acessado sobre string). A falha não alcançou execução das novas asserções.
+- Correção mínima enviada: renomear somente o relatório do último caso para `alteredArtifactReport`; sem alteração no produto, mapper, provider, thresholds ou pipeline.
+- Commit corretivo: `64fad71f9d4a1aec458bd3d8cc928682a652eec6`. Próxima CI automática é a validação desta correção. Não empilhar código enquanto estiver ativa.
