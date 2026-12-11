@@ -1120,6 +1120,56 @@ static void TestMVocalToolkitTrustedHostComposition(string root)
         "14A rejects changed license evidence after manifest signature");
 }
 
+static void TestAcousticAnchorCandidateProducer()
+{
+    static TemporalChromaFrame Frame(int index, int pitch)
+    {
+        var values = new double[12];
+        values[pitch % 12] = 1d;
+        return new TemporalChromaFrame(index * 0.25, (index + 1) * 0.25, values);
+    }
+    var sourcePattern = new[] { 0, 1, 3, 6, 10, 3, 2, 7, 1, 8, 4, 11, 5, 9, 0, 6 };
+    var source = sourcePattern.Select((pitch, index) => Frame(index, pitch)).ToArray();
+    var targetPitches = new[] { 5, 9, 0, 1, 3, 6, 10, 3, 11, 4, 2, 7, 1, 8, 4, 11, 6, 2 };
+    var target = targetPitches.Select((pitch, index) => Frame(index, pitch)).ToArray();
+    var segments = new[]
+    {
+        new VocalReferenceSegment("verse", "verse-01", 0, 1.5),
+        new VocalReferenceSegment("chorus", "chorus-01", 1.5, 3.0)
+    };
+    var sourceHash = new string('d', 64);
+    var targetHash = new string('e', 64);
+    var first = AcousticAnchorCandidateProducer.ProduceFromFrames(
+        "session-14c3", sourceHash, targetHash, source, target, segments);
+    Assert(first.IsComparable && first.NeedsReview && first.Candidates.Count == 4 &&
+           first.EvidenceArtifactSha256.Length == 64 &&
+           first.Candidates.All(item => item.FingerprintSha256.Length == 64 &&
+               item.FeatureSimilarity >= 0.78 && item.AmbiguityMargin >= 0.06),
+        "14C.3 emits four monotonic, review-only candidate events with fingerprints and canonical artifact hash");
+    var repeated = AcousticAnchorCandidateProducer.ProduceFromFrames(
+        "session-14c3", sourceHash, targetHash, source, target, segments);
+    Assert(repeated.IsComparable &&
+           repeated.EvidenceArtifactSha256 == first.EvidenceArtifactSha256 &&
+           repeated.Candidates.Select(x => x.SourceEventId).SequenceEqual(first.Candidates.Select(x => x.SourceEventId)) &&
+           repeated.Candidates.Select(x => x.TargetEventId).SequenceEqual(first.Candidates.Select(x => x.TargetEventId)),
+        "14C.3 produces stable event identities and artifact SHA-256 for identical inputs");
+    var changedSession = AcousticAnchorCandidateProducer.ProduceFromFrames(
+        "session-other", sourceHash, targetHash, source, target, segments);
+    Assert(changedSession.IsComparable &&
+           changedSession.EvidenceArtifactSha256 != first.EvidenceArtifactSha256,
+        "14C.3 binds the session identity into the canonical artifact hash");
+    var invalidHash = AcousticAnchorCandidateProducer.ProduceFromFrames(
+        "session-14c3", "not-a-hash", targetHash, source, target, segments);
+    Assert(!invalidHash.IsComparable && invalidHash.ReasonCode == "audio_sha256_invalid" &&
+           invalidHash.Candidates.Count == 0,
+        "14C.3 rejects malformed source/target audio identity before producing candidates");
+    var silent = source.Select(frame => frame with { Values = new double[12] }).ToArray();
+    var silenceRejected = AcousticAnchorCandidateProducer.ProduceFromFrames(
+        "session-silent", sourceHash, targetHash, silent, target, segments);
+    Assert(!silenceRejected.IsComparable && silenceRejected.Candidates.Count == 0,
+        "14C.3 abstains on silent/zero-energy chroma instead of inventing anchors");
+}
+
 static void TestVocalToInstrumentalAnchorMapper()
 {
     var sourceAudioHash = new string('d', 64);
@@ -2748,6 +2798,7 @@ TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
 TestMVocalToolkitAlignmentEngineAdapterContract();
 TestMVocalToolkitTrustedHostComposition(root);
+TestAcousticAnchorCandidateProducer();
 TestVocalToInstrumentalAnchorMapper();
 TestSignedAcousticAnchorPairEvidenceTrustProvider();
 TestVocalStemManifestValidator(root);
