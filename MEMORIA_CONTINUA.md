@@ -6983,3 +6983,9 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - 14A/14E contratos sintéticos de confiança/corpus passaram; corpus e trust anchors de produção continuam ausentes.
 - 14B.1 resumo multi-engine preparado; aguarda commit/CI.
 - Não confundir contrato com integração runtime ou sincronismo acústico real. Score permanece 92/100; gates externos pendentes.
+
+
+## 11/12/2026 — #3607/#3608
+- #3607 commit 58a237b: 14B.1 multi-engine shadow summary; build Windows e core gates concluídos (CI terminal SUCCESS).
+- #3608 commit 6f6d5be: 14F.1 vocal→playback incremental contract passou sync Windows/Ubuntu, cloud worker e Playwright; build Windows falhou por falta de System.IO import para IOException/InvalidDataException. Correção mínima pendente de CI.
+- 14F.1 ainda não está ligado à UI/worker real. Score 92/100; corpus, trust anchor, hardware e Holyrics permanecem gates.

@@ -4130,3 +4130,10 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - 14F é contrato/teste portado, não pipeline E2E completo. 14F.1 permanece gate posterior.
 - Branch exclusiva feature/ai-sync-original-left. Main, Equipe, Android/APK/DeX, layouts, player, scheduler e projeção não foram alterados.
 - Score 92/100 preservado; não declarar sincronismo real sem corpus autorizado, holdout, trust anchor de fornecedor, hardware físico e playback/Holyrics.
+
+
+## 11/12/2026 — #3607 e #3608
+- #3607 / run 48700837126 / commit 58a237b: core tests e build Windows passaram; multi-engine 14B.1 testou resumo comparativo shadow-only. Artefatos: x64/portable/installer a verificar no run summary.
+- #3608 / run 48701674488 / commit 6f6d5be: sync Windows/Ubuntu, cloud worker e Playwright SUCCESS. Build Windows falhou em dois nomes de exceção por falta de `using System.IO` no novo orquestrador 14F.1; correção preparada, FlaUI skipped. Próximo commit adiciona somente import e atualiza o registro.
+- 14F.1 contrato E2E vocal→playback passou nos sync tests, mas a integração com UI/worker real ainda depende de caller e corpus autorizado.
+- Manter 14B.2 candidate-only; 14B.1 shadow-only; 14C.4 NeedsReview; sem projeção automática.

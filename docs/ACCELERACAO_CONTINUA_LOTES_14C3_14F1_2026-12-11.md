@@ -238,3 +238,10 @@
 - Fluxo: Queued → ExtractingAudio → AligningVocal → MappingPlayback → Ready, com 4 unidades de trabalho monotônicas. Rejeita provenance divergente, revisão obsoleta, fontes não independentes, cancelamento e mapa sem anchors válidos.
 - Usa \`PlaybackReferenceAlignmentService\` e \`PlaybackReferenceMapper\`; devolve mapa candidate-only e NeedsReview=true. Não cria cues, não modifica timeline, não executa player e não projeta.
 - Testes com frames sintéticos validam mapa vocal→instrumental, progresso 100%, offset, revisão obsoleta, lyric revision divergente, provenance adulterada e cancelamento. A integração com a UI/worker real e gravações autorizadas permanece pendente.
+
+
+
+## CI #3608 — resultado e correção mínima
+- Run 48701674488 / commit 6f6d5be: cloud worker, sync Windows/Ubuntu e Playwright SUCCESS. Build Windows falhou somente porque \`VocalPlaybackIncrementalSessionOrchestrator.cs\` não importava \`System.IO\` para \`IOException\` e \`InvalidDataException\`; FlaUI foi skipped pelo gate.
+- Correção mínima: adicionar \`using System.IO;\`. Nenhuma alteração no fluxo, contrato ou testes. Reexecutar CI integral.
+- O contrato 14F.1 e seus testes passaram nos jobs Sync Windows/Ubuntu; o build de produto ainda não foi validado.

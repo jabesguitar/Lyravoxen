@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace Lyravoxen.Services;
 
 public sealed record VocalPlaybackIncrementalSessionResult(
