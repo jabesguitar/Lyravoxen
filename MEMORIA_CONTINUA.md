@@ -6853,3 +6853,11 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Auditoria do fixture detectou que os WAVs de teste recebiam um byte anexado depois do limite RIFF declarado. O validador de manifesto apenas calcula SHA e não decodifica áudio, então os testes passavam, mas o fixture não representava WAV fisicamente íntegro.
 - Próximo lote test-only: gerar vocal/instrumental modificando bytes de amostra dentro do chunk `data` do WAV válido; verificar metadados físicos via `WaveAudioMetadataReader`. Nenhuma mudança no validador ou no runtime.
 - Arquivo planejado: somente `tests/Lyravoxen.OfflineTests/Program.cs`. Aceite: fixtures WAV válidos e CI terminal; não equivale a corpus real autorizado nem teste de alinhamento.
+
+ 
+## 11/12/2026 — pré-registro: tornar FlaUI resiliente a timeout UIA por janela
+
+- Baseline: os testes funcionais e build das branches estão verdes, mas o FlaUI Principal (#3648) e Equipe (#3651) falharam com `TimeoutException: UIA Timeout` dentro de `automation.FromHandle(handle).AsWindow()` ao enumerar janela com título-alvo.
+- Diagnóstico: o helper já captura `COMException`, mas FlaUI encapsula timeout em `TimeoutException`; essa exceção escapa do callback e encerra a inspeção inteira.
+- Próximo lote test-harness-only: capturar `TimeoutException` junto com `COMException` no probe individual da janela, registrar como `queryError` e continuar enumeração/retry. Não alterar app, XAML, layout ou runtime.
+- Arquivo planejado: `tests/Lyravoxen.DesktopUiSmokeTests/Program.cs`. Validar por CI FlaUI Equipe; após sucesso, portar seletivamente para Principal.
