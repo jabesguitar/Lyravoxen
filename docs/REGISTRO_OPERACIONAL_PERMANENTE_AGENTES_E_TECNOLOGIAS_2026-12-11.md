@@ -125,3 +125,11 @@
 
 ## Correção de estado
 OpenHands e a automação Railway foram encontrados implantados/ativos. BrowserStack, Sauce Labs, Device Run, Codex Cloud, Claude Code e Copilot permanecem tecnologias catalogadas, não conexões confirmadas. A escrita Railway→GitHub está bloqueada pela ausência de autorização da GitHub App.
+
+## Atualização operacional — decisão mais recente do usuário (11/12/2026)
+- O usuário reiterou que quer avanço proativo e uso coordenado dos agentes já aprovados, sem pedir comando repetido. Manter lotes sequenciais na Principal e registrar cada etapa no GitHub.
+- Exclusão vigente: Railway/OpenHands não deve ser usado no Lyravoxen por decisão do usuário sobre custo/limite; não iniciar tarefas nem automações Railway para esta frente. Preservar serviços de outros projetos.
+- Verificação desta sessão: ferramentas efetivamente conectadas para executar código/alterações são GitHub MCP e GitHub Actions. Não há conectores/sessões verificáveis para Codex Cloud, Claude Code, GitHub Copilot Coding Agent, Kilo Code, Cline, Aider, OpenCode, Gemini CLI ou outros agentes de programação gratuitos. Não declarar esses agentes ativos nem afirmar que receberam tarefas.
+- O catálogo de agentes gratuitos continua como opções de instalação/conexão, não como workers ativos. Os patches históricos 14C.5 e 14E.1 da VM OpenHands não estavam publicados nem recuperáveis no repositório; não incorporar nem contar esses resultados como código integrado.
+- Existe a automação ChatGPT `Lyravoxen — avanço noturno`, atualmente PAUSED/DISABLED, com prompt antigo (14F.1) e agenda horária anterior expirada; ela não está executando agora. Não confundir tarefa agendada do ChatGPT com agente de código conectado. Nenhuma execução em background foi alegada.
+- Coordenação efetiva nesta rodada: alterações revisadas diretamente pelo assistente via GitHub MCP; GitHub Actions executou testes Windows/Ubuntu, Cloud Worker, Playwright, build Windows e FlaUI em jobs independentes. Não houve execução Railway nem serviço pago.
