@@ -7028,3 +7028,10 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - GitHub compare `feature/ai-sync-original-left...feature/ai-sync-equipe-right`: `status=diverged`, `ahead_by=1535`, `behind_by=1488`, merge-base `736c61d43a80a3a46dd0ff221cb9b020b45b7b26`. Há diferenças em numerosos arquivos de UI, serviços, workflow e testes.
 - Decisão operacional: NÃO fazer merge, rebase, sincronização em massa nem portagem automática. Portagem só por arquivo/API equivalente depois de revisar a diff e os testes específicos; preservar layout Principal/esquerda e Equipe/direita. Essa divergência é razão técnica para não copiar arquivos completos entre branches.
 - Próxima tarefa para agentes: auditar compatibilidade seletiva do validador CSV (e demais serviços comuns) em Principal; confirmar existência de arquivos/tests e adaptar somente diferenças mínimas. Sem push até análise do diff.
+
+
+## 11/12/2026 — automações Railway alinhadas ao estado de continuidade
+- Automação `2710fabe-30f1-49b8-a8b6-d6232a80b235` atualizada para `Lyravoxen — auditoria de sincronismo (Equipe)`, enabled=true, acesso FULL, somente leitura, branch exclusiva Equipe/direita. Trigger `d316c725-101c-4f8a-8f94-25e3ef4bd9cf` alterado para `0 7-16 * * 1-5` UTC (04:00–13:00 BRT, dias úteis). Cada execução é independente; não é trabalho contínuo entre execuções.
+- Automação antiga Principal-first `e437ecff-609c-4655-b44d-58089fff738b` mantida desabilitada; não reativar enquanto instruções/checkpoint não forem atualizados e o acesso Railway de escrita não for comprovado.
+- Serviço OpenHands continua implantado, mas não está conectado como source do repo Lyravoxen; por isso não pode presumir acesso/push. A automação ativa serve para auditoria read-only com acesso Railway FULL, porém não promete alterações nem commits.
+- Nenhuma mudança foi feita no código funcional; o commit #3660 segue último código validado. Próxima execução programada é auditoria, não compilação nem patch automático.
