@@ -4446,3 +4446,13 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Não alterar `main`, não fazer merge, não misturar layouts e não tocar Android/APK/DeX nesta frente.
 - Esta regra substitui instruções anteriores que pediam implementar e testar cada lote separadamente nas duas branches.
 - Execuções de Equipe já iniciadas antes desta decisão permanecem apenas como histórico; não justificam novos ciclos de desenvolvimento ou testes duplicados.
+
+## 11/12/2026 — Lote U2 iniciado exclusivamente na Principal
+- Implementação U2 portada e adaptada diretamente na Principal: snapshot Hugging Face fixado por commit SHA de 40 caracteres, inspeção da árvore de arquivos do snapshot, metadados por arquivo e separação explícita entre Git OID e digest LFS SHA-256.
+- `HuggingFaceModelFile` expõe caminho, tamanho, Git OID, LFS SHA-256 e indicador de digest verificado. `AiEngineUpdate.ModelFiles` é opcional para manter compatibilidade com os construtores existentes.
+- Parser rejeita raiz inválida, entradas que não sejam objetos, path traversal, separadores invertidos, segmentos vazios/`.`/`..`, caminhos duplicados, tamanho ausente/negativo e digest LFS ausente/inválido para elegibilidade.
+- Pesos não são baixados nem instalados automaticamente. Arquivos sem SHA-256 LFS válido permanecem inelegíveis para ativação automática.
+- Testes offline adicionados para metadados válidos e casos negativos; ainda aguardam execução da CI no commit final deste lote.
+- Commits de implementação: `4aac52edc52c9d43fed99c93ca2d266613a385a9`; correção/robustez: `a5af1cccc7ffb7b9328ccbb14d7953520196de87`.
+- Pendências antes de aprovar U2: confirmar CI/build/OfflineTests; verificar paginação/limites da API de árvore HF; confirmar formato real de metadados em snapshots grandes; ampliar testes de commit SHA inválido e árvore vazia. Não declarar U2 concluído até essas verificações.
+- Nenhuma alteração foi feita na branch Equipe nesta etapa.
