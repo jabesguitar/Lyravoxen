@@ -4534,3 +4534,15 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Próxima ação: implementar/testar 14C.4 em Principal, registrando antes a intenção no histórico/retomada/memória. Depois continuar somente lotes seguros e não dependentes de insumo externo.
 - A branch Equipe permanece congelada até a cópia final, alterando apenas lado da navegação. Sem main, merge, Android/APK/DeX, layout, player, scheduler, timeline/cues ativos, projeção, sync manual ou fallback.
 - Score acústico permanece 92/100; build/fixtures não comprovam sincronismo musical real.
+
+
+## 11/12/2026 — retomada após #3749 e estimativa honesta de encerramento
+- Última compilação: Windows build #3749 / run `48866928760` / SHA `64fad71f9d4a1aec458bd3d8cc928682a652eec6`, COMPLETED/SUCCESS 6/6. Jobs de sync Windows/Ubuntu, Cloud Worker, Playwright, build Windows e FlaUI Principal passaram.
+- Artefatos Principal: x64 `16566835863`, portable `16564874782`, installer `16565443872` (todos não expirados na última consulta).
+- #3748 falhou por CS0128/CS1061 no teste 14C.4; #3749 validou a correção e executou com sucesso os novos casos negativos. 14C.4: regressões de contrato validadas; trust de fornecedor real ainda BLOCKED.
+- Usuário retirou Railway/OpenHands deste projeto, por limite/erros, e o mantém para outro projeto. Não criar tarefas/automações nem tocar nesse serviço para Lyravoxen. Agentes alternativos catalogados não estão conectados/confirmados nesta sessão; não inventar execução. GitHub Actions + GitHub MCP são os executores confirmados.
+- Assistente IA já tem caminho manual: alinhamento vocal por CTC shadow, escolha de instrumental, hashes antes/depois, extração chroma/proveniência, sessão incremental e mapa candidate-only NeedsReview; nada é projetado. Falta avaliação acústica real/corpus/trust/hardware.
+- Estimativa: entrega técnica da Principal + fechamento de integração review-only + espelho Equipe e compilação final: ~3 lotes internos, 2–4 slots CI adicionais (condicionais a diff e gates). Fechamento acústico real: mais 6–9 sublotes condicionais, 4–7 slots CI para integração/tests, além de corpus PT-BR autorizado, trust pack do fornecedor, duas anotações + adjudicação, campanhas cold/warm no i5 e Xeon e aceite playback/Holyrics. Não é possível garantir o término dessa segunda etapa sem os insumos externos.
+- Divisão: “entrega técnica” não equivale a “sincronismo acústico validado”. O score legado 92/100 permanece inalterado.
+- Principal-first e Equipe congelada; ao final copiar Principal para Equipe, alterar somente a lateral e compilar uma vez. Sem main/merge/Android/APK/DeX/layout/player/scheduler/timeline/projeção/sync manual/fallback.
+- Próxima ação: examinar se existe mudança interna necessária para encadear a evidência externa em 14F; se não houver, não criar trabalho artificial e preparar checklist da cópia final Equipe.
