@@ -61,3 +61,13 @@ Quando o usuário enviar uma compilação:
 
 ## 8. Registro cronológico
 A solicitação, configuração-alvo, evidências e próxima ação desta etapa também estão registradas em `MEMORIA_CONTINUA.md` e `RETOMADA_ATUAL.md`, com data de 11/12/2026.
+
+
+### Diagnóstico adicional do backend OpenHands — 11/12/2026
+- Railway confirma a variável `LOCAL_BACKEND_API_KEY` definida no serviço (o valor foi mantido oculto e não deve ser exposto em chat/Markdown).
+- Logs do deployment `1989c814-3d93-40ae-8d92-c281d72b187a` mostram `Application startup complete`, Automation Server pronto na porta 18001, frontend/proxy na porta 8000 e `GET /health` com HTTP 200.
+- O mesmo log registra: bind host `::` não é loopback; o launcher recusou injetar a session API key no HTML e informou que a UI usará a tela de entrada de API key. Isso é compatível com a mensagem `Disconnected` se a chave do backend ainda não tiver sido informada/validada no Canvas.
+- A chave de backend é diferente da chave de provedor LLM e de `OH_SECRET_KEY`. Para conectar, usar o valor de `LOCAL_BACKEND_API_KEY` em Railway > serviço OpenHands > Variables, na tela de API-key do Canvas ou em suas configurações de conexão de backend. Nunca colar a chave no GitHub, neste documento ou na conversa.
+- Requisições do navegador para os arquivos estáticos e páginas `/canvas` e `/canvas/automations` retornaram HTTP 200; isso comprova entrega do frontend, não autenticação funcional do backend nem execução de agente.
+- Referência oficial consultada: documentação OpenHands Agent Canvas, seção “Session Keys And The API-Key Prompt” e modo public/self-hosted. A UI exige a chave do backend quando o launcher não pode injetá-la com segurança.
+- Próximo passo: o usuário deve autenticar o backend no Canvas usando a variável já existente. Depois, validar o indicador Connected, abrir Automate, conferir que somente a nova automação está ativa e confirmar um run real. Não criar/rotacionar chaves sem necessidade.
