@@ -4405,3 +4405,16 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Após #3654 confirmar FlaUI Equipe SUCCESS, portar seletivamente para Principal: os testes negativos adicionais 14E (anotador duplicado, adjudicação múltipla, caminho reutilizado, letra vazia, direitos ausentes), fixtures WAV válidos e a captura de `TimeoutException` em `tests/Lyravoxen.DesktopUiSmokeTests/Program.cs`.
 - Arquivos planejados: `tests/Lyravoxen.OfflineTests/Program.cs` e `tests/Lyravoxen.DesktopUiSmokeTests/Program.cs`; nenhum XAML, layout, engine ou runtime será alterado nesta portagem.
 - Não iniciar portagem antes da validação Equipe #3654. Depois, executar CI Principal e exigir FlaUI terminal; não confundir UIA smoke com validação acústica.
+
+ 
+## 11/12/2026 — Principal #3655: portagem Equipe validada
+
+- Commit validado: `63aab5deb0af816a4cf58b7cc3f628e61de6e7b8`; run `48805053794`; **SUCCESS 6/6**.
+- Passaram: cloud-worker-tests, Playwright, Sync Windows, Sync Ubuntu, build Windows e FlaUI Principal. A correção de `TimeoutException` no probe UIA foi validada no Principal; o smoke test visual passou.
+- 14E tests ampliados e fixtures WAV PCM válidos foram portados seletivamente da Equipe para Principal. O lote continua validando apenas estrutura; não comprova áudio/tempo acústico real.
+- Artefatos Principal:
+  - Installer ID `16533918575`, 62,762,683 bytes, SHA-256 `4089f540ec3f9cae79c3371496d0299c50bff894cdde8bbd4cb92f70232b65f0`.
+  - Portable ID `16533262370`, 88,316,186 bytes, SHA-256 `048439584dadce09ce13ab67d8455e9f3b3d083e9e59ba8a775f598daf67b03d`.
+  - Windows x64 ID `16531913186`, 88,321,442 bytes, SHA-256 `b05a6163b06d1362d8b075e643c5ab88be039d5ce31d4fa389a89d4c25cf507d`.
+  - Todos não expirados; validade até 11/03/2027 14:41:21 UTC.
+- Próximo: concluir 14E.3 na Equipe (validação do conteúdo CSV de anotação com o formato já usado por `annotations_to_json.py`/`evaluate_alignment.py`); só depois portar para Principal. O primeiro teste positivo identificou hash de fixtures idênticos entre músicas; foi corrigido com identidade de seção/ocorrência por música.
