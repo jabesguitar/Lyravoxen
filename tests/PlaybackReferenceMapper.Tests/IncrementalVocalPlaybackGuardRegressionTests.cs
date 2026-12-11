@@ -30,6 +30,50 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
               cancelledResult.ReasonCode == "session_cancelled",
             "14F.3 cancellation terminates the session without publishing a map");
 
+        using var cancelledDuringVocal = new CancellationTokenSource();
+        var vocalExtractionCalls = new List<string>();
+        var cancelAfterVocalExtractor = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+        {
+            vocalExtractionCalls.Add(path);
+            if (path == "vocal.wav")
+            {
+                cancelledDuringVocal.Cancel();
+                return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
+            }
+            throw new InvalidOperationException("Playback extraction must not run after vocal-stage cancellation.");
+        });
+        var cancelledAfterVocal = cancelAfterVocalExtractor.AlignAsync(session, 1, "playback", "track",
+            "lyrics", "cancel", "vocal-source", "playback-source",
+            "vocal.wav", "playback.wav", segments, cancelledDuringVocal.Token).GetAwaiter().GetResult();
+        Check(!cancelledAfterVocal.IsComparable && cancelledAfterVocal.Map is null &&
+              cancelledAfterVocal.Session.CurrentState == AiSyncIncrementalSessionContract.State.Cancelled &&
+              cancelledAfterVocal.ReasonCode == "session_cancelled" &&
+              vocalExtractionCalls.SequenceEqual(new[] { "vocal.wav" }),
+            "14F.6 cancellation after vocal extraction stops before instrumental extraction and publishes no map");
+
+        using var cancelledDuringPlayback = new CancellationTokenSource();
+        var playbackExtractionCalls = new List<string>();
+        var cancelAfterPlaybackExtractor = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+        {
+            playbackExtractionCalls.Add(path);
+            if (path == "vocal.wav")
+                return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
+            if (path == "playback.wav")
+            {
+                cancelledDuringPlayback.Cancel();
+                return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(playback);
+            }
+            throw new InvalidOperationException("Unexpected audio source.");
+        });
+        var cancelledAfterPlayback = cancelAfterPlaybackExtractor.AlignAsync(session, 1, "playback", "track",
+            "lyrics", "cancel", "vocal-source", "playback-source",
+            "vocal.wav", "playback.wav", segments, cancelledDuringPlayback.Token).GetAwaiter().GetResult();
+        Check(!cancelledAfterPlayback.IsComparable && cancelledAfterPlayback.Map is null &&
+              cancelledAfterPlayback.Session.CurrentState == AiSyncIncrementalSessionContract.State.Cancelled &&
+              cancelledAfterPlayback.ReasonCode == "session_cancelled" &&
+              playbackExtractionCalls.SequenceEqual(new[] { "vocal.wav", "playback.wav" }),
+            "14F.6 cancellation after instrumental extraction stops before alignment and publishes no map");
+
         var alteredPlayback = playback.Select((frame, index) =>
             index == 4 ? frame with { Values = Rotate(frame.Values, 3) } : frame).ToArray();
         var alteredOrchestrator = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
