@@ -1305,7 +1305,8 @@ static void TestSignedAcousticAnchorPairEvidenceTrustProvider()
             HashAlgorithmName.SHA256);
         return unsigned with { SignatureBase64 = Convert.ToBase64String(sig) };
     }
-    var valid = Sign(Evidence(new string('a',64)), now.AddMinutes(-5), now.AddHours(1));
+    var valid = Sign(Evidence(new string('a',64), "v-valid", "i-valid", 0.5, 0.6, 0.97, 0.25),
+        now.AddMinutes(-5), now.AddHours(1));
     Assert(trustedProvider.IsTrusted(valid), "14C.2 accepts a valid ECDSA-signed payload");
     var cues = new[] { new WordCue { StartSeconds = 1, EndSeconds = 1.5, Text = "Graça" },
         new WordCue { StartSeconds = 3, EndSeconds = 3.5, Text = "e" } };
@@ -1337,9 +1338,11 @@ static void TestSignedAcousticAnchorPairEvidenceTrustProvider()
         new Dictionary<string,string> { ["fixture-key"] = publicKey },
         revokedKeyIds: new[] { "fixture-key" }, nowUtc: now);
     Assert(!revoked.IsTrusted(valid), "14C.2 rejects revoked key");
-    var expired = Sign(Evidence(new string('b',64)),now.AddHours(-2),now.AddHours(-1));
+    var expired = Sign(Evidence(new string('b',64), "v-expired", "i-expired", 0.5, 0.6, 0.97, 0.25),
+        now.AddHours(-2), now.AddHours(-1));
     Assert(!trustedProvider.IsTrusted(expired), "14C.2 rejects expired evidence");
-    var future = Sign(Evidence(new string('c',64)),now.AddMinutes(1),now.AddHours(1));
+    var future = Sign(Evidence(new string('c',64), "v-future", "i-future", 0.5, 0.6, 0.97, 0.25),
+        now.AddMinutes(1), now.AddHours(1));
     Assert(!trustedProvider.IsTrusted(future), "14C.2 rejects future evidence");
     Assert(!trustedProvider.IsTrusted(valid with { SchemaVersion = 2 }), "14C.2 rejects unsupported schema");
 }
