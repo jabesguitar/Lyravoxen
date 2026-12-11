@@ -23,3 +23,11 @@ O mapa 04.5 é contrato matemático condicionado a âncoras; não extrai eventos
 - Próximo lote de código: vincular criptograficamente os campos efetivamente consumidos (source/target event IDs, source/target timestamps, fingerprint e, se usados na elegibilidade, similarity/margin) à evidência assinada; comparar os valores recebidos com os valores assinados antes de mapear. Manter compatibilidade apenas via overload legado que abstenha; não confiar em campos autodeclarados nem no booleano IndependentlyExtracted.
 - Testes negativos obrigatórios: alterar isoladamente ID, timestamp vocal, timestamp playback, fingerprint e scores mantendo a evidência original; todos devem resultar BLOCKED. Teste positivo com evidência assinada íntegra deve permanecer MappedForReview.
 - Ainda não implementado nem validado por CI nesta auditoria. Não declarar 14C fechado; sem áudio real continua bloqueado.
+
+
+## 11/12/2026 — 14C.3 produtor de candidatos acústicos (implementado; CI pendente)
+- Adicionado `AcousticAnchorCandidateProducer` em `src/Lyravoxen.Desktop/Services/AcousticAnchorCandidateProducer.cs`, com entrada de arquivos vocal/playback, SHA-256 antes/depois da extração, rejeição de mutação, uso do extrator temporal e alinhador por subsequência já existentes.
+- O núcleo determinístico produz dois eventos por seção alinhada, IDs distintos por origem/destino, timestamps, similaridade, margem, fingerprint SHA-256 de features e hash canônico do conjunto de candidatos. O resultado permanece `NeedsReview=true`.
+- A suíte OfflineTests passou a compilar o serviço e contém contratos para quatro eventos em duas seções, identidade determinística, hash vinculado à sessão, hash de áudio malformado e abstenção em cromagrama silencioso.
+- Commits de implementação/testes na Principal: `ee2639c`, `5d18ed2`, `8393883`, `7deccad`, `458f80b`, `52ad257`. CI #3600 / run 48692971840 disparada para o commit `52ad257`; estava PENDING na última consulta.
+- Limite: o produtor não assina evidência e não deve ser tratado como trust provider. O artefato deve ser validado por signer/host externo confiável antes de qualquer ponte 14C.4. Nenhum WordCue, autoapply, player ou projeção é tocado. Não há validação com gravação real autorizada; score acústico permanece 92/100.
