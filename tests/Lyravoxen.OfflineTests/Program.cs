@@ -2955,6 +2955,8 @@ static void TestHuggingFaceTreeIntegrity()
         """[{"type":"file","path":"a.bin","size":1},{"type":"file","path":"a.bin","size":1}]""",
         """[{"type":"file","path":"a.bin","size":-1}]""",
         """[{"type":"file","path":"a.bin","size":1,"lfs":{"oid":"sha256:bad"}}]""",
+        """[{"type":"file","path":"a.bin","size":1,"lfs":{"oid":"md5:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}]""",
+        """[{"type":"file","path":"a.bin","lfs":{"oid":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}]""",
         """{"type":"file","path":"a.bin","size":1}""",
         """[null]"""
     })

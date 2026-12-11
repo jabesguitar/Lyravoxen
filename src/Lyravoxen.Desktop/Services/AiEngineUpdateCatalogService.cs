@@ -179,7 +179,7 @@ public sealed class AiEngineUpdateCatalogService
             if (!string.Equals(GetString(item, "type"), "file", StringComparison.OrdinalIgnoreCase)) continue;
             var path = GetString(item, "path");
             if (string.IsNullOrWhiteSpace(path) || path.StartsWith("/", StringComparison.Ordinal) ||
-                path.Contains('\\\\') || path.Split('/').Any(part => part is "" or "." or "..") ||
+                path.Contains('\\') || path.Split('/').Any(part => part is "" or "." or "..") ||
                 path.Any(char.IsControl) || !seen.Add(path))
                 throw new InvalidDataException("A árvore contém caminho de arquivo inválido ou duplicado.");
             if (!item.TryGetProperty("size", out var sizeElement) || !sizeElement.TryGetInt64(out var size) || size < 0)
