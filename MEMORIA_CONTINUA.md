@@ -7021,3 +7021,10 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - Documento criado: `docs/ACCELERACAO_PARALELA_AGENTES_E_DEVICES.md` (commit `67d5fb2df029b7aef7101d0f9e32eb617b585cc9`). Contém matriz de agentes, atribuições read-only paralelizáveis, prompts, bloqueios verificados e comandos de validação.
 - Nenhum agente externo listado (Copilot, Gemini CLI, Aider, Cline, Roo, CodeRabbit, Qodo, Jules, Copilot CLI, Kilo) foi alegado como executado sem sessão/retorno verificável. Railway OpenHands: serviço vivo, mas repositório não conectado para automação; não houve tarefa criada nesta etapa.
 - Esta atualização não muda código funcional. Próximo: usar o documento como fila de auditorias antes do lote de implementação; só editar após achados concretos e pré-registro.
+
+
+## 11/12/2026 — auditoria de divergência entre variantes após #3660
+- HEAD observado de Equipe/direita no momento da comparação: `96373ad3f6759626fb467afacd53896b04c2e1b1` (inclui atualizações documentais pós-CI). HEAD de Principal/esquerda: `a6aeea007bd4d62ba464dc0a9e177310516cbd3f`.
+- GitHub compare `feature/ai-sync-original-left...feature/ai-sync-equipe-right`: `status=diverged`, `ahead_by=1535`, `behind_by=1488`, merge-base `736c61d43a80a3a46dd0ff221cb9b020b45b7b26`. Há diferenças em numerosos arquivos de UI, serviços, workflow e testes.
+- Decisão operacional: NÃO fazer merge, rebase, sincronização em massa nem portagem automática. Portagem só por arquivo/API equivalente depois de revisar a diff e os testes específicos; preservar layout Principal/esquerda e Equipe/direita. Essa divergência é razão técnica para não copiar arquivos completos entre branches.
+- Próxima tarefa para agentes: auditar compatibilidade seletiva do validador CSV (e demais serviços comuns) em Principal; confirmar existência de arquivos/tests e adaptar somente diferenças mínimas. Sem push até análise do diff.
