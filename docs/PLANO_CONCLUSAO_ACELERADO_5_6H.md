@@ -43,3 +43,11 @@ Trust anchor legítimo do fornecedor, corpus privado autorizado e aceite em hard
 - Sincronismo instrumental exige âncoras acústicas independentes e mapeamento monotônico vocal→instrumental. Sem gravação autorizada e âncoras reais, manter NeedsReview; fixtures e build verde não provam precisão musical. Score permanece 92/100.
 - Preservar branches Principal/Equipe, main, layouts, Android/APK/DeX, player, scheduler, cues/timeline, projeção, sync manual e fallback conforme restrições registradas em RETOMADA_ATUAL.md.
 - Meta do usuário para o escopo remanescente: até cinco horas. Não usar isso para esconder dependências externas de áudio/corpus/hardware; declarar apenas a validação que realmente não puder ser executada.
+
+
+## Checkpoint 14F.1 — 11/12/2026
+- Commits de teste na Principal: `ced2fedf` (links de compilação) e `5f3fd603` (testes de sessão incremental).
+- Runs #48718067302 e #48718088668: SUCCESS 6/6 cada; o segundo comprova os testes 14F.1 em Windows e Ubuntu. Artefatos Principal publicados: x64 16490260150, installer 16489338926, portable 16488937207.
+- O contrato incremental e o orquestrador estão testados, mas ainda não ligados ao caller do Estúdio de IA. A próxima implementação é adicionar seleção separada do instrumental e executar o orquestrador usando as ocorrências do preview vocal; manter candidate-only/NeedsReview.
+- A branch Equipe não contém os dois serviços incrementais; não portar os testes isoladamente nem copiar layouts. Fazer portagem seletiva depois da integração Principal.
+- Validação acústica real autorizada permanece NOT VALIDATED; score permanece 92/100. Ver `docs/RETOMADA_14F1_INCREMENTAL_2026-12-11.md` para SHAs, jobs, artefatos, limitações e sequência.
