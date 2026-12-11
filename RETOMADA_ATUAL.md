@@ -4276,3 +4276,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Hipótese a testar: bounds fixos do fixture para a segunda seção podem conflitar com `previousPlaybackEndSeconds` e/ou gerar ancoragem de fim/início que excede `maximumAnchorGapSeconds`. Não relaxar mapper.
 - Novo blob de teste preparado `27927b5c8884a4b13d8fabb030bc05410a2eb217` acrescenta diagnóstico detalhado de cada segmento (start/index/similarity/margin/reason) e os quatro anchors (reference/playback/section) na mensagem de falha.
 - Publicar em commit próprio e executar CI #3721 para obter posições exatas. Score formal 92/100; fixture sintético não mede qualidade vocal.
+
+
+## Pré-registro final do gate 14.3E.2 — limites de seção sem âncora duplicada (11/12/2026)
+
+- #3722 / run 48847282540 / SHA 2790512 adicionou diagnóstico por seção e provou que os matches agora são corretos: verse playback start=16s, index=32, similarity=0.9999999991, margin=0.15180627; chorus playback start=48s, index=96, similarity=0.9999999989, margin=0.16013529. O bloqueio é exclusivamente o mapa: segmentos vocais [0,16] e [16,32] repetem a âncora de referência 16s; PlaybackReferenceMapper exige crescimento estrito.
+- **Correção planejada:** alterar somente a fixture vocal da primeira seção para [0,15], mantendo a segunda [16,32]. Com os frames inteiramente contidos, as âncoras de referência ficam 0,15,16,32; as âncoras de playback permanecem 16,32,48,64. Não modificar PlaybackReferenceMapper nem os thresholds.
+- Manter playback positivo [decoy não transposto 0,1,6] → [C 0,4,7] → [decoy não transposto 2,4,11] → [D 2,5,9], busca global sem janelas fixas, NMS temporal independente do shift e controle negativo com duas ocorrências equivalentes.
+- **Aceite:** map comparável com quatro âncoras estritamente crescentes, duas seções comparáveis; repetição negativa continua abstendo; testes 14.3B de rotações cromáticas passam; sync Windows/Ubuntu, Worker, Playwright, build e FlaUI verdes. Fixture sintético não comprova sincronização vocal real; score 92/100.
+- **Escopo:** somente teste PCM e documentação na feature/ai-sync-equipe-right; sem main, merge, Principal/Original, Android/APK/DeX, UI, player, cues, scheduler ou projeção.
