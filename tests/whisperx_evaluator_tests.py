@@ -190,20 +190,31 @@ def test_predicted_csv_does_not_invent_layer_or_occurrence():
             "word": "gloria", "start": 0.2, "end": 0.6,
             "section_id": "chorus", "occurrence_id": "chorus-1", "layer": "lead"
         }]
-        try:
-            for label, rows in (("reference", reference), ("predicted", words)):
-                for index, item in enumerate(rows):
-                    missing = [field for field in evaluator.IDENTITY_FIELDS if not item.get(field)]
-                    if missing:
-                        raise ValueError(
-                            label + "[" + str(index) + "] is missing required identity fields: "
-                            + ", ".join(missing)
-                        )
-        except ValueError as exc:
-            require("predicted[0] is missing required identity fields" in str(exc),
-                    "predição sem identidade deve bloquear a avaliação estrita")
-        else:
-            raise AssertionError("predição sem identidades humanas não pode passar --require-identities")
+        payload = {"reference": reference, "predicted": words, "tolerance_ms": 150}
+        input_path = Path(directory) / "evaluation.json"
+        input_path.write_text(__import__("json").dumps(payload, ensure_ascii=False), encoding="utf-8")
+        evaluator_cli = ROOT / "tools" / "whisperx-aligner" / "evaluate_alignment.py"
+        import subprocess
+        strict = subprocess.run(
+            [sys.executable, str(evaluator_cli), str(input_path), "--require-identities"],
+            capture_output=True, text=True, encoding="utf-8", check=False
+        )
+        require(strict.returncode == 2, "CLI estrito deve rejeitar identidade não anotada com exit code 2")
+        require('"status": "invalid_input"' in strict.stderr,
+                "CLI estrito deve classificar identidade pendente como invalid_input")
+        require("predicted[0] is missing required identity fields" in strict.stderr,
+                "CLI estrito deve identificar a palavra prevista que não possui identidade humana")
+
+        annotated_prediction = dict(words[0], section_id="chorus", occurrence_id="chorus-1", layer="lead")
+        payload["predicted"] = [annotated_prediction]
+        input_path.write_text(__import__("json").dumps(payload, ensure_ascii=False), encoding="utf-8")
+        annotated = subprocess.run(
+            [sys.executable, str(evaluator_cli), str(input_path), "--require-identities"],
+            capture_output=True, text=True, encoding="utf-8", check=False
+        )
+        require(annotated.returncode == 0, "CLI estrito deve aceitar predição com identidades revisadas")
+        require('"status": "measured"' in annotated.stdout or '"status": "no_matches"' in annotated.stdout,
+                "CLI estrito deve produzir relatório de avaliação para dados anotados")
 
 
 def main():
