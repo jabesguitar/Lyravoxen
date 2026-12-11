@@ -262,3 +262,9 @@
 - O build Windows executou o diagnóstico: sessão foi corretamente para Abstained em 3/4, motivo \`segment_alignment_abstained\`; o segmento verse foi recusado com \`subsequence_candidates_too_close\`. Isso é um fail-closed correto, não um defeito do gate.
 - A fixture one-hot tinha vetores muito semelhantes em janelas deslocadas. A correção substitui o padrão periódico por vetores cromáticos determinísticos densos e independentes, preservando os limiares de similarity/margin. Não baixar threshold nem forçar mapa.
 - Próxima CI deve confirmar mapa sintético inequívoco em Windows/Ubuntu e build; gravações reais continuam necessárias para qualidade acústica.
+
+
+## Execução após checkpoint #3612 — lotes 14D.1.1
+- #3613 (run 48705535972, SHA 7e152a7) reforça asserts de PID/CPU delta/working set/pico do worker. Sync Windows/Ubuntu, Cloud Worker e Playwright reportados SUCCESS; build Windows ativo na última consulta; FlaUI e artifacts dependem desse job.
+- #3614 (run 48705602608, SHA 71a2186) reforça verificação das colunas CSV host/worker e está pendente em fila serializada atrás da #3613.
+- Não declarar lote 14D.1.1 funcionalmente concluído: PID é fornecido pelo chamador, amostragem é pontual, pico é desde o início do processo e worker fixture não prova integração de WhisperX runtime. Próximo passo após CI: caller real deve fornecer PID; avaliar amostragem periódica e memória máxima por janela sem inferir dado não medido.
