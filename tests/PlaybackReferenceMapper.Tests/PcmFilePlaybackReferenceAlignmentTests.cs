@@ -37,8 +37,8 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
                 "14.3E.1 extrai ambos WAVs, preserva hashes e permanece em revisão");
 
             var repeatedPlayback = Path.Combine(root, "repeated-instrumental.wav");
-            WriteHarmonicSections(repeatedPlayback, 16000,
-                [new[] { 0, 4, 7 }, new[] { 2, 5, 9 }, new[] { 0, 4, 7 }, new[] { 2, 5, 9 }]);
+            var repeatedSequence = Enumerable.Range(0, 24).Concat(Enumerable.Range(0, 24)).ToArray();
+            WriteSectionSequence(repeatedPlayback, 16000, repeatedSequence);
             var ambiguous = PcmFilePlaybackReferenceAlignmentService.AlignForReview(
                 vocal, repeatedPlayback, segments, options);
             Check(!ambiguous.IsComparable && ambiguous.NeedsReview &&
