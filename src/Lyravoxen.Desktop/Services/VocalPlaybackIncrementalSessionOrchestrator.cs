@@ -72,6 +72,7 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
         {
             cancellationToken.ThrowIfCancellationRequested();
             var vocalFrames = await _extractFrames(vocalAudioPath, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
             vocalProvenance = ComputeSequenceProvenance(vocalFrames);
             if (!string.Equals(vocalProvenance, binding.VocalSequenceProvenanceId, StringComparison.Ordinal))
                 return Abstain(current, "vocal_sequence_provenance_mismatch", vocalProvenance, playbackProvenance);
@@ -79,6 +80,7 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
                 return Failed(current, "vocal_extraction_progress_rejected", vocalProvenance, playbackProvenance);
 
             var playbackFrames = await _extractFrames(playbackAudioPath, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
             playbackProvenance = ComputeSequenceProvenance(playbackFrames);
             if (!string.Equals(playbackProvenance, binding.PlaybackSequenceProvenanceId, StringComparison.Ordinal))
                 return Abstain(current, "playback_sequence_provenance_mismatch", vocalProvenance, playbackProvenance);
@@ -87,7 +89,9 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
                     AiSyncIncrementalSessionContract.State.AligningVocal, out current))
                 return Failed(current, "playback_extraction_progress_rejected", vocalProvenance, playbackProvenance);
 
+            cancellationToken.ThrowIfCancellationRequested();
             var alignment = PlaybackReferenceAlignmentService.AlignSegments(vocalFrames, playbackFrames, segments);
+            cancellationToken.ThrowIfCancellationRequested();
             if (!AiSyncIncrementalSessionContract.TryUpdateProgress(current, current.Revision, 3, 4, out current))
                 return Failed(current, "alignment_progress_rejected", vocalProvenance, playbackProvenance);
             if (!alignment.IsComparable || alignment.Map is null ||
@@ -102,8 +106,10 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
                 return Failed(current, "transition_to_mapping_failed", vocalProvenance, playbackProvenance,
                     alignment.Segments);
 
+            cancellationToken.ThrowIfCancellationRequested();
             var map = PlaybackReferenceMapper.Build(alignment.Map.Anchors);
             var blockValidated = map.IsComparable && map.NeedsReview && map.Anchors.Count >= 4;
+            cancellationToken.ThrowIfCancellationRequested();
             var canPublish = AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
                 current, resultRevision, playbackId, trackIdentity, lyricRevisionId,
                 cancellationGenerationId, vocalSourceId, playbackSourceId,
@@ -112,6 +118,7 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
                 return Abstain(current, "candidate_binding_or_revision_stale", vocalProvenance,
                     playbackProvenance, alignment.Segments);
 
+            cancellationToken.ThrowIfCancellationRequested();
             if (!AiSyncIncrementalSessionContract.TryUpdateProgress(current, current.Revision, 4, 4, out current) ||
                 !AiSyncIncrementalSessionContract.TryTransition(current, current.Revision,
                     AiSyncIncrementalSessionContract.State.Ready, out current))
