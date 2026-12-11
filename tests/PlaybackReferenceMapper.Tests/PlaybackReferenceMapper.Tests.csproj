@@ -13,6 +13,8 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PlaybackReferenceMapper.cs" Link="PlaybackReferenceMapper.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PlaybackReferenceAlignmentService.cs" Link="PlaybackReferenceAlignmentService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LocalAudioFingerprintService.cs" Link="LocalAudioFingerprintService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AiSyncIncrementalSessionContract.cs" Link="AiSyncIncrementalSessionContract.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalPlaybackIncrementalSessionOrchestrator.cs" Link="VocalPlaybackIncrementalSessionOrchestrator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementFeatureComparer.cs" Link="ArrangementFeatureComparer.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/MusicFingerprint.cs" Link="MusicFingerprint.cs" />
   </ItemGroup>
