@@ -28,9 +28,7 @@ public sealed record SubsequenceAlignmentResult(
 /// </summary>
 public static class ChromaSubsequenceAligner
 {
-    // Windows sharing a majority of their duration belong to one physical occurrence.
-    // Distinct repeated sections with non-overlapping windows remain independent candidates.
-    private const double SameOccurrenceOverlapThreshold = 0.50;
+    private const double SameOccurrenceOverlapThreshold = 0.74;
     public static SubsequenceAlignmentResult Align(
         IReadOnlyList<TemporalChromaFrame> reference,
         IReadOnlyList<TemporalChromaFrame> playback,
@@ -99,7 +97,9 @@ public static class ChromaSubsequenceAligner
         var occurrencePeaks = new List<SubsequenceMatchCandidate>();
         foreach (var candidate in ranked)
         {
-            if (occurrencePeaks.Any(peak => TemporalOverlapRatio(candidate, peak) >= SameOccurrenceOverlapThreshold))
+            if (occurrencePeaks.Any(peak =>
+                peak.TranspositionSemitones == candidate.TranspositionSemitones &&
+                TemporalOverlapRatio(candidate, peak) >= SameOccurrenceOverlapThreshold))
                 continue;
             occurrencePeaks.Add(candidate);
         }

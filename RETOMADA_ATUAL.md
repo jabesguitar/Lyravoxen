@@ -4239,3 +4239,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - **Critério de aceite:** positivo comparável, mapa presente e duas seções; negativo continua abstendo com subsequence_candidates_too_close; sync tests Windows/Ubuntu, Cloud Worker e Playwright verdes. Build/FlaUI devem executar depois dos gates anteriores.
 - **Proteções:** somente feature/ai-sync-equipe-right; sem main, merge, Principal/Original, Android/APK/DeX, layouts, cues ou projeção. Fixture sintético não prova sincronização vocal real; score formal continua 92/100.
 - **Estado:** pré-registro; implementação não publicada. Próxima ação: aplicar o ajuste de agrupamento de janelas e executar CI única.
+
+ 
+## Diagnóstico do matcher e hipótese 14.3E.3 (11/12/2026)
+
+- CI #3717 / run 48845426584 / commit 562f704: Ubuntu sync FAILED no alinhamento positivo; extrator gerou 61 frames vocal e 125 instrumental. `segment_alignment_abstained`, primeira seção `subsequence_candidates_too_close`, margem `0.0040309138163252545` (<0.02). Mudar os decoys não resolveu.
+- Auditoria de ChromaSubsequenceAligner: candidates são ranqueados por todas as 12 rotações de pitch-class. O agrupamento de janelas sobrepostas usa intervalo temporal, mas não distingue transposição. Hipótese: rotações alternativas da mesma localização temporal entram como runner-up e reduzem margin, apesar de serem uma única ocorrência física.
+- Blobs preparados: fonte `ChromaSubsequenceAligner.cs` `c0bcdc82b7f394b83f059d88c3eae9dbcbd958ea` adiciona igualdade de TranspositionSemitones ao critério de agrupamento de janelas; teste `ChromaSubsequenceAlignerTests.cs` `87f3c226cb8056950c2546d5071f58cc020bb86a` adiciona 12 rotações concorrentes em uma só ocorrência.
+- Esta mudança é hipótese, não correção declarada. Preservar: transposição global identificada e duas ocorrências físicas distintas causam abstention.
+- Fixtures WAV continuam sintéticos e não validam canto vocal. Score formal 92/100.
