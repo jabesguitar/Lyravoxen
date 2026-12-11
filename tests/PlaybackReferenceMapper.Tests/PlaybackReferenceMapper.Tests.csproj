@@ -16,6 +16,11 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiSyncIncrementalSessionContract.cs" Link="AiSyncIncrementalSessionContract.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalPlaybackIncrementalSessionOrchestrator.cs" Link="VocalPlaybackIncrementalSessionOrchestrator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalReferenceSegmentBuilder.cs" Link="VocalReferenceSegmentBuilder.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalToInstrumentalAnchorMapper.cs" Link="VocalToInstrumentalAnchorMapper.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AcousticAnchorCandidateProducer.cs" Link="AcousticAnchorCandidateProducer.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/SignedAcousticAnchorPairEvidenceTrustProvider.cs" Link="SignedAcousticAnchorPairEvidenceTrustProvider.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueTimelineValidator.cs" Link="WordCueTimelineValidator.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/WordCue.cs" Link="WordCue.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ArrangementFeatureComparer.cs" Link="ArrangementFeatureComparer.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/MusicFingerprint.cs" Link="MusicFingerprint.cs" />
   </ItemGroup>
