@@ -132,7 +132,7 @@ internal static class AcousticAnchorEvidenceContractTests
             candidate.SourceEventId, candidate.TargetEventId,
             candidate.SourceTimeSeconds, candidate.TargetTimeSeconds,
             candidate.FeatureSimilarity, candidate.AmbiguityMargin,
-            candidate.FingerprintSha256, false)).ToArray();
+            candidate.FeatureFingerprintSha256, false)).ToArray();
 
     private static AcousticAnchorPairEvidence BuildSignedEvidence(
         AcousticAnchorPair anchor, AcousticAnchorCandidateProductionResult result,
