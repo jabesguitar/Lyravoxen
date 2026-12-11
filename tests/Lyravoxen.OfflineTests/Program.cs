@@ -577,7 +577,7 @@ static void TestAuthorizedSingingCorpusManifest(string root)
         foreach (var who in new[] { "annotator-a", "annotator-b", "adjudicator" })
         {
             var path = prefix + "-" + who + ".json";
-            File.WriteAllText(Path.Combine(dir, path), "{\\"recording\\":\\"" + prefix + "\\",\\"reviewer\\":\\"" + who + "\\"}");
+            File.WriteAllText(Path.Combine(dir, path), "{\"recording\":\"" + prefix + "\",\"reviewer\":\"" + who + "\"}");
             annotations.Add(new(who, "rev1", path, HashFile(Path.Combine(dir, path)), who == "adjudicator"));
         }
         entries.Add(new(prefix, "song-identity-" + i, "arrangement-" + i,
