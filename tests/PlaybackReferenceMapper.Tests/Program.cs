@@ -7,6 +7,7 @@ AudioExtractionTests.Run();
 PlaybackReferenceAlignmentTests.Run();
 IncrementalVocalPlaybackSessionTests.Run();
 VocalReferenceSegmentBuilderTests.Run();
+AcousticAnchorEvidenceContractTests.Run();
 Console.WriteLine("OK: suíte de alinhamento cromático, mapa vocal→instrumental e extração WAV concluída.");
 
 internal static class ChromaTests
