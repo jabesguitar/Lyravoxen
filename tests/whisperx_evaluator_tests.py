@@ -161,6 +161,51 @@ def test_csv_score_roundtrip():
 
 
 
+
+def test_predicted_csv_does_not_invent_layer_or_occurrence():
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "predicted_words.csv"
+        with path.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(
+                stream,
+                fieldnames=("word", "start", "end", "score", "section_id", "occurrence_id", "layer")
+            )
+            writer.writeheader()
+            # Mirror the batch export contract: identities are pending until annotated.
+            writer.writerow({
+                "word": "gloria", "start": 0.2, "end": 0.6, "score": 0.88,
+                "section_id": "", "occurrence_id": "", "layer": ""
+            })
+
+        words = converter.read_words(path, "predicted")
+        require(words[0]["word"] == "gloria", "palavra exportada deve ser preservada")
+        require(words[0]["start"] == 0.2 and words[0]["end"] == 0.6,
+                "timestamps exportados devem ser preservados")
+        require(words[0]["score"] == 0.88, "score diagnóstico deve ser preservado")
+        require("section_id" not in words[0] and "occurrence_id" not in words[0]
+                and "layer" not in words[0],
+                "identidades não anotadas devem permanecer ausentes, nunca assumir lead")
+
+        reference = [{
+            "word": "gloria", "start": 0.2, "end": 0.6,
+            "section_id": "chorus", "occurrence_id": "chorus-1", "layer": "lead"
+        }]
+        try:
+            for label, rows in (("reference", reference), ("predicted", words)):
+                for index, item in enumerate(rows):
+                    missing = [field for field in evaluator.IDENTITY_FIELDS if not item.get(field)]
+                    if missing:
+                        raise ValueError(
+                            label + "[" + str(index) + "] is missing required identity fields: "
+                            + ", ".join(missing)
+                        )
+        except ValueError as exc:
+            require("predicted[0] is missing required identity fields" in str(exc),
+                    "predição sem identidade deve bloquear a avaliação estrita")
+        else:
+            raise AssertionError("predição sem identidades humanas não pode passar --require-identities")
+
+
 def main():
     test_score_validation_and_distribution()
     test_occurrence_and_layer_isolation()
@@ -169,6 +214,7 @@ def main():
     test_empty_phase_timing_batch_summary()
     test_runtime_model_and_worker_fingerprints()
     test_csv_score_roundtrip()
+    test_predicted_csv_does_not_invent_layer_or_occurrence()
     print("OK: scores CTC validados, ausências preservadas e ocorrências/camadas isoladas.")
 
 
