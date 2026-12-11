@@ -107,6 +107,23 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
               failedExtraction.Session.CompletedWorkUnits == 1 &&
               !failedExtraction.IsComparable && failedExtraction.Map is null,
             "14F.9 playback extraction failure is terminal after one measured completed unit and cannot publish");
+
+        var emptyExtractionCalls = 0;
+        var emptyExtractionService = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+        {
+            emptyExtractionCalls++;
+            return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(
+                path == "vocal.wav" ? Array.Empty<TemporalChromaFrame>() : playback);
+        });
+        var emptyExtraction = emptyExtractionService.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            .GetAwaiter().GetResult();
+        Check(emptyExtractionCalls == 1 &&
+              emptyExtraction.Session.CurrentState == AiSyncIncrementalSessionContract.State.Failed &&
+              emptyExtraction.Session.CompletedWorkUnits == 0 &&
+              !emptyExtraction.IsComparable && emptyExtraction.Map is null &&
+              emptyExtraction.ReasonCode == "session_failed_ArgumentException",
+            "14F.9 empty vocal extraction fails closed before playback extraction and candidate publication");
     }
 
     private static AiSyncIncrementalSessionContract.Session CreateSession(string vocalHash,string playbackHash) =>
