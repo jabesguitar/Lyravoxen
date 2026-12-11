@@ -4385,3 +4385,13 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Próximo micro-passo: ajustar a expectativa do caso `headeronly.wav` para `source_audio_wav_truncated`; não alterar a validação de produção. Aguardar a CI #3647 terminar (já terminou) antes do próximo commit.
 - Próxima auditoria independente após a correção: rejeitar valores fora do enum `SingingCorpusSplit` no manifesto 14E, com teste negativo; hoje o tipo enum pode receber inteiros indefinidos via desserialização. Registrar antes de implementar.
 - Não alterar score 92/100, não afirmar sincronismo real, não tocar layout/Android/player/scheduler/timeline/projeção/sync manual/fallback.
+
+ 
+## 11/12/2026 — lote 14E: enum de partição fail-closed
+
+- Enquanto a CI #3648 do hardening RIFF executava, foi preparado lote independente para o manifesto do corpus autorizado.
+- `AuthorizedSingingCorpusManifestValidator.Validate` agora rejeita `SingingCorpusSplit` fora dos valores definidos (`Train`, `Calibration`, `Holdout`) com `recording_split_invalid`. Isso fecha a lacuna de desserialização de enum numérico inválido, sem alterar o schema, o split válido ou qualquer runtime.
+- Teste negativo dedicado adicionado ao `TestAuthorizedSingingCorpusManifest`, usando valor `(SingingCorpusSplit)99`.
+- Commit subsequente enfileirado depois da CI #3648 por concorrência serial do workflow; não significa validação até a execução correspondente concluir.
+- Agentes Railway: sem agente ativo disponível para novos lotes; execuções recentes retornaram HTTP 402 por limite de uso. Agentes concluídos anteriormente foram auditados; nenhum patch pendente foi recuperado/publicado. O trabalho desta rodada foi realizado diretamente pelo conector GitHub.
+- Preservar: não tocar `main`, não fazer merge, não alterar Android/APK/DeX, layout, player, scheduler, timeline, projeção ou sync manual/fallback. Não declarar sincronismo acústico real.

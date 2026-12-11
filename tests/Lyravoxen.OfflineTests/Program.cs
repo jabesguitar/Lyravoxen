@@ -3123,6 +3123,8 @@ static void TestAuthorizedSingingCorpusManifest(string root)
  }
  var manifest=new AuthorizedSingingCorpusManifest(1,"pt-BR","test-owner",DateTimeOffset.UtcNow,entries);
  Assert(AuthorizedSingingCorpusManifestValidator.Validate(manifest,dir).IsValid,"14E valida pares, hashes e anotações independentes/adjudicadas");
+ var invalidSplit=manifest with{Recordings=new[]{entries[0] with{Split=(SingingCorpusSplit)99},entries[1],entries[2]}};
+ Assert(AuthorizedSingingCorpusManifestValidator.Validate(invalidSplit,dir).Errors.Contains("recording_split_invalid"),"14E rejeita valor de enum de partição fora do contrato");
  var leaked=manifest with{Recordings=new[]{entries[0],entries[1] with{SongIdentity=entries[0].SongIdentity},entries[2]}};
  Assert(AuthorizedSingingCorpusManifestValidator.Validate(leaked,dir).Errors.Contains("song_identity_leaks_across_splits"),"14E rejeita vazamento de música entre partições");
  var missingReview=manifest with{Recordings=new[]{entries[0] with{Annotations=entries[0].Annotations.Take(1).ToArray()},entries[1],entries[2]}};

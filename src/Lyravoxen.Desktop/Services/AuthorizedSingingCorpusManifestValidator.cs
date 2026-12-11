@@ -24,6 +24,7 @@ public static class AuthorizedSingingCorpusManifestValidator
   {
    if(item is null){errors.Add("recording_entry_null");continue;}
    if(string.IsNullOrWhiteSpace(item.RecordingId)||!ids.Add(item.RecordingId)||string.IsNullOrWhiteSpace(item.SongIdentity)||string.IsNullOrWhiteSpace(item.ArrangementIdentity)){errors.Add("recording_identity_invalid_or_duplicate");continue;}
+   if(!Enum.IsDefined(typeof(SingingCorpusSplit),item.Split))errors.Add("recording_split_invalid");
    if(songSplits.TryGetValue(item.SongIdentity,out var prior)&&prior!=item.Split)errors.Add("song_identity_leaks_across_splits");else songSplits[item.SongIdentity]=item.Split;
    if(string.IsNullOrWhiteSpace(item.RightsReference)||string.IsNullOrWhiteSpace(item.ConsentReference))errors.Add("rights_or_consent_reference_missing");
    var annotationIds=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var adjudicators=0;
