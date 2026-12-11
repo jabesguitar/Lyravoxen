@@ -639,6 +639,12 @@ static void TestAuthorizedSingingCorpusManifest(string root)
     Assert(AuthorizedSingingCorpusManifestValidator.Validate(emptyLyrics, dir).Errors.Contains("lyrics_asset_empty"),
         "14E rejects empty lyric assets");
 
+    var duplicateLyricsPath = Path.Combine(dir, "duplicate-lyrics.txt");
+    File.WriteAllText(duplicateLyricsPath, "Letra autorizada 1");
+    var sharedLyricsContent = manifest with { Recordings = new[] { entries[0] with { RelativeLyricsPath = "duplicate-lyrics.txt", LyricsSha256 = HashFile(duplicateLyricsPath) }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(sharedLyricsContent, dir).IsValid,
+        "14E-Final allows distinct lyric files with identical text while audio hashes remain unique");
+
     var missingRights = manifest with { Recordings = new[] { entries[0] with { RightsReference = "", ConsentReference = "" }, entries[1], entries[2] } };
     Assert(AuthorizedSingingCorpusManifestValidator.Validate(missingRights, dir).Errors.Contains("rights_or_consent_reference_missing"),
         "14E requires rights and consent references");
