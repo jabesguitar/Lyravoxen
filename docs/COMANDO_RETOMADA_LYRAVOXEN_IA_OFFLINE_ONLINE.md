@@ -252,3 +252,15 @@ Ao receber do usuário uma compilação do GitHub Actions, iniciar imediatamente
 - CI #3563 / run 48644996474 / commit de código f93cef006e329cf88cba2daf5bbd9e6aee3724e5: COMPLETED / SUCCESS em todos os seis jobs, incluindo Desktop UI smoke test Principal/FlaUI.
 - Três artefatos Principal verificados e não expirados: Windows x64 ID 16456051521; portable ID 16455451667; Installer ID 16455628295.
 - HEAD Principal observado: 4b54ecc2fdfb31e815960730cf21d3e69e7408d9. Próximo ciclo: revisar 04.4–04.6 integrados e avançar 14A trust/proveniência; 14B–14F dependem de adapters, gravações, hardware e holdout conforme gates.
+
+
+## 11/12/2026 — comando permanente de aceleração contínua (fila pré-registrada)
+
+- Ao iniciar/retomar, ler AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e docs/ACCELERACAO_CONTINUA_LOTES_14C3_14F1_2026-12-11.md. Consultar HEAD e Actions da branch Principal; não pedir ao usuário que repita histórico ou emita comando de avanço.
+- Aplicar a regra de continuidade máxima já registrada: enquanto CI estiver ativa, preparar imediatamente auditorias, revisão de código, testes e patches sem push; após resultado terminal, ler logs e artefatos, corrigir falha raiz ou seguir para o próximo lote elegível; não parar entre lotes enquanto houver ação útil e segura na sessão.
+- Fila atual: 14C.3 → 14C.4; preparação paralela sem push 14B.1, 14D.1.1 e 14E.1; 14A.2 fail-closed; 14F.1 após os gates. Não repetir 14C.1/14C.2 já executados; verificar CI #3594 antes de qualquer novo push.
+- Principal-first em feature/ai-sync-original-left. Não enviar commits de código enquanto a CI dessa branch estiver ativa; workflow serializa por branch, mas mantém apenas uma execução pendente. Consolidar alterações e verificar concorrência antes do push. Depois do pacote Principal terminal SUCCESS, portar seletivamente para feature/ai-sync-equipe-right e executar CI independente.
+- Não tocar main, não fazer merge, não alterar Android/APK/DeX, layouts/XAML, player, scheduler, cues/timeline ativa, projeção/Holyrics, sync manual ou fallback sem lote explícito e diff mínimo.
+- IA geral offline foi retirada do escopo pelo usuário; não implementar novos modelos/runtimes offline para IA geral. Não confundir isso com apagar testes offline, validadores ou processamento local de arquivos usados pelo sincronismo.
+- Não declarar teste acústico real por fixtures, build, harness ou documentação. A validação real depende de áudio PT-BR autorizado, vocal/playback, duas anotações independentes, adjudicação/holdout, trust anchor legítimo, acesso a engines e hardware físico. Manter score 92/100 até prova independente.
+- Limite operacional: pré-registro documental preserva a ordem e a retomada, mas Markdown é ignorado pelo gatilho push e não agenda código automaticamente. GitHub Actions executa apenas workflows já configurados; não prometer agente autônomo entre respostas.
