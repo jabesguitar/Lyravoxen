@@ -122,3 +122,10 @@
 - Não produzir assinatura de confiança no cliente, não gerar WordCue e não autorizar aplicação/projeção. O trust provider existente permanece fail-closed.
 - Proteções: não alterar XAML/layout, player, scheduler, cues/timeline ativa, projeção/Holyrics, sync manual/fallback, Android/APK/DeX, main ou Equipe em paralelo.
 - Critério de saída: testes específicos e CI Principal completos verdes; sincronismo real continua não validado sem corpus autorizado e anotação independente.
+
+
+### Atualização operacional — 14C.3
+- Serviço e testes adicionados na Principal: `AcousticAnchorCandidateProducer.cs`, inclusão explícita no `Lyravoxen.OfflineTests.csproj` e testes em `Program.cs`.
+- Commits: `ee2639c` (serviço), `5d18ed2` (csproj), `8393883` (testes), `7deccad` (tratamento de erros), `458f80b` (limites temporais dos fixtures), `52ad257` (fingerprint/identidade do hash).
+- CI #3600 / run 48692971840, commit `52ad257b4e9f6cd99edccf99e6ba4a55bd90ce62`: PENDING na última consulta. Não enviar novos commits de código até a execução ficar terminal.
+- Revisão seguinte já identificou melhoria necessária antes de fechar 14C.3: expor o payload canônico serializado além do hash, para que o host signer externo possa assinar exatamente os bytes que o produtor gerou; limitar tamanho de sessão/quantidade de segmentos. Preparar sem push enquanto #3600 estiver ativa.
