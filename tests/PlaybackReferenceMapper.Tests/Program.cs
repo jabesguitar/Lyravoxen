@@ -8,6 +8,7 @@ LocalAudioFingerprintServiceTests.Run();
 PlaybackReferenceAlignmentTests.Run();
 VocalToInstrumentalAnchorMapperTests.Run();
 SignedAcousticAnchorPairEvidenceTrustProviderTests.Run();
+await HardwareBenchmarkExecutionServiceTests.RunAsync();
 
 Console.WriteLine("OK: suíte de alinhamento cromático, mapa vocal→instrumental e extração WAV concluída.");
 
@@ -287,6 +288,46 @@ internal static class SignedAcousticAnchorPairEvidenceTrustProviderTests
     private static void Check(bool condition,string message)
     {
         if(!condition) throw new Exception("Falha: "+message);
+        Console.WriteLine("OK: "+message);
+    }
+}
+
+
+internal static class HardwareBenchmarkExecutionServiceTests
+{
+    public static async Task RunAsync()
+    {
+        var root=Path.Combine(Path.GetTempPath(),"lyravoxen-hardware-benchmark-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            var m=await HardwareBenchmarkExecutionService.MeasureAsync("run-14d-01","cold","fixture-engine","1.0.0","worker-fixture-1",
+                new string('a',64),new string('b',64),.5,async token=>{await Task.Delay(20,token);return "completed";});
+            Check(m.Result=="completed" && m.Snapshot.RunKind=="cold" &&
+                double.IsFinite(m.Snapshot.RealTimeFactor) && m.Snapshot.Hardware.LogicalProcessors>=1,
+                "14D.1 captures hardware, process and real-time metrics");
+            var json=Path.Combine(root,"nested","report.json"); var csv=Path.Combine(root,"nested","report.csv");
+            await HardwareBenchmarkExecutionService.ExportJsonAsync(json,new[]{m.Snapshot});
+            await HardwareBenchmarkExecutionService.ExportCsvAsync(csv,new[]{m.Snapshot});
+            Check(File.ReadAllText(json).Contains("run-14d-01") && File.ReadAllText(json).Contains("CpuIdentifier"),
+                "14D.1 exports JSON hardware metadata");
+            Check(File.ReadAllText(csv).Contains("fixture-engine") && File.ReadAllText(csv).Contains("RealTimeFactor"),
+                "14D.1 exports CSV benchmark columns");
+            var badHash=false;
+            try{await HardwareBenchmarkExecutionService.MeasureAsync("bad","warm","engine","1","worker","invalid",
+                new string('b',64),1,_=>Task.FromResult(true));}
+            catch(ArgumentException){badHash=true;}
+            Check(badHash,"14D.1 rejects malformed audio hashes");
+            var badKind=false;
+            try{await HardwareBenchmarkExecutionService.MeasureAsync("bad","ambient","engine","1","worker",
+                new string('a',64),new string('b',64),1,_=>Task.FromResult(true));}
+            catch(ArgumentOutOfRangeException){badKind=true;}
+            Check(badKind,"14D.1 accepts only cold/warm run classes");
+        }
+        finally{if(Directory.Exists(root))Directory.Delete(root,true);}
+    }
+    private static void Check(bool ok,string message)
+    {
+        if(!ok)throw new Exception("Falha: "+message);
         Console.WriteLine("OK: "+message);
     }
 }
