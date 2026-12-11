@@ -1486,9 +1486,13 @@ static void TestHardwareBenchmarkExecutionService()
         HardwareBenchmarkExecutionService.ExportCsvAsync(csv,new[]{m.Snapshot}).GetAwaiter().GetResult();
         Assert(File.ReadAllText(json).Contains("run-14d-01") && File.ReadAllText(json).Contains("CpuIdentifier"),
             "14D.1 exports JSON hardware metadata");
-        Assert(File.ReadAllText(csv).Contains("\"fixture,engine\"") && File.ReadAllText(csv).Contains("RealTimeFactor") &&
-            File.ReadAllText(csv).Contains("WorkerProcessCpuMilliseconds") && File.ReadAllText(csv).Contains("WorkerTelemetryAvailable"),
-            "14D.1 exports CSV benchmark columns");
+        Assert(File.ReadAllText(csv).Contains("\\\"fixture,engine\\\"") && File.ReadAllText(csv).Contains("RealTimeFactor") &&
+            File.ReadAllText(csv).Contains("WorkerProcessId") &&
+            File.ReadAllText(csv).Contains("WorkerProcessCpuMilliseconds") &&
+            File.ReadAllText(csv).Contains("WorkerWorkingSetBytes") &&
+            File.ReadAllText(csv).Contains("WorkerPeakWorkingSetBytes") &&
+            File.ReadAllText(csv).Contains("WorkerTelemetryAvailable"),
+            "14D.1.1 exports host and worker telemetry columns");
         var badHash=false;
         try{HardwareBenchmarkExecutionService.MeasureAsync("bad","warm","engine","1","worker","invalid",
             new string('b',64),1,_=>Task.FromResult(true)).GetAwaiter().GetResult();}
