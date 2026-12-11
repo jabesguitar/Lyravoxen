@@ -6,6 +6,7 @@ MapperTests.Run();
 AudioExtractionTests.Run();
 PlaybackReferenceAlignmentTests.Run();
 IncrementalVocalPlaybackSessionTests.Run();
+VocalReferenceSegmentBuilderTests.Run();
 Console.WriteLine("OK: suíte de alinhamento cromático, mapa vocal→instrumental e extração WAV concluída.");
 
 internal static class ChromaTests
@@ -338,6 +339,58 @@ internal static class IncrementalVocalPlaybackSessionTests
     {
         var norm = Math.Sqrt(values.Sum(x => x * x));
         return values.Select(x => x / norm).ToArray();
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new Exception("Falha: " + message);
+        Console.WriteLine("OK: " + message);
+    }
+}
+
+
+internal static class VocalReferenceSegmentBuilderTests
+{
+    public static void Run()
+    {
+        var built = VocalReferenceSegmentBuilder.Build(new[]
+        {
+            new VocalPlaybackOccurrenceSpan(1, 1, 0.10, 0.35),
+            new VocalPlaybackOccurrenceSpan(1, 1, 0.40, 0.65),
+            new VocalPlaybackOccurrenceSpan(2, 2, 2.10, 2.40),
+            new VocalPlaybackOccurrenceSpan(2, 2, 2.45, 2.80)
+        });
+        Check(built.IsValid && built.Segments.Count == 2 &&
+              built.Segments[0].SectionId == "section-001" &&
+              built.Segments[0].OccurrenceId == "section-001-stanza-001" &&
+              Math.Abs(built.Segments[0].StartSeconds - 0.10) < 0.0001 &&
+              Math.Abs(built.Segments[0].EndSeconds - 0.65) < 0.0001 &&
+              built.Segments[1].SectionId == "section-002",
+            "14F.2 groups word cues into ordered section/stanza vocal reference segments");
+
+        var insufficient = VocalReferenceSegmentBuilder.Build(new[]
+        {
+            new VocalPlaybackOccurrenceSpan(0, 0, 0.1, 0.5)
+        });
+        Check(!insufficient.IsValid && insufficient.ReasonCode == "insufficient_occurrence_segments" &&
+              insufficient.Segments.Count == 0,
+            "14F.2 refuses a single unsegmented lyric occurrence");
+
+        var overlap = VocalReferenceSegmentBuilder.Build(new[]
+        {
+            new VocalPlaybackOccurrenceSpan(1, 1, 0.1, 1.2),
+            new VocalPlaybackOccurrenceSpan(2, 2, 1.0, 2.0)
+        });
+        Check(!overlap.IsValid && overlap.ReasonCode == "occurrence_segments_overlap",
+            "14F.2 rejects overlapping section/stanza boundaries");
+
+        var invalid = VocalReferenceSegmentBuilder.Build(new[]
+        {
+            new VocalPlaybackOccurrenceSpan(1, 1, 0.4, 0.2),
+            new VocalPlaybackOccurrenceSpan(2, 2, 1.0, 2.0)
+        });
+        Check(!invalid.IsValid && invalid.ReasonCode == "occurrence_span_invalid",
+            "14F.2 rejects invalid temporal spans before acoustic alignment");
     }
 
     private static void Check(bool condition, string message)

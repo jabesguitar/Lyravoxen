@@ -693,22 +693,18 @@ public partial class MainWindow
                     return;
                 }
 
-                var segments = preview.OccurrenceCues
-                    .GroupBy(cue => new { cue.SectionIndex, cue.StanzaIndex })
-                    .Select(group => new VocalReferenceSegment(
-                        "section-" + group.Key.SectionIndex.ToString("D3", System.Globalization.CultureInfo.InvariantCulture),
-                        "section-" + group.Key.SectionIndex.ToString("D3", System.Globalization.CultureInfo.InvariantCulture) +
-                        "-stanza-" + group.Key.StanzaIndex.ToString("D3", System.Globalization.CultureInfo.InvariantCulture),
-                        group.Min(cue => cue.StartSeconds),
-                        group.Max(cue => cue.EndSeconds)))
-                    .OrderBy(segment => segment.StartSeconds)
-                    .ToArray();
-                if (segments.Length < 2)
+                var segmentBuild = VocalReferenceSegmentBuilder.Build(preview.OccurrenceCues
+                    .Select(cue => new VocalPlaybackOccurrenceSpan(
+                        cue.SectionIndex, cue.StanzaIndex, cue.StartSeconds, cue.EndSeconds))
+                    .ToArray());
+                if (!segmentBuild.IsValid)
                 {
-                    turboPlaybackStatus.Text = "São necessários pelo menos dois segmentos de letra separados por seção/estrofe para comparar o playback. Revise os cabeçalhos [Verso], [Refrão] etc. na letra.";
+                    turboPlaybackStatus.Text = "Segmentação vocal bloqueada: " + segmentBuild.ReasonCode +
+                        ". Revise os cabeçalhos [Verso], [Refrão] e a separação das estrofes.";
                     turboPlaybackPreview.Clear();
                     return;
                 }
+                var segments = segmentBuild.Segments.ToArray();
 
                 var currentLyricsHash = ComputeLyricsSha256(mvtLyrics.Text.Trim());
                 if (string.IsNullOrWhiteSpace(turboJobLyricsSha256) ||
