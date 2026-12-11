@@ -333,3 +333,11 @@
 - Agents: catalog only Codex Cloud, Claude Code, GitHub Copilot, BrowserStack, Sauce Labs e Device Run não estão confirmados conectados nesta sessão. Não afirmar que estão em execução. Nenhum serviço pago será ativado sem autorização/custo aprovado. Railway/OpenHands fica fora desta frente por pedido do usuário.
 - Não alterar main, não mergear, manter Equipe congelada até o lote final, sem Android/APK/DeX, XAML/layout, player, scheduler, timeline ativa, projeção, sync manual ou fallback.
 - Próxima ação técnica segura: 14F integração/revisão final candidate-only sem promover trust, somente se existir uma mudança real necessária; caso contrário consolidar checklist de entrega e preparar cópia final Equipe. Não criar lote novo só para aumentar número de commits ou slots.
+
+
+## 11/12/2026 — 14F.3 enviado: regressões de guarda da sessão incremental
+- O usuário autorizou avançar lotes em sequência sem pedir confirmação a cada etapa. Railway/OpenHands continua explicitamente excluído do Lyravoxen; não iniciar tarefas nele. Não afirmar que agentes alternativos estão ativos sem conectores/sessões confirmados.
+- Novo arquivo `tests/PlaybackReferenceMapper.Tests/IncrementalVocalPlaybackGuardRegressionTests.cs` adicionado no commit `6e9db8524ff3ed1f215de2a969c2c4eb0dacfa6d`; suite registrada no entrypoint `Program.cs` no commit `f15c45cb727d25604b935d01efc05da868c84a58`.
+- Casos adicionados 14F.3: rejeição de playbackId incorreto; track identity incorreta; cancelamento antes da extração sem publicar mapa; proveniência do playback divergente depois de alteração de frames; revisão de letra divergente; vocal source divergente. Todos exigem ausência de mapa publicável e motivo/state esperado. Estes são testes de regressão sintéticos do contrato, não prova de sincronismo musical real.
+- CI do novo SHA ainda não apareceu na última consulta imediatamente após os commits; deve ser aguardada/inspecionada antes de declarar validado. O workflow é acionado por alterações em código/testes, mas ignora Markdown.
+- Próximo sublote: auditar a integração dos testes 14F.3 na suíte completa e, se CI passar, avançar para validação adicional do builder/segmentação (ordem, duplicidade, identidade e fronteiras) sem promover saída a cue/projeção. Em seguida documentar o resultado e avançar outro lote.
