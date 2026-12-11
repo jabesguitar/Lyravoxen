@@ -585,9 +585,10 @@ def main():
                             "start": word.get("start", ""),
                             "end": word.get("end", ""),
                             "score": word.get("score", ""),
+                            # Identities are intentionally unassigned until human annotation.
                             "section_id": "",
                             "occurrence_id": "",
-                            "layer": "lead"
+                            "layer": ""
                         })
                 results.append({
                     "case_id": case_id,
