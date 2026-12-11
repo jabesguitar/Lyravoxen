@@ -152,3 +152,11 @@ Para Python, usar os módulos realmente presentes e declarados no workflow. Não
 - Correção em preparação no lote 14E-B1: inicializar `start` e `end` antes de executar as duas conversões finitas separadamente; depois calcular `validInterval`. Atualizar comentário XML para refletir as três colunas de identidade obrigatórias.
 - Não retirar as validações novas: cabeçalho e cada linha devem conter `section_id`, `occurrence_id`, `layer`; início/fim devem ser monotônicos dentro de cada grupo. Fixtures negativas permanecem necessárias.
 - Próximo gate: CI após correção deve passar OfflineTests em Linux/Windows, depois build/FlaUI. Não declarar 14E-B1 concluído antes de CI verde.
+
+
+## 11/12/2026 — #3695: correção de compatibilidade dos fixtures 14E-B1
+
+- CI #3695 / run `48832833077` / commit `07f928a9d4af65731c1eda9c3f6277900e7a6f5d`: FAILURE em cloud-worker-tests. O CS0165 anterior foi resolvido; os testes avançaram até encontrar um fixture antigo de intervalo sem `section_id`, `occurrence_id`, `layer`. Como o validador rejeita corretamente cabeçalho sem identidade antes de validar o intervalo, o teste não chegava à condição que pretendia cobrir.
+- Ubuntu Sync, Windows Sync e Playwright passaram; build/FlaUI foram skipped pela falha de OfflineTests.
+- Correção seguinte: atualizar fixtures de intervalo inválido e score inválido para incluir identidades válidas, preservando o foco de cada teste; corrigir também escapes de newline nos três novos fixtures de identidade para que escrevam CSVs reais em vez de texto com barra+n literal.
+- Não afrouxar o validador. O próximo CI deve demonstrar que os testes negativos de cabeçalho/valor/monotonicidade e os testes anteriores de intervalo/score passam juntos.
