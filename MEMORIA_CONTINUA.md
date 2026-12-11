@@ -6786,3 +6786,17 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Não há provider de confiança acústica de produção configurado. O provider dos testes é fixture; 14C.1 valida o contrato e o fail-closed, mas não prova origem acústica real. Continuam necessários trust anchor/produtor legítimo, gravações autorizadas e holdout independente. Score acústico permanece 92/100.
 - Próxima ação: aguardar o run #3575 terminal; se falhar, obter log e corrigir a causa exata. Se SUCCESS, verificar os três artefatos Principal e registrar IDs/tamanhos/digests; depois preparar portagem seletiva Equipe conforme política de duas variantes, sem tocar layouts.
 - HEAD funcional observado: `aa2e67bd79c13c913359f05c3712389b21ec3d6c`; estes commits documentais não alteram código nem devem disparar CI (paths-ignore Markdown).
+
+
+## 10/12/2026 — CI #3575 fechada; Principal 14C.1 validada
+
+- CI #3575 / run 48681561011 / commit de código `aa2e67bd79c13c913359f05c3712389b21ec3d6c`: COMPLETED / SUCCESS em todos os seis jobs: cloud-worker-tests, Sync engine tests Windows, Sync engine tests Ubuntu, Remote Control/public form Playwright, build Windows e Desktop UI smoke Principal/FlaUI.
+- O job cloud-worker-tests aprovou OfflineTests e C# static checks; os dois jobs de Sync engine tests passaram; Playwright passou; build Windows passou com teste offline transacional, inferência Qwen3 local, compilação, cue timeline, empacotamento e verificação dos artefatos; FlaUI passou.
+- Artefatos Principal verificados para o SHA `aa2e67b`:
+  - Windows x64 ID `16473750128`, 88,269,047 bytes, SHA-256 `8f227cfa2afed3eb759860801124eb17efe9f175873cf51890f2ebe155df76d4`.
+  - Portable ID `16473600018`, 88,266,358 bytes, SHA-256 `03ad5a53ee3de6d142203a4cefead427c25acf43828bae905d6f1bd68e5ce5f8`.
+  - Installer ID `16471434902`, 62,730,368 bytes, SHA-256 `dd07d3ca548185bd96f338722c51a06b0460e35fa7b7a1e042a58dcab7514a48`.
+  - Os três artefatos estavam não expirados na consulta, com validade até 11/03/2027 UTC.
+- A CI intermediária #3574 permanece registrada como FAIL no teste offline antigo que não havia sido atualizado ainda; o commit seguinte #3575 validou o conjunto integrado e passou em todos os jobs.
+- 14C.1: implementação e regressões automatizadas validadas na Principal. O resultado continua apenas MappedForReview, sem aplicação automática. O fake provider valida somente o contrato; não existe trust provider acústico de produção nem trust anchor de fornecedor provisionado. Não alegar extração acústica real ou aumento do score 92/100.
+- Próxima ação aprovada pelo protocolo de duas variantes: preparar portagem seletiva do mapper e testes para `feature/ai-sync-equipe-right`, após ler AGENTS.md e os registros dessa branch; preservar o layout Equipe, não copiar XAML e não alterar main/Android/DeX.
