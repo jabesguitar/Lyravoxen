@@ -7358,3 +7358,15 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - Manter playback positivo [decoy não transposto 0,1,6] → [C 0,4,7] → [decoy não transposto 2,4,11] → [D 2,5,9], busca global sem janelas fixas, NMS temporal independente do shift e controle negativo com duas ocorrências equivalentes.
 - **Aceite:** map comparável com quatro âncoras estritamente crescentes, duas seções comparáveis; repetição negativa continua abstendo; testes 14.3B de rotações cromáticas passam; sync Windows/Ubuntu, Worker, Playwright, build e FlaUI verdes. Fixture sintético não comprova sincronização vocal real; score 92/100.
 - **Escopo:** somente teste PCM e documentação na feature/ai-sync-equipe-right; sem main, merge, Principal/Original, Android/APK/DeX, UI, player, cues, scheduler ou projeção.
+
+ 
+## Registro #3722 — tempos identificados e origem da revisão concorrente (11/12/2026)
+
+- #3722 / run 48847282540 / SHA 2790512: Ubuntu falhou no gate de comparabilidade com diagnósticos:
+  - verse: PlaybackStartSeconds 16, PlaybackStartIndex 32, similarity 0.9999999990848788, margin 0.151806269779991.
+  - chorus: PlaybackStartSeconds 48, PlaybackStartIndex 96, similarity 0.9999999988919829, margin 0.16013529034659757.
+  - ReasonCode geral `non_monotonic_or_discontinuous_path`; anchors vazios porque Mapper.Build rejeitou a sequência.
+- A consulta do HEAD da branch mostrou que ela está em `debde8057e9b9e084e8503bb2188357c3c16b23d`; o fixture atual tem segmentos [0,15] e [16,32], sem Minimum/MaximumPlaybackStartSeconds. O teste anterior preparado de bounds (32/48s) não foi a revisão executada; não confiar no blob antigo.
+- O primeiro match foi encontrado em 16s, o segundo em 48s; portanto os anchors podem ter um espaço de 33s entre o fim da seção 1 (aprox 31s) e o início da seção 2 (48s), excedendo maximumAnchorGapSeconds=20. É necessário definir limites de busca positivos corretamente e conferir anchors previstos.
+- Próximo passo: editar o arquivo realmente retornado de HEAD `debde805`, delimitar primeiro start no intervalo de 32s e segundo start depois do fim do primeiro dentro da sequência, e acrescentar diagnóstico de anchors para validar a continuidade. Não relaxar limite 20s nem mapper.
+- Score acústico formal permanece 92/100; fixtures continuam sintéticos.
