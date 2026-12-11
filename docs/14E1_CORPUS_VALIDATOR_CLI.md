@@ -24,11 +24,3 @@ Fixed in commit 025f5de5bb870170b3bee151f84d5a4e49ba7a4d: run_validation_batch.p
 
 ## Gate status
 No corpus files, permission evidence, independently annotated set, holdout or trust anchor were found in the repository during this audit. This is a data-availability blocker, not proof of a code defect. Safe implementation work may clarify placeholder handling and manifest metadata validation, but must not manufacture cases or mark 14E complete.
-
-
-## 11/12/2026 — Lote 14E.1c validado; CI #3768 SUCCESS
-- Run #3768 / `48891186680` / SHA `95082637e040babccf973cb7d1c82905e7e7d8ab`: **SUCCESS 6/6**, finalizado 11/12/2026 22:46:58 UTC. Jobs verdes: Cloud Worker, Sync Windows, Sync Ubuntu, Playwright, build Windows Principal e Desktop UI smoke/FlaUI.
-- A etapa Cloud Worker `Test WhisperX evaluator diagnostics` executou `tests/whisperx_evaluator_tests.py` com o teste 14E.1c. O teste chama subprocess real `evaluate_alignment.py --require-identities`: export sem section/occurrence/layer retorna exit code 2 e `invalid_input`; cópia com as três identidades anotadas é aceita e produz relatório. CI confirmou.
-- Commit de teste: `95082637e040babccf973cb7d1c82905e7e7d8ab`. O export de identidades pendentes é `bd19cf4287348d8ce467c1fe912d062bc83698e1`; o teste original 14E.1b foi `025f5de5bb870170b3bee151f84d5a4e49ba7a4d`.
-- Artefatos #3768, não expirados; expiração `2027-03-11T22:40:42Z`: Windows x64 ID `16578711026` (88,334,125 bytes), portable ID `16578051210` (88,327,567 bytes), installer ID `16579055676` (62,772,793 bytes). Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/48891186680.
-- Status do sublote 14E.1: validação de contrato/export/teste/CI **concluída**. Isso não valida 14E real: não há corpus PT-BR autorizado de vocal+playback, anotação independente, adjudicação nem holdout disponíveis. Score acústico oficial continua 92/100.

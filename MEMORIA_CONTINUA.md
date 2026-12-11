@@ -1,3 +1,11 @@
+## 11/12/2026 — Retomada após Windows build #3764 e lotes 14E.1b–1c
+- Contextualização da CI #3764: o único job em falha foi Desktop UI smoke/FlaUI, timeout 0x800705B4 em UIA3 FromHandle dentro de EnumWindows; demais jobs, inclusive build Windows, passaram. Não era erro provado do produto.
+- Correção integrada em 544d1e005380f0ecd7b9a99eadaf350c51ebdbe5; run #3765 SUCCESS 6/6. Chamadas COM movidas para fora do callback Win32; nenhum código WPF de produto alterado.
+- 14E.1b validado em #3767 (025f5de5...): section_id/occurrence_id/layer não são inventados na predição.
+- 14E.1c validado em #3768 (95082637...): CLI evaluate_alignment.py --require-identities recusa saída pendente (exit 2/invalid_input) e aceita saída anotada com relatório.
+- Próxima etapa proposta, ainda não implementada: adicionar validação estrita de metadados no manifesto cases do run_validation_batch.py antes do worker, incluindo identidade do caso, relacionamento vocal/playback, licença/consentimento e split de holdout; alinhar o schema com os documentos e o validador C# existente.
+- Bloqueios externos permanecem: corpus PT-BR autorizado, anotação dupla/adjudicação/holdout e trust anchor. Sem isso não há teste acústico real nem aumento do score 92/100.
+
 
 
 ## 11/12/2026 — REGISTRO PERMANENTE DE NÃO-RETRABALHO, ATIVOS E EVIDÊNCIAS

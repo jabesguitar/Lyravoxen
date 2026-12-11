@@ -1,3 +1,12 @@
+
+
+## 11/12/2026 — Retomada após Windows build #3764 e lotes 14E.1b–1c
+- Falha inicial #3764 / run 48884902226 / SHA 511854578e7534fa9f44368d7511f3ef42bcf1d4 foi isolada no job Desktop UI smoke/FlaUI: timeout UIA3 FromHandle (0x800705B4) enquanto chamada COM ocorria dentro do callback EnumWindows; sync Windows/Ubuntu, Cloud Worker, Playwright e build Windows tinham passado.
+- Correção integrada em #3765 / SHA 544d1e005380f0ecd7b9a99eadaf350c51ebdbe5: EnumWindows coleta HWND/título/PID; FlaUI COM roda após a enumeração. #3765 SUCCESS 6/6, artefatos x64/portable/installer verificados.
+- 14E.1b validado em #3767 (run 48889128092, SHA 025f5de5bb870170b3bee151f84d5a4e49ba7a4d); 14E.1c validado em #3768 (run 48891186680, SHA 95082637e040babccf973cb7d1c82905e7e7d8ab), SUCCESS 6/6; artefatos IDs 16578711026, 16578051210 e 16579055676.
+- 14E.1 concluído no nível de código/CI. Validação acústica real segue bloqueada: faltam três pares PT-BR autorizados, evidência de consentimento, duas anotações independentes + adjudicação e holdout sem vazamento.
+- Próxima melhoria segura: pré-validação fail-closed do schema cases do runner WhisperX antes de invocar o worker; contrato Python ainda não valida metadados de autorização e relacionamento vocal/playback. Não adicionar nem inventar mídia/direitos.
+- Score acústico permanece 92/100. CI e fixtures não contam como avanço funcional acústico.
 # STATUS — Estado operacional Principal (11/12/2026)
 
 ## Última CI validada
