@@ -1687,6 +1687,82 @@ var expectedPayloadHash = Convert.ToHexString(System.Security.Cryptography.SHA25
 Assert(TechnologyEngineRegistry.VerifyPayloadHash(hashPayload, expectedPayloadHash),
     "V1 verifies payload SHA-256 independently of engine installation");
 
+var resourceRequirements = new EngineResourceRequirements(
+    1, "X64", new[] { "avx2" }, 4,
+    8L * 1024 * 1024 * 1024, 16L * 1024 * 1024 * 1024,
+    4L * 1024 * 1024 * 1024, null, null,
+    2L * 1024 * 1024 * 1024, 3L * 1024 * 1024 * 1024,
+    "https://example.invalid/engine/resource-spec", "fixture-revision-1", new string('a', 64));
+var resourceManifest = engineManifest with { ResourceRequirements = resourceRequirements };
+Assert(TechnologyEngineRegistry.Validate(resourceManifest).IsValid,
+    "U3c validates versioned resource requirements with immutable evidence");
+var resourceHardware = new HardwareCapabilityProfile(
+    "Windows", "X64", "fixture CPU", 8, 2L * 1024 * 1024 * 1024,
+    true, true, true, "Balanced")
+{
+    Sse = true,
+    Sse2 = true,
+    F16C = true,
+    PhysicalMemoryQuerySupported = true,
+    PhysicalMemoryTotalBytes = 16L * 1024 * 1024 * 1024,
+    PhysicalMemoryAvailableBytes = 12L * 1024 * 1024 * 1024
+};
+var resourceStorage = new StorageCapabilitySnapshot(
+    "C:\\", true, true, 20L * 1024 * 1024 * 1024, 256L * 1024 * 1024 * 1024, null);
+var compatibleResources = EngineResourceCompatibilityEvaluator.Evaluate(
+    resourceRequirements, resourceHardware, resourceStorage);
+Assert(compatibleResources.Status == EngineResourceCompatibilityStatus.Compatible &&
+       compatibleResources.PassedChecks.Contains("cpu_feature:avx2") &&
+       compatibleResources.PassedChecks.Contains("physical_memory_minimum_met") &&
+       compatibleResources.PassedChecks.Contains("staging_space_minimum_met"),
+    "U3c marks known, satisfied CPU/RAM/storage requirements as compatible");
+var incompatibleCpu = EngineResourceCompatibilityEvaluator.Evaluate(
+    resourceRequirements, resourceHardware with { Avx2 = false }, resourceStorage);
+Assert(incompatibleCpu.Status == EngineResourceCompatibilityStatus.Incompatible &&
+       incompatibleCpu.FailedChecks.Contains("cpu_feature_missing:avx2"),
+    "U3c rejects a known missing CPU instruction set");
+var incompatibleStorage = EngineResourceCompatibilityEvaluator.Evaluate(
+    resourceRequirements, resourceHardware,
+    resourceStorage with { AvailableFreeSpaceBytes = 1L * 1024 * 1024 * 1024 });
+Assert(incompatibleStorage.Status == EngineResourceCompatibilityStatus.Incompatible &&
+       incompatibleStorage.FailedChecks.Contains("staging_space_below_minimum"),
+    "U3c rejects insufficient known staging space");
+var unknownPhysicalMemory = EngineResourceCompatibilityEvaluator.Evaluate(
+    resourceRequirements,
+    resourceHardware with { PhysicalMemoryQuerySupported = false, PhysicalMemoryTotalBytes = null, PhysicalMemoryAvailableBytes = null },
+    resourceStorage);
+Assert(unknownPhysicalMemory.Status == EngineResourceCompatibilityStatus.Unknown &&
+       unknownPhysicalMemory.UnknownChecks.Contains("physical_memory_total_unknown"),
+    "U3c preserves unavailable physical RAM telemetry as unknown");
+var unknownGpu = EngineResourceCompatibilityEvaluator.Evaluate(
+    resourceRequirements with { MinimumGpuMemoryBytes = 8L * 1024 * 1024 * 1024, RequiredGpuBackend = "CUDA" },
+    resourceHardware, resourceStorage);
+Assert(unknownGpu.Status == EngineResourceCompatibilityStatus.Unknown &&
+       unknownGpu.UnknownChecks.Contains("gpu_vram_provider_unavailable") &&
+       unknownGpu.UnknownChecks.Contains("gpu_backend_provider_unavailable"),
+    "U3c never invents GPU VRAM or backend capabilities");
+var unknownManifest = EngineResourceCompatibilityEvaluator.Evaluate(
+    new EngineResourceRequirements(1), resourceHardware, resourceStorage);
+Assert(unknownManifest.Status == EngineResourceCompatibilityStatus.Unknown &&
+       unknownManifest.UnknownChecks.Contains("resource_requirements_not_declared"),
+    "U3c does not treat absent requirements as automatic compatibility");
+var invalidResourceManifest = resourceManifest with
+{
+    ResourceRequirements = resourceRequirements with { MinimumPhysicalMemoryBytes = -1 }
+};
+Assert(!TechnologyEngineRegistry.Validate(invalidResourceManifest).IsValid,
+    "U3c rejects negative resource requirements");
+var missingResourceEvidence = resourceManifest with
+{
+    ResourceRequirements = resourceRequirements with { EvidenceSha256 = null }
+};
+Assert(!TechnologyEngineRegistry.Validate(missingResourceEvidence).IsValid,
+    "U3c rejects declared resource requirements without evidence SHA-256");
+var resourceUpgradeAssessment = TechnologyEngineRegistry.Compare(engineManifest, resourceManifest);
+Assert(resourceUpgradeAssessment.RuntimeCompatibilityChanged &&
+       resourceUpgradeAssessment.Differences.Contains("Engine resource requirements changed."),
+    "U3c flags changed resource requirements for human upgrade review");
+
 var benchmarkReference = new[]
 {
     new WordCue { StartSeconds = 0.0, EndSeconds = 0.2, Text = "Graça" },

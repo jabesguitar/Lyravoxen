@@ -109,7 +109,7 @@ public sealed class AiEngineUpdateCatalogService
                 results.Add(modelResult);
             }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or InvalidDataException or OverflowException)
             {
                 results.Add(new AiEngineUpdate(model.Id, model.Name, model.Repository, model.Purpose,
                     "Indisponível", ex.Message, "https://huggingface.co/" + model.Repository, null, false,
