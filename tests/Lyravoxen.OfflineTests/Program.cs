@@ -1143,11 +1143,11 @@ static void TestVocalToInstrumentalAnchorMapper()
     var anchors = new[]
     {
         new AcousticAnchorPair("v-1", "i-1", 0.5, 0.6, 0.97, 0.25, new string('a', 64), true,
-            Evidence(new string('a', 64), "v-1", "i-1", 0.5, 0.6, 0.97, 0.25))),
+            Evidence(new string('a', 64), "v-1", "i-1", 0.5, 0.6, 0.97, 0.25)),
         new AcousticAnchorPair("v-2", "i-2", 2.5, 2.7, 0.96, 0.22, new string('b', 64), true,
-            Evidence(new string('b', 64), "v-2", "i-2", 2.5, 2.7, 0.96, 0.22))),
+            Evidence(new string('b', 64), "v-2", "i-2", 2.5, 2.7, 0.96, 0.22)),
         new AcousticAnchorPair("v-3", "i-3", 4.5, 4.9, 0.98, 0.30, new string('c', 64), true,
-            Evidence(new string('c', 64), "v-3", "i-3", 4.5, 4.9, 0.98, 0.30)))
+            Evidence(new string('c', 64), "v-3", "i-3", 4.5, 4.9, 0.98, 0.30))
     };
     var trust = new TestAcousticAnchorPairEvidenceTrustProvider();
 
