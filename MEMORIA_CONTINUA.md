@@ -7044,3 +7044,13 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - Arquivos planejados para lote único: `ShadowAlignmentRetryCoordinator.cs` e `tests/Lyravoxen.OfflineTests/Program.cs` (teste direcionado se houver forma determinística sem temporização frágil). Nenhum outro serviço, UI, layout, player, cue, projeção ou fallback será tocado.
 - Critério de pronto: budget cancelado durante backoff retorna relatório TimedOut com razão global; cancelamento externo continua propagando; tentativa não excede budget; testes offline direcionados passam; CI terminal da branch.
 - Execução Railway tentada via automação `2710fabe-30f1-49b8-a8b6-d6232a80b235`; run `7cffc87d-71c8-40c3-b92f-f292d26d4091` falhou antes de iniciar agente com `Agent usage limit reached`. Não há subagente externo em execução nesta etapa. Auditoria técnica feita diretamente nesta sessão.
+
+
+## 11/12/2026 — decisão do usuário: retirar Railway e manter os demais agentes
+- Pedido explícito: remover Railway da aceleração, manter as demais ferramentas e avançar com o maior número viável de lotes.
+- A automação Railway Equipe `2710fabe-30f1-49b8-a8b6-d6232a80b235` foi desativada com sucesso (enabled=false). O histórico foi preservado; a automação não foi excluída. O serviço Railway/OpenHands não foi apagado nem alterado, pois isso exigiria uma ação destrutiva separada. Não iniciar novas execuções pagas do Railway.
+- Ferramentas mantidas na fila: GitHub Copilot Free, GitHub Copilot CLI, Gemini CLI, Aider, Cline, Roo Code, CodeRabbit, Qodo, Jules e Kilo Code. Nesta sessão nenhuma delas tem sessão/credencial externa verificável; permanecem candidatas/prompts, não agentes ativos. Só marcar como executadas após tarefa enviada e retorno/PR verificável.
+- Matriz e plano atualizados em `docs/ACCELERACAO_PARALELA_AGENTES_E_DEVICES.md`, commit `41c3bf0177e0caf886d8e897f99e723f174c41fa`.
+- Plano máximo pré-registrado: 12 lotes sequenciais, IDs 14F-C1, 14F-C2, 14F-C3, 14.3D-B1, 14.3D-B2, 14E-B1, 14E-B2, 14D-B1, 14D-B2, 14P-A1, 14P-A2 e 14Z-FINAL. Não significa que os 12 já foram executados nem que continuarão após o encerramento da sessão; cada um depende de evidência, testes e CI terminal.
+- Último HEAD de código observado antes do registro: `4b8ee740569d6297278476163cdc361eeb604793`. Run #3664 / `48811608458`: cloud-worker, Sync Windows, Sync Ubuntu e Playwright SUCCESS; build ainda IN_PROGRESS na última consulta. Não declarar CI completa até estado terminal.
+- Próxima ação: aguardar/consultar run #3664; depois iniciar 14F-C1 com pré-registro e auditoria real do call graph antes de editar código. Um commit consolidado por lote; sem push concorrente.
