@@ -19,7 +19,7 @@ public static class AuthorizedSingingCorpusManifestValidator
   if(manifest.Recordings is null||manifest.Recordings.Count<3){errors.Add("minimum_three_recordings_required");return new(false,errors);}
   string root;try{root=Path.TrimEndingDirectorySeparator(Path.GetFullPath(rootPath));if(!Directory.Exists(root)||(File.GetAttributes(root)&FileAttributes.ReparsePoint)!=0){errors.Add("corpus_root_invalid");return new(false,errors);}}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException){errors.Add("corpus_root_invalid");return new(false,errors);}
   var prefix=Path.EndsInDirectorySeparator(root)?root:root+Path.DirectorySeparatorChar;var cmp=OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal;
-  var ids=new HashSet<string>(StringComparer.Ordinal);var songSplits=new Dictionary<string,SingingCorpusSplit>(StringComparer.OrdinalIgnoreCase);var paths=new HashSet<string>(OperatingSystem.IsWindows()?StringComparer.OrdinalIgnoreCase:StringComparer.Ordinal);var hashes=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  var ids=new HashSet<string>(StringComparer.Ordinal);var songSplits=new Dictionary<string,SingingCorpusSplit>(StringComparer.OrdinalIgnoreCase);var paths=new HashSet<string>(OperatingSystem.IsWindows()?StringComparer.OrdinalIgnoreCase:StringComparer.Ordinal);var audioHashes=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   foreach(var item in manifest.Recordings)
   {
    if(item is null){errors.Add("recording_entry_null");continue;}
@@ -48,7 +48,7 @@ public static class AuthorizedSingingCorpusManifestValidator
      var full=Path.GetFullPath(Path.Combine(new[]{root}.Concat(segments).ToArray()));if(!full.StartsWith(prefix,cmp)){errors.Add(label+"_path_escapes_root");return;}
      var current=root;for(var i=0;i<segments.Length;i++){current=Path.Combine(current,segments[i]);var attr=File.GetAttributes(current);if((attr&FileAttributes.ReparsePoint)!=0){errors.Add(label+"_symlink_rejected");return;}if(i==segments.Length-1?!File.Exists(current):!Directory.Exists(current)){errors.Add(label+"_file_missing");return;}}
      if(!paths.Add(full)){errors.Add("corpus_asset_path_reused");return;}
-     using var stream=new FileStream(full,FileMode.Open,FileAccess.Read,FileShare.Read);var actual=Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();if(!string.Equals(actual,expected,StringComparison.OrdinalIgnoreCase)){errors.Add(label+"_hash_mismatch");return;}if(!hashes.Add(actual))errors.Add(label+"_duplicate_content_hash");
+     using var stream=new FileStream(full,FileMode.Open,FileAccess.Read,FileShare.Read);var actual=Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();if(!string.Equals(actual,expected,StringComparison.OrdinalIgnoreCase)){errors.Add(label+"_hash_mismatch");return;}if((label=="vocal"||label=="instrumental")&&!audioHashes.Add(actual))errors.Add("audio_duplicate_content_hash");
      if(label=="annotation"){var annotationValidation=SingingCorpusAnnotationCsvValidator.Validate(full);foreach(var error in annotationValidation.Errors)errors.Add(error);}
      if(label=="lyrics"){var text=File.ReadAllText(full,new UTF8Encoding(false,true));if(string.IsNullOrWhiteSpace(text))errors.Add("lyrics_asset_empty");}
     }
