@@ -128,11 +128,21 @@ internal static class AcousticAnchorEvidenceContractTests
     }
 
     private static AcousticAnchorPair[] BuildAnchors(AcousticAnchorCandidateProductionResult result)
-        => result.Candidates.Select(candidate => new AcousticAnchorPair(
-            candidate.SourceEventId, candidate.TargetEventId,
-            candidate.SourceTimeSeconds, candidate.TargetTimeSeconds,
-            candidate.FeatureSimilarity, candidate.AmbiguityMargin,
-            candidate.FeatureFingerprintSha256, false)).ToArray();
+        => result.Candidates.Select(candidate =>
+        {
+            var evidence = new AcousticAnchorPairEvidence(
+                result.SessionId, result.ProducerId, result.ProducerVersion, result.MethodId,
+                result.SourceAudioSha256, result.TargetAudioSha256, result.EvidenceArtifactSha256,
+                SourceEventId: candidate.SourceEventId, TargetEventId: candidate.TargetEventId,
+                SourceTimeSeconds: candidate.SourceTimeSeconds, TargetTimeSeconds: candidate.TargetTimeSeconds,
+                FeatureSimilarity: candidate.FeatureSimilarity, AmbiguityMargin: candidate.AmbiguityMargin,
+                FingerprintSha256: candidate.FeatureFingerprintSha256);
+            return new AcousticAnchorPair(
+                candidate.SourceEventId, candidate.TargetEventId,
+                candidate.SourceTimeSeconds, candidate.TargetTimeSeconds,
+                candidate.FeatureSimilarity, candidate.AmbiguityMargin,
+                candidate.FeatureFingerprintSha256, false, evidence);
+        }).ToArray();
 
     private static AcousticAnchorPairEvidence BuildSignedEvidence(
         AcousticAnchorPair anchor, AcousticAnchorCandidateProductionResult result,
