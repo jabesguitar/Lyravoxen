@@ -16,3 +16,10 @@ Harness deve salvar JSON/CSV com timestamp, hardware, SHA de áudio/modelo/worke
 - Correção de manutenção no commit dba26f9386afef84446255b7ca7fa8d5d5058f8e remove import System.IO duplicado. A CI desse commit deve ser confirmada antes de declarar a limpeza validada.
 - Limite metodológico explícito: PeakWorkingSet64 é pico desde o início do processo, não pico isolado da inferência. CPU/memória observadas são do processo atual; se a engine executa em worker externo, seus recursos não estão incluídos. ManagedMemoryBytes é leitura instantânea após execução, não pico gerenciado.
 - Não apresentar esses campos como métricas por inferência/worker até existir amostragem por intervalo e coleta por PID do processo-alvo. Nenhuma medição física i5/Xeon foi executada nesta etapa.
+
+
+## 11/12/2026 — Refinamento 14D.1.1
+- Principal implementa campos separados para PID/CPU delta/working set atual e PeakWorkingSet do worker, quando o provider opcional retorna um PID vivo. O teste fixture usa o próprio processo dos testes; portanto só prova o contrato da API.
+- O PID deve vir do processo efetivo de WhisperX no caller real. Captura antes/depois não é telemetria contínua; PeakWorkingSet64 é pico de vida do processo. A disponibilidade do worker deve permanecer false/null quando não houver PID/Process válido.
+- A execução #3613 está validando os asserts worker no OfflineTests e build Windows; #3614 adiciona asserts das colunas CSV. Aguardar SUCCESS terminal antes de marcar validação CI.
+- Nenhuma medição física Intel i5/Xeon foi feita. Exigir pelo menos três execuções cold/warm por condição, corpus autorizado e exportação auditável antes de publicar qualquer perfil de desempenho.
