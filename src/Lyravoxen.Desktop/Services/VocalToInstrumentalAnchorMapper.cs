@@ -413,3 +413,10 @@ public static class AcousticAnchorEvidenceArtifactValidator
         return double.IsFinite(value);
     }
 }
+
+
+internal static class AlignmentEvidenceValidator
+{
+    public static bool IsSha256(string? value) =>
+        value is { Length: 64 } && value.All(Uri.IsHexDigit);
+}
