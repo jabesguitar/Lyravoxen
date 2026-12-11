@@ -245,3 +245,8 @@
 - Run 48701674488 / commit 6f6d5be: cloud worker, sync Windows/Ubuntu e Playwright SUCCESS. Build Windows falhou somente porque \`VocalPlaybackIncrementalSessionOrchestrator.cs\` não importava \`System.IO\` para \`IOException\` e \`InvalidDataException\`; FlaUI foi skipped pelo gate.
 - Correção mínima: adicionar \`using System.IO;\`. Nenhuma alteração no fluxo, contrato ou testes. Reexecutar CI integral.
 - O contrato 14F.1 e seus testes passaram nos jobs Sync Windows/Ubuntu; o build de produto ainda não foi validado.
+
+
+## CI #3609 — divergência Windows no teste 14F.1
+- Sync Windows/Ubuntu, cloud worker e Playwright SUCCESS; build Windows falhou no teste final de publicação do mapa incremental 14F.1. O log identifica apenas a asserção agregada; a causa específica (estado/progresso/mapa/offset/segmentos) ainda não foi isolada.
+- Próxima execução imprime diagnóstico de estado, progresso, motivo, comparabilidade, quantidade de anchors, offset e segmentos. Não relaxar gate nem aceitar resultado sem mapa validado.

@@ -23,6 +23,7 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
         var result = service.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
             "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
             .GetAwaiter().GetResult();
+        Console.WriteLine($"14F.1 diagnostic: state={result.Session.CurrentState}; completed={result.Session.CompletedWorkUnits}/{result.Session.TotalWorkUnits}; progress={result.ProgressPercent}; comparable={result.IsComparable}; reason={result.ReasonCode}; mapComparable={result.Map?.IsComparable}; needsReview={result.Map?.NeedsReview}; anchors={result.Map?.Anchors.Count}; offsetMs={result.Map?.MedianOffsetMilliseconds}; segments={string.Join("|", result.Segments.Select(item => $"{item.SectionId}:{item.Status}:{item.ReasonCode}:{item.PlaybackStartSeconds}-{item.PlaybackEndSeconds}"))}");
         Check(result.IsComparable && result.Session.CurrentState == AiSyncIncrementalSessionContract.State.Ready &&
               result.Session.CompletedWorkUnits == 4 && result.ProgressPercent == 100 &&
               result.Map is { IsComparable:true, NeedsReview:true } &&
