@@ -4682,3 +4682,13 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Regressão adicionada em `VocalPlaybackIncrementalSessionOrchestratorTests.cs`: quando o extrator retorna sequência vocal vazia, a operação termina em `Failed` com `session_failed_ArgumentException`, mantém progresso em 0/4, não chama a extração do playback e não publica mapa/candidato.
 - A alteração cobre uma entrada estruturalmente inválida na fronteira do extrator; não altera produção nem relaxa os gates de proveniência.
 - CI da nova revisão deve concluir antes de marcar o teste como validado. Fixtures sintéticas não representam sincronismo acústico real. Score acústico oficial permanece 92/100.
+
+
+## 11/12/2026 — Pré-registro e correção FlaUI #3764 (smoke UI Principal)
+- Pedido do usuário nesta retomada: contextualizar a build #3764 e continuar a execução sequencial dos lotes; fonte da verdade é o GitHub, sem confirmação intermediária.
+- Evidência terminal #3764 / run 48884902226 / SHA de checkout 511854578e7534fa9f44368d7511f3ef42bcf1d4: sync Windows SUCCESS, sync Ubuntu SUCCESS, Cloud Worker SUCCESS, Playwright SUCCESS, build Windows SUCCESS (inclui geração de x64/portable/installer e verificação de artefatos); falhou exclusivamente Desktop UI smoke test (Principal/FlaUI).
+- Log exato: FlaUI.Core.Tools.Com.Call → FlaUI.UIA3.UIA3Automation.FromHandle(IntPtr hwnd) → Program.cs:114, dentro do callback EnumWindows; Win32 0x800705B4 (timeout). Download do artefato e SHA-256 passaram. Portanto a regressão é do harness de UI Automation, não do motor sync nem da extração vocal vazia 14F.9.3.
+- Intenção pré-registrada antes do patch: alterar somente tests/Lyravoxen.DesktopUiSmokeTests/Program.cs; coletar HWNDs/títulos do PID exclusivamente via Win32 dentro de EnumWindows e realizar automation.FromHandle após o callback retornar. Preservar título esperado, PID, timeout total, estado enabled, diagnóstico, encerramento do processo e demais subsistemas.
+- Critério de aceite: compile e execute o smoke test FlaUI no Windows runner; em paralelo, preservar testes Sync Windows/Ubuntu, Cloud Worker, Playwright e build/artifacts. Não aumentar artificialmente timeout nem remover o gate UI.
+- Fora do escopo: produção WPF, UI/XAML/layout, player, scheduler, timeline/cues, projeção/Holyrics, sync manual/fallback, IA/extração, Equipe, main, Android/APK/DeX.
+- Status: patch aplicado nesta revisão, CI ainda não executada; nenhuma validação declarada. Score acústico oficial continua 92/100; falha de harness não altera evidência acústica.
