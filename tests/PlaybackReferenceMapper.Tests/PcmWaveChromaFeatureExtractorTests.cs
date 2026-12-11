@@ -40,7 +40,8 @@ internal static class PcmWaveChromaFeatureExtractorTests
             var shortAudio = PcmWaveChromaFeatureExtractor.Extract(pitched,
                 new PcmChromaExtractionOptions(WindowSeconds: 7, HopSeconds: 1, MinimumFrames: 3));
             Check(!shortAudio.IsComparable &&
-                  shortAudio.ReasonCode == "insufficient_non_silent_chroma_frames",
+                  shortAudio.ReasonCode == "insufficient_non_silent_chroma_frames" &&
+              shortAudio.Frames.Count == 0,
                 "14.3E se abstém quando não há cobertura suficiente");
         }
         finally
