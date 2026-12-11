@@ -1187,8 +1187,8 @@ static void TestAcousticAnchorCandidateProducer()
     {
         var sourcePath = Path.Combine(root, "vocal.wav");
         var targetPath = Path.Combine(root, "playback.wav");
-        var sourceBytes = new byte[] { 1, 2, 3, 4, 5 };
-        var targetBytes = new byte[] { 9, 8, 7, 6, 5 };
+        var sourceBytes = BuildTestWav(1, 16, 8000, 64, 3);
+        var targetBytes = BuildTestWav(1, 16, 8000, 64, 7);
         File.WriteAllBytes(sourcePath, sourceBytes);
         File.WriteAllBytes(targetPath, targetBytes);
         var byPath = (string path) => Path.GetFullPath(path) == Path.GetFullPath(sourcePath) ? source : target;
@@ -1209,6 +1209,45 @@ static void TestAcousticAnchorCandidateProducer()
             });
         Assert(!mutation.IsComparable && mutation.ReasonCode == "audio_file_changed_during_extraction",
             "14C.3 blocks candidate production when either audio file changes during extraction");
+
+        // 14C.5: malformed/non-PCM input and extractor InvalidDataException must block, never throw.
+        var good = BuildTestWav(1, 16, 8000, 64, 3);
+        string Write(string name, byte[] bytes) { var p = Path.Combine(root, name); File.WriteAllBytes(p, bytes); return p; }
+        var negatives = new (string Name, byte[] Bytes, string Reason)[]
+        {
+            ("garbage.wav", new byte[] { 1, 2, 3, 4, 5 }, "source_audio_wav_invalid"),
+            ("empty.wav", Array.Empty<byte>(), "source_audio_wav_invalid"),
+            ("notriff.wav", good.Select((b, i) => i < 4 ? (byte)'X' : b).ToArray(), "source_audio_wav_invalid"),
+            ("notwave.wav", good.Select((b, i) => i is >= 8 and < 12 ? (byte)'X' : b).ToArray(), "source_audio_wav_invalid"),
+            ("float.wav", BuildTestWav(1, 16, 8000, 64, 3, formatTag: 3), "source_audio_not_pcm"),
+            ("adpcm.wav", BuildTestWav(1, 16, 8000, 64, 3, formatTag: 2), "source_audio_not_pcm"),
+            ("bits12.wav", BuildTestWav(1, 12, 8000, 64, 3), "source_audio_pcm_format_unsupported"),
+            ("zeroch.wav", BuildTestWav(0, 16, 8000, 64, 3), "source_audio_pcm_format_unsupported"),
+            ("rate1.wav", BuildTestWav(1, 16, 1, 64, 3), "source_audio_pcm_format_unsupported"),
+            ("nodata.wav", BuildTestWav(1, 16, 8000, 0, 3), "source_audio_pcm_empty"),
+            ("truncated.wav", good.Take(good.Length - 10).ToArray(), "source_audio_wav_truncated"),
+            ("headeronly.wav", good.Take(20).ToArray(), "source_audio_wav_invalid"),
+            ("misaligned.wav", BuildTestWav(1, 16, 8000, 63, 3, dataSizeOverride: 63), "source_audio_wav_invalid"),
+        };
+        foreach (var negative in negatives)
+        {
+            var negativePath = Write(negative.Name, negative.Bytes);
+            var extractorCalled = false;
+            var negativeResult = AcousticAnchorCandidateProducer.ProduceFromAudioFiles(
+                "session-14c5", negativePath, targetPath, segments, _ => { extractorCalled = true; return source; });
+            Assert(!negativeResult.IsComparable && negativeResult.ReasonCode == negative.Reason &&
+                   negativeResult.Candidates.Count == 0 && !extractorCalled,
+                "14C.5 blocks " + negative.Name + " before extraction with " + negative.Reason);
+            var asTarget = AcousticAnchorCandidateProducer.ProduceFromAudioFiles(
+                "session-14c5", sourcePath, negativePath, segments, _ => source);
+            Assert(!asTarget.IsComparable && asTarget.ReasonCode == negative.Reason.Replace("source_", "target_"),
+                "14C.5 blocks " + negative.Name + " as target audio");
+        }
+        var rejecting = AcousticAnchorCandidateProducer.ProduceFromAudioFiles(
+            "session-14c5", sourcePath, targetPath, segments,
+            _ => throw new InvalidDataException("bad audio"));
+        Assert(!rejecting.IsComparable && rejecting.ReasonCode == "audio_extraction_rejected" && rejecting.Candidates.Count == 0,
+            "14C.5 maps extractor InvalidDataException to audio_extraction_rejected instead of throwing");
     }
     finally
     {
@@ -1224,6 +1263,20 @@ static void TestAcousticAnchorCandidateProducer()
         "session-silent", sourceHash, targetHash, silent, target, segments);
     Assert(!silenceRejected.IsComparable && silenceRejected.Candidates.Count == 0,
         "14C.3 abstains on silent/zero-energy chroma instead of inventing anchors");
+}
+
+static byte[] BuildTestWav(int channels, int bits, int sampleRate, int dataBytes, int fill,
+    int formatTag = 1, int? dataSizeOverride = null)
+{
+    var bytesPerFrame = Math.Max(1, channels * bits / 8);
+    using var ms = new MemoryStream();
+    using var w = new BinaryWriter(ms);
+    w.Write("RIFF"u8.ToArray()); w.Write(36 + dataBytes); w.Write("WAVE"u8.ToArray());
+    w.Write("fmt "u8.ToArray()); w.Write(16); w.Write((ushort)formatTag); w.Write((ushort)channels);
+    w.Write(sampleRate); w.Write(sampleRate * bytesPerFrame); w.Write((ushort)bytesPerFrame); w.Write((ushort)bits);
+    w.Write("data"u8.ToArray()); w.Write(dataSizeOverride ?? dataBytes);
+    for (var i = 0; i < dataBytes; i++) w.Write((byte)(fill + i));
+    return ms.ToArray();
 }
 
 static void TestVocalToInstrumentalAnchorMapper()

@@ -69,6 +69,13 @@ public static class AcousticAnchorCandidateProducer
 
         try
         {
+            var sourceReason = ValidateWavPcm(sourceVocalAudioPath);
+            if (sourceReason is not null)
+                return Blocked(sessionId, "", "", "source_audio_" + sourceReason);
+            var targetReason = ValidateWavPcm(targetPlaybackAudioPath);
+            if (targetReason is not null)
+                return Blocked(sessionId, "", "", "target_audio_" + targetReason);
+
             var sourceBefore = HashFile(sourceVocalAudioPath);
             var targetBefore = HashFile(targetPlaybackAudioPath);
             var sourceFrames = extractFrames(sourceVocalAudioPath);
@@ -82,7 +89,7 @@ public static class AcousticAnchorCandidateProducer
             return ProduceFromFrames(sessionId, sourceBefore, targetBefore,
                 sourceFrames, targetFrames, segments, minimumSimilarity, minimumMargin, minimumReferenceFrames);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
         {
             return Blocked(sessionId, "", "", ex is InvalidDataException
                 ? "audio_extraction_rejected"
@@ -173,6 +180,73 @@ public static class AcousticAnchorCandidateProducer
         IReadOnlyList<TemporalChromaFrame> frames, double timeSeconds) =>
         frames.FirstOrDefault(frame =>
             timeSeconds >= frame.StartSeconds && timeSeconds <= frame.EndSeconds);
+
+    /// <summary>
+    /// Structural RIFF/WAVE PCM check (header only, no decoding). Returns null when valid,
+    /// otherwise a stable reason suffix. Never throws for malformed content.
+    /// </summary>
+    private static string? ValidateWavPcm(string path)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var reader = new BinaryReader(stream, Encoding.ASCII, leaveOpen: true);
+            var length = stream.Length;
+            if (length < 12) return "wav_invalid";
+            if (new string(reader.ReadChars(4)) != "RIFF") return "wav_invalid";
+            reader.ReadUInt32();
+            if (new string(reader.ReadChars(4)) != "WAVE") return "wav_invalid";
+
+            var fmtSeen = false;
+            var bytesPerFrame = 0;
+            while (stream.Position + 8 <= length)
+            {
+                var id = new string(reader.ReadChars(4));
+                var size = reader.ReadUInt32();
+                var body = stream.Position;
+                if (id == "fmt ")
+                {
+                    if (size < 16 || body + size > length) return "wav_invalid";
+                    var tag = reader.ReadUInt16();
+                    var channels = reader.ReadUInt16();
+                    var sampleRate = reader.ReadUInt32();
+                    var byteRate = reader.ReadUInt32();
+                    var blockAlign = reader.ReadUInt16();
+                    var bits = reader.ReadUInt16();
+                    if (tag == 0xFFFE)
+                    {
+                        if (size < 40) return "wav_invalid";
+                        reader.ReadUInt16(); reader.ReadUInt16(); reader.ReadUInt32();
+                        tag = reader.ReadUInt16();
+                    }
+                    if (tag != 1) return "not_pcm";
+                    if (channels is < 1 or > 8 || sampleRate is < 8000 or > 384000 ||
+                        bits is not (8 or 16 or 24 or 32)) return "pcm_format_unsupported";
+                    bytesPerFrame = channels * bits / 8;
+                    if (blockAlign != bytesPerFrame || byteRate != sampleRate * (uint)bytesPerFrame)
+                        return "wav_invalid";
+                    fmtSeen = true;
+                }
+                else if (id == "data")
+                {
+                    if (!fmtSeen) return "wav_invalid";
+                    var available = length - body;
+                    if (size == 0 || available <= 0) return "pcm_empty";
+                    if (size > available) return "wav_truncated";
+                    if (size % (uint)bytesPerFrame != 0) return "wav_invalid";
+                    return null;
+                }
+                var next = body + size + (size & 1);
+                if (next > length) return "wav_truncated";
+                stream.Position = next;
+            }
+            return "wav_invalid";
+        }
+        catch (Exception ex) when (ex is IOException or EndOfStreamException or ArgumentException or UnauthorizedAccessException)
+        {
+            return "wav_invalid";
+        }
+    }
 
     private static string HashFile(string path)
     {
