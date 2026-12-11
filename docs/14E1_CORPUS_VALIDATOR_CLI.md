@@ -20,7 +20,7 @@ This is an operator-facing workflow specification, not a claim that a local corp
 8. Publish only redacted aggregate reports and manifest/recording hashes; keep audio and full annotations outside Git.
 
 ## Known limitation to fix in implementation
-run_validation_batch.py currently writes empty section_id and occurrence_id columns in predicted_words.csv and sets layer to lead by assumption. These values are placeholders, not validated identity. Do not pass this CSV directly to evaluate_alignment.py --require-identities. A software lot should represent unverified identity values as explicitly pending/null rather than pretending every prediction is lead.
+Fixed in commit 025f5de5bb870170b3bee151f84d5a4e49ba7a4d: run_validation_batch.py now leaves section_id, occurrence_id and layer empty in predicted_words.csv until independent human annotation. The new test verifies that an unannotated prediction remains identity-incomplete and is rejected by strict --require-identities evaluation. Never infer layer/occurrence from prediction order. CI #3766 validates the exporter change; CI #3767 must validate the test-bearing commit before this sublot is marked fully green.
 
 ## Gate status
 No corpus files, permission evidence, independently annotated set, holdout or trust anchor were found in the repository during this audit. This is a data-availability blocker, not proof of a code defect. Safe implementation work may clarify placeholder handling and manifest metadata validation, but must not manufacture cases or mark 14E complete.
