@@ -7381,3 +7381,10 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Casos adicionados 14F.3: rejeição de playbackId incorreto; track identity incorreta; cancelamento antes da extração sem publicar mapa; proveniência do playback divergente depois de alteração de frames; revisão de letra divergente; vocal source divergente. Todos exigem ausência de mapa publicável e motivo/state esperado. Estes são testes de regressão sintéticos do contrato, não prova de sincronismo musical real.
 - CI do novo SHA ainda não apareceu na última consulta imediatamente após os commits; deve ser aguardada/inspecionada antes de declarar validado. O workflow é acionado por alterações em código/testes, mas ignora Markdown.
 - Próximo sublote: auditar a integração dos testes 14F.3 na suíte completa e, se CI passar, avançar para validação adicional do builder/segmentação (ordem, duplicidade, identidade e fronteiras) sem promover saída a cue/projeção. Em seguida documentar o resultado e avançar outro lote.
+
+
+## 11/12/2026 — 14F.4 enviado: regressões de fronteira/identidade dos segmentos
+- Novo teste `tests/PlaybackReferenceMapper.Tests/VocalReferenceSegmentBoundaryRegressionTests.cs` no commit `a8228097aae7a1292eb38916481d518500596339`, registrado em `Program.cs` no commit `a6d5936ea6a15d65a2cc7948b5885d95560d3073`.
+- Casos 14F.4: normalização determinística de spans fora de ordem; rejeição de reentrada da mesma estrofe após ocorrência posterior; aceitação de fronteiras adjacentes; rejeição de identidade de seção negativa; rejeição de fronteiras temporais não finitas. Mantém o builder sem alteração de timeline/projeção.
+- 14F.3 (commits `6e9db852` e `f15c45cb`) e 14F.4 agora estão enfileirados no workflow Windows. #3750 e #3751 foram observados em andamento/pendente; não declarar nenhum deles verde até o resultado final. O commit #3752 deve ser inspecionado após a conclusão da fila.
+- Próxima sequência: aguardar os gates, corrigir exclusivamente falhas reproduzíveis, depois avançar para revisão final de integração e preparação da cópia Equipe. Nenhum dado sintético será contado como sincronismo real.
