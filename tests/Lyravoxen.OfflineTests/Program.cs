@@ -1405,13 +1405,14 @@ static void TestSignedAcousticAnchorPairEvidenceTrustProvider()
     var publicKey = Convert.ToBase64String(signingKey.ExportSubjectPublicKeyInfo());
     using var trustedProvider = new SignedAcousticAnchorPairEvidenceTrustProvider(
         new Dictionary<string, string> { ["fixture-key"] = publicKey }, nowUtc: now);
-    AcousticAnchorPairEvidence Evidence(string artifact, string sourceEventId, string targetEventId,
+    var canonicalArtifactHash = new string('8', 64);
+    AcousticAnchorPairEvidence Evidence(string eventFingerprint, string sourceEventId, string targetEventId,
         double sourceTime, double targetTime, double similarity, double margin) =>
         new("signed-session", "fixture-producer", "1.2.0", "acoustic-event-match-v2",
-            new string('d',64), new string('e',64), artifact,
+            new string('d',64), new string('e',64), canonicalArtifactHash,
             SourceEventId: sourceEventId, TargetEventId: targetEventId,
             SourceTimeSeconds: sourceTime, TargetTimeSeconds: targetTime,
-            FeatureSimilarity: similarity, AmbiguityMargin: margin, FingerprintSha256: artifact);
+            FeatureSimilarity: similarity, AmbiguityMargin: margin, FingerprintSha256: eventFingerprint);
     AcousticAnchorPairEvidence Sign(AcousticAnchorPairEvidence evidence, DateTimeOffset issued, DateTimeOffset expires)
     {
         var unsigned = evidence with { SchemaVersion = 1, KeyId = "fixture-key", IssuedAtUtc = issued,
