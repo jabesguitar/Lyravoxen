@@ -13,7 +13,10 @@ public sealed record PlaybackReferenceMapResult(
     double? MedianOffsetMilliseconds,
     double? P95ResidualMilliseconds,
     double? MaximumResidualMilliseconds,
-    string ReasonCode);
+    string ReasonCode)
+{
+    public double? DriftMillisecondsPerMinute { get; init; }
+}
 
 /// <summary>
 /// Diagnostic-only transfer map from a vocal reference recording to an instrumental
@@ -65,8 +68,10 @@ public static class PlaybackReferenceMapper
         var offsets = anchors.Select(a => (a.PlaybackSeconds - a.ReferenceSeconds) * 1000d).ToArray();
         var median = Percentile(offsets.OrderBy(x => x).ToArray(), 0.50);
         var residuals = offsets.Select(x => Math.Abs(x - median)).OrderBy(x => x).ToArray();
+        var drift = CalculateDriftMillisecondsPerMinute(anchors, offsets);
         return new PlaybackReferenceMapResult(true, true, anchors.ToArray(), median,
-            Percentile(residuals, 0.95), residuals[^1], "diagnostic_map_requires_acoustic_validation");
+            Percentile(residuals, 0.95), residuals[^1], "diagnostic_map_requires_acoustic_validation")
+            { DriftMillisecondsPerMinute = drift };
     }
 
     /// <summary>
@@ -101,6 +106,24 @@ public static class PlaybackReferenceMapper
         }
 
         return false;
+    }
+
+    private static double? CalculateDriftMillisecondsPerMinute(IReadOnlyList<PlaybackReferenceAnchor> anchors, IReadOnlyList<double> offsetsMilliseconds)
+    {
+        if (anchors.Count != offsetsMilliseconds.Count || anchors.Count < 2) return null;
+        var meanTime = anchors.Average(a => a.ReferenceSeconds);
+        var meanOffset = offsetsMilliseconds.Average();
+        var covariance = 0d;
+        var variance = 0d;
+        for (var i = 0; i < anchors.Count; i++)
+        {
+            var deltaTime = anchors[i].ReferenceSeconds - meanTime;
+            covariance += deltaTime * (offsetsMilliseconds[i] - meanOffset);
+            variance += deltaTime * deltaTime;
+        }
+        if (!double.IsFinite(variance) || variance <= 1e-12) return null;
+        var drift = covariance / variance * 60d;
+        return double.IsFinite(drift) ? drift : null;
     }
 
     private static PlaybackReferenceMapResult Empty(string reason) =>

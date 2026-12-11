@@ -89,3 +89,12 @@ Para Python, usar os módulos realmente presentes e declarados no workflow. Não
 - Durante preparação/CTC, seleção do instrumental e alinhamento playback ficam desabilitados; controles são restaurados ao terminar. Nenhum player, cue/timeline ativa, projeção, fallback/manual sync ou layout foi alterado.
 - Testes adicionados para início, concorrência, identidade da sessão, encerramento e invalidação. São testes de contrato/sessão, não prova de sincronismo acústico real.
 - Estado: commit consolidado enviado; aguardar CI terminal antes de novo push. Próximo lote planejado: 14.3D-B1.
+
+
+## 11/12/2026 — lote 14.3D-B1: métricas de offset, resíduos e drift (Equipe)
+- Base: 6f231be2a03500f80d3ec165129503481553c97b; branch exclusiva feature/ai-sync-equipe-right.
+- PlaybackReferenceMapper passa a expor DriftMillisecondsPerMinute, calculado por regressão linear do offset (playback − vocal) em função do tempo de referência; complementa mediana do offset, P95 residual e máximo residual.
+- Mantidos gates de âncoras mínimas, monotonicidade, continuidade máxima e identidade de seção/ocorrência. O mapa permanece NeedsReview=true e exclusivamente diagnóstico; não cria cues nem autoriza projeção.
+- Testes: offset constante com drift nulo, deriva linear conhecida (3.000 ms/min), caminho playback não monotônico e gap excessivo. Fixtures não comprovam precisão acústica real.
+- Aceite real pendente: gravações PT-BR autorizadas, pares vocal/instrumental do mesmo arranjo, anotação independente e holdout por música; medir mediana/P95/máximo/drift contra referências adjudicadas.
+- Estado: commit consolidado enviado; aguardar CI terminal antes do próximo push. Próximo lote previsto: 14.3D-B2.

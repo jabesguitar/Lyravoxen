@@ -444,3 +444,40 @@ internal static class TurboOperationSessionGuardTests
         Console.WriteLine("OK: " + message);
     }
 }
+
+
+internal static class PlaybackReferenceMapperTests
+{
+    public static void Run()
+    {
+        var stable = PlaybackReferenceMapper.Build(new[]
+        {
+            new PlaybackReferenceAnchor(1, 2, "verse", "v1"),
+            new PlaybackReferenceAnchor(3, 4, "verse", "v1"),
+            new PlaybackReferenceAnchor(5, 6, "chorus", "c1"),
+            new PlaybackReferenceAnchor(7, 8, "chorus", "c1")
+        });
+        Check(stable.IsComparable && stable.NeedsReview && Math.Abs(stable.MedianOffsetMilliseconds!.Value-1000)<0.001 && stable.DriftMillisecondsPerMinute.HasValue && Math.Abs(stable.DriftMillisecondsPerMinute.Value)<0.001 && Math.Abs(stable.P95ResidualMilliseconds!.Value)<0.001 && Math.Abs(stable.MaximumResidualMilliseconds!.Value)<0.001, "14.3D-B1 mede offset estável, P95, máximo e drift nulo sem autorizar aplicação");
+        var drifting = PlaybackReferenceMapper.Build(new[]
+        {
+            new PlaybackReferenceAnchor(1, 2.0, "verse", "v1"),
+            new PlaybackReferenceAnchor(3, 4.1, "verse", "v1"),
+            new PlaybackReferenceAnchor(5, 6.2, "chorus", "c1"),
+            new PlaybackReferenceAnchor(7, 8.3, "chorus", "c1")
+        });
+        Check(drifting.IsComparable && drifting.DriftMillisecondsPerMinute.HasValue && Math.Abs(drifting.DriftMillisecondsPerMinute.Value-3000)<0.01 && drifting.MaximumResidualMilliseconds>0, "14.3D-B1 quantifica deriva linear acumulada em ms/min e resíduos por âncora");
+        var nonMonotonic = PlaybackReferenceMapper.Build(new[]
+        {
+            new PlaybackReferenceAnchor(1, 2, "verse", "v1"), new PlaybackReferenceAnchor(3, 4, "verse", "v1"),
+            new PlaybackReferenceAnchor(5, 3.9, "chorus", "c1"), new PlaybackReferenceAnchor(7, 8, "chorus", "c1")
+        });
+        Check(!nonMonotonic.IsComparable && nonMonotonic.ReasonCode=="non_monotonic_or_discontinuous_path", "14.3D-B1 rejeita caminho playback não monotônico");
+        var gap = PlaybackReferenceMapper.Build(new[]
+        {
+            new PlaybackReferenceAnchor(1, 2, "verse", "v1"), new PlaybackReferenceAnchor(3, 4, "verse", "v1"),
+            new PlaybackReferenceAnchor(30, 31, "chorus", "c1"), new PlaybackReferenceAnchor(32, 33, "chorus", "c1")
+        });
+        Check(!gap.IsComparable && gap.ReasonCode=="non_monotonic_or_discontinuous_path", "14.3D-B1 abstém diante de lacuna excessiva entre âncoras");
+    }
+    private static void Check(bool condition,string message) { if(!condition) throw new Exception("Falha: "+message); Console.WriteLine("OK: "+message); }
+}
