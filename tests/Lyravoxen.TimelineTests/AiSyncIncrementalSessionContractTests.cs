@@ -16,6 +16,18 @@ public static class AiSyncIncrementalSessionContractTests
         Check(AiSyncIncrementalSessionContract.TryTransition(
             session, 7, AiSyncIncrementalSessionContract.State.ExtractingAudio, out session),
             "14F inicia extração a partir da fila");
+        var extractingAtZero = session with { TotalWorkUnits = 10, CompletedWorkUnits = 0 };
+        Check(!AiSyncIncrementalSessionContract.CanStartPlayback(extractingAtZero),
+            "14F.7 keeps playback blocked while extraction has no measurable completed work");
+        var extractingAtTenPercent = extractingAtZero with { CompletedWorkUnits = 1 };
+        Check(AiSyncIncrementalSessionContract.CanStartPlayback(extractingAtTenPercent),
+            "14F.7 allows playback at 10 percent while audio extraction continues");
+        Check(!AiSyncIncrementalSessionContract.CanPublishValidatedBlock(
+                extractingAtTenPercent, 7, "playback-1", true),
+            "14F.7 early playback permission does not release unvalidated lyric blocks");
+        var extractingAtTwentyPercent = extractingAtZero with { CompletedWorkUnits = 2 };
+        Check(AiSyncIncrementalSessionContract.CanStartPlayback(extractingAtTwentyPercent),
+            "14F.7 allows playback at 20 percent while audio extraction continues");
         Check(AiSyncIncrementalSessionContract.TryTransition(
             session, 7, AiSyncIncrementalSessionContract.State.AligningVocal, out session),
             "14F avança para alinhamento vocal");
