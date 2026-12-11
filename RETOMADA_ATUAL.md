@@ -4304,3 +4304,18 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Preservar Principal/Equipe independentes, trabalhar Principal-first; não alterar main, não fazer merge, sem Android/APK/DeX, sem XAML/layout, player/scheduler, timeline/cues/projeção, sync manual ou fallback.
 - Não repetir CI #3621; rodar uma CI consolidada depois do lote e revisar somente os jobs afetados. Não enviar novo commit enquanto Actions estiver ativa.
 - Score acústico oficial permanece 92/100. CI e fixtures não são evidência de sincronismo real.
+
+
+## Atualização de execução — 14C.1, após #3637 (11/12/2026)
+
+- A CI #3637 (48751066084, SHA 07c3215e72b0d87caa1108de1ee6ceaf135c2473) terminou FAILURE: Playwright SUCCESS; Sync Windows FAILURE; Sync Ubuntu FAILURE; cloud-worker FAILURE; build e FlaUI skipped.
+- Causa Windows/Ubuntu: o fixture do teste novo chamava o validador canônico com anchors sem AcousticAnchorPairEvidence; o validador corretamente exige evidência tipada e correspondência one-to-one. Corrigido em tests/PlaybackReferenceMapper.Tests/AcousticAnchorEvidenceContractTests.cs: BuildAnchors agora constrói evidência com identidade de sessão/produtor/método, hashes de áudio, hash do artefato e fingerprint individual por evento.
+- Causa cloud-worker: tests/Lyravoxen.OfflineTests/Program.cs ainda montava o anchor 14C.4 usando candidate.FingerprintSha256 (hash do artefato) em vez de candidate.FeatureFingerprintSha256 (fingerprint individual). Corrigido no commit a93765b1ba16784bc50a07d6322ffbe93ad7909a.
+- #3638 (48752468936, SHA fb00d001e2263a65ef9018a1b4d31f09c1846423) mostrou Sync Windows SUCCESS e Sync Ubuntu SUCCESS; cloud-worker FAILURE porque esse SHA antecede a correção de Program.cs; Playwright ainda estava em execução na última consulta. Não declarar run completo.
+- #3639 e #3640 foram CANCELLED por commits posteriores; não contar como validações.
+- Depois, adicionados teste explícito de rejeição de substituição do fingerprint de evento (aa31d2faf30648984ba871205290bf33ddc71e48) e clarificação do rótulo da asserção de hash do artefato (61d67f9b4b848db41052a779292d1e5e0d56d1b5).
+- HEAD registrado neste checkpoint: 61d67f9b4b848db41052a779292d1e5e0d56d1b5. Aguardando CI que compile exatamente esse HEAD; não usar #3638/#3637 como prova do HEAD final.
+- O contrato foi mantido estrito: EvidenceArtifactSha256 é o hash do JSON canônico; FeatureFingerprintSha256/AcousticAnchorPair.FingerprintSha256/Evidence.FingerprintSha256 são por evento. ECDSA, identidade, áudio, sessão, expiração/revogação e cobertura continuam exigidos.
+- Não introduzida chave de produção, não houve alteração de UI/player/timeline/cues/projeção. Não alterar main nem feature/ai-sync-equipe-right.
+- 14C.1 segue NÃO CONCLUÍDO até uma CI integral verde. 14E/14F acústico real seguem NOT VALIDATED/BLOCKED sem gravações autorizadas e adjudicação. Score acústico oficial permanece 92/100; CI sintética não altera métrica.
+- Próxima ação: obter execução limpa para HEAD 61d67f9; analisar todos os jobs, corrigir falhas objetivas, e somente após CI verde registrar 14C.1 concluído e avançar para o próximo lote 14C/14D pré-registrado. Não empilhar mudanças sobre jobs ainda ativos.
