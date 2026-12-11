@@ -1265,6 +1265,58 @@ static void TestVocalToInstrumentalAnchorMapper()
         "14C preserves section, occurrence and vocal layer identity after diagnostic transfer");
 }
 
+static void TestSignedAcousticAnchorPairEvidenceTrustProvider()
+{
+    using var signingKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    var now = new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+    var publicKey = Convert.ToBase64String(signingKey.ExportSubjectPublicKeyInfo());
+    using var trustedProvider = new SignedAcousticAnchorPairEvidenceTrustProvider(
+        new Dictionary<string, string> { ["fixture-key"] = publicKey }, nowUtc: now);
+    AcousticAnchorPairEvidence Evidence(string artifact) =>
+        new("signed-session", "fixture-producer", "1.2.0", "acoustic-event-match-v2",
+            new string('d',64), new string('e',64), artifact);
+    AcousticAnchorPairEvidence Sign(AcousticAnchorPairEvidence evidence, DateTimeOffset issued, DateTimeOffset expires)
+    {
+        var unsigned = evidence with { SchemaVersion = 1, KeyId = "fixture-key", IssuedAtUtc = issued,
+            ExpiresAtUtc = expires, SignatureBase64 = "" };
+        var sig = signingKey.SignData(SignedAcousticAnchorPairEvidenceTrustProvider.BuildSigningPayload(unsigned),
+            HashAlgorithmName.SHA256);
+        return unsigned with { SignatureBase64 = Convert.ToBase64String(sig) };
+    }
+    var valid = Sign(Evidence(new string('a',64)), now.AddMinutes(-5), now.AddHours(1));
+    Assert(trustedProvider.IsTrusted(valid), "14C.2 accepts a valid ECDSA-signed payload");
+    var cues = new[] { new WordCue { StartSeconds = 1, EndSeconds = 1.5, Text = "Graça" },
+        new WordCue { StartSeconds = 3, EndSeconds = 3.5, Text = "e" } };
+    var anchors = new[]
+    {
+        new AcousticAnchorPair("v1","i1",.5,.6,.97,.25,new string('a',64),true,
+            Sign(Evidence(new string('a',64)),now.AddMinutes(-5),now.AddHours(1))),
+        new AcousticAnchorPair("v2","i2",2.5,2.7,.96,.22,new string('b',64),true,
+            Sign(Evidence(new string('b',64)),now.AddMinutes(-5),now.AddHours(1))),
+        new AcousticAnchorPair("v3","i3",4.5,4.9,.98,.30,new string('c',64),true,
+            Sign(Evidence(new string('c',64)),now.AddMinutes(-5),now.AddHours(1)))
+    };
+    var mapped = VocalToInstrumentalAnchorMapper.Map(cues, anchors, 5, 5.5, trustedProvider);
+    Assert(mapped.Status == VocalToInstrumentalTransferStatus.MappedForReview,
+        "14C.2 signed anchors authorize diagnostic mapping only");
+    Assert(!trustedProvider.IsTrusted(valid with { TargetAudioSha256 = new string('f',64) }),
+        "14C.2 rejects signed payload after hash tampering");
+    Assert(!trustedProvider.IsTrusted(valid with { SignatureBase64 = "not-base64" }),
+        "14C.2 rejects malformed signature encoding");
+    using var unknown = new SignedAcousticAnchorPairEvidenceTrustProvider(new Dictionary<string,string>(), nowUtc: now);
+    Assert(!unknown.IsTrusted(valid), "14C.2 rejects unknown key");
+    using var revoked = new SignedAcousticAnchorPairEvidenceTrustProvider(
+        new Dictionary<string,string> { ["fixture-key"] = publicKey },
+        revokedKeyIds: new[] { "fixture-key" }, nowUtc: now);
+    Assert(!revoked.IsTrusted(valid), "14C.2 rejects revoked key");
+    var expired = Sign(Evidence(new string('b',64)),now.AddHours(-2),now.AddHours(-1));
+    Assert(!trustedProvider.IsTrusted(expired), "14C.2 rejects expired evidence");
+    var future = Sign(Evidence(new string('c',64)),now.AddMinutes(1),now.AddHours(1));
+    Assert(!trustedProvider.IsTrusted(future), "14C.2 rejects future evidence");
+    Assert(!trustedProvider.IsTrusted(valid with { SchemaVersion = 2 }), "14C.2 rejects unsupported schema");
+}
+
+
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new Exception("FAIL: " + message);
@@ -2621,6 +2673,7 @@ TestMVocalToolkitResultParser(root);
 TestMVocalToolkitAlignmentEngineAdapterContract();
 TestMVocalToolkitTrustedHostComposition(root);
 TestVocalToInstrumentalAnchorMapper();
+TestSignedAcousticAnchorPairEvidenceTrustProvider();
 TestVocalStemManifestValidator(root);
 await TestAutonomousAlignmentOrchestrator(root);
 await TestAlignmentShadowResultCache(root);

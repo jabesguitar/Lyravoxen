@@ -15,7 +15,12 @@ public sealed record AcousticAnchorPairEvidence(
     string MethodId,
     string SourceAudioSha256,
     string TargetAudioSha256,
-    string EvidenceArtifactSha256);
+    string EvidenceArtifactSha256,
+    int SchemaVersion = 1,
+    string KeyId = "",
+    DateTimeOffset IssuedAtUtc = default,
+    DateTimeOffset ExpiresAtUtc = default,
+    string SignatureBase64 = "");
 
 public interface IAcousticAnchorPairEvidenceTrustProvider
 {
@@ -226,6 +231,8 @@ public static class VocalToInstrumentalAnchorMapper
         string.Equals(expected.ProducerId, actual.ProducerId, StringComparison.Ordinal) &&
         string.Equals(expected.ProducerVersion, actual.ProducerVersion, StringComparison.Ordinal) &&
         string.Equals(expected.MethodId, actual.MethodId, StringComparison.Ordinal) &&
+        expected.SchemaVersion == actual.SchemaVersion &&
+        string.Equals(expected.KeyId, actual.KeyId, StringComparison.Ordinal) &&
         string.Equals(expected.SourceAudioSha256, actual.SourceAudioSha256, StringComparison.OrdinalIgnoreCase) &&
         string.Equals(expected.TargetAudioSha256, actual.TargetAudioSha256, StringComparison.OrdinalIgnoreCase);
 

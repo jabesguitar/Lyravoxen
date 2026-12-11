@@ -30,6 +30,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AutonomousAlignmentContracts.cs" Link="AutonomousAlignmentContracts.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AutonomousAlignmentOrchestrator.cs" Link="AutonomousAlignmentOrchestrator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SignedAlignmentEngineTrustProvider.cs" Link="SignedAlignmentEngineTrustProvider.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/SignedAcousticAnchorPairEvidenceTrustProvider.cs" Link="SignedAcousticAnchorPairEvidenceTrustProvider.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AuthorizedSingingCorpusManifestValidator.cs" Link="AuthorizedSingingCorpusManifestValidator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AlignmentShadowResultCache.cs" Link="AlignmentShadowResultCache.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ShadowAlignmentRetryPolicy.cs" Link="ShadowAlignmentRetryPolicy.cs" />
