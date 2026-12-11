@@ -6806,3 +6806,13 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Arquivos planejados: novo `HardwareBenchmarkExecutionService.cs`; `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj` e `Program.cs` (Principal); `tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj` e `Program.cs` (Equipe); atualizar `docs/14D_PHYSICAL_HARDWARE_MATRIX.md` na Equipe se ausente e os dois registros de continuidade em ambas as branches.
 - Limites de aceite: nenhum número de i5/Xeon será publicado sem execução nos dispositivos físicos. CI hospedada prova somente build/testes do harness. Medições reais exigem Intel i5 de referência e Xeon da igreja, três repetições por condição e separação cold/warm conforme matriz 14D.
 - Proteções: não tocar main, Android/APK/DeX, XAML/layout, player, scheduler, cues/timeline ativa, projeção/Holyrics ou sync manual/fallback.
+
+
+## 10/12/2026 — 14D.1 harness: falhas de integração corrigidas, CI seguinte pendente
+
+- 14D.1 foi adicionado nas duas branches: novo `HardwareBenchmarkExecutionService.cs`, snapshot com perfil de hardware + CPU time + working set/pico + memória gerenciada + RTF, cold/warm, engine/worker version e hashes de áudio/modelo, export JSON/CSV. Testes usam operação curta controlada; não representam medição física i5/Xeon.
+- CI inicial Principal #3579 / SHA `3faaa76`: cloud-worker-tests falhou por escape CSV com literal C# inválido; sync tests Windows/Ubuntu e Playwright passaram; build/UI foram skipped.
+- CI inicial Equipe #3580 / SHA `722e97f`: sync tests Windows/Ubuntu falharam pelo mesmo erro de sintaxe CSV; cloud e Playwright passaram; build/UI foram skipped.
+- Correção #3581 Principal / SHA `16b14e9` e #3582 Equipe / SHA `5db8e92`: escape CSV agora dobra aspas corretamente e o teste usa campo com vírgula para validar quoting. Sync tests Windows/Ubuntu e cloud passaram nas duas variantes. #3582 build falhou por falta de `using System.IO` no serviço compilado pelo projeto desktop (ImplicitUsings desativado); FlaUI foi skipped. #3581 ainda estava com build em andamento na última consulta.
+- Correção adicional #3583 Principal / SHA `932d9bf` e #3584 Equipe / SHA `22c7bd2`: adiciona import explícito `System.IO` no serviço de benchmark. CI #3583 estava pending e #3584 in_progress na última consulta. Não declarar 14D.1 validado até ambos passarem build e FlaUI.
+- Nenhuma falha foi ocultada: o harness permanece experimental e sem integração ao motor de sincronismo ativo. Não usar resultados de CI como medição física. A medição i5/Xeon exige executar o harness nos dispositivos reais, com três repetições cold/warm e corpus autorizado.
