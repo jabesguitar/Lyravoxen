@@ -144,3 +144,11 @@
 - Não aplicar enquanto #3595/#3600 estiverem ativos. Após o resultado terminal, fazer a correção mínima, adicionar teste de hashes reais dos arquivos e detecção de mutação durante o delegate, atualizar docs e disparar uma única CI consolidada.
 
 - Compatibilidade com o mapper: a revisão do contrato 14C.2 confirma que `AcousticAnchorPair.FingerprintSha256` deve ser igual ao `EvidenceArtifactSha256` assinado. O hash por frame hoje produzido deve ser nomeado separadamente como `FeatureFingerprintSha256`; o candidato final deve expor `FingerprintSha256 = EvidenceArtifactSha256`, sem circularidade no payload canônico. Expor também o JSON canônico exato (bytes UTF-8 usados no SHA-256) para assinatura externa. Ajustar após #3595/#3600 terminal.
+
+
+## CI #3595 — diagnóstico e correção pendente após build
+- CI #3595 / run 48692907264 / SHA `ee2639c8409081d29e21389c4a41bb7b382dd7eb`: cloud-worker-tests, Playwright, sync Windows e sync Ubuntu SUCCESS; build Windows FAILED; FlaUI SKIPPED. Offline tests transacionais e Qwen3 chat inference concluíram SUCCESS antes do build.
+- Causa raiz no build: `AcousticAnchorCandidateProducer.cs` sem `using System.IO;` (File, IOException, InvalidDataException, FileStream, FileMode, FileAccess, FileShare, FileOptions não resolvidos) e serialização de fingerprint com propriedades anônimas duplicadas (CS0833).
+- Correção parcial já presente no SHA mais recente `52ad257`: agrupa features em objetos `source` e `target`, e corrige cálculo de hash de arquivo para não aplicar SHA-256 duas vezes. A importação explícita `System.IO` ainda precisa ser adicionada.
+- CI #3600 / run 48692971840 / SHA `52ad257b4e9f6cd99edccf99e6ba4a55bd90ce62` está IN_PROGRESS com sync Ubuntu/Windows, Playwright e cloud-worker-tests executando. Aguardar terminal; não enviar push de código durante esta execução.
+- Próximo pacote corretivo consolidado: import explícito `System.IO`; injeção de extractor temporal no serviço para evitar dependência NAudio/Desktop no projeto de testes; links explícitos de `ChromaSubsequenceAligner.cs`, `PlaybackReferenceMapper.cs` e `PlaybackReferenceAlignmentService.cs` no OfflineTests; payload JSON canônico exposto; `FeatureFingerprintSha256` separado e `FingerprintSha256` igual ao hash do artefato conforme contrato do mapper. Testar hash real e mutação durante extração.
