@@ -655,6 +655,24 @@ static void TestAuthorizedSingingCorpusManifest(string root)
     Assert(AuthorizedSingingCorpusManifestValidator.Validate(badInterval, dir).Errors.Contains("annotation_csv_interval_invalid"),
         "14E rejects annotation intervals whose end does not follow start");
 
+    var missingIdentityHeaderPath = Path.Combine(dir, "missing-annotation-identity-header.csv");
+    File.WriteAllText(missingIdentityHeaderPath, "word,start,end\\nGraça,0.1,0.4\\n");
+    var missingIdentityHeader = manifest with { Recordings = new[] { entries[0] with { Annotations = new[] { entries[0].Annotations[0] with { RelativePath = "missing-annotation-identity-header.csv", Sha256 = HashFile(missingIdentityHeaderPath) }, entries[0].Annotations[1], entries[0].Annotations[2] } }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(missingIdentityHeader, dir).Errors.Contains("annotation_csv_identity_header_missing"),
+        "14E-B1 rejects annotation CSV without section/occurrence/layer identity columns");
+
+    var missingIdentityValuePath = Path.Combine(dir, "missing-annotation-identity-value.csv");
+    File.WriteAllText(missingIdentityValuePath, "word,start,end,section_id,occurrence_id,layer\\nGraça,0.1,0.4,verse,occ-1,\\n");
+    var missingIdentityValue = manifest with { Recordings = new[] { entries[0] with { Annotations = new[] { entries[0].Annotations[0] with { RelativePath = "missing-annotation-identity-value.csv", Sha256 = HashFile(missingIdentityValuePath) }, entries[0].Annotations[1], entries[0].Annotations[2] } }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(missingIdentityValue, dir).Errors.Contains("annotation_csv_identity_missing"),
+        "14E-B1 rejects annotation rows with empty section/occurrence/layer identity");
+
+    var nonMonotonicPath = Path.Combine(dir, "non-monotonic-annotation.csv");
+    File.WriteAllText(nonMonotonicPath, "word,start,end,section_id,occurrence_id,layer\\nGraça,0.1,0.4,verse,occ-1,lead\\nLuz,0.05,0.5,verse,occ-1,lead\\n");
+    var nonMonotonic = manifest with { Recordings = new[] { entries[0] with { Annotations = new[] { entries[0].Annotations[0] with { RelativePath = "non-monotonic-annotation.csv", Sha256 = HashFile(nonMonotonicPath) }, entries[0].Annotations[1], entries[0].Annotations[2] } }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(nonMonotonic, dir).Errors.Contains("annotation_csv_timeline_non_monotonic"),
+        "14E-B1 rejects non-monotonic word timelines within a section/occurrence/layer group");
+
     var badScorePath = Path.Combine(dir, "bad-annotation-score.csv");
     File.WriteAllText(badScorePath, "word,start,end,score\nGraça,0.1,0.4,1.2\n");
     var badScore = manifest with { Recordings = new[] { entries[0] with { Annotations = new[] { entries[0].Annotations[0] with { RelativePath = "bad-annotation-score.csv", Sha256 = HashFile(badScorePath) }, entries[0].Annotations[1], entries[0].Annotations[2] } }, entries[1], entries[2] } };

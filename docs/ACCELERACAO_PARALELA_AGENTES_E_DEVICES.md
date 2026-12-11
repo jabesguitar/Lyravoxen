@@ -131,3 +131,15 @@ Para Python, usar os módulos realmente presentes e declarados no workflow. Não
 - Agentes/ferramentas candidatos para reutilização: GitHub Copilot/Copilot CLI, Gemini CLI, Aider, Cline, Roo Code, CodeRabbit, Qodo, Jules e Kilo Code. Nenhuma execução dessas ferramentas foi confirmada neste registro. GitHub Actions é CI, não agente. OpenHands é o ambiente/serviço de execução, não um segundo modelo.
 - Não há economia de horas ou aumento percentual global atribuível aos agentes medidos. Não converter número de tarefas, commits ou jobs em percentual funcional. O score acústico permanece 92/100 histórico até validação real independente.
 - Próximo gate: aguardar CI deste commit; depois revisar logs e artefatos. A preparação real ainda depende de três gravações PT-BR autorizadas, letras, duas anotações independentes e adjudicação, além de teste físico Windows/Holyrics e hardware i5/Xeon.
+
+
+## 11/12/2026 — #3693 aprovado e lote 14E-B1
+
+- CI #3693 / run `48830903941` / commit `d0f1efc1ab3d2aab6ce2c337ee4140fdc692c0c9`: COMPLETED / SUCCESS, seis jobs aprovados: cloud-worker-tests, Sync Ubuntu, Sync Windows, Playwright, Windows build e Desktop UI smoke/FlaUI.
+- Lote 14D-B2 validado por CI: amostragem de Working Set do processo host em intervalos de 100 ms durante a execução medida. Não equivale a pico de toda a árvore de processos e não substitui benchmark físico i5/Xeon.
+- Próximo lote iniciado: 14E-B1. O CSV de anotações passa a exigir section_id, occurrence_id e layer em cada linha e a rejeitar regressão temporal de start/end dentro de cada tripla de identidade. Fixtures negativas cobrem cabeçalho sem identidade, valor vazio e timeline não monotônica.
+- Protocolo de agentes gratuito atualizado em `docs/AGENT_REGISTRY_REUSE.md`: Kilo Auto Free, OpenCode Zen free models, Copilot Free, Antigravity CLI, Cline, Aider, OpenHands self-hosted e modelos locais. Distinguir software gratuito de inferência gratuita. Cotas variam; Auto Free do Kilo pode enviar prompts a provedores que registram dados, não usar com código confidencial.
+- Correções de disponibilidade: Gemini CLI consumer foi sucedido por Antigravity CLI; Jules está read-only desde 11/11/2026 e encerra 31/12/2026, não usar em novos projetos; Roo Code removido da lista ativa. Claude Sonnet 5.5 via Railway permanece classificado como modelo com uso/créditos, não gratuito.
+- Regra futura do usuário: em projetos novos, antes de implementar, apresentar agentes gratuitos primeiro, depois free tiers limitados e pagos; informar limites, requisitos e privacidade; perguntar "Quer que eu utilize estes agentes neste projeto? Sim ou não?" e só ativar após aprovação. Limites gratuitos são aceitáveis e podem ser distribuídos entre ferramentas. Não pedir nova aprovação para equipe já aprovada do Lyravoxen.
+- Nenhuma das ferramentas gratuitas acima foi comprovada executando neste projeto nesta sessão. A lista é inventário de opções para conectar/autorizar, não alegação de uso.
+- Não há medição de economia de horas atribuível aos agentes. Não converter taxa de conclusão de tarefas em percentual funcional.

@@ -15,6 +15,7 @@ public sealed record SingingCorpusAnnotationCsvValidation(bool IsValid, IReadOnl
 public static class SingingCorpusAnnotationCsvValidator
 {
     private static readonly string[] RequiredColumns = ["word", "start", "end"];
+    private static readonly string[] RequiredIdentityColumns = ["section_id", "occurrence_id", "layer"];
 
     public static SingingCorpusAnnotationCsvValidation Validate(string path)
     {
@@ -37,11 +38,20 @@ public static class SingingCorpusAnnotationCsvValidator
                     errors.Add("annotation_csv_header_missing");
             if (errors.Count > 0)
                 return new(false, errors.Distinct(StringComparer.Ordinal).ToArray());
+            if (RequiredIdentityColumns.Any(required => !headers.Contains(required, StringComparer.Ordinal)))
+            {
+                errors.Add("annotation_csv_identity_header_missing");
+                return new(false, errors.Distinct(StringComparer.Ordinal).ToArray());
+            }
 
             var wordIndex = Array.IndexOf(headers, "word");
             var startIndex = Array.IndexOf(headers, "start");
             var endIndex = Array.IndexOf(headers, "end");
             var scoreIndex = Array.IndexOf(headers, "score");
+            var sectionIndex = Array.IndexOf(headers, "section_id");
+            var occurrenceIndex = Array.IndexOf(headers, "occurrence_id");
+            var layerIndex = Array.IndexOf(headers, "layer");
+            var lastIntervals = new Dictionary<(string Section, string Occurrence, string Layer), (double Start, double End)>();
             var rowCount = 0;
 
             while (!parser.EndOfData)
@@ -55,9 +65,32 @@ public static class SingingCorpusAnnotationCsvValidator
                 rowCount++;
                 if (string.IsNullOrWhiteSpace(fields[wordIndex]))
                     errors.Add("annotation_csv_word_missing");
-                if (!TryFinite(fields[startIndex], out var start) ||
-                    !TryFinite(fields[endIndex], out var end) || start < 0 || end <= start)
+
+                var section = fields[sectionIndex].Trim();
+                var occurrence = fields[occurrenceIndex].Trim();
+                var layer = fields[layerIndex].Trim();
+                if (string.IsNullOrWhiteSpace(section) ||
+                    string.IsNullOrWhiteSpace(occurrence) ||
+                    string.IsNullOrWhiteSpace(layer))
+                    errors.Add("annotation_csv_identity_missing");
+
+                var validInterval = TryFinite(fields[startIndex], out var start) &&
+                    TryFinite(fields[endIndex], out var end) && start >= 0 && end > start;
+                if (!validInterval)
+                {
                     errors.Add("annotation_csv_interval_invalid");
+                }
+                else if (!string.IsNullOrWhiteSpace(section) &&
+                         !string.IsNullOrWhiteSpace(occurrence) &&
+                         !string.IsNullOrWhiteSpace(layer))
+                {
+                    var key = (section, occurrence, layer);
+                    if (lastIntervals.TryGetValue(key, out var previous) &&
+                        (start < previous.Start || end < previous.End))
+                        errors.Add("annotation_csv_timeline_non_monotonic");
+                    lastIntervals[key] = (start, end);
+                }
+
                 if (scoreIndex >= 0 && !string.IsNullOrWhiteSpace(fields[scoreIndex]) &&
                     (!TryFinite(fields[scoreIndex], out var score) || score < 0 || score > 1))
                     errors.Add("annotation_csv_score_invalid");
