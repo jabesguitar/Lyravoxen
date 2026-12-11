@@ -36,7 +36,9 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
             Check(result.Alignment is not null,
                 $"14.3E.1 produz diagnóstico do alinhador (reason={result.Alignment?.ReasonCode ?? result.ReasonCode})");
             Check(result.Alignment?.IsComparable == true && result.Alignment.Map is not null,
-                $"14.3E.1 alinhamento comparável (reason={result.Alignment?.ReasonCode}, segmentReason={result.Alignment?.Segments.FirstOrDefault()?.ReasonCode}, sim={result.Alignment?.Segments.FirstOrDefault()?.Similarity}, margin={result.Alignment?.Segments.FirstOrDefault()?.Margin})");
+                $"14.3E.1 alinhamento comparável (reason={result.Alignment?.ReasonCode}, " +
+                $"segments={string.Join(";", result.Alignment?.Segments.Select(x => $"{{{x.SectionId},start={x.PlaybackStartSeconds},index={x.PlaybackStartIndex},sim={x.Similarity},margin={x.Margin},reason={x.ReasonCode}}}") ?? Array.Empty<string>())}, " +
+                $"anchors={string.Join(";", result.Alignment?.Map?.Anchors.Select(x => $"{{ref={x.ReferenceSeconds},play={x.PlaybackSeconds},section={x.SectionId}}}") ?? Array.Empty<string>())})");
             Check(result.Alignment?.Segments.Count == 2 &&
                   result.Alignment.Segments.All(s => s.IsComparable && s.Similarity >= options.MinimumSimilarity),
                 "14.3E.1 duas seções comparáveis com similaridade acima do limiar");

@@ -7340,3 +7340,12 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - Manter SameOccurrenceOverlapThreshold=0.74, MinimumSimilarity=0.70, MinimumMargin=0.02 e o controle negativo com duas ocorrências do par vocal/playback. Não relaxar thresholds.
 - **Aceite:** positivo sem janela fixa produz mapa comparável e duas seções; negativo repetido abstém; teste 14.3B de rotação passa; sync Windows/Ubuntu, Worker, Playwright e depois build/FlaUI verdes. Fixtures continuam sintéticos, não evidência de canto PT-BR real; score 92/100.
 - **Escopo:** somente feature/ai-sync-equipe-right; sem main, merge, Principal/Original, Android/APK/DeX, UI, player, cues, scheduler ou projeção.
+
+ 
+## Diagnóstico #3720 — matcher forte, mapa não monotônico (11/12/2026)
+
+- #3720 / run 48846681054 / commit 59b4cde: Ubuntu sync falhou no teste positivo; cloud-worker SUCCESS, Windows sync/Playwright estavam ativos durante a captura. Seis testes do extrator passaram.
+- Resultado da primeira seção no wrapper: Alignment ReasonCode `non_monotonic_or_discontinuous_path`; Section ReasonCode `subsequence_discovery_requires_acoustic_validation`; Similarity `0.9999999989442084`; Margin `0.6146038691475832`. Assim, o matcher agora atende similarity e margin. A falha ocorre ao montar os anchors/mapa, não no extrator nem no score do primeiro match.
+- Hipótese a testar: bounds fixos do fixture para a segunda seção podem conflitar com `previousPlaybackEndSeconds` e/ou gerar ancoragem de fim/início que excede `maximumAnchorGapSeconds`. Não relaxar mapper.
+- Novo blob de teste preparado `27927b5c8884a4b13d8fabb030bc05410a2eb217` acrescenta diagnóstico detalhado de cada segmento (start/index/similarity/margin/reason) e os quatro anchors (reference/playback/section) na mensagem de falha.
+- Publicar em commit próprio e executar CI #3721 para obter posições exatas. Score formal 92/100; fixture sintético não mede qualidade vocal.
