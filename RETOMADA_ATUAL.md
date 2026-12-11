@@ -4374,3 +4374,14 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Próxima ação interna: revisão de robustez do parser RIFF/WAVE em `AcousticAnchorCandidateProducer.ValidateWavPcm`. Verificar se o tamanho declarado do contêiner RIFF limita corretamente a leitura de chunks e se há testes negativos para tamanho declarado inconsistente. Só alterar o menor escopo necessário; preservar o fail-closed e o score acústico 92/100.
 - Bloqueios externos mantidos: trust anchor legítimo/manifesto 14A; corpus PT-BR autorizado com duas anotações e adjudicação 14E; hardware físico i5/Xeon 14D; aceite humano Holyrics 14F. Não afirmar sincronismo acústico real.
 - Proteções: não alterar `main`, não fazer merge, não misturar layouts, não tocar Android/APK/DeX, não duplicar sampler dos Lotes 61–63, não alterar cues/timeline/projeção ativa, sync manual ou fallback.
+
+ 
+## 11/12/2026 — CI #3647: hardening RIFF e correção de expectativa
+
+- Commit testado: `a86776e0b02f68fc73c22892cf857b8de92e0ba2`, run #3647 / `48800775219`.
+- Resultado: **FAILURE**. Sync Windows, Sync Ubuntu 24.04 e Playwright passaram; `cloud-worker-tests` falhou; build e FlaUI foram skipped por dependência.
+- Causa exata no log: `headeronly.wav` (arquivo fisicamente truncado para 20 bytes, mas cujo cabeçalho RIFF ainda declara o tamanho completo) passou a retornar `source_audio_wav_truncated` depois que o parser começou a respeitar `riffEnd`. O teste antigo ainda esperava `source_audio_wav_invalid`. A classificação mais específica `wav_truncated` é intencional; corrigir somente a expectativa do teste.
+- Nenhuma falha foi observada nos três novos casos de RIFF-size underflow/undersized/oversized antes do ponto em que a execução interrompeu.
+- Próximo micro-passo: ajustar a expectativa do caso `headeronly.wav` para `source_audio_wav_truncated`; não alterar a validação de produção. Aguardar a CI #3647 terminar (já terminou) antes do próximo commit.
+- Próxima auditoria independente após a correção: rejeitar valores fora do enum `SingingCorpusSplit` no manifesto 14E, com teste negativo; hoje o tipo enum pode receber inteiros indefinidos via desserialização. Registrar antes de implementar.
+- Não alterar score 92/100, não afirmar sincronismo real, não tocar layout/Android/player/scheduler/timeline/projeção/sync manual/fallback.
