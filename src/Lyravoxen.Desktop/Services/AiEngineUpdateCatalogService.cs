@@ -8,9 +8,11 @@ using System.Text.Json;
 namespace Lyravoxen.Services;
 
 public sealed record AiEngineSource(string Id, string Name, string Repository, string Purpose, string LicenseReview);
+public sealed record HuggingFaceModelFile(string Path, long Size, string? LfsSha256, string? GitOid, bool HasVerifiedLfsDigest);
 public sealed record AiEngineUpdate(string Id, string Name, string Repository, string Purpose, string Version,
     string Summary, string Url, DateTimeOffset? PublishedAt, bool IsRelease, string? AssetName,
-    string? AssetUrl, string? Sha256, string LicenseReview, string Status);
+    string? AssetUrl, string? Sha256, string LicenseReview, string Status,
+    IReadOnlyList<HuggingFaceModelFile>? ModelFiles = null);
 
 /// <summary>
 /// Checks curated upstream repositories. It never executes downloaded files. Only GitHub release assets
@@ -139,14 +141,63 @@ public sealed class AiEngineUpdateCatalogService
             var declaredLicense = GetString(card, "license");
             if (!string.IsNullOrWhiteSpace(declaredLicense)) license += " | model card: " + declaredLicense;
         }
-        var fileCount = root.TryGetProperty("siblings", out var siblings) && siblings.ValueKind == JsonValueKind.Array
-            ? siblings.GetArrayLength() : 0;
-        var shortSha = sha[..Math.Min(12, sha.Length)];
+        if (sha.Length != 40 || !sha.All(Uri.IsHexDigit))
+            throw new InvalidDataException("O Hugging Face não retornou um commit SHA imutável válido.");
+        using var treeRequest = new HttpRequestMessage(HttpMethod.Get,
+            "https://huggingface.co/api/models/" + model.Repository + "/tree/" + sha + "?recursive=true&expand=true");
+        treeRequest.Headers.Accept.Clear();
+        treeRequest.Headers.Accept.ParseAdd("application/json");
+        using var treeResponse = await Http.SendAsync(treeRequest, token).ConfigureAwait(false);
+        treeResponse.EnsureSuccessStatusCode();
+        var treeJson = await treeResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+        var files = ParseHuggingFaceTree(treeJson);
+        var verified = files.Count(file => file.HasVerifiedLfsDigest);
+        var totalBytes = files.Sum(file => file.Size);
+        var shortSha = sha[..12];
         return new AiEngineUpdate(model.Id, model.Name, model.Repository, model.Purpose, shortSha,
-            "Snapshot publicado/atualizado; " + fileCount + " arquivo(s) no repositório.", 
+            "Snapshot imutável; " + files.Count + " arquivo(s), " + verified + " com SHA-256 LFS verificado; " +
+            totalBytes + " bytes declarados.",
             "https://huggingface.co/" + model.Repository + "/tree/" + sha, modified, false,
             null, null, null, license,
-            "Metadados consultados. Pesos não foram baixados: snapshot precisa de hash LFS, licença e runtime verificados.");
+            verified == files.Count && files.Count > 0
+                ? "Árvore inspecionada. Cada arquivo LFS possui digest SHA-256; pesos continuam sem download automático."
+                : "Árvore inspecionada. Arquivos sem digest LFS SHA-256 permanecem inelegíveis para download/instalação automática.",
+            files);
+    }
+
+    public static IReadOnlyList<HuggingFaceModelFile> ParseHuggingFaceTree(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("Árvore Hugging Face inválida.");
+        var files = new List<HuggingFaceModelFile>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in doc.RootElement.EnumerateArray())
+        {
+            if (!string.Equals(GetString(item, "type"), "file", StringComparison.OrdinalIgnoreCase)) continue;
+            var path = GetString(item, "path");
+            if (string.IsNullOrWhiteSpace(path) || path.StartsWith("/", StringComparison.Ordinal) ||
+                path.Contains('\\') || path.Split('/').Any(part => part is "" or "." or "..") ||
+                path.Any(char.IsControl) || !seen.Add(path))
+                throw new InvalidDataException("A árvore contém caminho de arquivo inválido ou duplicado.");
+            if (!item.TryGetProperty("size", out var sizeElement) || !sizeElement.TryGetInt64(out var size) || size < 0)
+                throw new InvalidDataException("Tamanho de arquivo ausente ou inválido: " + path);
+            var gitOid = GetString(item, "oid");
+            string? lfsSha256 = null;
+            if (item.TryGetProperty("lfs", out var lfs) && lfs.ValueKind == JsonValueKind.Object)
+            {
+                var lfsOid = GetString(lfs, "oid");
+                if (!string.IsNullOrWhiteSpace(lfsOid))
+                {
+                    if (!lfsOid.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ||
+                        !IsValidSha256(lfsOid[7..]))
+                        throw new InvalidDataException("Digest LFS SHA-256 inválido: " + path);
+                    lfsSha256 = lfsOid[7..].ToLowerInvariant();
+                }
+            }
+            files.Add(new HuggingFaceModelFile(path, size, lfsSha256, gitOid, lfsSha256 is not null));
+        }
+        return files;
     }
 
     private static async Task<AiEngineUpdate> CheckOneAsync(AiEngineSource source, CancellationToken token)
