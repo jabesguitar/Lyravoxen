@@ -32,3 +32,13 @@
 - 14E.1b deixa section_id/occurrence_id/layer sem atribuição até anotação humana; teste de estrita incompletude está no commit 025f5de5bb870170b3bee151f84d5a4e49ba7a4d.
 - #3767 com SHA 025f5de está queued; não marcar a suíte do novo teste como validada até #3767 completar.
 - Score acústico continua 92/100; corpus PT-BR autorizado/holdout e trust anchor continuam bloqueios.
+
+
+## 11/12/2026 — 14E.1b validado; CI #3767 SUCCESS
+- Run #3767 / `48889128092` / SHA testado `025f5de5bb870170b3bee151f84d5a4e49ba7a4d`: **SUCCESS 6/6**, terminou 11/12/2026 22:39:24 UTC. Jobs: Sync Windows, Sync Ubuntu, Playwright, Cloud Worker, Build Windows Principal e Desktop UI smoke/FlaUI.
+- O job Cloud Worker executou `tests/whisperx_evaluator_tests.py`; a regressão 14E.1b para identidades pendentes passou sem quebrar testes de score CTC, ocorrências/camadas ou medição de fases.
+- `tools/whisperx-aligner/run_validation_batch.py`: `section_id`, `occurrence_id` e `layer` permanecem vazios em `predicted_words.csv` até anotação humana. Removida a atribuição presumida `layer=lead`. Palavra, timestamps e score preservados.
+- `tests/whisperx_evaluator_tests.py`: teste de export pendente adicionado e executado na CI. A identidade em falta deve bloquear avaliação estrita `--require-identities`; não atribuir identidades com base em ordem prevista/texto/score.
+- Artefatos #3767, não expirados; expiração `2027-03-11T22:27:24Z`: Windows x64 ID `16577245253` (88,334,127 bytes), portable ID `16576366496` (88,327,757 bytes), installer ID `16576132608` (62,782,632 bytes). Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/48889128092.
+- #3766 / `48889122614` também SUCCESS 6/6 para o commit de export `bd19cf4`; #3767 valida o commit com teste `025f5de`.
+- Limite de evidência: teste sintético CSV/identidade e CI não validam áudio, música, sincronismo acústico nem vocal→instrumental real. Não há corpus PT-BR autorizado, anotações independentes, holdout ou trust anchor. Score oficial permanece 92/100.
