@@ -1763,6 +1763,69 @@ Assert(resourceUpgradeAssessment.RuntimeCompatibilityChanged &&
        resourceUpgradeAssessment.Differences.Contains("Engine resource requirements changed."),
     "U3c flags changed resource requirements for human upgrade review");
 
+var architectureMismatch = EngineResourceCompatibilityEvaluator.Evaluate(
+    resourceRequirements with { Architecture = "ARM64" }, resourceHardware, resourceStorage);
+Assert(architectureMismatch.Status == EngineResourceCompatibilityStatus.Incompatible &&
+       architectureMismatch.FailedChecks.Contains("architecture_mismatch"),
+    "U3d rejects a known architecture mismatch");
+var insufficientProcessors = EngineResourceCompatibilityEvaluator.Evaluate(
+    resourceRequirements with { MinimumLogicalProcessors = 16 },
+    resourceHardware with { LogicalProcessors = 8 }, resourceStorage);
+Assert(insufficientProcessors.Status == EngineResourceCompatibilityStatus.Incompatible &&
+       insufficientProcessors.FailedChecks.Contains("logical_processors_below_minimum"),
+    "U3d rejects a known logical-processor shortfall");
+var insufficientPhysicalRam = EngineResourceCompatibilityEvaluator.Evaluate(
+    resourceRequirements,
+    resourceHardware with
+    {
+        PhysicalMemoryTotalBytes = 4L * 1024 * 1024 * 1024,
+        PhysicalMemoryAvailableBytes = 2L * 1024 * 1024 * 1024
+    },
+    resourceStorage);
+Assert(insufficientPhysicalRam.Status == EngineResourceCompatibilityStatus.Incompatible &&
+       insufficientPhysicalRam.FailedChecks.Contains("physical_memory_below_minimum") &&
+       insufficientPhysicalRam.FailedChecks.Contains("physical_memory_available_below_minimum"),
+    "U3d rejects known total and available physical-RAM shortfalls");
+var unavailableVolume = EngineResourceCompatibilityEvaluator.Evaluate(
+    resourceRequirements, resourceHardware, resourceStorage with { VolumeReady = false });
+Assert(unavailableVolume.Status == EngineResourceCompatibilityStatus.Incompatible &&
+       unavailableVolume.FailedChecks.Contains("staging_volume_unavailable"),
+    "U3d rejects a staging volume that is not ready");
+var unknownCpuFeature = EngineResourceCompatibilityEvaluator.Evaluate(
+    resourceRequirements with { RequiredCpuFeatures = new[] { "amx" } },
+    resourceHardware, resourceStorage);
+Assert(unknownCpuFeature.Status == EngineResourceCompatibilityStatus.Unknown &&
+       unknownCpuFeature.UnknownChecks.Contains("cpu_feature_unknown:amx"),
+    "U3d preserves an unrecognized CPU feature as unknown");
+var unknownStorage = EngineResourceCompatibilityEvaluator.Evaluate(
+    resourceRequirements, resourceHardware, null);
+Assert(unknownStorage.Status == EngineResourceCompatibilityStatus.Unknown &&
+       unknownStorage.UnknownChecks.Contains("staging_storage_unknown"),
+    "U3d preserves missing storage telemetry as unknown");
+var advisoryOnly = EngineResourceCompatibilityEvaluator.Evaluate(
+    resourceRequirements with { RecommendedPhysicalMemoryBytes = 32L * 1024 * 1024 * 1024 },
+    resourceHardware, resourceStorage);
+Assert(advisoryOnly.Status == EngineResourceCompatibilityStatus.Compatible &&
+       advisoryOnly.AdvisoryWarnings.Contains("physical_memory_below_recommended"),
+    "U3d treats recommended RAM as an advisory, not a hard incompatibility");
+var modelSizeOnly = EngineResourceCompatibilityEvaluator.Evaluate(
+    resourceRequirements with
+    {
+        Architecture = null,
+        RequiredCpuFeatures = Array.Empty<string>(),
+        MinimumLogicalProcessors = null,
+        MinimumPhysicalMemoryBytes = null,
+        RecommendedPhysicalMemoryBytes = null,
+        MinimumAvailablePhysicalMemoryBytes = null,
+        MinimumGpuMemoryBytes = null,
+        RequiredGpuBackend = null,
+        MinimumStagingBytes = null
+    },
+    resourceHardware, resourceStorage);
+Assert(modelSizeOnly.Status == EngineResourceCompatibilityStatus.Unknown &&
+       modelSizeOnly.AdvisoryWarnings.Contains("model_size_declared_bytes:2147483648"),
+    "U3d never infers RAM or staging requirements from model file size");
+
 var benchmarkReference = new[]
 {
     new WordCue { StartSeconds = 0.0, EndSeconds = 0.2, Text = "Graça" },
