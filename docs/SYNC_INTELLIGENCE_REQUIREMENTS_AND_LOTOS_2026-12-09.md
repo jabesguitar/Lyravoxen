@@ -411,3 +411,13 @@ Próximo incremento autorizado no escopo de engenharia: serviço de porta de ent
 - A expectativa permanece: Alignment.IsComparable, Map não nulo, 2 segmentos e Similarity por segmento >= threshold; não afrouxar MinimumMargin/MinimumSimilarity para obter green.
 - A run #3707 (commit 61d9a8f) permanece associada ao teste antigo e deve ser considerada falha. O fixture corrigido necessita commit e CI própria.
 - Adicionar controle negativo específico com repetição real do mesmo trecho, que deve abster por candidatos próximos. Ambos são fixtures sintéticos de mecanismo, não teste vocal real.
+
+ 
+## Lote 14.3E.2 — fixture harmônico + abstenção por repetição (11/12/2026)
+
+- CI #3707 / run 48842718897 / SHA 61d9a8f: falhou no positivo de alinhamento comparável. O fixture antigo repetia oito notas a cada 12s, o que criava candidatos equivalentes em outras posições e abstenção correta.
+- CI #3708 / run 48843000867 / SHA 6935b8c: falhou também no positivo. A sequência de notas diferentes por segundo não respeitou janelas de extração de 2s; cada frame misturou notas das duas posições e não criou um padrão de seção estável. Cloud-worker e Playwright passaram; sync Windows e Ubuntu falharam; build/FlaUI foram skipped por dependência.
+- Novo teste preparado (blobs não publicados na última nota): positivo com dois segmentos harmônicos estáveis de 12s, C major [0,4,7] e D minor [2,5,9], playback com dois decoys antes de uma única ocorrência de cada; exige Alignment.IsComparable, mapa não nulo e duas seções comparáveis por threshold.
+- Controle negativo adicionado: playback contém duas cópias do par C major/D minor; espera `subsequence_candidates_too_close` na primeira seção e abstenção, sem relaxar thresholds.
+- Novo blob da suíte atualizado: `5eeaeed5a11c22339ce55a365ff4d07f7eff8cc7`; fixture é sintético de harmônicos, só testa a lógica e integração, não canto vocal real.
+- Score formal segue 92/100. Não promover para Principal até CI e revisão; corpus PT-BR real autorizado ainda necessário.

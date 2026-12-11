@@ -4180,3 +4180,13 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Agentes Railway: tentativa de auditoria e execução paralela retornaram `Agent usage limit reached`; nenhum novo agente foi iniciado. Não afirmar execução em background.
 - Score acústico formal permanece 92/100. Para testes reais, falta corpus local autorizado com vocal cantado PT-BR e versão instrumental pareada, segmentos/letras anotados por humanos independentes e holdout adjudicado. Não armazenar áudio protegido no repositório.
 - Próxima ação: verificar run #3706 terminal, analisar build / FlaUI e artefatos; se verde, auditar wrapper, documentar e só depois selecionar port para `feature/ai-sync-original-left`. Se falhar, corrigir só o erro provado e repetir CI. Main/Android/APK/DeX/UI/layout/player/cues/projeção permanecem fora do escopo.
+
+ 
+## Lote 14.3E.2 — fixture harmônico + abstenção por repetição (11/12/2026)
+
+- CI #3707 / run 48842718897 / SHA 61d9a8f: falhou no positivo de alinhamento comparável. O fixture antigo repetia oito notas a cada 12s, o que criava candidatos equivalentes em outras posições e abstenção correta.
+- CI #3708 / run 48843000867 / SHA 6935b8c: falhou também no positivo. A sequência de notas diferentes por segundo não respeitou janelas de extração de 2s; cada frame misturou notas das duas posições e não criou um padrão de seção estável. Cloud-worker e Playwright passaram; sync Windows e Ubuntu falharam; build/FlaUI foram skipped por dependência.
+- Novo teste preparado (blobs não publicados na última nota): positivo com dois segmentos harmônicos estáveis de 12s, C major [0,4,7] e D minor [2,5,9], playback com dois decoys antes de uma única ocorrência de cada; exige Alignment.IsComparable, mapa não nulo e duas seções comparáveis por threshold.
+- Controle negativo adicionado: playback contém duas cópias do par C major/D minor; espera `subsequence_candidates_too_close` na primeira seção e abstenção, sem relaxar thresholds.
+- Novo blob da suíte atualizado: `5eeaeed5a11c22339ce55a365ff4d07f7eff8cc7`; fixture é sintético de harmônicos, só testa a lógica e integração, não canto vocal real.
+- Score formal segue 92/100. Não promover para Principal até CI e revisão; corpus PT-BR real autorizado ainda necessário.

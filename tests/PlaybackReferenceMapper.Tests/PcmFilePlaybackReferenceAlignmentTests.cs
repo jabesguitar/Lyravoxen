@@ -35,6 +35,17 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
                   result.Alignment.Segments.All(s => s.IsComparable && s.Similarity >= options.MinimumSimilarity),
                 "14.3E.1 extrai ambos WAVs, preserva hashes e permanece em revisão");
 
+            var repeatedPlayback = Path.Combine(root, "repeated-instrumental.wav");
+            WriteHarmonicSections(repeatedPlayback, 16000,
+                [new[] { 0, 4, 7 }, new[] { 2, 5, 9 }, new[] { 0, 4, 7 }, new[] { 2, 5, 9 }]);
+            var ambiguous = PcmFilePlaybackReferenceAlignmentService.AlignForReview(
+                vocal, repeatedPlayback, segments, options);
+            Check(!ambiguous.IsComparable && ambiguous.NeedsReview &&
+                  ambiguous.Alignment is not null &&
+                  ambiguous.Alignment.ReasonCode == "segment_alignment_abstained" &&
+                  ambiguous.Alignment.Segments[0].ReasonCode == "subsequence_candidates_too_close",
+                "14.3E.1 abstém quando duas ocorrências de playback são equivalentes");
+
             var missing = PcmFilePlaybackReferenceAlignmentService.AlignForReview(
                 Path.Combine(root, "missing.wav"), instrumental, segments, options);
             Check(!missing.IsComparable && missing.ReasonCode == "vocal_wav_file_not_found",
