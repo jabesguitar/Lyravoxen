@@ -1143,7 +1143,7 @@ static void TestAcousticAnchorCandidateProducer()
         "session-14c3", sourceHash, targetHash, source, target, segments);
     var bridgeAnchors = first.Candidates.Select(candidate => new AcousticAnchorPair(
         candidate.SourceEventId,candidate.TargetEventId,candidate.SourceTimeSeconds,candidate.TargetTimeSeconds,
-        candidate.FeatureSimilarity,candidate.AmbiguityMargin,candidate.FingerprintSha256,true,
+        candidate.FeatureSimilarity,candidate.AmbiguityMargin,candidate.FeatureFingerprintSha256,true,
         new AcousticAnchorPairEvidence(first.SessionId,first.ProducerId,first.ProducerVersion,first.MethodId,
             first.SourceAudioSha256,first.TargetAudioSha256,first.EvidenceArtifactSha256,
             SourceEventId:candidate.SourceEventId,TargetEventId:candidate.TargetEventId,
