@@ -25,3 +25,10 @@
 - Manter Principal-first; Equipe congelada até portagem final. Não tocar main, merge, Android/APK/DeX, layout, player, scheduler, timeline/cues ativa, projeção ou sync manual/fallback.
 - Railway/OpenHands suspensa por decisão do usuário. Não acionar agentes externos não conectados/sem autorização.
 - Próxima CI antes de qualquer novo push: verificar Actions ativas na branch.
+
+
+## Atualização 11/12/2026 — CI #3766 e 14E.1b
+- #3766 / 48889122614 / SHA bd19cf4287348d8ce467c1fe912d062bc83698e1: SUCCESS 6/6, inclusive FlaUI. Artefatos x64 16574664717, portable 16574024989, installer 16575274740.
+- 14E.1b deixa section_id/occurrence_id/layer sem atribuição até anotação humana; teste de estrita incompletude está no commit 025f5de5bb870170b3bee151f84d5a4e49ba7a4d.
+- #3767 com SHA 025f5de está queued; não marcar a suíte do novo teste como validada até #3767 completar.
+- Score acústico continua 92/100; corpus PT-BR autorizado/holdout e trust anchor continuam bloqueios.
