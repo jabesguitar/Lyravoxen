@@ -4288,3 +4288,19 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Requisições do navegador para os arquivos estáticos e páginas `/canvas` e `/canvas/automations` retornaram HTTP 200; isso comprova entrega do frontend, não autenticação funcional do backend nem execução de agente.
 - Referência oficial consultada: documentação OpenHands Agent Canvas, seção “Session Keys And The API-Key Prompt” e modo public/self-hosted. A UI exige a chave do backend quando o launcher não pode injetá-la com segurança.
 - Próximo passo: o usuário deve autenticar o backend no Canvas usando a variável já existente. Depois, validar o indicador Connected, abrir Automate, conferir que somente a nova automação está ativa e confirmar um run real. Não criar/rotacionar chaves sem necessidade.
+
+
+## Retomada atual — após #3621 / pré-registro 14C.1 (11/12/2026)
+
+- Repositório/branch de execução: `jabesguitar/Lyravoxen` / `feature/ai-sync-original-left` (Principal).
+- Entrada: Windows build #3621 / run `48721687471` / SHA `2fe0c0b54e4ac5c767eadc1f1364d0568171cfcb` SUCCESS 6/6. Jobs: Cloud Worker, Playwright remoto/formulário, sync Windows, sync Ubuntu, build Windows com três artifacts, FlaUI Principal.
+- HEAD ao retomar: `abb01986363a624a6ffac49a6f2170e42c5ac13f`, checkpoint documental de 14F.2. Não houve código depois da #3621.
+- 14F.2 concluído e validado; artifacts #3621: x64 `16489994228`, portable `16490153820`, installer `16490044388`.
+- O caller AI Studio já faz comparação vocal→instrumental WAV em modo candidate-only/NeedsReview; preserva hash/proveniência/letra e não aplica cues nem projeção.
+- 14E/14F real seguem NOT VALIDATED/BLOCKED: nenhum corpus de áudio autorizado foi encontrado no repo; faltam consentimento/direitos, holdout por música, duas anotações e adjudicação.
+- 14C tem contratos/producer/validator/trust provider, porém o runner de teste não compila/valida essa cadeia. Próximo lote de código: 14C.1 — cobertura automatizada isolada de artefato canônico e confiança ECDSA, fail-closed. Não introduzir trust anchor de produção.
+- Pré-registro criado em commit `0bc3074cb6eb62dc172f7cf25892d97b6ec69d6b` (manifesto 14A–14F atualizado). Atualizar este checkpoint e a memória antes de implementação.
+- Escopo de arquivos: `tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj`, novo arquivo dedicado de testes 14C.1 e entry point `Program.cs`. Serviços produtivos e UI/layout ficam intactos.
+- Preservar Principal/Equipe independentes, trabalhar Principal-first; não alterar main, não fazer merge, sem Android/APK/DeX, sem XAML/layout, player/scheduler, timeline/cues/projeção, sync manual ou fallback.
+- Não repetir CI #3621; rodar uma CI consolidada depois do lote e revisar somente os jobs afetados. Não enviar novo commit enquanto Actions estiver ativa.
+- Score acústico oficial permanece 92/100. CI e fixtures não são evidência de sincronismo real.
