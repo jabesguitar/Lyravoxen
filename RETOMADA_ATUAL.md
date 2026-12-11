@@ -4218,3 +4218,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - O fixture atual usa blocos de acordes estáveis de 16s, janela 2s/hop 0,5s; o AlignSegments seleciona somente frames integralmente dentro de cada segmento. Ainda não sabemos se a falha específica é de comparable, mapa, número de segmentos ou limiar.
 - Próximo diagnóstico, preparado como blob de teste `5c7fb35412de550bae2d99db3e0b214953b9ddcb`: subdivide a assertion em gates separados para NeedsReview, hashes distintos, frames de ambos WAVs, existência de Alignment, IsComparable/map e duas seções. A assertion de comparable imprime `ReasonCode`, razão da primeira seção, Similarity e Margin.
 - Não mudar limiares nem algoritmo antes dessa saída. Fixture sintético harmônico é apenas teste mecânico, não sincronização vocal real. Score permanece 92/100.
+
+ 
+## Diagnóstico #3716 — margem insuficiente e novo decoy (11/12/2026)
+
+- #3716 / run 48845000128 / commit cd840e4: Ubuntu sync FAILED no gate de comparabilidade; cloud-worker SUCCESS, Windows sync ainda executava, Playwright mobile ainda executava durante captura.
+- A saída diagnóstica agora provou: ambos WAVs lidos (61 frames vocal, 125 instrumental), hashes distintos; `Alignment.ReasonCode=segment_alignment_abstained`; primeira seção `subsequence_candidates_too_close`; `Margin=0.004211904375363673`, abaixo do mínimo configurado 0.02. Não foi erro de extração nem build.
+- O decoy do playback positivo tinha tríades cromaticamente similares/relacionadas; trocado para pitch classes [1,6,10] e [3,8,11] (fora das seções alvo [0,4,7] e [2,5,9]), mantendo duas seções-alvo únicas. Novo blob de teste `7c497c30abeeb43706257ec035e3fdd1ed9a4214`.
+- MinimumSimilarity 0.70, MinimumMargin 0.02 e janelas 2s/0.5s inalterados. Repetição duplicada segue como negativo, deve continuar abstendo.
+- Fixture continua sintetizado harmonicamente; nunca considerar prova de gravação vocal. Score formal 92/100.
