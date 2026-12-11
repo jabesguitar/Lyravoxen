@@ -81,3 +81,12 @@ Nunca inventar percentual de avanço. Manter indicadores separados: implementaç
 
 ## Instrução de encerramento
 Na conclusão da janela, parar novos lotes, concluir/registrar a tarefa em andamento de acordo com limites seguros, salvar os checkpoints e deixar a próxima ação explícita. O próximo ciclo deve continuar do último SHA validado, nunca do início.
+
+
+## Atualização de horário — 2026-12-11
+O arquivo de importação OpenHands mais recente foi regenerado como `openhands-lyravoxen-nightly-0140-11h.automation.json`.
+- Janela solicitada: 01:40–11:00, America/Maceio.
+- Cron padrão: `*/8 1-10 * * *`; o prompt aplica bloqueio antes de 01:40 e depois de 10:48.
+- Último início elegível: 10:48; timeout de 360 segundos; concluir/reverter até 10:54; 10:54–11:00 somente relatório.
+- Máximo teórico: 74 ocorrências elegíveis por dia, não 74 lotes concluídos.
+- O arquivo está pronto para importação, mas sua ativação no OpenHands ainda depende de importação e confirmação manual. Não declarar scheduler ativo até comprovar.
