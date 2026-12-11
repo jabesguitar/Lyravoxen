@@ -4344,3 +4344,17 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Meta operacional do usuário: redução de 80–90% do tempo de ciclo sem perda de qualidade. Executar paralelismo e medir baseline/tempo/cobertura; não declarar número garantido sem medição nem reduzir critérios para atingir meta.
 - Próximo passo técnico: provisionar dispatcher e agentes com acesso mínimo, registrar credenciais no secret manager (nunca no Git), criar workspaces/branches isolados, distribuir as frentes 14A/14B, 14C, 14D, 14E/14F e infraestrutura de testes sem sobreposição; integrar somente após revisão.
 - Último commit documental das instruções de agente: `b59425baae1d6e9e638565bc34776e6fbd8f15fc`; plano detalhado atualizado no commit `7edeea28aa69747ef8c4f216ad7e47fb4a1d6171`.
+
+
+## 11/12/2026 — Registro operacional de agentes e tecnologias verificado
+
+- Registro completo e copiável criado em `docs/REGISTRO_OPERACIONAL_PERMANENTE_AGENTES_E_TECNOLOGIAS_2026-12-11.md`.
+- Commit documental: `7244996ded6ba96176f6a29812448295c4e6f165`.
+- Railway/OpenHands confirmado: projeto Lyravoxen Night Engineering, serviço implantado SUCCESS, volume persistente 500 MB, agente Claude Sonnet 5.5 disponível.
+- Automação existente `Lyravoxen — agente paralelo de engenharia Principal-first`, ID `e437ecff-609c-4655-b44d-58089fff738b`, habilitada, FULL Railway access, MEMBER execution, trigger diário `0 7 * * *` UTC (04h Brasília).
+- A Railway GitHub App não tem autorização de escrita em `jabesguitar/Lyravoxen`; os agentes trabalham/testam em workspaces isolados, mas os patches não podem ser publicados. Não contornar permissões nem repetir push bloqueado.
+- 14C.5: patch local pronto, SHA-256 `993cb6ed2253a5b828cace94b972909332da445aa89f031f35ce237067affb7b`; PlaybackReferenceMapper.Tests passou; OfflineTests 341 PASS/0 FAIL. Não commitado.
+- 14E.1: CLI de manifesto e 14 testes PASS; SHA-256 `528382ee03775702a0daf02c2aa138f2819c411d50c8c4a79dba79180e540484`; schema snake_case ainda precisa ser confirmado. Não commitado.
+- Auditoria paralela: Linux 2 vCPU executou suítes C#/Playwright; 25 forms + 165 phone passaram. FlaUI/build Windows/Qwen3 PowerShell não executáveis nesse runner. Sem baseline CI comparável, ganho percentual não medido.
+- Próxima ação: recuperar patches 14C.5/14E.1 por caminho autorizado; continuar 14B/14D em agentes sem sobreposição; medir duração dos jobs do run 48755777089 antes de alterar workflows.
+- Em toda retomada, consultar automação, runs e tarefas Railway antes de iniciar agentes novos. Não recriar infraestrutura já existente.
