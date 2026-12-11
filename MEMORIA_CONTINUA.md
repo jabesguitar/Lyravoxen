@@ -7365,3 +7365,11 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Auditoria de não retrabalho: 14C.3, corpus-manifest validator 14E.1, comparativo shadow 14B.1 e campos básicos de worker em 14D.1.1 já existem. Evitar duplicações; avançar a ponte 14C.4.
 - Limites: assinatura/âncora de confiança do fornecedor, gravações autorizadas e hardware físico continuam externos. Sem esses insumos, manter bloqueios; nenhuma prova de sincronismo real foi gerada.
 - Decisões vigentes: Principal-first; Equipe congelada até cópia final com navegação lateral espelhada; main/merge/Android/APK/DeX e áreas de runtime protegidas. IA geral offline retirada do escopo por custo; não baixar novos modelos.
+
+
+## 11/12/2026 — fechamento da etapa #3749 e pedido para excluir Railway desta frente
+- O usuário determinou deixar o agente Railway/OpenHands fora do projeto Lyravoxen, preservando-o para outro projeto; não criar novas tarefas/execuções nem mexer no serviço/automação existentes. O serviço foi verificado e não está conectado ao repo Lyravoxen; nenhum agente alternativo está conectado confirmado nesta sessão. Codex Cloud/Claude Code/Copilot/BrowserStack/Sauce/Device Run são catálogo, não execuções confirmadas.
+- Run #3749 / 48866928760 / SHA 64fad71f9d4a1aec458bd3d8cc928682a652eec6 terminou SUCCESS 6/6 incluindo FlaUI; 3 artefatos Principal x64/portable/installer publicados. 14C.4 regressões de contrato passaram após correção mínima da #3748.
+- Fluxo manual do Assistente IA foi auditado: Turbo-Lyrics CTC shadow + playback WAV + hashing + chroma frames + provenance + VocalPlaybackIncrementalSessionOrchestrator; continua candidate-only NeedsReview, sem aplicar cues/projeção e sem prova de canto real.
+- Estimativa atual: entrega técnica (integração review-only, checklist/diff, cópia final Equipe, build Equipe) cerca de 3 lotes internos/2–4 slots CI adicionais; validação acústica real exige 6–9 sublotes/4–7 slots CI condicionais mais trust pack de fornecedor, 3 gravações autorizadas, duas anotações + adjudicação, campanhas i5/Xeon cold/warm e aceite Holyrics. É estimativa de planejamento, não contagem de tarefas existentes nem garantia.
+- Score acústico permanece legado 92/100; não criar score percentual novo sem avaliação real.
