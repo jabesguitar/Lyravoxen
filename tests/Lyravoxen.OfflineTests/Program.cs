@@ -1486,7 +1486,7 @@ static void TestHardwareBenchmarkExecutionService()
         HardwareBenchmarkExecutionService.ExportCsvAsync(csv,new[]{m.Snapshot}).GetAwaiter().GetResult();
         Assert(File.ReadAllText(json).Contains("run-14d-01") && File.ReadAllText(json).Contains("CpuIdentifier"),
             "14D.1 exports JSON hardware metadata");
-        Assert(File.ReadAllText(csv).Contains("\\\"fixture,engine\\\"") && File.ReadAllText(csv).Contains("RealTimeFactor") &&
+        Assert(File.ReadAllText(csv).Contains("\"fixture,engine\"") && File.ReadAllText(csv).Contains("RealTimeFactor") &&
             File.ReadAllText(csv).Contains("WorkerProcessId") &&
             File.ReadAllText(csv).Contains("WorkerProcessCpuMilliseconds") &&
             File.ReadAllText(csv).Contains("WorkerWorkingSetBytes") &&
