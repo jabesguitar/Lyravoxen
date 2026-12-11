@@ -6910,3 +6910,12 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Preservar LocalAudioFingerprintService, ChromaSubsequenceAligner, PlaybackReferenceAlignmentService e VocalToInstrumentalAnchorMapper como serviços existentes; adição isolada e testes específicos. Não alterar player, scheduler, XAML/layout, timeline ativa, cues, projeção/Holyrics, sync manual, fallback, Android/APK/DeX ou main.
 - O resultado de #3594 valida somente os testes e build do commit existente; não constitui validação acústica real. Score acústico permanece 92/100. Gravações autorizadas, dupla anotação/adjudicação, holdout e trust anchor legítimo continuam bloqueios externos.
 - Próximo passo: concluir o produtor 14C.3, executar testes offline + CI completa; depois avançar 14C.4 sem bypass do IAcousticAnchorPairEvidenceTrustProvider.
+
+
+## 11/12/2026 — implementação inicial 14C.3 e CI #3600
+- Após CI #3594 terminal SUCCESS nos seis jobs, foi iniciado 14C.3 na branch Principal.
+- Novo serviço `AcousticAnchorCandidateProducer` calcula hashes de origem/destino antes/depois da extração temporal, chama o alinhador cromático existente, gera dois candidatos por seção, IDs determinísticos, timestamps, similarity/margin, fingerprint por par de frames e hash SHA-256 do artefato canônico. O estado é sempre review-only; assinatura externa e gate humano não são simulados.
+- OfflineTests inclui o serviço e cobre duas seções/quatro eventos, determinismo, binding da sessão no hash, hash de áudio inválido e abstenção em cromagrama silencioso.
+- Commits: `ee2639c`, `5d18ed2`, `8393883`, `7deccad`, `458f80b`, `52ad257`. CI #3600 / run 48692971840 foi acionada pelo SHA final `52ad257b4e9f6cd99edccf99e6ba4a55bd90ce62` e estava PENDING.
+- Revisão identificou próximos ajustes antes de fechar o lote: disponibilizar o JSON canônico exato para signer externo e impor limites de tamanho da sessão/quantidade de segmentos. Nenhum novo push de código enquanto #3600 estiver ativa.
+- 14C.3 não é validação acústica real; sem corpus autorizado, dupla anotação/adjudicação, holdout e trust anchor legítimo, score permanece 92/100.
