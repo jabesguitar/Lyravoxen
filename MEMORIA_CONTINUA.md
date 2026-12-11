@@ -7189,3 +7189,21 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Meta operacional do usuário: redução de 80–90% do tempo de ciclo sem perda de qualidade. Executar paralelismo e medir baseline/tempo/cobertura; não declarar número garantido sem medição nem reduzir critérios para atingir meta.
 - Próximo passo técnico: provisionar dispatcher e agentes com acesso mínimo, registrar credenciais no secret manager (nunca no Git), criar workspaces/branches isolados, distribuir as frentes 14A/14B, 14C, 14D, 14E/14F e infraestrutura de testes sem sobreposição; integrar somente após revisão.
 - Último commit documental das instruções de agente: `b59425baae1d6e9e638565bc34776e6fbd8f15fc`; plano detalhado atualizado no commit `7edeea28aa69747ef8c4f216ad7e47fb4a1d6171`.
+
+
+## 11/12/2026 — Registro operacional persistente de agentes e tecnologias
+
+O usuário determinou que as ferramentas, tecnologias, comandos, agentes, procedimentos, resultados e bloqueios necessários para acelerar projetos futuros sejam registrados no GitHub, para que uma nova conversa não precise redescobrir ou pedir reativação de serviços já existentes.
+
+Foi criado `docs/REGISTRO_OPERACIONAL_PERMANENTE_AGENTES_E_TECNOLOGIAS_2026-12-11.md`, commit `7244996ded6ba96176f6a29812448295c4e6f165`. O documento contém infraestrutura Railway/OpenHands confirmada, configuração da automação existente, trigger diário 04h Brasília, permissões, modelo, bloqueio da integração de escrita GitHub, IDs e resultados de agentes, hashes dos patches locais, catálogo de tecnologias e rotina copiável para projetos novos.
+
+Confirmações desta sessão:
+- Railway project Lyravoxen Night Engineering; OpenHands service implantado; volume persistente de 500 MB.
+- Automação Railway `e437ecff-609c-4655-b44d-58089fff738b` habilitada, FULL Railway access, runAs MEMBER, trigger `0 7 * * *` UTC.
+- Claude Sonnet 5.5 é o modelo disponível no agente Railway.
+- Railway GitHub App sem autorização de escrita em jabesguitar/Lyravoxen. Não houve push dos agentes; não contornar permissões.
+- 14C.5 patch local: SHA-256 `993cb6ed2253a5b828cace94b972909332da445aa89f031f35ce237067affb7b`; 56 casos negativos; PlaybackReferenceMapper.Tests passou; OfflineTests 341 PASS/0 FAIL; sem commit.
+- 14E.1 CLI de manifesto: SHA-256 `528382ee03775702a0daf02c2aa138f2819c411d50c8c4a79dba79180e540484`; 14 testes PASS; schema JSON snake_case ainda requer confirmação; sem commit.
+- Auditoria de CI: OpenHands Linux 2 vCPU executou testes C#/Playwright; 25 forms e 165 phone passaram. FlaUI/WPF, build Windows e Qwen3 PowerShell dependem de runner Windows. Nenhuma medição comparável demonstrou ainda ganho de 80–90%.
+
+Próxima retomada deve ler o registro operacional antes de agir, verificar tarefas Railway já existentes, recuperar os patches por caminho autorizado, continuar agentes em escopos sem sobreposição e não repetir gates verdes sem motivo. Score acústico permanece 92/100 e a validação acústica real continua dependente de corpus PT-BR autorizado, holdout independente e adjudicação.
