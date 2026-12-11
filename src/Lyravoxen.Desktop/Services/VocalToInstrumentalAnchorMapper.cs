@@ -412,7 +412,7 @@ public static class AcousticAnchorEvidenceArtifactValidator
         if (!e.TryGetProperty(name,out var p) || !p.TryGetDouble(out value)) return false;
         return double.IsFinite(value);
     }
-}
 
     private static bool IsSha256(string? value) =>
         value is { Length: 64 } && value.All(Uri.IsHexDigit);
+}
