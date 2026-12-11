@@ -4662,3 +4662,11 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Arquivos candidatos: `MainWindow.AiStudioWorkspace.cs`, `VocalPlaybackIncrementalSessionOrchestrator.cs`, contrato e testes Timeline diretamente relacionados. Alterar somente após confirmar chamadas e APIs reais.
 - Critérios: playback não pode ser iniciado automaticamente por mera permissão; início manual deve permanecer responsivo durante extração; progresso só pode ser reportado a partir de trabalho efetivamente concluído; nenhuma publicação de bloco durante ExtractingAudio; cancelar/abster/falhar impede publicação; manter NeedsReview e timeline original.
 - Fora de escopo: não mudar layouts, player geral, scheduler, cues ativas, projeção, sync manual/fallback, Equipe, main, Android/APK/DeX. Nenhum áudio/corpus autorizado ou hardware físico será presumido. Score acústico permanece 92/100.
+
+
+## 11/12/2026 — 14F.9.1 publicado: testes de cancelamento/falha durante extração
+- Commit de teste `c47d7ad31a71eef99f67fbc9041c033b47e94691` acrescenta cobertura ao `VocalPlaybackIncrementalSessionOrchestratorTests`.
+- Novo caso cancela a operação durante a extração do playback, depois da extração vocal concluída: exige estado terminal Cancelled, progresso medido 1/4 (25%), sem mapa e sem candidato comparável.
+- Novo caso injeta falha IO durante extração do playback: exige estado Failed, preserva 1/4 unidade concluída e bloqueia mapa/candidato.
+- Estes testes exercitam transições reais do orquestrador com fixtures sintéticas; não comprovam alinhamento acústico real, desempenho físico ou integração do botão/player.
+- CI do commit deve concluir antes de declarar cobertura validada. Score acústico oficial permanece 92/100.
