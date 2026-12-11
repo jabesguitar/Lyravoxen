@@ -7300,3 +7300,15 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - O decoy do playback positivo tinha tríades cromaticamente similares/relacionadas; trocado para pitch classes [1,6,10] e [3,8,11] (fora das seções alvo [0,4,7] e [2,5,9]), mantendo duas seções-alvo únicas. Novo blob de teste `7c497c30abeeb43706257ec035e3fdd1ed9a4214`.
 - MinimumSimilarity 0.70, MinimumMargin 0.02 e janelas 2s/0.5s inalterados. Repetição duplicada segue como negativo, deve continuar abstendo.
 - Fixture continua sintetizado harmonicamente; nunca considerar prova de gravação vocal. Score formal 92/100.
+
+
+## Pré-registro — lote 14.3E.2: supressão de janelas da mesma ocorrência (11/12/2026)
+
+- **Pedido do usuário:** avançar lotes sem exigir comandos repetidos; corrigir falhas e registrar etapas. Agente Huawei/Railway explicitamente fora de uso; execução direta pelo GitHub.
+- **Intenção:** corrigir o gate positivo do alinhamento PCM sem relaxar MinimumSimilarity=0.70 nem MinimumMargin=0.02, preservando a abstenção para duas ocorrências realmente separadas.
+- **Evidência:** #3716 (run 48845000128, SHA cd840e4) e #3717 (run 48845426584, SHA 562f704) falharam em Windows e Ubuntu no mesmo gate, com margens 0.004211904375363673 e 0.0040309138163252545. Ambos WAVs são lidos e seus hashes são distintos. A mudança de acordes decoy em #3717 não resolveu a margem, enfraquecendo a hipótese de decoy harmônico semelhante.
+- **Hipótese técnica a validar:** janelas deslizantes do mesmo bloco harmônico estável de 16s, deslocadas parcialmente, ainda são tratadas como ocorrências distintas porque a supressão atual exige sobreposição >= 0.74. Uma janela que compartilha a maioria da duração com a melhor janela deve ser agrupada na mesma ocorrência; cópias em blocos separados permanecem candidatas independentes.
+- **Alteração planejada:** src/Lyravoxen.Desktop/Services/ChromaSubsequenceAligner.cs — mudar SameOccurrenceOverlapThreshold de 0.74 para 0.50, com comentário explicativo. A suíte atual já contém positivo com uma ocorrência e negativo com duas cópias separadas; manter os limiares de similaridade/margem e não alterar o fixture recém-atualizado.
+- **Critério de aceite:** positivo comparável, mapa presente e duas seções; negativo continua abstendo com subsequence_candidates_too_close; sync tests Windows/Ubuntu, Cloud Worker e Playwright verdes. Build/FlaUI devem executar depois dos gates anteriores.
+- **Proteções:** somente feature/ai-sync-equipe-right; sem main, merge, Principal/Original, Android/APK/DeX, layouts, cues ou projeção. Fixture sintético não prova sincronização vocal real; score formal continua 92/100.
+- **Estado:** pré-registro; implementação não publicada. Próxima ação: aplicar o ajuste de agrupamento de janelas e executar CI única.
