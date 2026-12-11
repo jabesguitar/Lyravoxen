@@ -4395,3 +4395,13 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Commit subsequente enfileirado depois da CI #3648 por concorrência serial do workflow; não significa validação até a execução correspondente concluir.
 - Agentes Railway: sem agente ativo disponível para novos lotes; execuções recentes retornaram HTTP 402 por limite de uso. Agentes concluídos anteriormente foram auditados; nenhum patch pendente foi recuperado/publicado. O trabalho desta rodada foi realizado diretamente pelo conector GitHub.
 - Preservar: não tocar `main`, não fazer merge, não alterar Android/APK/DeX, layout, player, scheduler, timeline, projeção ou sync manual/fallback. Não declarar sincronismo acústico real.
+
+ 
+## 11/12/2026 — pré-registro de portagem seletiva Equipe → Principal
+
+- Base Principal: `2c0b4adbb3764b396c50ac9ba6f2018a7564ed0d`.
+- CI #3649 validou cloud-worker, Sync Windows/Ubuntu, Playwright e build Windows, mas FlaUI Principal falhou com `TimeoutException: UIA Timeout` em `FindMainWindow`. A repetição do FlaUI de #3648 também terminou sem sucesso; build #3648 passou e os quatro gates iniciais passaram.
+- Na branch Equipe, 14E foi validado em #3652 SUCCESS 6/6, incluindo 11 verificações de contrato e artefatos Windows/portable/installer. #3653 valida fixtures WAV PCM estruturalmente válidos; #3654 valida a captura de TimeoutException no probe UIA.
+- Após #3654 confirmar FlaUI Equipe SUCCESS, portar seletivamente para Principal: os testes negativos adicionais 14E (anotador duplicado, adjudicação múltipla, caminho reutilizado, letra vazia, direitos ausentes), fixtures WAV válidos e a captura de `TimeoutException` em `tests/Lyravoxen.DesktopUiSmokeTests/Program.cs`.
+- Arquivos planejados: `tests/Lyravoxen.OfflineTests/Program.cs` e `tests/Lyravoxen.DesktopUiSmokeTests/Program.cs`; nenhum XAML, layout, engine ou runtime será alterado nesta portagem.
+- Não iniciar portagem antes da validação Equipe #3654. Depois, executar CI Principal e exigir FlaUI terminal; não confundir UIA smoke com validação acústica.
