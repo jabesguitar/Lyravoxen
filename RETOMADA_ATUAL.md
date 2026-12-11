@@ -3879,3 +3879,10 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Validador CSV agora usa o formato já consumido por `annotations_to_json.py`/`evaluate_alignment.py`: `word,start,end` obrigatórios; `score` opcional 0..1; identidades de seção/ocorrência/layer opcionais; tempos finitos, início não negativo e fim maior que início.
 - Limite: a validação garante estrutura dos arquivos, não a qualidade acústica ou semântica das anotações.
 - Após CI terminal, portar seletivamente para Principal: novo `SingingCorpusAnnotationCsvValidator.cs`, integração no validador do manifesto, inclusão no csproj de testes e casos negativos CSV. A correção FlaUI já está validada/portada.
+
+ 
+## 11/12/2026 — 14E.3 build fix
+
+- CI #3659: cloud-worker, Playwright, Sync Windows/Ubuntu e testes offline Windows passaram; o build final falhou somente porque `SingingCorpusAnnotationCsvValidator.cs` referenciava `IOException` sem `using System.IO;` explícito no projeto Desktop.
+- Correção: adicionar `using System.IO;` explícito. Não alterar regras CSV, schema ou testes.
+- Próxima execução deve validar o build completo e FlaUI; após sucesso, portar o validador CSV para Principal.
