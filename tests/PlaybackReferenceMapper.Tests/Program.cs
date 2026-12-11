@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
@@ -6,6 +7,7 @@ PlaybackReferenceMapperTests.Run();
 LocalAudioFingerprintServiceTests.Run();
 PlaybackReferenceAlignmentTests.Run();
 VocalToInstrumentalAnchorMapperTests.Run();
+SignedAcousticAnchorPairEvidenceTrustProviderTests.Run();
 
 Console.WriteLine("OK: suíte de alinhamento cromático, mapa vocal→instrumental e extração WAV concluída.");
 
@@ -230,5 +232,61 @@ internal sealed class TestAcousticAnchorPairEvidenceTrustProvider(bool trust = t
         if (throwOnTrust) throw new InvalidOperationException("fixture_trust_provider_failure");
         return trust && evidence.ProducerId == "fixture-producer" &&
                evidence.ProducerVersion == "1.2.0" && evidence.MethodId == "acoustic-event-match-v2";
+    }
+}
+
+
+internal static class SignedAcousticAnchorPairEvidenceTrustProviderTests
+{
+    public static void Run()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var now = new DateTimeOffset(2026,12,10,12,0,0,TimeSpan.Zero);
+        var publicKey = Convert.ToBase64String(key.ExportSubjectPublicKeyInfo());
+        using var trusted = new SignedAcousticAnchorPairEvidenceTrustProvider(
+            new Dictionary<string,string> { ["fixture-key"] = publicKey }, nowUtc: now);
+        AcousticAnchorPairEvidence Evidence(string artifact) =>
+            new("signed-session","fixture-producer","1.2.0","acoustic-event-match-v2",
+                new string('d',64),new string('e',64),artifact);
+        AcousticAnchorPairEvidence Sign(AcousticAnchorPairEvidence evidence, DateTimeOffset issued, DateTimeOffset expires)
+        {
+            var unsigned = evidence with { SchemaVersion=1, KeyId="fixture-key", IssuedAtUtc=issued,
+                ExpiresAtUtc=expires, SignatureBase64="" };
+            var signature = key.SignData(SignedAcousticAnchorPairEvidenceTrustProvider.BuildSigningPayload(unsigned),
+                HashAlgorithmName.SHA256);
+            return unsigned with { SignatureBase64=Convert.ToBase64String(signature) };
+        }
+        var valid = Sign(Evidence(new string('a',64)),now.AddMinutes(-5),now.AddHours(1));
+        Check(trusted.IsTrusted(valid),"14C.2 accepts valid ECDSA signature");
+        var cues = new[] { new WordCue { StartSeconds=1, EndSeconds=1.5, Text="Graça" },
+            new WordCue { StartSeconds=3, EndSeconds=3.5, Text="e" } };
+        var anchors = new[]
+        {
+            new AcousticAnchorPair("v1","i1",.5,.6,.97,.25,new string('a',64),true,
+                Sign(Evidence(new string('a',64)),now.AddMinutes(-5),now.AddHours(1))),
+            new AcousticAnchorPair("v2","i2",2.5,2.7,.96,.22,new string('b',64),true,
+                Sign(Evidence(new string('b',64)),now.AddMinutes(-5),now.AddHours(1))),
+            new AcousticAnchorPair("v3","i3",4.5,4.9,.98,.30,new string('c',64),true,
+                Sign(Evidence(new string('c',64)),now.AddMinutes(-5),now.AddHours(1)))
+        };
+        Check(VocalToInstrumentalAnchorMapper.Map(cues,anchors,5,5.5,trusted).Status ==
+              VocalToInstrumentalTransferStatus.MappedForReview,"14C.2 signed evidence maps only for review");
+        Check(!trusted.IsTrusted(valid with { TargetAudioSha256=new string('f',64) }),"14C.2 rejects tampered payload");
+        Check(!trusted.IsTrusted(valid with { SignatureBase64="not-base64" }),"14C.2 rejects malformed signature");
+        using var unknown = new SignedAcousticAnchorPairEvidenceTrustProvider(new Dictionary<string,string>(),nowUtc:now);
+        Check(!unknown.IsTrusted(valid),"14C.2 rejects unknown key");
+        using var revoked = new SignedAcousticAnchorPairEvidenceTrustProvider(
+            new Dictionary<string,string> { ["fixture-key"]=publicKey },new[]{"fixture-key"},now);
+        Check(!revoked.IsTrusted(valid),"14C.2 rejects revoked key");
+        Check(!trusted.IsTrusted(Sign(Evidence(new string('b',64)),now.AddHours(-2),now.AddHours(-1))),
+            "14C.2 rejects expired evidence");
+        Check(!trusted.IsTrusted(Sign(Evidence(new string('c',64)),now.AddMinutes(1),now.AddHours(1))),
+            "14C.2 rejects future evidence");
+        Check(!trusted.IsTrusted(valid with { SchemaVersion=2 }),"14C.2 rejects unsupported schema");
+    }
+    private static void Check(bool condition,string message)
+    {
+        if(!condition) throw new Exception("Falha: "+message);
+        Console.WriteLine("OK: "+message);
     }
 }
