@@ -6829,3 +6829,11 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Aceite: testes de contrato locais + CI terminal no SHA exato. Isso valida apenas o validador e fixtures; 14E continua bloqueado para aceite acústico até haver gravações PT-BR autorizadas, anotações reais e adjudicação.
 - Agentes: tarefas Railway recentes estão concluídas ou falharam por limite 402; não há agente ativo disponível neste instante. Não tentar repetidamente o mesmo endpoint enquanto a quota estiver bloqueada.
 - Próxima ação: implementar o menor diff isolado, executar os testes, ler logs e registrar resultado. Não portar para Principal até a validação da variante Equipe.
+
+ 
+## 11/12/2026 — resultado parcial do 14E.0 Equipe / CI #3590
+
+- Commit de implementação: `de906178c918b272f564c3f6242958a758178333`; run `48802333507`.
+- `Sync engine tests (ubuntu-24.04)` passou. `cloud-worker-tests` falhou ao compilar `tests/Lyravoxen.OfflineTests/Program.cs`, linha 580, por escape incorreto de aspas na string JSON do fixture de anotação. Causa identificada exatamente; não é falha do validador.
+- Correção planejada: ajustar somente a string do fixture para JSON válido; manter contrato, validador e demais testes inalterados. Aguardar CI completa e registrar os demais gates.
+- A execução ainda estava ativa para Playwright e Sync Windows na última consulta; não declarar CI terminal.
