@@ -61,12 +61,12 @@ public static class VocalPlaybackShadowPreviewService
             }
             previousStart = cue.StartSeconds;
         }
-        segments.Add(Create(sectionIndex, occurrenceNumber, start, end, first.SectionLabel));
+        segments.Add(Create(sectionIndex, stanzaIndex, start, end, first.SectionLabel));
         return segments;
     }
 
     private static bool ValidCue(VocalPlaybackOccurrence cue) =>
-        cue is not null && cue.SectionIndex >= 0 && cue.OccurrenceNumber >= 0 &&
+        cue is not null && cue.SectionIndex >= 0 && cue.StanzaIndex >= 0 &&
         double.IsFinite(cue.StartSeconds) && double.IsFinite(cue.EndSeconds) &&
         cue.StartSeconds >= 0 && cue.EndSeconds > cue.StartSeconds;
 
