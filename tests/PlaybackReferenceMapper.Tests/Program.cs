@@ -3,6 +3,7 @@ using Lyravoxen.Models;
 using Lyravoxen.Services;
 
 PcmWaveChromaFeatureExtractorTests.Run();
+PcmFilePlaybackReferenceAlignmentTests.Run();
 ChromaSubsequenceAlignerTests.Run();
 PlaybackReferenceMapperTests.Run();
 LocalAudioFingerprintServiceTests.Run();

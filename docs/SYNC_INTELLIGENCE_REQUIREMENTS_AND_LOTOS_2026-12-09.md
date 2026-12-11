@@ -375,3 +375,8 @@ Executar Lote 04.1b e 04.2 em commits pequenos, sequenciais, na branch Equipe, c
 - Lição: janelas de 7 s sobre 20 s com hop 1 s geram 14 frames não sobrepostos no critério de cobertura; o caso é curto apenas em relação a MinimumFrames após a filtragem. Teste assertivo deve verificar o contrato real, não supor ausência de frames pela duração.
 - O componente continua novo/experimental, exclusivamente diagnóstico. O cálculo de chroma v1 é FFT + pitch-class bins, não substitui CQT/NNLS/HPSS, DTW variável ou anotações humanas, não mede precisão PT-BR e não é liberado para cue/scheduler/projeção.
 - Todos os três documentos de continuidade permanecem atualizados. Score acústico formal segue 92/100.
+
+
+## 14.3E.1 — integração PCM-file → chroma → segmentos (11/12/2026)
+
+Próximo incremento autorizado no escopo de engenharia: serviço de porta de entrada que reusa PcmWaveChromaFeatureExtractor e PlaybackReferenceAlignmentService.AlignSegments, exigindo segmentos vocais revisados por humanos, ao menos duas seções, hash de áudio distinto, durações consistentes e hop de extração idêntico nos dois arquivos. O alinhador atual usa subsequência fixed-hop, não DTW variável; hops incompatíveis devem ser rejeitados, nunca corrigidos silenciosamente. Saída exclusivamente diagnóstica/NeedsReview: sem assinatura de trust evidence, WordCue, timeline ativa, scheduler ou projeção. Fixtures senoidais validam integração de API e monotonicidade, nunca qualidade de canto PT-BR. Corpus autorizado e holdout adjudicado continuam obrigatórios para elevar o score 92/100. Escopo: novos serviços e testes; sem UI/XAML/layout/player/fallback/main/Android.
