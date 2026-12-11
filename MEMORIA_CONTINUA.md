@@ -7398,3 +7398,15 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - **Critério:** classes de pitch esperadas idênticas entre sample rates e janelas; testes Windows/Ubuntu e CI completa 6/6. Não alterar thresholds de alinhamento nem promover saída para projeção.
 - **Limite explicitado:** este lote corrige a escala de frequência após decimação. Filtragem anti-alias antes da decimação será auditada separadamente; não declarar o extrator plenamente calibrado até validar esse risco também.
 - **Proteções:** somente feature/ai-sync-equipe-right; sem main, merge, Principal/Original, Android/APK/DeX, UI, player, cues, scheduler ou projeção. Sem corpus autorizado real; score formal 92/100.
+
+
+## 11/12/2026 — retomada após CI #3727 e continuidade 14.3E.4
+
+- **Pedido do usuário:** retomar a partir da compilação GitHub Actions #3727 e avançar lotes progressivamente, usando agentes/ações disponíveis, registrando e publicando alterações sem interromper o fluxo por comandos repetidos.
+- **Ponto informado:** Equipe `feature/ai-sync-equipe-right`, commit `f509908b95f4285d35ce0f96315bde5618628528`, run `48848624811`, título `test(sync): restore global PCM search with monotonic source anchors`.
+- **Verificação:** GitHub Actions run #3727 concluído SUCCESS. Seis jobs: Sync Ubuntu SUCCESS, Sync Windows SUCCESS, Playwright remoto/formulário SUCCESS, cloud-worker-tests SUCCESS, Windows build SUCCESS e FlaUI Equipe SUCCESS. Artefatos Equipe: Windows x64 `16556803291`; portable `16556843259`; installer `16556493791`.
+- **Continuidade real encontrada:** a branch Equipe já avançou além do SHA informado para `719cb81a204d1d92dab0a2df86b46f21cf6d4bab`, commit `fix(sync): calibrate PCM chroma bins to effective sample rate`. Este é o HEAD a preservar; não enviar mudanças sobre o SHA antigo.
+- **Auditoria do commit 719cb81:** atualiza `PcmWaveChromaFeatureExtractor.cs`, calculando a taxa efetiva do sinal amostrado (`sampleRate * bins / windowSamples`) para frequência dos bins e Nyquist. Os testes acrescentam C4 e A4 em 16 kHz, 44,1 kHz e 48 kHz com janelas 1s/2s. A mudança é coerente com o sinal efetivamente enviado ao FFT, mas a CI do HEAD 719cb81 deve ser verificada antes de portagem.
+- **Diferença de variantes:** os arquivos `PcmWaveChromaFeatureExtractor.cs` e `PcmWaveChromaFeatureExtractorTests.cs` foram encontrados na Equipe, mas retornaram 404 nos mesmos caminhos da Principal. Não presumir equivalência nem sobrescrever a implementação da Principal; a portagem exige mapear estrutura e dependências.
+- **Evidência:** #3727 testa WAV sintético, tom, chroma e contratos PCM. Isso não equivale a teste vocal humano, corpus gospel PT-BR ou aceite físico. Score acústico formal continua 92/100.
+- **Próximas ações registradas:** (1) verificar CI do HEAD 719cb81; (2) auditar filtragem anti-alias antes da decimação de até 4096 amostras e cobrir sinais fora da banda; (3) após Equipe verde, portar seletivamente para Principal e validar sua CI; (4) avançar alinhamento vocal de referência para playback instrumental com corpus autorizado e abstenção segura. Não alterar main, Android/APK/DeX, layouts, player, cues ou projeção nesta etapa.

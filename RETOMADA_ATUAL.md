@@ -4325,3 +4325,37 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - **Critério:** classes de pitch esperadas idênticas entre sample rates e janelas; testes Windows/Ubuntu e CI completa 6/6. Não alterar thresholds de alinhamento nem promover saída para projeção.
 - **Limite explicitado:** este lote corrige a escala de frequência após decimação. Filtragem anti-alias antes da decimação será auditada separadamente; não declarar o extrator plenamente calibrado até validar esse risco também.
 - **Proteções:** somente feature/ai-sync-equipe-right; sem main, merge, Principal/Original, Android/APK/DeX, UI, player, cues, scheduler ou projeção. Sem corpus autorizado real; score formal 92/100.
+
+# Retomada atual — Lyravoxen Sync (11/12/2026)
+
+> Protocolo obrigatório: seguir AGENTS.md, MEMORIA_CONTINUA.md e este arquivo antes de qualquer alteração. Não alterar main, Android/APK/DeX, layouts XAML ou variante Principal sem portagem seletiva e CI própria.
+
+## Ponto de partida desta retomada
+- O usuário informou como última compilação: Windows build #3727, Actions run 48848624811, commit f509908b95f4285d35ce0f96315bde5618628528, branch feature/ai-sync-equipe-right.
+- Verificação GitHub: run #3727 completed/success; seis jobs SUCCESS: Sync engine tests Ubuntu, Sync engine tests Windows, Remote Control and public form (Playwright), cloud-worker-tests, Windows build e FlaUI Equipe.
+- Artefatos Equipe publicados no run: Windows x64 ID 16556803291; portable ID 16556843259; installer ID 16556493791.
+- A branch Equipe avançou depois para HEAD 719cb81a204d1d92dab0a2df86b46f21cf6d4bab (fix(sync): calibrate PCM chroma bins to effective sample rate). Este HEAD é o ponto de continuação; não retroceder para f509908.
+- Commit 719cb81 altera PcmWaveChromaFeatureExtractor.cs para calcular effectiveSampleRate a partir dos bins amostrados uniformemente e aplicar essa taxa ao FFT/Nyquist; amplia testes C4/A4 para 16 kHz, 44,1 kHz e 48 kHz, janelas de 1s e 2s. A CI desse HEAD ainda precisa ser confirmada nesta retomada.
+
+## Estado técnico e limites da evidência
+- Lotes 14.3E.1–14.3E.3 estão registrados como incluídos no #3727; teste verifica PCM/chroma, alinhamento por seções, âncoras monotônicas, abstenção em ocorrências duplicadas e falhas fechadas.
+- #3727 validou testes sintéticos de contrato/WAV, não voz humana cantada nem sincronização PT-BR em corpus real.
+- Score formal de evidência acústica permanece 92/100. Não aumentar por build verde, tom senoidal, fixture harmônico ou teste de compilação.
+- 14.3E.4: calibração de taxa efetiva FFT registrada em 719cb81; ainda falta CI verde no HEAD atual e auditoria separada da filtragem anti-alias antes da decimação.
+- O fluxo de alinhamento vocal para playback instrumental continua diagnóstico/shadow: não criar cues nem autorizar projeção sem validação acústica independente e gates de confiança.
+- A Principal (feature/ai-sync-original-left) não contém nos caminhos examinados os dois arquivos do extrator/teste PCM que existem na Equipe. Não copiar arquivos de forma ampla; mapear dependências e planejar portagem seletiva compatível com a implementação específica da Principal.
+
+## Próximas ações
+1. Verificar CI completa do HEAD 719cb81 e analisar qualquer falha pelos logs exatos.
+2. Auditar anti-aliasing/decimação no extrator PCM e escrever teste de sinal fora da banda; não reduzir thresholds de similaridade/margem para acomodar fixture.
+3. Se Equipe verde, preparar portagem seletiva para feature/ai-sync-original-left depois de comparar a árvore e as dependências. Validar CI da Principal independentemente.
+4. Retomar lotes de integração somente após gates: referência vocal licenciada, alinhamento PT-BR cantado real, transferência de referência -> instrumental com abstenção conservadora, métricas mediana/P95/máximo/drift.
+5. Não misturar áreas de IA geral, interface, Ao Vivo, Próxima Música, Pedidos, player, scheduler e projeção com lotes PCM sem pré-registro e revisão de escopo.
+6. Registrar resultados reais e próximos passos nesta retomada e em MEMORIA_CONTINUA.md.
+
+## Decisões do usuário preservadas
+- Trabalhar somente nas branches feature/ai-sync-original-left e feature/ai-sync-equipe-right.
+- Não alterar main, não fazer merge automático, não misturar Android/APK/DeX.
+- Preservar layout Principal à esquerda e Equipe à direita.
+- Avançar em lotes com agentes disponíveis, sem inventar porcentagens, CI, artefatos ou evidência acústica.
+- O usuário pediu continuidade sem comandos repetidos; isso não autoriza alegar execução autônoma em background. Cada alteração deve ser publicada e comprovada no GitHub na sessão ativa.
