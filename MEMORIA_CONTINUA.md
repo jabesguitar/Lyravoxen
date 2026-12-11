@@ -6783,3 +6783,13 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Rejeitar schema desconhecido, campos obrigatórios vazios, hash inválido, chave ausente/revogada/desconhecida, assinatura Base64 inválida, assinatura adulterada, issued no futuro, expiry vencida ou intervalo de validade invertido. Exceções do provider mantêm o mapper fail-closed.
 - Testes usarão uma chave ECDSA P-256 gerada em memória, descartada ao fim do teste. Cobrir assinatura válida, integração do mapper com todos os anchors assinados, payload adulterado, assinatura malformada, chave desconhecida, chave revogada, evidência futura e expirada. Nenhuma chave fixture será incluída no repositório nem no runtime do produto.
 - O provider criptográfico será uma implementação disponível, mas não será instalado/composto como confiança de produção sem chave pública legítima do fornecedor, provisionada fora dos testes e validada pelo processo 14A.
+
+
+## 10/12/2026 — 14C.2 ECDSA validado na Equipe
+
+- Commit `a8ac6ab40e609126e3206e183de9ee8df631cc90` portou o verificador ECDSA e regressões para a suíte isolada `PlaybackReferenceMapper.Tests`.
+- CI #3578 / run 48684717785: SUCCESS em todos os seis jobs (cloud-worker-tests, Sync engine Windows/Ubuntu, Playwright, build Windows e FlaUI Equipe).
+- Artefatos Equipe SHA `a8ac6ab`: Windows x64 ID `16472564068`, 88,255,351 bytes, SHA-256 `b8517a03eb925d72f60c31ac87473c0f6b569dfafdf342daeb2b1ad34aaaff77`; portable ID `16473113557`, 88,252,017 bytes, SHA-256 `7f0a6b566216d7f88f66d8ff808feb1c35a574777a9e629c03ed66c223f6260b`; installer ID `16474660475`, 62,716,763 bytes, SHA-256 `7652b35051b26f5f59e7ffe9ed826408427fb9dfdce2bdd1ed362b8e3308d909`. Todos não expirados; validade até 11/03/2027 UTC.
+- A Equipe preserva `PlaybackReferenceMapper`, `PlaybackReferenceAlignmentService`, `ChromaSubsequenceAligner` e os testes 14.3A–D; o provider ECDSA foi adicionado à suíte sem alterar layout.
+- Limite: provider ECDSA validado com chave fixture P-256, mas nenhum trust anchor de fornecedor está provisionado/composed em produção. 14C continua PARTIAL/BLOCKED para produção; score 92/100.
+- Próximo trabalho: auditar os serviços de hardware/benchmark existentes antes de implementar 14D.1, evitando duplicar capacidades já presentes.
