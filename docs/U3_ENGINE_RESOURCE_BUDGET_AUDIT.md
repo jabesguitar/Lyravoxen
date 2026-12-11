@@ -133,3 +133,13 @@ Esta seção registra somente fatos localizados nos manifests, código e workflo
 - RAM física deve usar `PhysicalMemoryTotalBytes` / `PhysicalMemoryAvailableBytes`; nunca confundir com orçamento GC. VRAM/backend permanecem unknown sem provider de GPU. ModelBytes não é estimativa de RAM ou staging.
 - Não alterar scheduler, prioridade, engine ativa, adapters, assinatura schema 1 ou layout. U3c é avaliação de compatibilidade de manifesto; trust/anti-rollback seguem U4.
 - Fontes: Qwen3-ForcedAligner HF lista arquivo de 1.84 GB sem mínimo de hardware; Qwen3-ASR lista português e canto sem RAM/VRAM/CPU mínimos; mVocalToolkit documenta isolamento e downloads sob demanda. Nenhum peso será baixado.
+
+
+## 11/12/2026 — U3c concluído na Principal; U3d pré-registrado
+
+- Commit `ac2897403002951d7fab47ee120cbc25d8f90dd8`; CI run `48863405806` SUCCESS 6/6 (Cloud Worker, Playwright, Sync Ubuntu/Windows, build Windows, FlaUI Principal).
+- `TechnologyEngineManifest` agora aceita propriedade init opcional `EngineResourceRequirements` schema 1, sem mudar construtor posicional nem `SignedAlignmentEngineManifest` schema 1.
+- `TechnologyEngineResourceRequirementsValidator` valida números, consistência e proveniência HTTPS/revisão/SHA-256. `EngineResourceCompatibilityEvaluator` fornece Compatible/Incompatible/Unknown para arquitetura, CPU ISA, logical processors, RAM física e staging. GPU permanece Unknown sem provider; tamanho do modelo é apenas informativo.
+- Dez testes U3c passaram; build Windows e FlaUI Principal passaram. Não é evidência de estresse físico nem de requisito mínimo real de RAM/VRAM dos modelos.
+- U3d: ampliar cenários de incompatibilidade/unknown/warnings e não inferência; reutilizar sampler existente. Sem duplicar coleta.
+- A regra Principal-only continua prevalecendo; Equipe somente no fechamento.

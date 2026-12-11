@@ -4506,3 +4506,20 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Fontes pesquisadas: Qwen3-ForcedAligner model card lista o arquivo `model.safetensors` com 1.84 GB, mas não declara mínimo de RAM/VRAM/CPU; Qwen3-ASR lista português e uso em fala/canto, sem mínimos de hardware. mVocalToolkit documenta ambientes isolados e downloads sob demanda. Não inferir RAM/VRAM a partir do tamanho do peso.
 - O usuário retirou a versão/execução de IA offline para economizar; nenhum peso foi baixado/instalado por U2. Continuar apenas com metadados, sem reintroduzir execução offline ou downloads automáticos.
 - Próxima implementação focada: catch por modelo U2 + U3c resource manifest/evaluator e testes; tudo exclusivamente na Principal. Equipe continua congelada.
+## 11/12/2026 — U3c concluído na Principal; CI #48863405806 SUCCESS 6/6
+- Commit: `ac2897403002951d7fab47ee120cbc25d8f90dd8` (`feat(updater): assess versioned engine resource requirements`).
+- CI run `48863405806`: SUCCESS 6/6 — Cloud Worker, Playwright, Sync Ubuntu, Sync Windows, build Windows e FlaUI Principal.
+- U2.1 catch fail-soft também corrigido neste commit: `InvalidDataException` e `OverflowException` agora são isoladas por item tanto em Sources quanto em ModelSources; uma árvore HF malformada não interrompe o catálogo inteiro.
+- U3c adicionou `EngineResourceRequirements` schema 1 como propriedade init opcional de `TechnologyEngineManifest`, sem alterar construtor posicional nem schema 1 de `SignedAlignmentEngineManifest`.
+- Validador exige números positivos, consistência min/recomendado e origem HTTPS + revisão imutável + SHA-256 para qualquer requisito declarado.
+- `EngineResourceCompatibilityEvaluator` retorna Compatible/Incompatible/Unknown; compara arquitetura, CPU ISA, logical processors, RAM física total/disponível e staging. VRAM/backend permanecem Unknown sem provider. ModelBytes é informativo e não vira estimativa de RAM/staging.
+- Upgrade comparison marca mudança de requisitos de recurso e mantém aprovação humana; não promove engine, não altera scheduler, engine ativa, adapters ou layout.
+- Dez testes U3c passaram no Cloud Worker e Windows: manifest válido, compatibilidade conhecida, CPU ISA ausente, espaço insuficiente, RAM física indisponível, GPU desconhecida, requisitos ausentes, valores negativos, falta de evidência e mudança no upgrade assessment.
+- Artefatos Principal publicados e verificados:
+- Windows x64 ID `16563222872`, 88,334,014 bytes, SHA-256 `bd874fe0744680357c04106ec213c212154a09be296849b4202cb771401f1483`.
+- Portable ID `16564366623`, 88,327,169 bytes, SHA-256 `c5e1da0703e25fe5b7caaa9dfcf16f1990ee9b803c624a0a1a865666e60c0e6f`.
+- Installer ID `16564278977`, 62,766,577 bytes, SHA-256 `1e9b113dc5cfbfd6ee22d0a0ef8be83b199e8aa11721667475b85090892d0c66`.
+- Todos expiram em 11/03/2027. CI: https://github.com/jabesguitar/Lyravoxen/actions/runs/48863405806
+- Limite da evidência: valores de RAM/VRAM/CPU dos modelos upstream não foram inventados nem preenchidos; a maioria permanece unknown. O teste é contratual/sintético, não prova pressão física real em i5/Xeon.
+- Próximo lote pré-registrado: U3d — ampliar cenários de compatibilidade para arquitetura, processadores, RAM física total/disponível, storage não pronto/insuficiente, feature ISA desconhecida, avisos de recomendação e não inferência de RAM a partir do tamanho do modelo. Reutilizar HardwareCapabilityService e sampler existente; não duplicar coletor.
+- Equipe permanece congelada; nenhuma alteração ou CI duplicada nela.

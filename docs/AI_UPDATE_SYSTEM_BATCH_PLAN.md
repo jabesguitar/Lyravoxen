@@ -20,11 +20,11 @@ Evoluir o sistema de atualização do Estúdio IA para consultar fontes upstream
 | Lote | Escopo | Estado na Principal |
 |---|---|---|
 | U1 | Staging seguro, SHA-256, nomes/caminhos seguros, download temporário, concorrência e limpeza | Validado em #3739 e novamente no run #48860136324. Lacuna residual: teste de cancelamento real/limpeza do parcial |
-| U2 | Snapshot Hugging Face por commit SHA, árvore paginada, digest por arquivo LFS | Parser/paginação e CI #48860136324 aprovados; U2.1 HTTP real simulado e CI #48861821578 aprovados. Catch fail-soft do loop ModelSources ainda pendente |
+| U2 | Snapshot Hugging Face por commit SHA, árvore paginada, digest por arquivo LFS | Concluído na Principal: parser/paginação, HTTP multi-page simulado, isolamento fail-soft e CI #48861821578/#48863405806 verdes. Consulta HF externa real não foi executada |
 | U3a | Inventário factual de requisitos e recursos por engine/modelo | Concluído em docs/U3_ENGINE_RESOURCE_BUDGET_AUDIT.md |
 | U3b | RAM física, métricas GC separadas, snapshot de volume e gate de staging | Já implementado na Principal; testes passaram em #48860136324. Não recriar |
 | U3c | Manifesto versionado de requisitos por engine/modelo e resolver de compatibilidade | Próximo lote após U2.1 |
-| U3d | Testes de pressão de RAM/disco, volume indisponível, cancelamento e fallback | Pendente; não afirmar hardware físico sem teste real |
+| U3d | Testes de pressão de RAM/disco, volume indisponível, cancelamento e fallback | Próximo lote pré-registrado; contratos sintéticos separados de teste físico |
 | U4 | Proveniência, assinatura, catálogo confiável, expiração e anti-rollback (TUF/Sigstore quando suportado) | Trust provider ECDSA de engines já existe; metadados TUF operacionais para updater ainda pendentes |
 | U5 | Extração isolada e segura, zip-slip, symlink/reparse, path traversal, arquivos/scripts e limites de pacote | RuntimeModelPathGuard já existe; extrator transacional seguro do updater ainda pendente |
 | U6 | Health check, promoção atômica, recuperação e rollback | AtomicRuntimePromotion e RecoverInterruptedPromotion já existem; integração com o updater/health check ainda pendente |
@@ -133,3 +133,13 @@ Fonte técnica do limite de 50 resultados por página em `expand=true`: Hugging 
 - Testes: compatível com requisitos conhecidos; incompatível por arquitetura/ISA/RAM/storage; unknown quando RAM física/GPU não puder ser consultada; manifesto sem requisitos; rejeição de valores negativos e evidência ausente; diff de requisitos no upgrade assessment.
 - Fontes consultadas: https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B-hf (model.safetensors 1.84 GB; sem mínimo de RAM/VRAM/CPU declarado); https://huggingface.co/Qwen/Qwen3-ASR-0.6B-hf (português/fala/canto, sem mínimos de hardware); https://github.com/Megageorgio/mVocalToolkit (ambientes isolados e modelos sob demanda).
 - Nenhum download de pesos ou ativação offline faz parte deste lote.
+
+
+## U3d — pré-registro técnico (11/12/2026)
+
+- Reutilizar `HardwareCapabilityService`, `StorageCapabilitySnapshot`, `EngineResourceCompatibilityEvaluator` e `tools/whisperx-aligner/run_validation_batch.py`. Não criar outro sampler ou coletor.
+- Expandir testes contratuais para: arquitetura divergente; logical processors abaixo do mínimo; RAM física total abaixo do mínimo; RAM física disponível abaixo do mínimo; volume de staging não pronto; espaço livre abaixo do mínimo; ISA desconhecida; recomendação de RAM abaixo do alvo (warning, não incompatibilidade); modelBytes sem inferência de RAM/staging.
+- Unknown continua Unknown quando o provider não mede o recurso. Não converter ausência de dado em zero nem em aprovação.
+- Separar teste sintético de estresse real. O CI prova regras; não prova comportamento físico em i5/Xeon. Medições físicas futuras devem reutilizar o sampler existente e registrar hardware/OS, versão/hash do engine/modelo, CPU, working set/RSS, pico e erros de amostragem.
+- Não alterar scheduler, prioridade, engine ativa, concorrência, UI, player ou layout. Não baixar pesos nem reintroduzir IA offline.
+- Critério de aceite: testes U3d passam em Linux/Windows; build Principal e FlaUI passam; documentar claramente que a validação física permanece pendente se não houver hardware/runners autorizados.
