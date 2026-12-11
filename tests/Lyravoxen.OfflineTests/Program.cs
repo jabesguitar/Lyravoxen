@@ -570,9 +570,18 @@ static void TestAuthorizedSingingCorpusManifest(string root)
         var vocal = prefix + "-vocal.wav";
         var instrumental = prefix + "-instrumental.wav";
         var lyrics = prefix + ".txt";
-        File.WriteAllBytes(Path.Combine(dir, vocal), MakeWav().Concat(new byte[] { (byte)(i + 10) }).ToArray());
-        File.WriteAllBytes(Path.Combine(dir, instrumental), MakeWav().Concat(new byte[] { (byte)i }).ToArray());
+        var vocalBytes = MakeWav();
+        vocalBytes[44] = (byte)(i + 10);
+        File.WriteAllBytes(Path.Combine(dir, vocal), vocalBytes);
+        var instrumentalBytes = MakeWav();
+        instrumentalBytes[44] = (byte)(i + 20);
+        File.WriteAllBytes(Path.Combine(dir, instrumental), instrumentalBytes);
         File.WriteAllText(Path.Combine(dir, lyrics), "Letra autorizada " + i);
+        var vocalMetadata = WaveAudioMetadataReader.Read(Path.Combine(dir, vocal));
+        var instrumentalMetadata = WaveAudioMetadataReader.Read(Path.Combine(dir, instrumental));
+        Assert(vocalMetadata.SampleRate == 8000 && vocalMetadata.Channels == 1 &&
+               instrumentalMetadata.SampleRate == 8000 && instrumentalMetadata.Channels == 1,
+            "14E uses structurally valid PCM WAV fixtures for vocal and instrumental references");
         var annotations = new List<SingingCorpusAnnotation>();
         foreach (var who in new[] { "annotator-a", "annotator-b", "adjudicator" })
         {
