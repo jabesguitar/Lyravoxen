@@ -4382,3 +4382,9 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Plano sequencial U1–U8 criado em docs/AI_UPDATE_SYSTEM_BATCH_PLAN.md. U1 hardening staging; U2 HF por arquivo; U3 manifestos/compatibilidade; U4 TUF/Sigstore; U5 instalação isolada; U6 health/promoção/rollback; U7 painel/fila; U8 paridade e quatro artefatos.
 - U1 pré-registrado, ainda não implementado. Próxima ação: hardening do staging com testes offline para nome/path, SHA-256, concorrência/cancelamento/limpeza; validar Equipe, depois portar seletivamente e validar Principal.
 - Preservar main, Android/APK/DeX, layouts, pipeline musical, engine ativa e jobs em execução. Não fazer push concorrente enquanto Actions estiver ativa.
+
+
+## U1 — hardening do staging implementado na Equipe (11/12/2026)
+- AiEngineUpdateCatalogService agora valida SHA-256 hexadecimal de 64 caracteres antes de baixar; valida nome de arquivo sem separadores/path traversal; usa nome final versionado pelo prefixo do digest; cria temporário exclusivo por tentativa; garante limpeza do parcial em falha/cancelamento; verifica o hash com comparação em tempo constante antes de mover para staging.
+- OfflineTests passou a compilar o serviço e contém contrato para SHA válido/inválido e nomes maliciosos (../, ..\\, separadores, drive Windows, caractere reservado e nome vazio).
+- Esta implementação está publicada aguardando CI; os testes de contrato não substituem teste de download real nem provam instalação/ativação. U1 só fecha após CI verde e portagem seletiva/CI da Principal.
