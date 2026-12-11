@@ -1,4 +1,6 @@
+using System.IO;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace Lyravoxen.Services;
@@ -11,6 +13,7 @@ public sealed record AcousticAnchorCandidateEvent(
     double FeatureSimilarity,
     double AmbiguityMargin,
     string FingerprintSha256,
+    string FeatureFingerprintSha256,
     string SectionId,
     string OccurrenceId);
 
@@ -25,13 +28,16 @@ public sealed record AcousticAnchorCandidateProductionResult(
     string SourceAudioSha256,
     string TargetAudioSha256,
     string EvidenceArtifactSha256,
+    string EvidenceArtifactJson,
     IReadOnlyList<AcousticAnchorCandidateEvent> Candidates,
     IReadOnlyList<PlaybackReferenceSegmentDiagnostic> Segments);
 
 /// <summary>
 /// Produces deterministic, unsigned acoustic anchor candidates from independently
-/// extracted vocal/playback chroma. This is diagnostic evidence only: it does not
-/// sign trust, create WordCue values, promote a map, or authorize projection.
+/// extracted vocal/playback chroma. The host injects the extractor; this keeps the
+/// cross-platform contract suite independent from WPF and NAudio.
+/// This is diagnostic evidence only: it does not sign trust, create WordCue values,
+/// promote a map, or authorize projection.
 /// </summary>
 public static class AcousticAnchorCandidateProducer
 {
@@ -39,31 +45,34 @@ public static class AcousticAnchorCandidateProducer
     public const string ProducerVersion = "1.0.0";
     public const string MethodId = "timestamped-chroma-subsequence-v1";
     private const int ArtifactSchemaVersion = 1;
+    private const int MaximumSessionIdLength = 128;
+    private const int MaximumReferenceSegments = 2500;
 
     public static AcousticAnchorCandidateProductionResult ProduceFromAudioFiles(
         string sessionId,
         string sourceVocalAudioPath,
         string targetPlaybackAudioPath,
         IReadOnlyList<VocalReferenceSegment> segments,
+        Func<string, IReadOnlyList<TemporalChromaFrame>> extractFrames,
         double minimumSimilarity = 0.78,
         double minimumMargin = 0.06,
         int minimumReferenceFrames = 6)
     {
-        if (string.IsNullOrWhiteSpace(sessionId))
-            return Blocked(sessionId ?? "", "", "", "session_id_missing");
+        if (string.IsNullOrWhiteSpace(sessionId) || sessionId.Length > MaximumSessionIdLength)
+            return Blocked(sessionId ?? "", "", "", "session_id_missing_or_invalid");
         if (string.IsNullOrWhiteSpace(sourceVocalAudioPath) || !File.Exists(sourceVocalAudioPath))
             return Blocked(sessionId, "", "", "source_audio_missing");
         if (string.IsNullOrWhiteSpace(targetPlaybackAudioPath) || !File.Exists(targetPlaybackAudioPath))
             return Blocked(sessionId, "", "", "target_audio_missing");
+        if (extractFrames is null)
+            return Blocked(sessionId, "", "", "temporal_extractor_missing");
 
-        string sourceBefore;
-        string targetBefore;
         try
         {
-            sourceBefore = HashFile(sourceVocalAudioPath);
-            targetBefore = HashFile(targetPlaybackAudioPath);
-            var sourceFrames = LocalAudioFingerprintService.ExtractTemporalChromaFrames(sourceVocalAudioPath);
-            var targetFrames = LocalAudioFingerprintService.ExtractTemporalChromaFrames(targetPlaybackAudioPath);
+            var sourceBefore = HashFile(sourceVocalAudioPath);
+            var targetBefore = HashFile(targetPlaybackAudioPath);
+            var sourceFrames = extractFrames(sourceVocalAudioPath);
+            var targetFrames = extractFrames(targetPlaybackAudioPath);
             var sourceAfter = HashFile(sourceVocalAudioPath);
             var targetAfter = HashFile(targetPlaybackAudioPath);
             if (!string.Equals(sourceBefore, sourceAfter, StringComparison.Ordinal) ||
@@ -96,21 +105,23 @@ public static class AcousticAnchorCandidateProducer
         double minimumMargin = 0.06,
         int minimumReferenceFrames = 6)
     {
-        if (string.IsNullOrWhiteSpace(sessionId))
-            return Blocked("", sourceAudioSha256, targetAudioSha256, "session_id_missing");
+        if (string.IsNullOrWhiteSpace(sessionId) || sessionId.Length > MaximumSessionIdLength)
+            return Blocked(sessionId ?? "", sourceAudioSha256, targetAudioSha256, "session_id_missing_or_invalid");
         if (!IsSha256(sourceAudioSha256) || !IsSha256(targetAudioSha256))
             return Blocked(sessionId, sourceAudioSha256, targetAudioSha256, "audio_sha256_invalid");
         if (sourceFrames is null || targetFrames is null || segments is null)
             return Blocked(sessionId, sourceAudioSha256, targetAudioSha256, "invalid_alignment_input");
+        if (segments.Count is < 2 or > MaximumReferenceSegments)
+            return Blocked(sessionId, sourceAudioSha256, targetAudioSha256, "reference_segment_count_out_of_range");
 
         var alignment = PlaybackReferenceAlignmentService.AlignSegments(
             sourceFrames, targetFrames, segments, minimumSimilarity, minimumMargin, minimumReferenceFrames);
         if (!alignment.IsComparable || alignment.Map is null || !alignment.Map.NeedsReview)
             return new AcousticAnchorCandidateProductionResult(false, true, alignment.ReasonCode,
                 sessionId, ProducerId, ProducerVersion, MethodId, sourceAudioSha256, targetAudioSha256,
-                "", Array.Empty<AcousticAnchorCandidateEvent>(), alignment.Segments);
+                "", "", Array.Empty<AcousticAnchorCandidateEvent>(), alignment.Segments);
 
-        var candidates = new List<AcousticAnchorCandidateEvent>(alignment.Map.Anchors.Count);
+        var drafts = new List<CanonicalCandidateEvent>(alignment.Map.Anchors.Count);
         var ordinal = 0;
         foreach (var anchor in alignment.Map.Anchors)
         {
@@ -124,7 +135,7 @@ public static class AcousticAnchorCandidateProducer
                 return Blocked(sessionId, sourceAudioSha256, targetAudioSha256,
                     "candidate_event_frame_or_diagnostic_missing", alignment.Segments);
 
-            var fingerprint = HashBytes(JsonSerializer.SerializeToUtf8Bytes(new
+            var featureFingerprint = HashBytes(JsonSerializer.SerializeToUtf8Bytes(new
             {
                 schemaVersion = ArtifactSchemaVersion,
                 source = new { sourceFrame.StartSeconds, sourceFrame.EndSeconds, sourceFrame.Values },
@@ -133,22 +144,29 @@ public static class AcousticAnchorCandidateProducer
             var identity = $"{sessionId}|{anchor.SectionId}|{anchor.OccurrenceId}|{ordinal}|{anchor.ReferenceSeconds:R}|{anchor.PlaybackSeconds:R}";
             var sourceId = "vocal-" + HashText(identity + "|source")[..24];
             var targetId = "playback-" + HashText(identity + "|target")[..24];
-            candidates.Add(new AcousticAnchorCandidateEvent(
+            drafts.Add(new CanonicalCandidateEvent(
                 sourceId, targetId, anchor.ReferenceSeconds, anchor.PlaybackSeconds,
-                diagnostic.Similarity.Value, diagnostic.Margin.Value, fingerprint,
+                diagnostic.Similarity.Value, diagnostic.Margin.Value, featureFingerprint,
                 anchor.SectionId, anchor.OccurrenceId));
             ordinal++;
         }
 
-        var payload = JsonSerializer.SerializeToUtf8Bytes(new CanonicalEvidenceArtifact(
+        var canonical = new CanonicalEvidenceArtifact(
             ArtifactSchemaVersion, sessionId, ProducerId, ProducerVersion, MethodId,
-            sourceAudioSha256.ToLowerInvariant(), targetAudioSha256.ToLowerInvariant(), candidates));
+            sourceAudioSha256.ToLowerInvariant(), targetAudioSha256.ToLowerInvariant(), drafts);
+        var payload = JsonSerializer.SerializeToUtf8Bytes(canonical);
         var artifactHash = HashBytes(payload);
+        var artifactJson = Encoding.UTF8.GetString(payload);
+        var candidates = drafts.Select(draft => new AcousticAnchorCandidateEvent(
+            draft.SourceEventId, draft.TargetEventId, draft.SourceTimeSeconds, draft.TargetTimeSeconds,
+            draft.FeatureSimilarity, draft.AmbiguityMargin, artifactHash, draft.FeatureFingerprintSha256,
+            draft.SectionId, draft.OccurrenceId)).ToArray();
+
         return new AcousticAnchorCandidateProductionResult(true, true,
             "candidate_artifact_requires_external_signature_and_human_review",
             sessionId, ProducerId, ProducerVersion, MethodId,
             sourceAudioSha256.ToLowerInvariant(), targetAudioSha256.ToLowerInvariant(),
-            artifactHash, candidates.ToArray(), alignment.Segments);
+            artifactHash, artifactJson, candidates, alignment.Segments);
     }
 
     private static TemporalChromaFrame? FindFrame(
@@ -167,7 +185,7 @@ public static class AcousticAnchorCandidateProducer
         Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
     private static string HashText(string value) =>
-        HashBytes(System.Text.Encoding.UTF8.GetBytes(value));
+        HashBytes(Encoding.UTF8.GetBytes(value));
 
     private static bool IsSha256(string? value) =>
         value is { Length: 64 } && value.All(c =>
@@ -177,8 +195,19 @@ public static class AcousticAnchorCandidateProducer
         string sessionId, string sourceHash, string targetHash, string reason,
         IReadOnlyList<PlaybackReferenceSegmentDiagnostic>? diagnostics = null) =>
         new(false, true, reason, sessionId, ProducerId, ProducerVersion, MethodId,
-            sourceHash, targetHash, "", Array.Empty<AcousticAnchorCandidateEvent>(),
+            sourceHash, targetHash, "", "", Array.Empty<AcousticAnchorCandidateEvent>(),
             diagnostics ?? Array.Empty<PlaybackReferenceSegmentDiagnostic>());
+
+    private sealed record CanonicalCandidateEvent(
+        string SourceEventId,
+        string TargetEventId,
+        double SourceTimeSeconds,
+        double TargetTimeSeconds,
+        double FeatureSimilarity,
+        double AmbiguityMargin,
+        string FeatureFingerprintSha256,
+        string SectionId,
+        string OccurrenceId);
 
     private sealed record CanonicalEvidenceArtifact(
         int SchemaVersion,
@@ -188,5 +217,5 @@ public static class AcousticAnchorCandidateProducer
         string MethodId,
         string SourceAudioSha256,
         string TargetAudioSha256,
-        IReadOnlyList<AcousticAnchorCandidateEvent> Candidates);
+        IReadOnlyList<CanonicalCandidateEvent> Candidates);
 }
