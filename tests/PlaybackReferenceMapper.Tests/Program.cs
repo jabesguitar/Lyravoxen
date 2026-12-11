@@ -1,9 +1,11 @@
+using Lyravoxen.Models;
 using Lyravoxen.Services;
 
 ChromaSubsequenceAlignerTests.Run();
 PlaybackReferenceMapperTests.Run();
 LocalAudioFingerprintServiceTests.Run();
 PlaybackReferenceAlignmentTests.Run();
+VocalToInstrumentalAnchorMapperTests.Run();
 
 Console.WriteLine("OK: suíte de alinhamento cromático, mapa vocal→instrumental e extração WAV concluída.");
 
@@ -113,5 +115,120 @@ internal static class PlaybackReferenceAlignmentTests
     {
         if (!condition) throw new Exception("Falha: " + message);
         Console.WriteLine("OK: " + message);
+    }
+}
+
+
+internal static class VocalToInstrumentalAnchorMapperTests
+{
+    public static void Run()
+    {
+        var sourceHash = new string('d', 64);
+        var targetHash = new string('e', 64);
+        AcousticAnchorPairEvidence Evidence(string artifact, string session = "session-14c",
+            string? source = null, string? target = null) =>
+            new(session, "fixture-producer", "1.2.0", "acoustic-event-match-v2",
+                source ?? sourceHash, target ?? targetHash, artifact);
+        var cues = new[]
+        {
+            new WordCue { StartSeconds = 1, EndSeconds = 1.5, Text = "Graça",
+                SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+            new WordCue { StartSeconds = 3, EndSeconds = 3.5, Text = "e",
+                SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" }
+        };
+        var anchors = new[]
+        {
+            new AcousticAnchorPair("v-1", "i-1", .5, .6, .97, .25, new string('a',64), true, Evidence(new string('a',64))),
+            new AcousticAnchorPair("v-2", "i-2", 2.5, 2.7, .96, .22, new string('b',64), true, Evidence(new string('b',64))),
+            new AcousticAnchorPair("v-3", "i-3", 4.5, 4.9, .98, .30, new string('c',64), true, Evidence(new string('c',64)))
+        };
+        var trusted = new TestAcousticAnchorPairEvidenceTrustProvider();
+        var legacy = VocalToInstrumentalAnchorMapper.Map(cues, anchors, 5, 5.5);
+        Check(legacy.Status == VocalToInstrumentalTransferStatus.Blocked &&
+              legacy.Issues.Contains("acoustic_anchor_evidence_trust_provider_required"),
+            "14C.1 legacy overload blocks without trust provider");
+        var mapped = VocalToInstrumentalAnchorMapper.Map(cues, anchors, 5, 5.5, trusted);
+        Check(mapped.Status == VocalToInstrumentalTransferStatus.MappedForReview &&
+              mapped.MappedCues.Count == 2 && mapped.RequiresHumanReview && !mapped.CanApplyAutomatically,
+            "14C.1 trusted same-session evidence maps only for review");
+        Check(mapped.MappedCues.All(c => c.SectionId == "verse" && c.OccurrenceId == "verse_01" && c.Layer == "lead"),
+            "14C.1 preserves section, occurrence and layer identity");
+        var falseLegacyFlag = anchors.Select((a,i) => i == 1 ? a with { IndependentlyExtracted = false } : a).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.Map(cues, falseLegacyFlag, 5, 5.5, trusted).Status ==
+              VocalToInstrumentalTransferStatus.MappedForReview,
+            "14C.1 ignores legacy self-declared boolean when typed evidence is trusted");
+        var noEvidence = anchors.Select(a => a with { Evidence = null }).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.Map(cues, noEvidence, 5, 5.5, trusted).Issues
+                .Contains("anchor_lacks_independent_acoustic_provenance"),
+            "14C.1 rejects missing typed evidence");
+        Check(VocalToInstrumentalAnchorMapper.Map(cues, anchors, 5, 5.5,
+                new TestAcousticAnchorPairEvidenceTrustProvider(false)).Issues
+                .Contains("anchor_evidence_untrusted_or_incomplete"),
+            "14C.1 rejects provider-denied evidence");
+        Check(VocalToInstrumentalAnchorMapper.Map(cues, anchors, 5, 5.5,
+                new TestAcousticAnchorPairEvidenceTrustProvider(throwOnTrust: true)).Issues
+                .Contains("anchor_evidence_trust_provider_failed"),
+            "14C.1 fails closed when provider throws");
+        var mixedSession = anchors.Select((a,i) => i == 1
+            ? a with { Evidence = a.Evidence! with { SessionId = "session-other" } } : a).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.Map(cues, mixedSession, 5, 5.5, trusted).Issues
+                .Contains("anchor_evidence_session_mismatch"),
+            "14C.1 rejects mixed sessions");
+        var mixedVocal = anchors.Select((a,i) => i == 2
+            ? a with { Evidence = a.Evidence! with { SourceAudioSha256 = new string('f',64) } } : a).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.Map(cues, mixedVocal, 5, 5.5, trusted).Issues
+                .Contains("anchor_evidence_session_mismatch"),
+            "14C.1 rejects vocal audio hash mismatch");
+        var mixedPlayback = anchors.Select((a,i) => i == 2
+            ? a with { Evidence = a.Evidence! with { TargetAudioSha256 = new string('f',64) } } : a).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.Map(cues, mixedPlayback, 5, 5.5, trusted).Issues
+                .Contains("anchor_evidence_session_mismatch"),
+            "14C.1 rejects playback audio hash mismatch");
+        var badArtifact = anchors.Select((a,i) => i == 1
+            ? a with { Evidence = a.Evidence! with { EvidenceArtifactSha256 = new string('9',64) } } : a).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.Map(cues, badArtifact, 5, 5.5, trusted).Issues
+                .Contains("anchor_lacks_independent_acoustic_provenance"),
+            "14C.1 binds fingerprint to evidence artifact hash");
+        var reversed = anchors.Select((a,i) => i == 1 ? a with { TargetTimeSeconds = .5 } : a).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.Map(cues, reversed, 5, 5.5, trusted).Issues
+                .Contains("anchor_order_not_strictly_monotonic"),
+            "14C rejects non-monotonic anchor pairs");
+        var duplicateSource = anchors.Select((a,i) => i == 1 ? a with { SourceEventId = anchors[0].SourceEventId } : a).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.Map(cues, duplicateSource, 5, 5.5, trusted).Issues
+                .Contains("anchor_event_identity_missing_or_duplicate"),
+            "14C rejects duplicate vocal event identity");
+        var duplicateTarget = anchors.Select((a,i) => i == 2 ? a with { TargetEventId = anchors[1].TargetEventId } : a).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.Map(cues, duplicateTarget, 5, 5.5, trusted).Issues
+                .Contains("anchor_event_identity_missing_or_duplicate"),
+            "14C rejects duplicate playback event identity");
+        var ambiguous = anchors.Select((a,i) => i == 1 ? a with { AmbiguityMargin = .01 } : a).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.Map(cues, ambiguous, 5, 5.5, trusted).Issues
+                .Contains("anchor_match_is_weak_or_ambiguous"),
+            "14C abstains on ambiguous anchors");
+        var outOfSpan = new[] { new WordCue { StartSeconds = .2, EndSeconds = .4, Text = "Intro" } };
+        Check(VocalToInstrumentalAnchorMapper.Map(outOfSpan, anchors, 5, 5.5, trusted).Issues
+                .Contains("cue_outside_anchor_span_extrapolation_forbidden"),
+            "14C prohibits extrapolation");
+        var excessiveScale = anchors.Select((a,i) => i == 1 ? a with { TargetTimeSeconds = 4.7 } : a).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.Map(cues, excessiveScale, 5, 5.5, trusted).Issues
+                .Contains("local_time_scale_out_of_bounds"),
+            "14C rejects local scale outside bounds");
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new Exception("Falha: " + message);
+        Console.WriteLine("OK: " + message);
+    }
+}
+
+internal sealed class TestAcousticAnchorPairEvidenceTrustProvider(bool trust = true, bool throwOnTrust = false)
+    : IAcousticAnchorPairEvidenceTrustProvider
+{
+    public bool IsTrusted(AcousticAnchorPairEvidence evidence)
+    {
+        if (throwOnTrust) throw new InvalidOperationException("fixture_trust_provider_failure");
+        return trust && evidence.ProducerId == "fixture-producer" &&
+               evidence.ProducerVersion == "1.2.0" && evidence.MethodId == "acoustic-event-match-v2";
     }
 }
