@@ -111,6 +111,10 @@ public static class AiSyncIncrementalSessionContractTests
         Check(!CanPublishBound(bound with { CurrentState = AiSyncIncrementalSessionContract.State.Abstained }) &&
               !CanPublishBound(bound with { CurrentState = AiSyncIncrementalSessionContract.State.Failed }),
             "14F.8 abstained and failed sessions cannot publish bound candidates");
+        var cancelledBound = bound with { CurrentState = AiSyncIncrementalSessionContract.State.Cancelled };
+        Check(!CanPublishBound(cancelledBound) &&
+              !AiSyncIncrementalSessionContract.CanStartPlayback(cancelledBound),
+            "14F.8 cancelled bound sessions cannot publish candidates or authorize playback");
         Check(AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
             bound, bound.Revision, bound.PlaybackId, "youtube:track-01",
             "lyrics-revision-sha-01", "cancel-generation-01",
