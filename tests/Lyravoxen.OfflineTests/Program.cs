@@ -2018,6 +2018,16 @@ static async Task TestShadowAlignmentRetryCoordinator()
     Assert(budgetReport.FinalResult.Status == AlignmentEngineRunStatus.TimedOut &&
            budgetReport.FinalResult.ReasonCode == "retry_global_budget_exhausted",
         "N7.4 global budget cancels a hung shadow attempt and returns a bounded timeout");
+
+    var backoffBudgetReport = await coordinator.RunAsync((attempt, token) =>
+        Task.FromResult(new AlignmentEngineRunResult("retry-engine", "rev-1",
+            AlignmentEngineRunStatus.TimedOut, null, "engine_timeout", TimeSpan.Zero)),
+        1, TimeSpan.FromMilliseconds(150), delayAsync: (_, token) =>
+            Task.Delay(Timeout.InfiniteTimeSpan, token));
+    Assert(backoffBudgetReport.FinalResult.Status == AlignmentEngineRunStatus.TimedOut &&
+           backoffBudgetReport.FinalResult.ReasonCode == "retry_global_budget_exhausted" &&
+           backoffBudgetReport.Attempts.Count == 2,
+        "N7.4 global budget expiry during shadow backoff returns a bounded timeout report");
 }
 
 static async Task TestAlignmentShadowResultCache(string root)
