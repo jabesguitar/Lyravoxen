@@ -119,3 +119,9 @@ Esta seção registra somente fatos localizados nos manifests, código e workflo
 - Testes que serão portados: RAM física Windows GlobalMemoryStatusEx; desconhecido em plataformas sem provider; separação RAM física/GC; snapshot storage com diretório existente/inexistente e NUL; sem pasta quando zero engines elegíveis; bloquear staging quando consulta de volume falha. O teste sintético não certifica hardware físico.
 - Aceite: testes offline e C# lint passam, Worker + build Windows SUCCESS na Principal, comparação de diffs contra Equipe confirma portagem apenas dos blocos faltantes; depois do SUCCESS duplo, N7.1/N7.2 seguem em shadow sem promover resultados.
 - Nenhuma alteração de código foi feita nesta portagem ainda. Commit documental antecede o patch.
+## 11/12/2026 — U3b Principal confirmado; U3c próximo (CI #488601)
+- O documento anterior ainda descrevia a portagem U3b para Principal como pendente. Essa descrição ficou histórica/desatualizada: a Principal já contém GlobalMemoryStatusEx, separação de RAM física e GC, StorageCapabilitySnapshot e gate de staging.
+- Commits de código U3b presentes na ancestralidade Principal: `8fdd2764843305e4366af214f4012c9c13405a68` (RAM física), `62d9c89389802f67b8a16ee26787aec917fdb750` (staging gate), com correções subsequentes no orquestrador.
+- CI #48860136324 / SHA `985c0fffd9ace921717d10fa5de70f0bc241824a` passou os testes `U3b não cria staging quando nenhuma engine é elegível` e `U3b bloqueia staging antes de criar pasta quando a consulta de volume falha`; também passou build Windows e FlaUI Principal.
+- Não recriar nem reexecutar U3a/U3b por rotina. Próximo sublote é U3c: contrato versionado de requisitos de recurso por engine/modelo, com desconhecidos preservados como unknown, sem estimativas e sem alterar scheduler/prioridade/engine ativa.
+- A antiga linha de aceite que pedia testes nas duas variantes fica substituída pela regra Principal-only e cópia final Equipe.

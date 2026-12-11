@@ -4478,3 +4478,18 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Critério de aceite: testes OfflineTests U2 aprovados; CI Principal terminal com cloud-worker, sync Windows/Ubuntu, Playwright, build Windows e FlaUI Principal conforme gates do workflow; artefatos Principal verificados. Não marcar U2 concluído até confirmar a API paginada e o formato real dos metadados.
 - Agentes Railway verificados em 11/12: automação Principal-first e automação antiga Equipe estão desabilitadas; execuções recentes falharam por limite de uso 402. Não iniciar novas execuções pagas. Continuar diretamente com as ferramentas GitHub autorizadas.
 - Esta nota é pré-registro anterior ao patch; registrar depois SHA, CI e resultado real. Não alterar `main` nem a branch Equipe.
+## 11/12/2026 — U2 Principal: paginação HF, parser LFS e CI 6/6
+- Commit funcional: `985c0fffd9ace921717d10fa5de70f0bc241824a` (`fix(updater): paginate and validate immutable Hugging Face snapshots`).
+- CI Principal run `48860136324`: **SUCCESS 6/6** — cloud-worker-tests, Playwright, Sync Ubuntu, Sync Windows, Windows build e Desktop UI smoke Principal/FlaUI.
+- Testes U2 passaram em Linux e Windows: SHA de commit imutável de 40 hex; árvore vazia; `Link rel=next`; bloqueio de host/rota externos; agregação de páginas; rejeição de duplicidade entre páginas; validação de paths; `lfs.oid` e `lfs.sha256`; conflito de digest/tamanho e JSON malformado.
+- Compilação Windows, engine nativa AdBlock, verificação de assets, teste de timeline e FlaUI Principal passaram. Três artefatos publicados e não expirados (expiram em 11/03/2027):
+  - Windows x64 ID `16562951518`, 88,326,282 bytes, SHA-256 `98e0c34233874518f1bea74c959aece6b4c25615995ca87f1fcaa2654d8b52b8`.
+  - Portable ID `16562178841`, 88,320,405 bytes, SHA-256 `15a0d992ab19579c28cec02d818f99c353c03a50ea52af66989f33a2a4cf9231`.
+  - Installer ID `16561409151`, 62,764,091 bytes, SHA-256 `77c585da87214fd386fbfd74112cb062e4ebcdfa576bee61ff715705c00ea6fa`.
+- Link da CI: https://github.com/jabesguitar/Lyravoxen/actions/runs/48860136324
+- Observação: a CI verifica parser/paginação por fixtures HTTP e helper, mas não executou consulta externa real ao Hugging Face nesta rodada. A referência oficial documenta limite de 50 entradas por página com `expand=true`: https://huggingface.co/docs/huggingface_hub/package_reference/hf_api.
+- U2.1 ainda pré-registrado: extrair a paginação HTTP para helper injetável e cobrir o ciclo completo com `StubHandler`; incluir `InvalidDataException`/`OverflowException` no isolamento por modelo do `CheckAsync`, para uma árvore malformada não abortar todo o catálogo. Fazer apenas esse patch focado; não repetir trabalho U2 já aprovado.
+- U3a inventário factual já concluído. U3b já existe na Principal (RAM física via GlobalMemoryStatusEx, snapshot de armazenamento e staging condicionado a engines elegíveis); seus testes `U3b` passaram no mesmo run. Não recriar nem repetir U3a/U3b.
+- Próximo lote após U2.1: U3c — contrato versionado de requisitos de recursos por engine/modelo e avaliação de compatibilidade; valores desconhecidos permanecem `unknown`, sem estimativas ou limiares inventados. Pré-registro detalhado em `docs/AI_UPDATE_SYSTEM_BATCH_PLAN.md`.
+- U1 staging continua validado no Principal; o teste específico de cancelamento real e limpeza de `.partial` permanece como lacuna registrada, sem reabrir a implementação U1 já verde.
+- Equipe permanece congelada. Nenhum código, teste ou build foi enviado para `feature/ai-sync-equipe-right`.
