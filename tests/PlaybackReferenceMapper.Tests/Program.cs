@@ -195,7 +195,7 @@ internal static class PlaybackReferenceAlignmentTests
             reference, repeatedPlayback, constrainedSegments, minimumSimilarity: 0.78,
             minimumMargin: 0.10, minimumReferenceFrames: 6);
         Check(constrained.IsComparable && constrained.Segments[0].PlaybackStartSeconds.HasValue &&
-              Math.Abs(constrained.Segments[0].PlaybackStartSeconds.Value - 4.0) < 0.001,
+              Math.Abs(constrained.Segments[0].PlaybackStartSeconds.GetValueOrDefault() - 4.0) < 0.001,
             "14.3D janela explícita desambigua repetição e preserva sequência monotônica");
 
         var unordered = PlaybackReferenceAlignmentService.AlignSegments(reference, playback,

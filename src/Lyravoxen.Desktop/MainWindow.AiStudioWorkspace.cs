@@ -710,6 +710,14 @@ public partial class MainWindow
                     return;
                 }
 
+                var currentLyricsHash = ComputeLyricsSha256(mvtLyrics.Text.Trim());
+                if (string.IsNullOrWhiteSpace(turboJobLyricsSha256) ||
+                    !string.Equals(currentLyricsHash, turboJobLyricsSha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    turboPlaybackStatus.Text = "A letra foi alterada depois do alinhamento vocal. Execute novamente o CTC antes de comparar o instrumental.";
+                    return;
+                }
+
                 var vocalPath = Path.GetFullPath(turboJobAudioPath);
                 var playbackPath = Path.GetFullPath(turboPlaybackAudioPath);
                 if (string.Equals(vocalPath, playbackPath,
@@ -733,6 +741,9 @@ public partial class MainWindow
                 {
                     var vocalHashBefore = await ComputeAudioSha256Async(vocalPath);
                     var playbackHashBefore = await ComputeAudioSha256Async(playbackPath);
+                    if (string.IsNullOrWhiteSpace(turboJobAudioSha256) ||
+                        !string.Equals(vocalHashBefore, turboJobAudioSha256, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("O vocal stem foi alterado depois do alinhamento CTC; execute o alinhamento novamente.");
                     var vocalFrames = await Task.Run(
                         () => LocalAudioFingerprintService.ExtractTemporalChromaFrames(vocalPath), token);
                     var playbackFrames = await Task.Run(
