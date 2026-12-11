@@ -1715,6 +1715,22 @@ Assert(shiftedEngineBenchmark.Eligible &&
        Math.Abs(engineMaximum - 125) < 0.001,
     "N9.3a measures non-zero P95 and maximum engine boundary deltas without changing reference cues");
 
+var multiEngineRuns = benchmarkRuns.Concat(new[]
+{
+    new BenchmarkEngineExecution("recording-01","mvocal-run-1","mVocalToolkit","2.0.0",120,shiftedEngineCues),
+    new BenchmarkEngineExecution("recording-01","mvocal-run-2","mVocalToolkit","2.0.0",220,shiftedEngineCues)
+}).ToArray();
+var engineSet = LyricSyncBenchmarkService.AnalyzeEngineSet(benchmarkAnnotations,multiEngineRuns);
+var whisperSummary = engineSet.Single(item => item.EngineId == "whisperx");
+var mvocalSummary = engineSet.Single(item => item.EngineId == "mVocalToolkit");
+Assert(engineSet.Count == 2 && whisperSummary.EligibleRecordingCount == 1 &&
+       mvocalSummary.EligibleRecordingCount == 1 &&
+       whisperSummary.MedianLatencyMilliseconds == 150 &&
+       mvocalSummary.MedianLatencyMilliseconds == 170 &&
+       whisperSummary.MedianWordErrorRate == 0 && mvocalSummary.MedianWordErrorRate == 0 &&
+       engineSet.All(item => item.ShadowOnly && item.RequiresHumanReview),
+    "14B.1 compares engines independently using identical human adjudication and keeps results shadow-only");
+
 
 var shiftedHumanCues = benchmarkReference.Select(cue => new WordCue
 {

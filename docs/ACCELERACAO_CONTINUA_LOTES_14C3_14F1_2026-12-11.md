@@ -223,3 +223,10 @@
 - Portagem aditiva: \`TempoWarpedChromaSubsequenceMatcher\`, isolado do \`ArrangementSubsequenceMatcher\` existente, com rotação tonal global, subsequência semiglobal, orçamento de custo, limite de frames, cancelamento e abstinência por baixa energia/ambiguidade.
 - Adaptador \`MatchTemporal\` recebe \`TemporalChromaFrame\` da extração atual. Testes sintéticos cobrem variação temporal, intro/outro, transposição global, repetição ambígua, ruído leve, mudança tonal local, silêncio, NaN e cancelamento.
 - Saída permanece candidate-only/shadow-only: não cria cues, não altera timeline e não autoriza projeção. Portagem ainda precisa da CI Principal.
+
+
+
+## 14B.1 — resumo comparativo multi-engine
+- Adicionado \`AnalyzeEngineSet\`: agrupa saídas por engine/versão e calcula resumo lado a lado por gravação, mantendo para cada engine os gates de duas anotações independentes, adjudicação única e execuções repetidas.
+- Métricas agregadas: latência mediana/P95, WER, CER, cobertura lexical e drift observado; resultados por gravação e recusas permanecem visíveis. Não cria ranking de promoção nem autorização de uso automático.
+- Teste compara WhisperX e mVocalToolkit com o mesmo conjunto sintético adjudicado. É verificação do harness, não corpus real nem benchmark de engine em gravações autorizadas.

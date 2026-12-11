@@ -6974,3 +6974,12 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Exigir correspondência 1:1, sem duplicatas, entre cada candidato e a evidência assinada: SessionId, ProducerId/Version, MethodId, hashes vocal/playback, SourceEventId, TargetEventId, timestamps, similarity, margin e fingerprint. Para compatibilidade com o contrato 14C.2, `FingerprintSha256` e `EvidenceArtifactSha256` devem ser iguais ao hash do artefato; `FeatureFingerprintSha256` permanece no conteúdo canônico como fingerprint de sinal.
 - A ponte não assina e não possui chave privada. Só aceita evidências assinadas pelo signer externo e verificadas por `IAcousticAnchorPairEvidenceTrustProvider`; chamar o mapper existente sem bypass. Resultado permitido: `MappedForReview`, `RequiresHumanReview=true`, `CanApplyAutomatically=false`.
 - Casos negativos: artefato alterado, JSON/hash divergente, evidência faltante/excedente, replay de sessão, arquivo vocal/playback trocado, IDs/tempos/scores adulterados, fingerprint divergente, assinatura inválida/expirada/chave desconhecida/revogada e provider ausente/exception. Qualquer falha resulta BLOCKED sem WordCue aplicado.
+
+
+## 11/12/2026 — checkpoint após #3605/#3606
+- #3605 SUCCESS 6/6 (commit 7fd0c72); #3606 SUCCESS 6/6 (commit 6ad51c9), com três artefatos Principal em cada execução.
+- 14C.4 passou contratos de artefato canônico/hash/1:1; 14D.1.1 passou contrato de telemetria de worker; 14F incremental-session contract e testes foram portados.
+- 14B.2 DTW cromático portado como shadow/candidate-only e passou sync tests Windows/Ubuntu.
+- 14A/14E contratos sintéticos de confiança/corpus passaram; corpus e trust anchors de produção continuam ausentes.
+- 14B.1 resumo multi-engine preparado; aguarda commit/CI.
+- Não confundir contrato com integração runtime ou sincronismo acústico real. Score permanece 92/100; gates externos pendentes.

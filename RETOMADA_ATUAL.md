@@ -4119,3 +4119,14 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Exigir correspondência 1:1, sem duplicatas, entre cada candidato e a evidência assinada: SessionId, ProducerId/Version, MethodId, hashes vocal/playback, SourceEventId, TargetEventId, timestamps, similarity, margin e fingerprint. Para compatibilidade com o contrato 14C.2, `FingerprintSha256` e `EvidenceArtifactSha256` devem ser iguais ao hash do artefato; `FeatureFingerprintSha256` permanece no conteúdo canônico como fingerprint de sinal.
 - A ponte não assina e não possui chave privada. Só aceita evidências assinadas pelo signer externo e verificadas por `IAcousticAnchorPairEvidenceTrustProvider`; chamar o mapper existente sem bypass. Resultado permitido: `MappedForReview`, `RequiresHumanReview=true`, `CanApplyAutomatically=false`.
 - Casos negativos: artefato alterado, JSON/hash divergente, evidência faltante/excedente, replay de sessão, arquivo vocal/playback trocado, IDs/tempos/scores adulterados, fingerprint divergente, assinatura inválida/expirada/chave desconhecida/revogada e provider ausente/exception. Qualquer falha resulta BLOCKED sem WordCue aplicado.
+
+
+## 11/12/2026 — CI #3605 e #3606
+- #3605 / run 48698941558 / commit 7fd0c72: SUCCESS 6/6, incluindo Windows build, três artefatos e FlaUI Principal. 14C.4 byte-integrity/1:1 contract, 14D.1.1 worker telemetry contract e 14F incremental-session contract passaram nos testes.
+- #3606 / run 48699904166 / commit 6ad51c9: SUCCESS 6/6. Portagem 14B.2 DTW cromático passou sync Windows/Ubuntu, cloud worker, Playwright, build e FlaUI. Artefatos: x64 16481860670, installer 16481816140, portable 16480976814.
+- 14E/14A cloud contracts passaram: direitos/consentimento, hashes, anotação independente/adjudicação, splits sem vazamento; assinatura, hashes, expiração, revogação, chaves desconhecidas e fail-closed.
+- 14B.1: resumo multi-engine preparado para comparar WhisperX e mVocalToolkit com mesma referência adjudicada; commit pendente da CI seguinte.
+- 14D.1.1 é API contratual opcional: PID precisa ser fornecido pelo chamador e worker estar vivo na amostragem; integração em execução real ainda pendente.
+- 14F é contrato/teste portado, não pipeline E2E completo. 14F.1 permanece gate posterior.
+- Branch exclusiva feature/ai-sync-original-left. Main, Equipe, Android/APK/DeX, layouts, player, scheduler e projeção não foram alterados.
+- Score 92/100 preservado; não declarar sincronismo real sem corpus autorizado, holdout, trust anchor de fornecedor, hardware físico e playback/Holyrics.

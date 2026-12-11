@@ -49,6 +49,27 @@ public sealed record LyricSyncBenchmarkRecordingResult(
     public double? MaximumObservedBoundaryDeltaMilliseconds { get; init; }
 }
 
+
+public sealed record LyricSyncBenchmarkEngineSummary(
+    string EngineId,
+    string EngineVersion,
+    int RecordingCount,
+    int EligibleRecordingCount,
+    int IneligibleRecordingCount,
+    int TotalExecutionCount,
+    int EligibleExecutionCount,
+    double? MedianLatencyMilliseconds,
+    double? P95LatencyMilliseconds,
+    double? MedianWordErrorRate,
+    double? MedianCharacterErrorRate,
+    double? MedianLexicalCoverage,
+    double? MedianObservedDriftMilliseconds,
+    IReadOnlyList<LyricSyncBenchmarkRecordingResult> RecordingResults)
+{
+    public bool RequiresHumanReview => true;
+    public bool ShadowOnly => true;
+}
+
 /// <summary>
 /// Computes reproducible diagnostics only when independent human annotations, an independently
 /// identified adjudication, and repeated comparable engine runs are supplied.
@@ -224,6 +245,61 @@ public static class LyricSyncBenchmarkService
             P95ObservedBoundaryDeltaMilliseconds = boundaryDeltas.Length == 0 ? null : Percentile(boundaryDeltas, 0.95),
             MaximumObservedBoundaryDeltaMilliseconds = boundaryDeltas.Length == 0 ? null : boundaryDeltas[^1]
         };
+    }
+
+
+    /// <summary>
+    /// Builds a side-by-side, per-engine summary. Every recording still passes the
+    /// independent-annotation, adjudication and repeated-run gates in AnalyzeRecording.
+    /// This method is diagnostic-only and never ranks an engine for automatic promotion.
+    /// </summary>
+    public static IReadOnlyList<LyricSyncBenchmarkEngineSummary> AnalyzeEngineSet(
+        IReadOnlyList<BenchmarkHumanAnnotation> annotations,
+        IReadOnlyList<BenchmarkEngineExecution> executions)
+    {
+        ArgumentNullException.ThrowIfNull(annotations);
+        ArgumentNullException.ThrowIfNull(executions);
+        if (executions.Any(run => run is null))
+            throw new ArgumentException("Engine execution collection contains a null entry.", nameof(executions));
+
+        var summaries = new List<LyricSyncBenchmarkEngineSummary>();
+        foreach (var engine in executions
+            .GroupBy(run => (run.EngineId ?? "", run.EngineVersion ?? ""))
+            .OrderBy(group => group.Key.Item1, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(group => group.Key.Item2, StringComparer.OrdinalIgnoreCase))
+        {
+            var recordings = engine
+                .GroupBy(run => run.RecordingId ?? "", StringComparer.Ordinal)
+                .Select(group => string.IsNullOrWhiteSpace(group.Key)
+                    ? Ineligible("", 0, false, group.Count(),
+                        new[] { "Recording identity is missing for an engine execution." })
+                    : AnalyzeRecording(group.Key, annotations, group.ToArray()))
+                .ToArray();
+            var eligible = recordings.Where(result => result.Eligible).ToArray();
+            var eligibleIds = new HashSet<string>(eligible.Select(result => result.RecordingId), StringComparer.Ordinal);
+            var eligibleRuns = engine.Where(run => eligibleIds.Contains(run.RecordingId ?? "")).ToArray();
+            var latencies = eligibleRuns.Select(run => run.ElapsedMilliseconds)
+                .Where(value => double.IsFinite(value) && value >= 0).OrderBy(value => value).ToArray();
+
+            summaries.Add(new LyricSyncBenchmarkEngineSummary(
+                engine.Key.Item1, engine.Key.Item2, recordings.Length, eligible.Length,
+                recordings.Length - eligible.Length, engine.Count(), eligibleRuns.Length,
+                latencies.Length == 0 ? null : Percentile(latencies, 0.50),
+                latencies.Length == 0 ? null : Percentile(latencies, 0.95),
+                MedianAvailable(eligible.Select(result => result.WordErrorRate)),
+                MedianAvailable(eligible.Select(result => result.CharacterErrorRate)),
+                MedianAvailable(eligible.Select(result => result.LexicalCoverage)),
+                MedianAvailable(eligible.Select(result => result.MedianObservedDriftMilliseconds)),
+                recordings));
+        }
+        return summaries;
+    }
+
+    private static double? MedianAvailable(IEnumerable<double?> values)
+    {
+        var sorted = values.Where(value => value.HasValue && double.IsFinite(value.Value))
+            .Select(value => value!.Value).OrderBy(value => value).ToArray();
+        return sorted.Length == 0 ? null : Percentile(sorted, 0.50);
     }
 
     private sealed record EditMetrics(int Substitutions, int Insertions, int Deletions,
