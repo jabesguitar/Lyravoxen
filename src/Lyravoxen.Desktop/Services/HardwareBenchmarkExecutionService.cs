@@ -129,5 +129,5 @@ public static class HardwareBenchmarkExecutionService
     private static string Number(long? value)=>value?.ToString(CultureInfo.InvariantCulture)??"";
     private static string Number(long value)=>value.ToString(CultureInfo.InvariantCulture);
     private static string Number(int value)=>value.ToString(CultureInfo.InvariantCulture);
-    private static string EscapeCsv(string value)=>"\""+(value??"").Replace("\"","\\"")+"\"";
+    private static string EscapeCsv(string value) => "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
 }
