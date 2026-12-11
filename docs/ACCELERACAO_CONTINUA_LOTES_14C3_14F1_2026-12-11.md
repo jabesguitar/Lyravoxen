@@ -1,0 +1,109 @@
+# Pré-registro de aceleração contínua — lotes 14C.3 a 14F.1
+
+> Protocolo obrigatório: ler AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e os comandos de retomada antes de executar cada lote. Este documento pré-registra a fila técnica; não declara lotes implementados nem aprovados.
+
+**Branch de execução:** feature/ai-sync-original-left (Principal-first).  
+**Branch Equipe:** somente portagem seletiva após fechamento e CI verde da Principal.  
+**Estado de partida:** CI #3594 / run 48691681010 / SHA 1ebf89f829db546aabc6bcd795ca862be383a325, com os quatro grupos de testes iniciais concluídos com SUCCESS e job build ainda em execução na última consulta.  
+**Score acústico:** permanece 92/100; nenhuma alteração por CI, fixtures ou documentação.
+
+## Regra de aceleração
+
+- Ao terminar cada CI: ler todos os jobs/logs/artefatos; corrigir a causa raiz se houver falha; se estiver verde, avançar para o próximo lote elegível sem aguardar nova ordem.
+- Enquanto CI estiver ativa: preparar auditoria, desenho, revisão de APIs, testes e patches que não exijam push. Não empilhar commits de código na mesma branch durante validação ativa.
+- Consolidar mudanças compatíveis em um único commit funcional por pacote. O workflow serializa por branch com cancel-in-progress=false; o GitHub mantém apenas uma execução pendente por grupo. Não usar commits vazios nem documentação para fingir que há uma fila de execução autônoma.
+- Documentação Markdown é ignorada pelo gatilho push do workflow. Portanto, pré-registro documental preserva a sequência para retomada, mas **não agenda nem executa código automaticamente**. GitHub Actions só executa o que o workflow já contém.
+- A fila abaixo é uma ordem de trabalho pré-aprovada pelo pedido de continuidade do usuário, não autorização para ultrapassar gates científicos, licenças, credenciais ou hardware.
+- A IA geral offline foi retirada do escopo por decisão explícita do usuário. Não criar novos modelos, runtimes ou recursos de IA geral offline. Isso não autoriza remover testes offline, validadores, execução local de arquivos de áudio ou mecanismos de sincronismo existentes sem necessidade demonstrada.
+
+## Fila pré-registrada
+
+### 14C.3 — produtor de eventos acústicos a partir de cromagrama
+**Prioridade:** primeira implementação após CI #3594 terminal e verde.
+
+- Auditar LocalAudioFingerprintService.ExtractTemporalChromaFrames, ChromaSubsequenceAligner, PlaybackReferenceAlignmentService e o contrato atual de evidência assinada.
+- Projetar um produtor isolado que receba caminhos/identificadores de vocal e playback, compute SHA-256 dos dois arquivos antes/depois da extração, associe frames/eventos com timestamps e emita candidatos diagnósticos com método/versão, sessão, IDs únicos, fingerprint e métricas de similaridade/margem.
+- Detectar alterações dos arquivos durante a análise; rejeitar silêncio, frames inválidos, cobertura insuficiente, sequência cruzada, duplicidade, baixa margem e incompatibilidade temporal.
+- O artefato deve ser serializado deterministicamente e seu SHA-256 deve cobrir todos os campos que o mapper consome. A assinatura deve vir de um signer/host confiável externo ao produtor; nunca criar chave de fornecedor, chave de confiança implícita ou assinar com segredo embutido no cliente.
+- Resultado inicial é somente candidato/diagnóstico. Não criar WordCue, não promover automaticamente e não projetar.
+
+**Arquivos candidatos:** novo serviço dedicado em src/Lyravoxen.Desktop/Services/; testes em tests/Lyravoxen.OfflineTests/Program.cs e .csproj; documentação 14C.  
+**Aceite CI:** testes determinísticos de hash estável, mutação do áudio, frames inválidos, silêncio, ordem, IDs, sessão e artefato canônico; build Windows e demais gates verdes.  
+**Não prova:** alinhamento real, até haver gravações autorizadas e comparação humana.
+
+### 14C.4 — ponte de evidência para o mapeador vocal→instrumental
+- Conectar candidatos 14C.3 ao VocalToInstrumentalAnchorMapper sem bypass do IAcousticAnchorPairEvidenceTrustProvider.
+- Garantir correspondência exata entre campos do anchor, payload assinado, hashes dos dois áudios e hash do artefato; qualquer divergência deve bloquear.
+- Manter MappedForReview, RequiresHumanReview=true e CanApplyAutomatically=false.
+- Adicionar regressões de replay, troca de sessão, troca de arquivo após extração, adulteração de timestamp/ID/fingerprint/similarity/margin, âncoras cruzadas, extrapolação e repetição de refrão.
+- Não compor trust de produção sem chave pública/manifesto legítimos e aprovados.
+
+**Arquivos candidatos:** mapper, provider de confiança, novo produtor 14C.3 e OfflineTests.  
+**Aceite CI:** teste integrado ponta a ponta com signer de fixture apenas para contrato, todos os ataques negativos bloqueados e CI completa verde.  
+**Não prova:** origem confiável de fornecedor nem transferência acústica real.
+
+### 14B.1 — benchmark comparativo de engines cantadas PT-BR (shadow-only)
+- Auditar adapters/parsers existentes para WhisperX, mVocalToolkit, Turbo-Lyrics e Qwen3-ASR; separar transcrição lexical, alinhamento forçado, confiança calibrada e timestamps acústicos.
+- Criar harness comparativo versionado com entrada/saída normalizada, hashes, idioma, versão de engine/modelo, tempo, cobertura, WER/CER, abstenção e métricas temporais quando houver anotação humana.
+- Priorizar engines/serviços online e opções com licença compatível; não introduzir novos modelos offline na IA geral. Não tratar ASR genérico de fala como relógio de canto.
+- Executar primeiro contratos/fixtures; benchmark real somente com gravações PT-BR autorizadas, engine acessível e duas anotações independentes.
+- Saída shadow/diagnóstico; não escolher vencedor automaticamente nem alterar a rota ativa.
+
+**Arquivos candidatos:** adapters/parsers existentes, harness de benchmark, OfflineTests e documentação 14B.  
+**Aceite CI:** contratos, parsing, timeout/cancelamento, erros de serviço, normalização PT-BR e relatório reproduzível.  
+**Bloqueios externos:** gravações, credenciais/endpoints e direitos de uso.
+
+### 14D.1.1 — precisão do harness de hardware/worker
+- Revisar HardwareBenchmarkExecutionService: separar processo host de worker; adicionar captura por PID/worker e amostragem temporal de CPU/memória somente quando a API permitir.
+- Distinguir explicitamente pico de vida do processo, pico durante inferência e snapshot; não renomear uma métrica para outra.
+- Completar exportação JSON/CSV com capacidades de CPU disponíveis, consulta de memória e falhas/indisponibilidade de telemetria.
+- Manter o harness independente do player e do scheduler.
+
+**Aceite CI:** testes cross-platform de métricas, exportação e ausência de dados; build verde.  
+**Bloqueio externo:** medições reais ainda exigem três execuções cold e três warm em cada dispositivo i5/Xeon. CI hospedada não é benchmark físico.
+
+### 14E.1 — pacote de corpus autorizado, anotações e holdout
+- Melhorar o validador/empacotador do manifesto para três gravações PT-BR distintas, vocal e playback relacionados, SHA-256, direitos/consentimento, versão/arranjo e proveniência.
+- Criar contrato para duas anotações independentes, adjudicação e separação treino/calibração/holdout por música/arranjo, com prevenção de leakage.
+- Incluir validações para caminhos seguros, arquivos ausentes/alterados, duplicatas, hashes repetidos, metadados incompletos e holdout contaminado.
+- Não adicionar áudio/letra protegida ao GitHub; o pacote de dados deve permanecer local/privado e compartilhar apenas manifesto não sensível quando permitido.
+
+**Aceite CI:** validação de manifestos e casos negativos com fixtures sintéticas claramente identificadas.  
+**Bloqueio externo:** corpus real autorizado e anotadores humanos.
+
+### 14A.2 — composição de confiança do host e prontidão de fornecedor
+- Auditar o caminho de composição de SignedAlignmentEngineTrustProvider e SignedAcousticAnchorPairEvidenceTrustProvider.
+- Implementar apenas a injeção explícita de trust anchors públicos fornecidos por canal confiável, rotação/revogação e diagnóstico de ausência; sem fallback permissivo.
+- Sem chave pública e manifesto legítimos do fornecedor, o estado deve continuar BLOCKED/deny-all. Não gerar trust anchor próprio para se passar por fornecedor.
+- Não habilitar atualização ou engine em produção com assinatura de fixture.
+
+**Aceite CI:** testes de ausência, chave desconhecida, revogada, expirada, rotação e falha fechada.  
+**Bloqueio externo:** chave/manifesto legítimos do fornecedor e evidência de licença.
+
+### 14F.1 — gate integrado de pré-validação e projeção controlada
+- Construir/fortalecer harness E2E que encadeie identidade de áudio, seleção de letra/referência, alinhamento vocal, transferência para instrumental, sessão/cancelamento, seek/restart e saída de diagnóstico.
+- Garantir que somente evidência aprovada pelo gate possa chegar a qualquer consumidor; até o aceite real, manter NeedsReview e fallback manual.
+- Incluir regressões de troca rápida de música, sessão obsoleta, arquivo alterado, falha de rede, serviço externo indisponível e resultado parcial.
+- Não modificar player, scheduler, timeline ativa, projeção/Holyrics ou layouts sem lote específico e diff mínimo autorizado.
+
+**Aceite CI:** E2E automatizado de contratos/fluxo sem mídia protegida e build/FlaUI verde.  
+**Bloqueio externo:** 14A–14E com evidências reais, teste em palco e aceite humano.
+
+## Dependências e sequência
+
+1. Finalizar CI #3594; corrigir se falhar.
+2. 14C.3 → 14C.4.
+3. Em paralelo apenas na preparação sem push: 14B.1, 14D.1.1 e 14E.1.
+4. 14A.2 pode avançar no fail-closed e composição host, mas não pode liberar engine sem trust anchor real.
+5. 14F.1 somente após integração de contratos e gates; aceite final continua bloqueado até evidências reais.
+6. Após fechar pacote Principal e CI verde, portar seletivamente para feature/ai-sync-equipe-right, sem copiar XAML/layout e com CI própria.
+
+## Insumos externos indispensáveis para testes reais
+
+- Três gravações PT-BR autorizadas com vocal e playback relacionado, hashes e direitos/consentimento.
+- Duas anotações humanas independentes por faixa e adjudicação.
+- Trust anchor/manifesto assinado real do fornecedor para qualquer engine que dependa de atestação de fornecedor.
+- Acesso a engines/endpoints e credenciais quando necessário; não armazenar segredos no repositório.
+- Acesso físico ao Intel i5 e Xeon para 14D; ambiente real de projeção/Holyrics para 14F.
+
+**Critério de encerramento:** nenhuma etapa é marcada como sincronismo acústico real apenas por compilação, testes sintéticos, harness, benchmark de serviço sem corpus, ou documentação. O score permanece 92/100 até validação independente.
