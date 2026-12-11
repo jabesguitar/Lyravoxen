@@ -215,3 +215,11 @@
 ## 14B.2 — reconciliação de paridade
 - Histórico recuperado: F (testes/validação) aprovado em CI #3301; G (extrator chroma temporal) foi implementado no branch de trabalho no commit \`0b191ef90d1c5993d171f6919ad755927989c536\`; H (robustez tempo/ruído) no commit \`b64f35d0fcd6d7216aa265e77f2acf6c552c83fa\`, CI #3304 SUCCESS.
 - A Principal atual já contém \`ChromaSubsequenceAligner\`, \`PlaybackReferenceAlignmentService\` e extração temporal em \`LocalAudioFingerprintService\`; não sobrescrever esses contratos pelo matcher antigo. Verificar cobertura equivalente e portar somente lacunas, sem duplicar extratores/matchers.
+
+
+
+## 14B.2 — portagem de paridade Principal: matcher cromático DTW
+- Histórico: 14B.2-F/G/H passou nos CI #3301–#3304 da branch de trabalho. A Principal já contém extração cromática temporal e matcher de janela fixa, mas ainda não tinha o alinhador DTW de tempo variável e os testes de stress H.
+- Portagem aditiva: \`TempoWarpedChromaSubsequenceMatcher\`, isolado do \`ArrangementSubsequenceMatcher\` existente, com rotação tonal global, subsequência semiglobal, orçamento de custo, limite de frames, cancelamento e abstinência por baixa energia/ambiguidade.
+- Adaptador \`MatchTemporal\` recebe \`TemporalChromaFrame\` da extração atual. Testes sintéticos cobrem variação temporal, intro/outro, transposição global, repetição ambígua, ruído leve, mudança tonal local, silêncio, NaN e cancelamento.
+- Saída permanece candidate-only/shadow-only: não cria cues, não altera timeline e não autoriza projeção. Portagem ainda precisa da CI Principal.
