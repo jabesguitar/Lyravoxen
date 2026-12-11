@@ -5,6 +5,7 @@ ChromaTests.Run();
 MapperTests.Run();
 AudioExtractionTests.Run();
 PlaybackReferenceAlignmentTests.Run();
+IncrementalVocalPlaybackSessionTests.Run();
 Console.WriteLine("OK: suíte de alinhamento cromático, mapa vocal→instrumental e extração WAV concluída.");
 
 internal static class ChromaTests
@@ -241,6 +242,96 @@ internal static class PlaybackReferenceAlignmentTests
         values[(i * 7 + 2) % 12] = 1;
         values[(i * 3 + 9) % 12] = 0.2;
         return Normalize(values);
+    }
+
+    private static double[] Normalize(double[] values)
+    {
+        var norm = Math.Sqrt(values.Sum(x => x * x));
+        return values.Select(x => x / norm).ToArray();
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new Exception("Falha: " + message);
+        Console.WriteLine("OK: " + message);
+    }
+}
+
+
+internal static class IncrementalVocalPlaybackSessionTests
+{
+    public static void Run()
+    {
+        var vocal = Enumerable.Range(0, 8).Select(i => Frame(i, PatternA(i)))
+            .Concat(Enumerable.Range(0, 8).Select(i => Frame(i + 12, PatternB(i))))
+            .ToArray();
+        var playback = BuildPlayback();
+        var vocalProvenance = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(vocal);
+        var playbackProvenance = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(playback);
+        var binding = new AiSyncIncrementalSessionContract.SourceBinding(
+            "vocal-source", "playback-source", "track-14f1", "lyrics-rev-1", "cancel-gen-1",
+            vocalProvenance, playbackProvenance);
+        var session = new AiSyncIncrementalSessionContract.Session(
+            "session-14f1", "playback-14f1", 1, AiSyncIncrementalSessionContract.State.Queued, 0, 0)
+        { Binding = binding };
+        var segments = new[]
+        {
+            new VocalReferenceSegment("verse", "verse-1", 0, 2),
+            new VocalReferenceSegment("chorus", "chorus-1", 3, 5)
+        };
+        var orchestrator = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+            IReadOnlyList<TemporalChromaFrame> result = path == "vocal.wav" ? vocal : playback;
+            return Task.FromResult(result);
+        });
+        var result = orchestrator.AlignAsync(session, 1, "playback-14f1", "track-14f1",
+            "lyrics-rev-1", "cancel-gen-1", "vocal-source", "playback-source",
+            "vocal.wav", "playback.wav", segments).GetAwaiter().GetResult();
+        Check(result.Session.CurrentState == AiSyncIncrementalSessionContract.State.Ready &&
+              result.IsComparable && result.NeedsReview && result.Map is { IsComparable: true, NeedsReview: true } &&
+              result.ReasonCode == "candidate_ready_requires_human_review",
+            "14F.1 incremental orchestrator publishes only a bound candidate requiring human review");
+
+        var staleSession = session with { SessionId = "session-14f1-stale" };
+        var stale = orchestrator.AlignAsync(staleSession, 2, "playback-14f1", "track-14f1",
+            "lyrics-rev-1", "cancel-gen-1", "vocal-source", "playback-source",
+            "vocal.wav", "playback.wav", segments).GetAwaiter().GetResult();
+        Check(stale.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
+              !stale.IsComparable && stale.ReasonCode == "candidate_binding_or_revision_stale",
+            "14F.1 rejects stale result revisions without publishing a candidate");
+    }
+
+    private static TemporalChromaFrame Frame(int index, double[] values) =>
+        new(index * 0.25, index * 0.25 + 0.20, values);
+
+    private static TemporalChromaFrame[] BuildPlayback()
+    {
+        var frames = new List<TemporalChromaFrame>();
+        for (var i = 0; i < 16; i++) frames.Add(Frame(i, Distractor(i)));
+        for (var i = 0; i < 8; i++) frames.Add(Frame(16 + i, PatternA(i)));
+        for (var i = 24; i < 28; i++) frames.Add(Frame(i, Distractor(i)));
+        for (var i = 0; i < 8; i++) frames.Add(Frame(28 + i, PatternB(i)));
+        for (var i = 36; i < 48; i++) frames.Add(Frame(i, Distractor(i)));
+        return frames.ToArray();
+    }
+
+    private static double[] PatternA(int i)
+    {
+        var values = new double[12]; values[(i * 5 + 2) % 12] = 0.8;
+        values[(i * 7 + 6) % 12] = 0.4; return Normalize(values);
+    }
+
+    private static double[] PatternB(int i)
+    {
+        var values = new double[12]; values[(i * 4 + 1) % 12] = 0.75;
+        values[(i * 9 + 8) % 12] = 0.5; return Normalize(values);
+    }
+
+    private static double[] Distractor(int i)
+    {
+        var values = new double[12]; values[(i * 7 + 2) % 12] = 1;
+        values[(i * 3 + 9) % 12] = 0.2; return Normalize(values);
     }
 
     private static double[] Normalize(double[] values)
