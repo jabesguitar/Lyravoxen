@@ -6845,3 +6845,21 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Arquivos planejados: novo `HardwareBenchmarkExecutionService.cs`; `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj` e `Program.cs` (Principal); `tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj` e `Program.cs` (Equipe); atualizar `docs/14D_PHYSICAL_HARDWARE_MATRIX.md` na Equipe se ausente e os dois registros de continuidade em ambas as branches.
 - Limites de aceite: nenhum número de i5/Xeon será publicado sem execução nos dispositivos físicos. CI hospedada prova somente build/testes do harness. Medições reais exigem Intel i5 de referência e Xeon da igreja, três repetições por condição e separação cold/warm conforme matriz 14D.
 - Proteções: não tocar main, Android/APK/DeX, XAML/layout, player, scheduler, cues/timeline ativa, projeção/Holyrics ou sync manual/fallback.
+
+
+## 11/12/2026 — 14D.1 harness enviado; correção CSV aguardando gate Windows
+
+- Desenvolvimento Principal-first conforme protocolo salvo. Baseline: 14C.2 ECDSA em #3577 SUCCESS; #3578 Equipe SUCCESS.
+- Commit Principal `3faaa7660acedd5492244cb2e669ee2891d90274` (`feat(benchmark): capture reproducible hardware execution metrics`) criou `HardwareBenchmarkExecutionService.cs`, ligou-o ao OfflineTests e acrescentou teste de métricas e export JSON/CSV.
+- Run #3579 / `48686261795` FAILED exclusivamente por sintaxe no escape CSV na linha 132; Sync engine Windows/Ubuntu e Playwright passaram. Build e FlaUI foram skipped por dependência.
+- Correção mínima em commit `a626488c0ed720c5b73ca3efe441902ddc3acacf` muda EscapeCsv para duplicar aspas internas segundo CSV convencional. Novo run #3581 / `48686459970` está em andamento na Principal.
+- No #3581, quatro gates iniciais COMPLETED/SUCCESS: cloud-worker-tests (OfflineTests Linux, C# static checks, IA parity, asset integrity, WhisperX, Qwen3 manifest, Cloudflare Worker), Playwright (formulário e página móvel), Sync engine Windows, Sync engine Ubuntu.
+- Build Windows iniciou; seleção Principal, ícone, splash e setup .NET passaram. `Run transactional offline tests on Windows` estava IN_PROGRESS na última consulta; Qwen3, Rust, publish, timeline, três artefatos e FlaUI ainda pendentes.
+- Revisão encontrou duas ressalvas 14D.1: `PeakWorkingSet64` é pico de vida do processo, não pico isolado da inferência; `Process.GetCurrentProcess()` captura o host, não necessariamente worker subprocesso. Não rotular como métrica do motor externo sem PID correto; manter limitação explícita ou ampliar API aditiva.
+- CSV: cabeçalho cobre parte do HardwareCapabilityProfile, mas ainda não exporta todos os campos SSE/SSE2/AVX512F/F16C e GC load, nem falha da consulta de memória física. Avaliar expansão 14D.1.1 após #3581.
+- Equipe recebeu commit `722e97fd54c3eab25defe19c8a21f152fcd7a8a8` de 14D.1 anteriormente, mas protocolo vigente é Principal-first; não enviar novas alterações à Equipe até a Principal fechar o pacote e a portagem seletiva ser revista.
+- Score acústico permanece 92/100. Harness e CI não medem desempenho físico i5/Xeon nem sincronismo acústico real. Hardware exige três execuções cold e três warm por condição/dispositivo com CPU/ISA/RAM, SHA áudio/modelo/worker, latência/RTF/CPU/RAM.
+- Para 14E/14F faltam três gravações PT-BR autorizadas, consentimento/licença, vocal/playback stems e hashes, duas anotações independentes e adjudicação/holdout.
+- Gates externos: 14A trust anchor oficial de fornecedor; 14B adapter elegível e gravações autorizadas; 14C proveniência acústica real de sessão e correspondência vocal→instrumental; 14D benchmark físico i5/Xeon; 14E corpus autorizado/adjudicado; 14F E2E com aceite humano e Holyrics. Fixtures/builds não provam sincronismo real.
+- Automação `Lyravoxen — avanço noturno` reativada: oito execuções horárias de 04h a 11h no fuso America/Maceio. É agendada, não contínua entre execuções. Prompt mantém Principal-first, lotes 04.3–04.6/14A–14F, sem main/merge.
+- Próxima ação: acompanhar #3581 até terminal; se Windows OfflineTests falhar, obter log e corrigir causa exata; se passar, acompanhar Qwen3, Rust, build, timeline, artefatos e FlaUI. Após fechar, atualizar matriz 14D e os dois registros em commit documental consolidado.
