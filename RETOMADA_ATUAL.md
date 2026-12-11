@@ -4546,3 +4546,11 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Divisão: “entrega técnica” não equivale a “sincronismo acústico validado”. O score legado 92/100 permanece inalterado.
 - Principal-first e Equipe congelada; ao final copiar Principal para Equipe, alterar somente a lateral e compilar uma vez. Sem main/merge/Android/APK/DeX/layout/player/scheduler/timeline/projeção/sync manual/fallback.
 - Próxima ação: examinar se existe mudança interna necessária para encadear a evidência externa em 14F; se não houver, não criar trabalho artificial e preparar checklist da cópia final Equipe.
+
+
+## 11/12/2026 — 14F.3 enviado: regressões de guarda da sessão incremental
+- O usuário autorizou avançar lotes em sequência sem pedir confirmação a cada etapa. Railway/OpenHands continua explicitamente excluído do Lyravoxen; não iniciar tarefas nele. Não afirmar que agentes alternativos estão ativos sem conectores/sessões confirmados.
+- Novo arquivo `tests/PlaybackReferenceMapper.Tests/IncrementalVocalPlaybackGuardRegressionTests.cs` adicionado no commit `6e9db8524ff3ed1f215de2a969c2c4eb0dacfa6d`; suite registrada no entrypoint `Program.cs` no commit `f15c45cb727d25604b935d01efc05da868c84a58`.
+- Casos adicionados 14F.3: rejeição de playbackId incorreto; track identity incorreta; cancelamento antes da extração sem publicar mapa; proveniência do playback divergente depois de alteração de frames; revisão de letra divergente; vocal source divergente. Todos exigem ausência de mapa publicável e motivo/state esperado. Estes são testes de regressão sintéticos do contrato, não prova de sincronismo musical real.
+- CI do novo SHA ainda não apareceu na última consulta imediatamente após os commits; deve ser aguardada/inspecionada antes de declarar validado. O workflow é acionado por alterações em código/testes, mas ignora Markdown.
+- Próximo sublote: auditar a integração dos testes 14F.3 na suíte completa e, se CI passar, avançar para validação adicional do builder/segmentação (ordem, duplicidade, identidade e fronteiras) sem promover saída a cue/projeção. Em seguida documentar o resultado e avançar outro lote.
