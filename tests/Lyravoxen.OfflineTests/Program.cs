@@ -1124,10 +1124,14 @@ static void TestVocalToInstrumentalAnchorMapper()
 {
     var sourceAudioHash = new string('d', 64);
     var targetAudioHash = new string('e', 64);
-    AcousticAnchorPairEvidence Evidence(string artifactHash, string sessionId = "session-14c",
+    AcousticAnchorPairEvidence Evidence(string artifactHash, string sourceEventId, string targetEventId,
+        double sourceTime, double targetTime, double similarity, double margin, string sessionId = "session-14c",
         string sourceHash = null, string targetHash = null) =>
         new(sessionId, "fixture-producer", "1.2.0", "acoustic-event-match-v2",
-            sourceHash ?? sourceAudioHash, targetHash ?? targetAudioHash, artifactHash);
+            sourceHash ?? sourceAudioHash, targetHash ?? targetAudioHash, artifactHash,
+            SourceEventId: sourceEventId, TargetEventId: targetEventId,
+            SourceTimeSeconds: sourceTime, TargetTimeSeconds: targetTime,
+            FeatureSimilarity: similarity, AmbiguityMargin: margin, FingerprintSha256: artifactHash);
 
     var vocal = new[]
     {
@@ -1139,11 +1143,11 @@ static void TestVocalToInstrumentalAnchorMapper()
     var anchors = new[]
     {
         new AcousticAnchorPair("v-1", "i-1", 0.5, 0.6, 0.97, 0.25, new string('a', 64), true,
-            Evidence(new string('a', 64))),
+            Evidence(new string('a', 64), "v-1", "i-1", 0.5, 0.6, 0.97, 0.25))),
         new AcousticAnchorPair("v-2", "i-2", 2.5, 2.7, 0.96, 0.22, new string('b', 64), true,
-            Evidence(new string('b', 64))),
+            Evidence(new string('b', 64), "v-2", "i-2", 2.5, 2.7, 0.96, 0.22))),
         new AcousticAnchorPair("v-3", "i-3", 4.5, 4.9, 0.98, 0.30, new string('c', 64), true,
-            Evidence(new string('c', 64)))
+            Evidence(new string('c', 64), "v-3", "i-3", 4.5, 4.9, 0.98, 0.30)))
     };
     var trust = new TestAcousticAnchorPairEvidenceTrustProvider();
 
@@ -1153,6 +1157,20 @@ static void TestVocalToInstrumentalAnchorMapper()
         "14C.1 compatibility overload fails closed without an external evidence trust provider");
 
     var mapped = VocalToInstrumentalAnchorMapper.Map(vocal, anchors, 5.0, 5.5, trust);
+    var tamperCases = new[]
+    {
+        anchors.Select((a, i) => i == 1 ? a with { SourceEventId = "forged-source" } : a).ToArray(),
+        anchors.Select((a, i) => i == 1 ? a with { TargetEventId = "forged-target" } : a).ToArray(),
+        anchors.Select((a, i) => i == 1 ? a with { SourceTimeSeconds = 2.6 } : a).ToArray(),
+        anchors.Select((a, i) => i == 1 ? a with { TargetTimeSeconds = 2.8 } : a).ToArray(),
+        anchors.Select((a, i) => i == 1 ? a with { FingerprintSha256 = new string('f', 64) } : a).ToArray(),
+        anchors.Select((a, i) => i == 1 ? a with { FeatureSimilarity = 0.99 } : a).ToArray(),
+        anchors.Select((a, i) => i == 1 ? a with { AmbiguityMargin = 0.99 } : a).ToArray()
+    };
+    Assert(tamperCases.All(candidate =>
+            VocalToInstrumentalAnchorMapper.Map(vocal, candidate, 5.0, 5.5, trust).Status ==
+            VocalToInstrumentalTransferStatus.Blocked),
+        "14C.2 blocks altered event IDs, vocal/playback timestamps, fingerprint and match scores");
     Assert(mapped.Status == VocalToInstrumentalTransferStatus.MappedForReview &&
            mapped.MappedCues.Count == 2 && mapped.MappedCues[0].StartSeconds > vocal[0].StartSeconds &&
            mapped.MappedCues[0].Text == vocal[0].Text &&
@@ -1272,9 +1290,13 @@ static void TestSignedAcousticAnchorPairEvidenceTrustProvider()
     var publicKey = Convert.ToBase64String(signingKey.ExportSubjectPublicKeyInfo());
     using var trustedProvider = new SignedAcousticAnchorPairEvidenceTrustProvider(
         new Dictionary<string, string> { ["fixture-key"] = publicKey }, nowUtc: now);
-    AcousticAnchorPairEvidence Evidence(string artifact) =>
+    AcousticAnchorPairEvidence Evidence(string artifact, string sourceEventId, string targetEventId,
+        double sourceTime, double targetTime, double similarity, double margin) =>
         new("signed-session", "fixture-producer", "1.2.0", "acoustic-event-match-v2",
-            new string('d',64), new string('e',64), artifact);
+            new string('d',64), new string('e',64), artifact,
+            SourceEventId: sourceEventId, TargetEventId: targetEventId,
+            SourceTimeSeconds: sourceTime, TargetTimeSeconds: targetTime,
+            FeatureSimilarity: similarity, AmbiguityMargin: margin, FingerprintSha256: artifact);
     AcousticAnchorPairEvidence Sign(AcousticAnchorPairEvidence evidence, DateTimeOffset issued, DateTimeOffset expires)
     {
         var unsigned = evidence with { SchemaVersion = 1, KeyId = "fixture-key", IssuedAtUtc = issued,
@@ -1290,15 +1312,21 @@ static void TestSignedAcousticAnchorPairEvidenceTrustProvider()
     var anchors = new[]
     {
         new AcousticAnchorPair("v1","i1",.5,.6,.97,.25,new string('a',64),true,
-            Sign(Evidence(new string('a',64)),now.AddMinutes(-5),now.AddHours(1))),
+            Sign(Evidence(new string('a',64),"v1","i1",.5,.6,.97,.25),now.AddMinutes(-5),now.AddHours(1))),
         new AcousticAnchorPair("v2","i2",2.5,2.7,.96,.22,new string('b',64),true,
-            Sign(Evidence(new string('b',64)),now.AddMinutes(-5),now.AddHours(1))),
+            Sign(Evidence(new string('b',64),"v2","i2",2.5,2.7,.96,.22),now.AddMinutes(-5),now.AddHours(1))),
         new AcousticAnchorPair("v3","i3",4.5,4.9,.98,.30,new string('c',64),true,
-            Sign(Evidence(new string('c',64)),now.AddMinutes(-5),now.AddHours(1)))
+            Sign(Evidence(new string('c',64),"v3","i3",4.5,4.9,.98,.30),now.AddMinutes(-5),now.AddHours(1)))
     };
     var mapped = VocalToInstrumentalAnchorMapper.Map(cues, anchors, 5, 5.5, trustedProvider);
     Assert(mapped.Status == VocalToInstrumentalTransferStatus.MappedForReview,
         "14C.2 signed anchors authorize diagnostic mapping only");
+    var alteredSignedAnchor = anchors.Select((a, i) => i == 1
+        ? a with { TargetTimeSeconds = a.TargetTimeSeconds + 0.01 }
+        : a).ToArray();
+    Assert(VocalToInstrumentalAnchorMapper.Map(cues, alteredSignedAnchor, 5, 5.5, trustedProvider).Status ==
+           VocalToInstrumentalTransferStatus.Blocked,
+        "14C.2 blocks a changed playback timestamp even when the original signature is retained");
     Assert(!trustedProvider.IsTrusted(valid with { TargetAudioSha256 = new string('f',64) }),
         "14C.2 rejects signed payload after hash tampering");
     Assert(!trustedProvider.IsTrusted(valid with { SignatureBase64 = "not-base64" }),
