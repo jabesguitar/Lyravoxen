@@ -444,3 +444,11 @@
 - Commits: export `bd19cf4287348d8ce467c1fe912d062bc83698e1`; testes `025f5de5bb870170b3bee151f84d5a4e49ba7a4d`.
 - CI #3766 / run 48889122614 foi criada no primeiro commit (SHA `bd19cf4`); ela valida o export antes do commit de teste. Branch HEAD após os dois commits: `025f5de5bb870170b3bee151f84d5a4e49ba7a4d`. **Aguardar uma CI cujo SHA inclua o commit de testes antes de declarar 14E.1b validado.**
 - Sem corpus, licença/consentimento ou anotação humana; este lote não valida áudio musical. Score acústico oficial segue 92/100. Sem alterações no worker, modelo, engine, WPF, UI, player, scheduler, timeline/cues, projeção, Equipe, main ou Android.
+
+## 11/12/2026 — Resultado CI #3766 e espera da CI #3767 (14E.1b)
+- Run #3766 / 48889122614 / SHA `bd19cf4287348d8ce467c1fe912d062bc83698e1`: **SUCCESS 6/6**. Jobs: Playwright, Sync Windows, Sync Ubuntu, Cloud Worker, Windows build Principal, Desktop UI smoke/FlaUI. O FlaUI baixou o executável publicado e validou a janela WPF; três artefatos foram gerados e verificados.
+- Artefatos #3766: installer ID `16575274740`; Windows x64 ID `16574664717`; portable ID `16574024989`. Não expirados; expiração `2027-03-11T22:27:22Z`.
+- #3766 foi disparado pelo commit de export `bd19cf4`, portanto não incorpora o segundo commit de teste `025f5de`. A CI #3767, com SHA `025f5de5bb870170b3bee151f84d5a4e49ba7a4d`, está `queued` após serialização; requer resultado terminal antes de concluir 14E.1b.
+- O sublote 14E.1b remove a inferência incorreta `layer=lead` no CSV previsto; as identidades `section_id`, `occurrence_id` e `layer` agora ficam vazias até anotação humana. Novo teste garante preservação da incompletude e rejeição pelo gate de identidades estritas.
+- Guia `docs/14E1_CORPUS_VALIDATOR_CLI.md` atualizado no commit `0d14f54` para descrever o fix integrado e a necessidade de aguardar #3767.
+- Score acústico continua 92/100; não há corpus autorizado e anotado neste repositório. CI/build não comprovam sincronismo acústico real.
