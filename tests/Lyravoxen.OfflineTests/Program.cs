@@ -1935,6 +1935,57 @@ static void TestHardwareCapabilitySnapshot(string root)
         "U2b converte caminho inválido em diagnóstico sem interromper o aplicativo");
 }
 
+static async Task TestHardwareBenchmarkExecutionService(string root)
+{
+    var audioHash = new string('a', 64);
+    var modelHash = new string('b', 64);
+    var measured = await HardwareBenchmarkExecutionService.MeasureAsync(
+        "offline-benchmark-contract", "cold", "test-engine", "1.0", "test-worker",
+        audioHash, modelHash, 2.0,
+        _ => Task.FromResult("benchmark-result"));
+
+    Assert(measured.Result == "benchmark-result", "14D captures and returns the measured engine result");
+    Assert(measured.Snapshot.RunId == "offline-benchmark-contract" &&
+           measured.Snapshot.RunKind == "cold" &&
+           measured.Snapshot.AudioSha256 == audioHash &&
+           measured.Snapshot.ModelSha256 == modelHash,
+        "14D records run identity, cold/warm kind and immutable input hashes");
+    Assert(measured.Snapshot.ElapsedMilliseconds >= 0 &&
+           double.IsFinite(measured.Snapshot.RealTimeFactor) &&
+           measured.Snapshot.Hardware.LogicalProcessors > 0,
+        "14D exports finite timing, real-time factor and detected hardware profile");
+
+    var exportRoot = Path.Combine(root, "hardware-benchmark-export");
+    var jsonPath = Path.Combine(exportRoot, "runs.json");
+    var csvPath = Path.Combine(exportRoot, "runs.csv");
+    await HardwareBenchmarkExecutionService.ExportJsonAsync(jsonPath, new[] { measured.Snapshot });
+    await HardwareBenchmarkExecutionService.ExportCsvAsync(csvPath, new[] { measured.Snapshot });
+    Assert(File.Exists(jsonPath) && File.ReadAllText(jsonPath).Contains("offline-benchmark-contract", StringComparison.Ordinal),
+        "14D writes a machine-readable JSON evidence report");
+    Assert(File.Exists(csvPath) && File.ReadAllText(csvPath).StartsWith("RunId,CapturedAtUtc,RunKind", StringComparison.Ordinal),
+        "14D writes a tabular CSV evidence report");
+
+    var invalidKindRejected = false;
+    try
+    {
+        await HardwareBenchmarkExecutionService.MeasureAsync(
+            "invalid-kind", "simulated", "test-engine", "1.0", "test-worker",
+            audioHash, modelHash, 2.0, _ => Task.FromResult(0));
+    }
+    catch (ArgumentOutOfRangeException) { invalidKindRejected = true; }
+    Assert(invalidKindRejected, "14D rejects unsupported benchmark run kinds instead of recording ambiguous evidence");
+
+    var invalidHashRejected = false;
+    try
+    {
+        await HardwareBenchmarkExecutionService.MeasureAsync(
+            "invalid-hash", "warm", "test-engine", "1.0", "test-worker",
+            "not-a-sha256", modelHash, 2.0, _ => Task.FromResult(0));
+    }
+    catch (ArgumentException) { invalidHashRejected = true; }
+    Assert(invalidHashRejected, "14D refuses benchmark runs without valid audio content identity");
+}
+
 static void TestShadowAlignmentRetryPolicy()
 {
     var timeout = ShadowAlignmentRetryPolicy.Evaluate(AlignmentEngineRunStatus.TimedOut,
@@ -2170,6 +2221,7 @@ TestRuntimeDependencyLockContract(root);
 TestYouTubePlayerAutoplayAndIdentitySignals();
 TestWhisperRuntimeSelectionPolicy();
 TestHardwareCapabilitySnapshot(root);
+await TestHardwareBenchmarkExecutionService(root);
 TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
