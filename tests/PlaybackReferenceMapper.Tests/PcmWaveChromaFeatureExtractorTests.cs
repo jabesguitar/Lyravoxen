@@ -37,12 +37,13 @@ internal static class PcmWaveChromaFeatureExtractorTests
                 new PcmChromaExtractionOptions(WindowSeconds: double.NaN));
             Check(!invalid.IsComparable && invalid.ReasonCode == "invalid_extraction_options",
                 "14.3E rejeita opção não finita");
-            var shortAudio = PcmWaveChromaFeatureExtractor.Extract(pitched,
-                new PcmChromaExtractionOptions(WindowSeconds: 7, HopSeconds: 1, MinimumFrames: 3));
-            Check(!shortAudio.IsComparable &&
-                  shortAudio.ReasonCode == "insufficient_non_silent_chroma_frames" &&
-              shortAudio.Frames.Count == 0,
-                "14.3E se abstém quando não há cobertura suficiente");
+            var impossibleCoverage = PcmWaveChromaFeatureExtractor.Extract(pitched,
+                new PcmChromaExtractionOptions(WindowSeconds: 0.5, HopSeconds: 0.25,
+                    MinimumFrames: 3, MaximumSamples: 4096));
+            Check(!impossibleCoverage.IsComparable &&
+                  impossibleCoverage.ReasonCode == "audio_exceeds_sample_memory_limit" &&
+                  impossibleCoverage.Frames.Count == 0,
+                "14.3E rejeita WAV acima do limite de memória antes de alocar o buffer");
         }
         finally
         {
