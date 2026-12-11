@@ -1,3 +1,9 @@
+## 11/12/2026 — Resultado #3769 e fila #3770
+- #3769 / run `48901375024` terminou **SUCCESS 6/6**, inclusive FlaUI, e publicou Windows x64, portable e installer IDs `16583128166`, `16583073127`, `16582958370`.
+- O SHA `75e76cf` continha uma exigência transitória incompatível com o manifesto exemplo; a alteração foi removida e o formato do runner restaurado em `062c1b2`. Não usar #3769 como validação de mudança no contrato de manifesto.
+- HEAD documental/checkpoint mais recente `e0609a9`; #3770 no SHA `062c1b2` ainda em execução: Ubuntu Sync SUCCESS, Windows Sync/Cloud Worker/Playwright em andamento no último checkpoint.
+- Não declarar sincronismo real avançado; score 92/100, sem corpus autorizado PT-BR/anotações/adjudicação/holdout. Próxima tarefa de código exige mapear schema C# 1 para runner Python e fixtures, sem inventar campos ou direitos.
+
 ## 11/12/2026 — Correção do formato WhisperX / #3769–#3770
 - Patch preliminar `75e76cf` exigia schema v2/owner/date e `language=pt-BR`; ao conferir `manifest.example.json` e o guia, foi constatado que o formato documentado do runner é `cases[]` + `id/audio/lyrics_file`, sem esses campos. A exigência especulativa foi removida em `062c1b228c4f171da2d83172b460f6ea374b2804`.
 - #3769 continuava em build Windows (Sync Windows/Ubuntu, Cloud Worker, Playwright, OfflineTests e Qwen3 offline aprovados; etapa ativa Setup Rust toolchain). #3770 no SHA corrigido estava pendente; não presumir sucesso antes do resultado final.

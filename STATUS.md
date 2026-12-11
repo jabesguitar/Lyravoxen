@@ -1,5 +1,13 @@
 
 
+## Atualização 11/12/2026 — #3769 SUCCESS e #3770 em validação
+- Run #3769 / `48901375024` / commit `75e76cfd725aceefcae46161c8fd2dfceaa76c63`: **SUCCESS 6/6**, incluindo Cloud Worker, sync Windows/Ubuntu, Playwright, build Windows, Desktop UI smoke/FlaUI. A falha FlaUI #3764 não se repetiu.
+- Build #3769 produziu e verificou três artefatos: Windows x64 `16583128166` (88,334,093 bytes), ZIP portátil `16583073127` (88,327,503 bytes), instalador `16582958370` (62,771,146 bytes). Expiração 2027-03-11 23:52:11 UTC. Este commit incluiu por breve período exigência incompatível no runner; não adotar como HEAD estável.
+- Formato documentado restaurado em `062c1b228c4f171da2d83172b460f6ea374b2804`: somente quatro remoções, sem novas exigências de schema. HEAD atual da branch após atualização documental: `e0609a9ff194d66c1ef86dfe53bc6ec2d4e71122`.
+- Run #3770 / `48901511999` / SHA testado `062c1b2...` está em andamento; Sync Ubuntu SUCCESS, Sync Windows, Cloud Worker e Playwright ainda em curso na última consulta. Confirmar resultado terminal.
+- Não afirmar aumento funcional acústico. Score segue 92/100; corpus autorizado e evidência independente ausentes. Próxima tarefa: planejar integração entre modelo C# `AuthorizedSingingCorpusManifest` schema 1 (pares vocal/instrumental, rights/consent, anotações e split) e batch runner Python, com fixture/teste explícitos; ainda não implementar até compatibilidade definida.
+
+
 ## Atualização 11/12/2026 — #3769 e correção de formato do manifesto
 - Commit #3769 / SHA `75e76cfd725aceefcae46161c8fd2dfceaa76c63` adicionou uma exigência `schema_version: 2`, `language: pt-BR`, `owner` e `created_at_utc` ao runner WhisperX. A revisão do fixture `tests/fixtures/whisperx-evaluation/manifest.example.json` e do guia mostrou que esse schema não pertence ao formato operacional publicado (`cases[]` com `id`, `audio`, `lyrics_file`).
 - A exigência especulativa foi removida integralmente em `062c1b228c4f171da2d83172b460f6ea374b2804`; o runner voltou exatamente ao bloco documentado anterior. Não contar #3769 como validação de alteração funcional do manifesto.
