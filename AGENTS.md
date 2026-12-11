@@ -148,3 +148,13 @@ Leia e cumpra também [`docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`](docs/WINDOWS_LAY
 - Não disparar serviços pagos sem aprovação. Nunca armazenar tokens ou dados privados no Git.
 - Meta solicitada de redução de ciclo: 80–90%. Perseguir com paralelismo real e medir contra baseline com a mesma cobertura; não prometer percentual não medido nem reduzir qualidade para alcançá-lo.
 - Preservar as restrições de escopo e a regra Principal-first já definidas neste arquivo e em `RETOMADA_ATUAL.md`.
+
+
+## 13. Registro operacional persistente de agentes e toolchain (11/12/2026)
+
+- Leia obrigatoriamente `docs/REGISTRO_OPERACIONAL_PERMANENTE_AGENTES_E_TECNOLOGIAS_2026-12-11.md` em toda retomada, antes de delegar tarefas ou solicitar qualquer configuração ao usuário.
+- O registro contém o inventário Railway/OpenHands, automação existente, modelo, trigger, permissões, bloqueio de escrita GitHub, IDs de tarefas, resultados verificáveis, patches ainda não publicados, tecnologias catalogadas e procedimento para projetos novos.
+- Não duplicar automações ou agentes antes de consultar os existentes. Não afirmar conexão de BrowserStack/Sauce/Device Run/Codex/Claude Code/Copilot sem verificação atual.
+- A infraestrutura Railway/OpenHands e a automação já foram encontradas implantadas e habilitadas. O acesso Railway→GitHub para escrita continua bloqueado pela ausência de autorização da GitHub App; não contornar nem solicitar token no chat.
+- Recuperar e revisar os patches 14C.5 e 14E.1 por caminho autorizado; eles não foram publicados. Consultar status das tarefas Railway a cada retomada.
+- Atualizar este registro, `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md` após cada marco real.
