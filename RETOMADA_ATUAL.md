@@ -4586,3 +4586,14 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Artefatos da Principal publicados e confirmados não expirados: Windows x64 ID `16566268887` (88,334,025 bytes); portable ID `16567712888` (88,327,250 bytes); installer ID `16567638420` (62,776,977 bytes). Expiração informada: 11/03/2027 20:27:01 UTC.
 - Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/48868906981
 - Estes resultados validam CI/build/UI smoke e testes sintéticos de contrato; não substituem corpus acústico PT-BR, assinatura/trust de fornecedor, campanhas físicas i5/Xeon ou aceite Holyrics.
+
+
+## 11/12/2026 — 14F.5 validado (#3755) e pré-registro 14F.6
+- Run #3755 / `48871626273` / SHA `098f03c664452d8a51b240d4722e153deabeca0f`: **SUCCESS 6/6**. Testes Sync Windows/Ubuntu, Cloud Worker, Playwright, build Windows e Desktop UI smoke Principal/FlaUI aprovados.
+- Os sete cenários 14F.5 aparecem explicitamente como OK no log Windows: mapper review-only; limites inicial/final inclusivos; mapa nulo/não comparável; timestamps não finitos; anchors insuficientes; gap acima do limite de continuidade. O teste mantém o resultado NeedsReview; nenhuma alteração no mapper de produção.
+- Artefatos Principal publicados e confirmados não expirados: x64 ID `16567708907` (88,334,023 bytes); portable ID `16567394506` (88,327,297 bytes); installer ID `16570181123` (62,771,557 bytes). Expiração: 11/03/2027 20:42:30 UTC.
+- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/48871626273
+- 14F.3, 14F.4 e 14F.5 têm CI terminal SUCCESS; são contratos/testes determinísticos e não constituem prova acústica real.
+- Pré-registro 14F.6: reforçar cancelamento cooperativo no `VocalPlaybackIncrementalSessionOrchestrator`: verificar CancellationToken imediatamente após cada extração (vocal e playback), antes/depois do alinhamento síncrono e antes da publicação/transição Ready. Adicionar regressões em que o extrator cancela a sessão durante a extração vocal e durante a extração instrumental, mesmo que retorne frames; assegurar estado Cancelled, mapa nulo, e que a fase seguinte não execute quando a sessão já estiver cancelada. Não alterar UI, player, scheduler, timeline, cues, projeção, trust provider, thresholds, layouts ou Equipe.
+- Motivo: inspeção do orquestrador mostrou que o token era verificado no início e passado ao extrator, mas não era verificado explicitamente depois que o extrator retornava. Um extrator que completasse mesmo após cancelamento poderia permitir trabalho subsequente/candidato obsoleto. Patch pequeno e fail-safe.
+- Sequência: registrar intenção antes do patch; implementar 14F.6 em Principal; CI sequencial; registrar SHA e resultado terminal. Não empilhar pushes durante CI.
