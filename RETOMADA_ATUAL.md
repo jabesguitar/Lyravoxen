@@ -3848,3 +3848,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
   - Todos não expirados; validade padrão até 11/03/2027.
 - Portagem seletiva para Principal registrada e commitada em `63aab5de`: os 14E testes expandidos/fixtures WAV válidos e a captura de timeout UIA foram copiados sem alterar XAML/layout. CI Principal #3655 / run `48805053794` está queued no momento do registro.
 - 14E permanece parcial para aceite real: faltam gravações autorizadas, anotações reais e adjudicação. CI/fixtures não demonstram alinhamento acústico.
+
+ 
+## 11/12/2026 — pré-registro 14E.3 Equipe: validar conteúdo das anotações
+
+- Base: 14E validator passou em CI #3652 (11 casos); fixtures WAV válidos e FlaUI resiliente passaram em CI #3654 SUCCESS 6/6.
+- Lacuna identificada: o manifesto verifica SHA-256, caminho e contagem de anotadores/adjudicador, mas não valida o conteúdo do arquivo de anotação. Os utilitários existentes `tools/whisperx-aligner/annotations_to_json.py` e `evaluate_alignment.py` definem o formato CSV aceito: colunas obrigatórias `word,start,end`; opcionais `score,section_id,occurrence_id,layer`; tempos finitos, start >= 0, end > start; score entre 0 e 1.
+- Próximo micro-lote: adicionar validador CSV isolado, reutilizar exatamente esses campos/limites, ligar à validação de cada asset de anotação e converter fixtures para CSV válido. Acrescentar testes negativos para header ausente, intervalo inválido e score fora de faixa.
+- Arquivos planejados: novo `src/Lyravoxen.Desktop/Services/SingingCorpusAnnotationCsvValidator.cs`; atualizar `AuthorizedSingingCorpusManifestValidator.cs`, `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj` e `Program.cs`; atualizar checkpoint/memória.
+- Fora do escopo: não inferir/validar conteúdo musical sem áudio autorizado; não alterar engine, alinhamento, limiares, runtime ou projeção. A validação CSV prova apenas estrutura temporal anotada, não correção da anotação.
