@@ -1228,6 +1228,9 @@ static void TestAcousticAnchorCandidateProducer()
             ("truncated.wav", good.Take(good.Length - 10).ToArray(), "source_audio_wav_truncated"),
             ("headeronly.wav", good.Take(20).ToArray(), "source_audio_wav_invalid"),
             ("misaligned.wav", BuildTestWav(1, 16, 8000, 63, 3, dataSizeOverride: 63), "source_audio_wav_invalid"),
+            ("riff-size-underflow.wav", BuildTestWav(1, 16, 8000, 64, 3, riffSizeOverride: 3), "source_audio_wav_invalid"),
+            ("riff-size-too-small.wav", BuildTestWav(1, 16, 8000, 64, 3, riffSizeOverride: 99), "source_audio_wav_truncated"),
+            ("riff-size-too-large.wav", BuildTestWav(1, 16, 8000, 64, 3, riffSizeOverride: 10000), "source_audio_wav_truncated"),
         };
         foreach (var negative in negatives)
         {
@@ -1266,12 +1269,12 @@ static void TestAcousticAnchorCandidateProducer()
 }
 
 static byte[] BuildTestWav(int channels, int bits, int sampleRate, int dataBytes, int fill,
-    int formatTag = 1, int? dataSizeOverride = null)
+    int formatTag = 1, int? dataSizeOverride = null, int? riffSizeOverride = null)
 {
     var bytesPerFrame = Math.Max(1, channels * bits / 8);
     using var ms = new MemoryStream();
     using var w = new BinaryWriter(ms);
-    w.Write("RIFF"u8.ToArray()); w.Write(36 + dataBytes); w.Write("WAVE"u8.ToArray());
+    w.Write("RIFF"u8.ToArray()); w.Write(riffSizeOverride ?? (36 + dataBytes)); w.Write("WAVE"u8.ToArray());
     w.Write("fmt "u8.ToArray()); w.Write(16); w.Write((ushort)formatTag); w.Write((ushort)channels);
     w.Write(sampleRate); w.Write(sampleRate * bytesPerFrame); w.Write((ushort)bytesPerFrame); w.Write((ushort)bits);
     w.Write("data"u8.ToArray()); w.Write(dataSizeOverride ?? dataBytes);

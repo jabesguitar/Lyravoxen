@@ -194,19 +194,23 @@ public static class AcousticAnchorCandidateProducer
             var length = stream.Length;
             if (length < 12) return "wav_invalid";
             if (new string(reader.ReadChars(4)) != "RIFF") return "wav_invalid";
-            reader.ReadUInt32();
+            var riffSize = reader.ReadUInt32();
+            if (riffSize < 4) return "wav_invalid";
+            var riffEnd = 8L + riffSize;
+            if (riffEnd > length) return "wav_truncated";
             if (new string(reader.ReadChars(4)) != "WAVE") return "wav_invalid";
 
             var fmtSeen = false;
             var bytesPerFrame = 0;
-            while (stream.Position + 8 <= length)
+            while (stream.Position + 8 <= riffEnd)
             {
                 var id = new string(reader.ReadChars(4));
                 var size = reader.ReadUInt32();
                 var body = stream.Position;
                 if (id == "fmt ")
                 {
-                    if (size < 16 || body + size > length) return "wav_invalid";
+                    if (size < 16) return "wav_invalid";
+                    if (body + size > riffEnd) return "wav_truncated";
                     var tag = reader.ReadUInt16();
                     var channels = reader.ReadUInt16();
                     var sampleRate = reader.ReadUInt32();
@@ -230,14 +234,14 @@ public static class AcousticAnchorCandidateProducer
                 else if (id == "data")
                 {
                     if (!fmtSeen) return "wav_invalid";
-                    var available = length - body;
+                    var available = riffEnd - body;
                     if (size == 0 || available <= 0) return "pcm_empty";
                     if (size > available) return "wav_truncated";
                     if (size % (uint)bytesPerFrame != 0) return "wav_invalid";
                     return null;
                 }
                 var next = body + size + (size & 1);
-                if (next > length) return "wav_truncated";
+                if (next > riffEnd) return "wav_truncated";
                 stream.Position = next;
             }
             return "wav_invalid";
