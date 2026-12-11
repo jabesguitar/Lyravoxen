@@ -3942,3 +3942,9 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Nenhuma mudança de código adicional realizada após o commit validado.
 - Próxima ação: concluir pré-registro na documentação das duas branches; depois executar as quatro auditorias paralelas, escolher o maior lote de correções independentes que os achados sustentem, rodar os testes direcionados e uma CI terminal por branch.
 
+
+
+## 11/12/2026 — registro complementar de distribuição paralela
+- Documento criado: `docs/ACCELERACAO_PARALELA_AGENTES_E_DEVICES.md` (commit `67d5fb2df029b7aef7101d0f9e32eb617b585cc9`). Contém matriz de agentes, atribuições read-only paralelizáveis, prompts, bloqueios verificados e comandos de validação.
+- Nenhum agente externo listado (Copilot, Gemini CLI, Aider, Cline, Roo, CodeRabbit, Qodo, Jules, Copilot CLI, Kilo) foi alegado como executado sem sessão/retorno verificável. Railway OpenHands: serviço vivo, mas repositório não conectado para automação; não houve tarefa criada nesta etapa.
+- Esta atualização não muda código funcional. Próximo: usar o documento como fila de auditorias antes do lote de implementação; só editar após achados concretos e pré-registro.
