@@ -32,3 +32,14 @@ Perfis citados no histórico: audio-sync-evaluation, device-farm-testing, ci-fai
 
 ## Dependências externas
 Trust anchor legítimo do fornecedor, corpus privado autorizado e aceite em hardware/projeção só são exigidos para os critérios de produção correspondentes. Não inventar evidência nem bloquear a build candidate por falta de insumo externo; marcar claramente NOT VALIDATED e separar do que já foi concluído.
+
+## Registro obrigatório de ativos certificados — NÃO RETRABALHAR
+- O sampler de árvore de processos dos Lotes 61–63 está implementado e previamente validado em `tools/whisperx-aligner/run_validation_batch.py` com psutil (PID/descendentes, CPU amostrada, RSS/pico, intervalo e sampling_error_count). É proibido criar outro sampler ou repetir essa implementação. Só reabrir por falha reproduzível do sampler existente.
+- Reutilizar os serviços e motores já implantados: `VocalPlaybackIncrementalSessionOrchestrator`, `PlaybackReferenceAlignmentService`, `ChromaSubsequenceAligner`, `AutonomousAlignmentOrchestrator`, `MVocalToolkitTrustedHostComposition`, `WhisperXForcedAlignmentClient`, `TurboLyricsLocalService`, `LocalAudioFingerprintService.ExtractTemporalChromaFrames`, WhisperX, mVocalToolkit, Whisper.NET, Qwen3-ASR, FFmpeg, librosa, chroma/DTW, vocal separation.
+- Reutilizar o caller/UI de AI Studio existente e auditar os call sites antes de criar fluxo duplicado. Reutilizar EngineExecutorContract, WorkerProcessLifecycle, HardwareCapabilityService e o catálogo `docs/TESTING_E_AI_TOOLCHAIN_CATALOG_2026-12-10.md`.
+- CI #3615 (run 48706888085, SHA a728784abf1a078f903dc6621b5fd5470f0fcd97) SUCCESS em seis jobs. Não repetir os seis gates sem alteração que os invalide; selecionar somente testes impactados por patch novo.
+- Regra: sucesso certificado permanece fechado; reabrir apenas por regressão, falha reproduzível, requisito alterado ou evidência insuficiente para a afirmação pretendida. Registrar a causa e corrigir o menor escopo possível.
+- Engines concorrentes devem gerar evidência independente e comparável; não fazer média cega. Comparar tokenização, limites, confiança lexical/acústica, cobertura, drift, P95/máximo e proveniência; abster-se quando necessário.
+- Sincronismo instrumental exige âncoras acústicas independentes e mapeamento monotônico vocal→instrumental. Sem gravação autorizada e âncoras reais, manter NeedsReview; fixtures e build verde não provam precisão musical. Score permanece 92/100.
+- Preservar branches Principal/Equipe, main, layouts, Android/APK/DeX, player, scheduler, cues/timeline, projeção, sync manual e fallback conforme restrições registradas em RETOMADA_ATUAL.md.
+- Meta do usuário para o escopo remanescente: até cinco horas. Não usar isso para esconder dependências externas de áudio/corpus/hardware; declarar apenas a validação que realmente não puder ser executada.
