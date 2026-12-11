@@ -43,6 +43,19 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
             .GetAwaiter().GetResult();
         Check(!wrongLyrics.IsComparable && wrongLyrics.ReasonCode == "session_binding_or_source_mismatch",
             "14F.1 rejects a changed lyric revision before extraction");
+        var untrustedSourceExtractionCalls = 0;
+        var guardedService = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+        {
+            untrustedSourceExtractionCalls++;
+            return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
+        });
+        var mismatchedPlayback = guardedService.AlignAsync(session,1,"other-playback","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            .GetAwaiter().GetResult();
+        Check(mismatchedPlayback.ReasonCode == "session_binding_or_source_mismatch" &&
+              untrustedSourceExtractionCalls == 0,
+            "14F.9 mismatched playback identity is rejected before any bound audio source is opened");
+
 
         var wrongProvenanceSession = CreateSession(new string('0',64),playbackHash);
         var wrongProvenance = service.AlignAsync(wrongProvenanceSession,1,"playback-01","track-01","lyrics-rev-4",
