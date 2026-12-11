@@ -278,6 +278,7 @@ public static class VocalToInstrumentalAnchorMapper
         string.Equals(expected.ProducerVersion, actual.ProducerVersion, StringComparison.Ordinal) &&
         string.Equals(expected.MethodId, actual.MethodId, StringComparison.Ordinal) &&
         expected.SchemaVersion == actual.SchemaVersion &&
+        string.Equals(expected.EvidenceArtifactSha256, actual.EvidenceArtifactSha256, StringComparison.OrdinalIgnoreCase) &&
         string.Equals(expected.KeyId, actual.KeyId, StringComparison.Ordinal) &&
         string.Equals(expected.SourceAudioSha256, actual.SourceAudioSha256, StringComparison.OrdinalIgnoreCase) &&
         string.Equals(expected.TargetAudioSha256, actual.TargetAudioSha256, StringComparison.OrdinalIgnoreCase);
