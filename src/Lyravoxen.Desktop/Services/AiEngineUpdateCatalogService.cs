@@ -19,9 +19,15 @@ public sealed class AiEngineUpdateCatalogService
 {
     private static readonly HttpClient Http = CreateClient();
     private static readonly HttpClient DownloadHttp = CreateDownloadClient();
+    private readonly HttpClient _downloadHttp;
     private static readonly object CacheLock = new();
     private static IReadOnlyList<AiEngineUpdate>? CachedSnapshot;
     private static DateTimeOffset CachedSnapshotAt;
+
+    public AiEngineUpdateCatalogService(HttpClient? downloadHttp = null)
+    {
+        _downloadHttp = downloadHttp ?? DownloadHttp;
+    }
     public static IReadOnlyList<AiEngineSource> ModelSources { get; } = new[]
     {
         new AiEngineSource("qwen3-asr-model", "Qwen3-ASR 0.6B", "Qwen/Qwen3-ASR-0.6B-hf", "Pesos ASR para fala, música e canto; Portuguese listado pelo upstream", "Verificar licença e hash LFS de cada arquivo"),
@@ -235,7 +241,7 @@ public sealed class AiEngineUpdateCatalogService
         var temporary = Path.Combine(stagingDirectory, safeName + "." + Guid.NewGuid().ToString("N") + ".partial");
         try
         {
-            using var response = await DownloadHttp.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+            using var response = await _downloadHttp.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             if (response.Content.Headers.ContentLength is > 2_147_483_648)
                 throw new InvalidOperationException("Artefato excede o limite de 2 GiB desta preparação.");
@@ -259,7 +265,17 @@ public sealed class AiEngineUpdateCatalogService
             if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actual), Convert.FromHexString(expectedHash)))
                 throw new InvalidDataException("SHA-256 não confere. O artefato foi descartado.");
             token.ThrowIfCancellationRequested();
-            File.Move(temporary, completed, overwrite: false);
+            try
+            {
+                File.Move(temporary, completed, overwrite: false);
+            }
+            catch (IOException) when (File.Exists(completed))
+            {
+                await using var raced = new FileStream(completed, FileMode.Open, FileAccess.Read, FileShare.Read,
+                    1024 * 128, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                var racedHash = Convert.ToHexString(await SHA256.HashDataAsync(raced, token).ConfigureAwait(false)).ToLowerInvariant();
+                if (!string.Equals(racedHash, expectedHash, StringComparison.Ordinal)) throw;
+            }
             return completed;
         }
         finally
