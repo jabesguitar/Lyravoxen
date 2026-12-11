@@ -6900,3 +6900,13 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - A fila documental não é uma fila executável do GitHub Actions. O workflow ignora Markdown no push e não contém um agente que escreva/commite o próximo lote. A concorrência por branch usa cancel-in-progress=false, uma execução ativa e no máximo uma pendente; portanto, não enviar múltiplos commits de código enquanto a CI está ativa.
 - Decisão do usuário mantida: retirar IA geral offline da programação; não remover testes offline, validadores, execução local de áudio ou serviços de sincronismo sem necessidade demonstrada.
 - Bloqueios para validação real seguem: corpus autorizado, dupla anotação/adjudicação, trust anchor/manifesto real de fornecedor, endpoints/credenciais de engine, dispositivos físicos i5/Xeon e ambiente Holyrics. Score acústico 92/100, sem alteração.
+
+
+## 11/12/2026 — 14C.3 iniciado após CI #3594
+
+- O usuário ordenou avanço contínuo e consulta do comando permanente. O comando foi relido em RETOMADA_ATUAL.md e docs/COMANDO_RETOMADA_LYRAVOXEN_IA_OFFLINE_ONLINE.md; o protocolo de AGENTS.md foi aplicado antes de qualquer alteração de código.
+- CI #3594 / run 48691681010 / commit funcional 1ebf89f829db546aabc6bcd795ca862be383a325 foi verificada como COMPLETED / SUCCESS em todos os seis jobs: cloud-worker-tests, sync Ubuntu, sync Windows, Playwright, build Windows e Desktop UI smoke test (FlaUI). O build concluiu a publicação/verificação dos três artefatos Windows.
+- Início do lote 14C.3 na branch feature/ai-sync-original-left (Principal-first). Escopo planejado: novo produtor diagnóstico de eventos/pares acústicos com SHA-256 de vocal e playback antes/depois da extração, IDs estáveis, timestamps, métricas e artefato canônico; sem assinatura local, sem criação de WordCue, sem promoção automática ou projeção.
+- Preservar LocalAudioFingerprintService, ChromaSubsequenceAligner, PlaybackReferenceAlignmentService e VocalToInstrumentalAnchorMapper como serviços existentes; adição isolada e testes específicos. Não alterar player, scheduler, XAML/layout, timeline ativa, cues, projeção/Holyrics, sync manual, fallback, Android/APK/DeX ou main.
+- O resultado de #3594 valida somente os testes e build do commit existente; não constitui validação acústica real. Score acústico permanece 92/100. Gravações autorizadas, dupla anotação/adjudicação, holdout e trust anchor legítimo continuam bloqueios externos.
+- Próximo passo: concluir o produtor 14C.3, executar testes offline + CI completa; depois avançar 14C.4 sem bypass do IAcousticAnchorPairEvidenceTrustProvider.
