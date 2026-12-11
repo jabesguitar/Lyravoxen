@@ -340,10 +340,10 @@ internal static class VocalPlaybackShadowPreviewServiceTests
     {
         var cues = new[]
         {
-            new VocalPlaybackOccurrence(0, 1, 0.0, 0.4, "Verso"),
-            new VocalPlaybackOccurrence(0, 1, 0.5, 0.8, "Verso"),
-            new VocalPlaybackOccurrence(1, 2, 3.0, 3.4, "Refrão"),
-            new VocalPlaybackOccurrence(1, 2, 3.5, 3.9, "Refrão")
+            new VocalPlaybackOccurrence(1, 0, 0.0, 0.4, "Verso"),
+            new VocalPlaybackOccurrence(1, 0, 0.5, 0.8, "Verso"),
+            new VocalPlaybackOccurrence(2, 0, 3.0, 3.4, "Refrão"),
+            new VocalPlaybackOccurrence(2, 0, 3.5, 3.9, "Refrão")
         };
         var segments = VocalPlaybackShadowPreviewService.BuildSegments(cues);
         Check(segments.Count == 2 && segments[0].OccurrenceId != segments[1].OccurrenceId &&
