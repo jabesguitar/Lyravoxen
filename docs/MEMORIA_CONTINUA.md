@@ -36,3 +36,15 @@ Apenas esta duração foi observada nesta entrada: Windows build #3615 durou 6m5
 
 ### Restrições reafirmadas
 Nunca alterar main, nunca fazer merge para main, manter as branches de layout independentes, não aceitar mocks ou CI como evidência de sync acústico, proteger segredos e registrar todos os resultados com SHA/links.
+
+
+### Complemento após inspeção dos jobs do run #3615
+Jobs consultados via GitHub Actions e todos concluídos com success:
+1. Sync engine tests (ubuntu-24.04) — incluiu etapa "Test chroma alignment, reference mapping and WAV extraction".
+2. Remote Control and public form (Playwright) — testes do formulário público e página remota mobile.
+3. Sync engine tests (windows-latest) — incluiu etapa "Test chroma alignment, reference mapping and WAV extraction".
+4. cloud-worker-tests — testes de mídia offline, cobertura Help, verificações estáticas, paridade de tecnologia IA, assets/payload worker, diagnósticos WhisperX, guards Qwen3-ASR e extração/teste Cloudflare Worker.
+5. build — testes transacionais offline Windows, inferência real offline Qwen3, build nativo, cue timeline, empacotamento e verificação de artefatos.
+6. Desktop UI smoke test (Principal / FlaUI) — verificação da janela WPF Principal publicada.
+
+Resultado: 6 de 6 jobs com conclusão success. A execução durou 410 segundos (6min50s), calculados dos timestamps do workflow. Isso demonstra cobertura automatizada ampla, mas as etapas nomeadas "chroma alignment" e "reference mapping" ainda precisam ser interpretadas conforme os próprios logs/datasets; sem inspeção do conteúdo dos testes e sem gravações reais autorizadas, não declarar validação acústica ponta a ponta.
