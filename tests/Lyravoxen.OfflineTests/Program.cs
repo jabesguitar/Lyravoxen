@@ -610,6 +610,28 @@ static void TestAuthorizedSingingCorpusManifest(string root)
     var traversal = manifest with { Recordings = new[] { entries[0] with { RelativeLyricsPath = "../outside.txt" }, entries[1], entries[2] } };
     Assert(AuthorizedSingingCorpusManifestValidator.Validate(traversal, dir).Errors.Contains("lyrics_path_traversal"),
         "14E blocks path traversal in lyric assets");
+
+    var duplicateAnnotator = manifest with { Recordings = new[] { entries[0] with { Annotations = new[] { entries[0].Annotations[0], entries[0].Annotations[0] with { AnnotationRevision = "rev2" }, entries[0].Annotations[2] } }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(duplicateAnnotator, dir).Errors.Contains("annotation_identity_or_hash_invalid"),
+        "14E rejects duplicate annotator identities");
+
+    var multipleAdjudicators = manifest with { Recordings = new[] { entries[0] with { Annotations = entries[0].Annotations.Select(a => a with { IsAdjudicated = a.AnnotatorId != "annotator-a" }).ToArray() }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(multipleAdjudicators, dir).Errors.Contains("two_independent_annotations_and_one_adjudication_required"),
+        "14E requires exactly one adjudication");
+
+    var reusedPath = manifest with { Recordings = new[] { entries[0] with { RelativeLyricsPath = entries[0].Annotations[0].RelativePath, LyricsSha256 = entries[0].Annotations[0].Sha256 }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(reusedPath, dir).Errors.Contains("corpus_asset_path_reused"),
+        "14E rejects reusing one file for different corpus assets");
+
+    var emptyLyricsPath = Path.Combine(dir, "empty-lyrics.txt");
+    File.WriteAllText(emptyLyricsPath, string.Empty);
+    var emptyLyrics = manifest with { Recordings = new[] { entries[0] with { RelativeLyricsPath = "empty-lyrics.txt", LyricsSha256 = HashFile(emptyLyricsPath) }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(emptyLyrics, dir).Errors.Contains("lyrics_asset_empty"),
+        "14E rejects empty lyric assets");
+
+    var missingRights = manifest with { Recordings = new[] { entries[0] with { RightsReference = "", ConsentReference = "" }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(missingRights, dir).Errors.Contains("rights_or_consent_reference_missing"),
+        "14E requires rights and consent references");
 }
 
 static void TestVocalStemManifestValidator(string root)
