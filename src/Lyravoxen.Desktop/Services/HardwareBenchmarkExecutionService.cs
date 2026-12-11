@@ -44,8 +44,19 @@ public static class HardwareBenchmarkExecutionService
         using var process = Process.GetCurrentProcess();
         var cpuBefore = TryReadCpuMilliseconds(process);
         var stopwatch = Stopwatch.StartNew();
-        var result = await execute(cancellationToken).ConfigureAwait(false);
-        stopwatch.Stop();
+        using var samplingCancellation = new CancellationTokenSource();
+        var peakWorkingSetTask = SamplePeakWorkingSetAsync(process, samplingCancellation.Token);
+        T result;
+        try
+        {
+            result = await execute(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            stopwatch.Stop();
+            samplingCancellation.Cancel();
+        }
+        var peakWorkingSetDuringRun = await peakWorkingSetTask.ConfigureAwait(false);
         process.Refresh();
 
         var elapsed = Math.Max(0,stopwatch.Elapsed.TotalMilliseconds);
@@ -58,7 +69,7 @@ public static class HardwareBenchmarkExecutionService
         var snapshot = new HardwareBenchmarkRun(runId,capturedAt,runKind.ToLowerInvariant(),
             engineId,engineVersion,workerVersion,audioSha256.ToLowerInvariant(),modelSha256.ToLowerInvariant(),
             audioDurationSeconds,elapsed,cpuDelta,cpuPercent,TryReadWorkingSet(process,false),
-            TryReadWorkingSet(process,true),GC.GetTotalMemory(false),
+            peakWorkingSetDuringRun,GC.GetTotalMemory(false),
             elapsed/(audioDurationSeconds*1000.0),hardware);
         return new HardwareBenchmarkMeasurement<T>(result,snapshot);
     }
@@ -110,6 +121,36 @@ public static class HardwareBenchmarkExecutionService
         var dir=Path.GetDirectoryName(full);
         if(!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
         await File.WriteAllTextAsync(full,content,new UTF8Encoding(false),token).ConfigureAwait(false);
+    }
+
+    // PeakWorkingSetBytes is the highest host-process working set observed during this run,
+    // not the lifetime peak reported by Process.PeakWorkingSet64.
+    private static async Task<long?> SamplePeakWorkingSetAsync(Process process, CancellationToken token)
+    {
+        long? peak = null;
+        while (true)
+        {
+            try
+            {
+                process.Refresh();
+                var current = process.WorkingSet64;
+                peak = peak.HasValue ? Math.Max(peak.Value, current) : current;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or NotSupportedException)
+            {
+                // Resource sampling is best-effort; missing samples remain null.
+            }
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(100), token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                break;
+            }
+        }
+        return peak;
     }
 
     private static double? TryReadCpuMilliseconds(Process process)

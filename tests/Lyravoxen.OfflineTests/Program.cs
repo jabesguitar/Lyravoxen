@@ -1942,7 +1942,11 @@ static async Task TestHardwareBenchmarkExecutionService(string root)
     var measured = await HardwareBenchmarkExecutionService.MeasureAsync(
         "offline-benchmark-contract", "cold", "test-engine", "1.0", "test-worker",
         audioHash, modelHash, 2.0,
-        _ => Task.FromResult("benchmark-result"));
+        async _ =>
+        {
+            await Task.Delay(120);
+            return "benchmark-result";
+        });
 
     Assert(measured.Result == "benchmark-result", "14D captures and returns the measured engine result");
     Assert(measured.Snapshot.RunId == "offline-benchmark-contract" &&
@@ -1952,7 +1956,8 @@ static async Task TestHardwareBenchmarkExecutionService(string root)
         "14D records run identity, cold/warm kind and immutable input hashes");
     Assert(measured.Snapshot.ElapsedMilliseconds >= 0 &&
            double.IsFinite(measured.Snapshot.RealTimeFactor) &&
-           measured.Snapshot.Hardware.LogicalProcessors > 0,
+           measured.Snapshot.Hardware.LogicalProcessors > 0 &&
+           measured.Snapshot.PeakWorkingSetBytes is > 0,
         "14D exports finite timing, real-time factor and detected hardware profile");
 
     var exportRoot = Path.Combine(root, "hardware-benchmark-export");
