@@ -88,6 +88,56 @@ internal static class AcousticAnchorEvidenceContractTests
         Check(tampered.Status == VocalToInstrumentalTransferStatus.Blocked,
             "14C.1 blocks audio hash changes after signing");
 
+        var incompleteAnchors = signedAnchors[..^1];
+        var incomplete = VocalToInstrumentalAnchorMapper.MapWithArtifact(
+            BuildCues(), incompleteAnchors, 6, 10,
+            fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
+            trustedProvider);
+        Check(incomplete.Status == VocalToInstrumentalTransferStatus.Blocked &&
+              incomplete.Issues.Contains("acoustic_artifact_anchor_count_mismatch"),
+            "14C.4 rejects partial evidence coverage for a canonical candidate artifact");
+
+        var duplicateAnchors = signedAnchors.Concat(new[] { signedAnchors[0] }).ToArray();
+        var duplicate = VocalToInstrumentalAnchorMapper.MapWithArtifact(
+            BuildCues(), duplicateAnchors, 6, 10,
+            fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
+            trustedProvider);
+        Check(duplicate.Status == VocalToInstrumentalTransferStatus.Blocked,
+            "14C.4 rejects duplicate source/target event identities");
+
+        var wrongProducer = signedAnchors.Select(anchor =>
+            anchor with { Evidence = anchor.Evidence! with { ProducerVersion = "9.9.9" } }).ToArray();
+        var producerMismatch = VocalToInstrumentalAnchorMapper.MapWithArtifact(
+            BuildCues(), wrongProducer, 6, 10,
+            fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
+            trustedProvider);
+        Check(producerMismatch.Status == VocalToInstrumentalTransferStatus.Blocked,
+            "14C.4 rejects producer identity/version changes against the canonical artifact");
+
+        var changedMarginEvidence = signedAnchors.Select(anchor =>
+            anchor with { Evidence = anchor.Evidence! with { AmbiguityMargin = anchor.AmbiguityMargin + 0.01 } }).ToArray();
+        var changedMargin = VocalToInstrumentalAnchorMapper.MapWithArtifact(
+            BuildCues(), changedMarginEvidence, 6, 10,
+            fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
+            trustedProvider);
+        Check(changedMargin.Status == VocalToInstrumentalTransferStatus.Blocked,
+            "14C.4 rejects signed margin changes against canonical candidate data");
+
+        var replayedArtifact = fixture.Result.EvidenceArtifactJson.Replace(
+            fixture.Result.SessionId, "replayed-session", StringComparison.Ordinal);
+        var replayedSession = VocalToInstrumentalAnchorMapper.MapWithArtifact(
+            BuildCues(), signedAnchors, 6, 10,
+            replayedArtifact, Hash(replayedArtifact), trustedProvider);
+        Check(replayedSession.Status == VocalToInstrumentalTransferStatus.Blocked,
+            "14C.4 rejects an artifact replayed under a different session identity");
+
+        var alteredArtifact = VocalToInstrumentalAnchorMapper.MapWithArtifact(
+            BuildCues(), signedAnchors, 6, 10,
+            fixture.Result.EvidenceArtifactJson + " ",
+            fixture.Result.EvidenceArtifactSha256, trustedProvider);
+        Check(alteredArtifact.Status == VocalToInstrumentalTransferStatus.Blocked,
+            "14C.4 rejects canonical artifact byte tampering at the mapper boundary");
+
         using var expiredProvider = new SignedAcousticAnchorPairEvidenceTrustProvider(
             new Dictionary<string, string> { ["test-ephemeral"] = publicKey }, nowUtc: now.AddHours(2));
         Check(!expiredProvider.IsTrusted(signedAnchors[0].Evidence!),
