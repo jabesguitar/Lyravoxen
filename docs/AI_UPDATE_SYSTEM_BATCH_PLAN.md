@@ -20,7 +20,7 @@ Evoluir o sistema de atualização do Estúdio IA para consultar fontes upstream
 | Lote | Escopo | Estado na Principal |
 |---|---|---|
 | U1 | Staging seguro, SHA-256, nomes/caminhos seguros, download temporário, concorrência e limpeza | Validado em #3739 e novamente no run #48860136324. Lacuna residual: teste de cancelamento real/limpeza do parcial |
-| U2 | Snapshot Hugging Face por commit SHA, árvore paginada, digest por arquivo LFS | Implementação/testes passaram em #48860136324. U2.1 hardening abaixo ainda pendente |
+| U2 | Snapshot Hugging Face por commit SHA, árvore paginada, digest por arquivo LFS | Parser/paginação e CI #48860136324 aprovados; U2.1 HTTP real simulado e CI #48861821578 aprovados. Catch fail-soft do loop ModelSources ainda pendente |
 | U3a | Inventário factual de requisitos e recursos por engine/modelo | Concluído em docs/U3_ENGINE_RESOURCE_BUDGET_AUDIT.md |
 | U3b | RAM física, métricas GC separadas, snapshot de volume e gate de staging | Já implementado na Principal; testes passaram em #48860136324. Não recriar |
 | U3c | Manifesto versionado de requisitos por engine/modelo e resolver de compatibilidade | Próximo lote após U2.1 |
@@ -119,3 +119,17 @@ Fonte técnica do limite de 50 resultados por página em `expand=true`: Hugging 
 - CI: https://github.com/jabesguitar/Lyravoxen/actions/runs/48860136324 — SUCCESS 6/6.
 - Artifacts: Principal Windows x64 ID 16562951518; portable ID 16562178841; installer ID 16561409151. Todos expiram em 11/03/2027.
 - Não comprova sincronismo acústico real, execução em CPU física antiga ou consulta externa real ao HF. É evidência de catálogo/parser, testes, build e smoke UI.
+
+
+## U3c — pré-registro técnico detalhado (11/12/2026)
+
+- Implementar `EngineResourceRequirements` como contrato versionado associado ao manifesto local `TechnologyEngineManifest`, com arquitetura, CPU ISA, logical processors, RAM física mínima/recomendada, RAM disponível mínima, VRAM/backend, tamanho do modelo e staging, origem/revisão/hash de evidência.
+- O contrato deve preservar os construtores posicionais existentes via propriedade init opcional. Não alterar `SignedAlignmentEngineManifest` schema 1 nem quebrar assinaturas existentes; U4 tratará assinatura/proveniência do catálogo de atualização.
+- Criar evaluator puro com estados `Compatible`, `Incompatible` e `Unknown`. `Unknown` é resultado legítimo e nunca pode ser convertido em zero, estimativa ou aprovação silenciosa.
+- Reutilizar `HardwareCapabilityService` e `StorageCapabilitySnapshot`. Não usar `AvailableMemoryBytes` (orçamento GC) como RAM física; usar os campos explícitos de memória física. Sem provider de GPU, VRAM/backend ficam unknown.
+- RAM recomendada abaixo do alvo é aviso, não incompatibilidade se o mínimo conhecido for atendido. `ModelBytes` é informativo e não implica mínimo de RAM nem de staging.
+- Exigir evidência HTTPS, revisão imutável e SHA-256 para qualquer valor de requisito declarado. Requisitos sem fonte confiável não podem ser apresentados como fato.
+- Não conectar ainda o evaluator ao scheduler ou promover/bloquear engine ativa; U3c é avaliação de compatibilidade do manifesto de atualização. Integração runtime somente após evidência e autorização.
+- Testes: compatível com requisitos conhecidos; incompatível por arquitetura/ISA/RAM/storage; unknown quando RAM física/GPU não puder ser consultada; manifesto sem requisitos; rejeição de valores negativos e evidência ausente; diff de requisitos no upgrade assessment.
+- Fontes consultadas: https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B-hf (model.safetensors 1.84 GB; sem mínimo de RAM/VRAM/CPU declarado); https://huggingface.co/Qwen/Qwen3-ASR-0.6B-hf (português/fala/canto, sem mínimos de hardware); https://github.com/Megageorgio/mVocalToolkit (ambientes isolados e modelos sob demanda).
+- Nenhum download de pesos ou ativação offline faz parte deste lote.

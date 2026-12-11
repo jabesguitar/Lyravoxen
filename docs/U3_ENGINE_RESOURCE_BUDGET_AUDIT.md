@@ -125,3 +125,11 @@ Esta seção registra somente fatos localizados nos manifests, código e workflo
 - CI #48860136324 / SHA `985c0fffd9ace921717d10fa5de70f0bc241824a` passou os testes `U3b não cria staging quando nenhuma engine é elegível` e `U3b bloqueia staging antes de criar pasta quando a consulta de volume falha`; também passou build Windows e FlaUI Principal.
 - Não recriar nem reexecutar U3a/U3b por rotina. Próximo sublote é U3c: contrato versionado de requisitos de recurso por engine/modelo, com desconhecidos preservados como unknown, sem estimativas e sem alterar scheduler/prioridade/engine ativa.
 - A antiga linha de aceite que pedia testes nas duas variantes fica substituída pela regra Principal-only e cópia final Equipe.
+
+## U3c — pré-registro na Principal (11/12/2026)
+
+- U3a e U3b estão concluídos/validados na Principal. Não reimplementar.
+- Próximo contrato é `EngineResourceRequirements`, associado opcionalmente a `TechnologyEngineManifest`, e evaluator Compatible/Incompatible/Unknown. O contrato exige origem/revisão/hash de evidência para valores conhecidos; campos não documentados permanecem unknown.
+- RAM física deve usar `PhysicalMemoryTotalBytes` / `PhysicalMemoryAvailableBytes`; nunca confundir com orçamento GC. VRAM/backend permanecem unknown sem provider de GPU. ModelBytes não é estimativa de RAM ou staging.
+- Não alterar scheduler, prioridade, engine ativa, adapters, assinatura schema 1 ou layout. U3c é avaliação de compatibilidade de manifesto; trust/anti-rollback seguem U4.
+- Fontes: Qwen3-ForcedAligner HF lista arquivo de 1.84 GB sem mínimo de hardware; Qwen3-ASR lista português e canto sem RAM/VRAM/CPU mínimos; mVocalToolkit documenta isolamento e downloads sob demanda. Nenhum peso será baixado.

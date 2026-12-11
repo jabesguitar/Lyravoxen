@@ -7328,3 +7328,16 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Próximo lote após U2.1: U3c — contrato versionado de requisitos de recursos por engine/modelo e avaliação de compatibilidade; valores desconhecidos permanecem `unknown`, sem estimativas ou limiares inventados. Pré-registro detalhado em `docs/AI_UPDATE_SYSTEM_BATCH_PLAN.md`.
 - U1 staging continua validado no Principal; o teste específico de cancelamento real e limpeza de `.partial` permanece como lacuna registrada, sem reabrir a implementação U1 já verde.
 - Equipe permanece congelada. Nenhum código, teste ou build foi enviado para `feature/ai-sync-equipe-right`.
+## 11/12/2026 — U2.1 HTTP pagination end-to-end simulada; CI Principal #48861821578 SUCCESS 6/6
+- Commit U2.1: `e0a93cf8a6f47416c1839210a23dbd12ecb7410a` (`test(updater): exercise paginated Hugging Face HTTP flow`).
+- CI `48861821578`: SUCCESS 6/6 — Sync Ubuntu, Sync Windows, Playwright, Cloud Worker, build Windows e FlaUI Principal.
+- Testes U2.1 passaram: duas páginas HTTP simuladas com `Link rel=next`; agregação de snapshot; bloqueio de loop antes da segunda requisição; rejeição de redirect para host externo e URI inicial não confiável.
+- Três artefatos Principal publicados e verificados:
+- Lyravoxen-Principal-Windows-x64-portable: ID 16564855291, 88321052 bytes, sha256:be1508d686747b02c2813f62fb85dfde9546cf94770bbda7716f1dba18c66455, expira 2027-03-11T19:46:54Z.
+- Lyravoxen-Principal-Windows-x64: ID 16564835269, 88327198 bytes, sha256:98f3cdd8a673e189e847087afb04419e74a35d188b2bbdd02c16dd99e99ee66c, expira 2027-03-11T19:46:54Z.
+- Lyravoxen-Principal-Installer-Windows-x64: ID 16562797066, 62764624 bytes, sha256:83045ca765d829611220f74447bbabfe2526e8740703c5d3de10d5482ac4ff27, expira 2027-03-11T19:46:54Z.
+- U2.1 ainda tem uma correção pequena pendente: o catch do loop de ModelSources em `CheckAsync` ainda não inclui `InvalidDataException` e `OverflowException` (o catch do loop Sources já inclui). Corrigir antes de declarar o tratamento fail-soft completo; não alterar parser/paginação que já passaram.
+- U3c pré-registrado: adicionar contrato de requisitos versionado e avaliação Compatible/Incompatible/Unknown na `TechnologyEngineRegistry`, sem alterar `AlignmentEngineCapability`, trust provider, engine ativa, scheduler ou execução. Valores sem evidência permanecem unknown.
+- Fontes pesquisadas: Qwen3-ForcedAligner model card lista o arquivo `model.safetensors` com 1.84 GB, mas não declara mínimo de RAM/VRAM/CPU; Qwen3-ASR lista português e uso em fala/canto, sem mínimos de hardware. mVocalToolkit documenta ambientes isolados e downloads sob demanda. Não inferir RAM/VRAM a partir do tamanho do peso.
+- O usuário retirou a versão/execução de IA offline para economizar; nenhum peso foi baixado/instalado por U2. Continuar apenas com metadados, sem reintroduzir execução offline ou downloads automáticos.
+- Próxima implementação focada: catch por modelo U2 + U3c resource manifest/evaluator e testes; tudo exclusivamente na Principal. Equipe continua congelada.
