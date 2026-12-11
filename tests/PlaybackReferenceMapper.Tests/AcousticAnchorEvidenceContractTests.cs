@@ -40,6 +40,16 @@ internal static class AcousticAnchorEvidenceContractTests
               sessionReason == "acoustic_artifact_identity_mismatch",
             "14C.1 rejects cross-session artifact reuse");
 
+        var wrongEventFingerprint = anchors.Select(anchor =>
+            anchor with { FingerprintSha256 = Hash("wrong-event-fingerprint") }).ToArray();
+        Check(!AcousticAnchorEvidenceArtifactValidator.TryValidate(
+                fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
+                fixture.Result.SessionId, fixture.Result.ProducerId, fixture.Result.ProducerVersion,
+                fixture.Result.MethodId, fixture.Result.SourceAudioSha256, fixture.Result.TargetAudioSha256,
+                wrongEventFingerprint, out var wrongFingerprintReason) &&
+              wrongFingerprintReason == "acoustic_artifact_anchor_fields_mismatch",
+            "14C.1 rejects event fingerprint substitution independently of artifact SHA");
+
         var missingEvidence = anchors.Select(anchor => anchor with { Evidence = null }).ToArray();
         var noProvider = VocalToInstrumentalAnchorMapper.Map(
             BuildCues(), missingEvidence, 6, 10, (IAcousticAnchorPairEvidenceTrustProvider?)null);
