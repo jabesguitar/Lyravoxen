@@ -6816,3 +6816,16 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Correção #3581 Principal / SHA `16b14e9` e #3582 Equipe / SHA `5db8e92`: escape CSV agora dobra aspas corretamente e o teste usa campo com vírgula para validar quoting. Sync tests Windows/Ubuntu e cloud passaram nas duas variantes. #3582 build falhou por falta de `using System.IO` no serviço compilado pelo projeto desktop (ImplicitUsings desativado); FlaUI foi skipped. #3581 ainda estava com build em andamento na última consulta.
 - Correção adicional #3583 Principal / SHA `932d9bf` e #3584 Equipe / SHA `22c7bd2`: adiciona import explícito `System.IO` no serviço de benchmark. CI #3583 estava pending e #3584 in_progress na última consulta. Não declarar 14D.1 validado até ambos passarem build e FlaUI.
 - Nenhuma falha foi ocultada: o harness permanece experimental e sem integração ao motor de sincronismo ativo. Não usar resultados de CI como medição física. A medição i5/Xeon exige executar o harness nos dispositivos reais, com três repetições cold/warm e corpus autorizado.
+
+ 
+## 11/12/2026 — pré-registro 14E.0 Equipe: validação de enum do corpus
+
+- Pedido do usuário: continuar avançando os lotes com o assistente e agentes disponíveis, preservando a continuidade.
+- Base: branch `feature/ai-sync-equipe-right`, HEAD `02f8f5e9a58e26606679292d81f37e1ee6d4d03f`.
+- Baseline observado: `BenchmarkCorpusManifestValidator` já valida exatamente três gravações PT-BR, hashes separados de áudio/letra, consentimento/direitos, caminhos contidos e symlink/reparse points. `VocalStemManifestValidator` valida proveniência e stems. Ainda não existe `AuthorizedSingingCorpusManifestValidator` nesta branch.
+- Escopo deste micro-lote: criar contrato isolado de corpus autorizado com splits Train/Calibration/Holdout, identidade de música/arranjo, pares vocal/instrumental/letra, hashes, direitos/consentimento e duas anotações independentes + uma adjudicação; validar enum de split por allow-list explícita e fail-closed. Testar com fixtures locais sintéticas somente para contrato/estrutura.
+- Arquivos planejados: novo `src/Lyravoxen.Desktop/Services/AuthorizedSingingCorpusManifestValidator.cs`; incluir o arquivo no `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj`; adicionar teste isolado ao `tests/Lyravoxen.OfflineTests/Program.cs`; atualizar este checkpoint e `MEMORIA_CONTINUA.md`.
+- Fora do escopo: não criar nem alegar corpus real; não autorizar promoção; não alterar engines, adapters, thresholds, UI, layouts/XAML, player, scheduler, cues, timeline, projeção, sync manual/fallback, Android/APK/DeX; não alterar `main`.
+- Aceite: testes de contrato locais + CI terminal no SHA exato. Isso valida apenas o validador e fixtures; 14E continua bloqueado para aceite acústico até haver gravações PT-BR autorizadas, anotações reais e adjudicação.
+- Agentes: tarefas Railway recentes estão concluídas ou falharam por limite 402; não há agente ativo disponível neste instante. Não tentar repetidamente o mesmo endpoint enquanto a quota estiver bloqueada.
+- Próxima ação: implementar o menor diff isolado, executar os testes, ler logs e registrar resultado. Não portar para Principal até a validação da variante Equipe.
