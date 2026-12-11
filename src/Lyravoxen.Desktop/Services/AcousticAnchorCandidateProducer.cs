@@ -127,12 +127,8 @@ public static class AcousticAnchorCandidateProducer
             var fingerprint = HashBytes(JsonSerializer.SerializeToUtf8Bytes(new
             {
                 schemaVersion = ArtifactSchemaVersion,
-                sourceFrame.StartSeconds,
-                sourceFrame.EndSeconds,
-                sourceFrame.Values,
-                targetFrame.StartSeconds,
-                targetFrame.EndSeconds,
-                targetFrame.Values
+                source = new { sourceFrame.StartSeconds, sourceFrame.EndSeconds, sourceFrame.Values },
+                target = new { targetFrame.StartSeconds, targetFrame.EndSeconds, targetFrame.Values }
             }));
             var identity = $"{sessionId}|{anchor.SectionId}|{anchor.OccurrenceId}|{ordinal}|{anchor.ReferenceSeconds:R}|{anchor.PlaybackSeconds:R}";
             var sourceId = "vocal-" + HashText(identity + "|source")[..24];
@@ -164,7 +160,7 @@ public static class AcousticAnchorCandidateProducer
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
             1024 * 1024, FileOptions.SequentialScan);
-        return HashBytes(SHA256.HashData(stream));
+        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
     }
 
     private static string HashBytes(byte[] bytes) =>
