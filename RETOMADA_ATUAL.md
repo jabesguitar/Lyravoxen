@@ -4426,3 +4426,9 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - A CI #3659 identificou falta de `using System.IO;` no build final; corrigido no commit Equipe `484530d7`. CI #3660 em execução.
 - Após CI #3660 SUCCESS 6/6, portar seletivamente para Principal: novo arquivo `SingingCorpusAnnotationCsvValidator.cs`, chamada no `AuthorizedSingingCorpusManifestValidator`, include no OfflineTests csproj e fixtures/testes CSV em `Program.cs`.
 - Não portar antes de CI terminal Equipe; não relaxar regras de parsing, não alterar engine/runtime/layout. A validação do CSV prova apenas estrutura e intervalos declarados, não a correção acústica.
+
+
+## U1 — hardening do staging portado seletivamente para Principal (11/12/2026)
+- Mesma proteção de U1 aplicada em AiEngineUpdateCatalogService: SHA-256 estrito, filename seguro, temporário exclusivo, destino versionado por digest e limpeza garantida do parcial.
+- OfflineTests da Principal agora compila o serviço e testa hash/nome/path traversal; preservadas as demais referências e testes específicos desta branch.
+- A portagem é funcionalmente correspondente à Equipe, mas aguarda CI independente. Nenhuma alteração XAML/layout.

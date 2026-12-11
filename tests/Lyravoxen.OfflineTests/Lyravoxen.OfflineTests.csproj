@@ -56,6 +56,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricEngineShadowRouter.cs" Link="LyricEngineShadowRouter.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricEngineShadowComparisonService.cs" Link="LyricEngineShadowComparisonService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TechnologyEngineRegistry.cs" Link="TechnologyEngineRegistry.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AiEngineUpdateCatalogService.cs" Link="AiEngineUpdateCatalogService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricSyncBenchmarkService.cs" Link="LyricSyncBenchmarkService.cs" />
     <ProjectReference Include="../../src/Lyravoxen.Offline/Lyravoxen.Offline.csproj" />
       <Compile Include="../../src/Lyravoxen.Desktop/Services/AsyncSemaphoreLease.cs" Link="AsyncSemaphoreLease.cs" />

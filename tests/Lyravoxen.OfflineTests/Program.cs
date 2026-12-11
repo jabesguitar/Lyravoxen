@@ -2918,6 +2918,23 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
         "U3b bloqueia staging antes de criar pasta quando a consulta de volume falha");
 }
 
+static void TestAiEngineUpdateStagingContracts()
+{
+    const string valid = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    if (!AiEngineUpdateCatalogService.IsValidSha256(valid) ||
+        AiEngineUpdateCatalogService.IsValidSha256("not-a-hash") ||
+        AiEngineUpdateCatalogService.IsValidSha256(valid[..^1]))
+        throw new InvalidOperationException("U1 SHA-256 format guard failed.");
+    if (AiEngineUpdateCatalogService.GetSafeAssetFileName("engine-v1.2.3.zip") != "engine-v1.2.3.zip")
+        throw new InvalidOperationException("U1 safe asset filename was changed unexpectedly.");
+    foreach (var unsafeName in new[] { "../evil.zip", "..\\evil.zip", "folder/file.zip", "C:\\evil.zip", "bad:name.zip", "..", " " })
+    {
+        var rejected = false;
+        try { AiEngineUpdateCatalogService.GetSafeAssetFileName(unsafeName); }
+        catch (InvalidDataException) { rejected = true; }
+        if (!rejected) throw new InvalidOperationException("U1 accepted unsafe artifact name: " + unsafeName);
+    }
+}
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 TestComfyUiOutputManifestParser();
@@ -2927,6 +2944,7 @@ await TestComfyUiArtifactRetrieval(root);
 await TestAiStudioAttachmentStore(root);
 await TestAiStudioTextAttachmentReader(root);
 TestInterruptedRuntimePromotionRecovery(root);
+TestAiEngineUpdateStagingContracts();
 TestAuthorizedSingingCorpusManifest(root);
 TestSignedAlignmentEngineTrustProvider(root);
 TestRuntimeDependencyLockContract(root);

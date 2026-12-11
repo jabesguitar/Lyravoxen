@@ -196,51 +196,77 @@ public sealed class AiEngineUpdateCatalogService
             "Último commit consultado; não é pacote instalável. Exige build, revisão e testes antes de upgrade.");
     }
 
+    public static bool IsValidSha256(string? value) =>
+        value is { Length: 64 } && value.All(ch =>
+            ch is >= '0' and <= '9' or >= 'a' and <= 'f' or >= 'A' and <= 'F');
+
+    public static string GetSafeAssetFileName(string? assetName)
+    {
+        if (string.IsNullOrWhiteSpace(assetName) || assetName is "." or ".." ||
+            assetName != Path.GetFileName(assetName) ||
+            assetName.Any(ch => !(char.IsAsciiLetterOrDigit(ch) || ch is '.' or '-' or '_')))
+            throw new InvalidDataException("Nome de artefato inválido ou fora do padrão permitido.");
+        return assetName;
+    }
+
     public async Task<string> DownloadVerifiedAssetAsync(AiEngineUpdate update, string stagingDirectory,
         IProgress<long>? bytesProgress = null, CancellationToken token = default)
     {
-        if (update.AssetUrl is null || update.Sha256 is null || update.AssetName is null)
+        ArgumentNullException.ThrowIfNull(update);
+        if (update.AssetUrl is null || update.Sha256 is null || update.AssetName is null || !IsValidSha256(update.Sha256))
             throw new InvalidOperationException("Este motor não publicou um artefato com SHA-256 verificável.");
-        if (!Uri.TryCreate(update.AssetUrl, UriKind.Absolute, out var uri) ||
-            uri.Scheme != Uri.UriSchemeHttps ||
+        if (!Uri.TryCreate(update.AssetUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
             !(uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
               uri.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException("Origem do artefato fora da lista permitida.");
+        var safeName = GetSafeAssetFileName(update.AssetName);
         Directory.CreateDirectory(stagingDirectory);
-        var safeName = string.Concat(update.AssetName.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch));
-        var temporary = Path.Combine(stagingDirectory, safeName + ".partial");
-        var completed = Path.Combine(stagingDirectory, safeName);
-        using var response = await DownloadHttp.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
-        if (response.Content.Headers.ContentLength is > 2_147_483_648)
-            throw new InvalidOperationException("Artefato excede o limite de 2 GiB desta preparação.");
-        await using (var input = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false))
-        await using (var output = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 128, true))
+        var expectedHash = update.Sha256.ToLowerInvariant();
+        var completed = Path.Combine(stagingDirectory, safeName + "." + expectedHash[..12]);
+        if (File.Exists(completed))
         {
-            var buffer = new byte[1024 * 128];
-            long total = 0;
-            int read;
-            while ((read = await input.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+            await using var existing = new FileStream(completed, FileMode.Open, FileAccess.Read, FileShare.Read,
+                1024 * 128, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            var existingHash = Convert.ToHexString(await SHA256.HashDataAsync(existing, token).ConfigureAwait(false)).ToLowerInvariant();
+            if (!string.Equals(existingHash, expectedHash, StringComparison.Ordinal))
+                throw new InvalidDataException("O arquivo de staging existente não corresponde ao digest esperado.");
+            return completed;
+        }
+        var temporary = Path.Combine(stagingDirectory, safeName + "." + Guid.NewGuid().ToString("N") + ".partial");
+        try
+        {
+            using var response = await DownloadHttp.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            if (response.Content.Headers.ContentLength is > 2_147_483_648)
+                throw new InvalidOperationException("Artefato excede o limite de 2 GiB desta preparação.");
+            await using (var input = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false))
+            await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1024 * 128, true))
             {
-                total += read;
-                if (total > 2_147_483_648) throw new InvalidOperationException("Download excedeu o limite de 2 GiB.");
-                await output.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
-                bytesProgress?.Report(total);
+                var buffer = new byte[1024 * 128];
+                long total = 0;
+                int read;
+                while ((read = await input.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+                {
+                    total += read;
+                    if (total > 2_147_483_648) throw new InvalidOperationException("Download excedeu o limite de 2 GiB.");
+                    await output.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
+                    bytesProgress?.Report(total);
+                }
+                await output.FlushAsync(token).ConfigureAwait(false);
             }
-            await output.FlushAsync(token).ConfigureAwait(false);
+            await using var verify = File.OpenRead(temporary);
+            var actual = Convert.ToHexString(await SHA256.HashDataAsync(verify, token).ConfigureAwait(false)).ToLowerInvariant();
+            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actual), Convert.FromHexString(expectedHash)))
+                throw new InvalidDataException("SHA-256 não confere. O artefato foi descartado.");
+            token.ThrowIfCancellationRequested();
+            File.Move(temporary, completed, overwrite: false);
+            return completed;
         }
-        await using var verify = File.OpenRead(temporary);
-        var actual = Convert.ToHexString(await SHA256.HashDataAsync(verify, token).ConfigureAwait(false)).ToLowerInvariant();
-        if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actual), Convert.FromHexString(update.Sha256)))
+        finally
         {
-            File.Delete(temporary);
-            throw new InvalidDataException("SHA-256 não confere. O artefato foi descartado.");
+            try { if (File.Exists(temporary)) File.Delete(temporary); } catch (IOException) { }
         }
-        if (File.Exists(completed)) File.Delete(completed);
-        File.Move(temporary, completed);
-        return completed;
     }
-
     private static string? GetString(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }
