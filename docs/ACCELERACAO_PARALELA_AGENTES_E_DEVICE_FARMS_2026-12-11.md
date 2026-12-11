@@ -1,5 +1,7 @@
 # Plano de aceleração externa e execução paralela — 11/12/2026
 
+> Antes de executar este plano, leia `AGENTS.md` e siga o protocolo de continuidade obrigatório do repositório.
+
 ## Objetivo operacional
 Reduzir o tempo de ciclo de engenharia e validação em direção à meta solicitada de **80–90% de aceleração**, sem reduzir cobertura, thresholds, segurança, precisão acústica ou critérios de aceite. A meta não é resultado medido: só poderá ser declarada atingida após comparar tempo de baseline e tempo paralelo, com mesma cobertura e evidências.
 
@@ -96,3 +98,35 @@ A regra atual é **Principal-first** em `feature/ai-sync-original-left`; depois 
 
 ## Próxima ação
 Primeiro consolidar este plano no branch Principal; depois preparar um lote de infraestrutura sem alterar o produto: inventariar os testes independentes e configurar execução paralela/sharding e exportação padronizada de evidências. Só então delegar mudanças de código a agentes com acessos confirmados.
+
+
+## 0. Regra permanente de continuidade entre conversas — prioridade máxima
+
+Este plano não é uma lista descartável de sugestões. Em toda nova sessão/agente que atuar neste repositório:
+1. Ler `AGENTS.md`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, este plano e o catálogo de toolchain.
+2. Recuperar a branch/SHA/run ativos e verificar se existe agente externo, tarefa ou runner em andamento antes de abrir nova tarefa.
+3. Usar o GitHub como **fonte da verdade, fila de tarefas, histórico e armazenamento de evidências**; não usar a CI consolidada como único executor.
+4. Delegar tarefas independentes a workspaces/agentes externos persistentes quando as integrações estiverem conectadas; dividir testes em shards/runners paralelos; consolidar somente depois de revisar diffs, logs e resultados.
+5. Se a integração não estiver conectada ou autorizada, não fingir execução: informar exatamente qual acesso falta, manter o lote preparado e avançar no que for possível nesta sessão.
+6. Nunca reiniciar o projeto, repetir gates verdes sem motivo, ou permitir alterações fora do escopo protegido.
+
+### Compromisso operacional versus meta numérica
+- Meta do usuário: reduzir o tempo de ciclo em 80–90% mantendo a cobertura e os critérios de qualidade.
+- Compromisso operacional: projetar e executar a arquitetura de paralelismo, medir baseline versus execução paralela, procurar gargalos e corrigir a fila serial; não voltar a tratar uma única CI como mecanismo de execução de todo o trabalho.
+- Não é tecnicamente honesto garantir antecipadamente uma redução matemática fixa de 80–90% sem medir a capacidade real dos agentes, quotas, runners, duração das tarefas, gargalos sequenciais e retrabalho. A meta deve ser perseguida agressivamente e reportada com medição, nunca inventada.
+- Não aceitar redução de testes, thresholds, holdout, revisão de segurança, validação acústica ou critérios de aceite como atalho de velocidade.
+
+### Como manter trabalho ativo entre conversas
+- **OpenHands Automation Server + Agent Server/SDK** é a opção prioritária para uma camada persistente de dispatch: automações por agenda/webhook/eventos, histórico de execuções e despacho de tarefas para agentes em workspaces Docker/VM. A automação e o agente são serviços separados; precisam ser instalados, configurados e receber credenciais. Fontes: https://github.com/OpenHands/automation ; https://github.com/OpenHands/software-agent-sdk ; https://github.com/OpenHands/OpenHands
+- **Codex Cloud** mantém tarefas cloud em workspaces isolados e permite continuar uma tarefa cloud entre dispositivos; uma tarefa nova não recupera automaticamente alterações não commitadas de outra tarefa. Commits e checkpoints devem ir ao GitHub. Fonte: https://help.openai.com/en/articles/20001545-using-codex-cloud
+- **Claude Code** pode usar subagentes, agentes customizados e instruções persistentes em `CLAUDE.md`; subagentes não equivalem por si só a um serviço de execução autônoma 24/7. Para recorrência, precisa de scheduler/orquestrador externo. Fonte: https://claude.com/resources/articles/subagents-in-claude-code
+- **GitHub Copilot coding agent** pode receber tarefas delegadas conforme elegibilidade e configuração da conta/repositório; não presumir que está ativo.
+- **GitHub Actions** fica responsável por gates, checks e publicação de artefatos; não deve ser a única fila para codificação, análise e testes paralelos. Manter `cancel-in-progress: false` no grupo de CI da branch para não cancelar a validação ativa.
+- Agentes devem criar branch/worktree própria, registrar issue/ID da tarefa, commits, SHA, testes e artefatos; nenhuma automação pode fazer merge para `main` ou alterar branches protegidas sem revisão explícita.
+
+### Estado real de ativação em 11/12/2026
+- Plano e catálogo registrados no GitHub; **nenhum agente externo foi conectado/instalado nesta alteração**.
+- Ainda faltam autorização/acesso ao Codex Cloud, Claude Code, Copilot coding agent ou OpenHands; provisionamento de Agent Server/Automation Server; tokens de menor privilégio; runners/VMs; quotas e eventual aprovação de custos.
+- Assim que esses acessos existirem, primeira implantação: OpenHands Automation como dispatcher persistente + Codex/Claude/Copilot como executores selecionáveis + GitHub como ledger/fonte da verdade + Playwright shards + VMs Windows/FlaUI.
+- Não guardar tokens, chaves privadas, gravações privadas ou credenciais no repositório. Usar secrets/secret manager e permissões mínimas.
+
