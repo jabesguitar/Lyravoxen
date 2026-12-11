@@ -68,6 +68,10 @@ public static class PcmWaveChromaFeatureExtractor
                 Array.Empty<TemporalChromaFrame>(), 0);
 
         const int fftSize = 4096;
+        var bins = Math.Min(fftSize, windowSamples);
+        // The FFT receives uniformly spaced samples selected from the full window.
+        var effectiveSampleRate = sampleRate * (double)bins / windowSamples;
+        var nyquist = effectiveSampleRate / 2d;
         var fftReal = new double[fftSize];
         var fftImaginary = new double[fftSize];
         var frames = new List<TemporalChromaFrame>(frameCount);
@@ -77,7 +81,6 @@ public static class PcmWaveChromaFeatureExtractor
         {
             cancellationToken.ThrowIfCancellationRequested();
             var start = checked(frameIndex * hopSamples);
-            var bins = Math.Min(fftSize, windowSamples);
             var values = new double[12];
             var squareSum = 0d;
             Array.Clear(fftReal);
@@ -99,10 +102,9 @@ public static class PcmWaveChromaFeatureExtractor
             }
 
             Fft(fftReal, fftImaginary);
-            var nyquist = sampleRate / 2d;
             for (var bin = 2; bin < fftSize / 2; bin++)
             {
-                var frequency = bin * sampleRate / (double)fftSize;
+                var frequency = bin * effectiveSampleRate / fftSize;
                 if (frequency < 65.0 || frequency > Math.Min(2000.0, nyquist))
                     continue;
                 var magnitude = Math.Sqrt(fftReal[bin] * fftReal[bin] +

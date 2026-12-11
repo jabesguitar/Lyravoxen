@@ -25,6 +25,15 @@ internal static class PcmWaveChromaFeatureExtractorTests
                 .OrderByDescending(i => extracted.Frames[0].Values[i]).First();
             Check(pitchClass == 0,
                 "14.3E classifica C4 no pitch-class de Dó");
+
+            foreach (var rate in new[] { 16000, 44100, 48000 })
+            foreach (var windowSeconds in new[] { 1.0, 2.0 })
+            {
+                CheckPitchClass(root, rate, windowSeconds, 261.625565, 0,
+                    $"14.3E.4 mantém C4 em {rate} Hz / janela {windowSeconds:0}s");
+                CheckPitchClass(root, rate, windowSeconds, 440.0, 9,
+                    $"14.3E.4 mantém A4 em {rate} Hz / janela {windowSeconds:0}s");
+            }
             var silent = Path.Combine(root, "silent.wav");
             WritePcm16(silent, 16000, 1, 20, null);
             var silenceResult = PcmWaveChromaFeatureExtractor.Extract(silent,
@@ -48,6 +57,19 @@ internal static class PcmWaveChromaFeatureExtractorTests
             try { Directory.Delete(root, recursive: true); } catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
+    }
+
+    private static void CheckPitchClass(
+        string root, int rate, double windowSeconds, double frequency, int expectedPitchClass, string message)
+    {
+        var path = Path.Combine(root, $"tone-{rate}-{windowSeconds:0}-{frequency:0}.wav");
+        WritePcm16(path, rate, 1, 6, frequency);
+        var extracted = PcmWaveChromaFeatureExtractor.Extract(path,
+            new PcmChromaExtractionOptions(WindowSeconds: windowSeconds, HopSeconds: 0.5,
+                MinimumFrames: 3, MinimumFrameRms: 0.0001));
+        var actual = extracted.Frames.Count == 0 ? -1 :
+            Enumerable.Range(0, 12).OrderByDescending(i => extracted.Frames[0].Values[i]).First();
+        Check(extracted.IsComparable && actual == expectedPitchClass, message);
     }
 
     private static void WritePcm16(string path, int rate, int channels, int seconds, double? frequency)
