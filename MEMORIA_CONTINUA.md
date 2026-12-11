@@ -6995,3 +6995,10 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - 14F.1 build Windows falhou por fixture ambígua, não por session contract: estado Abstained, progresso 3/4, razão segment_alignment_abstained / subsequence_candidates_too_close. Fail-closed preservado.
 - Correção: vetores cromáticos determinísticos densos para fixture inequívoca; não reduzir thresholds. Aguardando nova CI.
 - 14D.1.1 captura real de PID/CPU/peak RAM do processo WhisperX preparada; ainda não enviada.
+
+
+# 11/12/2026 — rodada a partir da CI #3612
+- #3612 confirmou no Original Left 6/6 jobs SUCCESS. A fixture de 14F.1 foi corrigida com vetores cromáticos determinísticos densos; thresholds preservados. Isso valida teste sintético incremental, não sincronismo acústico real.
+- 14D.1.1 já existe como API opcional de telemetria do processo worker na Principal; teste de #3613 exige PID/CPU delta/working set/pico quando o worker fixture está vivo. A telemetria é pontual e dependente do provider; não é amostragem contínua nem pico da inferência. #3614 reforça export CSV.
+- #3613 / run 48705535972: Sync Windows/Ubuntu, Cloud Worker e Playwright passaram. Build Windows em execução na última consulta; aguardar FlaUI e conclusão terminal. #3614 / run 48705602608 está pendente sequencialmente.
+- Score continua 92/100. Falta evidência de músicas reais autorizadas, holdout, trust anchor de produção, caller real, dispositivos i5/Xeon e playback/Holyrics.
