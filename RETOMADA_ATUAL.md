@@ -4248,3 +4248,12 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Blobs preparados: fonte `ChromaSubsequenceAligner.cs` `c0bcdc82b7f394b83f059d88c3eae9dbcbd958ea` adiciona igualdade de TranspositionSemitones ao critério de agrupamento de janelas; teste `ChromaSubsequenceAlignerTests.cs` `87f3c226cb8056950c2546d5071f58cc020bb86a` adiciona 12 rotações concorrentes em uma só ocorrência.
 - Esta mudança é hipótese, não correção declarada. Preservar: transposição global identificada e duas ocorrências físicas distintas causam abstention.
 - Fixtures WAV continuam sintéticos e não validam canto vocal. Score formal 92/100.
+
+ 
+## Continuação #3719 — busca delimitada para fixture positivo (11/12/2026)
+
+- #3719 / run 48846130989 / SHA 27eaa3e: Ubuntu e Windows falharam no gate positivo com margem idêntica 0.00403; o agrupamento por transposição não alterou o fluxo file wrapper. Extrator: vocal 61 frames, instrumental 125. Other jobs ainda estavam em andamento na captura; aguardar estado terminal.
+- Código confirma que o primeiro segmento procura todo o playback por padrão (MinimumPlaybackStartSeconds default 0), enquanto o segundo usa previousPlaybackEnd; assim o teste sintético podia escolher candidatos parecidos fora da posição correspondente pretendida.
+- Novo fixture blob preparado `e783c6fd0a252f99c443ef4b0d9fce2cc601bef6`: o positivo agora define MinimumPlaybackStartSeconds e MaximumPlaybackStartSeconds iguais a 32s para o primeiro acorde e 48s para o segundo, alinhados à montagem known-layout do WAV. O negativo repetido continua sem bounds e ainda precisa abster.
+- Essa restrição existe somente no fixture determinístico para verificar correspondência no local exato; não é descoberta automática nem teste acústico real. Não reduzir thresholds.
+- O agrupamento por transposição continua como hipótese; exigir suíte dedicada e avaliar impacto da margem na repetição física e transposição global antes de aceitar como solução geral. Score acústico permanece 92/100.
