@@ -7101,3 +7101,16 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 - Depois: 14E-B1/B2, auditoria do manifesto/corpus autorizado, anotação independente e holdout. Se não houver gravações PT-BR autorizadas e adjudicação disponíveis, registrar bloqueio, sem inventar medições.
 - Somente após Equipe validada, planejar portagem seletiva e revisão de diff em `feature/ai-sync-original-left`; branches são divergentes, portanto proibidos merge/rebase/cópia em massa. `main`, Android/APK/DeX e layouts permanecem protegidos.
 - Nenhum percentual de progresso foi recalculado; CI verde de compilação não é evidência de sincronismo acústico real. Score oficial continua inalterado até validação real.
+
+
+## 11/12/2026 — continuidade após CI #3687; issue #163
+
+- Issue de continuidade criada: https://github.com/jabesguitar/Lyravoxen/issues/163. Ela reúne o checkpoint técnico, o pré-registro 14.3D-B2/14E/14D e os guardrails sem declarar os lotes executados.
+- CI #3687 / run `48822149772` / SHA `693f60ab82f1b671181f5bde8ea911cb673832cd`: SUCCESS 6/6 na Equipe. Artefatos Windows x64 `16543018382`, portable `16543642456`, installer `16543402527`.
+- Último HEAD documental: `d66e32815619e6536ae0061c010aec38d42b1bc8` (checkpoint dos arquivos de continuidade). O commit é documental; workflow ignora Markdown.
+- Pré-registro técnico: 14.3D-B2 auditar negativos difíceis de subsequência (transposição, repetição, andamento/hop variável, gaps, janelas e margem); 14E-B1 revisar contrato de corpus/anotações; 14E-B2 somente com corpus PT-BR autorizado, duas anotações independentes, adjudicação e holdout por música; 14D requer harness real e ensaio físico i5/Xeon.
+- Issue #159 segue referência de aceite do usuário; playback instrumental é o caso dominante e referência cantada não precisa ser a mesma gravação, mas deve corresponder à composição/arranjo e o timing precisa ser validado no playback real.
+- Limitação encontrada: `ChromaSubsequenceAligner` atual é fixed-frame v1; DTW/andamento variável continua extensão futura. A suíte de CI cobre fixtures sintéticas e contrato, não qualidade acústica.
+- Branch Principal confirmada no SHA `a6aeea007bd4d62ba464dc0a9e177310516cbd3f`; diverge fortemente da Equipe. Sem merge/rebase/cópia em massa. A portagem exige revisão seletiva pós-validação da Equipe.
+- Agentes externos não ativos/verificados nesta sessão. Railway/OpenHands permanece fora da fila por quota; não fazer tentativas pagas. Ferramentas restantes são candidatos até haver autenticação e resultado real.
+- Próxima ação: executar 14.3D-B2 como auditoria read-only ou implementar microcorreção apenas se achado reproduzível; consolidar um push e aguardar CI terminal. Preservar main, Android/APK/DeX, layouts, player, cues ativos, projeção, sync manual e fallback.
