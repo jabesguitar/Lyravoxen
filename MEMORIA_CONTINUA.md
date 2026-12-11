@@ -7358,3 +7358,10 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Limite da evidência: valores de RAM/VRAM/CPU dos modelos upstream não foram inventados nem preenchidos; a maioria permanece unknown. O teste é contratual/sintético, não prova pressão física real em i5/Xeon.
 - Próximo lote pré-registrado: U3d — ampliar cenários de compatibilidade para arquitetura, processadores, RAM física total/disponível, storage não pronto/insuficiente, feature ISA desconhecida, avisos de recomendação e não inferência de RAM a partir do tamanho do modelo. Reutilizar HardwareCapabilityService e sampler existente; não duplicar coletor.
 - Equipe permanece congelada; nenhuma alteração ou CI duplicada nela.
+
+## 11/12/2026 — registro cronológico da retomada #3747
+- Pedido do usuário: contextualizar a compilação Windows build #3747 e prosseguir com envio de lotes.
+- Evidência verificada: run 48864676392 / SHA dbeaaa8, 6/6 jobs SUCCESS; três artefatos Principal confirmados e não expirados. U3d já integrado e validado nos testes do commit.
+- Auditoria de não retrabalho: 14C.3, corpus-manifest validator 14E.1, comparativo shadow 14B.1 e campos básicos de worker em 14D.1.1 já existem. Evitar duplicações; avançar a ponte 14C.4.
+- Limites: assinatura/âncora de confiança do fornecedor, gravações autorizadas e hardware físico continuam externos. Sem esses insumos, manter bloqueios; nenhuma prova de sincronismo real foi gerada.
+- Decisões vigentes: Principal-first; Equipe congelada até cópia final com navegação lateral espelhada; main/merge/Android/APK/DeX e áreas de runtime protegidas. IA geral offline retirada do escopo por custo; não baixar novos modelos.
