@@ -9,7 +9,7 @@ namespace Lyravoxen.Services;
 /// aligns those spans against an instrumental chroma sequence. Diagnostic only.
 /// </summary>
 public sealed record VocalPlaybackOccurrence(
-    int SectionIndex, int OccurrenceNumber, double StartSeconds, double EndSeconds, string? SectionLabel = null);
+    int SectionIndex, int StanzaIndex, double StartSeconds, double EndSeconds, string? SectionLabel = null);
 
 public static class VocalPlaybackShadowPreviewService
 {
@@ -34,7 +34,7 @@ public static class VocalPlaybackShadowPreviewService
         var segments = new List<VocalReferenceSegment>();
         var first = occurrenceCues[0];
         var sectionIndex = first.SectionIndex;
-        var occurrenceNumber = first.OccurrenceNumber;
+        var stanzaIndex = first.StanzaIndex;
         var start = first.StartSeconds;
         var end = first.EndSeconds;
         var previousStart = first.StartSeconds;
@@ -45,16 +45,16 @@ public static class VocalPlaybackShadowPreviewService
             var cue = occurrenceCues[i];
             if (!ValidCue(cue) || cue.StartSeconds < previousStart)
                 return Array.Empty<VocalReferenceSegment>();
-            if (cue.SectionIndex == sectionIndex && cue.OccurrenceNumber == occurrenceNumber)
+            if (cue.SectionIndex == sectionIndex && cue.StanzaIndex == stanzaIndex)
             {
                 if (cue.StartSeconds < end) return Array.Empty<VocalReferenceSegment>();
                 end = cue.EndSeconds;
             }
             else
             {
-                segments.Add(Create(sectionIndex, occurrenceNumber, start, end, first.SectionLabel));
+                segments.Add(Create(sectionIndex, stanzaIndex, start, end, first.SectionLabel));
                 sectionIndex = cue.SectionIndex;
-                occurrenceNumber = cue.OccurrenceNumber;
+                stanzaIndex = cue.StanzaIndex;
                 start = cue.StartSeconds;
                 end = cue.EndSeconds;
                 first = cue;
@@ -71,12 +71,12 @@ public static class VocalPlaybackShadowPreviewService
         cue.StartSeconds >= 0 && cue.EndSeconds > cue.StartSeconds;
 
     private static VocalReferenceSegment Create(
-        int sectionIndex, int occurrenceNumber, double start, double end, string? sectionLabel)
+        int sectionIndex, int stanzaIndex, double start, double end, string? sectionLabel)
     {
         var sectionId = "section-" + sectionIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) +
             (string.IsNullOrWhiteSpace(sectionLabel) ? "" : "-" + NormalizeId(sectionLabel));
-        var occurrenceId = sectionId + "-occurrence-" +
-            occurrenceNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var occurrenceId = sectionId + "-stanza-" +
+            stanzaIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
         return new VocalReferenceSegment(sectionId, occurrenceId, start, end);
     }
 
