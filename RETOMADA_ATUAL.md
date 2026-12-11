@@ -4230,3 +4230,51 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - Histórico para não repetir: CI #2331/#2332 e #3346/#3347 foram aprovadas; #3605/#3606 também passaram com artefatos; #3613 agora passou. Essas entregas comprovam builds e contratos, mas o histórico também registra que playback/YouTube/Holyrics reais já divergiram em teste anterior e que corpus/aceite acústico real continuou pendente. Portanto, reutilizar tudo e não declarar qualidade acústica por build verde.
 - Plano ativo: meta de 5–6 horas solicitada pelo usuário, com timebox e corte de escopo em docs/PLANO_CONCLUSAO_ACELERADO_5_6H.md. Não repetir 14D; fechar #3615; concentrar o trabalho em integração runtime mínima 14F.1; validar ambos os layouts e pacotes; dependências físicas externas devem ser isoladas como NOT VALIDATED.
 - Automação Lyravoxen — avanço noturno foi atualizada com o plano comprimido, Principal-first, reuso de ferramentas existentes, não duplicação do sampler e sequência de CI. Mantida programação já configurada; não prometer execução contínua entre disparos.
+
+## 11/12/2026 — protocolo de automação OpenHands noturna e retomada sem repetição
+
+### Pedido e decisão do usuário
+- Pedido explícito: automatizar o máximo de micro-lotes seguros do Lyravoxen durante a janela noturna até 10:30 (fuso America/Maceio), sem depender de novos comandos do usuário entre execuções.
+- Pedido explícito: quando o usuário trouxer a última compilação/execução do GitHub Actions para esta conversa, retomar exatamente do último estado registrado, sem recomeçar etapas, repetir testes verdes ou pedir novamente o contexto já documentado.
+- Pedido explícito: manter no GitHub as ordens operacionais, atualizações, resultados, falhas, decisões aprovadas/pendentes, commits, SHAs, IDs de CI e próxima ação.
+- Decisão: preservar o protocolo de engenharia já usado no projeto; o comando de aceleração aumenta a cadência e elimina espera por instrução humana, mas não autoriza commits concorrentes, lotes inventados, gates enfraquecidos ou validação fictícia.
+
+### Configuração-alvo da automação
+- Nome: `Lyravoxen — Engenharia contínua (01h–10h30)`.
+- Repositório: `jabesguitar/Lyravoxen`.
+- Branch de execução: `feature/ai-sync-original-left`; Equipe somente após validação Principal e portagem seletiva. Nunca usar `main`.
+- Fuso: `America/Maceio`.
+- Cron: `0,8,16,24,32,40,48,56 1-10 * * *` — oportunidades de disparo a cada 8 minutos entre 01:00 e 10:56. A janela de edição termina às 10:30: a execução iniciada às 10:24 deve encerrar/validar ou reverter patch até 10:30; disparos às 10:32, 10:40, 10:48 e 10:56 são somente leitura/no-op e relatório.
+- Timeout por execução: 360 segundos (6 minutos); no máximo um micro-lote delimitado por execução. As 76 ocorrências programadas são oportunidades, não garantia de 76 lotes, commits ou compilações.
+- Cada ocorrência inicia uma sessão nova. O agente deve recuperar todo o estado pelo GitHub; não presumir memória transitória entre execuções.
+- Não executar duas sessões concorrentes na mesma branch. Não empilhar push se houver CI ativa que exija serialização. A próxima ocorrência retoma do último checkpoint.
+- Importante: a configuração corrigida foi preparada em `openhands-lyravoxen-nightly-10h30-corrigida.automation.json`, mas precisa ser importada/ativada no Canvas para substituir a configuração anterior. Não registrar como aplicada até confirmar no Canvas.
+- A captura do usuário em 11/12 mostrou o Canvas de conversa com alertas `Disconnected (check URL or network)`. Isso indica que o backend do chat não estava acessível naquela tela; não prova, isoladamente, que a automação agendada falhou. Verificar o histórico de runs do Canvas e a conectividade do backend antes de declarar operação saudável.
+
+### Comando operacional de aceleração
+- Ao iniciar, confirmar janela, branch, HEAD, árvore limpa, última CI e ausência de outra execução concorrente.
+- Ler `AGENTS.md`, `MEMORIA_CONTINUA.md`, `RETOMADA_ATUAL.md`, `docs/PLANO_CONCLUSAO_ACELERADO_5_6H.md` e todos os documentos apontados pela retomada.
+- Selecionar a próxima pendência real já registrada. Prioridade técnica atual: integrar 14F.1 ao caller/worker real do AI Studio usando seleção de vocal stem e referência instrumental, `LocalAudioFingerprintService.ExtractTemporalChromaFrames`, identidade de sessão e proveniência; saída apenas candidate-only/NeedsReview.
+- Após cada micro-lote validado, atualizar memória cronológica e retomada compacta, registrar arquivos, diff, SHA, testes executados, CI/run IDs, resultados, falhas, bloqueios, decisões e próxima ação. Commitar a continuidade antes do commit funcional quando houver alteração funcional, conforme `AGENTS.md`.
+- Avançar imediatamente para outra pendência independente já documentada quando uma etapa estiver bloqueada por corpus autorizado, duas anotações independentes, trust anchor ou hardware físico. Registrar NOT VALIDATED; não simular evidência.
+- Reutilizar engines/serviços existentes e ativos certificados. Não duplicar o sampler Lotes 61–63. Não repetir CI #3615 SUCCESS 6/6 sem mudança que invalide aquela evidência.
+- Não criar lotes ou IDs por invenção; não alterar `main`, não fazer merge, não misturar layouts, não tocar Android/APK/DeX, player, scheduler, timeline/cues ativos, projeção/Holyrics, sync manual ou fallback.
+- Não inventar percentuais. Score acústico oficial permanece 92/100 até validação adjudicada com corpus real autorizado e holdout.
+- Não considerar automação ligada como prova de execução. Confirmar cada run por histórico do Canvas; confirmar progresso de código por commit/PR/CI no GitHub.
+
+### Comando de retomada para a próxima conversa
+Quando o usuário enviar a última compilação/execução do GitHub Actions:
+1. Identificar repositório `jabesguitar/Lyravoxen`, branch, run ID, número, SHA, conclusão, jobs e artefatos.
+2. Consultar o HEAD atual de `feature/ai-sync-original-left` e `feature/ai-sync-equipe-right`, além das CIs mais recentes; não presumir que a compilação enviada é a última.
+3. Ler `AGENTS.md`, `MEMORIA_CONTINUA.md`, `RETOMADA_ATUAL.md`, `docs/PLANO_CONCLUSAO_ACELERADO_5_6H.md` e este documento.
+4. Comparar o SHA do run com o HEAD e identificar commits/lotes posteriores, falhas e trabalho já certificado.
+5. Retomar na próxima pendência aberta, sem refazer trabalho concluído e sem pedir ao usuário que repita decisões documentadas.
+6. Se não houver mudança após a última CI, diagnosticar a automação pelo histórico de runs e backend antes de iniciar outro lote manual.
+
+### Estado comprovado neste registro
+- Última CI GitHub observada: #3615 / run 48706888085 / SHA a728784abf1a078f903dc6621b5fd5470f0fcd97 — SUCCESS 6/6.
+- Consulta posterior ao GitHub Actions ainda mostrava #3615 como execução mais recente; não foi observado commit ou run posterior associado à automação noturna naquele momento.
+- O Canvas exibiu a automação antiga como Active e uma notificação `Automation dispatched`, mas a tela inicial tinha contador de 0 runs antes disso. O despacho não foi tratado como prova de execução concluída.
+- Na captura mais recente, a conversa do OpenHands apresentou `Disconnected`; requer diagnóstico de backend/URL/rede.
+- A correção de horário 01:00–10:30 foi preparada em arquivo separado, mas não há confirmação de que foi importada/ativada.
+- Próxima ação obrigatória: verificar a conectividade do backend e o histórico real de execuções do Canvas; aplicar a configuração corrigida sem deixar duas automações ativas; observar uma execução real e confirmar seu resultado antes de declarar a automação operacional.
