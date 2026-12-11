@@ -7276,3 +7276,17 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Mesma proteção de U1 aplicada em AiEngineUpdateCatalogService: SHA-256 estrito, filename seguro, temporário exclusivo, destino versionado por digest e limpeza garantida do parcial.
 - OfflineTests da Principal agora compila o serviço e testa hash/nome/path traversal; preservadas as demais referências e testes específicos desta branch.
 - A portagem é funcionalmente correspondente à Equipe, mas aguarda CI independente. Nenhuma alteração XAML/layout.
+
+
+## 11/12/2026 — REGRA DEFINITIVA DE DESENVOLVIMENTO: PRINCIPAL PRIMEIRO, EQUIPE SOMENTE NO FECHAMENTO
+
+- **Fonte única de implementação e validação:** `feature/ai-sync-original-left` (Principal).
+- Todos os lotes, correções, integrações e testes funcionais/automatizados do projeto devem ser implementados e validados primeiro e somente na Principal.
+- Durante o desenvolvimento, não portar cada lote para `feature/ai-sync-equipe-right`, não executar ciclos paralelos Principal/Equipe e não repetir a mesma bateria de testes nas duas variantes.
+- **Equipe fica congelada durante a execução dos lotes**, preservando seu estado visual atual. Não iniciar novas implementações nem novas baterias de CI na Equipe durante esta fase.
+- **Somente no encerramento do projeto**, copiar a implementação completa e já validada da Principal para `feature/ai-sync-equipe-right`.
+- Na cópia final, preservar a identidade da Equipe e alterar exclusivamente os elementos de navegação lateral que diferem da Principal: abas, ícones e botões correspondentes. Não introduzir diferenças funcionais.
+- Depois da cópia final, fazer apenas a verificação de integridade da portagem e a compilação de entrega da Equipe; não repetir nela toda a suíte funcional da Principal.
+- Não alterar `main`, não fazer merge, não misturar layouts e não tocar Android/APK/DeX nesta frente.
+- Esta regra substitui instruções anteriores que pediam implementar e testar cada lote separadamente nas duas branches.
+- Execuções de Equipe já iniciadas antes desta decisão permanecem apenas como histórico; não justificam novos ciclos de desenvolvimento ou testes duplicados.
