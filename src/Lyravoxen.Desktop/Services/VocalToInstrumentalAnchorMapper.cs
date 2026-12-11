@@ -383,7 +383,7 @@ public static class AcousticAnchorEvidenceArtifactValidator
                     !string.Equals(e.SourceAudioSha256,actualSource,StringComparison.OrdinalIgnoreCase) ||
                     !string.Equals(e.TargetAudioSha256,actualTarget,StringComparison.OrdinalIgnoreCase) ||
                     !string.Equals(e.EvidenceArtifactSha256,artifactSha256,StringComparison.OrdinalIgnoreCase) ||
-                    !string.Equals(anchor.FingerprintSha256,artifactSha256,StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(anchor.FingerprintSha256,e.FingerprintSha256,StringComparison.OrdinalIgnoreCase) ||
                     e.SourceEventId != anchor.SourceEventId || e.TargetEventId != anchor.TargetEventId ||
                     !sourceTime.Equals(anchor.SourceTimeSeconds) || !targetTime.Equals(anchor.TargetTimeSeconds) ||
                     !similarity.Equals(anchor.FeatureSimilarity) || !margin.Equals(anchor.AmbiguityMargin) ||
