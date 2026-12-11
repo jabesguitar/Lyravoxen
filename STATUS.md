@@ -1,5 +1,14 @@
 
 
+## Atualização 11/12/2026 — #3769 e correção de formato do manifesto
+- Commit #3769 / SHA `75e76cfd725aceefcae46161c8fd2dfceaa76c63` adicionou uma exigência `schema_version: 2`, `language: pt-BR`, `owner` e `created_at_utc` ao runner WhisperX. A revisão do fixture `tests/fixtures/whisperx-evaluation/manifest.example.json` e do guia mostrou que esse schema não pertence ao formato operacional publicado (`cases[]` com `id`, `audio`, `lyrics_file`).
+- A exigência especulativa foi removida integralmente em `062c1b228c4f171da2d83172b460f6ea374b2804`; o runner voltou exatamente ao bloco documentado anterior. Não contar #3769 como validação de alteração funcional do manifesto.
+- #3769 / run `48901375024` ainda em andamento no job build, depois de passar Cloud Worker, Sync Windows, Sync Ubuntu, Playwright, OfflineTests transacionais e smoke de inferência offline. Está em Setup Rust toolchain no checkpoint desta atualização.
+- #3770 / run `48901511999` para o SHA corrigido `062c1b2` está pendente/na fila na última leitura. Verificar resultado terminal antes de declarar #3769/#3770 fechados.
+- Não foi aplicado gate novo de manifesto. Próxima execução 14E.2 deve alinhar o schema Python e o `AuthorizedSingingCorpusManifest` já existente (schema C# 1) antes de introduzir campos; adicionar testes e fixture juntos para manter compatibilidade. Nenhum áudio/corpus foi criado ou alterado.
+- Score acústico permanece 92/100; bloqueios externos de corpus autorizado, anotações independentes, adjudicação, holdout e trust anchor permanecem.
+
+
 ## 11/12/2026 — Retomada após Windows build #3764 e lotes 14E.1b–1c
 - Falha inicial #3764 / run 48884902226 / SHA 511854578e7534fa9f44368d7511f3ef42bcf1d4 foi isolada no job Desktop UI smoke/FlaUI: timeout UIA3 FromHandle (0x800705B4) enquanto chamada COM ocorria dentro do callback EnumWindows; sync Windows/Ubuntu, Cloud Worker, Playwright e build Windows tinham passado.
 - Correção integrada em #3765 / SHA 544d1e005380f0ecd7b9a99eadaf350c51ebdbe5: EnumWindows coleta HWND/título/PID; FlaUI COM roda após a enumeração. #3765 SUCCESS 6/6, artefatos x64/portable/installer verificados.

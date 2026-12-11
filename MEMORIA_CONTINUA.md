@@ -1,3 +1,8 @@
+## 11/12/2026 — Correção do formato WhisperX / #3769–#3770
+- Patch preliminar `75e76cf` exigia schema v2/owner/date e `language=pt-BR`; ao conferir `manifest.example.json` e o guia, foi constatado que o formato documentado do runner é `cases[]` + `id/audio/lyrics_file`, sem esses campos. A exigência especulativa foi removida em `062c1b228c4f171da2d83172b460f6ea374b2804`.
+- #3769 continuava em build Windows (Sync Windows/Ubuntu, Cloud Worker, Playwright, OfflineTests e Qwen3 offline aprovados; etapa ativa Setup Rust toolchain). #3770 no SHA corrigido estava pendente; não presumir sucesso antes do resultado final.
+- Próxima ação de código: 14E.2 requer contrato explícito compatível entre runner Python e `AuthorizedSingingCorpusManifest` C# schema 1, com testes e fixture versionado; sem fabricar autorização nem gravar mídia privada no Git. Score acústico 92/100.
+
 ## 11/12/2026 — Retomada após Windows build #3764 e lotes 14E.1b–1c
 - Contextualização da CI #3764: o único job em falha foi Desktop UI smoke/FlaUI, timeout 0x800705B4 em UIA3 FromHandle dentro de EnumWindows; demais jobs, inclusive build Windows, passaram. Não era erro provado do produto.
 - Correção integrada em 544d1e005380f0ecd7b9a99eadaf350c51ebdbe5; run #3765 SUCCESS 6/6. Chamadas COM movidas para fora do callback Win32; nenhum código WPF de produto alterado.
