@@ -7152,3 +7152,15 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Arquivos planejados: `tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj`, novo arquivo isolado de testes de evidência e `tests/PlaybackReferenceMapper.Tests/Program.cs` para incluir a suíte. Serviços produtivos não serão alterados neste lote.
 - Baseline protegido: 14F.1/14F.2 e todos os seis jobs #3621 já aprovados; não repetir nem relaxar thresholds. Manter MainWindow, player, scheduler, engines ativas, timeline/cues, projeção/Holyrics, sync manual/fallback, XAML/layout, Android/APK/DeX, branch Equipe e main fora do escopo.
 - Regra de aceitação: os testes só provam a segurança do contrato de evidência, não a qualidade musical. Resultado segue NeedsReview; score acústico permanece 92/100 até benchmark/holdout autorizado adjudicado.
+
+
+## 11/12/2026 — Diagnóstico e correções 14C.1 após #3637
+
+- #3637 (48751066084, SHA 07c3215e72b0d87caa1108de1ee6ceaf135c2473) FAILURE: Playwright passou; Sync Windows, Sync Ubuntu e cloud-worker falharam; build/FlaUI skipped.
+- O runner sync apontou fixture canônico sem evidência tipada. BuildAnchors no novo arquivo agora constrói AcousticAnchorPairEvidence completo, com EvidenceArtifactSha256 separado do fingerprint individual do evento.
+- O cloud-worker revelou fixture antigo em OfflineTests usando candidate.FingerprintSha256 como hash do anchor. Corrigido para candidate.FeatureFingerprintSha256.
+- #3638 (48752468936, SHA fb00d001e2263a65ef9018a1b4d31f09c1846423): Windows e Ubuntu SUCCESS; cloud-worker FAILURE porque o run foi disparado antes da correção do Program.cs; Playwright ainda em execução na última consulta. #3639/#3640 CANCELLED por commits posteriores.
+- Teste novo adicional rejeita substituição do fingerprint individual; rótulo da asserção antiga foi esclarecido. HEAD de código antes deste registro: 61d67f9b4b848db41052a779292d1e5e0d56d1b5.
+- Próxima CI deve validar exatamente o HEAD atual após os commits documentais. Não considerar o lote aprovado até todos os jobs requeridos passarem.
+- Contrato criptográfico: SHA do artefato identifica JSON canônico; fingerprint do evento identifica os frames da ocorrência. Provider ECDSA, validade, revogação, sessão e hashes de áudio continuam fail-closed. Nenhuma chave de produção foi criada.
+- Sem alterações em main, Equipe, UI, player, scheduler, timeline/cues, projeção ou Android. Score acústico oficial segue 92/100; CI e fixtures não provam sincronismo real. 14E/14F seguem bloqueados por falta de corpus autorizado, holdout e adjudicação.
