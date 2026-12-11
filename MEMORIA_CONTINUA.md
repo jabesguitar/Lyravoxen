@@ -7262,3 +7262,11 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
   - Windows x64 ID `16531913186`, 88,321,442 bytes, SHA-256 `b05a6163b06d1362d8b075e643c5ab88be039d5ce31d4fa389a89d4c25cf507d`.
   - Todos não expirados; validade até 11/03/2027 14:41:21 UTC.
 - Próximo: concluir 14E.3 na Equipe (validação do conteúdo CSV de anotação com o formato já usado por `annotations_to_json.py`/`evaluate_alignment.py`); só depois portar para Principal. O primeiro teste positivo identificou hash de fixtures idênticos entre músicas; foi corrigido com identidade de seção/ocorrência por música.
+
+ 
+## 11/12/2026 — pré-registro de portagem 14E.3 CSV para Principal
+
+- Equipe está validando `SingingCorpusAnnotationCsvValidator`, que usa o formato já consumido por `annotations_to_json.py`/`evaluate_alignment.py`: `word,start,end` obrigatórios; score opcional 0..1; tempos finitos, início >= 0 e fim > início; identidades section/occurrence/layer opcionais.
+- A CI #3659 identificou falta de `using System.IO;` no build final; corrigido no commit Equipe `484530d7`. CI #3660 em execução.
+- Após CI #3660 SUCCESS 6/6, portar seletivamente para Principal: novo arquivo `SingingCorpusAnnotationCsvValidator.cs`, chamada no `AuthorizedSingingCorpusManifestValidator`, include no OfflineTests csproj e fixtures/testes CSV em `Program.cs`.
+- Não portar antes de CI terminal Equipe; não relaxar regras de parsing, não alterar engine/runtime/layout. A validação do CSV prova apenas estrutura e intervalos declarados, não a correção acústica.
