@@ -7015,3 +7015,9 @@ Este registro é um catálogo operacional, não uma afirmação de que ferrament
 4. **Auditor 14D**: “Faça somente leitura. Inspecione benchmark e seus comandos, determine o que mede, dependências e como executar em i5/Xeon; não invente resultados nem simule medições físicas.”
 5. **Implementador (somente após auditorias)**: “Implemente apenas os achados aprovados/reproduzíveis em arquivos atribuídos. Pré-registre, rode testes direcionados, mostre diff, não faça push até revisão e não toque em áreas protegidas.”
 
+
+
+## 11/12/2026 — registro complementar de distribuição paralela
+- Documento criado: `docs/ACCELERACAO_PARALELA_AGENTES_E_DEVICES.md` (commit `67d5fb2df029b7aef7101d0f9e32eb617b585cc9`). Contém matriz de agentes, atribuições read-only paralelizáveis, prompts, bloqueios verificados e comandos de validação.
+- Nenhum agente externo listado (Copilot, Gemini CLI, Aider, Cline, Roo, CodeRabbit, Qodo, Jules, Copilot CLI, Kilo) foi alegado como executado sem sessão/retorno verificável. Railway OpenHands: serviço vivo, mas repositório não conectado para automação; não houve tarefa criada nesta etapa.
+- Esta atualização não muda código funcional. Próximo: usar o documento como fila de auditorias antes do lote de implementação; só editar após achados concretos e pré-registro.
