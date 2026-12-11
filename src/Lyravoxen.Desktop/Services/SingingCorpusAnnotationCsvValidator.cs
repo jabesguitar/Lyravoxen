@@ -14,7 +14,6 @@ public sealed record SingingCorpusAnnotationCsvValidation(bool IsValid, IReadOnl
 public static class SingingCorpusAnnotationCsvValidator
 {
     private static readonly string[] RequiredColumns = ["word", "start", "end"];
-    private static readonly string[] IdentityColumns = ["section_id", "occurrence_id", "layer"];
 
     public static SingingCorpusAnnotationCsvValidation Validate(string path)
     {
@@ -42,7 +41,6 @@ public static class SingingCorpusAnnotationCsvValidator
             var startIndex = Array.IndexOf(headers, "start");
             var endIndex = Array.IndexOf(headers, "end");
             var scoreIndex = Array.IndexOf(headers, "score");
-            var identityIndexes = IdentityColumns.Select(name => Array.IndexOf(headers, name)).Where(index => index >= 0).ToArray();
             var rowCount = 0;
 
             while (!parser.EndOfData)
@@ -62,9 +60,6 @@ public static class SingingCorpusAnnotationCsvValidator
                 if (scoreIndex >= 0 && !string.IsNullOrWhiteSpace(fields[scoreIndex]) &&
                     (!TryFinite(fields[scoreIndex], out var score) || score < 0 || score > 1))
                     errors.Add("annotation_csv_score_invalid");
-                foreach (var index in identityIndexes)
-                    if (!string.IsNullOrWhiteSpace(fields[index]) && fields[index].Trim().Length == 0)
-                        errors.Add("annotation_csv_identity_invalid");
             }
 
             if (rowCount == 0)
