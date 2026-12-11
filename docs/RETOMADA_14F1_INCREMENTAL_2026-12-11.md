@@ -56,3 +56,12 @@
 - Testar a seleção separada de WAV e o fluxo com gravações reais autorizadas, verificando segmentos identificados, hash vocal igual ao da prévia CTC, hash estável durante extração, proveniência independente, âncoras monotônicas e abstinência em caso de ambiguidade.
 - Não aplicar cues nem projetar. Registrar mediana/P95/máximo/drift após adjudicação humana.
 - A branch Equipe continua sem os dois serviços incrementais; portagem requer reconciliar primeiro os serviços e o layout, sem cópia cega.
+
+
+## 14F.2 — segmentação determinística e validação CI
+- Commit `2fe0c0b54e4ac5c767eadc1f1364d0568171cfcb`: criou `VocalReferenceSegmentBuilder`, substituiu o agrupamento inline da UI pelo builder validado e acrescentou quatro testes.
+- Testes 14F.2 confirmados nos logs Windows e Ubuntu: agrupamento por seção/estrofe, recusa de ocorrência única, rejeição de limites sobrepostos e rejeição de intervalos inválidos.
+- Run [48721687471](https://github.com/jabesguitar/Lyravoxen/actions/runs/48721687471) — SUCCESS 6/6: cloud-worker/help/static checks, sync Windows, sync Ubuntu, Playwright, build Windows e FlaUI Principal.
+- Artefatos desse run: portable `16490153820`; installer `16490044388`; x64 `16489994228`.
+- A build e o smoke test de janela passaram; não há evidência ainda de execução acústica real com áudio autorizado do usuário.
+- Próxima ação: teste de ponta a ponta do fluxo no AI Studio com vocal stem e instrumental WAV autorizados, confirmar abstinência em casos ambíguos, medir mediana/P95/máximo/drift e adjudicar manualmente. Não aplicar timeline/projeção.

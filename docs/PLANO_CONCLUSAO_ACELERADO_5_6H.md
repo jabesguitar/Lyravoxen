@@ -59,3 +59,10 @@ Trust anchor legítimo do fornecedor, corpus privado autorizado e aceite em hard
 - Run #48719886077 falhou no Help coverage por rótulos sem documentação; correção em `924f30cf`. Run #48720025454 SUCCESS 6/6. Commit `2b925d8` adiciona guardas e remove warning CS8629; run #48720762590 SUCCESS em todos os jobs, incluindo FlaUI. Artefatos: x64 16490681316, portable 16490487706, installer 16490252895.
 - Próxima etapa: teste controlado com gravações reais autorizadas e validação humana; não inferir qualidade acústica a partir de build ou fixtures. Score 92/100 permanece inalterado.
 - A branch Equipe ainda não possui `AiSyncIncrementalSessionContract` nem `VocalPlaybackIncrementalSessionOrchestrator`; não portar os testes isoladamente.
+
+
+## Checkpoint 14F.2 — 11/12/2026
+- `VocalReferenceSegmentBuilder` agrupa spans por seção/estrofe e valida intervalos, monotonicidade, sobreposição e quantidade mínima. A UI usa o builder em vez de agrupar inline.
+- Quatro testes 14F.2 passam em Windows e Ubuntu. Run #48721687471 SUCCESS 6/6, incluindo cloud-worker, Playwright, build Windows e FlaUI Principal.
+- Artefatos Principal: portable 16490153820; installer 16490044388; x64 16489994228.
+- Próximo passo é validação ponta a ponta com gravações reais autorizadas e adjudicação humana. Builds e fixtures não comprovam sincronismo acústico. Score 92/100 permanece inalterado.
