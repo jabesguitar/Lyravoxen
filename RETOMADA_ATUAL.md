@@ -4009,3 +4009,9 @@ A etapa de compilação/empacotamento Principal e Equipe está concluída e os s
 - Testes: offset constante com drift nulo, deriva linear conhecida (3.000 ms/min), caminho playback não monotônico e gap excessivo. Fixtures não comprovam precisão acústica real.
 - Aceite real pendente: gravações PT-BR autorizadas, pares vocal/instrumental do mesmo arranjo, anotação independente e holdout por música; medir mediana/P95/máximo/drift contra referências adjudicadas.
 - Estado: commit consolidado enviado; aguardar CI terminal antes do próximo push. Próximo lote previsto: 14.3D-B2.
+
+
+## Correção CI 14.3D-B1 — 11/12/2026
+- A execução #3686 detectou duplicação da classe PlaybackReferenceMapperTests: o projeto já possui essa classe em PlaybackReferenceMapperTests.cs, enquanto Program.cs apenas a invoca. A definição duplicada adicionada em Program.cs foi removida; os novos casos foram incorporados à classe existente.
+- Falha observada foi de compilação dos testes (CS0101/CS0111), não de cálculo de drift. Nenhuma aprovação funcional foi atribuída à alteração antes da correção.
+- Próximo passo: nova CI após este commit; manter o lote 14.3D-B1 aberto até Ubuntu, Windows e build concluírem com sucesso.
