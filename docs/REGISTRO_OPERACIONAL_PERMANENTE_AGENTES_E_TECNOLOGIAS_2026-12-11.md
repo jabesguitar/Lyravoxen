@@ -1,0 +1,127 @@
+# REGISTRO OPERACIONAL PERMANENTE — AGENTES E TECNOLOGIAS (11/12/2026)
+
+> Retomada obrigatória: ler AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, este arquivo, o plano ACCELERACAO_PARALELA_AGENTES_E_DEVICE_FARMS_2026-12-11.md e o catálogo TESTING_E_AI_TOOLCHAIN_CATALOG_2026-12-10.md. Não reiniciar o projeto.
+
+## Objetivo permanente
+- Usar agentes externos, automações e testes paralelos para não depender de uma única sessão nem da fila única do GitHub Actions.
+- Perseguir a redução de 80–90% no tempo de ciclo sem reduzir cobertura, thresholds, segurança, precisão ou critérios de aceite.
+- Em toda retomada, verificar e reutilizar os serviços já existentes antes de pedir qualquer configuração ao usuário.
+- Não afirmar execução contínua entre conversas sem tarefas/serviços ativos confirmados.
+- GitHub é a fonte da verdade para código, histórico, comandos, evidências e retomada.
+
+## Infraestrutura confirmada em 11/12/2026
+- Railway project: Lyravoxen Night Engineering; ID 3f3ef7bd-5aea-40c8-a756-bee72d36752e.
+- Ambiente production: b6602158-9cf2-4e05-854e-59ecda86bbb7.
+- Serviço OpenHands: 63692b4d-4c5e-454f-b8d5-8604dfee4e99; deployment 1989c814-3d93-40ae-8d92-c281d72b187a SUCCESS.
+- Volume persistente openhands-volume: 500 MB, montado em /home/openhands.
+- Modelo Railway Cloud Agent disponível: Claude Sonnet 5.5, id claude-sonnet-5-5; esforços none/low/medium/high/xhigh/max.
+- Serviço implantado não significa agente continuamente em execução; consultar tarefas e automações a cada retomada.
+
+## Automação Railway já existente
+- Nome: Lyravoxen — agente paralelo de engenharia Principal-first.
+- ID: e437ecff-609c-4655-b44d-58089fff738b; enabled=true; runAs=MEMBER; railwayAccess=FULL; owner recebe notificações.
+- Bootstrap: e51d566c-dac3-46e3-9cb1-9995ad2df857.
+- Trigger diário: 0 7 * * * UTC, equivalente a 04:00 em Brasília (UTC−3).
+- Não criar automação duplicada: consultar list_automations, triggers e runs primeiro.
+- run_automation cria uma nova execução/agente com contexto data; não retoma automaticamente uma sessão anterior.
+- Instruções da automação exigem leitura de AGENTS, memória, retomada, plano, catálogo, dispatch consolidado e requisitos 14A–14F.
+- Agentes trabalham em workspaces isolados, produzem patches/diffs e testes; não fazem push enquanto a integração de escrita não estiver autorizada.
+
+## Bloqueio de publicação confirmado
+- A Railway GitHub App não está instalada/autorizada com escrita em jabesguitar/Lyravoxen.
+- Agentes conseguem ler o branch público, trabalhar em worktrees isolados e executar testes, mas não conseguem publicar patches.
+- Não contornar permissões, não solicitar tokens pelo chat, não armazenar segredos no Git e não repetir push já bloqueado.
+- Até haver caminho autorizado, identificar patches por SHA-256 e registrar que não foram commitados nem publicados.
+
+## Branches e proteções
+- Repositório jabesguitar/Lyravoxen; branch ativa feature/ai-sync-original-left (Principal-first).
+- feature/ai-sync-equipe-right preservada; portar seletivamente após validação Principal.
+- Não alterar main, não fazer merge, não misturar layouts e não tocar Android/APK/DeX.
+- Base documental usada pelos agentes: 8836f4efa43a4be42db6f18f6f83710f2301818a.
+- Último commit de código anteriormente confirmado: b64a1381017e04c342af1dc0b97b1c813fe9ab1d.
+- CI #3645 / run 48755777089: SUCCESS 6/6; comprova somente os gates automatizados executados.
+- Score acústico permanece 92/100 até holdout real adjudicado.
+
+## Resultados dos agentes — patches locais, não publicados
+### Lote 14C.5
+- Task 94b72599-6237-493f-be55-10b4aaf6bcab, concluída.
+- Reproduziu e corrigiu o tratamento ausente de InvalidDataException em AcousticAnchorCandidateProducer.ProduceFromAudioFiles.
+- Adicionou 56 casos negativos; patch 4 arquivos, +304/-2; SHA-256 993cb6ed2253a5b828cace94b972909332da445aa89f031f35ce237067affb7b.
+- PlaybackReferenceMapper.Tests: rc=0; OfflineTests: rc=0, 341 PASS, 0 FAIL.
+- Patch existe somente em /tmp/wt na VM do agente; não houve commit, push nem attachment recuperável.
+- NeedsReview e CanApplyAutomatically=false preservados; não prova sincronismo acústico real.
+
+### Lote 14E.1
+- Task 0372336b-2504-4654-905a-3aaae0603414, concluída.
+- Criou CLI em tools/corpus-validator, testes em tests/Lyravoxen.CorpusValidator.Tests e guia docs/14E1_CORPUS_VALIDATOR_CLI.md.
+- 6 arquivos, 253 linhas; SHA-256 528382ee03775702a0daf02c2aa138f2819c411d50c8c4a79dba79180e540484.
+- Reutiliza por link AuthorizedSingingCorpusManifestValidator.cs, AutonomousAlignmentContracts.cs e WordCueTimelineValidator.cs; não alterou arquivos de produção.
+- 14 testes PASS; manifesto inexistente retornou manifest_not_found, exit 3.
+- Formato JSON snake_case foi suposição do agente: confirmar schema oficial antes de aceitar. OfflineTests sem exit code final confirmado.
+- Patch existe somente em /app/14E1_corpus_validator_cli.patch na VM do agente; não houve commit, push nem attachment recuperável.
+- 14E continua BLOCKED sem corpus autorizado real.
+
+### Auditoria de paralelismo e CI
+- Task cf234ffd-002a-458a-baf1-701aa7986112, concluída em modo read-only.
+- OpenHands Linux 2 vCPU: PlaybackReferenceMapper.Tests passou (~34s); OfflineTests passou (~30s); TimelineTests passou (~6s); Playwright forms 25 OK (~6s); Playwright phone 165 OK (~46s); csharp_lint passou (~9s); scripts continuity_guard, help_coverage, ai_layout_parity, asset_integrity, whisperx_evaluator_tests, test_qwen3_asr_worker e testes Node listados passaram.
+- Forms + phone também passaram em paralelo; duração combinada não foi medida.
+- Não mediu CI real/baseline, portanto não há ganho percentual comprovado.
+- Não executa FlaUI/WPF, build Windows MSVC/Inno Setup ou smoke Qwen3 PowerShell. ffmpeg, cargo e psutil ausentes; sampler não foi executado.
+- cloud-worker-tests, remote-control-tests e sync-engine-tests já rodam em paralelo; build Windows depende deles; FlaUI depende do build.
+- Playwright --shard não se aplica aos scripts Node avulsos; forms e phone podem ser jobs separados com checkouts isolados.
+- Próximo passo: obter tempos reais dos jobs do run 48755777089 antes de alterar workflow.
+
+## Catálogo de tecnologias reutilizáveis
+### Agentes e orquestração
+- Railway Cloud Agents e automações; OpenHands; OpenHands Automation + Agent Server/SDK.
+- Claude Sonnet 5.5 é o modelo atualmente disponível no agente Railway.
+- Codex Cloud, Claude Code e GitHub Copilot Coding Agent são opções adicionais, mas não foram confirmadas como conectadas nesta execução.
+- Skills para avaliação: OpenAI Skills, Anthropic Skills, Composio Awesome Claude Skills, VoltAgent Awesome Agent Skills, OpenHands Extensions. Auditar scripts, versões, permissões e licenças antes de usar.
+
+### Testes e runners
+- .NET 8, Python 3, Node.js, Docker.
+- Playwright + Chromium para testes web; scripts forms/phone como jobs independentes quando aplicável.
+- BrowserStack e Sauce Labs para browser/device cloud, se conta e quotas disponíveis.
+- Google Developer Device Platform Device Run para Android/iOS; Preview/Pre-GA e somente escopo mobile autorizado.
+- VMs Windows Azure/AWS para build Windows e WPF; FlaUI para automação nativa WPF.
+- Appium/Maestro para mobile somente quando autorizado.
+- GitHub Actions para gates oficiais, checks e artefatos; não deve ser o executor único.
+
+### Áudio e avaliação
+- WhisperX, mVocalToolkit, Qwen3-ASR, Whisper.NET, FFmpeg, librosa, DTW/DTAIDistance, mir_eval e Montreal Forced Aligner (validar PT-BR cantado).
+- Reutilizar tools/whisperx-aligner/run_validation_batch.py e sampler psutil existente; não duplicar.
+- stable-ts está arquivado; não reintroduzir sem justificativa. Essentia tem licença AGPL e requer revisão jurídica.
+- Ferramentas já catalogadas para avaliação: AWS Device Farm, Kobiton, TestMu AI/LambdaTest, pyannote.audio, SpeechBrain, madmom, Spotify Basic Pitch, Demucs e tslearn.
+
+## Rotina obrigatória na próxima conversa
+1. Ler AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, este arquivo, plano de aceleração e catálogo.
+2. Verificar branch/SHA remoto e último CI; não confiar em checkpoint antigo sem fetch.
+3. Consultar Railway: projeto, serviço OpenHands, automação, trigger, runs e tarefas ativas/concluídas; não duplicar agentes.
+4. Recuperar patches dos agentes concluídos por caminho autorizado; se não recuperáveis, delegar somente o diff faltante e registrar o bloqueio.
+5. Prosseguir 14B e 14D em workspaces sem sobreposição.
+6. Medir tempos do run 48755777089 antes de propor paralelização adicional de workflow.
+7. Executar testes locais em paralelo; não alegar execução em plataformas não conectadas ou runners incompatíveis.
+8. Publicar somente por integração autorizada; depois revisar diff, rodar gates impactados e registrar SHA/run.
+9. Atualizar RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md ao final de cada marco.
+10. Nunca declarar sincronismo acústico real sem corpus PT-BR autorizado, holdout independente e adjudicação.
+
+## Lista copiável para projetos novos
+- [ ] Repositório como fonte da verdade.
+- [ ] Branch isolada e escopo protegido.
+- [ ] AGENTS.md com regras, limites e critérios.
+- [ ] RETOMADA_ATUAL.md com estado e próxima ação.
+- [ ] MEMORIA_CONTINUA.md com histórico cronológico.
+- [ ] Catálogo de ferramentas, skills, versões e licenças.
+- [ ] Plano de agentes com arquivos exclusivos por agente.
+- [ ] Dispatcher/automação persistente implantado e verificado.
+- [ ] Credenciais em secret manager e permissões mínimas; nunca no Git.
+- [ ] Workspaces/containers isolados.
+- [ ] Matriz de testes por SO/browser/dispositivo.
+- [ ] Shards/jobs independentes sem checkout mutável compartilhado.
+- [ ] Evidências com SHA, runner, comandos, logs e artefatos.
+- [ ] Gates e thresholds preservados.
+- [ ] Baseline medido antes de declarar aceleração.
+- [ ] Bloqueios e próxima ação registrados em toda retomada.
+
+## Correção de estado
+OpenHands e a automação Railway foram encontrados implantados/ativos. BrowserStack, Sauce Labs, Device Run, Codex Cloud, Claude Code e Copilot permanecem tecnologias catalogadas, não conexões confirmadas. A escrita Railway→GitHub está bloqueada pela ausência de autorização da GitHub App.
