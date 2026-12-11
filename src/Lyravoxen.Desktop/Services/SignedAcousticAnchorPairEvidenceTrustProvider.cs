@@ -66,7 +66,9 @@ public sealed class SignedAcousticAnchorPairEvidenceTrustProvider : IAcousticAnc
             evidence.SchemaVersion, evidence.SessionId, evidence.ProducerId, evidence.ProducerVersion,
             evidence.MethodId, evidence.SourceAudioSha256.ToLowerInvariant(),
             evidence.TargetAudioSha256.ToLowerInvariant(), evidence.EvidenceArtifactSha256.ToLowerInvariant(),
-            evidence.KeyId, evidence.IssuedAtUtc.ToUniversalTime(), evidence.ExpiresAtUtc.ToUniversalTime());
+            evidence.KeyId, evidence.IssuedAtUtc.ToUniversalTime(), evidence.ExpiresAtUtc.ToUniversalTime(),
+            evidence.SourceEventId, evidence.TargetEventId, evidence.SourceTimeSeconds, evidence.TargetTimeSeconds,
+            evidence.FeatureSimilarity, evidence.AmbiguityMargin, evidence.FingerprintSha256.ToLowerInvariant());
         return JsonSerializer.SerializeToUtf8Bytes(payload, PayloadOptions);
     }
 
@@ -92,5 +94,7 @@ public sealed class SignedAcousticAnchorPairEvidenceTrustProvider : IAcousticAnc
     private sealed record SignedAcousticAnchorEvidencePayload(
         int SchemaVersion, string SessionId, string ProducerId, string ProducerVersion, string MethodId,
         string SourceAudioSha256, string TargetAudioSha256, string EvidenceArtifactSha256,
-        string KeyId, DateTimeOffset IssuedAtUtc, DateTimeOffset ExpiresAtUtc);
+        string KeyId, DateTimeOffset IssuedAtUtc, DateTimeOffset ExpiresAtUtc,
+        string SourceEventId, string TargetEventId, double SourceTimeSeconds, double TargetTimeSeconds,
+        double FeatureSimilarity, double AmbiguityMargin, string FingerprintSha256);
 }
