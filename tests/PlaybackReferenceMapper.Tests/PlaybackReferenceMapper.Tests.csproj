@@ -9,6 +9,8 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/HardwareCapabilityService.cs" Link="HardwareCapabilityService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/HardwareBenchmarkExecutionService.cs" Link="HardwareBenchmarkExecutionService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ChromaSubsequenceAligner.cs" Link="ChromaSubsequenceAligner.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/WaveAudioMetadataReader.cs" Link="WaveAudioMetadataReader.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/PcmWaveChromaFeatureExtractor.cs" Link="PcmWaveChromaFeatureExtractor.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PlaybackReferenceMapper.cs" Link="PlaybackReferenceMapper.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PlaybackReferenceAlignmentService.cs" Link="PlaybackReferenceAlignmentService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalPlaybackShadowPreviewService.cs" Link="VocalPlaybackShadowPreviewService.cs" />

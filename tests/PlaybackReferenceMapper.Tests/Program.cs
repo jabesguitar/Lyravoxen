@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
+PcmWaveChromaFeatureExtractorTests.Run();
 ChromaSubsequenceAlignerTests.Run();
 PlaybackReferenceMapperTests.Run();
 LocalAudioFingerprintServiceTests.Run();
