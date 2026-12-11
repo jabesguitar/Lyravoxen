@@ -1128,14 +1128,14 @@ static void TestAcousticAnchorCandidateProducer()
         values[pitch % 12] = 1d;
         return new TemporalChromaFrame(index * 0.25, (index + 1) * 0.25, values);
     }
-    var sourcePattern = new[] { 0, 1, 3, 6, 10, 3, 2, 7, 1, 8, 4, 11, 5, 9, 0, 6 };
+    var sourcePattern = new[] { 0, 1, 3, 6, 10, 3, 5, 2, 7, 1, 8, 4, 11, 5, 9, 0, 6, 8 };
     var source = sourcePattern.Select((pitch, index) => Frame(index, pitch)).ToArray();
     var targetPitches = new[] { 5, 9, 0, 1, 3, 6, 10, 3, 11, 4, 2, 7, 1, 8, 4, 11, 6, 2 };
     var target = targetPitches.Select((pitch, index) => Frame(index, pitch)).ToArray();
     var segments = new[]
     {
         new VocalReferenceSegment("verse", "verse-01", 0, 1.5),
-        new VocalReferenceSegment("chorus", "chorus-01", 1.5, 3.0)
+        new VocalReferenceSegment("chorus", "chorus-01", 1.75, 3.25)
     };
     var sourceHash = new string('d', 64);
     var targetHash = new string('e', 64);
