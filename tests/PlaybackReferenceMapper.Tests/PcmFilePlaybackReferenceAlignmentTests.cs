@@ -29,7 +29,10 @@ internal static class PcmFilePlaybackReferenceAlignmentTests
                   result.VocalAudioSha256 != result.InstrumentalAudioSha256 &&
                   result.VocalExtraction?.Frames.Count > 0 &&
                   result.InstrumentalExtraction?.Frames.Count > 0 &&
-                  result.Alignment is not null && result.Alignment.NeedsReview,
+                  result.Alignment is not null && result.Alignment.NeedsReview &&
+                  result.Alignment.IsComparable && result.Alignment.Map is not null &&
+                  result.Alignment.Segments.Count == 2 &&
+                  result.Alignment.Segments.All(s => s.IsComparable && s.Similarity >= options.MinimumSimilarity),
                 "14.3E.1 extrai ambos WAVs, preserva hashes e permanece em revisão");
 
             var missing = PcmFilePlaybackReferenceAlignmentService.AlignForReview(

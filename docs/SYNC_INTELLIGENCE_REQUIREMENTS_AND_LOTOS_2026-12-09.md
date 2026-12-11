@@ -393,3 +393,12 @@ Próximo incremento autorizado no escopo de engenharia: serviço de porta de ent
 - Agentes Railway: tentativa de auditoria e execução paralela retornaram `Agent usage limit reached`; nenhum novo agente foi iniciado. Não afirmar execução em background.
 - Score acústico formal permanece 92/100. Para testes reais, falta corpus local autorizado com vocal cantado PT-BR e versão instrumental pareada, segmentos/letras anotados por humanos independentes e holdout adjudicado. Não armazenar áudio protegido no repositório.
 - Próxima ação: verificar run #3706 terminal, analisar build / FlaUI e artefatos; se verde, auditar wrapper, documentar e só depois selecionar port para `feature/ai-sync-original-left`. Se falhar, corrigir só o erro provado e repetir CI. Main/Android/APK/DeX/UI/layout/player/cues/projeção permanecem fora do escopo.
+
+ 
+## Gate adicional 14.3E.1 — alinhamento realmente comparável no fixture de integração (11/12/2026)
+
+- O CI #3706 encerrou SUCCESS 6/6 jobs, com build e FlaUI; três artefatos publicados e verificados (Windows x64, portable ZIP, Installer).
+- Auditoria do teste do wrapper: a assertion original confirmava extração, hashes e presença de Alignment/NeedsReview, mas não exigia `Alignment.IsComparable`, mapa não nulo, duas seções comparáveis ou score por seção. A asserção foi fortalecida localmente em blob Git (não publicado ainda) para exigir esses campos em uma fixture sintética. Essa fixture ainda NÃO é gravação vocal, e não pode sustentar score acústico.
+- O teste fixture usa sequência sintética repetida, por isso a expectativa mais estrita pode revelar margem ambígua/repetição. Não ajustar threshold para “forçar verde”; verificar os motivos do matcher e projetar uma fixture não periódica, com trechos diferentes nas duas seções e uma única ocorrência de cada uma no playback.
+- Ainda não houve commit funcional do gate mais estrito; o blob de teste preparado é `976759f4f0506dc0ed9bb3f8463778ef2356b9a7`.
+- Próxima sequência: trocar o fixture de ondas senoidais periódicas por padrão aperiódico controlado e com intervalo de exclusividade plausível; testar separadamente abstenção em repetição; exigir comparable=true no caso positivo. Não chamar fixture sintética de teste real de canto.
