@@ -340,7 +340,7 @@ internal static class VocalPlaybackShadowPreviewServiceTests
     {
         var cues = new[]
         {
-            new TurboLyricsOccurrenceCue(0, 1, 0, 0, 0, "Santo", 0.0, 0.4, 0.9, "Verso"),
+            new VocalPlaybackOccurrence(0, 1, 0, 0, 0, "Santo", 0.0, 0.4, 0.9, "Verso"),
             new TurboLyricsOccurrenceCue(1, 1, 1, 0, 0, "é", 0.5, 0.8, 0.9, "Verso"),
             new TurboLyricsOccurrenceCue(2, 2, 0, 1, 1, "Santo", 3.0, 3.4, 0.9, "Refrão"),
             new TurboLyricsOccurrenceCue(3, 2, 1, 1, 1, "Senhor", 3.5, 3.9, 0.9, "Refrão")
