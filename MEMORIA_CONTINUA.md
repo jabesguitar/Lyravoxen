@@ -6737,3 +6737,18 @@ A compilação e a publicação das duas variantes estão fechadas. Começar o p
 - 14B–14E continuam condicionados a engine acústica de produção, gravações autorizadas, holdout com anotação independente e testes físicos Intel i5/Xeon. Não contabilizar CI/fixture como sincronismo real; score acústico permanece 92/100.
 - Próxima etapa sugerida: hardening adicional do contrato/mapa apenas quando demonstrar lacuna real, ou integração com provider de confiança externa quando uma fonte verificável for disponibilizada. Preservar Principal-first e portagem Equipe somente após pacote consolidado.
 - Limite de execução: a sessão não fica rodando em background depois de encerrada; Actions executa somente workflows já definidos, não cria novos lotes de código sozinho.
+
+
+## 10/12/2026 — despacho consolidado 14A–14F
+
+- Pedido do usuário: enviar em um único ciclo os lotes 14A, 14B, 14C, 14E e 14F, incluindo 14D como dependência obrigatória de hardware; não aguardar confirmação entre frentes.
+- Auditoria do HEAD encontrou fundações existentes: 14A verificador ECDSA/manifesto/hash/licença; 14B clientes/parsers WhisperX e mVocalToolkit; 14C alinhador cromático, alinhamento por segmentos e mapeadores vocal→instrumental; 14D detecção de capacidades; 14E validador de manifesto/corpus; 14F gate E2E documental. Não duplicar esses componentes.
+- 14A BLOCKED para confiança de produção: não há trust anchor e manifesto legítimos de fornecedor provisionados. Não inventar chave nem promover engine por fixture.
+- 14B PARTIAL/BLOCKED: faltam adapter de produção confiável, gravação PT-BR autorizada e comparação com anotação humana independente.
+- 14C PARTIAL/BLOCKED: mapeadores são diagnósticos/NeedsReview; falta extração/matching acústico real e proveniência vinculada aos hashes dos dois áudios. O booleano `AcousticAnchorPair.IndependentlyExtracted` é autodeclarado e não constitui prova de origem; próximo hardening deve validar producer/version/method, SHA do vocal, SHA do playback e SHA do artefato na mesma sessão.
+- 14D BLOCKED: medições físicas i5/Xeon pendentes; CI hospedada não é benchmark físico.
+- 14E PARTIAL/BLOCKED: validador implementado, mas fixtures são sintéticas; nenhum corpus real autorizado foi fornecido. Não fabricar direitos, consentimentos ou anotações.
+- 14F BLOCKED até evidências reais 14A–14E e teste humano ponta a ponta.
+- Preservar branch Principal `feature/ai-sync-original-left`; não tocar `main`, Equipe, Android/APK/DeX, XAML/layout, player, scheduler, cues/timeline ativa, projeção, sync manual ou fallback. Score acústico permanece 92/100.
+- Esta etapa registra o despacho integrado e as dependências reais; não afirma implementação ou validação acústica que não ocorreu. Próxima ação técnica: revisar todos os chamadores de `AcousticAnchorPair`, implementar proveniência de sessão validada em modo compatível, adicionar testes negativos e executar uma CI consolidada. Aguardar corpus e trust anchor legítimos para gates externos.
+- Limite operacional: esta sessão não continua executando em background após o fim da resposta; o push inicia somente os workflows configurados.
