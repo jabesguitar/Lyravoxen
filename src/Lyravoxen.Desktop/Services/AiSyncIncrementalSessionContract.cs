@@ -132,9 +132,13 @@ public static class AiSyncIncrementalSessionContract
         return Math.Clamp(session.CompletedWorkUnits * 100d / session.TotalWorkUnits, 0d, 100d);
     }
 
-    public static bool CanStartPlayback(Session? session) =>
-        Validate(session).IsValid &&
-        session!.CurrentState is State.AligningVocal or State.MappingPlayback or State.Ready;
+    public static bool CanStartPlayback(Session? session)
+    {
+        if (!Validate(session).IsValid) return false;
+        return session!.CurrentState is State.AligningVocal or State.MappingPlayback or State.Ready ||
+               (session.CurrentState == State.ExtractingAudio &&
+                session.TotalWorkUnits > 0 && session.CompletedWorkUnits > 0);
+    }
 
     public static bool CanPublishValidatedBlock(
         Session? session,
