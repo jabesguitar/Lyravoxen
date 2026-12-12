@@ -1,3 +1,16 @@
+## Lote 14I.1 — identidade física independente da fonte vocal e do playback (12/12/2026)
+
+- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `bb1659ec828ef5994ae15ac5f6ee3b247bbffb65`.
+- A sessão vinculada agora exige SHA-256 físico válido e separado para o WAV vocal de referência e para o WAV instrumental de playback. Os hashes não são comparados entre si; cada um é comparado apenas com o arquivo de seu próprio papel.
+- `VocalPlaybackIncrementalSessionOrchestrator` calcula os dois hashes antes da extração e se abstém antes de chamar o extrator se qualquer arquivo divergir da identidade vinculada (`vocal_audio_identity_mismatch` / `playback_audio_identity_mismatch`). A verificação pós-extração existente continua invalidando a sessão se qualquer arquivo mudar durante o processamento.
+- Os fingerprints das sequências continuam independentes e são verificados separadamente; identidade física não substitui identidade da sequência.
+- Testes adicionados para divergência de hash vocal e instrumental antes da extração, além dos testes existentes para mutação durante extração, proveniência de sequência, cancelamento e revisão obsoleta.
+- Commits sequenciais: `265bbd7` contrato; `788fb50` orquestrador; `0465a3b` fixtures; `6a02941` contrato tests; `bb1659e` mismatch tests.
+- **Estado:** implementação enviada; CI ainda precisa terminar. Não declarar o lote aprovado até todos os jobs exigidos ficarem verdes.
+- **Limites:** testes de contrato/fixtures não demonstram sincronismo acústico real. Não houve alteração de UI/player/projeção nem promoção de candidato. Score acústico permanece 92/100. Evidência vocal→instrumental permanece unsigned/NeedsReview; direitos e consentimento reais, signer independente, trust anchor e validação física continuam pendentes.
+
+---
+
 ## Auditoria de proveniência — fonte vocal versus playback instrumental
 
 - `AlignmentCandidate` distingue `AudioSha256` e `SourceAudioSha256`. No fluxo vocal→instrumental, não assumir que os hashes são iguais: o primeiro pode identificar o playback instrumental de destino; o segundo pode identificar a gravação vocal de referência.
