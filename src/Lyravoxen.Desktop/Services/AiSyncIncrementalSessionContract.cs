@@ -30,7 +30,12 @@ public static class AiSyncIncrementalSessionContract
         string LyricRevisionId,
         string CancellationGenerationId,
         string VocalSequenceProvenanceId,
-        string PlaybackSequenceProvenanceId);
+        string PlaybackSequenceProvenanceId)
+    {
+        // Physical file identities are bound independently from derived sequence fingerprints.
+        public string? VocalAudioSha256 { get; init; }
+        public string? PlaybackAudioSha256 { get; init; }
+    }
 
     public sealed record Session(
         string SessionId,
@@ -82,7 +87,9 @@ public static class AiSyncIncrementalSessionContract
             string.IsNullOrWhiteSpace(binding.LyricRevisionId) ||
             string.IsNullOrWhiteSpace(binding.CancellationGenerationId) ||
             string.IsNullOrWhiteSpace(binding.VocalSequenceProvenanceId) ||
-            string.IsNullOrWhiteSpace(binding.PlaybackSequenceProvenanceId))
+            string.IsNullOrWhiteSpace(binding.PlaybackSequenceProvenanceId) ||
+            !AlignmentEvidenceValidator.IsSha256(binding.VocalAudioSha256) ||
+            !AlignmentEvidenceValidator.IsSha256(binding.PlaybackAudioSha256))
             return Invalid("session_source_binding_incomplete");
         if (string.Equals(binding.VocalSourceId, binding.PlaybackSourceId, StringComparison.Ordinal))
             return Invalid("session_sources_not_independent");
