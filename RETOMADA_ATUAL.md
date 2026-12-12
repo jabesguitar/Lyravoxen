@@ -3,7 +3,7 @@
 - O `AlignmentRecoveryShadowCoordinator` agora recusa que o caminho físico da fonte vocal seja o mesmo caminho do playback instrumental, além de exigir SHA-256 válido em `candidate.SourceAudioSha256` mesmo no modo genérico legado.
 - Testes offline: alias de caminho fonte/destino rejeitado antes de executar a engine; candidato com `SourceAudioSha256` malformado rejeitado.
 - Commits: coordinator `cd037e2`; testes `8fee3b3`.
-- CI #3830 / run `48992087211` pendente; não considerar o lote aprovado até conclusão.
+- CI #3830 / run `48992087211` foi cancelada pela fila após o commit de testes. CI #3831 / run `48992101305` está pendente e valida o lote 14I.3.
 - CI #3829 / run `48991807434`: Sync Windows SUCCESS, Sync Ubuntu SUCCESS, Cloud Worker/Offline SUCCESS e Playwright SUCCESS; job Build Windows ainda em andamento. A aprovação total depende também do Build Windows e do Desktop UI Smoke/FlaUI.
 - Esses gates verificam integridade e contrato, não direitos/autorização efetiva nem sincronismo acústico real. Referências de direitos/consentimento seguem como metadados não autenticados; score oficial permanece 92/100.
 
