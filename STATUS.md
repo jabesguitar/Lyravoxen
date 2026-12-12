@@ -1,14 +1,18 @@
 # STATUS — Lyravoxen
 
-## Checkpoint atual — 12/12/2026 — Windows build #3905
+## Checkpoint atual — 12/12/2026 — Windows build #3916
 
-- Branch autorizada: `feature/ai-sync-original-left` (Principal-first). `main` intocada; Equipe congelada; Android/APK/DeX fora do escopo.
-- Último commit de código validado neste checkpoint: `a4773b50b7a9b7743e3f01bbeb141423491a643f` — `fix(audio): enforce temporal frame budget before allocation`.
-- GitHub Actions #3905 / run `49020898227`: **COMPLETED / SUCCESS — 6/6 jobs**.
-- Jobs aprovados: Cloud Worker/Offline + Help/static/parity/assets/WhisperX/Qwen3/Worker; Sync Engine Ubuntu; Sync Engine Windows; Playwright Remote Control/form; Build Windows (offline tests, Qwen3 local inference, Rust AdBlock, cue timeline, Portable ZIP + Installer e três artefatos); Desktop UI smoke Principal/FlaUI.
-- A etapa #3905 fecha o gate de orçamento temporal antes da alocação; não é evidência de sincronismo acústico PT-BR real.
-- Próximo trabalho é a integração/verificação do caminho real vocal de referência → playback instrumental, não uma nova série de builds sem critério.
-- Score acústico oficial permanece **92/100** (registro legado, sem nova medição). O resultado continua candidate-only/NeedsReview até confiança externa legítima e evidência acústica adjudicada.
+- Branch autorizada: `feature/ai-sync-original-left` (Principal). `main` intocada; Equipe congelada; Android/APK/DeX fora do escopo.
+- Último commit de código validado: `ff781b297ddb8033c095057148d8102dd3dbe26c` — guard de fronteira de confiança da UI.
+- GitHub Actions #3916 / run `49031174517`: **COMPLETED / SUCCESS — 6/6 jobs**.
+- Gates: Cloud Worker/Offline (continuity, Help, C# lint, parity, assets, WhisperX, Qwen3-ASR, Worker e guard de confiança); Sync Engine Windows; Sync Engine Ubuntu; Playwright (formulário e controle remoto mobile); Build Windows (Offline, Qwen3 local, Rust AdBlock, cue timeline, Portable ZIP, Installer e verificação dos três artefatos); Desktop UI Smoke Principal/FlaUI.
+- #3915 validou `CanPromoteToTimeline=false` para candidato unsigned; #3916 acrescentou guard estático provando que a UI não chama mapper nem cria trust composition/provider sem provisionamento host confiável. A UI declara timeline, cues ativas e projeção intactas.
+- 14C.4.5 encerrado. Não repetir #3915/#3916 sem alteração relevante.
+- Próxima ação: 14B.1 — contrato versionado de ground truth PT-BR para pares de eventos vocal→instrumental. Reutilizar producer/mapper/manifest validator/hash existentes; auditoria de call sites antes de implementar. Próximos: 14B.2 extração acústica independente; 14B.3 matcher e métricas; 14B.4 corpus autorizado e adjudicado.
+- Bloqueios ainda externos: 14A trust anchor/signer legítimo host-provisioned; 14E corpus autorizado + duas anotações/adjudicação/holdout; 14D benchmark físico Intel i5/Xeon; 14F playback/seek/restart/projeção/Holyrics. Score acústico oficial permanece **92/100**, sem nova medição.
+- Estratégia anti-repetição/paralelismo: executar jobs independentes do workflow existente em paralelo; durante run ativo adiantar somente leitura/análise e documentação; publicar próximo SHA somente após terminal; docs-only não disparam build; não duplicar workflow ou suíte verde.
+- Agentes comprovadamente ativos nesta sessão: GitHub MCP + GitHub Actions. CodeRabbit instalado, sem review deste SHA observada; Codex local relatado instalado mas login/workspace não confirmados aqui. Railway/OpenHands suspenso por orientação do usuário e quota/token indisponível.
+
 
 ## Fila finita de fechamento funcional
 
