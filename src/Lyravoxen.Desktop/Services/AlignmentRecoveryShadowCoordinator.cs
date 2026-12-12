@@ -65,8 +65,7 @@ public sealed class AlignmentRecoveryShadowCoordinator
             ArgumentException.ThrowIfNullOrWhiteSpace(sourceBinding.AudioPath);
             ArgumentException.ThrowIfNullOrWhiteSpace(sourceBinding.ProvenanceReference);
             ArgumentException.ThrowIfNullOrWhiteSpace(sourceBinding.RightsEvidenceReference);
-            if (string.Equals(sourceBinding.SourceRecordingId, request.RecordingId, StringComparison.Ordinal))
-                throw new InvalidDataException("Vocal source and instrumental target recording identities must be independent.");
+            // Vocal and instrumental stems may share one recording identity; their asset paths/hashes must not alias.
             var sourceFullPath = Path.GetFullPath(sourceBinding.AudioPath);
             var targetFullPath = Path.GetFullPath(request.AudioPath);
             if (string.Equals(sourceFullPath, targetFullPath,
