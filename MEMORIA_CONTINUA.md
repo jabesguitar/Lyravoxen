@@ -1164,3 +1164,7 @@
   9. [PENDENTE] Aceite Principal playback/seek/restart/cues/projeção/Holyrics.
 - Último checkpoint fechado: Windows build #3932, run `49041425508`, SUCCESS 6/6, SHA `0d0369e6b3c8f833b82019e496b6d2fe2304fb15`. Execuções 1/9 a 5/9 concluídas. Harness por ocorrência validado; primeiro teste acústico real aguarda corpus PT-BR autorizado (execução 6/9).
 - Escopo excluído da contagem: FIO-3/ComfyUI, Android/APK/DeX e portagem posterior para Equipe.
+
+
+## Preferência de trabalho e comunicação — 12/12/2026
+O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem informações desnecessárias. Não anunciar planos sem executar. Em cada progresso, apresentar CONFERE verificável (commit, run, gates, status e contador). Se a conversa terminar durante CI, deixar SHA/run e estado no GitHub para contextualizar na retomada. Não afirmar agentes ativos sem sessão real comprovada.

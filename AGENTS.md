@@ -1,3 +1,13 @@
+# Protocolo obrigatório de comunicação e colaboração — 12/12/2026
+
+- Responder ao usuário em português brasileiro, com objetividade e foco na execução. Ação primeiro; evitar rodeios, explicações longas, promessas e status narrativo sem resultado.
+- Em cada progresso, encerrar a atualização com **CONFERE**: ação executada, arquivos/commit, CI/run e resultado realmente observado, contador 0/9–9/9 e próximo bloqueio concreto.
+- Distinguir validação parcial de CI terminal. Não contar execução antes de todos os gates pertinentes e logs finais serem conferidos.
+- Não pedir novo comando ou autorização para a sequência já autorizada. Continuar enquanto houver ação segura e útil.
+- Não afirmar que agentes externos estão ativos sem sessão real observável. Preparar agentes no repositório não equivale a tê-los executando.
+- Colaboração multiagente: um único implementador escreve na branch autorizada; agentes auxiliares são revisores/auditores read-only. Não permitir commits concorrentes nem edição dos mesmos arquivos.
+- Incorporar críticas do usuário como regra operacional: reduzir retrabalho, não duplicar motores/testes, reutilizar implementação existente e não expandir o escopo de entrega.
+
 ## 11/12/2026 — Reutilizar trust anchor existente (não criar segundo trust store)
 
 - O repositório já possui o contrato de trust de engines 14A: `SignedAlignmentEngineTrustProvider` e `MVocalToolkitTrustedHostComposition.TryCreate(... hostPublicTrustAnchors ...)` recebem anchors públicos provisionados pelo host, validam manifestos assinados, hashes, licenças, validade e revogação.

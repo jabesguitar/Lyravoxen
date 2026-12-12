@@ -5861,3 +5861,9 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
   9. [PENDENTE] Aceite Principal playback/seek/restart/cues/projeção/Holyrics.
 - Último checkpoint fechado: Windows build #3932, run `49041425508`, SUCCESS 6/6, SHA `0d0369e6b3c8f833b82019e496b6d2fe2304fb15`. Execuções 1/9 a 5/9 concluídas. Harness por ocorrência validado; primeiro teste acústico real aguarda corpus PT-BR autorizado (execução 6/9).
 - Escopo excluído da contagem: FIO-3/ComfyUI, Android/APK/DeX e portagem posterior para Equipe.
+
+
+## Preferência operacional permanente do usuário — 12/12/2026
+- Comunicação curta, objetiva e prática; agir antes de explicar.
+- Ao final de cada progresso, apresentar CONFERE com commit, CI, resultado real, contador 0/9–9/9 e bloqueio seguinte.
+- Em retomada, conferir branch, SHA e último workflow antes de alterar. Se uma CI estiver ativa, não publicar commit que a cancele.

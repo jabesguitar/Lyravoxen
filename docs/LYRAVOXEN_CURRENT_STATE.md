@@ -134,3 +134,10 @@ Definição: uma execução = um lote de engenharia coerente, publicado em um ú
   9. [PENDENTE] Aceite Principal playback/seek/restart/cues/projeção/Holyrics.
 - Último checkpoint fechado: Windows build #3932, run `49041425508`, SUCCESS 6/6, SHA `0d0369e6b3c8f833b82019e496b6d2fe2304fb15`. Execuções 1/9 a 5/9 concluídas. Harness por ocorrência validado; primeiro teste acústico real aguarda corpus PT-BR autorizado (execução 6/9).
 - Escopo excluído da contagem: FIO-3/ComfyUI, Android/APK/DeX e portagem posterior para Equipe.
+
+
+## Agentes auxiliares e corpus PT-BR — atualização 12/12/2026
+- Foram preparados quatro subagentes read-only Antigravity em `.agents/agents/`: continuity-auditor, test-regression-auditor, trust-security-auditor e audio-benchmark-auditor. Eles não estão ativos nesta sessão ChatGPT; exigem execução do Antigravity CLI no workspace local. Um único implementador continua responsável por escrita/push.
+- CoVox é candidato de pesquisa vocal PT-BR (22 cantoras, 1.320 vocalizações, estilos cantados e fala pareada), mas licença CC BY-NC-SA limita uso a não comercial e o corpus não fornece acompanhamento instrumental; não fecha a execução 6/9.
+- MSingers contém mixdown coral e faixas SATB separadas, pitch tracks e partituras; licença/redistribuição não confirmada e mixdown é vocal coral, não playback instrumental. Não incorporar nem contar como corpus autorizado sem permissão expressa.
+- Execução 6/9 continua bloqueada até haver pares vocal/instrumental PT-BR com autorização documentada, letras, duas anotações independentes, adjudicação e holdout.
