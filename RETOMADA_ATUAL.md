@@ -1,3 +1,14 @@
+## Checkpoint de continuidade — 12/12/2026, execução automatizada 09:57 BRT
+
+- HEAD remoto confirmado antes desta rodada: `abc33ef9c154153431c626fdc4d81f20c9b5139f` na branch `feature/ai-sync-original-left`. Runs #3800 (`48966053461`) e #3801 (`48966056430`) concluíram SUCCESS; seis jobs em cada execução.
+- Auditoria: `ArrangementSubsequenceMatcher` (04.3), `TempoWarpedChromaSubsequenceMatcher` e `VocalAlignmentComparisonService` já existem; não foram duplicados. `LyricOccurrenceIndexer` já preserva `SectionId`, `OccurrenceId`, offsets e stanza, mas não tinha cobertura direta dedicada no arquivo de testes localizado.
+- Rodada atual: acrescentada cobertura direcionada ao `SyncBatch044To046Tests.cs` para cabeçalhos de seção não cantados, ocorrências repetidas de refrão, offsets de caracteres e CRLF/stanza. Não houve alteração de lógica de produção, UI, player, scheduler, cues ativos ou projeção.
+- Os novos testes ainda dependem de CI; não declarar aprovação antes do run terminal. Fixtures são texto determinístico, não evidência acústica.
+- Score acústico oficial permanece 92/100. Permanecem pendentes gravações PT-BR autorizadas com anotação dupla/adjudicação/holdout, signer independente e trust anchor legítimo, além de testes físicos em CPU.
+- Próxima ação: verificar o CI da alteração; se verde, encerrar a lacuna de cobertura lexical 04.4 e avançar somente para o critério de software ainda não coberto, sem reabrir 04.3 ou os testes 04.1b.
+
+---
+
 > Antes de continuar, consulte [AGENTS.md](AGENTS.md) e siga o protocolo obrigatório de continuidade do repositório.
 
 # RETOMADA ATUAL — LYRAVOXEN (12/12/2026)

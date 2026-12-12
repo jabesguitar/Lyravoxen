@@ -164,6 +164,25 @@ internal static class SyncBatch044To046Tests
             new[] { repeatedIdentityA, repeatedIdentityB }, 3);
         Check(repeatedIdentity.ComparedWordCount == 2 && repeatedIdentity.TokenConflictCount == 1,
             "04.6 preserva identidade das ocorrências ao comparar palavras repetidas");
+
+        var indexedLyrics = "[Verso 1]\\nGraça e paz\\n\\n[Refrão]\\nSanto, santo\\n\\n[Refrão]\\nSanto, santo";
+        var indexedWords = LyricOccurrenceIndexer.Index(indexedLyrics);
+        Check(indexedWords.Count == 7 &&
+              indexedWords[0].SectionId == "verso1" &&
+              indexedWords[0].OccurrenceId == "verso1_01" &&
+              indexedWords[3].SectionId == "refrao" &&
+              indexedWords[3].OccurrenceId == "refrao_01" &&
+              indexedWords[5].OccurrenceId == "refrao_02",
+            "04.4 indexa seções repetidas como ocorrências distintas sem tratar cabeçalhos como letra");
+        Check(indexedLyrics.Substring(indexedWords[0].CharacterStart, indexedWords[0].CharacterLength) == "Graça" &&
+              indexedWords.Where(word => word.SectionId == "refrao").All(word => word.SectionIndex == 2 || word.SectionIndex == 3),
+            "04.4 preserva offsets originais e índice da seção em palavras indexadas");
+
+        var crlfLyrics = "[Verso 1]\\r\\nLuz\\r\\n\\r\\n[Verso 2]\\r\\nPaz";
+        var crlfWords = LyricOccurrenceIndexer.Index(crlfLyrics);
+        Check(crlfWords.Count == 2 && crlfWords[1].StanzaIndex == 1 &&
+              crlfWords[1].SectionId == "verso2" && crlfWords[1].OccurrenceId == "verso2_01",
+            "04.4 mantém stanza e identidade de seção em letras CRLF");
     }
 
     private static WordCue Cue(string text, double start, string section, string occurrence) => new()
