@@ -4260,16 +4260,16 @@ static void TestVocalInstrumentalGroundTruthLoader(string root)
            loaded.VocalDurationSeconds == 2 && loaded.InstrumentalDurationSeconds == 2,
         "14B.1b loads strict ground truth only after physical corpus/hash/WAV validation");
 
+    var missing = VocalInstrumentalGroundTruthLoader.Load(manifest, dir, "unknown-recording");
+    Assert(!missing.IsSuccess && missing.Errors.Contains("ground_truth_recording_not_found"),
+        "14B.1b fails closed for unknown recording identities");
+
     var tamperedPath = Path.Combine(dir, recordings[0].Annotations[0].RelativePath);
     File.AppendAllText(tamperedPath, " ");
     var tampered = VocalInstrumentalGroundTruthLoader.Load(manifest, dir, recordings[0].RecordingId);
     Assert(!tampered.IsSuccess && tampered.Errors.Contains("ground_truth_corpus_manifest_invalid") &&
            tampered.Errors.Contains("annotation_hash_mismatch"),
         "14B.1b fails closed when the physical annotation hash no longer matches the corpus manifest");
-
-    var missing = VocalInstrumentalGroundTruthLoader.Load(manifest, dir, "unknown-recording");
-    Assert(!missing.IsSuccess && missing.Errors.Contains("ground_truth_recording_not_found"),
-        "14B.1b fails closed for unknown recording identities");
 }
 
 static void TestAutonomousAlignmentEvidenceContracts()
