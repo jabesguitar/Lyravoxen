@@ -1423,7 +1423,7 @@ public partial class MainWindow
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var prompt = new TextBox { MinHeight = 110, MaxLength = 4000, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 14, Padding = new Thickness(10), ToolTip = "Descreva o que deseja criar em português brasileiro." };
+            var prompt = new TextBox { MinHeight = 110, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 14, Padding = new Thickness(10), ToolTip = "Descreva o que deseja criar em português brasileiro." };
             grid.Children.Add(prompt);
             var checkpointSelector = new System.Windows.Controls.ComboBox
             {
@@ -1446,7 +1446,6 @@ public partial class MainWindow
             Grid.SetRow(output, 3);
             grid.Children.Add(output);
             string? lastPromptId = null;
-            string? currentProjectJobId = null;
             var artifactList = new ListBox
             {
                 Height = 96, Margin = new Thickness(0, 6, 0, 0),
@@ -1486,24 +1485,9 @@ public partial class MainWindow
                     var artifacts = await ComfyUiLocalService.RetrieveGeneratedArtifactsAsync(lastPromptId, storage);
                     artifactList.ItemsSource = artifacts;
                     saveArtifact.IsEnabled = false;
-                    string? historyWarning = null;
-                    if (artifacts.Count > 0 && currentProjectJobId is not null)
-                    {
-                        try
-                        {
-                            await AiStudioJobStore.UpdateAsync(currentProjectJobId, "completed",
-                                "Artefatos recuperados e validados no armazenamento local.",
-                                artifacts.Select(item => item.FilePath).ToArray());
-                        }
-                        catch (Exception persistenceError)
-                        {
-                            historyWarning = "Histórico não atualizado: " + persistenceError.Message;
-                        }
-                    }
                     output.Text = artifacts.Count == 0
                         ? "Ainda não há arquivo final no histórico desta tarefa. Aguarde o ComfyUI concluir e tente recuperar novamente."
                         : "Arquivos recuperados e validados: " + artifacts.Count + ". Selecione um item e use Baixar / salvar arquivo.";
-                    if (!string.IsNullOrWhiteSpace(historyWarning)) output.Text += Environment.NewLine + historyWarning;
                 }
                 catch (Exception ex) { output.Text = "Falha ao recuperar o arquivo gerado: " + ex.Message; }
                 finally { retrieve.IsEnabled = !string.IsNullOrWhiteSpace(lastPromptId); }
@@ -1567,31 +1551,18 @@ public partial class MainWindow
                     return;
                 }
                 create.IsEnabled = false;
-                currentProjectJobId = null;
-                lastPromptId = null;
-                string? persistenceWarning = null;
                 try
                 {
                     if (engine.Contains("Wan", StringComparison.OrdinalIgnoreCase))
                     {
                         var job = await ComfyUiLocalService.QueueWanTextToVideoAsync(prompt.Text);
                         lastPromptId = job.PromptId;
-                        try
-                        {
-                            currentProjectJobId = (await AiStudioJobStore.CreateAsync(
-                                "video", "ComfyUI", "Wan 2.1 1.3B", prompt.Text, job.PromptId)).Id;
-                        }
-                        catch (Exception persistenceError)
-                        {
-                            persistenceWarning = "Histórico não persistido: " + persistenceError.Message;
-                        }
                         retrieve.IsEnabled = true;
                         artifactList.ItemsSource = null;
                         saveArtifact.IsEnabled = false;
                         output.Text = "Vídeo enviado à fila local do ComfyUI. ID: " + job.PromptId +
                             Environment.NewLine + job.Message +
                             Environment.NewLine + "Configuração inicial: Wan 2.1 1.3B, 832x480, 33 quadros a 16 FPS. O arquivo será salvo na pasta de saída configurada no ComfyUI.";
-                        if (!string.IsNullOrWhiteSpace(persistenceWarning)) output.Text += Environment.NewLine + persistenceWarning;
                         return;
                     }
                     if (checkpointSelector.SelectedItem is not string checkpoint || checkpoint.Length == 0)
@@ -1601,22 +1572,12 @@ public partial class MainWindow
                     }
                     var imageJob = await ComfyUiLocalService.QueueImageGenerationAsync(prompt.Text, checkpoint);
                     lastPromptId = imageJob.PromptId;
-                    try
-                    {
-                        currentProjectJobId = (await AiStudioJobStore.CreateAsync(
-                            "image", "ComfyUI", checkpoint, prompt.Text, imageJob.PromptId)).Id;
-                    }
-                    catch (Exception persistenceError)
-                    {
-                        persistenceWarning = "Histórico não persistido: " + persistenceError.Message;
-                    }
                     retrieve.IsEnabled = true;
                     artifactList.ItemsSource = null;
                     saveArtifact.IsEnabled = false;
                     output.Text = "Imagem enviada à fila local do ComfyUI. ID: " + imageJob.PromptId +
                         Environment.NewLine + imageJob.Message +
                         Environment.NewLine + "O arquivo será salvo na pasta de saída configurada no ComfyUI. O Lyravoxen não executou código externo.";
-                    if (!string.IsNullOrWhiteSpace(persistenceWarning)) output.Text += Environment.NewLine + persistenceWarning;
                 }
                 catch (Exception ex) { output.Text = "Geração não iniciada: " + ex.Message; }
                 finally { create.IsEnabled = true; }
@@ -1628,154 +1589,7 @@ public partial class MainWindow
         {
             var stack = new StackPanel();
             stack.Children.Add(new TextBlock { Text = "Histórico de preparações e atualizações", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold });
-            stack.Children.Add(new TextBlock { Text = "Tarefas locais de imagem/vídeo são persistidas com motor, modelo, prompt, estado, ID externo, artefatos e logs. O cancelamento atua somente sobre itens ainda pendentes.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
-            var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
-            var refresh = new Button { Content = "Atualizar histórico", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 8, 0) };
-            var retry = new Button { Content = "Repetir tarefa", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
-            var cancel = new Button { Content = "Cancelar pendente", Padding = new Thickness(10, 6, 10, 6), IsEnabled = false };
-            var retrieveArtifacts = new Button { Content = "Recuperar arquivos", Padding = new Thickness(10, 6, 10, 6), IsEnabled = false };
-            actions.Children.Add(refresh);
-            actions.Children.Add(retry);
-            actions.Children.Add(cancel);
-            actions.Children.Add(retrieveArtifacts);
-            var jobs = new ListBox { Height = 180, Background = preview, Foreground = foreground, BorderBrush = border,
-                DisplayMemberPath = nameof(AiStudioProjectJob.DisplayName) };
-            var details = new TextBox { MinHeight = 120, MaxHeight = 220, IsReadOnly = true, AcceptsReturn = true,
-                TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Background = preview, Foreground = foreground, BorderBrush = border, Margin = new Thickness(0, 8, 0, 0) };
-            stack.Children.Add(actions);
-            stack.Children.Add(jobs);
-            stack.Children.Add(details);
-
-            async Task RefreshJobsAsync()
-            {
-                refresh.IsEnabled = false;
-                try
-                {
-                    var snapshot = await AiStudioJobStore.ListAsync();
-                    foreach (var job in snapshot.Where(job =>
-                        job.Status is "queued" or "running").Take(10))
-                    {
-                        if (string.IsNullOrWhiteSpace(job.ExternalJobId)) continue;
-                        try
-                        {
-                            var state = await ComfyUiLocalService.GetPromptStateAsync(job.ExternalJobId);
-                            var status = state switch
-                            {
-                                ComfyUiPromptState.Pending => "queued",
-                                ComfyUiPromptState.Running => "running",
-                                ComfyUiPromptState.Completed => "completed",
-                                ComfyUiPromptState.Failed => "failed",
-                                ComfyUiPromptState.Cancelled => "cancelled",
-                                _ => job.Status
-                            };
-                            if (status != job.Status)
-                                await AiStudioJobStore.UpdateAsync(job.Id, status,
-                                    "Estado consultado no ComfyUI: " + state + ".");
-                        }
-                        catch { /* Keep the last persisted state when ComfyUI is offline. */ }
-                    }
-                    jobs.ItemsSource = await AiStudioJobStore.ListAsync();
-                    details.Text = jobs.Items.Count == 0
-                        ? "Nenhuma tarefa persistida ainda. Gere uma imagem ou vídeo nas abas correspondentes."
-                        : "Selecione uma tarefa para ver prompt, logs, artefatos e ações disponíveis.";
-                }
-                catch (Exception ex) { details.Text = "Falha ao ler histórico local: " + ex.Message; }
-                finally { refresh.IsEnabled = true; }
-            }
-
-            jobs.SelectionChanged += (_, _) =>
-            {
-                if (jobs.SelectedItem is not AiStudioProjectJob selected)
-                {
-                    retry.IsEnabled = false;
-                    cancel.IsEnabled = false;
-                    retrieveArtifacts.IsEnabled = false;
-                    return;
-                }
-                retry.IsEnabled = (selected.Kind is "image" or "video") &&
-                    (selected.Status is "completed" or "failed" or "cancelled");
-                cancel.IsEnabled = !string.IsNullOrWhiteSpace(selected.ExternalJobId) &&
-                    selected.Status == "queued";
-                retrieveArtifacts.IsEnabled = !string.IsNullOrWhiteSpace(selected.ExternalJobId) &&
-                    selected.Status == "completed";
-                details.Text = "Tipo: " + selected.Kind + Environment.NewLine +
-                    "Motor: " + selected.Engine + " | modelo: " + selected.Model + Environment.NewLine +
-                    "Estado: " + selected.Status + " | ID: " + selected.ExternalJobId + Environment.NewLine +
-                    "Prompt: " + selected.Prompt + Environment.NewLine +
-                    "Artefatos: " + string.Join(Environment.NewLine, selected.OutputPaths) + Environment.NewLine +
-                    "Logs:" + Environment.NewLine + string.Join(Environment.NewLine, selected.Logs);
-            };
-            refresh.Click += async (_, _) => await RefreshJobsAsync();
-            retry.Click += async (_, _) =>
-            {
-                if (jobs.SelectedItem is not AiStudioProjectJob selected) return;
-                retry.IsEnabled = false;
-                try
-                {
-                    ComfyUiImageJobResult queued;
-                    if (selected.Kind == "image")
-                        queued = await ComfyUiLocalService.QueueImageGenerationAsync(selected.Prompt, selected.Model);
-                    else if (selected.Kind == "video")
-                        queued = await ComfyUiLocalService.QueueWanTextToVideoAsync(selected.Prompt);
-                    else
-                    {
-                        details.Text = "Tipo de tarefa ainda não possui rotina de repetição.";
-                        return;
-                    }
-                    await AiStudioJobStore.CreateAsync(selected.Kind, selected.Engine, selected.Model,
-                        selected.Prompt, queued.PromptId);
-                    await RefreshJobsAsync();
-                    details.Text = "Nova tentativa enviada à fila local do ComfyUI. ID: " + queued.PromptId;
-                }
-                catch (Exception ex) { details.Text = "Não foi possível repetir a tarefa: " + ex.Message; }
-                finally { retry.IsEnabled = jobs.SelectedItem is AiStudioProjectJob selectedJob &&
-                    (selectedJob.Status is "completed" or "failed" or "cancelled"); }
-            };
-            cancel.Click += async (_, _) =>
-            {
-                if (jobs.SelectedItem is not AiStudioProjectJob selected ||
-                    string.IsNullOrWhiteSpace(selected.ExternalJobId)) return;
-                cancel.IsEnabled = false;
-                try
-                {
-                    var cancelled = await ComfyUiLocalService.CancelPendingPromptAsync(selected.ExternalJobId);
-                    if (cancelled)
-                    {
-                        await AiStudioJobStore.UpdateAsync(selected.Id, "cancelled",
-                            "Tarefa removida da fila pendente do ComfyUI.");
-                        await RefreshJobsAsync();
-                    }
-                    else
-                        details.Text = "Cancelamento não executado: a tarefa já está em execução, concluída ou não está pendente. O Lyravoxen não interrompe globalmente outro workflow.";
-                }
-                catch (Exception ex) { details.Text = "Falha ao cancelar tarefa pendente: " + ex.Message; }
-                finally { cancel.IsEnabled = jobs.SelectedItem is AiStudioProjectJob selectedJob &&
-                    !string.IsNullOrWhiteSpace(selectedJob.ExternalJobId) && selectedJob.Status == "queued"; }
-            };
-            retrieveArtifacts.Click += async (_, _) =>
-            {
-                if (jobs.SelectedItem is not AiStudioProjectJob selected ||
-                    string.IsNullOrWhiteSpace(selected.ExternalJobId)) return;
-                retrieveArtifacts.IsEnabled = false;
-                try
-                {
-                    var storage = Path.Combine(WhisperXSetupService.DataRoot, "AIStudio", "Attachments");
-                    var artifacts = await ComfyUiLocalService.RetrieveGeneratedArtifactsAsync(selected.ExternalJobId, storage);
-                    await AiStudioJobStore.UpdateAsync(selected.Id, "completed",
-                        "Artefatos recuperados pela aba Projetos: " + artifacts.Count + ".",
-                        artifacts.Select(item => item.FilePath).ToArray());
-                    details.Text = artifacts.Count == 0
-                        ? "Nenhum arquivo seguro foi encontrado no histórico desta tarefa."
-                        : "Arquivos recuperados: " + artifacts.Count + Environment.NewLine +
-                          string.Join(Environment.NewLine, artifacts.Select(item => item.FilePath));
-                    await RefreshJobsAsync();
-                }
-                catch (Exception ex) { details.Text = "Falha ao recuperar artefatos: " + ex.Message; }
-                finally { retrieveArtifacts.IsEnabled = jobs.SelectedItem is AiStudioProjectJob selectedJob &&
-                    selectedJob.Status == "completed" && !string.IsNullOrWhiteSpace(selectedJob.ExternalJobId); }
-            };
-            stack.Loaded += async (_, _) => await RefreshJobsAsync();
+            stack.Children.Add(new TextBlock { Text = "As tarefas serão listadas aqui com estado, motor, versão, arquivo de entrada, resultado, logs e opção de repetir. Nesta primeira entrega, não há tarefas persistidas a importar.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
             return stack;
         }
 

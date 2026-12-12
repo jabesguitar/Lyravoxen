@@ -5,8 +5,6 @@ using System.Text.Json;
 
 namespace Lyravoxen.Services;
 
-public enum ComfyUiPromptState { Pending, Running, Completed, Failed, Cancelled, Unknown }
-
 public sealed record ComfyUiImageJobResult(bool Accepted, string PromptId, string Message);
 public sealed record ComfyUiGeneratedArtifact(AiStudioAttachment Attachment, string NodeId, string OutputKind)
 {
@@ -246,80 +244,6 @@ public static class ComfyUiLocalService
         response.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
         return doc.RootElement.EnumerateObject().Select(property => property.Name).ToArray();
-    }
-
-    public static async Task<ComfyUiPromptState> GetPromptStateAsync(
-        string promptId, CancellationToken token = default, HttpClient? httpClient = null)
-    {
-        ValidatePromptId(promptId);
-        var client = httpClient ?? Http;
-        using var queueResponse = await client.GetAsync("http://127.0.0.1:8188/queue", token).ConfigureAwait(false);
-        queueResponse.EnsureSuccessStatusCode();
-        using var queue = JsonDocument.Parse(await queueResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false));
-        if (ContainsPrompt(queue.RootElement, "queue_pending", promptId)) return ComfyUiPromptState.Pending;
-        if (ContainsPrompt(queue.RootElement, "queue_running", promptId)) return ComfyUiPromptState.Running;
-
-        using var historyResponse = await client.GetAsync(
-            "http://127.0.0.1:8188/history/" + Uri.EscapeDataString(promptId), token).ConfigureAwait(false);
-        if (historyResponse.StatusCode == System.Net.HttpStatusCode.NotFound) return ComfyUiPromptState.Unknown;
-        historyResponse.EnsureSuccessStatusCode();
-        var historyJson = await historyResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false);
-        using var history = JsonDocument.Parse(historyJson);
-        if (!history.RootElement.TryGetProperty(promptId, out var job) || job.ValueKind != JsonValueKind.Object)
-            return ComfyUiPromptState.Unknown;
-        if (job.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.Object)
-        {
-            var statusText = GetString(status, "status_str");
-            if (string.Equals(statusText, "error", StringComparison.OrdinalIgnoreCase))
-                return ComfyUiPromptState.Failed;
-            if (string.Equals(statusText, "cancelled", StringComparison.OrdinalIgnoreCase))
-                return ComfyUiPromptState.Cancelled;
-            if (status.TryGetProperty("completed", out var completed) && completed.ValueKind == JsonValueKind.True)
-                return ComfyUiPromptState.Completed;
-        }
-        return ComfyUiOutputManifestParser.Parse(historyJson, promptId).Count > 0
-            ? ComfyUiPromptState.Completed : ComfyUiPromptState.Unknown;
-    }
-
-    /// <summary>Cancels only a queued job. Running jobs are never interrupted globally.</summary>
-    public static async Task<bool> CancelPendingPromptAsync(
-        string promptId, CancellationToken token = default, HttpClient? httpClient = null)
-    {
-        ValidatePromptId(promptId);
-        var client = httpClient ?? Http;
-        using var queueResponse = await client.GetAsync("http://127.0.0.1:8188/queue", token).ConfigureAwait(false);
-        queueResponse.EnsureSuccessStatusCode();
-        using var queue = JsonDocument.Parse(await queueResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false));
-        if (ContainsPrompt(queue.RootElement, "queue_running", promptId) ||
-            !ContainsPrompt(queue.RootElement, "queue_pending", promptId))
-            return false;
-
-        using var cancelResponse = await client.PostAsJsonAsync("http://127.0.0.1:8188/queue",
-            new { delete = new[] { promptId } }, token).ConfigureAwait(false);
-        cancelResponse.EnsureSuccessStatusCode();
-        // Recheck after deletion: the prompt may have become running between the snapshot and POST.
-        var finalState = await GetPromptStateAsync(promptId, token, client).ConfigureAwait(false);
-        return finalState is ComfyUiPromptState.Cancelled or ComfyUiPromptState.Unknown;
-    }
-
-    private static bool ContainsPrompt(JsonElement root, string queueName, string promptId)
-    {
-        if (root.ValueKind != JsonValueKind.Object ||
-            !root.TryGetProperty(queueName, out var items) || items.ValueKind != JsonValueKind.Array)
-            return false;
-        foreach (var item in items.EnumerateArray())
-            if (item.ValueKind == JsonValueKind.Array && item.GetArrayLength() > 1 &&
-                item[1].ValueKind == JsonValueKind.String &&
-                string.Equals(item[1].GetString(), promptId, StringComparison.Ordinal))
-                return true;
-        return false;
-    }
-
-    private static void ValidatePromptId(string promptId)
-    {
-        if (string.IsNullOrWhiteSpace(promptId) || promptId.Length > 128 ||
-            promptId.Any(ch => !(char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_')))
-            throw new ArgumentException("Identificador de tarefa ComfyUI inválido.", nameof(promptId));
     }
 
     public static async Task<ComfyUiImageJobResult> QueueImageGenerationAsync(

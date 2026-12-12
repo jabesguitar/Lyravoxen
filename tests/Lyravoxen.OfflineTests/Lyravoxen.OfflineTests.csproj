@@ -11,7 +11,6 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiStudioAttachmentStore.cs" Link="AiStudioAttachmentStore.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiStudioTextAttachmentReader.cs" Link="AiStudioTextAttachmentReader.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiStudioResearchContextBuilder.cs" Link="AiStudioResearchContextBuilder.cs" />
-    <Compile Include="../../src/Lyravoxen.Desktop/Services/AiStudioJobStore.cs" Link="AiStudioJobStore.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/HardwareCapabilityService.cs" Link="HardwareCapabilityService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/HardwareBenchmarkExecutionService.cs" Link="HardwareBenchmarkExecutionService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WhisperRuntimeSelectionPolicy.cs" Link="WhisperRuntimeSelectionPolicy.cs" />
