@@ -716,3 +716,14 @@
 - CI #3882 / run `49004110255` está em execução sobre `cff9f9a`; não declarar a correção aprovada até conclusão 6/6.
 - A composição confiável mVocalToolkit continua sem caller de produção na UI Principal. A UI mantém preview manual; `VocalPlaybackIncrementalSessionOrchestrator` é diagnóstico candidate-only. Trust anchor e manifesto independente de produção continuam ausentes, sem contorno local.
 - Score acústico oficial permanece 92/100. Nenhum teste sintético, CI ou build representa validação acústica real PT-BR.
+
+
+## Extração temporal cancelável na UI Principal — 12/12/2026
+
+- CI #3882 / run `49004110255` / SHA `cff9f9a32f3cc118f87edc2017ead60149927b5d`: SUCCESS 6/6. Incluiu o teste Offline de cancelamento de `MVocalToolkitClient.CheckAsync`, Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows/artefatos e FlaUI Principal.
+- Auditoria do caminho de comparação vocal→instrumental na UI encontrou que `LocalAudioFingerprintService.ExtractTemporalChromaFrames` era síncrono e não recebia token; o `Task.Run(..., token)` apenas impedia início se já cancelado, não interrompia a extração iniciada. O helper de hash da UI também usava `SHA256.HashDataAsync` sem token.
+- Commit `6e5fe76cd7b963d9699e4f7669c2dd87353b6dbe`: adicionou CancellationToken opcional ao extrator temporal, verificações na entrada, em cada buffer e dentro do loop de frames; a UI passa o token às extrações vocal/instrumental. O hash da UI passou para IncrementalHash async com ReadAsync(token), e todas as quatro verificações pré/pós passam o token. Não houve alteração visual.
+- Foi incluído no harness OfflineTests existente um teste determinístico de token pré-cancelado para o extrator; sem projeto de teste paralelo.
+- CI #3883 / run `49004912477` está QUEUED sobre o SHA `6e5fe76`; não declarar aprovado até conclusão integral.
+- Limite: cancelamento é cooperativo entre leituras e frames; uma chamada individual síncrona do decoder NAudio/codec não pode ser interrompida dentro da biblioteca, mas a extração observa o token imediatamente após cada leitura e frame.
+- Score acústico oficial permanece 92/100; esta é melhoria de responsividade/cancelamento, não evidência de precisão ou sincronismo real.
