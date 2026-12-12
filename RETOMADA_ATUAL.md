@@ -1,3 +1,17 @@
+## Checkpoint de continuidade — 12/12/2026, #3816 verde e #3817 em validação
+
+- #3816 / run [48989322538](https://github.com/jabesguitar/Lyravoxen/actions/runs/48989322538), SHA `4ebbcdb28dd8b7faba5b3155d1af6b103a1cf3c9`: **SUCCESS 6/6**. Cloud Worker/Offline, Playwright, Sync Windows/Ubuntu, Build Windows e Desktop UI Smoke Principal/FlaUI passaram.
+- A integridade do áudio no `AlignmentRecoveryShadowCoordinator` foi reforçada: SHA-256 revalidado antes/depois de cada janela; mutação vira `Failed/recovery_audio_source_changed`, sem candidato, e adiciona issue explícita. A tentativa permanece registrada.
+- Nova lacuna identificada: o coordinator validava a timeline de retorno com `WordCueTimelineValidator`, mas não verificava se as palavras do candidato ultrapassavam `AudioDurationSeconds`. A validação foi reforçada e o teste N9.2 agora rejeita cue de sucesso fora da duração real.
+- Commit `59679bfaf2bdf3c51aff7c8994d8876dea0373bc` contém a correção e o teste. CI #3817 / run [48990109155](https://github.com/jabesguitar/Lyravoxen/actions/runs/48990109155) está na fila; não considerar aprovado até terminar.
+- #3814 e #3815 falharam em versões intermediárias que lançavam InvalidDataException durante mutação de áudio; o tratamento estruturado foi corrigido e aprovado em #3816.
+- Branch exclusiva `feature/ai-sync-original-left`; `main` intocada, Equipe congelada, Android/APK/DeX fora do escopo. Sem alterações de player/UI/timeline ativa.
+- Pesquisa de corpus em `docs/PESQUISA_CORPUS_CANTO_PTBR_E_GROUND_TRUTH_2026-12-12.md`; MSINGERS/UFRGS técnico mas licença/acesso não confirmados; CoVox NC-SA; JamendoLyrics sem PT-BR; DAMP-S-AG exige acordo Smule e é inglês. Nenhum áudio baixado/incorporado.
+- Score acústico oficial permanece **92/100**. CI e fixtures sintéticas não provam sincronismo acústico real. Pendentes corpus autorizado PT-BR, anotação dupla/adjudicação/holdout, direitos das gravações/composições, signer independente e trust anchor de produção.
+- Próxima ação: validar #3817; depois auditar identidade de áudio/letra e resultados quando múltiplas janelas são executadas, sem permitir promoção de candidato unsigned.
+
+---
+
 ## Checkpoint de continuidade — 12/12/2026, #3816 aprovado (integridade do áudio)
 
 - #3816 / run [48989322538](https://github.com/jabesguitar/Lyravoxen/actions/runs/48989322538), SHA `4ebbcdb28dd8b7faba5b3155d1af6b103a1cf3c9`: **SUCCESS 6/6**. Cloud Worker/Offline, Playwright/Remote Control, Sync Windows, Sync Ubuntu, Build Windows (ZIP/installer/artefatos) e Desktop UI Smoke Principal/FlaUI passaram.
