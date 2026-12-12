@@ -244,6 +244,11 @@ public static class TempoWarpedChromaSubsequenceMatcher
     {
         var n = reference.Length;
         var m = playback.Length;
+        var maximumPossiblePathLength = n + m - 1;
+        var requestedMaxPathLength = options.MaximumLocalWarpRatio * n;
+        var maxPathLength = requestedMaxPathLength >= maximumPossiblePathLength
+            ? maximumPossiblePathLength
+            : (int)Math.Ceiling(requestedMaxPathLength);
         var previousCost = Enumerable.Repeat(double.PositiveInfinity, m + 1).ToArray();
         var currentCost = new double[m + 1];
         var previousLength = new int[m + 1];
@@ -287,7 +292,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
                 }
 
                 if (!double.IsFinite(bestCost) || bestLength >=
-                    (int)Math.Ceiling(options.MaximumLocalWarpRatio * Math.Max(n, 1)))
+                    maxPathLength)
                 {
                     currentCost[j] = double.PositiveInfinity;
                     currentLength[j] = 0;

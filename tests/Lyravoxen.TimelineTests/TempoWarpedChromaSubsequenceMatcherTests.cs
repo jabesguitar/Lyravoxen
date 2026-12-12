@@ -13,6 +13,15 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
               match.Path.Count >= reference.Length && match.PlaybackStartSeconds.HasValue,
             "14B.2-H localiza subsequência com compressão temporal e intro/outro");
 
+        var hugeWarpRatio = TempoWarpedChromaSubsequenceMatcher.Match(
+            reference, playback, options with { MaximumLocalWarpRatio = double.MaxValue });
+        var effectivelyUnboundedWarpRatio = TempoWarpedChromaSubsequenceMatcher.Match(
+            reference, playback, options with { MaximumLocalWarpRatio = 1000 });
+        Check(hugeWarpRatio.Status == effectivelyUnboundedWarpRatio.Status &&
+              hugeWarpRatio.Path.Count == effectivelyUnboundedWarpRatio.Path.Count &&
+              Math.Abs(hugeWarpRatio.Score - effectivelyUnboundedWarpRatio.Score) < 1e-12,
+            "14B.2 caps huge finite warp ratios to the maximum physically possible DP path");
+
         var transposed = Encode(new[] { 0,6,10,1,4,7,2,9,5,11,3,8 }, 2, 1.0, pitchShift: 5);
         var transposedMatch = TempoWarpedChromaSubsequenceMatcher.Match(reference, transposed, options);
         Check(transposedMatch.Status == TempoWarpedChromaSubsequenceMatcher.MatchStatus.Matched &&
