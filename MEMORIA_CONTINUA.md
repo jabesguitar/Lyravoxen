@@ -5,7 +5,7 @@
 - O coordinator recusa envelope assinado desacoplado do manifesto/raiz, e fixa/revalida o hash do envelope antes/depois de cada janela.
 - Testes: expiração pelo relógio real, envelope detached rejeitado e mutação do envelope durante janela rejeitada.
 - Commits: provider `b0d8b53`; coordinator `28c3472`; testes `2802410`.
-- CI #3853 / run `48994439903` pendente; não declarar 14K.2 aprovado antes da CI completa.
+- CI #3853 / run `48994439903` pendente para validar hardening 14K.2.
 
 ---
 
@@ -17,7 +17,7 @@
 - Relatório separa `CorpusManifestIntegrityValidated` de `CorpusManifestSignatureTrusted`. Sem assinatura confiável: `rights_consent_authenticity_unverified`; com assinatura confiável: `rights_evidence_documents_unverified`, pois os documentos legais referenciados ainda não são carregados/revistos.
 - Testes usam chave ECDSA efêmera exclusivamente para validar o protocolo criptográfico; isso não constitui trust anchor de produção nem prova de autorização real.
 - Commits: provider `9b88da6`; integração `7dd3aed`; testes provider `8cd674f`; teste integrado `e1a40c7`.
-- CI #3849 / run `48994180553` foi cancelada antes da execução. O projeto OfflineTests recebeu o linked source do novo trust provider no commit `204892f`; CI #3850 / run `48994268368` pendente. Não declarar 14K.1 aprovado até CI completa.
+- CI #3849 / run `48994180553` foi cancelada antes da execução. O projeto OfflineTests recebeu o linked source do novo trust provider no commit `204892f`; CI #3850 / run `48994268368`: SUCCESS 6/6. Sync Windows/Ubuntu, Cloud Worker/Offline, Playwright, Build Windows/Installer/artefatos e FlaUI Principal passaram. Lote 14K.1 validado por CI.
 
 ---
 
