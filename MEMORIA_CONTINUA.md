@@ -816,3 +816,12 @@
 - A suíte de matcher em Windows e Ubuntu passou, assim como o build Windows, teste de timeline, artefatos e FlaUI. Refatoração aprovada pela CI consolidada.
 - Próxima auditoria: examinar se MaxCostCells e a limitação de frames impedem que a matriz DP e os arrays de custo cresçam além do envelope previsto quando opções públicas são configuradas por callers. Não ajustar limites sem inventário dos callers e compatibilidade.
 - Score acústico permanece 92/100; otimização de memória não é validação acústica real.
+
+
+## CI #3888 e proteção de overflow no warp ratio — 12/12/2026
+
+- CI #3888 / run `49008100034` / SHA `83b6048648c9636a99ab61d6865f6e655c1d8d5f`: SUCCESS 6/6. A refatoração de metadados DP e alocação tardia de paths passou integralmente.
+- Auditoria do parâmetro público `MaximumLocalWarpRatio` encontrou que qualquer double finito >=1 era aceito, mas o valor era convertido diretamente para int em `Math.Ceiling(ratio*n)`. Valores finitos enormes poderiam estourar a conversão e gerar limite de caminho negativo/incorreto.
+- Commit `daaeedcc3e606f1585fdb63cde2fef88daad7ed0`: limite de caminho agora é calculado como min(ceil(ratio*n), n+m-1), usando comparação double antes da conversão; o máximo fisicamente possível do caminho DP é n+m-1. Teste compara double.MaxValue com outro ratio efetivamente não limitado e exige mesmo status, comprimento de path e score.
+- CI #3889 / run correspondente ao SHA `daaeedc` valida correção e teste; aguardar sucesso integral.
+- Nenhum limite de frames, custo DP, thresholds ou política de abstention foi alterado. Score acústico permanece 92/100.
