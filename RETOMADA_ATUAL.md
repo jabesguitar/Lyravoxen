@@ -5794,3 +5794,11 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - CI/fixtures/mapper e carregamento de modelos não provam sincronismo real em canto.
 - FIO-2 está validado por testes e build, mas geração real exige teste com ComfyUI/modelos instalados no computador do usuário.
 - Dependências externas de gravações autorizadas, signer/trust anchors, hardware físico e aceite Holyrics permanecem explícitas.
+
+
+## Atualização de retomada — auditoria 14B.1 (12/12/2026)
+- O Windows build #3916 / run `49031174517` continua sendo o último gate de código confirmado: SUCCESS 6/6. O commit documental da auditoria não altera código e não dispara build.
+- Auditoria read-only encontrou os componentes reutilizáveis: `AuthorizedSingingCorpusManifestValidator`, `AuthorizedSingingCorpusManifestJson`, `AlignmentRecoveryShadowCoordinator`, `AcousticAnchorPair` e `VocalToInstrumentalAnchorMapper`.
+- Gap 14B.1: o manifesto tipa a identidade e hash dos arquivos de anotação, mas não interpreta seu conteúdo como pares de eventos temporalmente adjudicados. As âncoras do mapper são evidência assinada do produtor, não ground truth humano.
+- Registro detalhado publicado em `docs/EXECUTION_QUEUE_LYRAVOXEN_COMPLETION_2026-12-12.md`, commit documental `388f33dfa746f0555e47c19e146d1075347404a9`; issue #162 comentário `7660938293`.
+- Próximo sublote: 14B.1a — DTO/codec/validator versionados e isolados, ligados aos hashes vocais/instrumentais já existentes, com testes positivos/negativos OfflineTests. Não modificar schema legado até o contrato isolado estar validado. Manter candidate-only/NeedsReview, sem declarar sincronismo real.
