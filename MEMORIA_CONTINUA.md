@@ -1,15 +1,37 @@
-## Checkpoint cronológico — 12/12/2026 — Windows build #3905 aprovado
+# CHECKPOINT — 12/12/2026 — Windows build #3916 confirmado
 
-- O usuário confirmou #3905 como a última compilação e autorizou seguir com aceleração máxima, evitando pausas para pedir comandos repetidos.
-- Commit validado: `a4773b50b7a9b7743e3f01bbeb141423491a643f`; run `49020898227`; resultado SUCCESS 6/6.
-- Jobs observados: Cloud Worker/Offline, Sync Engine Ubuntu, Sync Engine Windows, Playwright, Build Windows completo com Qwen3 offline/Rust AdBlock/cue timeline/artefatos e Desktop UI smoke/FlaUI Principal.
-- Correção de documentação: STATUS anterior ainda dizia que #3905 estava pendente; substituído pelo resultado terminal observado.
-- Fila de fechamento finita: 14B geração/extração de âncoras e transferência vocal→instrumental; 14A trust anchor/signer legítimos; 14E corpus PT-BR autorizado + anotação dupla/adjudicação/holdout; 14D benchmark físico Intel i5/Xeon; 14F aceite ponta a ponta/projeção/Holyrics.
-- Não declarar sincronismo real até evidência acústica autorizada e adjudicada. Score histórico 92/100 preservado sem promoção.
-- Auxiliares: GitHub MCP/Actions disponíveis; automação ChatGPT horária existente; CodeRabbit instalado mas sem revisão deste lote; Codex local instalado segundo usuário, autenticação/workspace não confirmados aqui; Claude Code/Copilot/Antigravity/device farms sem conexão comprovada nesta sessão.
-- Railway/OpenHands permanece suspenso por ordem expressa do usuário devido a quota/token indisponível; reserva para eventual projeto futuro, não Lyravoxen.
-- Próxima retomada técnica: consultar issue #162 e confirmar o call graph do produtor/adapter de âncoras; evitar duplicar serviços e abrir CI apenas após mudança de código relevante.
+## Ponto de retomada autoritativo
+- Branch exclusiva: `feature/ai-sync-original-left` (Principal). `main` intocada; `feature/ai-sync-equipe-right` congelada. Android/APK/DeX e layouts protegidos fora desta frente.
+- Último commit de código informado/confirmado: `ff781b297ddb8033c095057148d8102dd3dbe26c` — `test(sync): guard AI UI against untrusted mapper activation`.
+- GitHub Actions Windows build #3916, run `49031174517`: COMPLETED / SUCCESS, 6/6 jobs.
+- Jobs confirmados: Playwright formulário público/controle remoto mobile; Sync Engine Windows; Sync Engine Ubuntu; Cloud Worker/Offline com continuity guard, Help, C# lint, paridade IA, integridade de assets, WhisperX, Qwen3-ASR e Worker; Windows build com Offline tests, inferência Qwen3 local, Rust AdBlock, cue timeline, Portable ZIP, instalador e verificação dos três artefatos; Desktop UI Smoke Principal/FlaUI.
+- Etapa exclusiva do #3916: novo `tests/ai_sync_ui_trust_boundary.py` ligado ao workflow Cloud Worker. O contrato verifica que a UI não chama diretamente `VocalToInstrumentalAnchorMapper.Map/MapWithArtifact`, não cria `MVocalToolkitTrustedHostComposition` nem `SignedAcousticAnchorPairEvidenceTrustProvider` sem provisionamento host confiável; diagnóstico continua UNSIGNED e declara que timeline/cues/projeção permanecem intactas.
+- #3915 validou o `CanPromoteToTimeline=false` no resultado incremental unsigned e o bloqueio explícito na UI. #3916 complementa esse controle com a guarda estática da fronteira UI. Não repetir esses testes sem alteração relevante.
+- O build #3916 é evidência de compilação, contratos e regressões estáticas; NÃO é prova de sincronismo acústico real. Score acústico oficial permanece 92/100, registro legado, sem nova medição.
 
+## Estratégia operacional — reduzir retrabalho e paralelizar sem corrida
+- Em cada SHA, executar em paralelo somente os jobs independentes já definidos no workflow: Cloud Worker, Playwright, Sync Windows e Sync Ubuntu; o build Windows depende deles e FlaUI valida a aplicação publicada. Aproveitar os jobs paralelos internos já disponíveis.
+- Enquanto um build da Principal estiver ativo, adiantar auditoria read-only, leitura de logs/diffs, preparação de patch e documentação. Não mover a branch nem publicar uma sequência de commits que substitua o único run pendente; publicar o próximo SHA somente após o run corrente ficar terminal.
+- Documentação Markdown pode ser atualizada em commit separado e não dispara o workflow Windows, pois o workflow ignora `*.md`; agrupar registros por checkpoint, não criar build apenas para documentação.
+- Não reexecutar suítes verdes no mesmo SHA. Reexecutar somente para causa-raiz corrigida, novo caso de teste, plataforma faltante ou evidência funcional nova. Registrar sempre SHA + run + job + cenário.
+- Não multiplicar workflows concorrentes para rodar novamente o mesmo teste. Usar workflow independente apenas se medir outra dimensão, tiver dataset/harness próprio e não disputar branch/artefatos.
+- Testes sintéticos, mocks, compilação, CI e guards fail-closed nunca serão apresentados como validação acústica real.
+- Agentes: GitHub MCP/Actions são os recursos efetivamente ativos nesta sessão. CodeRabbit está instalado, mas não foi observada review deste SHA; Codex local foi relatado instalado, sem autenticação/workspace local confirmado nesta sessão. Railway/OpenHands permanece suspenso por orientação do usuário e quota/token indisponível. Não inventar agentes ativos, nem custos/quota.
+
+## Próxima ação técnica — sem reiniciar auditorias concluídas
+1. Tratar 14C.4.5 como concluído após #3915 e #3916 SUCCESS; não repetir o guard da UI.
+2. Retomar a fila pré-registrada na issue #162 e comentário mais recente: **14B.1 — contrato versionado de ground truth PT-BR para pares de eventos vocal→instrumental**. Primeiro, auditoria de call sites/artefatos existentes para reutilizar produtor, mapper, validação de manifesto e hashes; definir schema/campos mínimos e critério de rejeição antes de codificar.
+3. Em seguida, 14B.2 — extração acústica independente e bounded/streaming (onset, energia/fluxo espectral e chroma como feature complementar), com timestamps físicos, orçamento de frames e cancelamento cooperativo. Reutilizar leitor PCM/extração temporal existentes; não criar segundo motor.
+4. 14B.3 — associação de eventos entre vocal e playback, monotonicidade e abstenção por ambiguidade; métricas de cobertura, omissões/extras, erro absoluto P50/P95/máximo e drift por seção/ocorrência. Manter candidate-only/NeedsReview.
+5. 14B.4 — executar somente com pares de gravações PT-BR autorizados, letras correspondentes e anotações independentes/adjudicadas; fixtures validam schema/contrato, não a qualidade acústica.
+6. Manter explícitos os bloqueios externos: 14A signer/ trust anchor independente e host-provisioned legítimo; 14E corpus autorizado + dupla anotação/adjudicação/holdout; 14D benchmark físico Intel i5 e Xeon; 14F playback/seek/restart/projeção/Holyrics. Não simular esses gates nem elevar score.
+7. FIO-3 (ComfyUI real) é trilha separada e depende de instância/modelos locais acessíveis; FIO-2 já está concluído e não deve ser repetido.
+
+## Evidência histórica preservada
+- #3915 — run `49031076700`, SHA `7edfcdc6c4ee1b0299121a71f56e0ba7c861723f`: SUCCESS 6/6; promoção incremental unsigned bloqueada.
+- #3916 — run `49031174517`, SHA `ff781b297ddb8033c095057148d8102dd3dbe26c`: SUCCESS 6/6; guard estático de confiança da UI ligado ao workflow.
+- Issue de execução: https://github.com/jabesguitar/Lyravoxen/issues/162
+- Workflow run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49031174517
 ---
 ## Lote 14M.2 — propagação de cancelamento no serviço integrado
 
