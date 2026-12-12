@@ -78,6 +78,35 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
               wrongProvenance.ReasonCode == "vocal_sequence_provenance_mismatch",
             "14F.1 abstains when extracted vocal sequence provenance differs from bound session");
 
+        var wrongPlaybackProvenanceService = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+            return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(
+                path == audioFiles.VocalPath ? vocal : BuildFrames(60, 77));
+        });
+        var wrongPlaybackProvenance = wrongPlaybackProvenanceService.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
+            .GetAwaiter().GetResult();
+        Check(wrongPlaybackProvenance.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
+              wrongPlaybackProvenance.ReasonCode == "playback_sequence_provenance_mismatch" &&
+              !wrongPlaybackProvenance.IsComparable && wrongPlaybackProvenance.Map is null,
+            "14F.9 playback sequence provenance mismatch abstains before candidate mapping");
+
+        var mutatedAudioService = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+            if (path == audioFiles.PlaybackPath)
+                File.WriteAllBytes(audioFiles.VocalPath, File.ReadAllBytes(audioFiles.VocalPath).Concat(new byte[] { 0x7F }).ToArray());
+            return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(path == audioFiles.VocalPath ? vocal : playback);
+        });
+        var mutatedAudio = mutatedAudioService.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
+            .GetAwaiter().GetResult();
+        Check(mutatedAudio.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
+              mutatedAudio.ReasonCode == "audio_file_changed_during_extraction" &&
+              !mutatedAudio.IsComparable && mutatedAudio.Map is null,
+            "14F.9 audio mutation during extraction invalidates candidate before mapping");
+
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
         var cancelledService = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
