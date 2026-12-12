@@ -3536,14 +3536,30 @@ static void TestAuthorizedSingingCorpusManifestJson()
     catch (JsonException) { rejectsMissingAnnotations = true; }
     Assert(rejectsMissingAnnotations, "14E.2a rejects a corpus recording without its annotations collection");
 
+    Assert(fixtureJson.Contains("fixture-only-not-rights-evidence", StringComparison.Ordinal) &&
+           fixtureJson.Contains("fixture-only-not-consent-evidence", StringComparison.Ordinal) &&
+           fixtureJson.Contains("synthetic-only/", StringComparison.Ordinal),
+        "14E.2b fixture labels remain explicit placeholders, never authorization or corpus evidence");
+
     var operationalCaseManifest = """
     {"cases":[{"id":"sample","audio":"audio/sample.wav","lyrics_file":"lyrics/sample.txt"}]}
     """;
     using var operationalJson = JsonDocument.Parse(operationalCaseManifest);
     Assert(operationalJson.RootElement.TryGetProperty("cases", out var cases) &&
            cases.GetArrayLength() == 1 &&
-           !operationalJson.RootElement.TryGetProperty("schemaVersion", out _),
-        "14E.2a keeps the separate operational cases[] schema free of corpus metadata");
+           !operationalJson.RootElement.TryGetProperty("schemaVersion", out _) &&
+           !operationalJson.RootElement.TryGetProperty("recordings", out _),
+        "14E.2b keeps operational cases[] distinct from the research-grade authorized-corpus schema");
+
+    var rejectsFixtureNotice = false;
+    try
+    {
+        _ = AuthorizedSingingCorpusManifestJson.Deserialize(
+            fixtureJson.Replace("\\"schemaVersion\\": 1", "\\"schemaVersion\\": 1,\\"_fixtureNotice\\":\\"SYNTHETIC_TEST_ONLY_NOT_AUTHORIZATION_OR_REAL_MEDIA\\"", StringComparison.Ordinal));
+    }
+    catch (JsonException) { rejectsFixtureNotice = true; }
+    Assert(rejectsFixtureNotice,
+        "14E.2b confirms synthetic notice metadata stays outside the strict corpus JSON schema");
 }
 
 static void TestAuthorizedSingingCorpusManifest(string root)
