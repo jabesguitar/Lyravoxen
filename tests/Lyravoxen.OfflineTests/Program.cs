@@ -4311,6 +4311,55 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
            !signedManifestReport.Issues.Contains("rights_consent_authenticity_unverified"),
         "14K.1 recovery coordinator accepts a host-trusted signed manifest while keeping legal evidence documents unverified");
 
+    var manifestV2Path = Path.Combine(authorizedCorpusRoot, "manifest-v2.json");
+    var manifestV2Bytes = await File.ReadAllBytesAsync(manifestV2Path);
+    var manifestV2Sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(manifestV2Bytes)).ToLowerInvariant();
+    var manifestV2 = AuthorizedSingingCorpusManifestJson.Deserialize(System.Text.Encoding.UTF8.GetString(manifestV2Bytes));
+    var entryV2 = manifestV2.Recordings.Single(item => item.RecordingId == "song0");
+    var unsignedV2Envelope = new SignedAuthorizedSingingCorpusManifestEnvelope(
+        1, "song0-manifest-v2", "test-corpus-key", manifestV2Sha, manifestV2.Owner, manifestV2.LanguageTag,
+        envelopeNow.AddMinutes(-1), envelopeNow.AddHours(1), string.Empty);
+    var signedV2Envelope = unsignedV2Envelope with
+    {
+        SignatureBase64 = Convert.ToBase64String(corpusSigner.SignData(
+            SignedAuthorizedSingingCorpusManifestTrustProvider.BuildSigningPayload(unsignedV2Envelope),
+            System.Security.Cryptography.HashAlgorithmName.SHA256))
+    };
+    var signedV2EnvelopePath = Path.Combine(authorizedCorpusRoot, "manifest-v2.signature.json");
+    await File.WriteAllTextAsync(signedV2EnvelopePath, System.Text.Json.JsonSerializer.Serialize(signedV2Envelope));
+    var signedV2Report = await signedCoordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+        "song0", authorizedInstrumentalPath, authorizedLyrics, "pt-BR", 1.0, "candidate-shadow-1",
+        "engine-shadow", "revision-shadow-1", original, candidateWords)
+        {
+            SourceAudio = new AlignmentRecoverySourceAudioBinding(
+                "song0", authorizedVocalPath, entryV2.VocalAudioSha256,
+                "song0", entryV2.RightsReference)
+            {
+                ConsentEvidenceReference = entryV2.ConsentReference,
+                AuthorizedCorpusManifestPath = manifestV2Path,
+                SignedManifestEnvelopePath = signedV2EnvelopePath,
+                AuthorizedCorpusRootPath = authorizedCorpusRoot,
+                TargetCorpusRecordingId = "song0"
+            }
+        },
+        (window, attempt, targetSha, lyricsSha, token) =>
+        {
+            var candidate = new AlignmentCandidate("candidate-shadow-1", "engine-shadow", "1.0",
+                "model-shadow", "revision-shadow-1", targetSha, lyricsSha,
+                entryV2.VocalAudioSha256, "pt-BR",
+                AlignmentCandidateStatus.Succeeded, true, true, 1.0,
+                new[] { new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" } },
+                Array.Empty<AlignmentCandidateMetric>());
+            return Task.FromResult(new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
+                AlignmentEngineRunStatus.Succeeded, candidate, "candidate_collected", TimeSpan.FromMilliseconds(3)));
+        }, TimeSpan.FromSeconds(5), maximumRetries: 0);
+    Assert(signedV2Report.CorpusManifestIntegrityValidated &&
+           signedV2Report.CorpusManifestSignatureTrusted &&
+           signedV2Report.RightsConsentEvidenceFilesHashVerified &&
+           signedV2Report.Issues.Contains("rights_consent_legal_review_unverified") &&
+           !signedV2Report.Issues.Contains("rights_evidence_documents_unverified"),
+        "14L.1 signed schema v2 verifies rights/consent document hashes but preserves legal-review status as unverified");
+
     var detachedEnvelopeRejected = false;
     try
     {
