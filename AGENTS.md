@@ -1,3 +1,12 @@
+## 11/12/2026 — Reutilizar trust anchor existente (não criar segundo trust store)
+
+- O repositório já possui o contrato de trust de engines 14A: `SignedAlignmentEngineTrustProvider` e `MVocalToolkitTrustedHostComposition.TryCreate(... hostPublicTrustAnchors ...)` recebem anchors públicos provisionados pelo host, validam manifestos assinados, hashes, licenças, validade e revogação.
+- `SignedAcousticAnchorPairEvidenceTrustProvider` recebe o mesmo tipo de mapa `IReadOnlyDictionary<string,string>` de chaves públicas confiáveis. Portanto, **reutilizar a mesma origem host-provisioned de 14A**; não criar um segundo trust store, nova PKI ou serviço de chaves equivalente.
+- A lacuna continua sendo: não há trust anchors de produção provisionados (documento 14A confirma), e `AcousticAnchorCandidateProducer` não assina o artefato. É necessário que um engine/worker confiável emita assinatura sobre o artefato e que o host já confie legitimamente na chave desse engine.
+- O caminho mínimo futuro é estender o worker/engine independente que já tenha manifesto 14A confiável para assinar sua própria evidência acústica; o host passa a mesma chave pública ao provider de evidência e ao trust de engine. Não permitir que o app assine seus próprios candidatos e os apresente como evidência independente.
+- Reusar o que já existe: contrato de manifesto 14A, hostPublicTrustAnchors, SignedAlignmentEngineTrustProvider, MVocalToolkitTrustedHostComposition, AcousticAnchorEvidenceArtifactValidator, SignedAcousticAnchorPairEvidenceTrustProvider e VocalToInstrumentalAnchorMapper. Não duplicar nenhum desses componentes.
+- Critério para seguir: manifesto real assinado por autoridade legítima + trust anchor provisionado pelo host + worker independente capaz de assinar o artefato produzido a partir dos dois WAVs + teste real com gravação autorizada. Até lá, mapper deve abster-se.
+
 ## 11/12/2026 — Auditoria objetiva do bloqueio de confiança vocal → instrumental
 
 - `AcousticAnchorCandidateProducer.ProduceFromFrames` chama `PlaybackReferenceAlignmentService.AlignSegments` e produz um artefato **não assinado**, com reason `candidate_artifact_requires_external_signature_and_human_review`. O próprio produtor declara que não assina confiança, não cria `WordCue` e não autoriza projeção.
