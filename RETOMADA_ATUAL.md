@@ -1,3 +1,11 @@
+## 11/12/2026 — Auditoria de integração: reutilizar o que já existe, não criar outro mapper
+- Confirmado na Principal: `TurboLyricsLocalService.AlignReferenceAsync` executa CTC real em CPU com o modelo PT-BR local, `local_files_only=True`, FFmpeg preparado e `EngineExecutorContract`; a tela `MainWindow.AiStudioWorkspace.cs` já chama esse serviço para o vocal WAV.
+- O caminho da UI também extrai chroma temporal dos WAVs vocal/instrumental e chama `VocalPlaybackIncrementalSessionOrchestrator` → `PlaybackReferenceAlignmentService` → `PlaybackReferenceMapper`. A saída dessa rota atual é explicitamente diagnóstica e requer revisão; não altera timeline nem projeção.
+- **Não implementar um segundo conversor de WordCue.** Já existe `VocalToInstrumentalAnchorMapper.Map`, que mapeia `WordCue` com âncoras acústicas, proíbe extrapolação e exige `IAcousticAnchorPairEvidenceTrustProvider`; também existe `AcousticAnchorCandidateProducer` e `SignedAcousticAnchorPairEvidenceTrustProvider`. Os projetos de teste `PlaybackReferenceMapper.Tests` e `Lyravoxen.TimelineTests` já cobrem mapa, sessão, guardas e evidência.
+- Lacuna de integração identificada: a tela principal usa a rota diagnóstica simples e não chama o caminho com evidência assinada `AcousticAnchorCandidateProducer` → trust provider → `VocalToInstrumentalAnchorMapper`. O próximo trabalho de código, quando houver trust anchor externo válido, deve conectar os componentes existentes e exibir cues mapeadas apenas como prévia NeedsReview. Não criar outro serviço, outro mapper, outra suíte ou nova arquitetura.
+- Dependência externa real: chave pública/trust anchor de produtor independente e evidência assinada vinculada aos hashes de ambos os WAVs; não gerar chave autoassinada e apresentá-la como confiança independente. Corpus autorizado e holdout continuam necessários para validação acústica.
+- O mapper existente já transforma cues; portanto, não abrir tarefa paralela de “implementar transferência de palavras”. A tarefa única é integração da rota existente e validação com corpus real. Manter a timeline ativa e projeção intocadas.
+
 ## 11/12/2026 — Correção obrigatória de condução: anti-retrabalho e fechamento
 
 ### Reclamação registrada do usuário
