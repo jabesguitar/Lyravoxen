@@ -4176,6 +4176,48 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
            authorizedReport.Execution.Windows.All(item => item.FinalResult.Status == AlignmentEngineRunStatus.Succeeded),
         "14J.4 validates corpus manifest integrity, vocal/instrumental asset paths, hashes and rights/consent references while keeping authenticity unverified");
 
+    var originalAuthorizedManifestBytes = await File.ReadAllBytesAsync(authorizedManifestPath);
+    AlignmentRecoveryShadowReport changedManifestReport;
+    try
+    {
+        changedManifestReport = await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+            "song0", authorizedInstrumentalPath, authorizedLyrics, "pt-BR", 1.0, "candidate-shadow-1",
+            "engine-shadow", "revision-shadow-1", original, candidateWords)
+            {
+                SourceAudio = new AlignmentRecoverySourceAudioBinding(
+                    "song0", authorizedVocalPath, authorizedEntry.VocalAudioSha256,
+                    "song0", authorizedEntry.RightsReference)
+                {
+                    ConsentEvidenceReference = authorizedEntry.ConsentReference,
+                    AuthorizedCorpusManifestPath = authorizedManifestPath,
+                    AuthorizedCorpusRootPath = authorizedCorpusRoot,
+                    TargetCorpusRecordingId = "song0"
+                }
+            },
+            async (window, attempt, targetSha, lyricsSha, token) =>
+            {
+                await File.WriteAllBytesAsync(authorizedManifestPath,
+                    originalAuthorizedManifestBytes.Concat(new byte[] { 0x20 }).ToArray(), token);
+                var candidate = new AlignmentCandidate("candidate-shadow-1", "engine-shadow", "1.0",
+                    "model-shadow", "revision-shadow-1", targetSha, lyricsSha,
+                    authorizedEntry.VocalAudioSha256, "pt-BR",
+                    AlignmentCandidateStatus.Succeeded, true, true, 1.0,
+                    new[] { new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" } },
+                    Array.Empty<AlignmentCandidateMetric>());
+                return new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
+                    AlignmentEngineRunStatus.Succeeded, candidate, "candidate_collected", TimeSpan.FromMilliseconds(3));
+            }, TimeSpan.FromSeconds(5), maximumRetries: 0);
+    }
+    finally
+    {
+        await File.WriteAllBytesAsync(authorizedManifestPath, originalAuthorizedManifestBytes);
+    }
+    Assert(changedManifestReport.Execution.Windows.Count == 1 &&
+           changedManifestReport.Execution.Windows[0].FinalResult.Status == AlignmentEngineRunStatus.Failed &&
+           changedManifestReport.Execution.Windows[0].FinalResult.ReasonCode == "recovery_corpus_manifest_changed" &&
+           changedManifestReport.Issues.Contains("recovery_corpus_manifest_changed_during_window"),
+        "14J.4 rejects an authorized-corpus manifest that changes while a recovery window runs");
+
     var aliasedSourceTargetPathRejected = false;
     try
     {
