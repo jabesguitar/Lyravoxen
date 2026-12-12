@@ -123,7 +123,13 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
         var binding = new AiSyncIncrementalSessionContract.SourceBinding(
             "vocal-source", "playback-source", "track", "lyrics", "cancel",
             VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(vocal),
-            VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(playbackFrames));
+            VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(playbackFrames))
+        {
+            VocalAudioSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                File.ReadAllBytes(vocalPath))).ToLowerInvariant(),
+            PlaybackAudioSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                File.ReadAllBytes(playbackPath))).ToLowerInvariant()
+        };
         var session = new AiSyncIncrementalSessionContract.Session("guard-session", "playback", 1,
             AiSyncIncrementalSessionContract.State.Queued, 0, 0) { Binding = binding };
         var segments = new[]
