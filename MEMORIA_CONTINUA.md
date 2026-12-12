@@ -1,3 +1,16 @@
+## Checkpoint de continuidade — 12/12/2026, CI #3804
+
+- Último código validado: commit `8cb465daeffe26f42a61dd2258f16e3397c656a5`, Windows build #3804 / run [48984410334](https://github.com/jabesguitar/Lyravoxen/actions/runs/48984410334), **SUCCESS 6/6**.
+- Causa da #3803: `LyricOccurrenceIndexer` existia em `src/Lyravoxen.Desktop/Services`, mas não estava incluído por linked source em `tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj`. Correção: adicionar somente a inclusão explícita do arquivo de produção; sem duplicar implementação ou modificar algoritmo/testes.
+- Jobs aprovados em #3804: Cloud Worker, Sync Ubuntu, Playwright/Remote Control, Sync Windows, Build Windows e Desktop UI Smoke Test (Principal/FlaUI).
+- Escopo do commit: somente `tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj`.
+- Branch exclusiva permanece `feature/ai-sync-original-left`. Não alterar `main`, não fazer merge, manter Equipe congelada, não alterar Android/APK/DeX.
+- Auditoria da integração acústica: orquestrador incremental e produtor de candidatos existem; candidatos continuam unsigned/NeedsReview. Provider assinado exige chaves públicas provisionadas pelo host. Não foi comprovado signer independente nem trust anchor de produção; manter abstenção. Não declarar transferência vocal→instrumental como funcional em produção.
+- Score acústico oficial permanece 92/100; CI verde valida compilação/testes do commit, não sincronismo acústico real. Permanecem necessários corpus PT-BR autorizado, dupla anotação/adjudicação/holdout, signer/trust legítimos e testes físicos em CPU.
+- Próxima ação: auditar a cobertura dos contratos já existentes e selecionar a próxima lacuna de software independente, sem duplicar serviços, sem inventar novos números de lote e sem reabrir critérios já aprovados.
+
+---
+
 ## Correção de fixture — 12/12/2026
 - Revisão do diff pós-commit detectou que os novos casos de texto haviam sido serializados com escape duplicado (`\\n`/`\\r`) em C#. Corrigido para escapes C# de newline reais (`\n`/`\r\n`) antes da execução de CI. A primeira revisão não foi considerada teste executado.
 
