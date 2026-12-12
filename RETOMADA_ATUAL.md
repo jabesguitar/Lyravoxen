@@ -4793,3 +4793,12 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Próximo sublote sugerido (14E.2b): auditar os testes existentes e fortalecer a distinção entre fixture sintética (não é autorização nem corpus elegível) e manifesto de pesquisa real; revisar sem alterar o runner operacional `cases[]`. Antes de qualquer alteração, criar registro prévio conforme AGENTS.
 - Limitações externas não resolvidas: corpus real PT-BR autorizado, arquivos vocal/playback/letra privados, duas anotações independentes + adjudicação, holdout congelado por identidade de música e trust anchor ainda não fornecidos. Sem eles não há benchmark acústico real nem aceite final. Score acústico permanece 92/100.
 - Verificação de agentes: Railway projeto `Lyravoxen Night Engineering` tem serviço OpenHands ativo, mas está implantado do template `dektionstudio/railway-template-images`, branch `main`, diretório `/openhands`; não está conectado ao repositório Lyravoxen nem comprovado como agente de código para esta branch. Não foi usado. Agente Hawaii excluído por instrução do usuário. A integração GitHub disponível permite commits/Actions, mas não execução local direta de testes .NET/Python nesta sessão.
+
+
+## 12/12/2026 — Pré-registro obrigatório do lote 14E.2b
+- Pré-registro criado antes do patch, conforme AGENTS. CI de baseline: #3772 SUCCESS 6/6, SHA `65bcabf5f39fa1eb272af69fb9c458cfa90e6fab`.
+- Ativos reutilizados: serializer estrito `AuthorizedSingingCorpusManifestJson.cs`; validator de corpus; fixture sintética schema 1; testes 14E.2a em `tests/Lyravoxen.OfflineTests/Program.cs`; formato operacional WhisperX `cases[]`.
+- Lacuna objetiva: os testes garantem round-trip/schema restrito, mas ainda não explicitam por asserção que valores marcadores de direitos/consentimento e paths synthetic-only não qualificam corpus real, nem que _fixtureNotice é proibido no JSON estrito.
+- Patch mínimo planejado: somente o bloco de teste `TestAuthorizedSingingCorpusManifestJson` em `tests/Lyravoxen.OfflineTests/Program.cs`, adicionando asserções redigidas de marcador sintético e distinção `cases[]` versus `recordings[]`, além da rejeição de `_fixtureNotice`.
+- Aceite: teste OfflineTests/CI deve provar que fixture não é autorização e que JSON operacional continua separado; nenhuma alteração no formato de produção, runner, UI, player, Equipe, main ou Android.
+- Não refazer: serializer, validator, sampler, WhisperX runner, contratos de alinhamento já aprovados. Não incluir áudio, letras ou documentos de consentimento privados.
