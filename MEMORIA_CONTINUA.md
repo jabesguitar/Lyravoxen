@@ -4,7 +4,7 @@
 - Testes offline: alias de caminho fonte/destino rejeitado antes de executar a engine; candidato com `SourceAudioSha256` malformado rejeitado.
 - Commits: coordinator `cd037e2`; testes `8fee3b3`.
 - CI #3830 / run `48992087211` foi cancelada pela fila após o commit de testes. CI #3831 / run `48992101305` está pendente e valida o lote 14I.3.
-- CI #3829 / run `48991807434`: Sync Windows SUCCESS, Sync Ubuntu SUCCESS, Cloud Worker/Offline SUCCESS e Playwright SUCCESS; job Build Windows ainda em andamento. A aprovação total depende também do Build Windows e do Desktop UI Smoke/FlaUI.
+- CI #3829 / run `48991807434`: Sync Windows SUCCESS, Sync Ubuntu SUCCESS, Cloud Worker/Offline SUCCESS e Playwright SUCCESS; Build Windows falhou no Test cue timeline porque o fixture de mutação vocal deixava o WAV temporário alterado para testes posteriores, que agora vinculam o hash físico. Restaurado o arquivo original imediatamente após a asserção de mutação no commit `acc3c14`. CI #3831 / run `48992101305` valida 14I.3; CI #3832 deve validar o fixture restaurado e o Build Windows.
 - Esses gates verificam integridade e contrato, não direitos/autorização efetiva nem sincronismo acústico real. Referências de direitos/consentimento seguem como metadados não autenticados; score oficial permanece 92/100.
 
 ---
@@ -23,7 +23,7 @@
 
 ## Lote 14I.1 — identidade física independente da fonte vocal e do playback (12/12/2026)
 
-- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `8fee3b3efab654e745885d6b41794aee5c09acab`.
+- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `acc3c1410e842b5570ac096b0ff97455dcc07c4f`.
 - A sessão vinculada agora exige SHA-256 físico válido e separado para o WAV vocal de referência e para o WAV instrumental de playback. Os hashes não são comparados entre si; cada um é comparado apenas com o arquivo de seu próprio papel.
 - `VocalPlaybackIncrementalSessionOrchestrator` calcula os dois hashes antes da extração e se abstém antes de chamar o extrator se qualquer arquivo divergir da identidade vinculada (`vocal_audio_identity_mismatch` / `playback_audio_identity_mismatch`). A verificação pós-extração existente continua invalidando a sessão se qualquer arquivo mudar durante o processamento.
 - Os fingerprints das sequências continuam independentes e são verificados separadamente; identidade física não substitui identidade da sequência.
