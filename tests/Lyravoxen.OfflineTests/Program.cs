@@ -4106,7 +4106,7 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
     await File.WriteAllBytesAsync(sourceVocalPath, sourceVocalBytes);
     var sourceVocalSha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(sourceVocalBytes)).ToLowerInvariant();
     var sourceBoundReport = await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
-        "instrumental-target-01", audioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
+        "vocal-recording-01", audioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
         "engine-shadow", "revision-shadow-1", original, candidateWords)
         {
             SourceAudio = new AlignmentRecoverySourceAudioBinding(
