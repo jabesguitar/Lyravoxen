@@ -4227,6 +4227,58 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
            authorizedReport.Execution.Windows.All(item => item.FinalResult.Status == AlignmentEngineRunStatus.Succeeded),
         "14J.4 validates corpus manifest integrity, vocal/instrumental asset paths, hashes and rights/consent references while keeping authenticity unverified");
 
+    using var corpusSigner = System.Security.Cryptography.ECDsa.Create(
+        System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+    var corpusSignerPublicKey = Convert.ToBase64String(corpusSigner.ExportSubjectPublicKeyInfo());
+    var envelopeNow = DateTimeOffset.UtcNow;
+    var unsignedCorpusEnvelope = new SignedAuthorizedSingingCorpusManifestEnvelope(
+        1, "song0-manifest-envelope", "test-corpus-key",
+        authorizedReport.AuthorizedCorpusManifestSha256!, authorizedManifest.Owner, authorizedManifest.LanguageTag,
+        envelopeNow.AddMinutes(-1), envelopeNow.AddHours(1), string.Empty);
+    var signedCorpusEnvelope = unsignedCorpusEnvelope with
+    {
+        SignatureBase64 = Convert.ToBase64String(corpusSigner.SignData(
+            SignedAuthorizedSingingCorpusManifestTrustProvider.BuildSigningPayload(unsignedCorpusEnvelope),
+            System.Security.Cryptography.HashAlgorithmName.SHA256))
+    };
+    var signedEnvelopePath = Path.Combine(authorizedCorpusRoot, "manifest.signature.json");
+    await File.WriteAllTextAsync(signedEnvelopePath, System.Text.Json.JsonSerializer.Serialize(signedCorpusEnvelope));
+    using var corpusTrustProvider = new SignedAuthorizedSingingCorpusManifestTrustProvider(
+        new Dictionary<string, string> { ["test-corpus-key"] = corpusSignerPublicKey },
+        nowUtc: envelopeNow);
+    var signedCoordinator = new AlignmentRecoveryShadowCoordinator(corpusTrustProvider: corpusTrustProvider);
+    var signedManifestReport = await signedCoordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+        "song0", authorizedInstrumentalPath, authorizedLyrics, "pt-BR", 1.0, "candidate-shadow-1",
+        "engine-shadow", "revision-shadow-1", original, candidateWords)
+        {
+            SourceAudio = new AlignmentRecoverySourceAudioBinding(
+                "song0", authorizedVocalPath, authorizedEntry.VocalAudioSha256,
+                "song0", authorizedEntry.RightsReference)
+            {
+                ConsentEvidenceReference = authorizedEntry.ConsentReference,
+                AuthorizedCorpusManifestPath = authorizedManifestPath,
+                SignedManifestEnvelopePath = signedEnvelopePath,
+                AuthorizedCorpusRootPath = authorizedCorpusRoot,
+                TargetCorpusRecordingId = "song0"
+            }
+        },
+        (window, attempt, targetSha, lyricsSha, token) =>
+        {
+            var candidate = new AlignmentCandidate("candidate-shadow-1", "engine-shadow", "1.0",
+                "model-shadow", "revision-shadow-1", targetSha, lyricsSha,
+                authorizedEntry.VocalAudioSha256, "pt-BR",
+                AlignmentCandidateStatus.Succeeded, true, true, 1.0,
+                new[] { new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" } },
+                Array.Empty<AlignmentCandidateMetric>());
+            return Task.FromResult(new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
+                AlignmentEngineRunStatus.Succeeded, candidate, "candidate_collected", TimeSpan.FromMilliseconds(3)));
+        }, TimeSpan.FromSeconds(5), maximumRetries: 0);
+    Assert(signedManifestReport.CorpusManifestSignatureTrusted &&
+           AlignmentEvidenceValidator.IsSha256(signedManifestReport.CorpusManifestEnvelopeSha256) &&
+           signedManifestReport.Issues.Contains("rights_evidence_documents_unverified") &&
+           !signedManifestReport.Issues.Contains("rights_consent_authenticity_unverified"),
+        "14K.1 recovery coordinator accepts a host-trusted signed manifest while keeping legal evidence documents unverified");
+
     var originalAuthorizedManifestBytes = await File.ReadAllBytesAsync(authorizedManifestPath);
     AlignmentRecoveryShadowReport changedManifestReport;
     try
