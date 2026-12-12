@@ -4802,3 +4802,11 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Patch mínimo planejado: somente o bloco de teste `TestAuthorizedSingingCorpusManifestJson` em `tests/Lyravoxen.OfflineTests/Program.cs`, adicionando asserções redigidas de marcador sintético e distinção `cases[]` versus `recordings[]`, além da rejeição de `_fixtureNotice`.
 - Aceite: teste OfflineTests/CI deve provar que fixture não é autorização e que JSON operacional continua separado; nenhuma alteração no formato de produção, runner, UI, player, Equipe, main ou Android.
 - Não refazer: serializer, validator, sampler, WhisperX runner, contratos de alinhamento já aprovados. Não incluir áudio, letras ou documentos de consentimento privados.
+
+
+## 12/12/2026 — 14E.2b aplicado; aguardando CI
+- Patch de teste em `tests/Lyravoxen.OfflineTests/Program.cs`: fixture schema 1 identifica explicitamente placeholders de direitos/consentimento e caminhos `synthetic-only/`; formato `cases[]` permanece separado de `recordings[]`; adicionada regressão para rejeitar `_fixtureNotice` como propriedade não mapeada no JSON estrito.
+- Commit inicial `891c8a75d1d4067b2983c8f26e3b893458999f52` recebeu correção de escaping C# no commit `8042ee071682f8453805343f62ec45e0b233c496`; diff final confirmado mostra literal `"schemaVersion": 1` e injeção `_fixtureNotice` válidas para `String.Replace`.
+- Não executado localmente: o conector GitHub usado nesta sessão não oferece execução .NET local. CI será a primeira execução real do teste após o patch. Não declarar aprovado até resultado terminal.
+- Escopo permanece só teste; nenhum runner operacional, serializer, validator, mídia real, UI, player, Equipe, main ou Android alterado.
+- Próxima ação: executar/verificar Windows build e, se verde, preparar 14E.2c; se falhar, inspecionar logs de OfflineTests e corrigir a causa antes de prosseguir.
