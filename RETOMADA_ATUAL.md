@@ -1,3 +1,11 @@
+## 11/12/2026 — Correção de ferramenta Google: Gemini CLI → Antigravity CLI
+
+- Corrigido o registro anterior que atribuía ao Gemini CLI antigo 1.000 solicitações/dia gratuitas. Essa informação ficou obsoleta: em 18/06/2026 o Google transferiu o acesso individual gratuito para o Antigravity CLI; o Gemini CLI permanece para Code Assist Enterprise/Standard e APIs/Vertex pagos.
+- Ferramenta correta a avaliar no Windows do usuário: Antigravity CLI `agy`. O plano Individual gratuito oferece quota básica semanal, sem número fixo de chamadas/dia; inclui CLI, subagentes e agentes paralelos/background. Verificar quota com `agy usage`; não habilitar overage pago. Cloud Remote Agents não são gratuitos no plano Individual; usar CLI local.
+- Antigravity CLI lê `AGENTS.md` e `GEMINI.md` automaticamente. `GEMINI.md` foi mantido como ponto de entrada e importa `AGENTS.md`.
+- Status: ferramenta pesquisada e documentação do repositório preparada; não está instalada/conectada nesta sessão e não pode ser declarada ativa até o usuário iniciar/autenticar o CLI e existir execução observável.
+- Fontes oficiais: https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/ ; https://antigravity.google/docs/plans/ ; https://antigravity.google/docs/rules/ ; https://antigravity.google/download
+
 ## 11/12/2026 — Pesquisa de corpora externos PT-BR para validação (candidatos, não aprovados para produção)
 
 - **CoVox (Max Planck, 2025)**: 1.320 vocalizações, 22 cantoras brasileiras, seis melodias (quatro folclóricas + MPB + erudita), canto em três estilos e fala correspondente; inclui letras originais em português brasileiro e versões com /lu/. Pode apoiar avaliação de robustez de alinhamento vocal em canto PT-BR e comparação fala↔canto. O conjunto não oferece timestamps de palavra prontos nem faixa instrumental de playback; a anotação temporal ainda precisaria ser feita. As cantoras consentiram compartilhamento anônimo **para fins não comerciais** sob CC BY-NC-SA; não usar em distribuição comercial, não incorporar ao app e não redistribuir sem compatibilidade de licença. Acesso indicado pelos autores: https://osf.io/cgexn/. Status: candidato de pesquisa; não baixado nem usado nesta sessão.

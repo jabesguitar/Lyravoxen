@@ -118,7 +118,7 @@ Registrar somente resultados observados. Não atribuir percentuais funcionais se
 | Ferramenta | O que realmente oferece | Custo/limite verificado | Papel selecionado / restrição |
 |---|---|---|---|
 | OpenAI Codex (app/CLI local) | Agente de programação, edição, revisão e execução de testes em workspace local | Incluído no ChatGPT Go com uso limitado; Codex Cloud não está incluído no Go | Implementador principal auxiliar, em worktree local. Não prometer Cloud. https://help.openai.com/pt-br/articles/11369540-using-codex-with-your-chatgpt-plan |
-| Gemini CLI | Agente de terminal para ler/editar repo, executar ferramentas e testes; contexto via GEMINI.md | Até 1.000 solicitações/dia com Google account/Code Assist Individual; API key gratuita limitada a 250/dia em Flash; rate limits aplicam-se | Auditor independente read-only em SHA/worktree separado; https://github.com/google-gemini/gemini-cli |
+| Antigravity CLI (`agy`) | Agente de terminal local, com agentes paralelos/background, subagentes, navegador, tarefas agendadas e contexto via AGENTS.md/GEMINI.md | Plano Individual gratuito com quota básica semanal significativa, sem número fixo de chamadas/dia; sem overage pago. Remote Agents em nuvem exigem Google AI Pro/Ultra | Auditor e subagentes em worktrees isolados; `agy usage` monitora quota; https://antigravity.google/docs/plans/ |
 | CodeRabbit OSS | Revisão automatizada de pull requests e achados de qualidade/segurança | Revisões gratuitas para repositórios públicos após instalar a GitHub App; limites de uso aplicam-se | Revisor independente de PR; requer instalação do usuário; https://www.coderabbit.ai/oss |
 | GitHub Copilot Free | Agente local/CLI e assistência no editor com uso limitado | Plano Free tem uso limitado; agente de nuvem/atribuição de tarefas não incluídos | Fallback local; não duplicar Codex; https://github.com/features/copilot/plans |
 | Kilo Code | Cliente open-source para VS Code/JetBrains/CLI, agentes e modelos locais | Cliente gratuito; inferência pode ser cobrada. Rotas gratuitas ou Ollama/LM Studio podem evitar custo, conforme modelo e hardware | Reserva opcional, somente com modelo local/gratuito verificado; https://kilo.ai/pricing |
@@ -129,7 +129,7 @@ Registrar somente resultados observados. Não atribuir percentuais funcionais se
 
 ### Regra operacional dos agentes
 1. ChatGPT é o integrador e executor principal; Codex local implementa quando iniciado/conectado.
-2. Gemini CLI faz auditoria independente sem escrever nos mesmos arquivos do Codex.
+2. Antigravity CLI (`agy`) faz auditoria independente/subagentes sem escrever nos mesmos arquivos do Codex.
 3. CodeRabbit revisa PRs quando instalado; não substituir testes ou revisão humana.
 4. GitHub Actions é a fonte oficial de CI. Nenhum agente pode afirmar sucesso sem job/run observado.
 5. Todos leem AGENTS.md e RETOMADA_ATUAL.md; Gemini usa GEMINI.md como import de AGENTS.md; Copilot recebe instrução curta para ler AGENTS.md.
@@ -155,4 +155,8 @@ Referências oficiais: https://www.mpi.nl/tools/elan/docs/manual/Pref_Introducti
 | MSingers / UFRGS (SBCM 2017) | 114 arquivos, dez excertos corais brasileiros, quatro vozes, mixdown, tracks vocais individuais, partituras e pitch tracks pYIN; WAV 44,1 kHz/24-bit. Útil para pitch tracking, voice assignment e comparação de stems. Não fornece alinhamento lexical e não inclui instrumental playback separado. | Artigo aponta http://inf.ufrgs.br/~rschramm/projects/msingers/; disponibilidade atual e licença/consentimento dos áudios não confirmados. | Somente candidato; não baixar/usar até confirmar acesso e direitos. |
 
 Regra: corpus de pesquisa não substitui corpus autorizado para produto. Não confundir CC de artigo com licença das gravações. CoVox e MSingers não validam transferência de referência vocal para instrumental por si só.
+
+
+### Correção de atualização — 11/12/2026
+O antigo Gemini CLI deixou de servir contas individuais gratuitas em 18/06/2026. A alternativa individual gratuita atual é Antigravity CLI (`agy`), com quota básica semanal e sem quantidade fixa de chamadas/dia. Gemini CLI permanece para licenças empresariais Code Assist e API/Vertex pagos; não usar como agente gratuito. Não confundir Antigravity CLI local com Remote Agents em nuvem, que exigem Google AI Pro/Ultra. Referências: https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/ ; https://antigravity.google/docs/plans/ ; https://antigravity.google/docs/cli/commands/usage/
 
