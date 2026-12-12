@@ -1,12 +1,12 @@
-## Retomada imediata — 12/12/2026 — extrator cromático multicanal 14B.1.1
+## Retomada imediata — 12/12/2026 — buffer multicanal NAudio
 
 - Branch autorizada: `feature/ai-sync-original-left` (Principal). Não tocar `main`, Equipe congelada, Android/APK/DeX ou layouts protegidos.
-- CI #3902 / run `49019246309` / SHA `4f07398c1acc906bf94c675cf0b64f9fe4fbd307`: SUCCESS 6/6. Telemetria worker usa PID pós-execução e CPU delta apenas com PID+StartTime idênticos; testes offline passaram.
-- Próximo lote enviado: LocalAudioFingerprintService.ExtractTemporalChromaFrames calcula FFT/cromagrama por canal e agrega magnitudes após FFT, evitando cancelamento de fase de canais estéreo invertidos; leitura intercalada mantém amostras parciais entre buffers e limita canais 1–8. Testes stereo anti-phase e 3 canais. CI #3903 pendente.
+- CI #3902 / run `49019246309` / SHA `4f07398c1acc906bf94c675cf0b64f9fe4fbd307`: SUCCESS 6/6, telemetria worker estável.
+- CI #3903 / run `49019967400` / SHA `cd776ef9996e613eea20e6e610e2699e027662d4`: FAILED Sync Windows/Ubuntu no teste de 3 canais; NAudio exigiu bloco múltiplo de blockAlign. Cloud Worker e Playwright SUCCESS; build/FlaUI skipped.
+- Correção enviada: buffer alinhado ao múltiplo de Channels; leitura offset zero; validar retorno múltiplo de canais. FFT por canal permanece. CI #3904 pendente.
 - Score acústico oficial permanece 92/100. CI, fixtures e compilação não comprovam sincronismo acústico real.
 - Evidência real exige gravações PT-BR autorizadas, duas anotações independentes, adjudicação, holdout e métricas de onset/drift/cobertura/abstenção. Mapa permanece candidate-only/NeedsReview.
 - Trust anchor e signer independentes de produção não estão provisionados; não criar trust store paralelo, chave privada no repositório ou chave efêmera de teste em produção.
-- Após #3903, continuar 14B.1 em robustez de resolução temporal e 14E.1 apenas com gravações autorizadas; 14D.1.3 permanece pendente sem matriz física real.
 
 ---
 ## Lote 14M.2 — propagação de cancelamento no serviço integrado

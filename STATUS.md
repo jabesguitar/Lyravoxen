@@ -3,8 +3,9 @@
 ## Checkpoint atual — 12/12/2026
 
 - Branch autorizada: `feature/ai-sync-original-left`; `main` e Android/APK/DeX permanecem intocados; Equipe permanece congelada.
-- Última CI concluída: #3902 / run `49019246309` / commit `4f07398c1acc906bf94c675cf0b64f9fe4fbd307` — SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
-- Próxima revisão 14B.1.1: cromagrama temporal calculado por canal antes de agregação para impedir cancelamento por oposição de fase; preserva leitura intercalada para canais ímpares e mantém limites/cancelamento. Aguardando CI #3903.
+- CI #3903 / run `49019967400` / commit `cd776ef9996e613eea20e6e610e2699e027662d4`: FAILED Sync Windows/Ubuntu no novo teste 3 canais. Causa: NAudio exige que o tamanho solicitado para leitura seja múltiplo do blockAlign; buffer fixo de 8192 samples não atende a 3 canais.
+- Playwright e Cloud Worker SUCCESS; Build/FlaUI foram skipped.
+- Correção: tamanho do buffer é arredondado para baixo ao múltiplo de Channels; leitura sempre começa em offset zero e rejeita retorno que não seja múltiplo de Channels. Mantém FFT por canal e agregação de magnitudes. CI #3904 validará.
 - Score acústico oficial: 92/100. Mapeamento permanece candidate-only/NeedsReview; trust anchor de produção e signer independente continuam bloqueados por insumos legítimos externos.
 
 ---

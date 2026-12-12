@@ -55,20 +55,19 @@ public static class LocalAudioFingerprintService
         var fft = new Complex[frameLength];
         var channelChroma = new double[12];
         var combinedChroma = new double[12];
-        var interleaved = new float[ReadBufferSamples];
+        var interleaved = new float[ReadBufferSamples - (ReadBufferSamples % format.Channels)];
         var sampleFrame = 0L;
         var windowCount = 0;
         var samplesToSkip = 0;
-        var pendingSamples = 0;
         var frames = new List<TemporalChromaFrame>();
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var read = reader.Read(interleaved, pendingSamples, interleaved.Length - pendingSamples);
+            var read = reader.Read(interleaved, 0, interleaved.Length);
             if (read <= 0) break;
-            var availableSamples = pendingSamples + read;
-            var completeFrames = availableSamples / format.Channels;
-            var usableSamples = completeFrames * format.Channels;
+            if (read % format.Channels != 0)
+                throw new InvalidDataException("Leitor retornou um bloco intercalado incompleto.");
+            var completeFrames = read / format.Channels;
             for (var i = 0; i < completeFrames; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -120,13 +119,7 @@ public static class LocalAudioFingerprintService
                 }
             }
 
-            pendingSamples = availableSamples - usableSamples;
-            if (pendingSamples > 0)
-                Array.Copy(interleaved, usableSamples, interleaved, 0, pendingSamples);
         }
-
-        if (pendingSamples != 0)
-            throw new InvalidDataException("Áudio terminou com um frame intercalado de canais incompleto.");
         if (frames.Count < TemporalFeatureMinFrames)
             throw new InvalidDataException("Áudio insuficiente para extrair frames temporais de cromagrama.");
         return frames;

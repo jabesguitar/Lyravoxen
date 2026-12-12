@@ -937,3 +937,11 @@
 - Correção: FFT/cromagrama por canal, agregação das magnitudes após transformação, buffers intercalados com sobra de amostras preservada e limites de canais (1–8). A memória permanece limitada a oito janelas FFT e 12 bins por canal.
 - Testes sintéticos cobrem estéreo em oposição de fase e layout ímpar de três canais, além dos testes mono/silêncio já existentes. CI #3903 pendente.
 - A melhoria protege extração de features; não altera score/threshold, não prova alinhamento musical real e não valida gravações PT-BR. Score segue 92/100.
+
+
+## Alinhamento de buffer multicanal NAudio — 14B.1.1 — 12/12/2026
+
+- CI #3903 / run `49019967400` / SHA `cd776ef9996e613eea20e6e610e2699e027662d4`: Sync Windows/Ubuntu FAILED no novo teste de 3 canais; Cloud Worker e Playwright SUCCESS; Build/FlaUI skipped.
+- Causa: `AudioFileReader.Read` exige contagem de samples solicitada alinhada ao blockAlign. O buffer 8192 não é múltiplo de 3; a tentativa de preservar sobra com offset não alinhado gerou `Must read complete blocks`.
+- Correção: buffer passa a ser `ReadBufferSamples - ReadBufferSamples % Channels`, leitura sempre em offset zero, retorno deve ser múltiplo de Channels. Não há deslocamento parcial dentro do buffer. FFT por canal e agregação posterior permanecem.
+- Aguardando CI #3904; teste 2 canais anti-phase e 3 canais mantém cobertura.
