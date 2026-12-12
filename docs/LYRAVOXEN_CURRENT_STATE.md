@@ -9,8 +9,9 @@ Atualizado em 12/12/2026 após verificação direta do GitHub Actions.
 - CI e fixtures não demonstram sincronismo musical real. Score oficial continua 92/100; não alterar sem corpus autorizado, anotações independentes, adjudicação e holdout.
 
 ## Último estado verificado
-- Último commit funcional: `82c90f7c1f20afb1befdeb5d499d04fb25aa3286` — restaura a preparação do fixture de corpus que havia sido removida acidentalmente.
-- Windows build #3920, run `49034048325`: COMPLETED / SUCCESS, seis jobs SUCCESS.
+- Último commit funcional validado: `0d0369e6b3c8f833b82019e496b6d2fe2304fb15` — diagnósticos por ocorrência.
+- Windows build #3932, run `49041425508`: COMPLETED / SUCCESS, seis jobs SUCCESS. Execuções baseline 1–5/9 concluídas; execução 6 depende de corpus PT-BR vocal/instrumental autorizado. Execuções 7–9 aguardam primeiro alinhamento real, calibração/holdout, hardware Intel i5/Xeon e aceite Principal/Holyrics.
+- HEAD documental de referência antes desta atualização: `789418339f04ab5b63c20ddc7a55303cd54332b6`.
 - Jobs confirmados: Cloud Worker/OfflineTests, Sync Engine Windows, Sync Engine Ubuntu, Playwright, Windows build (offline tests, Qwen3 local, Rust, empacotamento e três artefatos) e Desktop UI smoke/FlaUI Principal.
 - Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/49034048325
 
