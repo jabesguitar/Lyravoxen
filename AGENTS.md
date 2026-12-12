@@ -1,3 +1,14 @@
+## 11/12/2026 — Auditoria objetiva do bloqueio de confiança vocal → instrumental
+
+- `AcousticAnchorCandidateProducer.ProduceFromFrames` chama `PlaybackReferenceAlignmentService.AlignSegments` e produz um artefato **não assinado**, com reason `candidate_artifact_requires_external_signature_and_human_review`. O próprio produtor declara que não assina confiança, não cria `WordCue` e não autoriza projeção.
+- `SignedAcousticAnchorPairEvidenceTrustProvider` não cria nem descobre uma chave confiável: seu construtor exige um dicionário `trustedPublicKeysBase64` fornecido pelo chamador, valida chaves ECDSA e verifica assinatura/expiração/revogação.
+- `VocalToInstrumentalAnchorMapper.Map` bloqueia sem provider confiável e exige pelo menos três âncoras com proveniência assinada, sessão consistente, hashes dos dois áudios e monotonicidade. Quando aceita, retorna somente `MappedForReview`; nunca aplica automaticamente.
+- O teste `AcousticAnchorEvidenceContractTests` gera uma chave ECDSA efêmera chamada `test-ephemeral` em memória. Isso prova o contrato criptográfico, não existe signer/keystore de produção.
+- Na inspeção dos pontos de entrada e serviços de UI, não foi encontrado um caller de produção do mapper assinado. Não afirmar que a transferência vocal→instrumental está integrada ao produto.
+- Bloqueio real: falta decidir e implementar uma origem de confiança legítima (signer independente + provisionamento de chave pública confiável ou um processo explícito de enrollment local). Não colocar chave privada no repositório, não confiar automaticamente em chave autogerada, não reutilizar chave de teste e não reduzir a exigência para fazer a UI parecer funcional.
+- Opção técnica para avaliação, ainda **não aprovada/implementada**: worker de evidência separado, com chave privada protegida pelo Windows CNG/DPAPI e public key fingerprint pinning/enrollment explícito. Isso comprovaria integridade/proveniência local, mas não equivaleria a validação acústica independente; para independência acústica ainda é necessário comparar engines/âncoras reais e revisão humana.
+- Próximo passo seguro: pesquisar uma raiz de confiança compatível com execução offline, documentar ameaças/rotação/revogação e propor o menor desenho que preserve abstenção. Não criar outro mapper nem chamar fixture sintética de prova.
+
 ## 11/12/2026 — Registro integral da origem do retrabalho (relato do usuário)
 
 - O usuário afirma que esta é a **segunda vez que o projeto é montado**, e atribui ao assistente os retornos indevidos ao início. Registrar como relato e reclamação explícita do usuário, não apagar nem suavizar.
