@@ -282,3 +282,9 @@ Rastrear os call sites de AcousticAnchorCandidateProducer, SignedAcousticAnchorP
 - Abrir a pasta/repositório local do Lyravoxen; conferir a branch ativa feature/ai-sync-original-left antes de delegar.
 - Dar ao Codex a tarefa de ler AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, este catálogo e o plano de aceleração antes de tocar no código.
 - O Codex local usa o workspace da máquina; a conexão local não significa que o ChatGPT consiga controlar o desktop. A conta Go tem uso limitado do Codex; Codex Cloud não está incluído no Go. Não usar API key nem habilitar cobrança adicional para esta ativação.
+
+### Tarefas read-only pré-criadas para Codex local (12/12/2026)
+- Issue #164 — call graph da integração Assistente IA Principal → sessão vocal/instrumental: https://github.com/jabesguitar/Lyravoxen/issues/164
+- Issue #165 — auditoria de trust 14A, hostPublicTrustAnchors e signer independente: https://github.com/jabesguitar/Lyravoxen/issues/165
+- Issue #166 — grafo de compilação/linked sources e cobertura de testes: https://github.com/jabesguitar/Lyravoxen/issues/166
+- As três issues são auditorias read-only independentes e sem sobreposição de arquivos. Podem ser executadas por subagentes Codex em paralelo depois do login local; nenhuma foi atribuída a um agente externo nem iniciada automaticamente pelo ChatGPT. Entregas exigidas: paths/linhas, SHA, logs, comandos e gaps verificáveis.
