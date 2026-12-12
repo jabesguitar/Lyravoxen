@@ -9,8 +9,8 @@
 - Antigravity: instalado, porém bloqueado na autenticação por elegibilidade da conta Google; não contornar.
 - Copilot Free/Claude Code/Aider/Cline/Kilo/OpenCode: catálogo apenas, sem conexão comprovada. OpenHands/Railway suspenso e automações desativadas; Huawei/Hawaii excluído. Descript conectado ao Drive, mas sem papel nesta engenharia.
 - Agentes A–E do plano de aceleração são papéis de delegação, não agentes ativos. Ver inventário e tarefas independentes em docs/TESTING_E_AI_TOOLCHAIN_CATALOG_2026-12-10.md.
-- A alteração anterior integrou artefato acústico unsigned ao orquestrador incremental; não há UI Assistant wiring nem signer de produção. Score acústico 92/100 não muda. Sem corpus autorizado/dupla anotação/holdout/trust anchor legítimo, manter NeedsReview/abstenção.
-- Próxima ação após #3786: auditoria do call graph da UI Principal e do trust 14A; depois Codex faz tarefa de escrita isolada e CodeRabbit revisa PR. Não sobrepor arquivos ou empilhar alterações enquanto CI estiver ativa.
+- A alteração anterior integrou artefato acústico unsigned ao orquestrador incremental. A tela AI Studio já chama VocalPlaybackIncrementalSessionOrchestrator em MainWindow.AiStudioWorkspace.cs (trecho do botão de comparação vocal→instrumental, aproximadamente linhas 754–830) e mostra resultado/âncoras/segmentos; não existe ainda integração de evidência assinada no VocalToInstrumentalAnchorMapper nem signer de produção. Score acústico 92/100 não muda. Sem corpus autorizado/dupla anotação/holdout/trust anchor legítimo, manter NeedsReview/abstenção.
+- Próxima ação após #3786: auditoria read-only do call graph já existente e do trust 14A; confirmar se a UI deve mostrar hash/estado do artefato unsigned sem mexer em layout; depois Codex executa uma tarefa isolada se conectou, e CodeRabbit revisa PR. Não sobrepor arquivos ou empilhar alterações enquanto CI estiver ativa.
 
 
 ## Estado remoto verificado
