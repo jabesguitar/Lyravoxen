@@ -58,14 +58,37 @@ public sealed class ShadowAlignmentRetryCoordinator
             }
             attempts.Add(last);
 
+            // An attempt may ignore its cancellation token and complete after the deadline.
+            // Preserve that attempt for diagnostics, but never pass a negative budget to policy.
+            var remainingAfterAttempt = globalBudget - watch.Elapsed;
+            if (remainingAfterAttempt <= TimeSpan.Zero)
+            {
+                last = BudgetResult(last, watch.Elapsed);
+                break;
+            }
+
+            // A caller cancellation before the deadline remains cancellation, not a successful result.
+            cancellationToken.ThrowIfCancellationRequested();
+
             var decision = ShadowAlignmentRetryPolicy.Evaluate(
                 last.Status, last.ReasonCode, attempt, maximumRetries,
-                globalBudget - watch.Elapsed, cancellationToken.IsCancellationRequested);
+                remainingAfterAttempt, cancellationToken.IsCancellationRequested);
             if (!decision.ShouldRetry)
                 break;
 
             if (decision.Delay > TimeSpan.Zero)
-                await Task.Delay(decision.Delay, budget.Token).ConfigureAwait(false);
+            {
+                try
+                {
+                    await Task.Delay(decision.Delay, budget.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (budget.IsCancellationRequested &&
+                                                           !cancellationToken.IsCancellationRequested)
+                {
+                    last = BudgetResult(last, watch.Elapsed);
+                    break;
+                }
+            }
         }
 
         watch.Stop();
