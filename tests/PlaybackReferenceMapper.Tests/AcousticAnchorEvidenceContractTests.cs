@@ -356,6 +356,31 @@ internal static class AcousticAnchorEvidenceContractTests
         Check(RejectArtifact(extraCandidateNode.ToJsonString()),
             "14C.4.3 rejects extra or unconsumed canonical candidate events");
 
+        var nullCandidatesNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
+        nullCandidatesNode["Candidates"] = null;
+        Check(RejectArtifact(nullCandidatesNode.ToJsonString()),
+            "14C.4.3 rejects a null candidate collection");
+        var wrongSchemaNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
+        wrongSchemaNode["SchemaVersion"] = "1";
+        Check(RejectArtifact(wrongSchemaNode.ToJsonString()),
+            "14C.4.3 rejects schema versions encoded with the wrong JSON type");
+        var missingProducerNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
+        missingProducerNode.Remove("ProducerId");
+        Check(RejectArtifact(missingProducerNode.ToJsonString()),
+            "14C.4.3 rejects artifacts missing producer identity");
+        var nullCandidateItemNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
+        nullCandidateItemNode["Candidates"]!.AsArray()[0] = null;
+        Check(RejectArtifact(nullCandidateItemNode.ToJsonString()),
+            "14C.4.3 rejects null candidate entries");
+        var malformedFingerprintNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
+        malformedFingerprintNode["Candidates"]!.AsArray()[0]!["FeatureFingerprintSha256"] = "not-a-sha256";
+        Check(RejectArtifact(malformedFingerprintNode.ToJsonString()),
+            "14C.4.3 rejects malformed feature fingerprint digests");
+        var wrongTimeNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
+        wrongTimeNode["Candidates"]!.AsArray()[0]!["TargetTimeSeconds"] = new JsonObject();
+        Check(RejectArtifact(wrongTimeNode.ToJsonString()),
+            "14C.4.3 rejects object-valued timestamps");
+
         var replayedArtifact = fixture.Result.EvidenceArtifactJson.Replace(
             fixture.Result.SessionId, "replayed-session", StringComparison.Ordinal);
         var replayedSession = VocalToInstrumentalAnchorMapper.MapWithArtifact(
