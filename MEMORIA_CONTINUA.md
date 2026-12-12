@@ -1,3 +1,16 @@
+## Checkpoint cronológico — 12/12/2026 — Windows build #3905 aprovado
+
+- O usuário confirmou #3905 como a última compilação e autorizou seguir com aceleração máxima, evitando pausas para pedir comandos repetidos.
+- Commit validado: `a4773b50b7a9b7743e3f01bbeb141423491a643f`; run `49020898227`; resultado SUCCESS 6/6.
+- Jobs observados: Cloud Worker/Offline, Sync Engine Ubuntu, Sync Engine Windows, Playwright, Build Windows completo com Qwen3 offline/Rust AdBlock/cue timeline/artefatos e Desktop UI smoke/FlaUI Principal.
+- Correção de documentação: STATUS anterior ainda dizia que #3905 estava pendente; substituído pelo resultado terminal observado.
+- Fila de fechamento finita: 14B geração/extração de âncoras e transferência vocal→instrumental; 14A trust anchor/signer legítimos; 14E corpus PT-BR autorizado + anotação dupla/adjudicação/holdout; 14D benchmark físico Intel i5/Xeon; 14F aceite ponta a ponta/projeção/Holyrics.
+- Não declarar sincronismo real até evidência acústica autorizada e adjudicada. Score histórico 92/100 preservado sem promoção.
+- Auxiliares: GitHub MCP/Actions disponíveis; automação ChatGPT horária existente; CodeRabbit instalado mas sem revisão deste lote; Codex local instalado segundo usuário, autenticação/workspace não confirmados aqui; Claude Code/Copilot/Antigravity/device farms sem conexão comprovada nesta sessão.
+- Railway/OpenHands permanece suspenso por ordem expressa do usuário devido a quota/token indisponível; reserva para eventual projeto futuro, não Lyravoxen.
+- Próxima retomada técnica: consultar issue #162 e confirmar o call graph do produtor/adapter de âncoras; evitar duplicar serviços e abrir CI apenas após mudança de código relevante.
+
+---
 ## Lote 14M.2 — propagação de cancelamento no serviço integrado
 
 - Adicionado teste de regressão em `tests/Lyravoxen.TimelineTests/TempoWarpedChromaSubsequenceMatcherTests.cs` para confirmar que um token já cancelado é propagado por `PlaybackReferenceAlignmentService.AlignSegments` e resulta em `OperationCanceledException`, em vez de iniciar trabalho de alinhamento.
