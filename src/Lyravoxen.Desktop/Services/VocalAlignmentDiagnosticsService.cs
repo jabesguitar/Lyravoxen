@@ -13,11 +13,32 @@ public sealed record VocalAlignmentSegmentDiagnostic(
     double? FinalStartOffsetMilliseconds,
     double? SegmentDriftMilliseconds);
 
+public sealed record VocalAlignmentOccurrenceDiagnostic(
+    string SectionId,
+    string OccurrenceId,
+    bool IsComparable,
+    int OriginalWordCount,
+    int VocalWordCount,
+    int MatchedWordCount,
+    int MissingWordCount,
+    int ExtraWordCount,
+    double? MedianBoundaryDeltaMilliseconds,
+    double? P95BoundaryDeltaMilliseconds,
+    double? MaximumBoundaryDeltaMilliseconds,
+    double? InitialStartOffsetMilliseconds,
+    double? FinalStartOffsetMilliseconds,
+    double? CumulativeDriftMilliseconds,
+    IReadOnlyList<string> Issues);
+
 public sealed record VocalAlignmentDiagnosticsReport(
     VocalAlignmentComparisonReport Comparison,
     IReadOnlyList<VocalAlignmentSegmentDiagnostic> Segments,
     bool NeedsReview,
-    IReadOnlyList<string> ReviewReasons);
+    IReadOnlyList<string> ReviewReasons)
+{
+    public IReadOnlyList<VocalAlignmentOccurrenceDiagnostic> Occurrences { get; init; } =
+        Array.Empty<VocalAlignmentOccurrenceDiagnostic>();
+}
 
 /// <summary>
 /// Adds deterministic, text/time diagnostic windows to an existing original-vocal timeline comparison.
@@ -87,7 +108,74 @@ public static class VocalAlignmentDiagnosticsService
         }
 
         // This diagnostic report never approves or promotes an engine result.
+        var occurrences = AnalyzeOccurrences(originalCues, vocalCues);
+        foreach (var occurrence in occurrences.Where(item => !item.IsComparable))
+            reasons.Add($"Occurrence {occurrence.SectionId}/{occurrence.OccurrenceId}: " +
+                        string.Join(" ", occurrence.Issues));
+
+        // This diagnostic report never approves or promotes an engine result.
         return new VocalAlignmentDiagnosticsReport(comparison, segments, true,
-            reasons.Distinct(StringComparer.Ordinal).ToArray());
+            reasons.Distinct(StringComparer.Ordinal).ToArray())
+        { Occurrences = occurrences };
+    }
+
+    private static IReadOnlyList<VocalAlignmentOccurrenceDiagnostic> AnalyzeOccurrences(
+        IReadOnlyList<WordCue> originalCues,
+        IReadOnlyList<WordCue> vocalCues)
+    {
+        // Legacy timelines without stable occurrence identity retain the original global report.
+        if (originalCues.Any(cue => string.IsNullOrWhiteSpace(cue.SectionId) ||
+                                   string.IsNullOrWhiteSpace(cue.OccurrenceId)) ||
+            vocalCues.Any(cue => string.IsNullOrWhiteSpace(cue.SectionId) ||
+                                string.IsNullOrWhiteSpace(cue.OccurrenceId)))
+            return Array.Empty<VocalAlignmentOccurrenceDiagnostic>();
+
+        var originalGroups = originalCues.GroupBy(cue => (cue.SectionId, cue.OccurrenceId))
+            .ToDictionary(group => group.Key, group => group.ToArray());
+        var vocalGroups = vocalCues.GroupBy(cue => (cue.SectionId, cue.OccurrenceId))
+            .ToDictionary(group => group.Key, group => group.ToArray());
+        var keys = originalGroups.Keys.Concat(vocalGroups.Keys).Distinct()
+            .Select(key => new
+            {
+                Key = key,
+                FirstTime = Math.Min(
+                    originalGroups.TryGetValue(key, out var original) ? original[0].StartSeconds : double.PositiveInfinity,
+                    vocalGroups.TryGetValue(key, out var vocal) ? vocal[0].StartSeconds : double.PositiveInfinity)
+            })
+            .OrderBy(item => item.FirstTime)
+            .ThenBy(item => item.Key.SectionId, StringComparer.Ordinal)
+            .ThenBy(item => item.Key.OccurrenceId, StringComparer.Ordinal)
+            .ToArray();
+
+        var results = new List<VocalAlignmentOccurrenceDiagnostic>(keys.Length);
+        foreach (var item in keys)
+        {
+            var hasOriginal = originalGroups.TryGetValue(item.Key, out var original);
+            var hasVocal = vocalGroups.TryGetValue(item.Key, out var vocal);
+            if (!hasOriginal)
+            {
+                results.Add(new(item.Key.SectionId, item.Key.OccurrenceId, false, 0,
+                    vocal!.Length, 0, 0, vocal.Length, null, null, null, null, null, null,
+                    new[] { "candidate_occurrence_not_in_reference" }));
+                continue;
+            }
+            if (!hasVocal)
+            {
+                results.Add(new(item.Key.SectionId, item.Key.OccurrenceId, false, original!.Length,
+                    0, 0, original.Length, 0, null, null, null, null, null, null,
+                    new[] { "reference_occurrence_missing_from_candidate" }));
+                continue;
+            }
+
+            var comparison = VocalAlignmentComparisonService.Compare(original!, vocal!);
+            results.Add(new(item.Key.SectionId, item.Key.OccurrenceId, comparison.IsComparable,
+                comparison.OriginalWordCount, comparison.VocalWordCount,
+                comparison.MatchedWordCount, comparison.MissingFromVocalCount,
+                comparison.ExtraInVocalCount, comparison.MedianBoundaryDeltaMilliseconds,
+                comparison.P95BoundaryDeltaMilliseconds, comparison.MaximumBoundaryDeltaMilliseconds,
+                comparison.InitialStartOffsetMilliseconds, comparison.FinalStartOffsetMilliseconds,
+                comparison.CumulativeDriftMilliseconds, comparison.Issues));
+        }
+        return results;
     }
 }

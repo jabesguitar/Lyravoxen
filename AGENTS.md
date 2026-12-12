@@ -387,16 +387,16 @@ Uma etapa só é considerada concluída quando o código está publicado na bran
 - Não repetir lotes concluídos sem mudança relevante. Se houver correção, vinculá-la ao lote correspondente e registrar causa/resultado, sem esconder trabalho adicional nem inflar a contagem com sublotes.
 - Não aumentar o total silenciosamente. Se surgir trabalho realmente novo fora do escopo dos nove itens, identificar o motivo e atualizar o total e o quadro antes de contá-lo como obrigação.
 - O usuário não quer explicações de engenharia macro nem listas extensas de sublotes. Relatórios de progresso devem ser curtos, objetivos e focados no que foi conferido e no que falta.
-- Contagem baseline: 9 execuções planejadas para validação do sincronismo Principal; 6 até o primeiro teste real. Estado conferido em 12/12/2026: 3 execuções concluídas e conferidas; execução 4 em validação; 5 pendentes. A execução 6 depende de gravações PT-BR autorizadas, duas anotações independentes, adjudicação e holdout.
+- Contagem baseline: 9 execuções planejadas para validação do sincronismo Principal; 6 até o primeiro teste real. Estado conferido em 12/12/2026: 4 execuções concluídas e conferidas; execução 5 em validação; 4 pendentes. A execução 6 depende de gravações PT-BR autorizadas, duas anotações independentes, adjudicação e holdout.
 - Quadro oficial (atualizar a cada progresso):
   1. [CONCLUÍDA] Corrigir ordem serializada do ground truth + regressão — commit `b41affb0e985b99732a593497a3d56677ed76aab`; Windows build #3925 / run `49037683517` SUCCESS 6/6, logs e artefatos conferidos.
   2. [CONCLUÍDA] Loader opt-in 14B.1b com hash físico/JSON estrito/duração WAV — código `67f1420001ed12ac029652cb74b8b8aa04968ab6`, import de produção corrigido em `04bf97111eb2fe51d1058f98234cac79be954bf4`; CI #3929 / run `49039392877` SUCCESS 6/6, offline tests, build Desktop, três artefatos e FlaUI conferidos.
   3. [CONCLUÍDA] Composição host-side mVocalToolkit e trust 14A/14C.4.5 — commit `291dae0d7ca7fc1a49cbbfbb416d91a991e128dc`; CI #3930 / run `49040118408` SUCCESS 6/6, regressões para chave revogada, manifesto ambíguo, runtime ausente e PT-BR indisponível; UI continua fail-closed sem anchor legítimo.
-  4. [EM VALIDAÇÃO] Integração candidate-only vocal→instrumental com mapper — teste ponta a ponta de artefato canônico, assinatura host, trust provider e resultado review-only; sem aplicação automática. Commit de testes atual aguarda CI.
-  5. [PENDENTE] Harness de métricas onset/offset, cobertura, omissões/extras, P50/P95/máximo e drift.
+  4. [CONCLUÍDA] Integração candidate-only vocal→instrumental com mapper — commit `7076df637aa8e551bfb659d4ca96c690859d41f3`; CI #3931 / run `49040755164` SUCCESS 6/6. Artefato canônico, assinatura ECDSA host, trust provider e `MapWithArtifact` produziram apenas `MappedForReview`; rejeição sem trust provider e após adulteração de bytes confirmada.
+  5. [EM VALIDAÇÃO] Harness por seção/ocorrência — acrescentado relatório por ocorrência com onset/offset, P95/máximo, drift, omissões e ocorrências extras; CI pendente.
   6. [PENDENTE — DEPENDÊNCIA EXTERNA] Corpus PT-BR autorizado e primeiro alinhamento real.
   7. [PENDENTE] Calibração baseada em resultados reais e holdout.
   8. [PENDENTE — HARDWARE] Benchmark físico Intel i5 e Xeon.
   9. [PENDENTE] Aceite Principal playback/seek/restart/cues/projeção/Holyrics.
-- Último checkpoint fechado: Windows build #3930, run `49040118408`, SUCCESS 6/6, SHA `291dae0d7ca7fc1a49cbbfbb416d91a991e128dc`. Execuções 1/9, 2/9 e 3/9 concluídas. Trust mVocal host-side e fail-closed confirmados; execução 4/9 valida o encadeamento candidato→artefato→assinatura→mapper review-only.
+- Último checkpoint fechado: Windows build #3931, run `49040755164`, SUCCESS 6/6, SHA `7076df637aa8e551bfb659d4ca96c690859d41f3`. Execuções 1/9 a 4/9 concluídas. Candidate→artefato→assinatura→mapper foi validado como review-only. Execução 5/9 acrescenta métricas por seção/ocorrência.
 - Escopo excluído da contagem: FIO-3/ComfyUI, Android/APK/DeX e portagem posterior para Equipe.

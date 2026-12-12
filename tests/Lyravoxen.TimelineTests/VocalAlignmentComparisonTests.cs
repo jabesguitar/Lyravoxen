@@ -22,6 +22,41 @@ internal static class VocalAlignmentComparisonTests
         Check(driftReport.IsComparable && driftReport.CumulativeDriftMilliseconds is >= 89 and <= 91,
             "04.2 detecta deriva acumulada entre início e fim do trecho");
 
+        var occurrenceOriginal = new[]
+        {
+            new WordCue { StartSeconds = 0.0, EndSeconds = 0.2, Text = "graça", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+            new WordCue { StartSeconds = 0.4, EndSeconds = 0.6, Text = "e", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+            new WordCue { StartSeconds = 0.8, EndSeconds = 1.0, Text = "paz", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+            new WordCue { StartSeconds = 2.0, EndSeconds = 2.2, Text = "graça", SectionId = "chorus", OccurrenceId = "chorus_01", Layer = "lead" },
+            new WordCue { StartSeconds = 2.4, EndSeconds = 2.6, Text = "e", SectionId = "chorus", OccurrenceId = "chorus_01", Layer = "lead" },
+            new WordCue { StartSeconds = 2.8, EndSeconds = 3.0, Text = "paz", SectionId = "chorus", OccurrenceId = "chorus_01", Layer = "lead" }
+        };
+        var occurrenceCandidate = new[]
+        {
+            new WordCue { StartSeconds = 0.1, EndSeconds = 0.3, Text = "graça", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+            new WordCue { StartSeconds = 0.5, EndSeconds = 0.7, Text = "e", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+            new WordCue { StartSeconds = 0.95, EndSeconds = 1.15, Text = "paz", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+            new WordCue { StartSeconds = 2.1, EndSeconds = 2.3, Text = "graça", SectionId = "chorus", OccurrenceId = "chorus_01", Layer = "lead" },
+            new WordCue { StartSeconds = 2.5, EndSeconds = 2.7, Text = "e", SectionId = "chorus", OccurrenceId = "chorus_01", Layer = "lead" },
+            new WordCue { StartSeconds = 4.0, EndSeconds = 4.2, Text = "extra", SectionId = "bridge", OccurrenceId = "bridge_01", Layer = "lead" }
+        };
+        var occurrenceReport = VocalAlignmentDiagnosticsService.Analyze(
+            occurrenceOriginal, occurrenceCandidate, wordsPerSegment: 3);
+        var verseOccurrence = occurrenceReport.Occurrences.Single(item => item.OccurrenceId == "verse_01");
+        var chorusOccurrence = occurrenceReport.Occurrences.Single(item => item.OccurrenceId == "chorus_01");
+        var candidateOnlyOccurrence = occurrenceReport.Occurrences.Single(item => item.OccurrenceId == "bridge_01");
+        Check(occurrenceReport.Occurrences.Count == 3 && verseOccurrence.IsComparable &&
+              verseOccurrence.MatchedWordCount == 3 && verseOccurrence.MissingWordCount == 0 &&
+              verseOccurrence.P95BoundaryDeltaMilliseconds is { } occurrenceP95 && occurrenceP95 >= 149 &&
+              verseOccurrence.MaximumBoundaryDeltaMilliseconds is { } occurrenceMax && occurrenceMax >= 149 &&
+              verseOccurrence.CumulativeDriftMilliseconds is { } occurrenceDrift &&
+              Math.Abs(occurrenceDrift - 50) < 0.001,
+            "N5.1 reports per-occurrence onset/offset P95, maximum and drift without mixing sections");
+        Check(chorusOccurrence.MatchedWordCount == 2 && chorusOccurrence.MissingWordCount == 1 &&
+              candidateOnlyOccurrence.ExtraWordCount == 1 &&
+              candidateOnlyOccurrence.Issues.Contains("candidate_occurrence_not_in_reference"),
+            "N5.1 reports omissions and candidate-only extra occurrences independently");
+
         var wrongOccurrence = Timeline("lead", "chorus_02", 10.0);
         var mismatch = VocalAlignmentComparisonService.Compare(original, wrongOccurrence);
         Check(!mismatch.IsComparable && mismatch.MatchedWordCount == 0,
