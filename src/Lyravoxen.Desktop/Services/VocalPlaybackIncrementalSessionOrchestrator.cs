@@ -107,7 +107,7 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
             if (!AiSyncIncrementalSessionContract.TryUpdateProgress(current, current.Revision, 3, 4, out current))
                 return Failed(current, "alignment_progress_rejected", vocalProvenance, playbackProvenance);
             if (!evidence.IsComparable || !evidence.NeedsReview ||
-                evidence.Candidates.Count < PlaybackReferenceMapper.MinimumAnchorCount ||
+                evidence.Candidates.Count < 4 ||
                 evidence.Segments.Count != segments.Count ||
                 evidence.Segments.Any(item => !item.IsComparable))
                 return Abstain(current, string.IsNullOrWhiteSpace(evidence.ReasonCode)
@@ -124,7 +124,7 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
                 new PlaybackReferenceAnchor(candidate.SourceTimeSeconds, candidate.TargetTimeSeconds,
                     candidate.SectionId, candidate.OccurrenceId)).ToArray());
             var blockValidated = map.IsComparable && map.NeedsReview &&
-                map.Anchors.Count >= PlaybackReferenceMapper.MinimumAnchorCount &&
+                map.Anchors.Count >= 4 &&
                 evidence.Candidates.Count == map.Anchors.Count;
             cancellationToken.ThrowIfCancellationRequested();
             var canPublish = AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
