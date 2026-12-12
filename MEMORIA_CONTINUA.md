@@ -144,3 +144,10 @@
 - Somente Principal `feature/ai-sync-original-left`; sem main, merge, Equipe, Android/APK/DeX, XAML/layout, player HTML, scheduler, timeline/cues, projeção ou motores. Não abrir lote novo nem repetir suites verdes sem impacto.
 - #3792 permanece o último gate funcional até nova CI terminal. O score acústico permanece 92/100 e a sincronização acústica real segue sem validação de produção.
 - Pré-registro documental; não confundir com patch implementado ou CI executada.
+
+
+## 12/12/2026 — Patch de identidade assíncrona implementado; CI pendente
+- Implementação Principal: `e441daf`, `1667b66`, `49008d3`; teste estrutural em `tests/csharp_lint.py`: `b5ed48c` e `d6f921a`.
+- Corrige resposta de perfil obsoleta, vínculo da candidata de catálogo ao VideoId, validação no clique, invalidação de consulta/candidata nas transições YouTube e áudio local, e erro tardio.
+- CI #3797 / run `48931940251` ainda pendente no SHA `d6f921ab5d92adba98468b83219116710bbd93bb`; #3795 foi cancelada. Não declarar sucesso até conclusão terminal.
+- Sem validação acústica real nova; score 92/100 permanece. Teste prático de troca de faixa ainda é necessário.
