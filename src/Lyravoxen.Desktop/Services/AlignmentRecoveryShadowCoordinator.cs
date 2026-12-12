@@ -7,7 +7,13 @@ namespace Lyravoxen.Services;
 
 public sealed record AlignmentRecoverySourceAudioBinding(
     string SourceRecordingId, string AudioPath, string ExpectedAudioSha256,
-    string ProvenanceReference, string RightsEvidenceReference);
+    string ProvenanceReference, string RightsEvidenceReference)
+{
+    public string? ConsentEvidenceReference { get; init; }
+    public string? AuthorizedCorpusManifestPath { get; init; }
+    public string? AuthorizedCorpusRootPath { get; init; }
+    public string? TargetCorpusRecordingId { get; init; }
+}
 
 public sealed record AlignmentRecoveryShadowRequest(
     string RecordingId, string AudioPath, string LyricsText, string LanguageTag,
@@ -26,6 +32,8 @@ public sealed record AlignmentRecoveryShadowReport(
 {
     public string? SourceRecordingId { get; init; }
     public string? SourceAudioSha256 { get; init; }
+    public bool AuthorizedCorpusManifestValidated { get; init; }
+    public string? AuthorizedCorpusManifestSha256 { get; init; }
 }
 
 /// <summary>Identity-bound shadow recovery diagnostics; does not update or promote production cues.</summary>
@@ -59,6 +67,9 @@ public sealed class AlignmentRecoveryShadowCoordinator
             throw new InvalidDataException("Recovery audio cannot be a symlink or reparse point.");
         var sourceBinding = request.SourceAudio;
         string? sourceAudioSha = null;
+        var authorizedCorpusValidated = false;
+        string? authorizedCorpusManifestSha = null;
+        var sourceAuthorizationUnverified = false;
         if (sourceBinding is not null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(sourceBinding.SourceRecordingId);
@@ -80,6 +91,60 @@ public sealed class AlignmentRecoveryShadowCoordinator
             sourceAudioSha = await ComputeAudioSha256Async(sourceBinding.AudioPath, cancellationToken).ConfigureAwait(false);
             if (!string.Equals(sourceAudioSha, sourceBinding.ExpectedAudioSha256, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Vocal reference audio does not match its bound SHA-256.");
+
+            var manifestPath = sourceBinding.AuthorizedCorpusManifestPath;
+            var corpusRootPath = sourceBinding.AuthorizedCorpusRootPath;
+            if (string.IsNullOrWhiteSpace(manifestPath) != string.IsNullOrWhiteSpace(corpusRootPath))
+                throw new InvalidDataException("Authorized corpus manifest path and root must be supplied together.");
+            if (string.IsNullOrWhiteSpace(manifestPath))
+            {
+                sourceAuthorizationUnverified = true;
+            }
+            else
+            {
+                var fullRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(corpusRootPath!));
+                var fullManifestPath = Path.GetFullPath(manifestPath);
+                var rootPrefix = fullRoot + Path.DirectorySeparatorChar;
+                var pathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+                if (!fullManifestPath.StartsWith(rootPrefix, pathComparison) ||
+                    !File.Exists(fullManifestPath) ||
+                    (File.GetAttributes(fullManifestPath) & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidDataException("Authorized corpus manifest must be a regular file inside its corpus root.");
+
+                var manifestBytes = await File.ReadAllBytesAsync(fullManifestPath, cancellationToken).ConfigureAwait(false);
+                authorizedCorpusManifestSha = Convert.ToHexString(SHA256.HashData(manifestBytes)).ToLowerInvariant();
+                var manifest = AuthorizedSingingCorpusManifestJson.Deserialize(Encoding.UTF8.GetString(manifestBytes));
+                var validation = AuthorizedSingingCorpusManifestValidator.Validate(manifest, fullRoot);
+                if (!validation.IsValid)
+                    throw new InvalidDataException("Authorized corpus manifest failed validation: " + string.Join(",", validation.Errors));
+
+                if (!string.Equals(manifest.LanguageTag, request.LanguageTag, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Authorized corpus language does not match the recovery request.");
+                var sourceEntry = manifest.Recordings.SingleOrDefault(item =>
+                    string.Equals(item.RecordingId, sourceBinding.SourceRecordingId, StringComparison.Ordinal));
+                var targetRecordingId = sourceBinding.TargetCorpusRecordingId ?? request.RecordingId;
+                var targetEntry = manifest.Recordings.SingleOrDefault(item =>
+                    string.Equals(item.RecordingId, targetRecordingId, StringComparison.Ordinal));
+                if (sourceEntry is null || targetEntry is null ||
+                    !string.Equals(sourceEntry.SongIdentity, targetEntry.SongIdentity, StringComparison.Ordinal) ||
+                    !string.Equals(sourceEntry.VocalAudioSha256, sourceAudioSha, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(targetEntry.InstrumentalAudioSha256, null, StringComparison.OrdinalIgnoreCase))
+                {
+                    // The target hash is computed below; validate the source/song pairing here.
+                    if (sourceEntry is null || targetEntry is null ||
+                        !string.Equals(sourceEntry.SongIdentity, targetEntry.SongIdentity, StringComparison.Ordinal) ||
+                        !string.Equals(sourceEntry.VocalAudioSha256, sourceAudioSha, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("Authorized corpus does not bind the requested vocal source and target song.");
+                }
+                var expectedVocalPath = Path.GetFullPath(Path.Combine(fullRoot, sourceEntry.RelativeVocalAudioPath));
+                var expectedInstrumentalPath = Path.GetFullPath(Path.Combine(fullRoot, targetEntry.RelativeInstrumentalAudioPath));
+                if (!string.Equals(expectedVocalPath, sourceFullPath, pathComparison) ||
+                    !string.Equals(expectedInstrumentalPath, targetFullPath, pathComparison) ||
+                    !string.Equals(sourceEntry.RightsReference, sourceBinding.RightsEvidenceReference, StringComparison.Ordinal) ||
+                    !string.Equals(sourceEntry.ConsentReference, sourceBinding.ConsentEvidenceReference, StringComparison.Ordinal))
+                    throw new InvalidDataException("Authorized corpus asset paths or rights/consent references do not match the source binding.");
+                authorizedCorpusValidated = true;
+            }
         }
         if (!WordCueTimelineValidator.IsValid(request.OriginalCues) || !WordCueTimelineValidator.IsValid(request.CandidateCues))
             throw new InvalidDataException("Recovery timelines must both be valid.");
@@ -88,6 +153,16 @@ public sealed class AlignmentRecoveryShadowCoordinator
             throw new InvalidDataException("Recovery cues cannot extend beyond the source audio.");
 
         var audioSha = await ComputeAudioSha256Async(request.AudioPath, cancellationToken).ConfigureAwait(false);
+        if (authorizedCorpusValidated && sourceBinding is not null)
+        {
+            var manifest = AuthorizedSingingCorpusManifestJson.Deserialize(
+                await File.ReadAllTextAsync(sourceBinding.AuthorizedCorpusManifestPath!, cancellationToken).ConfigureAwait(false));
+            var targetRecordingId = sourceBinding.TargetCorpusRecordingId ?? request.RecordingId;
+            var targetEntry = manifest.Recordings.Single(item =>
+                string.Equals(item.RecordingId, targetRecordingId, StringComparison.Ordinal));
+            if (!string.Equals(targetEntry.InstrumentalAudioSha256, audioSha, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Instrumental playback audio does not match its authorized corpus SHA-256.");
+        }
         var lyricsSha = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.LyricsText))).ToLowerInvariant();
         var diagnostics = VocalAlignmentDiagnosticsService.Analyze(request.OriginalCues, request.CandidateCues);
         var plan = AlignmentRecoveryWindowPlanner.Plan(request.OriginalCues, diagnostics, request.CandidateId,
@@ -95,6 +170,8 @@ public sealed class AlignmentRecoveryShadowCoordinator
         var issues = new List<string>(plan.Issues);
         if (sourceBinding is null)
             issues.Add("source_audio_identity_unbound");
+        else if (sourceAuthorizationUnverified)
+            issues.Add("source_authorization_unverified");
         if (!plan.IsComparable)
         {
             var skipped = await _executor.ExecuteAsync(plan,
@@ -102,7 +179,12 @@ public sealed class AlignmentRecoveryShadowCoordinator
                 globalBudget, maximumRetries, maximumWindows, cancellationToken).ConfigureAwait(false);
             return new AlignmentRecoveryShadowReport(request.RecordingId, audioSha, lyricsSha, request.CandidateId,
                 request.TargetEngineId, request.ExpectedModelRevision, plan, skipped, true, issues)
-            { SourceRecordingId = sourceBinding?.SourceRecordingId, SourceAudioSha256 = sourceAudioSha };
+            {
+                SourceRecordingId = sourceBinding?.SourceRecordingId,
+                SourceAudioSha256 = sourceAudioSha,
+                AuthorizedCorpusManifestValidated = authorizedCorpusValidated,
+                AuthorizedCorpusManifestSha256 = authorizedCorpusManifestSha
+            };
         }
         var execution = await _executor.ExecuteAsync(plan, async (window, attempt, token) =>
         {
@@ -168,7 +250,12 @@ public sealed class AlignmentRecoveryShadowCoordinator
         }, globalBudget, maximumRetries, maximumWindows, cancellationToken).ConfigureAwait(false);
         return new AlignmentRecoveryShadowReport(request.RecordingId, audioSha, lyricsSha, request.CandidateId,
             request.TargetEngineId, request.ExpectedModelRevision, plan, execution, true, issues)
-        { SourceRecordingId = sourceBinding?.SourceRecordingId, SourceAudioSha256 = sourceAudioSha };
+        {
+            SourceRecordingId = sourceBinding?.SourceRecordingId,
+            SourceAudioSha256 = sourceAudioSha,
+            AuthorizedCorpusManifestValidated = authorizedCorpusValidated,
+            AuthorizedCorpusManifestSha256 = authorizedCorpusManifestSha
+        };
     }
 
     private static async Task<string> ComputeAudioSha256Async(string audioPath, CancellationToken cancellationToken)
