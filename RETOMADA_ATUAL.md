@@ -1,10 +1,22 @@
+## Lote 14J.4 — integridade do manifesto de corpus no recovery shadow
+
+- `AlignmentRecoverySourceAudioBinding` agora pode apontar para o manifesto JSON e raiz do corpus, e para o RecordingId do asset instrumental alvo.
+- O coordinator desserializa o manifesto com schema estrito, valida o corpus completo (hashes físicos de vocal/instrumental/letras/anotações, duas anotações independentes + adjudicação, partições sem leakage e referências de direitos/consentimento), exige que os paths físicos correspondam aos assets declarados e que fonte/destino pertençam à mesma SongIdentity.
+- O SHA-256 do manifesto é fixado e revalidado antes/depois de cada janela. Alteração durante a execução falha fechada (`recovery_corpus_manifest_changed`).
+- O relatório distingue `CorpusManifestIntegrityValidated` de autorização real. Mesmo com manifesto estruturalmente íntegro, adiciona `rights_consent_authenticity_unverified`: referências textuais não autenticam licença/consentimento e não substituem signer/trust anchor.
+- Fixtures de teste gravam um manifesto sintético, validam o par vocal/instrumental, verificam hashes/paths e simulam mutação do manifesto durante uma janela. Isso é teste de contrato, não corpus real autorizado.
+- Commits do lote: coordinator `37965e2`, pin/revalidação `1557052`, manifesto de teste `6304962`, integração de teste `5782b07`, separação integridade/autenticidade `b61c320`, assertions `9e15321`, teste de mutação `2be568d`.
+- CI #3844 / run `48993596043` pendente; não declarar 14J.4 aprovado até CI completa.
+
+---
+
 ## Lote 14J.3 — identidade do registro versus identidade dos arquivos
 
 - A auditoria mostrou que um mesmo registro pode legitimamente conter dois assets separados (stem vocal e stem instrumental). Portanto, igualdade de `SourceRecordingId` e `RecordingId` não deve, isoladamente, bloquear a recuperação.
 - Removida a rejeição por igualdade de IDs. A independência física continua exigida: caminhos resolvidos distintos, arquivos sem reparse point e SHA-256 individual vinculado; caminho idêntico segue bloqueado.
 - Fixture atualizado para usar o mesmo RecordingId para o par vocal/instrumental e confirmar que os hashes/arquivos permanecem separados.
 - Commits: coordinator `d08ce8e`; teste `1669f0f`.
-- CI #3837 / run `48992996002` foi cancelada pela fila após o commit do fixture. CI #3838 / run `48993003451` está em andamento e valida os lotes 14J.1–14J.3.
+- CI #3837 / run `48992996002` foi cancelada pela fila após o commit do fixture. CI #3838 / run `48993003451` está em andamento para 14J.1–14J.3; CI #3844 / run `48993596043` valida o conjunto atualizado 14J.1–14J.4.
 
 ---
 
@@ -63,7 +75,7 @@
 
 ## Lote 14I.1 — identidade física independente da fonte vocal e do playback (12/12/2026)
 
-- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `1669f0f09f898b2cb0524bdae5ba100b6c3629d5`.
+- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `2be568d8faffd9ded68d59738a3fe6dca48115f4`.
 - A sessão vinculada agora exige SHA-256 físico válido e separado para o WAV vocal de referência e para o WAV instrumental de playback. Os hashes não são comparados entre si; cada um é comparado apenas com o arquivo de seu próprio papel.
 - `VocalPlaybackIncrementalSessionOrchestrator` calcula os dois hashes antes da extração e se abstém antes de chamar o extrator se qualquer arquivo divergir da identidade vinculada (`vocal_audio_identity_mismatch` / `playback_audio_identity_mismatch`). A verificação pós-extração existente continua invalidando a sessão se qualquer arquivo mudar durante o processamento.
 - Os fingerprints das sequências continuam independentes e são verificados separadamente; identidade física não substitui identidade da sequência.
