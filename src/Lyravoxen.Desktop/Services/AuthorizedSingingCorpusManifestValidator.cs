@@ -4,7 +4,13 @@ using System.Text;
 namespace Lyravoxen.Services;
 public enum SingingCorpusSplit { Train, Calibration, Holdout }
 public sealed record SingingCorpusAnnotation(string AnnotatorId,string AnnotationRevision,string RelativePath,string Sha256,bool IsAdjudicated);
-public sealed record AuthorizedSingingCorpusEntry(string RecordingId,string SongIdentity,string ArrangementIdentity,string RelativeVocalAudioPath,string VocalAudioSha256,string RelativeInstrumentalAudioPath,string InstrumentalAudioSha256,string RelativeLyricsPath,string LyricsSha256,string RightsReference,string ConsentReference,SingingCorpusSplit Split,IReadOnlyList<SingingCorpusAnnotation> Annotations);
+public sealed record AuthorizedSingingCorpusEntry(string RecordingId,string SongIdentity,string ArrangementIdentity,string RelativeVocalAudioPath,string VocalAudioSha256,string RelativeInstrumentalAudioPath,string InstrumentalAudioSha256,string RelativeLyricsPath,string LyricsSha256,string RightsReference,string ConsentReference,SingingCorpusSplit Split,IReadOnlyList<SingingCorpusAnnotation> Annotations)
+{
+ public string? RightsEvidencePath { get; init; }
+ public string? RightsEvidenceSha256 { get; init; }
+ public string? ConsentEvidencePath { get; init; }
+ public string? ConsentEvidenceSha256 { get; init; }
+}
 public sealed record AuthorizedSingingCorpusManifest(int SchemaVersion,string LanguageTag,string Owner,DateTimeOffset CreatedAtUtc,IReadOnlyList<AuthorizedSingingCorpusEntry> Recordings);
 public sealed record AuthorizedSingingCorpusValidation(bool IsValid,IReadOnlyList<string> Errors);
 /// <summary>Validates consented vocal/instrumental pairs, literal lyric assets, independent annotations and leakage-free song-level partitions. It does not validate musical accuracy.</summary>
@@ -13,7 +19,7 @@ public static class AuthorizedSingingCorpusManifestValidator
  public static AuthorizedSingingCorpusValidation Validate(AuthorizedSingingCorpusManifest manifest,string rootPath)
  {
   ArgumentNullException.ThrowIfNull(manifest);var errors=new List<string>();
-  if(manifest.SchemaVersion!=1)errors.Add("schema_version_unsupported");
+  if(manifest.SchemaVersion is not (1 or 2))errors.Add("schema_version_unsupported");
   if(manifest.LanguageTag!="pt-BR")errors.Add("language_must_be_pt_br");
   if(string.IsNullOrWhiteSpace(manifest.Owner)||manifest.CreatedAtUtc==default)errors.Add("manifest_owner_or_date_missing");
   if(manifest.Recordings is null||manifest.Recordings.Count<3){errors.Add("minimum_three_recordings_required");return new(false,errors);}
@@ -38,6 +44,21 @@ public static class AuthorizedSingingCorpusManifestValidator
    var assets=new[]{(item.RelativeVocalAudioPath,item.VocalAudioSha256,"vocal"),(item.RelativeInstrumentalAudioPath,item.InstrumentalAudioSha256,"instrumental"),(item.RelativeLyricsPath,item.LyricsSha256,"lyrics")};
    foreach(var asset in assets)ValidateAsset(asset.Item1,asset.Item2,asset.Item3);
    foreach(var a in item.Annotations)if(a is not null)ValidateAsset(a.RelativePath,a.Sha256,"annotation");
+   var rightsConsentEvidenceProvided =
+    !string.IsNullOrWhiteSpace(item.RightsEvidencePath) ||
+    !string.IsNullOrWhiteSpace(item.RightsEvidenceSha256) ||
+    !string.IsNullOrWhiteSpace(item.ConsentEvidencePath) ||
+    !string.IsNullOrWhiteSpace(item.ConsentEvidenceSha256);
+   if(manifest.SchemaVersion>=2 && (!AlignmentEvidenceValidator.IsSha256(item.RightsEvidenceSha256) ||
+       !AlignmentEvidenceValidator.IsSha256(item.ConsentEvidenceSha256) ||
+       string.IsNullOrWhiteSpace(item.RightsEvidencePath) ||
+       string.IsNullOrWhiteSpace(item.ConsentEvidencePath)))
+    errors.Add("rights_consent_evidence_binding_missing");
+   if(rightsConsentEvidenceProvided)
+   {
+    ValidateAsset(item.RightsEvidencePath ?? string.Empty,item.RightsEvidenceSha256 ?? string.Empty,"rights_evidence");
+    ValidateAsset(item.ConsentEvidencePath ?? string.Empty,item.ConsentEvidenceSha256 ?? string.Empty,"consent_evidence");
+   }
    void ValidateAsset(string relative,string expected,string label)
    {
     if(string.IsNullOrWhiteSpace(relative)||Path.IsPathRooted(relative)||!AlignmentEvidenceValidator.IsSha256(expected)){errors.Add(label+"_path_or_hash_invalid");return;}
