@@ -5176,3 +5176,12 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - CI do novo SHA: #3801 / 48966056430: pending/null.
 - Fixtures determinísticas apenas; não demonstram sincronismo acústico real. Score permanece 92/100. UI, player, scheduler, timeline/cues ativos e projeção não foram alterados.
 - Próxima ação: acompanhar o novo CI até estado terminal; se verde, fechar 04.1b e avançar para o critério 04.2 já registrado, sem repetir a suíte anterior. Se falhar, corrigir a causa-raiz pelo log.
+
+
+## 12/12/2026 — Fechamento 04.1b após Windows build #3801
+- CI do SHA de teste `db66655d947c3e95412b0d6fdde01dffe725dd45`: [Windows build #3801 / run 48966056430](https://github.com/jabesguitar/Lyravoxen/actions/runs/48966056430) terminou `completed/success`.
+- Jobs verificados individualmente: Remote Control/Public Form Playwright, Sync Ubuntu, Cloud Worker, Sync Windows, build Windows e Desktop UI smoke/FlaUI Principal — todos SUCCESS (6/6). No build Windows passaram testes offline, inferência Qwen3 offline, build .NET, engine nativo, cue timeline, empacotamento portable/installer e verificação dos três artefatos.
+- A correção de ranking 04.1b fica validada em CI: o piso de similaridade é aplicado antes da abstenção por falta de runner-up; candidato único abaixo do limiar => NoMatch; candidato único acima => Ambiguous por margem não demonstrável. A regressão específica foi incluída no SHA `db66655d`; os negativos anteriores permaneceram.
+- Esta é validação de software/CI e empacotamento, não prova de identificação de cover confiável nem sincronismo acústico PT-BR. Score oficial permanece 92/100.
+- Nenhuma alteração em UI/layout, player, scheduler, timeline/cues ativos, projeção, Android/APK/DeX, main ou Equipe congelada.
+- Próxima ação: iniciar inspeção read-only do critério 04.2 já registrado (subsequência/covers com intro/outro variáveis, recortes e duração diferente), inventariando primeiro o matcher e os testes já existentes na Principal; não criar duplicatas nem promover mapa/timing sem validação independente.
