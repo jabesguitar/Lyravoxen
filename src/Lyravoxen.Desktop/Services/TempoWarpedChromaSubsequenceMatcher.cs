@@ -54,6 +54,13 @@ public static class TempoWarpedChromaSubsequenceMatcher
         int Length,
         IReadOnlyList<PathPoint> Path);
 
+    private sealed record CandidateMetadata(
+        double Score,
+        int Shift,
+        int Start,
+        int End,
+        int Length);
+
     /// <summary>
     /// Aligns every reference frame to a contiguous local subsequence of playback.
     /// Playback prefix/suffix are free; the reference must be covered end-to-end.
@@ -296,57 +303,115 @@ public static class TempoWarpedChromaSubsequenceMatcher
             (previousLength, currentLength) = (currentLength, previousLength);
         }
 
-        var candidates = new List<Candidate>();
+        var candidateMetadata = new List<CandidateMetadata>();
         for (var end = 1; end <= m; end++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!double.IsFinite(previousCost[end])) continue;
-            var path = Reconstruct(predecessors, n, end);
-            if (path.Count < options.MinimumPathFrames ||
-                path[0].ReferenceIndex != 0 ||
-                path[^1].ReferenceIndex != n - 1)
+            if (!TryGetPathMetadata(predecessors, n, end, cancellationToken,
+                    out var candidateStart, out var pathLength) ||
+                pathLength < options.MinimumPathFrames)
                 continue;
-            if (path.Select(point => point.ReferenceIndex).Distinct().Count() != n)
-                continue;
-            var candidateStartSeconds = playbackFrames[path[0].PlaybackIndex].TimeSeconds;
+
+            var candidateStartSeconds = playbackFrames[candidateStart].TimeSeconds;
             if (candidateStartSeconds < options.MinimumPlaybackStartSeconds ||
                 (options.MaximumPlaybackStartSeconds.HasValue &&
                  candidateStartSeconds > options.MaximumPlaybackStartSeconds.Value))
                 continue;
 
-            // Normalize by the full reference sequence. A candidate is kept for every
-            // endpoint so repeated occurrences remain visible to the ambiguity gate.
+            // Normalize by the full reference sequence. Keep every endpoint as metadata
+            // for the ambiguity gate, but defer PathPoint allocation until local peaks survive.
             var score = 1d - previousCost[end] / n;
             if (score < 0) continue;
-            candidates.Add(new Candidate(
-                Math.Clamp(score, 0, 1), shift, path[0].PlaybackIndex,
-                path[^1].PlaybackIndex, path.Count, path));
+            candidateMetadata.Add(new CandidateMetadata(
+                Math.Clamp(score, 0, 1), shift, candidateStart, end - 1, pathLength));
         }
 
-        // Keep local maxima only. Adjacent endpoints are the same match basin, while
-        // separate starts are distinct possible occurrences in the playback.
-        var ordered = candidates.OrderByDescending(x => x.Score).ThenBy(x => x.Start).ToArray();
-        var peaks = new List<Candidate>();
+        // Keep local maxima only. Use bounded start-index buckets instead of a quadratic
+        // scan; the exact candidate-length radius and score ordering remain unchanged.
+        var ordered = candidateMetadata
+            .OrderByDescending(x => x.Score)
+            .ThenBy(x => x.Start)
+            .ToArray();
+        const int bucketSize = 52;
+        var peakBuckets = new Dictionary<int, List<CandidateMetadata>>();
+        var peakMetadata = new List<CandidateMetadata>();
         foreach (var candidate in ordered)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var radius = Math.Max(2, candidate.Length / 10);
-            if (peaks.Any(existing => existing.Shift == candidate.Shift &&
-                                      Math.Abs(existing.Start - candidate.Start) <= radius))
-                continue;
-            peaks.Add(candidate);
+            var bucket = candidate.Start / bucketSize;
+            var bucketRadius = (radius + bucketSize - 1) / bucketSize;
+            var sameLocation = false;
+            for (var offset = -bucketRadius; offset <= bucketRadius && !sameLocation; offset++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!peakBuckets.TryGetValue(bucket + offset, out var nearby))
+                    continue;
+                foreach (var existing in nearby)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (existing.Shift == candidate.Shift &&
+                        Math.Abs(existing.Start - candidate.Start) <= radius)
+                    {
+                        sameLocation = true;
+                        break;
+                    }
+                }
+            }
+
+            if (sameLocation) continue;
+            peakMetadata.Add(candidate);
+            if (!peakBuckets.TryGetValue(bucket, out var bucketCandidates))
+            {
+                bucketCandidates = new List<CandidateMetadata>();
+                peakBuckets.Add(bucket, bucketCandidates);
+            }
+            bucketCandidates.Add(candidate);
         }
 
+        var peaks = new List<Candidate>(peakMetadata.Count);
+        foreach (var candidate in peakMetadata)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var path = Reconstruct(predecessors, n, candidate.End + 1, cancellationToken);
+            peaks.Add(new Candidate(candidate.Score, candidate.Shift, candidate.Start,
+                candidate.End, candidate.Length, path));
+        }
         return peaks;
     }
 
-    private static IReadOnlyList<PathPoint> Reconstruct(byte[,] predecessors, int referenceCount, int playbackEnd)
+    private static bool TryGetPathMetadata(
+        byte[,] predecessors, int referenceCount, int playbackEnd,
+        CancellationToken cancellationToken, out int playbackStart, out int pathLength)
+    {
+        playbackStart = -1;
+        pathLength = 0;
+        var i = referenceCount;
+        var j = playbackEnd;
+        while (i > 0 && j > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            playbackStart = j - 1;
+            pathLength++;
+            var direction = predecessors[i, j];
+            if (direction == 1) { i--; j--; }
+            else if (direction == 2) i--;
+            else if (direction == 3) j--;
+            else return false;
+        }
+        return i == 0 && playbackStart >= 0;
+    }
+
+    private static IReadOnlyList<PathPoint> Reconstruct(
+        byte[,] predecessors, int referenceCount, int playbackEnd, CancellationToken cancellationToken)
     {
         var path = new List<PathPoint>(referenceCount);
         var i = referenceCount;
         var j = playbackEnd;
         while (i > 0 && j > 0)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             path.Add(new PathPoint(i - 1, j - 1));
             var direction = predecessors[i, j];
             if (direction == 1) { i--; j--; }
