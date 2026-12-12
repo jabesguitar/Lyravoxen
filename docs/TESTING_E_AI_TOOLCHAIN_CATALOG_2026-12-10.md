@@ -295,3 +295,10 @@ Rastrear os call sites de AcousticAnchorCandidateProducer, SignedAcousticAnchorP
 
 - Issue #167 — implementação Codex, após CI #3786 terminal: acrescentar hash/produtor/método e estado UNSIGNED no texto diagnóstico já existente do AI Studio; sem novo botão/layout/mapper, sem assinatura simulada, sem aplicação à timeline: https://github.com/jabesguitar/Lyravoxen/issues/167
 - Fila Codex consolidada: #164–#166 auditorias read-only independentes; #167 única tarefa de escrita delimitada, bloqueada até a CI #3786 terminar e até Codex estar autenticado.
+
+### Comando inicial pronto para Codex local — usar após Sign in with ChatGPT
+Abra o workspace local do Lyravoxen na branch feature/ai-sync-original-left e envie:
+
+> Leia AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/TESTING_E_AI_TOOLCHAIN_CATALOG_2026-12-10.md e docs/ACCELERACAO_PARALELA_AGENTES_E_DEVICE_FARMS_2026-12-11.md antes de agir. Use o maior esforço de raciocínio disponível sem habilitar API paga/overages. Execute em paralelo três subagentes READ-ONLY e worktrees isoladas para as issues #164, #165 e #166. Não editem arquivos, não compartilhem worktree e devolvam relatório com paths/linhas, SHA, comandos, logs e bloqueios. Aguarde CI #3786 terminal. Depois que os relatórios forem revisados, execute a issue #167 como única tarefa de escrita, em worktree própria e sem sobreposição com outros agentes. Não altere main, não faça merge, não toque feature/ai-sync-equipe-right, Android/APK/DeX, XAML/layout, player, timeline/cues ativos, projeção/Holyrics ou fallback. Não crie mapper, evaluator, trust store, signer ou chave fictícia. Preserve NeedsReview/abstenção. Antes de terminar, rode os testes proporcionais, revise o diff e entregue commit SHA e logs.
+
+Não iniciar #167 antes de #3786 terminar. Não presumir que subagentes foram executados só porque a instrução foi escrita; exigir resultados observáveis.
