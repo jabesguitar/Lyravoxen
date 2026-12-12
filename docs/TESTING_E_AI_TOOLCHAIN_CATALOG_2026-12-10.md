@@ -195,3 +195,27 @@ Objetivo: reduzir a intervenção do usuário a login/autorização inicial, sem
 - Não pagar assinatura, créditos, overages, device farm ou API key sem aprovação expressa do usuário.
 - Ferramentas são candidatas até conexão e execução observada; instalar não significa agente ativo.
 - Fontes oficiais consultadas em 12/12/2026: OpenAI Help Center, Google Antigravity Docs/Download, GitHub Copilot Plans, CodeRabbit OSS, OpenHands Pricing, ELAN MPI e Sonic Visualiser.
+
+## 16. Registro operacional confirmado dos agentes — 12/12/2026
+
+### Papéis definidos para Lyravoxen (Principal-first)
+| Agente/ferramenta | Papel definido | Estado comprovado nesta sessão | Regra de uso |
+|---|---|---|---|
+| ChatGPT (esta conta) | Coordenador técnico, auditor de continuidade, integrador e executor via GitHub conectado | Ativo nesta conversa; acesso GitHub confirmado | Não alegar execução local ou trabalho em segundo plano após o fim da sessão. |
+| CodeRabbit | Revisor independente de PRs e qualidade | Instalado no GitHub para jabesguitar/Lyravoxen; tela mostrou Automatic reviews = Enabled, Incremental review = Enabled e Code guidelines = Enabled; Auto approvals = Disabled | Revisar PRs; não implementar nem aprovar automaticamente. Confirmar reviews reais quando houver PR elegível. |
+| OpenAI Codex (app/CLI local) | Implementador auxiliar, execução de testes locais e alterações em worktree isolada | Pendente: página de download foi aberta; autenticação e workspace local ainda não foram comprovados | Só considerar ativo após app instalado, login ChatGPT e abertura do repositório na branch feature/ai-sync-original-left. |
+| Google Antigravity | Auditor independente/subagentes em worktree separada | Bloqueado: aplicativo abriu, mas a conta Google exibiu mensagem de inelegibilidade etária (requisito 18+ e idade verificada). Não autenticado nem operacional | Não contornar restrição, não usar conta de terceiro nem Enterprise SSO sem elegibilidade real. |
+| GitHub Actions | CI oficial e fonte de status de build/testes | Integrado ao repositório; #3779 é o último sucesso funcional previamente verificado | Reportar run, SHA, jobs e artefatos; CI não comprova sincronismo acústico real. |
+| Railway/OpenHands | Nenhum papel operacional no momento | Suspenso pelo limite de quota/token; automações desativadas | Não reativar nem gastar créditos sem autorização expressa. |
+
+### Protocolo de colaboração
+1. A colaboração é coordenada pelo ChatGPT, mas cada ferramenta externa precisa de autenticação e acesso próprios. Registrar uma ferramenta no catálogo não cria conexão técnica nem execução autônoma.
+2. Até Codex autenticar, ChatGPT executa ações possíveis via GitHub MCP; CodeRabbit revisa PRs conforme configuração confirmada. Antigravity permanece indisponível.
+3. Quando Codex estiver ativo, atribuir-lhe uma tarefa de escrita por vez em worktree local baseada em feature/ai-sync-original-left. Não permitir dois escritores no mesmo arquivo/branch.
+4. CodeRabbit atua como revisor, nunca como aprovador automático. O usuário mantém aprovação de alterações e merges.
+5. Não afirmar execução simultânea até haver tarefa, conexão, saída e evidência verificadas para cada agente.
+6. Não prometer execução contínua entre conversas. Automatizações futuras exigem configuração explícita e serviço habilitado.
+7. Restrições imutáveis: não alterar main, não fazer merge, não alterar Android/APK/DeX, não tocar Equipe congelada, não mudar layout/player/projeção/fallback sem necessidade demonstrada e autorização.
+
+### Próxima ação técnica
+Rastrear os call sites de AcousticAnchorCandidateProducer, SignedAcousticAnchorPairEvidenceTrustProvider e VocalToInstrumentalAnchorMapper; verificar o ponto de entrada do Assistente IA e identificar o bloqueio concreto de trust anchor/signer externo. Não criar outro mapper/evaluator. Sem signer confiável e corpus PT-BR autorizado, manter abstenção/revisão humana e score acústico 92/100.
