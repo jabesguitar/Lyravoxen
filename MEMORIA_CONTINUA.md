@@ -778,3 +778,13 @@
 - #3886 executou o projeto PlaybackReferenceMapper.Tests nos dois sistemas, testes Offline, inferência Qwen3, build Windows, timeline, artefatos e FlaUI; todos os seis jobs verdes.
 - Próxima auditoria: verificar os limites de segmentos e identidade de ocorrência para evitar construir candidatos redundantes quando a mesma seção/ocorrência aparece mais de uma vez; não alterar sem prova de defeito.
 - Score acústico permanece 92/100; otimização de lookup não é validação acústica real.
+
+
+## Deduplicação de candidatos subsequência com custo limitado — 12/12/2026
+
+- CI #3886 / run `49006552390` / SHA `b7b3d7c013f2234f05665ccd611e0ea1df366957`: SUCCESS 6/6, validou indexação de diagnóstico e busca binária de frame.
+- Auditoria de `TempoWarpedChromaSubsequenceMatcher.Match` encontrou que a consolidação de candidatos por localização usava `locationPeaks.Any` para cada candidato, custo quadrático no pior caso (até 12 shifts × 4096 finais de playback).
+- Commit `b47a472b299f322b7a5f172c8d7c7c97a05f3e5f`: substituiu busca global por buckets de 52 frames e verificação local cancelável. O raio de buckets é derivado do comprimento do candidato; cada par ainda usa exatamente `max(2, min(lengths)/10)`, preservando semântica de deduplicação. Checkpoints de CancellationToken incluídos no loop.
+- CI #3887 / run `49007124811` está queued/em execução para validar a otimização. Não declarar aprovada até conclusão integral.
+- A otimização reduz comparação de todos os picos aceitos para vizinhança limitada por buckets, sem alterar score, margem, alinhamento ou abstention.
+- Score acústico permanece 92/100; otimização algorítmica não é validação acústica real.
