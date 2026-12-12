@@ -747,3 +747,13 @@
 - O decoder NAudio executa uma chamada síncrona por buffer; cancelamento é observado imediatamente entre leituras e frames, não dentro de uma chamada individual de codec.
 - Próxima auditoria: avaliar a chamada síncrona do decoder e o restante do fluxo de análise temporal para evitar longas seções sem observação de cancelamento, mantendo o mesmo serviço. Não criar serviços paralelos, não alterar UI visual nem timeline ativa.
 - Score acústico permanece 92/100. Cancelamento cooperativo não é validação de sincronismo acústico real.
+
+
+## Cancelamento na proveniência da sequência temporal — 12/12/2026
+
+- CI #3884 / run `49005055283` / SHA `7c8778617490b781667a2513410569726366f36c`: SUCCESS 6/6, incluindo teste de extração temporal cancelável no harness correto.
+- Auditoria adicional identificou que `ComputeSequenceProvenance` percorre toda a sequência de frames e serializa/hash o conjunto sem observar cancelamento; era chamada no orquestrador após extração e também diretamente pela UI Principal.
+- Commit `d1fdbe9de6e8e31fb1d5ad57bf8037ebccd69258`: método agora aceita CancellationToken opcional, verifica na entrada, por frame, antes/depois da serialização e após SHA-256. Orquestrador e UI encaminham o token; teste pré-cancelado adicionado à suíte existente `VocalPlaybackIncrementalSessionOrchestratorTests`.
+- CI #3885 / run correspondente ao SHA `d1fdbe9` está na fila/em execução; não declarar validado até todos os jobs passarem.
+- A serialização JSON e o SHA-256 ainda são operações indivisíveis entre os checkpoints; após serialização o método observa imediatamente cancelamento. Para sequência limitada a 24.000 frames, custo permanece limitado; não criar serializador paralelo sem evidência de gargalo.
+- Score acústico permanece 92/100; cancelamento cooperativo não comprova precisão acústica real.
