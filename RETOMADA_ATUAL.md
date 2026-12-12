@@ -1,3 +1,14 @@
+## Lote 14M.1 — integração do alinhador chroma tempo-warped
+
+- A rota `PlaybackReferenceAlignmentService.AlignSegments` deixou de depender exclusivamente do matcher de correspondência fixa e passou a usar `TempoWarpedChromaSubsequenceMatcher.MatchTemporal` através de `ChromaSubsequenceAligner.AlignTempoWarped`.
+- O matcher aceita limites mínimo/máximo de início de busca no playback, mantém transposição tonal global por segmento, limite de custo e cancelamento; frames temporais agora validam intervalos e monotonicidade antes do alinhamento.
+- Teste integrado cobre duas seções vocais mapeadas a playback com expansão/compressão de frames, mudança de tonalidade por seção e busca sequencial. Resultado permanece candidate-only/NeedsReview; não cria WordCue nem prova sincronismo acústico real.
+- Commits: janela do matcher `32bc863`; adapter temporal `d5b5329`; integração no serviço `3377d13`; teste integrado `68a4f1a`; validação temporal `73ea2c2`.
+- CI #3863 / run `48995894066` não chegou ao teste integrado porque falhou antes no teste 14L.1: o caminho normal do report não copiava `RightsConsentEvidenceFilesHashVerified`, embora o caminho de retorno antecipado copiasse. Corrigido em `758bcc9`.
+- CI #3864 / run `48995996741` está em andamento e valida a correção do report, 14L.1–14L.2 e 14M.1.
+
+---
+
 ## Lote 14L.2 — casos negativos para evidência legal
 
 - Testes adicionais para schema v2: hash de consentimento divergente, caminho de direitos escapando da raiz do corpus e ausência de arquivo de consentimento.
@@ -14,7 +25,7 @@
 - O coordinator reporta `RightsConsentEvidenceFilesHashVerified`. Com manifesto assinado e schema v2, o status é `rights_consent_legal_review_unverified`: os bytes dos documentos estão vinculados e íntegros, mas seu conteúdo jurídico ainda requer revisão humana/autoridade competente.
 - Fixtures sintéticos v2 e integração assinada foram adicionados; não são documentos legais reais e não provam consentimento.
 - Commits: validator/schema `feb764a`; report `54e8104`; fixture v2 `4284714`; integração assinada v2 `643990a`.
-- CI #3857 / run `48995183896` foi cancelada pela fila após a adição dos testes negativos. CI #3858 / run `48995357982` valida 14L.1 e 14L.2.
+- CI #3857 / run `48995183896` foi cancelada pela fila após a adição dos testes negativos. CI #3858 / run `48995357982` falhou no teste integrado 14L.1 por ausência do campo de hash no report final; correção em `758bcc9`, CI #3864 valida novamente.
 
 ---
 
@@ -118,7 +129,7 @@
 
 ## Lote 14I.1 — identidade física independente da fonte vocal e do playback (12/12/2026)
 
-- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `e93531fa85d77cb3a015f37e13cb5fd0abdaaf7f`.
+- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `758bcc91b106951604370a5cd6ef09525400fd2f`.
 - A sessão vinculada agora exige SHA-256 físico válido e separado para o WAV vocal de referência e para o WAV instrumental de playback. Os hashes não são comparados entre si; cada um é comparado apenas com o arquivo de seu próprio papel.
 - `VocalPlaybackIncrementalSessionOrchestrator` calcula os dois hashes antes da extração e se abstém antes de chamar o extrator se qualquer arquivo divergir da identidade vinculada (`vocal_audio_identity_mismatch` / `playback_audio_identity_mismatch`). A verificação pós-extração existente continua invalidando a sessão se qualquer arquivo mudar durante o processamento.
 - Os fingerprints das sequências continuam independentes e são verificados separadamente; identidade física não substitui identidade da sequência.
