@@ -6,7 +6,7 @@
 - O relatório distingue `CorpusManifestIntegrityValidated` de autorização real. Mesmo com manifesto estruturalmente íntegro, adiciona `rights_consent_authenticity_unverified`: referências textuais não autenticam licença/consentimento e não substituem signer/trust anchor.
 - Fixtures de teste gravam um manifesto sintético, validam o par vocal/instrumental, verificam hashes/paths e simulam mutação do manifesto durante uma janela. Isso é teste de contrato, não corpus real autorizado.
 - Commits do lote: coordinator `37965e2`, pin/revalidação `1557052`, manifesto de teste `6304962`, integração de teste `5782b07`, separação integridade/autenticidade `b61c320`, assertions `9e15321`, teste de mutação `2be568d`.
-- CI #3844 / run `48993596043` pendente; não declarar 14J.4 aprovado até CI completa.
+- CI #3844 / run `48993596043` foi cancelada pela fila após o teste de mutação do manifesto. CI #3845 / run `48993642031` está pendente e valida o lote 14J.4 completo.
 
 ---
 
@@ -16,7 +16,7 @@
 - Removida a rejeição por igualdade de IDs. A independência física continua exigida: caminhos resolvidos distintos, arquivos sem reparse point e SHA-256 individual vinculado; caminho idêntico segue bloqueado.
 - Fixture atualizado para usar o mesmo RecordingId para o par vocal/instrumental e confirmar que os hashes/arquivos permanecem separados.
 - Commits: coordinator `d08ce8e`; teste `1669f0f`.
-- CI #3837 / run `48992996002` foi cancelada pela fila após o commit do fixture. CI #3838 / run `48993003451` está em andamento para 14J.1–14J.3; CI #3844 / run `48993596043` valida o conjunto atualizado 14J.1–14J.4.
+- CI #3837 / run `48992996002` foi cancelada pela fila após o commit do fixture. CI #3838 / run `48993003451` está na etapa Desktop UI Smoke/FlaUI após build e testes verdes para 14J.1–14J.3; CI #3845 / run `48993642031` valida o conjunto 14J.1–14J.4.
 
 ---
 
