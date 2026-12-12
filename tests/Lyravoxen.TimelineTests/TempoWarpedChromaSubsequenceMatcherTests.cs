@@ -60,6 +60,36 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
         Check(temporalMatch.Status == TempoWarpedChromaSubsequenceMatcher.MatchStatus.Matched,
             "14B.2 consome frames temporais extraídos sem mudar o contrato de cues");
 
+        var referenceOne = Encode(new[] { 1,4,7,2,9,5,11,3 }, 1);
+        var referenceTwo = Encode(new[] { 0,6,10,1,8,2,5,9 }, 1);
+        var sourceTemporal = ToTemporal(referenceOne, 0, 1.0)
+            .Concat(ToTemporal(referenceTwo, 3.5, 1.0)).ToArray();
+        var playbackTemporal = ToTemporal(Encode(new[] { 3,8 }, 1), 0, 1.0)
+            .Concat(ToTemporal(Encode(new[] { 1,4,7,2,9,5,11,3 }, 2, 1.15), 1.0, 1.0))
+            .Concat(ToTemporal(Encode(new[] { 0,6,10,1,8,2,5,9 }, 1, 0.85, pitchShift: 2), 8.5, 1.0))
+            .Concat(ToTemporal(Encode(new[] { 5,6 }, 1), 12.5, 1.0))
+            .OrderBy(frame => frame.StartSeconds).ToArray();
+        var integrated = PlaybackReferenceAlignmentService.AlignSegments(
+            sourceTemporal, playbackTemporal,
+            new[]
+            {
+                new VocalReferenceSegment("verse", "verse-1", 0, 3.1),
+                new VocalReferenceSegment("chorus", "chorus-1", 3.5, 6.8)
+            },
+            minimumSimilarity: 0.95, minimumMargin: 0.04, minimumReferenceFrames: 8);
+        Check(integrated.IsComparable && integrated.NeedsReview && integrated.Map is not null &&
+              integrated.Map.Anchors.Count >= 4 && integrated.Segments.Count == 2 &&
+              integrated.Segments.All(segment => segment.IsComparable) &&
+              integrated.Map.Anchors.Zip(integrated.Map.Anchors.Skip(1),
+                  (left, right) => right.PlaybackSeconds > left.PlaybackSeconds).All(value => value),
+            "14M.1 routes vocal-to-playback mapping through tempo-warped chroma while retaining review-only anchors");
+
+        var outsideWindow = TempoWarpedChromaSubsequenceMatcher.MatchTemporal(
+            temporalReference, temporalPlayback,
+            options with { MinimumPlaybackStartSeconds = 999, MaximumPlaybackStartSeconds = 1000 });
+        Check(outsideWindow.Status == TempoWarpedChromaSubsequenceMatcher.MatchStatus.Abstain,
+            "14M.1 tempo-warped matcher respects bounded playback search windows");
+
         var invalid = reference.Select((frame,index) => index == 0
             ? frame with { Values = Enumerable.Repeat(double.NaN, 12).ToArray() } : frame).ToArray();
         Check(TempoWarpedChromaSubsequenceMatcher.Match(invalid, playback).ReasonCode
@@ -95,6 +125,16 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
             frames.Add(new TempoWarpedChromaSubsequenceMatcher.ChromaFrame(time, values));
         }
         return frames.ToArray();
+    }
+
+    private static TemporalChromaFrame[] ToTemporal(
+        TempoWarpedChromaSubsequenceMatcher.ChromaFrame[] frames, double offset, double intervalScale)
+    {
+        return frames.Select(frame =>
+        {
+            var start = offset + frame.TimeSeconds * intervalScale;
+            return new TemporalChromaFrame(start, start + 0.12 * intervalScale, frame.Values);
+        }).ToArray();
     }
 
     private static void Check(bool condition, string name)
