@@ -5,7 +5,7 @@
 - Teste integrado cobre duas seções vocais mapeadas a playback com expansão/compressão de frames, mudança de tonalidade por seção e busca sequencial. Resultado permanece candidate-only/NeedsReview; não cria WordCue nem prova sincronismo acústico real.
 - Commits: janela do matcher `32bc863`; adapter temporal `d5b5329`; integração no serviço `3377d13`; teste integrado `68a4f1a`; validação temporal `73ea2c2`.
 - CI #3863 / run `48995894066` não chegou ao teste integrado porque falhou antes no teste 14L.1: o caminho normal do report não copiava `RightsConsentEvidenceFilesHashVerified`, embora o caminho de retorno antecipado copiasse. Corrigido em `758bcc9`.
-- CI #3864 / run `48995996741` está em andamento e valida a correção do report, 14L.1–14L.2 e 14M.1.
+- CI #3864 / run `48995996741` falhou na compilação porque os projetos OfflineTests e PlaybackReferenceMapper.Tests não tinham linked source do novo TempoWarpedChromaSubsequenceMatcher. Corrigido nos csproj; CI #3866 / run `48996155986` valida ambos os links e o restante dos lotes 14L–14M.
 
 ---
 
@@ -129,7 +129,7 @@
 
 ## Lote 14I.1 — identidade física independente da fonte vocal e do playback (12/12/2026)
 
-- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `758bcc91b106951604370a5cd6ef09525400fd2f`.
+- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `3f6ad8a58ebce939f4492b550b93962603858e80`.
 - A sessão vinculada agora exige SHA-256 físico válido e separado para o WAV vocal de referência e para o WAV instrumental de playback. Os hashes não são comparados entre si; cada um é comparado apenas com o arquivo de seu próprio papel.
 - `VocalPlaybackIncrementalSessionOrchestrator` calcula os dois hashes antes da extração e se abstém antes de chamar o extrator se qualquer arquivo divergir da identidade vinculada (`vocal_audio_identity_mismatch` / `playback_audio_identity_mismatch`). A verificação pós-extração existente continua invalidando a sessão se qualquer arquivo mudar durante o processamento.
 - Os fingerprints das sequências continuam independentes e são verificados separadamente; identidade física não substitui identidade da sequência.
