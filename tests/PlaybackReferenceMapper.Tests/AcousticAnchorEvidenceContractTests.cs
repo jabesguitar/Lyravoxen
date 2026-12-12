@@ -111,6 +111,35 @@ internal static class AcousticAnchorEvidenceContractTests
         Check(!trustedProvider.IsTrusted(oversizedSignature),
             "14C.4 rejects oversized signature payloads before base64 decoding");
 
+        var unknownKey = signedAnchors[0].Evidence! with { KeyId = "unprovisioned-test-key" };
+        Check(!trustedProvider.IsTrusted(unknownKey),
+            "14C.4 rejects signatures from key identifiers that are not provisioned");
+
+        using var malformedAnchorProvider = new SignedAcousticAnchorPairEvidenceTrustProvider(
+            new Dictionary<string, string> { ["malformed-test-key"] = "not-base64-public-key" }, nowUtc: now);
+        var malformedAnchorEvidence = signedAnchors[0].Evidence! with { KeyId = "malformed-test-key" };
+        Check(!malformedAnchorProvider.IsTrusted(malformedAnchorEvidence),
+            "14C.4 never promotes a malformed public key into a trust anchor");
+
+        var futureEvidence = BuildSignedEvidence(signedAnchors[0], fixture.Result, key,
+            now.AddMinutes(1), now.AddHours(1));
+        Check(!trustedProvider.IsTrusted(futureEvidence),
+            "14C.4 rejects evidence issued in the future even when its signature is cryptographically valid");
+
+        var expiredAtBoundaryEvidence = BuildSignedEvidence(signedAnchors[0], fixture.Result, key,
+            now.AddMinutes(-1), now);
+        Check(!trustedProvider.IsTrusted(expiredAtBoundaryEvidence),
+            "14C.4 rejects evidence exactly at its exclusive expiration boundary");
+
+        var invalidWindowEvidence = BuildSignedEvidence(signedAnchors[0], fixture.Result, key,
+            now, now);
+        Check(!trustedProvider.IsTrusted(invalidWindowEvidence),
+            "14C.4 rejects zero-length evidence validity windows");
+
+        var emptySignature = signedAnchors[0].Evidence! with { SignatureBase64 = "" };
+        Check(!trustedProvider.IsTrusted(emptySignature),
+            "14C.4 rejects an empty signature before verification");
+
         var signed = VocalToInstrumentalAnchorMapper.MapWithArtifact(
             BuildCues(), signedAnchors, 6, 10,
             fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
