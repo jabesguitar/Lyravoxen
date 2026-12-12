@@ -106,6 +106,9 @@ public sealed class AlignmentRecoveryShadowCoordinator
 
             var manifestPath = sourceBinding.AuthorizedCorpusManifestPath;
             var corpusRootPath = sourceBinding.AuthorizedCorpusRootPath;
+            if (!string.IsNullOrWhiteSpace(sourceBinding.SignedManifestEnvelopePath) &&
+                string.IsNullOrWhiteSpace(manifestPath))
+                throw new InvalidDataException("A signed manifest envelope cannot be supplied without its corpus manifest and root.");
             if (string.IsNullOrWhiteSpace(manifestPath) != string.IsNullOrWhiteSpace(corpusRootPath))
                 throw new InvalidDataException("Authorized corpus manifest path and root must be supplied together.");
             if (string.IsNullOrWhiteSpace(manifestPath))
