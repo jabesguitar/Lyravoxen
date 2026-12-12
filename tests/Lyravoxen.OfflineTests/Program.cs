@@ -3033,6 +3033,22 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
            retried.ShadowOnly,
         "N7.4 orchestrator retries one transient adapter failure in isolated attempt staging");
 
+    var wrongSourceHashAdapter = new TestAlignmentEngineAdapter("engine-source-hash-mismatch", (request, token) =>
+        Task.FromResult(new AlignmentCandidate("candidate-source-hash-mismatch", "engine-source-hash-mismatch",
+            "1.0", "engine-source-hash-mismatch-model", "rev-1",
+            request.AudioSha256, request.LyricsSha256, new string('f',64), request.LanguageTag,
+            AlignmentCandidateStatus.Succeeded, true, true, request.AudioDurationSeconds,
+            new[] { new WordCue { StartSeconds = 0, EndSeconds = 0.5, Text = "Santo" } },
+            Array.Empty<AlignmentCandidateMetric>())));
+    var wrongSourceHashOrchestrator = new AutonomousAlignmentOrchestrator(new[] { wrongSourceHashAdapter },
+        new AutonomousAlignmentOrchestratorOptions(1, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5)),
+        () => profile, new TestAlignmentEngineTrustProvider());
+    var wrongSourceHashReport = await wrongSourceHashOrchestrator.RunAsync("recording-1", audioPath, lyrics,
+        "pt-BR", 2.0, Path.Combine(root, "orchestrator-source-hash-mismatch-staging"));
+    Assert(wrongSourceHashReport.Results.Single().Status == AlignmentEngineRunStatus.Failed &&
+           wrongSourceHashReport.Results.Single().ReasonCode == "candidate_source_audio_identity_mismatch",
+        "14J.2 autonomous orchestrator rejects a candidate whose source-audio hash differs from its input file");
+
     var noEngine = new AutonomousAlignmentOrchestrator(
         new[] { new TestAlignmentEngineAdapter("no-license", (_, _) => Task.FromResult<AlignmentCandidate>(null!),
             modelLicense: "unknown") }, hardwareProfile: () => profile);
