@@ -1,3 +1,13 @@
+## 11/12/2026 — Registro integral da origem do retrabalho (relato do usuário)
+
+- O usuário afirma que esta é a **segunda vez que o projeto é montado**, e atribui ao assistente os retornos indevidos ao início. Registrar como relato e reclamação explícita do usuário, não apagar nem suavizar.
+- Falhas apontadas: o assistente não foi proativo na pesquisa de tecnologias/agentes; o usuário precisou trazer nomes de ferramentas e tecnologias; testes e implementações foram duplicados entre Principal e Equipe; decisões anteriores de manter Equipe congelada e copiá-la somente ao final não foram respeitadas de forma consistente; isso gerou retestes, retrabalho e reinícios.
+- Responsabilidade operacional do assistente: antes de cada ação, consultar branch, retomada, memória, AGENTS e inventário do código; verificar se trabalho/serviço/teste já existe; preservar commits e evidências; não recomeçar do zero; não pedir ao usuário que redescubra ferramentas.
+- Regra de layout: Principal é a única implementação e fonte de verdade. Equipe permanece congelada; no encerramento, copiar a Principal seletivamente para Equipe e alterar somente o lado/posição dos botões conforme a decisão do usuário. Não manter duas suítes ou motores equivalentes.
+- Regra de lote: não inventar novos números de fase/lote para prolongar a engenharia. Só abrir trabalho quando houver bloqueio de entrega reproduzível; consolidar e encerrar o que já atende ao critério.
+- Regra de confiança: o usuário pode propor tecnologias/agentes, mas o assistente deve pesquisar alternativas por iniciativa própria. Nenhuma ferramenta candidata vira ativa sem instalação/conexão, execução observada e evidência. Nenhuma sugestão do assistente vira decisão do usuário sem confirmação.
+- A finalidade deste registro é impedir repetição dos erros que, segundo o usuário, causaram a segunda reconstrução.
+
 ## 11/12/2026 — Resultado #3779 e novo fluxo de validação/anotação
 
 - #3779 / run `48910560680` / commit `dd529a1c45248b8daf5cb1932e88cb2f825657f4`: **SUCCESS integral 6/6**. Sync Windows, Sync Ubuntu, Cloud Worker, Playwright, build Windows e FlaUI Principal concluíram com sucesso.
