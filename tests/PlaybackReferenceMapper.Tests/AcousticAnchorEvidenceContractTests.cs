@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
@@ -312,6 +313,48 @@ internal static class AcousticAnchorEvidenceContractTests
                 anchors, out var oversizedArtifactReason) &&
               oversizedArtifactReason == "acoustic_artifact_too_large",
             "14C.4 rejects oversized canonical evidence JSON before UTF-8 allocation and parsing");
+
+        bool RejectArtifact(string json) =>
+            !AcousticAnchorEvidenceArtifactValidator.TryValidate(
+                json, Hash(json), fixture.Result.SessionId, fixture.Result.ProducerId,
+                fixture.Result.ProducerVersion, fixture.Result.MethodId,
+                fixture.Result.SourceAudioSha256, fixture.Result.TargetAudioSha256,
+                anchors, out _);
+
+        Check(RejectArtifact(string.Empty) && RejectArtifact("null") &&
+              RejectArtifact("[]") && RejectArtifact("{"),
+            "14C.4.3 rejects empty, null, array-root and truncated JSON artifacts");
+        var missingCandidatesNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
+        missingCandidatesNode.Remove("Candidates");
+        Check(RejectArtifact(missingCandidatesNode.ToJsonString()),
+            "14C.4.3 rejects artifacts with a missing candidate collection");
+        var wrongCandidatesNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
+        wrongCandidatesNode["Candidates"] = "not-an-array";
+        Check(RejectArtifact(wrongCandidatesNode.ToJsonString()),
+            "14C.4.3 rejects candidate collections with the wrong JSON type");
+        var duplicateSourceNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
+        var duplicateSourceCandidates = duplicateSourceNode["Candidates"]!.AsArray();
+        duplicateSourceCandidates[1]!["SourceEventId"] = duplicateSourceCandidates[0]!["SourceEventId"]!.GetValue<string>();
+        Check(RejectArtifact(duplicateSourceNode.ToJsonString()),
+            "14C.4.3 rejects duplicate source event identities in the canonical artifact");
+        var duplicateTargetNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
+        var duplicateTargetCandidates = duplicateTargetNode["Candidates"]!.AsArray();
+        duplicateTargetCandidates[1]!["TargetEventId"] = duplicateTargetCandidates[0]!["TargetEventId"]!.GetValue<string>();
+        Check(RejectArtifact(duplicateTargetNode.ToJsonString()),
+            "14C.4.3 rejects duplicate target event identities in the canonical artifact");
+        var wrongNumericNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
+        wrongNumericNode["Candidates"]!.AsArray()[0]!["SourceTimeSeconds"] = "NaN";
+        Check(RejectArtifact(wrongNumericNode.ToJsonString()),
+            "14C.4.3 rejects numeric evidence fields encoded as strings");
+        var missingCandidateNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
+        missingCandidateNode["Candidates"]!.AsArray().RemoveAt(0);
+        Check(RejectArtifact(missingCandidateNode.ToJsonString()),
+            "14C.4.3 rejects omitted canonical candidate events");
+        var extraCandidateNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
+        extraCandidateNode["Candidates"]!.AsArray().Add(
+            extraCandidateNode["Candidates"]!.AsArray()[0]!.DeepClone());
+        Check(RejectArtifact(extraCandidateNode.ToJsonString()),
+            "14C.4.3 rejects extra or unconsumed canonical candidate events");
 
         var replayedArtifact = fixture.Result.EvidenceArtifactJson.Replace(
             fixture.Result.SessionId, "replayed-session", StringComparison.Ordinal);
