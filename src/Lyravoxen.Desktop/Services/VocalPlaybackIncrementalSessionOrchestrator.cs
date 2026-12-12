@@ -76,6 +76,10 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
                 return Abstain(current, "audio_source_missing", vocalProvenance, playbackProvenance);
             var vocalAudioSha256Before = ComputeAudioFileSha256(vocalAudioPath);
             var playbackAudioSha256Before = ComputeAudioFileSha256(playbackAudioPath);
+            if (!string.Equals(vocalAudioSha256Before, binding.VocalAudioSha256, StringComparison.OrdinalIgnoreCase))
+                return Abstain(current, "vocal_audio_identity_mismatch", vocalProvenance, playbackProvenance);
+            if (!string.Equals(playbackAudioSha256Before, binding.PlaybackAudioSha256, StringComparison.OrdinalIgnoreCase))
+                return Abstain(current, "playback_audio_identity_mismatch", vocalProvenance, playbackProvenance);
             var vocalFrames = await _extractFrames(vocalAudioPath, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             vocalProvenance = ComputeSequenceProvenance(vocalFrames);
