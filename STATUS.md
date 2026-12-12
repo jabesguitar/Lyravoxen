@@ -3,8 +3,9 @@
 ## Checkpoint atual — 12/12/2026
 
 - Branch autorizada: `feature/ai-sync-original-left`; `main` e Android/APK/DeX permanecem intocados; Equipe permanece congelada.
-- Última CI concluída: #3896 / run `49016411325` / commit `862b9c0781503f3d6a13f5c43bc140524f19e595` — SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
-- Próxima revisão: ponte occurrence-aware 14C.4. SectionId/OccurrenceId passam a integrar schema de evidência assinado; mapper deverá interpolar cada cue apenas com anchors da mesma ocorrência e calcular escalas locais sem cruzar fronteiras de estrofe/refrão. Aguardando CI #3897.
+- CI #3897 / run `49017202229` / commit `69cda25197ba864ef08d6de2fd254bd73ed0b0da`: FAILED nos testes Sync Windows/Ubuntu e Cloud Worker. Playwright passou; Build/FlaUI foram skipped.
+- Diagnóstico: (1) WordCue é classe, não record; teste de ocorrência usou `with` inválido (CS8858). (2) AcousticAnchorPairEvidence ainda tinha default SchemaVersion=1, embora provider/validator da ponte nova exijam v2; artefato e âncoras foram rejeitados no teste offline.
+- Correção: default de evidência passa a schema v2; teste muta OccurrenceId no objeto WordCue diretamente, sem record clone. CI #3898 validará.
 - Score acústico oficial: 92/100. Mapeamento permanece candidate-only/NeedsReview; trust anchor de produção e signer independente continuam bloqueados por insumos legítimos externos.
 
 ---

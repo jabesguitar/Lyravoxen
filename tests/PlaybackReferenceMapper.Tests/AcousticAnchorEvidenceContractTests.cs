@@ -220,8 +220,8 @@ internal static class AcousticAnchorEvidenceContractTests
                 trustedProvider).Status == VocalToInstrumentalTransferStatus.Blocked,
             "14C.4 rejects occurrence identity substitution against the canonical candidate artifact");
 
-        var wrongOccurrenceCue = BuildCues().Select((cue, index) => index == 2
-            ? cue with { OccurrenceId = "chorus-repeat-02" } : cue).ToArray();
+        var wrongOccurrenceCue = BuildCues();
+        wrongOccurrenceCue[2].OccurrenceId = "chorus-repeat-02";
         Check(VocalToInstrumentalAnchorMapper.MapWithArtifact(
                 wrongOccurrenceCue, signedAnchors, 6, 10,
                 fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,

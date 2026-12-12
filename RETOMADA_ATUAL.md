@@ -1,13 +1,13 @@
-## Retomada imediata — 12/12/2026 — ponte occurrence-aware 14C.4
+## Retomada imediata — 12/12/2026 — correção do schema v2 e teste WordCue
 
 - Branch autorizada: `feature/ai-sync-original-left` (Principal). Não tocar `main`, Equipe congelada, Android/APK/DeX ou layouts protegidos.
-- CI #3895 / run `49016256792` / SHA `a3fcbe86b6d0393b2ace70fd4ac09d25d83053f3`: FAILED no teste oversized whitespace; limites de segmento, cancelamento e demais contratos passaram.
-- CI #3896 / run `49016411325` / SHA `862b9c0781503f3d6a13f5c43bc140524f19e595`: SUCCESS 6/6. O limite do artefato agora é verificado antes de whitespace scan, UTF-8 e parse.
-- Próximo lote enviado: SectionId/OccurrenceId no pair e na evidência assinada (schema v2); artifact validator compara as identidades; mapper agrupa anchors por ocorrência, exige duas âncoras por grupo, rejeita reentrada/conflito e mapeia cada cue apenas com anchors da mesma ocorrência. Escalas locais não atravessam estrofe/refrão. CI #3897 pendente.
+- CI #3896 / run `49016411325` / SHA `862b9c0781503f3d6a13f5c43bc140524f19e595`: SUCCESS 6/6.
+- CI #3897 / run `49017202229` / SHA `69cda25197ba864ef08d6de2fd254bd73ed0b0da`: FAILED Sync Windows/Ubuntu e Cloud Worker. Causas: CS8858 ao usar `with` em WordCue (classe), e default SchemaVersion 1 não alinhado ao schema v2.
+- Correção seguinte enviada: default AcousticAnchorPairEvidence.SchemaVersion=2; teste altera OccurrenceId diretamente no objeto WordCue. CI #3898 pendente.
+- Ponte 14C.4 continua em desenvolvimento: SectionId/OccurrenceId são parte do conteúdo assinado; mapper mapeia cues dentro da ocorrência correspondente, sem interpolar através de refrão/estrofe. Não declarar validada até CI completa.
 - Score acústico oficial permanece 92/100. CI, fixtures e compilação não comprovam sincronismo acústico real.
 - Evidência real exige gravações PT-BR autorizadas, duas anotações independentes, adjudicação, holdout e métricas de onset/drift/cobertura/abstenção. Mapa permanece candidate-only/NeedsReview.
 - Trust anchor e signer independentes de produção não estão provisionados; não criar trust store paralelo, chave privada no repositório ou chave efêmera de teste em produção.
-- Próxima sequência após #3897: testar reentrada de ocorrência/limites de escala, depois seguir 14B.1/14D.1.1/14E.1 mantendo 14A.2 fail-closed até obter trust anchor legítimo.
 
 ---
 ## Lote 14M.2 — propagação de cancelamento no serviço integrado

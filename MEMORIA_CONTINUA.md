@@ -889,3 +889,11 @@
 - Mapper agrupa anchors por (SectionId, OccurrenceId), rejeita reentrada/conflito de identidade, exige pelo menos duas âncoras por ocorrência, interpola cues somente dentro do seu grupo e calcula escalas locais apenas dentro da ocorrência. Escala entre refrão/estrofe não é tratada como variação de tempo.
 - Testes de contrato incluem identidade assinada, adulteração de SectionId/OccurrenceId, cue com ocorrência desconhecida e mapeamento de duas ocorrências com escalas diferentes. Aguardando CI #3897.
 - Não há chave de produção nem gravação real autorizada adicionada. Mapa continua NeedsReview/candidate-only; score acústico permanece 92/100.
+
+
+## Correção da ponte occurrence-aware — CI #3897 — 12/12/2026
+
+- CI #3897 / run `49017202229` / SHA `69cda25197ba864ef08d6de2fd254bd73ed0b0da`: FAILED nos testes Sync Windows/Ubuntu e Cloud Worker; Playwright SUCCESS; build/FlaUI skipped.
+- Falha 1: CS8858 no teste de cue porque `WordCue` é classe, não record; não aceita `with`. Correção usa instância nova de BuildCues e altera OccurrenceId do elemento de teste.
+- Falha 2: default de `AcousticAnchorPairEvidence.SchemaVersion` permaneceu 1, enquanto trust provider e artifact validator exigem v2 para assinar SectionId/OccurrenceId. O default foi elevado para 2.
+- Nenhuma alteração na regra de confiança nem criação de trust anchor. Aguardando CI #3898.

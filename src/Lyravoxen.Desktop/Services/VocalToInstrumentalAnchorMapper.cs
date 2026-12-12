@@ -16,7 +16,7 @@ public sealed record AcousticAnchorPairEvidence(
     string SourceAudioSha256,
     string TargetAudioSha256,
     string EvidenceArtifactSha256,
-    int SchemaVersion = 1,
+    int SchemaVersion = 2,
     string KeyId = "",
     DateTimeOffset IssuedAtUtc = default,
     DateTimeOffset ExpiresAtUtc = default,
