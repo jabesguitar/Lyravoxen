@@ -51,9 +51,7 @@ public sealed class AlignmentRecoveryShadowCoordinator
             request.CandidateCues.Any(cue => cue.EndSeconds > request.AudioDurationSeconds + 0.05))
             throw new InvalidDataException("Recovery cues cannot extend beyond the source audio.");
 
-        await using var audioStream = new FileStream(Path.GetFullPath(request.AudioPath), FileMode.Open, FileAccess.Read,
-            FileShare.Read, 1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
-        var audioSha = Convert.ToHexString(await SHA256.HashDataAsync(audioStream, cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
+        var audioSha = await ComputeAudioSha256Async(request.AudioPath, cancellationToken).ConfigureAwait(false);
         var lyricsSha = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.LyricsText))).ToLowerInvariant();
         var diagnostics = VocalAlignmentDiagnosticsService.Analyze(request.OriginalCues, request.CandidateCues);
         var plan = AlignmentRecoveryWindowPlanner.Plan(request.OriginalCues, diagnostics, request.CandidateId,
@@ -71,7 +69,16 @@ public sealed class AlignmentRecoveryShadowCoordinator
         {
             if (window.RetryPlan.CandidateId != request.CandidateId || window.RetryPlan.TargetEngineId != request.TargetEngineId)
                 throw new InvalidDataException("Recovery window identity differs from the active request.");
+
+            var audioBeforeWindowSha = await ComputeAudioSha256Async(request.AudioPath, token).ConfigureAwait(false);
+            if (!string.Equals(audioBeforeWindowSha, audioSha, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Recovery audio source changed before window execution.");
+
             var result = await executeWindow(window, attempt, audioSha, lyricsSha, token).ConfigureAwait(false);
+            var audioAfterWindowSha = await ComputeAudioSha256Async(request.AudioPath, token).ConfigureAwait(false);
+            if (!string.Equals(audioAfterWindowSha, audioSha, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Recovery audio source changed during window execution.");
+
             if (result.EngineId != request.TargetEngineId)
                 throw new InvalidDataException("Recovery result belongs to another engine.");
             if (result.Status == AlignmentEngineRunStatus.Succeeded)
@@ -91,5 +98,13 @@ public sealed class AlignmentRecoveryShadowCoordinator
         }, globalBudget, maximumRetries, maximumWindows, cancellationToken).ConfigureAwait(false);
         return new AlignmentRecoveryShadowReport(request.RecordingId, audioSha, lyricsSha, request.CandidateId,
             request.TargetEngineId, request.ExpectedModelRevision, plan, execution, true, issues);
+    }
+
+    private static async Task<string> ComputeAudioSha256Async(string audioPath, CancellationToken cancellationToken)
+    {
+        await using var stream = new FileStream(Path.GetFullPath(audioPath), FileMode.Open, FileAccess.Read,
+            FileShare.Read, 1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        return Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false))
+            .ToLowerInvariant();
     }
 }

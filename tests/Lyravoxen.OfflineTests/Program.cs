@@ -4066,6 +4066,31 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
     Assert(original.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text)).SequenceEqual(snapshot),
         "N9.2 never mutates production WordCue timeline");
 
+    var changedAudioPath = Path.Combine(root, "recovery-shadow-mutated.wav");
+    await File.WriteAllBytesAsync(changedAudioPath, audio);
+    var mutatedAudioReport = await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+        "recording-shadow-mutated", changedAudioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
+        "engine-shadow", "revision-shadow-1", original, candidateWords),
+        async (window, attempt, audioSha, lyricsSha, token) =>
+        {
+            await File.WriteAllBytesAsync(changedAudioPath, audio.Concat(new byte[] { 0x42 }).ToArray(), token);
+            var candidate = new AlignmentCandidate("candidate-shadow-1", "engine-shadow", "1.0",
+                "model-shadow", "revision-shadow-1", audioSha, lyricsSha, audioSha, "pt-BR",
+                AlignmentCandidateStatus.Succeeded, true, true, 1.0,
+                new[] { new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" } },
+                Array.Empty<AlignmentCandidateMetric>());
+            return new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
+                AlignmentEngineRunStatus.Succeeded, candidate, "candidate_collected", TimeSpan.FromMilliseconds(3));
+        }, TimeSpan.FromSeconds(5), maximumRetries: 0);
+    var mutatedAudioSha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        await File.ReadAllBytesAsync(changedAudioPath))).ToLowerInvariant();
+    Assert(mutatedAudioReport.ShadowOnly && mutatedAudioReport.Execution.Windows.Count == 1 &&
+           mutatedAudioReport.Execution.Windows[0].FinalResult.Status == AlignmentEngineRunStatus.Failed &&
+           mutatedAudioReport.Execution.Windows[0].FinalResult.Candidate is null &&
+           mutatedAudioReport.Execution.Windows[0].FinalResult.ReasonCode == "engine_exception_InvalidDataException" &&
+           mutatedAudioSha != mutatedAudioReport.AudioSha256,
+        "N9.2 rejects a recovery result when the source audio changes during window execution");
+
     var rejectedWrongEngine = false;
     try
     {
