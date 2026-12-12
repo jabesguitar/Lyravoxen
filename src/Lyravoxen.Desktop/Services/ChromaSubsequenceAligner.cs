@@ -145,8 +145,15 @@ public static class ChromaSubsequenceAligner
         if (result.Status != TempoWarpedChromaSubsequenceMatcher.MatchStatus.Matched ||
             result.Path.Count == 0 || !result.PlaybackStartSeconds.HasValue ||
             !result.PlaybackEndSeconds.HasValue)
+        {
+            // Preserve the public subsequence reason contract consumed by the
+            // section-level abstention diagnostics and existing callers.
+            var reason = result.ReasonCode == "competing_subsequence_margin_low"
+                ? "subsequence_candidates_too_close"
+                : result.ReasonCode;
             return new SubsequenceAlignmentResult(false, true, null, runnerUp,
-                result.Margin, result.ReasonCode);
+                result.Margin, reason);
+        }
 
         var best = new SubsequenceMatchCandidate(
             0, reference.Count - 1,
