@@ -1,3 +1,15 @@
+## 11/12/2026 — Checkpoint compacto para próxima retomada
+
+- Branch autorizada: `feature/ai-sync-original-left`. HEAD documental atual: `aa9cce5d3c6588d73b2f9986404c34f5b4b128d5`.
+- Último commit funcional: `dd529a1c45248b8daf5cb1932e88cb2f825657f4`; CI #3779 / run `48910560680` SUCCESS 6/6. Commits posteriores são documentação/instruções de agentes e pesquisa; não alteraram código funcional.
+- Artefatos #3779: x64 `16588283068`, portable `16588508051`, installer `16588558105`.
+- EAF importer foi validado no Cloud Worker em #3779. Não há aumento do score acústico 92/100; testes de parser/CI não são validação de áudio cantado.
+- Agentes: Codex local (Go, uso limitado) e Antigravity CLI `agy` (plano individual gratuito com quota semanal) são candidatos para uso local; CodeRabbit OSS é revisor gratuito de PR público após instalação. Nenhum está conectado/ativo nesta sessão. Gemini CLI antigo não é o caminho gratuito individual. Railway/OpenHands suspensos; Huawei proibido até nova autorização.
+- Antigravity já está preparado por `GEMINI.md` → `AGENTS.md`; Copilot recebe instrução curta que aponta para AGENTS. Não afirmar execução de agentes que não foi observada.
+- O bloqueio de transferência vocal→instrumental está detalhado acima: reutilizar 14A hostPublicTrustAnchors; falta signer independente e trust anchor de produção. Não criar segundo trust store, mapper ou chave de teste.
+- Corpos externos: CoVox (não comercial CC BY-NC-SA) e MSingers (direitos/acesso não confirmados) são candidatos de pesquisa, não ativos de produção. Não baixar/usar sem verificar direitos.
+- Próxima ação de engenharia: quando houver autoridade/chave pública legítima e worker independente capaz de assinar a evidência, integrar a rota existente ao produto em modo MappedForReview. Até lá, não simular confiança. Continuar usando os componentes existentes e o inventário já registrado.
+
 ## 11/12/2026 — Reutilizar trust anchor existente (não criar segundo trust store)
 
 - O repositório já possui o contrato de trust de engines 14A: `SignedAlignmentEngineTrustProvider` e `MVocalToolkitTrustedHostComposition.TryCreate(... hostPublicTrustAnchors ...)` recebem anchors públicos provisionados pelo host, validam manifestos assinados, hashes, licenças, validade e revogação.
