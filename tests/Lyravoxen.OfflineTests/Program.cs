@@ -3295,6 +3295,7 @@ await TestHuggingFaceTreePaginationHttp();
 await TestAiEngineUpdateStagingHttp(root);
 TestAuthorizedSingingCorpusManifest(root);
 TestAuthorizedSingingCorpusManifestJson();
+TestSignedAuthorizedSingingCorpusManifestTrustProvider();
 TestSignedAlignmentEngineTrustProvider(root);
 TestRuntimeDependencyLockContract(root);
 TestWhisperRuntimeSelectionPolicy();
@@ -4052,6 +4053,56 @@ static async Task TestAlignmentRecoveryWindowExecutor()
         "N9.1 propagates external cancellation before executing a recovery window");
 }
 
+
+static void TestSignedAuthorizedSingingCorpusManifestTrustProvider()
+{
+    using var signer = System.Security.Cryptography.ECDsa.Create(
+        System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+    var publicKey = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
+    var manifestSha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes("synthetic-authorized-corpus-manifest"))).ToLowerInvariant();
+    var now = DateTimeOffset.UtcNow;
+
+    SignedAuthorizedSingingCorpusManifestEnvelope Sign(
+        DateTimeOffset issued, DateTimeOffset expires, string owner = "synthetic-owner", string language = "pt-BR")
+    {
+        var unsigned = new SignedAuthorizedSingingCorpusManifestEnvelope(
+            1, "manifest-test-01", "test-corpus-key", manifestSha, owner, language,
+            issued, expires, string.Empty);
+        var signature = signer.SignData(
+            SignedAuthorizedSingingCorpusManifestTrustProvider.BuildSigningPayload(unsigned),
+            System.Security.Cryptography.HashAlgorithmName.SHA256);
+        return unsigned with { SignatureBase64 = Convert.ToBase64String(signature) };
+    }
+
+    var validEnvelope = Sign(now.AddMinutes(-1), now.AddHours(1));
+    using var trustedProvider = new SignedAuthorizedSingingCorpusManifestTrustProvider(
+        new Dictionary<string, string> { ["test-corpus-key"] = publicKey }, nowUtc: now);
+    Assert(trustedProvider.IsTrusted(validEnvelope, manifestSha, "synthetic-owner", "pt-BR"),
+        "14K.1 accepts a valid ECDSA-signed corpus manifest from a host-provisioned trust anchor");
+    Assert(!trustedProvider.IsTrusted(validEnvelope, new string('0',64), "synthetic-owner", "pt-BR"),
+        "14K.1 rejects a signed envelope whose manifest SHA-256 differs from the loaded manifest");
+    Assert(!trustedProvider.IsTrusted(validEnvelope with { CorpusOwner = "different-owner" },
+            manifestSha, "different-owner", "pt-BR"),
+        "14K.1 rejects owner tampering because the owner is included in the signed payload");
+
+    var expiredEnvelope = Sign(now.AddHours(-2), now.AddHours(-1));
+    Assert(!trustedProvider.IsTrusted(expiredEnvelope, manifestSha, "synthetic-owner", "pt-BR"),
+        "14K.1 rejects expired corpus manifest signatures");
+    var futureEnvelope = Sign(now.AddMinutes(1), now.AddHours(1));
+    Assert(!trustedProvider.IsTrusted(futureEnvelope, manifestSha, "synthetic-owner", "pt-BR"),
+        "14K.1 rejects signatures issued in the future");
+
+    using var revokedProvider = new SignedAuthorizedSingingCorpusManifestTrustProvider(
+        new Dictionary<string, string> { ["test-corpus-key"] = publicKey },
+        revokedKeyIds: new[] { "test-corpus-key" }, nowUtc: now);
+    Assert(!revokedProvider.IsTrusted(validEnvelope, manifestSha, "synthetic-owner", "pt-BR"),
+        "14K.1 rejects revoked signing keys");
+    using var unknownProvider = new SignedAuthorizedSingingCorpusManifestTrustProvider(
+        new Dictionary<string, string>(), nowUtc: now);
+    Assert(!unknownProvider.IsTrusted(validEnvelope, manifestSha, "synthetic-owner", "pt-BR"),
+        "14K.1 fails closed when no production trust anchor is provisioned");
+}
 
 static async Task TestAlignmentRecoveryShadowCoordinator(string root)
 {
