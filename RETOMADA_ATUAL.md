@@ -1,3 +1,14 @@
+## Lote 14K.2 — hardening do trust provider e envelope assinado
+
+- O trust provider agora usa UTC corrente a cada verificação quando não há relógio fixo injetado; relógio fixo permanece disponível apenas para testes determinísticos.
+- Importação de public keys inválidas faz dispose seguro; KeyId tem limite de 128 caracteres e assinatura base64 tem limite de 4096.
+- O coordinator recusa envelope assinado desacoplado do manifesto/raiz, e fixa/revalida o hash do envelope antes/depois de cada janela.
+- Testes: expiração pelo relógio real, envelope detached rejeitado e mutação do envelope durante janela rejeitada.
+- Commits: provider `b0d8b53`; coordinator `28c3472`; testes `2802410`.
+- CI #3853 / run `48994439903` pendente; não declarar 14K.2 aprovado antes da CI completa.
+
+---
+
 ## Lote 14K.1 — assinatura e trust provider para manifesto do corpus
 
 - Novo `SignedAuthorizedSingingCorpusManifestTrustProvider` verifica envelope ECDSA/SHA-256 com payload canônico contendo ManifestId, KeyId, hash do manifesto, CorpusOwner, LanguageTag e validade temporal.
@@ -87,7 +98,7 @@
 
 ## Lote 14I.1 — identidade física independente da fonte vocal e do playback (12/12/2026)
 
-- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `204892f77195c382c40184c3e6ad9ac2e6efe44c`.
+- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `2802410a4c095aca64c1af43e005fadfaf84a662`.
 - A sessão vinculada agora exige SHA-256 físico válido e separado para o WAV vocal de referência e para o WAV instrumental de playback. Os hashes não são comparados entre si; cada um é comparado apenas com o arquivo de seu próprio papel.
 - `VocalPlaybackIncrementalSessionOrchestrator` calcula os dois hashes antes da extração e se abstém antes de chamar o extrator se qualquer arquivo divergir da identidade vinculada (`vocal_audio_identity_mismatch` / `playback_audio_identity_mismatch`). A verificação pós-extração existente continua invalidando a sessão se qualquer arquivo mudar durante o processamento.
 - Os fingerprints das sequências continuam independentes e são verificados separadamente; identidade física não substitui identidade da sequência.
