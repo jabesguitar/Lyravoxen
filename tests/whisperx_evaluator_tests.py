@@ -217,6 +217,82 @@ def test_predicted_csv_does_not_invent_layer_or_occurrence():
                 "CLI estrito deve produzir relatório de avaliação para dados anotados")
 
 
+
+def test_elan_eaf_import_requires_explicit_tier_and_converts_milliseconds():
+    eaf = """<?xml version="1.0" encoding="UTF-8"?>
+<ANNOTATION_DOCUMENT>
+  <TIME_ORDER>
+    <TIME_SLOT TIME_SLOT_ID="ts1" TIME_VALUE="1250"/>
+    <TIME_SLOT TIME_SLOT_ID="ts2" TIME_VALUE="1680"/>
+    <TIME_SLOT TIME_SLOT_ID="ts3" TIME_VALUE="2400"/>
+    <TIME_SLOT TIME_SLOT_ID="ts4" TIME_VALUE="2780"/>
+  </TIME_ORDER>
+  <TIER TIER_ID="lead">
+    <ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a1" TIME_SLOT_REF1="ts1" TIME_SLOT_REF2="ts2"><ANNOTATION_VALUE>Glória</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION>
+    <ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a2" TIME_SLOT_REF1="ts3" TIME_SLOT_REF2="ts4"><ANNOTATION_VALUE>ao Senhor</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION>
+  </TIER>
+  <TIER TIER_ID="backing">
+    <ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="b1" TIME_SLOT_REF1="ts1" TIME_SLOT_REF2="ts2"><ANNOTATION_VALUE>Glória</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION>
+  </TIER>
+</ANNOTATION_DOCUMENT>
+"""
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "annotator_a.eaf"
+        path.write_text(eaf, encoding="utf-8")
+        try:
+            converter.read_words(path, "reference")
+        except ValueError as exc:
+            require("select exactly one word tier" in str(exc),
+                    "EAF com vários tiers deve exigir seleção explícita")
+        else:
+            raise AssertionError("EAF com vários tiers não pode ser misturado automaticamente")
+
+        words = converter.read_words(path, "reference", tier="lead")
+        require(len(words) == 2, "somente palavras do tier escolhido devem ser importadas")
+        require(words[0]["word"] == "Glória", "texto do EAF deve ser preservado")
+        require(words[0]["start"] == 1.25 and words[0]["end"] == 1.68,
+                "TIME_VALUE em milissegundos deve ser convertido para segundos")
+        require(words[1]["start"] == 2.4 and words[1]["end"] == 2.78,
+                "segundo intervalo EAF deve ser convertido corretamente")
+        require("section_id" not in words[0] and "occurrence_id" not in words[0]
+                and "layer" not in words[0],
+                "tier EAF não pode ser convertido automaticamente em identidade musical")
+        try:
+            converter.read_words(path, "reference", tier="missing")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("tier inexistente deve ser rejeitado")
+
+
+def test_elan_eaf_rejects_unresolved_time_and_entity_declarations():
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        unresolved = root / "unresolved.eaf"
+        unresolved.write_text("""<ANNOTATION_DOCUMENT>
+<TIME_ORDER><TIME_SLOT TIME_SLOT_ID="ts1"/><TIME_SLOT TIME_SLOT_ID="ts2" TIME_VALUE="1000"/></TIME_ORDER>
+<TIER TIER_ID="words"><ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a1" TIME_SLOT_REF1="ts1" TIME_SLOT_REF2="ts2"><ANNOTATION_VALUE>canta</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION></TIER>
+</ANNOTATION_DOCUMENT>""", encoding="utf-8")
+        try:
+            converter.read_words(unresolved, "reference", tier="words")
+        except ValueError as exc:
+            require("unresolved time slot" in str(exc), "slot sem tempo deve bloquear importação")
+        else:
+            raise AssertionError("slot sem TIME_VALUE não pode gerar timestamp")
+
+        hostile = root / "hostile.eaf"
+        hostile.write_text("""<!DOCTYPE ANNOTATION_DOCUMENT [<!ENTITY x "canta">]>
+<ANNOTATION_DOCUMENT><TIME_ORDER><TIME_SLOT TIME_SLOT_ID="ts1" TIME_VALUE="0"/><TIME_SLOT TIME_SLOT_ID="ts2" TIME_VALUE="500"/></TIME_ORDER>
+<TIER TIER_ID="words"><ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a1" TIME_SLOT_REF1="ts1" TIME_SLOT_REF2="ts2"><ANNOTATION_VALUE>&x;</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION></TIER>
+</ANNOTATION_DOCUMENT>""", encoding="utf-8")
+        try:
+            converter.read_words(hostile, "reference", tier="words")
+        except ValueError as exc:
+            require("DTD/entity declarations" in str(exc), "DTD/entity deve ser rejeitado explicitamente")
+        else:
+            raise AssertionError("EAF com DTD/entity não pode ser processado")
+
+
 def main():
     test_score_validation_and_distribution()
     test_occurrence_and_layer_isolation()
@@ -225,6 +301,8 @@ def main():
     test_empty_phase_timing_batch_summary()
     test_runtime_model_and_worker_fingerprints()
     test_csv_score_roundtrip()
+    test_elan_eaf_import_requires_explicit_tier_and_converts_milliseconds()
+    test_elan_eaf_rejects_unresolved_time_and_entity_declarations()
     test_predicted_csv_does_not_invent_layer_or_occurrence()
     print("OK: scores CTC validados, ausências preservadas e ocorrências/camadas isoladas.")
 

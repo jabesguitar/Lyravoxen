@@ -98,3 +98,22 @@ O resumo também compara cada repetição com a primeira: estabilidade da sequê
 O avaliador calcula também o drift linear assinado do erro de ponto médio ao longo do tempo (ms/min), globalmente e por seção/ocorrência/camada. O drift indica tendência de adiantar/atrasar progressivamente; não substitui mediana/P95 nem análise de mudanças locais de andamento. Com menos de duas palavras pareadas no grupo, o drift fica null.
 
 Use os arquivos `manifest.example.json` e `annotations.example.csv` desta pasta como modelos. Copie-os para sua pasta local de validação, substitua os caminhos pelos arquivos autorizados e preencha as anotações manuais. Não coloque os áudios reais nesta pasta versionada.
+
+## Importação direta de anotações ELAN (EAF)
+
+O conversor aceita CSV e arquivos ELAN `.eaf`. Para EAF, cada arquivo deve conter um tier com anotações de palavras do tipo `ALIGNABLE_ANNOTATION`, com valores de tempo definidos. Os valores EAF em milissegundos são convertidos para segundos.
+
+Se houver mais de um tier temporal, selecione explicitamente o tier de palavras em cada arquivo:
+
+```powershell
+python tools/whisperx-aligner/annotations_to_json.py reference_annotator_a.eaf predicted_annotator_b.eaf `
+  --reference-tier words `
+  --predicted-tier words `
+  --output evaluation.json
+python tools/whisperx-aligner/evaluate_alignment.py evaluation.json --require-identities --output report.json
+```
+
+Se cada EAF tiver apenas um tier temporal, a seleção é automática. Tiers não são combinados silenciosamente. O nome do tier não é convertido em `section_id`, `occurrence_id` ou `layer`; essas identidades precisam ser anotadas explicitamente e consistentes nos dois conjuntos. O importador não inventa identidades para refrões repetidos ou backing vocals.
+
+Anotações sem tempo resolvido, intervalos inválidos, tiers ausentes/ambíguos e declarações DTD/entities são rejeitados. Anotações EAF que não sejam alignable não são convertidas em timestamps de palavra. O EAF original deve permanecer com o áudio correspondente no ambiente local; não comite mídia, letras protegidas ou arquivos de anotação privados.
+
