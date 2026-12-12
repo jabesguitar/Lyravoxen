@@ -165,7 +165,7 @@ internal static class SyncBatch044To046Tests
         Check(repeatedIdentity.ComparedWordCount == 2 && repeatedIdentity.TokenConflictCount == 1,
             "04.6 preserva identidade das ocorrências ao comparar palavras repetidas");
 
-        var indexedLyrics = "[Verso 1]\\nGraça e paz\\n\\n[Refrão]\\nSanto, santo\\n\\n[Refrão]\\nSanto, santo";
+        var indexedLyrics = "[Verso 1]\nGraça e paz\n\n[Refrão]\nSanto, santo\n\n[Refrão]\nSanto, santo";
         var indexedWords = LyricOccurrenceIndexer.Index(indexedLyrics);
         Check(indexedWords.Count == 7 &&
               indexedWords[0].SectionId == "verso1" &&
@@ -178,7 +178,7 @@ internal static class SyncBatch044To046Tests
               indexedWords.Where(word => word.SectionId == "refrao").All(word => word.SectionIndex == 2 || word.SectionIndex == 3),
             "04.4 preserva offsets originais e índice da seção em palavras indexadas");
 
-        var crlfLyrics = "[Verso 1]\\r\\nLuz\\r\\n\\r\\n[Verso 2]\\r\\nPaz";
+        var crlfLyrics = "[Verso 1]\r\nLuz\r\n\r\n[Verso 2]\r\nPaz";
         var crlfWords = LyricOccurrenceIndexer.Index(crlfLyrics);
         Check(crlfWords.Count == 2 && crlfWords[1].StanzaIndex == 1 &&
               crlfWords[1].SectionId == "verso2" && crlfWords[1].OccurrenceId == "verso2_01",

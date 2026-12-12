@@ -1,3 +1,8 @@
+## Correção de fixture — 12/12/2026
+- Revisão do diff pós-commit detectou que os novos casos de texto haviam sido serializados com escape duplicado (`\\n`/`\\r`) em C#. Corrigido para escapes C# de newline reais (`\n`/`\r\n`) antes da execução de CI. A primeira revisão não foi considerada teste executado.
+
+---
+
 ## Checkpoint de continuidade — 12/12/2026, execução automatizada 09:57 BRT
 
 - HEAD remoto confirmado antes desta rodada: `abc33ef9c154153431c626fdc4d81f20c9b5139f` na branch `feature/ai-sync-original-left`. Runs #3800 (`48966053461`) e #3801 (`48966056430`) concluíram SUCCESS; seis jobs em cada execução.
