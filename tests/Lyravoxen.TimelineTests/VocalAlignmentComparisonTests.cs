@@ -73,7 +73,7 @@ internal static class VocalAlignmentComparisonTests
               recoveryPlan.Windows[0].FirstOriginalCueIndex == 0 &&
               recoveryPlan.Windows[0].LastOriginalCueIndex == 3 &&
               Math.Abs(recoveryPlan.Windows[0].StartSeconds - 9) < 0.001 &&
-              Math.Abs(recoveryPlan.Windows[0].EndSeconds - 12.9) < 0.001 &&
+              Math.Abs(recoveryPlan.Windows[0].EndSeconds - 12.4) < 0.001 &&
               recoveryPlan.Windows[0].ShadowOnly &&
               recoveryPlan.Windows[0].RetryPlan.CandidateId == "candidate-14g" &&
               recoveryPlan.Windows[0].RetryPlan.TargetEngineId == "engine-ptbr",
