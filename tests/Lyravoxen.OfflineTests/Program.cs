@@ -4131,6 +4131,50 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
            sourceBoundReport.Execution.Windows.All(item => item.FinalResult.Status == AlignmentEngineRunStatus.Succeeded),
         "14I.2 binds distinct vocal-source and instrumental-target recording hashes without conflating them");
 
+    Assert(sourceBoundReport.Issues.Contains("source_authorization_unverified"),
+        "14I.2 marks source hash metadata without an authorized corpus manifest as unverified");
+
+    var authorizedCorpusRoot = Path.Combine(root, "authorized-corpus");
+    var authorizedManifestPath = Path.Combine(authorizedCorpusRoot, "manifest.json");
+    var authorizedManifest = AuthorizedSingingCorpusManifestJson.Deserialize(
+        await File.ReadAllTextAsync(authorizedManifestPath));
+    var authorizedEntry = authorizedManifest.Recordings.Single(item => item.RecordingId == "song0");
+    var authorizedVocalPath = Path.Combine(authorizedCorpusRoot, authorizedEntry.RelativeVocalAudioPath);
+    var authorizedInstrumentalPath = Path.Combine(authorizedCorpusRoot, authorizedEntry.RelativeInstrumentalAudioPath);
+    var authorizedLyrics = await File.ReadAllTextAsync(Path.Combine(authorizedCorpusRoot, authorizedEntry.RelativeLyricsPath));
+    var authorizedReport = await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+        "song0", authorizedInstrumentalPath, authorizedLyrics, "pt-BR", 1.0, "candidate-shadow-1",
+        "engine-shadow", "revision-shadow-1", original, candidateWords)
+        {
+            SourceAudio = new AlignmentRecoverySourceAudioBinding(
+                "song0", authorizedVocalPath, authorizedEntry.VocalAudioSha256,
+                "song0", authorizedEntry.RightsReference)
+            {
+                ConsentEvidenceReference = authorizedEntry.ConsentReference,
+                AuthorizedCorpusManifestPath = authorizedManifestPath,
+                AuthorizedCorpusRootPath = authorizedCorpusRoot,
+                TargetCorpusRecordingId = "song0"
+            }
+        },
+        (window, attempt, targetSha, lyricsSha, token) =>
+        {
+            var candidate = new AlignmentCandidate("candidate-shadow-1", "engine-shadow", "1.0",
+                "model-shadow", "revision-shadow-1", targetSha, lyricsSha,
+                authorizedEntry.VocalAudioSha256, "pt-BR",
+                AlignmentCandidateStatus.Succeeded, true, true, 1.0,
+                new[] { new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" } },
+                Array.Empty<AlignmentCandidateMetric>());
+            return Task.FromResult(new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
+                AlignmentEngineRunStatus.Succeeded, candidate, "candidate_collected", TimeSpan.FromMilliseconds(3)));
+        }, TimeSpan.FromSeconds(5), maximumRetries: 0);
+    Assert(authorizedReport.AuthorizedCorpusManifestValidated &&
+           AlignmentEvidenceValidator.IsSha256(authorizedReport.AuthorizedCorpusManifestSha256) &&
+           authorizedReport.SourceAudioSha256 == authorizedEntry.VocalAudioSha256 &&
+           authorizedReport.AudioSha256 == authorizedEntry.InstrumentalAudioSha256 &&
+           !authorizedReport.Issues.Contains("source_authorization_unverified") &&
+           authorizedReport.Execution.Windows.All(item => item.FinalResult.Status == AlignmentEngineRunStatus.Succeeded),
+        "14J.4 validates manifest, vocal/instrumental asset paths, hashes, rights and consent references before shadow recovery");
+
     var aliasedSourceTargetPathRejected = false;
     try
     {
