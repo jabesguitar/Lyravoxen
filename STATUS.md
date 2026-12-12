@@ -1,22 +1,18 @@
-# STATUS — atualização 12/12/2026 — lookup de âncoras otimizado
+# STATUS — atualização 12/12/2026 — lookup de candidatos validado
 
-## CI
-- CI #3885 / run `49005831716` / SHA `d1fdbe9`: SUCCESS 6/6.
+## Última CI
+- CI #3886 / run `49006552390` / SHA `b7b3d7c013f2234f05665ccd611e0ea1df366957`: SUCCESS 6/6.
 - HEAD de código: `b7b3d7c013f2234f05665ccd611e0ea1df366957`.
-- CI #3886 / run `49006552390` / SHA `b7b3d7c`: queued; validar otimização.
 
 ## Alterações validadas
-- Proveniência da sequência temporal observa CancellationToken e tem teste pré-cancelado no harness existente; #3885 passou 6/6.
-- Extração temporal e hashing UI canceláveis foram validados na #3884.
+- Diagnóstico de segmento indexado por (SectionId, OccurrenceId), first-wins.
+- Lookup de frame por lower-bound binário com cancelamento, preservando semântica de primeira janela temporal que contém o timestamp.
+- CI #3886 aprovou Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows/artefatos e FlaUI Principal.
 
-## Alteração em validação
-- `AcousticAnchorCandidateProducer`: índice first-wins para diagnóstico por (SectionId, OccurrenceId); lower-bound binário com token para encontrar frame pelo EndSeconds monotônico. Evita buscas lineares repetidas por âncora.
-- Sem mudanças em score thresholds, critérios de alinhamento, layout, UI, timeline/cues ativas ou projeção.
-
-## Limites
-- Trust anchor/manifesto independente continuam ausentes; mVocalToolkit trusted composition ainda não conectado à UI.
-- Score acústico permanece 92/100; não há validação acústica real PT-BR nesta etapa.
-- Principal-only; Equipe congelada; main, Android/APK/DeX, player e scheduler intocados.
+## Próxima ação
+- Auditar limites de segmentos/identidade de ocorrência e candidatos redundantes com base em defeito comprovável; não abrir lote artificial.
+- Trust anchor/manifesto independente de produção continuam ausentes; score acústico 92/100 e sincronismo real PT-BR não validado.
+- Principal-only; Equipe congelada; main, Android/APK/DeX, UI visual, player, scheduler, timeline ativa e projeção intocados.
 
 ---
 
