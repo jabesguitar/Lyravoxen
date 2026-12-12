@@ -1,3 +1,12 @@
+## Auditoria de proveniência — fonte vocal versus playback instrumental
+
+- `AlignmentCandidate` distingue `AudioSha256` e `SourceAudioSha256`. No fluxo vocal→instrumental, não assumir que os hashes são iguais: o primeiro pode identificar o playback instrumental de destino; o segundo pode identificar a gravação vocal de referência.
+- `AlignmentRecoveryShadowRequest` atualmente recebe um único `AudioPath` (áudio de destino) e não recebe hash/path esperado da fonte vocal. O coordinator valida `candidate.AudioSha256` e `LyricsSha256`, mas não consegue vincular `SourceAudioSha256` a uma fonte vocal autorizada conhecida.
+- Isso é uma lacuna de proveniência, não autorização para comparar ou igualar hashes. Próxima evolução deve introduzir identidade explícita da fonte vocal (hash, RecordingId/asset id e proveniência/consentimento), separada do playback instrumental, e validar ambos antes de qualquer evidência assinada ou promoção. Manter todos os resultados shadow-only/NeedsReview enquanto isso não existir.
+- Nenhuma alteração de schema foi feita nesta auditoria; não presumir que o hash da fonte vocal é o hash do playback.
+
+---
+
 ## Checkpoint de continuidade — 12/12/2026, #3817 aprovado (limites temporais do candidato)
 
 - #3817 / run [48990109155](https://github.com/jabesguitar/Lyravoxen/actions/runs/48990109155), SHA `59679bfaf2bdf3c51aff7c8994d8876dea0373bc`: **SUCCESS 6/6**. Cloud Worker/Offline, Playwright, Sync Windows, Sync Ubuntu, Build Windows e Desktop UI Smoke Principal/FlaUI passaram.
