@@ -757,3 +757,14 @@
 - CI #3885 / run correspondente ao SHA `d1fdbe9` está na fila/em execução; não declarar validado até todos os jobs passarem.
 - A serialização JSON e o SHA-256 ainda são operações indivisíveis entre os checkpoints; após serialização o método observa imediatamente cancelamento. Para sequência limitada a 24.000 frames, custo permanece limitado; não criar serializador paralelo sem evidência de gargalo.
 - Score acústico permanece 92/100; cancelamento cooperativo não comprova precisão acústica real.
+
+
+## CI #3885 e otimização da produção de candidatos — 12/12/2026
+
+- CI #3885 / run `49005831716` / SHA `d1fdbe9de6e8e31fb1d5ad57bf8037ebccd69258`: SUCCESS 6/6. Cloud Worker, Sync Windows/Ubuntu, Playwright, Build Windows/artefatos e FlaUI Principal passaram.
+- O teste de cancelamento de `ComputeSequenceProvenance` passou no Sync Windows/Ubuntu; a função agora verifica token na entrada, por frame, antes/depois de serialização e após SHA-256. UI e orquestrador passam o token.
+- Nova auditoria encontrou custo potencial O(anchors × frames) em `AcousticAnchorCandidateProducer`: `FirstOrDefault` buscava diagnóstico e frame repetidamente para cada âncora.
+- Commit `b7b3d7c013f2234f05665ccd611e0ea1df366957`: diagnóstico agora indexado por identidade section/occurrence com semântica first-wins; localização do frame usa lower-bound binário cancelável sobre EndSeconds estritamente monotônicos, validados pelo alinhador temporal. Preserva a primeira janela que contém o timestamp, inclusive em frames sobrepostos.
+- CI #3886 / run `49006552390` está queued para validar o commit de otimização; não declarar aprovado até conclusão completa.
+- A otimização reduz lookup de frame por âncora de O(n) para O(log n) e busca de diagnóstico de O(m) para O(1), sem alterar critérios de similaridade/margem nem a política NeedsReview.
+- Score acústico oficial permanece 92/100; melhoria de desempenho/cancelamento não é prova de sincronismo acústico real.
