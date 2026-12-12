@@ -236,7 +236,7 @@ public static class VocalToInstrumentalAnchorMapper
                 return Blocked(ordered.Length, new[] { "cue_occurrence_anchor_missing" });
             if (cue.StartSeconds < cueAnchors[0].SourceTimeSeconds ||
                 cue.EndSeconds > cueAnchors[^1].SourceTimeSeconds)
-                return Blocked(ordered.Length, new[] { "cue_outside_occurrence_anchor_span_extrapolation_forbidden" });
+                return Blocked(ordered.Length, new[] { "cue_outside_anchor_span_extrapolation_forbidden" });
 
             var start = MapTime(cue.StartSeconds, cueAnchors);
             var end = MapTime(cue.EndSeconds, cueAnchors);

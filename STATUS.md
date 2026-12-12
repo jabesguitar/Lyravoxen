@@ -3,9 +3,8 @@
 ## Checkpoint atual — 12/12/2026
 
 - Branch autorizada: `feature/ai-sync-original-left`; `main` e Android/APK/DeX permanecem intocados; Equipe permanece congelada.
-- CI #3897 / run `49017202229` / commit `69cda25197ba864ef08d6de2fd254bd73ed0b0da`: FAILED nos testes Sync Windows/Ubuntu e Cloud Worker. Playwright passou; Build/FlaUI foram skipped.
-- Diagnóstico: (1) WordCue é classe, não record; teste de ocorrência usou `with` inválido (CS8858). (2) AcousticAnchorPairEvidence ainda tinha default SchemaVersion=1, embora provider/validator da ponte nova exijam v2; artefato e âncoras foram rejeitados no teste offline.
-- Correção: default de evidência passa a schema v2; teste muta OccurrenceId no objeto WordCue diretamente, sem record clone. CI #3898 validará.
+- CI #3898 / run `49017364003` / commit `c9e49168a7767f23860f5f2d02a09654cc31bfd8`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker FAILED porque o motivo de extrapolação mudou de `cue_outside_anchor_span_extrapolation_forbidden` para um novo identificador occurrence-specific; Build/FlaUI foram skipped.
+- Correção: manter a validação estrita por SectionId/OccurrenceId e restaurar o reasonCode público legado `cue_outside_anchor_span_extrapolation_forbidden` para compatibilidade com consumidores existentes. CI #3899 validará.
 - Score acústico oficial: 92/100. Mapeamento permanece candidate-only/NeedsReview; trust anchor de produção e signer independente continuam bloqueados por insumos legítimos externos.
 
 ---

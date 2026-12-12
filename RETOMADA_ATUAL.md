@@ -1,13 +1,13 @@
-## Retomada imediata — 12/12/2026 — correção do schema v2 e teste WordCue
+## Retomada imediata — 12/12/2026 — compatibilidade do reasonCode occurrence-aware
 
 - Branch autorizada: `feature/ai-sync-original-left` (Principal). Não tocar `main`, Equipe congelada, Android/APK/DeX ou layouts protegidos.
-- CI #3896 / run `49016411325` / SHA `862b9c0781503f3d6a13f5c43bc140524f19e595`: SUCCESS 6/6.
-- CI #3897 / run `49017202229` / SHA `69cda25197ba864ef08d6de2fd254bd73ed0b0da`: FAILED Sync Windows/Ubuntu e Cloud Worker. Causas: CS8858 ao usar `with` em WordCue (classe), e default SchemaVersion 1 não alinhado ao schema v2.
-- Correção seguinte enviada: default AcousticAnchorPairEvidence.SchemaVersion=2; teste altera OccurrenceId diretamente no objeto WordCue. CI #3898 pendente.
-- Ponte 14C.4 continua em desenvolvimento: SectionId/OccurrenceId são parte do conteúdo assinado; mapper mapeia cues dentro da ocorrência correspondente, sem interpolar através de refrão/estrofe. Não declarar validada até CI completa.
+- CI #3897 / run `49017202229` / SHA `69cda25197ba864ef08d6de2fd254bd73ed0b0da`: FAILED por CS8858 (WordCue é classe) e default SchemaVersion 1.
+- CI #3898 / run `49017364003` / SHA `c9e49168a7767f23860f5f2d02a09654cc31bfd8`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker FAILED apenas pelo reasonCode alterado; build/FlaUI skipped.
+- Correção enviada: manter associação por SectionId/OccurrenceId, mas reutilizar o reasonCode estável `cue_outside_anchor_span_extrapolation_forbidden`. CI #3899 pendente.
 - Score acústico oficial permanece 92/100. CI, fixtures e compilação não comprovam sincronismo acústico real.
 - Evidência real exige gravações PT-BR autorizadas, duas anotações independentes, adjudicação, holdout e métricas de onset/drift/cobertura/abstenção. Mapa permanece candidate-only/NeedsReview.
 - Trust anchor e signer independentes de produção não estão provisionados; não criar trust store paralelo, chave privada no repositório ou chave efêmera de teste em produção.
+- Próxima sequência após #3899: adicionar regressões explícitas de escalas diferentes por ocorrência e reentrada/confusão de occurrenceId; seguir 14B.1/14D.1.1/14E.1.
 
 ---
 ## Lote 14M.2 — propagação de cancelamento no serviço integrado

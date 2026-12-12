@@ -897,3 +897,10 @@
 - Falha 1: CS8858 no teste de cue porque `WordCue` é classe, não record; não aceita `with`. Correção usa instância nova de BuildCues e altera OccurrenceId do elemento de teste.
 - Falha 2: default de `AcousticAnchorPairEvidence.SchemaVersion` permaneceu 1, enquanto trust provider e artifact validator exigem v2 para assinar SectionId/OccurrenceId. O default foi elevado para 2.
 - Nenhuma alteração na regra de confiança nem criação de trust anchor. Aguardando CI #3898.
+
+
+## Compatibilidade do motivo de extrapolação — 12/12/2026
+
+- CI #3898 / run `49017364003` / SHA `c9e49168a7767f23860f5f2d02a09654cc31bfd8`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker FAILED em teste que espera o reasonCode público `cue_outside_anchor_span_extrapolation_forbidden`. Build/FlaUI skipped.
+- O mapper occurrence-aware está compilando e os testes de sync passam. A única falha observada foi mudança desnecessária no nome do reasonCode ao recusar cue fora do intervalo da ocorrência.
+- Correção mantém a validação por ocorrência e restaura o reasonCode legado para não quebrar chamadores. Aguardando CI #3899.
