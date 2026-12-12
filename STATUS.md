@@ -1,3 +1,31 @@
+# STATUS — atualização operacional 12/12/2026 (HEAD recente)
+
+## Branch e escopo
+- Branch de implementação: `feature/ai-sync-original-left` (Principal). Equipe permanece congelada; `main`, Android/APK/DeX e layout não foram alterados.
+- HEAD de código: `c977b2af40fe293a1d3aeddf5b9ac29429830d46`. Commit documental mais recente: será o commit desta atualização.
+
+## CI recente
+- #3877 / run `49000032472` / SHA `58e5c42a0de826313b0530e148cdb4c7d60275c6`: SUCCESS 6/6 (Cloud Worker, Sync Windows/Ubuntu, Playwright, Build Windows, FlaUI Principal).
+- #3878 / run `49001320416` / SHA intermediário `b4af9f694c3c73fd9763c50e8e365d16dcc5a256`: falhou em compile, pois duas chamadas de HashFile não receberam o token novo. Logs Ubuntu/Windows confirmaram CS7036; commit corrigido subsequente.
+- #3879 / run `49001335342` / SHA corrigido `c977b2af40fe293a1d3aeddf5b9ac29429830d46`: pendente na fila na última consulta. Aguardar conclusão completa antes de considerar o código validado.
+
+## Alteração em validação
+- `AcousticAnchorCandidateProducer`: validação RIFF/WAV observa cancelamento ao percorrer chunks; SHA-256 de arquivos passou a ser incremental em blocos de 1 MiB com verificações do token.
+- As quatro chamadas de hash (antes/depois da extração, em ambos os arquivos) passam o token; as duas validações WAV também.
+- O extractor legado continua sendo um delegate síncrono sem token. O produtor verifica cancelamento imediatamente depois do retorno; cancelamento durante a execução interna do extractor ainda não é cooperativo.
+
+## Bloqueio de trust e aceite acústico
+- A composição mVocalToolkit recebe trust anchors públicos provisionados pelo host; nenhum trust anchor de produção foi encontrado. Não criar chave autoassinada local, chave de teste em produção nem trust store paralelo.
+- Ainda não há evidência de corpus PT-BR autorizado, duas anotações independentes, adjudicação, holdout e gravações de teste operacional suficientes para declarar sincronismo real.
+- Score acústico oficial permanece 92/100. CI, fixtures sintéticas e build não alteram esse score nem comprovam alinhamento acústico real.
+
+## Próxima ação
+1. Aguardar #3878 encerrar e #3879 executar sobre o SHA corrigido; analisar qualquer falha pelo job/log específico.
+2. Se #3879 passar, avaliar teste determinístico de cancelamento durante hashing sem fixture flakey ou harness duplicado.
+3. Retomar a dependência externa do signer independente e provisionamento legítimo de trust anchor; manter fail-closed enquanto não existir.
+
+---
+
 
 
 ## 12/12/2026 — Plano iniciado 14E.2a (serialização do manifesto autorizado)
