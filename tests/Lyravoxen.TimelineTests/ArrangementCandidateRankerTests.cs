@@ -7,6 +7,17 @@ internal static class ArrangementCandidateRankerTests
     {
         var reference = Features(0);
         var unrelated = UnrelatedFeatures();
+
+        var loneCandidate = ArrangementCandidateRanker.Rank(reference, new[]
+        {
+            new ArrangementCandidate("only-candidate", reference)
+        }, minimumSimilarity: 0.70, minimumMargin: 0.05);
+        Check(loneCandidate.Status == ArrangementMatchStatus.Ambiguous &&
+              loneCandidate.Best is null &&
+              loneCandidate.RunnerUpSimilarity is null &&
+              loneCandidate.Margin == 0d &&
+              loneCandidate.ReasonCode == "insufficient_candidates_to_establish_margin",
+            "04.1b abstém quando há apenas um candidato e não existe runner-up para calcular margem");
         var ambiguous = ArrangementCandidateRanker.Rank(reference, new[]
         {
             new ArrangementCandidate("candidate-a", reference),
