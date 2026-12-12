@@ -89,6 +89,8 @@ public sealed class AlignmentRecoveryShadowCoordinator
         var plan = AlignmentRecoveryWindowPlanner.Plan(request.OriginalCues, diagnostics, request.CandidateId,
             request.TargetEngineId, request.AudioDurationSeconds, maximumWindows: maximumWindows);
         var issues = new List<string>(plan.Issues);
+        if (sourceBinding is null)
+            issues.Add("source_audio_identity_unbound");
         if (!plan.IsComparable)
         {
             var skipped = await _executor.ExecuteAsync(plan,
