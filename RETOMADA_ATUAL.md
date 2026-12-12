@@ -3,7 +3,7 @@
 ## Estado remoto verificado
 - Repositório: `jabesguitar/Lyravoxen`.
 - Branch autorizada: `feature/ai-sync-original-left` (Principal).
-- HEAD documental remoto antes do checkpoint consolidado: `d1c2adebf79247026fb7cff9d7f3289340efa908`; HEAD documental atual após os registros desta sessão: `20cf74f4a0acfe40fee4470452cf10460f25c5f6` (MEMORIA_CONTINUA atualizada por último).
+- HEAD documental remoto antes do checkpoint consolidado: `d1c2adebf79247026fb7cff9d7f3289340efa908`; HEAD documental atual após todos os registros desta sessão: `fe31799c5c9dedac88d3db3a69e6b191fb241915`.
 - Último commit funcional informado e verificado: `dd529a1c45248b8daf5cb1932e88cb2f825657f4`.
 - GitHub Actions #3779 / run `48910560680`: `completed / success`, SHA exato `dd529a1`, workflow Windows build. O usuário também informou compilação concluída com sucesso.
 - Commit funcional #3779 importou ELAN EAF no avaliador existente: tier explícito quando necessário, TIME_VALUE ms→s, rejeição de XML inseguro, tempo/tier inválido/ambíguo e teste na suíte existente. Não criou outro avaliador.
