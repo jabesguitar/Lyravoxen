@@ -74,8 +74,8 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
             cancellationToken.ThrowIfCancellationRequested();
             if (!File.Exists(vocalAudioPath) || !File.Exists(playbackAudioPath))
                 return Abstain(current, "audio_source_missing", vocalProvenance, playbackProvenance);
-            var vocalAudioSha256Before = ComputeAudioFileSha256(vocalAudioPath);
-            var playbackAudioSha256Before = ComputeAudioFileSha256(playbackAudioPath);
+            var vocalAudioSha256Before = ComputeAudioFileSha256(vocalAudioPath, cancellationToken);
+            var playbackAudioSha256Before = ComputeAudioFileSha256(playbackAudioPath, cancellationToken);
             if (!string.Equals(vocalAudioSha256Before, binding.VocalAudioSha256, StringComparison.OrdinalIgnoreCase))
                 return Abstain(current, "vocal_audio_identity_mismatch", vocalProvenance, playbackProvenance);
             if (!string.Equals(playbackAudioSha256Before, binding.PlaybackAudioSha256, StringComparison.OrdinalIgnoreCase))
@@ -164,11 +164,22 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
         }
     }
 
-    private static string ComputeAudioFileSha256(string path)
+    private static string ComputeAudioFileSha256(string path, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
             1024 * 1024, FileOptions.SequentialScan);
-        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)).ToLowerInvariant();
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(
+            System.Security.Cryptography.HashAlgorithmName.SHA256);
+        var buffer = new byte[1024 * 1024];
+        int read;
+        while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            hash.AppendData(buffer, 0, read);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
     }
 
     public static string ComputeSequenceProvenance(IReadOnlyList<TemporalChromaFrame> frames)
