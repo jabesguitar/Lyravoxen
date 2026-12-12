@@ -5621,3 +5621,11 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Commits de código: produtor `948ccc4`, encaminhamento no orquestrador `41fb7a8`, regressão `58e5c42` (HEAD de código).
 - CI #3875 / run 49000024805 foi iniciada no commit intermediário e permanece em execução; CI #3876 / run 49000028061 foi cancelada pela fila ao chegar o próximo push; CI #3877 / run 49000032472 está pendente para validar o HEAD completo `58e5c42`. Não criar commits de código concorrentes; aguardar a validação do HEAD final.
 - Esta alteração melhora cancelamento cooperativo, não valida sincronismo acústico real, não cria assinatura/trust anchor, não aplica mapa automaticamente e não altera o score acústico oficial 92/100.
+
+
+## 12/12/2026 — Auditoria read-only do fluxo Principal e fila CI
+
+- Auditoria de `MainWindow.AiStudioWorkspace.cs` (região do fluxo vocal → instrumental): a UI já instancia `VocalPlaybackIncrementalSessionOrchestrator`, vincula os dois WAVs e a revisão de letra, chama `AlignAsync` com o token da sessão e exibe explicitamente `UNSIGNED`/não elegível para `VocalToInstrumentalAnchorMapper`. Também declara que timeline, cues ativas e projeção permanecem intactas. Não duplicar essa integração nem criar outro mapper.
+- `MVocalToolkitTrustedHostComposition` recebe `hostPublicTrustAnchors` por parâmetro e delega ao `SignedAlignmentEngineTrustProvider`; `SignedAcousticAnchorPairEvidenceTrustProvider` também exige dicionário confiável fornecido pelo host. A auditoria não encontrou evidência de origem host-provisioned de produção para assinatura acústica. A decisão permanece: não criar chave automática, trust store paralelo ou aceitar chave efêmera de teste.
+- CI #3875 / run 49000024805: quatro jobs de teste SUCCESS; build Windows SUCCESS, incluindo compilação, inferência Qwen3, timeline, pacote portable, instalador e verificação dos três artefatos. Smoke test FlaUI da Principal está em execução. CI #3877 / run 49000032472, para HEAD de código `58e5c42`, segue pendente na fila; não iniciar commits de código concorrentes.
+- Próxima ação após gate: concluir #3875, aguardar #3877 validar o HEAD completo; corrigir falha real se houver. Depois avaliar o cancelamento cooperativo durante produção (além do teste de token pré-cancelado) sem duplicar harness. Score acústico 92/100 e critérios de evidência real permanecem inalterados.
