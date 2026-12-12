@@ -1025,6 +1025,17 @@ static void TestVocalStemManifestValidator(string root)
         "D1 blocks model weights when their license is unknown");
 }
 
+static async Task TestMVocalToolkitClientCancellation()
+{
+    using var cancellation = new CancellationTokenSource();
+    cancellation.Cancel();
+    var cancellationPropagated = false;
+    try { await new MVocalToolkitClient().CheckAsync(cancellation.Token); }
+    catch (OperationCanceledException) { cancellationPropagated = true; }
+    Assert(cancellationPropagated,
+        "14B client propagates caller cancellation instead of reporting runtime unavailable");
+}
+
 static void TestMVocalToolkitAlignmentEngineAdapterContract()
 {
     var capability = new AlignmentEngineCapability(
@@ -3307,6 +3318,7 @@ TestHardwareBenchmarkExecutionService();
 TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
+await TestMVocalToolkitClientCancellation();
 TestMVocalToolkitAlignmentEngineAdapterContract();
 TestMVocalToolkitTrustedHostComposition(root);
 TestAcousticAnchorCandidateProducer();

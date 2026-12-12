@@ -50,7 +50,8 @@ public sealed class MVocalToolkitClient
                     ? "mVocalToolkit ativo; modelos de alinhamento para Portuguese foram anunciados pelo servidor. Validar sotaque/canto PT-BR antes de produção."
                     : "mVocalToolkit ativo, mas o catálogo atual não anunciou modelos para Portuguese. Nenhum alinhamento será iniciado.");
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException ||
+            ex is TaskCanceledException && !token.IsCancellationRequested)
         {
             return new MVocalToolkitStatus(false, "", "", false, Array.Empty<MVocalToolkitModel>(),
                 "mVocalToolkit não respondeu em 127.0.0.1:8765. Instale/inicie o serviço local e tente novamente. " + ex.Message);
