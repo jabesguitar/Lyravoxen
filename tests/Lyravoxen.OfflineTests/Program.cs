@@ -3618,6 +3618,7 @@ TestAiEngineUpdateStagingContracts();
 TestHuggingFaceTreeIntegrity();
 await TestHuggingFaceTreePaginationHttp();
 await TestAiEngineUpdateStagingHttp(root);
+TestAuthorizedSingingCorpusManifest(root);
 TestAuthorizedSingingCorpusManifestJson();
 TestVocalInstrumentalGroundTruthContract(root);
 TestSignedAuthorizedSingingCorpusManifestTrustProvider();
