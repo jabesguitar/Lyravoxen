@@ -99,7 +99,8 @@ public sealed class AlignmentRecoveryShadowCoordinator
                     !double.IsFinite(candidate.AudioDurationSeconds) ||
                     Math.Abs(candidate.AudioDurationSeconds - request.AudioDurationSeconds) > 0.5 ||
                     candidate.Status != AlignmentCandidateStatus.Succeeded || candidate.Words is null ||
-                    !WordCueTimelineValidator.IsValid(candidate.Words))
+                    !WordCueTimelineValidator.IsValid(candidate.Words) ||
+                    candidate.Words.Any(word => word.EndSeconds > request.AudioDurationSeconds + 0.05))
                     throw new InvalidDataException("Recovery candidate failed its recording/candidate/model identity contract.");
             }
             return result;

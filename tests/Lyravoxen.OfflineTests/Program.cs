@@ -4095,6 +4095,30 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
            mutatedAudioReport.Execution.Windows[0].Attempts[0].Status == AlignmentEngineRunStatus.Failed,
         "N9.2 records the source-mutation rejection as a failed diagnostic attempt");
 
+    var rejectedOutOfAudioCandidate = false;
+    try
+    {
+        await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+            "recording-shadow-1", audioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
+            "engine-shadow", "revision-shadow-1", original, candidateWords),
+            (window, attempt, audioSha, lyricsSha, token) =>
+            {
+                var outOfAudioCandidate = new AlignmentCandidate("candidate-shadow-1", "engine-shadow", "1.0",
+                    "model-shadow", "revision-shadow-1", audioSha, lyricsSha, audioSha, "pt-BR",
+                    AlignmentCandidateStatus.Succeeded, true, true, 1.0,
+                    new[] { new WordCue { StartSeconds = 1.1, EndSeconds = 1.2, Text = "paz" } },
+                    Array.Empty<AlignmentCandidateMetric>());
+                return Task.FromResult(new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
+                    AlignmentEngineRunStatus.Succeeded, outOfAudioCandidate, "candidate_collected", TimeSpan.FromMilliseconds(3)));
+            }, TimeSpan.FromSeconds(2), maximumRetries: 0);
+    }
+    catch (InvalidDataException)
+    {
+        rejectedOutOfAudioCandidate = true;
+    }
+    Assert(rejectedOutOfAudioCandidate,
+        "N9.2 rejects a successful recovery candidate with word cues beyond the source audio duration");
+
     var rejectedWrongEngine = false;
     try
     {
