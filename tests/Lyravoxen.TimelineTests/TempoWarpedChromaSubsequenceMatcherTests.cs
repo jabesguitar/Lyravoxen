@@ -13,6 +13,20 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
               match.Path.Count >= reference.Length && match.PlaybackStartSeconds.HasValue,
             "14B.2-H localiza subsequência com compressão temporal e intro/outro");
 
+        var budgetReference = Encode(new[] { 1,4,7,2 }, 1);
+        var budgetPlayback = Encode(new[] { 0,1,4,7,2,9,5,11,3 }, 1);
+        var belowAllocatedMatrixBudget = TempoWarpedChromaSubsequenceMatcher.Match(
+            budgetReference, budgetPlayback,
+            new TempoWarpedChromaSubsequenceMatcher.Options(
+                MinimumScore: 0, MinimumMargin: 0, MinimumPathFrames: 2, MaximumCostCells: 49));
+        var exactAllocatedMatrixBudget = TempoWarpedChromaSubsequenceMatcher.Match(
+            budgetReference, budgetPlayback,
+            new TempoWarpedChromaSubsequenceMatcher.Options(
+                MinimumScore: 0, MinimumMargin: 0, MinimumPathFrames: 2, MaximumCostCells: 50));
+        Check(belowAllocatedMatrixBudget.ReasonCode == "cost_budget_exceeded" &&
+              exactAllocatedMatrixBudget.ReasonCode != "cost_budget_exceeded",
+            "14B.2 rejects budgets below the full predecessor matrix and accepts the exact matrix size");
+
         var hugeWarpRatio = TempoWarpedChromaSubsequenceMatcher.Match(
             reference, playback, options with { MaximumLocalWarpRatio = double.MaxValue });
         var effectivelyUnboundedWarpRatio = TempoWarpedChromaSubsequenceMatcher.Match(

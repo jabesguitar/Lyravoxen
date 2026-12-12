@@ -81,7 +81,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
         if (reference.Count > MaxReferenceFrames || playback.Count > MaxPlaybackFrames)
             return Result.Abstain("sequence_frame_limit_exceeded");
         if (options.MaximumCostCells <= 0 || options.MaximumCostCells > MaxCostCells ||
-            (long)reference.Count * (playback.Count + 1) > options.MaximumCostCells)
+            ((long)reference.Count + 1) * ((long)playback.Count + 1) > options.MaximumCostCells)
             return Result.Abstain("cost_budget_exceeded");
         if (!double.IsFinite(options.MinimumScore) || options.MinimumScore is < 0 or > 1 ||
             !double.IsFinite(options.MinimumMargin) || options.MinimumMargin is < 0 or > 1 ||
