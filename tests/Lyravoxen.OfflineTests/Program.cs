@@ -3667,7 +3667,7 @@ static void TestAuthorizedSingingCorpusManifest(string root)
     };
     var duplicateBytes = manifest with { Recordings = new[] { duplicateBytesEntry, entries[1], entries[2] } };
     var duplicateByteErrors = AuthorizedSingingCorpusManifestValidator.Validate(duplicateBytes, dir).Errors;
-    Assert(duplicateByteErrors.Contains("duplicate_content_hash"),
+    Assert(duplicateByteErrors.Contains("instrumental_duplicate_content_hash"),
         "14E.2c rejects different asset paths that contain duplicate bytes; errors=" + string.Join(",", duplicateByteErrors));
 
     var invalidUtf8Path = Path.Combine(dir, "invalid-utf8-lyrics.txt");
