@@ -1,3 +1,16 @@
+## Checkpoint de continuidade — 12/12/2026, 14G.3 aprovado (#3813)
+
+- #3813 / run [48988365275](https://github.com/jabesguitar/Lyravoxen/actions/runs/48988365275), SHA `92830ce5ce088d2ee326e056ab294757c13062fb`: **SUCCESS 6/6**. Sync Windows, Sync Ubuntu, Cloud Worker/Offline, Playwright, Build Windows (ZIP/installer/artifact verification) e Desktop UI Smoke Principal/FlaUI passaram.
+- 14G.3 aprovado: o planner divide segmentos longos em janelas dentro de `maximumWindowSeconds`; omite cues individuais que não cabem e registra `retry_window_cue_exceeds_maximum_window`; limita quantidade de janelas e reporta `retry_window_limit_reached`. Testes cobrem divisão, cue oversized, contagem máxima e manutenção de `ShadowOnly`.
+- #3811 / run 48988284049 falhou por ausência da declaração local `issues` após a refatoração; causa corrigida em `92830ce`. #3812 foi cancelado na fila ao ser substituído pela execução com correção.
+- Último conjunto de validações aprovado: #3810 e #3813, ambos SUCCESS 6/6.
+- Branch exclusiva `feature/ai-sync-original-left`; `main` intocada, Equipe congelada, Android/APK/DeX fora do escopo. Sem alterações de player, UI ou timeline ativa.
+- Pesquisa de corpus em `docs/PESQUISA_CORPUS_CANTO_PTBR_E_GROUND_TRUTH_2026-12-12.md`; MSINGERS/UFRGS é candidato técnico mas licença/acesso atuais não confirmados; CoVox NC-SA, JamendoLyrics não lista PT-BR, DAMP-S-AG exige acordo Smule. Nenhum áudio foi baixado/incorporado.
+- Score acústico oficial permanece **92/100**. CI/testes sintéticos não comprovam sincronismo acústico real. Pendentes corpus autorizado PT-BR, dupla anotação/adjudicação/holdout, direitos de gravação/composição, signer independente e trust anchor de produção.
+- Próxima ação: revisar os limites de merge de janelas sobrepostas e o vínculo de identidade do retry plan (candidate, engine, occurrence, audio hash), sem duplicar serviços e sem promover candidato unsigned.
+
+---
+
 ## Checkpoint de continuidade — 12/12/2026, 14G.3 corrigido e #3813 pendente
 
 - Última execução terminal aprovada: #3810 / run [48987519658](https://github.com/jabesguitar/Lyravoxen/actions/runs/48987519658), SHA `d8cf1c950c6356524ee2ed0efca1e8eef41f9999`: **SUCCESS 6/6**.
