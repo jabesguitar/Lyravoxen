@@ -625,3 +625,14 @@
 - Automação `Lyravoxen Continuous Engineering` permanece habilitada, recorrência horária. Prompt corrigido para exigir trabalho de engenharia concreto em cada execução, diagnóstico/correção de falhas e não apenas monitoramento. Uma execução imediata foi acionada nesta conversa; sua execução anterior concluiu auditoria e registro documental antes da correção acima.
 - Próxima ação: acompanhar #3872; se 14C.4 passar, examinar o próximo bloqueio real e fechar a lacuna 14.3D/#3870 sem sobrepor builds. Se falhar, usar o novo diagnóstico de produtor/segmentos para corrigir a causa raiz. Não iniciar push concorrente enquanto a validação atual estiver ativa.
 - Score acústico oficial permanece 92/100. Esta correção é de contrato/fixture sintético e não prova sincronismo acústico real. Permanecem necessários gravações PT-BR autorizadas, revisão independente/adjudicação, holdout, trust anchor de produção e teste físico.
+
+
+## 12/12/2026 — 14M.2 cancelamento: diagnóstico e correção de causa raiz
+
+- Usuário reiterou que o assistente deve executar a próxima ação autorizada sem transferir ao usuário o gerenciamento de lotes; proíbe retrabalho, testes duplicados, desenvolvimento paralelo Principal/Equipe e reinício de trabalho concluído. Também exige honestidade sobre o indicador: não afirmar que a mesma sessão continua executando quando o indicador parou.
+- Auditoria do run CI #3873 / `48998619398`: Sync Ubuntu, Cloud Worker, Sync Windows e Playwright SUCCESS; Build Windows FAILURE no teste `14M.2 propagates cancellation through the vocal-to-playback alignment service`.
+- Diagnóstico do log e código: `AlignSegments` retornava `insufficient_reference_segments` antes de observar o token cancelado. O contrato de cancelamento não era honrado para chamadas já canceladas que também falhavam na validação de argumentos.
+- Correção de produção: `cancellationToken.ThrowIfCancellationRequested()` na entrada de `PlaybackReferenceAlignmentService.AlignSegments`, commit `70c739c47fad584d0346ad6e7327cfc5b9cb2353`.
+- CI #3874 / `48999219491` disparada pelo push e QUEUED na consulta.
+- Automação horária `Lyravoxen Continuous Engineering` ID `6b1cd1c933c08191aa8064f66710c117` confirmada habilitada; prompt atualizado com a correção operacional do usuário. A automação é execução separada e limitada por janela, não continuidade garantida desta sessão.
+- Próximo passo: concluir #3874; avançar em seguida ao próximo critério técnico independente. Nenhum teste duplicado, nenhuma execução na Equipe, nenhum merge/main/Android. Score 92/100 inalterado; dados sintéticos não são prova acústica real.
