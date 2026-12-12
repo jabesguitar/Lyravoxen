@@ -115,6 +115,48 @@ public static class ChromaSubsequenceAligner
             "subsequence_discovery_requires_acoustic_validation");
     }
 
+    /// <summary>
+    /// Tempo-warped candidate path used by vocal-reference to instrumental-playback mapping.
+    /// The result remains diagnostic and requires independent acoustic validation and review.
+    /// </summary>
+    public static SubsequenceAlignmentResult AlignTempoWarped(
+        IReadOnlyList<TemporalChromaFrame> reference,
+        IReadOnlyList<TemporalChromaFrame> playback,
+        double minimumSimilarity = 0.78,
+        double minimumMargin = 0.06,
+        int minimumReferenceFrames = 6,
+        double minimumPlaybackStartSeconds = 0,
+        double? maximumPlaybackStartSeconds = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (reference is null || playback is null)
+            return Empty("invalid_subsequence_input");
+        var options = new TempoWarpedChromaSubsequenceMatcher.Options(
+            MinimumScore: minimumSimilarity,
+            MinimumMargin: minimumMargin,
+            MinimumPathFrames: Math.Max(8, minimumReferenceFrames),
+            MaximumLocalWarpRatio: 2.5,
+            MaximumCostCells: TempoWarpedChromaSubsequenceMatcher.MaxCostCells,
+            MinimumPlaybackStartSeconds: minimumPlaybackStartSeconds,
+            MaximumPlaybackStartSeconds: maximumPlaybackStartSeconds);
+        var result = TempoWarpedChromaSubsequenceMatcher.MatchTemporal(
+            reference, playback, options, cancellationToken);
+        var runnerUp = Math.Max(0d, result.Score - result.Margin);
+        if (result.Status != TempoWarpedChromaSubsequenceMatcher.MatchStatus.Matched ||
+            result.Path.Count == 0 || !result.PlaybackStartSeconds.HasValue ||
+            !result.PlaybackEndSeconds.HasValue)
+            return new SubsequenceAlignmentResult(false, true, null, runnerUp,
+                result.Margin, result.ReasonCode);
+
+        var best = new SubsequenceMatchCandidate(
+            0, reference.Count - 1,
+            result.Path[0].PlaybackIndex, result.Path[^1].PlaybackIndex,
+            result.Score, 1d, result.GlobalPitchShift,
+            result.PlaybackStartSeconds.Value, result.PlaybackEndSeconds.Value);
+        return new SubsequenceAlignmentResult(true, true, best, runnerUp,
+            result.Margin, "tempo_warped_subsequence_candidate_requires_acoustic_validation");
+    }
+
     private static double TemporalOverlapRatio(SubsequenceMatchCandidate left, SubsequenceMatchCandidate right)
     {
         var intersection = Math.Max(0d,
