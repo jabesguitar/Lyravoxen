@@ -384,6 +384,7 @@ public partial class MainWindow
         try
         {
             _currentCatalogLyrics = null;
+            _currentCatalogLyricsVideoId = null;
             UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
             if (_currentVideo is null || _currentVideo.VideoId != videoId) return;
             _urlHintFor = videoId;
@@ -443,9 +444,15 @@ public partial class MainWindow
             }
 
             if ((preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library) &&
-                !string.IsNullOrWhiteSpace(preview.PlainText) &&
-                await TryApplyValidatedYouTubeProfileAsync(videoId, preview.PlainText, token))
-                return;
+                !string.IsNullOrWhiteSpace(preview.PlainText))
+            {
+                var profileApplied = await TryApplyValidatedYouTubeProfileAsync(videoId, preview.PlainText, token);
+                if (token != _linkCheckToken ||
+                    !ReferenceEquals(_currentVideo, targetVideo) ||
+                    !string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
+                    return;
+                if (profileApplied) return;
+            }
 
             if (targetVideo is not null &&
                 TryAutoApplyLiveLyrics(videoId, targetVideo, manualLyricsSnapshot, preview))
