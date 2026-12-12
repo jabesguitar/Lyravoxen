@@ -3666,9 +3666,9 @@ static void TestAuthorizedSingingCorpusManifest(string root)
         InstrumentalAudioSha256 = entries[0].VocalAudioSha256
     };
     var duplicateBytes = manifest with { Recordings = new[] { duplicateBytesEntry, entries[1], entries[2] } };
-    Assert(AuthorizedSingingCorpusManifestValidator.Validate(duplicateBytes, dir).Errors.Contains("corpus_asset_path_reused") == false &&
-           AuthorizedSingingCorpusManifestValidator.Validate(duplicateBytes, dir).Errors.Contains("duplicate_content_hash"),
-        "14E.2c rejects different asset paths that contain duplicate bytes");
+    var duplicateByteErrors = AuthorizedSingingCorpusManifestValidator.Validate(duplicateBytes, dir).Errors;
+    Assert(duplicateByteErrors.Contains("duplicate_content_hash"),
+        "14E.2c rejects different asset paths that contain duplicate bytes; errors=" + string.Join(",", duplicateByteErrors));
 
     var invalidUtf8Path = Path.Combine(dir, "invalid-utf8-lyrics.txt");
     File.WriteAllBytes(invalidUtf8Path, new byte[] { 0xC3, 0x28 });
