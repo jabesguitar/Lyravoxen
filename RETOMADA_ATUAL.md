@@ -4810,3 +4810,10 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Não executado localmente: o conector GitHub usado nesta sessão não oferece execução .NET local. CI será a primeira execução real do teste após o patch. Não declarar aprovado até resultado terminal.
 - Escopo permanece só teste; nenhum runner operacional, serializer, validator, mídia real, UI, player, Equipe, main ou Android alterado.
 - Próxima ação: executar/verificar Windows build e, se verde, preparar 14E.2c; se falhar, inspecionar logs de OfflineTests e corrigir a causa antes de prosseguir.
+
+## 12/12/2026 — Diagnóstico CI #3773 e correção de sintaxe
+- CI #3773 / run `48906754105` / SHA `891c8a75d1d4067b2983c8f26e3b893458999f52`: job `cloud-worker-tests` FAILED na execução de `dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj -c Release`; Ubuntu Sync SUCCESS; Windows Sync/Playwright ainda estavam em execução quando consultados.
+- Log exato: `Program.cs(3558)` CS1003/CS1056 por escaping extra em string C# passada a `String.Replace`; falha sintática introduzida pelo patch 14E.2b, não falha do serializer/validator.
+- Correção mínima em commit `8042ee071682f8453805343f62ec45e0b233c496`: literal C# usa agora strings escapadas de forma válida e a inserção de `_fixtureNotice` é montada como JSON válido. O diff foi relido depois do patch.
+- CI #3774 / run `48906773697` foi criada para o SHA `8042ee0`; no checkpoint deste registro, estava pendente/sem jobs listados. Aguardar resultado terminal para aceitar 14E.2b.
+- Não criar outro lote antes de #3774 terminar. Se #3774 ainda executar SHA antigo ou falhar, consultar branch head e logs antes de nova ação.
