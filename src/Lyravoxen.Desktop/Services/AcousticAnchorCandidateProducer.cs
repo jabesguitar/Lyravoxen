@@ -140,16 +140,21 @@ public static class AcousticAnchorCandidateProducer
                 sessionId, ProducerId, ProducerVersion, MethodId, sourceAudioSha256, targetAudioSha256,
                 "", "", Array.Empty<AcousticAnchorCandidateEvent>(), alignment.Segments);
 
+        var diagnosticsByIdentity = new Dictionary<(string SectionId, string OccurrenceId), PlaybackReferenceSegmentDiagnostic>();
+        foreach (var item in alignment.Segments)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            diagnosticsByIdentity.TryAdd((item.SectionId, item.OccurrenceId), item);
+        }
+
         var drafts = new List<CanonicalCandidateEvent>(alignment.Map.Anchors.Count);
         var ordinal = 0;
         foreach (var anchor in alignment.Map.Anchors)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var diagnostic = alignment.Segments.FirstOrDefault(item =>
-                string.Equals(item.SectionId, anchor.SectionId, StringComparison.Ordinal) &&
-                string.Equals(item.OccurrenceId, anchor.OccurrenceId, StringComparison.Ordinal));
-            var sourceFrame = FindFrame(sourceFrames, anchor.ReferenceSeconds);
-            var targetFrame = FindFrame(targetFrames, anchor.PlaybackSeconds);
+            diagnosticsByIdentity.TryGetValue((anchor.SectionId, anchor.OccurrenceId), out var diagnostic);
+            var sourceFrame = FindFrame(sourceFrames, anchor.ReferenceSeconds, cancellationToken);
+            var targetFrame = FindFrame(targetFrames, anchor.PlaybackSeconds, cancellationToken);
             if (diagnostic is null || sourceFrame is null || targetFrame is null ||
                 !diagnostic.IsComparable || diagnostic.Similarity is null || diagnostic.Margin is null)
                 return Blocked(sessionId, sourceAudioSha256, targetAudioSha256,
@@ -191,9 +196,29 @@ public static class AcousticAnchorCandidateProducer
     }
 
     private static TemporalChromaFrame? FindFrame(
-        IReadOnlyList<TemporalChromaFrame> frames, double timeSeconds) =>
-        frames.FirstOrDefault(frame =>
-            timeSeconds >= frame.StartSeconds && timeSeconds <= frame.EndSeconds);
+        IReadOnlyList<TemporalChromaFrame> frames, double timeSeconds, CancellationToken cancellationToken)
+    {
+        // Temporal alignment validates strictly increasing frame end times before a comparable
+        // result can reach this producer. Lower-bound search preserves FirstOrDefault semantics
+        // for overlapping windows while avoiding a full scan for every anchor.
+        var low = 0;
+        var high = frames.Count;
+        while (low < high)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var middle = low + ((high - low) / 2);
+            if (frames[middle].EndSeconds < timeSeconds)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+
+        if (low >= frames.Count) return null;
+        var candidate = frames[low];
+        return timeSeconds >= candidate.StartSeconds && timeSeconds <= candidate.EndSeconds
+            ? candidate
+            : null;
+    }
 
     /// <summary>
     /// Structural RIFF/WAVE PCM check (header only, no decoding). Returns null when valid,
