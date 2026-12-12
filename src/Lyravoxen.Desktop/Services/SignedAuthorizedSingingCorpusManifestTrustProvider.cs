@@ -33,7 +33,7 @@ public sealed class SignedAuthorizedSingingCorpusManifestTrustProvider : IAuthor
 
     private readonly Dictionary<string, ECDsa> _keys = new(StringComparer.Ordinal);
     private readonly HashSet<string> _revoked;
-    private readonly DateTimeOffset _nowUtc;
+    private readonly DateTimeOffset? _fixedNowUtc;
     private bool _disposed;
 
     public SignedAuthorizedSingingCorpusManifestTrustProvider(
@@ -42,23 +42,26 @@ public sealed class SignedAuthorizedSingingCorpusManifestTrustProvider : IAuthor
         DateTimeOffset? nowUtc = null)
     {
         ArgumentNullException.ThrowIfNull(trustedPublicKeysBase64);
-        _nowUtc = (nowUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
+        _fixedNowUtc = nowUtc?.ToUniversalTime();
         _revoked = new HashSet<string>(revokedKeyIds ?? Array.Empty<string>(), StringComparer.Ordinal);
         foreach (var entry in trustedPublicKeysBase64)
         {
             if (string.IsNullOrWhiteSpace(entry.Key) || string.IsNullOrWhiteSpace(entry.Value) ||
                 _revoked.Contains(entry.Key))
                 continue;
+            ECDsa? key = null;
             try
             {
                 var bytes = Convert.FromBase64String(entry.Value);
-                var key = ECDsa.Create();
+                key = ECDsa.Create();
                 key.ImportSubjectPublicKeyInfo(bytes, out var read);
                 if (read != bytes.Length || !_keys.TryAdd(entry.Key, key))
                     key.Dispose();
+                key = null;
             }
             catch (Exception ex) when (ex is FormatException or CryptographicException or ArgumentException)
             {
+                key?.Dispose();
                 // Invalid anchors never become trusted keys.
             }
         }
@@ -74,20 +77,21 @@ public sealed class SignedAuthorizedSingingCorpusManifestTrustProvider : IAuthor
             throw new ObjectDisposedException(nameof(SignedAuthorizedSingingCorpusManifestTrustProvider));
         if (envelope is null || envelope.SchemaVersion != 1 ||
             string.IsNullOrWhiteSpace(envelope.ManifestId) || envelope.ManifestId.Length > 256 ||
-            string.IsNullOrWhiteSpace(envelope.KeyId) || _revoked.Contains(envelope.KeyId) ||
+            string.IsNullOrWhiteSpace(envelope.KeyId) || envelope.KeyId.Length > 128 || _revoked.Contains(envelope.KeyId) ||
             !_keys.TryGetValue(envelope.KeyId, out var key) ||
             !AlignmentEvidenceValidator.IsSha256(envelope.ManifestSha256) ||
             !AlignmentEvidenceValidator.IsSha256(actualManifestSha256) ||
             !string.Equals(envelope.ManifestSha256, actualManifestSha256, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(envelope.CorpusOwner, corpusOwner, StringComparison.Ordinal) ||
             !string.Equals(envelope.LanguageTag, languageTag, StringComparison.OrdinalIgnoreCase) ||
-            string.IsNullOrWhiteSpace(envelope.SignatureBase64))
+            string.IsNullOrWhiteSpace(envelope.SignatureBase64) || envelope.SignatureBase64.Length > 4096)
             return false;
 
         var issued = envelope.IssuedAtUtc.ToUniversalTime();
         var expires = envelope.ExpiresAtUtc.ToUniversalTime();
+        var nowUtc = _fixedNowUtc ?? DateTimeOffset.UtcNow;
         if (envelope.IssuedAtUtc == default || envelope.ExpiresAtUtc == default ||
-            issued > _nowUtc || expires <= _nowUtc || expires <= issued)
+            issued > nowUtc || expires <= nowUtc || expires <= issued)
             return false;
 
         byte[] signature;
