@@ -158,3 +158,20 @@
 - #3797 / run `48931940251`, SHA `d6f921ab5d92adba98468b83219116710bbd93bb`: SUCCESS; Playwright, Sync Ubuntu, Sync Windows, cloud-worker-tests, Windows build e Desktop UI smoke/FlaUI Principal todos SUCCESS.
 - A execução manual da automação Night Shift foi aceita nesta conversa; a automação recorrente permanece horária das 02h às 10h (America/Maceio). Agendador externo de 40 minutos ainda não configurado nem validado.
 - CI verde não comprova sincronismo acústico real. Score oficial 92/100 e teste físico de troca de faixa continuam pendentes de evidência.
+
+## 12/12/2026 — CI #3797 SUCCESS: guarda de identidade após troca de faixa
+- **Implementação Principal:** commits `e441daf`, `1667b66`, `49008d3`; testes estáticos existentes ajustados em `b5ed48c` e `d6f921a`. O commit de código validado foi `d6f921ab5d92adba98468b83219116710bbd93bb`; commits documentais vieram depois.
+- A busca de perfil YouTube agora revalida token, referência ao mesmo objeto `LibraryVideo` e VideoId depois dos awaits. Resultado/candidata antiga não altera metadados, status ou rascunho da nova faixa. A candidata fica vinculada ao VideoId e o clique rejeita associação obsoleta.
+- O início das trocas de mídia YouTube e áudio local invalida busca e candidata anteriores. A ficha salva, os cues do player, timeline, projeção/Holyrics, scheduler e engines foram mantidos.
+- **CI #3797 / run `48931940251`: SUCCESS 6/6.** Sync Ubuntu e Windows, Cloud Worker, Playwright/controle remoto, build Windows/artefatos e smoke test Principal/FlaUI concluíram com sucesso.
+- Artefatos: Windows x64 `16599295427`; portable `16599390105`; instalador `16598842562`. Expiração: 12/03/2027 04:39 UTC.
+- Não foi possível rodar `python tests/csharp_lint.py` diretamente no shell local desta sessão porque o alias de Python do WindowsApps não iniciou; a CI executou as verificações estáticas e o conjunto passou. Não houve validação manual de YouTube real nem medição acústica nesta etapa.
+- Score acústico continua **92/100**. Nenhum corpus real, signer ou trust anchor novo foi aprovado/instalado; a CI não comprova sincronismo cantado ou transferência vocal→instrumental.
+- **Relato do usuário sobre a ferramenta:** a sessão Desktop tornou o progresso menos visível do que no navegador; prefere continuar no ChatGPT web. Para retomar, usar a branch remota atual; não aproveitar a cópia local divergente desta sessão.
+- Três subagentes internos desta retomada concluíram tarefas read-only (auditoria do risco, inventário de testes/CI, revisão de continuidade); não houve agente externo/pago nem automação noturna.
+
+## Estado do projeto após este marco
+- A guarda de identidade do resultado assíncrono está implementada e validada automaticamente.
+- Pendência imediata: confirmação operacional no PC do usuário com troca de faixa durante busca em andamento; FlaUI não substitui esse teste.
+- Pendências de produto para encerramento real permanecem as já registradas: validação com gravações PT-BR autorizadas, anotação independente/holdout, trust anchor legítimo e operação da projeção instrumental no ambiente real.
+- Não abrir nova série de lotes nem revalidar suites verdes sem uma alteração que as afete.
