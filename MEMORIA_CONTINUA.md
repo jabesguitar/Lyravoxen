@@ -1,3 +1,18 @@
+## Checkpoint de continuidade — 12/12/2026, CI #3805–#3807
+
+- #3805 / run 48985088525 / SHA `473ae0647dae7c6939922c50ae8eee60d7122e7a`: SUCCESS 6/6. Cobertura fail-closed para divergência de proveniência do playback e alteração do WAV durante extração.
+- #3806 / run 48985998002 / SHA `dd6916b6a85980d1191df020135a6caa1e172019`: FAILURE na etapa `Test cue timeline`, com CS8858 nos quatro usos de `with` sobre `WordCue` (classe comum, não record). Jobs de sincronismo Windows/Ubuntu, Cloud Worker e Playwright passaram; build não chegou a empacotamento final.
+- Correção no commit `c580d96b35f2622b3ab20c9320f514931995dc82`: fixture agora instancia explicitamente cada `WordCue`; nenhum código de produção alterado.
+- #3807 / run 48986353900 foi disparada para a correção; no checkpoint, Sync Windows, Sync Ubuntu, Cloud Worker e Playwright estavam em execução. Aguardar resultado final dos jobs e do build/FlaUI antes de marcar sucesso.
+- A nova cobertura verifica o planner de janelas de recuperação: drift gera janela limitada e vinculada a candidate/engine; comparação limpa não agenda retry; cues além da duração do áudio falham fechados. Fixtures sintéticas, sem evidência acústica real.
+- `AlignmentRecoveryWindowPlanner`, `VocalAlignmentDiagnosticsService`, `ShadowAlignmentRetryPolicy`, `ShadowAlignmentRetryCoordinator` e `AlignmentRecoveryWindowExecutor` já existem; não duplicar. Planner recebeu cobertura dedicada; policy/coordinator/executor permanecem para análise posterior.
+- Branch autorizada continua `feature/ai-sync-original-left`; `main` intocada, Equipe congelada, Android/APK/DeX fora do escopo.
+- Evidência vocal→instrumental continua unsigned/NeedsReview. Não há signer independente nem trust anchor de produção confirmado. Manter abstenção e revisão humana.
+- Score acústico oficial permanece 92/100. CI, fixtures e build não demonstram sincronismo acústico real. Faltam corpus PT-BR autorizado, dupla anotação/adjudicação/holdout, signer/trust legítimos e validação física em CPU.
+- Próxima ação: fechar #3807 e, se verde, avançar para testes dos contratos de retry sem mudar semântica de cancelamento/orçamento antes de especificação.
+ 
+---
+
 ## Checkpoint de continuidade — 12/12/2026, CI #3804
 
 - Último código validado: commit `8cb465daeffe26f42a61dd2258f16e3397c656a5`, Windows build #3804 / run [48984410334](https://github.com/jabesguitar/Lyravoxen/actions/runs/48984410334), **SUCCESS 6/6**.
