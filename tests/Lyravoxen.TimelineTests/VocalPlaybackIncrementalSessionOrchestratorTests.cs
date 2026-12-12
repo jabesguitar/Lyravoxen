@@ -4,6 +4,7 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
 {
     public static void Run()
     {
+        using var audioFiles = new AudioFileFixtures();
         var vocal = BuildFrames(40, 3);
         var playback = BuildPlayback(vocal, 60, 8);
         var vocalHash = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(vocal);
@@ -13,7 +14,7 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
         {
             token.ThrowIfCancellationRequested();
             return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(
-                path == "vocal.wav" ? vocal : playback);
+                path == audioFiles.VocalPath ? vocal : playback);
         });
         var segments = new[]
         {
@@ -21,7 +22,7 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
             new VocalReferenceSegment("chorus","chorus-1",5,9.5)
         };
         var result = service.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
-            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
             .GetAwaiter().GetResult();
         Console.WriteLine($"14F.1 diagnostic: state={result.Session.CurrentState}; completed={result.Session.CompletedWorkUnits}/{result.Session.TotalWorkUnits}; progress={result.ProgressPercent}; comparable={result.IsComparable}; reason={result.ReasonCode}; mapComparable={result.Map?.IsComparable}; needsReview={result.Map?.NeedsReview}; anchors={result.Map?.Anchors.Count}; offsetMs={result.Map?.MedianOffsetMilliseconds}; segments={string.Join("|", result.Segments.Select(item => $"{item.SectionId}:{item.IsComparable}:{item.ReasonCode}:{item.PlaybackStartSeconds}:{item.Similarity}:{item.Margin}"))}");
         Check(result.IsComparable && result.Session.CurrentState == AiSyncIncrementalSessionContract.State.Ready &&
@@ -30,8 +31,21 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
               Math.Abs(result.Map.MedianOffsetMilliseconds!.Value - 2000) < 1,
             "14F.1 completes bound vocal-to-playback session with validated candidate map and human review");
 
+        var missingAudioExtractorCalls = 0;
+        var missingAudioService = new VocalPlaybackIncrementalSessionOrchestrator((_, _) =>
+        {
+            missingAudioExtractorCalls++;
+            return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
+        });
+        var missingAudio = missingAudioService.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source",audioFiles.MissingVocalPath,audioFiles.PlaybackPath,segments)
+            .GetAwaiter().GetResult();
+        Check(missingAudio.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
+              missingAudio.ReasonCode == "audio_source_missing" && missingAudioExtractorCalls == 0,
+            "14F.9 missing WAV source abstains before frame extraction");
+
         var stale = service.AlignAsync(session,2,"playback-01","track-01","lyrics-rev-4",
-            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
             .GetAwaiter().GetResult();
         Check(!stale.IsComparable &&
               stale.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
@@ -39,7 +53,7 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
             "14F.1 refuses to publish a result from an obsolete revision");
 
         var wrongLyrics = service.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-old",
-            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
             .GetAwaiter().GetResult();
         Check(!wrongLyrics.IsComparable && wrongLyrics.ReasonCode == "session_binding_or_source_mismatch",
             "14F.1 rejects a changed lyric revision before extraction");
@@ -50,7 +64,7 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
             return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
         });
         var mismatchedPlayback = guardedService.AlignAsync(session,1,"other-playback","track-01","lyrics-rev-4",
-            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
             .GetAwaiter().GetResult();
         Check(mismatchedPlayback.ReasonCode == "session_binding_or_source_mismatch" &&
               untrustedSourceExtractionCalls == 0,
@@ -59,7 +73,7 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
 
         var wrongProvenanceSession = CreateSession(new string('0',64),playbackHash);
         var wrongProvenance = service.AlignAsync(wrongProvenanceSession,1,"playback-01","track-01","lyrics-rev-4",
-            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
             .GetAwaiter().GetResult();
         Check(wrongProvenance.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
               wrongProvenance.ReasonCode == "vocal_sequence_provenance_mismatch",
@@ -70,7 +84,7 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
         var cancelledService = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
             Task.FromCanceled<IReadOnlyList<TemporalChromaFrame>>(token));
         var cancelledResult = cancelledService.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
-            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments,cancelled.Token)
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments,cancelled.Token)
             .GetAwaiter().GetResult();
         Check(cancelledResult.Session.CurrentState == AiSyncIncrementalSessionContract.State.Cancelled,
             "14F.1 cancellation is terminal and cannot publish a candidate");
@@ -85,7 +99,7 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
             return Task.FromCanceled<IReadOnlyList<TemporalChromaFrame>>(midExtractionCancellation.Token);
         });
         var midExtractionResult = midExtractionService.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
-            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments,
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments,
             midExtractionCancellation.Token).GetAwaiter().GetResult();
         Check(extractionCalls == 2 &&
               midExtractionResult.Session.CurrentState == AiSyncIncrementalSessionContract.State.Cancelled &&
@@ -97,11 +111,11 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
 
         var failedExtractionService = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
         {
-            if (path == "vocal.wav") return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
+            if (path == audioFiles.VocalPath) return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
             throw new IOException("fixture extraction failure");
         });
         var failedExtraction = failedExtractionService.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
-            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
             .GetAwaiter().GetResult();
         Check(failedExtraction.Session.CurrentState == AiSyncIncrementalSessionContract.State.Failed &&
               failedExtraction.Session.CompletedWorkUnits == 1 &&
@@ -113,10 +127,10 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
         {
             emptyExtractionCalls++;
             return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(
-                path == "vocal.wav" ? Array.Empty<TemporalChromaFrame>() : playback);
+                path == audioFiles.VocalPath ? Array.Empty<TemporalChromaFrame>() : playback);
         });
         var emptyExtraction = emptyExtractionService.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
-            "generation-1","vocal-source","playback-source","vocal.wav","playback.wav",segments)
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
             .GetAwaiter().GetResult();
         Check(emptyExtractionCalls == 1 &&
               emptyExtraction.Session.CurrentState == AiSyncIncrementalSessionContract.State.Failed &&
@@ -124,6 +138,42 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
               !emptyExtraction.IsComparable && emptyExtraction.Map is null &&
               emptyExtraction.ReasonCode == "session_failed_ArgumentException",
             "14F.9 empty vocal extraction fails closed before playback extraction and candidate publication");
+    }
+
+    private sealed class AudioFileFixtures : IDisposable
+    {
+        private readonly string _directory = Path.Combine(
+            Path.GetTempPath(), "lyravoxen-14f1-" + Guid.NewGuid().ToString("N"));
+
+        public string VocalPath { get; }
+        public string PlaybackPath { get; }
+        public string MissingVocalPath => Path.Combine(_directory, "missing-vocal.wav");
+
+        public AudioFileFixtures()
+        {
+            Directory.CreateDirectory(_directory);
+            VocalPath = Path.Combine(_directory, "vocal.wav");
+            PlaybackPath = Path.Combine(_directory, "playback.wav");
+            File.WriteAllBytes(VocalPath, CreateMinimalPcmWave(0x40));
+            File.WriteAllBytes(PlaybackPath, CreateMinimalPcmWave(0xC0));
+        }
+
+        public void Dispose()
+        {
+            try { Directory.Delete(_directory, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        private static byte[] CreateMinimalPcmWave(byte sample) =>
+        [
+            0x52, 0x49, 0x46, 0x46, 0x26, 0x00, 0x00, 0x00,
+            0x57, 0x41, 0x56, 0x45, 0x66, 0x6D, 0x74, 0x20,
+            0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00,
+            0x40, 0x1F, 0x00, 0x00, 0x40, 0x1F, 0x00, 0x00,
+            0x01, 0x00, 0x08, 0x00, 0x64, 0x61, 0x74, 0x61,
+            0x01, 0x00, 0x00, 0x00, sample, 0x00
+        ];
     }
 
     private static AiSyncIncrementalSessionContract.Session CreateSession(string vocalHash,string playbackHash) =>
@@ -182,3 +232,4 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
         Console.WriteLine("OK: "+name);
     }
 }
+
