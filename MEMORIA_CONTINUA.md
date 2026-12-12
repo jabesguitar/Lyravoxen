@@ -7647,3 +7647,9 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - #3774 SHA 8042ee0 permanece pendente por concorrência/runner; sem jobs e sem artifacts no momento da consulta.
 - Serviço Railway OpenHands pertence a template genérico `dektionstudio/railway-template-images`/main, sem clone Lyravoxen associado; projeto sem forks. Não executou lote do repositório nesta sessão. Não atribuir resultados a agentes externos.
 - Continuação deve consultar estado final de #3773 e #3774 antes de enviar novos lotes. Hawaii não usar.
+
+## 12/12/2026 — Snapshot de execução #3774 (ainda ativa)
+- #3774 / run `48906773697` / SHA de código `8042ee071682f8453805343f62ec45e0b233c496`: status `in_progress`; jobs `cloud-worker-tests`, Playwright, Sync Ubuntu e Sync Windows em execução na consulta mais recente.
+- Diff do SHA verificado: alteração apenas da expressão de strings escapadas no teste `TestAuthorizedSingingCorpusManifestJson`, corrigindo os erros CS1003/CS1056 observados em #3773.
+- O HEAD da branch após registros de continuidade avançou documentalmente; #3774 testa precisamente o SHA `8042ee0`, não os commits documentais posteriores.
+- Não enviar novo commit funcional nem declarar 14E.2b aprovado enquanto o resultado de #3774 não for terminal.
