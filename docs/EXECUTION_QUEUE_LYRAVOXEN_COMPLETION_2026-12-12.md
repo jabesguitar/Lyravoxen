@@ -153,3 +153,25 @@ Definição: uma execução = um lote de engenharia coerente, publicado em um ú
 **Contagem de referência:** 6 execuções até o primeiro teste real; 9 execuções planejadas até a conclusão de validação do Principal. Isso é baseline de trabalho conhecido, não promessa de que nenhum defeito novo aparecerá: falha objetiva em CI ou reprovação acústica pode exigir execução corretiva adicional, que será identificada como correção de um dos nove lotes, sem inventar sublotes nem esconder retrabalho. Não inclui FIO-3/ComfyUI, portagem posterior para Equipe, Android/APK/DeX ou novas funcionalidades fora do aceite de sincronismo Principal.
 
 **Ponto atual:** #3924 SUCCESS. Nenhuma das seis execuções acima foi fechada depois desse checkpoint; a próxima é a execução 1. Score acústico segue 92/100, sem validação real.
+
+
+## PROTOCOLO DE ACOMPANHAMENTO — CONTAGEM FIXA DE EXECUÇÕES (12/12/2026)
+- A cada avanço, mostrar ao usuário somente o quadro curto: total planejado, concluídos e conferidos (com lote, SHA, número/link do GitHub Actions e resultado terminal), pendentes numerados e próximo lote.
+- Uma execução é um lote coerente com um commit de código e CI terminal conferida. Sublotes, subtarefas, testes individuais e jobs paralelos não aumentam o contador.
+- Não marcar concluído por código escrito, commit publicado ou CI ainda em andamento. Só fechar após examinar o run terminal, jobs/logs pertinentes e confirmar o SHA exato.
+- Não repetir lotes concluídos sem mudança relevante. Se houver correção, vinculá-la ao lote correspondente e registrar causa/resultado, sem esconder trabalho adicional nem inflar a contagem com sublotes.
+- Não aumentar o total silenciosamente. Se surgir trabalho realmente novo fora do escopo dos nove itens, identificar o motivo e atualizar o total e o quadro antes de contá-lo como obrigação.
+- O usuário não quer explicações de engenharia macro nem listas extensas de sublotes. Relatórios de progresso devem ser curtos, objetivos e focados no que foi conferido e no que falta.
+- Contagem baseline: 9 execuções planejadas para validação do sincronismo Principal; 6 até o primeiro teste real. Estado inicial deste quadro: 0 concluídas e conferidas; 9 pendentes. A execução 6 depende de gravações PT-BR autorizadas, duas anotações independentes, adjudicação e holdout.
+- Quadro oficial (atualizar a cada progresso):
+  1. [PENDENTE] Corrigir ordem serializada do ground truth + regressão.
+  2. [PENDENTE] Loader opt-in 14B.1b com hash físico/JSON estrito/duração WAV.
+  3. [PENDENTE] Composição host-side mVocalToolkit e confiança legítima; deny-all até trust anchor legítimo.
+  4. [PENDENTE] Produção/associação acústica independente vocal→instrumental e integração candidate-only.
+  5. [PENDENTE] Harness de métricas onset/offset, cobertura, omissões/extras, P50/P95/máximo e drift.
+  6. [PENDENTE — DEPENDÊNCIA EXTERNA] Corpus PT-BR autorizado e primeiro alinhamento real.
+  7. [PENDENTE] Calibração baseada em resultados reais e holdout.
+  8. [PENDENTE — HARDWARE] Benchmark físico Intel i5 e Xeon.
+  9. [PENDENTE] Aceite Principal playback/seek/restart/cues/projeção/Holyrics.
+- Ponto de partida: CI #3924 SUCCESS, run 49036195904, SHA de código 29f5bdb39e157038d03595998e779cafc84fba79. Este run é baseline anterior à contagem e não fecha nenhum dos nove itens.
+- Escopo excluído da contagem: FIO-3/ComfyUI, Android/APK/DeX e portagem posterior para Equipe.
