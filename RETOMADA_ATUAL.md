@@ -1,3 +1,13 @@
+## Lote 14J.3 — identidade do registro versus identidade dos arquivos
+
+- A auditoria mostrou que um mesmo registro pode legitimamente conter dois assets separados (stem vocal e stem instrumental). Portanto, igualdade de `SourceRecordingId` e `RecordingId` não deve, isoladamente, bloquear a recuperação.
+- Removida a rejeição por igualdade de IDs. A independência física continua exigida: caminhos resolvidos distintos, arquivos sem reparse point e SHA-256 individual vinculado; caminho idêntico segue bloqueado.
+- Fixture atualizado para usar o mesmo RecordingId para o par vocal/instrumental e confirmar que os hashes/arquivos permanecem separados.
+- Commits: coordinator `d08ce8e`; teste `1669f0f`.
+- CI #3837 / run `48992996002` pendente.
+
+---
+
 ## Lote 14J.2 — validação do hash de origem no orchestrator autônomo
 
 - `AutonomousAlignmentOrchestrator.RunAdapterAttemptAsync` agora compara `AlignmentCandidate.SourceAudioSha256` com o SHA-256 do arquivo de entrada antes de aceitar candidato como sucesso. Divergência retorna `candidate_source_audio_identity_mismatch`.
@@ -14,7 +24,7 @@
 - `AlignmentEvidenceValidator` exige que todo `AlignmentCandidate.SourceAudioSha256` corresponda ao hash esperado do bundle; a seleção de evidências independentes também inclui essa identidade.
 - O fixture N6 foi corrigido: o campo `SourceAudioSha256` usava indevidamente `modelHash`; agora usa `audioHash` no caso legado. Testes novos verificam rejeição de hash de fonte divergente e aceitação de hashes distintos explicitamente vinculados.
 - Commits: contrato `97e7495`; testes `c7fb1cc`.
-- CI #3834 / run `48992653992` foi cancelada pela fila após o próximo commit. CI #3836 / run `48992943991` valida 14J.1 e 14J.2; não declarar aprovados até CI completa.
+- CI #3834 / run `48992653992` foi cancelada pela fila após o próximo commit. CI #3836 / run `48992943991` foi cancelada pela fila após o lote seguinte. CI #3837 / run `48992996002` valida 14J.1–14J.3; não declarar aprovados até CI completa.
 - O lote não assina manifestos, não autentica direitos e não demonstra sincronismo acústico. Score oficial permanece 92/100.
 
 ---
@@ -53,7 +63,7 @@
 
 ## Lote 14I.1 — identidade física independente da fonte vocal e do playback (12/12/2026)
 
-- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `bfdb1dfc7d851d03b278f4acd26acfa1191eba04`.
+- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `1669f0f09f898b2cb0524bdae5ba100b6c3629d5`.
 - A sessão vinculada agora exige SHA-256 físico válido e separado para o WAV vocal de referência e para o WAV instrumental de playback. Os hashes não são comparados entre si; cada um é comparado apenas com o arquivo de seu próprio papel.
 - `VocalPlaybackIncrementalSessionOrchestrator` calcula os dois hashes antes da extração e se abstém antes de chamar o extrator se qualquer arquivo divergir da identidade vinculada (`vocal_audio_identity_mismatch` / `playback_audio_identity_mismatch`). A verificação pós-extração existente continua invalidando a sessão se qualquer arquivo mudar durante o processamento.
 - Os fingerprints das sequências continuam independentes e são verificados separadamente; identidade física não substitui identidade da sequência.
