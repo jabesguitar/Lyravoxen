@@ -288,3 +288,7 @@ Rastrear os call sites de AcousticAnchorCandidateProducer, SignedAcousticAnchorP
 - Issue #165 — auditoria de trust 14A, hostPublicTrustAnchors e signer independente: https://github.com/jabesguitar/Lyravoxen/issues/165
 - Issue #166 — grafo de compilação/linked sources e cobertura de testes: https://github.com/jabesguitar/Lyravoxen/issues/166
 - As três issues são auditorias read-only independentes e sem sobreposição de arquivos. Podem ser executadas por subagentes Codex em paralelo depois do login local; nenhuma foi atribuída a um agente externo nem iniciada automaticamente pelo ChatGPT. Entregas exigidas: paths/linhas, SHA, logs, comandos e gaps verificáveis.
+
+### Correção de escopo UI — 12/12/2026
+- MainWindow.AiStudioWorkspace.cs já chama o VocalPlaybackIncrementalSessionOrchestrator na comparação vocal→instrumental e apresenta diagnóstico e revisão humana. Não delegar tarefa para recriar essa integração.
+- Lacuna restante: diagnóstico do EvidenceArtifactSha256/assinatura/confiança e integração ao mapper assinado existente, condicionada a signer independente e hostPublicTrustAnchors legítimo. Não criar novo botão/layout nem segundo fluxo.
