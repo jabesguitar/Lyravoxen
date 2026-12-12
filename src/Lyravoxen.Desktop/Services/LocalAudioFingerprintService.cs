@@ -32,8 +32,10 @@ public static class LocalAudioFingerprintService
     /// candidate evidence only and never creates cues or authorizes projection.
     /// </summary>
     public static IReadOnlyList<TemporalChromaFrame> ExtractTemporalChromaFrames(
-        string audioPath, double hopSeconds = 0.25, int maximumFrames = TemporalFeatureMaxFrames)
+        string audioPath, double hopSeconds = 0.25, int maximumFrames = TemporalFeatureMaxFrames,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         ArgumentException.ThrowIfNullOrWhiteSpace(audioPath);
         if (!File.Exists(audioPath)) throw new FileNotFoundException("Arquivo de áudio não encontrado.", audioPath);
         if (!double.IsFinite(hopSeconds) || hopSeconds is < 0.05 or > 2.0)
@@ -58,11 +60,13 @@ public static class LocalAudioFingerprintService
         var frames = new List<TemporalChromaFrame>();
         while (true)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var read = reader.Read(interleaved, 0, interleaved.Length);
             if (read <= 0) break;
             var count = read / format.Channels;
             for (var i = 0; i < count; i++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var mono = 0f;
                 for (var channel = 0; channel < format.Channels; channel++)
                     mono += interleaved[i * format.Channels + channel] / format.Channels;

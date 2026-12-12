@@ -329,12 +329,23 @@ public partial class MainWindow
             TurboLyricsAlignmentPreview? latestTurboPreview = null;
             CancellationTokenSource? turboOperationCancellation = null;
 
-            static async Task<string> ComputeAudioSha256Async(string path)
+            static async Task<string> ComputeAudioSha256Async(
+                string path, CancellationToken cancellationToken = default)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
-                    64 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
-                var hash = await System.Security.Cryptography.SHA256.HashDataAsync(stream);
-                return Convert.ToHexString(hash).ToLowerInvariant();
+                    1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(
+                    System.Security.Cryptography.HashAlgorithmName.SHA256);
+                var buffer = new byte[1024 * 1024];
+                int read;
+                while ((read = await stream.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false)) > 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    hash.AppendData(buffer, 0, read);
+                }
+                cancellationToken.ThrowIfCancellationRequested();
+                return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
             }
 
             static string ComputeLyricsSha256(string lyrics) =>
@@ -614,7 +625,7 @@ public partial class MainWindow
                 {
                     turboJobAudioPath = Path.GetFullPath(turboAudioPath);
                     latestTurboPreview = null;
-                    turboJobAudioSha256 = await ComputeAudioSha256Async(turboJobAudioPath);
+                    turboJobAudioSha256 = await ComputeAudioSha256Async(turboJobAudioPath, turboOperationCancellation.Token);
                     turboJobLyricsSha256 = ComputeLyricsSha256(mvtLyrics.Text.Trim());
                     var preview = await TurboLyricsLocalService.AlignReferenceAsync(turboJobAudioPath, mvtLyrics.Text,
                         new Progress<string>(message => turboStatus.Text = message), turboOperationCancellation.Token);
@@ -735,18 +746,18 @@ public partial class MainWindow
                 turboPlaybackPreview.Text = "Extraindo características temporais do vocal e do instrumental. Nenhuma timeline será alterada...";
                 try
                 {
-                    var vocalHashBefore = await ComputeAudioSha256Async(vocalPath);
-                    var playbackHashBefore = await ComputeAudioSha256Async(playbackPath);
+                    var vocalHashBefore = await ComputeAudioSha256Async(vocalPath, token);
+                    var playbackHashBefore = await ComputeAudioSha256Async(playbackPath, token);
                     if (string.IsNullOrWhiteSpace(turboJobAudioSha256) ||
                         !string.Equals(vocalHashBefore, turboJobAudioSha256, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("O vocal stem foi alterado depois do alinhamento CTC; execute o alinhamento novamente.");
                     var vocalFrames = await Task.Run(
-                        () => LocalAudioFingerprintService.ExtractTemporalChromaFrames(vocalPath), token);
+                        () => LocalAudioFingerprintService.ExtractTemporalChromaFrames(vocalPath, cancellationToken: token), token);
                     var playbackFrames = await Task.Run(
-                        () => LocalAudioFingerprintService.ExtractTemporalChromaFrames(playbackPath), token);
+                        () => LocalAudioFingerprintService.ExtractTemporalChromaFrames(playbackPath, cancellationToken: token), token);
                     token.ThrowIfCancellationRequested();
-                    var vocalHashAfter = await ComputeAudioSha256Async(vocalPath);
-                    var playbackHashAfter = await ComputeAudioSha256Async(playbackPath);
+                    var vocalHashAfter = await ComputeAudioSha256Async(vocalPath, token);
+                    var playbackHashAfter = await ComputeAudioSha256Async(playbackPath, token);
                     if (!string.Equals(vocalHashBefore, vocalHashAfter, StringComparison.OrdinalIgnoreCase) ||
                         !string.Equals(playbackHashBefore, playbackHashAfter, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("Um dos arquivos de áudio mudou durante a extração; comparação cancelada.");

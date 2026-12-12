@@ -1025,6 +1025,23 @@ static void TestVocalStemManifestValidator(string root)
         "D1 blocks model weights when their license is unknown");
 }
 
+static void TestTemporalChromaExtractionCancellation(string root)
+{
+    var path = Path.Combine(root, "temporal-chroma-cancel.wav");
+    File.WriteAllBytes(path, MakeWav());
+    using var cancellation = new CancellationTokenSource();
+    cancellation.Cancel();
+    var cancellationPropagated = false;
+    try
+    {
+        LocalAudioFingerprintService.ExtractTemporalChromaFrames(
+            path, cancellationToken: cancellation.Token);
+    }
+    catch (OperationCanceledException) { cancellationPropagated = true; }
+    Assert(cancellationPropagated,
+        "14F temporal chroma extractor propagates caller cancellation before decoding");
+}
+
 static async Task TestMVocalToolkitClientCancellation()
 {
     using var cancellation = new CancellationTokenSource();
@@ -3318,6 +3335,7 @@ TestHardwareBenchmarkExecutionService();
 TestAtomicRuntimePromotion(root);
 TestTurboLyricsAlignmentParser(root);
 TestMVocalToolkitResultParser(root);
+TestTemporalChromaExtractionCancellation(root);
 await TestMVocalToolkitClientCancellation();
 TestMVocalToolkitAlignmentEngineAdapterContract();
 TestMVocalToolkitTrustedHostComposition(root);
