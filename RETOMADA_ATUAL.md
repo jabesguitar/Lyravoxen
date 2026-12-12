@@ -5108,5 +5108,11 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Verificações regressivas estruturais adicionadas ao verificador existente: `b5ed48c1711c74f849cb590b746ac1215cbc61be` e ajuste de regex `d6f921ab5d92adba98468b83219116710bbd93bb`.
 - Arquivos de produto alterados: `MainWindow.LinkLyrics.cs` e `MainWindow.xaml.cs`. Arquivo de teste existente alterado: `tests/csharp_lint.py`.
 - Conteúdo: token + referência de objeto + VideoId revalidados após os dois awaits de perfil; candidata de catálogo vinculada ao VideoId e validada no clique; candidata e token invalidados na transição de YouTube e áudio local; exceção tardia não altera status da faixa atual.
-- CI #3795 (run `48931882599`) cancelada pela atualização subsequente. CI #3797 (run `48931940251`) está pendente no SHA `d6f921ab5d92adba98468b83219116710bbd93bb`; ainda não declarar patch validado.
+- CI #3795 (run `48931882599`) foi cancelada pela atualização subsequente. CI #3797 (run `48931940251`) concluiu SUCCESS no SHA `d6f921ab5d92adba98468b83219116710bbd93bb`; seis jobs conferidos: Playwright/public form, Sync Ubuntu, Sync Windows, cloud-worker-tests, Windows build e Desktop UI smoke/FlaUI Principal. O patch passou os gates automatizados; teste físico de troca de faixa durante consulta permanece pendente.
 - Teste físico de troca de faixa durante consulta continua pendente; verificação estática e compilação não substituem esse ensaio.
+
+
+## Confirmação posterior de CI — 12/12/2026
+- #3793 / run `48931862903`, SHA `e441daf92c581a3f9ce4c5cb2f1f50d84207aac5`: SUCCESS.
+- #3797 / run `48931940251`, SHA `d6f921ab5d92adba98468b83219116710bbd93bb`: SUCCESS, seis jobs confirmados individualmente. O build/teste automatizado não comprova sincronismo acústico real nem substitui o teste físico de troca de faixa.
+- A automação ChatGPT Night Shift aceitou uma execução manual nesta conversa. A programação nativa segue horária das 02h às 10h em America/Maceio; frequência externa de 40 minutos ainda não está configurada/validada.
