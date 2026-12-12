@@ -1,10 +1,15 @@
 # MEMORIA CONTINUA — LYRAVOXEN
 
-## PRIORIDADE ATUAL
-- Desenvolvimento exclusivamente em feature/ai-sync-original-left (Principal).
-- Equipe congelada até cópia final seletiva; main, Android/APK/DeX e merges permanecem proibidos.
-- Último sucesso funcional anteriormente confirmado: Windows build #3779, SHA dd529a1. O score acústico permanece 92/100; CI não é validação acústica real.
-- Estado dos agentes: ChatGPT coordenador nesta conversa; CodeRabbit com revisões automáticas habilitadas no Lyravoxen; Codex pendente de login/workspace; Antigravity bloqueado pela elegibilidade da conta Google; Railway/OpenHands suspensos por quota.
+## PRIORIDADE ATUAL — verificada em 12/12/2026
+
+- Desenvolvimento exclusivo em `feature/ai-sync-original-left` (Principal); HEAD atual `580672bbb0a7d4a7b7794855192e9635eab1cfef`.
+- Último código validado: SHA `b2aa4567a67b78c29092c25971f5b037c4d711dc`, Windows build #3792 / run [48924450320](https://github.com/jabesguitar/Lyravoxen/actions/runs/48924450320), SUCCESS 6/6. A comparação até o HEAD atual encontrou apenas três commits documentais depois do SHA testado; o HEAD atual não tem uma execução própria. Os três artefatos Windows seguem disponíveis até 2027-03-12 03:19:47 UTC.
+- O commit #3792 alterou somente o fixture de teste `VocalPlaybackIncrementalSessionOrchestratorTests.cs`; o build confirma código e empacotamento desse SHA, não sincronismo acústico real.
+- Escopo do produto permanece: Ao vivo com marcação manual e reconhecimento vocal experimental; blocos configuráveis de 1–10 linhas já existem. Preparação de próxima música e pedidos tem pré-checagem automática, mas casos ambíguos exigem revisão e o preparo para tocar ainda requer ação do operador. A meta de reconhecer e projetar playback instrumental aproximadamente um segundo antes ainda não está demonstrada como fluxo de produção.
+- AI Studio já chama o orquestrador vocal→instrumental e exibe o artefato como UNSIGNED. A issue #167 já está implementada no diagnóstico existente; não duplicar UI ou serviço. Não há signer de produção, chave pública provisionada pelo host nem caller confiável do mapper; manter abstenção e revisão humana.
+- Auditorias read-only #164, #165 e #166 foram executadas em paralelo no SHA atual. O grafo de teste compila sem linked source duplicado; a lacuna acústica remanescente é autoridade/signature e trust provisionados legitimamente, além de corpus PT-BR autorizado com dupla anotação, adjudicação e holdout. Score continua 92/100.
+- Equipe permanece congelada até a cópia seletiva final; não tocar em main, Android/APK/DeX, layout, player, timeline/cues ativos ou projeção fora da autorização existente.
+- Esta conversa está vinculada ao projeto ChatGPT Lyravoxen. O workspace Codex desta conversa não contém clone local do repositório; as auditorias usaram somente arquivos e CI do GitHub, sem executar testes localmente.
 
 ## PROTOCOLO obrigatório
 - Antes de editar, ler AGENTS.md, RETOMADA_ATUAL.md, este arquivo e o catálogo de ferramentas.
