@@ -86,6 +86,10 @@ public static class AiSyncIncrementalSessionContractTests
                 "vocal-source-01", "playback-source-01", "youtube:track-01",
                 "lyrics-revision-sha-01", "cancel-generation-01",
                 "vocal-sequence-prov-01", "playback-sequence-prov-01")
+            {
+                VocalAudioSha256 = new string('a',64),
+                PlaybackAudioSha256 = new string('b',64)
+            }
         };
         Check(AiSyncIncrementalSessionContract.ValidateBoundSession(bound).IsValid,
             "14H.1 valida binding completo da sessão sem quebrar o contrato legado");
