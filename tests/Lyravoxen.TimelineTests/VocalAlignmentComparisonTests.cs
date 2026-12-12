@@ -117,7 +117,8 @@ internal static class VocalAlignmentComparisonTests
             audioDurationSeconds: 10, contextSeconds: 0.2, maximumWindowSeconds: 1.5,
             maximumWindows: 4, driftThresholdMilliseconds: 120);
         Check(splitPlan.IsComparable && splitPlan.Windows.Count == 2 &&
-              splitPlan.Windows.All(window => window.EndSeconds - window.StartSeconds <= 1.5) &&
+              splitPlan.Windows.All(window => window.EndSeconds - window.StartSeconds <= 1.5 &&
+                  window.ShadowOnly && window.ReasonCodes.SequenceEqual(new[] { "segment_drift" })) &&
               splitPlan.Windows[0].FirstOriginalCueIndex == 0 &&
               splitPlan.Windows[0].LastOriginalCueIndex == 1 &&
               splitPlan.Windows[1].FirstOriginalCueIndex == 2 &&
