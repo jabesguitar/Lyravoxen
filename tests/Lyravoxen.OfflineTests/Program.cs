@@ -4090,6 +4090,9 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
            mutatedAudioReport.Execution.Windows[0].FinalResult.ReasonCode == "engine_exception_InvalidDataException" &&
            mutatedAudioSha != mutatedAudioReport.AudioSha256,
         "N9.2 rejects a recovery result when the source audio changes during window execution");
+    Assert(mutatedAudioReport.Execution.Windows[0].Attempts.Count == 1 &&
+           mutatedAudioReport.Execution.Windows[0].Attempts[0].Status == AlignmentEngineRunStatus.Failed,
+        "N9.2 records the source-mutation rejection as a failed diagnostic attempt");
 
     var rejectedWrongEngine = false;
     try
