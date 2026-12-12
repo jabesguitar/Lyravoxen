@@ -928,3 +928,12 @@
 - Correção: amostra final usa apenas PID pós-execução; CPU delta só é calculado quando PID e StartTime UTC identificam o mesmo processo antes/depois. Se worker some, os campos finais ficam explicitamente indisponíveis, sem reaproveitar baseline anterior.
 - Teste cobre provider que retorna PID válido antes e null depois; deve resultar em WorkerTelemetryAvailable=false e sem CPU/memória do worker. Aguardando CI #3902.
 - Métricas PeakWorkingSet continuam sendo a métrica exposta pelo Process para o ciclo de vida do processo, não pico amostrado exclusivamente durante a execução. Não renomear como pico intervalar.
+
+
+## Extrator cromático multicanal sem cancelamento de fase — 14B.1.1 — 12/12/2026
+
+- CI #3902 / run `49019246309` / SHA `4f07398c1acc906bf94c675cf0b64f9fe4fbd307`: SUCCESS 6/6, incluindo FlaUI Principal. Telemetria worker não reutiliza PID pré-execução e só calcula CPU delta para a mesma identidade de processo.
+- Auditoria 14B.1 encontrou que ExtractTemporalChromaFrames fazia downmix de waveform por média dos canais antes da FFT. Canais estéreo com oposição de fase podem se cancelar, gerando cromagrama nulo apesar de energia real em cada canal.
+- Correção: FFT/cromagrama por canal, agregação das magnitudes após transformação, buffers intercalados com sobra de amostras preservada e limites de canais (1–8). A memória permanece limitada a oito janelas FFT e 12 bins por canal.
+- Testes sintéticos cobrem estéreo em oposição de fase e layout ímpar de três canais, além dos testes mono/silêncio já existentes. CI #3903 pendente.
+- A melhoria protege extração de features; não altera score/threshold, não prova alinhamento musical real e não valida gravações PT-BR. Score segue 92/100.

@@ -45,31 +45,33 @@ public static class LocalAudioFingerprintService
 
         using var reader = new AudioFileReader(audioPath);
         var format = reader.WaveFormat;
-        if (format.Channels < 1 || format.SampleRate < 8000)
+        if (format.Channels is < 1 or > 8 || format.SampleRate is < 8000 or > 384000)
             throw new InvalidDataException("Formato de áudio não suportado para features temporais.");
 
         var frameLength = ChromaFftSize;
         var hopSamples = Math.Max(1, (int)Math.Round(hopSeconds * format.SampleRate));
-        var window = new float[frameLength];
+        var channelWindows = Enumerable.Range(0, format.Channels)
+            .Select(_ => new float[frameLength]).ToArray();
         var fft = new Complex[frameLength];
-        var chroma = new double[12];
+        var channelChroma = new double[12];
+        var combinedChroma = new double[12];
         var interleaved = new float[ReadBufferSamples];
         var sampleFrame = 0L;
         var windowCount = 0;
         var samplesToSkip = 0;
+        var pendingSamples = 0;
         var frames = new List<TemporalChromaFrame>();
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var read = reader.Read(interleaved, 0, interleaved.Length);
+            var read = reader.Read(interleaved, pendingSamples, interleaved.Length - pendingSamples);
             if (read <= 0) break;
-            var count = read / format.Channels;
-            for (var i = 0; i < count; i++)
+            var availableSamples = pendingSamples + read;
+            var completeFrames = availableSamples / format.Channels;
+            var usableSamples = completeFrames * format.Channels;
+            for (var i = 0; i < completeFrames; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var mono = 0f;
-                for (var channel = 0; channel < format.Channels; channel++)
-                    mono += interleaved[i * format.Channels + channel] / format.Channels;
                 sampleFrame++;
                 if (samplesToSkip > 0)
                 {
@@ -77,16 +79,29 @@ public static class LocalAudioFingerprintService
                     continue;
                 }
 
-                window[windowCount++] = mono;
+                var interleavedOffset = i * format.Channels;
+                for (var channel = 0; channel < format.Channels; channel++)
+                    channelWindows[channel][windowCount] = interleaved[interleavedOffset + channel];
+                windowCount++;
                 if (windowCount != frameLength) continue;
 
                 var end = sampleFrame / (double)format.SampleRate;
                 var start = Math.Max(0d, end - frameLength / (double)format.SampleRate);
-                AccumulateChroma(window, fft, format.SampleRate, chroma);
-                var norm = Math.Sqrt(chroma.Sum(v => v * v));
+                Array.Clear(combinedChroma);
+
+                // Compute magnitudes per channel before aggregation. Averaging waveforms
+                // first can cancel phase-inverted stereo channels and fabricate silence.
+                for (var channel = 0; channel < format.Channels; channel++)
+                {
+                    AccumulateChroma(channelWindows[channel], fft, format.SampleRate, channelChroma);
+                    for (var pitch = 0; pitch < 12; pitch++)
+                        combinedChroma[pitch] += channelChroma[pitch] / format.Channels;
+                }
+
+                var norm = Math.Sqrt(combinedChroma.Sum(v => v * v));
                 var normalized = norm <= 1e-12
                     ? new double[12]
-                    : chroma.Select(v => v / norm).ToArray();
+                    : combinedChroma.Select(v => v / norm).ToArray();
                 frames.Add(new TemporalChromaFrame(start, end, normalized));
                 if (frames.Count > maximumFrames)
                     throw new InvalidDataException("Áudio excedeu o limite de frames temporais permitido.");
@@ -99,11 +114,19 @@ public static class LocalAudioFingerprintService
                 else
                 {
                     var overlap = frameLength - hopSamples;
-                    Array.Copy(window, hopSamples, window, 0, overlap);
+                    foreach (var channelWindow in channelWindows)
+                        Array.Copy(channelWindow, hopSamples, channelWindow, 0, overlap);
                     windowCount = overlap;
                 }
             }
+
+            pendingSamples = availableSamples - usableSamples;
+            if (pendingSamples > 0)
+                Array.Copy(interleaved, usableSamples, interleaved, 0, pendingSamples);
         }
+
+        if (pendingSamples != 0)
+            throw new InvalidDataException("Áudio terminou com um frame intercalado de canais incompleto.");
         if (frames.Count < TemporalFeatureMinFrames)
             throw new InvalidDataException("Áudio insuficiente para extrair frames temporais de cromagrama.");
         return frames;

@@ -115,6 +115,8 @@ internal static class AudioExtractionTests
     {
         var audioPath = Path.Combine(Path.GetTempPath(), "lyravoxen-chroma-" + Guid.NewGuid().ToString("N") + ".wav");
         var silencePath = Path.Combine(Path.GetTempPath(), "lyravoxen-silence-" + Guid.NewGuid().ToString("N") + ".wav");
+        var phaseInvertedPath = Path.Combine(Path.GetTempPath(), "lyravoxen-phase-inverted-" + Guid.NewGuid().ToString("N") + ".wav");
+        var oddChannelPath = Path.Combine(Path.GetTempPath(), "lyravoxen-odd-channels-" + Guid.NewGuid().ToString("N") + ".wav");
         try
         {
             WritePcmWave(audioPath, false);
@@ -138,20 +140,35 @@ internal static class AudioExtractionTests
             WritePcmWave(silencePath, true);
             var silent = LocalAudioFingerprintService.ExtractTemporalChromaFrames(silencePath, 0.25);
             Check(silent.Count >= 20 && silent.All(f => f.Values.All(v => v == 0)), "14.3B representa silêncio como vetor nulo");
+
+            WritePcmWave(phaseInvertedPath, false, channels: 2, antiPhase: true);
+            var phaseInverted = LocalAudioFingerprintService.ExtractTemporalChromaFrames(phaseInvertedPath, 0.25);
+            Check(phaseInverted.Count >= 20 && phaseInverted.Any(frame => frame.Values.Sum(value => value) > 0.9),
+                "14B.1 preserves chroma from stereo audio whose left/right waveforms are phase-inverted");
+
+            WritePcmWave(oddChannelPath, false, channels: 3, antiPhase: true);
+            var oddChannels = LocalAudioFingerprintService.ExtractTemporalChromaFrames(oddChannelPath, 0.25);
+            Check(oddChannels.Count >= 20 && oddChannels.Zip(oddChannels.Skip(1))
+                    .All(pair => pair.First.StartSeconds < pair.Second.StartSeconds && pair.First.EndSeconds < pair.Second.EndSeconds),
+                "14B.1 preserves interleaved sample alignment for odd multichannel layouts");
         }
         finally
         {
             try { if (File.Exists(audioPath)) File.Delete(audioPath); } catch { }
             try { if (File.Exists(silencePath)) File.Delete(silencePath); } catch { }
+            try { if (File.Exists(phaseInvertedPath)) File.Delete(phaseInvertedPath); } catch { }
+            try { if (File.Exists(oddChannelPath)) File.Delete(oddChannelPath); } catch { }
         }
     }
-    private static void WritePcmWave(string path, bool silence)
+    private static void WritePcmWave(string path, bool silence, int channels = 1, bool antiPhase = false)
     {
-        const int rate = 22050, seconds = 6, channels = 1;
+        const int rate = 22050, seconds = 6;
         const short bits = 16;
-        var count = rate * seconds; var dataBytes = count * channels * bits / 8;
+        var count = rate * seconds;
+        var dataBytes = count * channels * bits / 8;
         var frequencies = new[] { 220d, 261.63d, 329.63d, 392d };
-        using var stream = File.Create(path); using var writer = new BinaryWriter(stream);
+        using var stream = File.Create(path);
+        using var writer = new BinaryWriter(stream);
         writer.Write(Encoding.ASCII.GetBytes("RIFF")); writer.Write(36 + dataBytes);
         writer.Write(Encoding.ASCII.GetBytes("WAVE")); writer.Write(Encoding.ASCII.GetBytes("fmt "));
         writer.Write(16); writer.Write((short)1); writer.Write((short)channels); writer.Write(rate);
@@ -159,9 +176,15 @@ internal static class AudioExtractionTests
         writer.Write(Encoding.ASCII.GetBytes("data")); writer.Write(dataBytes);
         for (var i = 0; i < count; i++)
         {
-            var time = i / (double)rate; var frequency = frequencies[Math.Min(3, (int)(time / 1.5))];
+            var time = i / (double)rate;
+            var frequency = frequencies[Math.Min(3, (int)(time / 1.5))];
             var sample = silence ? 0d : 0.45d * Math.Sin(2d * Math.PI * frequency * time);
-            writer.Write((short)Math.Clamp((int)Math.Round(sample * short.MaxValue), short.MinValue, short.MaxValue));
+            for (var channel = 0; channel < channels; channel++)
+            {
+                var channelSample = antiPhase && channel % 2 == 1 ? -sample : sample;
+                writer.Write((short)Math.Clamp((int)Math.Round(channelSample * short.MaxValue),
+                    short.MinValue, short.MaxValue));
+            }
         }
     }
     private static void Check(bool condition, string message) { if (!condition) throw new Exception("Falha: " + message); Console.WriteLine("OK: " + message); }

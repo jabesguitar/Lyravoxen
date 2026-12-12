@@ -3,8 +3,8 @@
 ## Checkpoint atual — 12/12/2026
 
 - Branch autorizada: `feature/ai-sync-original-left`; `main` e Android/APK/DeX permanecem intocados; Equipe permanece congelada.
-- Última CI concluída: #3901 / run `49018436193` / commit `fadaf28c90779ae81c1aa84430a2656e15196c45` — SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
-- Próxima revisão 14D.1.2: telemetria deve usar PID pós-execução, calcular CPU delta somente quando PID e StartTime identificam o mesmo processo e não reutilizar snapshot pré-execução quando o worker desaparece. Aguardando CI #3902.
+- Última CI concluída: #3902 / run `49019246309` / commit `4f07398c1acc906bf94c675cf0b64f9fe4fbd307` — SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
+- Próxima revisão 14B.1.1: cromagrama temporal calculado por canal antes de agregação para impedir cancelamento por oposição de fase; preserva leitura intercalada para canais ímpares e mantém limites/cancelamento. Aguardando CI #3903.
 - Score acústico oficial: 92/100. Mapeamento permanece candidate-only/NeedsReview; trust anchor de produção e signer independente continuam bloqueados por insumos legítimos externos.
 
 ---
