@@ -302,7 +302,7 @@ internal static class IncrementalVocalPlaybackSessionTests
             Check(result.Session.CurrentState == AiSyncIncrementalSessionContract.State.Ready &&
                   result.IsComparable && result.NeedsReview && result.Map is { IsComparable: true, NeedsReview: true } &&
                   result.CandidateEvidence is { IsComparable: true, NeedsReview: true, Candidates.Count: >= 4 } &&
-                  result.CandidateEvidence.EvidenceArtifactSha256.Length == 64 &&
+                  result.CandidateEvidence?.EvidenceArtifactSha256.Length == 64 &&
                   result.ReasonCode == "candidate_ready_requires_human_review",
                 "14F.1 incremental orchestrator now emits the existing unsigned acoustic evidence artifact and keeps human review");
 
@@ -313,6 +313,21 @@ internal static class IncrementalVocalPlaybackSessionTests
             Check(stale.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
                   !stale.IsComparable && stale.ReasonCode == "candidate_binding_or_revision_stale",
                 "14F.1 rejects stale result revisions without publishing a candidate");
+
+            var mutationOrchestrator = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+            {
+                token.ThrowIfCancellationRequested();
+                if (path == playbackPath) File.WriteAllText(playbackPath, "playback-mutated-during-extraction");
+                IReadOnlyList<TemporalChromaFrame> extracted = path == vocalPath ? vocal : playback;
+                return Task.FromResult(extracted);
+            });
+            var mutated = mutationOrchestrator.AlignAsync(session, 1, "playback-14f1", "track-14f1",
+                "lyrics-rev-1", "cancel-gen-1", "vocal-source", "playback-source",
+                vocalPath, playbackPath, segments).GetAwaiter().GetResult();
+            Check(mutated.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
+                  !mutated.IsComparable && mutated.CandidateEvidence is null &&
+                  mutated.ReasonCode == "audio_file_changed_during_extraction",
+                "14F.1 abstains when either audio source changes while acoustic features are extracted");
         }
         finally
         {
