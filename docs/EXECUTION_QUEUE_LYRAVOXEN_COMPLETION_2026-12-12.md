@@ -56,8 +56,13 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 - Não criar workflows redundantes para repetir testes idênticos no mesmo SHA.
 - Não iniciar benchmark físico sem host/hardware disponível; preparar harness e registrar a dependência.
 
+## Checkpoint adicional — #3916
+- Último commit de código: `ff781b297ddb8033c095057148d8102dd3dbe26c`; run #3916 `49031174517` SUCCESS 6/6.
+- 14C.4.5 fechado por #3915 e #3916. Próximo lote pré-registrado pela issue #162: 14B.1 contrato de ground truth versionado; seguir 14B.2 extração acústica independente, 14B.3 matcher/métricas e 14B.4 corpus autorizado. Manter trust/ground-truth/hardware/Holyrics como gates externos não comprovados.
+- Estratégia: paralelizar jobs independentes do workflow existente; enquanto ativo fazer apenas análise read-only e documentação. Não empilhar pushes; docs-only não disparam build; não repetir testes verdes.
+
 ## Estado no momento desta fila
-- HEAD publicada e validada: `36cfc82c8d9b01a5f7750e57ffbd7015d2effd6b` (documentação cronológica atualizada após #3914).
+- Último SHA de código validado: `ff781b297ddb8033c095057148d8102dd3dbe26c`; Windows build #3916 / run `49031174517` SUCCESS 6/6. HEAD documental anterior referenciado abaixo foi superado por este checkpoint.
 - CI #3912 (`49028758110`), #3913 (`49029254007`) e #3914 (`49030104495`) SUCCESS 6/6; #3914 inclui confirmação fail-closed de cancelamento ComfyUI.
 - Turbo-Lyrics Windows CPU Compatibility #27 SUCCESS.
 - Artefatos #3914 publicados: app Windows x64, ZIP portátil e instalador.
