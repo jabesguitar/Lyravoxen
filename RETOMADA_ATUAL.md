@@ -1,12 +1,16 @@
-## Retomada imediata — 12/12/2026 — limite exato de frames temporais
+## Retomada imediata — 12/12/2026 — checkpoint confirmado #3905
 
 - Branch autorizada: `feature/ai-sync-original-left` (Principal). Não tocar `main`, Equipe congelada, Android/APK/DeX ou layouts protegidos.
-- CI #3904 / run `49020167378` / SHA `a4dd3cf2def597449479f5b40f553d7b6e312ae9`: SUCCESS 6/6. FFT por canal e buffer multicanal passaram nos dois sistemas.
-- Próximo lote: validar o orçamento `maximumFrames` antes de alocar o vetor normalizado e antes de adicionar frame excedente; teste com máximo 4. CI #3905 pendente.
-- Score acústico oficial permanece 92/100. CI, fixtures e compilação não comprovam sincronismo acústico real.
-- Evidência real exige gravações PT-BR autorizadas, duas anotações independentes, adjudicação, holdout e métricas de onset/drift/cobertura/abstenção. Mapa permanece candidate-only/NeedsReview.
-- Trust anchor e signer independentes de produção não estão provisionados; não criar trust store paralelo, chave privada no repositório ou chave efêmera de teste em produção.
+- Último commit de código confirmado: `a4773b50b7a9b7743e3f01bbeb141423491a643f`.
+- CI #3905 / run `49020898227`: COMPLETED / SUCCESS, 6/6 jobs (Cloud Worker, Sync Windows, Sync Ubuntu, Playwright, Build Windows/artefatos, Desktop UI Smoke/FlaUI).
+- Job Windows confirma: testes offline transacionais, inferência Qwen3 local/offline, Rust AdBlock, cue timeline, pacote portable, instalador e verificação dos três artefatos.
+- Gate temporal do orçamento de frames pré-alocação está aprovado na CI #3905.
+- Próxima prioridade: auditoria do caminho real de âncoras de referência vocal e sua transferência para playback instrumental; reutilizar adapter/matcher/mapper existentes. Não duplicar lógica.
+- Score acústico oficial permanece 92/100 (registro legado, sem nova medição). Candidatos permanecem candidate-only/NeedsReview. Trust anchor/signer independentes de produção, corpus PT-BR autorizado, dupla anotação/adjudicação/holdout, hardware físico e aceite Holyrics ainda não comprovados.
+- Railway/OpenHands suspenso por instrução do usuário e quota/token indisponível. Não ativar.
+- Continuidade: verificar primeiro Actions ativas e issue #162; executar somente a próxima ação técnica que feche critério funcional. Não criar lote de compilação sem critério.
 
+---
 ---
 ## Lote 14M.2 — propagação de cancelamento no serviço integrado
 
