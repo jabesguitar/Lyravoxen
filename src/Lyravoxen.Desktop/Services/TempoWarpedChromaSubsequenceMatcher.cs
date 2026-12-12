@@ -154,11 +154,23 @@ public static class TempoWarpedChromaSubsequenceMatcher
             return Result.Abstain("reference_temporal_frames_invalid");
         if (!ValidTemporalFrames(playback))
             return Result.Abstain("playback_temporal_frames_invalid");
+        // Use interval starts for search-window comparisons. Midpoints shift every
+        // reported anchor by half a hop and can incorrectly exclude an inclusive boundary.
         var referenceFrames = reference.Select(frame =>
-            new ChromaFrame((frame.StartSeconds + frame.EndSeconds) / 2d, frame.Values)).ToArray();
+            new ChromaFrame(frame.StartSeconds, frame.Values)).ToArray();
         var playbackFrames = playback.Select(frame =>
-            new ChromaFrame((frame.StartSeconds + frame.EndSeconds) / 2d, frame.Values)).ToArray();
-        return Match(referenceFrames, playbackFrames, options, cancellationToken);
+            new ChromaFrame(frame.StartSeconds, frame.Values)).ToArray();
+        var result = Match(referenceFrames, playbackFrames, options, cancellationToken);
+        if (result.Status != MatchStatus.Matched || result.Path.Count == 0)
+            return result;
+
+        // The matched path's final frame represents an interval, so report its end
+        // boundary rather than its start timestamp.
+        return result with
+        {
+            PlaybackStartSeconds = playback[result.Path[0].PlaybackIndex].StartSeconds,
+            PlaybackEndSeconds = playback[result.Path[^1].PlaybackIndex].EndSeconds
+        };
     }
 
     private static bool ValidTemporalFrames(IReadOnlyList<TemporalChromaFrame> frames)
