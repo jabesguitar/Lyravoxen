@@ -3651,7 +3651,7 @@ static void TestAuthorizedSingingCorpusManifest(string root)
         "14E requires rights and consent references");
 
     var missingAsset = manifest with { Recordings = new[] { entries[0] with { RelativeVocalAudioPath = "missing-vocal.wav" }, entries[1], entries[2] } };
-    Assert(AuthorizedSingingCorpusManifestValidator.Validate(missingAsset, dir).Errors.Contains("vocal_file_missing"),
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(missingAsset, dir).Errors.Contains("vocal_asset_unreadable"),
         "14E.2c rejects missing vocal assets without accepting a metadata-only manifest");
 
     var absoluteAsset = manifest with { Recordings = new[] { entries[0] with { RelativeLyricsPath = Path.GetFullPath(Path.Combine(dir, entries[0].RelativeLyricsPath)) }, entries[1], entries[2] } };
