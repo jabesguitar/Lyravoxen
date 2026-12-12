@@ -275,7 +275,13 @@ internal static class IncrementalVocalPlaybackSessionTests
         var playbackProvenance = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(playback);
         var binding = new AiSyncIncrementalSessionContract.SourceBinding(
             "vocal-source", "playback-source", "track-14f1", "lyrics-rev-1", "cancel-gen-1",
-            vocalProvenance, playbackProvenance);
+            vocalProvenance, playbackProvenance)
+        {
+            VocalAudioSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes("authorized-vocal-fixture-placeholder"))).ToLowerInvariant(),
+            PlaybackAudioSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes("authorized-playback-fixture-placeholder"))).ToLowerInvariant()
+        };
         var session = new AiSyncIncrementalSessionContract.Session(
             "session-14f1", "playback-14f1", 1, AiSyncIncrementalSessionContract.State.Queued, 0, 0)
         { Binding = binding };
