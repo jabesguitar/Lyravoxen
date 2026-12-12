@@ -307,7 +307,7 @@ Esta regra substitui a seção 8 deste arquivo e qualquer política/checklist an
 | Aider, Cline, Kilo Code, OpenCode | Clientes alternativos de codificação | Não conectados; inferência pode gerar custo | Não ativar sem rota de modelo gratuito/local e aprovação do usuário. |
 | Descript | Ferramenta de vídeo conectada ao Drive | Conexão existente, mas sem tarefa pertinente à engenharia de sincronismo | Não despachar tarefa neste projeto. |
 | Huawei/Hawaii | — | Excluído por instrução anterior do usuário | Não utilizar nem reativar. |
-| Automação ChatGPT Lyravoxen — avanço noturno | Continuidade agendada | PAUSED/DISABLED, prompt antigo; não está executando | Não duplicar nem presumir execução. Só reconfigurar após autorização específica. |
+| Automação ChatGPT Lyravoxen — Continuous Engineering | Continuidade agendada | HABILITADA; recorrência horária; prompt atualizado em 12/12/2026 para execução de engenharia concreta, lotes sequenciais e correções operacionais do usuário. Última execução registrada terminou às 16:28Z; a próxima é limitada e depende do agendamento. | Reutilizar a automação existente; não duplicar. Confirmar cada run pelo registro. Não afirmar que a sessão interativa continua ativa quando o indicador para. |
 
 ### Delegação independente — usar quando o executor estiver autenticado
 - Codex — Worker de integração de UI (primeira tarefa de escrita): localizar a entrada real da aba Assistente IA Principal e desenhar/implementar o wiring mínimo para iniciar/acompanhar VocalPlaybackIncrementalSessionOrchestrator; não alterar XAML/layout visual, player, timeline ativa, cues ou projeção; não inventar áudio extractor; primeiro devolver call graph e proposta de diff. Se o call graph exigir UI/XAML ou mudança de comportamento protegida, parar e reportar antes de editar.
@@ -333,3 +333,11 @@ Esta regra substitui a seção 8 deste arquivo e qualquer política/checklist an
 - Abrir a pasta/repositório local do Lyravoxen; conferir a branch ativa feature/ai-sync-original-left antes de delegar.
 - Dar ao Codex a tarefa de ler AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, este catálogo e o plano de aceleração antes de tocar no código.
 - O Codex local usa o workspace da máquina; a conexão local não significa que o ChatGPT consiga controlar o desktop. A conta Go tem uso limitado do Codex; Codex Cloud não está incluído no Go. Não usar API key nem habilitar cobrança adicional para esta ativação.
+
+
+## Correção operacional expressa do usuário — 12/12/2026
+- O usuário não deve ser obrigado a gerenciar a sequência técnica, repetir comandos, identificar o próximo lote ou resolver problemas criados por execução duplicada do assistente.
+- Desenvolver e executar testes funcionais exclusivamente em `feature/ai-sync-original-left`; Equipe congelada até cópia final. Não repetir lote, teste ou build em ambas.
+- Diagnosticar logs/assertions antes de corrigir; uma correção de causa raiz e somente a regressão necessária. Não enfraquecer critérios nem reiniciar trabalho concluído.
+- O indicador de execução da conversa é a referência de atividade desta sessão. Quando parar, não alegar que esta sessão continua pensando, enviando comandos ou interagindo com GitHub. Distinguir execução agendada por evidência do registro de run.
+- Continuar automaticamente dentro da janela efetiva de execução e do escopo autorizado; reportar fatos, commits, CI e bloqueios, sem promessas de execução infinita.
