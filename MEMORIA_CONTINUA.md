@@ -105,3 +105,8 @@
 - Issue #165 — auditoria de trust 14A, hostPublicTrustAnchors e signer independente: https://github.com/jabesguitar/Lyravoxen/issues/165
 - Issue #166 — grafo de compilação/linked sources e cobertura de testes: https://github.com/jabesguitar/Lyravoxen/issues/166
 - As três issues são auditorias read-only independentes e sem sobreposição de arquivos. Podem ser executadas por subagentes Codex em paralelo depois do login local; nenhuma foi atribuída a um agente externo nem iniciada automaticamente pelo ChatGPT. Entregas exigidas: paths/linhas, SHA, logs, comandos e gaps verificáveis.
+
+## 12/12/2026 — Correção de continuidade: AI Studio já chama o orquestrador
+- Auditoria direta de MainWindow.AiStudioWorkspace.cs confirmou que o botão turboAlignPlayback já constrói sessão incremental, chama VocalPlaybackIncrementalSessionOrchestrator.AlignAsync com arquivos vinculados, hashes/proveniência e segmentos, e apresenta estado, resultado, contagem de âncoras, segmentos comparáveis e aviso de revisão humana.
+- Portanto, não criar novo wiring UI nem novo botão para o mesmo fluxo. A próxima lacuna é expor/consumir a evidência assinada no caminho existente, integrar SignedAcousticAnchorPairEvidenceTrustProvider com VocalToInstrumentalAnchorMapper somente quando existir signer independente e reutilizar hostPublicTrustAnchors de 14A.
+- O artefato unsigned já é produzido no serviço incremental; a UI ainda não apresenta EvidenceArtifactSha256/estado de assinatura e confiança explicitamente. Primeiro concluir auditoria de contrato e decidir patch mínimo sem alteração visual.
