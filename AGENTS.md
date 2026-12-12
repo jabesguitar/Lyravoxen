@@ -1,3 +1,37 @@
+## 11/12/2026 — Continuidade reforçada, reclamação do usuário e política de ferramentas
+
+### Reclamação e responsabilidade do assistente
+O usuário reiterou sua indignação com a reconstrução repetida do projeto, falta de proatividade, dependência das ideias/ferramentas trazidas por ele, duplicação de testes Principal/Equipe, retrabalho e sequência de lotes sem encerramento. A reclamação inclui que o usuário precisou identificar tecnologias, agentes e procedimentos que deveriam ter sido pesquisados pelo assistente. Isso deve ser tratado como requisito permanente de condução e qualidade, não como um pedido para gerar mais checklists ou fases.
+
+### Decisões do usuário que permanecem vinculantes
+- Não reiniciar o Lyravoxen nem repetir trabalho aprovado.
+- Desenvolver e validar somente em `feature/ai-sync-original-left`; `feature/ai-sync-equipe-right` permanece congelada até a cópia final da Principal, mudando exclusivamente a posição da navegação lateral.
+- Não tocar `main`, Android/APK/DeX, layouts protegidos, player, timeline/cues ativos, projeção ou fallback sem necessidade comprovada e autorização.
+- Não duplicar serviços, engines, adapters, testes ou pipelines entre Principal e Equipe.
+- Não usar Railway/OpenHands neste projeto enquanto a suspensão por limite de tokens/custo permanecer vigente. Não reativar automações, criar novas execuções ou consumir essa quota sem autorização explícita.
+- Não usar Hawaii. Não alegar que agentes externos estão trabalhando sem tarefa ativa, acesso ao repositório, branch/workspace isolado e evidências.
+- Assistente é o executor principal nesta sessão: pesquisar, auditar, implementar/revisar, ler logs, corrigir e registrar. Agentes externos são auxiliares apenas quando realmente conectados e elegíveis; nunca transferir ao usuário a obrigação de descobrir ferramentas.
+- Distinguir sempre pedido/decisão do usuário, proposta do assistente ainda não aprovada e implementação efetivamente verificada.
+
+### Ferramentas e tecnologias — estado real, não presumido
+- GitHub MCP está conectado para ler e atualizar a branch autorizada; GitHub Actions executa os gates oficiais. Actions é CI, não agente autônomo de programação.
+- Codex Cloud é candidato prioritário para tarefas de codificação em workspace isolado/reutilizável; não está confirmado como conectado nesta sessão. Não declarar execução nem presumir elegibilidade do plano. Configurar somente quando a integração estiver disponível e o ambiente do repositório puder ser publicado.
+- GitHub Copilot Coding Agent é candidato para issues/PRs isolados; não está confirmado como conectado/elegível nesta sessão.
+- Claude Code, Kilo Code, Cline, Aider, OpenCode e Gemini CLI são candidatos catalogados, não workers ativos. Não instalar, pagar ou conceder credenciais sem consentimento e verificação de custo/limite.
+- OpenHands SDK/Agent Server é uma alternativa técnica para orquestração self-hosted; a infraestrutura Railway existente está suspensa para este projeto, então não iniciar sua utilização por esse caminho.
+- Ferramentas de áudio já catalogadas devem ser reutilizadas antes de adicionar dependências: WhisperX, MFA (validar PT-BR cantado), mVocalToolkit, Qwen3-ASR, Whisper.NET, FFmpeg, librosa, DTW/chroma, mir_eval e sampler psutil existente. Não reintroduzir stable-ts arquivado; revisar licença AGPL antes de Essentia.
+- Para reduzir retrabalho: inventário de símbolos/serviços/testes antes do patch; testes específicos do diff; reutilizar gates verdes; paralelizar somente tarefas independentes em workspaces isolados; nenhuma redução de thresholds/cobertura.
+
+### Correção do mapa vocal → instrumental
+- `VocalToInstrumentalAnchorMapper` já existe e mapeia `WordCue` para revisão; `AcousticAnchorCandidateProducer` e `SignedAcousticAnchorPairEvidenceTrustProvider` também existem.
+- A interface Principal executa atualmente o caminho diagnóstico de chroma/segmentos, mas não chama o caminho com evidência assinada e trust provider.
+- A lacuna é integração da rota existente, não criação de outro mapper, outro serviço equivalente ou outra suíte.
+- O mapper exige pelo menos três âncoras com evidência independente, hashes vinculados aos dois WAVs e provedor que confie na assinatura. Sem trust anchor externo legítimo, deve bloquear/abster-se. Chave autoassinada local não pode ser apresentada como confiança independente.
+- Manter NeedsReview; nunca aplicar automaticamente cues à timeline/projeção ativa.
+
+### Critério de encerramento e anti-expansão
+Não criar novos números de lotes/fases por descoberta acessória. Uma pendência só entra no caminho crítico se bloquear um dos critérios de entrega já definidos em AGENTS.md. Após os critérios de software, congelar funcionalidades e passar para validação operacional/aceite, registrando dependências externas objetivas (corpus autorizado, trust anchor, anotações independentes, holdout e hardware). Não inventar percentuais; score acústico permanece 92/100 até avaliação real.
+
 ## 11/12/2026 — Correção obrigatória de condução: anti-retrabalho e fechamento
 
 ### Reclamação registrada do usuário
