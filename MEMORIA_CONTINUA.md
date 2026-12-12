@@ -1036,3 +1036,15 @@
 - Score acústico oficial permanece 92/100; não houve nova medição acústica PT-BR adjudicada.
 - Candidate-only/NeedsReview; nenhum sincronismo real foi promovido.
 - CI verde, inferência Qwen3, carregamento do modelo CTC e fixtures sintéticas não substituem gravações cantadas autorizadas, signer externo, hardware físico e teste Holyrics real.
+
+
+## Retomada técnica — 12/12/2026 — 14B extração cancelável
+
+- HEAD de código/documentação confirmado: `a4773b50b7a9b7743e3f01bbeb141423491a643f` na Principal. Branch pesquisada e confirmada; não houve alteração de código nesta execução.
+- CI #3905 / run `49020898227`: COMPLETED / SUCCESS; seis jobs concluídos: Cloud Worker/Offline, Sync Ubuntu, Sync Windows, Playwright, Build Windows (testes offline/Qwen3, build, timeline, pacotes e três artefatos) e FlaUI Principal.
+- 14B.1.2: limite `maximumFrames` já é verificado antes de alocar/adicionar o frame excedente; teste com máximo 4 presente e aprovado no run acima. Não duplicar.
+- Auditoria do `AcousticAnchorCandidateProducer.ProduceFromAudioFiles`: o parâmetro `extractFrames` é `Func<string, IReadOnlyList<TemporalChromaFrame>>`. O token é verificado antes/depois da chamada, mas não pode ser passado ao extrator durante a execução. Portanto, cancelamento de sessão não interrompe a extração em andamento nessa fronteira. O extrator `LocalAudioFingerprintService.ExtractTemporalChromaFrames` já aceita CancellationToken, então existe caminho técnico para corrigir sem serviço novo.
+- Próximo lote concreto: adicionar overload/token-aware delegate `Func<string, CancellationToken, IReadOnlyList<TemporalChromaFrame>>`, preservar compatibilidade do overload legado (explicitamente não cancelável durante callback), atualizar o chamador real para encaminhar token e acrescentar regressão que cancela dentro do callback e comprova propagação/ausência de artefato. Antes do patch, localizar todos os call sites e o teste `AcousticAnchorEvidenceContractTests`; não duplicar harness.
+- Issue #162 confirma que producer/mapper são review-only; trust anchor/signer de produção, serviço mVocalToolkit disponível e corpus PT-BR autorizado com anotação dupla/adjudicação/holdout continuam bloqueios externos. Não gerar chave local para simular confiança.
+- Inventário de agentes efetivamente conectado nesta execução: GitHub MCP (leitura/commits/arquivos/Actions). GitHub Actions é CI, não agente escritor; nenhum worker de codificação/revisão independente executado. Sem atribuições fictícias.
+- Score oficial 92/100, inalterado. Fixtures e CI não comprovam sincronismo acústico real.
