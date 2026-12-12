@@ -4,7 +4,7 @@
 - Removida a rejeição por igualdade de IDs. A independência física continua exigida: caminhos resolvidos distintos, arquivos sem reparse point e SHA-256 individual vinculado; caminho idêntico segue bloqueado.
 - Fixture atualizado para usar o mesmo RecordingId para o par vocal/instrumental e confirmar que os hashes/arquivos permanecem separados.
 - Commits: coordinator `d08ce8e`; teste `1669f0f`.
-- CI #3837 / run `48992996002` pendente.
+- CI #3837 / run `48992996002` pendente para validar os lotes 14J.1–14J.3.
 
 ---
 
@@ -44,7 +44,7 @@
 - Testes offline: alias de caminho fonte/destino rejeitado antes de executar a engine; candidato com `SourceAudioSha256` malformado rejeitado.
 - Commits: coordinator `cd037e2`; testes `8fee3b3`.
 - CI #3830 / run `48992087211` foi cancelada pela fila após o commit de testes. CI #3831 / run `48992101305` está pendente e valida o lote 14I.3.
-- CI #3829 / run `48991807434`: Sync Windows SUCCESS, Sync Ubuntu SUCCESS, Cloud Worker/Offline SUCCESS e Playwright SUCCESS; Build Windows falhou no Test cue timeline porque o fixture de mutação vocal deixava o WAV temporário alterado para testes posteriores, que agora vinculam o hash físico. Restaurado o arquivo original imediatamente após a asserção de mutação no commit `acc3c14`. CI #3831 / run `48992101305` valida 14I.3; CI #3832 / run `48992264248` está em andamento para validar o fixture restaurado e o Build Windows.
+- CI #3829 / run `48991807434`: Sync Windows SUCCESS, Sync Ubuntu SUCCESS, Cloud Worker/Offline SUCCESS e Playwright SUCCESS; Build Windows falhou no Test cue timeline porque o fixture de mutação vocal deixava o WAV temporário alterado para testes posteriores, que agora vinculam o hash físico. Restaurado o arquivo original imediatamente após a asserção de mutação no commit `acc3c14`. CI #3831 / run `48992101305` valida 14I.3; CI #3832 / run `48992264248`: SUCCESS 6/6. Sync Windows, Sync Ubuntu, Cloud Worker/Offline, Playwright, Build Windows/Installer/artefatos e Desktop UI Smoke/FlaUI Principal passaram. Isso valida integralmente os lotes 14I.1–14I.3.
 - Esses gates verificam integridade e contrato, não direitos/autorização efetiva nem sincronismo acústico real. Referências de direitos/consentimento seguem como metadados não autenticados; score oficial permanece 92/100.
 
 ---
