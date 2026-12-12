@@ -9,7 +9,7 @@ undefined
 
 
 ## 12/12/2026 — Continuidade: cadeia 14E.2c e estado atual do branch
-- HEAD remoto da Principal confirmado após atualizações documentais: `07a4ea8e7a4d1ed1d926afad12db444cd150357d`. Não é novo código de produto; documenta a causa-raiz de #3775–#3777 e a recuperação em #3778/#3779.
+- HEAD remoto da Principal após a última consolidação documental: `125df9b535b71b67e2b68be2af0ec6d20a0a8bdd`. Commits documentais desta sessão registram a reclamação, toolchain, estado Railway, causa-raiz #3775–#3777, recuperação #3778/#3779 e disponibilidade dos pacotes; não são novos commits de código de produto.
 - Cadeia CI conferida por consulta direta: #3775 FAILURE, #3776 FAILURE, #3777 FAILURE (todos no mesmo teste offline/expectativa de código genérico); #3778 SUCCESS 6/6 após expectativa atualizada para `instrumental_duplicate_content_hash`; #3779 SUCCESS 6/6 em `dd529a1`. As falhas anteriores permanecem no histórico; não reexecutar nem apagar.
 - #3779 job summary e steps conferidos individualmente: Playwright/public form, Cloud Worker, Sync Windows, Sync Ubuntu, build Windows e FlaUI Principal todos SUCCESS; build inclui Qwen3 offline chat smoke, AdBlock Rust, .NET, assets/payload, timeline e três pacotes.
 - O importador ELAN EAF foi acrescentado ao avaliador existente; não refazer nem duplicar.
