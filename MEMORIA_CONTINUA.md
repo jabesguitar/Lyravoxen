@@ -835,3 +835,11 @@
 - Commit `63a56fdbcd2e61ac3a04e579036fb4d3b73e4992`: guard passou a contabilizar a matriz integral; teste de fronteira usa matriz 5×10 e confirma rejeição com orçamento 49 e aceitação do orçamento exato 50.
 - Nova revisão identificou que `MatchTemporal` validava e copiava sequências antes de aplicar os limites públicos de frames e não observava cancelamento durante a validação. Correção nesta atualização antecipa os limites, inclui checkpoints de cancelamento na validação/conversão e acrescenta testes de lista que proíbe enumeração acima do limite, cancelamento durante validação e integridade monotônica do path.
 - Nenhum threshold, score, margem, política de abstention ou limite oficial foi relaxado. Score acústico permanece 92/100; CI/fixtures não substituem gravações PT-BR autorizadas, dupla anotação, adjudicação e holdout.
+
+
+## Limites de alocação no alinhamento por segmentos — 12/12/2026
+
+- CI #3891 / run 49011451260 / SHA e27a294672ac585b4684e7e1646c8015fd50bb7c: SUCCESS 6/6.
+- Auditoria encontrou que AlignSegments materializava todos os frames de cada segmento antes do limite de 512 do matcher, e que o orquestrador calculava a proveniência completa do playback antes de rejeitar sequências acima de 4096 frames.
+- Correção nesta revisão: rejeição antecipada de playback acima de MaxPlaybackFrames; construção incremental de cada recorte de referência com teto MaxReferenceFrames, observando cancelamento e abstendo com reference_segment_frame_limit_exceeded; orquestrador preserva progresso medido de 25% e não calcula hash de sequência sabidamente inválida.
+- Esta alteração é proteção de recursos/entrada, não mudança de score, limiar ou precisão acústica. Requer CI completa antes de ser considerada validada. Score acústico permanece 92/100; fixtures/CI não substituem gravações PT-BR autorizadas, dupla anotação, adjudicação e holdout.

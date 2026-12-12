@@ -90,6 +90,8 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
 
             var playbackFrames = await _extractFrames(playbackAudioPath, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
+            if (playbackFrames.Count > TempoWarpedChromaSubsequenceMatcher.MaxPlaybackFrames)
+                return Abstain(current, "sequence_frame_limit_exceeded", vocalProvenance, playbackProvenance);
             playbackProvenance = ComputeSequenceProvenance(playbackFrames, cancellationToken);
             if (!string.Equals(playbackProvenance, binding.PlaybackSequenceProvenanceId, StringComparison.Ordinal))
                 return Abstain(current, "playback_sequence_provenance_mismatch", vocalProvenance, playbackProvenance);

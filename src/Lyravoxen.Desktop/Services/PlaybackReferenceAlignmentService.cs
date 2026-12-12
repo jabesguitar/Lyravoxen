@@ -48,6 +48,8 @@ public static class PlaybackReferenceAlignmentService
             return Empty("invalid_alignment_input");
         if (segments.Count < 2)
             return Empty("insufficient_reference_segments");
+        if (playbackFrames.Count > TempoWarpedChromaSubsequenceMatcher.MaxPlaybackFrames)
+            return Empty("sequence_frame_limit_exceeded");
         if (!double.IsFinite(minimumPlaybackGapSeconds) || minimumPlaybackGapSeconds < 0 ||
             !double.IsFinite(maximumAnchorGapSeconds) || maximumAnchorGapSeconds <= 0 ||
             minimumReferenceFrames is < 3 or > 10000)
@@ -81,11 +83,30 @@ public static class PlaybackReferenceAlignmentService
         foreach (var segment in segments)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var referenceSlice = referenceFrames
-                .Where(frame => frame.StartSeconds < segment.EndSeconds &&
-                                frame.EndSeconds > segment.StartSeconds)
-                .ToArray();
-            if (referenceSlice.Length < minimumReferenceFrames)
+            var referenceSlice = new List<TemporalChromaFrame>(
+                Math.Min(referenceFrames.Count, TempoWarpedChromaSubsequenceMatcher.MaxReferenceFrames));
+            var referenceLimitExceeded = false;
+            foreach (var frame in referenceFrames)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (frame.StartSeconds < segment.EndSeconds && frame.EndSeconds > segment.StartSeconds)
+                {
+                    if (referenceSlice.Count >= TempoWarpedChromaSubsequenceMatcher.MaxReferenceFrames)
+                    {
+                        referenceLimitExceeded = true;
+                        break;
+                    }
+                    referenceSlice.Add(frame);
+                }
+            }
+            if (referenceLimitExceeded)
+            {
+                diagnostics.Add(new PlaybackReferenceSegmentDiagnostic(
+                    segment.SectionId, segment.OccurrenceId, false, null, null, null, null,
+                    "reference_segment_frame_limit_exceeded"));
+                return Failure(diagnostics, "segment_alignment_abstained");
+            }
+            if (referenceSlice.Count < minimumReferenceFrames)
             {
                 diagnostics.Add(new PlaybackReferenceSegmentDiagnostic(
                     segment.SectionId, segment.OccurrenceId, false, null, null, null, null,

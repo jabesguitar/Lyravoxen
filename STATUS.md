@@ -1,3 +1,15 @@
+# STATUS — Lyravoxen
+
+## Checkpoint atual — 12/12/2026
+
+- Branch autorizada: `feature/ai-sync-original-left`; `main` e Android/APK/DeX permanecem intocados; Equipe permanece congelada.
+- Última CI concluída: #3891 / run `49011451260` / commit `e27a294672ac585b4684e7e1646c8015fd50bb7c` — SUCCESS 6/6.
+- Alteração seguinte: limitar alocação de recortes de referência a 512 frames por segmento, rejeitar playback acima de 4096 antes do alinhamento e antes do hash de proveniência; preservar cancelamento e progresso de sessão.
+- A alteração depende de CI; não declarar validada até os seis jobs concluírem.
+- Score acústico oficial: 92/100. CI/build não contam como validação acústica real. Mapeamento permanece candidate-only/NeedsReview; assinatura de produção bloqueada por trust anchor legítimo e autoridade independente.
+
+---
+
 # STATUS — 12/12/2026 — proteção integral do orçamento DP
 
 ## CI consolidada
