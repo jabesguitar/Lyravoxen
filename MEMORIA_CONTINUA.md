@@ -7659,3 +7659,7 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Quatro jobs de entrada em SUCCESS: Cloud Worker, Playwright/remote mobile, Sync Ubuntu, Sync Windows. Build Principal: OfflineTests Windows PASS; Qwen3 local offline inference PASS; .NET restore PASS; Rust setup/cache PASS; Rust native adblock compilation ainda running. Nenhuma conclusão do build, artifacts ou FlaUI ainda.
 - #3773 falhou por erro de sintaxe C# no patch inicial; corrigido em `8042ee0`. Não declarar 14E.2b integralmente validado até #3774 completar.
 - Não duplicar runner, serializer, validator, sampler, ou testes já certificados; manter `cases[]` operacional separado do schema tipado. Nenhum corpus real PT-BR foi fornecido, score acústico 92/100.
+## 12/12/2026 — #3774 SUCCESS integral; pré-registro 14E.2c
+- #3774 / `48906773697` / SHA `8042ee0` concluiu SUCCESS 6/6; build Principal e FlaUI também passaram. Artefatos x64 `16586913841`, portable `16586708487`, installer `16586129091`.
+- OfflineTests Windows, Qwen3 offline inference, AdBlock Rust build, app build, payload/assets, timeline e publicação passaram. 14E.2b validado em nível de código/CI; sincronismo acústico real segue sem corpus autorizado e não tem aumento de score (92/100).
+- Pré-registro 14E.2c: testes isolados no `Program.cs` para hashes duplicados, assets ausentes/ilegíveis, UTF-8 inválido, caminhos absolutos e symlinks quando suportados; sem alteração do validator/serializer/runner/produto. Branch Principal única; Equipe congelada; main/Android intocados.
