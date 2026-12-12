@@ -3555,7 +3555,7 @@ static void TestAuthorizedSingingCorpusManifestJson()
     try
     {
         _ = AuthorizedSingingCorpusManifestJson.Deserialize(
-            fixtureJson.Replace("\\"schemaVersion\\": 1", "\\"schemaVersion\\": 1,\\"_fixtureNotice\\":\\"SYNTHETIC_TEST_ONLY_NOT_AUTHORIZATION_OR_REAL_MEDIA\\"", StringComparison.Ordinal));
+            fixtureJson.Replace("\"schemaVersion\": 1", "\"schemaVersion\": 1,\"_fixtureNotice\":\"SYNTHETIC_TEST_ONLY_NOT_AUTHORIZATION_OR_REAL_MEDIA\"", StringComparison.Ordinal));
     }
     catch (JsonException) { rejectsFixtureNotice = true; }
     Assert(rejectsFixtureNotice,
