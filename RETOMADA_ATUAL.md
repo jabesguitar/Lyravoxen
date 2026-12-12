@@ -1,3 +1,9 @@
+## 12/12/2026 — Próxima etapa registrada: 14E.2a
+- Última CI integral #3770 SUCCESS 6/6, run 48901511999, SHA de código 062c1b2; artefatos Windows x64 16584252890, portable 16584144925, installer 16584349891. HEAD documental atual era f774a95761a8026076db5206fda760496be32556.
+- Escopo pré-registrado: `AuthorizedSingingCorpusManifest` C# schema 1 → serialização JSON strict camelCase, `SingingCorpusSplit` como texto, fixture sintética sem áudio/letras/direitos reais, testes round-trip e fail-closed de propriedades/enum inválidos.
+- Reutilizar o validador C# e os testes de corpus existentes; manter o runner operacional `cases[]` e seu fixture intactos. Nenhuma mudança a UI/player/Equipa/main/Android.
+- Próximo gate: rodar OfflineTests/CI no branch e analisar qualquer falha antes de 14E.2b. Score acústico 92/100; corpus real continua ausente.
+
 ## 12/12/2026 — CI #3770 SUCCESS e contrato 14E.2
 - #3770 / run `48901511999` / SHA `062c1b228c4f171da2d83172b460f6ea374b2804`: SUCCESS 6/6, com Sync Windows/Ubuntu, Cloud Worker, Playwright, build Windows e smoke FlaUI verdes.
 - Artefatos: x64 `16584252890`, portable `16584144925`, instalador `16584349891`; expiram em 2027-03-11 23:53:14 UTC.

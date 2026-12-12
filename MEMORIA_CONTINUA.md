@@ -1,3 +1,8 @@
+## 12/12/2026 — Pré-registro do lote 14E.2a
+- #3770 SUCCESS 6/6 (48901511999, código 062c1b2); artefatos 16584252890, 16584144925, 16584349891. HEAD documental antes deste registro: f774a95761a8026076db5206fda760496be32556.
+- Próximo patch delimitado a serializer JSON estrito para `AuthorizedSingingCorpusManifest` schema 1, fixture sintética redigida e testes round-trip/rejeição. Reutilizar `AuthorizedSingingCorpusManifestValidator`; manter `run_validation_batch.py` e fixture operacional `cases[]` sem alterações.
+- Não inserir qualquer mídia/licença/consentimento privado, não alterar UI/player, Equipe, main, Android. Score 92/100; nenhum avanço acústico real reivindicado.
+
 ## 12/12/2026 — CI #3770 SUCCESS e contrato 14E.2
 - #3770 / run `48901511999` / SHA `062c1b228c4f171da2d83172b460f6ea374b2804`: SUCCESS 6/6, com Sync Windows/Ubuntu, Cloud Worker, Playwright, build Windows e smoke FlaUI verdes.
 - Artefatos: x64 `16584252890`, portable `16584144925`, instalador `16584349891`; expiram em 2027-03-11 23:53:14 UTC.

@@ -1,5 +1,13 @@
 
 
+## 12/12/2026 — Plano iniciado 14E.2a (serialização do manifesto autorizado)
+- Pré-condições: #3770 / run 48901511999 SUCCESS 6/6; artefatos x64 16584252890, portable 16584144925, installer 16584349891. Não repetir esses gates sem mudança relevante.
+- Escopo registrado antes da implementação: adicionar serializer/deserializer JSON estrito do `AuthorizedSingingCorpusManifest` schema 1, enum Split como string estável, fixture sintética redigida e round-trip/rejeição em `Lyravoxen.OfflineTests`.
+- Não modificar `run_validation_batch.py` nem `tests/fixtures/whisperx-evaluation/manifest.example.json` (`cases[]` permanece compatível); não tocar em áudio real, UI, player, timeline, Equipe, main ou Android.
+- Critérios: `camelCase` determinístico, propriedade desconhecida e enum numérico/desconhecido rejeitados; validador C# existente permanece autoridade para autorização, hashes, caminhos, pares vocal/instrumental, split e anotações. CI deve passar antes de avançar para 14E.2b.
+- Score acústico segue 92/100; etapa é interoperabilidade/segurança do manifesto, não prova de sincronismo real.
+
+
 ## Atualização 12/12/2026 — CI #3770 SUCCESS; 14E.2 contrato de manifesto
 - #3770 / run `48901511999` / SHA testado `062c1b228c4f171da2d83172b460f6ea374b2804`: **SUCCESS 6/6**. Jobs: Sync Ubuntu, Sync Windows, Cloud Worker, Playwright, build Windows, Desktop UI smoke/FlaUI. Smoke WPF passou.
 - Artefatos #3770, não expirados; expiração `2027-03-11T23:53:14Z`: Windows x64 ID `16584252890` (88,334,140 bytes), portable ID `16584144925` (88,327,361 bytes), installer ID `16584349891` (62,774,466 bytes).
