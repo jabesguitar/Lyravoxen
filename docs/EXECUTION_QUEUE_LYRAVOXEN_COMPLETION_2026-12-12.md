@@ -117,3 +117,11 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 - #3921 / run `49035001762` terminou SUCCESS; confirma apenas a alteração de limite compartilhado daquele SHA, não a proteção/teste no SHA posterior.
 - Correção agrupada: mover o limite 24.000 para `TempoWarpedChromaSubsequenceMatcher`, classe já incluída em TimelineTests, e fazer serviço fingerprint/orquestrador/teste consumirem a mesma constante. Evita dependência entre projetos não incluídos.
 - Protocolo anti-retrabalho reforçado em `AGENTS.md`: pré-flight de último SHA verde e logs; nunca substituir testes legados; verificar consumidores e Compile Include; agrupar commits; não repetir testes verdes; aguardar CI terminal; atualizar estado/issue.
+
+
+## Checkpoint 12/12/2026 — #3924 SUCCESS e próximo 14B.1a
+- #3924 / run `49036195904` / SHA `29f5bdb39e157038d03595998e779cafc84fba79`: SUCCESS 6/6; Sync Windows/Ubuntu, Cloud Worker, Playwright, Windows build e FlaUI Principal passaram. Logs confirmaram TimelineTests, build/installer e três artefatos publicados. Não repetir estes gates sem mudança relevante.
+- Próxima correção de código: `VocalInstrumentalGroundTruthContract.ValidatePairs` deve validar a ordem original de `EventPairs`, sem `OrderBy(SourceTimeSeconds)`. Adicionar apenas regressão source `[1,3,2]` / target `[1.2,3.4,2.3]`, que atualmente pode ser mascarada pela ordenação. Preservar todos os testes legados.
+- Publicar a correção e o teste em um único commit; não avançar a branch enquanto o workflow não ficar terminal. Depois prosseguir com loader opt-in 14B.1b reutilizando manifesto validator/hash físico e `WaveAudioMetadataReader`.
+- Issue #162 comentário de checkpoint: `7661527849`. Estado compacto atualizado no commit documental `5145b6bfe867ef80e02138dce2538fc752ce48b5`.
+- Score acústico continua 92/100; CI verde não representa validação acústica PT-BR real.
