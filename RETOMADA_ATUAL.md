@@ -1,3 +1,12 @@
+## Próxima auditoria pré-registrada — 14J.1: identidade de áudio-fonte no pacote de evidências
+
+- Gap observado em `AutonomousAlignmentContracts.cs`: `AlignmentEvidenceBundle` vincula `AudioSha256` e `LyricsSha256`, mas não possui hash esperado separado para a gravação vocal de origem; `AlignmentCandidate.SourceAudioSha256` é validado apenas como formato SHA-256, sem comparação com identidade esperada.
+- O fixture N6 em `tests/Lyravoxen/OfflineTests/Program.cs` atualmente passa `modelHash` no campo `SourceAudioSha256`, enquanto o orchestrator genérico produz `request.AudioSha256`; a semântica precisa ser alinhada antes de mudar o contrato.
+- Próxima ação segura: rastrear todos os produtores/consumidores de `SourceAudioSha256`, definir fallback compatível para fluxos de áudio único e binding explícito para fonte vocal + playback instrumental, e adicionar testes de mismatch. Não promover nem aumentar score.
+- Este lote está pré-registrado como auditoria/contrato; ainda não foi implementado nem validado.
+
+---
+
 ## Lote 14I.3 — integridade da identidade de origem no recovery (12/12/2026)
 
 - O `AlignmentRecoveryShadowCoordinator` agora recusa que o caminho físico da fonte vocal seja o mesmo caminho do playback instrumental, além de exigir SHA-256 válido em `candidate.SourceAudioSha256` mesmo no modo genérico legado.
