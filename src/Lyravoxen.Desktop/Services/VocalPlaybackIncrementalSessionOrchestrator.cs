@@ -107,7 +107,7 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
 
             var evidence = AcousticAnchorCandidateProducer.ProduceFromFrames(
                 session.SessionId, vocalAudioSha256Before, playbackAudioSha256Before,
-                vocalFrames, playbackFrames, segments);
+                vocalFrames, playbackFrames, segments, cancellationToken: cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (!AiSyncIncrementalSessionContract.TryUpdateProgress(current, current.Revision, 3, 4, out current))
                 return Failed(current, "alignment_progress_rejected", vocalProvenance, playbackProvenance);
