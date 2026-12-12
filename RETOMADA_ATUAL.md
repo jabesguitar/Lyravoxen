@@ -5157,3 +5157,12 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Critério de aceite bloqueado: signer/worker independente e trust anchor de produção legitimamente provisionado pelo host. Sem isso, manter UNSIGNED/NeedsReview/abstenção. Validação acústica 14E continua bloqueada também por gravações PT-BR autorizadas, duas anotações independentes, adjudicação e holdout. CPU/Whisper físico e troca real de faixa seguem pendentes do PC Windows do usuário.
 - Resultado desta execução: auditoria read-only e reconciliação documental; nenhum código/teste foi alterado ou executado localmente. Score acústico oficial permanece 92/100.
 - Próxima ação: quando a autoridade de assinatura e o anchor do host existirem, ligar a evidência assinada ao provider/mapper já existentes com regressão específica; em separado, executar aceite físico e 14E com corpus autorizado. Não criar substitutos sintéticos.
+
+
+## 12/12/2026 — 04.1b: abstention when no runner-up exists
+- Defeito confirmado: `ArrangementCandidateRanker.Rank` tratava conjunto com um único candidato como se o runner-up tivesse similaridade zero, fabricando margem top-1/top-2 sem concorrente.
+- Correção mínima: `61a065dfac853c909a08aac4067cb28296ff0a0a`; conjunto unitário retorna `Ambiguous`, sem Best/RunnerUp/margem, razão `insufficient_candidates_to_establish_margin`.
+- Regressão direcionada: `5684124a808dc930adf6b3f5dd088d5113b4b131`; confirma abstenção para candidato único. Testes existentes de ranking/negativos difíceis permanecem no mesmo runner.
+- CI: #3798 (SHA 61a065d) `in_progress`; #3799 (SHA 5684124) `pending` na última consulta. Steps observados incluíam checkout/setup e início de testes; nenhum resultado final ainda. Build Windows completo não confirmado para estes SHAs.
+- Fixtures são determinísticas; não demonstram sincronismo acústico real. Score permanece 92/100. Nenhuma UI, player, scheduler, timeline/cues ativos ou projeção foi alterada.
+- Próxima ação: aguardar #3798/#3799 e corrigir falhas pela causa-raiz; então seguir ao critério 04.2 já registrado, sem repetir 04.1b.
