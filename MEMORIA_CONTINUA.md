@@ -1139,3 +1139,28 @@
 - CI #3924 / run `49036195904` valida o SHA `29f5bdb39e157038d03595998e779cafc84fba79`; estado inicial QUEUED. Não declarar aprovação até resultado terminal e inspeção de jobs/logs.
 - Correção de processo: as mudanças de código e os registros técnicos do checkpoint foram agrupados em um commit único de código; o comentário da issue #162 registra a falha, a causa e o run novo.
 - Próxima ação: consultar #3924 sem reenviar testes anteriores. Se falhar, ler logs e corrigir a causa raiz; se passar, prosseguir para a falha conhecida de ordenação dos pares do ground truth e depois integração opt-in 14B.1b, uma mudança agrupada por run.
+
+
+## 12/12/2026 — regra de contagem oficial do usuário
+
+
+## PROTOCOLO DE ACOMPANHAMENTO — CONTAGEM FIXA DE EXECUÇÕES (12/12/2026)
+- A cada avanço, mostrar ao usuário somente o quadro curto: total planejado, concluídos e conferidos (com lote, SHA, número/link do GitHub Actions e resultado terminal), pendentes numerados e próximo lote.
+- Uma execução é um lote coerente com um commit de código e CI terminal conferida. Sublotes, subtarefas, testes individuais e jobs paralelos não aumentam o contador.
+- Não marcar concluído por código escrito, commit publicado ou CI ainda em andamento. Só fechar após examinar o run terminal, jobs/logs pertinentes e confirmar o SHA exato.
+- Não repetir lotes concluídos sem mudança relevante. Se houver correção, vinculá-la ao lote correspondente e registrar causa/resultado, sem esconder trabalho adicional nem inflar a contagem com sublotes.
+- Não aumentar o total silenciosamente. Se surgir trabalho realmente novo fora do escopo dos nove itens, identificar o motivo e atualizar o total e o quadro antes de contá-lo como obrigação.
+- O usuário não quer explicações de engenharia macro nem listas extensas de sublotes. Relatórios de progresso devem ser curtos, objetivos e focados no que foi conferido e no que falta.
+- Contagem baseline: 9 execuções planejadas para validação do sincronismo Principal; 6 até o primeiro teste real. Estado inicial deste quadro: 0 concluídas e conferidas; 9 pendentes. A execução 6 depende de gravações PT-BR autorizadas, duas anotações independentes, adjudicação e holdout.
+- Quadro oficial (atualizar a cada progresso):
+  1. [PENDENTE] Corrigir ordem serializada do ground truth + regressão.
+  2. [PENDENTE] Loader opt-in 14B.1b com hash físico/JSON estrito/duração WAV.
+  3. [PENDENTE] Composição host-side mVocalToolkit e confiança legítima; deny-all até trust anchor legítimo.
+  4. [PENDENTE] Produção/associação acústica independente vocal→instrumental e integração candidate-only.
+  5. [PENDENTE] Harness de métricas onset/offset, cobertura, omissões/extras, P50/P95/máximo e drift.
+  6. [PENDENTE — DEPENDÊNCIA EXTERNA] Corpus PT-BR autorizado e primeiro alinhamento real.
+  7. [PENDENTE] Calibração baseada em resultados reais e holdout.
+  8. [PENDENTE — HARDWARE] Benchmark físico Intel i5 e Xeon.
+  9. [PENDENTE] Aceite Principal playback/seek/restart/cues/projeção/Holyrics.
+- Ponto de partida: CI #3924 SUCCESS, run 49036195904, SHA de código 29f5bdb39e157038d03595998e779cafc84fba79. Este run é baseline anterior à contagem e não fecha nenhum dos nove itens.
+- Escopo excluído da contagem: FIO-3/ComfyUI, Android/APK/DeX e portagem posterior para Equipe.
