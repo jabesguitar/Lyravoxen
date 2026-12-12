@@ -5101,3 +5101,12 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Arquivos permitidos: `src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs` e `src/Lyravoxen.Desktop/MainWindow.xaml.cs`. Testes apenas os diretamente afetados já existentes; não criar suite paralela nem mexer em XAML/layout, player HTML, scheduler, cues/timeline, projeção, engines acústicas, Equipe, main ou Android.
 - Critérios: diff mínimo; candidate antiga nunca é aplicada após troca; resultado/erro assíncrono antigo não altera UI/metadados da faixa nova; identidade da mesma música em reload também fica protegida por token/instância.
 - Estado deste pré-registro: autorizado para implementação controlada, ainda não é patch nem teste concluído. Executar após confirmar HEAD e Actions; CI terminal obrigatória no SHA do patch.
+
+
+## IMPLEMENTAÇÃO DO PATCH PRÉ-REGISTRADO — aguardando CI #3797 (12/12/2026)
+- Patch implementado na Principal após o pré-registro: commits `e441daf92c581a3f9ce4c5cb2f1f50d84207aac5`, `1667b66337bc22d01037ebad1016800817a1d1ba`, `49008d3fcf037c0f6845fc6cf56636960a5f92e6`.
+- Verificações regressivas estruturais adicionadas ao verificador existente: `b5ed48c1711c74f849cb590b746ac1215cbc61be` e ajuste de regex `d6f921ab5d92adba98468b83219116710bbd93bb`.
+- Arquivos de produto alterados: `MainWindow.LinkLyrics.cs` e `MainWindow.xaml.cs`. Arquivo de teste existente alterado: `tests/csharp_lint.py`.
+- Conteúdo: token + referência de objeto + VideoId revalidados após os dois awaits de perfil; candidata de catálogo vinculada ao VideoId e validada no clique; candidata e token invalidados na transição de YouTube e áudio local; exceção tardia não altera status da faixa atual.
+- CI #3795 (run `48931882599`) cancelada pela atualização subsequente. CI #3797 (run `48931940251`) está pendente no SHA `d6f921ab5d92adba98468b83219116710bbd93bb`; ainda não declarar patch validado.
+- Teste físico de troca de faixa durante consulta continua pendente; verificação estática e compilação não substituem esse ensaio.
