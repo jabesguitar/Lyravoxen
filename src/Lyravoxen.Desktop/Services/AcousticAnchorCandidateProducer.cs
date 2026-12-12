@@ -71,16 +71,16 @@ public static class AcousticAnchorCandidateProducer
 
         try
         {
-            var sourceReason = ValidateWavPcm(sourceVocalAudioPath);
+            var sourceReason = ValidateWavPcm(sourceVocalAudioPath, cancellationToken);
             if (sourceReason is not null)
                 return Blocked(sessionId, "", "", "source_audio_" + sourceReason);
-            var targetReason = ValidateWavPcm(targetPlaybackAudioPath);
+            var targetReason = ValidateWavPcm(targetPlaybackAudioPath, cancellationToken);
             if (targetReason is not null)
                 return Blocked(sessionId, "", "", "target_audio_" + targetReason);
 
             cancellationToken.ThrowIfCancellationRequested();
-            var sourceBefore = HashFile(sourceVocalAudioPath);
-            var targetBefore = HashFile(targetPlaybackAudioPath);
+            var sourceBefore = HashFile(sourceVocalAudioPath, cancellationToken);
+            var targetBefore = HashFile(targetPlaybackAudioPath, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var sourceFrames = extractFrames(sourceVocalAudioPath);
             cancellationToken.ThrowIfCancellationRequested();
@@ -199,7 +199,7 @@ public static class AcousticAnchorCandidateProducer
     /// Structural RIFF/WAVE PCM check (header only, no decoding). Returns null when valid,
     /// otherwise a stable reason suffix. Never throws for malformed content.
     /// </summary>
-    private static string? ValidateWavPcm(string path)
+    private static string? ValidateWavPcm(string path, CancellationToken cancellationToken)
     {
         try
         {
@@ -218,6 +218,7 @@ public static class AcousticAnchorCandidateProducer
             var bytesPerFrame = 0;
             while (stream.Position + 8 <= riffEnd)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var id = new string(reader.ReadChars(4));
                 var size = reader.ReadUInt32();
                 var body = stream.Position;
@@ -266,11 +267,20 @@ public static class AcousticAnchorCandidateProducer
         }
     }
 
-    private static string HashFile(string path)
+    private static string HashFile(string path, CancellationToken cancellationToken)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
             1024 * 1024, FileOptions.SequentialScan);
-        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = new byte[1024 * 1024];
+        int read;
+        while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            hash.AppendData(buffer, 0, read);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
     }
 
     private static string HashBytes(byte[] bytes) =>
