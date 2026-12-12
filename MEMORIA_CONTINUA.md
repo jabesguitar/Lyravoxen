@@ -705,3 +705,14 @@
 - Esta validação é de contrato/código com fixtures; não comprova sincronismo acústico PT-BR nem altera o score 92/100.
 - Próxima ação: antes de avançar para 14N/14O, auditar o teste integrado de ocorrência repetida/ambiguidade no caminho AlignSegments e a fronteira candidate-only do mapper. Não criar signer, trust store ou evidência sintética de produção. A assinatura continua bloqueada por autoridade independente e trust anchor legitimamente provisionado pelo host; teste acústico real requer gravações PT-BR autorizadas, dupla anotação, adjudicação e holdout.
 - Escopo respeitado: somente Principal; Equipe congelada, main, Android/APK/DeX, UI, player, scheduler, timeline ativa e projeção intocados.
+
+
+## CI #3881 e correção de cancelamento mVocalToolkit — 12/12/2026
+
+- CI #3881 / run `49003298624` / SHA `3f869528d4075098c6f424155e14e6ca105a5936`: SUCCESS 6/6. Cloud Worker, Playwright, Sync Windows, Sync Ubuntu, Build Windows e Desktop UI smoke/FlaUI Principal passaram.
+- A revisão #3881 validou hashing SHA-256 incremental cancelável no `VocalPlaybackIncrementalSessionOrchestrator`, com token encaminhado em todas as quatro verificações de identidade dos WAVs antes/depois da extração.
+- Auditoria da UI e serviços encontrou que `MVocalToolkitClient.CheckAsync(token)` capturava `TaskCanceledException` sem distinguir cancelamento solicitado pelo usuário de timeout HTTP, retornando status de serviço indisponível em vez de propagar cancelamento.
+- Commit `cff9f9a32f3cc118f87edc2017ead60149927b5d`: filtro agora captura TaskCanceledException apenas quando o token caller não foi cancelado; teste Offline assíncrono com token pré-cancelado confirma propagação de OperationCanceledException. Código/teste em um único commit.
+- CI #3882 / run `49004110255` está em execução sobre `cff9f9a`; não declarar a correção aprovada até conclusão 6/6.
+- A composição confiável mVocalToolkit continua sem caller de produção na UI Principal. A UI mantém preview manual; `VocalPlaybackIncrementalSessionOrchestrator` é diagnóstico candidate-only. Trust anchor e manifesto independente de produção continuam ausentes, sem contorno local.
+- Score acústico oficial permanece 92/100. Nenhum teste sintético, CI ou build representa validação acústica real PT-BR.
