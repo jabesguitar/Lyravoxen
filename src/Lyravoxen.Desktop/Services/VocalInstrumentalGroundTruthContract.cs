@@ -154,13 +154,13 @@ public static class VocalInstrumentalGroundTruthContract
 
             var sourceIds = new HashSet<string>(StringComparer.Ordinal);
             var targetIds = new HashSet<string>(StringComparer.Ordinal);
-            var ordered = pairs.OrderBy(pair => pair?.SourceTimeSeconds ?? double.NaN).ToArray();
+            // Preserve serialized annotation order. Sorting here would conceal source/target timestamp regressions.
             var completedOccurrences = new HashSet<string>(StringComparer.Ordinal);
             string? activeOccurrence = null;
             string? activeSection = null;
-            for (var i = 0; i < ordered.Length; i++)
+            for (var i = 0; i < pairs.Count; i++)
             {
-                var pair = ordered[i];
+                var pair = pairs[i];
                 if (pair is null || string.IsNullOrWhiteSpace(pair.SourceEventId) ||
                     string.IsNullOrWhiteSpace(pair.TargetEventId) ||
                     !sourceIds.Add(pair.SourceEventId) || !targetIds.Add(pair.TargetEventId))
@@ -178,7 +178,7 @@ public static class VocalInstrumentalGroundTruthContract
 
                 if (i > 0)
                 {
-                    var previous = ordered[i - 1];
+                    var previous = pairs[i - 1];
                     if (previous is null || pair.SourceTimeSeconds - previous.SourceTimeSeconds < 0.001 ||
                         pair.TargetTimeSeconds - previous.TargetTimeSeconds < 0.001)
                         errors.Add("ground_truth_event_order_not_strictly_monotonic");

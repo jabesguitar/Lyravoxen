@@ -3873,6 +3873,18 @@ static void TestVocalInstrumentalGroundTruthContract(string root)
     Assert(VocalInstrumentalGroundTruthContract.Validate(entry, nonMonotonic, 10, 10).Errors.Contains("ground_truth_event_order_not_strictly_monotonic"),
         "14B.1a rejects non-monotonic vocal-to-instrumental event pairs");
 
+    var sourceOrderRegression = artifacts.Select((item, index) => index == 0
+        ? item with { Annotation = item.Annotation with
+            { EventPairs = new[]
+                {
+                    item.Annotation.EventPairs[0],
+                    item.Annotation.EventPairs[2] with { TargetTimeSeconds = 2.3, SectionId = "verse-1", OccurrenceId = "occ-1" },
+                    item.Annotation.EventPairs[1] with { TargetTimeSeconds = 3.4, SectionId = "verse-1", OccurrenceId = "occ-1" }
+                } } }
+        : item).ToArray();
+    Assert(VocalInstrumentalGroundTruthContract.Validate(entry, sourceOrderRegression, 10, 10).Errors.Contains("ground_truth_event_order_not_strictly_monotonic"),
+        "14B.1a preserves serialized source order and rejects source timestamps [1,3,2] even when target timestamps are monotonic");
+
     var outsideDuration = artifacts.Select((item, index) => index == 0
         ? item with { Annotation = item.Annotation with
             { EventPairs = item.Annotation.EventPairs.Select((pair, pairIndex) => pairIndex == 0
