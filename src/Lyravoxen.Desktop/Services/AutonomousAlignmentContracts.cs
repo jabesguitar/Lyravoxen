@@ -47,6 +47,10 @@ public sealed record AlignmentEvidenceBundle(
     string BenchmarkCalibrationId, bool HasPreRegisteredHoldoutEvidence, DateTimeOffset CreatedAtUtc)
 {
     public AlignmentCalibrationAttestation? CalibrationAttestation { get; init; }
+
+    // Null preserves the single-audio legacy contract: source and target are the same file.
+    // Vocal-reference to instrumental-playback flows must set this to the independent vocal file hash.
+    public string? SourceAudioSha256 { get; init; }
 }
 
 public sealed record AlignmentRetryPlan(string CandidateId, string ReasonCode, string TargetEngineId,
@@ -76,6 +80,8 @@ public static class AlignmentEvidenceValidator
         if (string.IsNullOrWhiteSpace(bundle.RecordingId) || bundle.RecordingId.Length > 256) errors.Add("recording_id_invalid");
         if (!IsSha256(bundle.AudioSha256)) errors.Add("audio_sha256_invalid");
         if (!IsSha256(bundle.LyricsSha256)) errors.Add("lyrics_sha256_invalid");
+        var expectedSourceAudioSha256 = bundle.SourceAudioSha256 ?? bundle.AudioSha256;
+        if (!IsSha256(expectedSourceAudioSha256)) errors.Add("source_audio_sha256_invalid");
         if (!LanguageTagPattern.IsMatch(bundle.LanguageTag ?? "")) errors.Add("language_tag_invalid");
         if (!double.IsFinite(bundle.AudioDurationSeconds) || bundle.AudioDurationSeconds <= 0 || bundle.AudioDurationSeconds > 86400)
             errors.Add("audio_duration_invalid");
@@ -118,6 +124,8 @@ public static class AlignmentEvidenceValidator
                     errors.Add("candidate_hash_invalid");
                 if (!string.Equals(candidate.AudioSha256, bundle.AudioSha256, StringComparison.OrdinalIgnoreCase))
                     errors.Add("candidate_audio_identity_mismatch");
+                if (!string.Equals(candidate.SourceAudioSha256, expectedSourceAudioSha256, StringComparison.OrdinalIgnoreCase))
+                    errors.Add("candidate_source_audio_identity_mismatch");
                 if (!string.Equals(candidate.LyricsSha256, bundle.LyricsSha256, StringComparison.OrdinalIgnoreCase))
                     errors.Add("candidate_lyrics_identity_mismatch");
                 if (!string.Equals(candidate.LanguageTag, bundle.LanguageTag, StringComparison.OrdinalIgnoreCase))
@@ -201,6 +209,7 @@ public static class AutonomousAlignmentPromotionPolicy
         var independent = bundle.Candidates?.Where(candidate => candidate.Status == AlignmentCandidateStatus.Succeeded &&
             candidate.IsIndependentEvidenceSource &&
             string.Equals(candidate.AudioSha256, bundle.AudioSha256, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(candidate.SourceAudioSha256, bundle.SourceAudioSha256 ?? bundle.AudioSha256, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(candidate.LyricsSha256, bundle.LyricsSha256, StringComparison.OrdinalIgnoreCase))
             .GroupBy(candidate => candidate.EngineId, StringComparer.OrdinalIgnoreCase).Select(group => group.First()).ToArray()
             ?? Array.Empty<AlignmentCandidate>();
