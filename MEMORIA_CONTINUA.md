@@ -7627,3 +7627,11 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Patch delimitado ao método `TestAuthorizedSingingCorpusManifestJson` para provar explicitamente que rights/consent fixture placeholders e caminhos synthetic-only não são evidência real, que a estrutura `cases[]` operacional continua separada de `recordings[]`, e que `_fixtureNotice` não pertence ao schema estrito.
 - Runner WhisperX operacional, fixture de corpus, código de produto, layouts, Equipe, main e Android não serão alterados.
 - Não há autorização/corpus real disponível; este lote é somente proteção contratual sintética, sem promover score acústico.
+
+
+## 12/12/2026 — 14E.2b submetido à CI
+- Teste endurecido para distinguir placeholders `fixture-only-not-rights-evidence`, `fixture-only-not-consent-evidence`, caminhos `synthetic-only/`, manifesto operacional `cases[]` e manifesto de pesquisa `recordings[]`.
+- Adicionada rejeição strict JSON da propriedade auxiliar `_fixtureNotice`; commit inicial corrigido por commit subsequente devido a escaping de string C#.
+- Patch final SHA `8042ee071682f8453805343f62ec45e0b233c496`. Revisão do diff confirma string C# válida em formato literal e injection no teste.
+- CI ainda não executada/confirmada neste registro; primeira execução pela Actions determinará aceitação. Não contar como validado até SUCCESS.
+- Próximo: aguardar resultado terminal; depois ampliar 14E.2c ou corrigir falha observada. Sem corpus real, score acústico inalterado.
