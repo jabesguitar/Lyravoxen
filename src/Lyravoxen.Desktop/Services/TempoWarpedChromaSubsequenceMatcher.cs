@@ -150,13 +150,34 @@ public static class TempoWarpedChromaSubsequenceMatcher
     {
         if (reference is null || playback is null)
             return Result.Abstain("sequence_missing");
-        var referenceFrames = reference.Select(frame => frame is null
-            ? new ChromaFrame(double.NaN, Array.Empty<double>())
-            : new ChromaFrame((frame.StartSeconds + frame.EndSeconds) / 2d, frame.Values)).ToArray();
-        var playbackFrames = playback.Select(frame => frame is null
-            ? new ChromaFrame(double.NaN, Array.Empty<double>())
-            : new ChromaFrame((frame.StartSeconds + frame.EndSeconds) / 2d, frame.Values)).ToArray();
+        if (!ValidTemporalFrames(reference))
+            return Result.Abstain("reference_temporal_frames_invalid");
+        if (!ValidTemporalFrames(playback))
+            return Result.Abstain("playback_temporal_frames_invalid");
+        var referenceFrames = reference.Select(frame =>
+            new ChromaFrame((frame.StartSeconds + frame.EndSeconds) / 2d, frame.Values)).ToArray();
+        var playbackFrames = playback.Select(frame =>
+            new ChromaFrame((frame.StartSeconds + frame.EndSeconds) / 2d, frame.Values)).ToArray();
         return Match(referenceFrames, playbackFrames, options, cancellationToken);
+    }
+
+    private static bool ValidTemporalFrames(IReadOnlyList<TemporalChromaFrame> frames)
+    {
+        var previousStart = double.NegativeInfinity;
+        var previousEnd = double.NegativeInfinity;
+        foreach (var frame in frames)
+        {
+            if (frame is null || !double.IsFinite(frame.StartSeconds) ||
+                !double.IsFinite(frame.EndSeconds) || frame.StartSeconds < 0 ||
+                frame.EndSeconds <= frame.StartSeconds || frame.StartSeconds <= previousStart ||
+                frame.EndSeconds <= previousEnd || frame.Values is null ||
+                frame.Values.Count != PitchClassCount ||
+                frame.Values.Any(value => !double.IsFinite(value) || value < 0))
+                return false;
+            previousStart = frame.StartSeconds;
+            previousEnd = frame.EndSeconds;
+        }
+        return true;
     }
 
     private static IReadOnlyList<Candidate> AlignForShift(
