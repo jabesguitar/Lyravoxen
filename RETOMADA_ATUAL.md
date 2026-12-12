@@ -1,3 +1,12 @@
+## Lote 14L.2 — casos negativos para evidência legal
+
+- Testes adicionais para schema v2: hash de consentimento divergente, caminho de direitos escapando da raiz do corpus e ausência de arquivo de consentimento.
+- Os três cenários devem falhar fechados; schema v2 exige os documentos de direitos e consentimento e não aceita path traversal.
+- Commit de testes `e93531f`.
+- CI #3858 / run `48995357982` pendente.
+
+---
+
 ## Lote 14L.1 — arquivos de evidência de direitos/consentimento com hash
 
 - `AuthorizedSingingCorpusEntry` ganhou campos opcionais para caminhos e SHA-256 separados de documento de direitos e documento de consentimento.
@@ -5,7 +14,7 @@
 - O coordinator reporta `RightsConsentEvidenceFilesHashVerified`. Com manifesto assinado e schema v2, o status é `rights_consent_legal_review_unverified`: os bytes dos documentos estão vinculados e íntegros, mas seu conteúdo jurídico ainda requer revisão humana/autoridade competente.
 - Fixtures sintéticos v2 e integração assinada foram adicionados; não são documentos legais reais e não provam consentimento.
 - Commits: validator/schema `feb764a`; report `54e8104`; fixture v2 `4284714`; integração assinada v2 `643990a`.
-- CI #3857 / run `48995183896` pendente; não declarar 14L.1 aprovado até CI completa.
+- CI #3857 / run `48995183896` foi cancelada pela fila após a adição dos testes negativos. CI #3858 / run `48995357982` valida 14L.1 e 14L.2.
 
 ---
 
@@ -109,7 +118,7 @@
 
 ## Lote 14I.1 — identidade física independente da fonte vocal e do playback (12/12/2026)
 
-- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `643990a8e86c18bb4071d07d671809b9346acfba`.
+- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `e93531fa85d77cb3a015f37e13cb5fd0abdaaf7f`.
 - A sessão vinculada agora exige SHA-256 físico válido e separado para o WAV vocal de referência e para o WAV instrumental de playback. Os hashes não são comparados entre si; cada um é comparado apenas com o arquivo de seu próprio papel.
 - `VocalPlaybackIncrementalSessionOrchestrator` calcula os dois hashes antes da extração e se abstém antes de chamar o extrator se qualquer arquivo divergir da identidade vinculada (`vocal_audio_identity_mismatch` / `playback_audio_identity_mismatch`). A verificação pós-extração existente continua invalidando a sessão se qualquer arquivo mudar durante o processamento.
 - Os fingerprints das sequências continuam independentes e são verificados separadamente; identidade física não substitui identidade da sequência.
