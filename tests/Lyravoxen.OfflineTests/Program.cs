@@ -1150,10 +1150,11 @@ static void TestAcousticAnchorCandidateProducer()
             SourceTimeSeconds:candidate.SourceTimeSeconds,TargetTimeSeconds:candidate.TargetTimeSeconds,
             FeatureSimilarity:candidate.FeatureSimilarity,AmbiguityMargin:candidate.AmbiguityMargin,
             FingerprintSha256:candidate.FeatureFingerprintSha256))).ToArray();
-    Assert(AcousticAnchorEvidenceArtifactValidator.TryValidate(first.EvidenceArtifactJson,
+    var artifactAccepted = AcousticAnchorEvidenceArtifactValidator.TryValidate(first.EvidenceArtifactJson,
         first.EvidenceArtifactSha256,first.SessionId,first.ProducerId,first.ProducerVersion,first.MethodId,
-        first.SourceAudioSha256,first.TargetAudioSha256,bridgeAnchors,out var artifactReason) && artifactReason=="",
-        "14C.4 validates exact canonical artifact bytes and one-to-one anchor fields");
+        first.SourceAudioSha256,first.TargetAudioSha256,bridgeAnchors,out var artifactReason);
+    Assert(artifactAccepted && artifactReason=="",
+        $"14C.4 validates exact canonical artifact bytes and one-to-one anchor fields (accepted={artifactAccepted}; reason={artifactReason}; candidates={first.Candidates.Count}; anchors={bridgeAnchors.Length})");
     Assert(!AcousticAnchorEvidenceArtifactValidator.TryValidate(first.EvidenceArtifactJson+" ",
         first.EvidenceArtifactSha256,first.SessionId,first.ProducerId,first.ProducerVersion,first.MethodId,
         first.SourceAudioSha256,first.TargetAudioSha256,bridgeAnchors,out _),
