@@ -843,3 +843,11 @@
 - Auditoria encontrou que AlignSegments materializava todos os frames de cada segmento antes do limite de 512 do matcher, e que o orquestrador calculava a proveniência completa do playback antes de rejeitar sequências acima de 4096 frames.
 - Correção nesta revisão: rejeição antecipada de playback acima de MaxPlaybackFrames; construção incremental de cada recorte de referência com teto MaxReferenceFrames, observando cancelamento e abstendo com reference_segment_frame_limit_exceeded; orquestrador preserva progresso medido de 25% e não calcula hash de sequência sabidamente inválida.
 - Esta alteração é proteção de recursos/entrada, não mudança de score, limiar ou precisão acústica. Requer CI completa antes de ser considerada validada. Score acústico permanece 92/100; fixtures/CI não substituem gravações PT-BR autorizadas, dupla anotação, adjudicação e holdout.
+
+
+## Regressões dos limites por segmento e do orquestrador — 12/12/2026
+
+- CI #3892 / run `49012673808` / SHA `4a9c1059cce91c51722c010a9a09fe2dc41e9690`: SUCCESS 6/6 (Sync Windows/Ubuntu, Cloud Worker, Playwright, Windows build e FlaUI Principal).
+- A revisão seguinte acrescenta contratos para garantir que AlignSegments recuse playback acima de 4096 frames usando somente Count, sem indexar ou enumerar; recuse um segmento com 513 frames com diagnóstico `reference_segment_frame_limit_exceeded`; e que o orquestrador preserve 25% de progresso e não calcule provenance/hash de playback acima do limite.
+- Testes são sintéticos e validam proteção de recursos/contratos; não aumentam score nem substituem validação acústica com gravações PT-BR autorizadas, dupla anotação, adjudicação e holdout.
+- Score acústico permanece 92/100; mapeamento candidate-only/NeedsReview; trust anchor independente ainda pendente.

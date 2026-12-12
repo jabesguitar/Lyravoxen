@@ -3,10 +3,10 @@
 ## Checkpoint atual — 12/12/2026
 
 - Branch autorizada: `feature/ai-sync-original-left`; `main` e Android/APK/DeX permanecem intocados; Equipe permanece congelada.
-- Última CI concluída: #3891 / run `49011451260` / commit `e27a294672ac585b4684e7e1646c8015fd50bb7c` — SUCCESS 6/6.
-- Alteração seguinte: limitar alocação de recortes de referência a 512 frames por segmento, rejeitar playback acima de 4096 antes do alinhamento e antes do hash de proveniência; preservar cancelamento e progresso de sessão.
-- A alteração depende de CI; não declarar validada até os seis jobs concluírem.
-- Score acústico oficial: 92/100. CI/build não contam como validação acústica real. Mapeamento permanece candidate-only/NeedsReview; assinatura de produção bloqueada por trust anchor legítimo e autoridade independente.
+- Última CI concluída: #3892 / run `49012673808` / commit `4a9c1059cce91c51722c010a9a09fe2dc41e9690` — SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
+- Próxima revisão: regressões de lista Count-only para playback acima de 4096, recorte de referência acima de 512 por segmento e preservação de progresso 25%/ausência de hash de playback no orquestrador.
+- Testes adicionados nesta revisão são contratos sintéticos; aguardam CI #3893. Não representam validação acústica real.
+- Score acústico oficial: 92/100. Mapeamento permanece candidate-only/NeedsReview; assinatura de produção bloqueada por trust anchor legítimo e autoridade independente.
 
 ---
 

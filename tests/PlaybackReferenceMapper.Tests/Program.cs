@@ -218,6 +218,29 @@ internal static class PlaybackReferenceAlignmentTests
             new[] { segments[1], segments[0] });
         Check(!unordered.IsComparable && unordered.ReasonCode == "non_monotonic_reference_segments",
             "14.3D rejeita segmentos de referência fora de ordem");
+
+        var oversizedPlayback = new CountOnlyReadOnlyList<TemporalChromaFrame>(
+            TempoWarpedChromaSubsequenceMatcher.MaxPlaybackFrames + 1);
+        var oversizedPlaybackResult = PlaybackReferenceAlignmentService.AlignSegments(
+            reference, oversizedPlayback, segments);
+        Check(!oversizedPlaybackResult.IsComparable &&
+              oversizedPlaybackResult.ReasonCode == "sequence_frame_limit_exceeded",
+            "14F.10 rejects oversized playback by Count without enumerating or indexing the sequence");
+
+        var oversizedReference = Enumerable.Range(0,
+            TempoWarpedChromaSubsequenceMatcher.MaxReferenceFrames + 1)
+            .Select(i => Frame(i, PatternA(i))).ToArray();
+        var oversizedReferenceSegments = new[]
+        {
+            new VocalReferenceSegment("verse", "verse-1", 0, 129),
+            new VocalReferenceSegment("chorus", "chorus-1", 130, 132)
+        };
+        var oversizedReferenceResult = PlaybackReferenceAlignmentService.AlignSegments(
+            oversizedReference, playback, oversizedReferenceSegments);
+        Check(!oversizedReferenceResult.IsComparable &&
+              oversizedReferenceResult.ReasonCode == "segment_alignment_abstained" &&
+              oversizedReferenceResult.Segments.Single().ReasonCode == "reference_segment_frame_limit_exceeded",
+            "14F.10 caps each vocal segment slice at 512 frames and abstains with a stable diagnostic");
     }
 
     private static TemporalChromaFrame Frame(int index, double[] values) =>
@@ -264,6 +287,15 @@ internal static class PlaybackReferenceAlignmentTests
     {
         var norm = Math.Sqrt(values.Sum(x => x * x));
         return values.Select(x => x / norm).ToArray();
+    }
+
+    private sealed class CountOnlyReadOnlyList<T>(int count) : IReadOnlyList<T>
+    {
+        public int Count { get; } = count;
+        public T this[int index] => throw new InvalidOperationException("Sequence must not be indexed.");
+        public IEnumerator<T> GetEnumerator() =>
+            throw new InvalidOperationException("Sequence must not be enumerated.");
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private static void Check(bool condition, string message)

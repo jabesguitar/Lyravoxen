@@ -216,6 +216,37 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
               !emptyExtraction.IsComparable && emptyExtraction.Map is null &&
               emptyExtraction.ReasonCode == "session_failed_ArgumentException",
             "14F.9 empty vocal extraction fails closed before playback extraction and candidate publication");
+
+        var oversizedPlaybackCalls = 0;
+        var oversizedPlaybackFrames = new CountOnlyReadOnlyList<TemporalChromaFrame>(
+            TempoWarpedChromaSubsequenceMatcher.MaxPlaybackFrames + 1);
+        var oversizedPlaybackService = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+            oversizedPlaybackCalls++;
+            return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(
+                path == audioFiles.VocalPath ? vocal : oversizedPlaybackFrames);
+        });
+        var oversizedPlaybackResult = oversizedPlaybackService.AlignAsync(session, 1, "playback-01",
+            "track-01", "lyrics-rev-4", "generation-1", "vocal-source", "playback-source",
+            audioFiles.VocalPath, audioFiles.PlaybackPath, segments).GetAwaiter().GetResult();
+        Check(oversizedPlaybackCalls == 2 &&
+              oversizedPlaybackResult.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
+              oversizedPlaybackResult.ReasonCode == "sequence_frame_limit_exceeded" &&
+              oversizedPlaybackResult.Session.CompletedWorkUnits == 1 &&
+              oversizedPlaybackResult.ProgressPercent == 25 &&
+              oversizedPlaybackResult.Map is null &&
+              oversizedPlaybackResult.PlaybackSequenceProvenanceId.Length == 0,
+            "14F.10 oversized playback abstains at measured 25 percent before sequence provenance hashing");
+    }
+
+    private sealed class CountOnlyReadOnlyList<T>(int count) : IReadOnlyList<T>
+    {
+        public int Count { get; } = count;
+        public T this[int index] => throw new InvalidOperationException("Sequence must not be indexed.");
+        public IEnumerator<T> GetEnumerator() =>
+            throw new InvalidOperationException("Sequence must not be enumerated.");
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private sealed class AudioFileFixtures : IDisposable
