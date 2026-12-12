@@ -8,20 +8,31 @@ public sealed class SignedAcousticAnchorPairEvidenceTrustProvider : IAcousticAnc
     private static readonly JsonSerializerOptions PayloadOptions = new() { PropertyNamingPolicy = null, WriteIndented = false };
     private readonly Dictionary<string, ECDsa> _keys = new(StringComparer.Ordinal);
     private readonly HashSet<string> _revoked;
-    private readonly DateTimeOffset _nowUtc;
+    private readonly DateTimeOffset? _fixedNowUtc;
+    private readonly Func<DateTimeOffset>? _utcNowProvider;
     private bool _disposed;
+
+    private const int MaximumKeyIdLength = 128;
+    private const int MaximumPublicKeyBase64Length = 4096;
+    private const int MaximumSignatureBase64Length = 4096;
 
     public SignedAcousticAnchorPairEvidenceTrustProvider(
         IReadOnlyDictionary<string, string> trustedPublicKeysBase64,
         IEnumerable<string>? revokedKeyIds = null,
-        DateTimeOffset? nowUtc = null)
+        DateTimeOffset? nowUtc = null,
+        Func<DateTimeOffset>? utcNowProvider = null)
     {
         ArgumentNullException.ThrowIfNull(trustedPublicKeysBase64);
-        _nowUtc = (nowUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
+        if (nowUtc.HasValue && utcNowProvider is not null)
+            throw new ArgumentException("Specify either a fixed test clock or a UTC clock provider, not both.", nameof(utcNowProvider));
+        _fixedNowUtc = nowUtc?.ToUniversalTime();
+        _utcNowProvider = utcNowProvider;
         _revoked = new HashSet<string>(revokedKeyIds ?? Array.Empty<string>(), StringComparer.Ordinal);
         foreach (var entry in trustedPublicKeysBase64)
         {
-            if (string.IsNullOrWhiteSpace(entry.Key) || string.IsNullOrWhiteSpace(entry.Value) || _revoked.Contains(entry.Key))
+            if (string.IsNullOrWhiteSpace(entry.Key) || entry.Key.Length > MaximumKeyIdLength ||
+                string.IsNullOrWhiteSpace(entry.Value) || entry.Value.Length > MaximumPublicKeyBase64Length ||
+                _revoked.Contains(entry.Key))
                 continue;
             try
             {
@@ -41,14 +52,17 @@ public sealed class SignedAcousticAnchorPairEvidenceTrustProvider : IAcousticAnc
     {
         if (_disposed) throw new ObjectDisposedException(nameof(SignedAcousticAnchorPairEvidenceTrustProvider));
         if (!HasCompleteEvidence(evidence) || string.IsNullOrWhiteSpace(evidence.KeyId) ||
-            string.IsNullOrWhiteSpace(evidence.SignatureBase64) || _revoked.Contains(evidence.KeyId) ||
-            !_keys.TryGetValue(evidence.KeyId, out var key))
+            evidence.KeyId.Length > MaximumKeyIdLength ||
+            string.IsNullOrWhiteSpace(evidence.SignatureBase64) ||
+            evidence.SignatureBase64.Length > MaximumSignatureBase64Length ||
+            _revoked.Contains(evidence.KeyId) || !_keys.TryGetValue(evidence.KeyId, out var key))
             return false;
 
         var issued = evidence.IssuedAtUtc.ToUniversalTime();
         var expires = evidence.ExpiresAtUtc.ToUniversalTime();
+        var currentUtc = (_utcNowProvider?.Invoke() ?? _fixedNowUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
         if (evidence.IssuedAtUtc == default || evidence.ExpiresAtUtc == default ||
-            issued > _nowUtc || expires <= _nowUtc || expires <= issued)
+            issued > currentUtc || expires <= currentUtc || expires <= issued)
             return false;
 
         byte[] signature;

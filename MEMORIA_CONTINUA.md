@@ -851,3 +851,13 @@
 - A revisão seguinte acrescenta contratos para garantir que AlignSegments recuse playback acima de 4096 frames usando somente Count, sem indexar ou enumerar; recuse um segmento com 513 frames com diagnóstico `reference_segment_frame_limit_exceeded`; e que o orquestrador preserve 25% de progresso e não calcule provenance/hash de playback acima do limite.
 - Testes são sintéticos e validam proteção de recursos/contratos; não aumentam score nem substituem validação acústica com gravações PT-BR autorizadas, dupla anotação, adjudicação e holdout.
 - Score acústico permanece 92/100; mapeamento candidate-only/NeedsReview; trust anchor independente ainda pendente.
+
+
+## Trust provider acústico — relógio corrente e limites de payload — 12/12/2026
+
+- CI #3893 / run `49014999151` / SHA `84c175cff3e124cb7676c8cc0ada15a0d17d3da2`: SUCCESS 6/6, incluindo FlaUI Principal.
+- Auditoria encontrou que SignedAcousticAnchorPairEvidenceTrustProvider capturava DateTimeOffset.UtcNow no construtor e reutilizava o mesmo instante durante toda a vida do provider. Uma assinatura válida no momento da criação poderia permanecer aceita após expirar.
+- Correção: provider agora consulta UTC corrente em cada IsTrusted; mantém nowUtc como relógio fixo para testes determinísticos e adiciona utcNowProvider para testes com relógio avançável. Os dois modos de relógio não podem ser combinados.
+- Hardening adicional: KeyId limitado a 128 caracteres; public key base64 e assinatura base64 limitadas a 4096 caracteres antes de parsing/decoding.
+- Testes cobrem expiração enquanto o provider continua vivo, KeyId excessivo e assinatura excessiva. Aguardando CI #3894; nenhuma chave/âncora de produção criada.
+- Mapeamento segue candidate-only/NeedsReview; score acústico permanece 92/100.

@@ -1,15 +1,15 @@
-## Retomada imediata — 12/12/2026 — guard de matriz DP e limites temporais
+## Retomada imediata — 12/12/2026 — trust provider acústico e limites de entrada
 
 - Branch autorizada: `feature/ai-sync-original-left` (Principal). Não tocar `main`, Equipe congelada, Android/APK/DeX ou layouts protegidos.
-- CI #3889 / run `49009008866` / SHA `daaeedcc3e606f1585fdb63cde2fef88daad7ed0`: SUCCESS 6/6.
-- CI #3890 / run `49010772441` / SHA `63a56fdbcd2e61ac3a04e579036fb4d3b73e4992`: SUCCESS 6/6, incluindo Windows build/artefatos e FlaUI Principal.
-- Correção validada em `63a56fdb`: o orçamento `MaxCostCells` agora considera a matriz DP integral `(n + 1) × (m + 1)`. A auditoria encontrou 199 combinações que excediam o limite antigo; teste 49/50 células cobre a fronteira.
-- Atualização de engenharia desta sessão: `MatchTemporal` rejeita sequências acima dos limites antes de enumerar/copiar, propaga cancelamento durante validação/conversão e reforça os invariantes do caminho reconstruído. Aguardar CI da nova atualização antes de declarar validada.
-- Próxima ação: acompanhar a CI gerada pelo commit desta atualização; corrigir causa observada e seguir para o próximo risco técnico sem repetir gates verdes.
-- Score acústico oficial permanece 92/100. Nenhuma fixture sintética, teste de contrato ou compilação conta como sincronismo acústico real.
-- Evidência real continua exigindo gravações PT-BR autorizadas, duas anotações independentes, adjudicação, holdout e métricas mediana/P95/máximo/drift/cobertura/abstenções. Mapa permanece candidate-only/NeedsReview.
+- CI #3892 / run `49012673808` / SHA `4a9c1059cce91c51722c010a9a09fe2dc41e9690`: SUCCESS 6/6.
+- CI #3893 / run `49014999151` / SHA `84c175cff3e124cb7676c8cc0ada15a0d17d3da2`: SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
+- Correções validadas em #3893: listas Count-only acima do limite de playback são rejeitadas sem enumeração; recorte por segmento acima de 512 frames abstém com diagnóstico específico; orquestrador preserva progresso real de 25% sem calcular hash de playback inválido.
+- Alteração atual em preparação: SignedAcousticAnchorPairEvidenceTrustProvider consulta UTC corrente em cada verificação, aceita clock fixo/injetável somente para testes e limita KeyId a 128 e payloads base64 a 4096 caracteres. Testes cobrem expiração durante vida do provider e limites de tamanho. Aguardando CI #3894.
+- Score acústico oficial permanece 92/100. CI, fixtures e compilação não comprovam sincronismo acústico real.
+- Evidência real exige gravações PT-BR autorizadas, duas anotações independentes, adjudicação, holdout e métricas de onset/drift/cobertura/abstenção. Mapa permanece candidate-only/NeedsReview.
 - Trust anchor e signer independentes de produção não estão provisionados; não criar trust store paralelo, chave privada no repositório ou chave efêmera de teste em produção.
-- Automação horária `Lyravoxen Continuous Engineering` permanece configurada separadamente; não alegar execução contínua da sessão após o encerramento da resposta.
+- Próxima sequência após #3894: unificar o limite de quantidade de segmentos no serviço/producer, reforçar cancelamento do recorte por segmento e avançar 14C.4 na ponte de evidência sem bypass do trust provider.
+- Automação horária `Lyravoxen Continuous Engineering` permanece separada; não alegar execução indefinida da sessão após o encerramento da resposta.
 
 ---
 ## Lote 14M.2 — propagação de cancelamento no serviço integrado

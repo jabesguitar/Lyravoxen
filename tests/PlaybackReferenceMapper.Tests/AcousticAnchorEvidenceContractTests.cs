@@ -94,6 +94,23 @@ internal static class AcousticAnchorEvidenceContractTests
         Check(signedAnchors.All(anchor => trustedProvider.IsTrusted(anchor.Evidence!)),
             "14C.1 accepts correctly signed evidence with an ephemeral test key only");
 
+        var advancingClockUtc = now;
+        using var advancingClockProvider = new SignedAcousticAnchorPairEvidenceTrustProvider(
+            new Dictionary<string, string> { ["test-ephemeral"] = publicKey },
+            utcNowProvider: () => advancingClockUtc);
+        Check(advancingClockProvider.IsTrusted(signedAnchors[0].Evidence!),
+            "14C.4 trusts a valid signature before its expiration using the injected clock");
+        advancingClockUtc = now.AddHours(2);
+        Check(!advancingClockProvider.IsTrusted(signedAnchors[0].Evidence!),
+            "14C.4 re-evaluates current UTC on every verification and rejects a signature that expires while the provider remains alive");
+
+        var oversizedKeyId = signedAnchors[0].Evidence! with { KeyId = new string('k', 129) };
+        Check(!trustedProvider.IsTrusted(oversizedKeyId),
+            "14C.4 rejects key identifiers above the bounded trust-provider contract");
+        var oversizedSignature = signedAnchors[0].Evidence! with { SignatureBase64 = new string('A', 4097) };
+        Check(!trustedProvider.IsTrusted(oversizedSignature),
+            "14C.4 rejects oversized signature payloads before base64 decoding");
+
         var signed = VocalToInstrumentalAnchorMapper.MapWithArtifact(
             BuildCues(), signedAnchors, 6, 10,
             fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
