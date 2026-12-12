@@ -96,7 +96,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
         {
             cancellationToken.ThrowIfCancellationRequested();
             candidates.AddRange(AlignForShift(
-                normalizedReference, normalizedPlayback, shift, options, cancellationToken));
+                normalizedReference, normalizedPlayback, playback, shift, options, cancellationToken));
         }
 
         if (candidates.Count == 0)
@@ -183,6 +183,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
     private static IReadOnlyList<Candidate> AlignForShift(
         double[][] reference,
         double[][] playback,
+        IReadOnlyList<ChromaFrame> playbackFrames,
         int shift,
         Options options,
         CancellationToken cancellationToken)
@@ -260,7 +261,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
                 continue;
             if (path.Select(point => point.ReferenceIndex).Distinct().Count() != n)
                 continue;
-            var candidateStartSeconds = playback[path[0].PlaybackIndex].TimeSeconds;
+            var candidateStartSeconds = playbackFrames[path[0].PlaybackIndex].TimeSeconds;
             if (candidateStartSeconds < options.MinimumPlaybackStartSeconds ||
                 (options.MaximumPlaybackStartSeconds.HasValue &&
                  candidateStartSeconds > options.MaximumPlaybackStartSeconds.Value))
