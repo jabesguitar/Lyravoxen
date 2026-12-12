@@ -1,3 +1,23 @@
+# STATUS — atualização 12/12/2026 — hash cancelável no caller de sessão
+
+## Branch e CI
+- Branch: `feature/ai-sync-original-left` (Principal). Equipe congelada; main/Android/APK/DeX/layout não alterados.
+- CI #3879 / run `49001335342` / SHA `c977b2a`: SUCCESS 6/6.
+- CI #3880 / run `49003285189` / SHA intermediário `70b1ecc`: em execução na última consulta. Esse SHA alterou o hash do orquestrador mas deixou as duas chamadas finais sem token; provavelmente falhará no build por assinatura. Diagnosticar, não contar como validação.
+- CI #3881 / run `49003298624` / SHA corrigido `3f869528d4075098c6f424155e14e6ca105a5936`: pendente/na fila. Esse SHA passa token em todas as quatro chamadas de hashing (antes/depois para vocal/playback).
+
+## Implementação
+- `AcousticAnchorCandidateProducer`: hash SHA-256 incremental em blocos de 1 MiB e validação RIFF/WAV com checagem de cancelamento.
+- `VocalPlaybackIncrementalSessionOrchestrator`: mesma política incremental e cancelável aplicada ao hash de identidade de áudio antes/depois da extração; token encaminhado em todas as chamadas.
+- A extração já recebe CancellationToken via API assíncrona. Ainda não se afirma interrupção interna de bibliotecas nativas/terceiros que não observem o token.
+
+## Próximas ações
+1. Fechar #3880 e #3881, corrigindo apenas falhas comprovadas pelos logs.
+2. Se #3881 passar, avaliar teste determinístico de cancelamento durante hashing no harness existente; não criar projeto de teste paralelo.
+3. Continuar bloqueio externo de trust anchor/signer independente sem inventar chaves. Score acústico segue 92/100; validação acústica real permanece pendente.
+
+---
+
 # STATUS — atualização operacional 12/12/2026 (HEAD recente)
 
 ## Branch e escopo
