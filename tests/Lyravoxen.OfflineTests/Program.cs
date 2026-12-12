@@ -3621,6 +3621,7 @@ static void TestAuthorizedSingingCorpusManifest(string root)
     }
 
     var manifest = new AuthorizedSingingCorpusManifest(1, "pt-BR", "test-owner", DateTimeOffset.UtcNow, entries);
+    File.WriteAllText(Path.Combine(dir, "manifest.json"), AuthorizedSingingCorpusManifestJson.Serialize(manifest));
     Assert(AuthorizedSingingCorpusManifestValidator.Validate(manifest, dir).IsValid,
         "14E validates vocal/instrumental pairs, lyrics, hashes, independent annotations and adjudication");
 
