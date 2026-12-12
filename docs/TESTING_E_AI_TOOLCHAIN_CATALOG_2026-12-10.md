@@ -146,3 +146,13 @@ Registrar somente resultados observados. Não atribuir percentuais funcionais se
 
 Referências oficiais: https://www.mpi.nl/tools/elan/docs/manual/Pref_Introduction.html ; https://sonicvisualiser.org/doc/reference/5.2.1/en/ ; https://huggingface.co/MontrealCorpusTools/portuguese_mfa
 
+
+## 15. Corpora externos PT-BR — pesquisa 11/12/2026
+
+| Corpus | Conteúdo e utilidade | Direitos/acesso | Decisão |
+|---|---|---|---|
+| CoVox (2025, Max Planck) | 1.320 vocalizações de 22 cantoras; seis melodias brasileiras; três estilos de canto, duas condições de fala; letras em PT-BR e vocalizações /lu/. Útil para alinhamento vocal em canto e robustez de estilo. Não traz timestamps de palavras prontos nem instrumental de playback. | Consentimento escrito para compartilhamento anônimo não comercial; CC BY-NC-SA. https://osf.io/cgexn/ | Candidato para pesquisa não comercial somente; não usar no produto/distribuição comercial nem redistribuir sem compatibilidade de licença. Ainda não baixado. |
+| MSingers / UFRGS (SBCM 2017) | 114 arquivos, dez excertos corais brasileiros, quatro vozes, mixdown, tracks vocais individuais, partituras e pitch tracks pYIN; WAV 44,1 kHz/24-bit. Útil para pitch tracking, voice assignment e comparação de stems. Não fornece alinhamento lexical e não inclui instrumental playback separado. | Artigo aponta http://inf.ufrgs.br/~rschramm/projects/msingers/; disponibilidade atual e licença/consentimento dos áudios não confirmados. | Somente candidato; não baixar/usar até confirmar acesso e direitos. |
+
+Regra: corpus de pesquisa não substitui corpus autorizado para produto. Não confundir CC de artigo com licença das gravações. CoVox e MSingers não validam transferência de referência vocal para instrumental por si só.
+
