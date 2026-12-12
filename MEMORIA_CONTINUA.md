@@ -7653,3 +7653,9 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Diff do SHA verificado: alteração apenas da expressão de strings escapadas no teste `TestAuthorizedSingingCorpusManifestJson`, corrigindo os erros CS1003/CS1056 observados em #3773.
 - O HEAD da branch após registros de continuidade avançou documentalmente; #3774 testa precisamente o SHA `8042ee0`, não os commits documentais posteriores.
 - Não enviar novo commit funcional nem declarar 14E.2b aprovado enquanto o resultado de #3774 não for terminal.
+
+## 12/12/2026 — Snapshot de validação #3774
+- #3774 (run `48906773697`, SHA `8042ee071682f8453805343f62ec45e0b233c496`) ainda estava ativo ao encerrar esta sessão.
+- Quatro jobs de entrada em SUCCESS: Cloud Worker, Playwright/remote mobile, Sync Ubuntu, Sync Windows. Build Principal: OfflineTests Windows PASS; Qwen3 local offline inference PASS; .NET restore PASS; Rust setup/cache PASS; Rust native adblock compilation ainda running. Nenhuma conclusão do build, artifacts ou FlaUI ainda.
+- #3773 falhou por erro de sintaxe C# no patch inicial; corrigido em `8042ee0`. Não declarar 14E.2b integralmente validado até #3774 completar.
+- Não duplicar runner, serializer, validator, sampler, ou testes já certificados; manter `cases[]` operacional separado do schema tipado. Nenhum corpus real PT-BR foi fornecido, score acústico 92/100.
