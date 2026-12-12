@@ -1,3 +1,16 @@
+## Checkpoint de continuidade — 12/12/2026, #3813 verde e proteção de identidade de áudio em #3815
+
+- #3813 / run [48988365275](https://github.com/jabesguitar/Lyravoxen/actions/runs/48988365275), SHA `92830ce5ce088d2ee326e056ab294757c13062fb`: **SUCCESS 6/6**. Sync Windows/Ubuntu, Cloud Worker/Offline, Playwright, Build Windows e Desktop UI Smoke Principal/FlaUI passaram.
+- 14G.3 aprovado: planner segmenta janelas para respeitar `maximumWindowSeconds`, omite cue individual oversized com issue `retry_window_cue_exceeds_maximum_window`, limita quantidade e reporta `retry_window_limit_reached`. Cobertura também exige que as janelas continuem `ShadowOnly`.
+- Nova auditoria encontrou uma lacuna de integridade em `AlignmentRecoveryShadowCoordinator`: o SHA-256 do áudio era calculado antes da execução, mas não revalidado durante a execução das janelas. Uma delegate poderia modificar o arquivo e devolver um candidato referenciado ao hash antigo.
+- Correção/teste em `3ddcc7e0f731f0da6da79c94a0eaef184dcda7e9` e `9f8a27a2e531ec1cab0752615cddf42d71311d26`: o coordinator revalida SHA-256 antes e depois de cada janela; mutação do arquivo gera rejeição fail-closed, sem candidato aprovado. Teste verifica que a tentativa fica registrada como Failed. CI #3815 / run [48989203073](https://github.com/jabesguitar/Lyravoxen/actions/runs/48989203073) está pendente/iniciando; não considerar aprovado ainda.
+- Branch exclusiva `feature/ai-sync-original-left`; `main` intocada, Equipe congelada, Android/APK/DeX fora do escopo. Nenhum player/UI/timeline ativa alterados.
+- Pesquisa de corpus em `docs/PESQUISA_CORPUS_CANTO_PTBR_E_GROUND_TRUTH_2026-12-12.md`; MSINGERS/UFRGS é candidato técnico, licença/acesso não confirmados; CoVox NC-SA; JamendoLyrics não lista PT-BR; DAMP-S-AG exige acordo Smule e é inglês. Nenhum áudio baixado/incorporado.
+- Score acústico oficial permanece **92/100**. CI e fixtures sintéticas não comprovam sincronismo acústico real. Permanecem pendentes corpus autorizado PT-BR, dupla anotação/adjudicação/holdout, direitos de gravação/composição, signer independente e trust anchor de produção.
+- Próxima ação: validar #3815; se verde, revisar se identidade de RecordingId, áudio e letra permanece estável entre janelas múltiplas e se qualquer mudança invalida todo o relatório, sem promover candidato unsigned.
+
+---
+
 ## Checkpoint de continuidade — 12/12/2026, 14G.3 aprovado (#3813)
 
 - #3813 / run [48988365275](https://github.com/jabesguitar/Lyravoxen/actions/runs/48988365275), SHA `92830ce5ce088d2ee326e056ab294757c13062fb`: **SUCCESS 6/6**. Sync Windows, Sync Ubuntu, Cloud Worker/Offline, Playwright, Build Windows (ZIP/installer/artifact verification) e Desktop UI Smoke Principal/FlaUI passaram.
