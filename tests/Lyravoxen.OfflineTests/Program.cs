@@ -4098,6 +4098,52 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
            sourceBoundReport.Execution.Windows.All(item => item.FinalResult.Status == AlignmentEngineRunStatus.Succeeded),
         "14I.2 binds distinct vocal-source and instrumental-target recording hashes without conflating them");
 
+    var aliasedSourceTargetPathRejected = false;
+    try
+    {
+        await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+            "instrumental-target-aliased", audioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
+            "engine-shadow", "revision-shadow-1", original, candidateWords)
+            {
+                SourceAudio = new AlignmentRecoverySourceAudioBinding(
+                    "vocal-recording-aliased", audioPath,
+                    Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(audio)).ToLowerInvariant(),
+                    "recording-manifest:aliased", "rights-evidence:aliased")
+            },
+            (_, _, _, _, _) => throw new Exception("Aliased source and target files must not execute."),
+            TimeSpan.FromSeconds(5), maximumRetries: 0);
+    }
+    catch (InvalidDataException)
+    {
+        aliasedSourceTargetPathRejected = true;
+    }
+    Assert(aliasedSourceTargetPathRejected,
+        "14I.3 rejects a vocal source path that aliases the instrumental target file");
+
+    var malformedSourceHashRejected = false;
+    try
+    {
+        await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+            "recording-shadow-1", audioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
+            "engine-shadow", "revision-shadow-1", original, candidateWords),
+            (window, attempt, targetSha, lyricsSha, token) =>
+            {
+                var candidate = new AlignmentCandidate("candidate-shadow-1", "engine-shadow", "1.0",
+                    "model-shadow", "revision-shadow-1", targetSha, lyricsSha, "not-a-sha256", "pt-BR",
+                    AlignmentCandidateStatus.Succeeded, true, true, 1.0,
+                    new[] { new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" } },
+                    Array.Empty<AlignmentCandidateMetric>());
+                return Task.FromResult(new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
+                    AlignmentEngineRunStatus.Succeeded, candidate, "candidate_collected", TimeSpan.FromMilliseconds(3)));
+            }, TimeSpan.FromSeconds(5), maximumRetries: 0);
+    }
+    catch (InvalidDataException)
+    {
+        malformedSourceHashRejected = true;
+    }
+    Assert(malformedSourceHashRejected,
+        "14I.3 rejects successful recovery candidates with malformed SourceAudioSha256 even in legacy mode");
+
     var wrongExpectedVocalHashRejected = false;
     try
     {
