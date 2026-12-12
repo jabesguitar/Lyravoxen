@@ -45,3 +45,14 @@ Sem esses recursos, registrar bloqueio objetivo; não simular aceite.
 
 ## Regra de continuidade
 Em cada checkpoint, atualizar este resumo compacto e a issue #162 com SHA, run, jobs, resultado, falhas/correções e próxima ação. Arquivos históricos não devem ser tratados como estado corrente. Não empilhar pushes na mesma branch enquanto o workflow serializado estiver ativo; usar auditoria read-only em paralelo e só avançar o SHA após terminal.
+
+
+## Atualização de execução — 14B.2 (12/12/2026)
+- Código publicado em três commits sequenciais (não validados ainda): `878db2b0b7267c713eb5cfeb3d9ff6b4fb2f4e92` (limite público compartilhado de 24.000 frames), `f494f2945b2757b6c1d0ed255ed3fcb3b45f4c4b` (rejeição vocal antes da proveniência), `68437bad0af7528e61a412f7819a248e28a6cf0d` (teste CountOnlyReadOnlyList que não permite enumeração/indexação).
+- CI #3921 / run `49035001762` / SHA `878db2b...`: IN_PROGRESS; Sync Windows e Playwright/Cloud Worker em andamento, Sync Ubuntu SUCCESS.
+- CI #3922 / run `49035005805` / SHA `f494f29...`: CANCELLED quando novo push substituiu a execução pendente.
+- CI #3923 / run `49035009266` / SHA `68437ba...`: PENDING, ainda sem jobs. Não afirmar validação do lote até o run terminal.
+- A sequência de três pushes deveria ter sido agrupada em um commit. Isso gerou cancelamento evitável e foi registrado na issue #162; não publicar mais código até #3921 e #3923 ficarem terminais.
+- Auditoria read-only adicional de 14B.1a: `ValidatePairs` ordena por SourceTimeSeconds antes de verificar monotonicidade, podendo mascarar anotação recebida fora de ordem. Corrigir com teste negativo. O contrato compara hash informado pelo chamador, não calcula bytes; loader 14B.1b deve primeiro executar o manifesto validador (que já calcula SHA-256 físico), ler o JSON, vincular hash exato e derivar duração com `WaveAudioMetadataReader`.
+- Próxima ação: concluir #3921/#3923, corrigir falhas se houver; depois corrigir ordem de entrada do ground truth e implementar loader opt-in 14B.1b reutilizando validador/metadata reader existentes.
+- Issue #162 comentários de auditoria/execução: `7661211239`, `7661221303`, `7661225162`, `7661229889`.
