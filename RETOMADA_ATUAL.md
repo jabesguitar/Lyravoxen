@@ -25,7 +25,7 @@
 - O coordinator recusa envelope assinado desacoplado do manifesto/raiz, e fixa/revalida o hash do envelope antes/depois de cada janela.
 - Testes: expiração pelo relógio real, envelope detached rejeitado e mutação do envelope durante janela rejeitada.
 - Commits: provider `b0d8b53`; coordinator `28c3472`; testes `2802410`.
-- CI #3853 / run `48994439903`: Sync Windows/Ubuntu, Cloud Worker/Offline, Playwright e Build Windows/Installer/artefatos SUCCESS; Desktop UI Smoke/FlaUI Principal em andamento.
+- CI #3853 / run `48994439903`: SUCCESS 6/6. Sync Windows/Ubuntu, Cloud Worker/Offline, Playwright, Build Windows/Installer/artefatos e FlaUI Principal passaram. Lote 14K.2 validado por CI.
 
 ---
 
