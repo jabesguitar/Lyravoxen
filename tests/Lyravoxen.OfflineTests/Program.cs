@@ -1424,6 +1424,76 @@ static void TestAcousticAnchorCandidateProducer()
         first.SourceAudioSha256,first.TargetAudioSha256,bridgeAnchors,out var artifactReason);
     Assert(artifactAccepted && artifactReason=="",
         $"14C.4 validates exact canonical artifact bytes and one-to-one anchor fields (accepted={artifactAccepted}; reason={artifactReason}; candidates={first.Candidates.Count}; anchors={bridgeAnchors.Length})");
+
+    using var candidateSigner = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    const string candidateKeyId = "candidate-review-test-key";
+    var candidateNow = DateTimeOffset.UtcNow;
+    var candidatePublicKey = Convert.ToBase64String(candidateSigner.ExportSubjectPublicKeyInfo());
+    using var candidateTrust = new SignedAcousticAnchorPairEvidenceTrustProvider(
+        new Dictionary<string, string> { [candidateKeyId] = candidatePublicKey },
+        nowUtc: candidateNow);
+    var signedCandidateAnchors = first.Candidates.Select(candidate =>
+    {
+        var unsignedEvidence = new AcousticAnchorPairEvidence(
+            first.SessionId, first.ProducerId, first.ProducerVersion, first.MethodId,
+            first.SourceAudioSha256, first.TargetAudioSha256, first.EvidenceArtifactSha256,
+            KeyId: candidateKeyId, IssuedAtUtc: candidateNow.AddMinutes(-1),
+            ExpiresAtUtc: candidateNow.AddHours(1),
+            SourceEventId: candidate.SourceEventId, TargetEventId: candidate.TargetEventId,
+            SourceTimeSeconds: candidate.SourceTimeSeconds, TargetTimeSeconds: candidate.TargetTimeSeconds,
+            FeatureSimilarity: candidate.FeatureSimilarity, AmbiguityMargin: candidate.AmbiguityMargin,
+            FingerprintSha256: candidate.FeatureFingerprintSha256,
+            SectionId: candidate.SectionId, OccurrenceId: candidate.OccurrenceId);
+        var signature = Convert.ToBase64String(candidateSigner.SignData(
+            SignedAcousticAnchorPairEvidenceTrustProvider.BuildSigningPayload(unsignedEvidence),
+            HashAlgorithmName.SHA256));
+        var signedEvidence = unsignedEvidence with { SignatureBase64 = signature };
+        return new AcousticAnchorPair(candidate.SourceEventId, candidate.TargetEventId,
+            candidate.SourceTimeSeconds, candidate.TargetTimeSeconds, candidate.FeatureSimilarity,
+            candidate.AmbiguityMargin, candidate.FeatureFingerprintSha256, true, signedEvidence,
+            candidate.SectionId, candidate.OccurrenceId);
+    }).ToArray();
+    var candidateCues = signedCandidateAnchors
+        .GroupBy(anchor => (anchor.SectionId, anchor.OccurrenceId))
+        .OrderBy(group => group.Min(anchor => anchor.SourceTimeSeconds))
+        .Select((group, index) =>
+        {
+            var ordered = group.OrderBy(anchor => anchor.SourceTimeSeconds).ToArray();
+            var span = ordered[^1].SourceTimeSeconds - ordered[0].SourceTimeSeconds;
+            return new WordCue
+            {
+                StartSeconds = ordered[0].SourceTimeSeconds + span * 0.2,
+                EndSeconds = ordered[0].SourceTimeSeconds + span * 0.8,
+                Text = "candidate-review-" + index,
+                SectionId = group.Key.SectionId,
+                OccurrenceId = group.Key.OccurrenceId,
+                Layer = "lead"
+            };
+        }).ToArray();
+    var candidateMap = VocalToInstrumentalAnchorMapper.MapWithArtifact(
+        candidateCues, signedCandidateAnchors, 5, 5,
+        first.EvidenceArtifactJson, first.EvidenceArtifactSha256, candidateTrust,
+        minimumFeatureSimilarity: 0.78, minimumAmbiguityMargin: 0.06);
+    Assert(candidateMap.Status == VocalToInstrumentalTransferStatus.MappedForReview &&
+           candidateMap.MappedCues.Count == candidateCues.Length &&
+           candidateMap.RequiresHumanReview && !candidateMap.CanApplyAutomatically,
+        $"14C.4.6 routes exact signed producer candidates through artifact validation and mapper as review-only (status={candidateMap.Status}; issues={string.Join(",", candidateMap.Issues)})");
+
+    var candidateMapWithoutTrust = VocalToInstrumentalAnchorMapper.MapWithArtifact(
+        candidateCues, signedCandidateAnchors, 5, 5,
+        first.EvidenceArtifactJson, first.EvidenceArtifactSha256, null,
+        minimumFeatureSimilarity: 0.78, minimumAmbiguityMargin: 0.06);
+    Assert(candidateMapWithoutTrust.Status == VocalToInstrumentalTransferStatus.Blocked &&
+           candidateMapWithoutTrust.Issues.Contains("acoustic_anchor_evidence_trust_provider_required"),
+        "14C.4.6 refuses candidate-to-mapper integration without a host-provisioned trust provider");
+
+    var tamperedCandidateMap = VocalToInstrumentalAnchorMapper.MapWithArtifact(
+        candidateCues, signedCandidateAnchors, 5, 5,
+        first.EvidenceArtifactJson + " ", first.EvidenceArtifactSha256, candidateTrust,
+        minimumFeatureSimilarity: 0.78, minimumAmbiguityMargin: 0.06);
+    Assert(tamperedCandidateMap.Status == VocalToInstrumentalTransferStatus.Blocked &&
+           tamperedCandidateMap.Issues.Contains("acoustic_artifact_sha256_mismatch"),
+        "14C.4.6 refuses candidate-to-mapper integration when canonical artifact bytes are changed");
     Assert(!AcousticAnchorEvidenceArtifactValidator.TryValidate(first.EvidenceArtifactJson+" ",
         first.EvidenceArtifactSha256,first.SessionId,first.ProducerId,first.ProducerVersion,first.MethodId,
         first.SourceAudioSha256,first.TargetAudioSha256,bridgeAnchors,out _),
