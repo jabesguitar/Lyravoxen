@@ -51,6 +51,7 @@ public static class AlignmentRecoveryWindowPlanner
             return new AlignmentRecoveryWindowPlan(false, true, Array.Empty<AlignmentRecoveryWindow>(), inputIssues);
         }
 
+        var issues = new List<string>();
         var raw = new List<(double Start, double End, int First, int Last, int Segment, string Reason)>();
         foreach (var segment in diagnostics.Segments)
         {
