@@ -1,3 +1,68 @@
+# RETOMADA ATUAL — LYRAVOXEN (12/12/2026, checkpoint consolidado)
+
+## Estado remoto verificado
+- Repositório: `jabesguitar/Lyravoxen`.
+- Branch autorizada: `feature/ai-sync-original-left` (Principal).
+- HEAD documental remoto antes deste checkpoint: `d1c2adebf79247026fb7cff9d7f3289340efa908`.
+- Último commit funcional informado e verificado: `dd529a1c45248b8daf5cb1932e88cb2f825657f4`.
+- GitHub Actions #3779 / run `48910560680`: `completed / success`, SHA exato `dd529a1`, workflow Windows build. O usuário também informou compilação concluída com sucesso.
+- Commit funcional #3779 importou ELAN EAF no avaliador existente: tier explícito quando necessário, TIME_VALUE ms→s, rejeição de XML inseguro, tempo/tier inválido/ambíguo e teste na suíte existente. Não criou outro avaliador.
+- Artefatos da execução #3779: Windows x64 `16588283068`, portable `16588508051`, installer `16588558105`.
+- Documentos posteriores ao #3779 são commits documentais; nenhum novo commit funcional posterior foi identificado nesta consulta.
+
+## Confirmações e limites
+- #3779 é sucesso de CI/build, não valida sincronismo acústico real.
+- Score acústico oficial permanece **92/100**; não alterar por parser, teste sintético, CI ou compilação.
+- A evidência real continua dependente de gravações PT-BR autorizadas vocal + playback instrumental, letra correta, dupla anotação independente, adjudicação, holdout e métricas P50/P95/máximo/drift/cobertura/abstenção.
+- Não há trust anchor de produção nem signer externo confiável confirmado. O mapper existente deve abster-se sem evidência assinada independente.
+
+## Regras superiores — não negociar nem reabrir
+1. Principal única de desenvolvimento: somente `feature/ai-sync-original-left`.
+2. `feature/ai-sync-equipe-right` permanece congelada até a cópia final da Principal; na cópia, mudar somente o lado da navegação lateral/botões/abas/ícones, conforme protocolo.
+3. Não tocar `main`, não fazer merge, não alterar Android/APK/DeX.
+4. Não alterar layout/XAML, player, scheduler, timeline/cues ativos, projeção/Holyrics, sync manual ou fallback sem necessidade comprovada e autorização específica.
+5. Não duplicar serviços, engines, adapters, samplers, testes funcionais ou pipelines entre Principal e Equipe.
+6. Antes de patch: consultar HEAD e Actions ativas; inventariar o símbolo/serviço/teste/workflow/documento existente; reutilizar código e gates verdes.
+7. Testes proporcionais ao diff. Em falha, ler log e corrigir causa-raiz; repetir somente job falho quando apropriado. Não repetir suites verdes sem mudança/justificativa.
+8. Não abrir novas séries de lotes/fases por melhorias opcionais. Executar apenas lacunas necessárias para critérios de entrega; separar bloqueios externos dos itens de engenharia que podem ser concluídos.
+9. Distinguir decisão do usuário, proposta do assistente ainda não aprovada e implementação verificada. Nunca inventar progresso, score, agentes ativos ou validação real.
+
+## Reclamação e correção de condução — requisito permanente
+O usuário registra indignação porque esta é a segunda reconstrução do projeto, atribui os reinícios a falhas anteriores do assistente e relata duplicação de testes Principal/Equipe, retrabalho, retestes e falta de proatividade na pesquisa de ferramentas. Essa reclamação deve ser preservada como relato explícito do usuário. O assistente deve consultar os registros e ativos existentes antes de agir, eliminar duplicação e levar o projeto a critérios de encerramento, não produzir listas intermináveis de lotes.
+
+## Tecnologias e ferramentas já catalogadas — status real
+- Engenharia/controladoria: ChatGPT integra, audita e conduz; GitHub MCP executa leitura/escrita documental/código quando autorizado; GitHub Actions é CI, não agente autônomo de programação.
+- Codex local: candidato de implementação no Windows, incluído no Go com uso limitado; iniciar pelo usuário/app local e usar worktree isolado. Codex Cloud não presumido no Go.
+- Antigravity CLI `agy`: agente local Google candidato gratuito com quota semanal e subagentes; ainda não confirmado instalado/executado nesta sessão. Não habilitar overage pago.
+- CodeRabbit OSS: revisão de PR público depois de instalar/autorizar GitHub App; não ativo até conexão.
+- Copilot Free: fallback local limitado; não presumir coding agent na nuvem.
+- Aider/Cline/Kilo/OpenCode/Claude Code: candidatos; só usar se licença, quota e inferência sem custo adicional forem confirmadas.
+- Railway/OpenHands: suspensos pelo usuário por limite de quota; não reativar. Auditoria de estado Railway encontrou automações Principal-first e auditoria Equipe **desativadas**. Tarefas anteriores mostram HTTP 402 por limite de uso e bloqueio Railway→GitHub para escrita. Nenhum agente Railway está em execução comprovada.
+- Huawei/Hawaii: proibido até autorização expressa do usuário.
+- Áudio já presente/catalogado para reutilização: WhisperX, mVocalToolkit, Qwen3-ASR (shadow-only até benchmark), Whisper.NET, FFmpeg, librosa, DTW/chroma, mir_eval, MFA `portuguese_mfa` (não aprovado como alinhador de canto sem benchmark), sampler psutil existente. Não reintroduzir stable-ts arquivado; revisar licença AGPL de Essentia antes de qualquer incorporação.
+- Anotação/inspeção: ELAN (anotações humanas independentes e EAF; importador existente passou #3779); Sonic Visualiser (inspeção de waveform/espectrograma, não engine); MFA como comparador preliminar.
+- Corpora: CoVox tem licença CC BY-NC-SA não comercial e não pode ser incorporado a produto comercial; MSingers tem direitos/acesso dos áudios não confirmados. Ambos são candidatos de pesquisa, não corpus autorizado do produto.
+- Skills: OpenAI Skills, Anthropic Skills, Composio, VoltAgent e OpenHands extensions são catálogos para inspeção; fixar versão, revisar scripts, licença, permissões e segredos antes de executar.
+- Testes/infra: Playwright sharding para web em runners independentes; FlaUI permanece o teste nativo WPF existente; VMs Windows independentes e BrowserStack/Sauce/Device Run são opções condicionadas a acesso, quota e custo. Não ativar serviço pago sem aprovação.
+- Nenhuma ferramenta externa é considerada ativa até conexão e execução observável com tarefa, workspace, diff/log/SHA.
+
+## Lacuna técnica prioritária existente
+Reutilizar `VocalToInstrumentalAnchorMapper`, `AcousticAnchorCandidateProducer`, `SignedAcousticAnchorPairEvidenceTrustProvider`, trust providers 14A e `hostPublicTrustAnchors`. Não criar segundo mapper/trust store. Lacuna: signer/worker independente e trust anchor legítimo de produção; integrar rota existente ao caller do produto somente com proveniência/assinatura válida, hashes dos dois WAVs, sessão consistente, >=3 âncoras monotônicas e revisão humana. Até lá manter NeedsReview/abstenção e não gerar cues/projeção automática.
+
+## Próxima ação efetiva
+1. Continuar auditoria/implementação na Principal após verificar se há Actions ativas no HEAD atual.
+2. Não repetir o importador EAF, serializer/validator, avaliador, sampler ou testes já aprovados.
+3. Priorizar uma única lacuna de integração comprovável no fluxo existente; se faltar signer/trust anchor/áudio autorizado, registrar bloqueio objetivo e encerrar trabalho dependente, sem criar simulação.
+4. Ao final de cada alteração, gravar SHA, testes realmente executados, CI terminal e limitações neste arquivo e em MEMORIA_CONTINUA.md.
+
+## Memória entre projetos
+Em projetos novos, consultar o catálogo e perguntar ao usuário se deseja usar os auxiliares compatíveis (Codex, Antigravity, CodeRabbit etc.), depois de verificar disponibilidade, plano/custo e permissões. Não declarar essa memória interna do ChatGPT atualizada automaticamente; a fonte persistente confirmada é este repositório.
+
+
+---
+
+# Histórico cronológico anterior preservado
+
 ## 11/12/2026 — Checkpoint compacto para próxima retomada
 
 - Branch autorizada: `feature/ai-sync-original-left`. HEAD documental atual: `aa9cce5d3c6588d73b2f9986404c34f5b4b128d5`.
