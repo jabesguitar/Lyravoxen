@@ -1,3 +1,9 @@
+## 12/12/2026 — CI #3770 SUCCESS e contrato 14E.2
+- #3770 / run `48901511999` / SHA `062c1b228c4f171da2d83172b460f6ea374b2804`: SUCCESS 6/6, com Sync Windows/Ubuntu, Cloud Worker, Playwright, build Windows e smoke FlaUI verdes.
+- Artefatos: x64 `16584252890`, portable `16584144925`, instalador `16584349891`; expiram em 2027-03-11 23:53:14 UTC.
+- `docs/14E2_MANIFEST_INTEROP_CONTRACT.md` define como próximos passos DTO/JSON/fixture para `AuthorizedSingingCorpusManifest` schema 1, adapter validado e testes fail-closed. O manifesto operacional `cases[]` continua sem campos extras.
+- HEAD documental `0f779ea`; depois foram acrescentados o documento 14E.2 e seu registro. Score continua 92/100; corpus PT-BR autorizado/dupla anotação/adjudicação/holdout não foram fornecidos.
+
 ## 11/12/2026 — Resultado #3769 e fila #3770
 - #3769 / run `48901375024` terminou **SUCCESS 6/6**, inclusive FlaUI, e publicou Windows x64, portable e installer IDs `16583128166`, `16583073127`, `16582958370`.
 - O SHA `75e76cf` continha uma exigência transitória incompatível com o manifesto exemplo; a alteração foi removida e o formato do runner restaurado em `062c1b2`. Não usar #3769 como validação de mudança no contrato de manifesto.

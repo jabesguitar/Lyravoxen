@@ -1,5 +1,14 @@
 
 
+## Atualização 12/12/2026 — CI #3770 SUCCESS; 14E.2 contrato de manifesto
+- #3770 / run `48901511999` / SHA testado `062c1b228c4f171da2d83172b460f6ea374b2804`: **SUCCESS 6/6**. Jobs: Sync Ubuntu, Sync Windows, Cloud Worker, Playwright, build Windows, Desktop UI smoke/FlaUI. Smoke WPF passou.
+- Artefatos #3770, não expirados; expiração `2027-03-11T23:53:14Z`: Windows x64 ID `16584252890` (88,334,140 bytes), portable ID `16584144925` (88,327,361 bytes), installer ID `16584349891` (62,774,466 bytes).
+- HEAD atual de continuidade/documentação foi avançado para `0f779ea29f2a060668f11d5ed2a9855abbf24032`; a CI #3770 validou o commit de código `062c1b2` (o commit posterior altera apenas docs).
+- Novo documento `docs/14E2_MANIFEST_INTEROP_CONTRACT.md` / commit `2a35ccc00d7c39b3531c25b327b4b15b35915923`: separa os contratos `cases[]` operacional, `BenchmarkCorpusManifest` schema 2 e `AuthorizedSingingCorpusManifest` schema 1; define plano 14E.2a–d sem introduzir campos arbitrários.
+- Próxima execução: implementar 14E.2a DTO JSON/desserialização/fixture sintético do `AuthorizedSingingCorpusManifest` schema 1 e teste round-trip; manter `manifest.example.json` operacional intacto. Depois 14E.2b adapter/gate e 14E.2c testes.
+- Score acústico oficial continua 92/100. Nenhum corpus PT-BR autorizado, anotação independente, adjudicação/holdout ou trust anchor passou a existir; fixtures/CI não contam como prova acústica.
+
+
 ## Atualização 11/12/2026 — #3769 SUCCESS e #3770 em validação
 - Run #3769 / `48901375024` / commit `75e76cfd725aceefcae46161c8fd2dfceaa76c63`: **SUCCESS 6/6**, incluindo Cloud Worker, sync Windows/Ubuntu, Playwright, build Windows, Desktop UI smoke/FlaUI. A falha FlaUI #3764 não se repetiu.
 - Build #3769 produziu e verificou três artefatos: Windows x64 `16583128166` (88,334,093 bytes), ZIP portátil `16583073127` (88,327,503 bytes), instalador `16582958370` (62,771,146 bytes). Expiração 2027-03-11 23:52:11 UTC. Este commit incluiu por breve período exigência incompatível no runner; não adotar como HEAD estável.
