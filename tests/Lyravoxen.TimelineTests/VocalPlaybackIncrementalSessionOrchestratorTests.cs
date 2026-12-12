@@ -219,6 +219,27 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
               emptyExtraction.ReasonCode == "session_failed_ArgumentException",
             "14F.9 empty vocal extraction fails closed before playback extraction and candidate publication");
 
+        var oversizedVocalCalls = 0;
+        var oversizedVocalFrames = new CountOnlyReadOnlyList<TemporalChromaFrame>(
+            LocalAudioFingerprintService.MaxTemporalFeatureFrames + 1);
+        var oversizedVocalService = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+            oversizedVocalCalls++;
+            return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(oversizedVocalFrames);
+        });
+        var oversizedVocalResult = oversizedVocalService.AlignAsync(session, 1, "playback-01",
+            "track-01", "lyrics-rev-4", "generation-1", "vocal-source", "playback-source",
+            audioFiles.VocalPath, audioFiles.PlaybackPath, segments).GetAwaiter().GetResult();
+        Check(oversizedVocalCalls == 1 &&
+              oversizedVocalResult.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
+              oversizedVocalResult.ReasonCode == "vocal_sequence_frame_limit_exceeded" &&
+              oversizedVocalResult.Session.CompletedWorkUnits == 0 &&
+              oversizedVocalResult.ProgressPercent == 0 &&
+              oversizedVocalResult.Map is null &&
+              oversizedVocalResult.VocalSequenceProvenanceId.Length == 0,
+            "14B.2 oversized vocal sequence abstains before enumeration, indexing or provenance allocation");
+
         var oversizedPlaybackCalls = 0;
         var oversizedPlaybackFrames = new CountOnlyReadOnlyList<TemporalChromaFrame>(
             TempoWarpedChromaSubsequenceMatcher.MaxPlaybackFrames + 1);
