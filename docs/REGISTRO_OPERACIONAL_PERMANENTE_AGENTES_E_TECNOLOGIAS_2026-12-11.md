@@ -198,3 +198,14 @@ OpenHands e a automação Railway foram encontrados implantados/ativos. BrowserS
 
 - Issue #167 — implementação Codex, após CI #3786 terminal: acrescentar hash/produtor/método e estado UNSIGNED no texto diagnóstico já existente do AI Studio; sem novo botão/layout/mapper, sem assinatura simulada, sem aplicação à timeline: https://github.com/jabesguitar/Lyravoxen/issues/167
 - Fila Codex consolidada: #164–#166 auditorias read-only independentes; #167 única tarefa de escrita delimitada, bloqueada até a CI #3786 terminar e até Codex estar autenticado.
+
+
+## Continuidade — 12/12/2026 (ciclo #3786 → #3792)
+
+- Contexto: no run #3786, a compilação passou; somente `Test cue timeline` falhou. O diagnóstico foi `state=Abstained`, `reason=audio_source_missing`: o teste passava nomes de WAV inexistentes, e o orquestrador valida a existência e o hash dos arquivos antes de chamar o extrator. Não era falha de linked-source nem de compilação.
+- Correção em `a341858c464bf962d6cfd920eb01b030f410fe19`: o teste cria WAVs PCM temporários para vocal e playback e verifica também que uma fonte ausente resulta em abstenção antes de qualquer extração. O run #3787 (48922005448) passou 6/6.
+- Issue #167: o texto diagnóstico já existente no AI Studio mostra SHA-256 do artefato, produtor/versão, método, motivo e estado unsigned/revisão; explicita que não há assinatura independente e que o artefato não pode alimentar `VocalToInstrumentalAnchorMapper`. Não adiciona botão/layout nem aplica candidatos à timeline.
+- Revisão final do diff: em relação a `dce0933ef24f7cf339c461d4da3d39ea2707aec0`, apenas `MainWindow.AiStudioWorkspace.cs` (+12) e `VocalPlaybackIncrementalSessionOrchestratorTests.cs` (+61/-12); sem reescrita líquida de line endings. Revisão no SHA de código `b2aa4567a67b78c29092c25971f5b037c4d711dc`.
+- Gate final: GitHub Actions run #3792 (48924450320) terminou success 6/6: sync engine Windows e Ubuntu, cloud worker, Playwright, build Windows (incluindo Test cue timeline e artefatos) e Desktop UI smoke test/FlaUI.
+- Auditorias read-only paralelas nesta sessão confirmaram: (164) o AI Studio já chama o orquestrador e não precisa de wiring duplicado; (165) ainda não há signer acústico de produção nem provisionamento/callsite de chaves confiáveis; (166) TimelineTests já compila o produtor e o orquestrador. A lacuna remanescente é autoridade legítima para assinatura e provisionamento de trust anchors.
+- Manter abstenção, `NeedsReview`, bloqueio fail-closed do mapper e score acústico 92/100 até existir signer/keys de produção e validação independente. Nenhuma alteração foi feita em main, Equipe, Android, layout, cues ou projeção.
