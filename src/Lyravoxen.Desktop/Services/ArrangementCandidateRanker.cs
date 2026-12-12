@@ -43,15 +43,16 @@ public static class ArrangementCandidateRanker
             .ToArray();
 
         var best = ranked[0];
+        if (best.Similarity < minimumSimilarity)
+            return new ArrangementMatchResult(ArrangementMatchStatus.NoMatch, null,
+                ranked.Length > 1 ? ranked[1].Similarity : null, 0d,
+                ranked, "best_candidate_below_similarity_threshold");
         if (ranked.Length == 1)
             return new ArrangementMatchResult(ArrangementMatchStatus.Ambiguous, null, null, 0d,
                 ranked, "insufficient_candidates_to_establish_margin");
 
         var runnerUp = ranked[1].Similarity;
         var margin = Math.Max(0d, best.Similarity - runnerUp);
-        if (best.Similarity < minimumSimilarity)
-            return new ArrangementMatchResult(ArrangementMatchStatus.NoMatch, null, runnerUp, margin,
-                ranked, "best_candidate_below_similarity_threshold");
         if (ranked.Length > 1 && margin < minimumMargin)
             return new ArrangementMatchResult(ArrangementMatchStatus.Ambiguous, null, runnerUp, margin,
                 ranked, "top_candidates_too_close");
