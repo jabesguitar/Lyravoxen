@@ -67,6 +67,11 @@ public sealed class AlignmentRecoveryShadowCoordinator
             ArgumentException.ThrowIfNullOrWhiteSpace(sourceBinding.RightsEvidenceReference);
             if (string.Equals(sourceBinding.SourceRecordingId, request.RecordingId, StringComparison.Ordinal))
                 throw new InvalidDataException("Vocal source and instrumental target recording identities must be independent.");
+            var sourceFullPath = Path.GetFullPath(sourceBinding.AudioPath);
+            var targetFullPath = Path.GetFullPath(request.AudioPath);
+            if (string.Equals(sourceFullPath, targetFullPath,
+                    OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                throw new InvalidDataException("Vocal source and instrumental target must be separate audio files.");
             if (!AlignmentEvidenceValidator.IsSha256(sourceBinding.ExpectedAudioSha256))
                 throw new InvalidDataException("Vocal source audio SHA-256 is invalid.");
             if (!File.Exists(sourceBinding.AudioPath))
@@ -149,6 +154,7 @@ public sealed class AlignmentRecoveryShadowCoordinator
                 if (candidate is null || candidate.CandidateId != request.CandidateId ||
                     candidate.EngineId != request.TargetEngineId || candidate.ModelRevision != request.ExpectedModelRevision ||
                     candidate.AudioSha256 != audioSha || candidate.LyricsSha256 != lyricsSha ||
+                    !AlignmentEvidenceValidator.IsSha256(candidate.SourceAudioSha256) ||
                     (sourceBinding is not null &&
                      !string.Equals(candidate.SourceAudioSha256, sourceAudioSha, StringComparison.OrdinalIgnoreCase)) ||
                     !string.Equals(candidate.LanguageTag, request.LanguageTag, StringComparison.OrdinalIgnoreCase) ||
