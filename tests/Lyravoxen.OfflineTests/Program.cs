@@ -3626,6 +3626,34 @@ static void TestAuthorizedSingingCorpusManifest(string root)
     Assert(AuthorizedSingingCorpusManifestValidator.Validate(manifest, dir).IsValid,
         "14E validates vocal/instrumental pairs, lyrics, hashes, independent annotations and adjudication");
 
+    var v2Entries = new List<AuthorizedSingingCorpusEntry>();
+    for (var i = 0; i < entries.Count; i++)
+    {
+        var rightsPath = "song" + i + "-rights-evidence.txt";
+        var consentPath = "song" + i + "-consent-evidence.txt";
+        File.WriteAllText(Path.Combine(dir, rightsPath), "synthetic rights evidence fixture " + i);
+        File.WriteAllText(Path.Combine(dir, consentPath), "synthetic consent evidence fixture " + i);
+        v2Entries.Add(entries[i] with
+        {
+            RightsEvidencePath = rightsPath,
+            RightsEvidenceSha256 = HashFile(Path.Combine(dir, rightsPath)),
+            ConsentEvidencePath = consentPath,
+            ConsentEvidenceSha256 = HashFile(Path.Combine(dir, consentPath))
+        });
+    }
+    var manifestV2 = manifest with { SchemaVersion = 2, Recordings = v2Entries };
+    File.WriteAllText(Path.Combine(dir, "manifest-v2.json"), AuthorizedSingingCorpusManifestJson.Serialize(manifestV2));
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(manifestV2, dir).IsValid,
+        "14L.1 schema v2 validates separate rights and consent evidence files by SHA-256");
+    var badRightsEvidence = manifestV2 with
+    {
+        Recordings = new[] { v2Entries[0] with { RightsEvidenceSha256 = new string('0',64) }, v2Entries[1], v2Entries[2] }
+    };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(badRightsEvidence, dir).Errors.Contains("rights_evidence_hash_mismatch"),
+        "14L.1 rejects a rights evidence document whose bytes differ from its manifest hash");
+
+
+
     var invalidSplit = manifest with { Recordings = new[] { entries[0] with { Split = (SingingCorpusSplit)99 }, entries[1], entries[2] } };
     Assert(AuthorizedSingingCorpusManifestValidator.Validate(invalidSplit, dir).Errors.Contains("recording_split_invalid"),
         "14E rejects undefined split enum values");
