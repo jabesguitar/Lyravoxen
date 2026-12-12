@@ -3618,8 +3618,8 @@ TestAiEngineUpdateStagingContracts();
 TestHuggingFaceTreeIntegrity();
 await TestHuggingFaceTreePaginationHttp();
 await TestAiEngineUpdateStagingHttp(root);
-TestAuthorizedSingingCorpusManifest(root);
 TestAuthorizedSingingCorpusManifestJson();
+TestVocalInstrumentalGroundTruthContract(root);
 TestSignedAuthorizedSingingCorpusManifestTrustProvider();
 TestSignedAlignmentEngineTrustProvider(root);
 TestRuntimeDependencyLockContract(root);
@@ -3805,6 +3805,102 @@ static void TestSignedAlignmentEngineTrustProvider(string root)
  using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(!t.IsTrusted(cap with{ModelRevision="latest"},ch,mh),"14A rejeita revisão divergente");
  File.AppendAllText(cp,"tamper");using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita payload alterado após assinatura");
  File.WriteAllText(cp,"code");File.AppendAllText(clp,"tamper");using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita arquivo de evidência de licença alterado após assinatura");
+}
+
+
+static void TestVocalInstrumentalGroundTruthContract(string root)
+{
+    var dir = Path.Combine(root, "ground-truth-contract");
+    Directory.CreateDirectory(dir);
+    var annotations = new List<SingingCorpusAnnotation>();
+    var artifacts = new List<VocalInstrumentalGroundTruthArtifact>();
+    const string vocalHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const string instrumentalHash = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    for (var i = 0; i < 3; i++)
+    {
+        var annotator = i == 2 ? "adjudicator" : "annotator-" + i;
+        var isAdjudicated = i == 2;
+        var pairs = new[]
+        {
+            new VocalInstrumentalGroundTruthEventPair("v-1", "i-1", 1.0, 1.2, "verse-1", "occ-1"),
+            new VocalInstrumentalGroundTruthEventPair("v-2", "i-2", 2.0, 2.3, "verse-1", "occ-1"),
+            new VocalInstrumentalGroundTruthEventPair("v-3", "i-3", 3.0, 3.4, "chorus-1", "occ-2")
+        };
+        var annotation = new VocalInstrumentalGroundTruthAnnotation(
+            VocalInstrumentalGroundTruthContract.CurrentSchemaVersion,
+            "recording-1", "song-1", "arrangement-1", vocalHash, instrumentalHash,
+            annotator, "rev-1", isAdjudicated, pairs);
+        var json = VocalInstrumentalGroundTruthContract.Serialize(annotation);
+        var path = annotator + ".ground-truth.json";
+        File.WriteAllText(Path.Combine(dir, path), json, new UTF8Encoding(false));
+        var sha = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(dir, path)))).ToLowerInvariant();
+        annotations.Add(new(annotator, "rev-1", path, sha, isAdjudicated));
+        artifacts.Add(new(path, sha, VocalInstrumentalGroundTruthContract.Deserialize(json)));
+    }
+
+    var entry = new AuthorizedSingingCorpusEntry(
+        "recording-1", "song-1", "arrangement-1", "vocal.wav", vocalHash,
+        "instrumental.wav", instrumentalHash, "lyrics.txt",
+        new string('c', 64), "rights-ref", "consent-ref", SingingCorpusSplit.Train, annotations);
+    var valid = VocalInstrumentalGroundTruthContract.Validate(entry, artifacts, 10, 10);
+    Assert(valid.IsValid, "14B.1a accepts two independent annotations and one adjudicated vocal/instrumental event map");
+
+    var roundTrip = VocalInstrumentalGroundTruthContract.Deserialize(
+        VocalInstrumentalGroundTruthContract.Serialize(artifacts[0].Annotation));
+    Assert(roundTrip.SchemaVersion == 1 && roundTrip.EventPairs.Count == 3 &&
+           roundTrip.EventPairs[2].SourceEventId == "v-3" &&
+           roundTrip.EventPairs[2].TargetEventId == "i-3",
+        "14B.1a strict JSON codec round-trips versioned event-pair identities");
+
+    var wrongAudio = artifacts.Select((item, index) => index == 0
+        ? item with { Annotation = item.Annotation with { VocalAudioSha256 = new string('f', 64) } }
+        : item).ToArray();
+    Assert(VocalInstrumentalGroundTruthContract.Validate(entry, wrongAudio, 10, 10).Errors.Contains("ground_truth_audio_hash_binding_mismatch"),
+        "14B.1a rejects ground truth bound to another vocal or instrumental asset");
+
+    var wrongBinding = artifacts.Select((item, index) => index == 0
+        ? item with { Sha256 = new string('d', 64) }
+        : item).ToArray();
+    Assert(VocalInstrumentalGroundTruthContract.Validate(entry, wrongBinding, 10, 10).Errors.Contains("ground_truth_annotation_manifest_binding_mismatch"),
+        "14B.1a rejects annotation bytes whose hash differs from the corpus manifest");
+
+    var nonMonotonic = artifacts.Select((item, index) => index == 0
+        ? item with { Annotation = item.Annotation with
+            { EventPairs = new[] { item.Annotation.EventPairs[0], item.Annotation.EventPairs[2] with
+                { TargetTimeSeconds = 0.5 }, item.Annotation.EventPairs[2] } } }
+        : item).ToArray();
+    Assert(VocalInstrumentalGroundTruthContract.Validate(entry, nonMonotonic, 10, 10).Errors.Contains("ground_truth_event_order_not_strictly_monotonic"),
+        "14B.1a rejects non-monotonic vocal-to-instrumental event pairs");
+
+    var outsideDuration = artifacts.Select((item, index) => index == 0
+        ? item with { Annotation = item.Annotation with
+            { EventPairs = item.Annotation.EventPairs.Select((pair, pairIndex) => pairIndex == 0
+                ? pair with { TargetTimeSeconds = 11 } : pair).ToArray() } }
+        : item).ToArray();
+    Assert(VocalInstrumentalGroundTruthContract.Validate(entry, outsideDuration, 10, 10).Errors.Contains("ground_truth_event_time_outside_audio"),
+        "14B.1a rejects event timestamps beyond the corresponding physical audio duration");
+
+    var duplicateIds = artifacts.Select((item, index) => index == 0
+        ? item with { Annotation = item.Annotation with
+            { EventPairs = item.Annotation.EventPairs.Select((pair, pairIndex) => pairIndex == 1
+                ? pair with { TargetEventId = "i-1" } : pair).ToArray() } }
+        : item).ToArray();
+    Assert(VocalInstrumentalGroundTruthContract.Validate(entry, duplicateIds, 10, 10).Errors.Contains("ground_truth_event_identity_missing_or_duplicate"),
+        "14B.1a rejects duplicate source/target event identities");
+
+    var missingAdjudication = artifacts.Take(2).ToArray();
+    Assert(VocalInstrumentalGroundTruthContract.Validate(entry, missingAdjudication, 10, 10).Errors.Contains("ground_truth_requires_two_independent_and_one_adjudicated_annotation"),
+        "14B.1a requires two independent annotations and one adjudication");
+
+    var rejectsUnknown = false;
+    try
+    {
+        _ = VocalInstrumentalGroundTruthContract.Deserialize(
+            VocalInstrumentalGroundTruthContract.Serialize(artifacts[0].Annotation)
+                .Replace("\"schemaVersion\": 1", "\"schemaVersion\": 1, \"unknown\": true", StringComparison.Ordinal));
+    }
+    catch (JsonException) { rejectsUnknown = true; }
+    Assert(rejectsUnknown, "14B.1a strict JSON codec rejects unknown properties");
 }
 
 static void TestAuthorizedSingingCorpusManifestJson()
