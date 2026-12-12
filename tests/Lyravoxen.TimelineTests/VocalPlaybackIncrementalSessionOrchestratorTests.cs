@@ -7,6 +7,18 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
         using var audioFiles = new AudioFileFixtures();
         var originalVocalAudioBytes = File.ReadAllBytes(audioFiles.VocalPath);
         var vocal = BuildFrames(40, 3);
+        using var cancelledProvenance = new CancellationTokenSource();
+        cancelledProvenance.Cancel();
+        var provenanceCancellationObserved = false;
+        try
+        {
+            VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(
+                vocal, cancelledProvenance.Token);
+        }
+        catch (OperationCanceledException) { provenanceCancellationObserved = true; }
+        Check(provenanceCancellationObserved,
+            "14F provenance calculation propagates caller cancellation before serialization");
+
         var playback = BuildPlayback(vocal, 60, 8);
         var vocalHash = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(vocal);
         var playbackHash = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(playback);

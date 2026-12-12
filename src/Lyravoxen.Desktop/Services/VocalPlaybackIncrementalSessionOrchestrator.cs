@@ -82,7 +82,7 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
                 return Abstain(current, "playback_audio_identity_mismatch", vocalProvenance, playbackProvenance);
             var vocalFrames = await _extractFrames(vocalAudioPath, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            vocalProvenance = ComputeSequenceProvenance(vocalFrames);
+            vocalProvenance = ComputeSequenceProvenance(vocalFrames, cancellationToken);
             if (!string.Equals(vocalProvenance, binding.VocalSequenceProvenanceId, StringComparison.Ordinal))
                 return Abstain(current, "vocal_sequence_provenance_mismatch", vocalProvenance, playbackProvenance);
             if (!AiSyncIncrementalSessionContract.TryUpdateProgress(current, current.Revision, 1, 4, out current))
@@ -90,7 +90,7 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
 
             var playbackFrames = await _extractFrames(playbackAudioPath, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            playbackProvenance = ComputeSequenceProvenance(playbackFrames);
+            playbackProvenance = ComputeSequenceProvenance(playbackFrames, cancellationToken);
             if (!string.Equals(playbackProvenance, binding.PlaybackSequenceProvenanceId, StringComparison.Ordinal))
                 return Abstain(current, "playback_sequence_provenance_mismatch", vocalProvenance, playbackProvenance);
             if (!AiSyncIncrementalSessionContract.TryUpdateProgress(current, current.Revision, 2, 4, out current) ||
@@ -182,8 +182,10 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
         return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
     }
 
-    public static string ComputeSequenceProvenance(IReadOnlyList<TemporalChromaFrame> frames)
+    public static string ComputeSequenceProvenance(
+        IReadOnlyList<TemporalChromaFrame> frames, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(frames);
         if (frames.Count < 1)
             throw new ArgumentException("Temporal sequence is empty.", nameof(frames));
@@ -191,6 +193,7 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
         var previousStart = double.NegativeInfinity;
         for (var i = 0; i < frames.Count; i++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var frame = frames[i];
             if (frame is null || !double.IsFinite(frame.StartSeconds) ||
                 !double.IsFinite(frame.EndSeconds) || frame.StartSeconds < 0 ||
@@ -201,8 +204,12 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
             canonical[i] = new FrameProvenance(frame.StartSeconds, frame.EndSeconds, frame.Values.ToArray());
             previousStart = frame.StartSeconds;
         }
+        cancellationToken.ThrowIfCancellationRequested();
         var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(canonical);
-        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+        cancellationToken.ThrowIfCancellationRequested();
+        var hash = System.Security.Cryptography.SHA256.HashData(bytes);
+        cancellationToken.ThrowIfCancellationRequested();
+        return Convert.ToHexString(hash).ToLowerInvariant();
     }
 
     private static VocalPlaybackIncrementalSessionResult Invalid(

@@ -762,8 +762,8 @@ public partial class MainWindow
                         !string.Equals(playbackHashBefore, playbackHashAfter, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("Um dos arquivos de áudio mudou durante a extração; comparação cancelada.");
 
-                    var vocalProvenance = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(vocalFrames);
-                    var playbackProvenance = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(playbackFrames);
+                    var vocalProvenance = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(vocalFrames, token);
+                    var playbackProvenance = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(playbackFrames, token);
                     var lyricRevisionId = turboJobLyricsSha256 ?? ComputeLyricsSha256(mvtLyrics.Text.Trim());
                     var cancellationGenerationId = Guid.NewGuid().ToString("N");
                     var vocalSourceId = "vocal:" + vocalHashBefore;
