@@ -317,13 +317,13 @@ public static class AcousticAnchorEvidenceArtifactValidator
         IReadOnlyList<AcousticAnchorPair> anchors, out string reasonCode)
     {
         reasonCode = "acoustic_artifact_invalid";
+        if (artifactJson is not null && artifactJson.Length > MaximumArtifactJsonCharacters)
+        { reasonCode = "acoustic_artifact_too_large"; return false; }
         if (string.IsNullOrWhiteSpace(artifactJson) ||
             !IsSha256(artifactSha256) ||
             string.IsNullOrWhiteSpace(sessionId) || anchors is null ||
             anchors.Count is < VocalToInstrumentalAnchorMapper.MinimumAnchorCount or > VocalToInstrumentalAnchorMapper.MaximumAnchorCount)
             return false;
-        if (artifactJson.Length > MaximumArtifactJsonCharacters)
-        { reasonCode = "acoustic_artifact_too_large"; return false; }
         try
         {
             var bytes = System.Text.Encoding.UTF8.GetBytes(artifactJson);

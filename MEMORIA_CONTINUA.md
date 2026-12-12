@@ -871,3 +871,11 @@
 - Ponte 14C.4: regressões para troca de SourceEventId/TargetEventId, timestamps de origem/destino e FeatureSimilarity; validador limita artefato canônico a 8 Mi caracteres antes de alocar bytes UTF-8 e parsear.
 - Alterações aguardam CI #3895. Testes sintéticos verificam integridade do contrato, não prova de assinatura de fornecedor nem sincronismo acústico real.
 - Score permanece 92/100; NeedsReview/candidate-only; trust anchor legítimo de produção pendente.
+
+
+## Correção da ordem do limite do artefato — 12/12/2026
+
+- CI #3895 / run `49016256792` / SHA `a3fcbe86b6d0393b2ace70fd4ac09d25d83053f3`: FAILED nos jobs Sync Windows e Ubuntu; os testes de limite de segmentos, cancelamento, IDs, timestamps e similarity passaram. Cloud Worker e Playwright SUCCESS; build/FlaUI skipped.
+- Causa exata: o teste de tamanho usou string contendo apenas espaços. A validação `IsNullOrWhiteSpace` retornava primeiro, deixando o reasonCode genérico e sem exercitar `acoustic_artifact_too_large`.
+- Correção: testar o comprimento antes de `IsNullOrWhiteSpace`, de modo que qualquer artefato acima de 8 Mi caracteres seja recusado antes de varrer whitespace, alocar UTF-8 ou fazer parse.
+- Aguardando CI #3896; não considerar #3895 aprovada. Score acústico permanece 92/100; nenhum trust anchor de produção criado.

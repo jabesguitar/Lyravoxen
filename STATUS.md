@@ -3,8 +3,9 @@
 ## Checkpoint atual — 12/12/2026
 
 - Branch autorizada: `feature/ai-sync-original-left`; `main` e Android/APK/DeX permanecem intocados; Equipe permanece congelada.
-- Última CI concluída: #3894 / run `49015593097` / commit `aaa72df458f260d32540104e2e1eb2cf5071e6c1` — SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
-- Próxima revisão: limite compartilhado de 2500 segmentos, cancelamento durante recorte de referência e hardening 14C.4 para identidade/timestamps/similarity e tamanho do artefato; aguarda CI #3895.
+- CI #3895 / run `49016256792` / commit `a3fcbe86b6d0393b2ace70fd4ac09d25d83053f3`: FAILED nos testes de Sync Windows e Ubuntu pelo caso de artefato excessivo; Cloud Worker e Playwright passaram; Build/FlaUI foram skipped.
+- Diagnóstico: o teste usava string de espaços acima do limite; `IsNullOrWhiteSpace` retornava antes da verificação de tamanho. Correção enviada em seguida move o limite de tamanho para antes da validação de conteúdo vazio, mantendo fail-closed e evitando parse/UTF-8 allocation.
+- CI seguinte #3896 validará a correção. Limites de 2500 segmentos, cancelamento do recorte e negativos de ID/tempo/similarity passaram nos dois runners antes da falha de artefato.
 - Score acústico oficial: 92/100. Mapeamento permanece candidate-only/NeedsReview; trust anchor de produção e signer independente continuam bloqueados por insumos legítimos externos.
 
 ---
