@@ -7609,3 +7609,13 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Commit de teste: `95082637e040babccf973cb7d1c82905e7e7d8ab`. O export de identidades pendentes é `bd19cf4287348d8ce467c1fe912d062bc83698e1`; o teste original 14E.1b foi `025f5de5bb870170b3bee151f84d5a4e49ba7a4d`.
 - Artefatos #3768, não expirados; expiração `2027-03-11T22:40:42Z`: Windows x64 ID `16578711026` (88,334,125 bytes), portable ID `16578051210` (88,327,567 bytes), installer ID `16579055676` (62,772,793 bytes). Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/48891186680.
 - Status do sublote 14E.1: validação de contrato/export/teste/CI **concluída**. Isso não valida 14E real: não há corpus PT-BR autorizado de vocal+playback, anotação independente, adjudicação nem holdout disponíveis. Score acústico oficial continua 92/100.
+
+## 12/12/2026 — CI #3772 e confirmação 14E.2a (sessão seguinte)
+- Última compilação fornecida pelo usuário: Windows build #3772, run `48904111269`, SHA `65bcabf5f39fa1eb272af69fb9c458cfa90e6fab`, branch Principal; 6/6 jobs SUCCESS, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, build Windows e FlaUI Principal.
+- Diff do commit: retirada de `_fixtureNotice` da fixture sintética, mantendo JSON aderente ao schema estrito.
+- 14E.2a já estava presente no código do branch: serializer estrito camelCase/textual enums em `AuthorizedSingingCorpusManifestJson.cs`; fixture schema 1 sintética; testes round-trip, rejeição de enum numérico/desconhecido, propriedade desconhecida, annotations ausentes; preservação separada do manifesto operacional `cases[]`. Reutilizar, não duplicar.
+- A branch Principal tem precedência e é a única branch de desenvolvimento conforme AGENTS; Equipe permanece congelada para cópia final. main e Android/APK/DeX permanecem proibidos.
+- Referências 14E.2 em texto antigo a documentos não presentes foram identificadas como inconsistência documental; usar o código/testes reais do tree como fonte de verdade.
+- 14E.2b pendente: tornar explícito nos testes/documentação que fixture e dados sintéticos jamais constituem prova de autorização, consentimento, mídia real ou validade acústica; runner operacional `cases[]` continua intocado.
+- OpenHands Railway verificado: serviço ativo vem de template genérico `dektionstudio/railway-template-images` em `main`, sem repo do Lyravoxen; não contar como agente participante. Hawaii indisponível por instrução do usuário.
+- CI #3772 verde não valida sincronismo de canto real. Corpus PT-BR privado autorizado, anotações duplas/adjudicação, holdout e trust anchor ainda ausentes. Score permanece 92/100.
