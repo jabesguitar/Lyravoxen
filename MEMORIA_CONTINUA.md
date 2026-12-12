@@ -1,3 +1,13 @@
+## Lote 14M.2 — propagação de cancelamento no serviço integrado
+
+- Adicionado teste de regressão em `tests/Lyravoxen.TimelineTests/TempoWarpedChromaSubsequenceMatcherTests.cs` para confirmar que um token já cancelado é propagado por `PlaybackReferenceAlignmentService.AlignSegments` e resulta em `OperationCanceledException`, em vez de iniciar trabalho de alinhamento.
+- O teste complementa a cobertura existente de cancelamento do matcher isolado; protege a fronteira do serviço vocal→playback.
+- Commit: `11f29c1003536264ac8b06a50fab563d55ead868`.
+- CI #3873 / run `48998619398`: QUEUED no momento do registro; não declarar aprovado até conclusão de todos os jobs.
+- Escopo: teste de contrato com dados sintéticos; não comprova sincronismo acústico real nem altera o score oficial 92/100.
+
+---
+
 ## Lote 14M.1 — integração do alinhador chroma tempo-warped
 
 - A rota `PlaybackReferenceAlignmentService.AlignSegments` deixou de depender exclusivamente do matcher de correspondência fixa e passou a usar `TempoWarpedChromaSubsequenceMatcher.MatchTemporal` através de `ChromaSubsequenceAligner.AlignTempoWarped`.
