@@ -56,10 +56,10 @@ internal static class VocalAlignmentComparisonTests
         };
         var recoveryCandidate = new[]
         {
-            recoveryOriginal[0] with { StartSeconds = 10.1, EndSeconds = 10.3 },
-            recoveryOriginal[1] with { StartSeconds = 10.5, EndSeconds = 10.7 },
-            recoveryOriginal[2] with { StartSeconds = 10.9, EndSeconds = 11.1 },
-            recoveryOriginal[3] with { StartSeconds = 11.7, EndSeconds = 11.9 }
+            new WordCue { StartSeconds = 10.1, EndSeconds = 10.3, Text = "graça", SectionId = "chorus", OccurrenceId = "chorus_03", Layer = "lead" },
+            new WordCue { StartSeconds = 10.5, EndSeconds = 10.7, Text = "e", SectionId = "chorus", OccurrenceId = "chorus_03", Layer = "lead" },
+            new WordCue { StartSeconds = 10.9, EndSeconds = 11.1, Text = "paz", SectionId = "chorus", OccurrenceId = "chorus_03", Layer = "lead" },
+            new WordCue { StartSeconds = 11.7, EndSeconds = 11.9, Text = "sempre", SectionId = "chorus", OccurrenceId = "chorus_03", Layer = "lead" }
         };
         var recoveryDiagnostics = VocalAlignmentDiagnosticsService.Analyze(
             recoveryOriginal, recoveryCandidate, wordsPerSegment: 4);
