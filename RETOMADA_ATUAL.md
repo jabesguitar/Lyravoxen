@@ -1,9 +1,8 @@
-## Retomada imediata — 12/12/2026 — buffer multicanal NAudio
+## Retomada imediata — 12/12/2026 — limite exato de frames temporais
 
 - Branch autorizada: `feature/ai-sync-original-left` (Principal). Não tocar `main`, Equipe congelada, Android/APK/DeX ou layouts protegidos.
-- CI #3902 / run `49019246309` / SHA `4f07398c1acc906bf94c675cf0b64f9fe4fbd307`: SUCCESS 6/6, telemetria worker estável.
-- CI #3903 / run `49019967400` / SHA `cd776ef9996e613eea20e6e610e2699e027662d4`: FAILED Sync Windows/Ubuntu no teste de 3 canais; NAudio exigiu bloco múltiplo de blockAlign. Cloud Worker e Playwright SUCCESS; build/FlaUI skipped.
-- Correção enviada: buffer alinhado ao múltiplo de Channels; leitura offset zero; validar retorno múltiplo de canais. FFT por canal permanece. CI #3904 pendente.
+- CI #3904 / run `49020167378` / SHA `a4dd3cf2def597449479f5b40f553d7b6e312ae9`: SUCCESS 6/6. FFT por canal e buffer multicanal passaram nos dois sistemas.
+- Próximo lote: validar o orçamento `maximumFrames` antes de alocar o vetor normalizado e antes de adicionar frame excedente; teste com máximo 4. CI #3905 pendente.
 - Score acústico oficial permanece 92/100. CI, fixtures e compilação não comprovam sincronismo acústico real.
 - Evidência real exige gravações PT-BR autorizadas, duas anotações independentes, adjudicação, holdout e métricas de onset/drift/cobertura/abstenção. Mapa permanece candidate-only/NeedsReview.
 - Trust anchor e signer independentes de produção não estão provisionados; não criar trust store paralelo, chave privada no repositório ou chave efêmera de teste em produção.

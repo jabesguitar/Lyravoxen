@@ -98,12 +98,12 @@ public static class LocalAudioFingerprintService
                 }
 
                 var norm = Math.Sqrt(combinedChroma.Sum(v => v * v));
+                if (frames.Count >= maximumFrames)
+                    throw new InvalidDataException("Áudio excedeu o limite de frames temporais permitido.");
                 var normalized = norm <= 1e-12
                     ? new double[12]
                     : combinedChroma.Select(v => v / norm).ToArray();
                 frames.Add(new TemporalChromaFrame(start, end, normalized));
-                if (frames.Count > maximumFrames)
-                    throw new InvalidDataException("Áudio excedeu o limite de frames temporais permitido.");
 
                 if (hopSamples >= frameLength)
                 {

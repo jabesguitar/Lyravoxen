@@ -151,6 +151,15 @@ internal static class AudioExtractionTests
             Check(oddChannels.Count >= 20 && oddChannels.Zip(oddChannels.Skip(1))
                     .All(pair => pair.First.StartSeconds < pair.Second.StartSeconds && pair.First.EndSeconds < pair.Second.EndSeconds),
                 "14B.1 preserves interleaved sample alignment for odd multichannel layouts");
+
+            var frameLimitRejected = false;
+            try
+            {
+                LocalAudioFingerprintService.ExtractTemporalChromaFrames(audioPath, 0.25, maximumFrames: 4);
+            }
+            catch (InvalidDataException) { frameLimitRejected = true; }
+            Check(frameLimitRejected,
+                "14B.1.2 enforces the temporal frame budget before allocating the first frame beyond the configured maximum");
         }
         finally
         {

@@ -945,3 +945,11 @@
 - Causa: `AudioFileReader.Read` exige contagem de samples solicitada alinhada ao blockAlign. O buffer 8192 não é múltiplo de 3; a tentativa de preservar sobra com offset não alinhado gerou `Must read complete blocks`.
 - Correção: buffer passa a ser `ReadBufferSamples - ReadBufferSamples % Channels`, leitura sempre em offset zero, retorno deve ser múltiplo de Channels. Não há deslocamento parcial dentro do buffer. FFT por canal e agregação posterior permanecem.
 - Aguardando CI #3904; teste 2 canais anti-phase e 3 canais mantém cobertura.
+
+
+## Limite exato de alocação de frames temporais — 14B.1.2 — 12/12/2026
+
+- CI #3904 / run `49020167378` / SHA `a4dd3cf2def597449479f5b40f553d7b6e312ae9`: SUCCESS 6/6. FFT por canal passou em estéreo anti-phase e três canais; reader buffer está alinhado ao blockAlign.
+- Ajuste adicional: verificar `frames.Count >= maximumFrames` antes de construir vetor normalizado e adicionar o próximo TemporalChromaFrame, eliminando a alocação excedente que ocorria antes da exceção.
+- Teste configura máximo de quatro frames e confirma rejeição antes do quinto. Aguardando CI #3905.
+- Score acústico permanece 92/100; melhoria de extração não altera limiar ou valida sincronismo real.
