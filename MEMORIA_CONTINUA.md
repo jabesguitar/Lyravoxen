@@ -1,3 +1,16 @@
+## Checkpoint de continuidade — 12/12/2026, 14G.3 corrigido e #3813 pendente
+
+- Última execução terminal aprovada: #3810 / run [48987519658](https://github.com/jabesguitar/Lyravoxen/actions/runs/48987519658), SHA `d8cf1c950c6356524ee2ed0efca1e8eef41f9999`: **SUCCESS 6/6**.
+- 14G.3 adiciona segmentação de janelas de deriva para respeitar `maximumWindowSeconds`, omite cue individual que não cabe no limite com issue `retry_window_cue_exceeds_maximum_window`, e reporta `retry_window_limit_reached` ao truncar a quantidade. Testes cobrem divisão de segmentos, cue oversized e limite de contagem.
+- #3811 / run [48988284049](https://github.com/jabesguitar/Lyravoxen/actions/runs/48988284049), SHA `1bfcf9c298c58e456e41f8f3ce50d017722bad35`: FAILURE no Cloud Worker / Offline tests, quatro CS0103 porque a lista `issues` não havia sido declarada antes do novo uso no planner. Sync Windows/Ubuntu e Playwright passaram; build e FlaUI foram pulados.
+- Correção aplicada no commit `92830ce5ce088d2ee326e056ab294757c13062fb`: inicializa `issues` antes da segmentação. CI #3813 / run [48988365275](https://github.com/jabesguitar/Lyravoxen/actions/runs/48988365275) está pendente para validar a correção. #3812 foi cancelada automaticamente enquanto aguardava na fila, substituída por #3813.
+- Nenhum código de player/UI, Android/APK/DeX ou branch Equipe foi alterado. Branch autorizada segue `feature/ai-sync-original-left`; `main` intocada.
+- Pesquisa de corpus: `docs/PESQUISA_CORPUS_CANTO_PTBR_E_GROUND_TRUTH_2026-12-12.md`; MSINGERS/UFRGS tem maior aderência técnica, mas licença/acesso atual não confirmados. Não baixar nem incorporar gravações sem autorização. CoVox é CC BY-NC-SA; JamendoLyrics não lista PT-BR; DAMP-S-AG exige acordo Smule e é inglês.
+- Score acústico oficial permanece **92/100**. Testes sintéticos/CI não provam sincronismo acústico real. Pendentes: corpus autorizado, anotação dupla/adjudicação/holdout, direitos das gravações e composições, signer independente e trust anchor de produção.
+- Próxima ação: validar #3813; se verde, auditar o contrato de segmentação/merge sem duplicar serviços nem promover candidato unsigned.
+
+---
+
 ## Checkpoint de continuidade — 12/12/2026, #3810 verde e 14G.3 em validação
 
 - Última execução terminal aprovada: #3810 / run [48987519658](https://github.com/jabesguitar/Lyravoxen/actions/runs/48987519658), SHA `d8cf1c950c6356524ee2ed0efca1e8eef41f9999`: **SUCCESS 6/6** (Cloud Worker/Offline, Playwright, Sync Windows, Sync Ubuntu, Build Windows, Desktop UI Smoke Principal/FlaUI).
