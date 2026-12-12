@@ -15,6 +15,30 @@ internal static class AcousticAnchorEvidenceContractTests
               fixture.Result.EvidenceArtifactSha256.Length == 64,
             "14C.1 producer emits two-boundary events per segment as unsigned review-only candidates");
 
+        using (var cancelledProducer = new CancellationTokenSource())
+        {
+            cancelledProducer.Cancel();
+            var cancellationObserved = false;
+            try
+            {
+                AcousticAnchorCandidateProducer.ProduceFromFrames(
+                    "14c1-cancelled-session", Hash("cancelled-source"), Hash("cancelled-target"),
+                    fixture.Source, fixture.Target,
+                    new[]
+                    {
+                        new VocalReferenceSegment("verse", "verse-1", 0, 2),
+                        new VocalReferenceSegment("chorus", "chorus-1", 3, 5)
+                    },
+                    cancellationToken: cancelledProducer.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                cancellationObserved = true;
+            }
+            Check(cancellationObserved,
+                "14M.3 candidate producer honors cancellation before alignment and emits no artifact");
+        }
+
         var anchors = BuildAnchors(fixture.Result);
         Check(AcousticAnchorEvidenceArtifactValidator.TryValidate(
                 fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
