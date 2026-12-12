@@ -1537,7 +1537,7 @@ static void TestSignedAcousticAnchorPairEvidenceTrustProvider()
     var future = Sign(Evidence(new string('c',64), "v-future", "i-future", 0.5, 0.6, 0.97, 0.25),
         now.AddMinutes(1), now.AddHours(1));
     Assert(!trustedProvider.IsTrusted(future), "14C.2 rejects future evidence");
-    Assert(!trustedProvider.IsTrusted(valid with { SchemaVersion = 2 }), "14C.2 rejects unsupported schema");
+    Assert(!trustedProvider.IsTrusted(valid with { SchemaVersion = 3 }), "14C.2 rejects unsupported schema");
 }
 
 

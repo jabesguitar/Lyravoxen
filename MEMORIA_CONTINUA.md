@@ -904,3 +904,10 @@
 - CI #3898 / run `49017364003` / SHA `c9e49168a7767f23860f5f2d02a09654cc31bfd8`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker FAILED em teste que espera o reasonCode público `cue_outside_anchor_span_extrapolation_forbidden`. Build/FlaUI skipped.
 - O mapper occurrence-aware está compilando e os testes de sync passam. A única falha observada foi mudança desnecessária no nome do reasonCode ao recusar cue fora do intervalo da ocorrência.
 - Correção mantém a validação por ocorrência e restaura o reasonCode legado para não quebrar chamadores. Aguardando CI #3899.
+
+
+## Alinhamento do teste de schema futuro — 12/12/2026
+
+- CI #3899 / run `49017522533` / SHA `f7fecfe47f1ae02f3b6855b9e2c609de8742d1a3`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker FAILED somente no teste que ainda tratava SchemaVersion=2 como versão não suportada. Build/FlaUI skipped.
+- Schema 2 é a versão atual da evidência assinada que agora inclui SectionId/OccurrenceId; teste de versão futura deve rejeitar v3, não v2.
+- Correção do teste enviada; aguardando CI #3900. Nenhuma alteração na política de trust.

@@ -3,8 +3,8 @@
 ## Checkpoint atual — 12/12/2026
 
 - Branch autorizada: `feature/ai-sync-original-left`; `main` e Android/APK/DeX permanecem intocados; Equipe permanece congelada.
-- CI #3898 / run `49017364003` / commit `c9e49168a7767f23860f5f2d02a09654cc31bfd8`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker FAILED porque o motivo de extrapolação mudou de `cue_outside_anchor_span_extrapolation_forbidden` para um novo identificador occurrence-specific; Build/FlaUI foram skipped.
-- Correção: manter a validação estrita por SectionId/OccurrenceId e restaurar o reasonCode público legado `cue_outside_anchor_span_extrapolation_forbidden` para compatibilidade com consumidores existentes. CI #3899 validará.
+- CI #3899 / run `49017522533` / commit `f7fecfe47f1ae02f3b6855b9e2c609de8742d1a3`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker FAILED somente porque teste legado ainda classificava SchemaVersion=2 como "unsupported"; Build/FlaUI skipped.
+- Correção: evidência assinada schema v2 é agora válida; teste de versão não suportada passa a usar v3. CI #3900 validará.
 - Score acústico oficial: 92/100. Mapeamento permanece candidate-only/NeedsReview; trust anchor de produção e signer independente continuam bloqueados por insumos legítimos externos.
 
 ---

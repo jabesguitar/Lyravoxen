@@ -1,13 +1,13 @@
-## Retomada imediata — 12/12/2026 — compatibilidade do reasonCode occurrence-aware
+## Retomada imediata — 12/12/2026 — teste de versão futura da evidência
 
 - Branch autorizada: `feature/ai-sync-original-left` (Principal). Não tocar `main`, Equipe congelada, Android/APK/DeX ou layouts protegidos.
-- CI #3897 / run `49017202229` / SHA `69cda25197ba864ef08d6de2fd254bd73ed0b0da`: FAILED por CS8858 (WordCue é classe) e default SchemaVersion 1.
-- CI #3898 / run `49017364003` / SHA `c9e49168a7767f23860f5f2d02a09654cc31bfd8`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker FAILED apenas pelo reasonCode alterado; build/FlaUI skipped.
-- Correção enviada: manter associação por SectionId/OccurrenceId, mas reutilizar o reasonCode estável `cue_outside_anchor_span_extrapolation_forbidden`. CI #3899 pendente.
+- CI #3898 / run `49017364003`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker falhou por reasonCode de extrapolação alterado.
+- CI #3899 / run `49017522533`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker falhou porque teste antigo ainda esperava que SchemaVersion=2 fosse inválido. Build/FlaUI skipped.
+- Correção enviada: teste de versão não suportada agora usa SchemaVersion=3; versão 2 é a versão válida com SectionId/OccurrenceId assinados. CI #3900 pendente.
+- Ponte 14C.4: mapeamento por (SectionId, OccurrenceId), sem interpolar entre ocorrências. Aguardam validação completa e testes explícitos de escalas/reentrada.
 - Score acústico oficial permanece 92/100. CI, fixtures e compilação não comprovam sincronismo acústico real.
 - Evidência real exige gravações PT-BR autorizadas, duas anotações independentes, adjudicação, holdout e métricas de onset/drift/cobertura/abstenção. Mapa permanece candidate-only/NeedsReview.
 - Trust anchor e signer independentes de produção não estão provisionados; não criar trust store paralelo, chave privada no repositório ou chave efêmera de teste em produção.
-- Próxima sequência após #3899: adicionar regressões explícitas de escalas diferentes por ocorrência e reentrada/confusão de occurrenceId; seguir 14B.1/14D.1.1/14E.1.
 
 ---
 ## Lote 14M.2 — propagação de cancelamento no serviço integrado
