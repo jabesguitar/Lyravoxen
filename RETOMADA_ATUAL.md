@@ -5166,3 +5166,13 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - CI: #3798 (SHA 61a065d) `in_progress`; #3799 (SHA 5684124) `pending` na última consulta. Steps observados incluíam checkout/setup e início de testes; nenhum resultado final ainda. Build Windows completo não confirmado para estes SHAs.
 - Fixtures são determinísticas; não demonstram sincronismo acústico real. Score permanece 92/100. Nenhuma UI, player, scheduler, timeline/cues ativos ou projeção foi alterada.
 - Próxima ação: aguardar #3798/#3799 e corrigir falhas pela causa-raiz; então seguir ao critério 04.2 já registrado, sem repetir 04.1b.
+
+
+## 12/12/2026 — Correção de regressão 04.1b após CI #3798/#3799
+- Runs #3798 (run 48960498315, SHA 61a065d) e #3799 (run 48960503025, SHA 5684124) falharam ambos no job Windows build, etapa "Test cue timeline". Os jobs Sync Windows/Ubuntu, Cloud Worker e Playwright passaram nos dois runs; build/restore/native adblock/asset checks passaram, mas o teste de timeline impediu empacotamento e publicação.
+- Causa-raiz confirmada nos logs: a nova regra de candidato único retornava Ambiguous antes de aplicar o limiar de similaridade. Assim, features malformadas (similaridade 0) eram classificadas Ambiguous, contrariando o contrato já testado de NoMatch. Não foi falha do parser nem motivo para enfraquecer o teste.
+- Correção mínima: 5c1bbf1afe44b6ad570e12b1a831f4d601888d1d move a verificação de similaridade mínima antes da abstenção por ausência de runner-up. Um candidato único abaixo do limiar retorna NoMatch; candidato único que supera o limiar permanece Ambiguous, pois não há margem top-1/top-2.
+- Regressão direcionada: db66655d947c3e95412b0d6fdde01dffe725dd45 acrescenta caso explícito de candidato único válido estruturalmente, mas abaixo do limiar; o caso malformado existente permanece ativo.
+- CI do novo SHA: #3801 / 48966056430: pending/null.
+- Fixtures determinísticas apenas; não demonstram sincronismo acústico real. Score permanece 92/100. UI, player, scheduler, timeline/cues ativos e projeção não foram alterados.
+- Próxima ação: acompanhar o novo CI até estado terminal; se verde, fechar 04.1b e avançar para o critério 04.2 já registrado, sem repetir a suíte anterior. Se falhar, corrigir a causa-raiz pelo log.
