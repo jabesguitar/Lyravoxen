@@ -414,6 +414,9 @@
 - Sincronismo real exige gravações PT-BR autorizadas, dupla anotação independente, adjudicação, holdout, signer legítimo e trust anchor provisionado pelo host.
 - Manter abstenção/revisão humana; não liberar projeção automática a partir de evidência unsigned.
 
+## 12/12/2026 — Compatibilidade entre anotação lexical e âncoras de transferência
+**Compatibilidade da anotação humana (audit 12/12):** `CORPUS_PTBR_ANNOTATION_PROTOCOL.md` requer anotação independente palavra a palavra com `word/start/end/section_id/occurrence_id/layer`; `annotations_to_json.py` preserva `section_id`, `occurrence_id` e `layer`, e `LyricSyncBenchmarkService` avalia timelines `WordCue` com identidades. Já `VocalInstrumentalGroundTruthContract` valida pares de eventos/âncoras (`SourceEventId/TargetEventId`, tempos, `SectionId/OccurrenceId`) e não contém texto lexical nem `Layer`. São dois níveis complementares: preservar os CSV/ELAN originais adjudicados + hashes no corpus privado para a avaliação lexical; produzir artefato/pares vocal→instrumental para a transferência de tempo. Não tentar comprimir nem substituir a anotação palavra-a-palavra por pares de âncora. Antes de executar 6/9, validar a ligação de recording/audio hashes e occurrence identity entre os dois níveis; qualquer conversão deverá preservar a trilha original e ser reversível/auditável.
+
 ## 12/12/2026 — Correção de estado operacional confirmada nesta sessão
 - #3779 / run 48910560680 foi consultada diretamente no GitHub: `completed`, `success`, branch `feature/ai-sync-original-left`, SHA `dd529a1c45248b8daf5cb1932e88cb2f825657f4`. O commit altera apenas README de fixtures, testes do avaliador e conversor ELAN existente.
 - HEAD documental consultado antes deste registro: `d1c2adebf79247026fb7cff9d7f3289340efa908`; não houve commit funcional depois de #3779 nesta verificação.
