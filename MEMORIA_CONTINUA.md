@@ -6,7 +6,7 @@
 - Relatório separa `CorpusManifestIntegrityValidated` de `CorpusManifestSignatureTrusted`. Sem assinatura confiável: `rights_consent_authenticity_unverified`; com assinatura confiável: `rights_evidence_documents_unverified`, pois os documentos legais referenciados ainda não são carregados/revistos.
 - Testes usam chave ECDSA efêmera exclusivamente para validar o protocolo criptográfico; isso não constitui trust anchor de produção nem prova de autorização real.
 - Commits: provider `9b88da6`; integração `7dd3aed`; testes provider `8cd674f`; teste integrado `e1a40c7`.
-- CI #3849 / run `48994180553` pendente. Não declarar 14K.1 aprovado até CI completa.
+- CI #3849 / run `48994180553` foi cancelada antes da execução. O projeto OfflineTests recebeu o linked source do novo trust provider no commit `204892f`; CI #3850 / run `48994268368` pendente. Não declarar 14K.1 aprovado até CI completa.
 
 ---
 
@@ -87,7 +87,7 @@
 
 ## Lote 14I.1 — identidade física independente da fonte vocal e do playback (12/12/2026)
 
-- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `e1a40c7408adf81d8620750827a9ff811b5d39dc`.
+- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `204892f77195c382c40184c3e6ad9ac2e6efe44c`.
 - A sessão vinculada agora exige SHA-256 físico válido e separado para o WAV vocal de referência e para o WAV instrumental de playback. Os hashes não são comparados entre si; cada um é comparado apenas com o arquivo de seu próprio papel.
 - `VocalPlaybackIncrementalSessionOrchestrator` calcula os dois hashes antes da extração e se abstém antes de chamar o extrator se qualquer arquivo divergir da identidade vinculada (`vocal_audio_identity_mismatch` / `playback_audio_identity_mismatch`). A verificação pós-extração existente continua invalidando a sessão se qualquer arquivo mudar durante o processamento.
 - Os fingerprints das sequências continuam independentes e são verificados separadamente; identidade física não substitui identidade da sequência.
