@@ -299,7 +299,7 @@ public static class ComfyUiLocalService
         cancelResponse.EnsureSuccessStatusCode();
         // Recheck after deletion: the prompt may have become running between the snapshot and POST.
         var finalState = await GetPromptStateAsync(promptId, token, client).ConfigureAwait(false);
-        return finalState is ComfyUiPromptState.Cancelled or ComfyUiPromptState.Unknown;
+        return finalState == ComfyUiPromptState.Cancelled;
     }
 
     private static bool ContainsPrompt(JsonElement root, string queueName, string promptId)

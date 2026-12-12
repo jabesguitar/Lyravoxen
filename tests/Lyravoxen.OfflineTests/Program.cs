@@ -187,7 +187,10 @@ static async Task TestComfyUiQueueContracts()
                     : "{\"queue_pending\":[],\"queue_running\":[]}")
             };
         if (request.Method == HttpMethod.Get)
-            return new HttpResponseMessage(HttpStatusCode.NotFound);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"prompt-123\":{\"status\":{\"status_str\":\"cancelled\",\"completed\":false},\"outputs\":{}}}")
+            };
         cancelPosts++;
         return new HttpResponseMessage(HttpStatusCode.OK);
     }));
@@ -208,6 +211,27 @@ static async Task TestComfyUiQueueContracts()
         }
         return new HttpResponseMessage(HttpStatusCode.OK);
     }));
+    var unknownReads = 0;
+    using var unconfirmedClient = new HttpClient(new StubHandler(request =>
+    {
+        if (request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath == "/queue")
+        {
+            unknownReads++;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(unknownReads == 1
+                    ? "{\"queue_pending\":[[1,\"prompt-123\",{}, {}, []]],\"queue_running\":[]}"
+                    : "{\"queue_pending\":[],\"queue_running\":[]}")
+            };
+        }
+        if (request.Method == HttpMethod.Get)
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        return new HttpResponseMessage(HttpStatusCode.OK);
+    }));
+    var unconfirmedCancelled = await ComfyUiLocalService.CancelPendingPromptAsync(promptId, httpClient: unconfirmedClient);
+    Assert(!unconfirmedCancelled,
+        "FIO-2 never reports cancellation success when ComfyUI history cannot confirm the terminal state");
+
     var raceCancelled = await ComfyUiLocalService.CancelPendingPromptAsync(promptId, httpClient: raceClient);
     Assert(!raceCancelled,
         "FIO-2 rechecks queue state after delete and does not report cancellation if the job became running");

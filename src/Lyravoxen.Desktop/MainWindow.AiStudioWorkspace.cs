@@ -1747,7 +1747,7 @@ public partial class MainWindow
                         await RefreshJobsAsync();
                     }
                     else
-                        details.Text = "Cancelamento não executado: a tarefa já está em execução, concluída ou não está pendente. O Lyravoxen não interrompe globalmente outro workflow.";
+                        details.Text = "Cancelamento não confirmado: a tarefa pode ter iniciado/concluído entre a consulta e o POST, ou o ComfyUI não registrou estado cancelado. O Lyravoxen não interrompe globalmente outro workflow; atualize o histórico antes de repetir.";
                 }
                 catch (Exception ex) { details.Text = "Falha ao cancelar tarefa pendente: " + ex.Message; }
                 finally { cancel.IsEnabled = jobs.SelectedItem is AiStudioProjectJob selectedJob &&
