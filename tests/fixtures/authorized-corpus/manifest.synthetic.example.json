@@ -1,0 +1,120 @@
+{
+  "_fixtureNotice": "SYNTHETIC_TEST_ONLY_NOT_AUTHORIZATION_OR_REAL_MEDIA",
+  "schemaVersion": 1,
+  "languageTag": "pt-BR",
+  "owner": "fixture-owner-not-a-person",
+  "createdAtUtc": "2026-12-12T00:00:00+00:00",
+  "recordings": [
+    {
+      "recordingId": "fixture-recording-01",
+      "songIdentity": "fixture-song-01",
+      "arrangementIdentity": "fixture-arrangement-01",
+      "relativeVocalAudioPath": "synthetic-only/vocal-01.wav",
+      "vocalAudioSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "relativeInstrumentalAudioPath": "synthetic-only/instrumental-01.wav",
+      "instrumentalAudioSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "relativeLyricsPath": "synthetic-only/lyrics-01.txt",
+      "lyricsSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "rightsReference": "fixture-only-not-rights-evidence",
+      "consentReference": "fixture-only-not-consent-evidence",
+      "split": "train",
+      "annotations": [
+        {
+          "annotatorId": "fixture-annotator-a",
+          "annotationRevision": "fixture-revision-a",
+          "relativePath": "synthetic-only/annotation-a-01.json",
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "isAdjudicated": false
+        },
+        {
+          "annotatorId": "fixture-annotator-b",
+          "annotationRevision": "fixture-revision-b",
+          "relativePath": "synthetic-only/annotation-b-01.json",
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "isAdjudicated": false
+        },
+        {
+          "annotatorId": "fixture-adjudicator",
+          "annotationRevision": "fixture-adjudication-01",
+          "relativePath": "synthetic-only/adjudication-01.json",
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "isAdjudicated": true
+        }
+      ]
+    },
+    {
+      "recordingId": "fixture-recording-02",
+      "songIdentity": "fixture-song-02",
+      "arrangementIdentity": "fixture-arrangement-02",
+      "relativeVocalAudioPath": "synthetic-only/vocal-02.wav",
+      "vocalAudioSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "relativeInstrumentalAudioPath": "synthetic-only/instrumental-02.wav",
+      "instrumentalAudioSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "relativeLyricsPath": "synthetic-only/lyrics-02.txt",
+      "lyricsSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "rightsReference": "fixture-only-not-rights-evidence",
+      "consentReference": "fixture-only-not-consent-evidence",
+      "split": "calibration",
+      "annotations": [
+        {
+          "annotatorId": "fixture-annotator-a",
+          "annotationRevision": "fixture-revision-a",
+          "relativePath": "synthetic-only/annotation-a-02.json",
+          "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "isAdjudicated": false
+        },
+        {
+          "annotatorId": "fixture-annotator-b",
+          "annotationRevision": "fixture-revision-b",
+          "relativePath": "synthetic-only/annotation-b-02.json",
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "isAdjudicated": false
+        },
+        {
+          "annotatorId": "fixture-adjudicator",
+          "annotationRevision": "fixture-adjudication-02",
+          "relativePath": "synthetic-only/adjudication-02.json",
+          "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "isAdjudicated": true
+        }
+      ]
+    },
+    {
+      "recordingId": "fixture-recording-03",
+      "songIdentity": "fixture-song-03",
+      "arrangementIdentity": "fixture-arrangement-03",
+      "relativeVocalAudioPath": "synthetic-only/vocal-03.wav",
+      "vocalAudioSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "relativeInstrumentalAudioPath": "synthetic-only/instrumental-03.wav",
+      "instrumentalAudioSha256": "8888888888888888888888888888888888888888888888888888888888888888",
+      "relativeLyricsPath": "synthetic-only/lyrics-03.txt",
+      "lyricsSha256": "9999999999999999999999999999999999999999999999999999999999999999",
+      "rightsReference": "fixture-only-not-rights-evidence",
+      "consentReference": "fixture-only-not-consent-evidence",
+      "split": "holdout",
+      "annotations": [
+        {
+          "annotatorId": "fixture-annotator-a",
+          "annotationRevision": "fixture-revision-a",
+          "relativePath": "synthetic-only/annotation-a-03.json",
+          "sha256": "abababababababababababababababababababababababababababababababab",
+          "isAdjudicated": false
+        },
+        {
+          "annotatorId": "fixture-annotator-b",
+          "annotationRevision": "fixture-revision-b",
+          "relativePath": "synthetic-only/annotation-b-03.json",
+          "sha256": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+          "isAdjudicated": false
+        },
+        {
+          "annotatorId": "fixture-adjudicator",
+          "annotationRevision": "fixture-adjudication-03",
+          "relativePath": "synthetic-only/adjudication-03.json",
+          "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "isAdjudicated": true
+        }
+      ]
+    }
+  ]
+}

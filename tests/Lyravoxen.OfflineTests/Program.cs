@@ -3278,6 +3278,7 @@ TestHuggingFaceTreeIntegrity();
 await TestHuggingFaceTreePaginationHttp();
 await TestAiEngineUpdateStagingHttp(root);
 TestAuthorizedSingingCorpusManifest(root);
+TestAuthorizedSingingCorpusManifestJson();
 TestSignedAlignmentEngineTrustProvider(root);
 TestRuntimeDependencyLockContract(root);
 TestWhisperRuntimeSelectionPolicy();
@@ -3462,6 +3463,89 @@ static void TestSignedAlignmentEngineTrustProvider(string root)
  File.AppendAllText(cp,"tamper");using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita payload alterado após assinatura");
  File.WriteAllText(cp,"code");File.AppendAllText(clp,"tamper");using(var t=new SignedAlignmentEngineTrustProvider(new[]{e},anchors,nowUtc:now))Assert(!t.IsTrusted(cap,ch,mh),"14A rejeita arquivo de evidência de licença alterado após assinatura");
 }
+
+static void TestAuthorizedSingingCorpusManifestJson()
+{
+    var fixturePath = Path.Combine(
+        AppContext.BaseDirectory,
+        "Fixtures",
+        "authorized-corpus",
+        "manifest.synthetic.example.json");
+    var fixtureJson = File.ReadAllText(fixturePath, new UTF8Encoding(false, true));
+    var manifest = AuthorizedSingingCorpusManifestJson.Deserialize(fixtureJson);
+
+    Assert(manifest.SchemaVersion == 1 && manifest.LanguageTag == "pt-BR" &&
+           manifest.Recordings.Count == 3,
+        "14E.2a reads the synthetic authorized-corpus schema 1 fixture");
+    Assert(manifest.Recordings.Select(item => item.Split).SequenceEqual(new[]
+        {
+            SingingCorpusSplit.Train,
+            SingingCorpusSplit.Calibration,
+            SingingCorpusSplit.Holdout
+        }),
+        "14E.2a deserializes Train/Calibration/Holdout as stable textual enum values");
+
+    var serialized = AuthorizedSingingCorpusManifestJson.Serialize(manifest);
+    Assert(serialized.Contains("\"schemaVersion\": 1", StringComparison.Ordinal) &&
+           serialized.Contains("\"split\": \"train\"", StringComparison.Ordinal) &&
+           !serialized.Contains("\"split\": 0", StringComparison.Ordinal),
+        "14E.2a writes deterministic camelCase JSON and textual split values");
+
+    var roundTripped = AuthorizedSingingCorpusManifestJson.Deserialize(serialized);
+    Assert(roundTripped.Recordings[1].RelativeInstrumentalAudioPath == "synthetic-only/instrumental-02.wav" &&
+           roundTripped.Recordings[2].Annotations.Count == 3 &&
+           roundTripped.Recordings[2].Annotations.Single(item => item.IsAdjudicated).AnnotatorId == "fixture-adjudicator",
+        "14E.2a preserves vocal/playback metadata and independent/adjudicated annotations through round-trip");
+
+    var rejectsUnknownEnum = false;
+    try
+    {
+        _ = AuthorizedSingingCorpusManifestJson.Deserialize(
+            fixtureJson.Replace("\"split\": \"train\"", "\"split\": \"unregistered\"", StringComparison.Ordinal));
+    }
+    catch (JsonException) { rejectsUnknownEnum = true; }
+    Assert(rejectsUnknownEnum, "14E.2a rejects unknown singing-corpus split names");
+
+    var rejectsNumericEnum = false;
+    try
+    {
+        _ = AuthorizedSingingCorpusManifestJson.Deserialize(
+            fixtureJson.Replace("\"split\": \"train\"", "\"split\": 0", StringComparison.Ordinal));
+    }
+    catch (JsonException) { rejectsNumericEnum = true; }
+    Assert(rejectsNumericEnum, "14E.2a rejects numeric split values");
+
+    var rejectsUnknownProperty = false;
+    try
+    {
+        _ = AuthorizedSingingCorpusManifestJson.Deserialize(
+            fixtureJson.Replace("\"schemaVersion\": 1", "\"schemaVersion\": 1,\"unexpected\":true", StringComparison.Ordinal));
+    }
+    catch (JsonException) { rejectsUnknownProperty = true; }
+    Assert(rejectsUnknownProperty, "14E.2a rejects unknown JSON properties");
+
+    var rejectsMissingAnnotations = false;
+    try
+    {
+        var missingAnnotations = fixtureJson.Replace(
+            "\"annotations\": [",
+            "\"annotationsRemoved\": [",
+            StringComparison.Ordinal);
+        _ = AuthorizedSingingCorpusManifestJson.Deserialize(missingAnnotations);
+    }
+    catch (JsonException) { rejectsMissingAnnotations = true; }
+    Assert(rejectsMissingAnnotations, "14E.2a rejects a corpus recording without its annotations collection");
+
+    var operationalCaseManifest = """
+    {"cases":[{"id":"sample","audio":"audio/sample.wav","lyrics_file":"lyrics/sample.txt"}]}
+    """;
+    using var operationalJson = JsonDocument.Parse(operationalCaseManifest);
+    Assert(operationalJson.RootElement.TryGetProperty("cases", out var cases) &&
+           cases.GetArrayLength() == 1 &&
+           !operationalJson.RootElement.TryGetProperty("schemaVersion", out _),
+        "14E.2a keeps the separate operational cases[] schema free of corpus metadata");
+}
+
 static void TestAuthorizedSingingCorpusManifest(string root)
 {
     var dir = Path.Combine(root, "authorized-corpus");

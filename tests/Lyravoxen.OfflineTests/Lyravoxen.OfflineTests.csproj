@@ -33,6 +33,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SignedAlignmentEngineTrustProvider.cs" Link="SignedAlignmentEngineTrustProvider.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SignedAcousticAnchorPairEvidenceTrustProvider.cs" Link="SignedAcousticAnchorPairEvidenceTrustProvider.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AuthorizedSingingCorpusManifestValidator.cs" Link="AuthorizedSingingCorpusManifestValidator.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AuthorizedSingingCorpusManifestJson.cs" Link="AuthorizedSingingCorpusManifestJson.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AlignmentShadowResultCache.cs" Link="AlignmentShadowResultCache.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ShadowAlignmentRetryPolicy.cs" Link="ShadowAlignmentRetryPolicy.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ShadowAlignmentRetryCoordinator.cs" Link="ShadowAlignmentRetryCoordinator.cs" />
@@ -64,5 +65,6 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AtomicRuntimePromotion.cs" Link="AtomicRuntimePromotion.cs" />
       <Compile Include="../../src/Lyravoxen.Desktop/Services/RuntimeDependencyLockContract.cs" Link="RuntimeDependencyLockContract.cs" />
       <None Include="../../src/Lyravoxen.Desktop/Services/turbo-lyrics-cpu-requirements.lock" Link="turbo-lyrics-cpu-requirements.lock" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../fixtures/authorized-corpus/manifest.synthetic.example.json" Link="Fixtures/authorized-corpus/manifest.synthetic.example.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
