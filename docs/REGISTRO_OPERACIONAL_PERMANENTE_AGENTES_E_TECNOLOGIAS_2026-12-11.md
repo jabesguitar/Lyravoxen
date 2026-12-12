@@ -195,3 +195,6 @@ OpenHands e a automação Railway foram encontrados implantados/ativos. BrowserS
 - Issue #165 — auditoria de trust 14A, hostPublicTrustAnchors e signer independente: https://github.com/jabesguitar/Lyravoxen/issues/165
 - Issue #166 — grafo de compilação/linked sources e cobertura de testes: https://github.com/jabesguitar/Lyravoxen/issues/166
 - As três issues são auditorias read-only independentes e sem sobreposição de arquivos. Podem ser executadas por subagentes Codex em paralelo depois do login local; nenhuma foi atribuída a um agente externo nem iniciada automaticamente pelo ChatGPT. Entregas exigidas: paths/linhas, SHA, logs, comandos e gaps verificáveis.
+
+- Issue #167 — implementação Codex, após CI #3786 terminal: acrescentar hash/produtor/método e estado UNSIGNED no texto diagnóstico já existente do AI Studio; sem novo botão/layout/mapper, sem assinatura simulada, sem aplicação à timeline: https://github.com/jabesguitar/Lyravoxen/issues/167
+- Fila Codex consolidada: #164–#166 auditorias read-only independentes; #167 única tarefa de escrita delimitada, bloqueada até a CI #3786 terminar e até Codex estar autenticado.
