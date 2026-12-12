@@ -25,7 +25,9 @@ public static class TempoWarpedChromaSubsequenceMatcher
         double MinimumMargin = 0.06,
         int MinimumPathFrames = 8,
         double MaximumLocalWarpRatio = 2.5,
-        long MaximumCostCells = MaxCostCells);
+        long MaximumCostCells = MaxCostCells,
+        double MinimumPlaybackStartSeconds = 0,
+        double? MaximumPlaybackStartSeconds = null);
 
     public sealed record PathPoint(int ReferenceIndex, int PlaybackIndex);
 
@@ -77,7 +79,11 @@ public static class TempoWarpedChromaSubsequenceMatcher
         if (!double.IsFinite(options.MinimumScore) || options.MinimumScore is < 0 or > 1 ||
             !double.IsFinite(options.MinimumMargin) || options.MinimumMargin is < 0 or > 1 ||
             options.MinimumPathFrames < 2 ||
-            !double.IsFinite(options.MaximumLocalWarpRatio) || options.MaximumLocalWarpRatio < 1)
+            !double.IsFinite(options.MaximumLocalWarpRatio) || options.MaximumLocalWarpRatio < 1 ||
+            !double.IsFinite(options.MinimumPlaybackStartSeconds) || options.MinimumPlaybackStartSeconds < 0 ||
+            (options.MaximumPlaybackStartSeconds.HasValue &&
+             (!double.IsFinite(options.MaximumPlaybackStartSeconds.Value) ||
+              options.MaximumPlaybackStartSeconds.Value < options.MinimumPlaybackStartSeconds)))
             return Result.Abstain("options_invalid");
 
         if (!TryNormalize(reference, out var normalizedReference, out var reason))
@@ -232,6 +238,11 @@ public static class TempoWarpedChromaSubsequenceMatcher
                 path[^1].ReferenceIndex != n - 1)
                 continue;
             if (path.Select(point => point.ReferenceIndex).Distinct().Count() != n)
+                continue;
+            var candidateStartSeconds = normalizedPlayback[path[0].PlaybackIndex].TimeSeconds;
+            if (candidateStartSeconds < options.MinimumPlaybackStartSeconds ||
+                (options.MaximumPlaybackStartSeconds.HasValue &&
+                 candidateStartSeconds > options.MaximumPlaybackStartSeconds.Value))
                 continue;
 
             // Normalize by the full reference sequence. A candidate is kept for every
