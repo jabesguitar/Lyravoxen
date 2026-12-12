@@ -15,3 +15,11 @@ undefined
 - O importador ELAN EAF foi acrescentado ao avaliador existente; não refazer nem duplicar.
 - Ferramentas e limites atuais registrados: Codex local / Antigravity CLI / CodeRabbit / Copilot ainda exigem ativação individual e não são agentes ativos comprovados; Railway automations estão desativadas, uso Railway/OpenHands suspenso; Huawei/Hawaii proibido.
 - Próximo ponto de avanço não é outro lote de parser: é integrar o fluxo de evidência independente existente apenas quando signer/trust anchor legítimo e gravações autorizadas estiverem disponíveis. Até lá, manter abstenção/revisão humana. O pacote #3779 pode ser testado de forma controlada no Windows do usuário; o teste físico não foi executado pelo assistente.
+
+## 12/12/2026 — Registro de agentes após ativação CodeRabbit e tentativa Antigravity
+- O usuário solicitou manter os agentes registrados no contexto do ChatGPT e no GitHub para o Lyravoxen, sem confundir instalação com execução.
+- CodeRabbit: captura de Review settings para Lyravoxen mostrou Automatic reviews Enabled, Incremental review Enabled, Code guidelines Enabled e Auto approvals Disabled. Revisão automática configurada; ainda não há PR/review desta sessão que prove execução concreta.
+- Antigravity: aplicativo abriu a tela de login, mas a conta Google apresentou bloqueio de elegibilidade (18+ e idade verificada). Não autenticado, não operacional. Não contornar restrição.
+- Codex: página de download para Windows foi aberta; ainda não foi apresentada evidência de instalação, login e abertura do workspace. Status pendente, não agente ativo.
+- ChatGPT permanece coordenador nesta conversa com GitHub MCP. Não pode converter ferramentas externas em subagentes internos permanentes nem garantir execução em background após o fim da sessão. A conexão local Codex exige login e workspace no PC.
+- GitHub registra matriz de papéis, estados e regras de colaboração no catálogo e AGENTS. Score acústico 92/100 inalterado; último CI funcional previamente confirmado #3779 SUCCESS. Próxima ação: auditoria de call sites do pipeline existente na Principal, sem duplicar mapper/evaluator e sem afirmar validação acústica sem corpus autorizado.
