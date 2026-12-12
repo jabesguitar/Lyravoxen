@@ -4817,3 +4817,10 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Correção mínima em commit `8042ee071682f8453805343f62ec45e0b233c496`: literal C# usa agora strings escapadas de forma válida e a inserção de `_fixtureNotice` é montada como JSON válido. O diff foi relido depois do patch.
 - CI #3774 / run `48906773697` foi criada para o SHA `8042ee0`; no checkpoint deste registro, estava pendente/sem jobs listados. Aguardar resultado terminal para aceitar 14E.2b.
 - Não criar outro lote antes de #3774 terminar. Se #3774 ainda executar SHA antigo ou falhar, consultar branch head e logs antes de nova ação.
+
+## 12/12/2026 — Estado de fila Actions e limite de agentes
+- #3773 (run `48906754105`) continua formalmente `in_progress`; job `cloud-worker-tests` falhou por CS1003/CS1056 na revisão de teste SHA `891c8a7`, Sync Ubuntu e Windows passaram, Playwright estava ativo na última consulta.
+- #3774 (run `48906773697`, SHA `8042ee071682f8453805343f62ec45e0b233c496`) permanece `pending`, sem jobs iniciados. O SHA contém correção de escaping revisada; não há prova de execução/aceitação até liberar runner.
+- Nenhum novo lote funcional deve ser empilhado enquanto #3773/#3774 estiverem pendentes/ativos. Sem commits adicionais neste intervalo.
+- Investigação OpenHands Railway: projeto `Lyravoxen Night Engineering`, serviço `OpenHands` em execução do repositório-template `dektionstudio/railway-template-images`, branch `main`, root `/openhands`, sem repositório Lyravoxen ligado; deployment SUCCESS apenas do template. `fork_list` retornou zero forks. Não foi usado como agente do projeto; não afirmar que agentes externos codificaram/testaram.
+- Hawaii permanece excluído por instrução. Conector GitHub usado nesta sessão não tem executor de shell local, embora Actions execute os gates; não inventar resultado local.
