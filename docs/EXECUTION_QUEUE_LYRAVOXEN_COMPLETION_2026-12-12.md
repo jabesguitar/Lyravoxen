@@ -1,5 +1,17 @@
 # Lyravoxen — fila operacional de conclusão (12/12/2026)
 
+## CHECKPOINT OPERACIONAL ATUAL — 12/12/2026 (supersede estados históricos abaixo)
+
+- Branch: `feature/ai-sync-original-left` (Principal). HEAD atual antes deste registro: `789418339f04ab5b63c20ddc7a55303cd54332b6`; último código funcional validado: `0d0369e6b3c8f833b82019e496b6d2fe2304fb15`.
+- Execuções baseline 1–5/9 concluídas: (1) #3925 / run `49037683517` / SHA `b41affb0e985b99732a593497a3d56677ed76aab` SUCCESS; (2) loader 14B.1b — #3929 / run `49039392877` / SHA `04bf97111eb2fe51d1058f98234cac79be954bf4` SUCCESS; (3) trust host fail-closed — #3930 / run `49040118408` / SHA `291dae0d7ca7fc1a49cbbfbb416d91a991e128dc` SUCCESS; (4) mapper assinado review-only — #3931 / run `49040755164` / SHA `7076df637aa8e551bfb659d4ca96c690859d41f3` SUCCESS; (5) diagnósticos por ocorrência — #3932 / run `49041425508` / SHA `0d0369e6b3c8f833b82019e496b6d2fe2304fb15` SUCCESS. Cada run foi terminal e 6/6.
+- Execuções 6–9 pendentes: (6) primeiro alinhamento real em corpus PT-BR autorizado; (7) calibração/holdout com erros medidos; (8) benchmark físico Intel i5 e Xeon; (9) aceite ponta a ponta Principal/Holyrics.
+- Busca da Library por WAV/MP3/FLAC/M4A/OGG nesta retomada não encontrou arquivos de áudio. Issue #162 atualizada com o resultado e com o requisito de três pares vocal/instrumental, letras, direitos/consentimento, duas anotações independentes, adjudicação e holdout. Nenhum áudio foi baixado ou publicado.
+- CoVox não substitui os pares de transferência vocal→instrumental e sua licença CC BY-NC-SA é não comercial; MSingers ainda carece de confirmação de licença e do formato de par equivalente. Não presumir elegibilidade.
+- A UI Principal já produz diagnóstico unsigned via `VocalPlaybackIncrementalSessionOrchestrator`; o mapper e a composição host-side confiáveis permanecem deny-all até manifesto/signer e trust anchor legítimos provisionados. Não contornar essa fronteira.
+- Score acústico permanece 92/100; CI/fixtures não contam como sincronismo real. Não aumentar o total de nove execuções nem declarar 6/9 sem a execução real.
+- Próxima ação executável sem dados: preparar intake privado/reprodutível e verificar formatos/identidades; assim que corpus elegível estiver disponível, executar 6, medir, corrigir e então 7–9. Hardware real continua necessário para 8.
+
+
 Branch autorizada: `feature/ai-sync-original-left` (Principal).
 Fonte de verdade: GitHub. Não reiniciar o projeto.
 
