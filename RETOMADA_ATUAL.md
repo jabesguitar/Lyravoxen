@@ -4830,3 +4830,12 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Diff do SHA verificado: alteração apenas da expressão de strings escapadas no teste `TestAuthorizedSingingCorpusManifestJson`, corrigindo os erros CS1003/CS1056 observados em #3773.
 - O HEAD da branch após registros de continuidade avançou documentalmente; #3774 testa precisamente o SHA `8042ee0`, não os commits documentais posteriores.
 - Não enviar novo commit funcional nem declarar 14E.2b aprovado enquanto o resultado de #3774 não for terminal.
+
+## 12/12/2026 — Snapshot mais recente #3774 / 14E.2b
+- Run #3774 `48906773697`, SHA testado `8042ee071682f8453805343f62ec45e0b233c496`: permanece `in_progress` no último checkpoint desta sessão.
+- Jobs completos SUCCESS: `cloud-worker-tests`, Playwright (incluindo teste da página remota móvel), Sync engine Ubuntu e Sync engine Windows.
+- Build Windows Principal (`150412511232`): OfflineTests transacionais SUCCESS; cache Qwen3 SUCCESS; inferência real Qwen3 offline SUCCESS; cache NuGet SUCCESS; restore .NET SUCCESS; setup Rust SUCCESS; cache Cargo SUCCESS. Passo ativo: `Build native adblock engine` (sem conclusão/erro disponibilizado); build .NET, asset verification, cue timeline, x64/portable/installer e FlaUI ainda não iniciados.
+- Logs do job ativo ainda não estavam publicados pelo endpoint de logs (BlobNotFound durante execução); isso não é falha de build. Não reexecutar nem empilhar outra workflow enquanto #3774 estiver ativo.
+- #3773 terminal FAILURE foi causado pela sintaxe C# no commit anterior `891c8a7`; fix em `8042ee0` validou os testes de entrada e OfflineTests dos dois sistemas. 14E.2b só será fechado depois de todo o run #3774 terminar e build/FlaUI passarem.
+- A branch HEAD tem commits documentais posteriores; #3774 executa o código exato de `8042ee0`. O resumo das mudanças inclui 14E.2b apenas em testes sintéticos: marcadores de direitos/consentimento como placeholders, distinção `cases[]` e `recordings[]`, rejeição de `_fixtureNotice` no serializer strict.
+- Próxima ação: consultar #3774; se Rust terminar, acompanhar build/timeline/artefatos/FlaUI; se falhar, ler logs completos e corrigir apenas causa comprovada. Se SUCCESS integral, registrar artefatos e avançar 14E.2c após auditoria de lacunas; score acústico mantém 92/100.
