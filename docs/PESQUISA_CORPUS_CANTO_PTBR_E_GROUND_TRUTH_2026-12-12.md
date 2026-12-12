@@ -21,7 +21,7 @@ O melhor candidato específico para pesquisa acústica de canto em português br
 - Limites: o ground truth de pitch descrito é automático (pYIN), não anotação humana de palavra-início/fim; o artigo não confirma alinhamento lexical palavra-a-palavra nem stem instrumental de playback separado. A URL histórica de dados não pôde ser confirmada como acessível nesta pesquisa e a licença/termos de uso dos áudios não estão explicitados no artigo consultado.
 - Status: **não baixar nem incorporar** até confirmar acesso atual, licença escrita, direitos das obras e autorização dos intérpretes. Não tratar “open dataset” como licença comercial ou permissão irrestrita.
 
-### 1. CoVox — candidato PT-BR para estudo acústico não comercial
+### 2. CoVox — candidato PT-BR para estudo acústico não comercial
 
 - Fonte: https://osf.io/cgexn/
 - Artigo: https://doi.org/10.3758/s13428-025-02664-9
@@ -31,7 +31,7 @@ O melhor candidato específico para pesquisa acústica de canto em português br
 - Utilidade potencial: variação de timbre/estilo, fonética cantada PT-BR e robustez acústica. A descrição consultada não confirma timestamps palavra-a-palavra nem stems instrumentais independentes. Não é ground truth suficiente para validar transferência vocal→instrumental.
 - Status: candidato de pesquisa não aprovado; requer revisão de licença, composição, escopo de uso e estrutura de anotações.
 
-### 2. JamendoLyrics MultiLang — bom benchmark de alinhamento, mas não PT-BR
+### 3. JamendoLyrics MultiLang — bom benchmark de alinhamento, mas não PT-BR
 
 - Fonte: https://huggingface.co/datasets/jamendolyrics/jamendolyrics
 - Artigo: https://arxiv.org/abs/2306.07744
@@ -40,7 +40,7 @@ O melhor candidato específico para pesquisa acústica de canto em português br
 - Utilidade potencial: avaliar estrutura do parser e comportamento de alinhamento multi-idioma, caso os termos de uso/licença sejam aceitos; não usar como validação PT-BR.
 - Status: referência metodológica; não é corpus PT-BR.
 
-### 3. Vocadito — ground truth vocal pequeno, idioma PT-BR não confirmado
+### 4. Vocadito — ground truth vocal pequeno, idioma PT-BR não confirmado
 
 - Fonte: https://zenodo.org/records/5557945
 - Artigo: https://arxiv.org/abs/2110.05580
@@ -49,7 +49,7 @@ O melhor candidato específico para pesquisa acústica de canto em português br
 - Utilidade potencial: avaliação de F0/nota e comparação entre anotações humanas; somente após verificar metadados de idioma e a versão/termos efetivos.
 - Status: candidato auxiliar, não corpus principal de alinhamento lexical.
 
-### 4. DAMP-S-AG / Amazing Grace — stress test de várias vozes sobre o mesmo playback; inglês e acesso condicionado
+### 5. DAMP-S-AG / Amazing Grace — stress test de várias vozes sobre o mesmo playback; inglês e acesso condicionado
 
 - Fonte: https://zenodo.org/records/3596940
 - 17.582 performances solo de diferentes cantores sobre uma mesma faixa instrumental de apoio (*Amazing Grace*); gravações de usuários Smule, 18,8 GB.
@@ -57,7 +57,7 @@ O melhor candidato específico para pesquisa acústica de canto em português br
 - Limites: idioma listado é inglês; não é PT-BR. O registro exige leitura e aceitação do Smule Research Data License Agreement. Não presumir autorização de uso fora do escopo do acordo. A página consultada não confirma timestamps de letra palavra-a-palavra.
 - Status: benchmark cruzado potencial, condicionado à leitura do acordo; não incorporar ao corpus PT-BR.
 
-### 4. MPB Corpus — representação musical, sem áudio no recurso descrito
+### 6. MPB Corpus — representação musical, sem áudio no recurso descrito
 
 - Fonte: https://github.com/ProjetoMPB/mpb-corpus
 - Artigo: https://doi.org/10.5334/tismir.357
@@ -66,7 +66,7 @@ O melhor candidato específico para pesquisa acústica de canto em português br
 - Utilidade potencial: contexto musical/simbólico, análise de melodia e harmonia; não serve como corpus de áudio nem ground truth de sincronismo vocal.
 - Status: recurso complementar de musicologia, não corpus acústico.
 
-### 5. TAGARELA, mTEDx e corpora gerais de fala PT-BR — não equivalem a canto
+### 7. TAGARELA, mTEDx e corpora gerais de fala PT-BR — não equivalem a canto
 
 - Inventário de corpora de fala PT-BR: https://lucashueda.github.io/brazilian-portuguese-speech-datasets/
 - TAGARELA e mTEDx fornecem fala/transcrição, não performances cantadas controladas com anotações musicais.
