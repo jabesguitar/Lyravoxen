@@ -1,3 +1,16 @@
+## Checkpoint de continuidade — 12/12/2026, #3809 falha diagnosticada e #3810 em validação
+
+- #3808 / run [48986444640](https://github.com/jabesguitar/Lyravoxen/actions/runs/48986444640), SHA `674d57aede09adf017bbf5482fc841e510fa4a9e`: **SUCCESS 6/6**. Build Windows, pacote ZIP, instalador e Desktop UI Smoke Test (Principal/FlaUI) passaram, além de Cloud Worker, Playwright e Sync Windows/Ubuntu. A cobertura 14G.1 do planner passou após ajustar a janela para 12,4s.
+- #3809 / run [48987392392](https://github.com/jabesguitar/Lyravoxen/actions/runs/48987392392), SHA `9e89b29d6b6a8cf28eec17f117ba58bc88ce8336`: **FAILURE** no job Cloud Worker / etapa `Test offline media service`; Playwright e Sync Windows/Ubuntu passaram; build e FlaUI foram pulados por dependência. A causa-raiz do teste foi reproduzida: delegate de janela que ignora o CancellationToken retorna depois do prazo; `ShadowAlignmentRetryCoordinator` calculava tempo restante negativo e o passava a `ShadowAlignmentRetryPolicy.Evaluate`, gerando `ArgumentOutOfRangeException(remainingGlobalBudget)`.
+- Teste que expôs o defeito e proteção no executor foram introduzidos em `9e89b29d6b6a8cf28eec17f117ba58bc88ce8336`: resultado tardio não deve ser exposto como sucesso; a tentativa original permanece no histórico diagnóstico; cancelamento externo antes da janela deve ser propagado.
+- Correção da causa-raiz no commit `d8cf1c950c6356524ee2ed0efca1e8eef41f9999`: após cada tentativa, o coordenador calcula o orçamento restante uma vez; se expirou, converte o resultado final em `TimedOut/retry_global_budget_exhausted` sem chamar a política com tempo negativo. Preserva a tentativa original em `Attempts`. Também verifica cancelamento externo antes de avaliar a política e trata cancelamento durante o delay por orçamento como timeout controlado.
+- CI #3810 / run [48987519658](https://github.com/jabesguitar/Lyravoxen/actions/runs/48987519658) está em andamento para validar a correção. No checkpoint, Sync Windows, Sync Ubuntu, Cloud Worker e Playwright estavam em execução.
+- Branch exclusiva: `feature/ai-sync-original-left`; `main` intocada, Equipe congelada, Android/APK/DeX fora do escopo. Não duplicar planner, retry policy, coordinator ou executor.
+- Score acústico oficial permanece **92/100**. Todos os casos acima são testes sintéticos/contratuais; sincronismo real segue bloqueado por falta de corpus PT-BR autorizado, anotação dupla/adjudicação/holdout, signer independente e trust anchor de produção.
+- Próxima ação: fechar #3810; se verde, avançar para o próximo critério registrado sem reabrir cobertura já aprovada. Corrigir regressões pela causa-raiz, sem afrouxar testes.
+
+---
+
 ## Checkpoint de continuidade — 12/12/2026, #3808 concluído e #3809 em validação
 
 - #3808 / run [48986444640](https://github.com/jabesguitar/Lyravoxen/actions/runs/48986444640), SHA `674d57aede09adf017bbf5482fc841e510fa4a9e`: **SUCCESS 6/6**. Passaram Cloud Worker, Playwright/Remote Control, Sync Windows, Sync Ubuntu, Build Windows e Desktop UI Smoke Test (Principal/FlaUI). A etapa `Test cue timeline` passou após corrigir a fixture de limite da janela para 12,4s.
