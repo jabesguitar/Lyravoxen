@@ -1,3 +1,13 @@
+## 11/12/2026 — Pré-registro: importação direta de anotações ELAN no avaliador existente
+
+- Objetivo delimitado: reduzir trabalho manual de conversão das duas anotações humanas independentes para o formato JSON do avaliador já existente, adicionando leitura direta de arquivos ELAN EAF em `tools/whisperx-aligner/annotations_to_json.py`. Não criar um segundo avaliador, novo harness, novo motor de áudio ou novo projeto de testes.
+- Justificativa técnica: o avaliador atual já aceita CSV com `word/start/end` e identidades opcionais; o ELAN armazena anotações alinháveis no EAF com TIME_SLOT_REF1/2 e ANNOTATION_VALUE. A importação será explícita por tier quando houver mais de um tier, convertendo milissegundos para segundos.
+- Arquivos planejados: `tools/whisperx-aligner/annotations_to_json.py`; testes adicionais no arquivo existente `tests/whisperx_evaluator_tests.py`; atualização de `tests/fixtures/whisperx-evaluation/README.md` com procedimento de exportação/importação.
+- Guardas: não inferir `section_id`, `occurrence_id` ou `layer` pelo nome do tier; não misturar tiers; não aceitar annotations sem tempos válidos; não tratar dados sintéticos como evidência acústica; manter áudio/letras reais fora do Git.
+- Critério de aceite: parser EAF com seleção inequívoca de tier, timestamps corretos em segundos, preservação do texto e fail-closed para XML/tier/tempo inválidos; testes específicos do conversor. O gate de qualidade acústica continua exigindo duas anotações independentes, adjudicação e holdout real.
+- Ferramentas selecionadas para avaliação humana: ELAN para tiers independentes e exportação estruturada; Sonic Visualiser para inspeção acústica e exportação de camadas CSV/TSV. Montreal Forced Aligner com modelo `portuguese_mfa` é referência automática comparativa, não alinhador de canto aprovado.
+- Não alterar UI, engines, mapper vocal→instrumental, timeline, projeção, player, Equipe, main ou Android/APK/DeX.
+
 ## 11/12/2026 — Continuidade reforçada, reclamação do usuário e política de ferramentas
 
 ### Reclamação e responsabilidade do assistente
