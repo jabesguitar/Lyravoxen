@@ -1,3 +1,15 @@
+## Lote 14K.1 — assinatura e trust provider para manifesto do corpus
+
+- Novo `SignedAuthorizedSingingCorpusManifestTrustProvider` verifica envelope ECDSA/SHA-256 com payload canônico contendo ManifestId, KeyId, hash do manifesto, CorpusOwner, LanguageTag e validade temporal.
+- Trust anchors são fornecidos pelo host (public keys base64); IDs revogados, desconhecidos, assinaturas expiradas/futuras, hash divergente e payload adulterado falham fechados. Nenhuma chave de produção foi embutida.
+- `AlignmentRecoveryShadowCoordinator` pode receber `SignedManifestEnvelopePath` e trust provider. Verifica envelope dentro da raiz do corpus, exige trust provider e assinatura confiável, e fixa/revalida o hash do envelope antes/depois de cada janela.
+- Relatório separa `CorpusManifestIntegrityValidated` de `CorpusManifestSignatureTrusted`. Sem assinatura confiável: `rights_consent_authenticity_unverified`; com assinatura confiável: `rights_evidence_documents_unverified`, pois os documentos legais referenciados ainda não são carregados/revistos.
+- Testes usam chave ECDSA efêmera exclusivamente para validar o protocolo criptográfico; isso não constitui trust anchor de produção nem prova de autorização real.
+- Commits: provider `9b88da6`; integração `7dd3aed`; testes provider `8cd674f`; teste integrado `e1a40c7`.
+- CI #3849 / run `48994180553` pendente. Não declarar 14K.1 aprovado até CI completa.
+
+---
+
 ## Lote 14J.4 — integridade do manifesto de corpus no recovery shadow
 
 - `AlignmentRecoverySourceAudioBinding` agora pode apontar para o manifesto JSON e raiz do corpus, e para o RecordingId do asset instrumental alvo.
@@ -75,7 +87,7 @@
 
 ## Lote 14I.1 — identidade física independente da fonte vocal e do playback (12/12/2026)
 
-- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `2be568d8faffd9ded68d59738a3fe6dca48115f4`.
+- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `e1a40c7408adf81d8620750827a9ff811b5d39dc`.
 - A sessão vinculada agora exige SHA-256 físico válido e separado para o WAV vocal de referência e para o WAV instrumental de playback. Os hashes não são comparados entre si; cada um é comparado apenas com o arquivo de seu próprio papel.
 - `VocalPlaybackIncrementalSessionOrchestrator` calcula os dois hashes antes da extração e se abstém antes de chamar o extrator se qualquer arquivo divergir da identidade vinculada (`vocal_audio_identity_mismatch` / `playback_audio_identity_mismatch`). A verificação pós-extração existente continua invalidando a sessão se qualquer arquivo mudar durante o processamento.
 - Os fingerprints das sequências continuam independentes e são verificados separadamente; identidade física não substitui identidade da sequência.
