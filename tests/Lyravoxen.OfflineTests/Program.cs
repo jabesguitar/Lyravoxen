@@ -3651,6 +3651,25 @@ static void TestAuthorizedSingingCorpusManifest(string root)
     };
     Assert(AuthorizedSingingCorpusManifestValidator.Validate(badRightsEvidence, dir).Errors.Contains("rights_evidence_hash_mismatch"),
         "14L.1 rejects a rights evidence document whose bytes differ from its manifest hash");
+    var badConsentEvidence = manifestV2 with
+    {
+        Recordings = new[] { v2Entries[0] with { ConsentEvidenceSha256 = new string('0',64) }, v2Entries[1], v2Entries[2] }
+    };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(badConsentEvidence, dir).Errors.Contains("consent_evidence_hash_mismatch"),
+        "14L.2 rejects a consent evidence document whose bytes differ from its manifest hash");
+    var traversingEvidencePath = manifestV2 with
+    {
+        Recordings = new[] { v2Entries[0] with { RightsEvidencePath = "../outside-rights.txt" }, v2Entries[1], v2Entries[2] }
+    };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(traversingEvidencePath, dir).Errors.Contains("rights_evidence_path_traversal"),
+        "14L.2 rejects rights evidence paths that escape the corpus root");
+    var missingConsentEvidence = manifestV2 with
+    {
+        Recordings = new[] { v2Entries[0] with { ConsentEvidencePath = null }, v2Entries[1], v2Entries[2] }
+    };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(missingConsentEvidence, dir).Errors.Contains("rights_consent_evidence_binding_missing"),
+        "14L.2 requires both rights and consent evidence assets for schema v2");
+
 
 
 
