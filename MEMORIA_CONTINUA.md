@@ -7641,3 +7641,9 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Corrigido em commit `8042ee071682f8453805343f62ec45e0b233c496`: strings JSON usadas em Replace agora têm escaping C# correto. Diff final inspecionado.
 - #3774 (run 48906773697, SHA 8042ee0) deve validar o fix; aguardar estado/job terminal antes de qualquer avanço.
 - Nenhuma mudança de produto; apenas teste contratual sintético. Score acústico permanece 92/100; corpus real ainda ausente.
+
+## 12/12/2026 — CI enfileirada e agentes disponíveis auditados
+- #3773 falha só no job cloud-worker-tests durante compilação OfflineTests devido à string C# no patch 14E.2b; Sync Ubuntu e Windows verdes; Playwright em curso na última amostra.
+- #3774 SHA 8042ee0 permanece pendente por concorrência/runner; sem jobs e sem artifacts no momento da consulta.
+- Serviço Railway OpenHands pertence a template genérico `dektionstudio/railway-template-images`/main, sem clone Lyravoxen associado; projeto sem forks. Não executou lote do repositório nesta sessão. Não atribuir resultados a agentes externos.
+- Continuação deve consultar estado final de #3773 e #3774 antes de enviar novos lotes. Hawaii não usar.
