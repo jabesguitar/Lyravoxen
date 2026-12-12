@@ -696,3 +696,12 @@
 - O contrato de extração já recebe `CancellationToken` via `Func<string, CancellationToken, Task<...>>`; a rotina de hashing agora também observa cancelamento entre blocos. Não alegar cancelamento dentro de código nativo/terceiro que ignore o token.
 - Próxima ação: acompanhar as CIs #3880 e a revisão posterior do HEAD `3f86952`; se falhar, obter logs específicos e corrigir causa raiz. Depois acrescentar somente cobertura determinística útil, sem criar harness duplicado.
 - Trust de produção continua bloqueado por ausência de chave pública/manifesto legítimo provisionado pelo host. Score acústico permanece 92/100; nenhuma CI ou fixture sintética conta como validação acústica real.
+
+
+## 12/12/2026 — validação concluída de 14M.2
+- CI #3874 / run 48999219491 para o commit funcional 70c739c47fad584d0346ad6e7327cfc5b9cb2353 concluiu SUCCESS em todos os seis jobs: Sync Windows, Sync Ubuntu, Cloud Worker/Offline, Playwright, Build Windows/artefatos e FlaUI Principal.
+- O teste integrado 14M.2 de cancelamento já cancelado em PlaybackReferenceAlignmentService.AlignSegments passou no job Sync Windows; o build Windows também executou testes Offline, inferência local Qwen3, build, timeline, empacotamento e publicação dos três artefatos.
+- Correção validada: ThrowIfCancellationRequested no início de AlignSegments, antes de validações que poderiam retornar cedo. Teste existente preservado; nenhum limiar ou validador foi enfraquecido.
+- Esta validação é de contrato/código com fixtures; não comprova sincronismo acústico PT-BR nem altera o score 92/100.
+- Próxima ação: antes de avançar para 14N/14O, auditar o teste integrado de ocorrência repetida/ambiguidade no caminho AlignSegments e a fronteira candidate-only do mapper. Não criar signer, trust store ou evidência sintética de produção. A assinatura continua bloqueada por autoridade independente e trust anchor legitimamente provisionado pelo host; teste acústico real requer gravações PT-BR autorizadas, dupla anotação, adjudicação e holdout.
+- Escopo respeitado: somente Principal; Equipe congelada, main, Android/APK/DeX, UI, player, scheduler, timeline ativa e projeção intocados.
