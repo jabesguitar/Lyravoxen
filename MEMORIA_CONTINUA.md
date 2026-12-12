@@ -190,3 +190,11 @@
 - Os seis jobs de #3792 foram conferidos individualmente: todos SUCCESS. Busca de runs push para o SHA documental 7db594e não retornou execução; isso não é consulta global de concorrência.
 - Sem mudança de código: signer independente/trust anchor host-provisioned, corpus PT-BR autorizado com anotação dupla/adjudicação/holdout e ensaios físicos permanecem indisponíveis. Score acústico 92/100, NeedsReview e abstenção preservados.
 - Próxima ação segura: aceite físico e evidência autorizada; só então integrar a rota existente. Não duplicar engines, mapper ou trust store.
+
+
+## 12/12/2026 — Auditoria autônoma 04:01 BRT
+- HEAD antes desta atualização: `bfd3f2d000eeb3da4ae0a029fa807f998b321575`; atualização documental do checkpoint nesta execução: [`4c8843f35e59e8e5ff46d22a6a5d626dd56e46f9`](https://github.com/jabesguitar/Lyravoxen/commit/4c8843f35e59e8e5ff46d22a6a5d626dd56e46f9). Nenhuma alteração funcional.
+- Último código validado: `b2aa4567a67b78c29092c25971f5b037c4d711dc`, Windows #3792 / run `48924450320`, SUCCESS 6/6; jobs e passos verificados individualmente. SHA documental atual não tem workflow associado; não houve disparo de build.
+- Consulta de runs por SHA documental não equivale a inventário global de concorrência. A integração disponível não forneceu listagem global de execuções ativas nesta execução.
+- Bloqueios não resolvidos: signer independente + trust anchor legitimamente provisionado pelo host; gravações PT-BR autorizadas com duas anotações, adjudicação e holdout; teste físico CPU/Whisper e aceite operacional de troca de faixa. Score 92/100 e NeedsReview/abstenção mantidos.
+- Próxima ação: integrar somente com assinatura independente e anchor provisionado existentes; executar 14E apenas com corpus autorizado. Não criar trust store, mapper, signer ou evidência simulada duplicados.
