@@ -5556,3 +5556,13 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Esta é validação de software/CI e empacotamento, não prova de identificação de cover confiável nem sincronismo acústico PT-BR. Score oficial permanece 92/100.
 - Nenhuma alteração em UI/layout, player, scheduler, timeline/cues ativos, projeção, Android/APK/DeX, main ou Equipe congelada.
 - Próxima ação: iniciar inspeção read-only do critério 04.2 já registrado (subsequência/covers com intro/outro variáveis, recortes e duração diferente), inventariando primeiro o matcher e os testes já existentes na Principal; não criar duplicatas nem promover mapa/timing sem validação independente.
+
+
+## 12/12/2026 — CI #3871: regressão no contrato 14C.4 identificada
+- HEAD auditado da Principal: `fb2773862ae6ba13da5274f033d1e46946a3ee04`; commit altera somente `tests/Lyravoxen.OfflineTests/Program.cs`.
+- GitHub Actions #3871 / run `48997256760`: FAILURE. Sync Engine Ubuntu, Sync Engine Windows e Playwright SUCCESS; `cloud-worker-tests` falhou em `Test offline media service`; build e FlaUI foram SKIPPED por dependência.
+- Falha exata: `TestAcousticAnchorCandidateProducer`, Program.cs linha 1156. `AcousticAnchorEvidenceArtifactValidator.TryValidate` recebeu zero anchors; o log informa `accepted=False; reason=acoustic_artifact_invalid; candidates=0; anchors=0`. Portanto, o produtor não entregou candidatos comparáveis para o fixture atual e a validação falhou no guard inicial de quantidade de âncoras.
+- Auditoria de código: `AcousticAnchorCandidateProducer.ProduceFromFrames` retorna lista vazia quando `PlaybackReferenceAlignmentService.AlignSegments` não retorna mapa comparável. A integração atual usa `ChromaSubsequenceAligner.AlignTempoWarped`; a falha não foi atribuída sem evidência a serialização, assinatura ou validator. Não alterar thresholds nem afrouxar o validator para mascarar ausência de alinhamento.
+- Nenhuma alteração de código nesta execução. Não havia execução ativa na branch na consulta; as dez execuções mais recentes estavam em estado terminal, sendo #3871 a mais recente.
+- Próxima ação: reproduzir isoladamente o fixture de `TestAcousticAnchorCandidateProducer`, registrar `first.ReasonCode` e diagnósticos por segmento; inspecionar o resultado temporal do matcher e comparar com o contrato pré-14M.1. Corrigir a causa no matcher/fixture somente após identificar por que os dois segmentos não geram quatro anchors. Preservar falha fechada e cobertura 1:1 de 14C.4.
+- Score acústico permanece 92/100. Fixtures sintéticas e CI não validam sincronismo acústico real. Permanecem pendentes gravações PT-BR autorizadas, adjudicação/holdout, signer/âncora de produção e ensaio físico.
