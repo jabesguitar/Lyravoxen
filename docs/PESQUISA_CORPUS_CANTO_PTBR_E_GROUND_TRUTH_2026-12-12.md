@@ -49,6 +49,14 @@ O melhor candidato específico para pesquisa acústica de canto em português br
 - Utilidade potencial: avaliação de F0/nota e comparação entre anotações humanas; somente após verificar metadados de idioma e a versão/termos efetivos.
 - Status: candidato auxiliar, não corpus principal de alinhamento lexical.
 
+### 4. DAMP-S-AG / Amazing Grace — stress test de várias vozes sobre o mesmo playback; inglês e acesso condicionado
+
+- Fonte: https://zenodo.org/records/3596940
+- 17.582 performances solo de diferentes cantores sobre uma mesma faixa instrumental de apoio (*Amazing Grace*); gravações de usuários Smule, 18,8 GB.
+- Utilidade potencial: estudar variação entre intérpretes sobre um playback fixo, robustez de alinhamento e distribuição de erros por cantor.
+- Limites: idioma listado é inglês; não é PT-BR. O registro exige leitura e aceitação do Smule Research Data License Agreement. Não presumir autorização de uso fora do escopo do acordo. A página consultada não confirma timestamps de letra palavra-a-palavra.
+- Status: benchmark cruzado potencial, condicionado à leitura do acordo; não incorporar ao corpus PT-BR.
+
 ### 4. MPB Corpus — representação musical, sem áudio no recurso descrito
 
 - Fonte: https://github.com/ProjetoMPB/mpb-corpus
