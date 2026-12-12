@@ -124,6 +124,17 @@ internal static class AudioExtractionTests
                   frames.Zip(frames.Skip(1)).All(p => p.First.StartSeconds < p.Second.StartSeconds && p.First.EndSeconds < p.Second.EndSeconds),
                 "14.3B preserva timestamps monotônicos e cromagramas válidos");
             Check(frames.Any(f => Math.Sqrt(f.Values.Sum(v => v * v)) > 0.9), "14.3B extrai cromagrama não nulo de sinal sintético");
+            using var cancelledExtraction = new CancellationTokenSource();
+            cancelledExtraction.Cancel();
+            var cancellationPropagated = false;
+            try
+            {
+                LocalAudioFingerprintService.ExtractTemporalChromaFrames(
+                    audioPath, cancellationToken: cancelledExtraction.Token);
+            }
+            catch (OperationCanceledException) { cancellationPropagated = true; }
+            Check(cancellationPropagated,
+                "14F extrator temporal propaga cancelamento do chamador antes de decodificar");
             WritePcmWave(silencePath, true);
             var silent = LocalAudioFingerprintService.ExtractTemporalChromaFrames(silencePath, 0.25);
             Check(silent.Count >= 20 && silent.All(f => f.Values.All(v => v == 0)), "14.3B representa silêncio como vetor nulo");
