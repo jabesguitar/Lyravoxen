@@ -1,3 +1,16 @@
+## Checkpoint de continuidade — 12/12/2026, CI #3805 e cobertura de recuperação
+
+- Último CI terminal confirmado: Windows build #3805 / run [48985088525](https://github.com/jabesguitar/Lyravoxen/actions/runs/48985088525), commit `473ae0647dae7c6939922c50ae8eee60d7122e7a`, **SUCCESS 6/6**. Passaram Playwright/Remote Control, Sync Windows, Cloud Worker, Sync Ubuntu, Build Windows e Desktop UI Smoke Test (Principal/FlaUI).
+- #3805 validou os testes de abstenção para divergência de proveniência da sequência instrumental (`playback_sequence_provenance_mismatch`) e alteração do WAV vocal durante a extração (`audio_file_changed_during_extraction`). São testes sintéticos/contratuais; não comprovam alinhamento acústico em gravações reais.
+- Próxima cobertura adicionada na Principal: commit `dd6916b6a85980d1191df020135a6caa1e172019` (`test(sync): cover bounded acoustic recovery window planning`). O diff inclui somente links de fontes já existentes no projeto de testes e casos para janela de deriva limitada, comparação limpa sem retry e cues fora da duração do áudio. **CI deste commit ainda não foi observado; não marcar como aprovado.**
+- Auditoria de arquitetura: `AlignmentRecoveryWindowPlanner`, `VocalAlignmentDiagnosticsService`, `ShadowAlignmentRetryPolicy`, `ShadowAlignmentRetryCoordinator` e `AlignmentRecoveryWindowExecutor` já existem. Não duplicar serviços. A cobertura recém-adicionada é do planner; retry policy/coordinator/executor continuam sem cobertura dedicada identificada.
+- Branch exclusiva: `feature/ai-sync-original-left`. Não alterar `main`, não fazer merge, manter Equipe congelada, não alterar Android/APK/DeX.
+- Evidência vocal→instrumental continua unsigned/NeedsReview; não há signer independente nem trust anchor de produção comprovado. Manter abstenção e revisão humana. Não declarar sincronismo real concluído.
+- Score acústico oficial permanece **92/100**. Permanecem pendentes corpus PT-BR autorizado, anotação dupla/adjudicação/holdout, signer e trust legítimos e validação física em CPU.
+- Próxima ação: obter CI terminal do commit `dd6916b`; corrigir eventual falha pela causa-raiz. Se passar, adicionar cobertura proporcional para retry policy/coordinator/executor, com semântica de cancelamento e orçamento explicitamente testada; não alterar comportamento de produção sem contrato.
+ 
+---
+
 ## Checkpoint de continuidade — 12/12/2026, CI #3804
 
 - Último código validado: commit `8cb465daeffe26f42a61dd2258f16e3397c656a5`, Windows build #3804 / run [48984410334](https://github.com/jabesguitar/Lyravoxen/actions/runs/48984410334), **SUCCESS 6/6**.
