@@ -32,7 +32,7 @@ public sealed record AlignmentRecoveryShadowReport(
 {
     public string? SourceRecordingId { get; init; }
     public string? SourceAudioSha256 { get; init; }
-    public bool AuthorizedCorpusManifestValidated { get; init; }
+    public bool CorpusManifestIntegrityValidated { get; init; }
     public string? AuthorizedCorpusManifestSha256 { get; init; }
 }
 
@@ -164,6 +164,8 @@ public sealed class AlignmentRecoveryShadowCoordinator
             issues.Add("source_audio_identity_unbound");
         else if (sourceAuthorizationUnverified)
             issues.Add("source_authorization_unverified");
+        if (authorizedCorpusValidated)
+            issues.Add("rights_consent_authenticity_unverified");
         if (!plan.IsComparable)
         {
             var skipped = await _executor.ExecuteAsync(plan,
@@ -174,7 +176,7 @@ public sealed class AlignmentRecoveryShadowCoordinator
             {
                 SourceRecordingId = sourceBinding?.SourceRecordingId,
                 SourceAudioSha256 = sourceAudioSha,
-                AuthorizedCorpusManifestValidated = authorizedCorpusValidated,
+                CorpusManifestIntegrityValidated = authorizedCorpusValidated,
                 AuthorizedCorpusManifestSha256 = authorizedCorpusManifestSha
             };
         }
@@ -265,7 +267,7 @@ public sealed class AlignmentRecoveryShadowCoordinator
         {
             SourceRecordingId = sourceBinding?.SourceRecordingId,
             SourceAudioSha256 = sourceAudioSha,
-            AuthorizedCorpusManifestValidated = authorizedCorpusValidated,
+            CorpusManifestIntegrityValidated = authorizedCorpusValidated,
             AuthorizedCorpusManifestSha256 = authorizedCorpusManifestSha
         };
     }
