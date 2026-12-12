@@ -1,3 +1,16 @@
+## Checkpoint de continuidade — 12/12/2026, #3817 aprovado (limites temporais do candidato)
+
+- #3817 / run [48990109155](https://github.com/jabesguitar/Lyravoxen/actions/runs/48990109155), SHA `59679bfaf2bdf3c51aff7c8994d8876dea0373bc`: **SUCCESS 6/6**. Cloud Worker/Offline, Playwright, Sync Windows, Sync Ubuntu, Build Windows e Desktop UI Smoke Principal/FlaUI passaram.
+- 14H.2 aprovado: `AlignmentRecoveryShadowCoordinator` rejeita candidato cujo `WordCue.EndSeconds` ultrapassa `AudioDurationSeconds + 0.05s`, mesmo quando os metadados de duração do candidato coincidem. Teste verifica abstenção por `InvalidDataException`.
+- Integridade de arquivo de áudio também aprovada em #3816: hash SHA-256 revalidado antes/depois de cada janela; mutação retorna `Failed/recovery_audio_source_changed`, sem candidato, com issue explícita.
+- #3816 / run 48989322538: SUCCESS 6/6; #3813 / run 48988365275: SUCCESS 6/6.
+- Branch exclusiva `feature/ai-sync-original-left`; `main` intocada, Equipe congelada, Android/APK/DeX fora do escopo.
+- Pesquisa de corpus em `docs/PESQUISA_CORPUS_CANTO_PTBR_E_GROUND_TRUTH_2026-12-12.md`; MSINGERS/UFRGS técnico mas licença/acesso não confirmados; CoVox NC-SA; JamendoLyrics sem PT-BR; DAMP-S-AG exige acordo Smule e é inglês. Nenhum áudio baixado/incorporado.
+- Score acústico oficial permanece **92/100**. CI e fixtures sintéticas não provam sincronismo acústico real. Pendentes corpus autorizado PT-BR, anotação dupla/adjudicação/holdout, direitos de gravação/composição, signer independente e trust anchor de produção.
+- Próxima ação: auditar semântica de identidade do candidate/source audio hash e agregação de resultados de múltiplas janelas, sem alterar promoção ou sincronismo em produção.
+
+---
+
 ## Checkpoint de continuidade — 12/12/2026, #3816 verde e #3817 em validação
 
 - #3816 / run [48989322538](https://github.com/jabesguitar/Lyravoxen/actions/runs/48989322538), SHA `4ebbcdb28dd8b7faba5b3155d1af6b103a1cf3c9`: **SUCCESS 6/6**. Cloud Worker/Offline, Playwright, Sync Windows/Ubuntu, Build Windows e Desktop UI Smoke Principal/FlaUI passaram.
