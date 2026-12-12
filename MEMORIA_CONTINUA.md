@@ -1,3 +1,12 @@
+## Nota de pesquisa — corpus PT-BR e ground truth, 12/12/2026
+
+- Pesquisa registrada em `docs/PESQUISA_CORPUS_CANTO_PTBR_E_GROUND_TRUTH_2026-12-12.md`.
+- Candidato técnico prioritário: MSINGERS/UFRGS (10 excertos corais brasileiros, mix e vozes separadas, trilhas de pitch pYIN e partituras); acesso atual e licença dos áudios não confirmados. Não baixar/incorporar até verificar direitos e termos.
+- CoVox oferece vocalizações de canto em PT-BR, mas é CC BY-NC-SA e não fornece ground truth lexical palavra-a-palavra; verificar direitos das composições. JamendoLyrics tem timestamps palavra-a-palavra, mas idiomas listados são EN/FR/DE/ES, não PT-BR. Vocadito tem F0/notas/letras e CC BY 4.0, mas PT-BR não confirmado e sem word timestamps confirmados. DAMP-S-AG é inglês, exige Smule Research Data License Agreement e não é corpus PT-BR.
+- Nenhum áudio foi baixado, nenhum conjunto foi aceito e nenhuma licença foi aceita em nome do usuário. Pesquisa não altera o score acústico 92/100 nem o status de trust anchor.
+
+---
+
 ## Checkpoint de continuidade — 12/12/2026, #3809 falha diagnosticada e #3810 em validação
 
 - #3808 / run [48986444640](https://github.com/jabesguitar/Lyravoxen/actions/runs/48986444640), SHA `674d57aede09adf017bbf5482fc841e510fa4a9e`: **SUCCESS 6/6**. Build Windows, pacote ZIP, instalador e Desktop UI Smoke Test (Principal/FlaUI) passaram, além de Cloud Worker, Playwright e Sync Windows/Ubuntu. A cobertura 14G.1 do planner passou após ajustar a janela para 12,4s.
