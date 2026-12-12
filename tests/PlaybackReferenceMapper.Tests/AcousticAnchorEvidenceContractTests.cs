@@ -351,10 +351,20 @@ internal static class AcousticAnchorEvidenceContractTests
         Check(RejectArtifact(missingCandidateNode.ToJsonString()),
             "14C.4.3 rejects omitted canonical candidate events");
         var extraCandidateNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
-        extraCandidateNode["Candidates"]!.AsArray().Add(
-            extraCandidateNode["Candidates"]!.AsArray()[0]!.DeepClone());
+        extraCandidateNode["Candidates"]!.AsArray().Add(new JsonObject
+        {
+            ["SourceEventId"] = "vocal-extra-candidate",
+            ["TargetEventId"] = "playback-extra-candidate",
+            ["SourceTimeSeconds"] = 5.1,
+            ["TargetTimeSeconds"] = 7.3,
+            ["FeatureSimilarity"] = 0.91,
+            ["AmbiguityMargin"] = 0.2,
+            ["FeatureFingerprintSha256"] = Hash("extra-candidate-fingerprint"),
+            ["SectionId"] = "bridge",
+            ["OccurrenceId"] = "bridge-1"
+        });
         Check(RejectArtifact(extraCandidateNode.ToJsonString()),
-            "14C.4.3 rejects extra or unconsumed canonical candidate events");
+            "14C.4.3 rejects an extra candidate with otherwise unique, well-formed event identities");
 
         var nullCandidatesNode = JsonNode.Parse(fixture.Result.EvidenceArtifactJson)!.AsObject();
         nullCandidatesNode["Candidates"] = null;

@@ -16,13 +16,16 @@ public sealed class MVocalToolkitTrustedHostComposition : IDisposable
 
     private MVocalToolkitTrustedHostComposition(
         SignedAlignmentEngineTrustProvider trustProvider,
+        SignedAcousticAnchorPairEvidenceTrustProvider acousticEvidenceTrustProvider,
         AutonomousAlignmentOrchestrator orchestrator)
     {
         _trustProvider = trustProvider;
+        AcousticEvidenceTrustProvider = acousticEvidenceTrustProvider;
         Orchestrator = orchestrator;
     }
 
     public AutonomousAlignmentOrchestrator Orchestrator { get; }
+    public SignedAcousticAnchorPairEvidenceTrustProvider AcousticEvidenceTrustProvider { get; }
     public bool ShadowOnly => true;
     public bool CanPromoteAutomatically => false;
 
@@ -72,8 +75,12 @@ public sealed class MVocalToolkitTrustedHostComposition : IDisposable
             return false;
         }
 
+        // Snapshot both host inputs once so the engine and acoustic evidence verifiers
+        // cannot observe different key/revocation sets from a mutable or one-shot source.
+        var trustAnchors = hostPublicTrustAnchors.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        var revokedAnchors = (revokedKeyIds ?? Array.Empty<string>()).ToArray();
         var trust = new SignedAlignmentEngineTrustProvider(
-            entries, hostPublicTrustAnchors, revokedKeyIds);
+            entries, trustAnchors, revokedAnchors);
         var capability = new AlignmentEngineCapability(
             manifest.EngineId,
             manifest.EngineVersion,
@@ -98,19 +105,25 @@ public sealed class MVocalToolkitTrustedHostComposition : IDisposable
             return false;
         }
 
+        SignedAcousticAnchorPairEvidenceTrustProvider? acousticEvidenceTrust = null;
         try
         {
+            // Both engine manifests and acoustic anchor evidence use the same host-provisioned
+            // public-key set. No private key or production trust anchor is created here.
+            acousticEvidenceTrust = new SignedAcousticAnchorPairEvidenceTrustProvider(
+                trustAnchors, revokedAnchors);
             var adapter = new MVocalToolkitAlignmentEngineAdapter(
                 client, capability, manifest.CodeSha256, manifest.ModelSha256);
             var orchestrator = new AutonomousAlignmentOrchestrator(
                 new[] { adapter }, options ?? new AutonomousAlignmentOrchestratorOptions(ShadowOnly: true),
                 trustProvider: trust);
-            composition = new MVocalToolkitTrustedHostComposition(trust, orchestrator);
+            composition = new MVocalToolkitTrustedHostComposition(trust, acousticEvidenceTrust, orchestrator);
             reasonCode = "trusted_mvocal_shadow_host_ready";
             return true;
         }
         catch
         {
+            acousticEvidenceTrust?.Dispose();
             trust.Dispose();
             throw;
         }
@@ -121,5 +134,6 @@ public sealed class MVocalToolkitTrustedHostComposition : IDisposable
         if (_disposed) return;
         _disposed = true;
         _trustProvider.Dispose();
+        AcousticEvidenceTrustProvider.Dispose();
     }
 }

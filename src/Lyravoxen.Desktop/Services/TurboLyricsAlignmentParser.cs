@@ -118,9 +118,9 @@ public static class TurboLyricsAlignmentParser
                 issues.Add("Foi encontrado intervalo de palavra vazio ou temporalmente inválido.");
                 continue;
             }
-            if (score is not null && !double.IsFinite(score.Value))
+            if (score is not null && (!double.IsFinite(score.Value) || score.Value < 0 || score.Value > 1))
             {
-                issues.Add("Foi encontrado score CTC não finito.");
+                issues.Add("Foi encontrado score CTC fora do intervalo normalizado [0,1].");
                 score = null;
             }
             if (duration is not null && end.Value > duration.Value + DurationToleranceSeconds)
@@ -174,8 +174,13 @@ public static class TurboLyricsAlignmentParser
         if (!timelineValid)
             issues.Add("A timeline contém ordem, sobreposição, duração ou intervalos inválidos.");
 
-        var canApply = referenceModeValid && gatePassed && lexicalMatch && audioMatches && timelineValid && issues.Count == 0;
         var meanScore = GetNullableDouble(GetObject(gate, "metrics"), "mean_score");
+        if (meanScore is not null && (meanScore.Value < 0 || meanScore.Value > 1))
+        {
+            issues.Add("A média do score CTC está fora do intervalo normalizado [0,1].");
+            meanScore = null;
+        }
+        var canApply = referenceModeValid && gatePassed && lexicalMatch && audioMatches && timelineValid && issues.Count == 0;
         return new TurboLyricsAlignmentPreview(
             string.IsNullOrWhiteSpace(engine) ? "turbo-lyrics" : engine,
             version,

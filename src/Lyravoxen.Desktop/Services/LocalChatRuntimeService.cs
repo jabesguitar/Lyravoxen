@@ -331,7 +331,8 @@ public static class LocalChatRuntimeService
         if (!IsRunning || !await IsHealthyAsync(token).ConfigureAwait(false))
             await StartAsync(token).ConfigureAwait(false);
 
-        var history = await LoadHistoryAsync(token).ConfigureAwait(false);
+        var history = SanitizeHistory(
+            await LoadHistoryAsync(token).ConfigureAwait(false), maximumMessages: 12);
         var messages = new List<object>
         {
             new { role = "system", content = "Você é o assistente local do Lyravoxen. Responda em português brasileiro, seja claro e honesto. Você está offline: não afirme consultar a internet, não invente fatos atuais e informe quando não souber." }
@@ -419,10 +420,26 @@ public static class LocalChatRuntimeService
         catch (JsonException) { return Array.Empty<LocalChatMessage>(); }
     }
 
+    internal static IReadOnlyList<LocalChatMessage> SanitizeHistory(
+        IEnumerable<LocalChatMessage?> history, int maximumMessages = 12)
+    {
+        ArgumentNullException.ThrowIfNull(history);
+        if (maximumMessages is < 0 or > 40)
+            throw new ArgumentOutOfRangeException(nameof(maximumMessages));
+        return history
+            .Where(message => message is not null &&
+                (message.Role is "user" or "assistant") &&
+                !string.IsNullOrWhiteSpace(message.Content) &&
+                message.Content.Length <= 12_000)
+            .TakeLast(maximumMessages)
+            .ToArray();
+    }
+
     private static async Task AppendHistoryAsync(LocalChatMessage message, CancellationToken token)
     {
         Directory.CreateDirectory(Root);
-        var history = (await LoadHistoryAsync(token).ConfigureAwait(false)).TakeLast(39).ToList();
+        var history = SanitizeHistory(
+            await LoadHistoryAsync(token).ConfigureAwait(false), maximumMessages: 39).ToList();
         history.Add(message);
         var temporary = HistoryPath + ".tmp";
         await File.WriteAllTextAsync(temporary, JsonSerializer.Serialize(history), token).ConfigureAwait(false);

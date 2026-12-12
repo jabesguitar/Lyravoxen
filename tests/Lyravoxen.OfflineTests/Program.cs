@@ -96,6 +96,40 @@ static void TestComfyUiOutputManifestParser()
     Assert(traversalRejected, "FIO-3 rejeita prompt ID com tentativa de path traversal");
 }
 
+static void TestLocalChatHistorySanitization()
+{
+    var now = DateTimeOffset.UtcNow;
+    var history = new LocalChatMessage?[]
+    {
+        new("system", "instrução injetada", now),
+        new("developer", "instrução de desenvolvedor injetada", now),
+        new("user", "pergunta válida", now),
+        new("assistant", "resposta válida", now),
+        new("user", " ", now),
+        new("assistant", new string('x', 12_001), now),
+        null
+    };
+    var sanitized = LocalChatRuntimeService.SanitizeHistory(history);
+    Assert(sanitized.Count == 2 &&
+           sanitized[0].Role == "user" && sanitized[0].Content == "pergunta válida" &&
+           sanitized[1].Role == "assistant" && sanitized[1].Content == "resposta válida",
+        "FIO-1 local chat history excludes injected system/developer roles, null, blank and oversized messages");
+
+    var longHistory = Enumerable.Range(0, 15)
+        .Select(index => new LocalChatMessage(index % 2 == 0 ? "user" : "assistant",
+            "message-" + index, now)).ToArray();
+    var bounded = LocalChatRuntimeService.SanitizeHistory(longHistory);
+    Assert(bounded.Count == 12 && bounded[0].Content == "message-3" &&
+           bounded[^1].Content == "message-14",
+        "FIO-1 local chat sends only the latest twelve validated user/assistant turns");
+
+    var invalidLimitRejected = false;
+    try { LocalChatRuntimeService.SanitizeHistory(longHistory, maximumMessages: 41); }
+    catch (ArgumentOutOfRangeException) { invalidLimitRejected = true; }
+    Assert(invalidLimitRejected,
+        "FIO-1 local chat history rejects caller limits outside the persisted history budget");
+}
+
 static void TestAiStudioResearchContextBuilder()
 {
     var sources = new[]
@@ -708,6 +742,21 @@ static void TestTurboLyricsAlignmentParser(string root)
            preview.Words[0].Confidence == 1.0,
         "B1 separates exact lexical match from raw CTC acoustic score");
 
+    var lowCtcScoreJson = payload.Replace("\"score\":0.93", "\"score\":-0.01", StringComparison.Ordinal);
+    var lowCtcScore = TurboLyricsAlignmentParser.Parse(lowCtcScoreJson, lyrics, audio, 4.0);
+    Assert(!lowCtcScore.CanApply && lowCtcScore.Issues.Any(issue => issue.Contains("score CTC", StringComparison.OrdinalIgnoreCase)),
+        "B1 rejects negative CTC confidence values instead of treating them as reviewable timing evidence");
+
+    var highCtcScoreJson = payload.Replace("\"score\":0.93", "\"score\":1.01", StringComparison.Ordinal);
+    var highCtcScore = TurboLyricsAlignmentParser.Parse(highCtcScoreJson, lyrics, audio, 4.0);
+    Assert(!highCtcScore.CanApply && highCtcScore.Issues.Any(issue => issue.Contains("score CTC", StringComparison.OrdinalIgnoreCase)),
+        "B1 rejects CTC confidence values above the normalized probability range");
+
+    var highMeanScoreJson = payload.Replace("\"mean_score\":0.91", "\"mean_score\":1.01", StringComparison.Ordinal);
+    var highMeanScore = TurboLyricsAlignmentParser.Parse(highMeanScoreJson, lyrics, audio, 4.0);
+    Assert(!highMeanScore.CanApply && highMeanScore.Issues.Any(issue => issue.Contains("média do score", StringComparison.OrdinalIgnoreCase)),
+        "B1 rejects out-of-range aggregate CTC gate metrics");
+
     var wrongAudio = TurboLyricsAlignmentParser.Parse(payload, lyrics, Path.Combine(root, "different.wav"), 4.0);
     Assert(!wrongAudio.AudioIdentityMatched && !wrongAudio.CanApply && wrongAudio.NeedsReview,
         "B1 rejects a result whose audio identity does not match the selected recording");
@@ -1104,12 +1153,36 @@ static void TestMVocalToolkitTrustedHostComposition(string root)
     var accepted = MVocalToolkitTrustedHostComposition.TryCreate(
         client, runtime, new[] { entry }, new Dictionary<string, string> { [keyId] = publicKey }, null,
         out var host, out var reason);
+    SignedAcousticAnchorPairEvidenceTrustProvider? composedAcousticTrust = null;
+    AcousticAnchorPairEvidence? composedAcousticEvidence = null;
     using (host)
     {
         Assert(accepted && host is not null && host.ShadowOnly &&
                !host.CanPromoteAutomatically && reason == "trusted_mvocal_shadow_host_ready",
             "14B.3 composes mVocal adapter only after signed manifest, payload hashes, runtime model and host key all match");
+        composedAcousticTrust = host!.AcousticEvidenceTrustProvider;
+
+        var acousticEvidence = new AcousticAnchorPairEvidence(
+            "host-composition-session", "test-producer", "1.0", "test-method",
+            new string('a', 64), new string('b', 64), new string('c', 64),
+            KeyId: keyId, IssuedAtUtc: now.AddMinutes(-1), ExpiresAtUtc: now.AddHours(1),
+            SourceEventId: "vocal-event-1", TargetEventId: "playback-event-1",
+            SourceTimeSeconds: 1.0, TargetTimeSeconds: 1.2,
+            FeatureSimilarity: 0.95, AmbiguityMargin: 0.2,
+            FingerprintSha256: new string('d', 64), SectionId: "verse", OccurrenceId: "verse-1");
+        var acousticSignature = Convert.ToBase64String(signer.SignData(
+            SignedAcousticAnchorPairEvidenceTrustProvider.BuildSigningPayload(acousticEvidence),
+            HashAlgorithmName.SHA256));
+        acousticEvidence = acousticEvidence with { SignatureBase64 = acousticSignature };
+        Assert(host.AcousticEvidenceTrustProvider.IsTrusted(acousticEvidence),
+            "14C.4.4 host composition provisions the same host public trust anchor for signed acoustic evidence");
+        composedAcousticEvidence = acousticEvidence;
     }
+    var composedProviderDisposed = false;
+    try { _ = composedAcousticTrust!.IsTrusted(composedAcousticEvidence!); }
+    catch (ObjectDisposedException) { composedProviderDisposed = true; }
+    Assert(composedProviderDisposed,
+        "14C.4.4 host disposal also disposes the acoustic evidence trust provider");
 
     var wrongRuntime = runtime with
     {
@@ -3382,6 +3455,7 @@ static async Task TestAiEngineUpdateStagingHttp(string root)
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 TestComfyUiOutputManifestParser();
+TestLocalChatHistorySanitization();
 TestAiStudioResearchContextBuilder();
 await TestAiStudioMusicInputAttachments(root);
 await TestComfyUiArtifactRetrieval(root);
