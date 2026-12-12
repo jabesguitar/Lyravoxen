@@ -799,6 +799,7 @@ public partial class MainWindow
                         "Resultado: " + result.ReasonCode,
                         "Candidato comparável: " + (result.IsComparable ? "SIM" : "NÃO"),
                         "Revisão humana obrigatória: " + (result.NeedsReview ? "SIM" : "NÃO"),
+                        "Promoção para timeline: " + (result.CanPromoteToTimeline ? "PERMITIDA" : "BLOQUEADA — sem evidência assinada"),
                         "Âncoras diagnósticas: " + (result.Map?.Anchors.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0"),
                         "Segmentos comparáveis: " + result.Segments.Count(segment => segment.IsComparable) + "/" + segments.Length,
                         "SHA vocal: " + vocalHashBefore[..12] + " | SHA playback: " + playbackHashBefore[..12],

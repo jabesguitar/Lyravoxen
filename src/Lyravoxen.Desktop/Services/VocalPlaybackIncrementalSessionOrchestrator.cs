@@ -14,6 +14,12 @@ public sealed record VocalPlaybackIncrementalSessionResult(
 {
     public double? ProgressPercent => AiSyncIncrementalSessionContract.ProgressPercent(Session);
     public AcousticAnchorCandidateProductionResult? CandidateEvidence { get; init; }
+
+    /// <summary>
+    /// This orchestrator emits unsigned diagnostic candidates only. Promotion requires a
+    /// separate signed-evidence trust path and is never authorized by this result.
+    /// </summary>
+    public bool CanPromoteToTimeline => false;
 }
 
 /// <summary>

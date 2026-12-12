@@ -45,6 +45,8 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
               result.Map is { IsComparable:true, NeedsReview:true } &&
               Math.Abs(result.Map.MedianOffsetMilliseconds!.Value - 2000) < 1,
             "14F.1 completes bound vocal-to-playback session with validated candidate map and human review");
+        Check(!result.CanPromoteToTimeline,
+            "14C.4.5 unsigned incremental candidate can never promote to the live timeline");
 
         var missingAudioExtractorCalls = 0;
         var missingAudioService = new VocalPlaybackIncrementalSessionOrchestrator((_, _) =>
