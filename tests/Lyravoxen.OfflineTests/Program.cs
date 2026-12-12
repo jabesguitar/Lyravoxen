@@ -3621,6 +3621,7 @@ await TestAiEngineUpdateStagingHttp(root);
 TestAuthorizedSingingCorpusManifest(root);
 TestAuthorizedSingingCorpusManifestJson();
 TestVocalInstrumentalGroundTruthContract(root);
+TestVocalInstrumentalGroundTruthLoader(root);
 TestSignedAuthorizedSingingCorpusManifestTrustProvider();
 TestSignedAlignmentEngineTrustProvider(root);
 TestRuntimeDependencyLockContract(root);
@@ -4182,6 +4183,92 @@ static void TestAuthorizedSingingCorpusManifest(string root)
     };
     Assert(AuthorizedSingingCorpusManifestValidator.Validate(invalidUtf8, dir).Errors.Contains("lyrics_asset_unreadable"),
         "14E.2c rejects lyrics that are not valid UTF-8 even when their byte hash matches");
+}
+
+
+static void TestVocalInstrumentalGroundTruthLoader(string root)
+{
+    var dir = Path.Combine(root, "ground-truth-loader");
+    Directory.CreateDirectory(dir);
+    static byte[] CreatePcmWav(int seed)
+    {
+        const int dataBytes = 32000;
+        var bytes = new byte[44 + dataBytes];
+        "RIFF"u8.CopyTo(bytes.AsSpan(0, 4));
+        BitConverter.GetBytes(bytes.Length - 8).CopyTo(bytes, 4);
+        "WAVE"u8.CopyTo(bytes.AsSpan(8, 4));
+        "fmt "u8.CopyTo(bytes.AsSpan(12, 4));
+        BitConverter.GetBytes(16).CopyTo(bytes, 16);
+        BitConverter.GetBytes((short)1).CopyTo(bytes, 20);
+        BitConverter.GetBytes((short)1).CopyTo(bytes, 22);
+        BitConverter.GetBytes(8000).CopyTo(bytes, 24);
+        BitConverter.GetBytes(16000).CopyTo(bytes, 28);
+        BitConverter.GetBytes((short)2).CopyTo(bytes, 32);
+        BitConverter.GetBytes((short)16).CopyTo(bytes, 34);
+        "data"u8.CopyTo(bytes.AsSpan(36, 4));
+        BitConverter.GetBytes(dataBytes).CopyTo(bytes, 40);
+        for (var i = 44; i < bytes.Length; i++) bytes[i] = (byte)((i + seed) % 251);
+        return bytes;
+    }
+    static string Hash(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+    }
+
+    var recordings = new List<AuthorizedSingingCorpusEntry>();
+    for (var index = 0; index < 3; index++)
+    {
+        var id = "loader-recording-" + index;
+        var vocalPath = id + "-vocal.wav";
+        var instrumentalPath = id + "-instrumental.wav";
+        var lyricsPath = id + ".txt";
+        File.WriteAllBytes(Path.Combine(dir, vocalPath), CreatePcmWav(index + 1));
+        File.WriteAllBytes(Path.Combine(dir, instrumentalPath), CreatePcmWav(index + 21));
+        File.WriteAllText(Path.Combine(dir, lyricsPath), "Letra PT-BR autorizada " + index, new UTF8Encoding(false));
+        var vocalHash = Hash(Path.Combine(dir, vocalPath));
+        var instrumentalHash = Hash(Path.Combine(dir, instrumentalPath));
+        var annotationRows = new List<SingingCorpusAnnotation>();
+        for (var reviewer = 0; reviewer < 3; reviewer++)
+        {
+            var annotator = reviewer == 2 ? "adjudicator" : "reviewer-" + reviewer;
+            var annotation = new VocalInstrumentalGroundTruthAnnotation(
+                1, id, "song-" + index, "arrangement-" + index,
+                vocalHash, instrumentalHash, annotator, "r1", reviewer == 2,
+                new[]
+                {
+                    new VocalInstrumentalGroundTruthEventPair("v1", "i1", 0.1, 0.12, "verse", "occ1"),
+                    new VocalInstrumentalGroundTruthEventPair("v2", "i2", 0.5, 0.54, "verse", "occ1"),
+                    new VocalInstrumentalGroundTruthEventPair("v3", "i3", 1.0, 1.05, "chorus", "occ2")
+                });
+            var annotationPath = id + "-" + annotator + ".json";
+            File.WriteAllText(Path.Combine(dir, annotationPath),
+                VocalInstrumentalGroundTruthContract.Serialize(annotation), new UTF8Encoding(false));
+            annotationRows.Add(new(annotator, "r1", annotationPath, Hash(Path.Combine(dir, annotationPath)), reviewer == 2));
+        }
+        recordings.Add(new(id, "song-" + index, "arrangement-" + index,
+            vocalPath, vocalHash, instrumentalPath, instrumentalHash,
+            lyricsPath, Hash(Path.Combine(dir, lyricsPath)),
+            "rights-ref-" + index, "consent-ref-" + index,
+            (SingingCorpusSplit)index, annotationRows));
+    }
+
+    var manifest = new AuthorizedSingingCorpusManifest(1, "pt-BR", "loader-test-owner",
+        DateTimeOffset.UtcNow, recordings);
+    var loaded = VocalInstrumentalGroundTruthLoader.Load(manifest, dir, recordings[0].RecordingId);
+    Assert(loaded.IsSuccess && loaded.Artifacts.Count == 3 &&
+           loaded.VocalDurationSeconds == 2 && loaded.InstrumentalDurationSeconds == 2,
+        "14B.1b loads strict ground truth only after physical corpus/hash/WAV validation");
+
+    var tamperedPath = Path.Combine(dir, recordings[0].Annotations[0].RelativePath);
+    File.AppendAllText(tamperedPath, " ");
+    var tampered = VocalInstrumentalGroundTruthLoader.Load(manifest, dir, recordings[0].RecordingId);
+    Assert(!tampered.IsSuccess && tampered.Errors.Contains("ground_truth_annotation_hash_mismatch"),
+        "14B.1b rejects annotation bytes changed after the manifest was constructed");
+
+    var missing = VocalInstrumentalGroundTruthLoader.Load(manifest, dir, "unknown-recording");
+    Assert(!missing.IsSuccess && missing.Errors.Contains("ground_truth_recording_not_found"),
+        "14B.1b fails closed for unknown recording identities");
 }
 
 static void TestAutonomousAlignmentEvidenceContracts()

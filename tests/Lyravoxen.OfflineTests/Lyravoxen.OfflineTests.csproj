@@ -35,6 +35,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SignedAcousticAnchorPairEvidenceTrustProvider.cs" Link="SignedAcousticAnchorPairEvidenceTrustProvider.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AuthorizedSingingCorpusManifestValidator.cs" Link="AuthorizedSingingCorpusManifestValidator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalInstrumentalGroundTruthContract.cs" Link="VocalInstrumentalGroundTruthContract.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalInstrumentalGroundTruthLoader.cs" Link="VocalInstrumentalGroundTruthLoader.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AuthorizedSingingCorpusManifestJson.cs" Link="AuthorizedSingingCorpusManifestJson.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SignedAuthorizedSingingCorpusManifestTrustProvider.cs" Link="SignedAuthorizedSingingCorpusManifestTrustProvider.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AlignmentShadowResultCache.cs" Link="AlignmentShadowResultCache.cs" />
