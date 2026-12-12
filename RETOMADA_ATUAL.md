@@ -3,11 +3,11 @@
 ## Estado remoto verificado
 - Repositório: `jabesguitar/Lyravoxen`.
 - Branch autorizada: `feature/ai-sync-original-left` (Principal).
-- HEAD documental remoto antes deste checkpoint: `d1c2adebf79247026fb7cff9d7f3289340efa908`.
+- HEAD documental remoto antes do checkpoint consolidado: `d1c2adebf79247026fb7cff9d7f3289340efa908`; HEAD documental atual após os registros desta sessão: `20cf74f4a0acfe40fee4470452cf10460f25c5f6` (MEMORIA_CONTINUA atualizada por último).
 - Último commit funcional informado e verificado: `dd529a1c45248b8daf5cb1932e88cb2f825657f4`.
 - GitHub Actions #3779 / run `48910560680`: `completed / success`, SHA exato `dd529a1`, workflow Windows build. O usuário também informou compilação concluída com sucesso.
 - Commit funcional #3779 importou ELAN EAF no avaliador existente: tier explícito quando necessário, TIME_VALUE ms→s, rejeição de XML inseguro, tempo/tier inválido/ambíguo e teste na suíte existente. Não criou outro avaliador.
-- Artefatos da execução #3779: Windows x64 `16588283068`, portable `16588508051`, installer `16588558105`.
+- Artefatos da execução #3779: Windows x64 `16588283068`, portable `16588508051`, installer `16588558105`; API confirma os três presentes, não expirados, com validade até `2027-03-12T01:06:30Z` UTC.
 - Documentos posteriores ao #3779 são commits documentais; nenhum novo commit funcional posterior foi identificado nesta consulta.
 
 ## Confirmações e limites
@@ -53,7 +53,9 @@ Reutilizar `VocalToInstrumentalAnchorMapper`, `AcousticAnchorCandidateProducer`,
 1. Continuar auditoria/implementação na Principal após verificar se há Actions ativas no HEAD atual.
 2. Não repetir o importador EAF, serializer/validator, avaliador, sampler ou testes já aprovados.
 3. Priorizar uma única lacuna de integração comprovável no fluxo existente; se faltar signer/trust anchor/áudio autorizado, registrar bloqueio objetivo e encerrar trabalho dependente, sem criar simulação.
-4. Ao final de cada alteração, gravar SHA, testes realmente executados, CI terminal e limitações neste arquivo e em MEMORIA_CONTINUA.md.
+4. A cadeia de regressão 14E.2c está encerrada: #3775–#3777 falharam pela mesma expectativa obsoleta; `c42e344` ajustou a asserção ao erro asset-specific; #3778 e #3779 terminaram SUCCESS 6/6. Não repetir esses testes verdes sem mudança.
+5. Os três artifacts #3779 foram consultados no endpoint de artifacts e estão disponíveis/não expirados; o pacote pode seguir para teste controlado no Windows pelo usuário.
+6. Ao final de cada alteração, gravar SHA, testes realmente executados, CI terminal e limitações neste arquivo e em MEMORIA_CONTINUA.md.
 
 ## Memória entre projetos
 Em projetos novos, consultar o catálogo e perguntar ao usuário se deseja usar os auxiliares compatíveis (Codex, Antigravity, CodeRabbit etc.), depois de verificar disponibilidade, plano/custo e permissões. Não declarar essa memória interna do ChatGPT atualizada automaticamente; a fonte persistente confirmada é este repositório.
