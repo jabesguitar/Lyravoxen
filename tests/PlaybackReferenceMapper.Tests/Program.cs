@@ -284,27 +284,41 @@ internal static class IncrementalVocalPlaybackSessionTests
             new VocalReferenceSegment("verse", "verse-1", 0, 2),
             new VocalReferenceSegment("chorus", "chorus-1", 3, 5)
         };
-        var orchestrator = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+        var vocalPath = Path.Combine(Path.GetTempPath(), "lyravoxen-vocal-" + Guid.NewGuid().ToString("N") + ".wav");
+        var playbackPath = Path.Combine(Path.GetTempPath(), "lyravoxen-playback-" + Guid.NewGuid().ToString("N") + ".wav");
+        try
         {
-            token.ThrowIfCancellationRequested();
-            IReadOnlyList<TemporalChromaFrame> result = path == "vocal.wav" ? vocal : playback;
-            return Task.FromResult(result);
-        });
-        var result = orchestrator.AlignAsync(session, 1, "playback-14f1", "track-14f1",
-            "lyrics-rev-1", "cancel-gen-1", "vocal-source", "playback-source",
-            "vocal.wav", "playback.wav", segments).GetAwaiter().GetResult();
-        Check(result.Session.CurrentState == AiSyncIncrementalSessionContract.State.Ready &&
-              result.IsComparable && result.NeedsReview && result.Map is { IsComparable: true, NeedsReview: true } &&
-              result.ReasonCode == "candidate_ready_requires_human_review",
-            "14F.1 incremental orchestrator publishes only a bound candidate requiring human review");
+            File.WriteAllText(vocalPath, "authorized-vocal-fixture-placeholder");
+            File.WriteAllText(playbackPath, "authorized-playback-fixture-placeholder");
+            var orchestrator = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+            {
+                token.ThrowIfCancellationRequested();
+                IReadOnlyList<TemporalChromaFrame> extracted = path == vocalPath ? vocal : playback;
+                return Task.FromResult(extracted);
+            });
+            var result = orchestrator.AlignAsync(session, 1, "playback-14f1", "track-14f1",
+                "lyrics-rev-1", "cancel-gen-1", "vocal-source", "playback-source",
+                vocalPath, playbackPath, segments).GetAwaiter().GetResult();
+            Check(result.Session.CurrentState == AiSyncIncrementalSessionContract.State.Ready &&
+                  result.IsComparable && result.NeedsReview && result.Map is { IsComparable: true, NeedsReview: true } &&
+                  result.CandidateEvidence is { IsComparable: true, NeedsReview: true, Candidates.Count: >= 4 } &&
+                  result.CandidateEvidence.EvidenceArtifactSha256.Length == 64 &&
+                  result.ReasonCode == "candidate_ready_requires_human_review",
+                "14F.1 incremental orchestrator now emits the existing unsigned acoustic evidence artifact and keeps human review");
 
-        var staleSession = session with { SessionId = "session-14f1-stale" };
-        var stale = orchestrator.AlignAsync(staleSession, 2, "playback-14f1", "track-14f1",
-            "lyrics-rev-1", "cancel-gen-1", "vocal-source", "playback-source",
-            "vocal.wav", "playback.wav", segments).GetAwaiter().GetResult();
-        Check(stale.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
-              !stale.IsComparable && stale.ReasonCode == "candidate_binding_or_revision_stale",
-            "14F.1 rejects stale result revisions without publishing a candidate");
+            var staleSession = session with { SessionId = "session-14f1-stale" };
+            var stale = orchestrator.AlignAsync(staleSession, 2, "playback-14f1", "track-14f1",
+                "lyrics-rev-1", "cancel-gen-1", "vocal-source", "playback-source",
+                vocalPath, playbackPath, segments).GetAwaiter().GetResult();
+            Check(stale.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
+                  !stale.IsComparable && stale.ReasonCode == "candidate_binding_or_revision_stale",
+                "14F.1 rejects stale result revisions without publishing a candidate");
+        }
+        finally
+        {
+            try { if (File.Exists(vocalPath)) File.Delete(vocalPath); } catch { }
+            try { if (File.Exists(playbackPath)) File.Delete(playbackPath); } catch { }
+        }
     }
 
     private static TemporalChromaFrame Frame(int index, double[] values) =>
