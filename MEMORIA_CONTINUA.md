@@ -1,3 +1,14 @@
+## Lote 14I.3 — integridade da identidade de origem no recovery (12/12/2026)
+
+- O `AlignmentRecoveryShadowCoordinator` agora recusa que o caminho físico da fonte vocal seja o mesmo caminho do playback instrumental, além de exigir SHA-256 válido em `candidate.SourceAudioSha256` mesmo no modo genérico legado.
+- Testes offline: alias de caminho fonte/destino rejeitado antes de executar a engine; candidato com `SourceAudioSha256` malformado rejeitado.
+- Commits: coordinator `cd037e2`; testes `8fee3b3`.
+- CI #3830 / run `48992087211` pendente; não considerar o lote aprovado até conclusão.
+- CI #3829 / run `48991807434`: Sync Windows SUCCESS, Sync Ubuntu SUCCESS, Cloud Worker/Offline SUCCESS e Playwright SUCCESS; job Build Windows ainda em andamento. A aprovação total depende também do Build Windows e do Desktop UI Smoke/FlaUI.
+- Esses gates verificam integridade e contrato, não direitos/autorização efetiva nem sincronismo acústico real. Referências de direitos/consentimento seguem como metadados não autenticados; score oficial permanece 92/100.
+
+---
+
 ## Lote 14I.2 — proveniência separada no shadow recovery (12/12/2026)
 
 - `AlignmentRecoveryShadowRequest` agora aceita `SourceAudio` opcional para recuperação vocal→instrumental, contendo `SourceRecordingId`, caminho do áudio vocal, SHA-256 esperado e referências identificáveis de proveniência e direitos.
@@ -12,7 +23,7 @@
 
 ## Lote 14I.1 — identidade física independente da fonte vocal e do playback (12/12/2026)
 
-- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `d3c60b5d72409d1032914adbb7ea9dadb7d5e028`.
+- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `8fee3b3efab654e745885d6b41794aee5c09acab`.
 - A sessão vinculada agora exige SHA-256 físico válido e separado para o WAV vocal de referência e para o WAV instrumental de playback. Os hashes não são comparados entre si; cada um é comparado apenas com o arquivo de seu próprio papel.
 - `VocalPlaybackIncrementalSessionOrchestrator` calcula os dois hashes antes da extração e se abstém antes de chamar o extrator se qualquer arquivo divergir da identidade vinculada (`vocal_audio_identity_mismatch` / `playback_audio_identity_mismatch`). A verificação pós-extração existente continua invalidando a sessão se qualquer arquivo mudar durante o processamento.
 - Os fingerprints das sequências continuam independentes e são verificados separadamente; identidade física não substitui identidade da sequência.
