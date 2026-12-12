@@ -7635,3 +7635,9 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - Patch final SHA `8042ee071682f8453805343f62ec45e0b233c496`. Revisão do diff confirma string C# válida em formato literal e injection no teste.
 - CI ainda não executada/confirmada neste registro; primeira execução pela Actions determinará aceitação. Não contar como validado até SUCCESS.
 - Próximo: aguardar resultado terminal; depois ampliar 14E.2c ou corrigir falha observada. Sem corpus real, score acústico inalterado.
+
+## 12/12/2026 — Falha observada #3773 e conserto
+- #3773 (run 48906754105, SHA 891c8a7) falhou em OfflineTests por string C# com escaping incorreto na linha 3558. Log mostrou CS1003 e CS1056; causa reproduzida pelo compilador da CI.
+- Corrigido em commit `8042ee071682f8453805343f62ec45e0b233c496`: strings JSON usadas em Replace agora têm escaping C# correto. Diff final inspecionado.
+- #3774 (run 48906773697, SHA 8042ee0) deve validar o fix; aguardar estado/job terminal antes de qualquer avanço.
+- Nenhuma mudança de produto; apenas teste contratual sintético. Score acústico permanece 92/100; corpus real ainda ausente.
