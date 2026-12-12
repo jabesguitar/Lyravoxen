@@ -4061,8 +4061,9 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
         }, TimeSpan.FromSeconds(5), maximumRetries: 0);
     Assert(report.ShadowOnly && report.Plan.IsComparable && report.Plan.NeedsReview &&
            report.Plan.Windows.Count > 0 && report.Execution.ShadowOnly && calls > 0 &&
+           report.Issues.Contains("source_audio_identity_unbound") &&
            report.Execution.Windows.All(item => item.FinalResult.Status == AlignmentEngineRunStatus.Succeeded),
-        "N9.2 integrates diagnostics, planner and bounded executor in shadow-only mode");
+        "N9.2 integrates diagnostics, planner and bounded executor in shadow-only mode and marks missing vocal-source identity");
     Assert(original.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text)).SequenceEqual(snapshot),
         "N9.2 never mutates production WordCue timeline");
 
@@ -4096,6 +4097,27 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
            sourceBoundReport.Execution.Windows.Count > 0 &&
            sourceBoundReport.Execution.Windows.All(item => item.FinalResult.Status == AlignmentEngineRunStatus.Succeeded),
         "14I.2 binds distinct vocal-source and instrumental-target recording hashes without conflating them");
+
+    var wrongExpectedVocalHashRejected = false;
+    try
+    {
+        await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+            "instrumental-target-01", audioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
+            "engine-shadow", "revision-shadow-1", original, candidateWords)
+            {
+                SourceAudio = new AlignmentRecoverySourceAudioBinding(
+                    "vocal-recording-03", sourceVocalPath, new string('0',64),
+                    "recording-manifest:vocal-recording-03", "rights-evidence:vocal-recording-03")
+            },
+            (_, _, _, _, _) => throw new Exception("Unbound vocal audio must not invoke the recovery engine."),
+            TimeSpan.FromSeconds(5), maximumRetries: 0);
+    }
+    catch (InvalidDataException)
+    {
+        wrongExpectedVocalHashRejected = true;
+    }
+    Assert(wrongExpectedVocalHashRejected,
+        "14I.2 rejects an incorrect expected vocal SHA-256 before scheduling recovery");
 
     var changedVocalPath = Path.Combine(root, "recovery-shadow-vocal-mutated.wav");
     await File.WriteAllBytesAsync(changedVocalPath, sourceVocalBytes);
