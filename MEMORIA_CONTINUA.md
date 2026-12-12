@@ -226,3 +226,11 @@
 - CI: #3798 (SHA 61a065d) `in_progress`; #3799 (SHA 5684124) `pending` na última consulta. Steps observados incluíam checkout/setup e início de testes; nenhum resultado final ainda. Build Windows completo não confirmado para estes SHAs.
 - Fixtures são determinísticas; não demonstram sincronismo acústico real. Score permanece 92/100. Nenhuma UI, player, scheduler, timeline/cues ativos ou projeção foi alterada.
 - Próxima ação: aguardar #3798/#3799 e corrigir falhas pela causa-raiz; então seguir ao critério 04.2 já registrado, sem repetir 04.1b.
+
+
+## 12/12/2026 — 04.1b: correção da ordem dos gates de ranking
+- #3798 (48960498315, 61a065d) e #3799 (48960503025, 5684124) falharam no mesmo teste de timeline. Logs confirmam que a classificação de candidato único como Ambiguous ocorria antes do teste de similaridade mínima; por isso o caso malformado de score zero não retornava NoMatch.
+- Correção de produção: 5c1bbf1afe44b6ad570e12b1a831f4d601888d1d. Ordem agora: validar score mínimo; abaixo do limiar => NoMatch; acima do limiar com somente um candidato => Ambiguous por margem não demonstrável; dois ou mais candidatos seguem comparação top-1/top-2.
+- Teste: db66655d947c3e95412b0d6fdde01dffe725dd45 adiciona caso de candidato único abaixo do limiar. O teste malformado preexistente permanece, sem relaxamento.
+- Novo CI associado ao SHA do teste: #3801 (48966056430) pending/null.
+- Sem validação acústica real; score 92/100. Próxima ação: aguardar CI terminal e, se verde, prosseguir ao critério 04.2.
