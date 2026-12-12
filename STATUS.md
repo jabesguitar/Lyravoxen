@@ -1,21 +1,23 @@
-# STATUS — atualização 12/12/2026 — regressão temporal reposicionada
+# STATUS — atualização 12/12/2026 — extração temporal cancelável validada
 
-## Branch e CI
-- Branch: `feature/ai-sync-original-left` (Principal). HEAD de código: `7c8778617490b781667a2513410569726366f36c`.
-- CI #3883 / run `49004912477` / SHA `6e5fe76`: Sync Windows SUCCESS, Sync Ubuntu SUCCESS, Playwright SUCCESS; Cloud Worker FAILURE por teste colocado em projeto que não linked o serviço; Build/FlaUI skipped.
-- Erro específico: CS0103 em OfflineTests para `LocalAudioFingerprintService`. Causa isolada e documentada.
-- Correção de teste em `7c87786`: regressão movida ao `AudioExtractionTests` existente em PlaybackReferenceMapper.Tests, que já referencia NAudio e LocalAudioFingerprintService. OfflineTests restaurado sem referência nova.
-- CI #3884: aguardar execução sobre HEAD corrigido; não declarar a extração cancelável aprovada até sucesso total.
+## CI validada
+- CI #3884 / run `49005055283` / SHA `7c8778617490b781667a2513410569726366f36c`: SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows/artefatos e FlaUI Principal.
+- HEAD de código: `7c8778617490b781667a2513410569726366f36c`.
 
-## Implementação em validação
-- `LocalAudioFingerprintService.ExtractTemporalChromaFrames`: token opcional, verificação na entrada, por buffer e por frame.
-- UI Principal: hash incremental assíncrono com token e token propagado para extração vocal e playback; nenhuma mudança visual.
-- Cancelamento cooperativo entre leituras/frames; decoder síncrono individual não pode ser interrompido dentro da chamada nativa.
+## Mudança aprovada
+- `LocalAudioFingerprintService.ExtractTemporalChromaFrames` recebe CancellationToken opcional; verifica cancelamento na entrada, por buffer e durante o loop de frames.
+- UI Principal encaminha token à extração vocal e instrumental e ao hashing SHA-256 incremental assíncrono antes/depois da extração.
+- Teste de token pré-cancelado incluído na suíte existente `AudioExtractionTests` do projeto PlaybackReferenceMapper.Tests, que já referencia o serviço e NAudio.
+- #3883 teve falha de harness por teste no OfflineTests sem linked source; #3884 valida o teste reposicionado e Cloud Worker passou.
 
 ## Limites
-- Trust anchor/manifesto independente de produção continuam ausentes; composição mVocalToolkit confiável ainda não está conectada à UI.
-- Score acústico permanece 92/100. Não há validação acústica real PT-BR nesta etapa.
-- Equipe congelada; main, Android/APK/DeX, player, scheduler, timeline/cues ativas e projeção intocados.
+- Decoder NAudio é síncrono por chamada de buffer; token é observado entre leituras/frames. Não alegar interrupção interna durante uma chamada de codec.
+- Trust anchor/manifesto independente de produção continuam ausentes; mVocalToolkit trusted composition ainda não está conectado à UI.
+- Score acústico permanece 92/100. Sem corpus PT-BR autorizado, dupla anotação, adjudicação e holdout, não declarar sincronismo real.
+- Somente Principal; Equipe congelada; main, Android/APK/DeX, player, scheduler, timeline/cues ativas e projeção intocados.
+
+## Próxima ação
+- Auditar o custo máximo de uma chamada de decoder e os demais loops de processamento temporal, acrescentando checkpoints de cancelamento somente onde há trabalho longo sem observação, sem duplicar extrator/harness.
 
 ---
 

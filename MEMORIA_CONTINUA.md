@@ -736,3 +736,14 @@
 - Correção de teste em `7c8778617490b781667a2513410569726366f36c`: removido o teste de OfflineTests e inserido no `AudioExtractionTests.Run` já existente em `tests/PlaybackReferenceMapper.Tests/Program.cs`, projeto que já compila `LocalAudioFingerprintService.cs` e NAudio. Não foi criado harness novo nem adicionada dependência ao Cloud Worker.
 - CI #3884 será a validação do HEAD `7c87786`; confirmar que o teste de extração temporal passa no Sync Windows/Ubuntu e que o Cloud Worker volta a passar.
 - A mudança de produção em `6e5fe76` permanece: extractor temporal aceita CancellationToken e verifica durante buffers/frames; UI passa token a extração vocal/instrumental e hashing assíncrono incremental. Ainda não considerar validada até #3884.
+
+
+## CI #3884 — extração temporal cancelável validada — 12/12/2026
+
+- CI #3884 / run `49005055283` / SHA `7c8778617490b781667a2513410569726366f36c`: SUCCESS 6/6. Sync Windows, Sync Ubuntu, Playwright, Cloud Worker, Build Windows/artefatos e FlaUI Principal passaram.
+- O teste 14F de token pré-cancelado foi movido ao `AudioExtractionTests.Run` já existente em PlaybackReferenceMapper.Tests, que compila `LocalAudioFingerprintService.cs` e NAudio. OfflineTests não recebeu referência desnecessária; Cloud Worker passou.
+- A revisão validou a API do extrator temporal com CancellationToken opcional, checagens na entrada/buffers/frames, e a regressão determinística. A UI passa o token para extração vocal e playback e para hashing incremental assíncrono pré/pós.
+- A revisão CI #3883 falhou apenas por o teste ter sido inserido em projeto que não linked o serviço; causa corrigida por reposicionamento de teste em `7c87786`. Não houve falha de produção no Sync Windows/Ubuntu da #3883.
+- O decoder NAudio executa uma chamada síncrona por buffer; cancelamento é observado imediatamente entre leituras e frames, não dentro de uma chamada individual de codec.
+- Próxima auditoria: avaliar a chamada síncrona do decoder e o restante do fluxo de análise temporal para evitar longas seções sem observação de cancelamento, mantendo o mesmo serviço. Não criar serviços paralelos, não alterar UI visual nem timeline ativa.
+- Score acústico permanece 92/100. Cancelamento cooperativo não é validação de sincronismo acústico real.
