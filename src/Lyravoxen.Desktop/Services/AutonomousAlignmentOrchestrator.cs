@@ -168,6 +168,8 @@ public sealed class AutonomousAlignmentOrchestrator
                 lyricsSha, language, duration, engineDirectory);
             var candidate = await adapter.AlignAsync(request, engineTimeout.Token).ConfigureAwait(false);
             if (candidate is null) return Result(AlignmentEngineRunStatus.Failed, null, "adapter_returned_null");
+            if (!string.Equals(candidate.SourceAudioSha256, audioSha, StringComparison.OrdinalIgnoreCase))
+                return Result(AlignmentEngineRunStatus.Failed, candidate, "candidate_source_audio_identity_mismatch");
             if (!string.Equals(candidate.EngineId, capability.EngineId, StringComparison.OrdinalIgnoreCase) ||
                 !string.Equals(candidate.ModelRevision, capability.ModelRevision, StringComparison.Ordinal) ||
                 !string.Equals(candidate.AudioSha256, audioSha, StringComparison.OrdinalIgnoreCase) ||
