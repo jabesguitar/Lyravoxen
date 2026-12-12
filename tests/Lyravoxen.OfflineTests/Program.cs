@@ -130,6 +130,132 @@ static void TestLocalChatHistorySanitization()
         "FIO-1 local chat history rejects caller limits outside the persisted history budget");
 }
 
+static async Task TestAiStudioJobStore(string root)
+{
+    var storeRoot = Path.Combine(root, "ai-studio-project-store");
+    var created = await AiStudioJobStore.CreateAsync("image", "ComfyUI", "checkpoint.safetensors",
+        "uma imagem de teste", "prompt-123", storeRoot);
+    Assert(created.Status == "queued" && created.ExternalJobId == "prompt-123",
+        "FIO-2 persists a newly queued ComfyUI job with engine/model/prompt identity");
+
+    await AiStudioJobStore.UpdateAsync(created.Id, "running", "ComfyUI iniciou a execução.", root: storeRoot);
+    var completed = await AiStudioJobStore.UpdateAsync(created.Id, "completed", "Artefato recuperado.",
+        new[] { Path.Combine(storeRoot, "artifact.png") }, storeRoot);
+    var loaded = await AiStudioJobStore.ListAsync(storeRoot);
+    Assert(loaded.Count == 1 && loaded[0].Status == "completed" &&
+           loaded[0].OutputPaths.Count == 1 && loaded[0].Logs.Count == 3,
+        "FIO-2 atomically persists status transitions, logs and generated artifact paths");
+
+    var retry = await AiStudioJobStore.RetryAsync(completed.Id, storeRoot);
+    var afterRetry = await AiStudioJobStore.ListAsync(storeRoot);
+    Assert(retry.Id != completed.Id && retry.Status == "queued" && retry.ExternalJobId == "" &&
+           retry.Prompt == completed.Prompt && afterRetry.Count == 2,
+        "FIO-2 creates a new retry job without overwriting the original project history");
+
+    var invalidStatusRejected = false;
+    try { await AiStudioJobStore.UpdateAsync(created.Id, "unknown", "invalid", root: storeRoot); }
+    catch (ArgumentException) { invalidStatusRejected = true; }
+    Assert(invalidStatusRejected, "FIO-2 rejects unsupported job states");
+
+    var oversizedPromptRejected = false;
+    try { await AiStudioJobStore.CreateAsync("image", "ComfyUI", "checkpoint",
+        new string('x', 4001), "", storeRoot); }
+    catch (ArgumentException) { oversizedPromptRejected = true; }
+    Assert(oversizedPromptRejected, "FIO-2 bounds persisted prompts and external job identifiers");
+}
+
+static async Task TestComfyUiQueueContracts()
+{
+    const string promptId = "prompt-123";
+    using var pendingClient = new HttpClient(new StubHandler(_ =>
+        new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("{\"queue_pending\":[[1,\"prompt-123\",{}, {}, []]],\"queue_running\":[]}")
+        }));
+    var pending = await ComfyUiLocalService.GetPromptStateAsync(promptId, httpClient: pendingClient);
+    Assert(pending == ComfyUiPromptState.Pending,
+        "FIO-2 reads pending ComfyUI prompt state without executing workflows");
+
+    var cancelPosts = 0;
+    using var cancelClient = new HttpClient(new StubHandler(request =>
+    {
+        if (request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath == "/queue")
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(cancelPosts == 0
+                    ? "{\"queue_pending\":[[1,\"prompt-123\",{}, {}, []]],\"queue_running\":[]}"
+                    : "{\"queue_pending\":[],\"queue_running\":[]}")
+            };
+        if (request.Method == HttpMethod.Get)
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        cancelPosts++;
+        return new HttpResponseMessage(HttpStatusCode.OK);
+    }));
+    var cancelled = await ComfyUiLocalService.CancelPendingPromptAsync(promptId, httpClient: cancelClient);
+    Assert(cancelled && cancelPosts == 1,
+        "FIO-2 cancels only a matching pending ComfyUI job");
+
+    var queueReads = 0;
+    using var raceClient = new HttpClient(new StubHandler(request =>
+    {
+        if (request.Method == HttpMethod.Get)
+        {
+            queueReads++;
+            var queueJson = queueReads == 1
+                ? "{\"queue_pending\":[[1,\"prompt-123\",{}, {}, []]],\"queue_running\":[]}"
+                : "{\"queue_pending\":[],\"queue_running\":[[0,\"prompt-123\",{}, {}, []]]}";
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(queueJson) };
+        }
+        return new HttpResponseMessage(HttpStatusCode.OK);
+    }));
+    var raceCancelled = await ComfyUiLocalService.CancelPendingPromptAsync(promptId, httpClient: raceClient);
+    Assert(!raceCancelled,
+        "FIO-2 rechecks queue state after delete and does not report cancellation if the job became running");
+
+    using var runningClient = new HttpClient(new StubHandler(_ =>
+        new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("{\"queue_pending\":[],\"queue_running\":[[0,\"prompt-123\",{}, {}, []]]}")
+        }));
+    var running = await ComfyUiLocalService.GetPromptStateAsync(promptId, httpClient: runningClient);
+    var runningCancelled = await ComfyUiLocalService.CancelPendingPromptAsync(promptId, httpClient: runningClient);
+    Assert(running == ComfyUiPromptState.Running && !runningCancelled,
+        "FIO-2 never interrupts a running ComfyUI job or another workflow globally");
+
+    using var completedClient = new HttpClient(new StubHandler(request =>
+        request.RequestUri!.AbsolutePath == "/queue"
+            ? new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"queue_pending\":[],\"queue_running\":[]}")
+            }
+            : new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"prompt-123\":{\"status\":{\"status_str\":\"success\",\"completed\":true},\"outputs\":{}}}")
+            }));
+    var completedState = await ComfyUiLocalService.GetPromptStateAsync(promptId, httpClient: completedClient);
+    Assert(completedState == ComfyUiPromptState.Completed,
+        "FIO-2 recognizes completed ComfyUI history after the job leaves the queue");
+
+    using var cancelledClient = new HttpClient(new StubHandler(request =>
+        request.RequestUri!.AbsolutePath == "/queue"
+            ? new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"queue_pending\":[],\"queue_running\":[]}")
+            }
+            : new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"prompt-123\":{\"status\":{\"status_str\":\"cancelled\",\"completed\":false},\"outputs\":{}}}")
+            }));
+    var cancelledState = await ComfyUiLocalService.GetPromptStateAsync(promptId, httpClient: cancelledClient);
+    Assert(cancelledState == ComfyUiPromptState.Cancelled,
+        "FIO-2 recognizes terminal cancellation state from ComfyUI history");
+
+    var invalidIdRejected = false;
+    try { await ComfyUiLocalService.CancelPendingPromptAsync("../other"); }
+    catch (ArgumentException) { invalidIdRejected = true; }
+    Assert(invalidIdRejected, "FIO-2 rejects unsafe external ComfyUI job identifiers");
+}
+
 static void TestAiStudioResearchContextBuilder()
 {
     var sources = new[]
@@ -3455,6 +3581,8 @@ static async Task TestAiEngineUpdateStagingHttp(string root)
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 TestComfyUiOutputManifestParser();
+await TestAiStudioJobStore(root);
+await TestComfyUiQueueContracts();
 TestLocalChatHistorySanitization();
 TestAiStudioResearchContextBuilder();
 await TestAiStudioMusicInputAttachments(root);
