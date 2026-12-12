@@ -35,6 +35,7 @@ public sealed record AlignmentRecoveryShadowReport(
     public string? SourceAudioSha256 { get; init; }
     public bool CorpusManifestIntegrityValidated { get; init; }
     public bool CorpusManifestSignatureTrusted { get; init; }
+    public bool RightsConsentEvidenceFilesHashVerified { get; init; }
     public string? AuthorizedCorpusManifestSha256 { get; init; }
     public string? CorpusManifestEnvelopeSha256 { get; init; }
 }
@@ -80,6 +81,7 @@ public sealed class AlignmentRecoveryShadowCoordinator
         string? authorizedCorpusManifestSha = null;
         var sourceAuthorizationUnverified = false;
         var corpusManifestSignatureTrusted = false;
+        var rightsConsentEvidenceFilesHashVerified = false;
         string? corpusManifestEnvelopeSha = null;
         AuthorizedSingingCorpusManifest? authorizedCorpusManifest = null;
         if (sourceBinding is not null)
@@ -175,6 +177,7 @@ public sealed class AlignmentRecoveryShadowCoordinator
                         throw new InvalidDataException("corpus_manifest_signature_untrusted");
                     corpusManifestSignatureTrusted = true;
                 }
+                rightsConsentEvidenceFilesHashVerified = authorizedCorpusManifest.SchemaVersion >= 2;
                 authorizedCorpusValidated = true;
             }
         }
@@ -204,8 +207,10 @@ public sealed class AlignmentRecoveryShadowCoordinator
             issues.Add("source_authorization_unverified");
         if (authorizedCorpusValidated && !corpusManifestSignatureTrusted)
             issues.Add("rights_consent_authenticity_unverified");
-        else if (corpusManifestSignatureTrusted)
+        else if (corpusManifestSignatureTrusted && !rightsConsentEvidenceFilesHashVerified)
             issues.Add("rights_evidence_documents_unverified");
+        else if (corpusManifestSignatureTrusted && rightsConsentEvidenceFilesHashVerified)
+            issues.Add("rights_consent_legal_review_unverified");
         if (!plan.IsComparable)
         {
             var skipped = await _executor.ExecuteAsync(plan,
@@ -218,6 +223,7 @@ public sealed class AlignmentRecoveryShadowCoordinator
                 SourceAudioSha256 = sourceAudioSha,
                 CorpusManifestIntegrityValidated = authorizedCorpusValidated,
                 CorpusManifestSignatureTrusted = corpusManifestSignatureTrusted,
+                RightsConsentEvidenceFilesHashVerified = rightsConsentEvidenceFilesHashVerified,
                 AuthorizedCorpusManifestSha256 = authorizedCorpusManifestSha,
                 CorpusManifestEnvelopeSha256 = corpusManifestEnvelopeSha
             };
