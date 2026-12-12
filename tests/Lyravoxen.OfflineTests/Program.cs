@@ -1338,6 +1338,71 @@ static void TestVocalToInstrumentalAnchorMapper()
         "14C.1 compatibility overload fails closed without an external evidence trust provider");
 
     var mapped = VocalToInstrumentalAnchorMapper.Map(vocal, anchors, 5.0, 5.5, trust);
+    var occurrenceCues = new[]
+    {
+        new WordCue { StartSeconds = 0.75, EndSeconds = 1.25, Text = "Verso", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+        new WordCue { StartSeconds = 3.25, EndSeconds = 3.75, Text = "Refrão", SectionId = "chorus", OccurrenceId = "chorus_01", Layer = "lead" }
+    };
+    var occurrenceAnchors = new[]
+    {
+        new AcousticAnchorPair("ov-1", "op-1", 0.5, 0.6, 0.97, 0.25, new string('d',64), true,
+            Evidence(canonicalArtifactHash, new string('d',64), "ov-1", "op-1", 0.5, 0.6, 0.97, 0.25, sectionId: "verse", occurrenceId: "verse_01"),
+            "verse", "verse_01"),
+        new AcousticAnchorPair("ov-2", "op-2", 1.5, 1.6, 0.97, 0.25, new string('e',64), true,
+            Evidence(canonicalArtifactHash, new string('e',64), "ov-2", "op-2", 1.5, 1.6, 0.97, 0.25, sectionId: "verse", occurrenceId: "verse_01"),
+            "verse", "verse_01"),
+        new AcousticAnchorPair("oc-1", "oq-1", 3.0, 5.0, 0.96, 0.22, new string('f',64), true,
+            Evidence(canonicalArtifactHash, new string('f',64), "oc-1", "oq-1", 3.0, 5.0, 0.96, 0.22, sectionId: "chorus", occurrenceId: "chorus_01"),
+            "chorus", "chorus_01"),
+        new AcousticAnchorPair("oc-2", "oq-2", 4.0, 7.0, 0.98, 0.30, new string('1',64), true,
+            Evidence(canonicalArtifactHash, new string('1',64), "oc-2", "oq-2", 4.0, 7.0, 0.98, 0.30, sectionId: "chorus", occurrenceId: "chorus_01"),
+            "chorus", "chorus_01")
+    };
+    var occurrenceMap = VocalToInstrumentalAnchorMapper.Map(occurrenceCues, occurrenceAnchors, 5.0, 8.0, trust);
+    Assert(occurrenceMap.Status == VocalToInstrumentalTransferStatus.MappedForReview &&
+           Math.Abs(occurrenceMap.MinimumLocalScale - 1.0) < 0.0001 &&
+           Math.Abs(occurrenceMap.MaximumLocalScale - 2.0) < 0.0001 &&
+           Math.Abs(occurrenceMap.MappedCues[0].StartSeconds - 0.85) < 0.0001 &&
+           Math.Abs(occurrenceMap.MappedCues[1].StartSeconds - 5.5) < 0.0001 &&
+           occurrenceMap.MappedCues[1].OccurrenceId == "chorus_01",
+        "14C.4 maps repeated musical occurrences with independent local tempo scales without cross-section interpolation");
+
+    var wrongOccurrenceCues = new[]
+    {
+        occurrenceCues[0],
+        new WordCue { StartSeconds = 3.25, EndSeconds = 3.75, Text = "Refrão", SectionId = "chorus", OccurrenceId = "chorus_02" }
+    };
+    var wrongOccurrenceResult = VocalToInstrumentalAnchorMapper.Map(
+        wrongOccurrenceCues, occurrenceAnchors, 5.0, 8.0, trust);
+    Assert(wrongOccurrenceResult.Status == VocalToInstrumentalTransferStatus.Blocked &&
+           wrongOccurrenceResult.Issues.Contains("cue_occurrence_anchor_missing"),
+        "14C.4 blocks a lyric cue whose occurrence identity has no matching acoustic anchor group");
+
+    var reenteredOccurrenceAnchors = new[]
+    {
+        new AcousticAnchorPair("rv-1", "rp-1", 0.5, 0.6, 0.97, 0.25, new string('2',64), true,
+            Evidence(canonicalArtifactHash, new string('2',64), "rv-1", "rp-1", 0.5, 0.6, 0.97, 0.25, sectionId: "verse", occurrenceId: "verse_01"),
+            "verse", "verse_01"),
+        new AcousticAnchorPair("rc-1", "rq-1", 2.5, 2.7, 0.97, 0.25, new string('3',64), true,
+            Evidence(canonicalArtifactHash, new string('3',64), "rc-1", "rq-1", 2.5, 2.7, 0.97, 0.25, sectionId: "chorus", occurrenceId: "chorus_01"),
+            "chorus", "chorus_01"),
+        new AcousticAnchorPair("rv-2", "rp-2", 4.5, 4.9, 0.97, 0.25, new string('4',64), true,
+            Evidence(canonicalArtifactHash, new string('4',64), "rv-2", "rp-2", 4.5, 4.9, 0.97, 0.25, sectionId: "verse", occurrenceId: "verse_01"),
+            "verse", "verse_01")
+    };
+    var reenteredOccurrence = VocalToInstrumentalAnchorMapper.Map(
+        occurrenceCues, reenteredOccurrenceAnchors, 5.0, 8.0, trust);
+    Assert(reenteredOccurrence.Status == VocalToInstrumentalTransferStatus.Blocked &&
+           reenteredOccurrence.Issues.Contains("anchor_occurrence_reappears_after_later_occurrence"),
+        "14C.4 rejects an occurrence that reappears after the timeline has advanced to another occurrence");
+
+    var missingCueOccurrence = VocalToInstrumentalAnchorMapper.Map(
+        new[] { new WordCue { StartSeconds = 0.75, EndSeconds = 1.25, Text = "Verso", SectionId = "verse" } },
+        occurrenceAnchors, 5.0, 8.0, trust);
+    Assert(missingCueOccurrence.Status == VocalToInstrumentalTransferStatus.Blocked &&
+           missingCueOccurrence.Issues.Contains("cue_occurrence_identity_missing"),
+        "14C.4 refuses to map cues without stable section and occurrence identity");
+
     var tamperCases = new[]
     {
         anchors.Select((a, i) => i == 1 ? a with { SourceEventId = "forged-source" } : a).ToArray(),

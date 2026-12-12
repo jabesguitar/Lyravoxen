@@ -911,3 +911,11 @@
 - CI #3899 / run `49017522533` / SHA `f7fecfe47f1ae02f3b6855b9e2c609de8742d1a3`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker FAILED somente no teste que ainda tratava SchemaVersion=2 como versão não suportada. Build/FlaUI skipped.
 - Schema 2 é a versão atual da evidência assinada que agora inclui SectionId/OccurrenceId; teste de versão futura deve rejeitar v3, não v2.
 - Correção do teste enviada; aguardando CI #3900. Nenhuma alteração na política de trust.
+
+
+## Regressões de ocorrência e escala local — 14C.4 — 12/12/2026
+
+- CI #3900 / run `49017707749` / SHA `743e00a5d035b2c8f0f66bc20efda5929c7f53fb`: SUCCESS 6/6, incluindo build Windows, FlaUI Principal e inferência real offline Qwen3.
+- Novos testes: duas ocorrências (verso e refrão) com escalas locais 1.0x e 2.0x, mapeamento de cues dentro de cada grupo; rejeição de cue com occurrenceId não reconhecido; rejeição de reentrada após avançar para outra ocorrência; rejeição de cue sem SectionId/OccurrenceId.
+- Testes são sintéticos e demonstram separação/identidade e interpolação local, não sincronismo acústico real nem autorização para aplicar cues automaticamente. Aguardando CI #3901.
+- Score acústico permanece 92/100; mapa candidate-only/NeedsReview.

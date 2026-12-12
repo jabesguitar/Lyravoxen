@@ -1,13 +1,12 @@
-## Retomada imediata — 12/12/2026 — teste de versão futura da evidência
+## Retomada imediata — 12/12/2026 — regressões de escalas e identidade 14C.4
 
 - Branch autorizada: `feature/ai-sync-original-left` (Principal). Não tocar `main`, Equipe congelada, Android/APK/DeX ou layouts protegidos.
-- CI #3898 / run `49017364003`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker falhou por reasonCode de extrapolação alterado.
-- CI #3899 / run `49017522533`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker falhou porque teste antigo ainda esperava que SchemaVersion=2 fosse inválido. Build/FlaUI skipped.
-- Correção enviada: teste de versão não suportada agora usa SchemaVersion=3; versão 2 é a versão válida com SectionId/OccurrenceId assinados. CI #3900 pendente.
-- Ponte 14C.4: mapeamento por (SectionId, OccurrenceId), sem interpolar entre ocorrências. Aguardam validação completa e testes explícitos de escalas/reentrada.
+- CI #3900 / run `49017707749` / SHA `743e00a5d035b2c8f0f66bc20efda5929c7f53fb`: SUCCESS 6/6, incluindo inferência real Qwen3 offline e FlaUI.
+- Próximo lote: regressões 14C.4 para duas ocorrências com escalas locais distintas (1.0x verso / 2.0x refrão), cue com OccurrenceId desconhecido, reentrada de ocorrência após avanço e cue sem identidade estável. CI #3901 pendente.
 - Score acústico oficial permanece 92/100. CI, fixtures e compilação não comprovam sincronismo acústico real.
 - Evidência real exige gravações PT-BR autorizadas, duas anotações independentes, adjudicação, holdout e métricas de onset/drift/cobertura/abstenção. Mapa permanece candidate-only/NeedsReview.
 - Trust anchor e signer independentes de produção não estão provisionados; não criar trust store paralelo, chave privada no repositório ou chave efêmera de teste em produção.
+- Após #3901, continuar 14D.1.2 (worker PID/CPU delta sem reutilizar PID antigo) e fechar 14C.4 antes de seguir 14B.1/14E.1.
 
 ---
 ## Lote 14M.2 — propagação de cancelamento no serviço integrado

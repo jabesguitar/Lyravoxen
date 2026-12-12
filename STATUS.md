@@ -3,8 +3,8 @@
 ## Checkpoint atual — 12/12/2026
 
 - Branch autorizada: `feature/ai-sync-original-left`; `main` e Android/APK/DeX permanecem intocados; Equipe permanece congelada.
-- CI #3899 / run `49017522533` / commit `f7fecfe47f1ae02f3b6855b9e2c609de8742d1a3`: Sync Windows/Ubuntu SUCCESS; Playwright SUCCESS; Cloud Worker FAILED somente porque teste legado ainda classificava SchemaVersion=2 como "unsupported"; Build/FlaUI skipped.
-- Correção: evidência assinada schema v2 é agora válida; teste de versão não suportada passa a usar v3. CI #3900 validará.
+- Última CI concluída: #3900 / run `49017707749` / commit `743e00a5d035b2c8f0f66bc20efda5929c7f53fb` — SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
+- Próxima revisão: regressões 14C.4 para duas ocorrências com escalas distintas, cue com OccurrenceId inexistente, reentrada de ocorrência e cue sem identidade. Aguardando CI #3901.
 - Score acústico oficial: 92/100. Mapeamento permanece candidate-only/NeedsReview; trust anchor de produção e signer independente continuam bloqueados por insumos legítimos externos.
 
 ---
