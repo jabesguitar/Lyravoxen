@@ -664,3 +664,10 @@
 - `MVocalToolkitTrustedHostComposition` recebe `hostPublicTrustAnchors` por parâmetro e delega ao `SignedAlignmentEngineTrustProvider`; `SignedAcousticAnchorPairEvidenceTrustProvider` também exige dicionário confiável fornecido pelo host. A auditoria não encontrou evidência de origem host-provisioned de produção para assinatura acústica. A decisão permanece: não criar chave automática, trust store paralelo ou aceitar chave efêmera de teste.
 - CI #3875 / run 49000024805: quatro jobs de teste SUCCESS; build Windows SUCCESS, incluindo compilação, inferência Qwen3, timeline, pacote portable, instalador e verificação dos três artefatos. Smoke test FlaUI da Principal está em execução. CI #3877 / run 49000032472, para HEAD de código `58e5c42`, segue pendente na fila; não iniciar commits de código concorrentes.
 - Próxima ação após gate: concluir #3875, aguardar #3877 validar o HEAD completo; corrigir falha real se houver. Depois avaliar o cancelamento cooperativo durante produção (além do teste de token pré-cancelado) sem duplicar harness. Score acústico 92/100 e critérios de evidência real permanecem inalterados.
+
+
+## 12/12/2026 — CI #3877 iniciou validação integral do HEAD 58e5c42
+
+- CI #3875 / run 49000024805 concluiu SUCCESS 6/6 (incluindo smoke test FlaUI da Principal) no commit intermediário 948ccc4.
+- CI #3877 / run 49000032472 agora validou com SUCCESS os quatro jobs iniciais no HEAD de código `58e5c42a0de826313b0530e148cdb4c7d60275c6`: Cloud Worker (incluindo C# static checks, paridade IA, WhisperX/Qwen3 e worker), Sync Windows, Sync Ubuntu e Playwright (formulário público e remoto mobile). O job `build` está queued após esses quatro gates; ainda não declarar a CI completa.
+- Nenhuma alteração de código adicional foi enviada após `58e5c42`; a branch contém apenas commits documentais posteriores, sem mudar o SHA de código testado. Aguardar build, artefatos e smoke test FlaUI para conclusão total.
