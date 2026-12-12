@@ -780,6 +780,8 @@ public partial class MainWindow
                         cancellationGenerationId, vocalSourceId, playbackSourceId,
                         vocalPath, playbackPath, segments, token);
 
+                    var evidence = result.CandidateEvidence;
+                    var evidenceArtifactEmitted = evidence is { EvidenceArtifactSha256.Length: > 0 };
                     var lines = new List<string>
                     {
                         "Estado da sessão: " + result.Session.CurrentState,
@@ -790,6 +792,16 @@ public partial class MainWindow
                         "Segmentos comparáveis: " + result.Segments.Count(segment => segment.IsComparable) + "/" + segments.Length,
                         "SHA vocal: " + vocalHashBefore[..12] + " | SHA playback: " + playbackHashBefore[..12],
                         "Proveniência vocal: " + vocalProvenance[..12] + " | playback: " + playbackProvenance[..12],
+                        "Artefato acústico: " + (evidenceArtifactEmitted ? "UNSIGNED" : "NÃO EMITIDO"),
+                        "SHA-256 do artefato: " + (evidenceArtifactEmitted ? evidence!.EvidenceArtifactSha256 : "n/d"),
+                        "Produtor: " + (evidence?.ProducerId ?? "n/d") + " | versão: " + (evidence?.ProducerVersion ?? "n/d"),
+                        "Método: " + (evidence?.MethodId ?? "n/d"),
+                        "Resultado do produtor: " + (evidence?.ReasonCode ?? result.ReasonCode),
+                        "Evidência do produtor comparável: " + (evidence?.IsComparable == true ? "SIM" : "NÃO"),
+                        "Revisão humana da evidência: " + (evidence?.NeedsReview == true ? "OBRIGATÓRIA" : "NÃO DISPONÍVEL"),
+                        "Assinatura/confiança: " + (evidenceArtifactEmitted
+                            ? "UNSIGNED; sem assinatura independente; não elegível para VocalToInstrumentalAnchorMapper."
+                            : "sem artefato assinado; não elegível para VocalToInstrumentalAnchorMapper."),
                         "A timeline, as cues ativas e a projeção permaneceram intactas."
                     };
                     lines.AddRange(result.Segments.Select(segment =>
@@ -1756,3 +1768,4 @@ public partial class MainWindow
         ShowPanel("music");
     }
 }
+
