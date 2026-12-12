@@ -4,7 +4,7 @@
 - Quando o binding é fornecido, o coordinator valida independência entre RecordingId de origem e destino, integridade/hash do arquivo vocal antes de executar, revalida antes/depois de cada janela e exige que `AlignmentCandidate.SourceAudioSha256` corresponda ao hash vocal esperado. O hash de destino continua separado em `AudioSha256`.
 - O relatório shadow expõe `SourceRecordingId` e `SourceAudioSha256` separadamente. Sem binding, o comportamento genérico legado permanece, mas adiciona `source_audio_identity_unbound`; isso não prova proveniência vocal e não pode ser usado como evidência vocal→instrumental. Hash vocal esperado incorreto é rejeitado antes de agendar a janela.
 - Testes offline adicionados: hashes distintos de fonte e destino, mutação do vocal durante a janela e rejeição de candidato com hash vocal divergente.
-- Commits do coordinator: `1782f0d` e `1e62da5`; testes: `fdb3349` e `5ee6e2e`. CI #3826 / run `48991461454` pendente.
+- Commits do coordinator: `1782f0d` e `1e62da5`; testes: `fdb3349` e `5ee6e2e`. CI #3826 falhou no job Sync engine tests Ubuntu por dependência de tipo não incluído no projeto linked-source; corrigido em `023c8e6`. CI #3827 / run `48991528040` pendente.
 - As referências de direitos/proveniência são apenas identificadores fornecidos; este lote não verifica autenticidade, licença ou consentimento, não cria signer e não promove candidatos. Resultado permanece shadow-only/NeedsReview.
 - Score acústico permanece 92/100; CI não substitui gravações autorizadas, dupla anotação/adjudicação, holdout ou teste físico.
 
@@ -12,13 +12,13 @@
 
 ## Lote 14I.1 — identidade física independente da fonte vocal e do playback (12/12/2026)
 
-- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `5ee6e2ec3c6981bdbae68183fa86cd35071e4c5a`.
+- Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `023c8e699b0d00520a1f1067c21904fefeb138dc`.
 - A sessão vinculada agora exige SHA-256 físico válido e separado para o WAV vocal de referência e para o WAV instrumental de playback. Os hashes não são comparados entre si; cada um é comparado apenas com o arquivo de seu próprio papel.
 - `VocalPlaybackIncrementalSessionOrchestrator` calcula os dois hashes antes da extração e se abstém antes de chamar o extrator se qualquer arquivo divergir da identidade vinculada (`vocal_audio_identity_mismatch` / `playback_audio_identity_mismatch`). A verificação pós-extração existente continua invalidando a sessão se qualquer arquivo mudar durante o processamento.
 - Os fingerprints das sequências continuam independentes e são verificados separadamente; identidade física não substitui identidade da sequência.
 - Testes adicionados para divergência de hash vocal e instrumental antes da extração, além dos testes existentes para mutação durante extração, proveniência de sequência, cancelamento e revisão obsoleta.
 - Commits sequenciais: `265bbd7` contrato; `788fb50` orquestrador; `0465a3b` fixtures; `6a02941` contrato tests; `bb1659e` mismatch tests.
-- **Estado:** implementação enviada; CI #3826 / run `48991461454` valida o conjunto final de alterações 14I.1 e 14I.2. Não declarar os lotes aprovados até todos os jobs exigidos ficarem verdes.
+- **Estado:** implementação enviada; CI #3826 / run `48991461454` detectou falha de compilação Linux porque o contrato de sessão referenciava `AlignmentEvidenceValidator`, ausente no conjunto de linked sources desse projeto. Correção isolou a validação SHA-256 no próprio contrato (`023c8e6`). CI #3827 / run `48991528040` deve validar a correção e o conjunto 14I.1/14I.2; não declarar aprovado antes de todos os jobs exigidos ficarem verdes.
 - **Limites:** testes de contrato/fixtures não demonstram sincronismo acústico real. Não houve alteração de UI/player/projeção nem promoção de candidato. Score acústico permanece 92/100. Evidência vocal→instrumental permanece unsigned/NeedsReview; direitos e consentimento reais, signer independente, trust anchor e validação física continuam pendentes.
 
 ---
