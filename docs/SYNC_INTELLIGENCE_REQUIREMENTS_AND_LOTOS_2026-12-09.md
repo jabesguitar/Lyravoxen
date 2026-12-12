@@ -409,3 +409,11 @@ Consulta posterior confirmou ambos como COMPLETED / FAILURE:
 - Lotes de auditoria pré-registrados, não implementados: 14M.2 (limites temporais); 14M.3 (repetição/ambiguidade); 14M.4 (compressão/expansão e monotonicidade); 14M.5 (cancelamento e custo); 14N (transferência vocal→instrumental); 14O (margem/confiança/abstenção); 14P (regressão integrada e relatório). Executar em ordem, sem duplicar código existente e mantendo dependências/gates.
 - Estado científico: matcher e testes continuam candidate-only/NeedsReview. Build verde ou fixture sintética não aumenta score acústico nem prova sincronismo real. Para promoção ainda são necessários áudio PT-BR autorizado, dupla anotação independente, adjudicação, holdout independente e métricas de onset/P50/P95/máximo/drift.
 - Restrições reafirmadas: apenas `feature/ai-sync-original-left` durante implementação; sem alteração de `main`, sem merge, sem Android/APK/DeX e sem alterar XAML/layout, player, scheduler, cues/timeline ativa, projeção/Holyrics, sincronismo manual ou fallback. Equipe permanece congelada até portagem seletiva final.
+
+
+## 12/12/2026 — segunda correção de tipo do matcher (CI #3867)
+- CI #3867 / run `48996707557` confirmou que a primeira correção de escopo foi insuficiente: `playback` em `AlignForShift` é `double[][]`, não uma coleção de `ChromaFrame`; o compilador apontou `CS1061: double[] does not contain TimeSeconds` em Windows/Ubuntu e OfflineTests.
+- Correção de projeto: passar à rotina de DP dois argumentos distintos — vetores cromáticos normalizados (`double[][] playback`) usados pelo custo DTW e a sequência original de frames (`IReadOnlyList<ChromaFrame> playbackFrames`) usada exclusivamente para ler timestamps/limites temporais. A chamada foi atualizada para fornecer ambos; timestamp do início agora usa `playbackFrames[path[0].PlaybackIndex].TimeSeconds`.
+- Commit: `8130181630054348de463fce0f6e6f5034a2ef86` — `fix(sync): preserve playback timestamps in DTW matcher`.
+- A busca imediata por Actions com esse SHA ainda retornou zero runs. Verificar o HEAD/trigger da branch e aguardar ou recuperar o run correspondente antes de qualquer outro push; não assumir que a CI foi iniciada.
+- Falha intermediária #3867 e correção de tipos registradas explicitamente. Nenhuma alegação de aprovação até CI terminal.
