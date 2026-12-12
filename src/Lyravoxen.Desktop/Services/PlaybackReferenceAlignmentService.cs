@@ -42,6 +42,8 @@ public static class PlaybackReferenceAlignmentService
         double maximumAnchorGapSeconds = 20,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (referenceFrames is null || playbackFrames is null || segments is null)
             return Empty("invalid_alignment_input");
         if (segments.Count < 2)
