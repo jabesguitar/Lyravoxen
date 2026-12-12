@@ -1,3 +1,16 @@
+## Checkpoint de continuidade — 12/12/2026, #3816 aprovado (integridade do áudio)
+
+- #3816 / run [48989322538](https://github.com/jabesguitar/Lyravoxen/actions/runs/48989322538), SHA `4ebbcdb28dd8b7faba5b3155d1af6b103a1cf3c9`: **SUCCESS 6/6**. Cloud Worker/Offline, Playwright/Remote Control, Sync Windows, Sync Ubuntu, Build Windows (ZIP/installer/artefatos) e Desktop UI Smoke Principal/FlaUI passaram.
+- Correção aprovada: `AlignmentRecoveryShadowCoordinator` recalcula SHA-256 do áudio antes e depois de cada janela. Se o arquivo muda, devolve resultado estruturado `Failed/recovery_audio_source_changed`, sem candidato, e registra `recovery_audio_source_changed_during_window`; tentativa fica visível no relatório. Não deixa exceção escapar do executor.
+- #3814 e #3815 falharam porque a primeira versão da proteção lançou `InvalidDataException` fora do executor; a falha foi corrigida em #3816 sem enfraquecer o teste.
+- #3813 / run 48988365275 também SUCCESS 6/6, com os limites do planner 14G.3.
+- Branch exclusiva `feature/ai-sync-original-left`; `main` intocada, Equipe congelada, Android/APK/DeX fora do escopo. Sem mudanças de player/UI/timeline ativa.
+- Pesquisa de corpus em `docs/PESQUISA_CORPUS_CANTO_PTBR_E_GROUND_TRUTH_2026-12-12.md`; MSINGERS/UFRGS técnico mas licença/acesso não confirmados; CoVox NC-SA; JamendoLyrics sem PT-BR; DAMP-S-AG inglês e acordo Smule. Nenhum áudio baixado/incorporado.
+- Score acústico oficial permanece **92/100**. CI e testes sintéticos não provam sincronismo acústico real. Pendentes corpus autorizado PT-BR, anotação dupla/adjudicação/holdout, direitos das gravações/composições, signer independente e trust anchor de produção.
+- Próxima ação: auditar a semântica de identidade do relatório quando múltiplas janelas são executadas e a integridade do áudio entre janelas, mantendo abstenção e sem promoção de candidato unsigned.
+
+---
+
 ## Checkpoint de continuidade — 12/12/2026, mutação de áudio no shadow recovery e #3816
 
 - #3813 / run [48988365275](https://github.com/jabesguitar/Lyravoxen/actions/runs/48988365275): **SUCCESS 6/6**. 14G.3 (limites do planner) aprovado em Windows/Ubuntu, Worker/Offline, Playwright, build e FlaUI.
