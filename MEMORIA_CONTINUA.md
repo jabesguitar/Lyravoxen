@@ -1,3 +1,16 @@
+## Checkpoint de continuidade — 12/12/2026, #3810 verde e 14G.3 em validação
+
+- Última execução terminal aprovada: #3810 / run [48987519658](https://github.com/jabesguitar/Lyravoxen/actions/runs/48987519658), SHA `d8cf1c950c6356524ee2ed0efca1e8eef41f9999`: **SUCCESS 6/6** (Cloud Worker/Offline, Playwright, Sync Windows, Sync Ubuntu, Build Windows, Desktop UI Smoke Principal/FlaUI).
+- 14G.2: correção validada para prazo global de retry. O coordenador não passa mais remaining budget negativo à política após tentativa tardia; preserva a tentativa em diagnóstico e devolve timeout final. Executor rejeita resposta tardia e propaga cancelamento externo. #3810 passou todos os jobs.
+- 14G.3: commit de implementação `1bfcf9c298c58e456e41f8f3ce50d017722bad35` limita cada janela ao máximo configurado, omite cue individual que não cabe no limite e registra `retry_window_cue_exceeds_maximum_window`; mantém janelas separadas dentro do teto e reporta `retry_window_limit_reached` quando o número de janelas é truncado.
+- Testes adicionais/asserção shadow-only no commit `20316943a19ceb88b97ab65825e2a1e54b09bf3b`. CI #3812 / run [48988301767](https://github.com/jabesguitar/Lyravoxen/actions/runs/48988301767) foi disparada e está pendente/iniciando; 14G.3 ainda **não** está aprovada.
+- Pesquisa de corpus registrada em `docs/PESQUISA_CORPUS_CANTO_PTBR_E_GROUND_TRUTH_2026-12-12.md`; MSINGERS/UFRGS é candidato técnico, mas licença/acesso atuais não confirmados. CoVox CC BY-NC-SA; JamendoLyrics não lista PT-BR; DAMP-S-AG exige acordo Smule e é inglês. Nenhum áudio baixado/incorporado.
+- Branch exclusiva: `feature/ai-sync-original-left`; `main` intocada, Equipe congelada, Android/APK/DeX fora do escopo.
+- Score acústico oficial permanece **92/100**. Testes sintéticos e CI não provam sincronismo acústico real. Permanecem corpus autorizado PT-BR, anotação dupla/adjudicação/holdout, direitos de gravação/composição, signer independente e trust anchor de produção.
+- Próxima ação: validar #3812; corrigir eventual falha pela causa-raiz. Não duplicar planner/retry services nem avançar candidate promotion unsigned.
+
+---
+
 ## Checkpoint de continuidade — 12/12/2026, CI #3810 aprovado e pesquisa de corpus registrada
 
 - #3810 / run [48987519658](https://github.com/jabesguitar/Lyravoxen/actions/runs/48987519658), SHA `d8cf1c950c6356524ee2ed0efca1e8eef41f9999`: **SUCCESS 6/6**. Cloud Worker/Offline, Playwright/Remote Control, Sync Windows, Sync Ubuntu, Build Windows e Desktop UI Smoke Test Principal/FlaUI passaram.
