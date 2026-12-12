@@ -68,6 +68,11 @@ internal static class ArrangementCandidateRankerTests
         Check(malformed.Status == ArrangementMatchStatus.NoMatch && malformed.Best is null,
             "04.1b conteúdo de features malformado nunca é promovido");
 
+        var weakSingle = ArrangementCandidateRanker.Rank(reference,
+            new[] { new ArrangementCandidate("weak-single", unrelated) });
+        Check(weakSingle.Status == ArrangementMatchStatus.NoMatch && weakSingle.Best is null,
+            "04.1b candidato único abaixo do limiar é NoMatch, não Ambiguous");
+
         var silence = "chroma-features-v1:" + Convert.ToBase64String(new byte[576]);
         var weak = ArrangementCandidateRanker.Rank(reference,
             new[] { new ArrangementCandidate("silence", silence) });
