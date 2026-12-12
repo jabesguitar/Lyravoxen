@@ -1,13 +1,15 @@
-# CHECKPOINT — 12/12/2026 — Windows build #3916 confirmado
+# CHECKPOINT — 12/12/2026 — Windows build #3932 confirmado
 
 ## Ponto de retomada autoritativo
 - Branch exclusiva: `feature/ai-sync-original-left` (Principal). `main` intocada; `feature/ai-sync-equipe-right` congelada. Android/APK/DeX e layouts protegidos fora desta frente.
-- Último commit de código informado/confirmado: `ff781b297ddb8033c095057148d8102dd3dbe26c` — `test(sync): guard AI UI against untrusted mapper activation`.
-- GitHub Actions Windows build #3916, run `49031174517`: COMPLETED / SUCCESS, 6/6 jobs.
+- Último commit de código validado: `0d0369e6b3c8f833b82019e496b6d2fe2304fb15` — `feat(sync): report vocal alignment diagnostics per occurrence`; Windows build #3932 / run `49041425508` SUCCESS 6/6. HEAD documental atual: `81020cb6819dbd88791bc97705b5e83bc2525382` (documentação, sem alteração funcional).
+- GitHub Actions Windows build #3932, run `49041425508`: COMPLETED / SUCCESS, 6/6 jobs. Artefatos: Windows x64 `16645341602`, Portable `16645331505`, Installer `16645072142`.
 - Jobs confirmados: Playwright formulário público/controle remoto mobile; Sync Engine Windows; Sync Engine Ubuntu; Cloud Worker/Offline com continuity guard, Help, C# lint, paridade IA, integridade de assets, WhisperX, Qwen3-ASR e Worker; Windows build com Offline tests, inferência Qwen3 local, Rust AdBlock, cue timeline, Portable ZIP, instalador e verificação dos três artefatos; Desktop UI Smoke Principal/FlaUI.
 - Etapa exclusiva do #3916: novo `tests/ai_sync_ui_trust_boundary.py` ligado ao workflow Cloud Worker. O contrato verifica que a UI não chama diretamente `VocalToInstrumentalAnchorMapper.Map/MapWithArtifact`, não cria `MVocalToolkitTrustedHostComposition` nem `SignedAcousticAnchorPairEvidenceTrustProvider` sem provisionamento host confiável; diagnóstico continua UNSIGNED e declara que timeline/cues/projeção permanecem intactas.
 - #3915 validou o `CanPromoteToTimeline=false` no resultado incremental unsigned e o bloqueio explícito na UI. #3916 complementa esse controle com a guarda estática da fronteira UI. Não repetir esses testes sem alteração relevante.
-- O build #3916 é evidência de compilação, contratos e regressões estáticas; NÃO é prova de sincronismo acústico real. Score acústico oficial permanece 92/100, registro legado, sem nova medição.
+- O build #3932 é evidência de compilação, contratos, regressões e artefatos; NÃO é prova de sincronismo acústico real.
+- Contagem atual: **5/9 execuções concluídas; 6/9 bloqueada** por corpus PT-BR vocal/instrumental autorizado, anotação independente/adjudicada e holdout; 7–9 pendentes de validação real, benchmark Intel i5/Xeon e aceite Principal/Holyrics. Score acústico oficial permanece 92/100, sem nova medição adjudicada.
+- Correção de integração: a UI Principal já chama `VocalPlaybackIncrementalSessionOrchestrator` no fluxo diagnóstico UNSIGNED/NeedsReview; não chama o mapper assinado nem instancia a composição trust. O bloqueio de 14A segue sem anchors SPKI e manifesto/signer de produção legítimos.
 
 ## Estratégia operacional — reduzir retrabalho e paralelizar sem corrida
 - Em cada SHA, executar em paralelo somente os jobs independentes já definidos no workflow: Cloud Worker, Playwright, Sync Windows e Sync Ubuntu; o build Windows depende deles e FlaUI valida a aplicação publicada. Aproveitar os jobs paralelos internos já disponíveis.
