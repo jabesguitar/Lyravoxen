@@ -175,3 +175,11 @@
 - Pendência imediata: confirmação operacional no PC do usuário com troca de faixa durante busca em andamento; FlaUI não substitui esse teste.
 - Pendências de produto para encerramento real permanecem as já registradas: validação com gravações PT-BR autorizadas, anotação independente/holdout, trust anchor legítimo e operação da projeção instrumental no ambiente real.
 - Não abrir nova série de lotes nem revalidar suites verdes sem uma alteração que as afete.
+
+
+## 12/12/2026 — Auditoria autônoma 02:03 BRT
+- Commit documental consultado: `580672bbb0a7d4a7b7794855192e9635eab1cfef`; código validado permanece `b2aa4567a67b78c29092c25971f5b037c4d711dc`, build #3792 / run 48924450320 SUCCESS 6/6.
+- Busca de runs push pelo SHA documental 580672 retornou vazia; nenhum build redundante foi disparado. A listagem geral de Actions ativas não estava disponível pela integração nesta execução.
+- Reauditados 14A–14E e WhisperX local: manifesto/fingerprints do modelo e worker são integridade local, não trust independente, execução física CPU ou precisão de canto. Permanecem ausentes signer confiável + trust anchor host-provisioned e corpus PT-BR autorizado com dupla anotação/adjudicação/holdout.
+- Sem alteração de código. Score acústico permanece 92/100; candidato unsigned, NeedsReview/abstenção e bloqueio de projeção automática preservados. Nenhuma alteração em main, Equipe, Android/APK/DeX ou superfícies protegidas.
+- Próxima ação: integrar apenas quando existir autoridade de assinatura/provisionamento legítima; realizar aceite 14E somente com gravações autorizadas. Não duplicar trust store, mapper ou engines.
