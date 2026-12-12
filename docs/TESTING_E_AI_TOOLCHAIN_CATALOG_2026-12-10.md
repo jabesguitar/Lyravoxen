@@ -160,3 +160,38 @@ Regra: corpus de pesquisa não substitui corpus autorizado para produto. Não co
 ### Correção de atualização — 11/12/2026
 O antigo Gemini CLI deixou de servir contas individuais gratuitas em 18/06/2026. A alternativa individual gratuita atual é Antigravity CLI (`agy`), com quota básica semanal e sem quantidade fixa de chamadas/dia. Gemini CLI permanece para licenças empresariais Code Assist e API/Vertex pagos; não usar como agente gratuito. Não confundir Antigravity CLI local com Remote Agents em nuvem, que exigem Google AI Pro/Ultra. Referências: https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/ ; https://antigravity.google/docs/plans/ ; https://antigravity.google/docs/cli/commands/usage/
 
+## 13. Links diretos verificados para ativação — 12/12/2026
+Objetivo: reduzir a intervenção do usuário a login/autorização inicial, sem exigir contratação de planos caros. Os links abaixo foram conferidos em fontes oficiais; disponibilidade de quota e recursos pode variar por conta/região.
+
+### Agentes de engenharia
+| Ferramenta | Cadastro/instalação direta | Custo/limite confirmado | Papel no Lyravoxen |
+|---|---|---|---|
+| OpenAI Codex | https://chatgpt.com/codex ; https://help.openai.com/pt-br/articles/11369540-using-codex-with-your-chatgpt-plan | Incluído no ChatGPT Go com limites; Codex Cloud não incluído no Go. Usar app/CLI local, não prometer Cloud. | Implementador local primário auxiliar; worktree isolado e AGENTS.md. |
+| Google Antigravity | https://antigravity.google/download ; CLI docs: https://antigravity.google/docs/cli/getting-started | CLI/IDE download disponível; autenticação Google e quota do plano aplicável. Remote Agents em nuvem exigem plano Google AI Pro/Ultra conforme documentação. | Auditoria e tarefas auxiliares/subagentes em workspace isolado. |
+| CodeRabbit OSS | https://github.com/apps/coderabbitai ; https://www.coderabbit.ai/oss | Revisões para repositórios públicos após instalação/autorização da GitHub App; sujeito a limites OSS. | Revisor independente de PR; não implementar código. |
+| GitHub Copilot Free | https://github.com/features/copilot/plans | US$0; 2.000 completions/mês e uso limitado de chat/agente; sem cloud agent incluído no Free. | Alternativa local leve, não duplicar papel do Codex. |
+| OpenHands self-hosted | https://github.com/OpenHands/OpenHands ; https://hub.openhands.dev/pricing | Open source self-hosted gratuito, mas requer máquina/VM e modelo/backend; não inclui inferência gratuita. Plano Teams comercial. | Orquestração opcional somente fora de Railway suspenso, sem custos de modelo. |
+
+### Anotação e análise acústica — gratuitas/open-source
+| Ferramenta | Download/documentação | Papel |
+|---|---|---|
+| ELAN | https://archive.mpi.nl/tla/elan | Anotação independente de áudio em tiers e exportação EAF; o importador EAF já existe no avaliador do projeto. |
+| Sonic Visualiser | https://sonicvisualiser.org/download.html | Inspeção visual, espectrogramas e marcação de eventos musicais; não é sincronizador automático. |
+| Montreal Forced Aligner | https://montreal-forced-aligner.readthedocs.io/ ; https://github.com/MontrealCorpusTools/Montreal-Forced-Aligner | Alinhamento forçado como baseline comparativo; validar modelo PT-BR em canto antes de qualquer adoção. |
+| WhisperX | https://github.com/m-bain/whisperX | ASR/alinhamento auxiliar; timestamps de fala não provam alinhamento de canto. |
+| librosa | https://librosa.org/ ; https://github.com/librosa/librosa | Features/áudio, chroma e análise para benchmark. |
+| mir_eval | https://github.com/mir-evaluation/mir_eval | Métricas e avaliação MIR, não engine de produção. |
+
+### Ordem mínima de ativação para o usuário
+1. Entrar no Codex com a conta ChatGPT já existente; não comprar plano adicional para começar.
+2. Instalar Antigravity para Windows e entrar com conta Google; selecionar quota gratuita/individual e nunca habilitar cobrança/overages.
+3. Instalar CodeRabbit no repositório público e autorizar somente o acesso necessário a pull requests.
+4. ELAN e Sonic Visualiser são downloads locais gratuitos; não exigem contratação de plano.
+5. Não instalar/ativar OpenHands no Railway atual; self-hosted só será considerado se houver máquina local disponível e modelo de custo zero.
+
+### Política de acesso e segurança
+- Nunca colar tokens, senhas ou chaves privadas no chat, em issues ou no repositório.
+- Autorizar apenas o repositório Lyravoxen e permissões mínimas. Agentes escritores devem usar worktrees/branches isoladas; nunca dois escritores no mesmo arquivo/branch.
+- Não pagar assinatura, créditos, overages, device farm ou API key sem aprovação expressa do usuário.
+- Ferramentas são candidatas até conexão e execução observada; instalar não significa agente ativo.
+- Fontes oficiais consultadas em 12/12/2026: OpenAI Help Center, Google Antigravity Docs/Download, GitHub Copilot Plans, CodeRabbit OSS, OpenHands Pricing, ELAN MPI e Sonic Visualiser.
