@@ -1,3 +1,15 @@
+## Lote 14I.2 — proveniência separada no shadow recovery (12/12/2026)
+
+- `AlignmentRecoveryShadowRequest` agora aceita `SourceAudio` opcional para recuperação vocal→instrumental, contendo `SourceRecordingId`, caminho do áudio vocal, SHA-256 esperado e referências identificáveis de proveniência e direitos.
+- Quando o binding é fornecido, o coordinator valida independência entre RecordingId de origem e destino, integridade/hash do arquivo vocal antes de executar, revalida antes/depois de cada janela e exige que `AlignmentCandidate.SourceAudioSha256` corresponda ao hash vocal esperado. O hash de destino continua separado em `AudioSha256`.
+- O relatório shadow expõe `SourceRecordingId` e `SourceAudioSha256` separadamente. Sem binding, o comportamento genérico legado permanece; isso não prova proveniência vocal e não pode ser usado como evidência vocal→instrumental.
+- Testes offline adicionados: hashes distintos de fonte e destino, mutação do vocal durante a janela e rejeição de candidato com hash vocal divergente.
+- Commit do coordinator: `1782f0d`; testes: `fdb3349`. CI #3824 / run `48991395840` pendente.
+- As referências de direitos/proveniência são apenas identificadores fornecidos; este lote não verifica autenticidade, licença ou consentimento, não cria signer e não promove candidatos. Resultado permanece shadow-only/NeedsReview.
+- Score acústico permanece 92/100; CI não substitui gravações autorizadas, dupla anotação/adjudicação, holdout ou teste físico.
+
+---
+
 ## Lote 14I.1 — identidade física independente da fonte vocal e do playback (12/12/2026)
 
 - Branch: `feature/ai-sync-original-left`; HEAD de implementação atual: `bb1659ec828ef5994ae15ac5f6ee3b247bbffb65`.
@@ -6,7 +18,7 @@
 - Os fingerprints das sequências continuam independentes e são verificados separadamente; identidade física não substitui identidade da sequência.
 - Testes adicionados para divergência de hash vocal e instrumental antes da extração, além dos testes existentes para mutação durante extração, proveniência de sequência, cancelamento e revisão obsoleta.
 - Commits sequenciais: `265bbd7` contrato; `788fb50` orquestrador; `0465a3b` fixtures; `6a02941` contrato tests; `bb1659e` mismatch tests.
-- **Estado:** implementação enviada; CI ainda precisa terminar. Não declarar o lote aprovado até todos os jobs exigidos ficarem verdes.
+- **Estado:** implementação enviada; CI #3824 / run `48991395840` valida o conjunto de alterações 14I.1 e 14I.2. Não declarar os lotes aprovados até todos os jobs exigidos ficarem verdes.
 - **Limites:** testes de contrato/fixtures não demonstram sincronismo acústico real. Não houve alteração de UI/player/projeção nem promoção de candidato. Score acústico permanece 92/100. Evidência vocal→instrumental permanece unsigned/NeedsReview; direitos e consentimento reais, signer independente, trust anchor e validação física continuam pendentes.
 
 ---
