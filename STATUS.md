@@ -1,18 +1,24 @@
-# STATUS — atualização 12/12/2026 — limite de warp ratio seguro
+# STATUS — 12/12/2026 — proteção integral do orçamento DP
 
-## CI
-- CI #3888 / run `49008100034` / SHA `83b6048`: SUCCESS 6/6.
-- HEAD de código: `daaeedcc3e606f1585fdb63cde2fef88daad7ed0`.
-- CI #3889: valida proteção contra overflow de MaximumLocalWarpRatio e teste de equivalência.
+## CI consolidada
+- CI #3889 / run `49009008866` / SHA `daaeedc`: SUCCESS 6/6.
+- CI #3890 / run `49010772441` / SHA `63a56fdbcd2e61ac3a04e579036fb4d3b73e4992`: SUCCESS 6/6, incluindo Build Windows/artefatos e FlaUI Principal.
+- Base de código validada antes desta atualização: `63a56fdbcd2e61ac3a04e579036fb4d3b73e4992`.
 
-## Alteração em validação
-- Limite máximo do caminho DP agora é min(ceil(MaximumLocalWarpRatio × n), n+m−1), com comparação antes de converter para int.
-- Teste com double.MaxValue compara resultado a ratio efetivamente não limitado, verificando status, path length e score.
-- Sem alteração de MaxCostCells, MaxReferenceFrames, MaxPlaybackFrames, thresholds ou abstention.
+## Correções nesta sequência
+- Orçamento DP agora conta a matriz efetivamente alocada `(n + 1) × (m + 1)`, não apenas `n × (m + 1)`.
+- Teste de fronteira verifica orçamento insuficiente (49) versus tamanho exato (50) para matriz 5×10.
+- `MatchTemporal` passa a recusar sequências acima de MaxReferenceFrames/MaxPlaybackFrames antes de validar ou copiar.
+- Validação e cópia dos frames temporais observam CancellationToken.
+- Testes reforçam integridade/monotonicidade do path reconstruído, recusa sem enumeração e cancelamento no meio da validação.
+
+## Próxima ação
+- Validar esta atualização na próxima CI automática da branch Principal; corrigir somente falhas observadas.
+- Após CI verde, continuar auditoria do fluxo de evidência acústica real e limites de extração, sem duplicar engines/adapters.
 
 ## Limites
-- Trust anchor/manifesto independente de produção continuam ausentes; score acústico 92/100; sincronismo real PT-BR não validado.
+- Score acústico oficial: 92/100; sincronismo acústico real PT-BR ainda não validado.
+- Candidate-only/NeedsReview; sem promoção automática de mapa, cues ou projeção.
+- Trust anchor/manifesto independente de produção continuam ausentes.
 - Principal-only; Equipe congelada; main, Android/APK/DeX, UI visual, player, scheduler, timeline ativa e projeção intocados.
-
----
 

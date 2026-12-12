@@ -1,17 +1,17 @@
-## Retomada imediata — 12/12/2026 — correção da falha 14M.2
+## Retomada imediata — 12/12/2026 — guard de matriz DP e limites temporais
 
-- Branch exclusiva: `feature/ai-sync-original-left` (Principal). HEAD de engenharia: `70c739c47fad584d0346ad6e7327cfc5b9cb2353`.
-- CI #3873 / run `48998619398`: quatro jobs passaram (Sync Ubuntu, Cloud Worker, Sync Windows e Playwright); Build Windows falhou no teste `14M.2 propagates cancellation through the vocal-to-playback alignment service`. O log mostra exceção de teste em `TempoWarpedChromaSubsequenceMatcherTests.cs:102`.
-- Causa raiz: `PlaybackReferenceAlignmentService.AlignSegments` validava `segments.Count < 2` e retornava antes de observar um `CancellationToken` já cancelado. O teste integrado 14M.2 usa um segmento para exercitar a interrupção imediata. O contrato de cancelamento deve ser honrado na entrada do método, antes de validações que possam retornar.
-- Correção de produção aplicada: `cancellationToken.ThrowIfCancellationRequested()` no início de `AlignSegments`, antes das validações. Commit `70c739c47fad584d0346ad6e7327cfc5b9cb2353` (`fix(sync): honor cancellation before alignment validation`).
-- CI #3874 / run `48999219491` foi criada automaticamente pelo push e estava QUEUED na última consulta. **Não declarar correção aprovada até todos os jobs terminarem.**
-- O teste existente não foi duplicado nem enfraquecido. Nenhuma suíte foi executada na Equipe; nenhuma alteração em `main`, Android/APK/DeX ou interface.
-- Próxima ação: acompanhar #3874; se falhar, ler o job/log específico e corrigir a causa real. Se passar, avançar ao próximo critério pendente da Principal sem repetir testes verdes.
-- Score acústico oficial permanece 92/100. O caso 14M.2 é contrato de cancelamento com dados sintéticos; não comprova sincronismo acústico real.
-- Operação: automação horária `Lyravoxen Continuous Engineering` ID `6b1cd1c933c08191aa8064f66710c117` confirmada habilitada e atualizada com as correções operacionais expressas pelo usuário. Cada execução é limitada; não alegar trabalho nesta conversa quando o indicador de execução estiver parado.
+- Branch autorizada: `feature/ai-sync-original-left` (Principal). Não tocar `main`, Equipe congelada, Android/APK/DeX ou layouts protegidos.
+- CI #3889 / run `49009008866` / SHA `daaeedcc3e606f1585fdb63cde2fef88daad7ed0`: SUCCESS 6/6.
+- CI #3890 / run `49010772441` / SHA `63a56fdbcd2e61ac3a04e579036fb4d3b73e4992`: SUCCESS 6/6, incluindo Windows build/artefatos e FlaUI Principal.
+- Correção validada em `63a56fdb`: o orçamento `MaxCostCells` agora considera a matriz DP integral `(n + 1) × (m + 1)`. A auditoria encontrou 199 combinações que excediam o limite antigo; teste 49/50 células cobre a fronteira.
+- Atualização de engenharia desta sessão: `MatchTemporal` rejeita sequências acima dos limites antes de enumerar/copiar, propaga cancelamento durante validação/conversão e reforça os invariantes do caminho reconstruído. Aguardar CI da nova atualização antes de declarar validada.
+- Próxima ação: acompanhar a CI gerada pelo commit desta atualização; corrigir causa observada e seguir para o próximo risco técnico sem repetir gates verdes.
+- Score acústico oficial permanece 92/100. Nenhuma fixture sintética, teste de contrato ou compilação conta como sincronismo acústico real.
+- Evidência real continua exigindo gravações PT-BR autorizadas, duas anotações independentes, adjudicação, holdout e métricas mediana/P95/máximo/drift/cobertura/abstenções. Mapa permanece candidate-only/NeedsReview.
+- Trust anchor e signer independentes de produção não estão provisionados; não criar trust store paralelo, chave privada no repositório ou chave efêmera de teste em produção.
+- Automação horária `Lyravoxen Continuous Engineering` permanece configurada separadamente; não alegar execução contínua da sessão após o encerramento da resposta.
 
 ---
-
 ## Lote 14M.2 — propagação de cancelamento no serviço integrado
 
 - Adicionado teste de regressão em `tests/Lyravoxen.TimelineTests/TempoWarpedChromaSubsequenceMatcherTests.cs` para confirmar que um token já cancelado é propagado por `PlaybackReferenceAlignmentService.AlignSegments` e resulta em `OperationCanceledException`, em vez de iniciar trabalho de alinhamento.

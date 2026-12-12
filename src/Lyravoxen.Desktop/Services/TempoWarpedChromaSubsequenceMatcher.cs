@@ -192,16 +192,29 @@ public static class TempoWarpedChromaSubsequenceMatcher
     {
         if (reference is null || playback is null)
             return Result.Abstain("sequence_missing");
-        if (!ValidTemporalFrames(reference))
+        if (reference.Count > MaxReferenceFrames || playback.Count > MaxPlaybackFrames)
+            return Result.Abstain("sequence_frame_limit_exceeded");
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!ValidTemporalFrames(reference, cancellationToken))
             return Result.Abstain("reference_temporal_frames_invalid");
-        if (!ValidTemporalFrames(playback))
+        if (!ValidTemporalFrames(playback, cancellationToken))
             return Result.Abstain("playback_temporal_frames_invalid");
         // Use interval starts for search-window comparisons. Midpoints shift every
         // reported anchor by half a hop and can incorrectly exclude an inclusive boundary.
-        var referenceFrames = reference.Select(frame =>
-            new ChromaFrame(frame.StartSeconds, frame.Values)).ToArray();
-        var playbackFrames = playback.Select(frame =>
-            new ChromaFrame(frame.StartSeconds, frame.Values)).ToArray();
+        var referenceFrames = new ChromaFrame[reference.Count];
+        for (var i = 0; i < reference.Count; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var frame = reference[i];
+            referenceFrames[i] = new ChromaFrame(frame.StartSeconds, frame.Values);
+        }
+        var playbackFrames = new ChromaFrame[playback.Count];
+        for (var i = 0; i < playback.Count; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var frame = playback[i];
+            playbackFrames[i] = new ChromaFrame(frame.StartSeconds, frame.Values);
+        }
         var result = Match(referenceFrames, playbackFrames, options, cancellationToken);
         if (result.Status != MatchStatus.Matched || result.Path.Count == 0)
             return result;
@@ -215,12 +228,15 @@ public static class TempoWarpedChromaSubsequenceMatcher
         };
     }
 
-    private static bool ValidTemporalFrames(IReadOnlyList<TemporalChromaFrame> frames)
+    private static bool ValidTemporalFrames(
+        IReadOnlyList<TemporalChromaFrame> frames, CancellationToken cancellationToken)
     {
         var previousStart = double.NegativeInfinity;
         var previousEnd = double.NegativeInfinity;
-        foreach (var frame in frames)
+        for (var i = 0; i < frames.Count; i++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            var frame = frames[i];
             if (frame is null || !double.IsFinite(frame.StartSeconds) ||
                 !double.IsFinite(frame.EndSeconds) || frame.StartSeconds < 0 ||
                 frame.EndSeconds <= frame.StartSeconds || frame.StartSeconds <= previousStart ||

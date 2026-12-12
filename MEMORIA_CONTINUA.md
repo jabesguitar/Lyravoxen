@@ -825,3 +825,13 @@
 - Commit `daaeedcc3e606f1585fdb63cde2fef88daad7ed0`: limite de caminho agora é calculado como min(ceil(ratio*n), n+m-1), usando comparação double antes da conversão; o máximo fisicamente possível do caminho DP é n+m-1. Teste compara double.MaxValue com outro ratio efetivamente não limitado e exige mesmo status, comprimento de path e score.
 - CI #3889 / run correspondente ao SHA `daaeedc` valida correção e teste; aguardar sucesso integral.
 - Nenhum limite de frames, custo DP, thresholds ou política de abstention foi alterado. Score acústico permanece 92/100.
+
+
+## Limite integral da matriz DP e validação de entradas temporais — 12/12/2026
+
+- CI #3889 / run `49009008866` / SHA `daaeedcc3e606f1585fdb63cde2fef88daad7ed0`: SUCCESS 6/6. Corrigido overflow de `MaximumLocalWarpRatio`; o limite de caminho é limitado a `n + m - 1` antes da conversão para inteiro.
+- CI #3890 / run `49010772441` / SHA `63a56fdbcd2e61ac3a04e579036fb4d3b73e4992`: SUCCESS 6/6. Passaram Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows/artefatos e FlaUI Principal.
+- Auditoria de `MaxCostCells`: o guard antigo contava `n × (m + 1)`, enquanto a matriz `byte[n + 1, m + 1]` aloca `(n + 1) × (m + 1)`. Enumeração do domínio permitido (referência até 512, playback até 4096) encontrou 199 combinações que o guard antigo aceitava acima do orçamento, com excesso máximo de 4.045 células.
+- Commit `63a56fdbcd2e61ac3a04e579036fb4d3b73e4992`: guard passou a contabilizar a matriz integral; teste de fronteira usa matriz 5×10 e confirma rejeição com orçamento 49 e aceitação do orçamento exato 50.
+- Nova revisão identificou que `MatchTemporal` validava e copiava sequências antes de aplicar os limites públicos de frames e não observava cancelamento durante a validação. Correção nesta atualização antecipa os limites, inclui checkpoints de cancelamento na validação/conversão e acrescenta testes de lista que proíbe enumeração acima do limite, cancelamento durante validação e integridade monotônica do path.
+- Nenhum threshold, score, margem, política de abstention ou limite oficial foi relaxado. Score acústico permanece 92/100; CI/fixtures não substituem gravações PT-BR autorizadas, dupla anotação, adjudicação e holdout.

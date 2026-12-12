@@ -10,8 +10,17 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
             MinimumScore: 0.98, MinimumMargin: 0.04, MinimumPathFrames: 8, MaximumLocalWarpRatio: 2.5);
         var match = TempoWarpedChromaSubsequenceMatcher.Match(reference, playback, options);
         Check(match.Status == TempoWarpedChromaSubsequenceMatcher.MatchStatus.Matched &&
-              match.Path.Count >= reference.Length && match.PlaybackStartSeconds.HasValue,
-            "14B.2-H localiza subsequência com compressão temporal e intro/outro");
+              match.Path.Count >= reference.Length &&
+              match.Path[0].ReferenceIndex == 0 &&
+              match.Path[^1].ReferenceIndex == reference.Length - 1 &&
+              match.Path.Zip(match.Path.Skip(1), (left, right) =>
+                  right.ReferenceIndex == left.ReferenceIndex + 1 &&
+                  right.PlaybackIndex >= left.PlaybackIndex).All(isOrdered => isOrdered) &&
+              match.Path.All(point => point.PlaybackIndex >= 0 && point.PlaybackIndex < playback.Length) &&
+              match.PlaybackStartSeconds.HasValue &&
+              Math.Abs(match.PlaybackStartSeconds.Value -
+                  playback[match.Path[0].PlaybackIndex].TimeSeconds) < 1e-9,
+            "14B.2-H preserva cobertura, monotonicidade e timestamp do caminho reconstruído");
 
         var budgetReference = Encode(new[] { 1,4,7,2 }, 1);
         var budgetPlayback = Encode(new[] { 0,1,4,7,2,9,5,11,3 }, 1);
@@ -82,6 +91,29 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
             temporalReference, temporalPlayback, options);
         Check(temporalMatch.Status == TempoWarpedChromaSubsequenceMatcher.MatchStatus.Matched,
             "14B.2 consome frames temporais extraídos sem mudar o contrato de cues");
+
+        var oversizedTemporalReference = TempoWarpedChromaSubsequenceMatcher.MatchTemporal(
+            new CountOnlyReadOnlyList<TemporalChromaFrame>(
+                TempoWarpedChromaSubsequenceMatcher.MaxReferenceFrames + 1), temporalPlayback);
+        var oversizedTemporalPlayback = TempoWarpedChromaSubsequenceMatcher.MatchTemporal(
+            temporalReference, new CountOnlyReadOnlyList<TemporalChromaFrame>(
+                TempoWarpedChromaSubsequenceMatcher.MaxPlaybackFrames + 1));
+        Check(oversizedTemporalReference.ReasonCode == "sequence_frame_limit_exceeded" &&
+              oversizedTemporalPlayback.ReasonCode == "sequence_frame_limit_exceeded",
+            "14B.2 rejects oversized temporal sequences before enumeration");
+
+        using var temporalValidationCancellation = new CancellationTokenSource();
+        var cancelDuringValidation = new CancellingReadOnlyList<TemporalChromaFrame>(
+            temporalReference, temporalValidationCancellation, cancelAtIndex: 1);
+        var temporalCancellationObserved = false;
+        try
+        {
+            TempoWarpedChromaSubsequenceMatcher.MatchTemporal(
+                cancelDuringValidation, temporalPlayback, options, temporalValidationCancellation.Token);
+        }
+        catch (OperationCanceledException) { temporalCancellationObserved = true; }
+        Check(temporalCancellationObserved && cancelDuringValidation.ReadCount < cancelDuringValidation.Count,
+            "14B.2 observes cancellation during temporal frame validation");
 
         var referenceOne = Encode(new[] { 1,4,7,2,9,5,11,3 }, 1);
         var referenceTwo = Encode(new[] { 0,6,10,1,8,2,5,9 }, 1);
@@ -176,6 +208,37 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
             var start = offset + frame.TimeSeconds * intervalScale;
             return new TemporalChromaFrame(start, start + 0.12 * intervalScale, frame.Values);
         }).ToArray();
+    }
+
+    private sealed class CountOnlyReadOnlyList<T>(int count) : IReadOnlyList<T>
+    {
+        public int Count => count;
+        public T this[int index] => throw new InvalidOperationException("Oversized sequence must be rejected by Count.");
+        public IEnumerator<T> GetEnumerator() =>
+            throw new InvalidOperationException("Oversized sequence must be rejected before enumeration.");
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    private sealed class CancellingReadOnlyList<T>(
+        IReadOnlyList<T> items, CancellationTokenSource cancellation, int cancelAtIndex)
+        : IReadOnlyList<T>
+    {
+        public int Count => items.Count;
+        public int ReadCount { get; private set; }
+        public T this[int index]
+        {
+            get
+            {
+                ReadCount++;
+                if (index == cancelAtIndex) cancellation.Cancel();
+                return items[index];
+            }
+        }
+        public IEnumerator<T> GetEnumerator()
+        {
+            for (var i = 0; i < Count; i++) yield return this[i];
+        }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private static void Check(bool condition, string name)
