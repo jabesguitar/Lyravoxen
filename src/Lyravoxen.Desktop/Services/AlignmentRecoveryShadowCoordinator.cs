@@ -339,6 +339,7 @@ public sealed class AlignmentRecoveryShadowCoordinator
             SourceAudioSha256 = sourceAudioSha,
             CorpusManifestIntegrityValidated = authorizedCorpusValidated,
             CorpusManifestSignatureTrusted = corpusManifestSignatureTrusted,
+            RightsConsentEvidenceFilesHashVerified = rightsConsentEvidenceFilesHashVerified,
             AuthorizedCorpusManifestSha256 = authorizedCorpusManifestSha,
             CorpusManifestEnvelopeSha256 = corpusManifestEnvelopeSha
         };
