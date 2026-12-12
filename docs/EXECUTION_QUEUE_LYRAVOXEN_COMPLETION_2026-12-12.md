@@ -132,3 +132,24 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 - `WaveAudioMetadataReader.Read(path)` deriva duração dos bytes PCM físicos e valida RIFF bounds, sample rate, canais, bit depth, byte rate, block alignment e comprimento dos frames. Escopo atual é PCM inteiro RIFF/WAVE; codecs comprimidos e WAVE_FORMAT_EXTENSIBLE são rejeitados deliberadamente. O loader deve falhar fechado nesses formatos, não estimar duração.
 - `Lyravoxen.OfflineTests.csproj` já inclui explicitamente os três tipos: manifesto validator, ground-truth contract e WAV metadata reader. Não é necessário adicionar nova referência de compilação para estes serviços.
 - Ainda falta projetar o loader opt-in: validar manifesto/raiz; resolver apenas os três caminhos de anotação já aprovados pelo manifesto; ler bytes limitados/UTF-8 estrito; calcular SHA-256 dos bytes exatos lidos e vincular ao artefato; desserializar JSON estrito; derivar durações dos dois WAVs validados; chamar o contrato; devolver erro estruturado sem ativar mapper/cues. Antes de implementar, inspecionar limites de tamanho, encoding/BOM, TOCTOU entre validação e leitura e assinatura de APIs existentes.
+
+
+## 12/12/2026 — contagem consolidada de execuções restantes (baseline fechado)
+Definição: uma execução = um lote de engenharia coerente, publicado em um único commit de código, com CI terminal e revisão dos logs. Subtarefas, testes unitários e jobs paralelos dentro do mesmo lote não aumentam a contagem.
+
+**Meta 1 — chegar ao primeiro teste acústico com gravações reais: 6 execuções planejadas.**
+1. Corrigir a validação de ordem serializada do ground truth 14B.1a e acrescentar a regressão source [1,3,2] (defeito já identificado).
+2. Entregar loader opt-in 14B.1b: manifesto/hash físico, JSON estrito, limites/TOCTOU e duração WAV, sem ativar mapper/cues.
+3. Fechar composição host-side do adapter mVocalToolkit + fluxo de confiança 14A/14C.4.5, mantendo deny-all até trust anchor legítimo provisionado.
+4. Fechar produção/associação de eventos acústicos independentes vocal→instrumental e integração candidate-only com mapper; reutilizar extração existente e não duplicar chroma.
+5. Fechar harness de avaliação com onset/offset, cobertura, omissões/extras, P50/P95/máximo, drift e relatório por seção/ocorrência.
+6. Preparar e validar o corpus PT-BR real mínimo: pelo menos três pares autorizados, letra correspondente, duas anotações independentes, adjudicação e holdout; em seguida executar o primeiro alinhamento real. O fornecimento/consentimento dos áudios é dependência externa, não pode ser fabricado por engenharia.
+
+**Meta 2 — concluir a validação prática do Principal: mais 3 execuções planejadas (7 a 9).**
+7. Corrigir/calibrar o motor somente com base nos erros medidos no primeiro corpus real e repetir avaliação no holdout sem vazamento.
+8. Executar benchmark físico em Intel i5 e Xeon (CPU, RAM, latência, estabilidade e sincronismo), registrando hardware e resultados.
+9. Executar aceite Principal ponta a ponta: playback, pause/seek/restart, troca de faixa, cues, projeção e Holyrics com gravações autorizadas; fechar relatório e critérios de aprovação.
+
+**Contagem de referência:** 6 execuções até o primeiro teste real; 9 execuções planejadas até a conclusão de validação do Principal. Isso é baseline de trabalho conhecido, não promessa de que nenhum defeito novo aparecerá: falha objetiva em CI ou reprovação acústica pode exigir execução corretiva adicional, que será identificada como correção de um dos nove lotes, sem inventar sublotes nem esconder retrabalho. Não inclui FIO-3/ComfyUI, portagem posterior para Equipe, Android/APK/DeX ou novas funcionalidades fora do aceite de sincronismo Principal.
+
+**Ponto atual:** #3924 SUCCESS. Nenhuma das seis execuções acima foi fechada depois desse checkpoint; a próxima é a execução 1. Score acústico segue 92/100, sem validação real.
