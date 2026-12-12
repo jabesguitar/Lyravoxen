@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ChromaSubsequenceAligner.cs" Link="ChromaSubsequenceAligner.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/TempoWarpedChromaSubsequenceMatcher.cs" Link="TempoWarpedChromaSubsequenceMatcher.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PlaybackReferenceMapper.cs" Link="PlaybackReferenceMapper.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PlaybackReferenceAlignmentService.cs" Link="PlaybackReferenceAlignmentService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LocalAudioFingerprintService.cs" Link="LocalAudioFingerprintService.cs" />
