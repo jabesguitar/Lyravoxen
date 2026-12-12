@@ -1,5 +1,18 @@
 # RETOMADA ATUAL — LYRAVOXEN (12/12/2026, checkpoint consolidado)
 
+## CHECKPOINT MAIS RECENTE — 12/12/2026
+- Branch exclusiva: feature/ai-sync-original-left. HEAD funcional atual: 6647963efec54b08bf4cda58a1caad767187511e.
+- CI #3785 / run 48917531322 / SHA 4780688 terminou FAILURE no build: TimelineTests compilava VocalPlaybackIncrementalSessionOrchestrator sem incluir AcousticAnchorCandidateProducer.cs. Os jobs de sincronizador Windows/Ubuntu, Cloud Worker e Playwright passaram.
+- Correção aplicada no commit 6647963: adicionada referência Compile linked-source de AcousticAnchorCandidateProducer.cs a tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj. CI #3786 / run 48918054641 está IN_PROGRESS no SHA 6647963; aguardar resultado terminal.
+- Codex App local: usuário confirmou que está instalado; falta login com a mesma conta ChatGPT e seleção do repositório local. Link direto https://chatgpt.com/codex. Não está ainda executando tarefa observável.
+- CodeRabbit: configuração confirmada (reviews automáticas/incrementais e guidelines ON; auto-approval OFF); sem PR/review deste novo diff observado.
+- Antigravity: instalado, porém bloqueado na autenticação por elegibilidade da conta Google; não contornar.
+- Copilot Free/Claude Code/Aider/Cline/Kilo/OpenCode: catálogo apenas, sem conexão comprovada. OpenHands/Railway suspenso e automações desativadas; Huawei/Hawaii excluído. Descript conectado ao Drive, mas sem papel nesta engenharia.
+- Agentes A–E do plano de aceleração são papéis de delegação, não agentes ativos. Ver inventário e tarefas independentes em docs/TESTING_E_AI_TOOLCHAIN_CATALOG_2026-12-10.md.
+- A alteração anterior integrou artefato acústico unsigned ao orquestrador incremental; não há UI Assistant wiring nem signer de produção. Score acústico 92/100 não muda. Sem corpus autorizado/dupla anotação/holdout/trust anchor legítimo, manter NeedsReview/abstenção.
+- Próxima ação após #3786: auditoria do call graph da UI Principal e do trust 14A; depois Codex faz tarefa de escrita isolada e CodeRabbit revisa PR. Não sobrepor arquivos ou empilhar alterações enquanto CI estiver ativa.
+
+
 ## Estado remoto verificado
 - Repositório: `jabesguitar/Lyravoxen`.
 - Branch autorizada: `feature/ai-sync-original-left` (Principal).
