@@ -66,8 +66,17 @@ Em cada checkpoint, atualizar este resumo compacto e a issue #162 com SHA, run, 
 - Revisar diff completo, logs e chamadas de testes; atualizar este arquivo, fila e issue em cada checkpoint.
 - Se uma ordem puder atrasar ou invalidar o trabalho, alertar em destaque e propor caminho seguro sem transferir decisão técnica rotineira ao usuário.
 
-## Falha #3923 e correção em preparação
+## Falha #3923 e correção publicada
 - #3923 / run `49035009266` / SHA `68437bad0af7528e61a412f7819a248e28a6cf0d`: FAILURE no job Windows build, etapa `Test cue timeline`. Erro exato: `CS0103 LocalAudioFingerprintService does not exist` no orquestrador e no teste TimelineTests; o projeto TimelineTests não inclui/compila esse serviço. Sync Windows, Sync Ubuntu, Cloud Worker e Playwright passaram.
 - #3921 / run `49035001762` / SHA `878db2b0b7267c713eb5cfeb3d9ff6b4fb2f4e92`: SUCCESS para a alteração do orçamento compartilhado.
 - Correção raiz: mover `MaxTemporalFeatureFrames = 24000` para `TempoWarpedChromaSubsequenceMatcher`, já compilado pelos projetos relevantes; `LocalAudioFingerprintService`, orquestrador e teste passam a referenciar a constante nessa classe. Não adicionar dependência do serviço de fingerprint ao projeto TimelineTests.
-- Aguardando publicar a correção agrupada e validar o SHA final. O run #3923 não deve ser repetido; a nova compilação será necessária porque há correção de código.
+- Correção agrupada publicada em `29f5bdb39e157038d03595998e779cafc84fba79`; CI #3924 / `49036195904` valida esse SHA e estava QUEUED na última consulta. #3923 não deve ser repetido; aguardar #3924 terminal.
+
+## 12/12/2026 — regra anti-retrabalho obrigatória e checkpoint #3924
+- Regra permanente completa em `AGENTS.md`: antes de toda retomada/compilação, conferir branch HEAD, último SHA efetivamente verde, Actions recentes, jobs/logs, estado compacto, fila, retomada/memória e issue #162. Não repetir testes/lotes/builds aprovados sem mudança relevante e justificativa. Conferir call sites, projetos consumidores, `Compile Include`, fixtures e diff. Não substituir chamadas legadas. Agrupar mudanças dependentes em um commit. Aguardar CI terminal. Atualizar todos os registros. Alertar em destaque se alguma ordem puder atrasar/invalidar o trabalho.
+- Erros explicitamente proibidos: regressão de teste legado; afirmar sucesso antes de terminal/jobs; push fragmentado que cancela runs; declarar componente ausente sem pesquisar; referenciar tipo fora do projeto consumidor; repetir teste verde sem motivo; perder SHA/run de retomada.
+- #3923 / run `49035009266` falhou na etapa Windows `Test cue timeline` por CS0103: `LocalAudioFingerprintService` não existe no projeto TimelineTests. Sync Windows, Sync Ubuntu, Cloud Worker e Playwright passaram. Causa: o projeto consumidor não inclui o serviço.
+- Correção raiz agrupada no commit `29f5bdb39e157038d03595998e779cafc84fba79`: orçamento 24.000 transferido para `TempoWarpedChromaSubsequenceMatcher`, já compilado pelo TimelineTests; extractor, orquestrador e teste usam a mesma constante. Não foi adicionada referência ao serviço ausente.
+- CI #3924 / run `49036195904` valida o SHA `29f5bdb39e157038d03595998e779cafc84fba79`; estado inicial QUEUED. Não declarar aprovação até resultado terminal e inspeção de jobs/logs.
+- Correção de processo: as mudanças de código e os registros técnicos do checkpoint foram agrupados em um commit único de código; o comentário da issue #162 registra a falha, a causa e o run novo.
+- Próxima ação: consultar #3924 sem reenviar testes anteriores. Se falhar, ler logs e corrigir a causa raiz; se passar, prosseguir para a falha conhecida de ordenação dos pares do ground truth e depois integração opt-in 14B.1b, uma mudança agrupada por run.
