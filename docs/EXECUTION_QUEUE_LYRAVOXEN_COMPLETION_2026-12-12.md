@@ -125,3 +125,10 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 - Publicar a correção e o teste em um único commit; não avançar a branch enquanto o workflow não ficar terminal. Depois prosseguir com loader opt-in 14B.1b reutilizando manifesto validator/hash físico e `WaveAudioMetadataReader`.
 - Issue #162 comentário de checkpoint: `7661527849`. Estado compacto atualizado no commit documental `5145b6bfe867ef80e02138dce2538fc752ce48b5`.
 - Score acústico continua 92/100; CI verde não representa validação acústica PT-BR real.
+
+
+## Auditoria prévia 14B.1b — reutilização confirmada
+- `AuthorizedSingingCorpusManifestValidator.Validate(manifest, rootPath)` já percorre os assets de anotação e calcula SHA-256 diretamente do stream físico, valida contenção do caminho sob a raiz e rejeita reparse points/symlinks. O loader deve chamar este validador primeiro e não duplicar essas proteções.
+- `WaveAudioMetadataReader.Read(path)` deriva duração dos bytes PCM físicos e valida RIFF bounds, sample rate, canais, bit depth, byte rate, block alignment e comprimento dos frames. Escopo atual é PCM inteiro RIFF/WAVE; codecs comprimidos e WAVE_FORMAT_EXTENSIBLE são rejeitados deliberadamente. O loader deve falhar fechado nesses formatos, não estimar duração.
+- `Lyravoxen.OfflineTests.csproj` já inclui explicitamente os três tipos: manifesto validator, ground-truth contract e WAV metadata reader. Não é necessário adicionar nova referência de compilação para estes serviços.
+- Ainda falta projetar o loader opt-in: validar manifesto/raiz; resolver apenas os três caminhos de anotação já aprovados pelo manifesto; ler bytes limitados/UTF-8 estrito; calcular SHA-256 dos bytes exatos lidos e vincular ao artefato; desserializar JSON estrito; derivar durações dos dois WAVs validados; chamar o contrato; devolver erro estruturado sem ativar mapper/cues. Antes de implementar, inspecionar limites de tamanho, encoding/BOM, TOCTOU entre validação e leitura e assinatura de APIs existentes.
