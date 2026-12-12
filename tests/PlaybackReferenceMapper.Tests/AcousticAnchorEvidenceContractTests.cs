@@ -117,9 +117,56 @@ internal static class AcousticAnchorEvidenceContractTests
 
         using var malformedAnchorProvider = new SignedAcousticAnchorPairEvidenceTrustProvider(
             new Dictionary<string, string> { ["malformed-test-key"] = "not-base64-public-key" }, nowUtc: now);
-        var malformedAnchorEvidence = signedAnchors[0].Evidence! with { KeyId = "malformed-test-key" };
+        var malformedAnchorEvidence = BuildSignedEvidence(signedAnchors[0], fixture.Result, key,
+            now.AddMinutes(-1), now.AddHours(1), "malformed-test-key");
         Check(!malformedAnchorProvider.IsTrusted(malformedAnchorEvidence),
-            "14C.4 never promotes a malformed public key into a trust anchor");
+            "14C.4 never promotes a malformed public key into a trust anchor even for a correctly signed payload");
+
+        var oversizedPublicKeyEvidence = BuildSignedEvidence(signedAnchors[0], fixture.Result, key,
+            now.AddMinutes(-1), now.AddHours(1), "oversized-public-key");
+        using var oversizedPublicKeyProvider = new SignedAcousticAnchorPairEvidenceTrustProvider(
+            new Dictionary<string, string> { ["oversized-public-key"] = new string('A', 4097) }, nowUtc: now);
+        Check(!oversizedPublicKeyProvider.IsTrusted(oversizedPublicKeyEvidence),
+            "14C.4 rejects oversized public-key material before base64 decoding");
+
+        var trailingKeyBytes = key.ExportSubjectPublicKeyInfo().Concat(new byte[] { 0 }).ToArray();
+        var trailingKeyEvidence = BuildSignedEvidence(signedAnchors[0], fixture.Result, key,
+            now.AddMinutes(-1), now.AddHours(1), "trailing-key-bytes");
+        using var trailingKeyProvider = new SignedAcousticAnchorPairEvidenceTrustProvider(
+            new Dictionary<string, string> { ["trailing-key-bytes"] = Convert.ToBase64String(trailingKeyBytes) }, nowUtc: now);
+        Check(!trailingKeyProvider.IsTrusted(trailingKeyEvidence),
+            "14C.4 rejects public-key encodings with unconsumed trailing bytes");
+
+        var longKeyId = new string('k', 129);
+        var longKeyIdEvidence = BuildSignedEvidence(signedAnchors[0], fixture.Result, key,
+            now.AddMinutes(-1), now.AddHours(1), longKeyId);
+        using var longKeyIdProvider = new SignedAcousticAnchorPairEvidenceTrustProvider(
+            new Dictionary<string, string> { [longKeyId] = publicKey }, nowUtc: now);
+        Check(!longKeyIdProvider.IsTrusted(longKeyIdEvidence),
+            "14C.4 rejects overlong key identifiers even when the evidence is correctly signed");
+
+        var conflictingClockRejected = false;
+        try
+        {
+            using var invalidClockProvider = new SignedAcousticAnchorPairEvidenceTrustProvider(
+                new Dictionary<string, string> { ["test-ephemeral"] = publicKey },
+                nowUtc: now, utcNowProvider: () => now);
+        }
+        catch (ArgumentException)
+        {
+            conflictingClockRejected = true;
+        }
+        Check(conflictingClockRejected,
+            "14C.4 rejects ambiguous fixed and dynamic UTC clock configuration");
+
+        var disposedProvider = new SignedAcousticAnchorPairEvidenceTrustProvider(
+            new Dictionary<string, string> { ["test-ephemeral"] = publicKey }, nowUtc: now);
+        disposedProvider.Dispose();
+        var disposedProviderRejected = false;
+        try { disposedProvider.IsTrusted(signedAnchors[0].Evidence!); }
+        catch (ObjectDisposedException) { disposedProviderRejected = true; }
+        Check(disposedProviderRejected,
+            "14C.4 rejects trust verification after provider disposal");
 
         var futureEvidence = BuildSignedEvidence(signedAnchors[0], fixture.Result, key,
             now.AddMinutes(1), now.AddHours(1));
@@ -351,7 +398,8 @@ internal static class AcousticAnchorEvidenceContractTests
 
     private static AcousticAnchorPairEvidence BuildSignedEvidence(
         AcousticAnchorPair anchor, AcousticAnchorCandidateProductionResult result,
-        ECDsa key, DateTimeOffset issued, DateTimeOffset expires)
+        ECDsa key, DateTimeOffset issued, DateTimeOffset expires,
+        string keyId = "test-ephemeral")
     {
         var featureHash = JsonDocument.Parse(result.EvidenceArtifactJson).RootElement
             .GetProperty("Candidates").EnumerateArray()
@@ -360,7 +408,7 @@ internal static class AcousticAnchorEvidenceContractTests
         var evidence = new AcousticAnchorPairEvidence(
             result.SessionId, result.ProducerId, result.ProducerVersion, result.MethodId,
             result.SourceAudioSha256, result.TargetAudioSha256, result.EvidenceArtifactSha256,
-            KeyId: "test-ephemeral", IssuedAtUtc: issued, ExpiresAtUtc: expires,
+            KeyId: keyId, IssuedAtUtc: issued, ExpiresAtUtc: expires,
             SourceEventId: anchor.SourceEventId, TargetEventId: anchor.TargetEventId,
             SourceTimeSeconds: anchor.SourceTimeSeconds, TargetTimeSeconds: anchor.TargetTimeSeconds,
             FeatureSimilarity: anchor.FeatureSimilarity, AmbiguityMargin: anchor.AmbiguityMargin,
