@@ -4066,6 +4066,94 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
     Assert(original.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text)).SequenceEqual(snapshot),
         "N9.2 never mutates production WordCue timeline");
 
+    // Vocal-to-instrumental recovery binds a distinct source recording and rights/provenance references.
+    var sourceVocalPath = Path.Combine(root, "recovery-shadow-vocal-source.wav");
+    var sourceVocalBytes = audio.ToArray();
+    sourceVocalBytes[^1] ^= 0x01;
+    await File.WriteAllBytesAsync(sourceVocalPath, sourceVocalBytes);
+    var sourceVocalSha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(sourceVocalBytes)).ToLowerInvariant();
+    var sourceBoundReport = await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+        "instrumental-target-01", audioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
+        "engine-shadow", "revision-shadow-1", original, candidateWords)
+        {
+            SourceAudio = new AlignmentRecoverySourceAudioBinding(
+                "vocal-recording-01", sourceVocalPath, sourceVocalSha,
+                "recording-manifest:vocal-recording-01", "rights-evidence:vocal-recording-01")
+        },
+        (window, attempt, targetSha, lyricsSha, token) =>
+        {
+            var candidate = new AlignmentCandidate("candidate-shadow-1", "engine-shadow", "1.0",
+                "model-shadow", "revision-shadow-1", targetSha, lyricsSha, sourceVocalSha, "pt-BR",
+                AlignmentCandidateStatus.Succeeded, true, true, 1.0,
+                new[] { new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" } },
+                Array.Empty<AlignmentCandidateMetric>());
+            return Task.FromResult(new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
+                AlignmentEngineRunStatus.Succeeded, candidate, "candidate_collected", TimeSpan.FromMilliseconds(3)));
+        }, TimeSpan.FromSeconds(5), maximumRetries: 0);
+    Assert(sourceBoundReport.SourceRecordingId == "vocal-recording-01" &&
+           sourceBoundReport.SourceAudioSha256 == sourceVocalSha &&
+           sourceBoundReport.AudioSha256 != sourceBoundReport.SourceAudioSha256 &&
+           sourceBoundReport.Execution.Windows.Count > 0 &&
+           sourceBoundReport.Execution.Windows.All(item => item.FinalResult.Status == AlignmentEngineRunStatus.Succeeded),
+        "14I.2 binds distinct vocal-source and instrumental-target recording hashes without conflating them");
+
+    var changedVocalPath = Path.Combine(root, "recovery-shadow-vocal-mutated.wav");
+    await File.WriteAllBytesAsync(changedVocalPath, sourceVocalBytes);
+    var changedVocalReport = await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+        "instrumental-target-01", audioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
+        "engine-shadow", "revision-shadow-1", original, candidateWords)
+        {
+            SourceAudio = new AlignmentRecoverySourceAudioBinding(
+                "vocal-recording-02", changedVocalPath, sourceVocalSha,
+                "recording-manifest:vocal-recording-02", "rights-evidence:vocal-recording-02")
+        },
+        async (window, attempt, targetSha, lyricsSha, token) =>
+        {
+            await File.WriteAllBytesAsync(changedVocalPath, sourceVocalBytes.Concat(new byte[] { 0x33 }).ToArray(), token);
+            var candidate = new AlignmentCandidate("candidate-shadow-1", "engine-shadow", "1.0",
+                "model-shadow", "revision-shadow-1", targetSha, lyricsSha, sourceVocalSha, "pt-BR",
+                AlignmentCandidateStatus.Succeeded, true, true, 1.0,
+                new[] { new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" } },
+                Array.Empty<AlignmentCandidateMetric>());
+            return new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
+                AlignmentEngineRunStatus.Succeeded, candidate, "candidate_collected", TimeSpan.FromMilliseconds(3));
+        }, TimeSpan.FromSeconds(5), maximumRetries: 0);
+    Assert(changedVocalReport.Execution.Windows.Count == 1 &&
+           changedVocalReport.Execution.Windows[0].FinalResult.Status == AlignmentEngineRunStatus.Failed &&
+           changedVocalReport.Execution.Windows[0].FinalResult.Candidate is null &&
+           changedVocalReport.Execution.Windows[0].FinalResult.ReasonCode == "recovery_vocal_source_changed" &&
+           changedVocalReport.Issues.Contains("recovery_vocal_source_changed_during_window"),
+        "14I.2 rejects a vocal reference that changes while an instrumental recovery window runs");
+
+    var wrongVocalCandidateRejected = false;
+    try
+    {
+        await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+            "instrumental-target-01", audioPath, lyrics, "pt-BR", 1.0, "candidate-shadow-1",
+            "engine-shadow", "revision-shadow-1", original, candidateWords)
+            {
+                SourceAudio = new AlignmentRecoverySourceAudioBinding(
+                    "vocal-recording-01", sourceVocalPath, sourceVocalSha,
+                    "recording-manifest:vocal-recording-01", "rights-evidence:vocal-recording-01")
+            },
+            (window, attempt, targetSha, lyricsSha, token) =>
+            {
+                var candidate = new AlignmentCandidate("candidate-shadow-1", "engine-shadow", "1.0",
+                    "model-shadow", "revision-shadow-1", targetSha, lyricsSha, new string('0',64), "pt-BR",
+                    AlignmentCandidateStatus.Succeeded, true, true, 1.0,
+                    new[] { new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" } },
+                    Array.Empty<AlignmentCandidateMetric>());
+                return Task.FromResult(new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
+                    AlignmentEngineRunStatus.Succeeded, candidate, "candidate_collected", TimeSpan.FromMilliseconds(3)));
+            }, TimeSpan.FromSeconds(5), maximumRetries: 0);
+    }
+    catch (InvalidDataException)
+    {
+        wrongVocalCandidateRejected = true;
+    }
+    Assert(wrongVocalCandidateRejected,
+        "14I.2 rejects a candidate whose SourceAudioSha256 is not the independently bound vocal recording");
+
     var changedAudioPath = Path.Combine(root, "recovery-shadow-mutated.wav");
     await File.WriteAllBytesAsync(changedAudioPath, audio);
     var mutatedAudioReport = await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
