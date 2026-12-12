@@ -645,3 +645,14 @@
 - Próxima correção identificada (não implementada): adicionar propagação opcional e retrocompatível do CancellationToken ao produtor de candidatos, encaminhar o token a `AlignSegments`, observar cancelamento antes/depois de operações de extração e durante a criação de candidatos, e encaminhá-lo a partir de `AlignAsync`. Acrescentar somente regressões pontuais para cancelamento antes do alinhamento e durante a fase produtora, sem duplicar as suítes nem alterar critérios de matching.
 - Não publicar novo commit de código enquanto CI #3874 estiver ativa, para não cancelar/substituir a validação atual. Após conclusão, verificar todos os jobs; se SUCCESS, executar a correção descrita; se FAILURE, corrigir primeiro a causa observada.
 - Escopo continua exclusivamente `feature/ai-sync-original-left`; Equipe congelada, sem main/merge/Android. Score acústico permanece 92/100. Fixtures sintéticas e cancelamento de contrato não comprovam sincronismo acústico real.
+
+
+## 12/12/2026 — Propagação de cancelamento até o produtor de âncoras (14M.3)
+
+- CI #3874 / run 48999219491 concluiu SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build/artefatos e smoke test FlaUI da Principal.
+- Correção implementada na branch exclusiva `feature/ai-sync-original-left`: `AcousticAnchorCandidateProducer.ProduceFromFrames` agora recebe `CancellationToken` opcional e retrocompatível, verifica cancelamento antes/depois do alinhamento e durante a criação dos candidatos, e encaminha o token a `PlaybackReferenceAlignmentService.AlignSegments`.
+- `ProduceFromAudioFiles` também aceita token opcional e verifica cancelamento entre validação/hash/extrações; a API do extrator síncrono legado não foi alterada.
+- `VocalPlaybackIncrementalSessionOrchestrator.AlignAsync` encaminha seu token ao produtor. Teste contratual existente `AcousticAnchorEvidenceContractTests` ganhou regressão para produtor já cancelado; não foi criada suíte paralela.
+- Commits de código: produtor `948ccc4`, encaminhamento no orquestrador `41fb7a8`, regressão `58e5c42` (HEAD de código).
+- CI #3875 / run 49000024805 foi iniciada no commit intermediário e permanece em execução; CI #3876 / run 49000028061 foi cancelada pela fila ao chegar o próximo push; CI #3877 / run 49000032472 está pendente para validar o HEAD completo `58e5c42`. Não criar commits de código concorrentes; aguardar a validação do HEAD final.
+- Esta alteração melhora cancelamento cooperativo, não valida sincronismo acústico real, não cria assinatura/trust anchor, não aplica mapa automaticamente e não altera o score acústico oficial 92/100.
