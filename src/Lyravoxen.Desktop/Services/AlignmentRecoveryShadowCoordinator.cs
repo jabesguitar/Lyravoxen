@@ -11,6 +11,7 @@ public sealed record AlignmentRecoverySourceAudioBinding(
 {
     public string? ConsentEvidenceReference { get; init; }
     public string? AuthorizedCorpusManifestPath { get; init; }
+    public string? SignedManifestEnvelopePath { get; init; }
     public string? AuthorizedCorpusRootPath { get; init; }
     public string? TargetCorpusRecordingId { get; init; }
 }
@@ -33,15 +34,23 @@ public sealed record AlignmentRecoveryShadowReport(
     public string? SourceRecordingId { get; init; }
     public string? SourceAudioSha256 { get; init; }
     public bool CorpusManifestIntegrityValidated { get; init; }
+    public bool CorpusManifestSignatureTrusted { get; init; }
     public string? AuthorizedCorpusManifestSha256 { get; init; }
+    public string? CorpusManifestEnvelopeSha256 { get; init; }
 }
 
 /// <summary>Identity-bound shadow recovery diagnostics; does not update or promote production cues.</summary>
 public sealed class AlignmentRecoveryShadowCoordinator
 {
     private readonly AlignmentRecoveryWindowExecutor _executor;
-    public AlignmentRecoveryShadowCoordinator(AlignmentRecoveryWindowExecutor? executor = null)
-        => _executor = executor ?? new AlignmentRecoveryWindowExecutor();
+    private readonly IAuthorizedSingingCorpusManifestTrustProvider? _corpusTrustProvider;
+    public AlignmentRecoveryShadowCoordinator(
+        AlignmentRecoveryWindowExecutor? executor = null,
+        IAuthorizedSingingCorpusManifestTrustProvider? corpusTrustProvider = null)
+    {
+        _executor = executor ?? new AlignmentRecoveryWindowExecutor();
+        _corpusTrustProvider = corpusTrustProvider;
+    }
 
     public async Task<AlignmentRecoveryShadowReport> ExecuteAsync(
         AlignmentRecoveryShadowRequest request,
@@ -70,6 +79,8 @@ public sealed class AlignmentRecoveryShadowCoordinator
         var authorizedCorpusValidated = false;
         string? authorizedCorpusManifestSha = null;
         var sourceAuthorizationUnverified = false;
+        var corpusManifestSignatureTrusted = false;
+        string? corpusManifestEnvelopeSha = null;
         AuthorizedSingingCorpusManifest? authorizedCorpusManifest = null;
         if (sourceBinding is not null)
         {
@@ -137,6 +148,30 @@ public sealed class AlignmentRecoveryShadowCoordinator
                     !string.Equals(sourceEntry.RightsReference, sourceBinding.RightsEvidenceReference, StringComparison.Ordinal) ||
                     !string.Equals(sourceEntry.ConsentReference, sourceBinding.ConsentEvidenceReference, StringComparison.Ordinal))
                     throw new InvalidDataException("Authorized corpus asset paths or rights/consent references do not match the source binding.");
+                if (!string.IsNullOrWhiteSpace(sourceBinding.SignedManifestEnvelopePath))
+                {
+                    var fullEnvelopePath = Path.GetFullPath(sourceBinding.SignedManifestEnvelopePath);
+                    if (!fullEnvelopePath.StartsWith(rootPrefix, pathComparison) ||
+                        !File.Exists(fullEnvelopePath) ||
+                        (File.GetAttributes(fullEnvelopePath) & FileAttributes.ReparsePoint) != 0)
+                        throw new InvalidDataException("Signed corpus manifest envelope must be a regular file inside its corpus root.");
+                    if (_corpusTrustProvider is null)
+                        throw new InvalidDataException("corpus_manifest_trust_provider_missing");
+                    var envelopeBytes = await File.ReadAllBytesAsync(fullEnvelopePath, cancellationToken).ConfigureAwait(false);
+                    corpusManifestEnvelopeSha = Convert.ToHexString(SHA256.HashData(envelopeBytes)).ToLowerInvariant();
+                    var envelopeOptions = new System.Text.Json.JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = false,
+                        UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
+                    };
+                    var envelope = System.Text.Json.JsonSerializer.Deserialize<SignedAuthorizedSingingCorpusManifestEnvelope>(
+                        Encoding.UTF8.GetString(envelopeBytes), envelopeOptions);
+                    if (envelope is null || !_corpusTrustProvider.IsTrusted(
+                            envelope, authorizedCorpusManifestSha!, authorizedCorpusManifest!.Owner,
+                            authorizedCorpusManifest.LanguageTag))
+                        throw new InvalidDataException("corpus_manifest_signature_untrusted");
+                    corpusManifestSignatureTrusted = true;
+                }
                 authorizedCorpusValidated = true;
             }
         }
@@ -164,8 +199,10 @@ public sealed class AlignmentRecoveryShadowCoordinator
             issues.Add("source_audio_identity_unbound");
         else if (sourceAuthorizationUnverified)
             issues.Add("source_authorization_unverified");
-        if (authorizedCorpusValidated)
+        if (authorizedCorpusValidated && !corpusManifestSignatureTrusted)
             issues.Add("rights_consent_authenticity_unverified");
+        else if (corpusManifestSignatureTrusted)
+            issues.Add("rights_evidence_documents_unverified");
         if (!plan.IsComparable)
         {
             var skipped = await _executor.ExecuteAsync(plan,
@@ -177,7 +214,9 @@ public sealed class AlignmentRecoveryShadowCoordinator
                 SourceRecordingId = sourceBinding?.SourceRecordingId,
                 SourceAudioSha256 = sourceAudioSha,
                 CorpusManifestIntegrityValidated = authorizedCorpusValidated,
-                AuthorizedCorpusManifestSha256 = authorizedCorpusManifestSha
+                CorpusManifestSignatureTrusted = corpusManifestSignatureTrusted,
+                AuthorizedCorpusManifestSha256 = authorizedCorpusManifestSha,
+                CorpusManifestEnvelopeSha256 = corpusManifestEnvelopeSha
             };
         }
         var execution = await _executor.ExecuteAsync(plan, async (window, attempt, token) =>
@@ -213,6 +252,17 @@ public sealed class AlignmentRecoveryShadowCoordinator
                 }
             }
 
+            if (corpusManifestSignatureTrusted && sourceBinding?.SignedManifestEnvelopePath is { } envelopePath)
+            {
+                var envelopeBeforeWindowSha = await ComputeAudioSha256Async(envelopePath, token).ConfigureAwait(false);
+                if (!string.Equals(envelopeBeforeWindowSha, corpusManifestEnvelopeSha, StringComparison.OrdinalIgnoreCase))
+                {
+                    issues.Add("recovery_corpus_manifest_envelope_changed_before_window");
+                    return new AlignmentEngineRunResult(request.TargetEngineId, request.ExpectedModelRevision,
+                        AlignmentEngineRunStatus.Failed, null, "recovery_corpus_manifest_envelope_changed", TimeSpan.Zero);
+                }
+            }
+
             var result = await executeWindow(window, attempt, audioSha, lyricsSha, token).ConfigureAwait(false);
             var audioAfterWindowSha = await ComputeAudioSha256Async(request.AudioPath, token).ConfigureAwait(false);
             var sourceAfterWindowSha = sourceBinding is null ? null :
@@ -239,6 +289,17 @@ public sealed class AlignmentRecoveryShadowCoordinator
                 issues.Add("recovery_corpus_manifest_changed_during_window");
                 return new AlignmentEngineRunResult(request.TargetEngineId, request.ExpectedModelRevision,
                     AlignmentEngineRunStatus.Failed, null, "recovery_corpus_manifest_changed", result.Elapsed);
+            }
+
+            var envelopeAfterWindowSha = corpusManifestSignatureTrusted && sourceBinding?.SignedManifestEnvelopePath is { } envelopeAfterPath
+                ? await ComputeAudioSha256Async(envelopeAfterPath, token).ConfigureAwait(false)
+                : null;
+            if (corpusManifestSignatureTrusted &&
+                !string.Equals(envelopeAfterWindowSha, corpusManifestEnvelopeSha, StringComparison.OrdinalIgnoreCase))
+            {
+                issues.Add("recovery_corpus_manifest_envelope_changed_during_window");
+                return new AlignmentEngineRunResult(request.TargetEngineId, request.ExpectedModelRevision,
+                    AlignmentEngineRunStatus.Failed, null, "recovery_corpus_manifest_envelope_changed", result.Elapsed);
             }
 
             if (result.EngineId != request.TargetEngineId)
@@ -268,7 +329,9 @@ public sealed class AlignmentRecoveryShadowCoordinator
             SourceRecordingId = sourceBinding?.SourceRecordingId,
             SourceAudioSha256 = sourceAudioSha,
             CorpusManifestIntegrityValidated = authorizedCorpusValidated,
-            AuthorizedCorpusManifestSha256 = authorizedCorpusManifestSha
+            CorpusManifestSignatureTrusted = corpusManifestSignatureTrusted,
+            AuthorizedCorpusManifestSha256 = authorizedCorpusManifestSha,
+            CorpusManifestEnvelopeSha256 = corpusManifestEnvelopeSha
         };
     }
 
