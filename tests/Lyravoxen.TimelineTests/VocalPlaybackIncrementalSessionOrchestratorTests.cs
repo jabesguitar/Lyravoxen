@@ -43,7 +43,6 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
         Check(missingAudio.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
               missingAudio.ReasonCode == "audio_source_missing" && missingAudioExtractorCalls == 0,
             "14F.9 missing WAV source abstains before frame extraction");
-
         var stale = service.AlignAsync(session,2,"playback-01","track-01","lyrics-rev-4",
             "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
             .GetAwaiter().GetResult();
@@ -232,4 +231,3 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
         Console.WriteLine("OK: "+name);
     }
 }
-
