@@ -84,6 +84,24 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
                   (left, right) => right.PlaybackSeconds > left.PlaybackSeconds).All(value => value),
             "14M.1 routes vocal-to-playback mapping through tempo-warped chroma while retaining review-only anchors");
 
+        using var serviceCancelled = new CancellationTokenSource();
+        serviceCancelled.Cancel();
+        var serviceCancellationObserved = false;
+        try
+        {
+            PlaybackReferenceAlignmentService.AlignSegments(
+                sourceTemporal, playbackTemporal,
+                new[] { new VocalReferenceSegment("verse", "verse-1", 0, 3.1) },
+                minimumSimilarity: 0.95, minimumMargin: 0.04, minimumReferenceFrames: 8,
+                cancellationToken: serviceCancelled.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            serviceCancellationObserved = true;
+        }
+        Check(serviceCancellationObserved,
+            "14M.2 propagates cancellation through the vocal-to-playback alignment service");
+
         var outsideWindow = TempoWarpedChromaSubsequenceMatcher.MatchTemporal(
             temporalReference, temporalPlayback,
             options with { MinimumPlaybackStartSeconds = 999, MaximumPlaybackStartSeconds = 1000 });
