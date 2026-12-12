@@ -309,6 +309,8 @@ public static class VocalToInstrumentalAnchorMapper
 /// <summary>Validates the complete canonical candidate artifact; never signs or creates trust.</summary>
 public static class AcousticAnchorEvidenceArtifactValidator
 {
+    public const int MaximumArtifactJsonCharacters = 8 * 1024 * 1024;
+
     public static bool TryValidate(string artifactJson, string artifactSha256,
         string sessionId, string producerId, string producerVersion, string methodId,
         string sourceAudioSha256, string targetAudioSha256,
@@ -320,6 +322,8 @@ public static class AcousticAnchorEvidenceArtifactValidator
             string.IsNullOrWhiteSpace(sessionId) || anchors is null ||
             anchors.Count is < VocalToInstrumentalAnchorMapper.MinimumAnchorCount or > VocalToInstrumentalAnchorMapper.MaximumAnchorCount)
             return false;
+        if (artifactJson.Length > MaximumArtifactJsonCharacters)
+        { reasonCode = "acoustic_artifact_too_large"; return false; }
         try
         {
             var bytes = System.Text.Encoding.UTF8.GetBytes(artifactJson);

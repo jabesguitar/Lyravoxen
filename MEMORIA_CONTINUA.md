@@ -861,3 +861,13 @@
 - Hardening adicional: KeyId limitado a 128 caracteres; public key base64 e assinatura base64 limitadas a 4096 caracteres antes de parsing/decoding.
 - Testes cobrem expiração enquanto o provider continua vivo, KeyId excessivo e assinatura excessiva. Aguardando CI #3894; nenhuma chave/âncora de produção criada.
 - Mapeamento segue candidate-only/NeedsReview; score acústico permanece 92/100.
+
+
+## Limites compartilhados de segmentos e integridade da ponte 14C.4 — 12/12/2026
+
+- CI #3894 / run `49015593097` / SHA `aaa72df458f260d32540104e2e1eb2cf5071e6c1`: SUCCESS 6/6, incluindo FlaUI Principal. O trust provider agora reavalia expiração com UTC corrente em cada verificação e limita KeyId/assinaturas.
+- Novo lote: serviço e produtor compartilham `PlaybackReferenceAlignmentService.MaxReferenceSegments = 2500`; entradas acima desse limite são recusadas antes de enumerar ou alocar anchors.
+- Recorte de referência observa cancelamento durante enumeração; regressão usa lista que cancela no meio da leitura.
+- Ponte 14C.4: regressões para troca de SourceEventId/TargetEventId, timestamps de origem/destino e FeatureSimilarity; validador limita artefato canônico a 8 Mi caracteres antes de alocar bytes UTF-8 e parsear.
+- Alterações aguardam CI #3895. Testes sintéticos verificam integridade do contrato, não prova de assinatura de fornecedor nem sincronismo acústico real.
+- Score permanece 92/100; NeedsReview/candidate-only; trust anchor legítimo de produção pendente.

@@ -46,7 +46,6 @@ public static class AcousticAnchorCandidateProducer
     public const string MethodId = "timestamped-chroma-subsequence-v1";
     private const int ArtifactSchemaVersion = 1;
     private const int MaximumSessionIdLength = 128;
-    private const int MaximumReferenceSegments = 2500;
 
     public static AcousticAnchorCandidateProductionResult ProduceFromAudioFiles(
         string sessionId,
@@ -127,7 +126,7 @@ public static class AcousticAnchorCandidateProducer
             return Blocked(sessionId, sourceAudioSha256, targetAudioSha256, "audio_sha256_invalid");
         if (sourceFrames is null || targetFrames is null || segments is null)
             return Blocked(sessionId, sourceAudioSha256, targetAudioSha256, "invalid_alignment_input");
-        if (segments.Count is < 2 or > MaximumReferenceSegments)
+        if (segments.Count is < 2 or > PlaybackReferenceAlignmentService.MaxReferenceSegments)
             return Blocked(sessionId, sourceAudioSha256, targetAudioSha256, "reference_segment_count_out_of_range");
 
         cancellationToken.ThrowIfCancellationRequested();

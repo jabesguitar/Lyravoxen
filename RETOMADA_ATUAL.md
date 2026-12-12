@@ -1,15 +1,13 @@
-## Retomada imediata — 12/12/2026 — trust provider acústico e limites de entrada
+## Retomada imediata — 12/12/2026 — limites de segmentos e integridade 14C.4
 
 - Branch autorizada: `feature/ai-sync-original-left` (Principal). Não tocar `main`, Equipe congelada, Android/APK/DeX ou layouts protegidos.
-- CI #3892 / run `49012673808` / SHA `4a9c1059cce91c51722c010a9a09fe2dc41e9690`: SUCCESS 6/6.
-- CI #3893 / run `49014999151` / SHA `84c175cff3e124cb7676c8cc0ada15a0d17d3da2`: SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
-- Correções validadas em #3893: listas Count-only acima do limite de playback são rejeitadas sem enumeração; recorte por segmento acima de 512 frames abstém com diagnóstico específico; orquestrador preserva progresso real de 25% sem calcular hash de playback inválido.
-- Alteração atual em preparação: SignedAcousticAnchorPairEvidenceTrustProvider consulta UTC corrente em cada verificação, aceita clock fixo/injetável somente para testes e limita KeyId a 128 e payloads base64 a 4096 caracteres. Testes cobrem expiração durante vida do provider e limites de tamanho. Aguardando CI #3894.
+- CI #3893 / run `49014999151` / SHA `84c175cff3e124cb7676c8cc0ada15a0d17d3da2`: SUCCESS 6/6.
+- CI #3894 / run `49015593097` / SHA `aaa72df458f260d32540104e2e1eb2cf5071e6c1`: SUCCESS 6/6, incluindo FlaUI Principal. O trust provider reavalia UTC em cada verificação, mantém clock fixo/injetável apenas para testes e limita KeyId/public key/signature.
+- Próximo lote enviado: limite compartilhado de 2500 segmentos no serviço/producer, cancelamento durante recorte de referência, regressões de identidade/timestamps/similarity na ponte 14C.4 e limite de 8 Mi caracteres no artefato canônico. CI #3895 pendente.
 - Score acústico oficial permanece 92/100. CI, fixtures e compilação não comprovam sincronismo acústico real.
 - Evidência real exige gravações PT-BR autorizadas, duas anotações independentes, adjudicação, holdout e métricas de onset/drift/cobertura/abstenção. Mapa permanece candidate-only/NeedsReview.
 - Trust anchor e signer independentes de produção não estão provisionados; não criar trust store paralelo, chave privada no repositório ou chave efêmera de teste em produção.
-- Próxima sequência após #3894: unificar o limite de quantidade de segmentos no serviço/producer, reforçar cancelamento do recorte por segmento e avançar 14C.4 na ponte de evidência sem bypass do trust provider.
-- Automação horária `Lyravoxen Continuous Engineering` permanece separada; não alegar execução indefinida da sessão após o encerramento da resposta.
+- Próxima sequência após #3895: fechar 14C.4 com os negativos restantes, seguir para 14B.1/14D.1.1/14E.1 em preparação sem push e manter 14A.2 fail-closed até obter trust anchor legítimo.
 
 ---
 ## Lote 14M.2 — propagação de cancelamento no serviço integrado

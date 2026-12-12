@@ -31,6 +31,8 @@ public sealed record PlaybackReferenceAlignmentResult(
 /// </summary>
 public static class PlaybackReferenceAlignmentService
 {
+    public const int MaxReferenceSegments = 2500;
+
     public static PlaybackReferenceAlignmentResult AlignSegments(
         IReadOnlyList<TemporalChromaFrame> referenceFrames,
         IReadOnlyList<TemporalChromaFrame> playbackFrames,
@@ -48,6 +50,8 @@ public static class PlaybackReferenceAlignmentService
             return Empty("invalid_alignment_input");
         if (segments.Count < 2)
             return Empty("insufficient_reference_segments");
+        if (segments.Count > MaxReferenceSegments)
+            return Empty("reference_segment_count_out_of_range");
         if (playbackFrames.Count > TempoWarpedChromaSubsequenceMatcher.MaxPlaybackFrames)
             return Empty("sequence_frame_limit_exceeded");
         if (!double.IsFinite(minimumPlaybackGapSeconds) || minimumPlaybackGapSeconds < 0 ||

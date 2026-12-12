@@ -219,6 +219,27 @@ internal static class PlaybackReferenceAlignmentTests
         Check(!unordered.IsComparable && unordered.ReasonCode == "non_monotonic_reference_segments",
             "14.3D rejeita segmentos de referência fora de ordem");
 
+        var oversizedSegments = new CountOnlyReadOnlyList<VocalReferenceSegment>(
+            PlaybackReferenceAlignmentService.MaxReferenceSegments + 1);
+        var oversizedSegmentsResult = PlaybackReferenceAlignmentService.AlignSegments(
+            reference, playback, oversizedSegments);
+        Check(!oversizedSegmentsResult.IsComparable &&
+              oversizedSegmentsResult.ReasonCode == "reference_segment_count_out_of_range",
+            "14F.11 rejects excessive segment count using Count without enumerating the segment list");
+
+        using var sliceCancellation = new CancellationTokenSource();
+        var cancellingReference = new CancellingReadOnlyList<TemporalChromaFrame>(
+            reference, sliceCancellation, cancelAtIndex: 1);
+        var sliceCancellationObserved = false;
+        try
+        {
+            PlaybackReferenceAlignmentService.AlignSegments(
+                cancellingReference, playback, segments, cancellationToken: sliceCancellation.Token);
+        }
+        catch (OperationCanceledException) { sliceCancellationObserved = true; }
+        Check(sliceCancellationObserved && cancellingReference.ReadCount < cancellingReference.Count,
+            "14F.11 observes cancellation while collecting a bounded vocal segment slice");
+
         var oversizedPlayback = new CountOnlyReadOnlyList<TemporalChromaFrame>(
             TempoWarpedChromaSubsequenceMatcher.MaxPlaybackFrames + 1);
         var oversizedPlaybackResult = PlaybackReferenceAlignmentService.AlignSegments(
@@ -295,6 +316,24 @@ internal static class PlaybackReferenceAlignmentTests
         public T this[int index] => throw new InvalidOperationException("Sequence must not be indexed.");
         public IEnumerator<T> GetEnumerator() =>
             throw new InvalidOperationException("Sequence must not be enumerated.");
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    private sealed class CancellingReadOnlyList<T>(
+        IReadOnlyList<T> items, CancellationTokenSource cancellation, int cancelAtIndex) : IReadOnlyList<T>
+    {
+        public int Count => items.Count;
+        public int ReadCount { get; private set; }
+        public T this[int index] => items[index];
+        public IEnumerator<T> GetEnumerator()
+        {
+            for (var i = 0; i < items.Count; i++)
+            {
+                ReadCount++;
+                if (i == cancelAtIndex) cancellation.Cancel();
+                yield return items[i];
+            }
+        }
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 

@@ -164,6 +164,55 @@ internal static class AcousticAnchorEvidenceContractTests
         Check(changedMargin.Status == VocalToInstrumentalTransferStatus.Blocked,
             "14C.4 rejects signed margin changes against canonical candidate data");
 
+        var changedSourceEventId = signedAnchors.Select((anchor, index) => index == 0
+            ? anchor with { SourceEventId = "substituted-source-event" } : anchor).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.MapWithArtifact(
+                BuildCues(), changedSourceEventId, 6, 10,
+                fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
+                trustedProvider).Status == VocalToInstrumentalTransferStatus.Blocked,
+            "14C.4 rejects source event identity substitution at the mapper boundary");
+
+        var changedTargetEventId = signedAnchors.Select((anchor, index) => index == 0
+            ? anchor with { TargetEventId = "substituted-target-event" } : anchor).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.MapWithArtifact(
+                BuildCues(), changedTargetEventId, 6, 10,
+                fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
+                trustedProvider).Status == VocalToInstrumentalTransferStatus.Blocked,
+            "14C.4 rejects target event identity substitution at the mapper boundary");
+
+        var changedSourceTime = signedAnchors.Select((anchor, index) => index == 0
+            ? anchor with { SourceTimeSeconds = anchor.SourceTimeSeconds + 0.01 } : anchor).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.MapWithArtifact(
+                BuildCues(), changedSourceTime, 6, 10,
+                fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
+                trustedProvider).Status == VocalToInstrumentalTransferStatus.Blocked,
+            "14C.4 rejects source timestamp substitution against canonical evidence");
+
+        var changedTargetTime = signedAnchors.Select((anchor, index) => index == 0
+            ? anchor with { TargetTimeSeconds = anchor.TargetTimeSeconds + 0.01 } : anchor).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.MapWithArtifact(
+                BuildCues(), changedTargetTime, 6, 10,
+                fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
+                trustedProvider).Status == VocalToInstrumentalTransferStatus.Blocked,
+            "14C.4 rejects target timestamp substitution against canonical evidence");
+
+        var changedSimilarity = signedAnchors.Select((anchor, index) => index == 0
+            ? anchor with { FeatureSimilarity = anchor.FeatureSimilarity - 0.01 } : anchor).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.MapWithArtifact(
+                BuildCues(), changedSimilarity, 6, 10,
+                fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
+                trustedProvider).Status == VocalToInstrumentalTransferStatus.Blocked,
+            "14C.4 rejects feature similarity substitution against canonical evidence");
+
+        var oversizedArtifact = new string(' ', AcousticAnchorEvidenceArtifactValidator.MaximumArtifactJsonCharacters + 1);
+        Check(!AcousticAnchorEvidenceArtifactValidator.TryValidate(
+                oversizedArtifact, fixture.Result.EvidenceArtifactSha256,
+                fixture.Result.SessionId, fixture.Result.ProducerId, fixture.Result.ProducerVersion,
+                fixture.Result.MethodId, fixture.Result.SourceAudioSha256, fixture.Result.TargetAudioSha256,
+                anchors, out var oversizedArtifactReason) &&
+              oversizedArtifactReason == "acoustic_artifact_too_large",
+            "14C.4 rejects oversized canonical evidence JSON before UTF-8 allocation and parsing");
+
         var replayedArtifact = fixture.Result.EvidenceArtifactJson.Replace(
             fixture.Result.SessionId, "replayed-session", StringComparison.Ordinal);
         var replayedSession = VocalToInstrumentalAnchorMapper.MapWithArtifact(

@@ -3,8 +3,8 @@
 ## Checkpoint atual — 12/12/2026
 
 - Branch autorizada: `feature/ai-sync-original-left`; `main` e Android/APK/DeX permanecem intocados; Equipe permanece congelada.
-- Última CI concluída: #3893 / run `49014999151` / commit `84c175cff3e124cb7676c8cc0ada15a0d17d3da2` — SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
-- Próxima revisão: correção do relógio de validade do trust provider de evidência acústica; validade deve ser recalculada em cada verificação. Testes de clock mutável, KeyId e assinatura excessivos aguardam CI #3894.
+- Última CI concluída: #3894 / run `49015593097` / commit `aaa72df458f260d32540104e2e1eb2cf5071e6c1` — SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
+- Próxima revisão: limite compartilhado de 2500 segmentos, cancelamento durante recorte de referência e hardening 14C.4 para identidade/timestamps/similarity e tamanho do artefato; aguarda CI #3895.
 - Score acústico oficial: 92/100. Mapeamento permanece candidate-only/NeedsReview; trust anchor de produção e signer independente continuam bloqueados por insumos legítimos externos.
 
 ---
