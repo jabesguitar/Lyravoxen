@@ -3713,7 +3713,7 @@ static void TestAutonomousAlignmentEvidenceContracts()
         new(dimension, value, unit, calibration) { Provenance = Provenance() };
     AlignmentCandidate Candidate(string id) => new(
         id, id, "1.0.0", id + "-pt", "rev-1",
-        audioHash, lyricsHash, modelHash, "pt-BR",
+        audioHash, lyricsHash, audioHash, "pt-BR",
         AlignmentCandidateStatus.Succeeded, true, true, 10,
         words.Select(word => new WordCue
         {
@@ -3749,6 +3749,22 @@ static void TestAutonomousAlignmentEvidenceContracts()
     Assert(!AlignmentEvidenceValidator.Validate(badAudio).IsValid &&
            AlignmentEvidenceValidator.Validate(badAudio).Errors.Contains("candidate_audio_identity_mismatch"),
         "N6 rejeita candidato alinhado em áudio diferente");
+
+    var badSourceAudio = Bundle() with
+    {
+        Candidates = new[] { Candidate("engine-a") with { SourceAudioSha256 = modelHash }, Candidate("engine-b") }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(badSourceAudio).Errors.Contains("candidate_source_audio_identity_mismatch"),
+        "14J.1 rejects a candidate whose source-audio hash is not bound to the evidence bundle");
+
+    var separateSourceAudio = Bundle() with
+    {
+        SourceAudioSha256 = modelHash,
+        Candidates = new[] { Candidate("engine-a") with { SourceAudioSha256 = modelHash },
+                              Candidate("engine-b") with { SourceAudioSha256 = modelHash } }
+    };
+    Assert(AlignmentEvidenceValidator.Validate(separateSourceAudio).IsValid,
+        "14J.1 accepts independent vocal-source and instrumental-target hashes when both are explicitly bound");
 
     var badLyrics = Bundle() with
     {
