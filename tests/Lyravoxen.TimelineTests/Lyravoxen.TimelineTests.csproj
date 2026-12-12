@@ -48,6 +48,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentComparisonService.cs" Link="VocalAlignmentComparisonService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalInstrumentalAnchorMap.cs" Link="VocalInstrumentalAnchorMap.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AlignmentEngineConsensusService.cs" Link="AlignmentEngineConsensusService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricOccurrenceIndexer.cs" Link="LyricOccurrenceIndexer.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/RemoteAiSyncStatusContract.cs" Link="RemoteAiSyncStatusContract.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ChromaSubsequenceAligner.cs" Link="ChromaSubsequenceAligner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PlaybackReferenceMapper.cs" Link="PlaybackReferenceMapper.cs" />
