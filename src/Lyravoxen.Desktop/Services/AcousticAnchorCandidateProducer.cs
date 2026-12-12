@@ -56,8 +56,10 @@ public static class AcousticAnchorCandidateProducer
         Func<string, IReadOnlyList<TemporalChromaFrame>> extractFrames,
         double minimumSimilarity = 0.78,
         double minimumMargin = 0.06,
-        int minimumReferenceFrames = 6)
+        int minimumReferenceFrames = 6,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(sessionId) || sessionId.Length > MaximumSessionIdLength)
             return Blocked(sessionId ?? "", "", "", "session_id_missing_or_invalid");
         if (string.IsNullOrWhiteSpace(sourceVocalAudioPath) || !File.Exists(sourceVocalAudioPath))
@@ -76,10 +78,14 @@ public static class AcousticAnchorCandidateProducer
             if (targetReason is not null)
                 return Blocked(sessionId, "", "", "target_audio_" + targetReason);
 
+            cancellationToken.ThrowIfCancellationRequested();
             var sourceBefore = HashFile(sourceVocalAudioPath);
             var targetBefore = HashFile(targetPlaybackAudioPath);
+            cancellationToken.ThrowIfCancellationRequested();
             var sourceFrames = extractFrames(sourceVocalAudioPath);
+            cancellationToken.ThrowIfCancellationRequested();
             var targetFrames = extractFrames(targetPlaybackAudioPath);
+            cancellationToken.ThrowIfCancellationRequested();
             var sourceAfter = HashFile(sourceVocalAudioPath);
             var targetAfter = HashFile(targetPlaybackAudioPath);
             if (!string.Equals(sourceBefore, sourceAfter, StringComparison.Ordinal) ||
@@ -87,7 +93,8 @@ public static class AcousticAnchorCandidateProducer
                 return Blocked(sessionId, sourceAfter, targetAfter, "audio_file_changed_during_extraction");
 
             return ProduceFromFrames(sessionId, sourceBefore, targetBefore,
-                sourceFrames, targetFrames, segments, minimumSimilarity, minimumMargin, minimumReferenceFrames);
+                sourceFrames, targetFrames, segments, minimumSimilarity, minimumMargin, minimumReferenceFrames,
+                cancellationToken);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
         {
@@ -110,8 +117,10 @@ public static class AcousticAnchorCandidateProducer
         IReadOnlyList<VocalReferenceSegment> segments,
         double minimumSimilarity = 0.78,
         double minimumMargin = 0.06,
-        int minimumReferenceFrames = 6)
+        int minimumReferenceFrames = 6,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(sessionId) || sessionId.Length > MaximumSessionIdLength)
             return Blocked(sessionId ?? "", sourceAudioSha256, targetAudioSha256, "session_id_missing_or_invalid");
         if (!IsSha256(sourceAudioSha256) || !IsSha256(targetAudioSha256))
@@ -121,8 +130,11 @@ public static class AcousticAnchorCandidateProducer
         if (segments.Count is < 2 or > MaximumReferenceSegments)
             return Blocked(sessionId, sourceAudioSha256, targetAudioSha256, "reference_segment_count_out_of_range");
 
+        cancellationToken.ThrowIfCancellationRequested();
         var alignment = PlaybackReferenceAlignmentService.AlignSegments(
-            sourceFrames, targetFrames, segments, minimumSimilarity, minimumMargin, minimumReferenceFrames);
+            sourceFrames, targetFrames, segments, minimumSimilarity, minimumMargin, minimumReferenceFrames,
+            cancellationToken: cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!alignment.IsComparable || alignment.Map is null || !alignment.Map.NeedsReview)
             return new AcousticAnchorCandidateProductionResult(false, true, alignment.ReasonCode,
                 sessionId, ProducerId, ProducerVersion, MethodId, sourceAudioSha256, targetAudioSha256,
@@ -132,6 +144,7 @@ public static class AcousticAnchorCandidateProducer
         var ordinal = 0;
         foreach (var anchor in alignment.Map.Anchors)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var diagnostic = alignment.Segments.FirstOrDefault(item =>
                 string.Equals(item.SectionId, anchor.SectionId, StringComparison.Ordinal) &&
                 string.Equals(item.OccurrenceId, anchor.OccurrenceId, StringComparison.Ordinal));
@@ -158,6 +171,7 @@ public static class AcousticAnchorCandidateProducer
             ordinal++;
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         var canonical = new CanonicalEvidenceArtifact(
             ArtifactSchemaVersion, sessionId, ProducerId, ProducerVersion, MethodId,
             sourceAudioSha256.ToLowerInvariant(), targetAudioSha256.ToLowerInvariant(), drafts);
