@@ -5802,3 +5802,13 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Gap 14B.1: o manifesto tipa a identidade e hash dos arquivos de anotação, mas não interpreta seu conteúdo como pares de eventos temporalmente adjudicados. As âncoras do mapper são evidência assinada do produtor, não ground truth humano.
 - Registro detalhado publicado em `docs/EXECUTION_QUEUE_LYRAVOXEN_COMPLETION_2026-12-12.md`, commit documental `388f33dfa746f0555e47c19e146d1075347404a9`; issue #162 comentário `7660938293`.
 - Próximo sublote: 14B.1a — DTO/codec/validator versionados e isolados, ligados aos hashes vocais/instrumentais já existentes, com testes positivos/negativos OfflineTests. Não modificar schema legado até o contrato isolado estar validado. Manter candidate-only/NeedsReview, sem declarar sincronismo real.
+
+
+## Atualização 14B.1a — contrato implementado, CI aguardando (12/12/2026)
+- Código: `VocalInstrumentalGroundTruthContract.cs`, commit `0226a40dd9f9320a64e6ad3d45b16f0814e115d0`.
+- Projeto OfflineTests ligado ao novo contrato: `8bad9185851cdf4c1af0bf70975855d6d0835810`.
+- Testes adicionados: `b1a9b1c926c1054607d106a51b4b8c8147803f4b`.
+- CI Windows #3919 / run `49033232817`: PENDING, sem jobs iniciados na última consulta. Aguardar terminal antes de novo push de código.
+- Revisão de diff detectou que a chamada preexistente `TestAuthorizedSingingCorpusManifest(root)` foi substituída inadvertidamente ao inserir o novo teste. Restaurá-la junto da chamada 14B.1a após o término do run; não descartar os testes legados.
+- Contrato permanece isolado: não integrado ao manifesto em produção, não usado pelo mapper, não promove cues. Fixtures apenas testam estrutura.
+- Próxima sequência após corrigir/validar: 14B.1b — integração opt-in e hash físico do arquivo de anotação no loader; depois 14B.2 produtor acústico independente, mantendo shadow-only.
