@@ -15,6 +15,17 @@
 Branch autorizada: `feature/ai-sync-original-left` (Principal).
 Fonte de verdade: GitHub. Não reiniciar o projeto.
 
+## ESTADO REAL ATUAL — 12/12/2026 (prevalece sobre os registros históricos abaixo)
+
+- Branch Principal: `feature/ai-sync-original-left`; último código funcional validado `0d0369e6b3c8f833b82019e496b6d2fe2304fb15`; Windows build #3932 / run `49041425508`, SUCCESS 6/6.
+- Baseline 1–5/9 concluído: #3925 `49037683517` SHA `b41affb0e985b99732a593497a3d56677ed76aab`; #3929 `49039392877` SHA `04bf97111eb2fe51d1058f98234cac79be954bf4`; #3930 `49040118408` SHA `291dae0d7ca7fc1a49cbbfbb416d91a991e128dc`; #3931 `49040755164` SHA `7076df637aa8e551bfb659d4ca96c690859d41f3`; #3932 `49041425508` SHA `0d0369e6b3c8f833b82019e496b6d2fe2304fb15`. Todos SUCCESS terminal, 6/6.
+- 6/9: primeiro alinhamento real com corpus PT-BR autorizado. Busca na Library desta conta não encontrou arquivos WAV/MP3/FLAC/M4A/OGG. CoVox não tem instrumental pareado e é CC BY-NC-SA não comercial; MSingers tem stems corais, mas licença e correspondência instrumental não confirmadas; Team BRAPA Public Corpus está listado com Custom ToS e precisa de contato/termos. Não baixar nem assumir licença.
+- 7/9: calibração/holdout; 8/9: testes físicos Intel i5 e Xeon; 9/9: aceite Principal/Holyrics. Dependem de 6/9 e/ou hardware físico.
+- Diagnóstico UI já chama `VocalPlaybackIncrementalSessionOrchestrator` e produz candidatos unsigned. Mapper assinado e composição mVocalToolkit permanecem fail-closed até manifesto/signer e trust anchor legítimos provisionados.
+- Score 92/100 inalterado. Nenhuma fixture/CI conta como prova acústica. Não alterar o total nove nem declarar 6/9 sem gravações, permissões e anotações reais.
+- Issue #162 contém o registro da busca e dos candidatos. Próxima ação útil: solicitar/obter três pares vocal+instrumental autorizados e preparar o intake privado; sem esse material, a execução 6 não pode ser concluída honestamente.
+
+
 ## Regras de execução
 - Um lote de código por SHA publicado; só avançar a referência da branch depois de o workflow desse SHA chegar a estado terminal.
 - Não cancelar nem substituir validação ativa. O workflow `Windows build` serializa por branch (`cancel-in-progress: false`) e executa em paralelo os jobs independentes: Cloud Worker, Playwright, Sync Engine Ubuntu e Windows. O build Windows depende desses jobs e o smoke FlaUI roda no pipeline.
