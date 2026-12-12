@@ -49,6 +49,25 @@ public sealed class AlignmentRecoveryWindowExecutor
                 var report = await coordinator.RunAsync(
                     (attempt, token) => executeWindow(window, attempt, token),
                     maximumRetries, remaining, budget.Token).ConfigureAwait(false);
+
+                // A delegate may ignore cancellation and return after the global deadline.
+                // Never expose that late result as a successful recovery-window execution.
+                cancellationToken.ThrowIfCancellationRequested();
+                if (budget.IsCancellationRequested || watch.Elapsed >= globalBudget)
+                {
+                    exhausted = true;
+                    var timedOut = new AlignmentEngineRunResult(
+                        report.FinalResult.EngineId,
+                        report.FinalResult.ModelRevision,
+                        AlignmentEngineRunStatus.TimedOut,
+                        null,
+                        "retry_global_budget_exhausted",
+                        watch.Elapsed);
+                    results.Add(new AlignmentRecoveryWindowExecution(window, timedOut,
+                        report.Attempts, true));
+                    break;
+                }
+
                 results.Add(new AlignmentRecoveryWindowExecution(window, report.FinalResult,
                     report.Attempts, true));
             }

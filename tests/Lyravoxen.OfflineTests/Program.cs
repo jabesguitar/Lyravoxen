@@ -3984,6 +3984,39 @@ static async Task TestAlignmentRecoveryWindowExecutor()
         TimeSpan.FromSeconds(1));
     Assert(invalid.Windows.Count == 0 && invalid.ShadowOnly,
         "N9.1 não executa plano não comparável");
+
+    var late = await executor.ExecuteAsync(plan, async (w, attempt, token) =>
+    {
+        await Task.Delay(TimeSpan.FromMilliseconds(120)); // Deliberately ignores cancellation.
+        return new AlignmentEngineRunResult("engine-test", "rev-1",
+            AlignmentEngineRunStatus.Succeeded, null, "candidate_collected", TimeSpan.FromMilliseconds(120));
+    }, TimeSpan.FromMilliseconds(30), maximumRetries: 0);
+    Assert(late.BudgetExhausted && late.Windows.Count == 1 &&
+           late.Windows[0].FinalResult.Status == AlignmentEngineRunStatus.TimedOut &&
+           late.Windows[0].FinalResult.ReasonCode == "retry_global_budget_exhausted" &&
+           late.Windows[0].Attempts.Count == 1 &&
+           late.Windows[0].Attempts[0].Status == AlignmentEngineRunStatus.Succeeded,
+        "N9.1 rejects late window result after global budget while preserving attempt diagnostics");
+
+    using var externalCancellation = new CancellationTokenSource();
+    externalCancellation.Cancel();
+    var invokedAfterCancellation = false;
+    var cancellationObserved = false;
+    try
+    {
+        await executor.ExecuteAsync(plan, (w, attempt, token) =>
+        {
+            invokedAfterCancellation = true;
+            return Task.FromResult(new AlignmentEngineRunResult("engine-test", "rev-1",
+                AlignmentEngineRunStatus.Succeeded, null, "candidate_collected", TimeSpan.Zero));
+        }, TimeSpan.FromSeconds(1), cancellationToken: externalCancellation.Token);
+    }
+    catch (OperationCanceledException)
+    {
+        cancellationObserved = true;
+    }
+    Assert(cancellationObserved && !invokedAfterCancellation,
+        "N9.1 propagates external cancellation before executing a recovery window");
 }
 
 
