@@ -3649,6 +3649,39 @@ static void TestAuthorizedSingingCorpusManifest(string root)
     var missingRights = manifest with { Recordings = new[] { entries[0] with { RightsReference = "", ConsentReference = "" }, entries[1], entries[2] } };
     Assert(AuthorizedSingingCorpusManifestValidator.Validate(missingRights, dir).Errors.Contains("rights_or_consent_reference_missing"),
         "14E requires rights and consent references");
+
+    var missingAsset = manifest with { Recordings = new[] { entries[0] with { RelativeVocalAudioPath = "missing-vocal.wav" }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(missingAsset, dir).Errors.Contains("vocal_file_missing"),
+        "14E.2c rejects missing vocal assets without accepting a metadata-only manifest");
+
+    var absoluteAsset = manifest with { Recordings = new[] { entries[0] with { RelativeLyricsPath = Path.GetFullPath(Path.Combine(dir, entries[0].RelativeLyricsPath)) }, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(absoluteAsset, dir).Errors.Contains("lyrics_path_or_hash_invalid"),
+        "14E.2c rejects absolute asset paths even when they point inside the corpus root");
+
+    var duplicateBytesPath = Path.Combine(dir, "song0-instrumental-duplicate.wav");
+    File.Copy(Path.Combine(dir, entries[0].RelativeVocalAudioPath), duplicateBytesPath);
+    var duplicateBytesEntry = entries[0] with
+    {
+        RelativeInstrumentalAudioPath = Path.GetFileName(duplicateBytesPath),
+        InstrumentalAudioSha256 = entries[0].VocalAudioSha256
+    };
+    var duplicateBytes = manifest with { Recordings = new[] { duplicateBytesEntry, entries[1], entries[2] } };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(duplicateBytes, dir).Errors.Contains("corpus_asset_path_reused") == false &&
+           AuthorizedSingingCorpusManifestValidator.Validate(duplicateBytes, dir).Errors.Contains("duplicate_content_hash"),
+        "14E.2c rejects different asset paths that contain duplicate bytes");
+
+    var invalidUtf8Path = Path.Combine(dir, "invalid-utf8-lyrics.txt");
+    File.WriteAllBytes(invalidUtf8Path, new byte[] { 0xC3, 0x28 });
+    var invalidUtf8 = manifest with
+    {
+        Recordings = new[] { entries[0] with
+        {
+            RelativeLyricsPath = Path.GetFileName(invalidUtf8Path),
+            LyricsSha256 = HashFile(invalidUtf8Path)
+        }, entries[1], entries[2] }
+    };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(invalidUtf8, dir).Errors.Contains("lyrics_asset_unreadable"),
+        "14E.2c rejects lyrics that are not valid UTF-8 even when their byte hash matches");
 }
 
 static void TestAutonomousAlignmentEvidenceContracts()
