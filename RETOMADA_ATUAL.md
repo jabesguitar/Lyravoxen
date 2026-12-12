@@ -1,3 +1,14 @@
+## 11/12/2026 — Resultado #3779 e novo fluxo de validação/anotação
+
+- #3779 / run `48910560680` / commit `dd529a1c45248b8daf5cb1932e88cb2f825657f4`: **SUCCESS integral 6/6**. Sync Windows, Sync Ubuntu, Cloud Worker, Playwright, build Windows e FlaUI Principal concluíram com sucesso.
+- O job Cloud Worker executou `python tests/whisperx_evaluator_tests.py` e passou, incluindo os novos testes de importação ELAN EAF.
+- Artefatos publicados: Windows x64 `16588283068`, portable `16588508051`, installer `16588558105`; run https://github.com/jabesguitar/Lyravoxen/actions/runs/48910560680.
+- Commit funcional `dd529a1`: o conversor existente `annotations_to_json.py` passou a importar ELAN EAF com seleção explícita de tier, conversão ms→s e rejeição de XML inseguro/tempo não resolvido. Testes adicionados ao arquivo Python existente e README atualizado. Nenhum avaliador/engine paralelo foi criado.
+- Limite: EAF importado não ganha identidades automaticamente; `section_id`, `occurrence_id` e `layer` continuam exigindo anotação explícita. Fixtures são testes de parser, não evidência de precisão acústica.
+- Pesquisa de ferramentas: ELAN escolhido para duas anotações humanas independentes; Sonic Visualiser para inspeção acústica e exportação de camadas; modelo `portuguese_mfa` como comparador automático preliminar (não aprovado para canto sem benchmark).
+- Próximo trabalho deve manter foco na integração da rota existente de evidência assinada; não criar novo mapper. `VocalToInstrumentalAnchorMapper`, `AcousticAnchorCandidateProducer` e `SignedAcousticAnchorPairEvidenceTrustProvider` já existem. A UI ainda chama a rota diagnóstica; falta integrar a rota confiável. Trust anchor externo legítimo e corpus PT-BR autorizado continuam bloqueios externos. Sem eles, abster-se.
+- Estado do trabalho: branch exclusiva `feature/ai-sync-original-left`; não tocar main, Equipe, Android/APK/DeX.
+
 ## 11/12/2026 — Pré-registro: importação direta de anotações ELAN no avaliador existente
 
 - Objetivo delimitado: reduzir trabalho manual de conversão das duas anotações humanas independentes para o formato JSON do avaliador já existente, adicionando leitura direta de arquivos ELAN EAF em `tools/whisperx-aligner/annotations_to_json.py`. Não criar um segundo avaliador, novo harness, novo motor de áudio ou novo projeto de testes.

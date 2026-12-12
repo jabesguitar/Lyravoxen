@@ -112,3 +112,37 @@ Registrar somente resultados observados. Não atribuir percentuais funcionais se
 - Regra vigente: **Principal-first** em `feature/ai-sync-original-left`, portagem seletiva posterior para `feature/ai-sync-equipe-right`. Esta regra prevalece sobre qualquer texto anterior neste catálogo que diga “Validar Equipe primeiro”.
 - Plano de execução, agentes, pré-requisitos, matriz de até cinco horas e critérios para medir a meta de aceleração: `docs/ACCELERACAO_PARALELA_AGENTES_E_DEVICE_FARMS_2026-12-11.md`.
 - Não ativar serviços pagos, credenciais ou agentes externos sem acesso e autorização explícitos. Meta 80–90% é objetivo não medido; reportar somente ganho comprovado.
+
+## 13. Agentes gratuitos/quota-compatíveis — verificação 11/12/2026
+
+| Ferramenta | O que realmente oferece | Custo/limite verificado | Papel selecionado / restrição |
+|---|---|---|---|
+| OpenAI Codex (app/CLI local) | Agente de programação, edição, revisão e execução de testes em workspace local | Incluído no ChatGPT Go com uso limitado; Codex Cloud não está incluído no Go | Implementador principal auxiliar, em worktree local. Não prometer Cloud. https://help.openai.com/pt-br/articles/11369540-using-codex-with-your-chatgpt-plan |
+| Gemini CLI | Agente de terminal para ler/editar repo, executar ferramentas e testes; contexto via GEMINI.md | Até 1.000 solicitações/dia com Google account/Code Assist Individual; API key gratuita limitada a 250/dia em Flash; rate limits aplicam-se | Auditor independente read-only em SHA/worktree separado; https://github.com/google-gemini/gemini-cli |
+| CodeRabbit OSS | Revisão automatizada de pull requests e achados de qualidade/segurança | Revisões gratuitas para repositórios públicos após instalar a GitHub App; limites de uso aplicam-se | Revisor independente de PR; requer instalação do usuário; https://www.coderabbit.ai/oss |
+| GitHub Copilot Free | Agente local/CLI e assistência no editor com uso limitado | Plano Free tem uso limitado; agente de nuvem/atribuição de tarefas não incluídos | Fallback local; não duplicar Codex; https://github.com/features/copilot/plans |
+| Kilo Code | Cliente open-source para VS Code/JetBrains/CLI, agentes e modelos locais | Cliente gratuito; inferência pode ser cobrada. Rotas gratuitas ou Ollama/LM Studio podem evitar custo, conforme modelo e hardware | Reserva opcional, somente com modelo local/gratuito verificado; https://kilo.ai/pricing |
+| Cline / Aider | Clientes open-source de codificação assistida | Cliente gratuito, inferência via API normalmente cobrada; local model pode ser sem custo de API | Não ativar sem rota de inferência gratuita/local; https://cline.bot/pricing ; https://aider.chat |
+| Qodo | Revisão agentic de PR | Trial de 14 dias, sem plano gratuito permanente | Excluído por restrição de custo; https://www.qodo.ai/pricing/ |
+| Huawei | Agente mencionado pelo usuário, notificações recebidas, mas não funcionou | Sem execução confiável demonstrada | Proibido até nova autorização do usuário |
+| OpenHands/Railway | Agente auto-hospedado | Quota/tokens Railway esgotados/suspensos para este projeto | Excluído; não reativar |
+
+### Regra operacional dos agentes
+1. ChatGPT é o integrador e executor principal; Codex local implementa quando iniciado/conectado.
+2. Gemini CLI faz auditoria independente sem escrever nos mesmos arquivos do Codex.
+3. CodeRabbit revisa PRs quando instalado; não substituir testes ou revisão humana.
+4. GitHub Actions é a fonte oficial de CI. Nenhum agente pode afirmar sucesso sem job/run observado.
+5. Todos leem AGENTS.md e RETOMADA_ATUAL.md; Gemini usa GEMINI.md como import de AGENTS.md; Copilot recebe instrução curta para ler AGENTS.md.
+6. Não ativar serviços pagos, API keys pagas ou quota Railway. Uma única tarefa de escrita por worktree/branch de cada vez.
+
+## 14. Ferramentas de anotação/validação acústica — atualização 11/12/2026
+
+| Ferramenta | Uso | Status |
+|---|---|---|
+| ELAN | Duas anotações independentes em tiers alinhados; export EAF; o conversor do repo agora importa EAF | Selecionado para anotação humana; EAF importador passou #3779 |
+| Sonic Visualiser | Inspeção de waveform/espectrograma e camadas temporais; export CSV/TSV | Selecionado para inspeção; não é motor de alinhamento |
+| Montreal Forced Aligner `portuguese_mfa` | Alinhamento preliminar de português brasileiro/europeu, licença CC-BY-4.0 | Candidato comparativo; não aprovado para canto até benchmark real |
+| WhisperX / mVocalToolkit / Qwen3-ASR / chroma-DTW | Engines e features já existentes no projeto | Reutilizar; não duplicar ou substituir sem benchmark |
+
+Referências oficiais: https://www.mpi.nl/tools/elan/docs/manual/Pref_Introduction.html ; https://sonicvisualiser.org/doc/reference/5.2.1/en/ ; https://huggingface.co/MontrealCorpusTools/portuguese_mfa
+

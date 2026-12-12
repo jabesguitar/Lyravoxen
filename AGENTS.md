@@ -1,3 +1,17 @@
+## 11/12/2026 — Ferramentas auxiliares: elegibilidade real, agente Huawei e execução isolada
+
+- O usuário relatou que o agente **Huawei** enviou notificações, mas não funcionou, e determinou que não fosse usado. A grafia “Hawaii” em mensagens/transcrições anteriores refere-se ao mesmo nome, não a outro agente. Não usar Huawei/Hawaii até nova autorização expressa.
+- O usuário autorizou agentes auxiliares quando gratuitos ou dentro de cotas já autorizadas; ChatGPT continua como executor principal. Agentes auxiliares devem atuar em auditoria, pesquisa, revisão, segurança, testes e documentação, sem editar simultaneamente os mesmos arquivos.
+- **Codex**: o plano ChatGPT Go inclui acesso limitado ao Codex; Codex Cloud não está incluído no Go. Não prometer tarefas Cloud. Quando iniciado pelo usuário no app/CLI local do Windows, usar worktree isolado e ler AGENTS.md automaticamente. Referência: https://help.openai.com/pt-br/articles/11369540-using-codex-with-your-chatgpt-plan
+- **Gemini CLI**: candidato gratuito para auditoria independente/read-only, com cota publicada de até 1.000 solicitações/dia ao autenticar via Google account/Code Assist Individual; quotas podem variar e estão sujeitas a rate limits. O arquivo raiz GEMINI.md importa este AGENTS.md. Referência: https://github.com/google-gemini/gemini-cli/blob/main/docs/resources/quota-and-pricing.md
+- **CodeRabbit OSS**: revisor independente de PRs; reviews gratuitas em repositórios públicos, incluindo este repo público, após instalação/autorização da GitHub App. Não é implementador e não está ativo até a instalação. Referência: https://www.coderabbit.ai/oss
+- **GitHub Copilot Free**: pode oferecer agente/CLI local com uso limitado; Copilot cloud agent e atribuição de tarefas em nuvem não estão incluídos no plano gratuito. Tratar como fallback, não duplicar o papel do Codex. Referência: https://github.com/features/copilot/plans
+- **Aider, Cline e Kilo Code**: clientes open-source/gratuitos, mas inferência pode ser cobrada. Só usar com modelo local ou rota explicitamente gratuita e limite de custo zero. Não inserir API keys pagas. Referências: https://github.com/Aider-AI/aider ; https://cline.bot/pricing ; https://kilo.ai/pricing
+- **Qodo**: não tem plano gratuito permanente; trial de 14 dias seguido de planos pagos. Excluir da rotina por não atender à restrição de custo. Referência: https://www.qodo.ai/pricing/
+- **Railway/OpenHands**: suspensos para Lyravoxen por decisão do usuário devido ao limite de tokens/quota; não reativar nem criar automações.
+- Padrão de colaboração selecionado: ChatGPT integra e controla escopo; Codex local implementa quando estiver efetivamente conectado; Gemini CLI audita em modo read-only num SHA/worktree isolado; CodeRabbit revisa PR quando instalado; GitHub Actions fornece CI oficial. Nunca permitir dois agentes escritores sobre o mesmo arquivo/branch ao mesmo tempo. Nenhum agente é considerado ativo antes de conexão, execução observável e evidência.
+- Não exigir do usuário que escolha ferramentas técnicas a cada etapa. O assistente pesquisa, compara custo/licença/limites, seleciona opções compatíveis e só pede a ação humana indispensável para login/instalação/autorização que não pode executar por conta própria.
+
 ## 11/12/2026 — Continuidade reforçada, reclamação do usuário e política de ferramentas
 
 ### Reclamação e responsabilidade do assistente
