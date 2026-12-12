@@ -13,6 +13,7 @@ public sealed record VocalPlaybackIncrementalSessionResult(
     string PlaybackSequenceProvenanceId)
 {
     public double? ProgressPercent => AiSyncIncrementalSessionContract.ProgressPercent(Session);
+    public AcousticAnchorCandidateProductionResult? CandidateEvidence { get; init; }
 }
 
 /// <summary>
@@ -57,7 +58,8 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
             !string.Equals(binding.CancellationGenerationId, cancellationGenerationId, StringComparison.Ordinal) ||
             !string.Equals(binding.VocalSourceId, vocalSourceId, StringComparison.Ordinal) ||
             !string.Equals(binding.PlaybackSourceId, playbackSourceId, StringComparison.Ordinal) ||
-            string.IsNullOrWhiteSpace(vocalAudioPath) || string.IsNullOrWhiteSpace(playbackAudioPath))
+            string.IsNullOrWhiteSpace(vocalAudioPath) || string.IsNullOrWhiteSpace(playbackAudioPath) ||
+            !File.Exists(vocalAudioPath) || !File.Exists(playbackAudioPath))
             return Invalid(session, "session_binding_or_source_mismatch");
 
         var current = session;
@@ -71,6 +73,8 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var vocalAudioSha256Before = ComputeAudioFileSha256(vocalAudioPath);
+            var playbackAudioSha256Before = ComputeAudioFileSha256(playbackAudioPath);
             var vocalFrames = await _extractFrames(vocalAudioPath, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             vocalProvenance = ComputeSequenceProvenance(vocalFrames);
@@ -90,25 +94,38 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
                 return Failed(current, "playback_extraction_progress_rejected", vocalProvenance, playbackProvenance);
 
             cancellationToken.ThrowIfCancellationRequested();
-            var alignment = PlaybackReferenceAlignmentService.AlignSegments(vocalFrames, playbackFrames, segments);
+            var vocalAudioSha256After = ComputeAudioFileSha256(vocalAudioPath);
+            var playbackAudioSha256After = ComputeAudioFileSha256(playbackAudioPath);
+            if (!string.Equals(vocalAudioSha256Before, vocalAudioSha256After, StringComparison.Ordinal) ||
+                !string.Equals(playbackAudioSha256Before, playbackAudioSha256After, StringComparison.Ordinal))
+                return Abstain(current, "audio_file_changed_during_extraction", vocalProvenance, playbackProvenance);
+
+            var evidence = AcousticAnchorCandidateProducer.ProduceFromFrames(
+                session.SessionId, vocalAudioSha256Before, playbackAudioSha256Before,
+                vocalFrames, playbackFrames, segments);
             cancellationToken.ThrowIfCancellationRequested();
             if (!AiSyncIncrementalSessionContract.TryUpdateProgress(current, current.Revision, 3, 4, out current))
                 return Failed(current, "alignment_progress_rejected", vocalProvenance, playbackProvenance);
-            if (!alignment.IsComparable || alignment.Map is null ||
-                alignment.Segments.Count != segments.Count ||
-                alignment.Segments.Any(item => !item.IsComparable))
-                return Abstain(current, string.IsNullOrWhiteSpace(alignment.ReasonCode)
-                    ? "segment_alignment_abstained" : alignment.ReasonCode, vocalProvenance, playbackProvenance,
-                    alignment.Segments);
+            if (!evidence.IsComparable || !evidence.NeedsReview ||
+                evidence.Candidates.Count < PlaybackReferenceMapper.MinimumAnchorCount ||
+                evidence.Segments.Count != segments.Count ||
+                evidence.Segments.Any(item => !item.IsComparable))
+                return Abstain(current, string.IsNullOrWhiteSpace(evidence.ReasonCode)
+                    ? "segment_alignment_abstained" : evidence.ReasonCode, vocalProvenance, playbackProvenance,
+                    evidence.Segments);
 
             if (!AiSyncIncrementalSessionContract.TryTransition(current, current.Revision,
                     AiSyncIncrementalSessionContract.State.MappingPlayback, out current))
                 return Failed(current, "transition_to_mapping_failed", vocalProvenance, playbackProvenance,
-                    alignment.Segments);
+                    evidence.Segments);
 
             cancellationToken.ThrowIfCancellationRequested();
-            var map = PlaybackReferenceMapper.Build(alignment.Map.Anchors);
-            var blockValidated = map.IsComparable && map.NeedsReview && map.Anchors.Count >= 4;
+            var map = PlaybackReferenceMapper.Build(evidence.Candidates.Select(candidate =>
+                new PlaybackReferenceAnchor(candidate.SourceTimeSeconds, candidate.TargetTimeSeconds,
+                    candidate.SectionId, candidate.OccurrenceId)).ToArray());
+            var blockValidated = map.IsComparable && map.NeedsReview &&
+                map.Anchors.Count >= PlaybackReferenceMapper.MinimumAnchorCount &&
+                evidence.Candidates.Count == map.Anchors.Count;
             cancellationToken.ThrowIfCancellationRequested();
             var canPublish = AiSyncIncrementalSessionContract.CanPublishBoundCandidate(
                 current, resultRevision, playbackId, trackIdentity, lyricRevisionId,
@@ -116,17 +133,18 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
                 vocalProvenance, playbackProvenance, blockValidated);
             if (!canPublish)
                 return Abstain(current, "candidate_binding_or_revision_stale", vocalProvenance,
-                    playbackProvenance, alignment.Segments);
+                    playbackProvenance, evidence.Segments);
 
             cancellationToken.ThrowIfCancellationRequested();
             if (!AiSyncIncrementalSessionContract.TryUpdateProgress(current, current.Revision, 4, 4, out current) ||
                 !AiSyncIncrementalSessionContract.TryTransition(current, current.Revision,
                     AiSyncIncrementalSessionContract.State.Ready, out current))
                 return Failed(current, "ready_transition_rejected", vocalProvenance, playbackProvenance,
-                    alignment.Segments);
+                    evidence.Segments);
 
             return new VocalPlaybackIncrementalSessionResult(current, true, true, map,
-                alignment.Segments, "candidate_ready_requires_human_review", vocalProvenance, playbackProvenance);
+                evidence.Segments, "candidate_ready_requires_human_review", vocalProvenance, playbackProvenance)
+            { CandidateEvidence = evidence };
         }
         catch (OperationCanceledException)
         {
@@ -139,6 +157,13 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
             return Terminal(current, AiSyncIncrementalSessionContract.State.Failed,
                 "session_failed_" + ex.GetType().Name, vocalProvenance, playbackProvenance);
         }
+    }
+
+    private static string ComputeAudioFileSha256(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
+            1024 * 1024, FileOptions.SequentialScan);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)).ToLowerInvariant();
     }
 
     public static string ComputeSequenceProvenance(IReadOnlyList<TemporalChromaFrame> frames)
