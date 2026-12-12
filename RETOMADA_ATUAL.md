@@ -1,27 +1,14 @@
 # RETOMADA ATUAL — LYRAVOXEN (12/12/2026, checkpoint consolidado)
 
-## CHECKPOINT MAIS RECENTE — 12/12/2026
-- Branch exclusiva: feature/ai-sync-original-left. HEAD funcional atual: 6647963efec54b08bf4cda58a1caad767187511e.
-- CI #3785 / run 48917531322 / SHA 4780688 terminou FAILURE no build: TimelineTests compilava VocalPlaybackIncrementalSessionOrchestrator sem incluir AcousticAnchorCandidateProducer.cs. Os jobs de sincronizador Windows/Ubuntu, Cloud Worker e Playwright passaram.
-- Correção aplicada no commit 6647963: adicionada referência Compile linked-source de AcousticAnchorCandidateProducer.cs a tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj. CI #3786 / run 48918054641 está IN_PROGRESS no SHA 6647963; aguardar resultado terminal.
-- Codex App local: usuário confirmou que está instalado; falta login com a mesma conta ChatGPT e seleção do repositório local. Link direto https://chatgpt.com/codex. Não está ainda executando tarefa observável.
-- CodeRabbit: configuração confirmada (reviews automáticas/incrementais e guidelines ON; auto-approval OFF); sem PR/review deste novo diff observado.
-- Antigravity: instalado, porém bloqueado na autenticação por elegibilidade da conta Google; não contornar.
-- Copilot Free/Claude Code/Aider/Cline/Kilo/OpenCode: catálogo apenas, sem conexão comprovada. OpenHands/Railway suspenso e automações desativadas; Huawei/Hawaii excluído. Descript conectado ao Drive, mas sem papel nesta engenharia.
-- Agentes A–E do plano de aceleração são papéis de delegação, não agentes ativos. Ver inventário e tarefas independentes em docs/TESTING_E_AI_TOOLCHAIN_CATALOG_2026-12-10.md.
-- A alteração anterior integrou artefato acústico unsigned ao orquestrador incremental. A tela AI Studio já chama VocalPlaybackIncrementalSessionOrchestrator em MainWindow.AiStudioWorkspace.cs (trecho do botão de comparação vocal→instrumental, aproximadamente linhas 754–830) e mostra resultado/âncoras/segmentos; não existe ainda integração de evidência assinada no VocalToInstrumentalAnchorMapper nem signer de produção. Score acústico 92/100 não muda. Sem corpus autorizado/dupla anotação/holdout/trust anchor legítimo, manter NeedsReview/abstenção.
-- Próxima ação após #3786: auditoria read-only do call graph já existente e do trust 14A; confirmar se a UI deve mostrar hash/estado do artefato unsigned sem mexer em layout; depois Codex executa uma tarefa isolada se conectou, e CodeRabbit revisa PR. Não sobrepor arquivos ou empilhar alterações enquanto CI estiver ativa.
-
-
-## Estado remoto verificado
-- Repositório: `jabesguitar/Lyravoxen`.
-- Branch autorizada: `feature/ai-sync-original-left` (Principal).
-- HEAD documental remoto antes do checkpoint consolidado: `d1c2adebf79247026fb7cff9d7f3289340efa908`; HEAD documental atual após todos os registros desta sessão: `fe31799c5c9dedac88d3db3a69e6b191fb241915`.
-- Último commit funcional informado e verificado: `dd529a1c45248b8daf5cb1932e88cb2f825657f4`.
-- GitHub Actions #3779 / run `48910560680`: `completed / success`, SHA exato `dd529a1`, workflow Windows build. O usuário também informou compilação concluída com sucesso.
-- Commit funcional #3779 importou ELAN EAF no avaliador existente: tier explícito quando necessário, TIME_VALUE ms→s, rejeição de XML inseguro, tempo/tier inválido/ambíguo e teste na suíte existente. Não criou outro avaliador.
-- Artefatos da execução #3779: Windows x64 `16588283068`, portable `16588508051`, installer `16588558105`; API confirma os três presentes, não expirados, com validade até `2027-03-12T01:06:30Z` UTC.
-- Documentos posteriores ao #3779 são commits documentais; nenhum novo commit funcional posterior foi identificado nesta consulta.
+## CHECKPOINT MAIS RECENTE — revalidado em 12/12/2026
+- Branch exclusiva: `feature/ai-sync-original-left`. HEAD documental atual: `580672bbb0a7d4a7b7794855192e9635eab1cfef`.
+- Último SHA de código validado: `b2aa4567a67b78c29092c25971f5b037c4d711dc`; Windows build #3792 / run [48924450320](https://github.com/jabesguitar/Lyravoxen/actions/runs/48924450320) concluiu SUCCESS 6/6. Três commits documentais posteriores não alteraram código; não há execução de Actions própria no HEAD documental atual.
+- #3792 passou sincronizador Windows/Ubuntu, Cloud Worker, Playwright, Windows build e Desktop UI smoke/FlaUI; publicou x64, portable e installer, válidos até 2027-03-12 03:19:47 UTC. O commit b2aa456 mudou somente o fixture de teste indicado no bloco final de continuidade; sucesso de build não valida alinhamento acústico real.
+- Auditorias read-only #164–#166 concluídas no SHA atual: AI Studio já chama o orquestrador incremental; nenhum signer/provisionamento/caller confiável de produção foi encontrado; projetos de testes incluem os linked sources necessários sem duplicação. Issue #167 já está atendida no texto diagnóstico existente; evitar reimplementação.
+- O produto tem preparação automática parcial de próxima faixa e pedidos, mas mantém revisão de sugestões ambíguas e ação do operador antes de tocar. O fluxo de projeção com reconhecimento de playback instrumental um segundo antes ainda não está comprovado como pronto.
+- Conservar score acústico em 92/100, abstenção e NeedsReview até haver confiança legítima, gravações PT-BR autorizadas, dupla anotação, adjudicação e holdout. Não alterar main, Equipe, Android/APK/DeX, layout, player, cues/timeline ou projeção.
+- O workspace desta conversa contém apenas a pasta de trabalho, sem clone Git local; nenhum comando de teste/build foi executado aqui. A evidência de teste consultada veio da execução #3792 no GitHub.
+- Este bloco tem precedência sobre checkpoints históricos abaixo; para evidência detalhada consulte a última seção “Continuidade — 12/12/2026 (ciclo #3786 → #3792)” ao fim deste arquivo.
 
 ## Confirmações e limites
 - #3779 é sucesso de CI/build, não valida sincronismo acústico real.
