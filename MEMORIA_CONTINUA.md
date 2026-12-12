@@ -183,3 +183,10 @@
 - Reauditados 14A–14E e WhisperX local: manifesto/fingerprints do modelo e worker são integridade local, não trust independente, execução física CPU ou precisão de canto. Permanecem ausentes signer confiável + trust anchor host-provisioned e corpus PT-BR autorizado com dupla anotação/adjudicação/holdout.
 - Sem alteração de código. Score acústico permanece 92/100; candidato unsigned, NeedsReview/abstenção e bloqueio de projeção automática preservados. Nenhuma alteração em main, Equipe, Android/APK/DeX ou superfícies protegidas.
 - Próxima ação: integrar apenas quando existir autoridade de assinatura/provisionamento legítima; realizar aceite 14E somente com gravações autorizadas. Não duplicar trust store, mapper ou engines.
+
+
+## 12/12/2026 — Auditoria autônoma 03:04 BRT
+- Confirmado commit documental anterior `7db594e` (somente memória) e código validado `b2aa4567` / Windows #3792, run 48924450320.
+- Os seis jobs de #3792 foram conferidos individualmente: todos SUCCESS. Busca de runs push para o SHA documental 7db594e não retornou execução; isso não é consulta global de concorrência.
+- Sem mudança de código: signer independente/trust anchor host-provisioned, corpus PT-BR autorizado com anotação dupla/adjudicação/holdout e ensaios físicos permanecem indisponíveis. Score acústico 92/100, NeedsReview e abstenção preservados.
+- Próxima ação segura: aceite físico e evidência autorizada; só então integrar a rota existente. Não duplicar engines, mapper ou trust store.
