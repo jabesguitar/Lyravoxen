@@ -1768,4 +1768,3 @@ public partial class MainWindow
         ShowPanel("music");
     }
 }
-
