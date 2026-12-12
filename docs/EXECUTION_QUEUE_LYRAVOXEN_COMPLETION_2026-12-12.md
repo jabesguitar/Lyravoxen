@@ -111,3 +111,9 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 - Próximo lote seguro: limite explícito de 24.000 frames vocais no `VocalPlaybackIncrementalSessionOrchestrator` antes de `ComputeSequenceProvenance`; manter playback limitado a 4096 e acrescentar regressão que prove rejeição antes da alocação/cópia. Localizar harness correto antes de alterar.
 - Problemas de continuidade reconhecidos: documentação extensa e duplicada deixou estados antigos aparentando ser atuais; issue #162 e arquivos de retomada precisavam do novo checkpoint. Criado resumo compacto `docs/LYRAVOXEN_CURRENT_STATE.md` para ser o ponto de entrada; os arquivos históricos permanecem preservados.
 - Gates externos permanecem: trust anchor legítimo, corpus PT-BR autorizado/adjudicado/holdout, hardware i5/Xeon e aceite Holyrics. Score acústico 92/100 inalterado.
+
+## Atualização #3923 — falha de compilação e correção raiz
+- #3923 / run `49035009266` falhou apenas no job Windows build, etapa `Test cue timeline`: `CS0103 LocalAudioFingerprintService does not exist` no orquestrador e no teste TimelineTests. O projeto de testes não compila esse serviço; os jobs Sync Windows, Sync Ubuntu, Cloud Worker e Playwright passaram.
+- #3921 / run `49035001762` terminou SUCCESS; confirma apenas a alteração de limite compartilhado daquele SHA, não a proteção/teste no SHA posterior.
+- Correção agrupada: mover o limite 24.000 para `TempoWarpedChromaSubsequenceMatcher`, classe já incluída em TimelineTests, e fazer serviço fingerprint/orquestrador/teste consumirem a mesma constante. Evita dependência entre projetos não incluídos.
+- Protocolo anti-retrabalho reforçado em `AGENTS.md`: pré-flight de último SHA verde e logs; nunca substituir testes legados; verificar consumidores e Compile Include; agrupar commits; não repetir testes verdes; aguardar CI terminal; atualizar estado/issue.

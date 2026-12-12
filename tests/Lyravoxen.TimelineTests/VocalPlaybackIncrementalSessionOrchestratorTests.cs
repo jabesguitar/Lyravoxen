@@ -221,7 +221,7 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
 
         var oversizedVocalCalls = 0;
         var oversizedVocalFrames = new CountOnlyReadOnlyList<TemporalChromaFrame>(
-            LocalAudioFingerprintService.MaxTemporalFeatureFrames + 1);
+            TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames + 1);
         var oversizedVocalService = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
         {
             token.ThrowIfCancellationRequested();

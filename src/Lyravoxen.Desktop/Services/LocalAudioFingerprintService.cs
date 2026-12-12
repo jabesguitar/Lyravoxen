@@ -25,14 +25,13 @@ public static class LocalAudioFingerprintService
     private const string ChromaFeaturePrefix = "chroma-features-v1:";
     private const string FingerprintPrefix = "sha256:v2:";
     private const int TemporalFeatureMinFrames = 4;
-    public const int MaxTemporalFeatureFrames = 24000;
 
     /// <summary>
     /// Extracts normalized chroma frames with real timestamps. This sequence is
     /// candidate evidence only and never creates cues or authorizes projection.
     /// </summary>
     public static IReadOnlyList<TemporalChromaFrame> ExtractTemporalChromaFrames(
-        string audioPath, double hopSeconds = 0.25, int maximumFrames = MaxTemporalFeatureFrames,
+        string audioPath, double hopSeconds = 0.25, int maximumFrames = TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -40,7 +39,7 @@ public static class LocalAudioFingerprintService
         if (!File.Exists(audioPath)) throw new FileNotFoundException("Arquivo de áudio não encontrado.", audioPath);
         if (!double.IsFinite(hopSeconds) || hopSeconds is < 0.05 or > 2.0)
             throw new ArgumentOutOfRangeException(nameof(hopSeconds));
-        if (maximumFrames is < TemporalFeatureMinFrames or > MaxTemporalFeatureFrames)
+        if (maximumFrames is < TemporalFeatureMinFrames or > TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames)
             throw new ArgumentOutOfRangeException(nameof(maximumFrames));
 
         using var reader = new AudioFileReader(audioPath);

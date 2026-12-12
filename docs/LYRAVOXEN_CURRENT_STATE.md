@@ -56,3 +56,18 @@ Em cada checkpoint, atualizar este resumo compacto e a issue #162 com SHA, run, 
 - Auditoria read-only adicional de 14B.1a: `ValidatePairs` ordena por SourceTimeSeconds antes de verificar monotonicidade, podendo mascarar anotação recebida fora de ordem. Corrigir com teste negativo. O contrato compara hash informado pelo chamador, não calcula bytes; loader 14B.1b deve primeiro executar o manifesto validador (que já calcula SHA-256 físico), ler o JSON, vincular hash exato e derivar duração com `WaveAudioMetadataReader`.
 - Próxima ação: concluir #3921/#3923, corrigir falhas se houver; depois corrigir ordem de entrada do ground truth e implementar loader opt-in 14B.1b reutilizando validador/metadata reader existentes.
 - Issue #162 comentários de auditoria/execução: `7661211239`, `7661221303`, `7661225162`, `7661229889`.
+
+
+## Regra permanente anti-retrabalho (AGENTS.md)
+- Antes de cada retomada, consultar este resumo, branch HEAD, último SHA verde, runs/jobs/logs, fila, retomada/memória e issue #162.
+- Não repetir teste/lote/build já aprovado sem mudança relevante ou justificativa registrada.
+- Verificar projetos consumidores e inclusões explícitas de arquivos antes de referenciar tipos compartilhados; preservar fixtures e chamadas legadas.
+- Agrupar alterações dependentes em um único commit; aguardar CI terminal antes de novo push na mesma branch.
+- Revisar diff completo, logs e chamadas de testes; atualizar este arquivo, fila e issue em cada checkpoint.
+- Se uma ordem puder atrasar ou invalidar o trabalho, alertar em destaque e propor caminho seguro sem transferir decisão técnica rotineira ao usuário.
+
+## Falha #3923 e correção em preparação
+- #3923 / run `49035009266` / SHA `68437bad0af7528e61a412f7819a248e28a6cf0d`: FAILURE no job Windows build, etapa `Test cue timeline`. Erro exato: `CS0103 LocalAudioFingerprintService does not exist` no orquestrador e no teste TimelineTests; o projeto TimelineTests não inclui/compila esse serviço. Sync Windows, Sync Ubuntu, Cloud Worker e Playwright passaram.
+- #3921 / run `49035001762` / SHA `878db2b0b7267c713eb5cfeb3d9ff6b4fb2f4e92`: SUCCESS para a alteração do orçamento compartilhado.
+- Correção raiz: mover `MaxTemporalFeatureFrames = 24000` para `TempoWarpedChromaSubsequenceMatcher`, já compilado pelos projetos relevantes; `LocalAudioFingerprintService`, orquestrador e teste passam a referenciar a constante nessa classe. Não adicionar dependência do serviço de fingerprint ao projeto TimelineTests.
+- Aguardando publicar a correção agrupada e validar o SHA final. O run #3923 não deve ser repetido; a nova compilação será necessária porque há correção de código.

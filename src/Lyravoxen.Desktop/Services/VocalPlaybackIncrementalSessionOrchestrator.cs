@@ -88,7 +88,7 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
                 return Abstain(current, "playback_audio_identity_mismatch", vocalProvenance, playbackProvenance);
             var vocalFrames = await _extractFrames(vocalAudioPath, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            if (vocalFrames.Count > LocalAudioFingerprintService.MaxTemporalFeatureFrames)
+            if (vocalFrames.Count > TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames)
                 return Abstain(current, "vocal_sequence_frame_limit_exceeded", vocalProvenance, playbackProvenance);
             vocalProvenance = ComputeSequenceProvenance(vocalFrames, cancellationToken);
             if (!string.Equals(vocalProvenance, binding.VocalSequenceProvenanceId, StringComparison.Ordinal))

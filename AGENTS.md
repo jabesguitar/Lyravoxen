@@ -341,3 +341,37 @@ Esta regra substitui a seção 8 deste arquivo e qualquer política/checklist an
 - Diagnosticar logs/assertions antes de corrigir; uma correção de causa raiz e somente a regressão necessária. Não enfraquecer critérios nem reiniciar trabalho concluído.
 - O indicador de execução da conversa é a referência de atividade desta sessão. Quando parar, não alegar que esta sessão continua pensando, enviando comandos ou interagindo com GitHub. Distinguir execução agendada por evidência do registro de run.
 - Continuar automaticamente dentro da janela efetiva de execução e do escopo autorizado; reportar fatos, commits, CI e bloqueios, sem promessas de execução infinita.
+
+
+## REGRA CRÍTICA DE CONTINUIDADE E PREVENÇÃO DE RETRABALHO — OBRIGATÓRIA
+Esta seção é uma barreira de execução, não uma recomendação.
+
+### Antes de QUALQUER retomada, alteração ou nova compilação
+1. Ler primeiro `docs/LYRAVOXEN_CURRENT_STATE.md` e confirmar a branch HEAD real no GitHub.
+2. Consultar os runs mais recentes do GitHub Actions dessa branch e identificar o último SHA efetivamente validado, o run terminal mais recente, jobs, etapas e logs de falha. Não presumir que o último commit é o último commit verde.
+3. Conferir `docs/EXECUTION_QUEUE_LYRAVOXEN_COMPLETION_2026-12-12.md`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e issue #162 para distinguir histórico, estado atual e pendências.
+4. Consultar os registros de testes por nome/cenário/ID. Não repetir teste, lote, benchmark ou compilação já aprovado no mesmo SHA/escopo. Só repetir quando uma mudança de código afetar a cobertura, houver regressão demonstrada, ambiente diferente necessário ou resultado anterior inconclusivo; registrar a justificativa.
+5. Antes de alterar, verificar todos os call sites, projetos que compilam o arquivo, inclusões explícitas de `Compile Include`, namespaces, referências e dependências entre assemblies. Um serviço existente no projeto Desktop não está automaticamente disponível em todos os projetos de teste.
+6. Preservar chamadas e fixtures legados. Revisar o diff completo para garantir que novos testes foram ADICIONADOS, não substituíram chamadas antigas. Conferir contagem/nomes de testes antes e depois.
+7. Agrupar alterações dependentes em um único commit coerente. Não fazer pushes sequenciais de partes incompletas que possam cancelar workflows ou produzir estados intermediários inválidos.
+8. Antes de enviar, executar revisão estática do diff e validar coerência de compilação dos projetos afetados. Se não for possível executar localmente, declarar isso e usar CI como gate sem antecipar sucesso.
+9. Depois do push, esperar o workflow correspondente ao SHA final chegar a estado terminal; ler jobs e logs. Não iniciar outro push de código na mesma branch enquanto o workflow serializado estiver ativo, salvo correção emergencial explicitamente necessária e documentada.
+10. Atualizar este protocolo/estado compacto, fila cronológica e issue #162 com SHA, run, jobs, resultado, falha raiz, correção e próxima ação. Registrar testes já aprovados para não repeti-los.
+
+### Erros já cometidos que NÃO PODEM se repetir
+- Nunca remover/substituir uma chamada de teste legado ao adicionar teste novo.
+- Nunca afirmar que um run está verde antes de consultar conclusão e jobs.
+- Nunca enviar commits fragmentados de uma mesma alteração dependente quando isso cria runs cancelados/intermediários.
+- Nunca afirmar que falta componente antes de pesquisar a implementação existente e seus call sites.
+- Nunca referenciar tipo/constante de assembly ausente no projeto de teste consumidor.
+- Nunca repetir testes verdes sem mudança relevante ou justificativa objetiva.
+- Nunca deixar a última compilação e seu SHA/run fora do registro compacto de retomada.
+- Nunca misturar branches, layouts ou frentes proibidas.
+
+### Alerta de risco ao usuário
+Se uma solicitação, restrição, estratégia ou sequência de execução puder atrasar, cancelar, invalidar ou tornar insegura a entrega, interromper somente a ação arriscada e alertar em destaque:
+`ATENÇÃO — ISTO PODE ATRASAR OU INVALIDAR O TRABALHO`
+Explicar a causa técnica e propor a alternativa mais rápida e segura. Não fazer perguntas rotineiras nem transferir ao usuário decisões de engenharia que cabem ao responsável técnico.
+
+### Critério de conclusão
+Uma etapa só é considerada concluída quando o código está publicado na branch autorizada, o SHA exato tem CI terminal aprovado nos gates pertinentes, os testes não foram substituídos/removidos e os registros de retomada foram atualizados. CI sintético não equivale a validação acústica real.

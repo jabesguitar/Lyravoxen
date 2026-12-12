@@ -9,6 +9,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
     public const int PitchClassCount = 12;
     public const int MaxReferenceFrames = 512;
     public const int MaxPlaybackFrames = 4096;
+    public const int MaxTemporalFeatureFrames = 24000;
     public const long MaxCostCells = 2_000_000;
 
     public enum MatchStatus
