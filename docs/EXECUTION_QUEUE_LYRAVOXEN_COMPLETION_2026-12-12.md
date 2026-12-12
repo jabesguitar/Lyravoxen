@@ -100,3 +100,14 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 - Gap confirmado para 14B.2: não foi localizado no conjunto auditado um extrator PCM→features temporais independente, bounded-memory, com timestamp físico, canalização de cancelamento e mesma execução separada para vocal e playback. A interface injetada não é prova de implementação.
 - Próxima implementação segura: localizar qualquer extrator existente antes de criar um; se inexistente, implementar um único serviço PCM streaming para frames de energia/onset e chroma complementar, com janela/hop explícitos, timestamps em segundos derivados da posição de amostra e cancelamento cooperativo. Manter o matcher atual e o produtor unsigned; nenhuma promoção.
 - Não integrar ainda ao host/UI; testes sintéticos devem ser rotulados apenas como testes matemáticos/estruturais, não como evidência acústica real.
+
+
+## Checkpoint autoritativo — #3920 SUCCESS (12/12/2026)
+- Último commit funcional verificado: `82c90f7c1f20afb1befdeb5d499d04fb25aa3286` — restaura `TestAuthorizedSingingCorpusManifest(root)` ao lado dos testes JSON e 14B.1a.
+- Windows build #3920 / run `49034048325`: COMPLETED / SUCCESS, 6/6 jobs: Cloud Worker/OfflineTests, Sync Windows, Sync Ubuntu, Playwright, Build Windows (incluindo OfflineTests, Qwen3 local, Rust, pacotes e três artefatos) e Desktop UI smoke/FlaUI Principal.
+- #3919 / run `49033232817` falhou porque a chamada antiga de preparação do fixture foi substituída pela nova chamada; o teste de recovery não encontrou `authorized-corpus/manifest.json`. A correção foi mínima e #3920 confirmou a recuperação.
+- 14B.1a está validado em CI, mas o contrato continua isolado: não está integrado ao manifesto/mapper/UI e não prova sincronismo real.
+- Correção da auditoria 14B.2: existe extrator PCM temporal em `LocalAudioFingerprintService.ExtractTemporalChromaFrames` (streaming, timestamps físicos, cancelamento, limite 24.000). Não criar outro extrator de chroma.
+- Próximo lote seguro: limite explícito de 24.000 frames vocais no `VocalPlaybackIncrementalSessionOrchestrator` antes de `ComputeSequenceProvenance`; manter playback limitado a 4096 e acrescentar regressão que prove rejeição antes da alocação/cópia. Localizar harness correto antes de alterar.
+- Problemas de continuidade reconhecidos: documentação extensa e duplicada deixou estados antigos aparentando ser atuais; issue #162 e arquivos de retomada precisavam do novo checkpoint. Criado resumo compacto `docs/LYRAVOXEN_CURRENT_STATE.md` para ser o ponto de entrada; os arquivos históricos permanecem preservados.
+- Gates externos permanecem: trust anchor legítimo, corpus PT-BR autorizado/adjudicado/holdout, hardware i5/Xeon e aceite Holyrics. Score acústico 92/100 inalterado.
