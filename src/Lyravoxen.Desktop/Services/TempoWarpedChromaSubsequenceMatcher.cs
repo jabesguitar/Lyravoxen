@@ -109,12 +109,47 @@ public static class TempoWarpedChromaSubsequenceMatcher
             .ThenBy(x => x.Start)
             .ToArray();
         var locationPeaks = new List<Candidate>();
+        // Candidate starts are playback-frame indices (0..MaxPlaybackFrames-1).
+        // A 52-frame bucket bounds the search while retaining the exact pairwise
+        // tolerance used by the previous linear scan.
+        const int locationBucketSize = 52;
+        var locationBuckets = new Dictionary<int, List<Candidate>>();
         foreach (var candidate in ordered)
         {
-            var sameLocation = locationPeaks.Any(existing =>
-                Math.Abs(existing.Start - candidate.Start) <= Math.Max(2, Math.Min(existing.Length, candidate.Length) / 10));
-            if (!sameLocation)
-                locationPeaks.Add(candidate);
+            cancellationToken.ThrowIfCancellationRequested();
+            var bucket = candidate.Start / locationBucketSize;
+            var candidateTolerance = Math.Max(2, candidate.Length / 10);
+            var bucketRadius = (candidateTolerance + locationBucketSize - 1) / locationBucketSize;
+            var sameLocation = false;
+
+            for (var bucketOffset = -bucketRadius; bucketOffset <= bucketRadius && !sameLocation; bucketOffset++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!locationBuckets.TryGetValue(bucket + bucketOffset, out var nearby))
+                    continue;
+
+                foreach (var existing in nearby)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var tolerance = Math.Max(2, Math.Min(existing.Length, candidate.Length) / 10);
+                    if (Math.Abs(existing.Start - candidate.Start) <= tolerance)
+                    {
+                        sameLocation = true;
+                        break;
+                    }
+                }
+            }
+
+            if (sameLocation)
+                continue;
+
+            locationPeaks.Add(candidate);
+            if (!locationBuckets.TryGetValue(bucket, out var bucketCandidates))
+            {
+                bucketCandidates = new List<Candidate>();
+                locationBuckets.Add(bucket, bucketCandidates);
+            }
+            bucketCandidates.Add(candidate);
         }
         var best = locationPeaks[0];
         var competitor = locationPeaks.Skip(1).Select(x => x.Score).DefaultIfEmpty(0).Max();
