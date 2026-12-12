@@ -35,3 +35,13 @@ O verificador criptográfico existe, mas a auditoria não encontrou configuraç�
 - Última compilação informada: Windows build #3496, run 48596590233, commit 314d850, SUCCESS.
 - O commit #3496 corrigiu somente o import `System.IO` no validador do corpus; não altera a capacidade acústica.
 - Score acústico permanece 92/100 conforme o registro existente; não elevar sem resultados reais adjudicados.
+
+
+## Auditoria de integração Principal — 12/12/2026
+
+- A UI `MainWindow.AiStudioWorkspace.cs` instancia `MVocalToolkitClient` para verificação manual do runtime, envio manual de job, consulta manual de status e cancelamento manual. O parser exibe preview e mantém gate de produção desabilitado.
+- A mesma UI instancia `VocalPlaybackIncrementalSessionOrchestrator` para o caminho diagnóstico vocal→instrumental, mas não instancia `MVocalToolkitTrustedHostComposition` nem `AutonomousAlignmentOrchestrator`.
+- Busca nos partials principais `MainWindow.AiPreparationIntegration.cs`, `MainWindow.AiQuickPanel.cs`, `MainWindow.AiStudioWorkspace.cs`, `MainWindow.AiSyncProfiles.cs` e `MainWindow.xaml.cs` não encontrou caller de produção para a composição mVocalToolkit confiável. Portanto, a composição de engine autônomo continua implementação de serviço/contrato, não caminho operacional conectado à UI.
+- O ciclo de job completo (health/catalog → submit → polling com timeout → parser → cancelamento em falha) existe no `MVocalToolkitAlignmentEngineAdapter`, mas não está conectado à UI. Não duplicar cliente, parser ou orquestrador; eventual integração deve reutilizar esses serviços e continuar shadow/review-only.
+- Bug identificado para correção após a CI de hashing: `MVocalToolkitClient.CheckAsync(token)` captura `TaskCanceledException` sem distinguir cancelamento solicitado pelo usuário de timeout HTTP, convertendo cancelamento em status “runtime indisponível”. A correção deve deixar cancelamento solicitado propagar `OperationCanceledException`, mantendo timeout HTTP como indisponibilidade.
+- A integração confiável permanece bloqueada por ausência de trust anchor/manifesto legítimo provisionado pelo host. Não contornar esse bloqueio com chave efêmera, autoassinatura local ou promoção automática.
