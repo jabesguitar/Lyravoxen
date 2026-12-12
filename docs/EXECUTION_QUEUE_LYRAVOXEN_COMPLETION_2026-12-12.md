@@ -7,6 +7,10 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 - Um lote de código por SHA publicado; só avançar a referência da branch depois de o workflow desse SHA chegar a estado terminal.
 - Não cancelar nem substituir validação ativa. O workflow `Windows build` serializa por branch (`cancel-in-progress: false`) e executa em paralelo os jobs independentes: Cloud Worker, Playwright, Sync Engine Ubuntu e Windows. O build Windows depende desses jobs e o smoke FlaUI roda no pipeline.
 - Não publicar vários commits em sequência durante uma execução ativa: o grupo de concorrência do GitHub mantém apenas um run pendente por grupo; novos pushes podem substituir o pendente. Preparar objetos Git filhos sem mover a branch e publicar apenas o próximo quando liberado.
+- Commits somente Markdown são ignorados pelo gatilho `push` do Windows build; agrupar atualizações documentais por marco e não esperar build para docs-only.
+- Enquanto um build roda, adiantar em paralelo auditoria read-only, leitura de logs, desenho do próximo lote, documentação, e testes independentes com grupo de concorrência próprio. Não mover a branch nem abrir outro build na mesma branch.
+- Não repetir suíte verde no mesmo SHA. Reexecutar somente após mudança relevante, falha corrigida, plataforma faltante ou novo cenário distinto; registrar SHA + run + job + suíte.
+- Performance paralela só quando houver harness/dataset e workflow/grupo de concorrência independente. CI hospedada não substitui benchmark físico i5/Xeon.
 - Reutilizar resultados verdes no mesmo SHA; não repetir testes sem alteração relevante, falha ou necessidade de evidência nova.
 - Build/CI/teste sintético não provam sincronismo acústico real. Nunca aumentar score acústico sem gravações autorizadas e adjudicação.
 - Não alterar `main`, `feature/ai-sync-equipe-right`, Android/APK/DeX, layouts/XAML, player, projeção ou sincronismo manual nesta frente.
@@ -43,7 +47,8 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 18. Executar testes funcionais de uso real e regressões Windows no Principal; preservar o layout e separar evidência sintética da evidência de uso real.
 19. **FIO-1 — concluído e validado:** histórico do chat local aceita somente user/assistant, remove null/vazio/oversized e limita contexto às últimas 12 mensagens; regressões system/developer passaram.
 20. **B1 Turbo-Lyrics — concluído e validado:** parser bloqueia scores CTC individuais/agregados fora de [0,1]; regressões passaram. Workflow independente #27 SUCCESS com modelo PT-BR CPU, FFmpeg e silêncio rejeitado.
-21. **Projetos IA — próximo lote:** persistir jobs ComfyUI de imagem/vídeo, estados, logs, outputs, atualização, retry e cancelamento seguro de pendentes; integrar a aba Projetos sem alterar o layout.
+21. **FIO-2 — concluído e validado:** persistência local atômica de jobs ComfyUI, estados/logs/outputs, refresh, retry, recuperação de artefatos e cancelamento somente pendente confirmado; #3913 e #3914 SUCCESS 6/6. Não repetir sem regressão.
+22. **FIO-3 — próximo lote:** validação prática em instância ComfyUI/modelos reais (gerar imagem/vídeo, refresh, recuperar arquivos, retry, cancelar pendente) quando houver runtime local acessível; não simular sucesso.
 
 ## Política de paralelismo
 - Permitido em um mesmo workflow: jobs independentes Cloud Worker, Playwright, Sync Ubuntu e Sync Windows; build aguarda os gates; FlaUI smoke permanece no pipeline.
@@ -52,8 +57,8 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 - Não iniciar benchmark físico sem host/hardware disponível; preparar harness e registrar a dependência.
 
 ## Estado no momento desta fila
-- HEAD publicada e validada: `d95a88241f0af6f809a43430ec0de4815c26f7d0`.
-- CI #3913 e #3914 SUCCESS 6/6; #3914 inclui confirmação fail-closed de cancelamento ComfyUI.
+- HEAD publicada e validada: `36cfc82c8d9b01a5f7750e57ffbd7015d2effd6b` (documentação cronológica atualizada após #3914).
+- CI #3912 (`49028758110`), #3913 (`49029254007`) e #3914 (`49030104495`) SUCCESS 6/6; #3914 inclui confirmação fail-closed de cancelamento ComfyUI.
 - Turbo-Lyrics Windows CPU Compatibility #27 SUCCESS.
 - Artefatos #3914 publicados: app Windows x64, ZIP portátil e instalador.
 - FIO-2 Projetos IA concluído por contrato/CI; FIO-3 exige teste local com instância ComfyUI real.
