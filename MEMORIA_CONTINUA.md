@@ -807,3 +807,12 @@
 - Commit `83b6048648c9636a99ab61d6865f6e655c1d8d5f`: primeira passagem calcula apenas metadados (start/end/length/score) por endpoint; seleciona picos com bucket dedup; reconstrói PathPoint apenas para os picos sobreviventes. O backtracking agora observa CancellationToken. Critérios e path final são preservados; a verificação Distinct de ReferenceIndex foi removida porque cada passo DP que avança referência consome exatamente um índice, e caminho só é aceito se o backtrack chega a i=0.
 - CI #3888 / run correspondente ao SHA `83b6048` valida a refatoração. Não declarar aprovada até SUCCESS 6/6.
 - Score acústico permanece 92/100; melhoria de alocação/tempo não é validação acústica real.
+
+
+## CI #3888 — alocação tardia de paths DP validada — 12/12/2026
+
+- CI #3888 / run `49008100034` / SHA `83b6048648c9636a99ab61d6865f6e655c1d8d5f`: SUCCESS 6/6. Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows/artefatos e FlaUI Principal passaram.
+- O matcher agora calcula metadados de candidatos por endpoint DP e só reconstrói listas PathPoint para picos sobreviventes. O backtracking e a deduplicação observam CancellationToken. A regra de caminho é equivalente: o backtrack precisa chegar a referência índice zero; cada passo diagonal/vertical consome exatamente um índice de referência, então a verificação Distinct anterior era redundante.
+- A suíte de matcher em Windows e Ubuntu passou, assim como o build Windows, teste de timeline, artefatos e FlaUI. Refatoração aprovada pela CI consolidada.
+- Próxima auditoria: examinar se MaxCostCells e a limitação de frames impedem que a matriz DP e os arrays de custo cresçam além do envelope previsto quando opções públicas são configuradas por callers. Não ajustar limites sem inventário dos callers e compatibilidade.
+- Score acústico permanece 92/100; otimização de memória não é validação acústica real.
