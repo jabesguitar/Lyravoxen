@@ -136,3 +136,11 @@
 - **Arquivos planejados:** `src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs`, `src/Lyravoxen.Desktop/MainWindow.xaml.cs` e `tests/csharp_lint.py` somente se houver contrato estático existente adequado; executar o verificador C# direcionado disponível. Atualizar este registro e `RETOMADA_ATUAL.md` com o resultado observado.
 - **Proteções:** manter abstenção/NeedsReview, cues salvos, metadados corretos, biblioteca, player e motor de projeção; não alterar layout, scheduler, timeline/cues, motores acústicos, `main`, Equipe ou Android/APK/DeX. Não iniciar uma série de lotes nem rodar toda a CI por uma guarda localizada.
 - **Estado no pré-registro:** falha de identidade é concreta, mas não há reprodução de UI física; nenhuma implementação ou teste foi executado. Este registro precisa chegar ao GitHub antes do commit do patch.
+
+
+## 12/12/2026 — Pré-registro do próximo patch na Principal
+- Próxima lacuna de engenharia identificada após #3792: corrida assíncrona em `CheckCurrentVideoLyricsAsync` e candidata de catálogo sem vínculo explícito ao VideoId em `UseCatalogLyrics_Click`.
+- Patch mínimo pré-registrado em `RETOMADA_ATUAL.md`: validar token + mesma instância de `LibraryVideo` + VideoId imediatamente após a tentativa assíncrona de perfil YouTube; vincular candidata ao VideoId e limpá-la/inutilizá-la na transição efetiva de mídia; rejeitar candidata obsoleta no clique; impedir que exceção de requisição antiga altere status da faixa nova.
+- Somente Principal `feature/ai-sync-original-left`; sem main, merge, Equipe, Android/APK/DeX, XAML/layout, player HTML, scheduler, timeline/cues, projeção ou motores. Não abrir lote novo nem repetir suites verdes sem impacto.
+- #3792 permanece o último gate funcional até nova CI terminal. O score acústico permanece 92/100 e a sincronização acústica real segue sem validação de produção.
+- Pré-registro documental; não confundir com patch implementado ou CI executada.
