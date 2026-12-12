@@ -1,3 +1,17 @@
+## Checkpoint de continuidade — 12/12/2026, recuperação #3806 → #3807
+
+- #3805 / run [48985088525](https://github.com/jabesguitar/Lyravoxen/actions/runs/48985088525), commit `473ae0647dae7c6939922c50ae8eee60d7122e7a`: **SUCCESS 6/6**.
+- #3806 / run [48985998002](https://github.com/jabesguitar/Lyravoxen/actions/runs/48985998002), commit `dd6916b6a85980d1191df020135a6caa1e172019`: **FAILURE** somente na etapa `Test cue timeline`. Causa-raiz observada no log: quatro erros CS8858 porque `WordCue` é classe, não record; a fixture usou `with`. Build principal, Qwen offline, Rust/adblock, asset checks e jobs Sync Windows/Ubuntu, Cloud Worker e Playwright passaram; a etapa de timeline impediu empacotamento e smoke test.
+- Correção enviada no commit `c580d96b35f2622b3ab20c9320f514931995dc82`: os quatro objetos da fixture agora são instanciados explicitamente com `new WordCue`, sem sintaxe `with` e sem alteração de produção.
+- CI #3807 / run [48986353900](https://github.com/jabesguitar/Lyravoxen/actions/runs/48986353900) foi iniciado para o commit de correção. Estado no momento do registro: jobs Cloud Worker, Playwright, Sync Ubuntu e Sync Windows em execução; aguardar build e smoke test terminais.
+- A cobertura de recuperação planejada verifica: janela limitada para drift medido, ausência de retry para comparação limpa e abstenção quando cues excedem duração de áudio. É cobertura sintética/contratual, não evidência de sincronismo musical real.
+- Serviços existentes confirmados: `AlignmentRecoveryWindowPlanner`, `VocalAlignmentDiagnosticsService`, `ShadowAlignmentRetryPolicy`, `ShadowAlignmentRetryCoordinator`, `AlignmentRecoveryWindowExecutor`. Não duplicar. Cobertura dedicada do planner foi adicionada; retry policy/coordinator/executor ainda requerem análise e cobertura futura.
+- Branch única: `feature/ai-sync-original-left`. Não alterar `main`, não fazer merge, manter Equipe congelada, não alterar Android/APK/DeX.
+- Artefatos vocais permanecem unsigned/NeedsReview; signer independente e trust anchor de produção não comprovados. Manter abstenção/revisão humana. Score acústico oficial permanece **92/100**; não aumentar por testes sintéticos ou CI.
+- Próxima ação: confirmar #3807; se verde, fechar a cobertura do planner e avançar para retry policy/coordinator/executor sem alterar a semântica de cancelamento antes de especificá-la.
+ 
+---
+
 ## Checkpoint de continuidade — 12/12/2026, CI #3805 e cobertura de recuperação
 
 - Último CI terminal confirmado: Windows build #3805 / run [48985088525](https://github.com/jabesguitar/Lyravoxen/actions/runs/48985088525), commit `473ae0647dae7c6939922c50ae8eee60d7122e7a`, **SUCCESS 6/6**. Passaram Playwright/Remote Control, Sync Windows, Cloud Worker, Sync Ubuntu, Build Windows e Desktop UI Smoke Test (Principal/FlaUI).
