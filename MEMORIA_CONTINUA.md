@@ -636,3 +636,12 @@
 - CI #3874 / `48999219491` disparada pelo push e QUEUED na consulta.
 - Automação horária `Lyravoxen Continuous Engineering` ID `6b1cd1c933c08191aa8064f66710c117` confirmada habilitada; prompt atualizado com a correção operacional do usuário. A automação é execução separada e limitada por janela, não continuidade garantida desta sessão.
 - Próximo passo: concluir #3874; avançar em seguida ao próximo critério técnico independente. Nenhum teste duplicado, nenhuma execução na Equipe, nenhum merge/main/Android. Score 92/100 inalterado; dados sintéticos não são prova acústica real.
+
+
+## Retomada operacional — 12/12/2026 — cancelamento ponta a ponta (auditoria seguinte)
+
+- Correção imediata 14M.2 publicada no código: `70c739c47fad584d0346ad6e7327cfc5b9cb2353`; CI #3874 / run `48999219491` está em execução. Quatro jobs já concluíram SUCCESS: Sync Windows, Sync Ubuntu, Cloud Worker e Playwright. Build Windows permanece em execução no job nativo de adblock; ainda não há conclusão geral.
+- Auditoria do caminho assíncrono encontrou que `VocalPlaybackIncrementalSessionOrchestrator.AlignAsync` recebe e verifica o CancellationToken durante extração, mas chama `AcousticAnchorCandidateProducer.ProduceFromFrames` sem encaminhá-lo. O produtor chama `PlaybackReferenceAlignmentService.AlignSegments` sem token e não tem verificações nos loops de geração do artefato.
+- Próxima correção identificada (não implementada): adicionar propagação opcional e retrocompatível do CancellationToken ao produtor de candidatos, encaminhar o token a `AlignSegments`, observar cancelamento antes/depois de operações de extração e durante a criação de candidatos, e encaminhá-lo a partir de `AlignAsync`. Acrescentar somente regressões pontuais para cancelamento antes do alinhamento e durante a fase produtora, sem duplicar as suítes nem alterar critérios de matching.
+- Não publicar novo commit de código enquanto CI #3874 estiver ativa, para não cancelar/substituir a validação atual. Após conclusão, verificar todos os jobs; se SUCCESS, executar a correção descrita; se FAILURE, corrigir primeiro a causa observada.
+- Escopo continua exclusivamente `feature/ai-sync-original-left`; Equipe congelada, sem main/merge/Android. Score acústico permanece 92/100. Fixtures sintéticas e cancelamento de contrato não comprovam sincronismo acústico real.
