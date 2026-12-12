@@ -1,14 +1,13 @@
-## Retomada imediata — 12/12/2026 — correção do teste de tamanho do artefato
+## Retomada imediata — 12/12/2026 — ponte occurrence-aware 14C.4
 
 - Branch autorizada: `feature/ai-sync-original-left` (Principal). Não tocar `main`, Equipe congelada, Android/APK/DeX ou layouts protegidos.
-- CI #3894 / run `49015593097` / SHA `aaa72df458f260d32540104e2e1eb2cf5071e6c1`: SUCCESS 6/6.
-- CI #3895 / run `49016256792` / SHA `a3fcbe86b6d0393b2ace70fd4ac09d25d83053f3`: FAILED nos Sync Windows/Ubuntu pelo teste de oversized artifact; Cloud Worker e Playwright SUCCESS; build/FlaUI skipped.
-- Diagnóstico confirmado nos logs: string de espaços fazia `IsNullOrWhiteSpace` retornar antes do guard de comprimento. Os testes de 2500 segmentos, cancelamento no recorte e adulteração de IDs/tempos/similarity passaram nos dois runners.
-- Correção seguinte: aplicar o guard de 8 Mi caracteres antes de `IsNullOrWhiteSpace`, evitando varredura de whitespace, alocação UTF-8 e parse para entradas oversized. Commit e CI #3896 pendentes.
+- CI #3895 / run `49016256792` / SHA `a3fcbe86b6d0393b2ace70fd4ac09d25d83053f3`: FAILED no teste oversized whitespace; limites de segmento, cancelamento e demais contratos passaram.
+- CI #3896 / run `49016411325` / SHA `862b9c0781503f3d6a13f5c43bc140524f19e595`: SUCCESS 6/6. O limite do artefato agora é verificado antes de whitespace scan, UTF-8 e parse.
+- Próximo lote enviado: SectionId/OccurrenceId no pair e na evidência assinada (schema v2); artifact validator compara as identidades; mapper agrupa anchors por ocorrência, exige duas âncoras por grupo, rejeita reentrada/conflito e mapeia cada cue apenas com anchors da mesma ocorrência. Escalas locais não atravessam estrofe/refrão. CI #3897 pendente.
 - Score acústico oficial permanece 92/100. CI, fixtures e compilação não comprovam sincronismo acústico real.
 - Evidência real exige gravações PT-BR autorizadas, duas anotações independentes, adjudicação, holdout e métricas de onset/drift/cobertura/abstenção. Mapa permanece candidate-only/NeedsReview.
 - Trust anchor e signer independentes de produção não estão provisionados; não criar trust store paralelo, chave privada no repositório ou chave efêmera de teste em produção.
-- Próxima sequência após #3896: concluir ponte occurrence-aware 14C.4 (SectionId/OccurrenceId nos anchors, comparação com artefato e mapeamento por ocorrência); depois seguir 14B.1/14D.1.1/14E.1 sem alterar a pontuação acústica.
+- Próxima sequência após #3897: testar reentrada de ocorrência/limites de escala, depois seguir 14B.1/14D.1.1/14E.1 mantendo 14A.2 fail-closed até obter trust anchor legítimo.
 
 ---
 ## Lote 14M.2 — propagação de cancelamento no serviço integrado

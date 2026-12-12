@@ -204,6 +204,30 @@ internal static class AcousticAnchorEvidenceContractTests
                 trustedProvider).Status == VocalToInstrumentalTransferStatus.Blocked,
             "14C.4 rejects feature similarity substitution against canonical evidence");
 
+        var wrongSectionIdentity = signedAnchors.Select((anchor, index) => index == 0
+            ? anchor with { SectionId = "forged-section" } : anchor).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.MapWithArtifact(
+                BuildCues(), wrongSectionIdentity, 6, 10,
+                fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
+                trustedProvider).Status == VocalToInstrumentalTransferStatus.Blocked,
+            "14C.4 rejects section identity substitution against the canonical candidate artifact");
+
+        var wrongOccurrenceIdentity = signedAnchors.Select((anchor, index) => index == 0
+            ? anchor with { OccurrenceId = "forged-occurrence" } : anchor).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.MapWithArtifact(
+                BuildCues(), wrongOccurrenceIdentity, 6, 10,
+                fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
+                trustedProvider).Status == VocalToInstrumentalTransferStatus.Blocked,
+            "14C.4 rejects occurrence identity substitution against the canonical candidate artifact");
+
+        var wrongOccurrenceCue = BuildCues().Select((cue, index) => index == 2
+            ? cue with { OccurrenceId = "chorus-repeat-02" } : cue).ToArray();
+        Check(VocalToInstrumentalAnchorMapper.MapWithArtifact(
+                wrongOccurrenceCue, signedAnchors, 6, 10,
+                fixture.Result.EvidenceArtifactJson, fixture.Result.EvidenceArtifactSha256,
+                trustedProvider).Status == VocalToInstrumentalTransferStatus.Blocked,
+            "14C.4 refuses to interpolate a lyric cue through a different occurrence");
+
         var oversizedArtifact = new string(' ', AcousticAnchorEvidenceArtifactValidator.MaximumArtifactJsonCharacters + 1);
         Check(!AcousticAnchorEvidenceArtifactValidator.TryValidate(
                 oversizedArtifact, fixture.Result.EvidenceArtifactSha256,
@@ -286,12 +310,14 @@ internal static class AcousticAnchorEvidenceContractTests
                 SourceEventId: candidate.SourceEventId, TargetEventId: candidate.TargetEventId,
                 SourceTimeSeconds: candidate.SourceTimeSeconds, TargetTimeSeconds: candidate.TargetTimeSeconds,
                 FeatureSimilarity: candidate.FeatureSimilarity, AmbiguityMargin: candidate.AmbiguityMargin,
-                FingerprintSha256: candidate.FeatureFingerprintSha256);
+                FingerprintSha256: candidate.FeatureFingerprintSha256,
+                SectionId: candidate.SectionId, OccurrenceId: candidate.OccurrenceId);
             return new AcousticAnchorPair(
                 candidate.SourceEventId, candidate.TargetEventId,
                 candidate.SourceTimeSeconds, candidate.TargetTimeSeconds,
                 candidate.FeatureSimilarity, candidate.AmbiguityMargin,
-                candidate.FeatureFingerprintSha256, false, evidence);
+                candidate.FeatureFingerprintSha256, false, evidence,
+                candidate.SectionId, candidate.OccurrenceId);
         }).ToArray();
 
     private static AcousticAnchorPairEvidence BuildSignedEvidence(
@@ -309,7 +335,7 @@ internal static class AcousticAnchorEvidenceContractTests
             SourceEventId: anchor.SourceEventId, TargetEventId: anchor.TargetEventId,
             SourceTimeSeconds: anchor.SourceTimeSeconds, TargetTimeSeconds: anchor.TargetTimeSeconds,
             FeatureSimilarity: anchor.FeatureSimilarity, AmbiguityMargin: anchor.AmbiguityMargin,
-            FingerprintSha256: featureHash);
+            FingerprintSha256: featureHash, SectionId: anchor.SectionId, OccurrenceId: anchor.OccurrenceId);
         var signature = key.SignData(
             SignedAcousticAnchorPairEvidenceTrustProvider.BuildSigningPayload(evidence),
             HashAlgorithmName.SHA256);

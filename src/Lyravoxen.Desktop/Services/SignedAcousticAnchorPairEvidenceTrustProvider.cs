@@ -82,7 +82,8 @@ public sealed class SignedAcousticAnchorPairEvidenceTrustProvider : IAcousticAnc
             evidence.TargetAudioSha256.ToLowerInvariant(), evidence.EvidenceArtifactSha256.ToLowerInvariant(),
             evidence.KeyId, evidence.IssuedAtUtc.ToUniversalTime(), evidence.ExpiresAtUtc.ToUniversalTime(),
             evidence.SourceEventId, evidence.TargetEventId, evidence.SourceTimeSeconds, evidence.TargetTimeSeconds,
-            evidence.FeatureSimilarity, evidence.AmbiguityMargin, evidence.FingerprintSha256.ToLowerInvariant());
+            evidence.FeatureSimilarity, evidence.AmbiguityMargin, evidence.FingerprintSha256.ToLowerInvariant(),
+            evidence.SectionId, evidence.OccurrenceId);
         return JsonSerializer.SerializeToUtf8Bytes(payload, PayloadOptions);
     }
 
@@ -95,11 +96,13 @@ public sealed class SignedAcousticAnchorPairEvidenceTrustProvider : IAcousticAnc
     }
 
     private static bool HasCompleteEvidence(AcousticAnchorPairEvidence? evidence) =>
-        evidence is not null && evidence.SchemaVersion == 1 &&
+        evidence is not null && evidence.SchemaVersion == 2 &&
         !string.IsNullOrWhiteSpace(evidence.SessionId) &&
         !string.IsNullOrWhiteSpace(evidence.ProducerId) &&
         !string.IsNullOrWhiteSpace(evidence.ProducerVersion) &&
         !string.IsNullOrWhiteSpace(evidence.MethodId) &&
+        !string.IsNullOrWhiteSpace(evidence.SectionId) &&
+        !string.IsNullOrWhiteSpace(evidence.OccurrenceId) &&
         IsSha256(evidence.SourceAudioSha256) && IsSha256(evidence.TargetAudioSha256) &&
         IsSha256(evidence.EvidenceArtifactSha256);
 
@@ -110,5 +113,6 @@ public sealed class SignedAcousticAnchorPairEvidenceTrustProvider : IAcousticAnc
         string SourceAudioSha256, string TargetAudioSha256, string EvidenceArtifactSha256,
         string KeyId, DateTimeOffset IssuedAtUtc, DateTimeOffset ExpiresAtUtc,
         string SourceEventId, string TargetEventId, double SourceTimeSeconds, double TargetTimeSeconds,
-        double FeatureSimilarity, double AmbiguityMargin, string FingerprintSha256);
+        double FeatureSimilarity, double AmbiguityMargin, string FingerprintSha256,
+        string SectionId, string OccurrenceId);
 }

@@ -879,3 +879,13 @@
 - Causa exata: o teste de tamanho usou string contendo apenas espaços. A validação `IsNullOrWhiteSpace` retornava primeiro, deixando o reasonCode genérico e sem exercitar `acoustic_artifact_too_large`.
 - Correção: testar o comprimento antes de `IsNullOrWhiteSpace`, de modo que qualquer artefato acima de 8 Mi caracteres seja recusado antes de varrer whitespace, alocar UTF-8 ou fazer parse.
 - Aguardando CI #3896; não considerar #3895 aprovada. Score acústico permanece 92/100; nenhum trust anchor de produção criado.
+
+
+## Mapeamento vocal→instrumental por ocorrência — 14C.4 — 12/12/2026
+
+- CI #3896 / run `49016411325` / SHA `862b9c0781503f3d6a13f5c43bc140524f19e595`: SUCCESS 6/6, incluindo FlaUI Principal. A correção do limite de tamanho do artefato antes de whitespace scan foi aprovada.
+- Auditoria identificou que o mapper consumia anchors globalmente e interpolava qualquer cue dentro do intervalo global, sem exigir identidade de ocorrência. Em músicas com versos/refrões repetidos isso podia cruzar a fronteira de uma ocorrência e usar a escala de outra.
+- Nova ponte: SectionId/OccurrenceId passam a integrar AcousticAnchorPair e AcousticAnchorPairEvidence; schema assinado sobe para v2, e o signing payload vincula as duas identidades. O artefato canônico é comparado com pair/evidence.
+- Mapper agrupa anchors por (SectionId, OccurrenceId), rejeita reentrada/conflito de identidade, exige pelo menos duas âncoras por ocorrência, interpola cues somente dentro do seu grupo e calcula escalas locais apenas dentro da ocorrência. Escala entre refrão/estrofe não é tratada como variação de tempo.
+- Testes de contrato incluem identidade assinada, adulteração de SectionId/OccurrenceId, cue com ocorrência desconhecida e mapeamento de duas ocorrências com escalas diferentes. Aguardando CI #3897.
+- Não há chave de produção nem gravação real autorizada adicionada. Mapa continua NeedsReview/candidate-only; score acústico permanece 92/100.

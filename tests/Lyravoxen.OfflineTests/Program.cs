@@ -1162,7 +1162,9 @@ static void TestAcousticAnchorCandidateProducer()
             SourceEventId:candidate.SourceEventId,TargetEventId:candidate.TargetEventId,
             SourceTimeSeconds:candidate.SourceTimeSeconds,TargetTimeSeconds:candidate.TargetTimeSeconds,
             FeatureSimilarity:candidate.FeatureSimilarity,AmbiguityMargin:candidate.AmbiguityMargin,
-            FingerprintSha256:candidate.FeatureFingerprintSha256))).ToArray();
+            FingerprintSha256:candidate.FeatureFingerprintSha256,
+            SectionId:candidate.SectionId,OccurrenceId:candidate.OccurrenceId),
+        candidate.SectionId,candidate.OccurrenceId)).ToArray();
     var artifactAccepted = AcousticAnchorEvidenceArtifactValidator.TryValidate(first.EvidenceArtifactJson,
         first.EvidenceArtifactSha256,first.SessionId,first.ProducerId,first.ProducerVersion,first.MethodId,
         first.SourceAudioSha256,first.TargetAudioSha256,bridgeAnchors,out var artifactReason);
@@ -1303,12 +1305,14 @@ static void TestVocalToInstrumentalAnchorMapper()
     var canonicalArtifactHash = new string('8', 64);
     AcousticAnchorPairEvidence Evidence(string artifactHash, string eventFingerprint, string sourceEventId, string targetEventId,
         double sourceTime, double targetTime, double similarity, double margin, string sessionId = "session-14c",
-        string sourceHash = null, string targetHash = null) =>
+        string sourceHash = null, string targetHash = null,
+        string sectionId = "verse", string occurrenceId = "verse_01") =>
         new(sessionId, "fixture-producer", "1.2.0", "acoustic-event-match-v2",
             sourceHash ?? sourceAudioHash, targetHash ?? targetAudioHash, artifactHash,
             SourceEventId: sourceEventId, TargetEventId: targetEventId,
             SourceTimeSeconds: sourceTime, TargetTimeSeconds: targetTime,
-            FeatureSimilarity: similarity, AmbiguityMargin: margin, FingerprintSha256: eventFingerprint);
+            FeatureSimilarity: similarity, AmbiguityMargin: margin, FingerprintSha256: eventFingerprint,
+            SectionId: sectionId, OccurrenceId: occurrenceId);
 
     var vocal = new[]
     {
@@ -1320,11 +1324,11 @@ static void TestVocalToInstrumentalAnchorMapper()
     var anchors = new[]
     {
         new AcousticAnchorPair("v-1", "i-1", 0.5, 0.6, 0.97, 0.25, new string('a', 64), true,
-            Evidence(canonicalArtifactHash, new string('a', 64), "v-1", "i-1", 0.5, 0.6, 0.97, 0.25)),
+            Evidence(canonicalArtifactHash, new string('a', 64), "v-1", "i-1", 0.5, 0.6, 0.97, 0.25, sectionId: "verse", occurrenceId: "verse_01"), "verse", "verse_01"),
         new AcousticAnchorPair("v-2", "i-2", 2.5, 2.7, 0.96, 0.22, new string('b', 64), true,
-            Evidence(canonicalArtifactHash, new string('b', 64), "v-2", "i-2", 2.5, 2.7, 0.96, 0.22)),
+            Evidence(canonicalArtifactHash, new string('b', 64), "v-2", "i-2", 2.5, 2.7, 0.96, 0.22, sectionId: "verse", occurrenceId: "verse_01"), "verse", "verse_01"),
         new AcousticAnchorPair("v-3", "i-3", 4.5, 4.9, 0.98, 0.30, new string('c', 64), true,
-            Evidence(canonicalArtifactHash, new string('c', 64), "v-3", "i-3", 4.5, 4.9, 0.98, 0.30))
+            Evidence(canonicalArtifactHash, new string('c', 64), "v-3", "i-3", 4.5, 4.9, 0.98, 0.30, sectionId: "verse", occurrenceId: "verse_01"), "verse", "verse_01")
     };
     var trust = new TestAcousticAnchorPairEvidenceTrustProvider();
 
@@ -1342,7 +1346,9 @@ static void TestVocalToInstrumentalAnchorMapper()
         anchors.Select((a, i) => i == 1 ? a with { TargetTimeSeconds = 2.8 } : a).ToArray(),
         anchors.Select((a, i) => i == 1 ? a with { FingerprintSha256 = new string('f', 64) } : a).ToArray(),
         anchors.Select((a, i) => i == 1 ? a with { FeatureSimilarity = 0.99 } : a).ToArray(),
-        anchors.Select((a, i) => i == 1 ? a with { AmbiguityMargin = 0.99 } : a).ToArray()
+        anchors.Select((a, i) => i == 1 ? a with { AmbiguityMargin = 0.99 } : a).ToArray(),
+        anchors.Select((a, i) => i == 1 ? a with { SectionId = "chorus" } : a).ToArray(),
+        anchors.Select((a, i) => i == 1 ? a with { OccurrenceId = "verse_02" } : a).ToArray()
     };
     Assert(tamperCases.All(candidate =>
             VocalToInstrumentalAnchorMapper.Map(vocal, candidate, 5.0, 5.5, trust).Status ==
@@ -1428,7 +1434,7 @@ static void TestVocalToInstrumentalAnchorMapper()
 
     var outside = new[]
     {
-        new WordCue { StartSeconds = 0.2, EndSeconds = 0.4, Text = "Intro" }
+        new WordCue { StartSeconds = 0.2, EndSeconds = 0.4, Text = "Intro", SectionId = "verse", OccurrenceId = "verse_01" }
     };
     var noExtrapolation = VocalToInstrumentalAnchorMapper.Map(outside, anchors, 5.0, 5.5, trust);
     Assert(noExtrapolation.Status == VocalToInstrumentalTransferStatus.Blocked &&
@@ -1482,10 +1488,11 @@ static void TestSignedAcousticAnchorPairEvidenceTrustProvider()
             new string('d',64), new string('e',64), canonicalArtifactHash,
             SourceEventId: sourceEventId, TargetEventId: targetEventId,
             SourceTimeSeconds: sourceTime, TargetTimeSeconds: targetTime,
-            FeatureSimilarity: similarity, AmbiguityMargin: margin, FingerprintSha256: eventFingerprint);
+            FeatureSimilarity: similarity, AmbiguityMargin: margin, FingerprintSha256: eventFingerprint,
+            SectionId: "verse", OccurrenceId: "verse_01");
     AcousticAnchorPairEvidence Sign(AcousticAnchorPairEvidence evidence, DateTimeOffset issued, DateTimeOffset expires)
     {
-        var unsigned = evidence with { SchemaVersion = 1, KeyId = "fixture-key", IssuedAtUtc = issued,
+        var unsigned = evidence with { SchemaVersion = 2, KeyId = "fixture-key", IssuedAtUtc = issued,
             ExpiresAtUtc = expires, SignatureBase64 = "" };
         var sig = signingKey.SignData(SignedAcousticAnchorPairEvidenceTrustProvider.BuildSigningPayload(unsigned),
             HashAlgorithmName.SHA256);
@@ -1494,16 +1501,16 @@ static void TestSignedAcousticAnchorPairEvidenceTrustProvider()
     var valid = Sign(Evidence(new string('a',64), "v-valid", "i-valid", 0.5, 0.6, 0.97, 0.25),
         now.AddMinutes(-5), now.AddHours(1));
     Assert(trustedProvider.IsTrusted(valid), "14C.2 accepts a valid ECDSA-signed payload");
-    var cues = new[] { new WordCue { StartSeconds = 1, EndSeconds = 1.5, Text = "Graça" },
-        new WordCue { StartSeconds = 3, EndSeconds = 3.5, Text = "e" } };
+    var cues = new[] { new WordCue { StartSeconds = 1, EndSeconds = 1.5, Text = "Graça", SectionId = "verse", OccurrenceId = "verse_01" },
+        new WordCue { StartSeconds = 3, EndSeconds = 3.5, Text = "e", SectionId = "verse", OccurrenceId = "verse_01" } };
     var anchors = new[]
     {
         new AcousticAnchorPair("v1","i1",.5,.6,.97,.25,new string('a',64),true,
-            Sign(Evidence(new string('a',64),"v1","i1",.5,.6,.97,.25),now.AddMinutes(-5),now.AddHours(1))),
+            Sign(Evidence(new string('a',64),"v1","i1",.5,.6,.97,.25),now.AddMinutes(-5),now.AddHours(1)),"verse","verse_01"),
         new AcousticAnchorPair("v2","i2",2.5,2.7,.96,.22,new string('b',64),true,
-            Sign(Evidence(new string('b',64),"v2","i2",2.5,2.7,.96,.22),now.AddMinutes(-5),now.AddHours(1))),
+            Sign(Evidence(new string('b',64),"v2","i2",2.5,2.7,.96,.22),now.AddMinutes(-5),now.AddHours(1)),"verse","verse_01"),
         new AcousticAnchorPair("v3","i3",4.5,4.9,.98,.30,new string('c',64),true,
-            Sign(Evidence(new string('c',64),"v3","i3",4.5,4.9,.98,.30),now.AddMinutes(-5),now.AddHours(1)))
+            Sign(Evidence(new string('c',64),"v3","i3",4.5,4.9,.98,.30),now.AddMinutes(-5),now.AddHours(1)),"verse","verse_01")
     };
     var mapped = VocalToInstrumentalAnchorMapper.Map(cues, anchors, 5, 5.5, trustedProvider);
     Assert(mapped.Status == VocalToInstrumentalTransferStatus.MappedForReview,

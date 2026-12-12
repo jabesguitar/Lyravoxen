@@ -27,7 +27,9 @@ public sealed record AcousticAnchorPairEvidence(
     double TargetTimeSeconds = double.NaN,
     double FeatureSimilarity = double.NaN,
     double AmbiguityMargin = double.NaN,
-    string FingerprintSha256 = "");
+    string FingerprintSha256 = "",
+    string SectionId = "",
+    string OccurrenceId = "");
 
 public interface IAcousticAnchorPairEvidenceTrustProvider
 {
@@ -47,7 +49,9 @@ public sealed record AcousticAnchorPair(
     double AmbiguityMargin,
     string FingerprintSha256,
     bool IndependentlyExtracted,
-    AcousticAnchorPairEvidence? Evidence = null);
+    AcousticAnchorPairEvidence? Evidence = null,
+    string SectionId = "",
+    string OccurrenceId = "");
 
 public sealed record VocalToInstrumentalTransferReport(
     VocalToInstrumentalTransferStatus Status,
@@ -129,6 +133,9 @@ public static class VocalToInstrumentalAnchorMapper
                 string.IsNullOrWhiteSpace(anchor.TargetEventId) ||
                 !sourceIds.Add(anchor.SourceEventId) || !targetIds.Add(anchor.TargetEventId))
                 issues.Add("anchor_event_identity_missing_or_duplicate");
+            if (anchor is null || string.IsNullOrWhiteSpace(anchor.SectionId) ||
+                string.IsNullOrWhiteSpace(anchor.OccurrenceId))
+                issues.Add("anchor_occurrence_identity_missing");
             if (anchor is null || !double.IsFinite(anchor.SourceTimeSeconds) ||
                 !double.IsFinite(anchor.TargetTimeSeconds) || anchor.SourceTimeSeconds < 0 ||
                 anchor.TargetTimeSeconds < 0 || anchor.SourceTimeSeconds > sourceDurationSeconds ||
@@ -171,33 +178,68 @@ public static class VocalToInstrumentalAnchorMapper
         if (issues.Count > 0) return Blocked(anchors.Count, issues);
 
         var ordered = anchors.OrderBy(anchor => anchor.SourceTimeSeconds).ToArray();
-        var scales = new List<double>(ordered.Length - 1);
+        var completedOccurrences = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 1; i < ordered.Length; i++)
         {
-            var sourceDelta = ordered[i].SourceTimeSeconds - ordered[i - 1].SourceTimeSeconds;
-            var targetDelta = ordered[i].TargetTimeSeconds - ordered[i - 1].TargetTimeSeconds;
-            if (sourceDelta < 0.05 || targetDelta < 0.05)
-                issues.Add("anchor_order_not_strictly_monotonic");
+            var previous = ordered[i - 1];
+            var current = ordered[i];
+            if (string.Equals(previous.OccurrenceId, current.OccurrenceId, StringComparison.Ordinal))
+            {
+                if (!string.Equals(previous.SectionId, current.SectionId, StringComparison.Ordinal))
+                    issues.Add("anchor_occurrence_section_identity_conflict");
+            }
             else
             {
-                var scale = targetDelta / sourceDelta;
-                scales.Add(scale);
-                if (!double.IsFinite(scale) || scale < minimumLocalScale || scale > maximumLocalScale)
-                    issues.Add("local_time_scale_out_of_bounds");
+                completedOccurrences.Add(previous.OccurrenceId);
+                if (completedOccurrences.Contains(current.OccurrenceId))
+                    issues.Add("anchor_occurrence_reappears_after_later_occurrence");
             }
         }
         if (issues.Count > 0) return Blocked(ordered.Length, issues);
 
-        var first = ordered[0].SourceTimeSeconds;
-        var last = ordered[^1].SourceTimeSeconds;
-        if (vocalCues.Any(cue => cue.StartSeconds < first || cue.EndSeconds > last))
-            return Blocked(ordered.Length, new[] { "cue_outside_anchor_span_extrapolation_forbidden" });
+        var occurrenceGroups = ordered
+            .GroupBy(anchor => (anchor.SectionId, anchor.OccurrenceId))
+            .ToDictionary(group => group.Key, group => group.ToArray());
+        if (occurrenceGroups.Values.Any(group => group.Length < 2))
+            return Blocked(ordered.Length, new[] { "occurrence_anchor_coverage_insufficient" });
+
+        var scales = new List<double>(ordered.Length - occurrenceGroups.Count);
+        for (var i = 1; i < ordered.Length; i++)
+        {
+            var previous = ordered[i - 1];
+            var current = ordered[i];
+            var sourceDelta = current.SourceTimeSeconds - previous.SourceTimeSeconds;
+            var targetDelta = current.TargetTimeSeconds - previous.TargetTimeSeconds;
+            if (sourceDelta < 0.05 || targetDelta < 0.05)
+            {
+                issues.Add("anchor_order_not_strictly_monotonic");
+                continue;
+            }
+
+            // Local tempo is meaningful only within one occurrence, never across a section boundary.
+            if (!string.Equals(previous.OccurrenceId, current.OccurrenceId, StringComparison.Ordinal))
+                continue;
+            var scale = targetDelta / sourceDelta;
+            scales.Add(scale);
+            if (!double.IsFinite(scale) || scale < minimumLocalScale || scale > maximumLocalScale)
+                issues.Add("local_time_scale_out_of_bounds");
+        }
+        if (issues.Count > 0 || scales.Count == 0)
+            return Blocked(ordered.Length, issues.Count > 0 ? issues : new[] { "occurrence_anchor_coverage_insufficient" });
 
         var mapped = new List<WordCue>(vocalCues.Count);
         foreach (var cue in vocalCues)
         {
-            var start = MapTime(cue.StartSeconds, ordered);
-            var end = MapTime(cue.EndSeconds, ordered);
+            if (string.IsNullOrWhiteSpace(cue.SectionId) || string.IsNullOrWhiteSpace(cue.OccurrenceId))
+                return Blocked(ordered.Length, new[] { "cue_occurrence_identity_missing" });
+            if (!occurrenceGroups.TryGetValue((cue.SectionId, cue.OccurrenceId), out var cueAnchors))
+                return Blocked(ordered.Length, new[] { "cue_occurrence_anchor_missing" });
+            if (cue.StartSeconds < cueAnchors[0].SourceTimeSeconds ||
+                cue.EndSeconds > cueAnchors[^1].SourceTimeSeconds)
+                return Blocked(ordered.Length, new[] { "cue_outside_occurrence_anchor_span_extrapolation_forbidden" });
+
+            var start = MapTime(cue.StartSeconds, cueAnchors);
+            var end = MapTime(cue.EndSeconds, cueAnchors);
             if (start is null || end is null || end <= start)
                 return Blocked(ordered.Length, new[] { "mapped_interval_invalid" });
             mapped.Add(new WordCue
@@ -247,11 +289,13 @@ public static class VocalToInstrumentalAnchorMapper
     }
 
     private static bool HasCompleteEvidence(AcousticAnchorPairEvidence? evidence) =>
-        evidence is not null &&
+        evidence is not null && evidence.SchemaVersion == 2 &&
         !string.IsNullOrWhiteSpace(evidence.SessionId) &&
         !string.IsNullOrWhiteSpace(evidence.ProducerId) &&
         !string.IsNullOrWhiteSpace(evidence.ProducerVersion) &&
         !string.IsNullOrWhiteSpace(evidence.MethodId) &&
+        !string.IsNullOrWhiteSpace(evidence.SectionId) &&
+        !string.IsNullOrWhiteSpace(evidence.OccurrenceId) &&
         AcousticAnchorEvidenceArtifactValidator.IsSha256(evidence.SourceAudioSha256) &&
         AcousticAnchorEvidenceArtifactValidator.IsSha256(evidence.TargetAudioSha256) &&
         AcousticAnchorEvidenceArtifactValidator.IsSha256(evidence.EvidenceArtifactSha256) &&
@@ -270,7 +314,9 @@ public static class VocalToInstrumentalAnchorMapper
         evidence.TargetTimeSeconds.Equals(anchor.TargetTimeSeconds) &&
         evidence.FeatureSimilarity.Equals(anchor.FeatureSimilarity) &&
         evidence.AmbiguityMargin.Equals(anchor.AmbiguityMargin) &&
-        string.Equals(evidence.FingerprintSha256, anchor.FingerprintSha256, StringComparison.OrdinalIgnoreCase);
+        string.Equals(evidence.FingerprintSha256, anchor.FingerprintSha256, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(evidence.SectionId, anchor.SectionId, StringComparison.Ordinal) &&
+        string.Equals(evidence.OccurrenceId, anchor.OccurrenceId, StringComparison.Ordinal);
 
     private static bool SameEvidenceSession(AcousticAnchorPairEvidence expected, AcousticAnchorPairEvidence actual) =>
         string.Equals(expected.SessionId, actual.SessionId, StringComparison.Ordinal) &&
@@ -381,7 +427,7 @@ public static class AcousticAnchorEvidenceArtifactValidator
                     !ReadDouble(c,"FeatureSimilarity",out var similarity) ||
                     !ReadDouble(c,"AmbiguityMargin",out var margin))
                 { reasonCode = "acoustic_artifact_anchor_not_found"; return false; }
-                if (e.SchemaVersion != 1 || e.SessionId != actualSession ||
+                if (e.SchemaVersion != 2 || e.SessionId != actualSession ||
                     e.ProducerId != actualProducer || e.ProducerVersion != actualVersion || e.MethodId != actualMethod ||
                     !string.Equals(e.SourceAudioSha256,actualSource,StringComparison.OrdinalIgnoreCase) ||
                     !string.Equals(e.TargetAudioSha256,actualTarget,StringComparison.OrdinalIgnoreCase) ||
@@ -390,7 +436,10 @@ public static class AcousticAnchorEvidenceArtifactValidator
                     e.SourceEventId != anchor.SourceEventId || e.TargetEventId != anchor.TargetEventId ||
                     !sourceTime.Equals(anchor.SourceTimeSeconds) || !targetTime.Equals(anchor.TargetTimeSeconds) ||
                     !similarity.Equals(anchor.FeatureSimilarity) || !margin.Equals(anchor.AmbiguityMargin) ||
-                    !string.Equals(featureFingerprint,e.FingerprintSha256,StringComparison.OrdinalIgnoreCase))
+                    !string.Equals(featureFingerprint,e.FingerprintSha256,StringComparison.OrdinalIgnoreCase) ||
+                    !ReadString(c,"SectionId",out var candidateSectionId) || candidateSectionId != anchor.SectionId ||
+                    !ReadString(c,"OccurrenceId",out var candidateOccurrenceId) || candidateOccurrenceId != anchor.OccurrenceId ||
+                    e.SectionId != anchor.SectionId || e.OccurrenceId != anchor.OccurrenceId)
                 { reasonCode = "acoustic_artifact_anchor_fields_mismatch"; return false; }
             }
             if (matched.Count != index.Count)
