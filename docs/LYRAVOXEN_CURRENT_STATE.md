@@ -123,8 +123,8 @@ Definição: uma execução = um lote de engenharia coerente, publicado em um ú
 - O usuário não quer explicações de engenharia macro nem listas extensas de sublotes. Relatórios de progresso devem ser curtos, objetivos e focados no que foi conferido e no que falta.
 - Contagem baseline: 9 execuções planejadas para validação do sincronismo Principal; 6 até o primeiro teste real. Estado inicial deste quadro: 0 concluídas e conferidas; 9 pendentes. A execução 6 depende de gravações PT-BR autorizadas, duas anotações independentes, adjudicação e holdout.
 - Quadro oficial (atualizar a cada progresso):
-  1. [PENDENTE] Corrigir ordem serializada do ground truth + regressão.
-  2. [PENDENTE] Loader opt-in 14B.1b com hash físico/JSON estrito/duração WAV.
+  1. [CONCLUÍDA] Corrigir ordem serializada do ground truth + regressão — commit `b41affb0e985b99732a593497a3d56677ed76aab`; Windows build #3925 / run `49037683517` SUCCESS 6/6, logs e artefatos conferidos.
+  2. [EM VALIDAÇÃO] Loader opt-in 14B.1b com hash físico/JSON estrito/duração WAV — commit `67f1420001ed12ac029652cb74b8b8aa04968ab6`; CI #3926 / run `49038600061` identificou expectativa de teste incorreta na ordem de fail-closed; asserção corrigida no commit seguinte.
   3. [PENDENTE] Composição host-side mVocalToolkit e confiança legítima; deny-all até trust anchor legítimo.
   4. [PENDENTE] Produção/associação acústica independente vocal→instrumental e integração candidate-only.
   5. [PENDENTE] Harness de métricas onset/offset, cobertura, omissões/extras, P50/P95/máximo e drift.
@@ -132,5 +132,5 @@ Definição: uma execução = um lote de engenharia coerente, publicado em um ú
   7. [PENDENTE] Calibração baseada em resultados reais e holdout.
   8. [PENDENTE — HARDWARE] Benchmark físico Intel i5 e Xeon.
   9. [PENDENTE] Aceite Principal playback/seek/restart/cues/projeção/Holyrics.
-- Ponto de partida: CI #3924 SUCCESS, run 49036195904, SHA de código 29f5bdb39e157038d03595998e779cafc84fba79. Este run é baseline anterior à contagem e não fecha nenhum dos nove itens.
+- Último checkpoint fechado: Windows build #3925, run `49037683517`, SUCCESS 6/6, SHA `b41affb0e985b99732a593497a3d56677ed76aab`. Execução 1/9 concluída. Execução 2 em andamento no commit `67f1420001ed12ac029652cb74b8b8aa04968ab6`; CI #3926 `49038600061` terminou FAILURE por expectativa de teste incompatível com a validação antecipada do manifesto. O loader compilou nos jobs Sync Windows e Ubuntu; a asserção foi corrigida sem alterar o comportamento fail-closed.
 - Escopo excluído da contagem: FIO-3/ComfyUI, Android/APK/DeX e portagem posterior para Equipe.
