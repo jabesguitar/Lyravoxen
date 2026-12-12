@@ -80,3 +80,14 @@ Em cada checkpoint, atualizar este resumo compacto e a issue #162 com SHA, run, 
 - CI #3924 / run `49036195904` valida o SHA `29f5bdb39e157038d03595998e779cafc84fba79`; estado inicial QUEUED. Não declarar aprovação até resultado terminal e inspeção de jobs/logs.
 - Correção de processo: as mudanças de código e os registros técnicos do checkpoint foram agrupados em um commit único de código; o comentário da issue #162 registra a falha, a causa e o run novo.
 - Próxima ação: consultar #3924 sem reenviar testes anteriores. Se falhar, ler logs e corrigir a causa raiz; se passar, prosseguir para a falha conhecida de ordenação dos pares do ground truth e depois integração opt-in 14B.1b, uma mudança agrupada por run.
+
+
+## 12/12/2026 — CI #3924 terminal e auditoria 14B.1a
+- Windows build #3924 / run `49036195904` / SHA de código `29f5bdb39e157038d03595998e779cafc84fba79`: COMPLETED / SUCCESS, 6/6 jobs. Sync Engine Windows/Ubuntu, Cloud Worker, Playwright, Windows build e Desktop UI smoke/FlaUI Principal passaram.
+- Logs examinados: o job Windows executou `dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release` sem erro; build/installer concluídos e três artefatos publicados (Windows x64, portable ZIP e installer); FlaUI passou.
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49036195904
+- HEAD documental anterior na branch: `7e0405834c1e21bd9a852868103ccb3aa956cd61`; esse SHA contém apenas `MEMORIA_CONTINUA.md`, `RETOMADA_ATUAL.md` e este resumo. #3924 validou especificamente o SHA de código `29f5bdb...`.
+- Auditoria confirmou que `VocalInstrumentalGroundTruthContract.ValidatePairs` ainda ordena por `SourceTimeSeconds` antes de validar. Falta regressão para entrada serializada com source `[1, 3, 2]` e target `[1.2, 3.4, 2.3]`, caso que a ordenação prévia pode mascarar. Próxima alteração: preservar ordem de entrada e adicionar somente esse caso negativo, sem repetir os demais testes já verdes.
+- 14B.1b permanece pendente: loader opt-in deve chamar o manifesto validator (hash físico já existente), ler JSON estrito e derivar durações com `WaveAudioMetadataReader`; não duplicar validador.
+- Score acústico oficial permanece 92/100. CI verde não valida sincronismo musical real. Permanecem bloqueios de corpus PT-BR autorizado/adjudicado/holdout, trust anchor legítimo, benchmark físico i5/Xeon e aceite playback/Holyrics.
+- Issue #162 checkpoint: comentário `7661527849`.
