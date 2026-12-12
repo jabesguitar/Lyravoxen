@@ -86,8 +86,8 @@ public static class AcousticAnchorCandidateProducer
             cancellationToken.ThrowIfCancellationRequested();
             var targetFrames = extractFrames(targetPlaybackAudioPath);
             cancellationToken.ThrowIfCancellationRequested();
-            var sourceAfter = HashFile(sourceVocalAudioPath);
-            var targetAfter = HashFile(targetPlaybackAudioPath);
+            var sourceAfter = HashFile(sourceVocalAudioPath, cancellationToken);
+            var targetAfter = HashFile(targetPlaybackAudioPath, cancellationToken);
             if (!string.Equals(sourceBefore, sourceAfter, StringComparison.Ordinal) ||
                 !string.Equals(targetBefore, targetAfter, StringComparison.Ordinal))
                 return Blocked(sessionId, sourceAfter, targetAfter, "audio_file_changed_during_extraction");
