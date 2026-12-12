@@ -16,7 +16,7 @@
 - Removida a rejeição por igualdade de IDs. A independência física continua exigida: caminhos resolvidos distintos, arquivos sem reparse point e SHA-256 individual vinculado; caminho idêntico segue bloqueado.
 - Fixture atualizado para usar o mesmo RecordingId para o par vocal/instrumental e confirmar que os hashes/arquivos permanecem separados.
 - Commits: coordinator `d08ce8e`; teste `1669f0f`.
-- CI #3837 / run `48992996002` foi cancelada pela fila após o commit do fixture. CI #3838 / run `48993003451` está na etapa Desktop UI Smoke/FlaUI após build e testes verdes para 14J.1–14J.3; CI #3845 / run `48993642031` valida o conjunto 14J.1–14J.4.
+- CI #3837 / run `48992996002` foi cancelada pela fila após o commit do fixture. CI #3838 / run `48993003451`: SUCCESS 6/6 para 14J.1–14J.3 (Sync Windows/Ubuntu, Cloud Worker/Offline, Playwright, Build Windows/Installer/artefatos e FlaUI Principal). CI #3845 / run `48993642031` valida o conjunto 14J.1–14J.4.
 
 ---
 
