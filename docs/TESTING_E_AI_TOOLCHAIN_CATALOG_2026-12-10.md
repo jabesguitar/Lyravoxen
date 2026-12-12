@@ -292,3 +292,6 @@ Rastrear os call sites de AcousticAnchorCandidateProducer, SignedAcousticAnchorP
 ### Correção de escopo UI — 12/12/2026
 - MainWindow.AiStudioWorkspace.cs já chama o VocalPlaybackIncrementalSessionOrchestrator na comparação vocal→instrumental e apresenta diagnóstico e revisão humana. Não delegar tarefa para recriar essa integração.
 - Lacuna restante: diagnóstico do EvidenceArtifactSha256/assinatura/confiança e integração ao mapper assinado existente, condicionada a signer independente e hostPublicTrustAnchors legítimo. Não criar novo botão/layout nem segundo fluxo.
+
+- Issue #167 — implementação Codex, após CI #3786 terminal: acrescentar hash/produtor/método e estado UNSIGNED no texto diagnóstico já existente do AI Studio; sem novo botão/layout/mapper, sem assinatura simulada, sem aplicação à timeline: https://github.com/jabesguitar/Lyravoxen/issues/167
+- Fila Codex consolidada: #164–#166 auditorias read-only independentes; #167 única tarefa de escrita delimitada, bloqueada até a CI #3786 terminar e até Codex estar autenticado.
