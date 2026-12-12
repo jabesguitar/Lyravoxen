@@ -52,9 +52,10 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 - Não iniciar benchmark físico sem host/hardware disponível; preparar harness e registrar a dependência.
 
 ## Estado no momento desta fila
-- Base publicada e validada: `70efe63a8b062a6a1efc126fe7e8795bc63a438d`.
-- CI #3906, #3907, #3908, #3909 e #3910: SUCCESS; #3908–#3910 SUCCESS 6/6.
-- Turbo-Lyrics Windows CPU Compatibility #27: SUCCESS.
-- Artefatos #3910 publicados: app Windows x64, ZIP portátil e instalador.
-- Próxima ação: 14C.4.5 e persistência da aba Projetos IA; score acústico oficial permanece 92/100.
+- HEAD publicada e validada: `d95a88241f0af6f809a43430ec0de4815c26f7d0`.
+- CI #3913 e #3914 SUCCESS 6/6; #3914 inclui confirmação fail-closed de cancelamento ComfyUI.
+- Turbo-Lyrics Windows CPU Compatibility #27 SUCCESS.
+- Artefatos #3914 publicados: app Windows x64, ZIP portátil e instalador.
+- FIO-2 Projetos IA concluído por contrato/CI; FIO-3 exige teste local com instância ComfyUI real.
+- Próxima sequência: FIO-3, 14C.4.5, 14B/14A/14E/14D/14F. Score acústico oficial permanece 92/100.
 - Score acústico oficial continua 92/100 até nova medição autorizada e adjudicada.

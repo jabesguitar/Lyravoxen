@@ -5727,3 +5727,48 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Issue #162 confirma que producer/mapper são review-only; trust anchor/signer de produção, serviço mVocalToolkit disponível e corpus PT-BR autorizado com anotação dupla/adjudicação/holdout continuam bloqueios externos. Não gerar chave local para simular confiança.
 - Inventário de agentes efetivamente conectado nesta execução: GitHub MCP (leitura/commits/arquivos/Actions). GitHub Actions é CI, não agente escritor; nenhum worker de codificação/revisão independente executado. Sem atribuições fictícias.
 - Score oficial 92/100, inalterado. Fixtures e CI não comprovam sincronismo acústico real.
+
+
+# CHECKPOINT — 12/12/2026 — FIO-2 Projetos IA e cancelamento seguro validados
+
+## Branch e escopo
+- Branch autorizada: `feature/ai-sync-original-left` (Principal).
+- HEAD validado: `d95a88241f0af6f809a43430ec0de4815c26f7d0`.
+- Sem alterações em `main`, `feature/ai-sync-equipe-right`, Android/APK/DeX, layouts, player, scheduler, timeline ativa ou projeção.
+- Railway/OpenHands continua suspenso por falta de token/quota. Automação ChatGPT de engenharia permanece horária.
+
+## CI e workflows terminais
+- #3910 SUCCESS 6/6 — run `49027144073`, SHA `70efe63a8b062a6a1efc126fe7e8795bc63a438d`.
+- Turbo-Lyrics Windows CPU Compatibility #27 SUCCESS — run `49027143823`; modelo CTC PT-BR em CPU, FFmpeg WAV decode e silêncio rejeitado.
+- #3911 falhou apenas no gate Help coverage por quatro rótulos de Projetos sem documentação; corrigido em `MainWindow.Help.cs`.
+- #3912 SUCCESS 6/6 em árvore documental intermediária, mas não contabilizado para validar FIO-2 porque sua árvore não continha o lote completo.
+- #3913 SUCCESS 6/6 — run `49029254007`, SHA `89b87d3d25494554c52264d89368904d13c3c10f`; contém FIO-2 e Help coverage.
+- #3914 SUCCESS 6/6 — run `49030104495`, SHA `d95a88241f0af6f809a43430ec0de4815c26f7d0`; confirmação fail-closed de cancelamento.
+- #3906–#3909 também SUCCESS conforme checkpoints anteriores.
+
+## FIO-2 — aba Projetos do Estúdio IA
+- Jobs ComfyUI de imagem/vídeo persistidos atomicamente em arquivo local limitado.
+- Histórico inclui tipo, motor, modelo, prompt, ID externo, estado, logs, caminhos de artefatos e timestamps.
+- Aba Projetos permite atualizar estado, visualizar detalhes/logs, repetir jobs terminais, recuperar artefatos e cancelar apenas jobs pendentes.
+- Nunca interrompe globalmente job em execução.
+- Cancelamento só é confirmado quando o histórico ComfyUI reporta explicitamente `cancelled`; estado Unknown não é sucesso.
+- Logs #3913/#3914: persistência, transições, retry, pending/running/completed/cancelled, race de cancelamento e IDs seguros passaram.
+- Help coverage documenta Atualizar histórico, Cancelar pendente, Recuperar arquivos e Repetir tarefa.
+- Qwen3 local passou novamente: `LOCAL_CHAT_INFERENCE_OK: LYRAVOXEN.`
+- Build Windows, Rust, app/ZIP/instalador e FlaUI Principal passaram.
+
+## Próximas ações
+1. **FIO-3 — validação prática ComfyUI:** teste local com instância ComfyUI e modelo real, incluindo gerar imagem/vídeo, atualizar, recuperar arquivos, retry e cancelamento pendente; registrar evidências sem simular resultado.
+2. **14C.4.5 — diagnóstico UI/mapper:** garantir UNSIGNED/NeedsReview sem trust externo e ausência de aplicação de mapper/cue/projeção sem evidência assinada.
+3. **14B — alinhamento acústico:** fechar extração e associação independente vocal→instrumental e métricas por ocorrência.
+4. **14A — trust anchor/signer externo** provisionado legitimamente, sem gerar chaves de produção.
+5. **14E — corpus PT-BR autorizado**, dupla anotação, adjudicação e holdout.
+6. **14D — benchmark físico** Intel i5 e Xeon.
+7. **14F — aceite ponta a ponta** playback/seek/restart/projeção/Holyrics.
+8. Continuar motores IA no app (WhisperX/ASR/ComfyUI) sem alterar layouts.
+
+## Limites de evidência
+- Score acústico oficial permanece 92/100; sem nova medição acústica PT-BR adjudicada.
+- CI/fixtures/mapper e carregamento de modelos não provam sincronismo real em canto.
+- FIO-2 está validado por testes e build, mas geração real exige teste com ComfyUI/modelos instalados no computador do usuário.
+- Dependências externas de gravações autorizadas, signer/trust anchors, hardware físico e aceite Holyrics permanecem explícitas.
