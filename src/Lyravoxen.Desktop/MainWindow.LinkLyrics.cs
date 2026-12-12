@@ -12,6 +12,7 @@ public partial class MainWindow
     private string _currentRawTitle = "";
     private string _currentRawChannel = "";
     private LyricsPreview? _currentCatalogLyrics;
+    private string? _currentCatalogLyricsVideoId;
     private int _linkCheckToken;
     private string _urlHintFor = "";
     private DispatcherTimer? _urlHintTimer;
@@ -146,6 +147,7 @@ public partial class MainWindow
 
             // Suspende somente os tempos usados pelo player. A ficha da Biblioteca/arquivo continua intacta.
             _currentCatalogLyrics = null;
+            _currentCatalogLyricsVideoId = null;
             UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
             _cues.Clear();
             CueList.ItemsSource = null;
@@ -325,6 +327,7 @@ public partial class MainWindow
         _lastAutomaticCue = -1;
         _manualCueIndex = -1;
         _currentCatalogLyrics = null;
+        _currentCatalogLyricsVideoId = null;
 
         // O motor de cues recebe a letra antes da interface secundária; falha no editor
         // nunca pode impedir a projeção automática durante a reprodução.
@@ -393,9 +396,16 @@ public partial class MainWindow
                 UrlLyricsHintText.Text = headline;
                 return;
             }
-            if (!string.IsNullOrWhiteSpace(_currentVideo.FullLyrics) &&
-                await TryApplyValidatedYouTubeProfileAsync(videoId, _currentVideo.FullLyrics, token))
-                return;
+            var targetFullLyrics = targetVideo?.FullLyrics;
+            if (!string.IsNullOrWhiteSpace(targetFullLyrics))
+            {
+                var profileApplied = await TryApplyValidatedYouTubeProfileAsync(videoId, targetFullLyrics, token);
+                if (token != _linkCheckToken ||
+                    !ReferenceEquals(_currentVideo, targetVideo) ||
+                    !string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
+                    return;
+                if (profileApplied) return;
+            }
             if (!SavedLyricsOptOutActiveForCurrentVideo && !string.IsNullOrWhiteSpace(_currentVideo.FullLyrics))
             {
                 var headline = "🟡 Esta música tem a letra em texto, sem tempos. Use ⚡ Cadastro rápido (aba Cadastrar letra) para marcar por toque.";
@@ -481,6 +491,7 @@ public partial class MainWindow
             if (found)
             {
                 _currentCatalogLyrics = preview;
+                _currentCatalogLyricsVideoId = videoId;
                 UseCatalogLyricsButton.Content = requiresReview
                     ? "⚠ Revisar candidata (NeedsReview)"
                     : preview.Availability switch
@@ -494,6 +505,10 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
+            if (token != _linkCheckToken ||
+                !ReferenceEquals(_currentVideo, targetVideo) ||
+                !string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
+                return;
             AppLog.Error("Verificação de letra do vídeo falhou", ex);
             LinkLyricsStatusText.Text = "⚠ Não foi possível verificar a letra agora.";
         }
@@ -502,7 +517,18 @@ public partial class MainWindow
     private void UseCatalogLyrics_Click(object sender, RoutedEventArgs e)
     {
         if (_currentVideo is null || _currentCatalogLyrics is not { } found) return;
+        if (!string.Equals(_currentCatalogLyricsVideoId, _currentVideo.VideoId, StringComparison.Ordinal))
+        {
+            _currentCatalogLyrics = null;
+            _currentCatalogLyricsVideoId = null;
+            UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
+            LinkLyricsStatusText.Text = "A candidata pertence a outra faixa e foi descartada. Verifique novamente a música atual.";
+            UrlLyricsHintText.Text = LinkLyricsStatusText.Text;
+            return;
+        }
         UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
+        _currentCatalogLyrics = null;
+        _currentCatalogLyricsVideoId = null;
         if (!StageLyricsCatalogResult(found.FoundTrack, found.FoundArtist, found.PlainText, found.Cues))
             return;
         var message = found.Cues.Count >= 2
