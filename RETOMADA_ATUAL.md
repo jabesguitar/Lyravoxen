@@ -5645,3 +5645,32 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Esta validação é de contrato/código com fixtures; não comprova sincronismo acústico PT-BR nem altera o score 92/100.
 - Próxima ação: antes de avançar para 14N/14O, auditar o teste integrado de ocorrência repetida/ambiguidade no caminho AlignSegments e a fronteira candidate-only do mapper. Não criar signer, trust store ou evidência sintética de produção. A assinatura continua bloqueada por autoridade independente e trust anchor legitimamente provisionado pelo host; teste acústico real requer gravações PT-BR autorizadas, dupla anotação, adjudicação e holdout.
 - Escopo respeitado: somente Principal; Equipe congelada, main, Android/APK/DeX, UI, player, scheduler, timeline ativa e projeção intocados.
+
+
+---
+
+## Auditoria de composição acústica após #3905 — 12/12/2026
+
+### Checkpoint de CI confirmado
+- Último commit de código reportado pelo usuário: `a4773b50b7a9b7743e3f01bbeb141423491a643f`.
+- Run `49020898227`, Windows build #3905: COMPLETED / SUCCESS, 6/6 jobs.
+- Jobs: Cloud Worker/Offline, Sync Engine Ubuntu, Sync Engine Windows, Playwright, Build Windows com offline tests/Qwen3 local/Rust AdBlock/cue timeline/portable/installer e Desktop UI Smoke/FlaUI Principal.
+- A documentação de STATUS, retomada e memória foi atualizada em commits separados. Esses commits são documentação e não constituem nova validação de código.
+
+### Auditoria do caminho acústico existente
+- `VocalPlaybackIncrementalSessionOrchestrator` extrai chroma dos dois arquivos, verifica hashes/proveniência, chama `AcousticAnchorCandidateProducer`, gera `PlaybackReferenceMapper` e retorna `candidate_ready_requires_human_review`. A sessão `Ready` é apenas o estado do contrato de sessão; resultado continua `NeedsReview`, sem cues/projeção.
+- `AcousticAnchorCandidateProducer` produz artefato determinístico não assinado. O código o descreve como diagnóstico/candidate-only.
+- `VocalToInstrumentalAnchorMapper` exige evidência assinada e `IAcousticAnchorPairEvidenceTrustProvider`; sem provider confiável, abstém. `SignedAcousticAnchorPairEvidenceTrustProvider` verifica ECDSA, mas depende de chaves públicas provisionadas pelo host.
+- `AutonomousAlignmentOrchestrator` exige `IAlignmentEngineTrustProvider` e hashes/licenças/modelo confiáveis antes de executar qualquer adapter. O adapter mVocalToolkit está implementado, mas sua composição host-side real não foi localizada nesta auditoria.
+- O orquestrador incremental não chama o adapter mVocalToolkit nem o mapper assinado. Portanto, são caminhos existentes mas ainda separados; não afirmar integração de produção.
+
+### Próxima ação técnica
+1. Mapear o host composition root e os call sites da UI sem alterar layout/XAML/player/projeção.
+2. Verificar como o trust provider de engines é provisionado e se pode ser reutilizado; não criar store/chave alternativa.
+3. Integrar somente o passo seguro de diagnóstico/preview se houver call site compatível, mantendo candidate-only/NeedsReview. A assinatura/promovibilidade depende de signer/trust anchor externo legítimo.
+4. Manter a fila finita de aceite: 14B âncoras vocais→instrumentais; 14A trust/signing legítimos; 14E corpus PT-BR autorizado com dupla anotação/adjudicação/holdout; 14D i5/Xeon físicos; 14F aceite ponta a ponta/Holyrics.
+
+### Restrições e auxiliares
+- Railway/OpenHands suspenso por instrução expressa do usuário devido a quota/token; não iniciar, reativar nem recuperar tarefas.
+- GitHub MCP e Actions são os executores disponíveis nesta sessão; automação ChatGPT existente segue horária e limitada por janela. CodeRabbit instalado, mas sem review observado; Codex local sem login/workspace observados neste turno.
+- Score oficial permanece 92/100, sem nova medição acústica. Não alterar main, Equipe, Android/APK/DeX, layouts, player, scheduler, timeline ativa ou projeção.
