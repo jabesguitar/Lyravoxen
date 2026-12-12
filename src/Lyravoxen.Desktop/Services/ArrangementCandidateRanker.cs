@@ -43,7 +43,11 @@ public static class ArrangementCandidateRanker
             .ToArray();
 
         var best = ranked[0];
-        var runnerUp = ranked.Length > 1 ? ranked[1].Similarity : 0d;
+        if (ranked.Length == 1)
+            return new ArrangementMatchResult(ArrangementMatchStatus.Ambiguous, null, null, 0d,
+                ranked, "insufficient_candidates_to_establish_margin");
+
+        var runnerUp = ranked[1].Similarity;
         var margin = Math.Max(0d, best.Similarity - runnerUp);
         if (best.Similarity < minimumSimilarity)
             return new ArrangementMatchResult(ArrangementMatchStatus.NoMatch, null, runnerUp, margin,
