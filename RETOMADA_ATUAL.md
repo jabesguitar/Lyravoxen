@@ -1,3 +1,18 @@
+## Checkpoint de continuidade — 12/12/2026, mutação de áudio no shadow recovery e #3816
+
+- #3813 / run [48988365275](https://github.com/jabesguitar/Lyravoxen/actions/runs/48988365275): **SUCCESS 6/6**. 14G.3 (limites do planner) aprovado em Windows/Ubuntu, Worker/Offline, Playwright, build e FlaUI.
+- Nova auditoria identificou que `AlignmentRecoveryShadowCoordinator` calculava SHA-256 do áudio uma única vez e não revalidava antes/depois das janelas. Uma delegate poderia alterar o arquivo e tentar devolver candidato com o hash antigo.
+- #3814 / run [48989183296](https://github.com/jabesguitar/Lyravoxen/actions/runs/48989183296), commit `3ddcc7e`: FAILURE no Cloud Worker/Offline; Sync Windows/Ubuntu e Playwright passaram. A revalidação detectou corretamente a mutação, mas lançou `InvalidDataException` para fora do executor e abortou o harness. Causa registrada no log: `Recovery audio source changed during window execution.`
+- #3815 / run [48989203073](https://github.com/jabesguitar/Lyravoxen/actions/runs/48989203073), commit `9f8a27a`: ainda em execução no checkpoint, validando a versão intermediária; não contabilizar como aprovada.
+- Correção de tratamento no commit `4ebbcdb28dd8b7faba5b3155d1af6b103a1cf3c9`: a mutação agora é retornada como resultado estruturado `Failed/recovery_audio_source_changed`, sem candidato, e adiciona issue explícita `recovery_audio_source_changed_during_window`. A tentativa fica registrada; não lança exceção para fora do executor.
+- CI #3816 / run [48989322538](https://github.com/jabesguitar/Lyravoxen/actions/runs/48989322538) está pendente e deve validar o tratamento estruturado. Não marcar mutação de áudio como aprovada até #3816 ficar verde.
+- Branch autorizada `feature/ai-sync-original-left`; `main` intocada, Equipe congelada, Android/APK/DeX fora do escopo. Sem mudanças de player/UI/timeline ativa.
+- Pesquisa de corpus registrada em `docs/PESQUISA_CORPUS_CANTO_PTBR_E_GROUND_TRUTH_2026-12-12.md`; MSINGERS/UFRGS com licença/acesso não confirmados; CoVox NC-SA; JamendoLyrics não lista PT-BR; DAMP-S-AG exige acordo Smule e é inglês. Nenhum áudio baixado.
+- Score acústico oficial permanece **92/100**. CI e fixtures sintéticas não validam sincronismo acústico real. Pendentes corpus autorizado PT-BR, anotação dupla/adjudicação/holdout, direitos das gravações/composições, signer independente e trust anchor de produção.
+- Próxima ação: fechar #3815 e #3816; corrigir pela causa-raiz se necessário. Depois revisar identidade estável entre múltiplas janelas sem permitir promoção de candidato unsigned.
+
+---
+
 ## Checkpoint de continuidade — 12/12/2026, #3813 verde e proteção de identidade de áudio em #3815
 
 - #3813 / run [48988365275](https://github.com/jabesguitar/Lyravoxen/actions/runs/48988365275), SHA `92830ce5ce088d2ee326e056ab294757c13062fb`: **SUCCESS 6/6**. Sync Windows/Ubuntu, Cloud Worker/Offline, Playwright, Build Windows e Desktop UI Smoke Principal/FlaUI passaram.
