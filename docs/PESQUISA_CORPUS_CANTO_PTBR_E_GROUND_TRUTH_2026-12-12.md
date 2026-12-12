@@ -12,6 +12,15 @@ O melhor candidato específico para pesquisa acústica de canto em português br
 
 ## Candidatos avaliados
 
+### 1. MSINGERS / UFRGS — maior aderência técnica para canto coral brasileiro; licença ainda não verificada
+
+- Artigo: https://compmus.ime.usp.br/sbcm/2017/papers/sbcm-2017-24.pdf
+- Página de dados indicada no artigo: http://inf.ufrgs.br/~rschramm/projects/msingers/
+- O artigo descreve 10 excertos de obras corais brasileiras, quartetos vocais SATB, 114 arquivos de áudio, WAV 44,1 kHz/24-bit, mix do conjunto e gravações separadas por voz, além de partituras e trilhas de pitch geradas com pYIN.
+- Utilidade potencial: referência PT-BR/brasileira para detecção multi-pitch, atribuição de vozes, comparação de pitch por stem e avaliação de vazamento entre partes. É o candidato de maior aderência técnica para a dimensão coral/multi-voz.
+- Limites: o ground truth de pitch descrito é automático (pYIN), não anotação humana de palavra-início/fim; o artigo não confirma alinhamento lexical palavra-a-palavra nem stem instrumental de playback separado. A URL histórica de dados não pôde ser confirmada como acessível nesta pesquisa e a licença/termos de uso dos áudios não estão explicitados no artigo consultado.
+- Status: **não baixar nem incorporar** até confirmar acesso atual, licença escrita, direitos das obras e autorização dos intérpretes. Não tratar “open dataset” como licença comercial ou permissão irrestrita.
+
 ### 1. CoVox — candidato PT-BR para estudo acústico não comercial
 
 - Fonte: https://osf.io/cgexn/
