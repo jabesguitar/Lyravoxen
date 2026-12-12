@@ -1,3 +1,16 @@
+## Checkpoint de continuidade — 12/12/2026, CI #3810 aprovado e pesquisa de corpus registrada
+
+- #3810 / run [48987519658](https://github.com/jabesguitar/Lyravoxen/actions/runs/48987519658), SHA `d8cf1c950c6356524ee2ed0efca1e8eef41f9999`: **SUCCESS 6/6**. Cloud Worker/Offline, Playwright/Remote Control, Sync Windows, Sync Ubuntu, Build Windows e Desktop UI Smoke Test Principal/FlaUI passaram.
+- Correção validada: `ShadowAlignmentRetryCoordinator` não envia mais orçamento negativo à política após tentativa tardia; preserva a tentativa original para diagnóstico e converte o resultado final para timeout quando o deadline global expira. O executor rejeita resultado tardio e mantém cancelamento externo separado do timeout. Teste usa delegate não cooperativa que ignora CancellationToken e retorna após deadline.
+- #3809 / run 48987392392 falhou inicialmente na etapa Offline por `ArgumentOutOfRangeException(remainingGlobalBudget)`; a causa-raiz foi corrigida no commit `d8cf1c9` e a suíte completa passou em #3810.
+- #3808 / run 48986444640: SUCCESS 6/6, incluindo build/installer e FlaUI. #3805 também SUCCESS 6/6.
+- Pesquisa de corpus criada em `docs/PESQUISA_CORPUS_CANTO_PTBR_E_GROUND_TRUTH_2026-12-12.md`. MSINGERS/UFRGS é candidato técnico de canto coral brasileiro com mix, vozes separadas e pitch tracks, mas acesso/licença atual não confirmados. CoVox tem PT-BR, mas licença NC-SA e não traz word-level ground truth confirmado. JamendoLyrics oferece timestamps palavra-a-palavra, mas não inclui PT-BR entre os idiomas publicados. DAMP-S-AG exige Smule Research Data License Agreement e é inglês. Nenhum áudio foi baixado ou incorporado.
+- Branch exclusiva: `feature/ai-sync-original-left`; `main` intocada, Equipe congelada, Android/APK/DeX fora do escopo. Não duplicar serviços existentes.
+- Score acústico oficial permanece **92/100**. CI/testes sintéticos não demonstram sincronismo acústico real. Permanecem pendentes corpus autorizado PT-BR, anotação dupla/adjudicação/holdout, direitos de composição e gravação, signer independente e trust anchor de produção.
+- Próxima ação: ampliar cobertura de limites do planner (limite de quantidade e segmentação de janelas) apenas se as regras existentes confirmarem o contrato; depois revisar vínculo de identidade entre áudio, arranjo e playback sem habilitar promoção de candidatos unsigned.
+
+---
+
 ## Nota de pesquisa — corpus PT-BR e ground truth, 12/12/2026
 
 - Pesquisa registrada em `docs/PESQUISA_CORPUS_CANTO_PTBR_E_GROUND_TRUTH_2026-12-12.md`.
