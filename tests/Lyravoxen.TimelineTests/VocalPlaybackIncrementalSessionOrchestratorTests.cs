@@ -72,6 +72,37 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
             "14F.9 mismatched playback identity is rejected before any bound audio source is opened");
 
 
+        var sourceHashMismatchCalls = 0;
+        var wrongVocalFileIdentitySession = session with
+        {
+            Binding = session.Binding! with { VocalAudioSha256 = new string('0',64) }
+        };
+        var wrongVocalFileIdentity = new VocalPlaybackIncrementalSessionOrchestrator((_, _) =>
+        {
+            sourceHashMismatchCalls++;
+            return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
+        }).AlignAsync(wrongVocalFileIdentitySession,1,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
+            .GetAwaiter().GetResult();
+        Check(wrongVocalFileIdentity.ReasonCode == "vocal_audio_identity_mismatch" &&
+              sourceHashMismatchCalls == 0 && wrongVocalFileIdentity.Map is null,
+            "14I.1 rejects a vocal file that differs from the session-bound SHA-256 before extraction");
+
+        var wrongPlaybackFileIdentitySession = session with
+        {
+            Binding = session.Binding! with { PlaybackAudioSha256 = new string('0',64) }
+        };
+        var wrongPlaybackFileIdentity = new VocalPlaybackIncrementalSessionOrchestrator((_, _) =>
+        {
+            sourceHashMismatchCalls++;
+            return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
+        }).AlignAsync(wrongPlaybackFileIdentitySession,1,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
+            .GetAwaiter().GetResult();
+        Check(wrongPlaybackFileIdentity.ReasonCode == "playback_audio_identity_mismatch" &&
+              sourceHashMismatchCalls == 0 && wrongPlaybackFileIdentity.Map is null,
+            "14I.1 rejects an instrumental playback file that differs from the session-bound SHA-256 before extraction");
+
         var wrongProvenanceSession = CreateSession(new string('0',64),playbackHash,
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(audioFiles.VocalPath))).ToLowerInvariant(),
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(audioFiles.PlaybackPath))).ToLowerInvariant());
