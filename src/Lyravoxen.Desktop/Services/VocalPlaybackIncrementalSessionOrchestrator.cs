@@ -99,8 +99,8 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
                 return Failed(current, "playback_extraction_progress_rejected", vocalProvenance, playbackProvenance);
 
             cancellationToken.ThrowIfCancellationRequested();
-            var vocalAudioSha256After = ComputeAudioFileSha256(vocalAudioPath);
-            var playbackAudioSha256After = ComputeAudioFileSha256(playbackAudioPath);
+            var vocalAudioSha256After = ComputeAudioFileSha256(vocalAudioPath, cancellationToken);
+            var playbackAudioSha256After = ComputeAudioFileSha256(playbackAudioPath, cancellationToken);
             if (!string.Equals(vocalAudioSha256Before, vocalAudioSha256After, StringComparison.Ordinal) ||
                 !string.Equals(playbackAudioSha256Before, playbackAudioSha256After, StringComparison.Ordinal))
                 return Abstain(current, "audio_file_changed_during_extraction", vocalProvenance, playbackProvenance);
