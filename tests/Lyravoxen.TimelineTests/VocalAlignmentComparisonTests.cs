@@ -46,6 +46,55 @@ internal static class VocalAlignmentComparisonTests
             new[] { new WordCue { StartSeconds = 0.1, EndSeconds = 0.3, Text = "graça" } });
         Check(noIdentity.IsComparable && noIdentity.MatchedWordCount == 1,
             "04.2 mantém compatibilidade diagnóstica com timelines legadas sem identidade");
+
+        var recoveryOriginal = new[]
+        {
+            new WordCue { StartSeconds = 10.0, EndSeconds = 10.2, Text = "graça", SectionId = "chorus", OccurrenceId = "chorus_03", Layer = "lead" },
+            new WordCue { StartSeconds = 10.4, EndSeconds = 10.6, Text = "e", SectionId = "chorus", OccurrenceId = "chorus_03", Layer = "lead" },
+            new WordCue { StartSeconds = 10.8, EndSeconds = 11.0, Text = "paz", SectionId = "chorus", OccurrenceId = "chorus_03", Layer = "lead" },
+            new WordCue { StartSeconds = 11.2, EndSeconds = 11.4, Text = "sempre", SectionId = "chorus", OccurrenceId = "chorus_03", Layer = "lead" }
+        };
+        var recoveryCandidate = new[]
+        {
+            recoveryOriginal[0] with { StartSeconds = 10.1, EndSeconds = 10.3 },
+            recoveryOriginal[1] with { StartSeconds = 10.5, EndSeconds = 10.7 },
+            recoveryOriginal[2] with { StartSeconds = 10.9, EndSeconds = 11.1 },
+            recoveryOriginal[3] with { StartSeconds = 11.7, EndSeconds = 11.9 }
+        };
+        var recoveryDiagnostics = VocalAlignmentDiagnosticsService.Analyze(
+            recoveryOriginal, recoveryCandidate, wordsPerSegment: 4);
+        var recoveryPlan = AlignmentRecoveryWindowPlanner.Plan(
+            recoveryOriginal, recoveryDiagnostics, "candidate-14g", "engine-ptbr",
+            audioDurationSeconds: 20, contextSeconds: 1, maximumWindowSeconds: 8,
+            maximumWindows: 4, driftThresholdMilliseconds: 120);
+        Check(recoveryPlan.IsComparable && recoveryPlan.NeedsReview &&
+              recoveryPlan.Windows.Count == 1 &&
+              recoveryPlan.Windows[0].ReasonCodes.SequenceEqual(new[] { "segment_drift" }) &&
+              recoveryPlan.Windows[0].FirstOriginalCueIndex == 0 &&
+              recoveryPlan.Windows[0].LastOriginalCueIndex == 3 &&
+              Math.Abs(recoveryPlan.Windows[0].StartSeconds - 9) < 0.001 &&
+              Math.Abs(recoveryPlan.Windows[0].EndSeconds - 12.9) < 0.001 &&
+              recoveryPlan.Windows[0].ShadowOnly &&
+              recoveryPlan.Windows[0].RetryPlan.CandidateId == "candidate-14g" &&
+              recoveryPlan.Windows[0].RetryPlan.TargetEngineId == "engine-ptbr",
+            "14G.1 recovery planner creates bounded identity-bound shadow window for measured drift");
+
+        var cleanRecoveryDiagnostics = VocalAlignmentDiagnosticsService.Analyze(
+            recoveryOriginal, recoveryOriginal, wordsPerSegment: 4);
+        var cleanRecoveryPlan = AlignmentRecoveryWindowPlanner.Plan(
+            recoveryOriginal, cleanRecoveryDiagnostics, "candidate-clean", "engine-ptbr",
+            audioDurationSeconds: 20, contextSeconds: 1);
+        Check(cleanRecoveryPlan.IsComparable && cleanRecoveryPlan.NeedsReview &&
+              cleanRecoveryPlan.Windows.Count == 0,
+            "14G.1 clean comparison creates no unnecessary recovery window and keeps review gate");
+
+        var outOfBoundsRecoveryPlan = AlignmentRecoveryWindowPlanner.Plan(
+            recoveryOriginal, cleanRecoveryDiagnostics, "candidate-oob", "engine-ptbr",
+            audioDurationSeconds: 11.0);
+        Check(!outOfBoundsRecoveryPlan.IsComparable && outOfBoundsRecoveryPlan.NeedsReview &&
+              outOfBoundsRecoveryPlan.Windows.Count == 0 &&
+              outOfBoundsRecoveryPlan.Issues.Contains("retry_window_input_not_comparable"),
+            "14G.1 out-of-audio cues fail closed without scheduling recovery");
     }
 
     private static WordCue[] Timeline(string layer, string occurrence, double start,
