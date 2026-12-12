@@ -72,12 +72,20 @@ public sealed class AlignmentRecoveryShadowCoordinator
 
             var audioBeforeWindowSha = await ComputeAudioSha256Async(request.AudioPath, token).ConfigureAwait(false);
             if (!string.Equals(audioBeforeWindowSha, audioSha, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Recovery audio source changed before window execution.");
+            {
+                issues.Add("recovery_audio_source_changed_before_window");
+                return new AlignmentEngineRunResult(request.TargetEngineId, request.ExpectedModelRevision,
+                    AlignmentEngineRunStatus.Failed, null, "recovery_audio_source_changed", TimeSpan.Zero);
+            }
 
             var result = await executeWindow(window, attempt, audioSha, lyricsSha, token).ConfigureAwait(false);
             var audioAfterWindowSha = await ComputeAudioSha256Async(request.AudioPath, token).ConfigureAwait(false);
             if (!string.Equals(audioAfterWindowSha, audioSha, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Recovery audio source changed during window execution.");
+            {
+                issues.Add("recovery_audio_source_changed_during_window");
+                return new AlignmentEngineRunResult(request.TargetEngineId, request.ExpectedModelRevision,
+                    AlignmentEngineRunStatus.Failed, null, "recovery_audio_source_changed", result.Elapsed);
+            }
 
             if (result.EngineId != request.TargetEngineId)
                 throw new InvalidDataException("Recovery result belongs to another engine.");

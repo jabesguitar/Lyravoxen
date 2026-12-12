@@ -4087,7 +4087,8 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
     Assert(mutatedAudioReport.ShadowOnly && mutatedAudioReport.Execution.Windows.Count == 1 &&
            mutatedAudioReport.Execution.Windows[0].FinalResult.Status == AlignmentEngineRunStatus.Failed &&
            mutatedAudioReport.Execution.Windows[0].FinalResult.Candidate is null &&
-           mutatedAudioReport.Execution.Windows[0].FinalResult.ReasonCode == "engine_exception_InvalidDataException" &&
+           mutatedAudioReport.Execution.Windows[0].FinalResult.ReasonCode == "recovery_audio_source_changed" &&
+           mutatedAudioReport.Issues.Contains("recovery_audio_source_changed_during_window") &&
            mutatedAudioSha != mutatedAudioReport.AudioSha256,
         "N9.2 rejects a recovery result when the source audio changes during window execution");
     Assert(mutatedAudioReport.Execution.Windows[0].Attempts.Count == 1 &&
