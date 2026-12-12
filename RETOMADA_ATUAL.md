@@ -5636,3 +5636,12 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - CI #3875 / run 49000024805 concluiu SUCCESS 6/6 (incluindo smoke test FlaUI da Principal) no commit intermediário 948ccc4.
 - CI #3877 / run 49000032472 agora validou com SUCCESS os quatro jobs iniciais no HEAD de código `58e5c42a0de826313b0530e148cdb4c7d60275c6`: Cloud Worker (incluindo C# static checks, paridade IA, WhisperX/Qwen3 e worker), Sync Windows, Sync Ubuntu e Playwright (formulário público e remoto mobile). O job `build` está queued após esses quatro gates; ainda não declarar a CI completa.
 - Nenhuma alteração de código adicional foi enviada após `58e5c42`; a branch contém apenas commits documentais posteriores, sem mudar o SHA de código testado. Aguardar build, artefatos e smoke test FlaUI para conclusão total.
+
+
+## 12/12/2026 — validação concluída de 14M.2
+- CI #3874 / run 48999219491 para o commit funcional 70c739c47fad584d0346ad6e7327cfc5b9cb2353 concluiu SUCCESS em todos os seis jobs: Sync Windows, Sync Ubuntu, Cloud Worker/Offline, Playwright, Build Windows/artefatos e FlaUI Principal.
+- O teste integrado 14M.2 de cancelamento já cancelado em PlaybackReferenceAlignmentService.AlignSegments passou no job Sync Windows; o build Windows também executou testes Offline, inferência local Qwen3, build, timeline, empacotamento e publicação dos três artefatos.
+- Correção validada: ThrowIfCancellationRequested no início de AlignSegments, antes de validações que poderiam retornar cedo. Teste existente preservado; nenhum limiar ou validador foi enfraquecido.
+- Esta validação é de contrato/código com fixtures; não comprova sincronismo acústico PT-BR nem altera o score 92/100.
+- Próxima ação: antes de avançar para 14N/14O, auditar o teste integrado de ocorrência repetida/ambiguidade no caminho AlignSegments e a fronteira candidate-only do mapper. Não criar signer, trust store ou evidência sintética de produção. A assinatura continua bloqueada por autoridade independente e trust anchor legitimamente provisionado pelo host; teste acústico real requer gravações PT-BR autorizadas, dupla anotação, adjudicação e holdout.
+- Escopo respeitado: somente Principal; Equipe congelada, main, Android/APK/DeX, UI, player, scheduler, timeline ativa e projeção intocados.
