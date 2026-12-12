@@ -9,7 +9,9 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
         var playback = BuildPlayback(vocal, 60, 8);
         var vocalHash = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(vocal);
         var playbackHash = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(playback);
-        var session = CreateSession(vocalHash, playbackHash);
+        var session = CreateSession(vocalHash, playbackHash,
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(audioFiles.VocalPath))).ToLowerInvariant(),
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(audioFiles.PlaybackPath))).ToLowerInvariant());
         var service = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
         {
             token.ThrowIfCancellationRequested();
@@ -70,7 +72,9 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
             "14F.9 mismatched playback identity is rejected before any bound audio source is opened");
 
 
-        var wrongProvenanceSession = CreateSession(new string('0',64),playbackHash);
+        var wrongProvenanceSession = CreateSession(new string('0',64),playbackHash,
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(audioFiles.VocalPath))).ToLowerInvariant(),
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(audioFiles.PlaybackPath))).ToLowerInvariant());
         var wrongProvenance = service.AlignAsync(wrongProvenanceSession,1,"playback-01","track-01","lyrics-rev-4",
             "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
             .GetAwaiter().GetResult();
@@ -204,12 +208,17 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
         ];
     }
 
-    private static AiSyncIncrementalSessionContract.Session CreateSession(string vocalHash,string playbackHash) =>
+    private static AiSyncIncrementalSessionContract.Session CreateSession(
+        string vocalHash,string playbackHash,string vocalAudioHash,string playbackAudioHash) =>
         new("session-14f1","playback-01",1,AiSyncIncrementalSessionContract.State.Queued,0,0)
         {
             Binding = new AiSyncIncrementalSessionContract.SourceBinding(
                 "vocal-source","playback-source","track-01","lyrics-rev-4","generation-1",
                 vocalHash,playbackHash)
+            {
+                VocalAudioSha256 = vocalAudioHash,
+                PlaybackAudioSha256 = playbackAudioHash
+            }
         };
 
     private static TemporalChromaFrame[] BuildFrames(int count,int seed)
