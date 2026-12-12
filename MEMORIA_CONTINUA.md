@@ -1,3 +1,17 @@
+## Checkpoint de continuidade — 12/12/2026, #3808 concluído e #3809 em validação
+
+- #3808 / run [48986444640](https://github.com/jabesguitar/Lyravoxen/actions/runs/48986444640), SHA `674d57aede09adf017bbf5482fc841e510fa4a9e`: **SUCCESS 6/6**. Passaram Cloud Worker, Playwright/Remote Control, Sync Windows, Sync Ubuntu, Build Windows e Desktop UI Smoke Test (Principal/FlaUI). A etapa `Test cue timeline` passou após corrigir a fixture de limite da janela para 12,4s.
+- O teste 14G.1 agora cobre janela shadow limitada para deriva temporal, comparação limpa sem retry e cues fora da duração do áudio. Evidência sintética/contratual; não valida sincronismo acústico real.
+- Próxima lacuna concreta encontrada na auditoria do executor: `AlignmentRecoveryWindowExecutor` aguardava a delegate de janela sem rejeitar explicitamente uma resposta que só retornasse depois do prazo global quando a delegate ignorava o CancellationToken. Isso poderia expor sucesso tardio com o orçamento já esgotado.
+- Correção/testes no commit `9e89b29d6b6a8cf28eec17f117ba58bc88ce8336` (`fix(sync): reject recovery results after global budget`): após a tentativa, o executor verifica cancelamento externo e prazo global; resultado tardio é representado como `TimedOut/retry_global_budget_exhausted`, preservando a tentativa original para diagnóstico. Adicionados testes de delegate não cooperativa que retorna depois do deadline e de cancelamento externo antes de executar a janela. Nenhuma UI/player/cue ativa foi alterada.
+- CI #3809 / run [48987392392](https://github.com/jabesguitar/Lyravoxen/actions/runs/48987392392) está em andamento. Jobs Playwright, Cloud Worker e Sync Windows/Ubuntu iniciaram; aguardar build e smoke test para considerar o lote validado.
+- Branch exclusiva: `feature/ai-sync-original-left`; `main` intocada, Equipe congelada, Android/APK/DeX fora do escopo.
+- Serviços de retry e executor já existiam; não duplicar. Testes N7.4/N9.1/N9.2 já cobrem política, retry transitório, orçamento do coordinator, execução shadow e vínculo de identidade. Nova cobertura limita-se ao deadline no executor e cancelamento externo.
+- Evidência vocal→instrumental continua unsigned/NeedsReview; não há signer independente nem trust anchor de produção confirmado. Manter abstenção e revisão humana. Score acústico oficial permanece **92/100**.
+- Próxima ação: acompanhar #3809; corrigir eventual falha pela causa-raiz. Se verde, seguir para o próximo critério registrado de runtime/identidade e integração real, sem inventar lotes nem duplicar componentes.
+
+---
+
 ## Checkpoint de continuidade — 12/12/2026, CI #3805–#3807
 
 - #3805 / run 48985088525 / SHA `473ae0647dae7c6939922c50ae8eee60d7122e7a`: SUCCESS 6/6. Cobertura fail-closed para divergência de proveniência do playback e alteração do WAV durante extração.
