@@ -7619,3 +7619,11 @@ Próxima retomada deve ler o registro operacional antes de agir, verificar taref
 - 14E.2b pendente: tornar explícito nos testes/documentação que fixture e dados sintéticos jamais constituem prova de autorização, consentimento, mídia real ou validade acústica; runner operacional `cases[]` continua intocado.
 - OpenHands Railway verificado: serviço ativo vem de template genérico `dektionstudio/railway-template-images` em `main`, sem repo do Lyravoxen; não contar como agente participante. Hawaii indisponível por instrução do usuário.
 - CI #3772 verde não valida sincronismo de canto real. Corpus PT-BR privado autorizado, anotações duplas/adjudicação, holdout e trust anchor ainda ausentes. Score permanece 92/100.
+
+
+## 12/12/2026 — Pré-registro 14E.2b (antes da implementação)
+- Baseline #3772 SUCCESS 6/6 em `65bcabf`.
+- Será reutilizado 14E.2a: serializer JSON estrito, validator e teste round-trip já existentes.
+- Patch delimitado ao método `TestAuthorizedSingingCorpusManifestJson` para provar explicitamente que rights/consent fixture placeholders e caminhos synthetic-only não são evidência real, que a estrutura `cases[]` operacional continua separada de `recordings[]`, e que `_fixtureNotice` não pertence ao schema estrito.
+- Runner WhisperX operacional, fixture de corpus, código de produto, layouts, Equipe, main e Android não serão alterados.
+- Não há autorização/corpus real disponível; este lote é somente proteção contratual sintética, sem promover score acústico.
