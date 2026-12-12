@@ -149,5 +149,12 @@
 ## 12/12/2026 — Patch de identidade assíncrona implementado; CI pendente
 - Implementação Principal: `e441daf`, `1667b66`, `49008d3`; teste estrutural em `tests/csharp_lint.py`: `b5ed48c` e `d6f921a`.
 - Corrige resposta de perfil obsoleta, vínculo da candidata de catálogo ao VideoId, validação no clique, invalidação de consulta/candidata nas transições YouTube e áudio local, e erro tardio.
-- CI #3797 / run `48931940251` ainda pendente no SHA `d6f921ab5d92adba98468b83219116710bbd93bb`; #3795 foi cancelada. Não declarar sucesso até conclusão terminal.
+- CI #3797 / run `48931940251` concluiu SUCCESS no SHA `d6f921ab5d92adba98468b83219116710bbd93bb`, com seis jobs aprovados; #3795 foi cancelada. O patch passou os gates automatizados, mas o teste físico de troca de faixa durante consulta ainda é necessário.
 - Sem validação acústica real nova; score 92/100 permanece. Teste prático de troca de faixa ainda é necessário.
+
+
+## 12/12/2026 — Confirmação terminal CI #3793/#3797
+- #3793 / run `48931862903`, SHA `e441daf92c581a3f9ce4c5cb2f1f50d84207aac5`: SUCCESS.
+- #3797 / run `48931940251`, SHA `d6f921ab5d92adba98468b83219116710bbd93bb`: SUCCESS; Playwright, Sync Ubuntu, Sync Windows, cloud-worker-tests, Windows build e Desktop UI smoke/FlaUI Principal todos SUCCESS.
+- A execução manual da automação Night Shift foi aceita nesta conversa; a automação recorrente permanece horária das 02h às 10h (America/Maceio). Agendador externo de 40 minutos ainda não configurado nem validado.
+- CI verde não comprova sincronismo acústico real. Score oficial 92/100 e teste físico de troca de faixa continuam pendentes de evidência.
