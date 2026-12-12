@@ -1,21 +1,21 @@
-# STATUS — atualização 12/12/2026 — extração temporal cancelável
+# STATUS — atualização 12/12/2026 — regressão temporal reposicionada
 
-## CI e HEAD
-- CI #3882 / run `49004110255` / SHA `cff9f9a32f3cc118f87edc2017ead60149927b5d`: SUCCESS 6/6.
-- HEAD de código: `6e5fe76cd7b963d9699e4f7669c2dd87353b6dbe`.
-- CI #3883 / run `49004912477` / SHA `6e5fe76`: queued; aguardar validação completa.
+## Branch e CI
+- Branch: `feature/ai-sync-original-left` (Principal). HEAD de código: `7c8778617490b781667a2513410569726366f36c`.
+- CI #3883 / run `49004912477` / SHA `6e5fe76`: Sync Windows SUCCESS, Sync Ubuntu SUCCESS, Playwright SUCCESS; Cloud Worker FAILURE por teste colocado em projeto que não linked o serviço; Build/FlaUI skipped.
+- Erro específico: CS0103 em OfflineTests para `LocalAudioFingerprintService`. Causa isolada e documentada.
+- Correção de teste em `7c87786`: regressão movida ao `AudioExtractionTests` existente em PlaybackReferenceMapper.Tests, que já referencia NAudio e LocalAudioFingerprintService. OfflineTests restaurado sem referência nova.
+- CI #3884: aguardar execução sobre HEAD corrigido; não declarar a extração cancelável aprovada até sucesso total.
 
-## Mudança em validação
-- `LocalAudioFingerprintService.ExtractTemporalChromaFrames` agora aceita CancellationToken opcional e observa cancelamento na entrada, por buffer e durante processamento de frames.
-- UI Principal passa token para extração de vocal e playback, e substituiu hash monolítico por SHA-256 incremental assíncrono com `ReadAsync(token)` nas quatro verificações antes/depois.
-- Teste de regressão de token pré-cancelado adicionado ao harness OfflineTests existente.
-- Não houve mudança visual, nem alteração de player, scheduler, timeline/cues ativas ou projeção.
+## Implementação em validação
+- `LocalAudioFingerprintService.ExtractTemporalChromaFrames`: token opcional, verificação na entrada, por buffer e por frame.
+- UI Principal: hash incremental assíncrono com token e token propagado para extração vocal e playback; nenhuma mudança visual.
+- Cancelamento cooperativo entre leituras/frames; decoder síncrono individual não pode ser interrompido dentro da chamada nativa.
 
-## Limites e próximos passos
-- O decoder síncrono de codec não pode ser interrompido no meio de uma chamada nativa individual; a extração observa cancelamento em cada buffer/frame.
-- Após #3883 passar, auditar a próxima fronteira de cancelamento no pipeline real sem criar serviços equivalentes ou testes duplicados.
-- Trust anchor/manifesto independente ainda não provisionado; mVocalToolkit trusted composition continua não conectado à UI. Score acústico permanece 92/100; sincronismo real PT-BR não validado.
-- Somente Principal; Equipe congelada; main e Android/APK/DeX intocados.
+## Limites
+- Trust anchor/manifesto independente de produção continuam ausentes; composição mVocalToolkit confiável ainda não está conectada à UI.
+- Score acústico permanece 92/100. Não há validação acústica real PT-BR nesta etapa.
+- Equipe congelada; main, Android/APK/DeX, player, scheduler, timeline/cues ativas e projeção intocados.
 
 ---
 

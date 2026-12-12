@@ -727,3 +727,12 @@
 - CI #3883 / run `49004912477` está QUEUED sobre o SHA `6e5fe76`; não declarar aprovado até conclusão integral.
 - Limite: cancelamento é cooperativo entre leituras e frames; uma chamada individual síncrona do decoder NAudio/codec não pode ser interrompida dentro da biblioteca, mas a extração observa o token imediatamente após cada leitura e frame.
 - Score acústico oficial permanece 92/100; esta é melhoria de responsividade/cancelamento, não evidência de precisão ou sincronismo real.
+
+
+## CI #3883 — causa do erro no harness e reposicionamento do teste — 12/12/2026
+
+- CI #3883 / run `49004912477` / SHA `6e5fe76cd7b963d9699e4f7669c2dd87353b6dbe`: Sync Windows SUCCESS, Sync Ubuntu SUCCESS e Playwright SUCCESS. Cloud Worker falhou e Build/FlaUI foram skipped por dependência.
+- Causa exata do Cloud Worker: `tests/Lyravoxen.OfflineTests/Program.cs(1037,9)` chamou `LocalAudioFingerprintService`, que não é linked source nesse projeto OfflineTests. Não é falha do serviço de produção nem dos testes de sincronização; o projeto de sincronização já referencia o serviço e NAudio.
+- Correção de teste em `7c8778617490b781667a2513410569726366f36c`: removido o teste de OfflineTests e inserido no `AudioExtractionTests.Run` já existente em `tests/PlaybackReferenceMapper.Tests/Program.cs`, projeto que já compila `LocalAudioFingerprintService.cs` e NAudio. Não foi criado harness novo nem adicionada dependência ao Cloud Worker.
+- CI #3884 será a validação do HEAD `7c87786`; confirmar que o teste de extração temporal passa no Sync Windows/Ubuntu e que o Cloud Worker volta a passar.
+- A mudança de produção em `6e5fe76` permanece: extractor temporal aceita CancellationToken e verifica durante buffers/frames; UI passa token a extração vocal/instrumental e hashing assíncrono incremental. Ainda não considerar validada até #3884.
