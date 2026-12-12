@@ -5,6 +5,7 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
     public static void Run()
     {
         using var audioFiles = new AudioFileFixtures();
+        var originalVocalAudioBytes = File.ReadAllBytes(audioFiles.VocalPath);
         var vocal = BuildFrames(40, 3);
         var playback = BuildPlayback(vocal, 60, 8);
         var vocalHash = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(vocal);
@@ -137,6 +138,8 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
         var mutatedAudio = mutatedAudioService.AlignAsync(session,1,"playback-01","track-01","lyrics-rev-4",
             "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.PlaybackPath,segments)
             .GetAwaiter().GetResult();
+        // The mutation fixture must not contaminate later tests that reuse the original bound session.
+        File.WriteAllBytes(audioFiles.VocalPath, originalVocalAudioBytes);
         Check(mutatedAudio.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
               mutatedAudio.ReasonCode == "audio_file_changed_during_extraction" &&
               !mutatedAudio.IsComparable && mutatedAudio.Map is null,
