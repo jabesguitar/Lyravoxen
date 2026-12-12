@@ -1300,6 +1300,37 @@ static void TestMVocalToolkitTrustedHostComposition(string root)
            missingReason == "host_trust_anchors_missing",
         "14B.3 keeps mVocal host disabled when host trust anchors are absent");
 
+    var revokedAccepted = MVocalToolkitTrustedHostComposition.TryCreate(
+        client, runtime, new[] { entry }, new Dictionary<string, string> { [keyId] = publicKey },
+        new[] { keyId }, out var revokedHost, out var revokedReason);
+    Assert(!revokedAccepted && revokedHost is null &&
+           revokedReason == "signed_mvocal_manifest_or_payload_untrusted",
+        "14B.3 refuses mVocal host composition when the host trust key is revoked");
+
+    var ambiguousAccepted = MVocalToolkitTrustedHostComposition.TryCreate(
+        client, runtime, new[] { entry, entry },
+        new Dictionary<string, string> { [keyId] = publicKey }, null,
+        out var ambiguousHost, out var ambiguousReason);
+    Assert(!ambiguousAccepted && ambiguousHost is null &&
+           ambiguousReason == "signed_mvocal_manifest_ambiguous",
+        "14B.3 refuses ambiguous duplicate signed mVocal manifests");
+
+    var unavailableAccepted = MVocalToolkitTrustedHostComposition.TryCreate(
+        client, runtime with { Available = false }, new[] { entry },
+        new Dictionary<string, string> { [keyId] = publicKey }, null,
+        out var unavailableHost, out var unavailableReason);
+    Assert(!unavailableAccepted && unavailableHost is null &&
+           unavailableReason == "mvocal_runtime_unavailable",
+        "14B.3 refuses host composition when the local mVocal runtime is unavailable");
+
+    var noPortugueseAccepted = MVocalToolkitTrustedHostComposition.TryCreate(
+        client, runtime with { SupportsPortuguese = false }, new[] { entry },
+        new Dictionary<string, string> { [keyId] = publicKey }, null,
+        out var noPortugueseHost, out var noPortugueseReason);
+    Assert(!noPortugueseAccepted && noPortugueseHost is null &&
+           noPortugueseReason == "mvocal_portuguese_model_unavailable",
+        "14B.3 refuses host composition when Portuguese singing support is absent");
+
     var accepted = MVocalToolkitTrustedHostComposition.TryCreate(
         client, runtime, new[] { entry }, new Dictionary<string, string> { [keyId] = publicKey }, null,
         out var host, out var reason);
