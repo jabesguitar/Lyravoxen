@@ -4089,6 +4089,10 @@ static void TestSignedAuthorizedSingingCorpusManifestTrustProvider()
     var expiredEnvelope = Sign(now.AddHours(-2), now.AddHours(-1));
     Assert(!trustedProvider.IsTrusted(expiredEnvelope, manifestSha, "synthetic-owner", "pt-BR"),
         "14K.1 rejects expired corpus manifest signatures");
+    using var liveClockProvider = new SignedAuthorizedSingingCorpusManifestTrustProvider(
+        new Dictionary<string, string> { ["test-corpus-key"] = publicKey });
+    Assert(!liveClockProvider.IsTrusted(expiredEnvelope, manifestSha, "synthetic-owner", "pt-BR"),
+        "14K.2 evaluates signature expiry against the live UTC clock when no test clock is injected");
     var futureEnvelope = Sign(now.AddMinutes(1), now.AddHours(1));
     Assert(!trustedProvider.IsTrusted(futureEnvelope, manifestSha, "synthetic-owner", "pt-BR"),
         "14K.1 rejects signatures issued in the future");
@@ -4278,6 +4282,73 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
            signedManifestReport.Issues.Contains("rights_evidence_documents_unverified") &&
            !signedManifestReport.Issues.Contains("rights_consent_authenticity_unverified"),
         "14K.1 recovery coordinator accepts a host-trusted signed manifest while keeping legal evidence documents unverified");
+
+    var detachedEnvelopeRejected = false;
+    try
+    {
+        await coordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+            "song0", authorizedInstrumentalPath, authorizedLyrics, "pt-BR", 1.0, "candidate-shadow-1",
+            "engine-shadow", "revision-shadow-1", original, candidateWords)
+            {
+                SourceAudio = new AlignmentRecoverySourceAudioBinding(
+                    "song0", authorizedVocalPath, authorizedEntry.VocalAudioSha256,
+                    "song0", authorizedEntry.RightsReference)
+                {
+                    SignedManifestEnvelopePath = signedEnvelopePath
+                }
+            },
+            (_, _, _, _, _) => throw new Exception("Detached signed envelope must not execute recovery."),
+            TimeSpan.FromSeconds(5), maximumRetries: 0);
+    }
+    catch (InvalidDataException)
+    {
+        detachedEnvelopeRejected = true;
+    }
+    Assert(detachedEnvelopeRejected,
+        "14K.2 rejects a signed envelope that is not bound to a corpus manifest and root");
+
+    var originalEnvelopeBytes = await File.ReadAllBytesAsync(signedEnvelopePath);
+    AlignmentRecoveryShadowReport changedEnvelopeReport;
+    try
+    {
+        changedEnvelopeReport = await signedCoordinator.ExecuteAsync(new AlignmentRecoveryShadowRequest(
+            "song0", authorizedInstrumentalPath, authorizedLyrics, "pt-BR", 1.0, "candidate-shadow-1",
+            "engine-shadow", "revision-shadow-1", original, candidateWords)
+            {
+                SourceAudio = new AlignmentRecoverySourceAudioBinding(
+                    "song0", authorizedVocalPath, authorizedEntry.VocalAudioSha256,
+                    "song0", authorizedEntry.RightsReference)
+                {
+                    ConsentEvidenceReference = authorizedEntry.ConsentReference,
+                    AuthorizedCorpusManifestPath = authorizedManifestPath,
+                    SignedManifestEnvelopePath = signedEnvelopePath,
+                    AuthorizedCorpusRootPath = authorizedCorpusRoot,
+                    TargetCorpusRecordingId = "song0"
+                }
+            },
+            async (window, attempt, targetSha, lyricsSha, token) =>
+            {
+                await File.WriteAllBytesAsync(signedEnvelopePath,
+                    originalEnvelopeBytes.Concat(new byte[] { 0x20 }).ToArray(), token);
+                var candidate = new AlignmentCandidate("candidate-shadow-1", "engine-shadow", "1.0",
+                    "model-shadow", "revision-shadow-1", targetSha, lyricsSha,
+                    authorizedEntry.VocalAudioSha256, "pt-BR",
+                    AlignmentCandidateStatus.Succeeded, true, true, 1.0,
+                    new[] { new WordCue { StartSeconds = 0.01, EndSeconds = 0.20, Text = "Graça" } },
+                    Array.Empty<AlignmentCandidateMetric>());
+                return new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
+                    AlignmentEngineRunStatus.Succeeded, candidate, "candidate_collected", TimeSpan.FromMilliseconds(3));
+            }, TimeSpan.FromSeconds(5), maximumRetries: 0);
+    }
+    finally
+    {
+        await File.WriteAllBytesAsync(signedEnvelopePath, originalEnvelopeBytes);
+    }
+    Assert(changedEnvelopeReport.Execution.Windows.Count == 1 &&
+           changedEnvelopeReport.Execution.Windows[0].FinalResult.Status == AlignmentEngineRunStatus.Failed &&
+           changedEnvelopeReport.Execution.Windows[0].FinalResult.ReasonCode == "recovery_corpus_manifest_envelope_changed" &&
+           changedEnvelopeReport.Issues.Contains("recovery_corpus_manifest_envelope_changed_during_window"),
+        "14K.2 rejects a signed corpus envelope that changes while a recovery window runs");
 
     var originalAuthorizedManifestBytes = await File.ReadAllBytesAsync(authorizedManifestPath);
     AlignmentRecoveryShadowReport changedManifestReport;
