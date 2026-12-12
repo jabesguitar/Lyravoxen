@@ -1425,6 +1425,10 @@ public partial class MainWindow : Window
             }
 
             loadStage = "preparando a transição de mídia";
+            ++_linkCheckToken;
+            _currentCatalogLyrics = null;
+            _currentCatalogLyricsVideoId = null;
+            UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
             if (_liveRecognition is not null)
                 await StopAutoRecognitionAsync(savePartial: false);
             if (!keepEditorDraftForSameSong)
@@ -4515,6 +4519,10 @@ public partial class MainWindow : Window
             OfflinePlaybackBar.Visibility = Visibility.Visible;
             OfflinePlaybackTitle.Text = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
 
+            ++_linkCheckToken;
+            _currentCatalogLyrics = null;
+            _currentCatalogLyricsVideoId = null;
+            UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
             _currentVideo = video;
             if (keepSameSongDraft) _lyricsTimelineDraftOwner = video;
             SetPendingLocalPlaybackStart(targetSeconds);
