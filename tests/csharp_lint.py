@@ -454,16 +454,16 @@ if link_text.count("!ReferenceEquals(_currentVideo, targetVideo)") < 3:
     problems.append("Ao Vivo: respostas assíncronas e erros precisam rejeitar a ficha substituída, mesmo quando o VideoId coincide")
 if "_currentCatalogLyricsVideoId = videoId;" not in link_text:
     problems.append("Ao Vivo: candidata de catálogo precisa registrar o VideoId de origem")
-candidate_click = re.search(r"private void UseCatalogLyrics_Click\\(.*?(?=\\n    private |\\Z)", link_text, re.S)
+candidate_click = re.search(r"private void UseCatalogLyrics_Click\(.*?(?=\n    private |\Z)", link_text, re.S)
 if not candidate_click or "_currentCatalogLyricsVideoId, _currentVideo.VideoId" not in candidate_click.group(0):
     problems.append("Ao Vivo: clique em candidata precisa validar o VideoId da música atual")
 if "_currentCatalogLyricsVideoId = null;" not in link_text:
     problems.append("Ao Vivo: invalidar candidata também precisa limpar sua identidade de origem")
-load_video = re.search(r"private async Task<bool> LoadVideoAsync\\(.*?(?=\\n    private )", main_text, re.S)
-if not load_video or not re.search(r"preparando a transição de mídia.*?\\+\\+_linkCheckToken;.*?_currentCatalogLyrics = null;.*?_currentCatalogLyricsVideoId = null;", load_video.group(0), re.S):
+load_video = re.search(r"private async Task<bool> LoadVideoAsync\(.*?(?=\n    private )", main_text, re.S)
+if not load_video or not re.search(r"preparando a transição de mídia.*?\+\+_linkCheckToken;.*?_currentCatalogLyrics = null;.*?_currentCatalogLyricsVideoId = null;", load_video.group(0), re.S):
     problems.append("Ao Vivo: transição efetiva de vídeo precisa invalidar consultas e candidatas anteriores")
-play_local = re.search(r"private void PlayLocalAudio\\(.*?(?=\\n    private )", main_text, re.S)
-if not play_local or not re.search(r"\\+\\+_linkCheckToken;.*?_currentCatalogLyrics = null;.*?_currentCatalogLyricsVideoId = null;.*?_currentVideo = video;", play_local.group(0), re.S):
+play_local = re.search(r"private void PlayLocalAudio\(.*?(?=\n    private )", main_text, re.S)
+if not play_local or not re.search(r"\+\+_linkCheckToken;.*?_currentCatalogLyrics = null;.*?_currentCatalogLyricsVideoId = null;.*?_currentVideo = video;", play_local.group(0), re.S):
     problems.append("Áudio local: troca de mídia precisa invalidar consultas e candidatas do vídeo anterior")
 
 
