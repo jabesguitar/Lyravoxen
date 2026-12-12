@@ -134,7 +134,9 @@ public static class ChromaSubsequenceAligner
         var options = new TempoWarpedChromaSubsequenceMatcher.Options(
             MinimumScore: minimumSimilarity,
             MinimumMargin: minimumMargin,
-            MinimumPathFrames: Math.Max(8, minimumReferenceFrames),
+            // The caller's minimum reference-frame contract is authoritative. Requiring
+            // eight here rejects valid six-frame vocal sections before DTW can align them.
+            MinimumPathFrames: minimumReferenceFrames,
             MaximumLocalWarpRatio: 2.5,
             MaximumCostCells: TempoWarpedChromaSubsequenceMatcher.MaxCostCells,
             MinimumPlaybackStartSeconds: minimumPlaybackStartSeconds,

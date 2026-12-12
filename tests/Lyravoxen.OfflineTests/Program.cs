@@ -1141,6 +1141,8 @@ static void TestAcousticAnchorCandidateProducer()
     var targetHash = new string('e', 64);
     var first = AcousticAnchorCandidateProducer.ProduceFromFrames(
         "session-14c3", sourceHash, targetHash, source, target, segments);
+    Assert(first.IsComparable && first.Candidates.Count == 4,
+        $"14C.3 accepts caller-approved six-frame reference sections (comparable={first.IsComparable}; reason={first.ReasonCode}; diagnostics={string.Join(",", first.Segments.Select(item => item.ReasonCode))})");
     var bridgeAnchors = first.Candidates.Select(candidate => new AcousticAnchorPair(
         candidate.SourceEventId,candidate.TargetEventId,candidate.SourceTimeSeconds,candidate.TargetTimeSeconds,
         candidate.FeatureSimilarity,candidate.AmbiguityMargin,candidate.FeatureFingerprintSha256,true,
