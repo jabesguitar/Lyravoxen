@@ -4,10 +4,11 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
 {
     public static void Run()
     {
-        var (session, vocal, playback, segments, orchestrator) = Fixture();
+        using var audioFiles = new TempAudioFiles();
+        var (session, vocal, playback, segments, orchestrator) = Fixture(audioFiles.VocalPath, audioFiles.PlaybackPath);
         var wrongPlayback = orchestrator.AlignAsync(session, 1, "another-playback", "track",
             "lyrics", "cancel", "vocal-source", "playback-source",
-            "vocal.wav", "playback.wav", segments).GetAwaiter().GetResult();
+            audioFiles.VocalPath, audioFiles.PlaybackPath, segments).GetAwaiter().GetResult();
         Check(!wrongPlayback.IsComparable && wrongPlayback.Map is null &&
               wrongPlayback.ReasonCode == "session_binding_or_source_mismatch" &&
               wrongPlayback.Session.CurrentState == AiSyncIncrementalSessionContract.State.Queued,
@@ -15,7 +16,7 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
 
         var wrongTrack = orchestrator.AlignAsync(session, 1, "playback", "another-track",
             "lyrics", "cancel", "vocal-source", "playback-source",
-            "vocal.wav", "playback.wav", segments).GetAwaiter().GetResult();
+            audioFiles.VocalPath, audioFiles.PlaybackPath, segments).GetAwaiter().GetResult();
         Check(!wrongTrack.IsComparable && wrongTrack.Map is null &&
               wrongTrack.ReasonCode == "session_binding_or_source_mismatch",
             "14F.3 rejects a track identity mismatch before extraction");
@@ -24,7 +25,7 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
         cancelled.Cancel();
         var cancelledResult = orchestrator.AlignAsync(session, 1, "playback", "track",
             "lyrics", "cancel", "vocal-source", "playback-source",
-            "vocal.wav", "playback.wav", segments, cancelled.Token).GetAwaiter().GetResult();
+            audioFiles.VocalPath, audioFiles.PlaybackPath, segments, cancelled.Token).GetAwaiter().GetResult();
         Check(!cancelledResult.IsComparable && cancelledResult.Map is null &&
               cancelledResult.Session.CurrentState == AiSyncIncrementalSessionContract.State.Cancelled &&
               cancelledResult.ReasonCode == "session_cancelled",
@@ -35,7 +36,7 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
         var cancelAfterVocalExtractor = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
         {
             vocalExtractionCalls.Add(path);
-            if (path == "vocal.wav")
+            if (path == audioFiles.VocalPath)
             {
                 cancelledDuringVocal.Cancel();
                 return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
@@ -44,11 +45,11 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
         });
         var cancelledAfterVocal = cancelAfterVocalExtractor.AlignAsync(session, 1, "playback", "track",
             "lyrics", "cancel", "vocal-source", "playback-source",
-            "vocal.wav", "playback.wav", segments, cancelledDuringVocal.Token).GetAwaiter().GetResult();
+            audioFiles.VocalPath, audioFiles.PlaybackPath, segments, cancelledDuringVocal.Token).GetAwaiter().GetResult();
         Check(!cancelledAfterVocal.IsComparable && cancelledAfterVocal.Map is null &&
               cancelledAfterVocal.Session.CurrentState == AiSyncIncrementalSessionContract.State.Cancelled &&
               cancelledAfterVocal.ReasonCode == "session_cancelled" &&
-              vocalExtractionCalls.SequenceEqual(new[] { "vocal.wav" }),
+              vocalExtractionCalls.SequenceEqual(new[] { audioFiles.VocalPath }),
             "14F.6 cancellation after vocal extraction stops before instrumental extraction and publishes no map");
 
         using var cancelledDuringPlayback = new CancellationTokenSource();
@@ -56,9 +57,9 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
         var cancelAfterPlaybackExtractor = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
         {
             playbackExtractionCalls.Add(path);
-            if (path == "vocal.wav")
+            if (path == audioFiles.VocalPath)
                 return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
-            if (path == "playback.wav")
+            if (path == audioFiles.PlaybackPath)
             {
                 cancelledDuringPlayback.Cancel();
                 return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(playback);
@@ -67,11 +68,11 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
         });
         var cancelledAfterPlayback = cancelAfterPlaybackExtractor.AlignAsync(session, 1, "playback", "track",
             "lyrics", "cancel", "vocal-source", "playback-source",
-            "vocal.wav", "playback.wav", segments, cancelledDuringPlayback.Token).GetAwaiter().GetResult();
+            audioFiles.VocalPath, audioFiles.PlaybackPath, segments, cancelledDuringPlayback.Token).GetAwaiter().GetResult();
         Check(!cancelledAfterPlayback.IsComparable && cancelledAfterPlayback.Map is null &&
               cancelledAfterPlayback.Session.CurrentState == AiSyncIncrementalSessionContract.State.Cancelled &&
               cancelledAfterPlayback.ReasonCode == "session_cancelled" &&
-              playbackExtractionCalls.SequenceEqual(new[] { "vocal.wav", "playback.wav" }),
+              playbackExtractionCalls.SequenceEqual(new[] { audioFiles.VocalPath, audioFiles.PlaybackPath }),
             "14F.6 cancellation after instrumental extraction stops before alignment and publishes no map");
 
         var alteredPlayback = playback.Select((frame, index) =>
@@ -79,12 +80,12 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
         var alteredOrchestrator = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
         {
             token.ThrowIfCancellationRequested();
-            IReadOnlyList<TemporalChromaFrame> frames = path == "vocal.wav" ? vocal : alteredPlayback;
+            IReadOnlyList<TemporalChromaFrame> frames = path == audioFiles.VocalPath ? vocal : alteredPlayback;
             return Task.FromResult(frames);
         });
         var provenanceMismatch = alteredOrchestrator.AlignAsync(session, 1, "playback", "track",
             "lyrics", "cancel", "vocal-source", "playback-source",
-            "vocal.wav", "playback.wav", segments).GetAwaiter().GetResult();
+            audioFiles.VocalPath, audioFiles.PlaybackPath, segments).GetAwaiter().GetResult();
         Check(!provenanceMismatch.IsComparable && provenanceMismatch.Map is null &&
               provenanceMismatch.Session.CurrentState == AiSyncIncrementalSessionContract.State.Abstained &&
               provenanceMismatch.ReasonCode == "playback_sequence_provenance_mismatch",
@@ -92,14 +93,14 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
 
         var wrongLyrics = orchestrator.AlignAsync(session, 1, "playback", "track",
             "different-lyrics-revision", "cancel", "vocal-source", "playback-source",
-            "vocal.wav", "playback.wav", segments).GetAwaiter().GetResult();
+            audioFiles.VocalPath, audioFiles.PlaybackPath, segments).GetAwaiter().GetResult();
         Check(!wrongLyrics.IsComparable && wrongLyrics.Map is null &&
               wrongLyrics.ReasonCode == "session_binding_or_source_mismatch",
             "14F.3 lyric revision mismatch cannot publish a candidate");
 
         var wrongVocal = orchestrator.AlignAsync(session, 1, "playback", "track",
             "lyrics", "cancel", "another-vocal-source", "playback-source",
-            "vocal.wav", "playback.wav", segments).GetAwaiter().GetResult();
+            audioFiles.VocalPath, audioFiles.PlaybackPath, segments).GetAwaiter().GetResult();
         Check(!wrongVocal.IsComparable && wrongVocal.Map is null &&
               wrongVocal.ReasonCode == "session_binding_or_source_mismatch",
             "14F.3 vocal source mismatch cannot publish a candidate");
@@ -107,7 +108,8 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
 
     private static (AiSyncIncrementalSessionContract.Session Session,
         TemporalChromaFrame[] Vocal, TemporalChromaFrame[] Playback,
-        VocalReferenceSegment[] Segments, VocalPlaybackIncrementalSessionOrchestrator Orchestrator) Fixture()
+        VocalReferenceSegment[] Segments, VocalPlaybackIncrementalSessionOrchestrator Orchestrator) Fixture(
+        string vocalPath, string playbackPath)
     {
         var vocal = Enumerable.Range(0, 8).Select(i => Frame(i, PatternA(i)))
             .Concat(Enumerable.Range(0, 8).Select(i => Frame(i + 12, PatternB(i)))).ToArray();
@@ -132,10 +134,31 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
         var orchestrator = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
         {
             token.ThrowIfCancellationRequested();
-            IReadOnlyList<TemporalChromaFrame> frames = path == "vocal.wav" ? vocal : playbackFrames;
+            IReadOnlyList<TemporalChromaFrame> frames = path == vocalPath ? vocal : playbackFrames;
             return Task.FromResult(frames);
         });
         return (session, vocal, playbackFrames, segments, orchestrator);
+    }
+
+
+    private sealed class TempAudioFiles : IDisposable
+    {
+        public string VocalPath { get; } = Path.Combine(Path.GetTempPath(),
+            "lyravoxen-guard-vocal-" + Guid.NewGuid().ToString("N") + ".wav");
+        public string PlaybackPath { get; } = Path.Combine(Path.GetTempPath(),
+            "lyravoxen-guard-playback-" + Guid.NewGuid().ToString("N") + ".wav");
+
+        public TempAudioFiles()
+        {
+            File.WriteAllText(VocalPath, "vocal-fixture-audio-content");
+            File.WriteAllText(PlaybackPath, "playback-fixture-audio-content");
+        }
+
+        public void Dispose()
+        {
+            try { if (File.Exists(VocalPath)) File.Delete(VocalPath); } catch { }
+            try { if (File.Exists(PlaybackPath)) File.Delete(PlaybackPath); } catch { }
+        }
     }
 
     private static TemporalChromaFrame Frame(int index, double[] values) =>
