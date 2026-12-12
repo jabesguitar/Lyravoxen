@@ -1,3 +1,11 @@
+## Nota de correção preventiva — 12/12/2026, fixture do planner
+
+- Após o commit `c580d96`, revisão do cálculo da janela identificou que o planner usa os tempos da timeline original, não os tempos da candidata. O fim esperado da janela é `11.4 + 1.0 = 12.4s`, e não 12.9s.
+- Corrigido no commit `674d57aede09adf017bbf5482fc841e510fa4a9e`: assertion ajustada para 12.4s, sem mudança no planner nem em código de produção.
+- A workflow #3807 / run 48986353900 permanece ativa no SHA anterior por serialização de branch (`cancel-in-progress: false`). O commit `674d57a` deverá ser validado na execução subsequente, após #3807 concluir. Não marcar teste como verde antes disso.
+ 
+---
+
 ## Checkpoint de continuidade — 12/12/2026, recuperação #3806 → #3807
 
 - #3805 / run [48985088525](https://github.com/jabesguitar/Lyravoxen/actions/runs/48985088525), commit `473ae0647dae7c6939922c50ae8eee60d7122e7a`: **SUCCESS 6/6**.
