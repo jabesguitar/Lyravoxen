@@ -58,8 +58,7 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
             !string.Equals(binding.CancellationGenerationId, cancellationGenerationId, StringComparison.Ordinal) ||
             !string.Equals(binding.VocalSourceId, vocalSourceId, StringComparison.Ordinal) ||
             !string.Equals(binding.PlaybackSourceId, playbackSourceId, StringComparison.Ordinal) ||
-            string.IsNullOrWhiteSpace(vocalAudioPath) || string.IsNullOrWhiteSpace(playbackAudioPath) ||
-            !File.Exists(vocalAudioPath) || !File.Exists(playbackAudioPath))
+            string.IsNullOrWhiteSpace(vocalAudioPath) || string.IsNullOrWhiteSpace(playbackAudioPath))
             return Invalid(session, "session_binding_or_source_mismatch");
 
         var current = session;
@@ -73,6 +72,8 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (!File.Exists(vocalAudioPath) || !File.Exists(playbackAudioPath))
+                return Abstain(current, "audio_source_missing", vocalProvenance, playbackProvenance);
             var vocalAudioSha256Before = ComputeAudioFileSha256(vocalAudioPath);
             var playbackAudioSha256Before = ComputeAudioFileSha256(playbackAudioPath);
             var vocalFrames = await _extractFrames(vocalAudioPath, cancellationToken).ConfigureAwait(false);
