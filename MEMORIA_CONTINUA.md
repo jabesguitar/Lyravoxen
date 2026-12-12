@@ -788,3 +788,13 @@
 - CI #3887 / run `49007124811` está queued/em execução para validar a otimização. Não declarar aprovada até conclusão integral.
 - A otimização reduz comparação de todos os picos aceitos para vizinhança limitada por buckets, sem alterar score, margem, alinhamento ou abstention.
 - Score acústico permanece 92/100; otimização algorítmica não é validação acústica real.
+
+
+## CI #3887 — deduplicação por buckets validada — 12/12/2026
+
+- CI #3887 / run `49007230884` / SHA `b47a472b299f322b7a5f172c8d7c7c97a05f3e5f`: SUCCESS 6/6. Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows/artefatos e FlaUI Principal passaram.
+- A mudança substitui o `locationPeaks.Any` quadrático por buckets de 52 frames e pesquisa de vizinhança com CancellationToken. Mantém a mesma regra de proximidade por par `max(2, min(lengths)/10)`; score/margem/DP não foram alterados.
+- O teste completo de sincronização Windows/Ubuntu e build Windows passaram; artefatos foram publicados/verificados e FlaUI Principal passou.
+- HEAD atual de código validado: `b47a472`. Documentação subsequente não altera código.
+- Próxima auditoria: revisar alocação da matriz DP `byte[n+1,m+1]` e memória transitória por rotação tonal. A matriz respeita MaxCostCells, mas atualmente é alocada de novo para cada um dos 12 shifts. Considerar reutilização segura de buffers sem alterar resultados; medir/validar antes de modificar.
+- Score acústico permanece 92/100; a melhoria é desempenho do matcher, não validação acústica real.

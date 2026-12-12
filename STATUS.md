@@ -1,18 +1,17 @@
-# STATUS — atualização 12/12/2026 — deduplicação de candidatos
+# STATUS — atualização 12/12/2026 — deduplicação validada
 
-## CI
-- CI #3886 / run `49006552390` / SHA `b7b3d7c`: SUCCESS 6/6.
-- HEAD de código: `b47a472b299f322b7a5f172c8d7c7c97a05f3e5f`.
-- CI #3887 / run `49007124811` / SHA `b47a472`: queued; validar deduplicação por buckets.
+## CI validada
+- CI #3887 / run `49007230884` / SHA `b47a472b299f322b7a5f172c8d7c7c97a05f3e5f`: SUCCESS 6/6.
+- HEAD de código validado: `b47a472`.
 
-## Alteração em validação
-- `TempoWarpedChromaSubsequenceMatcher.Match`: deduplicação de picos de localização agora usa buckets de 52 frames, pesquisa vizinha limitada e token de cancelamento.
-- O critério exato de equivalência de localização por par foi mantido; score, margem, DP, limites e estados não mudaram.
-- Otimização anterior de lookup de candidatos passou #3886 6/6.
+## Alterações aprovadas
+- Matcher subsequência: deduplicação de picos por buckets com pesquisa cancelável e mesma tolerância de proximidade.
+- Lookup de diagnóstico/frame do produtor: índice first-wins e busca binária cancelável validados na #3886.
+- CI #3887 aprovou Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows/artefatos e FlaUI Principal.
 
-## Limites
-- Trust anchor/manifesto independente continuam ausentes; mVocalToolkit trusted composition não conectada à UI.
-- Score acústico 92/100; sincronismo real PT-BR não validado.
+## Próxima ação
+- Auditar custo de alocação da matriz DP por rotação tonal; avaliar reutilização de memória somente com equivalência determinística e testes existentes.
+- Trust anchor/manifesto independente de produção continuam ausentes; score acústico 92/100, sincronismo real PT-BR não validado.
 - Principal-only; Equipe congelada; main, Android/APK/DeX, UI visual, player, scheduler, timeline ativa e projeção intocados.
 
 ---
