@@ -671,3 +671,17 @@
 - CI #3875 / run 49000024805 concluiu SUCCESS 6/6 (incluindo smoke test FlaUI da Principal) no commit intermediário 948ccc4.
 - CI #3877 / run 49000032472 agora validou com SUCCESS os quatro jobs iniciais no HEAD de código `58e5c42a0de826313b0530e148cdb4c7d60275c6`: Cloud Worker (incluindo C# static checks, paridade IA, WhisperX/Qwen3 e worker), Sync Windows, Sync Ubuntu e Playwright (formulário público e remoto mobile). O job `build` está queued após esses quatro gates; ainda não declarar a CI completa.
 - Nenhuma alteração de código adicional foi enviada após `58e5c42`; a branch contém apenas commits documentais posteriores, sem mudar o SHA de código testado. Aguardar build, artefatos e smoke test FlaUI para conclusão total.
+
+
+## Retomada técnica — 12/12/2026 — cancelamento durante hash acústico
+
+- Branch exclusiva: `feature/ai-sync-original-left` (Principal). Branch Equipe permanece congelada; nenhuma alteração em `main`, Android/APK/DeX ou layout.
+- CI #3877 / run `49000032472`, commit `58e5c42a0de826313b0530e148cdb4c7d60275c6`: SUCCESS 6/6. Jobs aprovados: Cloud Worker, Sync Windows, Sync Ubuntu, Playwright, Build Windows e Desktop UI smoke/FlaUI Principal. Build verificou os três artefatos publicados. Isso valida a revisão automatizada, não sincronismo acústico real.
+- Gap observado no produtor: `ProduceFromAudioFiles` verificava cancelamento antes/depois de `HashFile`, mas o SHA-256 era calculado por uma única operação síncrona; `ValidateWavPcm` também não observava cancelamento ao percorrer chunks RIFF.
+- Commit `b4af9f694c3c73fd9763c50e8e365d16dcc5a256`: hash incremental em blocos de 1 MiB com verificação de token, e verificação de cancelamento no loop RIFF/WAV.
+- CI #3878 / run `49001320416` foi disparada sobre o commit intermediário `b4af9f6` e encontrou `CS7036`: duas chamadas pós-extração ainda usavam a assinatura antiga de `HashFile`. Falha diagnosticada nos logs Ubuntu e Windows; Cloud Worker também falhou na compilação da mesma revisão. Não é falha da revisão corrigida.
+- Commit corretivo `c977b2af40fe293a1d3aeddf5b9ac29429830d46`: encaminha o token às duas chamadas pós-extração. Inspeção do arquivo no HEAD confirmou as quatro chamadas de `HashFile` passam o token e as duas chamadas `ValidateWavPcm` também.
+- CI #3879 / run `49001335342`: pendente/aguardando execução sobre o SHA `c977b2a`. Não declarar aprovado até conclusão dos jobs.
+- Limite remanescente: o delegate legado `Func<string, IReadOnlyList<TemporalChromaFrame>>` de extração síncrona não pode ser interrompido internamente pelo token; o produtor observa cancelamento imediatamente depois de cada chamada. Não afirmar cancelamento cooperativo dentro do extractor até existir contrato cancelável para ele.
+- Auditoria de trust: `MVocalToolkitTrustedHostComposition.TryCreate` recebe `hostPublicTrustAnchors` do host e não cria trust anchor. `SignedAlignmentEngineTrustProvider` verifica assinaturas e hashes, mas não provisiona chave. O documento `docs/14A_INDEPENDENT_ENGINE_TRUST_GATE.md` confirma ausência de chave pública de produção/manifesto independente real. Não criar signer local autoassinado, chave de teste em produção ou trust store paralelo.
+- Próxima ação: aguardar CI #3878 encerrar e CI #3879 executar; se #3879 falhar, diagnosticar log específico. Se passar, avaliar teste determinístico de cancelamento durante hash sem fixture flakey e sem duplicar harness. Depois tratar a dependência externa do signer/anchor legítimo; score acústico permanece 92/100 e não há validação acústica real adjudicada nesta etapa.
