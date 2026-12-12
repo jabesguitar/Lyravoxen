@@ -4167,13 +4167,14 @@ static async Task TestAlignmentRecoveryShadowCoordinator(string root)
             return Task.FromResult(new AlignmentEngineRunResult("engine-shadow", "revision-shadow-1",
                 AlignmentEngineRunStatus.Succeeded, candidate, "candidate_collected", TimeSpan.FromMilliseconds(3)));
         }, TimeSpan.FromSeconds(5), maximumRetries: 0);
-    Assert(authorizedReport.AuthorizedCorpusManifestValidated &&
+    Assert(authorizedReport.CorpusManifestIntegrityValidated &&
            AlignmentEvidenceValidator.IsSha256(authorizedReport.AuthorizedCorpusManifestSha256) &&
            authorizedReport.SourceAudioSha256 == authorizedEntry.VocalAudioSha256 &&
            authorizedReport.AudioSha256 == authorizedEntry.InstrumentalAudioSha256 &&
            !authorizedReport.Issues.Contains("source_authorization_unverified") &&
+           authorizedReport.Issues.Contains("rights_consent_authenticity_unverified") &&
            authorizedReport.Execution.Windows.All(item => item.FinalResult.Status == AlignmentEngineRunStatus.Succeeded),
-        "14J.4 validates manifest, vocal/instrumental asset paths, hashes, rights and consent references before shadow recovery");
+        "14J.4 validates corpus manifest integrity, vocal/instrumental asset paths, hashes and rights/consent references while keeping authenticity unverified");
 
     var aliasedSourceTargetPathRejected = false;
     try
