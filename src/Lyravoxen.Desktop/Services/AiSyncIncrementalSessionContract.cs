@@ -88,8 +88,8 @@ public static class AiSyncIncrementalSessionContract
             string.IsNullOrWhiteSpace(binding.CancellationGenerationId) ||
             string.IsNullOrWhiteSpace(binding.VocalSequenceProvenanceId) ||
             string.IsNullOrWhiteSpace(binding.PlaybackSequenceProvenanceId) ||
-            !AlignmentEvidenceValidator.IsSha256(binding.VocalAudioSha256) ||
-            !AlignmentEvidenceValidator.IsSha256(binding.PlaybackAudioSha256))
+            !IsSha256(binding.VocalAudioSha256) ||
+            !IsSha256(binding.PlaybackAudioSha256))
             return Invalid("session_source_binding_incomplete");
         if (string.Equals(binding.VocalSourceId, binding.PlaybackSourceId, StringComparison.Ordinal))
             return Invalid("session_sources_not_independent");
@@ -215,6 +215,9 @@ public static class AiSyncIncrementalSessionContract
 
     private static bool IsTerminal(State state) =>
         state is State.Ready or State.Abstained or State.Cancelled or State.Failed;
+
+    private static bool IsSha256(string? value) =>
+        value is { Length: 64 } && value.All(Uri.IsHexDigit);
 
     private static Validation Invalid(string reason) => new(false, reason);
 }
