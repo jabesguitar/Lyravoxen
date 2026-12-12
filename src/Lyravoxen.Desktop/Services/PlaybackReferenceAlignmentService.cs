@@ -39,7 +39,8 @@ public static class PlaybackReferenceAlignmentService
         double minimumMargin = 0.06,
         int minimumReferenceFrames = 6,
         double minimumPlaybackGapSeconds = 0.05,
-        double maximumAnchorGapSeconds = 20)
+        double maximumAnchorGapSeconds = 20,
+        CancellationToken cancellationToken = default)
     {
         if (referenceFrames is null || playbackFrames is null || segments is null)
             return Empty("invalid_alignment_input");
@@ -77,6 +78,7 @@ public static class PlaybackReferenceAlignmentService
 
         foreach (var segment in segments)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var referenceSlice = referenceFrames
                 .Where(frame => frame.StartSeconds < segment.EndSeconds &&
                                 frame.EndSeconds > segment.StartSeconds)
@@ -103,14 +105,15 @@ public static class PlaybackReferenceAlignmentService
                 return Failure(diagnostics, "segment_alignment_abstained");
             }
 
-            var match = ChromaSubsequenceAligner.Align(
+            var match = ChromaSubsequenceAligner.AlignTempoWarped(
                 referenceSlice,
                 playbackFrames,
                 minimumSimilarity,
                 minimumMargin,
                 minimumReferenceFrames,
                 minimumPlaybackStart,
-                segment.MaximumPlaybackStartSeconds);
+                segment.MaximumPlaybackStartSeconds,
+                cancellationToken);
 
             if (!match.IsComparable || match.Best is null)
             {
