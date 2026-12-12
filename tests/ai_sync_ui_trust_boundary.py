@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Fail-closed contract for the AI sync UI until production trust is provisioned.
+
+This is a source-boundary guard, not proof of acoustic synchronization. When a legitimate
+host trust-provisioning flow is implemented, replace this guard with explicit integration
+tests for the trusted composition and mapper path.
+"""
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKSPACE = ROOT / "src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs"
+PREPARATION = ROOT / "src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs"
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("FAIL: " + message)
+    print("PASS: " + message)
+
+workspace = WORKSPACE.read_text(encoding="utf-8")
+preparation = PREPARATION.read_text(encoding="utf-8")
+ui_sources = workspace + "\n" + preparation
+
+# The current UI may emit unsigned diagnostic candidates, but must not invoke the
+# trusted mapper or construct/provision production trust as a side effect.
+require(
+    re.search(r"VocalToInstrumentalAnchorMapper\s*\.\s*Map(?:WithArtifact)?\s*\(", ui_sources) is None,
+    "14C.4.5 UI does not invoke the vocal-to-instrumental mapper directly",
+)
+require(
+    "MVocalToolkitTrustedHostComposition.TryCreate" not in ui_sources,
+    "14C.4.5 UI does not silently create a trusted host composition",
+)
+require(
+    "new SignedAcousticAnchorPairEvidenceTrustProvider" not in ui_sources,
+    "14C.4.5 UI does not construct an acoustic trust provider without host provisioning",
+)
+
+# The user-visible diagnostic must explicitly identify the artifact as unsigned and
+# state that the live timeline/cues/projection remain untouched.
+require(
+    "UNSIGNED; sem assinatura independente" in workspace
+    and "não elegível para VocalToInstrumentalAnchorMapper" in workspace,
+    "14C.4.5 unsigned candidates remain ineligible for automatic mapping",
+)
+require(
+    "A timeline, as cues ativas e a projeção permaneceram intactas." in workspace,
+    "14C.4.5 UI explicitly preserves live timeline, cues and projection",
+)
+
+print("OK: AI sync UI trust boundary remains fail-closed pending external host trust.")
