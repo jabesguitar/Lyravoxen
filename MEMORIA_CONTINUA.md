@@ -995,3 +995,44 @@
 - Railway/OpenHands suspenso por instrução expressa do usuário devido a quota/token; não iniciar, reativar nem recuperar tarefas.
 - GitHub MCP e Actions são os executores disponíveis nesta sessão; automação ChatGPT existente segue horária e limitada por janela. CodeRabbit instalado, mas sem review observado; Codex local sem login/workspace observados neste turno.
 - Score oficial permanece 92/100, sem nova medição acústica. Não alterar main, Equipe, Android/APK/DeX, layouts, player, scheduler, timeline ativa ou projeção.
+
+
+# CHECKPOINT — 12/12/2026 — CI #3910 e Turbo-Lyrics #27 concluídos
+
+## Branch e escopo
+- Branch autorizada e atual: `feature/ai-sync-original-left` (Principal).
+- HEAD validado: `70efe63a8b062a6a1efc126fe7e8795bc63a438d`.
+- Não alterar `main`, `feature/ai-sync-equipe-right`, Android/APK/DeX, layouts, player, scheduler, timeline ativa ou projeção.
+- Railway/OpenHands continua suspenso por falta de token/quota. Automação ChatGPT de engenharia permanece horária.
+
+## CI terminal
+- #3906 SUCCESS — run `49024497409`, SHA `69ec9db77bb8f0c4b17666877364f0559209574a`.
+- #3907 SUCCESS — run `49025219297`, SHA `357ff488b3d1bb6105b68d477ec6c921f9e6b804`.
+- #3908 SUCCESS 6/6 — run `49026001068`, SHA `36b5529e4f24fb0b56c5483347af87ec633d413c`.
+- #3909 SUCCESS 6/6 — run `49026038883`, SHA `8ff02a8f497b370c4327691bce799bffc956d446`.
+- #3910 SUCCESS 6/6 — run `49027144073`, SHA `70efe63a8b062a6a1efc126fe7e8795bc63a438d`.
+- Turbo-Lyrics Windows CPU Compatibility #27 SUCCESS — run `49027143823`, mesmo SHA.
+
+## Trabalho publicado em #3910
+- 14C.4.3: 14 casos determinísticos de fronteira do artefato JSON passaram em Windows e Ubuntu (JSON vazio/null/array/truncado, campos/candidatos ausentes, tipos errados, IDs duplicados, timestamps inválidos e candidato excedente com IDs únicos).
+- 14C.4.4: composição host-side compartilha snapshot consistente de trust anchors/revogações entre manifesto mVocal e evidência acústica; teste ECDSA com chave pública do host e descarte do provider no Dispose passaram.
+- Turbo-Lyrics: parser agora bloqueia scores CTC individuais e agregados fora de [0,1]; regressões para score negativo, score >1 e média >1 passaram.
+- Chat local: histórico aceita somente papéis user/assistant, remove null/vazio/oversized e limita contexto às últimas 12 mensagens; testes contra injeção system/developer passaram.
+- Inferência real local: `LOCAL_CHAT_INFERENCE_OK: LYRAVOXEN.`
+- Turbo-Lyrics #27: carregamento do checkpoint PT-BR em Windows CPU, FFmpeg WAV decode e controle negativo de silêncio rejeitado passaram.
+- Build Windows, motor nativo Rust, artefatos app/ZIP/instalador e smoke FlaUI Principal passaram.
+
+## Próxima sequência
+1. 14C.4.5 — auditar call path UI/mapper: manter UNSIGNED/NeedsReview sem trust externo e provar que nenhum mapper/cue/projeção é aplicado sem evidência assinada.
+2. 14B — fechar a extração/associação acústica independente vocal→instrumental e métricas por ocorrência.
+3. 14A — provisionamento legítimo de trust anchor/signer externo; sem gerar chaves de produção.
+4. 14E — corpus PT-BR autorizado, dupla anotação, adjudicação e holdout.
+5. 14D — benchmark físico em Intel i5 e Xeon.
+6. 14F — aceite ponta a ponta em playback/seek/restart/projeção/Holyrics.
+7. IA integrada ao app — tornar Projetos persistente para jobs ComfyUI imagem/vídeo, com estados, logs, artefatos, retry e cancelamento seguro de jobs pendentes; preservar layout.
+8. Continuar Qwen3/WhisperX/ASR e testes funcionais no Principal.
+
+## Limites de evidência
+- Score acústico oficial permanece 92/100; não houve nova medição acústica PT-BR adjudicada.
+- Candidate-only/NeedsReview; nenhum sincronismo real foi promovido.
+- CI verde, inferência Qwen3, carregamento do modelo CTC e fixtures sintéticas não substituem gravações cantadas autorizadas, signer externo, hardware físico e teste Holyrics real.

@@ -17,8 +17,8 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 ### 14C.4 — hardening de confiança e artefato acústico
 1. **14C.4.1 — concluído e validado:** commit `69ec9db77bb8f0c4b17666877364f0559209574a`; CI #3906 SUCCESS.
 2. **14C.4.2 — concluído e validado:** commit `357ff488b3d1bb6105b68d477ec6c921f9e6b804`; CI #3907 SUCCESS (Ubuntu/Windows Sync, Cloud Worker, Playwright, Windows build e Desktop UI smoke Principal).
-3. **14C.4.3 — publicado; validação em andamento:** testes de JSON vazio/null/array/truncado, propriedades/candidatos ausentes, tipo errado, IDs duplicados e eventos omitidos/extras. #3908 SUCCESS 6/6; #3909 executa refinamentos adicionais e os mesmos gates.
-4. **14C.4.4 — preparado, ainda não publicado:** a composição passa a compartilhar o snapshot exato de trust anchors e revogações entre manifesto mVocal e evidência acústica; testes cobrem assinatura ECDSA com a chave pública do host e descarte do provider no Dispose. Não cria chaves de produção.
+3. **14C.4.3 — concluído e validado:** 14 casos determinísticos de JSON/candidatos/tipos/IDs/timestamps passaram em Windows e Ubuntu no #3910.
+4. **14C.4.4 — publicado e validado:** commit `70efe63a8b062a6a1efc126fe7e8795bc63a438d`; composição compartilha snapshot exato de trust anchors/revogações e testes ECDSA/disposal passaram. Não cria chaves de produção.
 5. **14C.4.5 — próximo lote:** diagnóstico de fluxo do AI Studio/Preparação. Sem trust externo manter UNSIGNED/NeedsReview; provar que nenhum mapper/cue/projeção é aplicado sem validação. Corrigir somente o call path comprovadamente defeituoso.
 
 ### 14B/14C — sincronismo vocal → instrumental
@@ -41,8 +41,9 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 16. Auditar pipeline WhisperX/ASR e worker remoto: identidade do modelo, PT-BR, payload, timeout/cancelamento, resultados e fallback offline.
 17. Integrar os resultados ao AI Studio/Preparação com estado explícito (offline/online, modelo carregado, diagnóstico, erro); sem habilitar caminhos não confiáveis.
 18. Executar testes funcionais de uso real e regressões Windows no Principal; preservar o layout e separar evidência sintética da evidência de uso real.
-19. **FIO-1 — preparado:** sanear o histórico do chat local, aceitando somente papéis user/assistant, removendo registros nulos/vazios/acima de 12.000 caracteres e limitando o contexto às últimas 12 mensagens; testes cobrem injeção system/developer e limite de histórico.
-20. **B1 Turbo-Lyrics — preparado:** bloquear scores CTC individuais e agregados fora do intervalo normalizado [0,1], com regressões para score negativo, score >1 e mean_score >1. A mudança em `TurboLyricsAlignmentParser.cs` dispara também o workflow independente `Turbo-Lyrics Windows CPU Compatibility` em paralelo com Windows build.
+19. **FIO-1 — concluído e validado:** histórico do chat local aceita somente user/assistant, remove null/vazio/oversized e limita contexto às últimas 12 mensagens; regressões system/developer passaram.
+20. **B1 Turbo-Lyrics — concluído e validado:** parser bloqueia scores CTC individuais/agregados fora de [0,1]; regressões passaram. Workflow independente #27 SUCCESS com modelo PT-BR CPU, FFmpeg e silêncio rejeitado.
+21. **Projetos IA — próximo lote:** persistir jobs ComfyUI de imagem/vídeo, estados, logs, outputs, atualização, retry e cancelamento seguro de pendentes; integrar a aba Projetos sem alterar o layout.
 
 ## Política de paralelismo
 - Permitido em um mesmo workflow: jobs independentes Cloud Worker, Playwright, Sync Ubuntu e Sync Windows; build aguarda os gates; FlaUI smoke permanece no pipeline.
@@ -51,8 +52,9 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 - Não iniciar benchmark físico sem host/hardware disponível; preparar harness e registrar a dependência.
 
 ## Estado no momento desta fila
-- Base publicada: `8ff02a8f497b370c4327691bce799bffc956d446`.
-- CI #3908: SUCCESS 6/6, incluindo inferência real local Qwen3, build/artefatos Windows e FlaUI Principal.
-- CI #3909: Sync Windows/Ubuntu, Cloud Worker e Playwright SUCCESS; build Windows/instalador e FlaUI em execução.
-- Próxima referência preparada, não publicada: commit consolidado `d300306c656beb78239a246d1db1a55ef34581ca` (10 alterações preparadas em um único commit, aguardando #3909 terminal). Inclui 14C.4.4, refinamento 14C.4.3, proteção de score Turbo-Lyrics e saneamento do histórico Qwen3.
+- Base publicada e validada: `70efe63a8b062a6a1efc126fe7e8795bc63a438d`.
+- CI #3906, #3907, #3908, #3909 e #3910: SUCCESS; #3908–#3910 SUCCESS 6/6.
+- Turbo-Lyrics Windows CPU Compatibility #27: SUCCESS.
+- Artefatos #3910 publicados: app Windows x64, ZIP portátil e instalador.
+- Próxima ação: 14C.4.5 e persistência da aba Projetos IA; score acústico oficial permanece 92/100.
 - Score acústico oficial continua 92/100 até nova medição autorizada e adjudicada.
