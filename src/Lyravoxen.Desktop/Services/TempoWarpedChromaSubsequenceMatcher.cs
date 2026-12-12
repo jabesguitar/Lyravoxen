@@ -260,7 +260,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
                 continue;
             if (path.Select(point => point.ReferenceIndex).Distinct().Count() != n)
                 continue;
-            var candidateStartSeconds = normalizedPlayback[path[0].PlaybackIndex].TimeSeconds;
+            var candidateStartSeconds = playback[path[0].PlaybackIndex].TimeSeconds;
             if (candidateStartSeconds < options.MinimumPlaybackStartSeconds ||
                 (options.MaximumPlaybackStartSeconds.HasValue &&
                  candidateStartSeconds > options.MaximumPlaybackStartSeconds.Value))
