@@ -90,3 +90,13 @@ Fonte de verdade: GitHub. Não reiniciar o projeto.
 - Windows build #3919 / run `49033232817` foi criado para o SHA dos testes e estava `pending` na última consulta. Não declarar sucesso até status terminal e inspeção dos jobs/logs.
 - A execução continua isolada e não é consumida pelo mapper nem por UI/player/projeção. O contrato ainda não prova áudio real, anotação humana real, produtor acústico confiável ou transferência de cues. Não ligar ao manifesto legado nesta etapa.
 - Revisão de diff identificou que a chamada antiga `TestAuthorizedSingingCorpusManifest(root)` precisa ser preservada junto à nova chamada do teste 14B.1a; corrigir após o run #3919 atingir estado terminal, sem empilhar commits durante a execução.
+
+
+## Pré-auditoria 14B.2 — extração acústica real (12/12/2026)
+
+- `AcousticAnchorCandidateProducer.ProduceFromAudioFiles` valida WAV PCM e hashes antes/depois, mas recebe `Func<string, IReadOnlyList<TemporalChromaFrame>> extractFrames` injetado pelo host. Não há extração de features implementada nesse produtor.
+- `ChromaSubsequenceAligner`, `TempoWarpedChromaSubsequenceMatcher` e `PlaybackReferenceAlignmentService` operam sobre frames temporais já fornecidos. Eles fazem associação subsequencial candidate-only, não decodificam PCM.
+- `WaveAudioSignalAnalyzer` é análise streaming de qualidade (peak/RMS/DC/clipping/silêncio); não produz onset, fluxo espectral ou chroma.
+- Gap confirmado para 14B.2: não foi localizado no conjunto auditado um extrator PCM→features temporais independente, bounded-memory, com timestamp físico, canalização de cancelamento e mesma execução separada para vocal e playback. A interface injetada não é prova de implementação.
+- Próxima implementação segura: localizar qualquer extrator existente antes de criar um; se inexistente, implementar um único serviço PCM streaming para frames de energia/onset e chroma complementar, com janela/hop explícitos, timestamps em segundos derivados da posição de amostra e cancelamento cooperativo. Manter o matcher atual e o produtor unsigned; nenhuma promoção.
+- Não integrar ainda ao host/UI; testes sintéticos devem ser rotulados apenas como testes matemáticos/estruturais, não como evidência acústica real.
