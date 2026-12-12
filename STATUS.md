@@ -3,8 +3,8 @@
 ## Checkpoint atual — 12/12/2026
 
 - Branch autorizada: `feature/ai-sync-original-left`; `main` e Android/APK/DeX permanecem intocados; Equipe permanece congelada.
-- Última CI concluída: #3900 / run `49017707749` / commit `743e00a5d035b2c8f0f66bc20efda5929c7f53fb` — SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
-- Próxima revisão: regressões 14C.4 para duas ocorrências com escalas distintas, cue com OccurrenceId inexistente, reentrada de ocorrência e cue sem identidade. Aguardando CI #3901.
+- Última CI concluída: #3901 / run `49018436193` / commit `fadaf28c90779ae81c1aa84430a2656e15196c45` — SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
+- Próxima revisão 14D.1.2: telemetria deve usar PID pós-execução, calcular CPU delta somente quando PID e StartTime identificam o mesmo processo e não reutilizar snapshot pré-execução quando o worker desaparece. Aguardando CI #3902.
 - Score acústico oficial: 92/100. Mapeamento permanece candidate-only/NeedsReview; trust anchor de produção e signer independente continuam bloqueados por insumos legítimos externos.
 
 ---

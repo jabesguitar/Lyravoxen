@@ -53,14 +53,20 @@ public static class HardwareBenchmarkExecutionService
         var cpuBefore = TryReadCpuMilliseconds(process);
         var workerPidBefore = TryGetWorkerPid(workerProcessIdProvider);
         using var workerBefore = TryGetProcess(workerPidBefore);
+        var workerStartTimeBefore = workerBefore is null ? null : TryReadStartTimeUtc(workerBefore);
         var workerCpuBefore = workerBefore is null ? null : TryReadCpuMilliseconds(workerBefore);
         var stopwatch = Stopwatch.StartNew();
         var result = await execute(cancellationToken).ConfigureAwait(false);
         stopwatch.Stop();
         process.Refresh();
         var workerPidAfter = TryGetWorkerPid(workerProcessIdProvider);
-        using var workerAfter = TryGetProcess(workerPidBefore ?? workerPidAfter);
+        using var workerAfter = TryGetProcess(workerPidAfter);
         if (workerAfter is not null) workerAfter.Refresh();
+        var workerStartTimeAfter = workerAfter is null ? null : TryReadStartTimeUtc(workerAfter);
+        var sameWorkerProcess = workerPidBefore.HasValue && workerPidAfter.HasValue &&
+            workerPidBefore.Value == workerPidAfter.Value &&
+            workerStartTimeBefore.HasValue && workerStartTimeAfter.HasValue &&
+            workerStartTimeBefore.Value == workerStartTimeAfter.Value;
 
         var elapsed = Math.Max(0,stopwatch.Elapsed.TotalMilliseconds);
         var cpuAfter = TryReadCpuMilliseconds(process);
@@ -70,7 +76,7 @@ public static class HardwareBenchmarkExecutionService
             ? Math.Clamp(cpuDelta.Value/(elapsed*Math.Max(1,hardware.LogicalProcessors))*100,0,100) : null;
 
         var workerCpuAfter = workerAfter is null ? null : TryReadCpuMilliseconds(workerAfter);
-        double? workerCpuDelta = workerCpuBefore.HasValue && workerCpuAfter.HasValue
+        double? workerCpuDelta = sameWorkerProcess && workerCpuBefore.HasValue && workerCpuAfter.HasValue
             ? Math.Max(0,workerCpuAfter.Value-workerCpuBefore.Value) : null;
         var snapshot = new HardwareBenchmarkRun(runId,capturedAt,runKind.ToLowerInvariant(),
             engineId,engineVersion,workerVersion,audioSha256.ToLowerInvariant(),modelSha256.ToLowerInvariant(),
@@ -78,7 +84,7 @@ public static class HardwareBenchmarkExecutionService
             TryReadWorkingSet(process,true),GC.GetTotalMemory(false),
             elapsed/(audioDurationSeconds*1000.0),hardware)
         {
-            WorkerProcessId = workerAfter?.Id ?? workerPidBefore ?? workerPidAfter,
+            WorkerProcessId = workerAfter?.Id ?? workerPidAfter,
             WorkerProcessCpuMilliseconds = workerCpuDelta,
             WorkerWorkingSetBytes = workerAfter is null ? null : TryReadWorkingSet(workerAfter,false),
             WorkerPeakWorkingSetBytes = workerAfter is null ? null : TryReadWorkingSet(workerAfter,true),
@@ -150,6 +156,13 @@ public static class HardwareBenchmarkExecutionService
         if (!processId.HasValue || processId.Value <= 0) return null;
         try { return Process.GetProcessById(processId.Value); }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception or NotSupportedException)
+        { return null; }
+    }
+
+    private static DateTime? TryReadStartTimeUtc(Process process)
+    {
+        try { return process.StartTime.ToUniversalTime(); }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or NotSupportedException)
         { return null; }
     }
 

@@ -1624,6 +1624,19 @@ static void TestHardwareBenchmarkExecutionService()
             m.Snapshot.WorkerProcessCpuMilliseconds.HasValue && m.Snapshot.WorkerWorkingSetBytes.HasValue &&
             m.Snapshot.WorkerPeakWorkingSetBytes.HasValue,
             "14D.1.1 captures worker PID, CPU delta and process memory fields when the worker is alive");
+
+        var workerPidSamples = 0;
+        var workerIdentityLost = HardwareBenchmarkExecutionService.MeasureAsync(
+            "run-14d-02", "warm", "fixture-engine", "1.0.0", "worker-fixture-1",
+            new string('a',64), new string('b',64), .5,
+            async token => { await Task.Delay(10, token); return "completed"; },
+            workerProcessIdProvider: () => ++workerPidSamples == 1 ? Environment.ProcessId : null)
+            .GetAwaiter().GetResult();
+        Assert(workerPidSamples == 2 && workerIdentityLost.Snapshot.WorkerProcessId is null &&
+            !workerIdentityLost.Snapshot.WorkerTelemetryAvailable &&
+            workerIdentityLost.Snapshot.WorkerProcessCpuMilliseconds is null &&
+            workerIdentityLost.Snapshot.WorkerWorkingSetBytes is null,
+            "14D.1.2 does not reuse a pre-run worker PID or CPU baseline after worker identity disappears");
         var json=Path.Combine(root,"nested","report.json");
         var csv=Path.Combine(root,"nested","report.csv");
         HardwareBenchmarkExecutionService.ExportJsonAsync(json,new[]{m.Snapshot}).GetAwaiter().GetResult();

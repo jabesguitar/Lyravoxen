@@ -919,3 +919,12 @@
 - Novos testes: duas ocorrências (verso e refrão) com escalas locais 1.0x e 2.0x, mapeamento de cues dentro de cada grupo; rejeição de cue com occurrenceId não reconhecido; rejeição de reentrada após avançar para outra ocorrência; rejeição de cue sem SectionId/OccurrenceId.
 - Testes são sintéticos e demonstram separação/identidade e interpolação local, não sincronismo acústico real nem autorização para aplicar cues automaticamente. Aguardando CI #3901.
 - Score acústico permanece 92/100; mapa candidate-only/NeedsReview.
+
+
+## Telemetria do worker sem reutilização de PID obsoleto — 14D.1.2 — 12/12/2026
+
+- CI #3901 / run `49018436193` / SHA `fadaf28c90779ae81c1aa84430a2656e15196c45`: SUCCESS 6/6, incluindo FlaUI Principal. Regressões occurrence-aware de escalas, reentrada e cue identity passaram.
+- Auditoria de HardwareBenchmarkExecutionService encontrou seleção `workerPidBefore ?? workerPidAfter`, que preferia PID antigo mesmo se o provider informasse outro PID ou nenhum após a execução. Também calculava CPU delta entre processos diferentes.
+- Correção: amostra final usa apenas PID pós-execução; CPU delta só é calculado quando PID e StartTime UTC identificam o mesmo processo antes/depois. Se worker some, os campos finais ficam explicitamente indisponíveis, sem reaproveitar baseline anterior.
+- Teste cobre provider que retorna PID válido antes e null depois; deve resultar em WorkerTelemetryAvailable=false e sem CPU/memória do worker. Aguardando CI #3902.
+- Métricas PeakWorkingSet continuam sendo a métrica exposta pelo Process para o ciclo de vida do processo, não pico amostrado exclusivamente durante a execução. Não renomear como pico intervalar.

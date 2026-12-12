@@ -1,12 +1,13 @@
-## Retomada imediata — 12/12/2026 — regressões de escalas e identidade 14C.4
+## Retomada imediata — 12/12/2026 — telemetria worker 14D.1.2
 
 - Branch autorizada: `feature/ai-sync-original-left` (Principal). Não tocar `main`, Equipe congelada, Android/APK/DeX ou layouts protegidos.
-- CI #3900 / run `49017707749` / SHA `743e00a5d035b2c8f0f66bc20efda5929c7f53fb`: SUCCESS 6/6, incluindo inferência real Qwen3 offline e FlaUI.
-- Próximo lote: regressões 14C.4 para duas ocorrências com escalas locais distintas (1.0x verso / 2.0x refrão), cue com OccurrenceId desconhecido, reentrada de ocorrência após avanço e cue sem identidade estável. CI #3901 pendente.
+- CI #3901 / run `49018436193` / SHA `fadaf28c90779ae81c1aa84430a2656e15196c45`: SUCCESS 6/6, incluindo FlaUI. Occurrence-aware tests (escalas 1.0x/2.0x, cue occurrence inexistente, reentrada, identidade ausente) passaram.
+- Próximo lote enviado: HardwareBenchmarkExecutionService não reutiliza PID pré-execução se o worker some/muda; CPU delta só se PID e StartTime UTC forem iguais antes/depois. Teste provider PID->null. CI #3902 pendente.
+- Métrica PeakWorkingSet é pico de vida do processo reportado por Process, não pico exclusivamente dentro da janela de execução.
 - Score acústico oficial permanece 92/100. CI, fixtures e compilação não comprovam sincronismo acústico real.
 - Evidência real exige gravações PT-BR autorizadas, duas anotações independentes, adjudicação, holdout e métricas de onset/drift/cobertura/abstenção. Mapa permanece candidate-only/NeedsReview.
 - Trust anchor e signer independentes de produção não estão provisionados; não criar trust store paralelo, chave privada no repositório ou chave efêmera de teste em produção.
-- Após #3901, continuar 14D.1.2 (worker PID/CPU delta sem reutilizar PID antigo) e fechar 14C.4 antes de seguir 14B.1/14E.1.
+- Após #3902, continuar 14B.1/14E.1 e auditar 14D.1.3 sem inflar a evidência de validação física.
 
 ---
 ## Lote 14M.2 — propagação de cancelamento no serviço integrado
