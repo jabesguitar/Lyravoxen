@@ -145,3 +145,47 @@ OpenHands e a automação Railway foram encontrados implantados/ativos. BrowserS
 - Para próximos projetos: antes de iniciar, apresentar ao usuário o catálogo de agentes/ferramentas realmente disponíveis naquele momento, distinguindo gratuitos, pagos, conectados, desconectados e sujeitos a quota. Perguntar se deseja utilizá-los; não instalar, autorizar, comprar ou iniciar serviços sem consentimento. Preferência operacional: assistente como executor principal e agentes como especialistas auxiliares, sem dependência de Railway.
 - Estado do projeto no momento desta decisão: HEAD Principal `cfebe4f4ac8c620969554a3381bc501fb82bb6f3`; último CI #3760 SUCCESS 6/6; score acústico oficial 92/100 sem alteração. Próximos gates ainda dependem de corpus PT-BR autorizado, manifesto/trust anchor verificável e testes físicos i5/Xeon/Holyrics. CI sintético não substitui validação acústica real.
 - Esta decisão registra uma preferência operacional do usuário; não altera por si só a arquitetura, os requisitos acústicos ou os critérios de aceite.
+
+## 12/12/2026 — Matriz operacional unificada de agentes e delegação independente (precedência atual)
+
+### Inventário e estado confirmado
+| Ferramenta/agente | Papel permitido no Lyravoxen | Estado atual | Trabalho independente permitido |
+|---|---|---|---|
+| ChatGPT (esta conta) | Coordenador, arquitetura, auditoria, implementação/revisão via GitHub conectado e integração final | Ativo nesta conversa; GitHub MCP disponível | Conduzir tarefas de código nesta sessão; registrar SHA, diff, testes e CI. Não é worker persistente após o fim da conversa. |
+| OpenAI Codex App/CLI local | Implementador auxiliar e subagentes locais; edição/testes em worktrees separadas | Instalado no Windows conforme confirmação do usuário; falta entrar com a conta ChatGPT e selecionar a pasta/repositório local. Ainda não há execução/diff do Codex observável nesta sessão. | Depois do login: auditar e implementar tarefas independentes em worktree própria, ler AGENTS.md e trabalhar exclusivamente na Principal. Não tocar nos arquivos/branch que o integrador estiver alterando. |
+| CodeRabbit OSS | Revisão independente de PRs, qualidade e segurança | GitHub App instalada/configurada no Lyravoxen; Automatic reviews, Incremental review e Code guidelines ON; Auto approvals OFF. Nenhuma revisão de PR deste lote foi observada. | Revisar PR/diff elegível quando houver PR; não implementar nem aprovar automaticamente. |
+| Google Antigravity / CLI agy | Auditoria read-only e subagentes locais em worktrees isoladas | App instalado/aberto, mas autenticação bloqueada por elegibilidade etária/idade não verificada da conta Google; não operacional. | Nenhuma tarefa até a elegibilidade ser resolvida legitimamente. Não contornar. |
+| GitHub Actions | Executor de CI, testes paralelos e artefatos | Integrado e executando normalmente | Rodar gates automatizados; não é agente de codificação. |
+| Playwright / FlaUI | Automação de testes web e WPF | Playwright nos workflows; FlaUI no gate de desktop Windows | Executar testes nos escopos existentes; não atribuir autoria de código. |
+| GitHub Copilot Free | Assistência local alternativa | Plano/IDE/repo não confirmados como conectados; cloud coding agent não presumido | Só considerar após confirmação de instalação e login. Não duplicar tarefa do Codex. |
+| Claude Code | Subagentes/auditoria independente | Não instalado/autenticado/conectado nesta execução | Candidato futuro; não afirmar ativo. |
+| OpenHands / Railway Cloud Agent (Claude Sonnet 5.5) | Orquestração externa histórica | Suspenso para Lyravoxen por decisão do usuário, automações desativadas e limite de uso/HTTP 402; não executar | Excluído até autorização expressa e quota verificada. Não criar automação duplicada. |
+| Aider, Cline, Kilo Code, OpenCode | Clientes alternativos de codificação | Não conectados; inferência pode gerar custo | Não ativar sem rota de modelo gratuito/local e aprovação do usuário. |
+| Descript | Ferramenta de vídeo conectada ao Drive | Conexão existente, mas sem tarefa pertinente à engenharia de sincronismo | Não despachar tarefa neste projeto. |
+| Huawei/Hawaii | — | Excluído por instrução anterior do usuário | Não utilizar nem reativar. |
+| Automação ChatGPT Lyravoxen — avanço noturno | Continuidade agendada | PAUSED/DISABLED, prompt antigo; não está executando | Não duplicar nem presumir execução. Só reconfigurar após autorização específica. |
+
+### Delegação independente — usar quando o executor estiver autenticado
+- Codex — Worker de integração de UI (primeira tarefa de escrita): localizar a entrada real da aba Assistente IA Principal e desenhar/implementar o wiring mínimo para iniciar/acompanhar VocalPlaybackIncrementalSessionOrchestrator; não alterar XAML/layout visual, player, timeline ativa, cues ou projeção; não inventar áudio extractor; primeiro devolver call graph e proposta de diff. Se o call graph exigir UI/XAML ou mudança de comportamento protegida, parar e reportar antes de editar.
+- Codex subagente A — auditoria de trust 14A (read-only): rastrear hostPublicTrustAnchors, SignedAlignmentEngineTrustProvider, MVocalToolkitTrustedHostComposition e SignedAcousticAnchorPairEvidenceTrustProvider; apontar como o mesmo trust source pode ser reutilizado; não criar trust store/chave.
+- Codex subagente B — auditoria de signer/worker (read-only): identificar worker/engine independente existente apto a assinar o artefato acústico, contratos, processo de provisionamento e lacunas; não gerar nem inserir chave privada.
+- Codex subagente C — auditoria de testes/harness (read-only): verificar se os projetos de teste incluem todos os serviços linked-source necessários, detectar outros projetos que compilam o orquestrador e preparar matriz mínima de gates.
+- CodeRabbit: revisão independente do PR/diff depois que Codex ou ChatGPT abrir uma PR de revisão sem merge; auto approvals permanecem desligados. Não usar PR para alterar main nem fazer merge.
+- ChatGPT integrador: conferir cada relatório, impedir sobreposição de arquivos, consolidar um patch por rodada, executar CI terminal e decidir aceite. A autoria externa só é reconhecida com tarefa identificável, diff, logs e SHA.
+- Agentes lógicos A–E do plano de aceleração são papéis de trabalho, não cinco workers conectados. Só promovê-los a agentes ativos se houver executor autenticado e evidência da execução.
+
+### Sequência de execução para reduzir retrabalho
+1. Corrigir a referência linked-source do projeto TimelineTests (commit atual 6647963) e aguardar CI #3786 terminal.
+2. Depois do gate verde, fazer auditoria read-only da chamada/UI Principal e dos trust anchors existentes, sem editar arquivos sobrepostos.
+3. Codex autenticado executa primeiro o wiring mínimo em worktree própria; subagentes só fazem auditorias read-only independentes.
+4. ChatGPT revisa o diff e CodeRabbit faz revisão independente via PR; nenhum merge automático.
+5. Ligar signer externo apenas se existir autoridade legítima, provisionamento host e engine/worker independente; até lá abstenção e NeedsReview.
+6. Validar com gravações PT-BR autorizadas, duas anotações independentes, adjudicação e holdout antes de alterar score 92/100.
+7. Não prometer execução contínua após o fim da sessão; não iniciar serviços pagos nem Railway/OpenHands suspensos.
+
+### Ativação do Codex local (usuário confirmou instalado)
+- Página direta: https://chatgpt.com/codex
+- No aplicativo local: escolher Sign in with ChatGPT, entrar com a mesma conta desta conversa e concluir o retorno do navegador.
+- Abrir a pasta/repositório local do Lyravoxen; conferir a branch ativa feature/ai-sync-original-left antes de delegar.
+- Dar ao Codex a tarefa de ler AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, este catálogo e o plano de aceleração antes de tocar no código.
+- O Codex local usa o workspace da máquina; a conexão local não significa que o ChatGPT consiga controlar o desktop. A conta Go tem uso limitado do Codex; Codex Cloud não está incluído no Go. Não usar API key nem habilitar cobrança adicional para esta ativação.
