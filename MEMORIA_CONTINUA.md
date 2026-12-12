@@ -1,4 +1,17 @@
-undefined
+# MEMORIA CONTINUA — LYRAVOXEN
+
+## PRIORIDADE ATUAL
+- Desenvolvimento exclusivamente em feature/ai-sync-original-left (Principal).
+- Equipe congelada até cópia final seletiva; main, Android/APK/DeX e merges permanecem proibidos.
+- Último sucesso funcional anteriormente confirmado: Windows build #3779, SHA dd529a1. O score acústico permanece 92/100; CI não é validação acústica real.
+- Estado dos agentes: ChatGPT coordenador nesta conversa; CodeRabbit com revisões automáticas habilitadas no Lyravoxen; Codex pendente de login/workspace; Antigravity bloqueado pela elegibilidade da conta Google; Railway/OpenHands suspensos por quota.
+
+## PROTOCOLO obrigatório
+- Antes de editar, ler AGENTS.md, RETOMADA_ATUAL.md, este arquivo e o catálogo de ferramentas.
+- Distinguir conexão, configuração, execução e validação. Não declarar agente ativo sem autenticação e tarefa observável.
+- Não criar duplicatas, não repetir testes verdes sem justificativa, não inventar percentuais.
+- Sincronismo real exige gravações PT-BR autorizadas, dupla anotação independente, adjudicação, holdout, signer legítimo e trust anchor provisionado pelo host.
+- Manter abstenção/revisão humana; não liberar projeção automática a partir de evidência unsigned.
 
 ## 12/12/2026 — Correção de estado operacional confirmada nesta sessão
 - #3779 / run 48910560680 foi consultada diretamente no GitHub: `completed`, `success`, branch `feature/ai-sync-original-left`, SHA `dd529a1c45248b8daf5cb1932e88cb2f825657f4`. O commit altera apenas README de fixtures, testes do avaliador e conversor ELAN existente.
