@@ -1,11 +1,42 @@
 # STATUS — Lyravoxen
 
-## Checkpoint atual — 12/12/2026
+## Checkpoint atual — 12/12/2026 — Windows build #3905
 
-- Branch autorizada: `feature/ai-sync-original-left`; `main` e Android/APK/DeX permanecem intocados; Equipe permanece congelada.
-- Última CI concluída: #3904 / run `49020167378` / commit `a4dd3cf2def597449479f5b40f553d7b6e312ae9` — SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Windows e FlaUI Principal.
-- Próxima revisão 14B.1.2: recusar frame adicional antes de alocar o vetor normalizado quando o orçamento máximo já foi atingido; regressão com maximumFrames=4. Aguardando CI #3905.
-- Score acústico oficial: 92/100. Mapeamento permanece candidate-only/NeedsReview; trust anchor de produção e signer independente continuam bloqueados por insumos legítimos externos.
+- Branch autorizada: `feature/ai-sync-original-left` (Principal-first). `main` intocada; Equipe congelada; Android/APK/DeX fora do escopo.
+- Último commit de código validado neste checkpoint: `a4773b50b7a9b7743e3f01bbeb141423491a643f` — `fix(audio): enforce temporal frame budget before allocation`.
+- GitHub Actions #3905 / run `49020898227`: **COMPLETED / SUCCESS — 6/6 jobs**.
+- Jobs aprovados: Cloud Worker/Offline + Help/static/parity/assets/WhisperX/Qwen3/Worker; Sync Engine Ubuntu; Sync Engine Windows; Playwright Remote Control/form; Build Windows (offline tests, Qwen3 local inference, Rust AdBlock, cue timeline, Portable ZIP + Installer e três artefatos); Desktop UI smoke Principal/FlaUI.
+- A etapa #3905 fecha o gate de orçamento temporal antes da alocação; não é evidência de sincronismo acústico PT-BR real.
+- Próximo trabalho é a integração/verificação do caminho real vocal de referência → playback instrumental, não uma nova série de builds sem critério.
+- Score acústico oficial permanece **92/100** (registro legado, sem nova medição). O resultado continua candidate-only/NeedsReview até confiança externa legítima e evidência acústica adjudicada.
+
+## Fila finita de fechamento funcional
+
+1. **14B / anchor producer:** confirmar a geração/extração real de âncoras acústicas independentes e o caminho de execução do adapter existente; não duplicar matcher, mapper ou serviço. Rejeitar/abster em ausência, ambiguidade ou proveniência inconsistente.
+2. **14A / confiança de produção:** provisionamento legítimo de trust anchor e signer externo independente pelo host/fornecedor. Até lá, manter deny-all/NeedsReview; chave efêmera de teste não conta.
+3. **14E / corpus e ground truth:** incorporar somente gravações PT-BR autorizadas com vocal + instrumental correspondentes, letra literal, direitos/consentimento, duas anotações independentes, adjudicação e holdout por música/intérprete.
+4. **14D / hardware real:** medir em Intel i5 e Xeon físicos; usar sampler já existente (não duplicar). CI hospedada não substitui CPU física.
+5. **14F / aceite ponta a ponta:** somente após 14A/14B/14D/14E: tocar, seek/restart, troca de música, projeção Principal e Holyrics; aceite humano com evidências reproduzíveis.
+
+**Definição de encerramento:** todos os cinco critérios acima com evidência e decisão explícita. Não abrir novo lote de teste por hábito; cada novo teste precisa fechar uma linha desta fila ou corrigir regressão observada. Não declarar percentuais de conclusão sem métrica verificável.
+
+## Auxiliares e paralelismo
+
+- Ativos nesta sessão: GitHub MCP + GitHub Actions; jobs da CI executam em paralelo/independentes conforme workflow.
+- Automação ChatGPT `Lyravoxen Continuous Engineering`: habilitada, recorrência horária; execução limitada por janela. Reutilizar, não duplicar; nunca alegar que a conversa interativa continua trabalhando após parar.
+- CodeRabbit: GitHub App registrada como instalada; nenhuma revisão desta alteração foi observada.
+- Codex local: usuário confirmou instalação no Windows, mas autenticação e workspace ainda não foram observados nesta sessão.
+- Railway/OpenHands: **suspenso por orientação do usuário e quota/token indisponível**. Não iniciar, reativar, recuperar tarefas nem gastar créditos. A reserva fica para eventual projeto futuro sob decisão do usuário.
+- Claude Code, Copilot coding agent, Antigravity, BrowserStack, Sauce Labs e Device Run: não há sessão/credencial confirmada neste turno; não afirmar execução.
+- Não há dispositivos remotos nem hardware i5/Xeon físicos disponíveis pelo conjunto atual de ferramentas.
+
+## Proteções
+
+- Não alterar `main`, Equipe, Android/APK/DeX, layout/XAML, player, scheduler, timeline/cues ativos ou projeção sem lote específico e necessidade demonstrada.
+- Não repetir gates verdes sem mudança; se CI futura falhar, corrigir causa raiz e relançar apenas a validação necessária.
+- Build, fixtures sintéticos, static checks, adapters simulados e CI verde não provam sincronismo acústico real.
+
+---
 
 ---
 
