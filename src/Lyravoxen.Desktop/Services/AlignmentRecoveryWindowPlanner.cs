@@ -65,21 +65,51 @@ public static class AlignmentRecoveryWindowPlanner
             if (first >= endExclusive) continue;
             var reason = hasNoMatches ? "unmatched_segment" : hasLexicalGap ? "lexical_gap" : "segment_drift";
 
-            var chunkFirst = first;
-            var chunkStart = Math.Max(0, originalCues[chunkFirst].StartSeconds - contextSeconds);
-            var chunkEnd = Math.Min(audioDurationSeconds, originalCues[chunkFirst].EndSeconds + contextSeconds);
-            for (var cueIndex = first + 1; cueIndex < endExclusive; cueIndex++)
+            var chunkFirst = -1;
+            var chunkLast = -1;
+            var chunkStart = 0d;
+            var chunkEnd = 0d;
+            for (var cueIndex = first; cueIndex < endExclusive; cueIndex++)
             {
-                var proposedEnd = Math.Min(audioDurationSeconds, originalCues[cueIndex].EndSeconds + contextSeconds);
-                if (proposedEnd - chunkStart > maximumWindowSeconds)
+                var cueStart = Math.Max(0, originalCues[cueIndex].StartSeconds - contextSeconds);
+                var cueEnd = Math.Min(audioDurationSeconds, originalCues[cueIndex].EndSeconds + contextSeconds);
+                if (cueEnd <= cueStart || cueEnd - cueStart > maximumWindowSeconds)
                 {
-                    raw.Add((chunkStart, chunkEnd, chunkFirst, cueIndex - 1, segment.SegmentIndex, reason));
-                    chunkFirst = cueIndex;
-                    chunkStart = Math.Max(0, originalCues[cueIndex].StartSeconds - contextSeconds);
+                    if (chunkFirst >= 0)
+                    {
+                        raw.Add((chunkStart, chunkEnd, chunkFirst, chunkLast, segment.SegmentIndex, reason));
+                        chunkFirst = -1;
+                        chunkLast = -1;
+                    }
+                    issues.Add("retry_window_cue_exceeds_maximum_window");
+                    continue;
                 }
-                chunkEnd = Math.Min(audioDurationSeconds, originalCues[cueIndex].EndSeconds + contextSeconds);
+
+                if (chunkFirst < 0)
+                {
+                    chunkFirst = cueIndex;
+                    chunkLast = cueIndex;
+                    chunkStart = cueStart;
+                    chunkEnd = cueEnd;
+                    continue;
+                }
+
+                if (cueEnd - chunkStart > maximumWindowSeconds)
+                {
+                    raw.Add((chunkStart, chunkEnd, chunkFirst, chunkLast, segment.SegmentIndex, reason));
+                    chunkFirst = cueIndex;
+                    chunkLast = cueIndex;
+                    chunkStart = cueStart;
+                    chunkEnd = cueEnd;
+                    continue;
+                }
+
+                chunkLast = cueIndex;
+                chunkEnd = Math.Max(chunkEnd, cueEnd);
             }
-            raw.Add((chunkStart, chunkEnd, chunkFirst, endExclusive - 1, segment.SegmentIndex, reason));
+
+            if (chunkFirst >= 0)
+                raw.Add((chunkStart, chunkEnd, chunkFirst, chunkLast, segment.SegmentIndex, reason));
         }
 
         var merged = new List<(double Start, double End, int First, int Last, HashSet<int> Segments, HashSet<string> Reasons)>();
@@ -112,7 +142,6 @@ public static class AlignmentRecoveryWindowPlanner
                 item.Segments.OrderBy(value => value).ToArray(), reasons, retry);
         }).ToArray();
 
-        var issues = new List<string>();
         if (merged.Count > maximumWindows) issues.Add("retry_window_limit_reached");
         if (windows.Length == 0 && diagnostics.NeedsReview)
             issues.Add("review_required_without_safe_retry_window");

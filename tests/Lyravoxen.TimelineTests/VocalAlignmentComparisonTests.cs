@@ -95,6 +95,85 @@ internal static class VocalAlignmentComparisonTests
               outOfBoundsRecoveryPlan.Windows.Count == 0 &&
               outOfBoundsRecoveryPlan.Issues.Contains("retry_window_input_not_comparable"),
             "14G.1 out-of-audio cues fail closed without scheduling recovery");
+
+        var splitOriginal = new[]
+        {
+            new WordCue { StartSeconds = 1.0, EndSeconds = 1.2, Text = "graça", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+            new WordCue { StartSeconds = 1.4, EndSeconds = 1.6, Text = "e", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+            new WordCue { StartSeconds = 3.0, EndSeconds = 3.2, Text = "paz", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+            new WordCue { StartSeconds = 3.4, EndSeconds = 3.6, Text = "sempre", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" }
+        };
+        var splitCandidate = new[]
+        {
+            new WordCue { StartSeconds = 1.0, EndSeconds = 1.2, Text = "graça", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+            new WordCue { StartSeconds = 1.7, EndSeconds = 1.9, Text = "e", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+            new WordCue { StartSeconds = 3.0, EndSeconds = 3.2, Text = "paz", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" },
+            new WordCue { StartSeconds = 3.9, EndSeconds = 4.1, Text = "sempre", SectionId = "verse", OccurrenceId = "verse_01", Layer = "lead" }
+        };
+        var splitDiagnostics = VocalAlignmentDiagnosticsService.Analyze(
+            splitOriginal, splitCandidate, wordsPerSegment: 4);
+        var splitPlan = AlignmentRecoveryWindowPlanner.Plan(
+            splitOriginal, splitDiagnostics, "candidate-split", "engine-ptbr",
+            audioDurationSeconds: 10, contextSeconds: 0.2, maximumWindowSeconds: 1.5,
+            maximumWindows: 4, driftThresholdMilliseconds: 120);
+        Check(splitPlan.IsComparable && splitPlan.Windows.Count == 2 &&
+              splitPlan.Windows.All(window => window.EndSeconds - window.StartSeconds <= 1.5) &&
+              splitPlan.Windows[0].FirstOriginalCueIndex == 0 &&
+              splitPlan.Windows[0].LastOriginalCueIndex == 1 &&
+              splitPlan.Windows[1].FirstOriginalCueIndex == 2 &&
+              splitPlan.Windows[1].LastOriginalCueIndex == 3,
+            "14G.3 splits long drift segments into windows that respect the maximum duration");
+
+        var oversizedOriginal = new[]
+        {
+            new WordCue { StartSeconds = 1.0, EndSeconds = 2.5, Text = "graça", SectionId = "verse", OccurrenceId = "verse_02", Layer = "lead" },
+            new WordCue { StartSeconds = 3.0, EndSeconds = 3.2, Text = "paz", SectionId = "verse", OccurrenceId = "verse_02", Layer = "lead" }
+        };
+        var oversizedCandidate = new[]
+        {
+            new WordCue { StartSeconds = 1.0, EndSeconds = 2.5, Text = "graça", SectionId = "verse", OccurrenceId = "verse_02", Layer = "lead" },
+            new WordCue { StartSeconds = 3.3, EndSeconds = 3.5, Text = "paz", SectionId = "verse", OccurrenceId = "verse_02", Layer = "lead" }
+        };
+        var oversizedDiagnostics = VocalAlignmentDiagnosticsService.Analyze(
+            oversizedOriginal, oversizedCandidate, wordsPerSegment: 2);
+        var oversizedPlan = AlignmentRecoveryWindowPlanner.Plan(
+            oversizedOriginal, oversizedDiagnostics, "candidate-oversized", "engine-ptbr",
+            audioDurationSeconds: 10, contextSeconds: 0.5, maximumWindowSeconds: 2,
+            maximumWindows: 4, driftThresholdMilliseconds: 120);
+        Check(oversizedPlan.IsComparable && oversizedPlan.Windows.Count == 1 &&
+              oversizedPlan.Issues.Contains("retry_window_cue_exceeds_maximum_window") &&
+              oversizedPlan.Windows[0].FirstOriginalCueIndex == 1 &&
+              oversizedPlan.Windows[0].LastOriginalCueIndex == 1 &&
+              oversizedPlan.Windows.All(window => window.EndSeconds - window.StartSeconds <= 2),
+            "14G.3 skips an individually oversized cue rather than emitting an unbounded retry window");
+
+        var limitedOriginal = new[]
+        {
+            new WordCue { StartSeconds = 1.0, EndSeconds = 1.2, Text = "graça", SectionId = "verse", OccurrenceId = "verse_03", Layer = "lead" },
+            new WordCue { StartSeconds = 1.4, EndSeconds = 1.6, Text = "e", SectionId = "verse", OccurrenceId = "verse_03", Layer = "lead" },
+            new WordCue { StartSeconds = 5.0, EndSeconds = 5.2, Text = "paz", SectionId = "verse", OccurrenceId = "verse_03", Layer = "lead" },
+            new WordCue { StartSeconds = 5.4, EndSeconds = 5.6, Text = "sempre", SectionId = "verse", OccurrenceId = "verse_03", Layer = "lead" },
+            new WordCue { StartSeconds = 9.0, EndSeconds = 9.2, Text = "luz", SectionId = "verse", OccurrenceId = "verse_03", Layer = "lead" },
+            new WordCue { StartSeconds = 9.4, EndSeconds = 9.6, Text = "do", SectionId = "verse", OccurrenceId = "verse_03", Layer = "lead" }
+        };
+        var limitedCandidate = new[]
+        {
+            new WordCue { StartSeconds = 1.0, EndSeconds = 1.2, Text = "graça", SectionId = "verse", OccurrenceId = "verse_03", Layer = "lead" },
+            new WordCue { StartSeconds = 1.7, EndSeconds = 1.9, Text = "e", SectionId = "verse", OccurrenceId = "verse_03", Layer = "lead" },
+            new WordCue { StartSeconds = 5.0, EndSeconds = 5.2, Text = "paz", SectionId = "verse", OccurrenceId = "verse_03", Layer = "lead" },
+            new WordCue { StartSeconds = 5.7, EndSeconds = 5.9, Text = "sempre", SectionId = "verse", OccurrenceId = "verse_03", Layer = "lead" },
+            new WordCue { StartSeconds = 9.0, EndSeconds = 9.2, Text = "luz", SectionId = "verse", OccurrenceId = "verse_03", Layer = "lead" },
+            new WordCue { StartSeconds = 9.7, EndSeconds = 9.9, Text = "do", SectionId = "verse", OccurrenceId = "verse_03", Layer = "lead" }
+        };
+        var limitedDiagnostics = VocalAlignmentDiagnosticsService.Analyze(
+            limitedOriginal, limitedCandidate, wordsPerSegment: 2);
+        var limitedPlan = AlignmentRecoveryWindowPlanner.Plan(
+            limitedOriginal, limitedDiagnostics, "candidate-limit", "engine-ptbr",
+            audioDurationSeconds: 12, contextSeconds: 0.2, maximumWindowSeconds: 3,
+            maximumWindows: 2, driftThresholdMilliseconds: 120);
+        Check(limitedPlan.IsComparable && limitedPlan.Windows.Count == 2 &&
+              limitedPlan.Issues.Contains("retry_window_limit_reached"),
+            "14G.3 enforces maximum recovery-window count and reports omitted windows");
     }
 
     private static WordCue[] Timeline(string layer, string occurrence, double start,
