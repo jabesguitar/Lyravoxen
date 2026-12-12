@@ -798,3 +798,12 @@
 - HEAD atual de código validado: `b47a472`. Documentação subsequente não altera código.
 - Próxima auditoria: revisar alocação da matriz DP `byte[n+1,m+1]` e memória transitória por rotação tonal. A matriz respeita MaxCostCells, mas atualmente é alocada de novo para cada um dos 12 shifts. Considerar reutilização segura de buffers sem alterar resultados; medir/validar antes de modificar.
 - Score acústico permanece 92/100; a melhoria é desempenho do matcher, não validação acústica real.
+
+
+## Alocação tardia de caminhos no matcher DP — 12/12/2026
+
+- CI #3887 / run `49007230884` / SHA `b47a472b299f322b7a5f172c8d7c7c97a05f3e5f`: SUCCESS 6/6.
+- Auditoria de memória em `TempoWarpedChromaSubsequenceMatcher.AlignForShift` identificou que cada endpoint DP reconstruía e alocava uma lista completa de PathPoint antes da deduplicação de picos. Com até 4096 endpoints por shift e 12 shifts, isso criava alocação transitória desnecessária.
+- Commit `83b6048648c9636a99ab61d6865f6e655c1d8d5f`: primeira passagem calcula apenas metadados (start/end/length/score) por endpoint; seleciona picos com bucket dedup; reconstrói PathPoint apenas para os picos sobreviventes. O backtracking agora observa CancellationToken. Critérios e path final são preservados; a verificação Distinct de ReferenceIndex foi removida porque cada passo DP que avança referência consome exatamente um índice, e caminho só é aceito se o backtrack chega a i=0.
+- CI #3888 / run correspondente ao SHA `83b6048` valida a refatoração. Não declarar aprovada até SUCCESS 6/6.
+- Score acústico permanece 92/100; melhoria de alocação/tempo não é validação acústica real.
