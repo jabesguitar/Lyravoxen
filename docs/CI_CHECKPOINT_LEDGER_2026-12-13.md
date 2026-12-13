@@ -102,3 +102,15 @@ Issue de engenharia: https://github.com/jabesguitar/Lyravoxen/issues/162
   - installer id `16674804234`, 62,820,709 bytes, SHA-256 `c4f8dcf789683cf77bd13c5d135314cd9153cd7171e36c80a25a229449175c77`.
   - checkpoint id `16675353610`, 1,074 bytes, SHA-256 `f07aaee9f53ce3abf0f92e8dce4984f467760580dd0b70ad876e3253646143dd`.
 - Functional acceptance remains 5/9; no real PT-BR audio/holdout/hardware/Holyrics evidence was produced.
+
+
+## #3970 — cancelamento cooperativo do avaliador 14B.3 — SUCCESS 7/7
+
+- SHA: `adefbae818a8b71e332752765d98b864670cd442`.
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49112954829
+- AI Studio encaminha `CancellationToken` ao avaliador. O avaliador verifica cancelamento na entrada, validação, DP por linha e blocos de 256 colunas, e backtracking; preserva o catch de cancelamento existente sem alterar layout/timeline.
+- Novos testes para os overloads de lista e resultado do produtor: PASS.
+- Cloud Worker: 566 linhas PASS, sem falhas. Sync Windows/Ubuntu, Playwright, OfflineTests Windows, Qwen3 inference, native adblock, build, timeline, artifacts e FlaUI: SUCCESS.
+- Resultado terminal: **7/7 SUCCESS**.
+- Artefatos: x64 `16675124446` / 88,399,381 bytes / SHA-256 `970a19ea2a4627824a6a121cbf739a3bf93c0ddaa63f4354c95afd0e8ec0b43a`; portable `16675373369` / 88,396,273 bytes / SHA-256 `756701b2e77dec07278901dce95c7e49edcc0a811155afd16295c7490d4daeb6`; installer `16675259010` / 62,816,832 bytes / SHA-256 `ea8eec6f980d1c37ea8d9517c1cca6123e05a95ff08682bafd626582ccf7f1b5`; checkpoint `16676265803` / 1,078 bytes / SHA-256 `97e9c3273b4dbff9b22a46fd8da37771d825a7f757cb554ff1d4657193988407`.
+- Nenhuma gravação PT-BR real, anotação/adjudicação, holdout, hardware físico ou aceite Holyrics foi produzido; funcional permanece 5/9.

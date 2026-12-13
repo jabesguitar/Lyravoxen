@@ -1399,3 +1399,20 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49112116787
 - A automação ChatGPT `Lyravoxen Autonomous Engineering` foi pausada/desativada por solicitação expressa do usuário. Não depender de execução noturna; trabalho deve ocorrer em sessão ativa.
 - Limite de evidência: o algoritmo e a CI foram validados com fixtures/contratos sintéticos. Não foi executada gravação PT-BR autorizada, anotação dupla cega/adjudicação, holdout, benchmark físico i5/Xeon ou aceite Holyrics. Marco funcional permanece **5/9** e score acústico **92/100**.
+
+
+## 13/12/2026 — cancelamento cooperativo 14B.3 e build #3970
+
+- Commit de código: `adefbae818a8b71e332752765d98b864670cd442` — `fix(sync): propagate cancellation through transfer evaluation`.
+- O AI Studio agora encaminha o `CancellationToken` ao avaliador. O avaliador verifica cancelamento na entrada dos dois overloads, durante validação de candidatos, nas linhas/colunas da programação dinâmica e durante o backtracking; o caminho de resultado do produtor também verifica antes/depois de validar o artefato.
+- Testes regressivos: cancelamento no overload de lista e no overload de resultado do produtor. Ambos PASS no Cloud Worker e no OfflineTests Windows.
+- Build #3970 / run `49112954829`: **COMPLETED / SUCCESS 7/7** na branch autorizada. Jobs: Sync Ubuntu, Sync Windows, Playwright, Cloud Worker, Build Windows Principal, FlaUI e Problem-Solver checkpoint — todos SUCCESS.
+- Cloud Worker log: 566 linhas `PASS`, zero falhas. OfflineTests Windows, Qwen3 offline inference, native adblock, build, asset verification, cue timeline, ZIP, installer, verificação de três artefatos e FlaUI passaram.
+- Artefatos:
+  - Windows x64 id `16675124446`, 88.399.381 bytes, SHA-256 `970a19ea2a4627824a6a121cbf739a3bf93c0ddaa63f4354c95afd0e8ec0b43a`.
+  - Portable id `16675373369`, 88.396.273 bytes, SHA-256 `756701b2e77dec07278901dce95c7e49edcc0a811155afd16295c7490d4daeb6`.
+  - Installer id `16675259010`, 62.816.832 bytes, SHA-256 `ea8eec6f980d1c37ea8d9517c1cca6123e05a95ff08682bafd626582ccf7f1b5`.
+  - Checkpoint id `16676265803`, 1.078 bytes, SHA-256 `97e9c3273b4dbff9b22a46fd8da37771d825a7f757cb554ff1d4657193988407`.
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49112954829
+- A automação ChatGPT noturna continua desativada por solicitação do usuário.
+- Limite de evidência: o cancelamento cooperativo foi validado por testes/CI, não por gravação musical real. Sem corpus PT-BR autorizado, anotação dupla/adjudicação, holdout, benchmark físico i5/Xeon e aceite Holyrics, marco funcional permanece **5/9** e score acústico **92/100**.

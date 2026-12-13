@@ -25,3 +25,10 @@ Dependências: trust 14A e licença confirmados; referência vocal autorizada; a
 A revisão encontrou uma falha no matcher nearest-first: a escolha local do candidato mais próximo podia reduzir o número total de correspondências 1:1 válidas. O avaliador foi alterado para programação dinâmica monotônica, com objetivo lexicográfico: (1) maximizar correspondências e (2) minimizar o erro absoluto total na origem. A matriz de decisões é limitada pelo contrato de no máximo 5.000 âncoras.
 
 A regressão adversarial passou no Cloud Worker/OfflineTests e o build #3969 (run `49112116787`) concluiu SUCCESS 7/7, incluindo build Windows, artefatos e FlaUI. A correção melhora a confiabilidade das métricas de diagnóstico; não comprova sincronismo real nem eleva o gate 6/9. Marco permanece 5/9, score 92/100, até corpus PT-BR autorizado, anotações independentes/adjudicação, holdout, trust host legítimo e testes físicos/finais.
+
+
+## 14B.3 — cancelamento cooperativo (13/12/2026)
+
+O AI Studio encaminha agora seu token de cancelamento ao avaliador vocal→instrumental. O token é observado no início dos overloads, na validação dos candidatos, durante a programação dinâmica (por linha e a cada 256 candidatos), no backtracking e antes/depois da validação do artefato do produtor. A UI preserva o tratamento existente de `OperationCanceledException`; nenhum XAML/layout, timeline, cue ou projeção foi alterado.
+
+Testes de cancelamento nos dois overloads passaram em Cloud Worker e Windows OfflineTests. Build #3970 (run `49112954829`) concluiu SUCCESS 7/7, incluindo FlaUI. A correção melhora responsividade/cancelamento, mas não é evidência de alinhamento acústico real. Marco funcional permanece 5/9 até corpus PT-BR autorizado, anotações independentes/adjudicação, holdout, hardware físico e aceite final.
