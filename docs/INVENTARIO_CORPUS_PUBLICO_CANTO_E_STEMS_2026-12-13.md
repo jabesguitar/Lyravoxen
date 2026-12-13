@@ -72,6 +72,17 @@ Não é correto dizer que a única rota é enviar e-mail a uma faculdade ou empr
 - Zenodo vocadito: https://zenodo.org/records/5578259
 - MoisesDB: https://github.com/moises-ai/moises-db
 
+
+## JaCRC — nova fonte pública pareada consultada em 13/12/2026
+- Zenodo: https://zenodo.org/records/6536490; ficheiro de gravações ~7,1 GB, CSV 54,6 kB, ZIP de anotações 3,2 MB.
+- 314 gravações de canto a cappella no conjunto e 76 gravações jinghu correspondentes. Metadata usa 'accompaniment=yes'; README define o sufixo '-jh'. 217 gravações com segmentação manual; 142 frase/sílaba, 81 fonema; 156 arquivos de letra; 67 também guardam offsets de linhas na partitura.
+- Gravações criadas para JaCRC são CC BY 4.0, exceto origem SVAD, que requer licença própria. Os 15 itens de origem comercial não estão no áudio público e não são recuperados.
+- Limites: idioma chinês Jingju; jinghu captado em sala diferente; não é playback de banda nem garante clock comum; anotação do conjunto não substitui duas anotações cegas + adjudicação. Não qualifica o gate PT-BR 6/9.
+- Indexador criado: 'tools/whisperx-aligner/index_jacrc_public_pairs.py'. Verifica metadados e, opcionalmente, WAV PCM/hash/duração/sample rate. 9 testes offline foram executados e passaram; integração ao workflow Windows build.
+- Documento de rota: 'docs/JACRC_PUBLIC_BENCHMARK_ROUTE_2026-12-13.md'.
+- CoVox foi confirmado como CC BY-NC-SA para uso não comercial, com 1.320 vocalizações PT-BR e sem instrumental pareado. URSing possui vocal+mix pareados (65 músicas), idioma não confirmado. MIR-1K segue restrito no Zenodo.
+- Nenhum áudio foi baixado/processado nesta sessão; o download binário falhou por DNS no executor local. 5/9 permanece inalterado.
+
 ## Estado
 - Inventário público pesquisado e registrado; nenhuma instituição/empresa foi contatada.
 - Nenhum arquivo de áudio foi baixado ou incorporado nesta etapa.
