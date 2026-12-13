@@ -37,3 +37,11 @@ Não recomeçar o projeto. Não mexer no que funciona. Preservar a área útil/p
 - Windows #4019, código `6e34e10ccc9fb7978b179c09db4d6eaa3545013e`, SUCCESS; run `49150174788`.
 - Usuário confirmou visualmente YouTube Data API v3 e conexão Gemini/modelo `gemini-3.8-flash`. Isso não comprova geração real nem sincronização.
 - #4019 não inclui as correções futuras deste incidente.
+
+
+## ATUALIZAÇÃO DE ENGENHARIA — lote Pedidos R1 — 13/12/2026
+- Alteração de código commit `8d17413fc438db3299987e191481dfaced68d3ba`: `MainWindow.Requests.cs` agora calcula uma impressão digital do estado visível dos pedidos/workspaces/bloqueios/configuração. Se um refresh for disparado sem mudança nos dados apresentados, a janela mantém a árvore visual WPF existente e não executa `Children.Clear()`/recriação. O fingerprint final é recalculado depois que os cartões/workspaces são criados, evitando rebuild espúrio na primeira atualização seguinte.
+- Commit complementar `72e189f1f5920cf3669a487dbf0a4a29b8a32bf7`: corrige o momento de persistir o fingerprint após criação dos cartões/workspaces.
+- Objetivo desta entrega: eliminar reconstruções idênticas que provocavam flicker em refreshs repetidos. **Ainda não é uma atualização incremental por cartão**; quando os dados apresentados mudam, o método atual ainda reconstrói o painel inteiro. Próxima etapa é diff incremental por ID, preservando cartões/controles em mudanças parciais.
+- CI Windows build run `49154303515` associado ao commit `72e189f` foi localizado como PENDING no último check. Nenhum job/artifact estava listado naquele instante. Não declarar compilação concluída nem distribuir build até SUCCESS e verificação de artefatos.
+- As regressões de navegação/logo e o host vazio do Estúdio IA ainda não foram corrigidos. Não alterar outras telas enquanto isso.
