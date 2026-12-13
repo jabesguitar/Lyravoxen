@@ -838,7 +838,7 @@ public partial class MainWindow
                     if (evidence is not null && localGroundTruth.GroundTruth is { IsSuccess: true } groundTruth)
                     {
                         var transferEvaluation = await Task.Run(
-                            () => VocalInstrumentalTransferEvaluator.Evaluate(evidence, groundTruth), token);
+                            () => VocalInstrumentalTransferEvaluator.Evaluate(evidence, groundTruth, cancellationToken: token), token);
                         lines.Add("Avaliação contra ground truth: " + transferEvaluation.ReasonCode);
                         if (transferEvaluation.IsComparable)
                         {

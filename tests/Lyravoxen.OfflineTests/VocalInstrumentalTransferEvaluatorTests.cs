@@ -45,6 +45,31 @@ internal static class VocalInstrumentalTransferEvaluatorTests
                fromProduction.TargetAudioSha256 == groundTruth.Recording.InstrumentalAudioSha256,
             "14B.3 evaluates the real producer result and preserves candidate/audio provenance");
 
+        using (var cancelledListEvaluation = new CancellationTokenSource())
+        {
+            cancelledListEvaluation.Cancel();
+            var cancelled = false;
+            try
+            {
+                VocalInstrumentalTransferEvaluator.Evaluate(
+                    perfect, groundTruth, cancellationToken: cancelledListEvaluation.Token);
+            }
+            catch (OperationCanceledException) { cancelled = true; }
+            assert(cancelled, "14B.3 evaluator honors cancellation inside the direct candidate-list overload");
+        }
+        using (var cancelledProductionEvaluation = new CancellationTokenSource())
+        {
+            cancelledProductionEvaluation.Cancel();
+            var cancelled = false;
+            try
+            {
+                VocalInstrumentalTransferEvaluator.Evaluate(
+                    production, groundTruth, cancellationToken: cancelledProductionEvaluation.Token);
+            }
+            catch (OperationCanceledException) { cancelled = true; }
+            assert(cancelled, "14B.3 evaluator honors cancellation inside the producer-result overload");
+        }
+
         var tamperedHash = production with { EvidenceArtifactSha256 = new string('f', 64) };
         var tamperedHashReport = VocalInstrumentalTransferEvaluator.Evaluate(tamperedHash, groundTruth);
         assert(!tamperedHashReport.IsComparable &&

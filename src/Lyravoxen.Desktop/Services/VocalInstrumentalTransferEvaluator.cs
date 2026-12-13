@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 
 namespace Lyravoxen.Services;
 
@@ -78,8 +79,10 @@ public static class VocalInstrumentalTransferEvaluator
     public static VocalInstrumentalTransferEvaluationReport Evaluate(
         AcousticAnchorCandidateProductionResult? candidateProduction,
         VocalInstrumentalGroundTruthLoadResult? groundTruth,
-        double sourceMatchToleranceSeconds = DefaultSourceMatchToleranceSeconds)
+        double sourceMatchToleranceSeconds = DefaultSourceMatchToleranceSeconds,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var recording = groundTruth?.Recording;
         if (groundTruth is null || !groundTruth.IsSuccess || recording is null ||
             groundTruth.Artifacts is null || groundTruth.Errors is null || groundTruth.Errors.Count != 0)
@@ -117,19 +120,27 @@ public static class VocalInstrumentalTransferEvaluator
             candidateProduction.Candidates.Count == 0 ||
             candidateProduction.Candidates.Count > MaximumCandidateCount)
             return Blocked("candidate_event_count_invalid", recording);
-        if (candidateProduction.Candidates.Any(item => item is null))
-            return Blocked("candidate_event_missing", recording);
+        for (var index = 0; index < candidateProduction.Candidates.Count; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (candidateProduction.Candidates[index] is null)
+                return Blocked("candidate_event_missing", recording);
+        }
 
-        var artifactJsonError = ValidateCandidateProductionArtifact(candidateProduction);
+        var artifactJsonError = ValidateCandidateProductionArtifact(candidateProduction, cancellationToken);
         if (artifactJsonError is not null)
             return Blocked(artifactJsonError, recording);
 
-        if (candidateProduction.Candidates.Any(item =>
-            !string.Equals(item.FingerprintSha256, candidateProduction.EvidenceArtifactSha256,
-                StringComparison.OrdinalIgnoreCase)))
-            return Blocked("candidate_event_artifact_hash_mismatch", recording);
+        for (var index = 0; index < candidateProduction.Candidates.Count; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!string.Equals(candidateProduction.Candidates[index].FingerprintSha256,
+                    candidateProduction.EvidenceArtifactSha256, StringComparison.OrdinalIgnoreCase))
+                return Blocked("candidate_event_artifact_hash_mismatch", recording);
+        }
 
-        var report = Evaluate(candidateProduction.Candidates, groundTruth, sourceMatchToleranceSeconds);
+        var report = Evaluate(candidateProduction.Candidates, groundTruth,
+            sourceMatchToleranceSeconds, cancellationToken);
         if (!report.IsComparable) return report;
         return report with
         {
@@ -142,13 +153,16 @@ public static class VocalInstrumentalTransferEvaluator
         };
     }
 
-    private static string? ValidateCandidateProductionArtifact(AcousticAnchorCandidateProductionResult production)
+    private static string? ValidateCandidateProductionArtifact(
+        AcousticAnchorCandidateProductionResult production, CancellationToken cancellationToken)
     {
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             using var document = JsonDocument.Parse(
                 production.EvidenceArtifactJson,
                 new JsonDocumentOptions { MaxDepth = 32 });
+            cancellationToken.ThrowIfCancellationRequested();
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object ||
                 !root.TryGetProperty("SchemaVersion", out var schemaVersion) ||
@@ -204,8 +218,10 @@ public static class VocalInstrumentalTransferEvaluator
     public static VocalInstrumentalTransferEvaluationReport Evaluate(
         IReadOnlyList<AcousticAnchorCandidateEvent>? candidates,
         VocalInstrumentalGroundTruthLoadResult? groundTruth,
-        double sourceMatchToleranceSeconds = DefaultSourceMatchToleranceSeconds)
+        double sourceMatchToleranceSeconds = DefaultSourceMatchToleranceSeconds,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (groundTruth is null || !groundTruth.IsSuccess || groundTruth.Recording is null ||
             groundTruth.Artifacts is null || groundTruth.Errors is null || groundTruth.Errors.Count != 0)
             return Blocked("ground_truth_loader_not_successful");
@@ -237,7 +253,8 @@ public static class VocalInstrumentalTransferEvaluator
             return Blocked("candidate_event_count_invalid", recording);
 
         var candidateError = ValidateCandidates(
-            candidates, groundTruth.VocalDurationSeconds, groundTruth.InstrumentalDurationSeconds);
+            candidates, groundTruth.VocalDurationSeconds, groundTruth.InstrumentalDurationSeconds,
+            cancellationToken);
         if (candidateError is not null)
             return Blocked(candidateError, recording);
 
@@ -253,6 +270,7 @@ public static class VocalInstrumentalTransferEvaluator
                 .ThenBy(item => item.SourceEventId, StringComparer.Ordinal)
                 .ToArray());
 
+        cancellationToken.ThrowIfCancellationRequested();
         var keys = groundTruthGroups.Keys.Union(candidateGroups.Keys)
             .OrderBy(key => key.SectionId, StringComparer.Ordinal)
             .ThenBy(key => key.OccurrenceId, StringComparer.Ordinal)
@@ -262,13 +280,14 @@ public static class VocalInstrumentalTransferEvaluator
 
         foreach (var key in keys)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             groundTruthGroups.TryGetValue(key, out var expected);
             candidateGroups.TryGetValue(key, out var observed);
             expected ??= Array.Empty<VocalInstrumentalGroundTruthEventPair>();
             observed ??= Array.Empty<AcousticAnchorCandidateEvent>();
 
             var occurrenceMatches = MatchOccurrenceEvents(
-                key, expected, observed, sourceMatchToleranceSeconds);
+                key, expected, observed, sourceMatchToleranceSeconds, cancellationToken);
 
             allMatches.AddRange(occurrenceMatches);
             var metrics = CalculateMetrics(occurrenceMatches);
@@ -320,7 +339,8 @@ public static class VocalInstrumentalTransferEvaluator
         OccurrenceKey key,
         IReadOnlyList<VocalInstrumentalGroundTruthEventPair> expected,
         IReadOnlyList<AcousticAnchorCandidateEvent> observed,
-        double sourceMatchToleranceSeconds)
+        double sourceMatchToleranceSeconds,
+        CancellationToken cancellationToken)
     {
         // Both inputs are already sorted by source time. A nearest-first greedy choice can
         // consume a candidate needed by the next event and undercount valid one-to-one matches.
@@ -340,12 +360,15 @@ public static class VocalInstrumentalTransferEvaluator
 
         for (var expectedIndex = 1; expectedIndex <= expectedCount; expectedIndex++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             currentCounts[0] = 0;
             currentCosts[0] = 0;
             directions[expectedIndex * width] = 1;
 
             for (var candidateIndex = 1; candidateIndex <= candidateCount; candidateIndex++)
             {
+                if ((candidateIndex & 0xFF) == 0)
+                    cancellationToken.ThrowIfCancellationRequested();
                 var bestCount = previousCounts[candidateIndex];
                 var bestCost = previousCosts[candidateIndex];
                 byte bestDirection = 1;
@@ -389,6 +412,7 @@ public static class VocalInstrumentalTransferEvaluator
         var j = candidateCount;
         while (i > 0 && j > 0)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             switch (directions[i * width + j])
             {
                 case 1:
@@ -436,16 +460,16 @@ public static class VocalInstrumentalTransferEvaluator
     private static string? ValidateCandidates(
         IReadOnlyList<AcousticAnchorCandidateEvent> candidates,
         double sourceDurationSeconds,
-        double targetDurationSeconds)
+        double targetDurationSeconds,
+        CancellationToken cancellationToken)
     {
-        if (candidates.Any(item => item is null))
-            return "candidate_event_missing";
-
         var sourceIds = new HashSet<string>(StringComparer.Ordinal);
         var targetIds = new HashSet<string>(StringComparer.Ordinal);
         string? artifactHash = null;
         foreach (var item in candidates)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (item is null) return "candidate_event_missing";
             if (string.IsNullOrWhiteSpace(item.SourceEventId) ||
                 string.IsNullOrWhiteSpace(item.TargetEventId) ||
                 !sourceIds.Add(item.SourceEventId) ||
@@ -469,9 +493,11 @@ public static class VocalInstrumentalTransferEvaluator
 
         foreach (var group in candidates.GroupBy(item => new OccurrenceKey(item.SectionId, item.OccurrenceId)))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var ordered = group.OrderBy(item => item.SourceTimeSeconds).ToArray();
             for (var index = 1; index < ordered.Length; index++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (ordered[index].SourceTimeSeconds - ordered[index - 1].SourceTimeSeconds < 0.001 ||
                     ordered[index].TargetTimeSeconds - ordered[index - 1].TargetTimeSeconds < 0.001)
                     return "candidate_event_order_not_monotonic";
