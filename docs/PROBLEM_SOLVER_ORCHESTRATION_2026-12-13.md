@@ -46,3 +46,14 @@ O reporter é observabilidade/triagem de CI. A automação de engenharia continu
 - Não houve falhas, fingerprint `2f54ec85ce502d602d99`, problem_class `none`.
 - Os três artefatos Principal Windows foram publicados: x64 id `16656830300`, portable id `16656088051`, installer id `16657210040`.
 - O checkpoint não é evidência acústica nem calibração/hardware/Holyrics.
+
+
+## Hardening cycle 2 — redaction, classification and recurrence — 13/12/2026
+
+- A auditoria read-only identificou dois riscos prioritários: o redactor não consumia valores entre aspas nem cabeçalhos Authorization completos; a classificação por ordem de palavras-chave podia classificar um erro CS1503 como timeout quando ambos apareciam no log.
+- Correção aplicada em \`record_ci_checkpoint.py\`: redaction de Authorization/Bearer, segredos entre aspas, GitHub tokens, JWT e query strings assinadas; códigos de compilador/dependência explícitos têm prioridade sobre timeout genérico.
+- O relatório agora distingue fingerprint idempotente por execução de uma assinatura estável de falha para reconhecer recorrência entre runs, e informa confiança da classificação.
+- A busca de issues por código foi limitada ao repositório Lyravoxen para reduzir falsos positivos globais.
+- Testes novos: Authorization e senha com espaços, JWT, prioridade CS+timeout, assinatura estável.
+- Nenhuma ação automática reexecuta jobs ou altera código. O reporter continua limitado a leitura, comentário e artefato; a equipe Railway investiga e o integrador único decide/aplica correções.
+- CI e fixtures continuam sem valor como evidência acústica. Marco funcional permanece 5/9.

@@ -319,6 +319,7 @@ jobs:
     if: always() && github.ref == 'refs/heads/feature/ai-sync-original-left'
     needs: [cloud-worker-tests, remote-control-tests, sync-engine-tests, build, desktop-ui-smoke]
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       actions: read
       contents: read

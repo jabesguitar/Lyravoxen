@@ -5,16 +5,20 @@ from pathlib import Path
 
 API = "https://api.github.com"
 CODE = re.compile(r"\b(?:CS\d{4}|MSB\d{4}|NU\d{4}|NETSDK\d{4}|TS\d{4})\b", re.I)
-SECRET = re.compile(r"(?i)\b(token|password|secret|api[_-]?key|authorization)(\s*[:=]\s*)([^\s,;]+)")
+SECRET = re.compile(r"""(?i)\b(token|password|secret|api[_-]?key|authorization)(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)""")
+AUTH_HEADER = re.compile(r"(?im)(\bauthorization\s*[:=]\s*)(?:bearer\s+|basic\s+)?[^\r\n]+")
 BEARER = re.compile(r"(?i)\bBearer\s+\S+")
 GH_TOKEN = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b")
+JWT = re.compile(r"\b[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")
 
 
 def redact(value):
-    value = SECRET.sub(r"\1\2[REDACTED]", str(value))
+    value = AUTH_HEADER.sub(r"\1[REDACTED]", str(value))
     value = BEARER.sub("Bearer [REDACTED]", value)
+    value = SECRET.sub(r"\1\2[REDACTED]", value)
     value = GH_TOKEN.sub("[REDACTED_GITHUB_TOKEN]", value)
-    value = re.sub(r"(https?://[^\s?]+\?)[^\s]+", r"\1[REDACTED_QUERY]", value)
+    value = JWT.sub("[REDACTED_JWT]", value)
+    value = re.sub(r"(https?://[^\s?#]+)\?[^\s#]+", r"\1?[REDACTED_QUERY]", value)
     return value.replace("\x00", "")[:1000]
 
 
@@ -28,28 +32,34 @@ def fingerprint(run_id, attempt, sha, failures):
 def classify_failure(lines, failures):
     text = "\n".join(lines).casefold()
     steps = " ".join(x["step"] for x in failures).casefold()
+    # Specific compiler/package codes outrank generic timeout text later in the log.
+    if re.search(r"\b(?:CS\d{4}|MSB\d{4}|NETSDK\d{4})\b", text, re.I):
+        return "compilation_or_dependency", ["Inspect the first compiler/package error and source line; ignore cascades and verify TFM/references."], "high"
+    if re.search(r"\bNU\d{4}\b", text, re.I):
+        return "network_or_dependency_resolution", ["Identify the failing package feed and distinguish DNS, TLS, rate-limit and package errors; preserve pinned hashes."], "high"
+
     rules = [
         ("permission_or_authentication", ("permission denied", "403 forbidden", "resource not accessible", "401 unauthorized"),
-         ["Verify GitHub App installation and repository/token permissions; never bypass branch protection."]),
+         ["Verify GitHub App installation and repository/token permissions; never bypass branch protection."], "high"),
         ("resource_exhaustion", ("out of memory", "oomkilled", "no space left"),
-         ["Inspect process/RSS/disk peaks; prefer bounded streaming without lowering validation thresholds."]),
-        ("timeout_or_cancellation", ("timed out", "timeout", "operation cancelled", "operation canceled"),
-         ["Separate setup/network from test time, reproduce the step and inspect cooperative cancellation."]),
+         ["Inspect process/RSS/disk peaks; prefer bounded streaming without lowering validation thresholds."], "high"),
         ("network_or_dependency_resolution", ("could not resolve host", "nu1301", "connection reset", "connection refused", "unable to load the service index"),
-         ["Identify the failing host/feed and distinguish DNS, TLS, rate-limit and package errors; preserve pinned hashes."]),
+         ["Identify the failing host/feed and distinguish DNS, TLS, rate-limit and package errors; preserve pinned hashes."], "high"),
         ("compilation_or_dependency", ("error cs", "msbuild error", "compilation failed"),
-         ["Inspect the first compiler/package error and source line; ignore cascades and verify TFM/references."]),
+         ["Inspect the first compiler/package error and source line; ignore cascades and verify TFM/references."], "high"),
+        ("timeout_or_cancellation", ("timed out", "timeout", "operation cancelled", "operation canceled"),
+         ["Separate setup/network from test time, reproduce the step and inspect cooperative cancellation."], "medium"),
         ("regression_test", ("assertionerror", "assert failed", "expected:", "failed test"),
-         ["Reproduce the first failing test on the same OS/runtime and fix root cause; do not weaken assertions."]),
+         ["Reproduce the first failing test on the same OS/runtime and fix root cause; do not weaken assertions."], "medium"),
     ]
-    for name, needles, actions in rules:
+    for name, needles, actions, confidence in rules:
         if any(x in text for x in needles):
-            return name, actions
+            return name, actions, confidence
     if CODE.search(text) or any(x in steps for x in ("build", "compile", "restore")):
-        return "compilation_or_dependency", ["Inspect the first compiler/package error; verify TFM, project references and package versions."]
+        return "compilation_or_dependency", ["Inspect the first compiler/package error; verify TFM, project references and package versions."], "medium"
     if "test" in steps:
-        return "regression_test", ["Reproduce the failing test and fix its production root cause without weakening assertions."]
-    return "unclassified_failure", ["Read the full failed job log and reproduce the exact step; classify code, runner, network, permission, dependency or test data."]
+        return "regression_test", ["Reproduce the failing test and fix its production root cause without weakening assertions."], "medium"
+    return "unclassified_failure", ["Read the full failed job log and reproduce the exact step; classify code, runner, network, permission, dependency or test data."], "low"
 
 
 def build_report(run, jobs, artifacts, diagnostics=None, related=None):
@@ -64,7 +74,7 @@ def build_report(run, jobs, artifacts, diagnostics=None, related=None):
         summaries.append({"id": job.get("id"), "name": job.get("name"), "status": job.get("status"),
                           "conclusion": job.get("conclusion"), "failed_steps": failed, "diagnostic_lines": lines})
     bad = [x for x in summaries if x["conclusion"] in ("failure", "cancelled", "timed_out")]
-    problem_class, actions = classify_failure(all_lines, failures) if bad else ("none", [])
+    problem_class, actions, confidence = classify_failure(all_lines, failures) if bad else ("none", [], "none")
     upstream = [x for x in summaries if not (x.get("name") or "").casefold().startswith("problem-solver checkpoint")]
     conclusions = [x.get("conclusion") for x in upstream]
     if any(x in ("failure", "timed_out") for x in conclusions):
@@ -84,6 +94,8 @@ def build_report(run, jobs, artifacts, diagnostics=None, related=None):
         "workflow_status_at_report_time": run.get("status"), "workflow_conclusion_at_report_time": run.get("conclusion"),
         "upstream_validation_result": upstream_result,
         "failure_fingerprint": fingerprint(run.get("id"), attempt, sha, failures),
+        "failure_signature": failure_signature(problem_class, failures, all_lines) if bad else None,
+        "classification_confidence": confidence,
         "problem_detected": bool(bad), "problem_class": problem_class, "failed_steps": failures,
         "next_actions": actions, "jobs": summaries,
         "artifacts": [{"id": a.get("id"), "name": a.get("name"), "size_in_bytes": a.get("size_in_bytes"),
@@ -129,12 +141,24 @@ class GitHub:
         codes = sorted(set(x.upper() for line in lines for x in CODE.findall(line)))
         matches = []
         for code in codes[:2]:
-            query = urllib.parse.urlencode({"q": f'"{code}" is:issue', "per_page": 3})
+            query = urllib.parse.urlencode({"q": f'"{code}" is:issue repo:{self.repo}', "per_page": 3})
             try:
                 for item in self.get("/search/issues?" + query).get("items", [])[:3]:
                     matches.append({"error_code": code, "title": redact(item.get("title", ""))[:240], "url": item.get("html_url")})
             except Exception: pass
         return matches[:6]
+
+
+def failure_signature(problem_class, failures, lines):
+    """Stable across run IDs/attempts so recurring root failures can be recognized."""
+    codes = sorted(set(code.upper() for line in lines for code in CODE.findall(line)))
+    identity = {
+        "problem_class": problem_class,
+        "codes": codes,
+        "failures": sorted((x.get("job", ""), x.get("step", "")) for x in failures),
+    }
+    raw = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:20]
 
 
 def marker(run_id, attempt):
@@ -155,7 +179,9 @@ def render_comment(report):
     if not report["artifacts"]: lines.append("- Nenhum artefato disponível no momento do checkpoint.")
     if report["problem_detected"]:
         lines.extend(["", "### Solucionador de problemas", f"- Classe: {report['problem_class']}",
-                      f"- Fingerprint: {report['failure_fingerprint']}"])
+                      f"- Confiança da classificação: {report['classification_confidence']}",
+                      f"- Fingerprint desta execução: {report['failure_fingerprint']}",
+                      f"- Assinatura estável da falha: {report['failure_signature']}"])
         for item in report["failed_steps"]: lines.append(f"- Falha: {item['job']} / {item['step']} ({item['conclusion']})")
         for action in report["next_actions"]: lines.append(f"- Próxima ação: {action}")
         for issue in report["related_public_issues"]:

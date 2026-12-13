@@ -25,6 +25,35 @@ class SolutionScoutTests(unittest.TestCase):
         for secret in ("hunter2", "ghp_", "abc.def", "signature=secret"):
             self.assertNotIn(secret, value)
 
+    def test_redacts_authorization_header_and_quoted_password(self):
+        raw = "Authorization: Bearer abc.def\npassword: 'two words secret'"
+        value = SCOUT.redact(raw)
+        for secret in ("abc.def", "two words secret", "Bearer abc.def"):
+            self.assertNotIn(secret, value)
+        self.assertIn("[REDACTED]", value)
+
+    def test_redacts_jwt_without_leaking_segments(self):
+        raw = "session=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signaturepayload123"
+        value = SCOUT.redact(raw)
+        self.assertNotIn("eyJhbGci", value)
+        self.assertNotIn("signaturepayload123", value)
+
+    def test_compiler_error_precedes_generic_timeout(self):
+        kind, actions, confidence = SCOUT.classify_failure(
+            ["Build started", "error CS1503: cannot convert", "operation timed out"],
+            [{"job": "build", "step": "Compile"}])
+        self.assertEqual(kind, "compilation_or_dependency")
+        self.assertEqual(confidence, "high")
+        self.assertTrue(actions)
+
+    def test_failure_signature_is_stable_across_runs(self):
+        failures = [{"job": "build", "step": "Compile"}]
+        lines = ["error CS1503: cannot convert"]
+        first = SCOUT.failure_signature("compilation_or_dependency", failures, lines)
+        second = SCOUT.failure_signature("compilation_or_dependency", failures, lines)
+        self.assertEqual(first, second)
+        self.assertEqual(len(first), 20)
+
     def test_classifies_compilation_regression_network_and_permission(self):
         self.assertEqual(SCOUT.classify_failure(["error CS1503"], [])[0], "compilation_or_dependency")
         self.assertEqual(SCOUT.classify_failure(["AssertionError: expected"], [])[0], "regression_test")
@@ -58,7 +87,9 @@ class SolutionScoutTests(unittest.TestCase):
         report = SCOUT.build_report(run, jobs, [], {"10": ["AssertionError: expected true"]})
         self.assertTrue(report["problem_detected"])
         self.assertEqual(report["problem_class"], "regression_test")
+        self.assertEqual(report["classification_confidence"], "medium")
         self.assertEqual(len(report["failure_fingerprint"]), 20)
+        self.assertEqual(len(report["failure_signature"]), 20)
         self.assertTrue(report["next_actions"])
 
     def test_issue_marker_is_attempt_specific(self):
