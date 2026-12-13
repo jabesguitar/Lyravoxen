@@ -15,6 +15,7 @@ Ferramenta Windows local para medir o produtor acústico vocal → instrumental 
 Também aceita argumentos:
 ```text
 Lyravoxen.BenchmarkRunner.exe --vocal "C:\\dados\\vocal.wav" --instrumental "C:\\dados\\instrumental.wav" --corpus-root "C:\\dados\\PTBR" --output "C:\\dados\\resultado"
+Lyravoxen.BenchmarkRunner.exe --holdout --corpus-root "C:\\dados\\PTBR"
 ```
 
 ## Arquivos de saída
@@ -24,6 +25,7 @@ Lyravoxen.BenchmarkRunner.exe --vocal "C:\\dados\\vocal.wav" --instrumental "C:\
 - `alignment-evaluation.csv`
 - `summary.json`
 - `summary.md`
+- `holdout-batch-summary.json`, `holdout-batch-summary.md` e `holdout-batch-index.csv` (modo `--holdout`)
 
 Os relatórios contêm hashes, identificação do corpus, resultados do produtor e telemetria do computador. **Os arquivos de áudio não são copiados, enviados ou incluídos.** A ferramenta não acessa rede, Dropbox, nem modifica o projeto ou o banco de cues.
 
@@ -33,5 +35,16 @@ Os relatórios contêm hashes, identificação do corpus, resultados do produtor
 - A primeira rodada é a primeira execução deste processo; o cache de arquivos do Windows não é limpo.
 - A telemetria de memória é amostrada a cada 50 ms e pode perder transientes menores.
 - A ferramenta também avalia cada resultado contra a anotação adjudicada: coverage, omissões/extras, P50/P95/máximo de erro do alvo, drift por minuto e métricas por ocorrência. Os detalhes completos ficam em `summary.json` e o resumo tabular em `alignment-evaluation.csv`.
-- A avaliação é estritamente diagnóstica: `DiagnosticOnly=true`, `RequiresHumanReview=true`, `CanApplyAutomatically=false` e `IsAcousticAcceptanceEvidence=false`. O holdout não é validado pelo Runner e o trust do host permanece não estabelecido; nenhum cue/mapa é promovido. Não satisfaz os gates 6/9, 7/9 ou 8/9 sozinha.
+- A avaliação é estritamente diagnóstica: `DiagnosticOnly=true`, `RequiresHumanReview=true`, `CanApplyAutomatically=false` e `IsAcousticAcceptanceEvidence=false`. No modo single, o split não é verificado. No modo `--holdout`, o manifesto completo é validado e somente entradas `Holdout` são executadas; `HoldoutPartitionManifestValidated=true` significa apenas validação da partição no manifesto, não aceitação acústica. Trust do host permanece não estabelecido; nenhum cue/mapa é promovido. Não satisfaz os gates 6/9, 7/9 ou 8/9 sozinha.
 - Execute o mesmo corpus e versão nos Intel i5 e Xeon; compare pelo menos três rodadas por equipamento. Compartilhe somente os relatórios, nunca os áudios.
+
+
+## Batch Holdout
+
+Use `Lyravoxen.BenchmarkRunner.exe --holdout` para executar automaticamente todas as gravações marcadas como `Holdout` no manifesto local. Também pode informar `--corpus-root` e `--output`.
+
+Antes de iniciar, valida o manifesto inteiro: pelo menos três gravações, partições Train/Calibration/Holdout, separação por identidade de música, dois anotadores independentes e uma adjudicação por gravação, hashes dos assets e evidências de direitos/consentimento no schema v2. Se qualquer requisito falhar, não processa áudio e grava os erros no relatório do lote.
+
+Somente entradas Holdout são processadas. Cada gravação recebe três execuções sequenciais e uma subpasta com seus relatórios individuais, incluindo `alignment-evaluation.csv`, `summary.json` e `summary.md`. A raiz do lote recebe `holdout-batch-summary.json`, `holdout-batch-summary.md` e `holdout-batch-index.csv`.
+
+`HoldoutPartitionManifestValidated=true` confirma apenas que o manifesto passou pela validação e que o lote processou exclusivamente entradas Holdout. Não significa aceitação: o host continua sem trust provisionado e todos os resultados permanecem diagnósticos. Nenhum áudio é copiado ou enviado.
