@@ -46,6 +46,8 @@ jobs:
         run: python tests/gemini_auto_sync_toggle_contract_tests.py
       - name: Test Holyrics DPAPI migration and Whisper fallback diagnostics
         run: python tests/holyrics_whisper_runtime_contract_tests.py
+      - name: Test backing-vocal layer identity and T4 integration
+        run: python tests/backing_vocal_layer_contract_tests.py
       - name: Test incremental request-card reconciliation contract
         run: python tests/requests_card_reuse_tests.py
       - name: Validate AI technology parity in current layout

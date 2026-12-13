@@ -40,3 +40,13 @@ O workflow `Windows build` dispara automaticamente em cada push de código desta
 - **T3 — Próxima Música / Pedidos / YouTube Data API oficial / análise dos vídeos:** integrações principais já estão presentes no código; validação operacional de ponta a ponta continua pendente.
 - **T4 — legendas, comparação de motores/voz, âncoras, transposição e cortes:** SRT/VTT, comparação de timelines, segmentação por ocorrência e busca cromática nas 12 transposições estão presentes. A separação explícita de backing vocal por camada ainda precisa de verificação/integração; não declarar T4 totalmente aceito antes disso.
 - **Fila GitHub:** issue [#168](https://github.com/jabesguitar/Lyravoxen/issues/168) contém os SHAs pré-registrados T2 → R3 → T4. O avanço automático por `GITHUB_TOKEN` foi tentado, mas o GitHub bloqueou a atualização da branch com HTTP 403 (`Resource not accessible by integration`), apesar dos gates de produto passarem. O job foi removido para não transformar a fila em uma falha artificial; a branch será avançada pelo conector GitHub após cada run validado, e cada push dispara a próxima compilação. A fila permanece com parent SHA verificado e termina após T4.
+
+
+## Lote T4 — camada backing, âncoras, transposição e cortes
+
+- O Estúdio IA permite selecionar a camada vocal `lead`, `backing` ou `adlib`, passada ao parser CTC e gravada em `WordCue.Layer` e `TurboLyricsOccurrenceCue.Layer`.
+- O construtor de segmentos exige uma camada por sessão e incorpora a camada em `SectionId`/`OccurrenceId`; mistura de lead/backing na mesma sessão é bloqueada para não criar âncoras ambíguas. Cada stem isolado pode ser alinhado separadamente contra o mesmo playback.
+- Testes C# cobrem identidade distinta para backing, rejeição de camadas misturadas e todas as 12 transposições cromáticas.
+- SRT/VTT já é aceito pelo importador do Estúdio IA; a comparação de engines e vocal→playback já existe em modo diagnóstico/NeedsReview. O lote adiciona identidade explícita de camada ao fluxo de âncoras.
+- O corte por seção/estrofe já é construído por `VocalReferenceSegmentBuilder`; os segmentos continuam monotônicos e sem sobreposição dentro de cada camada.
+- Limite: não promove cues automaticamente e não valida sincronização acústica real. O gate manual exigirá stems autorizados de voz principal e backing, instrumental correspondente e revisão humana dos tempos.

@@ -29,11 +29,15 @@ internal static class ChromaTests
         Check(overlapping.IsComparable && overlapping.Best?.PlaybackStartIndex == 6 &&
               overlapping.Margin >= 0.25 && (overlapping.RunnerUpSimilarity ?? 0) < 0.75,
             "14.3B agrupa janelas sobrepostas da mesma ocorrência");
-        var transposed = ChromaSubsequenceAligner.Align(reference,
-            playback.Select(f => f with { Values = Rotate(f.Values, 4) }).ToArray(), 0.75, 0.05, 6);
-        Check(transposed.IsComparable && transposed.Best?.PlaybackStartIndex == 6 &&
-              transposed.Best.TranspositionSemitones == 8,
-            "14.3B identifica transposição sem alterar posição temporal");
+        for (var semitoneShift = 0; semitoneShift < 12; semitoneShift++)
+        {
+            var transposed = ChromaSubsequenceAligner.Align(reference,
+                playback.Select(f => f with { Values = Rotate(f.Values, semitoneShift) }).ToArray(), 0.75, 0.05, 6);
+            var expectedSemitones = (12 - semitoneShift) % 12;
+            Check(transposed.IsComparable && transposed.Best?.PlaybackStartIndex == 6 &&
+                  transposed.Best.TranspositionSemitones == expectedSemitones,
+                "T4 reconhece a transposição de " + semitoneShift + " semitons sem alterar a posição temporal");
+        }
         var duplicateStart = playback[^1].StartSeconds + 0.25;
         var duplicateTail = playback.Skip(6).Take(12).Select((frame, index) =>
             frame with { StartSeconds = duplicateStart + index * 0.25, EndSeconds = duplicateStart + index * 0.25 + 0.20 });
@@ -633,12 +637,45 @@ internal static class VocalReferenceSegmentBuilderTests
             new VocalPlaybackOccurrenceSpan(2, 2, 2.45, 2.80)
         });
         Check(built.IsValid && built.Segments.Count == 2 &&
-              built.Segments[0].SectionId == "section-001" &&
-              built.Segments[0].OccurrenceId == "section-001-stanza-001" &&
+              built.Segments[0].SectionId == "section-001-layer-lead" &&
+              built.Segments[0].OccurrenceId == "section-001-layer-lead-stanza-001" &&
               Math.Abs(built.Segments[0].StartSeconds - 0.10) < 0.0001 &&
               Math.Abs(built.Segments[0].EndSeconds - 0.65) < 0.0001 &&
-              built.Segments[1].SectionId == "section-002",
+              built.Segments[1].SectionId == "section-002-layer-lead",
             "14F.2 groups word cues into ordered section/stanza vocal reference segments");
+
+        var backing = VocalReferenceSegmentBuilder.Build(new[]
+        {
+            new VocalPlaybackOccurrenceSpan(1, 1, 0.10, 0.35, "backing"),
+            new VocalPlaybackOccurrenceSpan(1, 1, 0.40, 0.65, "backing"),
+            new VocalPlaybackOccurrenceSpan(2, 2, 2.10, 2.40, "backing"),
+            new VocalPlaybackOccurrenceSpan(2, 2, 2.45, 2.80, "backing")
+        });
+        Check(backing.IsValid &&
+              backing.Segments[0].SectionId == "section-001-layer-backing" &&
+              backing.Segments[0].OccurrenceId == "section-001-layer-backing-stanza-001",
+            "T4 keeps backing-vocal anchors in a distinct layer identity");
+
+        var mixedLayers = VocalReferenceSegmentBuilder.Build(new[]
+        {
+            new VocalPlaybackOccurrenceSpan(1, 1, 0.10, 0.35, "lead"),
+            new VocalPlaybackOccurrenceSpan(1, 1, 0.40, 0.65, "backing"),
+            new VocalPlaybackOccurrenceSpan(2, 2, 2.10, 2.40, "lead"),
+            new VocalPlaybackOccurrenceSpan(2, 2, 2.45, 2.80, "backing")
+        });
+        Check(!mixedLayers.IsValid &&
+              mixedLayers.ReasonCode == "mixed_vocal_layers_require_separate_alignment",
+            "T4 refuses to mix lead and backing anchors in a single alignment session");
+
+        var invalidLayer = VocalReferenceSegmentBuilder.Build(new[]
+        {
+            new VocalPlaybackOccurrenceSpan(1, 1, 0.10, 0.35, "choir"),
+            new VocalPlaybackOccurrenceSpan(1, 1, 0.40, 0.65, "choir"),
+            new VocalPlaybackOccurrenceSpan(2, 2, 2.10, 2.40, "choir"),
+            new VocalPlaybackOccurrenceSpan(2, 2, 2.45, 2.80, "choir")
+        });
+        Check(!invalidLayer.IsValid && invalidLayer.ReasonCode == "vocal_layer_invalid",
+            "T4 rejects unknown vocal-layer identifiers");
 
         var insufficient = VocalReferenceSegmentBuilder.Build(new[]
         {

@@ -6,7 +6,8 @@ public sealed record VocalPlaybackOccurrenceSpan(
     int SectionIndex,
     int StanzaIndex,
     double StartSeconds,
-    double EndSeconds);
+    double EndSeconds,
+    string Layer = "lead");
 
 public sealed record VocalReferenceSegmentBuildResult(
     bool IsValid,
@@ -33,13 +34,21 @@ public static class VocalReferenceSegmentBuilder
             span.StartSeconds < 0 || span.EndSeconds <= span.StartSeconds))
             return Invalid("occurrence_span_invalid");
 
+        var layers = spans.Select(span => NormalizeLayer(span.Layer))
+            .Distinct(StringComparer.Ordinal).ToArray();
+        if (layers.Any(layer => layer is not ("lead" or "backing" or "adlib")))
+            return Invalid("vocal_layer_invalid");
+        if (layers.Length != 1)
+            return Invalid("mixed_vocal_layers_require_separate_alignment");
+        var layer = layers[0];
+
         var segments = spans
             .GroupBy(span => (span.SectionIndex, span.StanzaIndex))
             .Select(group =>
             {
                 var section = group.Key.SectionIndex;
                 var stanza = group.Key.StanzaIndex;
-                var sectionId = "section-" + section.ToString("D3", CultureInfo.InvariantCulture);
+                var sectionId = "section-" + section.ToString("D3", CultureInfo.InvariantCulture) + "-layer-" + layer;
                 return new VocalReferenceSegment(
                     sectionId,
                     sectionId + "-stanza-" + stanza.ToString("D3", CultureInfo.InvariantCulture),
@@ -65,6 +74,8 @@ public static class VocalReferenceSegmentBuilder
 
         return new VocalReferenceSegmentBuildResult(true, "segments_valid", segments);
     }
+
+    private static string NormalizeLayer(string? layer) => (layer ?? string.Empty).Trim().ToLowerInvariant();
 
     private static VocalReferenceSegmentBuildResult Invalid(string reasonCode) =>
         new(false, reasonCode, Array.Empty<VocalReferenceSegment>());

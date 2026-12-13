@@ -14,7 +14,8 @@ public sealed record TurboLyricsOccurrenceCue(
     double StartSeconds,
     double EndSeconds,
     double? CtcScore,
-    string? SectionLabel = null);
+    string? SectionLabel = null,
+    string Layer = "lead");
 
 public sealed record TurboLyricsAlignmentPreview(
     string Engine,
@@ -45,7 +46,8 @@ public static class TurboLyricsAlignmentParser
         string expectedLyrics,
         string expectedAudioPath,
         double? expectedAudioDurationSeconds = null,
-        string? expectedAudioSha256 = null)
+        string? expectedAudioSha256 = null,
+        string? expectedLayer = null)
     {
         if (string.IsNullOrWhiteSpace(json))
             throw new InvalidDataException("Resultado turbo-lyrics vazio.");
@@ -159,23 +161,31 @@ public static class TurboLyricsAlignmentParser
         var occurrenceMappingValid = lexicalMatch && expectedOccurrences.Count == words.Count;
         if (lexicalMatch && !occurrenceMappingValid)
             issues.Add("A quantidade de cues não corresponde às ocorrências lexicais da letra.");
-        var layer = GetString(data, "layer");
+        var layer = !string.IsNullOrWhiteSpace(expectedLayer)
+            ? expectedLayer.Trim().ToLowerInvariant()
+            : GetString(data, "layer");
         if (string.IsNullOrWhiteSpace(layer)) layer = GetString(root, "layer");
         if (string.IsNullOrWhiteSpace(layer)) layer = "lead";
+        layer = layer.Trim().ToLowerInvariant();
+        if (layer is not ("lead" or "backing" or "adlib"))
+        {
+            issues.Add("Camada vocal inválida. Use lead, backing ou adlib.");
+            layer = "lead";
+        }
         if (occurrenceMappingValid)
         {
             for (var index = 0; index < words.Count; index++)
             {
                 words[index].SectionId = expectedOccurrences[index].SectionId;
                 words[index].OccurrenceId = expectedOccurrences[index].OccurrenceId;
-                words[index].Layer = layer.Trim();
+                words[index].Layer = layer;
             }
         }
         var occurrenceCues = occurrenceMappingValid
             ? expectedOccurrences.Select((occurrence, index) => new TurboLyricsOccurrenceCue(
                 occurrence.WordIndex, occurrence.OccurrenceNumber, occurrence.LineIndex,
                 occurrence.StanzaIndex, occurrence.SectionIndex, occurrence.Text,
-                words[index].StartSeconds, words[index].EndSeconds, words[index].AlignmentScore, occurrence.SectionLabel)).ToArray()
+                words[index].StartSeconds, words[index].EndSeconds, words[index].AlignmentScore, occurrence.SectionLabel, words[index].Layer)).ToArray()
             : Array.Empty<TurboLyricsOccurrenceCue>();
 
         var timelineValid = duration is not null &&

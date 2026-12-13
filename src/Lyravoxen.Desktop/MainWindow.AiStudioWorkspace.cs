@@ -245,6 +245,15 @@ public partial class MainWindow
                 Content = "Selecionar vocal stem WAV", Padding = new Thickness(8, 6, 8, 6),
                 Margin = new Thickness(0, 0, 6, 0)
             };
+            var turboLayerBox = new ComboBox
+            {
+                MinWidth = 150, MinHeight = 32, Margin = new Thickness(0, 0, 6, 0),
+                ToolTip = "Escolha a camada correspondente ao stem selecionado. Use um WAV isolado por camada para criar âncoras independentes."
+            };
+            turboLayerBox.Items.Add(new ComboBoxItem { Content = "Voz principal", Tag = "lead" });
+            turboLayerBox.Items.Add(new ComboBoxItem { Content = "Backing vocal", Tag = "backing" });
+            turboLayerBox.Items.Add(new ComboBoxItem { Content = "Ad-lib", Tag = "adlib" });
+            turboLayerBox.SelectedIndex = 0;
             var turboAlign = new Button
             {
                 Content = "Alinhar em modo sombra", Padding = new Thickness(8, 6, 8, 6),
@@ -266,6 +275,7 @@ public partial class MainWindow
             };
             turboActions.Children.Add(turboPrepare);
             turboActions.Children.Add(turboChooseStem);
+            turboActions.Children.Add(turboLayerBox);
             turboActions.Children.Add(turboAlign);
             turboActions.Children.Add(turboChoosePlayback);
             turboActions.Children.Add(turboAlignPlayback);
@@ -293,7 +303,7 @@ public partial class MainWindow
             };
             var turboPlaybackStatus = new TextBlock
             {
-                Text = "A comparação vocal → instrumental será somente diagnóstica e exigirá revisão humana.",
+                Text = "A comparação vocal → instrumental será somente diagnóstica, uma camada por execução, e exigirá revisão humana.",
                 Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 5)
             };
             var turboPlaybackPreview = new TextBox
@@ -328,6 +338,21 @@ public partial class MainWindow
             MVocalToolkitAlignmentPreview? latestMvtPreview = null;
             TurboLyricsAlignmentPreview? latestTurboPreview = null;
             CancellationTokenSource? turboOperationCancellation = null;
+            turboLayerBox.SelectionChanged += (_, _) =>
+            {
+                var selectedLayer = (turboLayerBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "lead";
+                var previewLayer = latestTurboPreview?.OccurrenceCues.FirstOrDefault()?.Layer ?? "lead";
+                if (!string.Equals(selectedLayer, previewLayer, StringComparison.Ordinal))
+                {
+                    turboAlignPlayback.IsEnabled = false;
+                    turboPlaybackStatus.Text = "A camada selecionada mudou. Execute novamente o alinhamento do vocal stem antes de comparar.";
+                }
+                else
+                {
+                    turboAlignPlayback.IsEnabled = latestTurboPreview is { CanApply: true, NeedsReview: true } &&
+                        !string.IsNullOrWhiteSpace(turboPlaybackAudioPath);
+                }
+            };
 
             static async Task<string> ComputeAudioSha256Async(
                 string path, CancellationToken cancellationToken = default)
@@ -606,7 +631,7 @@ public partial class MainWindow
                 catch (Exception ex) { turboStatus.Text = "Falha ao preparar turbo-lyrics: " + ex.Message; }
                 finally
                 {
-                    turboPrepare.IsEnabled = true; turboChooseStem.IsEnabled = true;
+                    turboPrepare.IsEnabled = true; turboChooseStem.IsEnabled = true; turboLayerBox.IsEnabled = true;
                     turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
                     turboCancel.IsEnabled = false; turboOperationCancellation?.Dispose(); turboOperationCancellation = null;
                 }
@@ -619,8 +644,9 @@ public partial class MainWindow
                     "Confirma que o arquivo selecionado contém voz isolada (vocal stem), e não a mixagem completa? O resultado será somente uma prévia para revisão; nada será enviado à projeção.",
                     "Confirmar vocal stem", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
                 turboOperationCancellation?.Dispose(); turboOperationCancellation = new CancellationTokenSource();
-                turboPrepare.IsEnabled = false; turboChooseStem.IsEnabled = false; turboAlign.IsEnabled = false; turboCancel.IsEnabled = true;
-                turboPreview.Text = "Executando CTC em CPU. A timeline original permanece intacta...";
+                var expectedLayer = (turboLayerBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "lead";
+                turboPrepare.IsEnabled = false; turboChooseStem.IsEnabled = false; turboLayerBox.IsEnabled = false; turboAlign.IsEnabled = false; turboCancel.IsEnabled = true;
+                turboPreview.Text = "Executando CTC em CPU para a camada " + expectedLayer + ". A timeline original permanece intacta...";
                 try
                 {
                     turboJobAudioPath = Path.GetFullPath(turboAudioPath);
@@ -628,7 +654,7 @@ public partial class MainWindow
                     turboJobAudioSha256 = await ComputeAudioSha256Async(turboJobAudioPath, turboOperationCancellation.Token);
                     turboJobLyricsSha256 = ComputeLyricsSha256(mvtLyrics.Text.Trim());
                     var preview = await TurboLyricsLocalService.AlignReferenceAsync(turboJobAudioPath, mvtLyrics.Text,
-                        new Progress<string>(message => turboStatus.Text = message), turboOperationCancellation.Token);
+                        new Progress<string>(message => turboStatus.Text = message), turboOperationCancellation.Token, expectedLayer);
                     latestTurboPreview = preview;
                     RenderPairedShadowComparison();
                     var lines = new List<string>
@@ -639,12 +665,13 @@ public partial class MainWindow
                         "Timeline: " + (preview.TimelineValid ? "VÁLIDA" : "INVÁLIDA"),
                         "Elegível para revisão: " + (preview.CanApply ? "SIM" : "NÃO"),
                         "Revisão humana obrigatória: " + (preview.NeedsReview ? "SIM" : "NÃO"),
+                        "Camada vocal: " + (preview.OccurrenceCues.FirstOrDefault()?.Layer ?? expectedLayer),
                         "Palavras: " + preview.Words.Count,
                         "Score médio do gate: " + (preview.MeanGateScore?.ToString("0.000") ?? "n/d"), "", "Prévia (máximo 30 palavras):"
                     };
                     if (preview.OccurrenceCues.Count == preview.Words.Count)
                         lines.AddRange(preview.OccurrenceCues.Take(30).Select(cue =>
-                            $"W{cue.WordIndex + 1}/occ{cue.OccurrenceNumber}/S{cue.SectionIndex}:{cue.SectionLabel ?? "sem seção"}/L{cue.LineIndex + 1}  {cue.StartSeconds:0.000}–{cue.EndSeconds:0.000}  {cue.Text}  CTC={cue.CtcScore?.ToString("0.000") ?? "n/d"}"));
+                            $"W{cue.WordIndex + 1}/occ{cue.OccurrenceNumber}/S{cue.SectionIndex}:{cue.SectionLabel ?? "sem seção"}/LAYER={cue.Layer}/L{cue.LineIndex + 1}  {cue.StartSeconds:0.000}–{cue.EndSeconds:0.000}  {cue.Text}  CTC={cue.CtcScore?.ToString("0.000") ?? "n/d"}"));
                     else
                         lines.AddRange(preview.Words.Take(30).Select(word =>
                             $"{word.StartSeconds:0.000}–{word.EndSeconds:0.000}  {word.Text}  CTC={word.AlignmentScore?.ToString("0.000") ?? "n/d"}"));
@@ -658,7 +685,7 @@ public partial class MainWindow
                 catch (Exception ex) { turboStatus.Text = "Falha no alinhamento CTC: " + ex.Message; }
                 finally
                 {
-                    turboPrepare.IsEnabled = true; turboChooseStem.IsEnabled = true;
+                    turboPrepare.IsEnabled = true; turboChooseStem.IsEnabled = true; turboLayerBox.IsEnabled = true;
                     turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
                     turboAlignPlayback.IsEnabled = latestTurboPreview is { CanApply: true, NeedsReview: true } &&
                         !string.IsNullOrWhiteSpace(turboPlaybackAudioPath);
@@ -704,9 +731,16 @@ public partial class MainWindow
                     return;
                 }
 
+                var selectedLayer = (turboLayerBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "lead";
+                var previewLayer = preview.OccurrenceCues.FirstOrDefault()?.Layer ?? "lead";
+                if (!string.Equals(selectedLayer, previewLayer, StringComparison.Ordinal))
+                {
+                    turboPlaybackStatus.Text = "A camada selecionada não corresponde à prévia. Execute novamente o CTC para esta camada.";
+                    return;
+                }
                 var segmentBuild = VocalReferenceSegmentBuilder.Build(preview.OccurrenceCues
                     .Select(cue => new VocalPlaybackOccurrenceSpan(
-                        cue.SectionIndex, cue.StanzaIndex, cue.StartSeconds, cue.EndSeconds))
+                        cue.SectionIndex, cue.StanzaIndex, cue.StartSeconds, cue.EndSeconds, cue.Layer))
                     .ToArray());
                 if (!segmentBuild.IsValid)
                 {
@@ -742,6 +776,7 @@ public partial class MainWindow
                 turboAlign.IsEnabled = false;
                 turboChoosePlayback.IsEnabled = false;
                 turboAlignPlayback.IsEnabled = false;
+                turboLayerBox.IsEnabled = false;
                 turboCancel.IsEnabled = true;
                 turboPlaybackPreview.Text = "Extraindo características temporais do vocal e do instrumental. Nenhuma timeline será alterada...";
                 try
@@ -888,6 +923,7 @@ public partial class MainWindow
                     turboChooseStem.IsEnabled = true;
                     turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
                     turboChoosePlayback.IsEnabled = true;
+                    turboLayerBox.IsEnabled = true;
                     turboAlignPlayback.IsEnabled = latestTurboPreview is { CanApply: true, NeedsReview: true } &&
                         !string.IsNullOrWhiteSpace(turboPlaybackAudioPath);
                     turboCancel.IsEnabled = false;

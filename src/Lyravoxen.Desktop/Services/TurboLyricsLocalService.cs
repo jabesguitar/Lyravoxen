@@ -421,15 +421,17 @@ with open(sys.argv[2], "w", encoding="utf-8") as handle:
         string vocalStemWavPath,
         string lyrics,
         IProgress<string>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? expectedLayer = null)
     {
         await using var runtimeGateLease = await AsyncSemaphoreLease.AcquireAsync(
             TurboLyricsSetupService.RuntimeGate, cancellationToken).ConfigureAwait(false);
-        return await AlignReferenceCoreAsync(vocalStemWavPath, lyrics, progress, cancellationToken).ConfigureAwait(false);
+        return await AlignReferenceCoreAsync(vocalStemWavPath, lyrics, progress, cancellationToken, expectedLayer).ConfigureAwait(false);
     }
 
     private static async Task<TurboLyricsAlignmentPreview> AlignReferenceCoreAsync(
-        string vocalStemWavPath, string lyrics, IProgress<string>? progress, CancellationToken cancellationToken)
+        string vocalStemWavPath, string lyrics, IProgress<string>? progress,
+        CancellationToken cancellationToken, string? expectedLayer)
     {
         if (!IsPrepared)
             throw new InvalidOperationException("Prepare o motor turbo-lyrics antes de executar.");
@@ -525,7 +527,7 @@ with open(sys.argv[2], "w", encoding="utf-8") as handle:
 
             var json = await File.ReadAllTextAsync(resultPath, cancellationToken).ConfigureAwait(false);
             var preview = TurboLyricsAlignmentParser.Parse(
-                json, lyrics, audioPath, audio.DurationSeconds, audioSha256Before);
+                json, lyrics, audioPath, audio.DurationSeconds, audioSha256Before, expectedLayer);
             progress?.Report(preview.CanApply
                 ? "Gate aprovado. Resultado elegível para revisão humana; nenhuma timeline foi alterada."
                 : "Gate ou validação não aprovou o resultado. Consulte as pendências; nenhuma timeline foi alterada.");
