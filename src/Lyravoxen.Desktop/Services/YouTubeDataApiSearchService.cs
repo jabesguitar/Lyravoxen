@@ -88,10 +88,10 @@ internal sealed class YouTubeDataApiSearchService
         await ConsumeQuotaAsync(cancellationToken);
 
         var searchText = string.IsNullOrWhiteSpace(artist)
-            ? "\"" + track.Trim() + "\" (live OR \"official audio\" OR \"music video\") -karaoke -instrumental -playback"
-            : "\"" + track.Trim() + "\" \"" + artist.Trim() + "\" (live OR \"official audio\" OR \"music video\") -karaoke -instrumental -playback";
+            ? "\"" + track.Trim() + "\" -karaoke -instrumental -playback -\"backing track\""
+            : "\"" + track.Trim() + "\" \"" + artist.Trim() + "\" -karaoke -instrumental -playback -\"backing track\"";
         var url = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true" +
-            "&maxResults=10&order=relevance&safeSearch=moderate&q=" + Uri.EscapeDataString(searchText) +
+            "&maxResults=10&order=relevance&safeSearch=moderate&regionCode=BR&relevanceLanguage=pt-BR&q=" + Uri.EscapeDataString(searchText) +
             "&key=" + Uri.EscapeDataString(apiKey.Trim());
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         using var response = await _http.SendAsync(request, cancellationToken);
