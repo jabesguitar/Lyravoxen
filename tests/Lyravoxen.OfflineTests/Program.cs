@@ -3404,6 +3404,7 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
     var lyrics = "Santo é o Senhor";
     var active = 0;
     var peak = 0;
+    var bothAdaptersEntered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
     var profile = new HardwareCapabilityProfile("test", "x64", "test cpu", 8,
         32L * 1024 * 1024 * 1024, true, true, true, "test");
     var adapters = new[] { "engine-a", "engine-b" }.Select(id =>
@@ -3413,9 +3414,11 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
             int observed;
             do { observed = peak; if (now <= observed) break; }
             while (Interlocked.CompareExchange(ref peak, now, observed) != observed);
+            if (now >= 2) bothAdaptersEntered.TrySetResult(true);
             try
             {
-                await Task.Delay(120, token);
+                await bothAdaptersEntered.Task.WaitAsync(TimeSpan.FromSeconds(3), token);
+                await Task.Delay(50, token);
                 return new AlignmentCandidate(id, id, "1.0", id + "-model", "rev-1",
                     request.AudioSha256, request.LyricsSha256, request.AudioSha256, request.LanguageTag,
                     AlignmentCandidateStatus.Succeeded, true, true, request.AudioDurationSeconds,
@@ -3433,7 +3436,7 @@ static async Task TestAutonomousAlignmentOrchestrator(string root)
            report.Results.All(result => result.Status == AlignmentEngineRunStatus.Succeeded),
         "N7 executa adapters elegíveis e coleta candidatos com identidade exata");
     Assert(report.MaximumConcurrency == 2 && peak == 2 && report.ShadowOnly,
-        "N7 limita concorrência pelo perfil de hardware e permanece shadow-only");
+        $"N7 limita concorrência pelo perfil de hardware e permanece shadow-only (configured={report.MaximumConcurrency}; observed={peak}; shadow={report.ShadowOnly})");
 
     var flakyAttempts = 0;
     var flakyAdapter = new TestAlignmentEngineAdapter("engine-flaky", (request, token) =>
