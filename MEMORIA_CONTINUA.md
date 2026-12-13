@@ -1184,3 +1184,13 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - O intake é ferramenta de integridade, não valida direito material, correspondência musical nem sincronismo acústico. Corpus real autorizado continua ausente; execução oficial permanece 5/9, score 92/100.
 - Inventário de agentes desta execução: GitHub MCP/Actions usados para leitura e auditoria; nenhum agente de implementação/revisão externo teve sessão executável observada. Huawei/Hawaii, Railway e OpenHands não utilizados.
 - Próxima ação concreta: aplicar a correção estrita em um único commit coerente contendo validator + testes, validar localmente quando runtime disponível e executar um único Windows build; depois registrar SHA/run/jobs terminais nos dois checkpoints.
+
+
+## 2026-12-13 — build #3939 e parser estrito de corpus
+
+- Branch Principal `feature/ai-sync-original-left`; código validado `999ee5da75de90d1c87e9faee82f09cbe9ffd37f`; HEAD documental `b2c3ca0f6a5e9cb791656dbae45f76ca2225110a`.
+- Windows build #3939 / run `49045647190`: SUCCESS 6/6, incluindo OfflineTests/Cloud Worker, Playwright, Sync Windows/Ubuntu, Build Windows Principal e FlaUI.
+- Artefatos: x64 `16646573385`; portable `16647430919`; instalador `16646768584`.
+- Intake validator: SHA físico, WAV PCM, direitos/expiração, recording identity, splits múltiplos, anotação lexical independente por gravação e CSV estrito com header e largura exatos. Testes negativos para duplicidade, linhas extras/curtas e quoting passaram.
+- Contador oficial 5/9; 6/9 aguarda corpus PT-BR autorizado; 7/9 calibração/holdout; 8/9 hardware físico Intel i5/Xeon; 9/9 aceite Principal/Holyrics. Score 92/100.
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49045647190
