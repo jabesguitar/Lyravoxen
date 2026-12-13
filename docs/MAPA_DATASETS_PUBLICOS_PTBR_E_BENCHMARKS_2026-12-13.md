@@ -132,3 +132,13 @@ A busca pelo Dropbox conectado foi feita apenas como pesquisa opcional de arquiv
 
 ## Decisão de uso
 Os pacotes de Tamy são os candidatos mais imediatos para uma primeira validação exploratória real, exclusivamente sob CC BY-NC e com atribuição. Podem servir para teste local de leitura de áudio/extração de candidatos/robustez temporal, mas **não** elevam o marco 6/9 nem provam sincronismo de playback até os dois arquivos do par serem fisicamente verificados e comparados contra anotações independentes.
+
+
+
+## 13/12/2026 — confirmação ccMixter download 403 e Qwen timestamp route
+- O endpoint oficial ccMixter API `https://ccmixter.org/api/query?ids=10306,10305,10304,10303,10309,10308&f=json&dataview=links_dl` retornou metadados para os uploads Tamy/Zone (9 assets). Todas as URLs `download_url` testadas retornaram HTTP 403 Forbidden (9/9). Nenhum WAV/FLAC/ZIP foi obtido; ffprobe, unzip, SHA de áudio, idioma e offset/drift não foram executados. Não contornar 403.
+- Os leads permanecem CC BY-NC 3.0/4.0 nas páginas e somente para pesquisa não comercial com atribuição; ainda requer revisão por asset e direitos da composição/letra.
+- Qwen3-ASR-0.6B (Apache-2.0, 0.6B) tem Português e declara Singing Voice/Songs with BGM. Modelo pinado no Lyravoxen: `deba00eb976b8daf9805ffd5d0fdcd7cafbb21b2`; arquivo principal `model.safetensors` 1.876.091.704 bytes, SHA256 `79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea`.
+- Qwen3-ForcedAligner-0.6B (Apache-2.0, rev `c7cbfc2048c462b0d63a45797104fc9db3ad62b7`) tem Portuguese mas declara modalidade Speech-only. qwen-asr 0.0.6 expõe `transcribe(return_time_stamps=True)`; timestamps devem permanecer experimentais/candidate-only/shadow-only/human review para canto.
+- Um agente produziu patch experimental no worktree base #3960: manifest opcional de aligner com hashes, CLI --timestamps opt-in, output candidate, 9 testes adicionais (13 total PASS). O patch perdeu-se ao encerrar a sessão e não está na branch. Uma nova tarefa está reconstruindo o diff em partes. Nenhum modelo/áudio foi baixado; nenhuma inferência executada. Não considerar o patch ainda integrado.
+- #3960 / run `49067005223` provou CI, build Windows Principal, FlaUI e o mecanismo de checkpoint, não alinhamento de canto.

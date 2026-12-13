@@ -1,3 +1,33 @@
+## ATUALIZAÇÃO PRIORITÁRIA — CHECKPOINT BUILD #3960 E SOLUCIONADOR — 13/12/2026
+
+- 
+- Branch autorizada: `feature/ai-sync-original-left` (Principal).
+- SHA do run: `3497e98bcd2c6224526c83f4a3155493aa69e38c`.
+- GitHub Actions: [Windows build #3960 / run 49067005223](https://github.com/jabesguitar/Lyravoxen/actions/runs/49067005223).
+- Resultado terminal confirmado: **SUCCESS, 7/7 jobs**, incluindo o job novo `Problem-solver checkpoint and failure triage (Principal)`.
+- Jobs de validação: cloud-worker-tests (inclui JaCRC 9 testes, private corpus intake e Solution Scout 6 testes), Playwright, Sync Engine Ubuntu, Sync Engine Windows, Windows Principal build e Desktop UI smoke/FlaUI — todos SUCCESS. O job do checkpoint/triagem também SUCCESS.
+- Artefatos: Windows x64 id `16656830300` (88.383.972 bytes); Portable ZIP id `16656088051` (88.379.680 bytes); Installer id `16657210040` (62.807.487 bytes); CI Checkpoint JSON id `16657065119` (1.053 bytes). Todos não expirados no momento da consulta.
+- O JSON do reporter foi coletado durante o próprio job e registra esse job como `in_progress` no instante da coleta; a consulta posterior ao GitHub confirmou seu estado terminal `success`. A issue #162 recebeu o comentário automático id `7666039975` e o complemento terminal/manual id `7666059747`.
+- O mecanismo Problem-Solver está implementado em `tools/solution-scout/record_ci_checkpoint.py`, seis testes adicionados em `tests/solution_scout_tests.py`, workflow atualizado e protocolo em `docs/PROBLEM_SOLVER_ORCHESTRATION_2026-12-13.md`. O primeiro ciclo real passou e anexou o relatório JSON.
+- Build #3959: SHA `f5597983c246bc9f8c7af9adc3f9570793d35f94`, run `49066455511`, SUCCESS 6/6. Corrigiu interpretação do estado upstream `done` e dos campos `result.model/result.engine` do mVocalToolkit; não executou modelo/inferência.
+- Pesquisa ccMixter: API oficial forneceu metadados de 6 uploads/9 assets; todas as 9 URLs oficiais de download retornaram HTTP 403. Nenhum áudio foi recuperado, inspecionado com ffprobe, alinhado ou enviado ao GitHub. Não contornar o 403.
+- Qwen3-ASR: existe worker offline de transcrição, mas ainda sem timestamps e sem chamador integrado no produto. Auditoria isolada produziu patch experimental (não aplicado/commitado) com 13 testes PASS em worktree limpo; o patch precisa ser recuperado, revisado e reaplicado em Principal. O ForcedAligner é speech-only; qualquer timestamp em canto permanece candidate-only/shadow-only/human review. Nenhum modelo foi baixado nem inferido.
+- Estado funcional permanece **5/9**, score acústico 92/100. #3960 prova CI/build/UI smoke e funcionamento do checkpoint, não alinhamento acústico PT-BR, calibração, benchmark físico Intel i5/Xeon nem aceite humano Holyrics.
+- Próxima ação única: revisar e recuperar o patch Qwen experimental em partes/diff completo; executar os testes direcionados; só então integrar no SHA seguinte após confirmar que não há run ativo.
+
+
+## Estado atual dos bloqueios 6–9
+- **6/9:** continua bloqueado. ccMixter oferece três leads de canto/stems, mas a API oficial negou todos os 9 downloads com HTTP 403; nenhum áudio físico foi recuperado/validado. CoVox é PT-BR vocal-only e NC-SA; MSingers tem quartetos vocais/mixdown, sem acompanhamento instrumental provado e licença comercial não confirmada. Qwen3-ASR pode transcrever canto, mas seu ForcedAligner integrado é speech-only.
+- **7/9:** depende de pares PT-BR reais com timestamps adjudicados e holdout congelado. Ainda sem calibração real.
+- **8/9:** requer executor Intel i5 e Xeon físicos; nenhum benchmark físico novo registrado.
+- **9/9:** requer execução humana Principal/Holyrics end-to-end; nenhum aceite humano novo registrado.
+
+## Solucionador proativo
+- Ativado Railway automation `e437ecff-609c-4655-b44d-58089fff738b`, Claude Sonnet 5.5, acesso FULL, tarefas separadas e deduplicadas, um único integrador por vez.
+- Ativada automação ChatGPT `6b1cd1c933c08191aa8064f66710c117` como Lyravoxen Autonomous Engineering, cadence horária.
+- Reporter GitHub integrado ao workflow e validado em #3960; comentário e JSON checkpoint foram publicados.
+- Toda nova compilação deverá ter SHA/run/jobs/artefatos/conclusão registrados. Não repetir testes verdes sem causa.
+
 ## ATUALIZAÇÃO PRIORITÁRIA — stems PT-BR reais encontrados no ccMixter — 13/12/2026
 
 - Descobertos dois pacotes de stem vocal/instrumental de Tamy, cantora/compositora brasileira: **Cidade Sol** (vocal isolado + WAVs de guitarra/percussão) e **Que Pena / Tanto Faz** (vocal isolado 4:00/145 BPM + guitarra/beat/FX WAVs). As páginas indicam CC BY-NC 3.0; uso não comercial com atribuição, sem incorporação no produto/installer ou uso comercial sem autorização adicional.

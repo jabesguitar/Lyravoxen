@@ -16,3 +16,15 @@
 - Zone/Manola Micalizzi tem acapella e remix com stems, mas língua/proveniência precisa ser confirmada. “Music Unites Us” é voz/arranjo gerados por Suno; excluído do corpus humano.
 - Team BRAPA Public Corpus é listado com labels fonêmicos, mas usa Custom ToS no Google Drive; ainda não foi possível ler o termo. GTSinger não possui PT-BR e tem licença NC-SA.
 - Gate permanece 5/9: sem arquivos físicos baixados/verificados, letras/direitos integralmente validados, dupla anotação cega e adjudicação.
+
+
+
+## 13/12/2026 — builds #3959/#3960, Problem-Solver e auditoria Qwen
+1. #3959: commit de código `f5597983c246bc9f8c7af9adc3f9570793d35f94`, run `49066455511`, SUCCESS 6/6. Corrigido status terminal `done` e parsing do objeto upstream `result.model/result.engine` do mVocalToolkit. Não houve execução real do runtime.
+2. Auditoria mVocalToolkit upstream (commit `9d1a32cd7d2c0a6a9929c7ba46715a3b5a69bb30`): não existe alinhador PT-BR de canto no catálogo padrão; MCFL oferece português apenas para segmentação sem texto. O orquestrador TrustedHostComposition não tem chamador de produção auditado. Não houve inferência.
+3. Problem-Solver integrado no commit `3497e98bcd2c6224526c83f4a3155493aa69e38c`: reporter/triagem, 6 testes, workflow job final. #3960 provou primeiro ciclo do mecanismo.
+4. #3960: run `49067005223`, SUCCESS 7/7, três artefatos Windows + artifact JSON checkpoint. JSON capturou reporter ainda in_progress; API depois confirmou reporter SUCCESS. Issue #162 comments `7666039975` (automatic) e `7666059747` (terminal reconciliation).
+5. O reporter detecta categorias de falha, faz fingerprint, sanitiza logs e consulta issues públicas por códigos de erro genéricos; ele não aplica patches externos automaticamente. O agente/automation continua a investigação/correção.
+6. ccMixter: endpoint oficial confirmou 6 upload IDs/9 assets de Tamy/Zone; todas as URLs oficiais download_url retornaram 403. Nenhum áudio foi baixado ou processado; não houve contorno.
+7. Qwen audit: ASR 0.6B supports Portuguese/singing; qwen-asr 0.0.6 API can return word timestamps through Qwen3-ForcedAligner, but this model is speech-only. A patch optional forced_aligner (--timestamps) was tested by agent in clean worktree with 13/13 unit tests, but its temporary patch file did not persist; a new agent is reconstructing the diff in parts. No model downloaded, no real inference, and C# consumer currently ignores alignment output. Keep timestamps experimental/shadow-only/human review.
+8. Gates remain 5/9; no 6/9 PT-BR corpus with 3 pairs, rights, blind annotations and adjudication; no 7/9 holdout calibration; no 8/9 physical Intel i5/Xeon benchmark; no 9/9 human Holyrics acceptance.

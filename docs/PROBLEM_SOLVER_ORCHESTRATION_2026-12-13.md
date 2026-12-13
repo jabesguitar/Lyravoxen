@@ -37,3 +37,12 @@ Workflow: .github/workflows/windows-build.yml
 Issue: https://github.com/jabesguitar/Lyravoxen/issues/162
 
 O reporter é observabilidade/triagem de CI. A automação de engenharia continua a investigação/correção; o reporter não substitui o agente nem declara gates funcionais aprovados.
+
+
+## Primeiro ciclo do checkpoint (13/12/2026)
+- Build #3960 / run `49067005223` terminou SUCCESS 7/7 jobs, incluindo o job `problem-solver-checkpoint`.
+- Reporter gerou JSON artifact `Lyravoxen-Principal-CI-Checkpoint` (id `16657065119`) e publicou comentário id `7666039975` em #162; a reconciliação terminal id `7666059747` registrou o SUCCESS posterior do próprio reporter.
+- O JSON foi capturado enquanto o próprio job rodava e, corretamente, registrou-se `in_progress` no instante de coleta; a conclusão terminal foi checada após a execução terminar.
+- Não houve falhas, fingerprint `2f54ec85ce502d602d99`, problem_class `none`.
+- Os três artefatos Principal Windows foram publicados: x64 id `16656830300`, portable id `16656088051`, installer id `16657210040`.
+- O checkpoint não é evidência acústica nem calibração/hardware/Holyrics.

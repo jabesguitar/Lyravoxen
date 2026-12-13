@@ -1,3 +1,16 @@
+## ESTADO ATUAL — 13/12/2026 — Principal, build #3960 e equipe de solução
+
+- HEAD da Principal no checkpoint atual: `3497e98bcd2c6224526c83f4a3155493aa69e38c`.
+- Windows build #3960 / run `49067005223`: terminal SUCCESS 7/7 jobs. Jobs cloud-worker-tests (incl. JaCRC + Solution Scout), Playwright, Sync Engine Ubuntu, Sync Engine Windows, build Windows Principal, FlaUI e Problem-Solver checkpoint — todos SUCCESS. Artefatos: Windows x64 id `16656830300`; portable id `16656088051`; installer id `16657210040`; checkpoint JSON id `16657065119`. Comentário automático em #162 `7666039975` e reconciliação terminal `7666059747`.
+- Build #3959 / run `49066455511`: SUCCESS 6/6. Corrigidos contratos upstream de mVocalToolkit: status `done` e campos `result.model/result.engine`. Não rodou runtime nem inferência.
+- Problem-Solver criado: `tools/solution-scout/record_ci_checkpoint.py`, `tests/solution_scout_tests.py` (6 testes), job final `problem-solver-checkpoint`, protocolo `docs/PROBLEM_SOLVER_ORCHESTRATION_2026-12-13.md`. O primeiro ciclo real #3960 passou e publicou comentário + JSON.
+- Railway automation `e437ecff-609c-4655-b44d-58089fff738b` ativa com Claude Sonnet 5.5, FULL. ChatGPT automation `6b1cd1c933c08191aa8064f66710c117` habilitada em cadência horária. Agentes devem trabalhar em tarefas isoladas; um integrador único publica.
+- Qwen3-ASR: worker atual é transcription-only e C# não consome timestamps. Agente separado criou patch opcional ForcedAligner (4 arquivos, 9 novos testes; 13 no total), testou em worktree base #3960 e reportou PASS 13/13. O arquivo temporário não persistiu entre sessões Railway; nova execução está reconstruindo o diff em partes. Não aplicar antes de receber/revisar o diff. Não houve modelo download/inferência.
+- ASR Qwen3-ASR-0.6B aceita português e declara singing voice/song with BGM. Qwen3-ForcedAligner-0.6B é Speech-only; qualquer timestamp em canto deve ser experimental candidate-only, shadow-only, human review, accepted=false e singing_validated=false.
+- ccMixter: a API oficial retornou metadados de 6 uploads/9 arquivos, mas todos os 9 downloads retornaram HTTP 403. Nenhum áudio verificado/baixado. Respeitado o bloqueio.
+- Dropbox: continua somente como pesquisa opcional de arquivos próprios; busca anterior encontrou zero. Não existe qualquer dependência Dropbox no produto.
+- Gates funcionais continuam 5/9 e score acústico 92/100. Builds/testes não alteram esse estado.
+
 ## ATUALIZAÇÃO PRIORITÁRIA — plano de desbloqueio 6/9 — 13/12/2026
 
 - Plano operacional completo: [docs/PLAN_DEBLOQUEIO_REAL_MARCO_6_DE_9_2026-12-13.md](docs/PLAN_DEBLOQUEIO_REAL_MARCO_6_DE_9_2026-12-13.md), commit `5872b254b12d805ab25d7c776293b17a58c38d70`.
