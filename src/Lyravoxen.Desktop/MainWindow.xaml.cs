@@ -88,6 +88,7 @@ public partial class MainWindow : Window
     private readonly string _historyFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "video-history.json");
     private readonly string _libraryFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "library.json");
     private readonly string _geminiKeyFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "gemini-api-key.dat");
+    private readonly string _youtubeDataApiKeyFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "youtube-data-api-key.dat");
     private string _geminiPreparationState = "Revisar";
     private string _geminiPreparationVideoId = "";
     private bool _geminiBusy;
@@ -1765,7 +1766,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Width = 520,
-            Height = 250,
+            Height = 390,
             MinWidth = 460,
             ResizeMode = ResizeMode.NoResize,
             Background = new System.Windows.Media.SolidColorBrush(
@@ -1790,6 +1791,51 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         });
         var status = new TextBlock { Foreground = System.Windows.Media.Brushes.LightGoldenrodYellow, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(status);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "CHAVE SEPARADA — YOUTUBE DATA API v3",
+            Foreground = System.Windows.Media.Brushes.White,
+            FontWeight = FontWeights.Bold,
+            Margin = new Thickness(0, 12, 0, 8)
+        });
+        var youtubeInput = new PasswordBox
+        {
+            Height = 34,
+            Padding = new Thickness(8, 5, 8, 5),
+            Password = LoadYouTubeDataApiKey()
+        };
+        panel.Children.Add(youtubeInput);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Usada somente para localizar uma versão cantada. A chave também fica protegida por DPAPI neste computador. Limite local: 20 buscas por dia UTC; o contador persiste mesmo após fechar o app.",
+            Foreground = System.Windows.Media.Brushes.LightGray,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 8, 0, 8)
+        });
+        var youtubeButtons = new WrapPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+        var saveYoutube = new System.Windows.Controls.Button { Content = "Salvar chave YouTube", MinWidth = 150, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        var clearYoutube = new System.Windows.Controls.Button { Content = "Limpar chave YouTube", MinWidth = 150, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        saveYoutube.Click += (_, _) =>
+        {
+            try
+            {
+                SaveYouTubeDataApiKey(youtubeInput.Password);
+                status.Text = string.IsNullOrWhiteSpace(youtubeInput.Password)
+                    ? "Chave YouTube removida deste computador."
+                    : "Chave YouTube salva e protegida por DPAPI neste computador.";
+            }
+            catch (Exception ex) { status.Text = "Não foi possível salvar a chave YouTube: " + ex.Message; }
+        };
+        clearYoutube.Click += (_, _) =>
+        {
+            youtubeInput.Clear();
+            try { SaveYouTubeDataApiKey(""); status.Text = "Chave YouTube removida deste computador."; }
+            catch (Exception ex) { status.Text = "Não foi possível remover a chave YouTube: " + ex.Message; }
+        };
+        youtubeButtons.Children.Add(saveYoutube);
+        youtubeButtons.Children.Add(clearYoutube);
+        panel.Children.Add(youtubeButtons);
+
         var buttons = new WrapPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
         var save = new System.Windows.Controls.Button { Content = "Salvar neste computador", MinWidth = 155, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
         var test = new System.Windows.Controls.Button { Content = "Testar Gemini", MinWidth = 110, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
@@ -1870,6 +1916,40 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         File.Move(temp, _geminiKeyFile, true);
     }
 
+    private string LoadYouTubeDataApiKey()
+    {
+        try
+        {
+            if (!File.Exists(_youtubeDataApiKeyFile)) return "";
+            var encrypted = File.ReadAllBytes(_youtubeDataApiKeyFile);
+            var decrypted = System.Security.Cryptography.ProtectedData.Unprotect(
+                encrypted, null, System.Security.Cryptography.DataProtectionScope.CurrentUser);
+            return System.Text.Encoding.UTF8.GetString(decrypted);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info("[YouTube Data API] A chave local não pôde ser lida: " + ex.GetType().Name);
+            return "";
+        }
+    }
+
+    private void SaveYouTubeDataApiKey(string key)
+    {
+        var directory = Path.GetDirectoryName(_youtubeDataApiKeyFile)!;
+        Directory.CreateDirectory(directory);
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            if (File.Exists(_youtubeDataApiKeyFile)) File.Delete(_youtubeDataApiKeyFile);
+            return;
+        }
+        var encrypted = System.Security.Cryptography.ProtectedData.Protect(
+            System.Text.Encoding.UTF8.GetBytes(key.Trim()), null,
+            System.Security.Cryptography.DataProtectionScope.CurrentUser);
+        var temp = _youtubeDataApiKeyFile + ".tmp";
+        File.WriteAllBytes(temp, encrypted);
+        File.Move(temp, _youtubeDataApiKeyFile, true);
+    }
+
     private async Task<(bool Success, string Message)> TestGeminiConnectionAsync(string apiKey)
     {
         var model = await GeminiLyricsService.FindAvailableFlashModelAsync(apiKey, CancellationToken.None);
@@ -1906,6 +1986,30 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             NormalizeMusicText(item.TrackName) == normalizedTrack &&
             (normalizedArtist.Length == 0 || NormalizeMusicText(item.Artist) == normalizedArtist));
         if (exact is not null) return exact;
+
+        var youtubeApiKey = LoadYouTubeDataApiKey();
+        if (!string.IsNullOrWhiteSpace(youtubeApiKey))
+        {
+            var quotaFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Lyravoxen", "youtube-search-quota.json");
+            var youtubeSearch = new YouTubeDataApiSearchService(quotaFile);
+            var onlineCandidates = await youtubeSearch.SearchSungReferencesAsync(
+                track, artist, youtubeApiKey, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (onlineCandidates.Count > 0)
+            {
+                var selected = onlineCandidates[0];
+                return new LibraryVideo
+                {
+                    VideoId = selected.VideoId,
+                    Url = selected.Url,
+                    Title = selected.Title,
+                    TrackName = track,
+                    Artist = artist,
+                    Cues = new List<LyricCue>()
+                };
+            }
+        }
 
         var catalog = await LyricsPreviewService.SearchCandidatesAsync(track, artist);
         cancellationToken.ThrowIfCancellationRequested();
