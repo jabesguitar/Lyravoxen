@@ -1194,3 +1194,13 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - Intake validator: SHA físico, WAV PCM, direitos/expiração, recording identity, splits múltiplos, anotação lexical independente por gravação e CSV estrito com header e largura exatos. Testes negativos para duplicidade, linhas extras/curtas e quoting passaram.
 - Contador oficial 5/9; 6/9 aguarda corpus PT-BR autorizado; 7/9 calibração/holdout; 8/9 hardware físico Intel i5/Xeon; 9/9 aceite Principal/Holyrics. Score 92/100.
 - Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49045647190
+
+## 2026-12-13 — Windows build #3942 e atualização do checkpoint
+
+- Windows build #3942 / run `49049043293`, SHA `14945643af0171c5b921b1efda26a312fc30ada0`: SUCCESS 6/6. Jobs confirmados: Cloud Worker/OfflineTests, Sync Ubuntu, Playwright, Sync Windows, build Windows Principal e Desktop UI smoke/FlaUI.
+- Correção 14D.1.3: token de cancelamento revalidado depois da coleta de telemetria; regressões passaram em OfflineTests Linux e Windows. Artefatos reportados na issue #162: x64 `16648014287`, portable `16648563373`, instalador `16648826248`.
+- Commit documental do checkpoint `RETOMADA_ATUAL.md`: `37baa1c8bb22c1a4cb4ea8f16274fe31b2bb1d19`.
+- Contagem oficial mantida em 5/9 (55,56%). 6/9 está bloqueada por falta de corpus PT-BR autorizado: três pares vocal/instrumental, letras, direitos/consentimento, duas anotações independentes por gravação, adjudicação e holdout. 7/9 exige calibração real/holdout; 8/9 exige hardware físico Intel i5 e Xeon; 9/9 exige aceite Principal/Holyrics.
+- Score acústico 92/100, sem alteração. CI de benchmark/cancelamento não valida alinhamento acústico.
+- Restrições: somente Principal `feature/ai-sync-original-left`; sem `main`, merge, Equipe, Android/APK/DeX ou alteração de layouts. Preservar review-only/shadow-only e trust fail-closed; não inventar gravações, consentimento nem trust anchor.
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49049043293 ; issue: https://github.com/jabesguitar/Lyravoxen/issues/162.
