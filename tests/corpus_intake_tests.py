@@ -97,7 +97,10 @@ class CorpusIntakeTests(unittest.TestCase):
             VALIDATOR.validate_manifest(self.manifest)
 
     def test_rejects_duplicate_audio_content(self):
-        self.cases[1]["vocal_audio"]["sha256"] = self.cases[0]["vocal_audio"]["sha256"]
+        first = self.root / self.cases[0]["vocal_audio"]["path"]
+        second = self.root / self.cases[1]["vocal_audio"]["path"]
+        second.write_bytes(first.read_bytes())
+        self.cases[1]["vocal_audio"]["sha256"] = VALIDATOR.sha256_file(second)
         self.write_manifest()
         with self.assertRaisesRegex(ValueError, "duplicate audio content"):
             VALIDATOR.validate_manifest(self.manifest)
