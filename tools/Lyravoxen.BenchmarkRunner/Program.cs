@@ -119,7 +119,7 @@ internal static class Program
             false,
             false,
             VocalInstrumentalTransferEvaluator.DefaultSourceMatchToleranceSeconds,
-            options.HoldoutPartitionManifestValidated,
+            false,
             AcousticAnchorCandidateProducer.ProducerId,
             AcousticAnchorCandidateProducer.ProducerVersion,
             new string('d', 64),
