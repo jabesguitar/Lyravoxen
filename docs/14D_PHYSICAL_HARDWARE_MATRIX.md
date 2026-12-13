@@ -57,6 +57,15 @@ Antes de executar, compara SHA-256 dos dois WAVs com o corpus local autorizado, 
 
 O artefato auxiliar foi publicado no build #3976 (run `49115712713`): id `16676862764`, 78.207.757 bytes, SHA-256 `d404551c728e388f4ee8267cdba0203c88a46d4ecf1b99069998270e17310a9e`. O smoke test `--self-test` passou.
 
-**Limitação atual:** o Runner mede desempenho do produtor cromático in-process e não calcula coverage, omissions/extras ou P50/P95/max/drift de erro temporal. Não é evidência de precisão acústica nem satisfaz 6/9, 7/9 ou 8/9 sozinho. A próxima extensão prevista é incluir o relatório do `VocalInstrumentalTransferEvaluator` para diagnóstico de precisão contra adjudicação; isso continuará marcado como diagnóstico, não aceitação.
+**Atualização #3978:** o Runner integra `VocalInstrumentalTransferEvaluator` e calcula coverage, omissões/extras, P50/P95/máximo/drift por minuto contra adjudicação; `alignment-evaluation.csv` resume as execuções e `summary.json` contém os relatórios completos e métricas por ocorrência. Continua diagnóstico: `DiagnosticOnly=true`, `RequiresHumanReview=true`, `CanApplyAutomatically=false`, `IsAcousticAcceptanceEvidence=false`. `HoldoutValidated=false`; ainda não restringe automaticamente a partição Holdout. Executa uma gravação por invocação, três repetições sequenciais.
 
 O build #3976 concluiu SUCCESS 7/7. As falhas transitórias #3972 (entrypoint ausente no commit inicial de scaffolding) e #3975 (import System.IO ausente) foram corrigidas antes do sucesso final.
+
+
+## 14D.3 — Avaliação adjudicada integrada ao Runner (#3978)
+
+O Runner agora chama `VocalInstrumentalTransferEvaluator.Evaluate` depois de cada produção. Para cada repetição, registra coverage, contagens de ground truth/candidatos/matches/omissões/extras, P50/mediana, P95, máximo e drift por minuto, usando tolerância de match de origem padrão de 0,20s. `alignment-evaluation.csv` contém o resumo tabular por execução; `summary.json` inclui o relatório completo e métricas por ocorrência; `summary.md` resume os resultados.
+
+O avaliador valida o artefato candidato e a anotação adjudicada; os relatórios mantêm `DiagnosticOnly=true`, `RequiresHumanReview=true`, `CanApplyAutomatically=false`, `IsAcousticAcceptanceEvidence=false`. O Runner ainda executa uma gravação por invocação e não restringe automaticamente a partição Holdout (`HoldoutValidated=false`). Portanto, as métricas não promovem 6/9 ou 7/9 sem avaliação formal do holdout, corpus completo e trust legítimo.
+
+Run #3978 SUCCESS 7/7: https://github.com/jabesguitar/Lyravoxen/actions/runs/49117114099. Artefato Runner id `16677696992`, SHA-256 `63d36dc0573d706d7b07cc9266a21e53b2a3606a5c81b7e506e5752c658de3bc`.

@@ -144,3 +144,19 @@ Issue de engenharia: https://github.com/jabesguitar/Lyravoxen/issues/162
 - Artefato Runner id `16676862764`, 78.207.757 bytes, SHA-256 `d404551c728e388f4ee8267cdba0203c88a46d4ecf1b99069998270e17310a9e`.
 - Runner ainda não calcula métricas de precisão temporal (coverage, omissions/extras, P50/P95/max/drift); portanto não satisfaz 6/9 ou 7/9 e não é evidência de 8/9 até execuções físicas.
 - Artefatos principais: installer `16677435340`; x64 `16677042142`; portable `16676704304`; checkpoint `16677177631`.
+
+
+## #3977 — falha de self-test corrigida
+
+- Run `49116695474` falhou porque `VocalInstrumentalTransferEvaluator.Evaluate(null, null)` era ambíguo entre overloads. Corrigido no commit `c9b7876622e6495e9164411168186a8d5e319836` com cast explícito para `AcousticAnchorCandidateProductionResult?`.
+
+## #3978 — Runner com métricas adjudicadas — SUCCESS 7/7
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49117114099
+- Commit: `c9b7876622e6495e9164411168186a8d5e319836`
+- Todos os 7 jobs SUCCESS: Sync Windows, Sync Ubuntu, Playwright, Cloud Worker, Build Windows, FlaUI e Problem-Solver checkpoint.
+- O Runner compila, passa `--self-test` e publica artefato self-contained Windows x64.
+- Integra `VocalInstrumentalTransferEvaluator` para coverage, omissions/extras, P50/median, P95, max e drift/min contra adjudicação. `alignment-evaluation.csv` resume por execução; `summary.json` guarda o relatório completo e métricas por ocorrência.
+- Diagnóstico apenas; holdout automático não validado, trust não estabelecido, nenhuma promoção de cue.
+- Runner id `16677696992`, 78.209.864 bytes, SHA-256 `63d36dc0573d706d7b07cc9266a21e53b2a3606a5c81b7e506e5752c658de3bc`.
+- Main artifacts: x64 `16678120345`; installer `16678110330`; portable `16677164232`; checkpoint `16678101017`.
