@@ -50,3 +50,14 @@ O workflow `Windows build` dispara automaticamente em cada push de código desta
 - SRT/VTT já é aceito pelo importador do Estúdio IA; a comparação de engines e vocal→playback já existe em modo diagnóstico/NeedsReview. O lote adiciona identidade explícita de camada ao fluxo de âncoras.
 - O corte por seção/estrofe já é construído por `VocalReferenceSegmentBuilder`; os segmentos continuam monotônicos e sem sobreposição dentro de cada camada.
 - Limite: não promove cues automaticamente e não valida sincronização acústica real. O gate manual exigirá stems autorizados de voz principal e backing, instrumental correspondente e revisão humana dos tempos.
+
+
+## R4 — restauração da navegação e identidade visual Principal
+- Commit de engenharia: `f5b150b6466f11e917ed2437b87410f1cd551436` (filho do T4 com compatibilidade de IDs preservada).
+- A aba lateral Assistente IA agora inicializa o workspace sob demanda ao ser selecionada; o título recebe AutomationId para smoke test. Isso corrige o caminho em que a aba podia abrir vazia.
+- A navegação reserva uma faixa inferior de 52 px para identidade visual; o logotipo original foi alinhado ao botão de tema, o playback bar foi elevado e o status de progresso Gemini ficou compacto. O arquivo do logotipo não foi substituído.
+- FlaUI agora seleciona a aba Assistente IA, aguarda o workspace e verifica a separação entre a navegação e a faixa inferior.
+- T4 primeira tentativa: run `49159740670` falhou somente no teste legado de identidade de âncoras lead após a adição do sufixo; correção em `e5cfe7e1748f22922b98649eb100eed2ad8efd26` restaura IDs antigos para lead e mantém sufixos backing/adlib. Nova tentativa T4: run `49159960305` em execução.
+- Windows CPU model-load: run `49159740644` SUCCESS. Isso valida o runner Windows hospedado, não substitui teste no processador do usuário sem AVX2.
+- R3: run `49158724155` SUCCESS. T2: run `49157816807` teve todos os gates de produto/build/smoke SUCCESS; falhou apenas o job opcional de avanço automático por HTTP 403 do GITHUB_TOKEN. Esse job foi removido; a sequência permanece pré-registrada na issue [#168](https://github.com/jabesguitar/Lyravoxen/issues/168) e o avanço da branch é feito pelo conector após cada run validado.
+- **Gate manual:** não solicitar testes manuais até R4 compilar, publicar os três artefatos e passar no FlaUI. O roteiro está em `docs/ROTEIRO_TESTES_MANUAIS_PRINCIPAL_APOS_T4_2026-12-13.md`.
