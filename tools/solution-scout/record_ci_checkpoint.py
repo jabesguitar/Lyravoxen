@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Principal CI checkpoint and bounded failure triage. Never modifies application code."""
+import argparse, hashlib, io, json, os, re, sys, urllib.parse, urllib.request, zipfile
+from pathlib import Path
+
+API = "https://api.github.com"
+CODE = re.compile(r"\b(?:CS\d{4}|MSB\d{4}|NU\d{4}|NETSDK\d{4}|TS\d{4})\b", re.I)
+SECRET = re.compile(r"(?i)\b(token|password|secret|api[_-]?key|authorization)(\s*[:=]\s*)([^\s,;]+)")
+BEARER = re.compile(r"(?i)\bBearer\s+\S+")
+GH_TOKEN = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b")
+
+
+def redact(value):
+    value = SECRET.sub(r"\1\2[REDACTED]", str(value))
+    value = BEARER.sub("Bearer [REDACTED]", value)
+    value = GH_TOKEN.sub("[REDACTED_GITHUB_TOKEN]", value)
+    value = re.sub(r"(https?://[^\s?]+\?)[^\s]+", r"\1[REDACTED_QUERY]", value)
+    return value.replace("\x00", "")[:1000]
+
+
+def fingerprint(run_id, attempt, sha, failures):
+    identity = {"run_id": str(run_id), "attempt": int(attempt), "sha": str(sha),
+                "failures": sorted((x["job"], x["step"]) for x in failures)}
+    raw = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:20]
+
+
+def classify_failure(lines, failures):
+    text = "\n".join(lines).casefold()
+    steps = " ".join(x["step"] for x in failures).casefold()
+    rules = [
+        ("permission_or_authentication", ("permission denied", "403 forbidden", "resource not accessible", "401 unauthorized"),
+         ["Verify GitHub App installation and repository/token permissions; never bypass branch protection."]),
+        ("resource_exhaustion", ("out of memory", "oomkilled", "no space left"),
+         ["Inspect process/RSS/disk peaks; prefer bounded streaming without lowering validation thresholds."]),
+        ("timeout_or_cancellation", ("timed out", "timeout", "operation cancelled", "operation canceled"),
+         ["Separate setup/network from test time, reproduce the step and inspect cooperative cancellation."]),
+        ("network_or_dependency_resolution", ("could not resolve host", "nu1301", "connection reset", "connection refused", "unable to load the service index"),
+         ["Identify the failing host/feed and distinguish DNS, TLS, rate-limit and package errors; preserve pinned hashes."]),
+        ("compilation_or_dependency", ("error cs", "msbuild error", "compilation failed"),
+         ["Inspect the first compiler/package error and source line; ignore cascades and verify TFM/references."]),
+        ("regression_test", ("assertionerror", "assert failed", "expected:", "failed test"),
+         ["Reproduce the first failing test on the same OS/runtime and fix root cause; do not weaken assertions."]),
+    ]
+    for name, needles, actions in rules:
+        if any(x in text for x in needles):
+            return name, actions
+    if CODE.search(text) or any(x in steps for x in ("build", "compile", "restore")):
+        return "compilation_or_dependency", ["Inspect the first compiler/package error; verify TFM, project references and package versions."]
+    if "test" in steps:
+        return "regression_test", ["Reproduce the failing test and fix its production root cause without weakening assertions."]
+    return "unclassified_failure", ["Read the full failed job log and reproduce the exact step; classify code, runner, network, permission, dependency or test data."]
+
+
+def build_report(run, jobs, artifacts, diagnostics=None, related=None):
+    diagnostics = diagnostics or {}
+    summaries, failures, all_lines = [], [], []
+    for job in jobs:
+        failed = [{"job": job.get("name", ""), "step": s.get("name", ""), "conclusion": s.get("conclusion")}
+                  for s in (job.get("steps") or []) if s.get("conclusion") in ("failure", "cancelled", "timed_out")]
+        failures.extend(failed)
+        lines = [redact(x) for x in diagnostics.get(str(job.get("id")), [])[:12]]
+        all_lines.extend(lines)
+        summaries.append({"id": job.get("id"), "name": job.get("name"), "status": job.get("status"),
+                          "conclusion": job.get("conclusion"), "failed_steps": failed, "diagnostic_lines": lines})
+    bad = [x for x in summaries if x["conclusion"] in ("failure", "cancelled", "timed_out")]
+    problem_class, actions = classify_failure(all_lines, failures) if bad else ("none", [])
+    upstream = [x for x in summaries if not (x.get("name") or "").casefold().startswith("problem-solver checkpoint")]
+    conclusions = [x.get("conclusion") for x in upstream]
+    if any(x in ("failure", "timed_out") for x in conclusions):
+        upstream_result = "failure"
+    elif "cancelled" in conclusions:
+        upstream_result = "cancelled"
+    elif upstream and all(x.get("status") == "completed" for x in upstream):
+        upstream_result = "success"
+    else:
+        upstream_result = "in_progress_at_report_time"
+    attempt = int(run.get("run_attempt") or 1)
+    sha = str(run.get("head_sha") or "")
+    return {
+        "schema_version": 1, "run_id": run.get("id"), "run_number": run.get("run_number"),
+        "run_attempt": attempt, "workflow": run.get("name"), "event": run.get("event"),
+        "branch": run.get("head_branch"), "head_sha": sha, "run_url": run.get("html_url"),
+        "workflow_status_at_report_time": run.get("status"), "workflow_conclusion_at_report_time": run.get("conclusion"),
+        "upstream_validation_result": upstream_result,
+        "failure_fingerprint": fingerprint(run.get("id"), attempt, sha, failures),
+        "problem_detected": bool(bad), "problem_class": problem_class, "failed_steps": failures,
+        "next_actions": actions, "jobs": summaries,
+        "artifacts": [{"id": a.get("id"), "name": a.get("name"), "size_in_bytes": a.get("size_in_bytes"),
+                       "expired": a.get("expired"), "created_at": a.get("created_at")} for a in artifacts],
+        "related_public_issues": related or [],
+        "note": "CI checkpoint only; not acoustic alignment, calibration, physical hardware or Holyrics acceptance."
+    }
+
+
+class GitHub:
+    def __init__(self, repo, token, api_url=API):
+        self.repo, self.token, self.api_url = repo, token, api_url.rstrip("/")
+    def request(self, method, path, payload=None, max_bytes=8 * 1024 * 1024):
+        url = path if path.startswith("https://") else self.api_url + path
+        headers = {"Accept": "application/vnd.github+json", "Authorization": "Bearer " + self.token,
+                   "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Lyravoxen-Problem-Solver/1.0"}
+        data = None if payload is None else json.dumps(payload).encode("utf-8")
+        if payload is not None: headers["Content-Type"] = "application/json"
+        request = urllib.request.Request(url, data=data, headers=headers, method=method)
+        with urllib.request.urlopen(request, timeout=30) as response:
+            raw = response.read(max_bytes + 1)
+            if len(raw) > max_bytes: raise ValueError("GitHub response exceeds size cap")
+            return raw
+    def get(self, path): return json.loads(self.request("GET", path).decode("utf-8"))
+    def post(self, path, payload):
+        raw = self.request("POST", path, payload)
+        return json.loads(raw.decode("utf-8")) if raw else {}
+    def logs(self, job_id):
+        try:
+            raw = self.request("GET", f"/repos/{self.repo}/actions/jobs/{job_id}/logs")
+            with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                lines = []
+                for name in archive.namelist():
+                    if not name.casefold().endswith(".txt"): continue
+                    for line in archive.read(name).decode("utf-8", "replace").splitlines():
+                        if any(k in line.casefold() for k in ("error", "failed", "exception", "timeout", "denied", "assert", "oom")):
+                            value = redact(line.strip())
+                            if value and value not in lines: lines.append(value)
+                        if len(lines) >= 12: return lines
+                return lines
+        except Exception: return []
+    def search_issues(self, lines):
+        codes = sorted(set(x.upper() for line in lines for x in CODE.findall(line)))
+        matches = []
+        for code in codes[:2]:
+            query = urllib.parse.urlencode({"q": f'"{code}" is:issue', "per_page": 3})
+            try:
+                for item in self.get("/search/issues?" + query).get("items", [])[:3]:
+                    matches.append({"error_code": code, "title": redact(item.get("title", ""))[:240], "url": item.get("html_url")})
+            except Exception: pass
+        return matches[:6]
+
+
+def marker(run_id, attempt):
+    return f"<!-- lyravoxen-ci-checkpoint:{run_id}:{attempt} -->"
+
+
+def render_comment(report):
+    lines = ["## Checkpoint automático — Windows build Principal", "",
+        f"- Build: #{report['run_number']} (attempt {report['run_attempt']})",
+        f"- Branch: {report['branch']}", f"- SHA: {report['head_sha']}", f"- Run: {report['run_url']}",
+        f"- Resultado dos jobs anteriores ao checkpoint: {report['upstream_validation_result']}", "", "### Jobs"]
+    for job in report["jobs"]:
+        suffix = ", falha: " + ", ".join(x["step"] for x in job["failed_steps"]) if job["failed_steps"] else ""
+        lines.append(f"- {job['name']} — {job['conclusion'] or job['status']}{suffix}")
+    lines.extend(["", "### Artefatos"])
+    for item in report["artifacts"]:
+        lines.append(f"- {item['name']} id {item['id']}, {item['size_in_bytes'] or 0:,} bytes, expired={item['expired']}")
+    if not report["artifacts"]: lines.append("- Nenhum artefato disponível no momento do checkpoint.")
+    if report["problem_detected"]:
+        lines.extend(["", "### Solucionador de problemas", f"- Classe: {report['problem_class']}",
+                      f"- Fingerprint: {report['failure_fingerprint']}"])
+        for item in report["failed_steps"]: lines.append(f"- Falha: {item['job']} / {item['step']} ({item['conclusion']})")
+        for action in report["next_actions"]: lines.append(f"- Próxima ação: {action}")
+        for issue in report["related_public_issues"]:
+            lines.append(f"- Possível referência {issue['error_code']}: {issue['title']} — {issue['url']}")
+    lines.extend(["", "> " + report["note"], "", marker(report["run_id"], report["run_attempt"])])
+    return "\n".join(lines)[:14000]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", required=True)
+    parser.add_argument("--run-id", required=True, type=int)
+    parser.add_argument("--issue-number", type=int, default=162)
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--api-url", default=os.environ.get("GITHUB_API_URL", API))
+    parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN", ""))
+    args = parser.parse_args(argv)
+    if not args.token:
+        print("SOLUTION-SCOUT: GITHUB_TOKEN unavailable", file=sys.stderr); return 2
+    try:
+        api = GitHub(args.repo, args.token, args.api_url)
+        run = api.get(f"/repos/{args.repo}/actions/runs/{args.run_id}")
+        jobs = api.get(f"/repos/{args.repo}/actions/runs/{args.run_id}/jobs?per_page=100").get("jobs", [])
+        artifacts = api.get(f"/repos/{args.repo}/actions/runs/{args.run_id}/artifacts?per_page=100").get("artifacts", [])
+        diagnostics = {}
+        failed = [j for j in jobs if j.get("conclusion") in ("failure", "cancelled", "timed_out")][:3]
+        for job in failed: diagnostics[str(job["id"])] = api.logs(int(job["id"]))
+        log_lines = [line for group in diagnostics.values() for line in group]
+        related = api.search_issues(log_lines) if failed else []
+        report = build_report(run, jobs, artifacts, diagnostics, related)
+        output = Path(args.output); output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        comments = api.get(f"/repos/{args.repo}/issues/{args.issue_number}/comments?per_page=100")
+        stamp = marker(report["run_id"], report["run_attempt"])
+        already = any(stamp in (item.get("body") or "") for item in comments)
+        if not already:
+            api.post(f"/repos/{args.repo}/issues/{args.issue_number}/comments", {"body": render_comment(report)})
+        report["comment_posted"] = not already
+        output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps({k: report[k] for k in ("run_number", "head_sha", "upstream_validation_result",
+            "problem_detected", "problem_class", "comment_posted")}, ensure_ascii=False))
+        return 0
+    except Exception as exc:
+        print("SOLUTION-SCOUT ERROR: " + type(exc).__name__ + ": " + redact(exc), file=sys.stderr); return 2
+
+if __name__ == "__main__":
+    raise SystemExit(main())

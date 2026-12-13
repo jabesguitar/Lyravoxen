@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Unit tests for the proactive CI checkpoint reporter."""
+import importlib.util
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "tools" / "solution-scout" / "record_ci_checkpoint.py"
+SPEC = importlib.util.spec_from_file_location("record_ci_checkpoint", SCRIPT)
+SCOUT = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(SCOUT)
+
+
+class SolutionScoutTests(unittest.TestCase):
+    def test_fingerprint_is_stable_and_attempt_sensitive(self):
+        failures = [{"job": "build", "step": "Compile"}]
+        self.assertEqual(SCOUT.fingerprint(123, 1, "abc", failures),
+                         SCOUT.fingerprint("123", 1, "abc", failures))
+        self.assertNotEqual(SCOUT.fingerprint(123, 1, "abc", failures),
+                            SCOUT.fingerprint(123, 2, "abc", failures))
+
+    def test_redacts_tokens_passwords_bearer_and_signed_urls(self):
+        raw = "token=ghp_abcdefghijklmnopqrstuvwxyz123456 password=hunter2 Bearer abc.def https://x.test/p?signature=secret"
+        value = SCOUT.redact(raw)
+        for secret in ("hunter2", "ghp_", "abc.def", "signature=secret"):
+            self.assertNotIn(secret, value)
+
+    def test_classifies_compilation_regression_network_and_permission(self):
+        self.assertEqual(SCOUT.classify_failure(["error CS1503"], [])[0], "compilation_or_dependency")
+        self.assertEqual(SCOUT.classify_failure(["AssertionError: expected"], [])[0], "regression_test")
+        self.assertEqual(SCOUT.classify_failure(["NU1301 unable to load service index"], [])[0],
+                         "network_or_dependency_resolution")
+        self.assertEqual(SCOUT.classify_failure(["Resource not accessible"], [])[0],
+                         "permission_or_authentication")
+
+    def test_report_records_artifacts_and_excludes_its_own_pending_job(self):
+        run = {"id": 7, "run_number": 3958, "run_attempt": 1, "head_sha": "abc123",
+               "head_branch": "feature/ai-sync-original-left", "html_url": "https://github.com/run/7",
+               "status": "in_progress"}
+        jobs = [
+            {"id": 1, "name": "Sync Engine Ubuntu", "status": "completed", "conclusion": "success", "steps": []},
+            {"id": 2, "name": "Build", "status": "completed", "conclusion": "success", "steps": []},
+            {"id": 3, "name": "Problem-solver checkpoint and failure triage (Principal)",
+             "status": "in_progress", "conclusion": None, "steps": []},
+        ]
+        artifacts = [{"id": 9, "name": "Principal x64", "size_in_bytes": 1000, "expired": False}]
+        report = SCOUT.build_report(run, jobs, artifacts)
+        self.assertEqual(report["upstream_validation_result"], "success")
+        self.assertEqual(report["artifacts"][0]["id"], 9)
+        self.assertFalse(report["problem_detected"])
+        self.assertIn("not acoustic alignment", report["note"])
+
+    def test_failure_report_has_fingerprint_and_actions(self):
+        run = {"id": 8, "run_number": 3959, "run_attempt": 1, "head_sha": "def456",
+               "head_branch": "feature/ai-sync-original-left", "status": "in_progress"}
+        jobs = [{"id": 10, "name": "cloud-worker-tests", "status": "completed", "conclusion": "failure",
+                 "steps": [{"name": "Python unit tests", "conclusion": "failure"}]}]
+        report = SCOUT.build_report(run, jobs, [], {"10": ["AssertionError: expected true"]})
+        self.assertTrue(report["problem_detected"])
+        self.assertEqual(report["problem_class"], "regression_test")
+        self.assertEqual(len(report["failure_fingerprint"]), 20)
+        self.assertTrue(report["next_actions"])
+
+    def test_issue_marker_is_attempt_specific(self):
+        self.assertNotEqual(SCOUT.marker(7, 1), SCOUT.marker(7, 2))
+        self.assertIn("lyravoxen-ci-checkpoint:7:2", SCOUT.marker(7, 2))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
