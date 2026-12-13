@@ -90,7 +90,7 @@ internal static class Program
 
     private static int SelfTest()
     {
-        var blockedEvaluation = VocalInstrumentalTransferEvaluator.Evaluate(null, null);
+        var blockedEvaluation = VocalInstrumentalTransferEvaluator.Evaluate((AcousticAnchorCandidateProductionResult?)null, null);
         var sampleRun = new BenchmarkRunSummary(
             "self-test", "cold", false, true, "self_test", 0, 0, 0, 0,
             null, null, 0, blockedEvaluation);
