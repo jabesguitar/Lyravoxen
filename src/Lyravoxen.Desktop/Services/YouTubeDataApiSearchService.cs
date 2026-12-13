@@ -78,6 +78,40 @@ internal sealed class YouTubeDataApiSearchService
         _http = httpClient ?? SharedHttp;
     }
 
+    public async Task<string> TestConnectionAsync(string apiKey, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(apiKey) || apiKey.Trim().Length < 10 || apiKey.Length > 256)
+            throw new ArgumentException("Informe uma chave válida da YouTube Data API v3.", nameof(apiKey));
+
+        // videos.list costs one quota unit and verifies the API/key without consuming
+        // the application's separate 20-search daily allowance.
+        var url = "https://www.googleapis.com/youtube/v3/videos?part=id&id=dQw4w9WgXcQ&key=" +
+            Uri.EscapeDataString(apiKey.Trim());
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        using var response = await _http.SendAsync(request, cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            var detail = "O Google não forneceu detalhes adicionais.";
+            try
+            {
+                using var errorJson = JsonDocument.Parse(body);
+                if (errorJson.RootElement.TryGetProperty("error", out var error) &&
+                    error.TryGetProperty("message", out var message))
+                    detail = message.GetString() ?? detail;
+            }
+            catch (JsonException) { }
+            throw new InvalidOperationException("YouTube Data API v3 recusou a chave (HTTP " +
+                (int)response.StatusCode + "): " + detail);
+        }
+
+        using var json = JsonDocument.Parse(body);
+        if (!json.RootElement.TryGetProperty("items", out var items) ||
+            items.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationException("A API respondeu, mas não retornou a lista esperada de vídeos.");
+        return "Conexão YouTube confirmada. A chave foi aceita pela YouTube Data API v3.";
+    }
+
     public async Task<IReadOnlyList<YouTubeVideoSearchCandidate>> SearchSungReferencesAsync(
         string track, string? artist, string apiKey, CancellationToken cancellationToken)
     {
