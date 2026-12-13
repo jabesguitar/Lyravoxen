@@ -373,6 +373,8 @@ public partial class MainWindow
             new HelpItem("Baixar / salvar arquivo", "Selecione um artefato recuperado na lista e escolha onde salvar uma cópia no computador. O botão só é habilitado depois que o arquivo final foi recuperado. O nome e a extensão do resultado são preservados; o app não considera o simples envio à fila como geração concluída."),
             new HelpItem("Baixar e verificar artefato (sem ativar)", "Baixa para a pasta de preparação somente um artefato de release cuja origem HTTPS seja permitida e cujo SHA-256 publicado possa ser verificado. O arquivo não é executado nem ativado; instalação e rollback exigem validações posteriores."),
             new HelpItem("↻ Pesquisar atualizações na internet", "Consulta as versões upstream dos motores cadastrados. Um release sem SHA-256 verificável não pode ser baixado automaticamente. A pesquisa não substitui o motor ativo."),
+            new HelpItem("Salvar chave YouTube", "Salva a chave independente da YouTube Data API v3, protegida por DPAPI e somente neste computador. Essa chave permite pesquisar uma referência cantada; o limite local é de 20 buscas por dia UTC."),
+            new HelpItem("Limpar chave YouTube", "Remove deste computador a chave YouTube protegida por DPAPI. A chave Gemini é independente e não é alterada por esta ação."),
             new HelpItem("Controle remoto", "No celular, o comando IA abre o assistente no computador. A navegação geral, a barra de endereço e as pesquisas são operadas na tela do Windows.")
         });
 
