@@ -6356,3 +6356,17 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Multi-PC: no modo chave própria, cadastrar em cada perfil Windows via DPAPI; no modo central, autenticar no serviço sem copiar segredo. Validar termos/cotas Google, segurança, abuso, revogação e custos antes de produção.
 - Separação obrigatória: isto é visão/diretriz registrada, NÃO implementação concluída. #4013 continua sendo a última build SUCCESS conhecida; #4014 (commit `81dfdb7`) terminou FAILURE, portanto não distribuir artefato dessa execução. Para teste imediato, usar Portable do #4013, sabendo que ele não contém atalhos adicionados no commit #4014 nem a futura experiência centralizada.
 - Restrições preservadas: apenas `feature/ai-sync-original-left`; não alterar `main`, Equipe ou Android/APK/DeX. Sincronização acústica real permanece 5/9, pendente de validação humana.
+
+
+## INVESTIGAÇÃO E CORREÇÃO — Gemini/YouTube API — 13/12/2026
+- Branch exclusiva: `feature/ai-sync-original-left`. Head atual: `13fc9d3d0e68464a07bdcff752fe056c7c42133b`.
+- Evidência do teste real do usuário: Gemini UI mostrou `The given key was not present in the dictionary.` com chave recém-criada e visível no AI Studio sob projeto `Default Gemini Project`, nível gratuito. A mensagem, isoladamente, não prova chave inválida.
+- Causa provável localizada no código: `TestGeminiConnectionAsync` acessava sem validação `candidates[0].content.parts[0].text`; respostas legítimas sem candidates/text (ex.: bloqueio/feedback/erro estruturado) lançavam exceção em vez de exibir diagnóstico.
+- Correção commit `fa98579a1b891acc7167a815e6fbc1f00d75f0cc`: leitura defensiva da resposta Gemini; apresenta erro detalhado do endpoint, trata ausência de candidates/content/parts e JSON inválido sem KeyNotFoundException.
+- Correção commit `61074f3d6e5d21dd04f0192795be92aba5f8c9a8`: teste independente YouTube Data API v3 usando `videos.list` (custo de cota do Google de 1 unidade), sem consumir o limite local de 20 buscas/dia.
+- Correção commit `13fc9d3d0e68464a07bdcff752fe056c7c42133b`: botão `Testar YouTube` adicionado à janela de credenciais; teste verifica resposta da API e expõe mensagem de erro do Google.
+- CI: Windows build #4015 (commit `fa98579`) estava em execução; #4016 (commit `61074f3`) foi cancelada pelo enfileiramento; Windows build #4017 (commit `13fc9d3`) estava pendente no último registro. Não distribuir Portable até #4017 concluir com sucesso e os artefatos serem verificados.
+- Não apagar/desinstalar o aplicativo atual antes do novo Portable; chaves DPAPI são locais ao usuário Windows e a reinstalação/remoção de dados locais pode afetar a persistência. Não solicitar ao usuário que compartilhe chaves.
+- Próximo passo: verificar CI #4017, corrigir falhas se houver; em sucesso, verificar artefatos e entregar Portable. Testes manuais exigidos: botão Testar Gemini com chave do projeto Default Gemini Project; botão Testar YouTube; persistência após reiniciar; depois busca real de referência. Teste de API bem-sucedido não comprova alinhamento acústico.
+- Visual: nenhuma alteração intencional no XAML/layout/identidade Principal; somente lógica de diagnóstico e controles na janela existente de credenciais. Confirmar screenshot após novo Portable.
+- Não alterar `main`, Equipe, Android/APK/DeX. Marco de sincronização acústica real continua 5/9 até validação humana com áudio autorizado.
