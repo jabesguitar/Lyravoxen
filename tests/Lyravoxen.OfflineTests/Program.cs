@@ -4486,7 +4486,8 @@ static void TestVocalInstrumentalGroundTruthLoader(string root)
                 {
                     new VocalInstrumentalGroundTruthEventPair("v1", "i1", 0.1, 0.12, "verse", "occ1"),
                     new VocalInstrumentalGroundTruthEventPair("v2", "i2", 0.5, 0.54, "verse", "occ1"),
-                    new VocalInstrumentalGroundTruthEventPair("v3", "i3", 1.0, 1.05, "chorus", "occ2")
+                    new VocalInstrumentalGroundTruthEventPair("v3", "i3", 1.0, 1.05, "chorus", "occ2"),
+                    new VocalInstrumentalGroundTruthEventPair("v4", "i4", 1.5, 1.55, "chorus", "occ2")
                 });
             var annotationPath = id + "-" + annotator + ".json";
             File.WriteAllText(Path.Combine(dir, annotationPath),
