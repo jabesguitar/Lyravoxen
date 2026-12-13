@@ -1173,3 +1173,14 @@
 
 ## Preferência de trabalho e comunicação — 12/12/2026
 O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem informações desnecessárias. Não anunciar planos sem executar. Em cada progresso, apresentar CONFERE verificável (commit, run, gates, status e contador). Se a conversa terminar durante CI, deixar SHA/run e estado no GitHub para contextualizar na retomada. Não afirmar agentes ativos sem sessão real comprovada.
+
+
+## Auditoria automatizada — 13/12/2026 — intake CSV e retomada
+
+- HEAD de código confirmado pelo estado operacional e commit: `bddefd1dc440fa323df374dcae84bca218cb1659`; Windows build #3935 / run `49043966998` COMPLETED / SUCCESS, 6/6. Jobs e etapas finais conferidos; não há run ativo para esse SHA.
+- #3935 validou `tools/whisperx-aligner/validate_corpus_intake.py` e `tests/corpus_intake_tests.py`, além dos demais gates já registrados. O teste N7 usa barreira determinística; sem relaxar política de concorrência.
+- Auditoria read-only do intake encontrou uma lacuna de robustez no parser CSV: `csv.DictReader` aceita linhas com colunas excedentes (armazenadas em chave `None`) e cabeçalhos duplicados podem colapsar chaves. A validação atual verifica campos requeridos e valores, mas não exige largura exata/nomes únicos do cabeçalho. Isso pode permitir anotação malformada a passar como válida. Nenhuma alteração de código foi feita nesta execução.
+- Correção proposta para o próximo lote: trocar somente a leitura da anotação por parsing estrito de cabeçalho/linhas (nomes únicos, conjunto de colunas esperado, contagem exata por linha, CSV strict), mantendo limites de 4 MiB/100.000 linhas, UTF-8 estrito, hashes e regras atuais. Adicionar regressões para cabeçalho duplicado e coluna excedente; não modificar critérios de consentimento, anotação ou confiança.
+- O intake é ferramenta de integridade, não valida direito material, correspondência musical nem sincronismo acústico. Corpus real autorizado continua ausente; execução oficial permanece 5/9, score 92/100.
+- Inventário de agentes desta execução: GitHub MCP/Actions usados para leitura e auditoria; nenhum agente de implementação/revisão externo teve sessão executável observada. Huawei/Hawaii, Railway e OpenHands não utilizados.
+- Próxima ação concreta: aplicar a correção estrita em um único commit coerente contendo validator + testes, validar localmente quando runtime disponível e executar um único Windows build; depois registrar SHA/run/jobs terminais nos dois checkpoints.
