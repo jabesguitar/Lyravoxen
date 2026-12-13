@@ -27,6 +27,7 @@ Lyravoxen.BenchmarkRunner.exe --holdout --corpus-root "C:\\dados\\PTBR"
 - `summary.md`
 - `holdout-batch-summary.json`, `holdout-batch-summary.md` e `holdout-batch-index.csv` (modo `--holdout`)
 - `holdout-batch-summary.json`, `holdout-batch-summary.md` e `holdout-batch-index.csv` (modo `--holdout`)
+- `holdout-batch-summary.json`, `holdout-batch-summary.md` e `holdout-batch-index.csv` (modo `--holdout`)
 
 Os relatórios contêm hashes, identificação do corpus, resultados do produtor e telemetria do computador. **Os arquivos de áudio não são copiados, enviados ou incluídos.** A ferramenta não acessa rede, Dropbox, nem modifica o projeto ou o banco de cues.
 
@@ -42,7 +43,7 @@ Os relatórios contêm hashes, identificação do corpus, resultados do produtor
 
 ## Batch Holdout
 
-Use `Lyravoxen.BenchmarkRunner.exe --holdout` para executar automaticamente todas as gravações marcadas como `Holdout` no manifesto local. Também pode informar `--corpus-root` e `--output`.
+Use `Lyravoxen.BenchmarkRunner.exe --holdout` para executar automaticamente todas as gravações marcadas como `Holdout` no manifesto local. Ao dar duplo clique sem argumentos, escolha **Sim** para esse modo ou **Não** para selecionar um par manualmente. Também pode informar `--corpus-root` e `--output`.
 
 Antes de iniciar, valida o manifesto inteiro: pelo menos três gravações, partições Train/Calibration/Holdout, separação por identidade de música, dois anotadores independentes e uma adjudicação por gravação, hashes dos assets e evidências de direitos/consentimento no schema v2. Se qualquer requisito falhar, não processa áudio e grava os erros no relatório do lote.
 
