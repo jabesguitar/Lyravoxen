@@ -47,6 +47,7 @@ public static class HardwareBenchmarkExecutionService
         if (!double.IsFinite(audioDurationSeconds) || audioDurationSeconds <= 0)
             throw new ArgumentOutOfRangeException(nameof(audioDurationSeconds));
 
+        cancellationToken.ThrowIfCancellationRequested();
         var hardware = HardwareCapabilityService.GetLocalProfile();
         var capturedAt = DateTimeOffset.UtcNow;
         using var process = Process.GetCurrentProcess();
@@ -58,6 +59,7 @@ public static class HardwareBenchmarkExecutionService
         var stopwatch = Stopwatch.StartNew();
         var result = await execute(cancellationToken).ConfigureAwait(false);
         stopwatch.Stop();
+        cancellationToken.ThrowIfCancellationRequested();
         process.Refresh();
         var workerPidAfter = TryGetWorkerPid(workerProcessIdProvider);
         using var workerAfter = TryGetProcess(workerPidAfter);

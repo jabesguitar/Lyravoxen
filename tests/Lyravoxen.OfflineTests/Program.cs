@@ -1949,6 +1949,34 @@ static void TestHardwareBenchmarkExecutionService()
             m.Snapshot.WorkerPeakWorkingSetBytes.HasValue,
             "14D.1.1 captures worker PID, CPU delta and process memory fields when the worker is alive");
 
+        using var preCancelledBenchmark = new CancellationTokenSource();
+        preCancelledBenchmark.Cancel();
+        var preCancelledDelegateCalled = false;
+        var preCancelledObserved = false;
+        try
+        {
+            HardwareBenchmarkExecutionService.MeasureAsync("run-14d-cancel-before", "cold", "fixture-engine",
+                "1.0.0", "worker-fixture-1", new string('a',64), new string('b',64), .5,
+                _ => { preCancelledDelegateCalled = true; return Task.FromResult("unexpected"); },
+                preCancelledBenchmark.Token).GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException) { preCancelledObserved = true; }
+        Assert(preCancelledObserved && !preCancelledDelegateCalled,
+            "14D.1.3 honors cancellation before hardware sampling or benchmark execution");
+
+        using var cancelledAfterExecution = new CancellationTokenSource();
+        var cancellationAfterExecutionObserved = false;
+        try
+        {
+            HardwareBenchmarkExecutionService.MeasureAsync("run-14d-cancel-after", "warm", "fixture-engine",
+                "1.0.0", "worker-fixture-1", new string('a',64), new string('b',64), .5,
+                _ => { cancelledAfterExecution.Cancel(); return Task.FromResult("completed-after-cancel"); },
+                cancelledAfterExecution.Token).GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException) { cancellationAfterExecutionObserved = true; }
+        Assert(cancellationAfterExecutionObserved,
+            "14D.1.3 discards a benchmark result when cancellation occurs before telemetry finalization");
+
         var workerPidSamples = 0;
         var workerIdentityLost = HardwareBenchmarkExecutionService.MeasureAsync(
             "run-14d-02", "warm", "fixture-engine", "1.0.0", "worker-fixture-1",
