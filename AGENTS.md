@@ -516,3 +516,14 @@ Uma etapa só é considerada concluída quando o código está publicado na bran
 - Dependências seguintes, em ordem: 6/9 execução acústica em corpus autorizado; 7/9 calibração e holdout com métricas medidas; 8/9 benchmark físico Intel i5 e Xeon; 9/9 aceite Principal/Holyrics em playback/seek/restart/troca de faixa/projeção. Não aumentar contador/score por CI, build, fixtures ou pacote.
 - Pacote #3954 está pronto para instalação e teste controlado pelo usuário. Nenhum áudio privado foi baixado ou enviado ao GitHub. Nenhum agente externo novo foi iniciado; Railway/OpenHands continua suspensa.
 - Resultado funcional permanece 5/9 (55,56%); score acústico 92/100.
+
+
+## 13/12/2026 — Novo contador TESTE REAL (T1–T4)
+- A certificação acústica histórica permanece **5/9**. Marcos 6/9, 7/9, 8/9 e 9/9 ficam **CERTIFICAÇÃO PAUSADA**, não concluídos e não recontados.
+- Novo contador operacional independente: **TESTE REAL — 4 etapas**. T1: Ao Vivo inicia Gemini ao carregar um novo link, com progresso/status visível, chave local e teste Gemini, instalador para teste do usuário. T2: uma fonte com confiança alta pode projetar automaticamente com aviso Revisar; duas fontes concordantes indicam Pronta; opção de desligar; jamais substituir tempos aprovados. T3: automação de Próxima música e Pedidos, busca de referência vocal via YouTube Data API oficial dentro da cota gratuita e modelo multimodal atual com vídeo. T4: leitura de legenda/destaque, âncoras de back vocal e acompanhamento instrumental ao vivo pelo comparador existente, incluindo 12 tons e detecção de cortes.
+- T1 implementação: LoadVideoAsync agenda o fluxo Gemini após concluir o carregamento de uma faixa nova no Ao Vivo, somente quando há chave DPAPI local. A rotina existente já publica fases de progresso e preserva cues aprovados quando a validação independente não confirma. A chave e o teste Gemini existentes permanecem locais; nenhuma credencial foi adicionada ao repositório.
+- Baseline T1: #3991 / run 49126955715, SHA 68f0d17ba2361982d0f92259c9798fd1f3fe9379, SUCCESS; build Windows, instalador, ZIP portátil, FlaUI, sync Windows/Ubuntu, cloud e Playwright passaram. Artefato instalador Lyravoxen-Principal-Installer-Windows-x64 id 16681816889; validade até 2027-03-13.
+- Backup pré-T1: backup/pre-real-test-T1-20261213, apontando para SHA 68f0d17ba2361982d0f92259c9798fd1f3fe9379.
+- T1 só pode ser marcado concluído após CI terminal verde no SHA T1 e teste real do usuário com chave Gemini configurada localmente. T2–T4 ainda não implementados nesta etapa. Testes sintéticos/build não são prova de precisão acústica.
+- Proteções: somente feature/ai-sync-original-left; não alterar main, Equipe, Android/APK/DeX, layout, player ou cues aprovados. Recursos gratuitos; chave nunca no GitHub. Um build por etapa; sem concorrência na branch.
+- Próxima ação: conferir CI da etapa T1 e, se verde, avançar T2 sem alterar cues aprovados; T3/T4 seguem em sequência.

@@ -1343,6 +1343,8 @@ public partial class MainWindow : Window
     private async Task<bool> LoadVideoAsync(string url, bool addToHistory, bool autoplay = false)
     {
         var incomingVideoId = YouTubeLink.TryGetVideoId(url);
+        var shouldAutoRunGemini = !string.IsNullOrWhiteSpace(incomingVideoId) &&
+            !string.Equals(incomingVideoId, _currentVideo?.VideoId, StringComparison.Ordinal);
         var keepEditorDraftForSameSong =
             !string.IsNullOrWhiteSpace(incomingVideoId) &&
             string.Equals(incomingVideoId, _currentVideo?.VideoId, StringComparison.Ordinal);
@@ -1656,6 +1658,15 @@ public partial class MainWindow : Window
                 UrlLyricsHintText.Text = reviewMessage;
                 ManualSyncProgressText.Text = reviewMessage;
                 PublishAiPreparationMessage(reviewMessage);
+            }
+
+            // Start Gemini automatically after a new Live video has finished loading.
+            // Keep the existing fail-closed validation and approved cue preservation.
+            if (shouldAutoRunGemini && WorkspaceTabs.SelectedIndex == 0 &&
+                !string.IsNullOrWhiteSpace(LoadGeminiApiKey()))
+            {
+                Dispatcher.BeginInvoke(new Action(() =>
+                    GeminiLiveSync_Click(this, new RoutedEventArgs())));
             }
             return true;
         }
