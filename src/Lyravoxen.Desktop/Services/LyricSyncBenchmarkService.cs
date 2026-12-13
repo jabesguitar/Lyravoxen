@@ -102,7 +102,7 @@ public static class LyricSyncBenchmarkService
         var independent = relevantAnnotations.Where(item => !item.IsAdjudicated).ToArray();
         var annotatorIds = independent.Select(item => item.AnnotatorId)
             .Where(item => !string.IsNullOrWhiteSpace(item))
-            .Distinct(StringComparer.Ordinal).ToArray();
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var annotatorCount = annotatorIds.Length;
         var adjudicated = relevantAnnotations.Where(item => item.IsAdjudicated).ToArray();
 
@@ -116,7 +116,7 @@ public static class LyricSyncBenchmarkService
         {
             if (string.IsNullOrWhiteSpace(adjudicated[0].AnnotatorId))
                 issues.Add("The adjudicator must have an independent non-empty identity.");
-            else if (annotatorIds.Contains(adjudicated[0].AnnotatorId, StringComparer.Ordinal))
+            else if (annotatorIds.Contains(adjudicated[0].AnnotatorId, StringComparer.OrdinalIgnoreCase))
                 issues.Add("The adjudicator identity cannot be shared with an independent annotator.");
         }
 

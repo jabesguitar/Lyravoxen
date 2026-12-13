@@ -2443,6 +2443,28 @@ Assert(!benchmarkSharedAdjudicator.Eligible &&
        benchmarkSharedAdjudicator.Issues.Any(issue => issue.Contains("cannot be shared", StringComparison.Ordinal)),
     "N2 requires an adjudicator identity separate from the independent annotators");
 
+var benchmarkCaseVariantDuplicateAnnotator = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0],
+        benchmarkAnnotations[1] with { AnnotatorId = "ANNOTATOR-A" },
+        benchmarkAnnotations[2]
+    }, benchmarkRuns);
+Assert(!benchmarkCaseVariantDuplicateAnnotator.Eligible &&
+       benchmarkCaseVariantDuplicateAnnotator.Issues.Any(issue => issue.Contains("two independent", StringComparison.Ordinal)),
+    "N2 treats case variants of one annotator identity as the same person");
+
+var benchmarkCaseVariantSharedAdjudicator = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[]
+    {
+        benchmarkAnnotations[0],
+        benchmarkAnnotations[1],
+        benchmarkAnnotations[2] with { AnnotatorId = "ANNOTATOR-A" }
+    }, benchmarkRuns);
+Assert(!benchmarkCaseVariantSharedAdjudicator.Eligible &&
+       benchmarkCaseVariantSharedAdjudicator.Issues.Any(issue => issue.Contains("cannot be shared", StringComparison.Ordinal)),
+    "N2 rejects an adjudicator identity that differs from an annotator only by letter case");
+
 var benchmarkDuplicateRuns = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
     benchmarkAnnotations,
     new[]
