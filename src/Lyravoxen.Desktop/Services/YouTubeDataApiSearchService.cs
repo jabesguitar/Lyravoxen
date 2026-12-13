@@ -64,7 +64,6 @@ internal static class YouTubeSungReferencePolicy
 
 internal sealed class YouTubeDataApiSearchService
 {
-    private sealed record QuotaFileState(string UtcDate, int Used);
     private static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromSeconds(20) };
     private static readonly SemaphoreSlim QuotaGate = new(1, 1);
     private readonly string _quotaFile;
@@ -91,7 +90,7 @@ internal sealed class YouTubeDataApiSearchService
             ? "\"" + track.Trim() + "\" -karaoke -instrumental -playback -\"backing track\""
             : "\"" + track.Trim() + "\" \"" + artist.Trim() + "\" -karaoke -instrumental -playback -\"backing track\"";
         var url = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true" +
-            "&maxResults=10&order=relevance&safeSearch=moderate&regionCode=BR&relevanceLanguage=pt-BR&q=" + Uri.EscapeDataString(searchText) +
+            "&maxResults=10&order=relevance&safeSearch=moderate&regionCode=BR&relevanceLanguage=pt&q=" + Uri.EscapeDataString(searchText) +
             "&key=" + Uri.EscapeDataString(apiKey.Trim());
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         using var response = await _http.SendAsync(request, cancellationToken);
@@ -133,12 +132,16 @@ internal sealed class YouTubeDataApiSearchService
             {
                 try
                 {
-                    var state = JsonSerializer.Deserialize<QuotaFileState>(
+                    using var state = JsonDocument.Parse(
                         await File.ReadAllTextAsync(_quotaFile, cancellationToken));
-                    if (state is null || !DateOnly.TryParseExact(state.UtcDate, "yyyy-MM-dd",
-                        CultureInfo.InvariantCulture, DateTimeStyles.None, out storedDate) || state.Used < 0)
+                    if (state.RootElement.ValueKind != JsonValueKind.Object ||
+                        !state.RootElement.TryGetProperty("UtcDate", out var dateNode) ||
+                        dateNode.ValueKind != JsonValueKind.String ||
+                        !DateOnly.TryParseExact(dateNode.GetString(), "yyyy-MM-dd",
+                            CultureInfo.InvariantCulture, DateTimeStyles.None, out storedDate) ||
+                        !state.RootElement.TryGetProperty("Used", out var usedNode) ||
+                        !usedNode.TryGetInt32(out storedUsed) || storedUsed < 0)
                         throw new InvalidDataException("O registro local da cota YouTube está inválido; busca bloqueada por segurança.");
-                    storedUsed = state.Used;
                 }
                 catch (JsonException)
                 {
@@ -151,8 +154,7 @@ internal sealed class YouTubeDataApiSearchService
                 throw new InvalidOperationException("Diretório do contador diário inválido.");
             Directory.CreateDirectory(directory);
             var temp = _quotaFile + ".tmp";
-            await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(new QuotaFileState(
-                next.UtcDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), next.Used)), cancellationToken);
+            await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(new { UtcDate = next.UtcDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Used = next.Used }), cancellationToken);
             File.Move(temp, _quotaFile, true);
         }
         finally { QuotaGate.Release(); }
