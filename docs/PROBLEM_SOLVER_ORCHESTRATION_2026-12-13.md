@@ -90,3 +90,12 @@ Commit: \`c490676e86d8e7e7cb74e3c72e319c4884557538\`.
 - JSON colhido durante execução registra checkpoint próprio como in_progress; API posterior confirmou sucesso. Issue #162 comentário terminal `7666245634`.
 - O hardening validado melhora redaction de segredos e classificação de erros; o mecanismo continua não aplicando patches externos automaticamente.
 - Build/CI não é evidência de sincronismo musical, holdout, hardware nem aceite Holyrics.
+
+## Hardening cycle 3 — coleta de logs reais — 13/12/2026
+
+- No run #3962, o checkpoint reporter classificou genericamente como regression_test o passo \`Test offline media service\`, embora o log contivesse \`CS0173\` na compilação do avaliador 14B.3.
+- Causa: \`GitHub.logs()\` parava nas primeiras 12 linhas correspondentes e \`build_report()\` cortava novamente em 12; também limitava a coleta aos três primeiros jobs e silenciava falhas HTTP/ZIP como lista vazia.
+- Correção preparada: coletor de ZIP limitado a 40 linhas, prioridade a \`##[error]\`, CS/MSB/NETSDK/NU, Traceback/Exception/AssertionError; preserva diagnósticos secundários, registra HTTP status e arquivo ZIP inválido, consulta até 10 jobs falhos.
+- Testes novos simulam log ZIP com 24 linhas genéricas antes de CS0173, ZIP inválido, limite máximo e falha de permissão.
+- O código 14B.3 recebeu correção explícita \`double? drift\` no commit c22a; #3963 mostrou que a compilação passou e a primeira comparação passou, mas a asserção exata das métricas falhou por igualdade de ponto flutuante. O teste agora usa tolerância numérica.
+- Não executar novamente #3962. As correções do evaluator e do reporter serão validadas em um novo run após o #3963 terminal.

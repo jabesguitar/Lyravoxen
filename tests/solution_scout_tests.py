@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Unit tests for the proactive CI checkpoint reporter."""
 import importlib.util
+import io
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,6 +47,40 @@ class SolutionScoutTests(unittest.TestCase):
         self.assertEqual(kind, "compilation_or_dependency")
         self.assertEqual(confidence, "high")
         self.assertTrue(actions)
+
+    def test_log_extractor_prioritizes_actual_compiler_error(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            lines = ["Error: generic step output"] * 24
+            lines += ["##[error] C:\\agent\\_work\\src\\Example.cs(275,21): error CS0173: Type of conditional expression cannot be determined"]
+            lines += ["Test offline media service failed"]
+            archive.writestr("job.txt", "\n".join(lines))
+        extracted = SCOUT.extract_failure_lines(buffer.getvalue())
+        self.assertTrue(extracted)
+        self.assertIn("CS0173", extracted[0])
+        kind, _, confidence = SCOUT.classify_failure(
+            extracted, [{"job": "cloud-worker-tests", "step": "Test offline media service"}])
+        self.assertEqual(kind, "compilation_or_dependency")
+        self.assertEqual(confidence, "high")
+
+    def test_log_extractor_reports_invalid_archive_instead_of_silent_empty(self):
+        self.assertEqual(SCOUT.extract_failure_lines(b"not a zip"), ["log_archive_invalid"])
+
+    def test_log_extractor_is_bounded(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("job.txt", "\n".join("Error: line %d" % i for i in range(100)))
+        self.assertLessEqual(len(SCOUT.extract_failure_lines(buffer.getvalue())), 40)
+
+    def test_classifies_log_collection_permission_failure(self):
+        kind, _, confidence = SCOUT.classify_failure(["log_fetch_http_403"], [])
+        self.assertEqual(kind, "permission_or_authentication")
+        self.assertEqual(confidence, "high")
+
+    def test_classifies_unavailable_log_archive_as_diagnostic_collection_failure(self):
+        kind, _, confidence = SCOUT.classify_failure(["log_archive_invalid"], [])
+        self.assertEqual(kind, "diagnostic_collection_failure")
+        self.assertEqual(confidence, "medium")
 
     def test_failure_signature_is_stable_across_runs(self):
         failures = [{"job": "build", "step": "Compile"}]

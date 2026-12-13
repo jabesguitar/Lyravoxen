@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Principal CI checkpoint and bounded failure triage. Never modifies application code."""
-import argparse, hashlib, io, json, os, re, sys, urllib.parse, urllib.request, zipfile
+import argparse, hashlib, io, json, os, re, sys, urllib.error, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 
 API = "https://api.github.com"
 CODE = re.compile(r"\b(?:CS\d{4}|MSB\d{4}|NU\d{4}|NETSDK\d{4}|TS\d{4})\b", re.I)
+ERROR_PRIORITY = re.compile(r"(?i)(?:##\[error\]|\b(?:CS\d{4}|MSB\d{4}|NETSDK\d{4}|NU\d{4})\b|\b(?:Traceback|Exception|AssertionError)\b)")
+MAX_LOG_LINES = 40
 SECRET = re.compile(r"""(?i)\b(token|password|secret|api[_-]?key|authorization)(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)""")
 AUTH_HEADER = re.compile(r"(?im)(\bauthorization\s*[:=]\s*)(?:bearer\s+|basic\s+)?[^\r\n]+")
 BEARER = re.compile(r"(?i)\bBearer\s+\S+")
@@ -20,6 +22,34 @@ def redact(value):
     value = JWT.sub("[REDACTED_JWT]", value)
     value = re.sub(r"(https?://[^\s?#]+)\?[^\s#]+", r"\1?[REDACTED_QUERY]", value)
     return value.replace("\x00", "")[:1000]
+
+def extract_failure_lines(raw, limit=MAX_LOG_LINES):
+    """Extract bounded, redacted diagnostics; prioritize concrete compiler/runtime errors."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            priority, ordinary = [], []
+            for name in sorted(archive.namelist()):
+                if not name.casefold().endswith(".txt"):
+                    continue
+                try:
+                    content = archive.read(name).decode("utf-8", "replace")
+                except (OSError, KeyError, RuntimeError):
+                    continue
+                for line in content.splitlines():
+                    lowered = line.casefold()
+                    if not any(key in lowered for key in
+                               ("error", "failed", "exception", "timeout", "denied", "assert", "oom")):
+                        continue
+                    value = redact(line.strip())
+                    if not value:
+                        continue
+                    target = priority if ERROR_PRIORITY.search(value) else ordinary
+                    if value not in target:
+                        target.append(value)
+            return (priority + ordinary)[:max(1, min(int(limit), 100))]
+    except (zipfile.BadZipFile, OSError, ValueError):
+        return ["log_archive_invalid"]
+
 
 
 def fingerprint(run_id, attempt, sha, failures):
@@ -37,6 +67,13 @@ def classify_failure(lines, failures):
         return "compilation_or_dependency", ["Inspect the first compiler/package error and source line; ignore cascades and verify TFM/references."], "high"
     if re.search(r"\bNU\d{4}\b", text, re.I):
         return "network_or_dependency_resolution", ["Identify the failing package feed and distinguish DNS, TLS, rate-limit and package errors; preserve pinned hashes."], "high"
+
+    if "log_fetch_http_401" in text or "log_fetch_http_403" in text:
+        return "permission_or_authentication", ["Verify Actions log read permission and GitHub App/token scope; never bypass branch protection."], "high"
+    if "log_fetch_http_429" in text:
+        return "network_or_dependency_resolution", ["Respect GitHub API rate limits and retry only after the documented reset window."], "high"
+    if "log_archive_invalid" in text or "log_fetch_error_" in text or "log_fetch_http_404" in text:
+        return "diagnostic_collection_failure", ["The Actions log could not be collected; inspect the job's step summary and preserve the original run before classifying the application failure."], "medium"
 
     rules = [
         ("permission_or_authentication", ("permission denied", "403 forbidden", "resource not accessible", "401 unauthorized"),
@@ -69,7 +106,7 @@ def build_report(run, jobs, artifacts, diagnostics=None, related=None):
         failed = [{"job": job.get("name", ""), "step": s.get("name", ""), "conclusion": s.get("conclusion")}
                   for s in (job.get("steps") or []) if s.get("conclusion") in ("failure", "cancelled", "timed_out")]
         failures.extend(failed)
-        lines = [redact(x) for x in diagnostics.get(str(job.get("id")), [])[:12]]
+        lines = [redact(x) for x in diagnostics.get(str(job.get("id")), [])[:MAX_LOG_LINES]]
         all_lines.extend(lines)
         summaries.append({"id": job.get("id"), "name": job.get("name"), "status": job.get("status"),
                           "conclusion": job.get("conclusion"), "failed_steps": failed, "diagnostic_lines": lines})
@@ -126,17 +163,12 @@ class GitHub:
     def logs(self, job_id):
         try:
             raw = self.request("GET", f"/repos/{self.repo}/actions/jobs/{job_id}/logs")
-            with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-                lines = []
-                for name in archive.namelist():
-                    if not name.casefold().endswith(".txt"): continue
-                    for line in archive.read(name).decode("utf-8", "replace").splitlines():
-                        if any(k in line.casefold() for k in ("error", "failed", "exception", "timeout", "denied", "assert", "oom")):
-                            value = redact(line.strip())
-                            if value and value not in lines: lines.append(value)
-                        if len(lines) >= 12: return lines
-                return lines
-        except Exception: return []
+            return extract_failure_lines(raw)
+        except urllib.error.HTTPError as exc:
+            return [f"log_fetch_http_{exc.code}"]
+        except Exception as exc:
+            return [f"log_fetch_error_{type(exc).__name__}"]
+
     def search_issues(self, lines):
         codes = sorted(set(x.upper() for line in lines for x in CODE.findall(line)))
         matches = []
@@ -207,7 +239,7 @@ def main(argv=None):
         jobs = api.get(f"/repos/{args.repo}/actions/runs/{args.run_id}/jobs?per_page=100").get("jobs", [])
         artifacts = api.get(f"/repos/{args.repo}/actions/runs/{args.run_id}/artifacts?per_page=100").get("artifacts", [])
         diagnostics = {}
-        failed = [j for j in jobs if j.get("conclusion") in ("failure", "cancelled", "timed_out")][:3]
+        failed = [j for j in jobs if j.get("conclusion") in ("failure", "cancelled", "timed_out")][:10]
         for job in failed: diagnostics[str(job["id"])] = api.logs(int(job["id"]))
         log_lines = [line for group in diagnostics.values() for line in group]
         related = api.search_issues(log_lines) if failed else []

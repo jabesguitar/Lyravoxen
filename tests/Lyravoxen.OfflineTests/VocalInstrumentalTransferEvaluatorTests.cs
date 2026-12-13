@@ -19,10 +19,14 @@ internal static class VocalInstrumentalTransferEvaluatorTests
                exact.OmissionCount == 0 && exact.ExtraCount == 0 &&
                Math.Abs(exact.CoveragePercent - 100d) < 0.0001,
             "14B.3 compares four candidate anchors to adjudicated ground truth one-to-one");
-        assert(exact.MedianAbsoluteTargetErrorMilliseconds == 30d &&
-               exact.P95AbsoluteTargetErrorMilliseconds == 50d &&
-               exact.MaximumAbsoluteTargetErrorMilliseconds == 50d &&
-               Math.Abs(exact.DriftMillisecondsPerMinute!.Value - 800d) < 0.001,
+        assert(exact.MedianAbsoluteTargetErrorMilliseconds is { } median &&
+               Math.Abs(median - 30d) < 0.001 &&
+               exact.P95AbsoluteTargetErrorMilliseconds is { } p95 &&
+               Math.Abs(p95 - 50d) < 0.001 &&
+               exact.MaximumAbsoluteTargetErrorMilliseconds is { } maximum &&
+               Math.Abs(maximum - 50d) < 0.001 &&
+               exact.DriftMillisecondsPerMinute is { } drift &&
+               Math.Abs(drift - 800d) < 0.001,
             "14B.3 calculates P50, P95, maximum target error and signed drift in ms/min");
         assert(exact.Occurrences.Count == 2 &&
                exact.Occurrences.All(item => item.MatchedEventCount == 2),
