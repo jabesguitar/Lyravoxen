@@ -1,0 +1,33 @@
+# Fila de execução de engenharia — Principal — 13/12/2026
+
+Branch exclusiva: `feature/ai-sync-original-left`. Fonte de verdade: este repositório.
+Proibido alterar `main`, Equipe, Android/APK/DeX.
+
+## Regra de execução
+O workflow `Windows build` dispara automaticamente em cada push de código desta branch. O workflow serializa execuções e mantém somente um run pendente; portanto, não empilhar commits de código enquanto um build está ativo. Concluir a validação atual, registrar seus artefatos e só então enviar o próximo lote de código. Cada run concluído permanece no histórico do GitHub Actions.
+
+## Fila pré-registrada
+
+| Lote | Escopo | Estado |
+|---|---|---|
+| R1 | Refresh sem mudança e cache de cartões de pedidos por ID, incluindo limpeza de pedidos removidos | Código enviado; validação do run 49155774269 em andamento para SHA anterior; correção posterior no SHA 8e431e6 |
+| R2 | Testes de contrato do cache por ID, conteúdo, remoção, janela vazia e integração CI; ampliar smoke visual WPF | Pré-registrado; script e etapa CI já incluídos |
+| R3 | Auditoria e correção da navegação Principal, botões laterais, área superior e posicionamento da logo, com comparação contra baseline aprovada | Pré-registrado |
+| R4 | Auditoria funcional do Estúdio IA: módulos reais, progressos/cancelamento, engines disponíveis e alternativas locais gratuitas | Pré-registrado |
+| R5 | Preparação musical, fluxo Ao Vivo, revisão fail-closed e verificação de transferência de referência vocal para playback | Pré-registrado; não declarar alinhamento acústico aprovado sem gravação autorizada |
+| R6 | Regressão integrada, build Windows, portable ZIP, instalador, inventário de artefatos e roteiro manual | Gate para devolver a versão ao usuário |
+
+## Compilações preservadas
+- Run 49154260016: SUCCESS, artefatos publicados.
+- Run 49154506415: SUCCESS, artefatos publicados.
+- Run 49155774269: validação do commit `ff4837d`; estado IN_PROGRESS no último acompanhamento. Esse SHA contém uma edição intermediária defeituosa de extração do método; a correção foi enviada em `65f243e` e limpeza adicional em `8e431e6`. Não distribuir o artefato desse run como build válido.
+- Commit atual do código corrigido do cache: `8e431e6f94810efbf74eac35b410e0254c8e5060`.
+- Teste de contrato: `tests/requests_card_reuse_tests.py`, executado no job `cloud-worker-tests` por etapa adicionada a `.github/workflows/windows-build.yml`.
+
+## Critérios de liberação para testes manuais
+1. CI Windows, Ubuntu, Worker, Playwright e smoke visual Principal em SUCCESS no SHA corrigido.
+2. Artefatos Windows x64, portable e instalador presentes e IDs registrados.
+3. Teste de contrato e C# lint aprovados.
+4. Roteiro de teste de Pedidos cobrindo refresh repetido, mudança de um pedido, expansão, foco, rolagem, remoção e fila vazia.
+5. Testes manuais de credenciais Gemini/YouTube e persistência continuam necessários.
+6. Teste manual acústico com gravação autorizada é separado; CI não prova precisão musical.
