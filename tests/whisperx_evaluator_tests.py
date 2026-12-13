@@ -292,17 +292,31 @@ def test_elan_eaf_rejects_unresolved_time_and_entity_declarations():
         else:
             raise AssertionError("EAF com DTD/entity não pode ser processado")
 
-        # UTF-16 is a valid XML encoding and can be auto-detected by the parser.
-        # The security guard must inspect decoded markup, not only raw UTF-8 bytes.
-        hostile_utf16 = root / "hostile-utf16.eaf"
-        hostile_utf16.write_bytes(hostile.read_text(encoding="utf-8").encode("utf-16"))
-        try:
-            converter.read_words(hostile_utf16, "reference", tier="words")
-        except ValueError as exc:
-            require("DTD/entity declarations" in str(exc),
-                    "DTD/entity deve ser rejeitado também quando o EAF está em UTF-16")
-        else:
-            raise AssertionError("EAF UTF-16 com DTD/entity não pode ser processado")
+        # XML encoding autodetection must not bypass the declaration guard.
+        hostile_text = hostile.read_text(encoding="utf-8")
+        for encoding in ("utf-16", "utf-16-le", "utf-16-be"):
+            hostile_encoded = root / f"hostile-{encoding}.eaf"
+            hostile_encoded.write_bytes(hostile_text.encode(encoding))
+            try:
+                converter.read_words(hostile_encoded, "reference", tier="words")
+            except ValueError as exc:
+                require("DTD/entity declarations" in str(exc),
+                        f"DTD/entity deve ser rejeitado em EAF {encoding}")
+            else:
+                raise AssertionError(f"EAF {encoding} com DTD/entity não pode ser processado")
+
+        # Valid UTF-16 documents without declarations must remain importable.
+        valid_text = """<?xml version="1.0" encoding="UTF-16"?>
+<ANNOTATION_DOCUMENT>
+<TIME_ORDER><TIME_SLOT TIME_SLOT_ID="s1" TIME_VALUE="0"/><TIME_SLOT TIME_SLOT_ID="s2" TIME_VALUE="500"/></TIME_ORDER>
+<TIER TIER_ID="words"><ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a1" TIME_SLOT_REF1="s1" TIME_SLOT_REF2="s2"><ANNOTATION_VALUE>Glória</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION></TIER>
+</ANNOTATION_DOCUMENT>"""
+        for encoding in ("utf-16", "utf-16-le", "utf-16-be"):
+            valid_encoded = root / f"valid-{encoding}.eaf"
+            valid_encoded.write_bytes(valid_text.encode(encoding))
+            imported = converter.read_words(valid_encoded, "reference", tier="words")
+            require(len(imported) == 1 and imported[0]["word"] == "Glória",
+                    f"EAF válido {encoding} deve continuar importável")
 
 
 def main():
