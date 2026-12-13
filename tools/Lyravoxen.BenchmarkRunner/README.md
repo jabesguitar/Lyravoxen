@@ -26,6 +26,7 @@ Lyravoxen.BenchmarkRunner.exe --holdout --corpus-root "C:\\dados\\PTBR"
 - `summary.json`
 - `summary.md`
 - `holdout-batch-summary.json`, `holdout-batch-summary.md` e `holdout-batch-index.csv` (modo `--holdout`)
+- `holdout-batch-summary.json`, `holdout-batch-summary.md` e `holdout-batch-index.csv` (modo `--holdout`)
 
 Os relatórios contêm hashes, identificação do corpus, resultados do produtor e telemetria do computador. **Os arquivos de áudio não são copiados, enviados ou incluídos.** A ferramenta não acessa rede, Dropbox, nem modifica o projeto ou o banco de cues.
 
