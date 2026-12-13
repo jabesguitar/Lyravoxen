@@ -1,3 +1,20 @@
+# ATUALIZAÇÃO DE CONTINUIDADE — 13/12/2026 01:50 BRT
+
+> Esta seção substitui o checkpoint antigo #3954 como estado atual. O histórico abaixo permanece para rastreabilidade.
+
+- Branch exclusiva: `feature/ai-sync-original-left`.
+- HEAD atual: `b2f35a54b13854a8a560bb13430a49c43df6f13c` — hardening do Solution Scout.
+- Último CI terminal confirmado antes do hardening: Windows build #3960 / run `49067005223` / SHA `3497e98bcd2c6224526c83f4a3155493aa69e38c`, SUCCESS 7/7.
+- Build #3961 / run `49068278205` está validando o hardening; no último snapshot, cloud-worker, Playwright, Sync Engine Ubuntu/Windows passaram e o build Windows estava em execução. Consultar estado terminal antes de declarar resultado.
+- Ledger completo, artefatos e runs #3955–#3961: `docs/CI_CHECKPOINT_LEDGER_2026-12-13.md`.
+- Solution Scout corrigido em `b2f35a54`: redaction de Authorization/Bearer, segredos entre aspas, JWT e query assinada; códigos CS/MSB/NETSDK e NU priorizados sobre timeout; confiança e assinatura estável de falha; pesquisa de issues limitada ao repo.
+- Equipe Railway ativa: `Lyravoxen — Equipe Autônoma de Solução Principal`, acesso FULL, cadência horária. Quatro auditorias concluídas (continuidade, áudio, trust, regressão). Próximo item de código proposto: avaliador 14B.3 de transferência vocal→instrumental contra ground truth adjudicado, somente diagnóstico, sem promoção. A tarefa de implementação do agente falhou ao inicializar; não há patch 14B.3 entregue ainda.
+- A auditoria encontrou divergência no histórico: o alegado patch Qwen timestamps 13/13 não está persistido no repositório. Não declarar esse teste como validado. Qwen3-ASR pode reconhecer canto/BGM; o ForcedAligner oficial é documentado para fala e deve continuar candidate-only para canto.
+- #3955 falhou no passo WhisperX evaluator diagnostics com `TypeError: a bytes-like object is required, not 'str'`; #3956 normalizou bytes XML antes do scan e passou 6/6.
+- Gates 6–9 seguem bloqueados por corpus PT-BR autorizado e evidência humana, holdout, i5/Xeon físicos e aceite Principal/Holyrics. Estado oficial permanece **5/9**; percentuais e score antigos sem método reproduzível estão descontinuados.
+- Dropbox foi apenas fonte auxiliar de consulta; raiz e buscas por WAV/MP3/Lyravoxen/letras/stems não encontraram arquivos. Nenhum SDK, login ou dependência Dropbox no aplicativo.
+- Não tocar em `main`, `feature/ai-sync-equipe-right` ou Android/APK/DeX. Não repetir testes verdes. Não usar dark web, vazamentos, contornar 403, fabricar assinaturas, direitos, áudio ou anotações.
+
 ## ATUALIZAÇÃO PRIORITÁRIA — CHECKPOINT BUILD #3960 E SOLUCIONADOR — 13/12/2026
 
 - 

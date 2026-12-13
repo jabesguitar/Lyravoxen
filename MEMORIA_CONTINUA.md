@@ -1,3 +1,18 @@
+# CHECKPOINT CRONOLÓGICO MAIS RECENTE — 13/12/2026 01:50 BRT
+
+- HEAD Principal: `b2f35a54b13854a8a560bb13430a49c43df6f13c`.
+- Último run terminal: #3960 / `49067005223` / SHA `3497e98bcd2c6224526c83f4a3155493aa69e38c` / SUCCESS 7/7.
+- #3961 / `49068278205` valida o hardening do Solution Scout; no último snapshot, Playwright, cloud-worker e Sync Engine Windows/Ubuntu passaram; build ainda em andamento.
+- #3955 falhou com `TypeError: a bytes-like object is required, not 'str'` em `Test WhisperX evaluator diagnostics`; #3956 normalizou os bytes XML antes do scan DTD/ENTITY e passou.
+- #3958 SUCCESS 6/6 incluiu indexador JaCRC; #3959 SUCCESS 6/6 alinhou contrato mVocalToolkit; #3960 SUCCESS 7/7 publicou o checkpoint JSON e artefatos Windows. Ledger: `docs/CI_CHECKPOINT_LEDGER_2026-12-13.md`.
+- Hardening Solution Scout commit `b2f35a54`: segredos entre aspas/Authorization/Bearer/JWT/query assinada redigidos; prioridade de erro CS/MSB/NETSDK/NU; confiança e assinatura estável; busca de issues restrita ao repositório.
+- Railway automation `Lyravoxen — Equipe Autônoma de Solução Principal` ativa, FULL, horária. Quatro auditorias read-only foram concluídas; próxima ação 14B.3 é construir avaliador diagnóstico de transferência contra ground truth adjudicado. Agente de implementação falhou ao inicializar; nenhum patch entregue.
+- O patch Qwen timestamps 13/13 mencionado em registros anteriores não está persistido no HEAD e não deve ser declarado validado. Qwen ForcedAligner upstream é Speech-only; para canto manter candidato/revisão.
+- Gates 6/9–9/9 permanecem sem prova suficiente. Estado oficial **5/9**. Não usar score/percentuais históricos sem critério reproduzível.
+- Dropbox consultado como fonte opcional, sem arquivos encontrados; nenhuma dependência do Dropbox no produto. Não usar dark web nem contornar restrições 403.
+
+---
+
 ## ESTADO ATUAL — 13/12/2026 — Principal, build #3960 e equipe de solução
 
 - HEAD da Principal no checkpoint atual: `3497e98bcd2c6224526c83f4a3155493aa69e38c`.

@@ -57,3 +57,15 @@ O reporter é observabilidade/triagem de CI. A automação de engenharia continu
 - Testes novos: Authorization e senha com espaços, JWT, prioridade CS+timeout, assinatura estável.
 - Nenhuma ação automática reexecuta jobs ou altera código. O reporter continua limitado a leitura, comentário e artefato; a equipe Railway investiga e o integrador único decide/aplica correções.
 - CI e fixtures continuam sem valor como evidência acústica. Marco funcional permanece 5/9.
+
+
+## Auditoria independente da operação — 13/12/2026
+
+Quatro Cloud Agents Claude Sonnet 5.5 foram executados em tarefas isoladas read-only:
+- continuity-auditor: encontrou lacunas no registro de #3958, #3955/#3956 e conflito sobre o patch Qwen 13/13; recomendou ledger append-only e reconciliação por API.
+- audio-benchmark-auditor: confirmou que não há consumidor de produção do contrato ground truth para comparar candidatos de transferência; recomendou 14B.3, serviço diagnóstico com cobertura/omissões/extras/P50/P95/máximo/drift.
+- trust-security-auditor: confirmou trust fail-closed e ausência de caller de produção, signer/anchor e runtime mVocalToolkit legítimos; identificou separação de papéis de chave e canonicalização JSON como melhorias seguras.
+- test-regression-auditor: identificou vazamento potencial de segredos em Authorization e valores entre aspas e prioridade incorreta de CS1503 vs timeout. Correção publicada no commit \`b2f35a54\`, em validação #3961.
+
+O mecanismo não executa comandos arbitrários nem aplica patches de terceiros. Um único integrador publica mudanças; auditores não escrevem. A tentativa de iniciar agente implementador 14B.3 falhou antes de gerar sessão utilizável; a implementação permanece pendente e não é declarada como feita.
+
