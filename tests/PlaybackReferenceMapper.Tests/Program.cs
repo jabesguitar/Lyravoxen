@@ -288,6 +288,28 @@ internal static class PlaybackReferenceAlignmentTests
               oversizedReferenceSequenceResult.ReasonCode == "reference_sequence_frame_limit_exceeded",
             "14F.13 rejects oversized vocal reference sequences by Count without enumerating or indexing");
 
+        var largeReferenceFrames = Enumerable.Range(0, 24000)
+            .Select(i => Frame(i, i is >= 1000 and < 1006
+                ? PatternA(i - 1000)
+                : i is >= 10000 and < 10006
+                    ? PatternB(i - 10000)
+                    : Distractor(i)))
+            .ToArray();
+        var countedReferenceFrames = new CountingReadOnlyList<TemporalChromaFrame>(largeReferenceFrames);
+        var distantSegments = new[]
+        {
+            new VocalReferenceSegment("verse", "verse-large", 250, 251.5),
+            new VocalReferenceSegment("chorus", "chorus-large", 2500, 2501.5)
+        };
+        var indexedAlignment = PlaybackReferenceAlignmentService.AlignSegments(
+            countedReferenceFrames, playback, distantSegments,
+            minimumSimilarity: 0.78, minimumMargin: 0.10,
+            minimumReferenceFrames: 6, maximumAnchorGapSeconds: 3000);
+        Check(indexedAlignment.Segments.Count == 2 &&
+              indexedAlignment.Segments.All(x => x.IsComparable) &&
+              countedReferenceFrames.ReadCount < largeReferenceFrames.Length * 2,
+            "14F.14 indexes ordered vocal frames by section instead of rescanning the full sequence for every segment");
+
         var oversizedReference = Enumerable.Range(0,
             TempoWarpedChromaSubsequenceMatcher.MaxReferenceFrames + 1)
             .Select(i => Frame(i, PatternA(i))).ToArray();
@@ -359,20 +381,44 @@ internal static class PlaybackReferenceAlignmentTests
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
+    private sealed class CountingReadOnlyList<T>(IReadOnlyList<T> items) : IReadOnlyList<T>
+    {
+        public int Count => items.Count;
+        public int ReadCount { get; private set; }
+        public T this[int index]
+        {
+            get
+            {
+                ReadCount++;
+                return items[index];
+            }
+        }
+        public IEnumerator<T> GetEnumerator()
+        {
+            for (var i = 0; i < Count; i++)
+                yield return this[i];
+        }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
     private sealed class CancellingReadOnlyList<T>(
         IReadOnlyList<T> items, CancellationTokenSource cancellation, int cancelAtIndex) : IReadOnlyList<T>
     {
         public int Count => items.Count;
         public int ReadCount { get; private set; }
-        public T this[int index] => items[index];
+        public T this[int index]
+        {
+            get
+            {
+                ReadCount++;
+                if (index == cancelAtIndex) cancellation.Cancel();
+                return items[index];
+            }
+        }
         public IEnumerator<T> GetEnumerator()
         {
             for (var i = 0; i < items.Count; i++)
-            {
-                ReadCount++;
-                if (i == cancelAtIndex) cancellation.Cancel();
-                yield return items[i];
-            }
+                yield return this[i];
         }
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }

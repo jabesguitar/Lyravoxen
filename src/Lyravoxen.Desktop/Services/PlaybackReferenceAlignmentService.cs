@@ -56,6 +56,8 @@ public static class PlaybackReferenceAlignmentService
             return Empty("sequence_frame_limit_exceeded");
         if (referenceFrames.Count > TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames)
             return Empty("reference_sequence_frame_limit_exceeded");
+        if (!HasValidReferenceTimeline(referenceFrames, cancellationToken))
+            return Empty("invalid_reference_frame_sequence");
         if (!double.IsFinite(minimumPlaybackGapSeconds) || minimumPlaybackGapSeconds < 0 ||
             !double.IsFinite(maximumAnchorGapSeconds) || maximumAnchorGapSeconds <= 0 ||
             minimumReferenceFrames is < 3 or > 10000)
@@ -89,28 +91,22 @@ public static class PlaybackReferenceAlignmentService
         foreach (var segment in segments)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var referenceSlice = new List<TemporalChromaFrame>(
-                Math.Min(referenceFrames.Count, TempoWarpedChromaSubsequenceMatcher.MaxReferenceFrames));
-            var referenceLimitExceeded = false;
-            foreach (var frame in referenceFrames)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (frame.StartSeconds < segment.EndSeconds && frame.EndSeconds > segment.StartSeconds)
-                {
-                    if (referenceSlice.Count >= TempoWarpedChromaSubsequenceMatcher.MaxReferenceFrames)
-                    {
-                        referenceLimitExceeded = true;
-                        break;
-                    }
-                    referenceSlice.Add(frame);
-                }
-            }
-            if (referenceLimitExceeded)
+            var firstFrame = FindFirstFrameEndingAfter(referenceFrames, segment.StartSeconds, cancellationToken);
+            var afterLastFrame = FindFirstFrameStartingAtOrAfter(referenceFrames, segment.EndSeconds, cancellationToken);
+            afterLastFrame = Math.Max(firstFrame, afterLastFrame);
+            var referenceFrameCount = afterLastFrame - firstFrame;
+            if (referenceFrameCount > TempoWarpedChromaSubsequenceMatcher.MaxReferenceFrames)
             {
                 diagnostics.Add(new PlaybackReferenceSegmentDiagnostic(
                     segment.SectionId, segment.OccurrenceId, false, null, null, null, null,
                     "reference_segment_frame_limit_exceeded"));
                 return Failure(diagnostics, "segment_alignment_abstained");
+            }
+            var referenceSlice = new List<TemporalChromaFrame>(referenceFrameCount);
+            for (var frameIndex = firstFrame; frameIndex < afterLastFrame; frameIndex++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                referenceSlice.Add(referenceFrames[frameIndex]);
             }
             if (referenceSlice.Count < minimumReferenceFrames)
             {
@@ -188,6 +184,65 @@ public static class PlaybackReferenceAlignmentService
         return new PlaybackReferenceAlignmentResult(
             true, true, map, diagnostics.ToArray(),
             "segment_map_requires_acoustic_validation");
+    }
+
+    private static bool HasValidReferenceTimeline(
+        IReadOnlyList<TemporalChromaFrame> frames,
+        CancellationToken cancellationToken)
+    {
+        TemporalChromaFrame? previous = null;
+        for (var i = 0; i < frames.Count; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var frame = frames[i];
+            if (frame is null || !double.IsFinite(frame.StartSeconds) ||
+                !double.IsFinite(frame.EndSeconds) || frame.StartSeconds < 0 ||
+                frame.EndSeconds <= frame.StartSeconds ||
+                (previous is not null &&
+                 (frame.StartSeconds <= previous.StartSeconds ||
+                  frame.EndSeconds <= previous.EndSeconds)))
+                return false;
+            previous = frame;
+        }
+        return true;
+    }
+
+    private static int FindFirstFrameEndingAfter(
+        IReadOnlyList<TemporalChromaFrame> frames,
+        double seconds,
+        CancellationToken cancellationToken)
+    {
+        var low = 0;
+        var high = frames.Count;
+        while (low < high)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var middle = low + ((high - low) / 2);
+            if (frames[middle].EndSeconds <= seconds)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+        return low;
+    }
+
+    private static int FindFirstFrameStartingAtOrAfter(
+        IReadOnlyList<TemporalChromaFrame> frames,
+        double seconds,
+        CancellationToken cancellationToken)
+    {
+        var low = 0;
+        var high = frames.Count;
+        while (low < high)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var middle = low + ((high - low) / 2);
+            if (frames[middle].StartSeconds < seconds)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+        return low;
     }
 
     private static PlaybackReferenceAlignmentResult Empty(string reason) =>

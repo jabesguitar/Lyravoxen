@@ -433,3 +433,12 @@ Uma etapa só é considerada concluída quando o código está publicado na bran
 - Nunca iniciar build concorrente na mesma branch enquanto o workflow do commit atual estiver ativo. Aguardar o estado terminal e conferir todos os jobs pertinentes antes do próximo lote.
 - Manter um único fluxo de escrita na branch Principal; preservar branches/layouts excluídos. Atualizar os registros compactos e cronológicos no mesmo lote, sem sobrescrever histórico.
 - Considerar o lote concluído somente com commit completo na branch autorizada e CI terminal aprovada no SHA exato. Testes sintéticos e CI não contam como sincronismo acústico real.
+
+
+## Continuidade — lotes completos e desempenho do alinhamento segmentado
+
+- Um lote completo por vez, com alterações relacionadas, regressões e documentação agrupadas; sem fragmentação em sublotes.
+- Não repetir cenários verdes sem mudança de código que os afete. Não iniciar build concorrente; aguardar CI terminal e conferir o SHA exato.
+- Ao retomar, verificar diretamente branch HEAD, runs recentes e issue #162; não usar checkpoint antigo como substituto do estado real.
+- Preservar a Principal em `feature/ai-sync-original-left`; não alterar main, Equipe, Android/APK/DeX, layouts, cues ativos ou projeção.
+- Lotes defensivos/performance não elevam o contador acústico 5/9. 6/9 exige corpus PT-BR vocal/instrumental autorizado, anotações independentes, adjudicação e holdout.

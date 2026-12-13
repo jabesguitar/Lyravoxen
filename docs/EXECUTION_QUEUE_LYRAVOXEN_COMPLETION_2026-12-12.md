@@ -262,3 +262,11 @@ Definição: uma execução = um lote de engenharia coerente, publicado em um ú
 - Regra reforçada: um lote completo por vez; correções relacionadas, regressões necessárias e documentação juntas; sem sublotes fragmentados, sem reteste de cenário verde sem justificativa e sem builds concorrentes.
 - O próximo lote técnico inclui o limite global de frames da sequência vocal em `PlaybackReferenceAlignmentService.AlignSegments`, distinto do limite por segmento já existente. A regressão deve usar lista CountOnly para provar rejeição sem indexação/enumeração.
 - Contagem funcional continua 5/9 (55,56%); #3944 e este lote defensivo não contam como primeiro teste acústico real. Score 92/100 inalterado.
+
+
+## Continuidade 13/12/2026 — resultado #3945 e lote de otimização
+
+- #3945: `64b7f382e9fd745dd28aa3d88c8b4b02ef3ea35a`, Windows build run `49052805268`, COMPLETED/SUCCESS 6/6. Limite global da referência vocal (24.000 frames) e regressão CountOnly aprovados.
+- Um lote completo por vez; sem sublotes, retestes sem justificativa ou builds concorrentes. HEAD e Actions devem ser conferidos diretamente na retomada.
+- 6/9 continua bloqueada: pesquisa da Library sem novos arquivos de áudio; CoVox não comprova playback instrumental pareado e MSINGERS permanece sem licença confirmada e sem playback instrumental pareado. Não elevar o contador por CI sintética.
+- Lote de engenharia em preparação: substituir a varredura integral por segmento por uma única validação temporal e buscas binárias de limites, com teste de contagem de leituras em 24.000 frames e regressão de cancelamento por indexação.

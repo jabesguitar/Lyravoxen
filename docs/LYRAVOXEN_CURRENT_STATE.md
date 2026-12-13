@@ -219,3 +219,11 @@ Definição: uma execução = um lote de engenharia coerente, publicado em um ú
 - Último run confirmado nesta retomada: Windows build #3944, run 49051916072, SHA `beb26f03c18a45c80afd4087af1c094312e84a96`, COMPLETED/SUCCESS, 6/6 jobs. [Actions #3944](https://github.com/jabesguitar/Lyravoxen/actions/runs/49051916072).
 - #3944 validou a rejeição antecipada de lotes de segmentos acima do limite antes de hashing/extração; nenhum marco acústico real foi concluído.
 - Contador funcional permanece 5/9 (55,56%), score acústico 92/100. 6/9 continua dependente de corpus PT-BR vocal/instrumental autorizado, anotações independentes e adjudicação; 8/9 requer hardware físico Intel i5 e Xeon.
+
+
+## 13/12/2026 — build #3945 e otimização de segmentação
+
+- Windows build #3945 / run `49052805268`, SHA `64b7f382e9fd745dd28aa3d88c8b4b02ef3ea35a`: COMPLETED/SUCCESS, 6/6 jobs. Incluiu limite global de 24.000 frames da sequência vocal, rejeição antecipada sem enumerar/indexar e atualização do protocolo de lote completo. [Actions #3945](https://github.com/jabesguitar/Lyravoxen/actions/runs/49052805268).
+- Pesquisa da Library nesta retomada não encontrou WAV/MP3/FLAC/M4A/OGG elegíveis. Issue #162 mantém CoVox e MSINGERS como candidatos incompletos para transferência vocal→instrumental; não há prova de três pares autorizados com letras, direitos, dupla anotação, adjudicação e holdout.
+- Marco funcional continua 5/9 (55,56%); score acústico 92/100. 6/9 não está confirmado. 7/9 depende de métricas reais; 8/9 de benchmark físico Intel i5/Xeon; 9/9 de aceite Principal/Holyrics.
+- Próximo lote completo: otimizar a seleção dos frames vocais por seção. A implementação atual percorre a sequência inteira para cada segmento; com 24.000 frames e 2.500 segmentos, o limite teórico permite até 60 milhões de verificações. Nova abordagem deve validar a ordem temporal uma vez e localizar intervalos por busca binária, preservando cancelamento, limite por segmento e diagnósticos.
