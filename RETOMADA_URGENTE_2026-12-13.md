@@ -45,3 +45,10 @@ Não recomeçar o projeto. Não mexer no que funciona. Preservar a área útil/p
 - Objetivo desta entrega: eliminar reconstruções idênticas que provocavam flicker em refreshs repetidos. **Ainda não é uma atualização incremental por cartão**; quando os dados apresentados mudam, o método atual ainda reconstrói o painel inteiro. Próxima etapa é diff incremental por ID, preservando cartões/controles em mudanças parciais.
 - CI Windows build run `49154303515` associado ao commit `72e189f` foi localizado como PENDING no último check. Nenhum job/artifact estava listado naquele instante. Não declarar compilação concluída nem distribuir build até SUCCESS e verificação de artefatos.
 - As regressões de navegação/logo e o host vazio do Estúdio IA ainda não foram corrigidos. Não alterar outras telas enquanto isso.
+
+
+### Correção complementar do lote Pedidos R1 — 13/12/2026
+- Commit `5732dcb0031b5c46d64212c828ec94fb4dab49c5`: corrige a captura do fingerprint após o painel ser renderizado; o valor salvo agora inclui workspaces/cartões criados durante a renderização, evitando uma reconstrução desnecessária no refresh seguinte.
+- CI do commit `8d17413`: run `49154260016`; testes Ubuntu, Windows, Cloud Worker e Playwright SUCCESS; job de build Windows ainda IN_PROGRESS no último polling.
+- CI do HEAD `5732dcb`: run `49154506415`, status PENDING no último polling. Nenhum artefato disponível ainda. Não distribuir build anterior como se incluísse o commit mais recente.
+- A reconciliação incremental por cartão, restauração visual de navegação/logo e implementação do Estúdio IA seguem pendentes. Não marcar o incidente como resolvido.
