@@ -21,6 +21,7 @@ Lyravoxen.BenchmarkRunner.exe --vocal "C:\\dados\\vocal.wav" --instrumental "C:\
 
 - `hardware-runs.json`
 - `hardware-runs.csv`
+- `alignment-evaluation.csv`
 - `summary.json`
 - `summary.md`
 
@@ -31,6 +32,6 @@ Os relatórios contêm hashes, identificação do corpus, resultados do produtor
 - O benchmark executa o produtor cromático local em processo; não representa WhisperX nem um modelo neural externo.
 - A primeira rodada é a primeira execução deste processo; o cache de arquivos do Windows não é limpo.
 - A telemetria de memória é amostrada a cada 50 ms e pode perder transientes menores.
-- A ferramenta mede desempenho do produtor e não calcula cobertura, omissões/extras nem P50/P95/máximo de erro temporal; portanto não valida precisão acústica.
-- A ferramenta é diagnóstica: trust do host permanece não estabelecido, `NeedsReview` permanece ativo e nenhum cue/mapa é promovido. Não satisfaz os gates 6/9 ou 8/9 sozinha.
+- A ferramenta também avalia cada resultado contra a anotação adjudicada: coverage, omissões/extras, P50/P95/máximo de erro do alvo, drift por minuto e métricas por ocorrência. Os detalhes completos ficam em `summary.json` e o resumo tabular em `alignment-evaluation.csv`.
+- A avaliação é estritamente diagnóstica: `DiagnosticOnly=true`, `RequiresHumanReview=true`, `CanApplyAutomatically=false` e `IsAcousticAcceptanceEvidence=false`. O holdout não é validado pelo Runner e o trust do host permanece não estabelecido; nenhum cue/mapa é promovido. Não satisfaz os gates 6/9, 7/9 ou 8/9 sozinha.
 - Execute o mesmo corpus e versão nos Intel i5 e Xeon; compare pelo menos três rodadas por equipamento. Compartilhe somente os relatórios, nunca os áudios.

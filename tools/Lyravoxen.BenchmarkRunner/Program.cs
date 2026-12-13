@@ -90,6 +90,10 @@ internal static class Program
 
     private static int SelfTest()
     {
+        var blockedEvaluation = VocalInstrumentalTransferEvaluator.Evaluate(null, null);
+        var sampleRun = new BenchmarkRunSummary(
+            "self-test", "cold", false, true, "self_test", 0, 0, 0, 0,
+            null, null, 0, blockedEvaluation);
         var report = new BenchmarkRunnerReport(
             1,
             DateTimeOffset.UtcNow,
@@ -100,15 +104,18 @@ internal static class Program
             true,
             false,
             false,
+            VocalInstrumentalTransferEvaluator.DefaultSourceMatchToleranceSeconds,
+            false,
             AcousticAnchorCandidateProducer.ProducerId,
             AcousticAnchorCandidateProducer.ProducerVersion,
             new string('d', 64),
             "Primeira execução neste processo; o cache de arquivos do Windows não é limpo.",
             "ModelSha256 identifica o fingerprint de configuração; o produtor cromático não usa arquivo de modelo neural.",
-            Array.Empty<BenchmarkRunSummary>());
+            new[] { sampleRun });
         var json = JsonSerializer.Serialize(report, JsonOptions);
         if (!json.Contains("\"schemaVersion\": 1", StringComparison.Ordinal) ||
-            !json.Contains("\"acceptanceGateEligible\": false", StringComparison.Ordinal))
+            !json.Contains("\"acceptanceGateEligible\": false", StringComparison.Ordinal) ||
+            !json.Contains("\"isAcousticAcceptanceEvidence\": false", StringComparison.Ordinal))
             return 1;
 
         Console.WriteLine("BENCHMARK_RUNNER_SELF_TEST_PASS");
@@ -225,6 +232,8 @@ internal static class Program
 
             var result = measurement.Result;
             var snapshot = measurement.Snapshot;
+            var evaluation = VocalInstrumentalTransferEvaluator.Evaluate(
+                result, groundTruth, cancellationToken: cancellationToken);
             snapshots.Add(snapshot);
             summaries.Add(new BenchmarkRunSummary(
                 runId,
@@ -238,7 +247,8 @@ internal static class Program
                 snapshot.RealTimeFactor,
                 snapshot.ProcessCpuMilliseconds,
                 snapshot.ProcessPeakWorkingSetDuringRunBytes,
-                snapshot.ProcessTelemetrySampleCount));
+                snapshot.ProcessTelemetrySampleCount,
+                evaluation));
 
             Console.WriteLine(
                 $"  {result.ReasonCode}; candidatos={result.Candidates.Count}; " +
@@ -249,6 +259,10 @@ internal static class Program
             Path.Combine(outputDirectory, "hardware-runs.json"), snapshots, cancellationToken).ConfigureAwait(false);
         await HardwareBenchmarkExecutionService.ExportCsvAsync(
             Path.Combine(outputDirectory, "hardware-runs.csv"), snapshots, cancellationToken).ConfigureAwait(false);
+        await File.WriteAllTextAsync(
+            Path.Combine(outputDirectory, "alignment-evaluation.csv"),
+            BuildEvaluationCsv(summaries),
+            cancellationToken).ConfigureAwait(false);
 
         var report = new BenchmarkRunnerReport(
             1,
@@ -260,6 +274,8 @@ internal static class Program
             corpusMatch.RightsEvidenceComplete,
             corpusMatch.TrustEstablished,
             corpusMatch.CanSatisfyAcceptanceGate,
+            VocalInstrumentalTransferEvaluator.DefaultSourceMatchToleranceSeconds,
+            false,
             AcousticAnchorCandidateProducer.ProducerId,
             AcousticAnchorCandidateProducer.ProducerVersion,
             engineConfigurationSha256,
@@ -294,28 +310,91 @@ internal static class Program
         builder.AppendLine($"- Direitos completos: {report.RightsEvidenceComplete}");
         builder.AppendLine($"- Trust do host estabelecido: {report.TrustEstablished}");
         builder.AppendLine($"- Elegível para gate de aceitação: {report.AcceptanceGateEligible}");
+        builder.AppendLine($"- Tolerância de match da origem: {report.EvaluationSourceMatchToleranceSeconds:F2}s");
+        builder.AppendLine($"- Holdout validado: {report.HoldoutValidated}");
         builder.AppendLine($"- Engine: {report.EngineId} {report.EngineVersion}");
         builder.AppendLine($"- Fingerprint de configuração: {report.EngineConfigurationSha256}");
         builder.AppendLine();
         builder.AppendLine(report.ColdRunDefinition);
         builder.AppendLine(report.ModelHashNote);
+        builder.AppendLine("Coverage, omissões/extras, P50/P95/máximo e drift são métricas diagnósticas contra a adjudicação; não constituem evidência de aceitação.");
         builder.AppendLine();
-        builder.AppendLine("| Run | Tipo | Comparable | NeedsReview | Reason | Candidates | Elapsed ms | RTF | CPU ms | Peak RAM bytes | Samples |");
-        builder.AppendLine("|---|---|---:|---:|---|---:|---:|---:|---:|---:|---:|");
+        builder.AppendLine("| Run | Tipo | Producer | Evaluation | Eval reason | GT | Candidate | Matched | Omit | Extra | Coverage % | P50 ms | P95 ms | Max ms | Drift ms/min | Elapsed ms | RTF | CPU ms | Peak RAM bytes | Samples |");
+        builder.AppendLine("|---|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
         foreach (var run in report.Runs)
         {
+            var evaluation = run.Evaluation;
+            var available = evaluation.IsComparable;
             builder.AppendLine(
-                $"| {run.RunId} | {run.RunKind} | {run.IsComparable} | {run.NeedsReview} | {run.ReasonCode} | " +
-                $"{run.CandidateCount} | {run.ElapsedMilliseconds:F1} | {run.RealTimeFactor:F4} | " +
-                $"{run.ProcessCpuMilliseconds?.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) ?? "n/a"} | " +
+                $"| {run.RunId} | {run.RunKind} | {run.IsComparable} | {evaluation.IsComparable} | {evaluation.ReasonCode} | " +
+                $"{FormatMetric(available ? evaluation.GroundTruthEventCount : null)} | " +
+                $"{FormatMetric(available ? evaluation.CandidateEventCount : null)} | " +
+                $"{FormatMetric(available ? evaluation.MatchedEventCount : null)} | " +
+                $"{FormatMetric(available ? evaluation.OmissionCount : null)} | " +
+                $"{FormatMetric(available ? evaluation.ExtraCount : null)} | " +
+                $"{FormatMetric(available ? evaluation.CoveragePercent : null)} | " +
+                $"{FormatMetric(available ? evaluation.MedianAbsoluteTargetErrorMilliseconds : null)} | " +
+                $"{FormatMetric(available ? evaluation.P95AbsoluteTargetErrorMilliseconds : null)} | " +
+                $"{FormatMetric(available ? evaluation.MaximumAbsoluteTargetErrorMilliseconds : null)} | " +
+                $"{FormatMetric(available ? evaluation.DriftMillisecondsPerMinute : null)} | " +
+                $"{run.ElapsedMilliseconds.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)} | " +
+                $"{run.RealTimeFactor.ToString("F4", System.Globalization.CultureInfo.InvariantCulture)} | " +
+                $"{FormatMetric(run.ProcessCpuMilliseconds)} | " +
                 $"{run.ProcessPeakWorkingSetDuringRunBytes?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "n/a"} | " +
                 $"{run.ProcessTelemetrySampleCount} |");
         }
         builder.AppendLine();
-        builder.AppendLine("Diagnóstico apenas. Este relatório não estabelece trust, não valida aceitação acústica, não cria cues e não autoriza projeção.");
+        builder.AppendLine("Evaluation reports are DiagnosticOnly=true, RequiresHumanReview=true, CanApplyAutomatically=false e IsAcousticAcceptanceEvidence=false. HoldoutValidated=false.");
+        builder.AppendLine("Este relatório não estabelece trust, não promove cues e não autoriza projeção.");
         builder.AppendLine("Os arquivos de áudio permanecem no dispositivo e não são copiados nem enviados.");
         return builder.ToString();
     }
+
+    private static string BuildEvaluationCsv(IReadOnlyList<BenchmarkRunSummary> runs)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("RunId,RunKind,ProducerComparable,EvaluationComparable,EvaluationReasonCode,GroundTruthEventCount,CandidateEventCount,MatchedEventCount,OmissionCount,ExtraCount,CoveragePercent,MedianAbsoluteTargetErrorMilliseconds,P95AbsoluteTargetErrorMilliseconds,MaximumAbsoluteTargetErrorMilliseconds,DriftMillisecondsPerMinute,DiagnosticOnly,RequiresHumanReview,CanApplyAutomatically,IsAcousticAcceptanceEvidence");
+        foreach (var run in runs)
+        {
+            var evaluation = run.Evaluation;
+            var available = evaluation.IsComparable;
+            builder.AppendLine(string.Join(",",
+                Csv(run.RunId),
+                Csv(run.RunKind),
+                run.IsComparable.ToString(),
+                evaluation.IsComparable.ToString(),
+                Csv(evaluation.ReasonCode),
+                FormatCsvMetric(available ? evaluation.GroundTruthEventCount : null),
+                FormatCsvMetric(available ? evaluation.CandidateEventCount : null),
+                FormatCsvMetric(available ? evaluation.MatchedEventCount : null),
+                FormatCsvMetric(available ? evaluation.OmissionCount : null),
+                FormatCsvMetric(available ? evaluation.ExtraCount : null),
+                FormatCsvMetric(available ? evaluation.CoveragePercent : null),
+                FormatCsvMetric(available ? evaluation.MedianAbsoluteTargetErrorMilliseconds : null),
+                FormatCsvMetric(available ? evaluation.P95AbsoluteTargetErrorMilliseconds : null),
+                FormatCsvMetric(available ? evaluation.MaximumAbsoluteTargetErrorMilliseconds : null),
+                FormatCsvMetric(available ? evaluation.DriftMillisecondsPerMinute : null),
+                evaluation.DiagnosticOnly.ToString(),
+                evaluation.RequiresHumanReview.ToString(),
+                evaluation.CanApplyAutomatically.ToString(),
+                evaluation.IsAcousticAcceptanceEvidence.ToString()));
+        }
+        return builder.ToString();
+    }
+
+    private static string Csv(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
+
+    private static string FormatCsvMetric(double? value) =>
+        value?.ToString("F3", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+
+    private static string FormatCsvMetric(int? value) =>
+        value?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+
+    private static string FormatMetric(double? value) =>
+        value?.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) ?? "n/a";
+
+    private static string FormatMetric(int? value) =>
+        value?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "n/a";
 
     private static string? PickAudioFile(string title)
     {
@@ -397,7 +476,8 @@ internal static class Program
         double RealTimeFactor,
         double? ProcessCpuMilliseconds,
         long? ProcessPeakWorkingSetDuringRunBytes,
-        int ProcessTelemetrySampleCount);
+        int ProcessTelemetrySampleCount,
+        VocalInstrumentalTransferEvaluationReport Evaluation);
 
     private sealed record BenchmarkRunnerReport(
         int SchemaVersion,
@@ -409,6 +489,8 @@ internal static class Program
         bool RightsEvidenceComplete,
         bool TrustEstablished,
         bool AcceptanceGateEligible,
+        double EvaluationSourceMatchToleranceSeconds,
+        bool HoldoutValidated,
         string EngineId,
         string EngineVersion,
         string EngineConfigurationSha256,
