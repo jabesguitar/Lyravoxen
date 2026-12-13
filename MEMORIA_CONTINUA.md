@@ -1619,3 +1619,16 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - Multi-PC: no modo chave própria, cadastrar em cada perfil Windows via DPAPI; no modo central, autenticar no serviço sem copiar segredo. Validar termos/cotas Google, segurança, abuso, revogação e custos antes de produção.
 - Separação obrigatória: isto é visão/diretriz registrada, NÃO implementação concluída. #4013 continua sendo a última build SUCCESS conhecida; #4014 (commit `81dfdb7`) terminou FAILURE, portanto não distribuir artefato dessa execução. Para teste imediato, usar Portable do #4013, sabendo que ele não contém atalhos adicionados no commit #4014 nem a futura experiência centralizada.
 - Restrições preservadas: apenas `feature/ai-sync-original-left`; não alterar `main`, Equipe ou Android/APK/DeX. Sincronização acústica real permanece 5/9, pendente de validação humana.
+
+
+## INVESTIGAÇÃO E CORREÇÃO — Gemini/YouTube API — 13/12/2026
+- Branch exclusiva: `feature/ai-sync-original-left`. Commits de correção: `fa98579a1b891acc7167a815e6fbc1f00d75f0cc`, `61074f3d6e5d21dd04f0192795be92aba5f8c9a8`, `13fc9d3d0e68464a07bdcff752fe056c7c42133b`.
+- Evidência: Gemini UI mostrou `The given key was not present in the dictionary.` A chave recém-criada aparece no AI Studio no projeto `Default Gemini Project`, nível gratuito; mensagem isolada não prova chave inválida.
+- Causa provável: `TestGeminiConnectionAsync` acessava diretamente `candidates[0].content.parts[0].text`; respostas sem candidates/text lançavam exceção em vez de diagnóstico.
+- Correção: leitura defensiva da resposta Gemini, detalhe de erro do endpoint, tratamento de ausência de candidates/content/parts e JSON inválido.
+- Correção YouTube: teste independente via `videos.list` (1 unidade de cota do Google), sem consumir o limite local de 20 buscas/dia; botão `Testar YouTube` adicionado à janela de credenciais.
+- CI #4015 estava em execução, #4016 foi cancelada e #4017 estava pendente no último registro. Não distribuir Portable até CI mais recente do HEAD concluir com sucesso e artefatos verificados.
+- Não apagar/desinstalar o app atual antes do novo Portable; credenciais DPAPI são locais ao usuário Windows. Não solicitar chaves em chat.
+- Próximo passo: verificar CI do HEAD, corrigir falhas; após sucesso, verificar artefatos e entregar Portable. Testes manuais: Testar Gemini, Testar YouTube, persistência após reinício e busca real de referência. Teste de API não comprova alinhamento acústico.
+- Nenhuma alteração intencional ao layout Principal/XAML; apenas lógica de diagnóstico e controle na janela de credenciais. Confirmar visual após novo Portable.
+- Não alterar `main`, Equipe, Android/APK/DeX. Sincronização acústica real permanece 5/9 até validação humana com áudio autorizado.
