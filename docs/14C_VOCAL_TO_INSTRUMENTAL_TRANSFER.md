@@ -93,3 +93,8 @@ O mapa 04.5 é contrato matemático condicionado a âncoras; não extrai eventos
 ## 14C.1 — Cobertura de âncoras por ocorrência (13/12/2026)
 
 O contrato de ground truth deve espelhar o mapper: mínimo global de três âncoras e **mínimo de duas âncoras em cada par (SectionId, OccurrenceId)**. A validação de corpus rejeita 2+1 distribuído entre duas ocorrências, em vez de aceitar o manifesto e deixar o mapper bloqueá-lo mais tarde. A fixture válida contém quatro pares, duas âncoras em cada ocorrência. CI #3953 / run `49058331487` passou 6/6.
+
+
+## 14C.2 — Fonte única dos limites de âncoras (13/12/2026)
+
+O mapper é a fonte única dos limites `MinimumAnchorCount`, `MinimumAnchorsPerOccurrence` e `MaximumAnchorCount`. O contrato de ground truth reutiliza as mesmas constantes; assim, o intake não aprova combinações que o mapper recusará por contagem. CI #3954 / run `49059048607` passou 6/6.

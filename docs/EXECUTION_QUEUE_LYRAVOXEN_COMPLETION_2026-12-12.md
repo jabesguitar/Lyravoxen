@@ -311,3 +311,13 @@ A linha anterior que indicava a busca binária como “em preparação” foi su
 - #3952 falhou apenas porque a fixture antiga do loader não atendia ao novo contrato; a fixture foi corrigida com duas âncoras por ocorrência e #3953 confirmou sucesso.
 - #3950 validou cancelamento token-aware em OfflineTests; #3951 validou SHA-256 do WAV, bloqueio de escrita durante o alinhamento e parser que rejeita hash divergente; Turbo-Lyrics CPU #29 passou com checkpoint PT-BR e FFmpeg.
 - 6/9 continua bloqueado por corpus real autorizado; não elevar contador nem score com CI ou fixtures.
+
+
+## 13/12/2026 — status consolidado pós #3954
+
+- HEAD `7d6f8e330a7c2e2597b8cfe2c87931d2103b0a13`; #3954 / run `49059048607`: SUCCESS 6/6. Artefatos x64 `16652900421`, portable `16652833771`, installer `16652677593`.
+- 14C.1: contrato exige no mínimo duas âncoras por ocorrência e usa as constantes do mapper. Fixture 2+1 foi corrigida para 2+2; #3953 e #3954 passaram.
+- 14B.2: cancelamento token-aware testado no OfflineTests (#3950). 14B.3: SHA-256 do WAV, lease de leitura durante CTC e parser que rejeita hash divergente (#3951). Turbo-Lyrics Windows CPU #28 e #29 passaram; #29 também executou decodificação FFmpeg e rejeitou silêncio.
+- XIM Audio anuncia 2.006 pares vocal/instrumental com direitos comerciais para modelos vocais/separação e sample sob solicitação. Não há distribuição de idiomas publicada: pedir confirmação de pelo menos três pares PT-BR, preço, direitos de avaliação e termos por faixa antes de adquirir. Ainda não foi solicitado nem recebido.
+- DAMP-VSEP não é elegível para o produto; CoVox não possui instrumental pareado e é NC-SA; Database II não tem stems e a licença para produto não foi confirmada.
+- Progresso funcional segue 5/9 (55,56%), score 92/100. Não há gravações elegíveis na Library/anexos. O marco 6 exige três pares autorizados, letras, dupla anotação independente, adjudicação e holdout.

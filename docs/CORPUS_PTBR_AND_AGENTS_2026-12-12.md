@@ -58,3 +58,20 @@ O repositório contém `GEMINI.md` apontando para `AGENTS.md` e instruções do 
 - Pesquisa adicional: Database II/USP lista gravações de fala e canto em PT-BR de 11 pares de participantes, mas não confirma stems instrumentais pareados nem licença de uso no produto; dataset CC0 de vogais cantadas contém vogais isoladas, não letras contínuas; GTSinger oferece nove idiomas, nenhum PT-BR, e licença CC BY-NC-SA. Nenhum desses atende ao aceite 6/9.
 - Sem arquivos de áudio elegíveis na Library/anexos. Sem novo agente externo nesta sessão; Railway/OpenHands suspenso.
 - Contador oficial permanece 5/9 (55,56%); score acústico 92/100. 6/9 requer três pares autorizados, letra, dupla anotação, adjudicação e holdout.
+
+
+## Pesquisa adicional — XIM Audio e candidatos PT-BR (13/12/2026)
+
+### XIM Audio — candidato comercial, ainda não elegível
+- Catálogo público anuncia 2.006 pares acapella/instrumental (4.012 WAVs, aproximadamente 222 horas), sample-aligned da mesma sessão, 24-bit stereo; criadores aceitaram termos que nomeiam AI training e a página informa uso comercial para modelos vocais/separação.
+- O catálogo público não informa distribuição por idioma nem confirma qualquer faixa PT-BR. O conjunto é licenciado por solicitação; avaliação de poucas faixas e índice completo são disponibilizados mediante pedido/quote.
+- Próximo contato possível: pedir confirmação escrita de pelo menos três pares PT-BR, sample de avaliação, letras/identidade de música e termos de uso de avaliação/benchmark e produto, preço e direitos de redistribuição (não presumir).
+- Fonte: https://ximaudio.com/data/acapella-instrumental-pairs ; https://ximaudio.com/request?ids=acapella-instrumental-pairs ; catálogo público: https://github.com/ximaudio/datasets/blob/main/catalogue.json
+- Estado: CANDIDATO COMERCIAL, não baixado, não comprado, não autorizado para este projeto.
+
+### DAMP-VSEP — excluído para uso no Lyravoxen
+- Embora ofereça vocal e backing track em 36 idiomas, a licença/termos não permitem incorporação em produto ou aplicativo; não atende ao uso do projeto.
+- Fonte: https://zenodo.org/records/10698674
+
+### Conclusão
+Nenhum corpus está liberado para o marco 6/9 nesta data. XIM Audio é a primeira alternativa comercial com pares sample-aligned e direitos de treinamento declarados, mas precisa confirmar PT-BR, amostra e custo. Não marcar 6/9 antes de receber e validar os pares e as autorizações.

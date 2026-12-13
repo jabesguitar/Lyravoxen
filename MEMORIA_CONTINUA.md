@@ -1271,9 +1271,20 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - #3953 / run `49058331487`: SUCCESS 6/6 no commit `e54c640e26b5c131c55e17c6d5e17d4a283a2248`; Cloud Worker, Sync Windows/Ubuntu, Playwright, Build Principal, timeline, três artefatos e FlaUI passaram.
 - Artefatos #3953: x64 `16652752481`, portable `16652603335`, installer `16652314879`.
 - O contrato de ground truth agora rejeita ocorrências com menos de duas âncoras, alinhado ao requisito do mapper. A fixture válida foi ampliada para quatro pares, duas âncoras por ocorrência. O teste 14C cobre explicitamente a distribuição inválida 2+1.
-- O lote seguinte centraliza os limites compartilhados: mínimo global de âncoras, máximo e mínimo por ocorrência passam a ser constantes do mapper reutilizadas pelo contrato, evitando divergência futura.
+- A centralização dos limites foi concluída no commit `7d6f8e330a7c2e2597b8cfe2c87931d2103b0a13`: mínimo global, mínimo por ocorrência e máximo são constantes compartilhadas pelo mapper e pelo contrato.
 - CI #3952 / run `49058188879` falhou no Cloud Worker porque uma fixture antiga do loader ainda tinha 2+1; corrigida em `e54c640e`, sem relaxar a validação de produção.
 - 14B.2.1 / #3950 / run `49056845642`: SUCCESS 6/6; cancelamento durante extração, cancelamento prévio e compatibilidade legada passaram em OfflineTests.
 - 14B.3 / #3951 / run `49057512548`: SUCCESS 6/6; CTC agora vincula resultado ao SHA-256 do WAV e bloqueia alteração do arquivo durante a execução. Turbo-Lyrics Windows CPU #29 / run `49057512540`: SUCCESS, com modelo carregado, FFmpeg decodificando WAV e controle negativo de silêncio rejeitado.
 - Agentes externos não foram iniciados nesta sessão; Railway/OpenHands permanece suspenso.
 - 5/9 (55,56%) e score 92/100 permanecem. 6/9 depende de três pares PT-BR vocal/instrumental autorizados, letras, dupla anotação, adjudicação e holdout.
+
+
+## 13/12/2026 — checkpoint após #3954
+
+- HEAD Principal: `7d6f8e330a7c2e2597b8cfe2c87931d2103b0a13`; #3954 / run `49059048607`: SUCCESS 6/6; artefatos x64 `16652900421`, portable `16652833771`, installer `16652677593`.
+- O limite de âncoras por ocorrência foi centralizado em `VocalToInstrumentalAnchorMapper.MinimumAnchorsPerOccurrence`; o contrato de ground truth reutiliza também `MinimumAnchorCount` e `MaximumAnchorCount`. O lote 14C.1 está validado.
+- #3953 validou o fixture de loader com duas âncoras por ocorrência. #3952 falhou apenas com o fixture antigo 2+1; nenhum critério de produção foi relaxado.
+- #3950 validou cancelamento token-aware; #3951 validou SHA-256 e bloqueio de alteração do WAV durante CTC; #28 e #29 validaram runtime Turbo-Lyrics Windows CPU, FFmpeg e rejeição do controle negativo de silêncio.
+- Pesquisa de corpus: XIM Audio anuncia 2.006 pares acapella/instrumental, com direitos comerciais para modelos vocais/separação e avaliação mediante solicitação; não publica a distribuição por idioma. É candidato para pedir amostra e confirmar PT-BR/preço/licença por faixa, ainda não autorizado nem obtido. DAMP-VSEP está excluído por restrição de uso em produto; CoVox não tem instrumental e é NC-SA; Database II não tem stems e não teve licença de produto confirmada.
+- Sem gravações elegíveis na Library/anexos. Nenhuma sessão nova de agente externo foi iniciada; Railway/OpenHands permanece suspenso.
+- Contador funcional 5/9 (55,56%), score 92/100. O 6/9 segue condicionado a três pares PT-BR vocal/instrumental autorizados, letras, dupla anotação, adjudicação e holdout.
