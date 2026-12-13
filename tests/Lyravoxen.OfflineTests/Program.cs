@@ -74,6 +74,25 @@ static void TestGeminiVideoModelSelectionPolicy()
         "T3 rejects image-only and Live models for GenerateContent video alignment");
 }
 
+static void TestGeminiSingleVideoRequestPolicy()
+{
+    var parts = GeminiSingleVideoRequestPolicy.CreateParts("https://www.youtube.com/watch?v=abc123", "analyze");
+    var json = JsonSerializer.Serialize(parts);
+    using var parsed = JsonDocument.Parse(json);
+    Assert(parsed.RootElement.ValueKind == JsonValueKind.Array &&
+           parsed.RootElement.GetArrayLength() == 2 &&
+           parsed.RootElement.EnumerateArray().Count(item => item.TryGetProperty("file_data", out _)) == 1,
+        "T3 creates one Gemini request with exactly one YouTube video source");
+    var rejected = false;
+    try { GeminiSingleVideoRequestPolicy.CreateParts("https://www.youtube.com/watch?v=one", ""); }
+    catch (ArgumentException) { rejected = true; }
+    Assert(rejected, "T3 rejects empty prompts instead of sending malformed video requests");
+    rejected = false;
+    try { GeminiSingleVideoRequestPolicy.CreateParts("https://example.com/video", "analyze"); }
+    catch (ArgumentException) { rejected = true; }
+    Assert(rejected, "T3 rejects non-YouTube video sources");
+}
+
 static void TestGeminiCandidateProjectionPolicy()
 {
     var high = new[]
@@ -3885,6 +3904,7 @@ static async Task TestAiEngineUpdateStagingHttp(string root)
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 TestGeminiVideoModelSelectionPolicy();
+TestGeminiSingleVideoRequestPolicy();
 TestGeminiCandidateProjectionPolicy();
 TestComfyUiOutputManifestParser();
 await TestAiStudioJobStore(root);
