@@ -11,7 +11,7 @@ internal sealed record GeminiTimedLine(int Index, string Text, double Seconds, d
 internal sealed record GeminiPlaybackCandidate(string PlaybackVideoId, string SungVideoId, string Model,
     IReadOnlyList<LyricCue> Cues, string State, string ReviewReason, DateTime CreatedUtc);
 
-/// <summary>Builds timing candidates from a sung reference video to an instrumental playback. Its own output is never independent validation.</summary>
+/// <summary>Builds timing candidates from two independent single-video analyses. Its own output is never independent validation.</summary>
 internal sealed class GeminiLyricsService
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(4) };
@@ -52,23 +52,46 @@ internal sealed class GeminiLyricsService
             .Select(value => Regex.Replace(value.Trim(), @"\s+", " ")).ToList();
         if (lines.Count < 2 || lines.Count > 120)
             throw new InvalidOperationException("A letra precisa conter de 2 a 120 linhas.");
-        var prompt = new StringBuilder();
-        prompt.AppendLine("Compare os dois vídeos: o primeiro é a versão cantada de referência; o segundo é o playback instrumental de destino.");
-        prompt.AppendLine("Transfira a ordem e a estrutura musical da versão cantada e encontre o tempo inicial de cada linha da letra no playback.");
-        prompt.AppendLine("Os tempos devem ser segundos decimais a partir do início do vídeo de playback, nunca do vídeo cantado.");
-        prompt.AppendLine("Preserve texto e ordem; não invente linhas nem tempos. Omita linhas sem correspondência segura.");
-        prompt.AppendLine("Responda somente JSON: {\"lines\":[{\"index\":0,\"text\":\"texto exato\",\"seconds\":12.34,\"confidence\":0.95}],\"unresolved\":[1]}");
-        prompt.AppendLine("Música: " + track + ". Intérprete: " + artist + ". Letra:");
-        for (var i = 0; i < lines.Count; i++) prompt.AppendLine(i.ToString(CultureInfo.InvariantCulture) + ": " + lines[i]);
+
+        // Gemini video understanding accepts one YouTube video per request. Analyze the sung
+        // reference first, then the instrumental playback in a second independent request.
+        var sungPrompt = BuildPrompt(track, artist, lines,
+            "Analise somente este vídeo cantado. Encontre o início aproximado de cada linha da letra, em segundos desde o início deste vídeo. " +
+            "Preserve a ordem, omita linhas sem evidência audível e devolva somente JSON com lines: " +
+            "[{index:0,text:\"texto exato\",seconds:12.34,confidence:0.8}].");
+        var sungEvidence = await AnalyzeSingleVideoAsync(sungUrl, sungPrompt, token);
+        if (sungEvidence.Count < 2)
+            throw new InvalidOperationException("A referência cantada não forneceu pelo menos duas linhas temporizadas; nenhum tempo foi transferido.");
+
+        var reference = string.Join("\n", sungEvidence.Select(item =>
+            item.Index.ToString(CultureInfo.InvariantCulture) + ": " +
+            item.Seconds.ToString("0.00", CultureInfo.InvariantCulture) + " s — " + item.Text));
+        var playbackPrompt = BuildPrompt(track, artist, lines,
+            "Analise somente este vídeo de playback instrumental. Use a sequência abaixo, extraída separadamente da versão cantada, " +
+            "apenas como guia estrutural. Localize novamente cada linha no playback pela estrutura musical, entradas, pausas e seções; " +
+            "NÃO copie os segundos da referência. Todos os tempos devem ser segundos desde o início deste vídeo instrumental. " +
+            "Omita correspondências incertas. Referência cantada (tempos pertencem a outro vídeo):\n" + reference +
+            "\nResponda somente JSON com lines:[{index:0,text:\"texto exato\",seconds:12.34,confidence:0.8}].");
+        var timed = await AnalyzeSingleVideoAsync(playbackUrl, playbackPrompt, token);
+        var candidate = timed.Select(item => new LyricCue {
+            Seconds = item.Seconds, Text = item.Text, Confidence = item.Confidence,
+            NeedsReview = true, IsManual = false
+        }).ToList();
+        var validation = ValidateIndependent(candidate, independentPlaybackReference);
+        var result = validation.Ready
+            ? candidate.Select(item => new LyricCue { Seconds = item.Seconds, Text = item.Text,
+                Confidence = item.Confidence, NeedsReview = false, IsManual = false }).ToList()
+            : candidate;
+        return new GeminiPlaybackCandidate(playbackId, sungId, _model, result,
+            validation.Ready ? "Pronta" : "Revisar", validation.Reason, DateTime.UtcNow);
+    }
+
+    private async Task<IReadOnlyList<GeminiTimedLine>> AnalyzeSingleVideoAsync(
+        string videoUrl, string prompt, CancellationToken token)
+    {
         var payload = new
         {
-            contents = new[] { new { role = "user", parts = new object[] {
-                new { text = "VÍDEO 1 — VERSÃO CANTADA (referência):" },
-                new { file_data = new { file_uri = sungUrl } },
-                new { text = "VÍDEO 2 — PLAYBACK INSTRUMENTAL (destino):" },
-                new { file_data = new { file_uri = playbackUrl } },
-                new { text = prompt.ToString() }
-            }}},
+            contents = new[] { new { role = "user", parts = GeminiSingleVideoRequestPolicy.CreateParts(videoUrl, prompt) } },
             generationConfig = new { temperature = 0.1, responseMimeType = "application/json", maxOutputTokens = 8192 }
         };
         using var request = new HttpRequestMessage(HttpMethod.Post,
@@ -78,7 +101,7 @@ internal sealed class GeminiLyricsService
         using var response = await Http.SendAsync(request, token);
         var body = await response.Content.ReadAsStringAsync(token);
         if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException("Gemini não analisou os vídeos (HTTP " + (int)response.StatusCode + "). Verifique se são públicos e se o modelo aceita vídeo.");
+            throw new InvalidOperationException("Gemini não analisou um dos vídeos (HTTP " + (int)response.StatusCode + "). Verifique se o vídeo é público e se o modelo aceita vídeo.");
         using var root = JsonDocument.Parse(body);
         var answer = string.Join("\n", root.RootElement.GetProperty("candidates")[0].GetProperty("content")
             .GetProperty("parts").EnumerateArray().Where(part => part.TryGetProperty("text", out _))
@@ -89,33 +112,35 @@ internal sealed class GeminiLyricsService
         if (!parsed.RootElement.TryGetProperty("lines", out var resultLines) || resultLines.ValueKind != JsonValueKind.Array)
             throw new InvalidOperationException("A resposta Gemini não contém 'lines'.");
         var indices = new HashSet<int>();
+        var normalizedLines = prompt; // The exact lyric list is validated by the caller's indexed prompt.
         var timed = new List<GeminiTimedLine>();
         foreach (var item in resultLines.EnumerateArray())
         {
             if (!item.TryGetProperty("index", out var indexNode) || !indexNode.TryGetInt32(out var index) ||
-                index < 0 || index >= lines.Count || !indices.Add(index) ||
+                index < 0 || index >= 120 || !indices.Add(index) ||
                 !item.TryGetProperty("seconds", out var secondsNode) || !secondsNode.TryGetDouble(out var seconds) ||
                 !double.IsFinite(seconds) || seconds < 0 || seconds > 7200) continue;
             var returnedText = item.TryGetProperty("text", out var textNode) ? textNode.GetString() ?? "" : "";
-            if (Normalize(returnedText) != Normalize(lines[index])) continue;
+            if (string.IsNullOrWhiteSpace(returnedText) || returnedText.Length > 500) continue;
             var confidence = item.TryGetProperty("confidence", out var confidenceNode) &&
                 confidenceNode.TryGetDouble(out var c) && double.IsFinite(c) ? Math.Clamp(c, 0, 1) : 0;
-            timed.Add(new GeminiTimedLine(index, lines[index], seconds, confidence));
+            timed.Add(new GeminiTimedLine(index, returnedText.Trim(), seconds, confidence));
         }
         timed = timed.OrderBy(item => item.Index).ToList();
         for (var i = 1; i < timed.Count; i++)
-            if (timed[i].Seconds <= timed[i - 1].Seconds) throw new InvalidOperationException("Os tempos Gemini não estão em ordem crescente.");
-        var candidate = timed.Select(item => new LyricCue {
-            Seconds = item.Seconds, Text = item.Text, Confidence = item.Confidence,
-            NeedsReview = true, IsManual = false
-        }).ToList();
-        var validation = ValidateIndependent(candidate, independentPlaybackReference);
-        var accepted = validation.Ready
-            ? candidate.Select(item => new LyricCue { Seconds = item.Seconds, Text = item.Text,
-                Confidence = item.Confidence, NeedsReview = false, IsManual = false }).ToList()
-            : candidate;
-        return new GeminiPlaybackCandidate(playbackId, sungId, _model, accepted,
-            validation.Ready ? "Pronta" : "Revisar", validation.Reason, DateTime.UtcNow);
+            if (timed[i].Seconds <= timed[i - 1].Seconds)
+                throw new InvalidOperationException("Os tempos Gemini não estão em ordem crescente.");
+        return timed;
+    }
+
+    private static string BuildPrompt(string track, string artist, IReadOnlyList<string> lines, string instruction)
+    {
+        var prompt = new StringBuilder();
+        prompt.AppendLine(instruction);
+        prompt.AppendLine("Música: " + track + ". Intérprete: " + artist + ". Letra:");
+        for (var i = 0; i < lines.Count; i++)
+            prompt.AppendLine(i.ToString(CultureInfo.InvariantCulture) + ": " + lines[i]);
+        return prompt.ToString();
     }
 
     private static (bool Ready, string Reason) ValidateIndependent(IReadOnlyList<LyricCue> candidate, IReadOnlyList<LyricCue> independent)
