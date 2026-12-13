@@ -99,3 +99,36 @@ A busca pelo Dropbox conectado foi feita apenas como pesquisa opcional de arquiv
 - 9 testes offline locais do indexador JaCRC passaram.
 - Nenhum WAV público foi baixado/processado pelo motor nesta sessão.
 - Progresso funcional permanece 5/9.
+
+
+## Novidade — stem packages de canto brasileiro real no ccMixter (13/12/2026)
+
+### Tamy — Cidade Sol
+- Vocal isolado: perfil da artista lista `Cidade Sol (Vocals)`; perfil e fontes: https://ccmixter.org/people/tamy
+- Faixas de acompanhamento: https://ccmixter.org/files/tamy/10305
+- O pacote instrumental expõe WAVs de guitarra e percussão (3 takes de guitarra e vários loops/percussões) e está marcado CC BY-NC 3.0.
+- Curve Music lista vocal em MP3 2,19 MB / FLAC 10,41 MB, pacote Gtr./Perc. 5,47 MB e, para sessões brutas, ZIPs de 41 MB (vocais) e 29,4 MB (guitarra/percussão): https://ccmixter.org/curve
+- Tamy é descrita oficialmente como cantora/compositora brasileira de Vitória/ES, com repertório MPB/Bossa Nova.
+- Adequação: candidato forte para experiência não comercial com voz humana brasileira e instrumentos isolados da mesma fonte musical. Não usar comercialmente nem embutir no produto sem licença adicional. Os arquivos físicos e a sincronização ainda precisam ser verificados.
+
+### Tamy — Que Pena / Tanto Faz
+- Voz isolada: https://ccmixter.org/files/tamy/10304 — duração 4:00, BPM 145, 44 kHz mono, VBR, CC BY-NC 3.0.
+- Guitarra/percussão: https://ccmixter.org/files/tamy/10303 — guitarra acústica e arquivos de beat/hat FX em WAV, CC BY-NC 3.0.
+- Ambas são fontes oficiais do pacote Curve Music com voz e instrumentos separados.
+- Adequação: segundo pacote real PT-BR para pesquisa. O título reúne “Que Pena / Tanto Faz”; tratar como gravação contínua/medley até confirmar separação das composições e fronteiras. Não contar automaticamente como duas músicas distintas.
+
+### Terceira possível referência — Zone / Manola Micalizzi
+- Voz isolada: https://ccmixter.org/files/zone/10309 — 5:10, 44 kHz estéreo, CC BY-NC 3.0.
+- Um remix publicado oferece stems de bandoneon, baixo, flauta synth, guitarra, marimba e percussão: https://ccmixter.org/files/Reiswerk/59945.
+- A página do álbum cita a faixa “Penso em mim” com Manola, mas a página do pell não prova que o vocal de 5:10 seja PT-BR nem que os stems do remix correspondam ao instrumental original da mesma sessão. Manter como candidato pendente, sem contá-lo como par PT-BR elegível.
+
+### Limites legais e qualidade
+- As páginas Tamy/Zone indicam CC BY-NC 3.0. Isso permite apenas uso compatível com a restrição não comercial e atribuição. Não presumir uso comercial do Lyravoxen, treino de modelo, redistribuição ou incorporação no instalador.
+- A licença dos arquivos não substitui revisão de direitos sobre composição/letra, nem as duas anotações cegas independentes e a adjudicação.
+- O material não foi baixado nem processado nesta sessão. Ainda falta verificar os arquivos físicos, hashes/WAV, alinhamento temporal, letra/idioma e escopo dos direitos.
+- “Music Unites Us” (https://ccmixter.org/files/Coruscate/69760) foi excluída: o autor descreve vocais/arranjo em português gerados com Suno e letras portuguesas criadas por IA; não é canto humano ground truth, embora o arquivo esteja marcado CC BY 4.0.
+- “Team BRAPA Public Corpus” aparece em inventário público como PT-BR com labels fonêmicos, mas usa Custom ToS e link Drive `BRAPINHA_v101.7z`. Não usar até a licença integral ser examinada; não há evidência pública de backing stems pareados.
+- GTSinger não é PT-BR (a versão pública lista chinês, inglês, francês, alemão, italiano, japonês, coreano, russo e espanhol) e possui CC BY-NC-SA 4.0. É canto humano anotado para pesquisa, mas sem elegibilidade PT-BR/comercial.
+
+## Decisão de uso
+Os pacotes de Tamy são os candidatos mais imediatos para uma primeira validação exploratória real, exclusivamente sob CC BY-NC e com atribuição. Podem servir para teste local de leitura de áudio/extração de candidatos/robustez temporal, mas **não** elevam o marco 6/9 nem provam sincronismo de playback até os dois arquivos do par serem fisicamente verificados e comparados contra anotações independentes.

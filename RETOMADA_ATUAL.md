@@ -1,3 +1,15 @@
+## ATUALIZAÇÃO PRIORITÁRIA — stems PT-BR reais encontrados no ccMixter — 13/12/2026
+
+- Descobertos dois pacotes de stem vocal/instrumental de Tamy, cantora/compositora brasileira: **Cidade Sol** (vocal isolado + WAVs de guitarra/percussão) e **Que Pena / Tanto Faz** (vocal isolado 4:00/145 BPM + guitarra/beat/FX WAVs). As páginas indicam CC BY-NC 3.0; uso não comercial com atribuição, sem incorporação no produto/installer ou uso comercial sem autorização adicional.
+- Curve Music lista sessões brutas: ZIP vocais 41 MB, guitarra/percussão 29,4 MB; stems pré-cortados de Cidade Sol e Que Pena/Tanto Faz. Página: https://ccmixter.org/curve.
+- **Zone / Manola Micalizzi** tem acapella 5:10 e um remix com stems instrumentais; idioma/proveniência ainda não verificados; não contar como terceiro par PT-BR.
+- “Que Pena / Tanto Faz” pode conter duas composições numa gravação contínua; não contar como duas músicas separadas antes de confirmar fronteiras/identidades.
+- “Music Unites Us” foi excluída: o próprio uploader declara vocais/arranjo gerados por Suno, apesar da língua portuguesa.
+- Team BRAPA Public Corpus: link Drive para BRAPINHA_v101.7z, mas Custom ToS ainda não foi lido; não usar antes de avaliar o termo integral. GTSinger: nove línguas sem PT-BR e licença CC BY-NC-SA 4.0.
+- Fontes e classificação detalhada: `docs/MAPA_DATASETS_PUBLICOS_PTBR_E_BENCHMARKS_2026-12-13.md`.
+- Nenhum áudio foi baixado/processado. Stems Tamy são candidatos de primeira validação exploratória não comercial, não prova de sincronismo nem aceite do gate 6/9.
+- Estado funcional segue 5/9. Dropbox continua fonte opcional de consulta sem dependência no aplicativo; a busca na conta conectada retornou zero itens.
+
 ## ATUALIZAÇÃO PRIORITÁRIA — plano de desbloqueio 6/9 — 13/12/2026
 
 - Plano operacional completo: [docs/PLAN_DEBLOQUEIO_REAL_MARCO_6_DE_9_2026-12-13.md](docs/PLAN_DEBLOQUEIO_REAL_MARCO_6_DE_9_2026-12-13.md), commit `5872b254b12d805ab25d7c776293b17a58c38d70`.

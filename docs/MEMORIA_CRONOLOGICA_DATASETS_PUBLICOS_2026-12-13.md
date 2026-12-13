@@ -8,3 +8,11 @@
 6. Foi desenvolvido um indexador JaCRC com verificação opcional de WAV PCM, SHA-256, duração, taxa de amostragem e classificação conservadora de licenças. Foram executados 9 testes offline locais; todos passaram. A etapa de teste foi adicionada ao workflow Windows build.
 7. A tentativa de download binário direto falhou devido à ausência de resolução DNS no executor local. Não se alega download nem alinhamento acústico; somente o README e o CSV foram inspecionados via navegador.
 8. Estado funcional do Lyravoxen mantém 5/9. Branch exclusiva feature/ai-sync-original-left; main, Equipe e Android/APK/DeX não alteradas.
+
+
+## 13/12/2026 — ccMixter: primeiros stems humanos PT-BR localizados
+- Tamy publicou dois pacotes com vocal humano e acompanhamentos instrumentais separados: Cidade Sol (vocals + guitarra/percussão) e Que Pena/Tanto Faz (vocals 4:00 + guitarra/beat/FX). Páginas e pacotes Curve Music indicam CC BY-NC 3.0. Uso somente não comercial com atribuição; nenhuma inclusão no aplicativo comercial ou bundle.
+- Existe raw pack da Curve Music: 41 MB de vocais e 29,4 MB de guitarra/percussão. Ainda não foi baixado nem verificado nesta execução.
+- Zone/Manola Micalizzi tem acapella e remix com stems, mas língua/proveniência precisa ser confirmada. “Music Unites Us” é voz/arranjo gerados por Suno; excluído do corpus humano.
+- Team BRAPA Public Corpus é listado com labels fonêmicos, mas usa Custom ToS no Google Drive; ainda não foi possível ler o termo. GTSinger não possui PT-BR e tem licença NC-SA.
+- Gate permanece 5/9: sem arquivos físicos baixados/verificados, letras/direitos integralmente validados, dupla anotação cega e adjudicação.
