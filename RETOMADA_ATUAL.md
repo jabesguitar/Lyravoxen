@@ -6207,3 +6207,9 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Lote 1 em preparação: UI de configuração/teste da API Gemini; armazenamento DPAPI CurrentUser em `%LOCALAPPDATA%\Lyravoxen\gemini-api-key.dat`, chave nunca incluída no repo; descoberta dinâmica do modelo por `supportedGenerationMethods`; projeção atualizada para antecipação de 1,0 s. A sincronização vocal→instrumental ainda exige vídeo/áudio acessível e duas fontes independentes; não marcar Pronta sem isso.
 - Mantidas intactas as branches `main`, `feature/ai-sync-equipe-right`, Android/APK/DeX e os marcos 6–9/corpus/assinaturas/Qwen/ComfyUI.
 - Próxima ação: compilar pelo workflow Desktop da branch e corrigir eventuais falhas antes de avançar a próxima parte do lote.
+
+
+## 13/12/2026 — Lote 1 Gemini/antecipação e correção do teste de Ajuda
+- Commit `03715639030ad9e1a0e2b58e933f43b646cff5e1` alterou `src/Lyravoxen.Desktop/MainWindow.xaml.cs`, `MainWindow.xaml`, `.csproj` e acrescentou checkpoint nos dois registros. Chave Gemini via DPAPI CurrentUser em `%LOCALAPPDATA%\\Lyravoxen\\gemini-api-key.dat`; descoberta dinâmica de modelos através de `supportedGenerationMethods`; tempo de antecipação da timeline alterado de 1,5 para 1,0 segundo.
+- Windows build #3984 / run `49122076679` inicialmente falhou apenas em `tests/help_coverage.py`, que listou o novo botão e os botões do diálogo como sem cobertura. Testes de media offline passaram; sync engine Ubuntu e Windows passaram; Playwright de pedido mobile iniciou.
+- Correção em andamento: inserir item explícito para `🤖 Gemini · chave e teste` em `MainWindow.Help.cs`, com o funcionamento do armazenamento local e os limites do teste. Reexecutar uma única compilação após a correção. Não contar Lote 1 validado enquanto Windows build não encerrar verde.
