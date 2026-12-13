@@ -99,9 +99,9 @@ class SolutionScoutTests(unittest.TestCase):
             return FakeResponse(zip_bytes)
 
         client = SCOUT.GitHub("jabesguitar/Lyravoxen", "dummy-token")
-        with patch.object(SCOUT.urllib.request, "build_opener", return_value=fake_opener), \\
-             patch.object(SCOUT.urllib.request, "urlopen", side_effect=fake_urlopen):
-            extracted = client.logs(12345)
+        with patch.object(SCOUT.urllib.request, "build_opener", return_value=fake_opener):
+            with patch.object(SCOUT.urllib.request, "urlopen", side_effect=fake_urlopen):
+                extracted = client.logs(12345)
         self.assertIn("CS0173", extracted[0])
         self.assertIn("Authorization", fake_opener.api_request.headers)
         self.assertNotIn("Authorization", signed_requests[0].headers)
@@ -118,9 +118,12 @@ class SolutionScoutTests(unittest.TestCase):
             raise urllib.error.HTTPError(request.full_url, 401, "Unauthorized", Message(), None)
 
         client = SCOUT.GitHub("jabesguitar/Lyravoxen", "dummy-token")
-        with patch.object(SCOUT.urllib.request, "build_opener", return_value=FakeOpener()), \\
-             patch.object(SCOUT.urllib.request, "urlopen", side_effect=fake_urlopen):
-            self.assertEqual(client.logs(12345), ["log_signed_url_http_401"])
+        with patch.object(SCOUT.urllib.request, "build_opener", return_value=FakeOpener()):
+            with patch.object(SCOUT.urllib.request, "urlopen", side_effect=fake_urlopen):
+                self.assertEqual(client.logs(12345), ["log_signed_url_http_401"])
+                kind, _, confidence = SCOUT.classify_failure(["log_signed_url_http_401"], [])
+                self.assertEqual(kind, "diagnostic_collection_failure")
+                self.assertEqual(confidence, "medium")
 
     def test_log_extractor_is_bounded(self):
         buffer = io.BytesIO()
