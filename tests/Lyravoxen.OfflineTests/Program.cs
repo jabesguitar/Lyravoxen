@@ -2003,7 +2003,7 @@ static void TestHardwareBenchmarkExecutionService()
     {
         var m=HardwareBenchmarkExecutionService.MeasureAsync("run-14d-01","cold","fixture,engine","1.0.0","worker-fixture-1",
             new string('a',64),new string('b',64),.5,
-            async token=>{await Task.Delay(20,token);return "completed";},
+            async token=>{await Task.Delay(180,token);return "completed";},
             workerProcessIdProvider: () => Environment.ProcessId).GetAwaiter().GetResult();
         Assert(m.Result=="completed" && m.Snapshot.RunKind=="cold" &&
             double.IsFinite(m.Snapshot.RealTimeFactor) && m.Snapshot.Hardware.LogicalProcessors>=1,
@@ -2014,6 +2014,13 @@ static void TestHardwareBenchmarkExecutionService()
             m.Snapshot.WorkerProcessCpuMilliseconds.HasValue && m.Snapshot.WorkerWorkingSetBytes.HasValue &&
             m.Snapshot.WorkerPeakWorkingSetBytes.HasValue,
             "14D.1.1 captures worker PID, CPU delta and process memory fields when the worker is alive");
+        Assert(m.Snapshot.ProcessPeakWorkingSetDuringRunBytes.HasValue &&
+            m.Snapshot.ProcessTelemetrySampleCount >= 2 &&
+            m.Snapshot.TelemetrySamplingIntervalMilliseconds == 50,
+            "14D.1.4 samples host working set during the benchmark with an explicit interval and sample count");
+        Assert(m.Snapshot.WorkerPeakWorkingSetDuringRunBytes.HasValue &&
+            m.Snapshot.WorkerTelemetrySampleCount >= 2,
+            "14D.1.4 samples a stable worker PID during the benchmark instead of relying only on lifetime peak");
 
         using var preCancelledBenchmark = new CancellationTokenSource();
         preCancelledBenchmark.Cancel();
@@ -2084,8 +2091,11 @@ static void TestHardwareBenchmarkExecutionService()
             File.ReadAllText(csv).Contains("WorkerProcessCpuMilliseconds") &&
             File.ReadAllText(csv).Contains("WorkerWorkingSetBytes") &&
             File.ReadAllText(csv).Contains("WorkerPeakWorkingSetBytes") &&
+            File.ReadAllText(csv).Contains("ProcessPeakWorkingSetDuringRunBytes") &&
+            File.ReadAllText(csv).Contains("WorkerPeakWorkingSetDuringRunBytes") &&
+            File.ReadAllText(csv).Contains("TelemetrySamplingIntervalMilliseconds") &&
             File.ReadAllText(csv).Contains("WorkerTelemetryAvailable"),
-            "14D.1.1 exports host and worker telemetry columns");
+            "14D.1.4 exports sampled per-run host/worker telemetry and sampling metadata");
         var badHash=false;
         try{HardwareBenchmarkExecutionService.MeasureAsync("bad","warm","engine","1","worker","invalid",
             new string('b',64),1,_=>Task.FromResult(true)).GetAwaiter().GetResult();}
