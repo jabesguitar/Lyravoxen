@@ -38,6 +38,22 @@ internal static class Program
             return 2;
         }
 
+        if (args.Length == 0)
+        {
+            var choice = MessageBox.Show(
+                "Deseja executar todas as gravações Holdout do corpus autorizado?\n\n" +
+                "Sim: executar o lote Holdout completo.\n" +
+                "Não: selecionar um par vocal/instrumental.\n" +
+                "Cancelar: sair.",
+                "Lyravoxen — Benchmark Runner",
+                MessageBoxButtons.YesNoCancel,
+                MessageBoxIcon.Question);
+            if (choice == DialogResult.Yes)
+                options = options with { HoldoutBatch = true };
+            else if (choice == DialogResult.Cancel)
+                return 2;
+        }
+
         using var cancellation = new CancellationTokenSource();
         Console.CancelKeyPress += (_, eventArgs) =>
         {
@@ -130,6 +146,19 @@ internal static class Program
         if (!json.Contains("\"schemaVersion\": 1", StringComparison.Ordinal) ||
             !json.Contains("\"acceptanceGateEligible\": false", StringComparison.Ordinal) ||
             !json.Contains("\"isAcousticAcceptanceEvidence\": false", StringComparison.Ordinal))
+            return 1;
+
+        var sampleBatch = new HoldoutBatchReport(
+            1, DateTimeOffset.UtcNow, new string('e', 64), true, true, true,
+            1, 1, 0, true, false, false, Array.Empty<string>(),
+            new[] { new HoldoutBatchRecordingResult("self-test", "self-test-song", "Holdout", 0, "completed", "01_self-test", null) });
+        var batchJson = JsonSerializer.Serialize(sampleBatch, JsonOptions);
+        var batchCsv = BuildHoldoutBatchCsv(sampleBatch.Recordings);
+        var batchMarkdown = BuildHoldoutBatchMarkdown(sampleBatch);
+        if (!batchJson.Contains("\"holdoutPartitionManifestValidated\": true", StringComparison.Ordinal) ||
+            !batchJson.Contains("\"isAcousticAcceptanceEvidence\": false", StringComparison.Ordinal) ||
+            !batchCsv.Contains("self-test", StringComparison.Ordinal) ||
+            !batchMarkdown.Contains("Somente partição Holdout: True", StringComparison.Ordinal))
             return 1;
 
         Console.WriteLine("BENCHMARK_RUNNER_SELF_TEST_PASS");
@@ -455,7 +484,7 @@ internal static class Program
         {
             throw;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or DecoderFallbackException or JsonException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or JsonException)
         {
             validationErrors.Add(exception is InvalidDataException invalid
                 ? invalid.Message
@@ -565,7 +594,7 @@ internal static class Program
             throw new InvalidDataException("corpus_asset_path_invalid");
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(corpusRoot));
         var fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
-        var prefix = root + Path.DirectorySeparatorChar;
+        var prefix = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
         var comparison = OperatingSystem.IsWindows()
             ? StringComparison.OrdinalIgnoreCase
             : StringComparison.Ordinal;
