@@ -66,6 +66,9 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
             !string.Equals(binding.PlaybackSourceId, playbackSourceId, StringComparison.Ordinal) ||
             string.IsNullOrWhiteSpace(vocalAudioPath) || string.IsNullOrWhiteSpace(playbackAudioPath))
             return Invalid(session, "session_binding_or_source_mismatch");
+        // Reject impossible segment batches before hashing or decoding either audio file.
+        if (segments.Count is < 2 or > PlaybackReferenceAlignmentService.MaxReferenceSegments)
+            return Invalid(session, "reference_segment_count_out_of_range");
 
         var current = session;
         var vocalProvenance = "";

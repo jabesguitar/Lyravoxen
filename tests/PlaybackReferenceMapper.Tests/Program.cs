@@ -426,6 +426,22 @@ internal static class IncrementalVocalPlaybackSessionTests
                   result.ReasonCode == "candidate_ready_requires_human_review",
                 "14F.1 incremental orchestrator now emits the existing unsigned acoustic evidence artifact and keeps human review");
 
+            var extractionCalls = 0;
+            var boundedInputOrchestrator = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
+            {
+                extractionCalls++;
+                return Task.FromResult<IReadOnlyList<TemporalChromaFrame>>(vocal);
+            });
+            var oversizedSegments = new CountOnlySegments(
+                PlaybackReferenceAlignmentService.MaxReferenceSegments + 1);
+            var rejectedSegments = boundedInputOrchestrator.AlignAsync(session, 1, "playback-14f1",
+                "track-14f1", "lyrics-rev-1", "cancel-gen-1", "vocal-source", "playback-source",
+                vocalPath, playbackPath, oversizedSegments).GetAwaiter().GetResult();
+            Check(rejectedSegments.ReasonCode == "reference_segment_count_out_of_range" &&
+                  rejectedSegments.Session.CurrentState == AiSyncIncrementalSessionContract.State.Queued &&
+                  extractionCalls == 0,
+                "14F.12 rejects oversized segment batches before hashing/decoding audio or enumerating the batch");
+
             var staleSession = session with { SessionId = "session-14f1-stale" };
             var stale = orchestrator.AlignAsync(staleSession, 2, "playback-14f1", "track-14f1",
                 "lyrics-rev-1", "cancel-gen-1", "vocal-source", "playback-source",
@@ -492,6 +508,16 @@ internal static class IncrementalVocalPlaybackSessionTests
     {
         var norm = Math.Sqrt(values.Sum(x => x * x));
         return values.Select(x => x / norm).ToArray();
+    }
+
+    private sealed class CountOnlySegments(int count) : IReadOnlyList<VocalReferenceSegment>
+    {
+        public int Count { get; } = count;
+        public VocalReferenceSegment this[int index] =>
+            throw new InvalidOperationException("Segment batch must not be indexed.");
+        public IEnumerator<VocalReferenceSegment> GetEnumerator() =>
+            throw new InvalidOperationException("Segment batch must not be enumerated.");
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private static void Check(bool condition, string message)
