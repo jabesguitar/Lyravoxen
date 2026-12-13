@@ -25,7 +25,9 @@ internal sealed class GeminiLyricsService
         request.Headers.TryAddWithoutValidation("x-goog-api-key", key);
         using var response = await Http.SendAsync(request, token);
         var body = await response.Content.ReadAsStringAsync(token);
-        if (!response.IsSuccessStatusCode) throw new InvalidOperationException("Falha ao listar modelos Gemini (HTTP " + (int)response.StatusCode + ").");
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException("Falha ao listar modelos Gemini (HTTP " +
+                (int)response.StatusCode + "): " + ReadGeminiError(body));
         using var json = JsonDocument.Parse(body);
         if (!json.RootElement.TryGetProperty("models", out var models) || models.ValueKind != JsonValueKind.Array)
             throw new InvalidOperationException("A resposta Gemini não contém modelos.");
@@ -103,9 +105,24 @@ internal sealed class GeminiLyricsService
         if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException("Gemini não analisou um dos vídeos (HTTP " + (int)response.StatusCode + "). Verifique se o vídeo é público e se o modelo aceita vídeo.");
         using var root = JsonDocument.Parse(body);
-        var answer = string.Join("\n", root.RootElement.GetProperty("candidates")[0].GetProperty("content")
-            .GetProperty("parts").EnumerateArray().Where(part => part.TryGetProperty("text", out _))
+        if (!root.RootElement.TryGetProperty("candidates", out var candidates) ||
+            candidates.ValueKind != JsonValueKind.Array || candidates.GetArrayLength() == 0)
+        {
+            var blockReason = root.RootElement.TryGetProperty("promptFeedback", out var feedback) &&
+                feedback.TryGetProperty("blockReason", out var reason) ? reason.ToString() : "";
+            throw new InvalidOperationException("Gemini não retornou candidatos para a análise do vídeo." +
+                (string.IsNullOrWhiteSpace(blockReason) ? "" : " Motivo: " + blockReason) + " " +
+                ReadGeminiError(body));
+        }
+        var candidate = candidates[0];
+        if (!candidate.TryGetProperty("content", out var content) ||
+            !content.TryGetProperty("parts", out var parts) || parts.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationException("Gemini retornou candidato sem partes de conteúdo. " + ReadGeminiError(body));
+        var answer = string.Join("\n", parts.EnumerateArray()
+            .Where(part => part.TryGetProperty("text", out _))
             .Select(part => part.GetProperty("text").GetString() ?? ""));
+        if (string.IsNullOrWhiteSpace(answer))
+            throw new InvalidOperationException("Gemini não retornou texto para a análise do vídeo. " + ReadGeminiError(body));
         var start = answer.IndexOf('{'); var end = answer.LastIndexOf('}');
         if (start < 0 || end <= start) throw new InvalidOperationException("Gemini não devolveu JSON com tempos.");
         using var parsed = JsonDocument.Parse(answer[start..(end + 1)]);
@@ -130,6 +147,19 @@ internal sealed class GeminiLyricsService
             if (timed[i].Seconds <= timed[i - 1].Seconds)
                 throw new InvalidOperationException("Os tempos Gemini não estão em ordem crescente.");
         return timed;
+    }
+
+    private static string ReadGeminiError(string body)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(body);
+            if (json.RootElement.TryGetProperty("error", out var error) &&
+                error.TryGetProperty("message", out var message))
+                return message.GetString() ?? "O Google não forneceu detalhes adicionais.";
+        }
+        catch (JsonException) { }
+        return "O Google não forneceu detalhes adicionais.";
     }
 
     private static string BuildPrompt(string track, string artist, IReadOnlyList<string> lines, string instruction)
