@@ -31,6 +31,9 @@ require("_requestLyricsWorkspaces.Remove(staleId);" in source,
 require("_requestCardCache.Clear();" in source and
         "_requestCardFingerprints.Clear();" in source,
         "closing the requests window must release cached WPF controls")
+require("if (_requests.Count == 0)" in source and
+        "_requestLyricsWorkspaces.Clear();" in source,
+        "empty state must release every stale card and workspace")
 require("if (string.Equals(renderFingerprint, _requestsLastRenderFingerprint, StringComparison.Ordinal))" in source,
         "identical global refresh must remain a no-op")
 for member in ("workspace.Track", "workspace.Artist", "workspace.ManualText",

@@ -702,6 +702,9 @@ private string ComputeRequestsRenderFingerprint()
                 Child = RequestText("Nenhum pedido aguardando no momento.", 14, false, "#B8D5EA")
             };
             _requestsPanel.Children.Add(empty);
+            _requestCardCache.Clear();
+            _requestCardFingerprints.Clear();
+            _requestLyricsWorkspaces.Clear();
             _requestsLastRenderFingerprint = ComputeRequestsRenderFingerprint();
             return;
         }
