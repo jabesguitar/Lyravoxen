@@ -1976,7 +1976,16 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
 
     private async Task<(bool Success, string Message)> TestGeminiConnectionAsync(string apiKey)
     {
-        var model = await GeminiLyricsService.FindAvailableFlashModelAsync(apiKey, CancellationToken.None);
+        string model;
+        try
+        {
+            model = await GeminiLyricsService.FindAvailableFlashModelAsync(apiKey, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            return (false, "Não foi possível listar modelos Gemini: " + ex.Message);
+        }
+
         using var request = new HttpRequestMessage(HttpMethod.Post,
             "https://generativelanguage.googleapis.com/v1beta/models/" + Uri.EscapeDataString(model) + ":generateContent");
         request.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey);
@@ -1984,13 +1993,67 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             contents = new[] { new { parts = new[] { new { text = "Responda somente: OK" } } } },
             generationConfig = new { maxOutputTokens = 16 }
         }), Encoding.UTF8, "application/json");
+
         using var response = await GeminiHttp.SendAsync(request);
+        var body = await response.Content.ReadAsStringAsync();
         if (!response.IsSuccessStatusCode)
-            return (false, "O modelo " + model + " foi encontrado, mas a geração falhou (HTTP " + (int)response.StatusCode + ").");
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var text = json.RootElement.GetProperty("candidates")[0].GetProperty("content")
-            .GetProperty("parts")[0].GetProperty("text").GetString();
-        return (!string.IsNullOrWhiteSpace(text), "Conexão Gemini confirmada. Modelo disponível: " + model + ".");
+        {
+            var detail = TryReadGeminiError(body);
+            return (false, "O modelo " + model + " foi listado, mas a geração falhou (HTTP " +
+                (int)response.StatusCode + "): " + detail);
+        }
+
+        try
+        {
+            using var json = JsonDocument.Parse(body);
+            var root = json.RootElement;
+            if (!root.TryGetProperty("candidates", out var candidates) ||
+                candidates.ValueKind != JsonValueKind.Array || candidates.GetArrayLength() == 0)
+            {
+                var blockReason = root.TryGetProperty("promptFeedback", out var feedback) &&
+                    feedback.TryGetProperty("blockReason", out var reason)
+                    ? reason.ToString() : "";
+                return (false, "Gemini respondeu sem candidatos de texto." +
+                    (string.IsNullOrWhiteSpace(blockReason) ? "" : " Motivo informado: " + blockReason) +
+                    " Modelo: " + model + ".");
+            }
+
+            var candidate = candidates[0];
+            if (!candidate.TryGetProperty("content", out var content) ||
+                !content.TryGetProperty("parts", out var parts) ||
+                parts.ValueKind != JsonValueKind.Array)
+                return (false, "Gemini retornou candidato sem conteúdo textual. Modelo: " + model + ".");
+
+            var answer = parts.EnumerateArray()
+                .Where(part => part.TryGetProperty("text", out _))
+                .Select(part => part.GetProperty("text").GetString() ?? "")
+                .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+            return (!string.IsNullOrWhiteSpace(answer),
+                string.IsNullOrWhiteSpace(answer)
+                    ? "Gemini respondeu, mas não retornou texto. Modelo: " + model + "."
+                    : "Conexão Gemini confirmada. Modelo disponível: " + model + ".");
+        }
+        catch (JsonException)
+        {
+            return (false, "Gemini retornou uma resposta que não é JSON válido. Modelo: " + model + ".");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return (false, "Formato inesperado na resposta Gemini: " + ex.Message);
+        }
+    }
+
+    private static string TryReadGeminiError(string body)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(body);
+            if (json.RootElement.TryGetProperty("error", out var error) &&
+                error.TryGetProperty("message", out var message))
+                return message.GetString() ?? "O Google não forneceu detalhes.";
+        }
+        catch (JsonException) { }
+        return "O Google não forneceu detalhes adicionais.";
     }
 
     private async Task<LibraryVideo?> FindSungReferenceAsync(
