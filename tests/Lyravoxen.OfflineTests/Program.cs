@@ -961,6 +961,8 @@ static void TestMVocalToolkitResultParser(string root)
         status = "done",
         result = new
         {
+            model = "tifa-ptbr",
+            engine = "tifa",
             items = new[]
             {
                 new
@@ -991,7 +993,6 @@ static void TestMVocalToolkitResultParser(string root)
                     },
                     data = new
                     {
-                        engine = new { id = "tifa", model = "tifa-ptbr", version = "0.1.0" },
                         diagnosis = new { agreement = 0.91, confidence = 0.88, determinacy = 0.84, monotonicity = 0.99, skipped_phonemes = 0 }
                     },
                     unknown_words = Array.Empty<string>()
@@ -1005,7 +1006,8 @@ static void TestMVocalToolkitResultParser(string root)
            preview.TimelineValid && preview.CanReview && !preview.ProductionGateEnabled && preview.NeedsReview,
         "C1 mVocalToolkit parser accepts exact-audio, exact-lyrics word/phoneme result only for human review");
     Assert(preview.Words.Count == 5 && preview.Phonemes.Count == 2 &&
-           preview.Engine == "tifa" && Math.Abs((preview.Agreement ?? 0) - 0.91) < 0.0001,
+           preview.Engine == "tifa" && preview.Model == "tifa-ptbr" &&
+           Math.Abs((preview.Agreement ?? 0) - 0.91) < 0.0001,
         "C1 mVocalToolkit parser preserves word/phoneme tiers and engine diagnosis metrics");
 
     var wrongAudio = MVocalToolkitResultParser.Parse(raw, Path.Combine(root, "different.wav"), lyrics, 4.0);
@@ -1269,6 +1271,11 @@ static void TestMVocalToolkitAlignmentEngineAdapterContract()
            !MVocalToolkitAlignmentEngineAdapter.IsReportedModelMatch("different-model", capability) &&
            !MVocalToolkitAlignmentEngineAdapter.IsReportedModelMatch("n/d", capability),
         "14B adapter rejects missing or mismatched model identity returned by the runtime");
+    Assert(MVocalToolkitAlignmentEngineAdapter.IsSuccessful("done") &&
+           MVocalToolkitAlignmentEngineAdapter.IsSuccessful("completed") &&
+           !MVocalToolkitAlignmentEngineAdapter.IsSuccessful("running") &&
+           !MVocalToolkitAlignmentEngineAdapter.IsSuccessful("failed"),
+        "14B adapter recognizes upstream terminal done state without accepting non-success states");
     var rejected = false;
     try { _ = new MVocalToolkitAlignmentEngineAdapter(new MVocalToolkitClient(), capability, "invalid", new string('b', 64)); }
     catch (ArgumentException) { rejected = true; }

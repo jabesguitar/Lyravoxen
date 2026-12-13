@@ -87,10 +87,10 @@ public static class MVocalToolkitResultParser
         var data = GetObject(item, "data");
         var diagnosis = GetObject(data, "diagnosis");
         var engineInfo = GetObject(data, "engine");
-        var engine = GetString(engineInfo, "id") ?? GetString(engineInfo, "name") ??
-            GetString(item, "engine") ?? "mVocalToolkit";
-        var model = GetString(engineInfo, "model") ?? GetString(item, "model") ??
-            GetString(item, "model_id") ?? "n/d";
+        var engine = GetString(result, "engine") ?? GetString(engineInfo, "id") ??
+            GetString(engineInfo, "name") ?? GetString(item, "engine") ?? "mVocalToolkit";
+        var model = GetString(result, "model") ?? GetString(engineInfo, "model") ??
+            GetString(item, "model") ?? GetString(item, "model_id") ?? "n/d";
         var version = GetString(engineInfo, "version") ?? GetString(root, "version") ?? "n/d";
         var agreement = GetNullableDouble(diagnosis, "agreement");
         var confidence = GetNullableDouble(diagnosis, "confidence") ?? GetNullableDouble(label, "confidence");

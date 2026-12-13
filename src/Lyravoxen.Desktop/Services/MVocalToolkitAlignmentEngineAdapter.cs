@@ -140,7 +140,8 @@ public sealed class MVocalToolkitAlignmentEngineAdapter : IAutonomousAlignmentEn
         string.Equals(status, "cancelled", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(status, "canceled", StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsSuccessful(string? status) =>
+    internal static bool IsSuccessful(string? status) =>
+        string.Equals(status, "done", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(status, "completed", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(status, "succeeded", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(status, "success", StringComparison.OrdinalIgnoreCase);
