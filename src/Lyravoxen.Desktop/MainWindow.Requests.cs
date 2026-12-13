@@ -667,7 +667,7 @@ private string ComputeRequestsRenderFingerprint()
             card.Child = content;
             _requestsPanel.Children.Add(card);
         }
-        _requestsLastRenderFingerprint = renderFingerprint;
+        _requestsLastRenderFingerprint = ComputeRequestsRenderFingerprint();
     }
 
     private RequestLyricsWorkspace GetRequestLyricsWorkspace(SongRequest request)
