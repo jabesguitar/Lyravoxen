@@ -89,6 +89,8 @@ public static class TurboLyricsAlignmentParser
             issues.Add("A duração do áudio é inválida.");
             duration = null;
         }
+        if (duration is null)
+            issues.Add("A duração do áudio não foi informada nem pôde ser verificada.");
 
         var wordsElement = GetArray(root, "words");
         if (wordsElement.ValueKind != JsonValueKind.Array)
@@ -168,9 +170,10 @@ public static class TurboLyricsAlignmentParser
                 words[index].StartSeconds, words[index].EndSeconds, words[index].AlignmentScore, occurrence.SectionLabel)).ToArray()
             : Array.Empty<TurboLyricsOccurrenceCue>();
 
-        var timelineValid = words.Count == wordsElement.GetArrayLength() &&
+        var timelineValid = duration is not null &&
+            words.Count == wordsElement.GetArrayLength() &&
             WordCueTimelineValidator.IsValid(words) &&
-            (duration is null || words.All(word => word.EndSeconds <= duration.Value + DurationToleranceSeconds));
+            words.All(word => word.EndSeconds <= duration.Value + DurationToleranceSeconds);
         if (!timelineValid)
             issues.Add("A timeline contém ordem, sobreposição, duração ou intervalos inválidos.");
 

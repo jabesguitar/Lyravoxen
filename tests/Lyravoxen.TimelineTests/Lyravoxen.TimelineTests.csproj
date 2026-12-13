@@ -13,6 +13,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Models/WordCueProjectionAdapter.cs" Link="WordCueProjectionAdapter.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCuePlaybackClock.cs" Link="WordCuePlaybackClock.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueTimelineValidator.cs" Link="WordCueTimelineValidator.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/TurboLyricsAlignmentParser.cs" Link="TurboLyricsAlignmentParser.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/SyncProfile.cs" Link="SyncProfile.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/CueTimeline.cs" Link="CueTimeline.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LiveLyricsMatcher.cs" Link="LiveLyricsMatcher.cs" />
