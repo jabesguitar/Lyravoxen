@@ -136,3 +136,12 @@ Arquivo: `src/Lyravoxen/MainWindow.xaml` (confirmar caminho exato no projeto; ca
 - Relatório técnico de 13/12 contém erro Holyrics 0x01, falha Whisper sem AVX2 e estados de pedidos/reprodução descritos acima.
 - **Próxima ação da próxima sessão:** continuar desta investigação, sem pedir ao usuário para repetir testes; localizar o primeiro commit que introduziu as regressões via histórico Git, registrar SHA base e fazer o primeiro lote completo focado na janela Pedidos (refresh incremental) somente após confirmar a causa. Em paralelo, mapear os diffs de XAML/assets que alteraram a navegação/logo. Não começar pelo redesign do Estúdio IA nem tocar em telas estáveis.
 - Nenhuma correção descrita neste documento deve ser considerada implementada ainda. Este arquivo é um plano de recuperação, não uma declaração de entrega.
+
+
+## 8. Execução iniciada — lote Pedidos R1 — 13/12/2026
+- Commit `8d17413fc438db3299987e191481dfaced68d3ba`: adiciona impressão digital determinística do estado exibido (pedidos, status/candidatas de preparação por pedido, bloqueios e configurações de recebimento). Refresh sem alteração visível retorna sem limpar/recriar a árvore WPF. Isso evita rebuilds repetidos disparados por eventos de status/refresh sem mudança.
+- Commit `72e189f1f5920cf3669a487dbf0a4a29b8a32bf7`: assegura que o fingerprint persistido reflita o estado após os cartões e workspaces terem sido criados.
+- Limitação declarada: mudança de dados visíveis ainda aciona o rebuild geral existente. Não considerar resolvida toda a tremulação nem aceitar como correção final; falta reconciliação incremental por ID de cartão e validação visual com o vídeo.
+- CI Windows build: run `49154303515`, associado a `72e189f`, observado como PENDING; ainda sem jobs/artifacts visíveis no último polling. Aguardar SUCCESS e baixar/validar artefatos antes de orientar teste do usuário.
+- Nenhuma mudança foi feita em `main`, Equipe ou Android/APK/DeX.
+- Próximo lote completo: converter a renderização de Pedidos para reconciliação incremental por ID, manter instâncias de cartão e inputs durante mudanças em outros pedidos; acrescentar testes de refresh repetido, inserção/remoção/atualização e preservação de scroll/foco/expansão. Em seguida atacar regressão da barra lateral/logo e implementar conteúdo real do Estúdio IA, cada etapa com CI e comparação visual.
