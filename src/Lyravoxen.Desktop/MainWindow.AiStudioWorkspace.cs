@@ -245,14 +245,14 @@ public partial class MainWindow
                 Content = "Selecionar vocal stem WAV", Padding = new Thickness(8, 6, 8, 6),
                 Margin = new Thickness(0, 0, 6, 0)
             };
-            var turboLayerBox = new ComboBox
+            var turboLayerBox = new System.Windows.Controls.ComboBox
             {
                 MinWidth = 150, MinHeight = 32, Margin = new Thickness(0, 0, 6, 0),
                 ToolTip = "Escolha a camada correspondente ao stem selecionado. Use um WAV isolado por camada para criar âncoras independentes."
             };
-            turboLayerBox.Items.Add(new ComboBoxItem { Content = "Voz principal", Tag = "lead" });
-            turboLayerBox.Items.Add(new ComboBoxItem { Content = "Backing vocal", Tag = "backing" });
-            turboLayerBox.Items.Add(new ComboBoxItem { Content = "Ad-lib", Tag = "adlib" });
+            turboLayerBox.Items.Add(new System.Windows.Controls.ComboBoxItem { Content = "Voz principal", Tag = "lead" });
+            turboLayerBox.Items.Add(new System.Windows.Controls.ComboBoxItem { Content = "Backing vocal", Tag = "backing" });
+            turboLayerBox.Items.Add(new System.Windows.Controls.ComboBoxItem { Content = "Ad-lib", Tag = "adlib" });
             turboLayerBox.SelectedIndex = 0;
             var turboAlign = new Button
             {
