@@ -38,32 +38,6 @@ internal static class Program
             return 2;
         }
 
-        var vocalPath = options.VocalPath ?? PickAudioFile("Selecione a gravação vocal (WAV PCM).");
-        if (string.IsNullOrWhiteSpace(vocalPath))
-        {
-            Console.Error.WriteLine("Seleção da gravação vocal cancelada.");
-            return 2;
-        }
-
-        var instrumentalPath = options.InstrumentalPath ?? PickAudioFile("Selecione a gravação instrumental (WAV PCM).");
-        if (string.IsNullOrWhiteSpace(instrumentalPath))
-        {
-            Console.Error.WriteLine("Seleção da gravação instrumental cancelada.");
-            return 2;
-        }
-
-        if (!File.Exists(vocalPath) || !string.Equals(Path.GetExtension(vocalPath), ".wav", StringComparison.OrdinalIgnoreCase))
-        {
-            Console.Error.WriteLine("A gravação vocal precisa ser um arquivo WAV local existente.");
-            return 2;
-        }
-
-        if (!File.Exists(instrumentalPath) || !string.Equals(Path.GetExtension(instrumentalPath), ".wav", StringComparison.OrdinalIgnoreCase))
-        {
-            Console.Error.WriteLine("A gravação instrumental precisa ser um arquivo WAV local existente.");
-            return 2;
-        }
-
         using var cancellation = new CancellationTokenSource();
         Console.CancelKeyPress += (_, eventArgs) =>
         {
@@ -73,6 +47,43 @@ internal static class Program
 
         try
         {
+            if (options.HoldoutBatch)
+            {
+                if (options.VocalPath is not null || options.InstrumentalPath is not null)
+                {
+                    Console.Error.WriteLine("--holdout não pode ser combinado com --vocal ou --instrumental.");
+                    return 2;
+                }
+
+                return await RunHoldoutBatchAsync(options, cancellation.Token).ConfigureAwait(false);
+            }
+
+            var vocalPath = options.VocalPath ?? PickAudioFile("Selecione a gravação vocal (WAV PCM).");
+            if (string.IsNullOrWhiteSpace(vocalPath))
+            {
+                Console.Error.WriteLine("Seleção da gravação vocal cancelada.");
+                return 2;
+            }
+
+            var instrumentalPath = options.InstrumentalPath ?? PickAudioFile("Selecione a gravação instrumental (WAV PCM).");
+            if (string.IsNullOrWhiteSpace(instrumentalPath))
+            {
+                Console.Error.WriteLine("Seleção da gravação instrumental cancelada.");
+                return 2;
+            }
+
+            if (!File.Exists(vocalPath) || !string.Equals(Path.GetExtension(vocalPath), ".wav", StringComparison.OrdinalIgnoreCase))
+            {
+                Console.Error.WriteLine("A gravação vocal precisa ser um arquivo WAV local existente.");
+                return 2;
+            }
+
+            if (!File.Exists(instrumentalPath) || !string.Equals(Path.GetExtension(instrumentalPath), ".wav", StringComparison.OrdinalIgnoreCase))
+            {
+                Console.Error.WriteLine("A gravação instrumental precisa ser um arquivo WAV local existente.");
+                return 2;
+            }
+
             return await RunBenchmarkAsync(vocalPath, instrumentalPath, options, cancellation.Token)
                 .ConfigureAwait(false);
         }
@@ -105,7 +116,7 @@ internal static class Program
             false,
             false,
             VocalInstrumentalTransferEvaluator.DefaultSourceMatchToleranceSeconds,
-            false,
+            options.HoldoutPartitionManifestValidated,
             AcousticAnchorCandidateProducer.ProducerId,
             AcousticAnchorCandidateProducer.ProducerVersion,
             new string('d', 64),
@@ -311,7 +322,7 @@ internal static class Program
         builder.AppendLine($"- Trust do host estabelecido: {report.TrustEstablished}");
         builder.AppendLine($"- Elegível para gate de aceitação: {report.AcceptanceGateEligible}");
         builder.AppendLine($"- Tolerância de match da origem: {report.EvaluationSourceMatchToleranceSeconds:F2}s");
-        builder.AppendLine($"- Holdout validado: {report.HoldoutValidated}");
+        builder.AppendLine($"- Holdout validado: {report.HoldoutPartitionManifestValidated}");
         builder.AppendLine($"- Engine: {report.EngineId} {report.EngineVersion}");
         builder.AppendLine($"- Fingerprint de configuração: {report.EngineConfigurationSha256}");
         builder.AppendLine();
@@ -396,6 +407,244 @@ internal static class Program
     private static string FormatMetric(int? value) =>
         value?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "n/a";
 
+    private static async Task<int> RunHoldoutBatchAsync(Options options, CancellationToken cancellationToken)
+    {
+        var corpusRoot = Path.GetFullPath(string.IsNullOrWhiteSpace(options.CorpusRoot)
+            ? LocalVocalInstrumentalGroundTruthRepository.DefaultCorpusRoot
+            : options.CorpusRoot);
+        var outputRoot = string.IsNullOrWhiteSpace(options.OutputPath)
+            ? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                "Lyravoxen", "BenchmarkRuns", "Holdout", DateTime.UtcNow.ToString("yyyyMMdd_HHmmss"))
+            : Path.GetFullPath(options.OutputPath);
+        Directory.CreateDirectory(outputRoot);
+
+        var validationErrors = new List<string>();
+        var results = new List<HoldoutBatchRecordingResult>();
+        var manifestSha256 = "";
+        AuthorizedSingingCorpusManifest? manifest = null;
+        var manifestValid = false;
+        var manifestPath = Path.Combine(corpusRoot, LocalVocalInstrumentalGroundTruthRepository.ManifestFileName);
+
+        try
+        {
+            if (!Directory.Exists(corpusRoot) ||
+                (File.GetAttributes(corpusRoot) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("corpus_root_invalid");
+            if (!File.Exists(manifestPath) ||
+                (File.GetAttributes(manifestPath) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("ground_truth_manifest_missing_or_symlink");
+            var manifestInfo = new FileInfo(manifestPath);
+            if (manifestInfo.Length <= 0 || manifestInfo.Length > LocalVocalInstrumentalGroundTruthRepository.MaximumManifestBytes)
+                throw new InvalidDataException("ground_truth_manifest_size_invalid");
+
+            var manifestBytes = await File.ReadAllBytesAsync(manifestPath, cancellationToken).ConfigureAwait(false);
+            manifestSha256 = Convert.ToHexString(SHA256.HashData(manifestBytes)).ToLowerInvariant();
+            var manifestJson = new UTF8Encoding(false, true).GetString(manifestBytes);
+            manifest = AuthorizedSingingCorpusManifestJson.Deserialize(manifestJson);
+            var validation = AuthorizedSingingCorpusManifestValidator.Validate(manifest, corpusRoot);
+            validationErrors.AddRange(validation.Errors);
+            manifestValid = validation.IsValid;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or DecoderFallbackException or JsonException)
+        {
+            validationErrors.Add(exception is InvalidDataException invalid
+                ? invalid.Message
+                : "manifest_validation_failed_" + exception.GetType().Name);
+        }
+
+        if (!manifestValid || manifest is null)
+        {
+            var blockedReport = new HoldoutBatchReport(
+                1, DateTimeOffset.UtcNow, manifestSha256, false, true, false,
+                0, 0, 0, false, false, false,
+                validationErrors, Array.Empty<HoldoutBatchRecordingResult>());
+            await WriteHoldoutBatchReportAsync(outputRoot, blockedReport, cancellationToken).ConfigureAwait(false);
+            Console.Error.WriteLine("Corpus bloqueado. Verifique holdout-batch-summary.json e os erros de validação.");
+            return 3;
+        }
+
+        var holdoutEntries = manifest.Recordings
+            .Where(recording => recording.Split == SingingCorpusSplit.Holdout)
+            .OrderBy(recording => recording.RecordingId, StringComparer.Ordinal)
+            .ToArray();
+        if (holdoutEntries.Length == 0)
+        {
+            validationErrors.Add("holdout_partition_empty");
+            var emptyReport = new HoldoutBatchReport(
+                1, DateTimeOffset.UtcNow, manifestSha256, true, true, false,
+                0, 0, 0, manifest.SchemaVersion >= 2, false, false,
+                validationErrors, Array.Empty<HoldoutBatchRecordingResult>());
+            await WriteHoldoutBatchReportAsync(outputRoot, emptyReport, cancellationToken).ConfigureAwait(false);
+            return 3;
+        }
+
+        Console.WriteLine($"Corpus validado. Executando somente Holdout: {holdoutEntries.Length} gravação(ões).");
+        for (var index = 0; index < holdoutEntries.Length; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var entry = holdoutEntries[index];
+            var folderName = $"{index + 1:00}_{SanitizeFolderName(entry.RecordingId)}";
+            var recordingOutput = Path.Combine(outputRoot, folderName);
+            var exitCode = 1;
+            string? error = null;
+
+            try
+            {
+                var vocalPath = ResolveCorpusAssetPath(corpusRoot, entry.RelativeVocalAudioPath);
+                var instrumentalPath = ResolveCorpusAssetPath(corpusRoot, entry.RelativeInstrumentalAudioPath);
+                var recordingOptions = new Options(
+                    vocalPath,
+                    instrumentalPath,
+                    corpusRoot,
+                    recordingOutput,
+                    false,
+                    true);
+                Console.WriteLine($"Holdout {index + 1}/{holdoutEntries.Length}: {entry.RecordingId}");
+                exitCode = await RunBenchmarkAsync(
+                    vocalPath, instrumentalPath, recordingOptions, cancellationToken).ConfigureAwait(false);
+                if (exitCode != 0)
+                    error = "benchmark_exit_" + exitCode.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                error = exception.GetType().Name + ": " + exception.Message;
+                exitCode = 1;
+                Console.Error.WriteLine($"Falha em {entry.RecordingId}: {error}");
+            }
+
+            results.Add(new HoldoutBatchRecordingResult(
+                entry.RecordingId,
+                entry.SongIdentity,
+                entry.Split.ToString(),
+                exitCode,
+                exitCode == 0 ? "completed" : "failed",
+                folderName,
+                error));
+        }
+
+        var successful = results.Count(result => result.ExitCode == 0);
+        var batchReport = new HoldoutBatchReport(
+            1,
+            DateTimeOffset.UtcNow,
+            manifestSha256,
+            true,
+            true,
+            true,
+            holdoutEntries.Length,
+            successful,
+            holdoutEntries.Length - successful,
+            manifest.SchemaVersion >= 2,
+            false,
+            false,
+            validationErrors,
+            results);
+        await WriteHoldoutBatchReportAsync(outputRoot, batchReport, cancellationToken).ConfigureAwait(false);
+
+        Console.WriteLine($"Batch Holdout concluído: {successful}/{holdoutEntries.Length} gravação(ões).");
+        Console.WriteLine($"Índice e relatórios em: {outputRoot}");
+        return successful == holdoutEntries.Length ? 0 : 4;
+    }
+
+    private static string ResolveCorpusAssetPath(string corpusRoot, string relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath) || Path.IsPathRooted(relativePath))
+            throw new InvalidDataException("corpus_asset_path_invalid");
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(corpusRoot));
+        var fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
+        var prefix = root + Path.DirectorySeparatorChar;
+        var comparison = OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+        if (!fullPath.StartsWith(prefix, comparison) ||
+            !File.Exists(fullPath) ||
+            (File.GetAttributes(fullPath) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException("corpus_asset_path_rejected");
+        return fullPath;
+    }
+
+    private static string SanitizeFolderName(string value)
+    {
+        var safe = new string(value.Select(character =>
+            char.IsLetterOrDigit(character) || character is '-' or '_' ? character : '_').ToArray());
+        return string.IsNullOrWhiteSpace(safe) ? "recording" : safe;
+    }
+
+    private static async Task WriteHoldoutBatchReportAsync(
+        string outputRoot,
+        HoldoutBatchReport report,
+        CancellationToken cancellationToken)
+    {
+        await File.WriteAllTextAsync(
+            Path.Combine(outputRoot, "holdout-batch-summary.json"),
+            JsonSerializer.Serialize(report, JsonOptions),
+            cancellationToken).ConfigureAwait(false);
+        await File.WriteAllTextAsync(
+            Path.Combine(outputRoot, "holdout-batch-summary.md"),
+            BuildHoldoutBatchMarkdown(report),
+            cancellationToken).ConfigureAwait(false);
+        await File.WriteAllTextAsync(
+            Path.Combine(outputRoot, "holdout-batch-index.csv"),
+            BuildHoldoutBatchCsv(report.Recordings),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private static string BuildHoldoutBatchMarkdown(HoldoutBatchReport report)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("# Lyravoxen — batch de benchmark Holdout");
+        builder.AppendLine();
+        builder.AppendLine($"- Manifest SHA-256: {report.ManifestSha256}");
+        builder.AppendLine($"- Validação integral do corpus: {report.ManifestValidationPassed}");
+        builder.AppendLine($"- Somente partição Holdout: {report.HoldoutPartitionOnly}");
+        builder.AppendLine($"- Partição Holdout validada pelo manifesto: {report.HoldoutPartitionManifestValidated}");
+        builder.AppendLine($"- Gravações Holdout: {report.HoldoutRecordingCount}");
+        builder.AppendLine($"- Concluídas: {report.SuccessfulRecordingCount}");
+        builder.AppendLine($"- Falhas: {report.FailedRecordingCount}");
+        builder.AppendLine($"- Direitos completos: {report.RightsEvidenceComplete}");
+        builder.AppendLine($"- Trust do host estabelecido: {report.TrustEstablished}");
+        builder.AppendLine($"- Elegível para aceitação: {report.AcceptanceGateEligible}");
+        builder.AppendLine();
+        builder.AppendLine("| Recording ID | Song identity | Split | Status | Exit code | Output folder | Error |");
+        builder.AppendLine("|---|---|---|---|---:|---|---|");
+        foreach (var recording in report.Recordings)
+            builder.AppendLine($"| {recording.RecordingId} | {recording.SongIdentity} | {recording.Split} | {recording.Status} | {recording.ExitCode} | {recording.OutputFolder} | {recording.Error ?? "n/a"} |");
+        if (report.ValidationErrors.Count > 0)
+        {
+            builder.AppendLine();
+            builder.AppendLine("## Erros de validação");
+            foreach (var error in report.ValidationErrors)
+                builder.AppendLine($"- {error}");
+        }
+        builder.AppendLine();
+        builder.AppendLine("Cada subpasta contém hardware-runs.json/CSV, alignment-evaluation.csv, summary.json e summary.md. As métricas continuam diagnósticas; nenhum cue é promovido.");
+        return builder.ToString();
+    }
+
+    private static string BuildHoldoutBatchCsv(IReadOnlyList<HoldoutBatchRecordingResult> recordings)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("RecordingId,SongIdentity,Split,Status,ExitCode,OutputFolder,Error");
+        foreach (var recording in recordings)
+            builder.AppendLine(string.Join(",",
+                Csv(recording.RecordingId),
+                Csv(recording.SongIdentity),
+                Csv(recording.Split),
+                Csv(recording.Status),
+                recording.ExitCode.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Csv(recording.OutputFolder),
+                Csv(recording.Error ?? "")));
+        return builder.ToString();
+    }
+
     private static string? PickAudioFile(string title)
     {
         using var dialog = new OpenFileDialog
@@ -433,10 +682,17 @@ internal static class Program
         string? instrumental = null;
         string? corpusRoot = null;
         string? output = null;
+        var holdoutBatch = false;
 
         for (var index = 0; index < args.Length; index++)
         {
             var name = args[index];
+            if (string.Equals(name, "--holdout", StringComparison.OrdinalIgnoreCase))
+            {
+                holdoutBatch = true;
+                continue;
+            }
+
             if (index + 1 >= args.Length)
                 throw new ArgumentException($"Falta o valor para {name}.");
             var value = args[++index];
@@ -450,19 +706,44 @@ internal static class Program
             }
         }
 
-        return new Options(vocal, instrumental, corpusRoot, output);
+        return new Options(vocal, instrumental, corpusRoot, output, holdoutBatch, false);
     }
 
     private static void PrintUsage()
     {
         Console.WriteLine("Lyravoxen.BenchmarkRunner — benchmark local do produtor vocal→instrumental.");
         Console.WriteLine("Sem argumentos: abre seletores de WAV para vocal e instrumental.");
-        Console.WriteLine("Opções: --vocal <arquivo.wav> --instrumental <arquivo.wav> [--corpus-root <pasta>] [--output <pasta>]");
+        Console.WriteLine("Opções: --vocal <arquivo.wav> --instrumental <arquivo.wav> [--corpus-root <pasta>] [--output <pasta>] ou --holdout [--corpus-root <pasta>] [--output <pasta>]");
         Console.WriteLine("O corpus precisa conter o manifesto local autorizado e anotações, incluindo adjudicação.");
         Console.WriteLine("Nenhum áudio é enviado; somente hashes e métricas são gravados nos relatórios.");
     }
 
-    private sealed record Options(string? VocalPath, string? InstrumentalPath, string? CorpusRoot, string? OutputPath);
+    private sealed record Options(string? VocalPath, string? InstrumentalPath, string? CorpusRoot, string? OutputPath, bool HoldoutBatch, bool HoldoutPartitionManifestValidated);
+
+    private sealed record HoldoutBatchRecordingResult(
+        string RecordingId,
+        string SongIdentity,
+        string Split,
+        int ExitCode,
+        string Status,
+        string OutputFolder,
+        string? Error);
+
+    private sealed record HoldoutBatchReport(
+        int SchemaVersion,
+        DateTimeOffset CreatedAtUtc,
+        string ManifestSha256,
+        bool ManifestValidationPassed,
+        bool HoldoutPartitionOnly,
+        bool HoldoutPartitionManifestValidated,
+        int HoldoutRecordingCount,
+        int SuccessfulRecordingCount,
+        int FailedRecordingCount,
+        bool RightsEvidenceComplete,
+        bool TrustEstablished,
+        bool AcceptanceGateEligible,
+        IReadOnlyList<string> ValidationErrors,
+        IReadOnlyList<HoldoutBatchRecordingResult> Recordings);
 
     private sealed record BenchmarkRunSummary(
         string RunId,
@@ -490,7 +771,7 @@ internal static class Program
         bool TrustEstablished,
         bool AcceptanceGateEligible,
         double EvaluationSourceMatchToleranceSeconds,
-        bool HoldoutValidated,
+        bool HoldoutPartitionManifestValidated,
         string EngineId,
         string EngineVersion,
         string EngineConfigurationSha256,
