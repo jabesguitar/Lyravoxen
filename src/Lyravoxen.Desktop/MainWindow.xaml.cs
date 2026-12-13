@@ -2019,7 +2019,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var history = File.Exists(path)
-                ? JsonSerializer.Deserialize<Dictionary<string, List<GeminiPlaybackCandidate>>(File.ReadAllText(path))
+                ? JsonSerializer.Deserialize<Dictionary<string, List<GeminiPlaybackCandidate>>>(File.ReadAllText(path))
                     ?? new Dictionary<string, List<GeminiPlaybackCandidate>>(StringComparer.Ordinal)
                 : new Dictionary<string, List<GeminiPlaybackCandidate>>(StringComparer.Ordinal);
             if (!history.TryGetValue(candidate.PlaybackVideoId, out var revisions))
