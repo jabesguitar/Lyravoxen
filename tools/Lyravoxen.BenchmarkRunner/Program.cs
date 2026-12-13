@@ -358,7 +358,7 @@ internal static class Program
                 $"{run.ProcessTelemetrySampleCount} |");
         }
         builder.AppendLine();
-        builder.AppendLine("Evaluation reports are DiagnosticOnly=true, RequiresHumanReview=true, CanApplyAutomatically=false e IsAcousticAcceptanceEvidence=false. HoldoutValidated=false.");
+        builder.AppendLine("Evaluation reports are DiagnosticOnly=true, RequiresHumanReview=true, CanApplyAutomatically=false e IsAcousticAcceptanceEvidence=false. HoldoutPartitionManifestValidated indica apenas seleção de split validado, não aceitação acústica.");
         builder.AppendLine("Este relatório não estabelece trust, não promove cues e não autoriza projeção.");
         builder.AppendLine("Os arquivos de áudio permanecem no dispositivo e não são copiados nem enviados.");
         return builder.ToString();
@@ -536,7 +536,7 @@ internal static class Program
                 error));
         }
 
-        var successful = results.Count(result => result.ExitCode == 0);
+        var completed = results.Count(result => result.ExitCode == 0);
         var batchReport = new HoldoutBatchReport(
             1,
             DateTimeOffset.UtcNow,
@@ -545,8 +545,8 @@ internal static class Program
             true,
             true,
             holdoutEntries.Length,
-            successful,
-            holdoutEntries.Length - successful,
+            completed,
+            holdoutEntries.Length - completed,
             manifest.SchemaVersion >= 2,
             false,
             false,
@@ -554,9 +554,9 @@ internal static class Program
             results);
         await WriteHoldoutBatchReportAsync(outputRoot, batchReport, cancellationToken).ConfigureAwait(false);
 
-        Console.WriteLine($"Batch Holdout concluído: {successful}/{holdoutEntries.Length} gravação(ões).");
+        Console.WriteLine($"Batch Holdout concluído: {completed}/{holdoutEntries.Length} gravação(ões).");
         Console.WriteLine($"Índice e relatórios em: {outputRoot}");
-        return successful == holdoutEntries.Length ? 0 : 4;
+        return completed == holdoutEntries.Length ? 0 : 4;
     }
 
     private static string ResolveCorpusAssetPath(string corpusRoot, string relativePath)
@@ -612,7 +612,7 @@ internal static class Program
         builder.AppendLine($"- Somente partição Holdout: {report.HoldoutPartitionOnly}");
         builder.AppendLine($"- Partição Holdout validada pelo manifesto: {report.HoldoutPartitionManifestValidated}");
         builder.AppendLine($"- Gravações Holdout: {report.HoldoutRecordingCount}");
-        builder.AppendLine($"- Concluídas: {report.SuccessfulRecordingCount}");
+        builder.AppendLine($"- Concluídas: {report.CompletedRecordingCount}");
         builder.AppendLine($"- Falhas: {report.FailedRecordingCount}");
         builder.AppendLine($"- Direitos completos: {report.RightsEvidenceComplete}");
         builder.AppendLine($"- Trust do host estabelecido: {report.TrustEstablished}");
@@ -742,7 +742,7 @@ internal static class Program
         bool HoldoutPartitionOnly,
         bool HoldoutPartitionManifestValidated,
         int HoldoutRecordingCount,
-        int SuccessfulRecordingCount,
+        int CompletedRecordingCount,
         int FailedRecordingCount,
         bool RightsEvidenceComplete,
         bool TrustEstablished,
