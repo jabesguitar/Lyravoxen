@@ -48,7 +48,8 @@ public static class VocalReferenceSegmentBuilder
             {
                 var section = group.Key.SectionIndex;
                 var stanza = group.Key.StanzaIndex;
-                var sectionId = "section-" + section.ToString("D3", CultureInfo.InvariantCulture) + "-layer-" + layer;
+                var sectionId = "section-" + section.ToString("D3", CultureInfo.InvariantCulture) +
+                    (layer == "lead" ? string.Empty : "-layer-" + layer);
                 return new VocalReferenceSegment(
                     sectionId,
                     sectionId + "-stanza-" + stanza.ToString("D3", CultureInfo.InvariantCulture),

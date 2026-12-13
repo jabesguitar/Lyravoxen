@@ -637,11 +637,11 @@ internal static class VocalReferenceSegmentBuilderTests
             new VocalPlaybackOccurrenceSpan(2, 2, 2.45, 2.80)
         });
         Check(built.IsValid && built.Segments.Count == 2 &&
-              built.Segments[0].SectionId == "section-001-layer-lead" &&
-              built.Segments[0].OccurrenceId == "section-001-layer-lead-stanza-001" &&
+              built.Segments[0].SectionId == "section-001" &&
+              built.Segments[0].OccurrenceId == "section-001-stanza-001" &&
               Math.Abs(built.Segments[0].StartSeconds - 0.10) < 0.0001 &&
               Math.Abs(built.Segments[0].EndSeconds - 0.65) < 0.0001 &&
-              built.Segments[1].SectionId == "section-002-layer-lead",
+              built.Segments[1].SectionId == "section-002",
             "14F.2 groups word cues into ordered section/stanza vocal reference segments");
 
         var backing = VocalReferenceSegmentBuilder.Build(new[]
