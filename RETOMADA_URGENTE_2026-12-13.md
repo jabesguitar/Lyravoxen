@@ -52,3 +52,10 @@ Não recomeçar o projeto. Não mexer no que funciona. Preservar a área útil/p
 - CI do commit `8d17413`: run `49154260016`; testes Ubuntu, Windows, Cloud Worker e Playwright SUCCESS; job de build Windows ainda IN_PROGRESS no último polling.
 - CI do HEAD `5732dcb`: run `49154506415`, status PENDING no último polling. Nenhum artefato disponível ainda. Não distribuir build anterior como se incluísse o commit mais recente.
 - A reconciliação incremental por cartão, restauração visual de navegação/logo e implementação do Estúdio IA seguem pendentes. Não marcar o incidente como resolvido.
+
+
+### Lote R1 — reconciliação de cartões por identidade — 13/12/2026
+- Commit `ff4837dc2e5ebb5f333dff796071a6db8a101dda`: extrai a criação do cartão para `BuildRequestCard`, calcula fingerprint por pedido (inclui campos do pedido e estado do workspace/candidatas/estrofes) e mantém cache por ID. Pedidos sem alteração reutilizam a mesma instância WPF; somente o cartão cujo fingerprint mudou é reconstruído. Cartões removidos limpam cache e workspace. O cache é limpo ao fechar a janela.
+- A proteção global de refresh idêntico permanece. A lista ordenada reanexa cartões existentes, mantendo o estado interno de inputs/expansores em cartões não alterados.
+- CI associado: run `49155774269`, observado IN_PROGRESS; aguardar resultado completo antes de promover esta entrega.
+- Fila de execução e critérios de liberação manual pré-registrados em `docs/FILA_DE_EXECUCAO_ENGENHARIA_PRINCIPAL_2026-12-13.md`.
