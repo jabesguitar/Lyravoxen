@@ -1596,3 +1596,16 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - Artefatos finais: Installer 16687285509; Portable 16686662800; Windows x64 16686579322. Expiram em 13/03/2027.
 - A falha intermediária #4011 foi cobertura da Ajuda para dois botões novos; corrigida em MainWindow.Help.cs e confirmada no #4013. A falha intermediária #4012 repetiu a mesma cobertura antes dessa atualização; não representa o commit final.
 - O build #4013 valida a integração YouTube Data API v3 e a chave DPAPI em compilação/CI, mas não valida com chave real do usuário nem confirma sincronização acústica em gravação real. Próxima ação: teste manual Windows com as duas chaves separadas e vídeo público cantado + playback autorizado.
+
+
+---
+
+## 13/12/2026 — Configuração guiada da YouTube Data API
+
+- Commit de produto: `81dfdb7c0d795353946a447889b105a2e94572c0`; documentação complementar: `docs/YOUTUBE_API_SETUP_UI_CHECKPOINT_2026-12-13.md`.
+- Janela Configurar Gemini passa a oferecer **ⓘ Criar chave YouTube** (Google Cloud → Credenciais) e **Ativar YouTube API** (YouTube Data API v3). Campo separado de chave YouTube já existia; agora há atalhos diretos. Os botões abrem páginas oficiais no navegador, sem autenticar nem criar chave automaticamente.
+- DPAPI CurrentUser significa credencial local ao perfil Windows/computador. Para outro PC (ex.: igreja), cadastrar a chave nesse próprio Lyravoxen; não copiar o arquivo DPAPI.
+- Captura do usuário confirma YouTube Data API v3 como **Ativado** no projeto Google Cloud selecionado; ainda falta criar a credencial API Key.
+- A resposta HTTP 401 na URL REST de artefato GitHub indica falta de autenticação para baixar via API; usar a página Actions autenticada → execução #4013 → Artifacts → portable.
+- CI do novo commit ainda não confirmado; aguardar execução terminal antes de distribuir novo Portable.
+- Preservados main, Equipe e Android/APK/DeX. Estado funcional acústico permanece 5/9; nenhuma validação real foi concluída por este ajuste de configuração.
