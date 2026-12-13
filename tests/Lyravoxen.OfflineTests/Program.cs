@@ -4057,7 +4057,8 @@ static void TestVocalInstrumentalGroundTruthContract(string root)
         {
             new VocalInstrumentalGroundTruthEventPair("v-1", "i-1", 1.0, 1.2, "verse-1", "occ-1"),
             new VocalInstrumentalGroundTruthEventPair("v-2", "i-2", 2.0, 2.3, "verse-1", "occ-1"),
-            new VocalInstrumentalGroundTruthEventPair("v-3", "i-3", 3.0, 3.4, "chorus-1", "occ-2")
+            new VocalInstrumentalGroundTruthEventPair("v-3", "i-3", 3.0, 3.4, "chorus-1", "occ-2"),
+            new VocalInstrumentalGroundTruthEventPair("v-4", "i-4", 4.0, 4.4, "chorus-1", "occ-2")
         };
         var annotation = new VocalInstrumentalGroundTruthAnnotation(
             VocalInstrumentalGroundTruthContract.CurrentSchemaVersion,
@@ -4085,11 +4086,19 @@ static void TestVocalInstrumentalGroundTruthContract(string root)
             .Errors.Contains("ground_truth_event_pair_count_invalid"),
         "14B.1a requires at least three ordered event pairs, matching the mapper's minimum of three trusted anchors");
 
+    var insufficientOccurrenceCoverage = artifacts.Select((item, index) => index == 0
+        ? item with { Annotation = item.Annotation with
+            { EventPairs = item.Annotation.EventPairs.Take(3).ToArray() } }
+        : item).ToArray();
+    Assert(VocalInstrumentalGroundTruthContract.Validate(entry, insufficientOccurrenceCoverage, 10, 10)
+            .Errors.Contains("ground_truth_occurrence_anchor_coverage_insufficient"),
+        "14C rejects a corpus annotation when any occurrence has fewer than two anchors required by the mapper");
+
     var roundTrip = VocalInstrumentalGroundTruthContract.Deserialize(
         VocalInstrumentalGroundTruthContract.Serialize(artifacts[0].Annotation));
-    Assert(roundTrip.SchemaVersion == 1 && roundTrip.EventPairs.Count == 3 &&
-           roundTrip.EventPairs[2].SourceEventId == "v-3" &&
-           roundTrip.EventPairs[2].TargetEventId == "i-3",
+    Assert(roundTrip.SchemaVersion == 1 && roundTrip.EventPairs.Count == 4 &&
+           roundTrip.EventPairs[3].SourceEventId == "v-4" &&
+           roundTrip.EventPairs[3].TargetEventId == "i-4",
         "14B.1a strict JSON codec round-trips versioned event-pair identities");
 
     var wrongAudio = artifacts.Select((item, index) => index == 0

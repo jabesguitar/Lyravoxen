@@ -154,6 +154,7 @@ public static class VocalInstrumentalGroundTruthContract
 
             var sourceIds = new HashSet<string>(StringComparer.Ordinal);
             var targetIds = new HashSet<string>(StringComparer.Ordinal);
+            var occurrenceAnchorCounts = new Dictionary<(string SectionId, string OccurrenceId), int>();
             // Preserve serialized annotation order. Sorting here would conceal source/target timestamp regressions.
             var completedOccurrences = new HashSet<string>(StringComparer.Ordinal);
             string? activeOccurrence = null;
@@ -170,6 +171,12 @@ public static class VocalInstrumentalGroundTruthContract
                 }
                 if (string.IsNullOrWhiteSpace(pair.SectionId) || string.IsNullOrWhiteSpace(pair.OccurrenceId))
                     errors.Add("ground_truth_occurrence_identity_missing");
+                else
+                {
+                    var occurrenceKey = (pair.SectionId, pair.OccurrenceId);
+                    occurrenceAnchorCounts.TryGetValue(occurrenceKey, out var occurrenceAnchorCount);
+                    occurrenceAnchorCounts[occurrenceKey] = occurrenceAnchorCount + 1;
+                }
                 if (!double.IsFinite(pair.SourceTimeSeconds) || !double.IsFinite(pair.TargetTimeSeconds) ||
                     pair.SourceTimeSeconds < 0 || pair.TargetTimeSeconds < 0 ||
                     pair.SourceTimeSeconds > vocalDurationSeconds ||
@@ -195,6 +202,9 @@ public static class VocalInstrumentalGroundTruthContract
                 else if (!string.Equals(activeSection, pair.SectionId, StringComparison.Ordinal))
                     errors.Add("ground_truth_occurrence_section_identity_conflict");
             }
+
+            if (occurrenceAnchorCounts.Values.Any(count => count < 2))
+                errors.Add("ground_truth_occurrence_anchor_coverage_insufficient");
         }
     }
 
