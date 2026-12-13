@@ -1766,7 +1766,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Width = 520,
-            Height = 390,
+            Height = 460,
             MinWidth = 460,
             ResizeMode = ResizeMode.NoResize,
             Background = new System.Windows.Media.SolidColorBrush(
@@ -1807,7 +1807,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         panel.Children.Add(youtubeInput);
         panel.Children.Add(new TextBlock
         {
-            Text = "Usada somente para localizar uma versão cantada. A chave também fica protegida por DPAPI neste computador. Limite local: 20 buscas por dia UTC; o contador persiste mesmo após fechar o app.",
+            Text = "Usada somente para localizar uma versão cantada. Ative YouTube Data API v3 no Google Cloud. A chave fica protegida por DPAPI neste computador. Limite local: 20 buscas por dia UTC; o contador persiste mesmo após fechar o app.",
             Foreground = System.Windows.Media.Brushes.LightGray,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 8, 0, 8)
@@ -2077,7 +2077,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         }
         PublishAiPreparationMessage("Gemini · Procurando versão cantada sincronizada no catálogo.");
         var sung = await FindSungReferenceAsync(track, artist, video.VideoId, token);
-        if (sung is null || sung.Cues.Count < 2 || string.IsNullOrWhiteSpace(sung.VideoId) || string.IsNullOrWhiteSpace(sung.Url))
+        if (sung is null || string.IsNullOrWhiteSpace(sung.VideoId) || string.IsNullOrWhiteSpace(sung.Url))
         {
             PublishAiPreparationMessage("Gemini · Revisar · não foi possível identificar uma versão cantada com letra sincronizada e origem independente.");
             StatusText.Text = "Revisar: confirme título/intérprete ou cadastre a referência vocal sincronizada.";
