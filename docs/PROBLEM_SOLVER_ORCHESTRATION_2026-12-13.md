@@ -99,3 +99,12 @@ Commit: \`c490676e86d8e7e7cb74e3c72e319c4884557538\`.
 - Testes novos simulam log ZIP com 24 linhas genéricas antes de CS0173, ZIP inválido, limite máximo e falha de permissão.
 - O código 14B.3 recebeu correção explícita \`double? drift\` no commit c22a; #3963 mostrou que a compilação passou e a primeira comparação passou, mas a asserção exata das métricas falhou por igualdade de ponto flutuante. O teste agora usa tolerância numérica.
 - Não executar novamente #3962. As correções do evaluator e do reporter serão validadas em um novo run após o #3963 terminal.
+
+
+## Hardening cycle 4 — Actions log redirect and 14B.3 fail-closed test — 13/12/2026
+
+- #3964's checkpoint JSON recorded \`log_fetch_http_401\`; the job already has least-privilege \`actions: read\`, so do not widen permissions blindly.
+- The log endpoint returns a temporary redirect. The reporter now follows the signed HTTPS URL manually without forwarding the GitHub Authorization header, applies a 25 MiB cap, and distinguishes API 401 from signed-storage 401.
+- Tests simulate the 302 redirect, assert the GitHub token is present only on the API request and absent from the signed-storage request, and distinguish a signed URL 401.
+- The 14B.3 missing-adjudicator fixture originally expected the wrong reason. The loader correctly returns \`IsSuccess=false\` first; the revised test verifies that rejection and separately simulates a false-success result to prove the evaluator independently revalidates the contract.
+- No permission scope is expanded beyond \`actions: read\`; no 403/401 is bypassed.

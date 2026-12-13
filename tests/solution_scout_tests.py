@@ -4,6 +4,9 @@ import importlib.util
 import io
 import unittest
 import zipfile
+import urllib.error
+from email.message import Message
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,6 +68,59 @@ class SolutionScoutTests(unittest.TestCase):
 
     def test_log_extractor_reports_invalid_archive_instead_of_silent_empty(self):
         self.assertEqual(SCOUT.extract_failure_lines(b"not a zip"), ["log_archive_invalid"])
+
+    def test_job_log_signed_redirect_does_not_forward_github_token(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("job.txt", "##[error] error CS0173: conditional type mismatch")
+        zip_bytes = buffer.getvalue()
+        headers = Message()
+        headers["Location"] = "https://signed-storage.example.test/log.zip"
+
+        class FakeOpener:
+            def open(self, request, timeout=30):
+                self.api_request = request
+                raise urllib.error.HTTPError(request.full_url, 302, "Found", headers, None)
+
+        class FakeResponse:
+            def __init__(self, payload):
+                self.payload = payload
+            def __enter__(self):
+                return self
+            def __exit__(self, *_):
+                return False
+            def read(self, _limit=-1):
+                return self.payload
+
+        fake_opener = FakeOpener()
+        signed_requests = []
+        def fake_urlopen(request, timeout=30):
+            signed_requests.append(request)
+            return FakeResponse(zip_bytes)
+
+        client = SCOUT.GitHub("jabesguitar/Lyravoxen", "dummy-token")
+        with patch.object(SCOUT.urllib.request, "build_opener", return_value=fake_opener), \\
+             patch.object(SCOUT.urllib.request, "urlopen", side_effect=fake_urlopen):
+            extracted = client.logs(12345)
+        self.assertIn("CS0173", extracted[0])
+        self.assertIn("Authorization", fake_opener.api_request.headers)
+        self.assertNotIn("Authorization", signed_requests[0].headers)
+
+    def test_job_log_signed_url_401_is_distinguished_from_api_401(self):
+        headers = Message()
+        headers["Location"] = "https://signed-storage.example.test/log.zip"
+
+        class FakeOpener:
+            def open(self, request, timeout=30):
+                raise urllib.error.HTTPError(request.full_url, 302, "Found", headers, None)
+
+        def fake_urlopen(request, timeout=30):
+            raise urllib.error.HTTPError(request.full_url, 401, "Unauthorized", Message(), None)
+
+        client = SCOUT.GitHub("jabesguitar/Lyravoxen", "dummy-token")
+        with patch.object(SCOUT.urllib.request, "build_opener", return_value=FakeOpener()), \\
+             patch.object(SCOUT.urllib.request, "urlopen", side_effect=fake_urlopen):
+            self.assertEqual(client.logs(12345), ["log_signed_url_http_401"])
 
     def test_log_extractor_is_bounded(self):
         buffer = io.BytesIO()

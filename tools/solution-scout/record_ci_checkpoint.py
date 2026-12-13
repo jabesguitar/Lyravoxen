@@ -7,6 +7,18 @@ API = "https://api.github.com"
 CODE = re.compile(r"\b(?:CS\d{4}|MSB\d{4}|NU\d{4}|NETSDK\d{4}|TS\d{4})\b", re.I)
 ERROR_PRIORITY = re.compile(r"(?i)(?:##\[error\]|\b(?:CS\d{4}|MSB\d{4}|NETSDK\d{4}|NU\d{4})\b|\b(?:Traceback|Exception|AssertionError)\b)")
 MAX_LOG_LINES = 40
+
+MAX_LOG_ARCHIVE_BYTES = 25 * 1024 * 1024
+
+
+class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class SignedLogUrlError(Exception):
+    pass
+
 SECRET = re.compile(r"""(?i)\b(token|password|secret|api[_-]?key|authorization)(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)""")
 AUTH_HEADER = re.compile(r"(?im)(\bauthorization\s*[:=]\s*)(?:bearer\s+|basic\s+)?[^\r\n]+")
 BEARER = re.compile(r"(?i)\bBearer\s+\S+")
@@ -72,6 +84,8 @@ def classify_failure(lines, failures):
         return "permission_or_authentication", ["Verify Actions log read permission and GitHub App/token scope; never bypass branch protection."], "high"
     if "log_fetch_http_429" in text:
         return "network_or_dependency_resolution", ["Respect GitHub API rate limits and retry only after the documented reset window."], "high"
+    if "log_signed_url_http_" in text:
+        return "diagnostic_collection_failure", ["The signed Actions log download URL failed after GitHub redirected; do not forward the GitHub token. Re-fetch the job log through the API and inspect the redirect expiry/status."], "medium"
     if "log_archive_invalid" in text or "log_fetch_error_" in text or "log_fetch_http_404" in text:
         return "diagnostic_collection_failure", ["The Actions log could not be collected; inspect the job's step summary and preserve the original run before classifying the application failure."], "medium"
 
@@ -160,10 +174,45 @@ class GitHub:
     def post(self, path, payload):
         raw = self.request("POST", path, payload)
         return json.loads(raw.decode("utf-8")) if raw else {}
+    def request_job_log_archive(self, job_id):
+        url = f"{self.api_url}/repos/{self.repo}/actions/jobs/{job_id}/logs"
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "Authorization": "Bearer " + self.token,
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "Lyravoxen-Problem-Solver/1.0",
+        }
+        request = urllib.request.Request(url, headers=headers, method="GET")
+        opener = urllib.request.build_opener(NoRedirectHandler)
+        try:
+            with opener.open(request, timeout=30) as response:
+                raw = response.read(MAX_LOG_ARCHIVE_BYTES + 1)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (301, 302, 303, 307, 308):
+                raise
+            location = exc.headers.get("Location") if exc.headers else None
+            parsed = urllib.parse.urlparse(location or "")
+            if parsed.scheme != "https" or not parsed.netloc:
+                raise ValueError("log_redirect_invalid")
+            signed_request = urllib.request.Request(
+                location,
+                headers={"Accept": "application/zip", "User-Agent": "Lyravoxen-Problem-Solver/1.0"},
+                method="GET",
+            )
+            try:
+                with urllib.request.urlopen(signed_request, timeout=30) as response:
+                    raw = response.read(MAX_LOG_ARCHIVE_BYTES + 1)
+            except urllib.error.HTTPError as signed_exc:
+                raise SignedLogUrlError(f"log_signed_url_http_{signed_exc.code}") from signed_exc
+        if len(raw) > MAX_LOG_ARCHIVE_BYTES:
+            raise ValueError("log_archive_exceeds_size_cap")
+        return raw
+
     def logs(self, job_id):
         try:
-            raw = self.request("GET", f"/repos/{self.repo}/actions/jobs/{job_id}/logs")
-            return extract_failure_lines(raw)
+            return extract_failure_lines(self.request_job_log_archive(job_id))
+        except SignedLogUrlError as exc:
+            return [str(exc)]
         except urllib.error.HTTPError as exc:
             return [f"log_fetch_http_{exc.code}"]
         except Exception as exc:

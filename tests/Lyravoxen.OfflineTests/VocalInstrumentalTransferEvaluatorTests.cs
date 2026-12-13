@@ -78,10 +78,16 @@ internal static class VocalInstrumentalTransferEvaluatorTests
             "14B.3 leaves drift undefined when fewer than two matches exist");
 
         var noAdjudicator = CreateGroundTruth(includeAdjudicator: false);
-        var missingAdjudicator = VocalInstrumentalTransferEvaluator.Evaluate(perfect, noAdjudicator);
+        var loaderRejected = VocalInstrumentalTransferEvaluator.Evaluate(perfect, noAdjudicator);
+        assert(!loaderRejected.IsComparable &&
+               loaderRejected.ReasonCode == "ground_truth_loader_not_successful",
+            "14B.3 fails closed when the ground-truth loader rejects an annotation set");
+        var forgedLoaderSuccess = new VocalInstrumentalGroundTruthLoadResult(
+            true, noAdjudicator.Recording, noAdjudicator.Artifacts, 10, 10, Array.Empty<string>());
+        var missingAdjudicator = VocalInstrumentalTransferEvaluator.Evaluate(perfect, forgedLoaderSuccess);
         assert(!missingAdjudicator.IsComparable &&
                missingAdjudicator.ReasonCode == "ground_truth_contract_invalid",
-            "14B.3 fails closed without two independent annotations and a distinct adjudicator");
+            "14B.3 independently revalidates two annotators and a distinct adjudicator even if loader status claims success");
 
         var invalidCandidate = new[]
         {
