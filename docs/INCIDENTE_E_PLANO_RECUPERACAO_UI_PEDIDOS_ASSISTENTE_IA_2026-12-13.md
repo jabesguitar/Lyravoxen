@@ -145,3 +145,10 @@ Arquivo: `src/Lyravoxen/MainWindow.xaml` (confirmar caminho exato no projeto; ca
 - CI Windows build: run `49154303515`, associado a `72e189f`, observado como PENDING; ainda sem jobs/artifacts visíveis no último polling. Aguardar SUCCESS e baixar/validar artefatos antes de orientar teste do usuário.
 - Nenhuma mudança foi feita em `main`, Equipe ou Android/APK/DeX.
 - Próximo lote completo: converter a renderização de Pedidos para reconciliação incremental por ID, manter instâncias de cartão e inputs durante mudanças em outros pedidos; acrescentar testes de refresh repetido, inserção/remoção/atualização e preservação de scroll/foco/expansão. Em seguida atacar regressão da barra lateral/logo e implementar conteúdo real do Estúdio IA, cada etapa com CI e comparação visual.
+
+
+### Correção complementar do lote Pedidos R1 — 13/12/2026
+- Commit `5732dcb0031b5c46d64212c828ec94fb4dab49c5`: corrige a captura do fingerprint após o painel ser renderizado; o valor salvo agora inclui workspaces/cartões criados durante a renderização, evitando uma reconstrução desnecessária no refresh seguinte.
+- CI do commit `8d17413`: run `49154260016`; testes Ubuntu, Windows, Cloud Worker e Playwright SUCCESS; job de build Windows ainda IN_PROGRESS no último polling.
+- CI do HEAD `5732dcb`: run `49154506415`, status PENDING no último polling. Nenhum artefato disponível ainda. Não distribuir build anterior como se incluísse o commit mais recente.
+- A reconciliação incremental por cartão, restauração visual de navegação/logo e implementação do Estúdio IA seguem pendentes. Não marcar o incidente como resolvido.
