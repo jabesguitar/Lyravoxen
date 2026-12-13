@@ -17,6 +17,9 @@ require("Dictionary<string, string> _requestCardFingerprints" in source,
         "each cached card must have a content fingerprint")
 require("private string ComputeRequestCardFingerprint(SongRequest request)" in source,
         "per-request fingerprint function is missing")
+require("WorkspaceTrack = workspace.Track" in source and
+        "WorkspaceArtist = workspace.Artist" in source,
+        "workspace fields must use unique names in the serialized card fingerprint")
 require("private System.Windows.Controls.Border BuildRequestCard(SongRequest request)" in source,
         "card construction must be isolated from reconciliation")
 require("_requestCardCache.TryGetValue(request.Id, out var card)" in source,
