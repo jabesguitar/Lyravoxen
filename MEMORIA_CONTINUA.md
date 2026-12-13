@@ -1231,3 +1231,14 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - AI Studio já tem import de vocal e playback WAV PCM e gera candidato unsigned/NeedsReview. Não muda timeline/projeção.
 - Corpus PT-BR elegível não localizado: CoVox NC-SA sem instrumental pareado; MSingers sem licença confirmada; Team BRAPA Custom ToS e conteúdo pareado não confirmado. Contato: contato@teambrapa.com.br.
 - Contagem funcional 5/9, score 92/100. O primeiro alinhamento acústico real ainda depende de três pares autorizados, letra, duas anotações independentes, adjudicação e holdout.
+
+
+## REGISTRO CRONOLÓGICO — 13/12/2026 — CI #3948 e auditoria 14B
+
+- Confirmado HEAD remoto da Principal: `f19b2d0ba9e5a7b10c66c0a2cd683be783327e69`.
+- Windows build #3948 / run `49055409821`: terminal SUCCESS 6/6; seis jobs individuais verificados. Workflow Turbo-Lyrics CPU Compatibility #28 / run `49055409858` também SUCCESS no mesmo SHA, trilha distinta.
+- 14B.1 não está ausente: contrato e loader versionados já existem. Revisados os validadores de identidade vocal/instrumental, hashes físicos, anotações do manifesto, IDs de eventos, monotonicidade, duração e não-reaparecimento de ocorrência após ocorrência posterior.
+- Achado técnico pendente 14B.2: extrator temporal local aceita CancellationToken e o orquestrador incremental o transmite, mas o entry point `AcousticAnchorCandidateProducer.ProduceFromAudioFiles` usa delegate legado sem token. A validação de cancelamento antes/depois da chamada não interrompe uma extração longa em curso. Este achado é uma lacuna de contrato de API; nenhuma alteração funcional foi publicada nesta execução.
+- Próxima ação: adicionar overload/caminho token-aware mantendo compatibilidade binária/source dos chamadores existentes, verificar call sites, testar propagação do token e exceção de cancelamento; depois executar CI e prosseguir para associação/abstenção por ocorrência.
+- Nenhum agente externo foi acionado. Nenhum áudio privado foi baixado ou publicado. Score acústico permanece 92/100; CI não constitui validação musical real.
+- Preservados main, Equipe congelada, Android/APK/DeX, layouts, player, scheduler, timeline/cues e projeção.
