@@ -6346,3 +6346,13 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - A resposta HTTP 401 na URL REST de artefato GitHub indica falta de autenticação para baixar via API; usar a página Actions autenticada → execução #4013 → Artifacts → portable.
 - CI do novo commit ainda não confirmado; aguardar execução terminal antes de distribuir novo Portable.
 - Preservados main, Equipe e Android/APK/DeX. Estado funcional acústico permanece 5/9; nenhuma validação real foi concluída por este ajuste de configuração.
+
+
+## DIRETRIZ DE PRODUTO — conta Google e YouTube API integrada — 13/12/2026
+- Solicitação do usuário registrada em `docs/PRODUCT_VISION_GOOGLE_ACCOUNT_YOUTUBE_API_INTEGRATION_2026-12-13.md` (commit `6ddbf9b6183e4e8a11b7fa643c0ca6659a1c5d0b`).
+- Objetivo: configuração permanente dentro do aplicativo; usuário comum não deve precisar criar manualmente uma chave no Google Cloud sempre que instalar o Lyravoxen.
+- Direção proposta: backend central do Lyravoxen como padrão (segredo mantido apenas no servidor, nunca embutido no cliente), autenticação/identidade do usuário, rate limit e gestão de cotas; chave própria opcional para avançados; Gemini permanece independente.
+- UX desejada: área na aba do navegador YouTube com conexão/estado da conta, estado da API, testar conexão, configurar serviço e opção de chave própria; login Google não gera nem habilita API automaticamente.
+- Multi-PC: no modo chave própria, cadastrar em cada perfil Windows via DPAPI; no modo central, autenticar no serviço sem copiar segredo. Validar termos/cotas Google, segurança, abuso, revogação e custos antes de produção.
+- Separação obrigatória: isto é visão/diretriz registrada, NÃO implementação concluída. #4013 continua sendo a última build SUCCESS conhecida; #4014 (commit `81dfdb7`) terminou FAILURE, portanto não distribuir artefato dessa execução. Para teste imediato, usar Portable do #4013, sabendo que ele não contém atalhos adicionados no commit #4014 nem a futura experiência centralizada.
+- Restrições preservadas: apenas `feature/ai-sync-original-left`; não alterar `main`, Equipe ou Android/APK/DeX. Sincronização acústica real permanece 5/9, pendente de validação humana.
