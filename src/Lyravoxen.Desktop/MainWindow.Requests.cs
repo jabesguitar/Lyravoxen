@@ -123,6 +123,7 @@ public partial class MainWindow
     private System.Windows.Controls.ScrollViewer? _requestsScrollViewer;
     private System.Windows.Controls.StackPanel? _requestsPanel;
     private bool _requestsRefreshPending;
+    private string _requestsLastRenderFingerprint = "";
     private bool _requestsRefreshQueuedAgain;
     private bool _requestsPostProcessingScheduled;
     private WhatsAppSettings _whatsApp = new();
@@ -438,9 +439,51 @@ public partial class MainWindow
         return null;
     }
 
-private void RebuildRequestsWindowContent()
+private string ComputeRequestsRenderFingerprint()
+    {
+        // Refreshes can arrive repeatedly from cloud polling and AI status events.
+        // Keep the existing WPF visual tree when the underlying displayed state is unchanged.
+        var requestState = _requests
+            .OrderBy(r => r.Id, StringComparer.Ordinal)
+            .Select(r => new
+            {
+                r.Id, r.Name, r.SubmittedName, r.Artist, r.Group, r.Url, r.ReceivedAt,
+                r.SenderIp, r.MetadataChecked, r.MetadataResolved, r.OfflineLocalPath, r.OfflineExpiresAt
+            })
+            .ToArray();
+        var workspaceState = _requestLyricsWorkspaces
+            .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => new
+            {
+                Id = pair.Key,
+                pair.Value.Status,
+                pair.Value.IsSearching,
+                CandidateState = pair.Value.Candidates.Select(candidate => new
+                {
+                    candidate.FoundTrack, candidate.FoundArtist, candidate.Preview,
+                    candidate.CueCount, candidate.Availability, candidate.ArtistMatches
+                }).ToArray()
+            })
+            .ToArray();
+        var blockedState = _blockedRequestSenders.OrderBy(pair => pair.Key, StringComparer.Ordinal).ToArray();
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            Requests = requestState,
+            Workspaces = workspaceState,
+            Blocked = blockedState,
+            _whatsApp.CloudUrl,
+            _whatsApp.OnlineRequestLink,
+            _whatsApp.GroupName,
+            _whatsApp.WatchClipboard
+        });
+    }
+
+    private void RebuildRequestsWindowContent()
     {
         if (_requestsPanel is null) return;
+        var renderFingerprint = ComputeRequestsRenderFingerprint();
+        if (string.Equals(renderFingerprint, _requestsLastRenderFingerprint, StringComparison.Ordinal))
+            return;
         _requestsPanel.Children.Clear();
 
         var header = new System.Windows.Controls.Border
@@ -551,6 +594,7 @@ private void RebuildRequestsWindowContent()
                 Child = RequestText("Nenhum pedido aguardando no momento.", 14, false, "#B8D5EA")
             };
             _requestsPanel.Children.Add(empty);
+            _requestsLastRenderFingerprint = renderFingerprint;
             return;
         }
 
@@ -623,6 +667,7 @@ private void RebuildRequestsWindowContent()
             card.Child = content;
             _requestsPanel.Children.Add(card);
         }
+        _requestsLastRenderFingerprint = renderFingerprint;
     }
 
     private RequestLyricsWorkspace GetRequestLyricsWorkspace(SongRequest request)
