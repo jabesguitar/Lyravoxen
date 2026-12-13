@@ -24,6 +24,12 @@ public partial class MainWindow
     private bool _aiWorkspaceInitialized;
     private readonly AiEngineUpdateCatalogService _aiEngineCatalog = new();
 
+    private void AiWorkspaceTab_Selected(object sender, RoutedEventArgs e)
+    {
+        if (ReferenceEquals(sender, AiWorkspaceTab) && !_aiWorkspaceInitialized)
+            OpenAiStudioWorkspace();
+    }
+
     private void OpenAiStudioWorkspace()
     {
         if (_aiWorkspaceInitialized)
@@ -49,6 +55,7 @@ public partial class MainWindow
 
         var header = new DockPanel { LastChildFill = true, Margin = new Thickness(4, 0, 4, 12) };
         var title = new TextBlock { Text = "ESTÚDIO DE INTELIGÊNCIA ARTIFICIAL", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = accent };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(title, "AiStudioReady");
         var subtitle = new TextBlock { Text = "Pesquisa, música, criação e motores atualizáveis — em português brasileiro.", Foreground = muted, Margin = new Thickness(0, 4, 0, 0) };
         var heading = new StackPanel();
         heading.Children.Add(title);

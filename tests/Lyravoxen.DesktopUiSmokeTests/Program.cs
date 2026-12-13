@@ -70,6 +70,28 @@ try
     if (!mainWindow.IsEnabled)
         throw new InvalidOperationException("Lyravoxen main window is present but not enabled.");
 
+    var aiTab = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiWorkspaceTab"));
+    if (aiTab is null)
+        throw new InvalidOperationException("A aba lateral Assistente IA não foi encontrada.");
+    aiTab.AsTabItem().Select();
+
+    var aiDeadline = DateTime.UtcNow.AddSeconds(15);
+    var aiReady = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiStudioReady"));
+    while (aiReady is null && DateTime.UtcNow < aiDeadline)
+    {
+        Thread.Sleep(250);
+        aiReady = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiStudioReady"));
+    }
+    if (aiReady is null)
+        throw new InvalidOperationException("A aba Assistente IA foi selecionada, mas o workspace permaneceu vazio.");
+
+    var workspaceTabs = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("WorkspaceTabs"));
+    var brandingBand = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("SidebarBrandingBand"));
+    if (workspaceTabs is null || brandingBand is null)
+        throw new InvalidOperationException("A navegação Principal ou a faixa de identidade não foi encontrada.");
+    if (workspaceTabs.BoundingRectangle.Bottom > brandingBand.BoundingRectangle.Top + 2)
+        throw new InvalidOperationException("A navegação lateral invade a faixa reservada ao logotipo/tema.");
+
     var title = mainWindow.Title ?? string.Empty;
     var version = FileVersionInfo.GetVersionInfo(executable).FileVersion ?? "unknown";
     Console.WriteLine($"PASS: WPF main window launched through FlaUI. Title='{title}'; FileVersion={version}.");

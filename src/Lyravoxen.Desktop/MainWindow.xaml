@@ -214,7 +214,7 @@
  </Window.Resources>
  <Grid Margin="12,8,12,10">
   <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="420" Height="420" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,35" Stretch="Uniform" Opacity="0.045" IsHitTestVisible="False"/>
- <TabControl x:Name="WorkspaceTabs" Background="{DynamicResource Bg}" BorderThickness="0" TabStripPlacement="Left" SelectionChanged="WorkspaceTabs_SelectionChanged">
+ <TabControl x:Name="WorkspaceTabs" AutomationProperties.AutomationId="WorkspaceTabs" Background="{DynamicResource Bg}" BorderThickness="0" TabStripPlacement="Left" Margin="0,0,0,52" SelectionChanged="WorkspaceTabs_SelectionChanged">
   <TabControl.ItemContainerStyle><Style TargetType="{x:Type TabItem}">
   <Setter Property="Width" Value="142"/><Setter Property="MinHeight" Value="43"/><Setter Property="Padding" Value="6,5"/><Setter Property="Margin" Value="2,2,2,4"/><Setter Property="Cursor" Value="Hand"/>
   <Setter Property="FontSize" Value="10"/><Setter Property="FontWeight" Value="Bold"/>
@@ -266,7 +266,7 @@
       <Button Content="🤖 Gemini · chave e teste" Click="GeminiSettings_Click" ToolTip="Configura a chave local do Gemini e testa os modelos disponíveis"/>
       <Button x:Name="GeminiLiveSyncButton" Content="🤖 IA · Sincronizar playback" Click="GeminiLiveSync_Click" ToolTip="Compara a versão cantada e o playback e prepara os tempos no instrumental"/>
        <ProgressBar x:Name="GeminiProgressBar" Width="92" Height="8" Margin="5,0,2,0" Minimum="0" Maximum="100" IsIndeterminate="True" Visibility="Collapsed" VerticalAlignment="Center"/>
-       <TextBlock x:Name="GeminiProgressText" Foreground="{DynamicResource Brush_00D9F5}" FontSize="9" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="220" Margin="2,3" VerticalAlignment="Center" Visibility="Collapsed"/>
+       <TextBlock x:Name="GeminiProgressText" Foreground="{DynamicResource Brush_00D9F5}" FontSize="9" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Width="130" MaxHeight="28" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="2,3" VerticalAlignment="Center" Visibility="Collapsed"/>
       <Button Content="🩺 Diagnóstico" Click="Diagnostics_Click" ToolTip="Confere Holyrics, permissões, microfone, monitores e internet"/>
       <Button Content="☁ Backup" Click="Backup_Click" ToolTip="Backup da biblioteca em uma pasta (OneDrive, Google Drive, pendrive) e restauração"/>
       <Button x:Name="RequestsButton" Content="📥 Pedidos (0)" Click="Requests_Click" ToolTip="Músicas enviadas pelas pessoas pelo link de pedidos"/>
@@ -949,14 +949,15 @@
   </TabControl>
  </Grid>
  </TabItem>
- <TabItem x:Name="AiWorkspaceTab" Header="✨ Assistente IA">
-  <Grid x:Name="AiWorkspaceHost" Margin="8"/>
+ <TabItem x:Name="AiWorkspaceTab" AutomationProperties.AutomationId="AiWorkspaceTab" Header="✨ Assistente IA" Selected="AiWorkspaceTab_Selected">
+  <Grid x:Name="AiWorkspaceHost" AutomationProperties.AutomationId="AiWorkspaceHost" Margin="8"/>
  </TabItem>
 </TabControl>
-  <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="38" Height="38" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="58,0,0,62" Stretch="Uniform" Opacity="0.92" IsHitTestVisible="False">
+  <Border x:Name="SidebarBrandingBand" AutomationProperties.AutomationId="SidebarBrandingBand" Height="52" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="0,1,0,0" IsHitTestVisible="False" Panel.ZIndex="5"/>
+  <Image x:Name="SidebarBrandLogo" AutomationProperties.AutomationId="SidebarBrandLogo" AutomationProperties.Name="Logotipo Lyravoxen" Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="38" Height="38" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="58,0,0,14" Stretch="Uniform" Opacity="0.92" IsHitTestVisible="False" Panel.ZIndex="10">
    <Image.Effect><DropShadowEffect Color="{DynamicResource Color_13C8E4}" BlurRadius="18" ShadowDepth="0" Opacity="0.62"/></Image.Effect>
   </Image>
-   <Border x:Name="OfflinePlaybackBar" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,0,12,8" Padding="8,5" Background="#E9081B36" BorderBrush="#00D9F5" BorderThickness="1" CornerRadius="14" Panel.ZIndex="20" Visibility="Collapsed">
+   <Border x:Name="OfflinePlaybackBar" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,0,12,60" Padding="8,5" Background="#E9081B36" BorderBrush="#00D9F5" BorderThickness="1" CornerRadius="14" Panel.ZIndex="20" Visibility="Collapsed">
    <DockPanel LastChildFill="True">
     <TextBlock x:Name="OfflinePlaybackTitle" DockPanel.Dock="Left" Text="Reprodução offline" Foreground="#FFFFFF" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,12,0" MaxWidth="190" TextTrimming="CharacterEllipsis"/>
     <Button Content="Ⅱ / ▶" Click="OfflinePlaybackToggle_Click" MinWidth="54" MinHeight="30" Padding="6,2"/>
@@ -966,6 +967,6 @@
     <Slider x:Name="OfflinePositionSlider" Minimum="0" Maximum="100" Value="0" Width="190" Margin="8,0,4,0" VerticalAlignment="Center" ValueChanged="OfflinePositionSlider_Changed"/>
    </DockPanel>
   </Border>
-  <Button x:Name="ThemeToggleButton" Content="☀" Width="42" Height="36" Padding="4" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14,0,0,14" Click="ThemeToggle_Click" ToolTip="Alternar entre modo claro e modo escuro" Panel.ZIndex="10"/>
+  <Button x:Name="ThemeToggleButton" Content="☀" Width="42" Height="36" Padding="4" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14,0,0,14" Click="ThemeToggle_Click" ToolTip="Alternar entre modo claro e modo escuro" Panel.ZIndex="11"/>
  </Grid>
 </Window>
