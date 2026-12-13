@@ -5884,3 +5884,13 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - O intake é ferramenta de integridade, não valida direito material, correspondência musical nem sincronismo acústico. Corpus real autorizado continua ausente; execução oficial permanece 5/9, score 92/100.
 - Inventário de agentes desta execução: GitHub MCP/Actions usados para leitura e auditoria; nenhum agente de implementação/revisão externo teve sessão executável observada. Huawei/Hawaii, Railway e OpenHands não utilizados.
 - Próxima ação concreta: aplicar a correção estrita em um único commit coerente contendo validator + testes, validar localmente quando runtime disponível e executar um único Windows build; depois registrar SHA/run/jobs terminais nos dois checkpoints.
+
+## 13/12/2026 — checkpoint após Windows build #3942
+
+- Branch exclusiva: `feature/ai-sync-original-left`; HEAD documental consultado: `ccea350dc085ec020fa71c7553db04e7a5bb5bdc`. `main`, `feature/ai-sync-equipe-right`, Android/APK/DeX e layouts permanecem intocados.
+- Windows build #3942 / run `49049043293`, commit `14945643af0171c5b921b1efda26a312fc30ada0`: COMPLETED / SUCCESS, 6/6 jobs: Cloud Worker/OfflineTests, Sync Ubuntu, Playwright, Sync Windows, Build Windows Principal e Desktop UI smoke/FlaUI.
+- Lote 14D.1.3: cancelamento agora é verificado depois da coleta final de telemetria, evitando devolver resultado quando o token é cancelado durante amostragem. Regressão executada em OfflineTests Linux e Windows. Artefatos #3942: Windows x64 `16648014287`, portable `16648563373`, installer `16648826248`; publicados/verificados conforme comentário da issue #162.
+- Contagem oficial permanece **5/9 (55,56%)**. As execuções 1–5 estão concluídas e conferidas; 6/9 permanece BLOQUEADA EXTERNAMENTE pela ausência de pelo menos três pares PT-BR vocal/instrumental autorizados, letras correspondentes, direitos/consentimento, duas anotações independentes por gravação, adjudicação e holdout. 7/9 depende de calibração/holdout real; 8/9 depende de medições físicas Intel i5 e Xeon; 9/9 depende de aceite Principal/Holyrics.
+- Score acústico permanece **92/100**; #3942 valida cancelamento do benchmark, não sincronismo musical. Não usar fixtures, CI, compilação ou artefatos como prova acústica real.
+- Próximo passo sem duplicação: continuar apenas trabalho independente do corpus na fila 14B/14C, após auditoria de contratos e call sites; manter `MappedForReview`, `NeedsReview`, shadow-only e trust fail-closed. Não criar trust anchor/credenciais, não publicar mídia privada e não iniciar etapa 7 antes dos dados reais.
+- CONFERE: https://github.com/jabesguitar/Lyravoxen/actions/runs/49049043293 ; issue: https://github.com/jabesguitar/Lyravoxen/issues/162.
