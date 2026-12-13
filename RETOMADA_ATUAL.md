@@ -6370,3 +6370,16 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Próximo passo: verificar CI #4017, corrigir falhas se houver; em sucesso, verificar artefatos e entregar Portable. Testes manuais exigidos: botão Testar Gemini com chave do projeto Default Gemini Project; botão Testar YouTube; persistência após reiniciar; depois busca real de referência. Teste de API bem-sucedido não comprova alinhamento acústico.
 - Visual: nenhuma alteração intencional no XAML/layout/identidade Principal; somente lógica de diagnóstico e controles na janela existente de credenciais. Confirmar screenshot após novo Portable.
 - Não alterar `main`, Equipe, Android/APK/DeX. Marco de sincronização acústica real continua 5/9 até validação humana com áudio autorizado.
+
+
+## ENTREGA WINDOWS — builds #4018 e #4019 — 13/12/2026
+- CI #4018: SUCCESS. Head `8fab96893703117efc1ac2ff03497e39b2a342f8`.
+- CI #4019: SUCCESS. Head `6e34e10ccc9fb7978b179c09db4d6eaa3545013e`. Todos os jobs passaram: Sync engine Ubuntu/Windows, cloud-worker-tests, Playwright, build Windows, Desktop UI smoke test (Principal/FlaUI), problem-solver checkpoint/triage.
+- Build Windows confirmou: Build, assets/AI worker payload, pacote Portable ZIP, instalador Inno Setup, upload e verificação dos três artefatos.
+- Artefatos do run #4019 (expiram 13/03/2027): `Lyravoxen-Principal-Windows-x64-portable` (ZIP 88.4 MB, artifact ID 16691528518); `Lyravoxen-Principal-Installer-Windows-x64` (ZIP 62.8 MB, artifact ID 16691568485); `Lyravoxen-Principal-Windows-x64` (ZIP 88.4 MB, artifact ID 16691259202).
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49150174788
+- Próximo passo do usuário: baixar Portable ZIP em Artifacts, extrair em pasta nova e testar sem remover a versão antiga. O instalador é alternativa; não é necessário apagar dados locais.
+- Gemini: chave API é criada uma vez e armazenada DPAPI local; não é necessário recriar a chave a cada uso. Free tier, quando elegível e usando modelo/limites gratuitos, não exige compra de tokens. Ao atingir quota 429, aguardar reset; não ativar faturamento. Se API responder 403 "free tier unavailable", a elegibilidade do projeto/conta está bloqueada e criar novas chaves no mesmo projeto não resolve; manter Gemini opcional e priorizar caminhos locais/offline e provedores realmente gratuitos. Não garantir acesso gratuito para todos os projetos/contas.
+- Código atualizado no commit #4019: teste Gemini com diagnóstico defensivo tanto no botão de conexão quanto na análise de vídeo; YouTube Data API test separado.
+- Testes CI não substituem validação manual das chaves reais nem sincronização acústica com gravação autorizada. Não declarar sincronização acústica validada sem teste de áudio real.
+- Escopo preservado: branch exclusiva `feature/ai-sync-original-left`; não alterar `main`, Equipe, Android/APK/DeX.
