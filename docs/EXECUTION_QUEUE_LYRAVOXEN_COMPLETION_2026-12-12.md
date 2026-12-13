@@ -321,3 +321,10 @@ A linha anterior que indicava a busca binária como “em preparação” foi su
 - XIM Audio anuncia 2.006 pares vocal/instrumental com direitos comerciais para modelos vocais/separação e sample sob solicitação. Não há distribuição de idiomas publicada: pedir confirmação de pelo menos três pares PT-BR, preço, direitos de avaliação e termos por faixa antes de adquirir. Ainda não foi solicitado nem recebido.
 - DAMP-VSEP não é elegível para o produto; CoVox não possui instrumental pareado e é NC-SA; Database II não tem stems e a licença para produto não foi confirmada.
 - Progresso funcional segue 5/9 (55,56%), score 92/100. Não há gravações elegíveis na Library/anexos. O marco 6 exige três pares autorizados, letras, dupla anotação independente, adjudicação e holdout.
+
+
+## 13/12/2026 — #3954 e fechamento da etapa automatizada
+
+O run #3954 foi consultado diretamente: `49059048607`, SHA `7d6f8e330a7c2e2597b8cfe2c87931d2103b0a13`, terminal SUCCESS 6/6 na Principal. Artefatos ativos verificados na resposta do endpoint: x64 `16653231437`, portable `16653291235`, installer `16652689515`. O contrato de ground truth passou a reutilizar limites do mapper e exige duas âncoras em cada ocorrência. #3950/#3951 e Turbo-Lyrics #29 continuam como evidência de robustez de cancelamento/integridade/runtime, não de precisão acústica.
+
+A auditoria dos serviços/testes existentes não encontrou razão para duplicar producer, mapper, loader ou harness. Os testes cobrem adulteração, replay, vínculos SHA, IDs de evento, tempos e ocorrência; o produtor segue unsigned/NeedsReview e o mapper não autoriza aplicação automática. A etapa automatizada de suporte 1–5/9 está consolidada. A próxima etapa é execução/aceite com insumos externos reais: três pares PT-BR vocal/instrumental autorizados, letras, direitos/consentimento, duas anotações independentes por gravação, adjudicação, holdout e signer/trust anchor legítimos. Depois disso: calibração holdout, benchmark físico Intel i5/Xeon e aceite Principal/Holyrics. Nenhum progresso acústico adicional foi contado; status 5/9 (55,56%), score 92/100.
