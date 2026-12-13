@@ -1254,3 +1254,13 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - A regressão de duração ausente do parser Turbo-Lyrics foi consolidada no método de teste existente em OfflineTests; removida a cópia redundante de testes do projeto TimelineTests.
 - Nenhum novo agente externo foi acionado nesta sessão; somente GitHub MCP/Actions observados. Railway/OpenHands permanece suspenso.
 - O progresso funcional permanece 5/9 (55,56%) e score acústico 92/100. O 6/9 ainda exige três pares PT-BR vocal/instrumental autorizados, letras, duas anotações independentes, adjudicação e holdout. Não contar CI como prova musical.
+
+
+## 13/12/2026 — 14B.2.1: regressões de cancelamento e CI #3949
+
+- Código de produção 14B.2: commit `0c98000b2dad3ad14f7a58b19fdebd9740a1072f`; método `ProduceFromAudioFilesWithCancellation` mantém o método legado e encaminha o token ao extractor.
+- Windows build #3949 / run `49056185097`: terminal SUCCESS 6/6; Sync Windows, Sync Ubuntu, Cloud Worker/Offline, Playwright, Build Principal, TimelineTests, três artefatos e FlaUI passaram. Artefatos: x64 `16651498852`, portable `16651533772`, installer `16652016107`.
+- A revisão do lote detectou que o commit 14B.2 precisava de testes explícitos para o token-aware path. Cobertura acrescentada no harness OfflineTests existente: token entregue ao delegate, cancelamento durante a primeira extração impede a segunda, token previamente cancelado não chama o delegate; caminho legado permanece testado.
+- A validação CI deste acréscimo está pendente no próximo run. Não considerar 14B.2 fechado até CI terminal.
+- Não foram iniciados agentes auxiliares nesta sessão; Railway/OpenHands permanece suspenso. Nenhuma gravação privada foi baixada ou publicada.
+- Progresso funcional 5/9 (55,56%), score acústico 92/100. A barreira 6/9 continua sendo corpus PT-BR autorizado com vocal + instrumental, letras, dupla anotação, adjudicação e holdout.

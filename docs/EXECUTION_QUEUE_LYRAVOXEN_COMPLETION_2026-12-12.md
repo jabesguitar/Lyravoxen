@@ -293,3 +293,12 @@ A linha anterior que indicava a busca binária como “em preparação” foi su
 - Pesquisa adicional: Database II/USP lista gravações de fala e canto em PT-BR de 11 pares de participantes, mas não confirma stems instrumentais pareados nem licença de uso no produto; dataset CC0 de vogais cantadas contém vogais isoladas, não letras contínuas; GTSinger oferece nove idiomas, nenhum PT-BR, e licença CC BY-NC-SA. Nenhum desses atende ao aceite 6/9.
 - Sem arquivos de áudio elegíveis na Library/anexos. Sem novo agente externo nesta sessão; Railway/OpenHands suspenso.
 - Contador oficial permanece 5/9 (55,56%); score acústico 92/100. 6/9 requer três pares autorizados, letra, dupla anotação, adjudicação e holdout.
+
+
+## 13/12/2026 — 14B.2.1: cobertura explícita de cancelamento
+
+- #3949 / run `49056185097`: SUCCESS 6/6 no SHA `0c98000b2dad3ad14f7a58b19fdebd9740a1072f`. Jobs e três artefatos foram verificados; FlaUI passou.
+- Método token-aware `AcousticAnchorCandidateProducer.ProduceFromAudioFilesWithCancellation` está implementado preservando a assinatura legada.
+- Testes adicionados ao OfflineTests existente para propagação do token, cancelamento durante extração sem iniciar o segundo WAV e cancelamento prévio sem chamar o extrator. Esta atualização documental acompanha o commit de teste; aguardar o próximo CI para validar o novo teste.
+- A correção não altera player, scheduler, timeline/cues, projeção ou fluxo de sincronismo manual.
+- Contador permanece 5/9 e score 92/100; corpus PT-BR autorizado continua sendo a dependência externa para o primeiro alinhamento real.

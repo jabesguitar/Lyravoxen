@@ -1548,6 +1548,47 @@ static void TestAcousticAnchorCandidateProducer()
                fileResult.TargetAudioSha256 == Convert.ToHexString(SHA256.HashData(targetBytes)).ToLowerInvariant(),
             "14C.3 binds exact SHA-256 identities of vocal and playback files around extraction");
 
+        using (var cancelledDuringExtraction = new CancellationTokenSource())
+        {
+            var tokenAwareCalls = 0;
+            var cancellationObserved = false;
+            try
+            {
+                _ = AcousticAnchorCandidateProducer.ProduceFromAudioFilesWithCancellation(
+                    "session-cancel-during-extraction", sourcePath, targetPath, segments,
+                    (path, token) =>
+                    {
+                        tokenAwareCalls++;
+                        Assert(token == cancelledDuringExtraction.Token,
+                            "14C.6 forwards the caller cancellation token to the extractor");
+                        cancelledDuringExtraction.Cancel();
+                        token.ThrowIfCancellationRequested();
+                        return source;
+                    },
+                    cancellationToken: cancelledDuringExtraction.Token);
+            }
+            catch (OperationCanceledException) { cancellationObserved = true; }
+            Assert(cancellationObserved && tokenAwareCalls == 1,
+                "14C.6 cancellation interrupts the first extraction and prevents starting the second audio");
+        }
+
+        using (var cancelledBeforeExtraction = new CancellationTokenSource())
+        {
+            cancelledBeforeExtraction.Cancel();
+            var preCancelledCalls = 0;
+            var cancellationObserved = false;
+            try
+            {
+                _ = AcousticAnchorCandidateProducer.ProduceFromAudioFilesWithCancellation(
+                    "session-pre-cancelled", sourcePath, targetPath, segments,
+                    (_, _) => { preCancelledCalls++; return source; },
+                    cancellationToken: cancelledBeforeExtraction.Token);
+            }
+            catch (OperationCanceledException) { cancellationObserved = true; }
+            Assert(cancellationObserved && preCancelledCalls == 0,
+                "14C.6 pre-cancelled audio extraction exits before invoking the extractor");
+        }
+
         var mutation = AcousticAnchorCandidateProducer.ProduceFromAudioFiles(
             "session-mutation", sourcePath, targetPath, segments,
             path =>
