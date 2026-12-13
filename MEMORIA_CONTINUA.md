@@ -1532,3 +1532,8 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - Proteção fail-safe: se existir qualquer cue já aprovado ou manual, nenhum candidato Gemini substitui a linha do tempo atual; candidato é arquivado para comparação.
 - Testes offline adicionados para alta confiança, baixa confiança, cobertura mínima, tempos aprovados e tempos manuais. Build #3993 (7c8f381) foi SUCCESS, 5/5 jobs; instalador #3993 disponível.
 - T2 ainda requer teste funcional no PC com música nova, sem tempos prévios, para confirmar projeção e revisão na interface.
+
+
+## T2 — correção de integração de teste — 13/12/2026
+- Build #3994 identificou erro de harness, não da regra: o projeto OfflineTests não vinculava Models/LyricCue.cs, necessário para compilar GeminiCandidateProjectionPolicy. O job Windows de sincronização e o Ubuntu passaram; Cloud Worker falhou na compilação do harness. Corrigido o include explícito para executar os testes de política na próxima CI.
+- Sem mudança no comportamento de produção neste reparo. Aguardando CI verde antes de iniciar T3.
