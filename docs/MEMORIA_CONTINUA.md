@@ -48,3 +48,15 @@ Jobs consultados via GitHub Actions e todos concluídos com success:
 6. Desktop UI smoke test (Principal / FlaUI) — verificação da janela WPF Principal publicada.
 
 Resultado: 6 de 6 jobs com conclusão success. A execução durou 410 segundos (6min50s), calculados dos timestamps do workflow. Isso demonstra cobertura automatizada ampla, mas as etapas nomeadas "chroma alignment" e "reference mapping" ainda precisam ser interpretadas conforme os próprios logs/datasets; sem inspeção do conteúdo dos testes e sem gravações reais autorizadas, não declarar validação acústica ponta a ponta.
+
+
+## 2026-12-13 — Execução #3935, intake PT-BR e build Principal aprovado
+
+- Branch exclusiva: `feature/ai-sync-original-left`.
+- Commit final: `bddefd1dc440fa323df374dcae84bca218cb1659`.
+- Windows build #3935 / run `49043966998`: SUCCESS 6/6 jobs, incluindo OfflineTests Cloud/Windows, Sync Engine Windows/Ubuntu, Playwright, Build Principal e FlaUI.
+- Correções durante a sequência: #3933 identificou teste de duplicidade mal construído; #3934 validou o fixture corrigido e revelou uma asserção de concorrência N7 sensível a tempo fixo; #3935 tornou o teste determinístico com barreira assíncrona e passou em Linux/Windows. Nenhuma regra fail-closed/shadow-only foi removida.
+- Novo intake: `tools/whisperx-aligner/validate_corpus_intake.py` e `tests/corpus_intake_tests.py`, executados no workflow. Valida SHA-256 físico, WAV PCM, letras, metadados de permissão, anotadores distintos, CSV word-level com section/occurrence/layer, timestamps e holdout. Não constitui corpus real nem validação acústica.
+- Artefatos Principal: x64 `16646895325`, portable `16646735776`, instalador `16646442276`.
+- Contador fixo: 5/9 concluídas. 6/9 continua bloqueada por ausência de três pares PT-BR autorizados e anotados; 7/9 aguarda medição/holdout; 8/9 aguarda hardware físico i5/Xeon; 9/9 aguarda aceite Principal/Holyrics. Score acústico 92/100, sem aumento.
+- CI: https://github.com/jabesguitar/Lyravoxen/actions/runs/49043966998
