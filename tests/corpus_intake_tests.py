@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Unit tests for the private authorized corpus intake validator."""
+import csv
+import hashlib
+import json
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+import importlib.util
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "tools" / "whisperx-aligner" / "validate_corpus_intake.py"
+SPEC = importlib.util.spec_from_file_location("validate_corpus_intake", SCRIPT)
+VALIDATOR = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(VALIDATOR)
+
+
+def write_wav(path, sample_value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as stream:
+        stream.setnchannels(1)
+        stream.setsampwidth(2)
+        stream.setframerate(8000)
+        stream.writeframes((int(sample_value).to_bytes(2, "little", signed=True)) * 8000)
+
+
+def write_csv(path, words=("gloria", "santo"), layer="lead"):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=VALIDATOR.CSV_FIELDS)
+        writer.writeheader()
+        for index, word in enumerate(words):
+            writer.writerow({
+                "word": word, "start": index * 0.3, "end": index * 0.3 + 0.2,
+                "section_id": "chorus", "occurrence_id": "chorus-1", "layer": layer
+            })
+
+
+class CorpusIntakeTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.cases = []
+        for index, split in enumerate(("train", "dev", "holdout"), start=1):
+            case_id = f"case-{index}"
+            vocal = self.root / f"{case_id}-vocal.wav"
+            instrumental = self.root / f"{case_id}-instrumental.wav"
+            lyrics = self.root / f"{case_id}-lyrics.txt"
+            write_wav(vocal, 100 + index)
+            write_wav(instrumental, 200 + index)
+            lyrics.write_text("gloria\nsanto\n", encoding="utf-8")
+            annotations = []
+            for role, annotator in (("annotator_a", f"person-a-{index}"),
+                                    ("annotator_b", f"person-b-{index}"),
+                                    ("adjudicated", f"judge-{index}")):
+                annotation = self.root / f"{case_id}-{role}.csv"
+                write_csv(annotation)
+                annotations.append({
+                    "role": role, "annotator_id": annotator, "path": annotation.name,
+                    "sha256": VALIDATOR.sha256_file(annotation)
+                })
+            self.cases.append({
+                "case_id": case_id, "recording_id": f"recording-{index}", "split": split,
+                "vocal_audio": {"path": vocal.name, "sha256": VALIDATOR.sha256_file(vocal)},
+                "instrumental_audio": {"path": instrumental.name, "sha256": VALIDATOR.sha256_file(instrumental)},
+                "lyrics": {"path": lyrics.name, "sha256": VALIDATOR.sha256_file(lyrics)},
+                "rights": {"permission_reference": f"private-consent-{index}", "scope": "evaluation",
+                           "expires_on": "2027-12-31"},
+                "annotations": annotations
+            })
+        self.manifest = self.root / "manifest.json"
+        self.write_manifest()
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def write_manifest(self):
+        self.manifest.write_text(json.dumps({"schema_version": 1, "cases": self.cases}), encoding="utf-8")
+
+    def test_accepts_three_cases_with_distinct_holdout_and_independent_annotations(self):
+        report = VALIDATOR.validate_manifest(self.manifest)
+        self.assertEqual(report["status"], "intake_validated")
+        self.assertEqual(report["case_count"], 3)
+        self.assertEqual(report["holdout_case_ids"], ["case-3"])
+
+    def test_rejects_audio_hash_mismatch(self):
+        self.cases[0]["vocal_audio"]["sha256"] = "0" * 64
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_rejects_missing_holdout_split(self):
+        self.cases[2]["split"] = "train"
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "distinct case in each split"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_rejects_duplicate_audio_content(self):
+        self.cases[1]["vocal_audio"]["sha256"] = self.cases[0]["vocal_audio"]["sha256"]
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "duplicate audio content"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_rejects_path_traversal(self):
+        self.cases[0]["vocal_audio"]["path"] = "../outside.wav"
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "normalized relative path"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_rejects_same_person_as_two_annotators(self):
+        self.cases[0]["annotations"][1]["annotator_id"] = self.cases[0]["annotations"][0]["annotator_id"]
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "must be distinct"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_rejects_missing_layer_or_occurrence_identity(self):
+        annotation = self.root / self.cases[0]["annotations"][0]["path"]
+        write_csv(annotation, layer="")
+        self.cases[0]["annotations"][0]["sha256"] = VALIDATOR.sha256_file(annotation)
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "missing lexical/identity fields"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_rejects_non_monotonic_or_out_of_duration_word_intervals(self):
+        annotation = self.root / self.cases[0]["annotations"][0]["path"]
+        annotation.write_text(
+            "word,start,end,section_id,occurrence_id,layer\n"
+            "gloria,0.5,0.7,chorus,chorus-1,lead\n"
+            "santo,0.2,0.4,chorus,chorus-1,lead\n", encoding="utf-8")
+        self.cases[0]["annotations"][0]["sha256"] = VALIDATOR.sha256_file(annotation)
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "not monotonic"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
