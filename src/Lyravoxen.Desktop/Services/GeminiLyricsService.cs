@@ -59,7 +59,7 @@ internal sealed class GeminiLyricsService
             "Analise somente este vídeo cantado. Encontre o início aproximado de cada linha da letra, em segundos desde o início deste vídeo. " +
             "Preserve a ordem, omita linhas sem evidência audível e devolva somente JSON com lines: " +
             "[{index:0,text:\"texto exato\",seconds:12.34,confidence:0.8}].");
-        var sungEvidence = await AnalyzeSingleVideoAsync(sungUrl, sungPrompt, token);
+        var sungEvidence = await AnalyzeSingleVideoAsync(sungUrl, sungPrompt, lines, token);
         if (sungEvidence.Count < 2)
             throw new InvalidOperationException("A referência cantada não forneceu pelo menos duas linhas temporizadas; nenhum tempo foi transferido.");
 
@@ -72,7 +72,7 @@ internal sealed class GeminiLyricsService
             "NÃO copie os segundos da referência. Todos os tempos devem ser segundos desde o início deste vídeo instrumental. " +
             "Omita correspondências incertas. Referência cantada (tempos pertencem a outro vídeo):\n" + reference +
             "\nResponda somente JSON com lines:[{index:0,text:\"texto exato\",seconds:12.34,confidence:0.8}].");
-        var timed = await AnalyzeSingleVideoAsync(playbackUrl, playbackPrompt, token);
+        var timed = await AnalyzeSingleVideoAsync(playbackUrl, playbackPrompt, lines, token);
         var candidate = timed.Select(item => new LyricCue {
             Seconds = item.Seconds, Text = item.Text, Confidence = item.Confidence,
             NeedsReview = true, IsManual = false
@@ -87,7 +87,7 @@ internal sealed class GeminiLyricsService
     }
 
     private async Task<IReadOnlyList<GeminiTimedLine>> AnalyzeSingleVideoAsync(
-        string videoUrl, string prompt, CancellationToken token)
+        string videoUrl, string prompt, IReadOnlyList<string> expectedLines, CancellationToken token)
     {
         var payload = new
         {
@@ -112,16 +112,15 @@ internal sealed class GeminiLyricsService
         if (!parsed.RootElement.TryGetProperty("lines", out var resultLines) || resultLines.ValueKind != JsonValueKind.Array)
             throw new InvalidOperationException("A resposta Gemini não contém 'lines'.");
         var indices = new HashSet<int>();
-        var normalizedLines = prompt; // The exact lyric list is validated by the caller's indexed prompt.
         var timed = new List<GeminiTimedLine>();
         foreach (var item in resultLines.EnumerateArray())
         {
             if (!item.TryGetProperty("index", out var indexNode) || !indexNode.TryGetInt32(out var index) ||
-                index < 0 || index >= 120 || !indices.Add(index) ||
+                index < 0 || index >= expectedLines.Count || !indices.Add(index) ||
                 !item.TryGetProperty("seconds", out var secondsNode) || !secondsNode.TryGetDouble(out var seconds) ||
                 !double.IsFinite(seconds) || seconds < 0 || seconds > 7200) continue;
             var returnedText = item.TryGetProperty("text", out var textNode) ? textNode.GetString() ?? "" : "";
-            if (string.IsNullOrWhiteSpace(returnedText) || returnedText.Length > 500) continue;
+            if (string.IsNullOrWhiteSpace(returnedText) || returnedText.Length > 500 || Normalize(returnedText) != Normalize(expectedLines[index])) continue;
             var confidence = item.TryGetProperty("confidence", out var confidenceNode) &&
                 confidenceNode.TryGetDouble(out var c) && double.IsFinite(c) ? Math.Clamp(c, 0, 1) : 0;
             timed.Add(new GeminiTimedLine(index, returnedText.Trim(), seconds, confidence));
