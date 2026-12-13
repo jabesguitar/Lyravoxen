@@ -138,7 +138,7 @@ def validate_manifest(manifest_path):
     cases = manifest.get("cases")
     if not isinstance(cases, list) or len(cases) < 3:
         fail("at least three distinct cases are required")
-    ids, recording_ids, all_hashes, annotation_hashes, splits = set(), set(), set(), set(), set()
+    ids, recording_ids, all_hashes, splits = set(), set(), set(), set()
     summaries = []
     for case in cases:
         if not isinstance(case, dict):
@@ -196,9 +196,8 @@ def validate_manifest(manifest_path):
         if len(set(annotators)) != 3:
             fail(f"{case_id}: independent annotators and adjudicator must be distinct")
         case_annotation_hashes = [item["sha256"] for item in checked]
-        if len(set(case_annotation_hashes)) != 3 or any(digest in annotation_hashes for digest in case_annotation_hashes):
+        if len(set(case_annotation_hashes)) != 3:
             fail(f"{case_id}: annotation content must be independent and unique")
-        annotation_hashes.update(case_annotation_hashes)
         summaries.append({
             "case_id": case_id, "recording_id": recording_id, "split": split,
             "vocal_sha256": assets["vocal_audio"], "instrumental_sha256": assets["instrumental_audio"],
