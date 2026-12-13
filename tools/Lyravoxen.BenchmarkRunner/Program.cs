@@ -1,0 +1,417 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Windows.Forms;
+using NAudio.Wave;
+using Lyravoxen.Services;
+
+namespace Lyravoxen.BenchmarkRunner;
+
+internal static class Program
+{
+    private const int RunCount = 3;
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true
+    };
+
+    [STAThread]
+    private static async Task<int> Main(string[] args)
+    {
+        Console.OutputEncoding = Encoding.UTF8;
+        if (args.Any(argument => string.Equals(argument, "--self-test", StringComparison.OrdinalIgnoreCase)))
+            return SelfTest();
+        if (args.Any(argument => string.Equals(argument, "--help", StringComparison.OrdinalIgnoreCase)))
+        {
+            PrintUsage();
+            return 0;
+        }
+
+        Options options;
+        try { options = ParseOptions(args); }
+        catch (ArgumentException exception)
+        {
+            Console.Error.WriteLine(exception.Message);
+            PrintUsage();
+            return 2;
+        }
+
+        var vocalPath = options.VocalPath ?? PickAudioFile("Selecione a gravação vocal (WAV PCM).");
+        if (string.IsNullOrWhiteSpace(vocalPath))
+        {
+            Console.Error.WriteLine("Seleção da gravação vocal cancelada.");
+            return 2;
+        }
+
+        var instrumentalPath = options.InstrumentalPath ?? PickAudioFile("Selecione a gravação instrumental (WAV PCM).");
+        if (string.IsNullOrWhiteSpace(instrumentalPath))
+        {
+            Console.Error.WriteLine("Seleção da gravação instrumental cancelada.");
+            return 2;
+        }
+
+        if (!File.Exists(vocalPath) || !string.Equals(Path.GetExtension(vocalPath), ".wav", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.Error.WriteLine("A gravação vocal precisa ser um arquivo WAV local existente.");
+            return 2;
+        }
+
+        if (!File.Exists(instrumentalPath) || !string.Equals(Path.GetExtension(instrumentalPath), ".wav", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.Error.WriteLine("A gravação instrumental precisa ser um arquivo WAV local existente.");
+            return 2;
+        }
+
+        using var cancellation = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, eventArgs) =>
+        {
+            eventArgs.Cancel = true;
+            cancellation.Cancel();
+        };
+
+        try
+        {
+            return await RunBenchmarkAsync(vocalPath, instrumentalPath, options, cancellation.Token)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            Console.Error.WriteLine("Benchmark cancelado. Nenhum resultado parcial será apresentado como completo.");
+            return 130;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine($"Falha no benchmark: {exception.GetType().Name}: {exception.Message}");
+            return 1;
+        }
+    }
+
+    private static int SelfTest()
+    {
+        var report = new BenchmarkRunnerReport(
+            1,
+            DateTimeOffset.UtcNow,
+            "self-test",
+            new string('a', 64),
+            new string('b', 64),
+            new string('c', 64),
+            true,
+            false,
+            false,
+            AcousticAnchorCandidateProducer.ProducerId,
+            AcousticAnchorCandidateProducer.ProducerVersion,
+            new string('d', 64),
+            "Primeira execução neste processo; o cache de arquivos do Windows não é limpo.",
+            "ModelSha256 identifica o fingerprint de configuração; o produtor cromático não usa arquivo de modelo neural.",
+            Array.Empty<BenchmarkRunSummary>());
+        var json = JsonSerializer.Serialize(report, JsonOptions);
+        if (!json.Contains("\"schemaVersion\": 1", StringComparison.Ordinal) ||
+            !json.Contains("\"acceptanceGateEligible\": false", StringComparison.Ordinal))
+            return 1;
+
+        Console.WriteLine("BENCHMARK_RUNNER_SELF_TEST_PASS");
+        return 0;
+    }
+
+    private static async Task<int> RunBenchmarkAsync(
+        string vocalPath,
+        string instrumentalPath,
+        Options options,
+        CancellationToken cancellationToken)
+    {
+        var vocalSha256 = HashFile(vocalPath);
+        var instrumentalSha256 = HashFile(instrumentalPath);
+        var corpusRoot = string.IsNullOrWhiteSpace(options.CorpusRoot)
+            ? LocalVocalInstrumentalGroundTruthRepository.DefaultCorpusRoot
+            : options.CorpusRoot;
+        var corpusMatch = LocalVocalInstrumentalGroundTruthRepository.LoadMatchingFromDirectory(
+            corpusRoot, vocalSha256, instrumentalSha256);
+        var groundTruth = corpusMatch.GroundTruth;
+
+        if (!corpusMatch.IsLoaded || !corpusMatch.RightsEvidenceComplete ||
+            groundTruth is null || !groundTruth.IsSuccess || corpusMatch.Recording is null)
+        {
+            Console.Error.WriteLine($"Corpus local não autorizado/compatível: {corpusMatch.ReasonCode}");
+            foreach (var error in corpusMatch.Errors)
+                Console.Error.WriteLine($"- {error}");
+            Console.Error.WriteLine("O benchmark exige o par exato de WAVs e evidência de direitos no manifesto local.");
+            return 3;
+        }
+
+        var adjudicated = groundTruth.Artifacts
+            .Where(artifact => artifact.Annotation.IsAdjudicated)
+            .Select(artifact => artifact.Annotation)
+            .SingleOrDefault();
+        if (adjudicated is null)
+        {
+            Console.Error.WriteLine("A anotação adjudicada não foi encontrada no corpus local.");
+            return 3;
+        }
+
+        var segments = adjudicated.EventPairs
+            .GroupBy(pair => (pair.SectionId, pair.OccurrenceId))
+            .Select(group => new VocalReferenceSegment(
+                group.Key.SectionId,
+                group.Key.OccurrenceId,
+                group.Min(pair => pair.SourceTimeSeconds),
+                group.Max(pair => pair.SourceTimeSeconds)))
+            .OrderBy(segment => segment.StartSeconds)
+            .ToArray();
+
+        if (segments.Length < 2 || segments.Length > 2500 ||
+            segments.Any(segment => segment.EndSeconds <= segment.StartSeconds))
+        {
+            Console.Error.WriteLine("A anotação adjudicada não contém segmentos vocais suficientes para o produtor.");
+            return 3;
+        }
+
+        var vocalDuration = ReadDuration(vocalPath);
+        var instrumentalDuration = ReadDuration(instrumentalPath);
+        var combinedAudioSha256 = HashText(vocalSha256 + Environment.NewLine + instrumentalSha256);
+        var engineConfigurationSha256 = HashText(string.Join(Environment.NewLine,
+            AcousticAnchorCandidateProducer.ProducerId,
+            AcousticAnchorCandidateProducer.ProducerVersion,
+            AcousticAnchorCandidateProducer.MethodId,
+            "LocalAudioFingerprintService.ExtractTemporalChromaFrames",
+            "hopSeconds=0.25"));
+
+        var outputDirectory = string.IsNullOrWhiteSpace(options.OutputPath)
+            ? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                "Lyravoxen", "BenchmarkRuns", DateTime.UtcNow.ToString("yyyyMMdd_HHmmss"))
+            : Path.GetFullPath(options.OutputPath);
+        Directory.CreateDirectory(outputDirectory);
+
+        Console.WriteLine("Benchmark local Lyravoxen — diagnóstico apenas.");
+        Console.WriteLine($"Gravação: {corpusMatch.Recording.RecordingId}");
+        Console.WriteLine($"Direitos completos: {corpusMatch.RightsEvidenceComplete}");
+        Console.WriteLine($"Trust do host estabelecido: {corpusMatch.TrustEstablished}");
+        Console.WriteLine($"Aceitação 6/9 elegível: {corpusMatch.CanSatisfyAcceptanceGate}");
+        Console.WriteLine($"Segmentos adjudicados: {segments.Length}");
+        Console.WriteLine($"Execuções sequenciais: {RunCount} (1 primeira + 2 aquecidas)");
+        Console.WriteLine("Nenhum áudio será copiado, enviado ou incluído nos relatórios.");
+
+        var snapshots = new List<HardwareBenchmarkRun>(RunCount);
+        var summaries = new List<BenchmarkRunSummary>(RunCount);
+        for (var index = 0; index < RunCount; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var runKind = index == 0 ? "cold" : "warm";
+            var runId = $"local-{DateTime.UtcNow:yyyyMMddTHHmmssfffZ}-{index + 1}";
+            Console.WriteLine($"Executando {index + 1}/{RunCount}: {runKind}...");
+
+            var measurement = await HardwareBenchmarkExecutionService.MeasureAsync(
+                runId,
+                runKind,
+                AcousticAnchorCandidateProducer.ProducerId,
+                AcousticAnchorCandidateProducer.ProducerVersion,
+                "in-process-chroma-extractor-no-external-worker-v1",
+                combinedAudioSha256,
+                engineConfigurationSha256,
+                vocalDuration + instrumentalDuration,
+                token => Task.Run(
+                    () => AcousticAnchorCandidateProducer.ProduceFromAudioFilesWithCancellation(
+                        runId,
+                        vocalPath,
+                        instrumentalPath,
+                        segments,
+                        (path, extractionToken) => LocalAudioFingerprintService.ExtractTemporalChromaFrames(
+                            path, cancellationToken: extractionToken),
+                        cancellationToken: token),
+                    token),
+                cancellationToken).ConfigureAwait(false);
+
+            var result = measurement.Result;
+            var snapshot = measurement.Snapshot;
+            snapshots.Add(snapshot);
+            summaries.Add(new BenchmarkRunSummary(
+                runId,
+                runKind,
+                result.IsComparable,
+                result.NeedsReview,
+                result.ReasonCode,
+                result.Candidates.Count,
+                result.Segments.Count,
+                snapshot.ElapsedMilliseconds,
+                snapshot.RealTimeFactor,
+                snapshot.ProcessCpuMilliseconds,
+                snapshot.ProcessPeakWorkingSetDuringRunBytes,
+                snapshot.ProcessTelemetrySampleCount));
+
+            Console.WriteLine(
+                $"  {result.ReasonCode}; candidatos={result.Candidates.Count}; " +
+                $"tempo={snapshot.ElapsedMilliseconds:F1} ms; RTF={snapshot.RealTimeFactor:F4}");
+        }
+
+        await HardwareBenchmarkExecutionService.ExportJsonAsync(
+            Path.Combine(outputDirectory, "hardware-runs.json"), snapshots, cancellationToken).ConfigureAwait(false);
+        await HardwareBenchmarkExecutionService.ExportCsvAsync(
+            Path.Combine(outputDirectory, "hardware-runs.csv"), snapshots, cancellationToken).ConfigureAwait(false);
+
+        var report = new BenchmarkRunnerReport(
+            1,
+            DateTimeOffset.UtcNow,
+            corpusMatch.Recording.RecordingId,
+            corpusMatch.ManifestSha256,
+            vocalSha256,
+            instrumentalSha256,
+            corpusMatch.RightsEvidenceComplete,
+            corpusMatch.TrustEstablished,
+            corpusMatch.CanSatisfyAcceptanceGate,
+            AcousticAnchorCandidateProducer.ProducerId,
+            AcousticAnchorCandidateProducer.ProducerVersion,
+            engineConfigurationSha256,
+            "Primeira execução neste processo; o cache de arquivos do Windows não é limpo.",
+            "ModelSha256 identifica a configuração/versão do algoritmo, não um arquivo de modelo neural. O produtor atual usa cromagrama em processo.",
+            summaries);
+
+        await File.WriteAllTextAsync(
+            Path.Combine(outputDirectory, "summary.json"),
+            JsonSerializer.Serialize(report, JsonOptions),
+            cancellationToken).ConfigureAwait(false);
+        await File.WriteAllTextAsync(
+            Path.Combine(outputDirectory, "summary.md"),
+            BuildMarkdownSummary(report),
+            cancellationToken).ConfigureAwait(false);
+
+        Console.WriteLine($"Relatórios gravados localmente em: {outputDirectory}");
+        Console.WriteLine("Resultado diagnóstico: NeedsReview permanece ativo; nenhum cue/mapa foi promovido.");
+        Console.WriteLine("Envie apenas os relatórios JSON/CSV para auditoria; nunca envie os arquivos de áudio.");
+        return 0;
+    }
+
+    private static string BuildMarkdownSummary(BenchmarkRunnerReport report)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("# Lyravoxen — benchmark local do produtor acústico");
+        builder.AppendLine();
+        builder.AppendLine($"- Recording ID: {report.RecordingId}");
+        builder.AppendLine($"- Manifest SHA-256: {report.ManifestSha256}");
+        builder.AppendLine($"- Vocal SHA-256: {report.VocalAudioSha256}");
+        builder.AppendLine($"- Instrumental SHA-256: {report.InstrumentalAudioSha256}");
+        builder.AppendLine($"- Direitos completos: {report.RightsEvidenceComplete}");
+        builder.AppendLine($"- Trust do host estabelecido: {report.TrustEstablished}");
+        builder.AppendLine($"- Elegível para gate de aceitação: {report.AcceptanceGateEligible}");
+        builder.AppendLine($"- Engine: {report.EngineId} {report.EngineVersion}");
+        builder.AppendLine($"- Fingerprint de configuração: {report.EngineConfigurationSha256}");
+        builder.AppendLine();
+        builder.AppendLine(report.ColdRunDefinition);
+        builder.AppendLine(report.ModelHashNote);
+        builder.AppendLine();
+        builder.AppendLine("| Run | Tipo | Comparable | NeedsReview | Reason | Candidates | Elapsed ms | RTF | CPU ms | Peak RAM bytes | Samples |");
+        builder.AppendLine("|---|---|---:|---:|---|---:|---:|---:|---:|---:|---:|");
+        foreach (var run in report.Runs)
+        {
+            builder.AppendLine(
+                $"| {run.RunId} | {run.RunKind} | {run.IsComparable} | {run.NeedsReview} | {run.ReasonCode} | " +
+                $"{run.CandidateCount} | {run.ElapsedMilliseconds:F1} | {run.RealTimeFactor:F4} | " +
+                $"{run.ProcessCpuMilliseconds?.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) ?? "n/a"} | " +
+                $"{run.ProcessPeakWorkingSetDuringRunBytes?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "n/a"} | " +
+                $"{run.ProcessTelemetrySampleCount} |");
+        }
+        builder.AppendLine();
+        builder.AppendLine("Diagnóstico apenas. Este relatório não estabelece trust, não valida aceitação acústica, não cria cues e não autoriza projeção.");
+        builder.AppendLine("Os arquivos de áudio permanecem no dispositivo e não são copiados nem enviados.");
+        return builder.ToString();
+    }
+
+    private static string? PickAudioFile(string title)
+    {
+        using var dialog = new OpenFileDialog
+        {
+            Title = title,
+            Filter = "Áudio WAV (*.wav)|*.wav",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        return dialog.ShowDialog() == DialogResult.OK ? dialog.FileName : null;
+    }
+
+    private static double ReadDuration(string path)
+    {
+        using var reader = new AudioFileReader(path);
+        var duration = reader.TotalTime.TotalSeconds;
+        if (!double.IsFinite(duration) || duration <= 0)
+            throw new InvalidDataException("A duração do WAV é inválida.");
+        return duration;
+    }
+
+    private static string HashFile(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
+            128 * 1024, FileOptions.SequentialScan);
+        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+    }
+
+    private static string HashText(string value) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
+
+    private static Options ParseOptions(string[] args)
+    {
+        string? vocal = null;
+        string? instrumental = null;
+        string? corpusRoot = null;
+        string? output = null;
+
+        for (var index = 0; index < args.Length; index++)
+        {
+            var name = args[index];
+            if (index + 1 >= args.Length)
+                throw new ArgumentException($"Falta o valor para {name}.");
+            var value = args[++index];
+            switch (name.ToLowerInvariant())
+            {
+                case "--vocal": vocal = value; break;
+                case "--instrumental": instrumental = value; break;
+                case "--corpus-root": corpusRoot = value; break;
+                case "--output": output = value; break;
+                default: throw new ArgumentException($"Argumento desconhecido: {name}.");
+            }
+        }
+
+        return new Options(vocal, instrumental, corpusRoot, output);
+    }
+
+    private static void PrintUsage()
+    {
+        Console.WriteLine("Lyravoxen.BenchmarkRunner — benchmark local do produtor vocal→instrumental.");
+        Console.WriteLine("Sem argumentos: abre seletores de WAV para vocal e instrumental.");
+        Console.WriteLine("Opções: --vocal <arquivo.wav> --instrumental <arquivo.wav> [--corpus-root <pasta>] [--output <pasta>]");
+        Console.WriteLine("O corpus precisa conter o manifesto local autorizado e anotações, incluindo adjudicação.");
+        Console.WriteLine("Nenhum áudio é enviado; somente hashes e métricas são gravados nos relatórios.");
+    }
+
+    private sealed record Options(string? VocalPath, string? InstrumentalPath, string? CorpusRoot, string? OutputPath);
+
+    private sealed record BenchmarkRunSummary(
+        string RunId,
+        string RunKind,
+        bool IsComparable,
+        bool NeedsReview,
+        string ReasonCode,
+        int CandidateCount,
+        int SegmentCount,
+        double ElapsedMilliseconds,
+        double RealTimeFactor,
+        double? ProcessCpuMilliseconds,
+        long? ProcessPeakWorkingSetDuringRunBytes,
+        int ProcessTelemetrySampleCount);
+
+    private sealed record BenchmarkRunnerReport(
+        int SchemaVersion,
+        DateTimeOffset CreatedAtUtc,
+        string RecordingId,
+        string ManifestSha256,
+        string VocalAudioSha256,
+        string InstrumentalAudioSha256,
+        bool RightsEvidenceComplete,
+        bool TrustEstablished,
+        bool AcceptanceGateEligible,
+        string EngineId,
+        string EngineVersion,
+        string EngineConfigurationSha256,
+        string ColdRunDefinition,
+        string ModelHashNote,
+        IReadOnlyList<BenchmarkRunSummary> Runs);
+}
