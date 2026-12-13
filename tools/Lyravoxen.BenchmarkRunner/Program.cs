@@ -130,7 +130,7 @@ internal static class Program
         var groundTruth = corpusMatch.GroundTruth;
 
         if (!corpusMatch.IsLoaded || !corpusMatch.RightsEvidenceComplete ||
-            groundTruth is null || !groundTruth.IsSuccess || corpusMatch.Recording is null)
+            groundTruth is null || !groundTruth.IsSuccess || string.IsNullOrWhiteSpace(corpusMatch.RecordingId))
         {
             Console.Error.WriteLine($"Corpus local não autorizado/compatível: {corpusMatch.ReasonCode}");
             foreach (var error in corpusMatch.Errors)
@@ -184,7 +184,7 @@ internal static class Program
         Directory.CreateDirectory(outputDirectory);
 
         Console.WriteLine("Benchmark local Lyravoxen — diagnóstico apenas.");
-        Console.WriteLine($"Gravação: {corpusMatch.Recording.RecordingId}");
+        Console.WriteLine($"Gravação: {corpusMatch.RecordingId}");
         Console.WriteLine($"Direitos completos: {corpusMatch.RightsEvidenceComplete}");
         Console.WriteLine($"Trust do host estabelecido: {corpusMatch.TrustEstablished}");
         Console.WriteLine($"Aceitação 6/9 elegível: {corpusMatch.CanSatisfyAcceptanceGate}");
@@ -252,7 +252,7 @@ internal static class Program
         var report = new BenchmarkRunnerReport(
             1,
             DateTimeOffset.UtcNow,
-            corpusMatch.Recording.RecordingId,
+            corpusMatch.RecordingId,
             corpusMatch.ManifestSha256,
             vocalSha256,
             instrumentalSha256,
