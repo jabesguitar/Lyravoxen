@@ -5894,3 +5894,19 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Score acústico permanece **92/100**; #3942 valida cancelamento do benchmark, não sincronismo musical. Não usar fixtures, CI, compilação ou artefatos como prova acústica real.
 - Próximo passo sem duplicação: continuar apenas trabalho independente do corpus na fila 14B/14C, após auditoria de contratos e call sites; manter `MappedForReview`, `NeedsReview`, shadow-only e trust fail-closed. Não criar trust anchor/credenciais, não publicar mídia privada e não iniciar etapa 7 antes dos dados reais.
 - CONFERE: https://github.com/jabesguitar/Lyravoxen/actions/runs/49049043293 ; issue: https://github.com/jabesguitar/Lyravoxen/issues/162.
+
+
+## CHECKPOINT DE RETOMADA — 13/12/2026 — reconciliação após #3942
+
+- Branch autorizada: `feature/ai-sync-original-left` (Principal). Nenhuma alteração em `main`, Equipe congelada, Android/APK/DeX ou layouts.
+- Último SHA de código funcional com CI terminal confirmado nesta auditoria: `14945643af0171c5b921b1efda26a312fc30ada0` — lote 14D.1.3.
+- Windows build #3942 / run `49049043293`: COMPLETED / SUCCESS, 6/6 jobs: Cloud Worker/OfflineTests, Sync Ubuntu, Playwright, Sync Windows, Build Windows Principal e FlaUI Principal. Os seis jobs foram consultados individualmente; nenhum falhou.
+- Artefatos #3942 verificados no registro do projeto: x64 `16648014287`, portable ZIP `16648563373`, instalador `16648826248`.
+- A fila operacional e a issue #162 avançaram além do checkpoint #3939. O checkpoint anterior deste arquivo estava desatualizado; a fila/issue confirmam #3940, #3941 e #3942. Commits posteriores de documentação incluem `ccea350dc085ec020fa71c7553db04e7a5bb5bdc`, `37baa1c8bb22c1a4cb4ea8f16274fe31b2bb1d19`, `9280cde4478521116b8f5bdc5e974875809b46e8`, `57b048d2460ff4661a334f7fa36d3e23a1d17d45` e `b4f4bc8a6ec731b909df0c72be257d6cc625d557`; são registros, não novas validações de código.
+- 14D.1.3: cancelamento verificado antes da amostragem, após o delegate e imediatamente antes da publicação da telemetria; três regressões passaram em OfflineTests Linux/Windows. Isso valida cancelamento/telemetria, não medição física em i5/Xeon.
+- Intake privado PT-BR já está implementado e endurecido: CSV estrito, cabeçalho exato/único, seis campos por linha, aspas válidas, validade da autorização, IDs únicos, WAV/paths/hashes e anotações independentes por gravação. Não repetir parser nem seus testes sem nova falha demonstrada. #3939 / run `49045647190` permanece SUCCESS 6/6 para esse conjunto.
+- 14B.1 ainda é o próximo lote de engenharia: auditar contratos/call sites existentes e definir schema versionado de ground truth para eventos vocal→instrumental, reutilizando produtor, mapper, manifesto e hashes já existentes. Não duplicar extrator/orquestrador/mapper. 14B.2 depois: extração independente bounded/streaming com timestamps físicos e cancelamento; 14B.3: associação monotônica e abstenção por ambiguidade.
+- Bloqueios externos: não há trust anchor/signer legítimo provisionado, runtime/credencial/licença de fornecedor comprovados, nem três pares PT-BR autorizados com letras, direitos/consentimento, anotações independentes, adjudicação e holdout. Não fabricar esses elementos. 6/9 permanece bloqueada; 7/9 depende de medições/holdout reais; 8/9 exige i5 e Xeon físicos; 9/9 exige aceite Principal/Holyrics.
+- Score acústico oficial permanece 92/100. Build, fixtures e testes sintéticos não comprovam sincronismo acústico.
+- Ferramentas/colaboração observadas nesta execução: GitHub MCP e GitHub Actions para leitura. Nenhum agente externo executou tarefa ou forneceu diff revisável; não atribuir participação fictícia.
+- Esta atualização é documental e não dispara build. Próxima ação: obter o HEAD remoto atual pela API de referência (a integração disponível nesta execução não expôs SHA de branch) e então auditar os contratos/call sites 14B.1 antes de qualquer alteração de código.
