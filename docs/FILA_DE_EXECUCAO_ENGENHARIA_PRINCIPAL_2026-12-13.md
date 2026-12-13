@@ -31,3 +31,12 @@ O workflow `Windows build` dispara automaticamente em cada push de código desta
 4. Roteiro de teste de Pedidos cobrindo refresh repetido, mudança de um pedido, expansão, foco, rolagem, remoção e fila vazia.
 5. Testes manuais de credenciais Gemini/YouTube e persistência continuam necessários.
 6. Teste manual acústico com gravação autorizada é separado; CI não prova precisão musical.
+
+
+## Sequência T1–T4 e fila automatizada
+
+- **T1 — Ao Vivo / IA / progresso / chave / instalador:** implementação de UI e credenciais já está no histórico de builds #4018/#4019; falta validação manual com chave real no computador do usuário.
+- **T2 — confiança, fontes independentes, preservação de tempos e controle desligável:** política de revisão já existe; este lote acrescenta a opção persistente de desligar a execução automática, mantendo a sincronização manual disponível.
+- **T3 — Próxima Música / Pedidos / YouTube Data API oficial / análise dos vídeos:** integrações principais já estão presentes no código; validação operacional de ponta a ponta continua pendente.
+- **T4 — legendas, comparação de motores/voz, âncoras, transposição e cortes:** SRT/VTT, comparação de timelines, segmentação por ocorrência e busca cromática nas 12 transposições estão presentes. A separação explícita de backing vocal por camada ainda precisa de verificação/integração; não declarar T4 totalmente aceito antes disso.
+- **Fila GitHub:** issue [#168](https://github.com/jabesguitar/Lyravoxen/issues/168) contém o manifesto de commits T2 → R3. O job `advance-engineering-queue` só move a branch quando todos os jobs de CI, build, smoke visual e checkpoint terminam com sucesso; verifica o parent SHA do próximo commit e dispara novo `workflow_dispatch`. A fila para quando não houver próximo SHA.

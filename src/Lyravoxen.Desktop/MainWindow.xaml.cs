@@ -92,6 +92,7 @@ public partial class MainWindow : Window
     private string _geminiPreparationState = "Revisar";
     private string _geminiPreparationVideoId = "";
     private bool _geminiBusy;
+    private bool _geminiAutoSyncEnabled = true;
     private CancellationTokenSource? _geminiCurrentWork;
     private CancellationTokenSource? _geminiBackgroundWork;
     private static readonly HttpClient GeminiHttp = new() { Timeout = TimeSpan.FromSeconds(90) };
@@ -1663,7 +1664,7 @@ public partial class MainWindow : Window
 
             // Start Gemini automatically after a new Live video has finished loading.
             // Keep the existing fail-closed validation and approved cue preservation.
-            if (shouldAutoRunGemini && WorkspaceTabs.SelectedIndex == 0 &&
+            if (shouldAutoRunGemini && _geminiAutoSyncEnabled && WorkspaceTabs.SelectedIndex == 0 &&
                 !string.IsNullOrWhiteSpace(LoadGeminiApiKey()))
             {
                 Dispatcher.BeginInvoke(new Action(() =>
@@ -1766,7 +1767,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Width = 520,
-            Height = 460,
+            Height = 510,
             MinWidth = 460,
             ResizeMode = ResizeMode.NoResize,
             Background = new System.Windows.Media.SolidColorBrush(
@@ -1791,6 +1792,31 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         });
         var status = new TextBlock { Foreground = System.Windows.Media.Brushes.LightGoldenrodYellow, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(status);
+        var autoSync = new System.Windows.Controls.CheckBox
+        {
+            Content = new System.Windows.Controls.TextBlock
+            {
+                Text = "Sincronizar automaticamente ao carregar uma música no Ao Vivo",
+                TextWrapping = TextWrapping.Wrap
+            },
+            IsChecked = _geminiAutoSyncEnabled,
+            Foreground = System.Windows.Media.Brushes.White,
+            Margin = new Thickness(0, 4, 0, 8),
+            ToolTip = "Desative para impedir chamadas automáticas ao Gemini. O botão IA · Sincronizar playback continua disponível para execução manual."
+        };
+        autoSync.Checked += (_, _) =>
+        {
+            _geminiAutoSyncEnabled = true;
+            SaveGeminiAutoSyncPreference(true);
+            status.Text = "Sincronização automática Gemini ativada.";
+        };
+        autoSync.Unchecked += (_, _) =>
+        {
+            _geminiAutoSyncEnabled = false;
+            SaveGeminiAutoSyncPreference(false);
+            status.Text = "Sincronização automática Gemini desativada. A execução manual continua disponível.";
+        };
+        panel.Children.Add(autoSync);
         panel.Children.Add(new TextBlock
         {
             Text = "CHAVE SEPARADA — YOUTUBE DATA API v3",
@@ -3580,6 +3606,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             if (preferences is null) return;
             _loadingPreferences = true;
             _holyricsEnabled = preferences.HolyricsEnabled ?? true;
+            _geminiAutoSyncEnabled = preferences.GeminiAutoSyncEnabled ?? true;
             _selectedProjectionBackgroundPath = preferences.ProjectionBackgroundPath;
             HolyricsEnabledBox.IsChecked = _holyricsEnabled;
             _autoAdvance = preferences.AutoAdvance ?? false;
@@ -3609,6 +3636,25 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             { combo.SelectedItem = candidate; return; }
     }
 
+    private void SaveGeminiAutoSyncPreference(bool enabled)
+    {
+        try
+        {
+            var current = File.Exists(_preferencesFile)
+                ? JsonSerializer.Deserialize<ProjectionPreferences>(File.ReadAllText(_preferencesFile)) ?? new()
+                : new ProjectionPreferences();
+            current.GeminiAutoSyncEnabled = enabled;
+            Directory.CreateDirectory(Path.GetDirectoryName(_preferencesFile)!);
+            var temp = _preferencesFile + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(current, new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(temp, _preferencesFile, true);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Não foi possível salvar a preferência de IA automática: " + ex.Message;
+        }
+    }
+
     private void SavePreferences(int? maxLines)
     {
         try
@@ -3633,6 +3679,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         public string? ProjectionBackgroundPath { get; set; }
         public string? NextVideoUrl { get; set; }
         public bool? AutoAdvance { get; set; }
+        public bool? GeminiAutoSyncEnabled { get; set; } = true;
     }
 
     private void SaveNextVideoPreference()

@@ -42,6 +42,8 @@ jobs:
         run: python tests/help_coverage.py
       - name: C# static checks
         run: python tests/csharp_lint.py
+      - name: Test Gemini auto-sync preference and manual override
+        run: python tests/gemini_auto_sync_toggle_contract_tests.py
       - name: Test incremental request-card reconciliation contract
         run: python tests/requests_card_reuse_tests.py
       - name: Validate AI technology parity in current layout
@@ -347,3 +349,74 @@ jobs:
           name: Lyravoxen-Principal-CI-Checkpoint
           path: ${{ runner.temp }}/lyravoxen-ci-checkpoint.json
           if-no-files-found: ignore
+
+  advance-engineering-queue:
+    name: Advance pre-registered Principal engineering queue
+    if: github.ref == 'refs/heads/feature/ai-sync-original-left' && github.event_name != 'pull_request'
+    needs: [cloud-worker-tests, remote-control-tests, sync-engine-tests, build, desktop-ui-smoke, problem-solver-checkpoint]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+    steps:
+      - name: Advance to the next pre-registered commit after all CI gates pass
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const branch = "feature/ai-sync-original-left";
+            const queueIssue = 168;
+            const marker = "<!-- LYRAVOXEN_ENGINEERING_QUEUE_V1 -->";
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number: queueIssue, per_page: 100
+            });
+            const queued = comments
+              .filter(comment => (comment.body || "").includes(marker))
+              .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+              .at(-1);
+            if (!queued) {
+              core.info("No pre-registered engineering queue manifest; stopping safely.");
+              return;
+            }
+            const payload = queued.body.split(marker).slice(1).join(marker).trim();
+            const manifest = JSON.parse(payload);
+            if (manifest.branch !== branch || !Array.isArray(manifest.entries)) {
+              core.setFailed("Engineering queue manifest has an invalid branch or entries list.");
+              return;
+            }
+            const entry = manifest.entries.find(item => item.after === context.sha);
+            if (!entry || !entry.nextCommitSha) {
+              core.info("No next commit is registered after this exact SHA; queue is complete.");
+              return;
+            }
+            const currentRef = await github.rest.git.getRef({
+              owner, repo, ref: "heads/" + branch
+            });
+            if (currentRef.data.object.sha !== context.sha) {
+              core.info("Branch head moved; refusing to advance from a stale workflow run.");
+              return;
+            }
+            const nextCommit = await github.rest.git.getCommit({
+              owner, repo, commit_sha: entry.nextCommitSha
+            });
+            if (nextCommit.data.parents.length !== 1 ||
+                nextCommit.data.parents[0].sha !== context.sha) {
+              core.setFailed("Queued commit is not a direct child of the validated commit.");
+              return;
+            }
+            await github.rest.git.updateRef({
+              owner, repo, ref: "heads/" + branch,
+              sha: entry.nextCommitSha, force: false
+            });
+            await github.rest.actions.createWorkflowDispatch({
+              owner, repo, workflow_id: "windows-build.yml", ref: branch
+            });
+            await github.rest.issues.createComment({
+              owner, repo, issue_number: queueIssue,
+              body: "CI passou em `" + context.sha.slice(0, 7) +
+                "`; fila avançada para `" + entry.nextCommitSha.slice(0, 7) +
+                "` (" + (entry.message || "próximo lote") + "). A nova compilação foi despachada."
+            });
