@@ -108,6 +108,19 @@ internal static class VocalInstrumentalTransferEvaluatorTests
             "14B.3 never reuses one candidate to satisfy multiple adjudicated events");
         assert(oneToOne.DriftMillisecondsPerMinute is null,
             "14B.3 leaves drift undefined when fewer than two matches exist");
+        var greedyTrap = new[]
+        {
+            Candidate("early-v", "early-i", 0.1, 1.21, "verse", "occ-1"),
+            Candidate("late-v", "late-i", 1.1, 2.31, "verse", "occ-1")
+        };
+        var optimalAssignment = VocalInstrumentalTransferEvaluator.Evaluate(greedyTrap, groundTruth, 0.95);
+        assert(optimalAssignment.IsComparable && optimalAssignment.MatchedEventCount == 2 &&
+               optimalAssignment.OmissionCount == 2 && optimalAssignment.ExtraCount == 0 &&
+               optimalAssignment.Matches[0].CandidateSourceEventId == "early-v" &&
+               optimalAssignment.Matches[0].GroundTruthSourceEventId == "gt-v1" &&
+               optimalAssignment.Matches[1].CandidateSourceEventId == "late-v" &&
+               optimalAssignment.Matches[1].GroundTruthSourceEventId == "gt-v2",
+            "14B.3 uses maximum-cardinality monotonic matching instead of a nearest-first greedy assignment");
 
         var noAdjudicator = CreateGroundTruth(includeAdjudicator: false);
         var loaderRejected = VocalInstrumentalTransferEvaluator.Evaluate(perfect, noAdjudicator);

@@ -267,38 +267,8 @@ public static class VocalInstrumentalTransferEvaluator
             expected ??= Array.Empty<VocalInstrumentalGroundTruthEventPair>();
             observed ??= Array.Empty<AcousticAnchorCandidateEvent>();
 
-            var used = new bool[observed.Length];
-            var occurrenceMatches = new List<VocalInstrumentalTransferMatchedEvent>();
-            foreach (var expectedEvent in expected)
-            {
-                var bestIndex = -1;
-                var bestDelta = double.PositiveInfinity;
-                for (var index = 0; index < observed.Length; index++)
-                {
-                    if (used[index]) continue;
-                    var delta = Math.Abs(observed[index].SourceTimeSeconds - expectedEvent.SourceTimeSeconds);
-                    if (delta > sourceMatchToleranceSeconds) continue;
-                    if (delta < bestDelta)
-                    {
-                        bestDelta = delta;
-                        bestIndex = index;
-                    }
-                }
-
-                if (bestIndex < 0) continue;
-                used[bestIndex] = true;
-                var candidate = observed[bestIndex];
-                occurrenceMatches.Add(new VocalInstrumentalTransferMatchedEvent(
-                    key.SectionId,
-                    key.OccurrenceId,
-                    expectedEvent.SourceEventId,
-                    expectedEvent.TargetEventId,
-                    candidate.SourceEventId,
-                    candidate.TargetEventId,
-                    bestDelta * 1000d,
-                    (candidate.TargetTimeSeconds - expectedEvent.TargetTimeSeconds) * 1000d,
-                    expectedEvent.SourceTimeSeconds));
-            }
+            var occurrenceMatches = MatchOccurrenceEvents(
+                key, expected, observed, sourceMatchToleranceSeconds);
 
             allMatches.AddRange(occurrenceMatches);
             var metrics = CalculateMetrics(occurrenceMatches);
@@ -345,6 +315,123 @@ public static class VocalInstrumentalTransferEvaluator
             allMatches,
             Array.Empty<string>());
     }
+
+    private static List<VocalInstrumentalTransferMatchedEvent> MatchOccurrenceEvents(
+        OccurrenceKey key,
+        IReadOnlyList<VocalInstrumentalGroundTruthEventPair> expected,
+        IReadOnlyList<AcousticAnchorCandidateEvent> observed,
+        double sourceMatchToleranceSeconds)
+    {
+        // Both inputs are already sorted by source time. A nearest-first greedy choice can
+        // consume a candidate needed by the next event and undercount valid one-to-one matches.
+        // Dynamic programming selects maximum cardinality first, then minimum total source-time
+        // error. The decision matrix is bounded by MaximumAnchorCount (5,000 x 5,000 bytes).
+        var expectedCount = expected.Count;
+        var candidateCount = observed.Count;
+        if (expectedCount == 0 || candidateCount == 0)
+            return new List<VocalInstrumentalTransferMatchedEvent>();
+
+        var width = candidateCount + 1;
+        var directions = new byte[checked((expectedCount + 1) * width)];
+        var previousCounts = new int[width];
+        var currentCounts = new int[width];
+        var previousCosts = new double[width];
+        var currentCosts = new double[width];
+
+        for (var expectedIndex = 1; expectedIndex <= expectedCount; expectedIndex++)
+        {
+            currentCounts[0] = 0;
+            currentCosts[0] = 0;
+            directions[expectedIndex * width] = 1;
+
+            for (var candidateIndex = 1; candidateIndex <= candidateCount; candidateIndex++)
+            {
+                var bestCount = previousCounts[candidateIndex];
+                var bestCost = previousCosts[candidateIndex];
+                byte bestDirection = 1;
+
+                var skipCandidateCount = currentCounts[candidateIndex - 1];
+                var skipCandidateCost = currentCosts[candidateIndex - 1];
+                if (IsBetterMatchScore(skipCandidateCount, skipCandidateCost, bestCount, bestCost))
+                {
+                    bestCount = skipCandidateCount;
+                    bestCost = skipCandidateCost;
+                    bestDirection = 2;
+                }
+
+                var delta = Math.Abs(
+                    observed[candidateIndex - 1].SourceTimeSeconds -
+                    expected[expectedIndex - 1].SourceTimeSeconds);
+                if (delta <= sourceMatchToleranceSeconds)
+                {
+                    var matchedCount = previousCounts[candidateIndex - 1] + 1;
+                    var matchedCost = previousCosts[candidateIndex - 1] + delta;
+                    if (IsBetterMatchScore(matchedCount, matchedCost, bestCount, bestCost) ||
+                        IsEquivalentMatchScore(matchedCount, matchedCost, bestCount, bestCost))
+                    {
+                        bestCount = matchedCount;
+                        bestCost = matchedCost;
+                        bestDirection = 3;
+                    }
+                }
+
+                currentCounts[candidateIndex] = bestCount;
+                currentCosts[candidateIndex] = bestCost;
+                directions[expectedIndex * width + candidateIndex] = bestDirection;
+            }
+
+            (previousCounts, currentCounts) = (currentCounts, previousCounts);
+            (previousCosts, currentCosts) = (currentCosts, previousCosts);
+        }
+
+        var matches = new List<VocalInstrumentalTransferMatchedEvent>(previousCounts[candidateCount]);
+        var i = expectedCount;
+        var j = candidateCount;
+        while (i > 0 && j > 0)
+        {
+            switch (directions[i * width + j])
+            {
+                case 1:
+                    i--;
+                    break;
+                case 2:
+                    j--;
+                    break;
+                case 3:
+                {
+                    var expectedEvent = expected[i - 1];
+                    var candidate = observed[j - 1];
+                    var sourceDelta = Math.Abs(candidate.SourceTimeSeconds - expectedEvent.SourceTimeSeconds);
+                    matches.Add(new VocalInstrumentalTransferMatchedEvent(
+                        key.SectionId,
+                        key.OccurrenceId,
+                        expectedEvent.SourceEventId,
+                        expectedEvent.TargetEventId,
+                        candidate.SourceEventId,
+                        candidate.TargetEventId,
+                        sourceDelta * 1000d,
+                        (candidate.TargetTimeSeconds - expectedEvent.TargetTimeSeconds) * 1000d,
+                        expectedEvent.SourceTimeSeconds));
+                    i--;
+                    j--;
+                    break;
+                }
+                default:
+                    i = 0;
+                    j = 0;
+                    break;
+            }
+        }
+
+        matches.Reverse();
+        return matches;
+    }
+
+    private static bool IsBetterMatchScore(int count, double cost, int bestCount, double bestCost) =>
+        count > bestCount || (count == bestCount && cost < bestCost - 1e-9);
+
+    private static bool IsEquivalentMatchScore(int count, double cost, int bestCount, double bestCost) =>
+        count == bestCount && Math.Abs(cost - bestCost) <= 1e-9;
 
     private static string? ValidateCandidates(
         IReadOnlyList<AcousticAnchorCandidateEvent> candidates,
