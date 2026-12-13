@@ -5924,3 +5924,17 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Corpus: CoVox CC BY-NC-SA sem instrumental pareado; MSingers licença não confirmada e sem playback instrumental confirmado; Team BRAPA Custom ToS/Drive, conteúdo pareado não verificado; contato público contato@teambrapa.com.br. Nenhum corpus elegível confirmado.
 - 6/9 continua bloqueada externamente: três pares PT-BR vocal/instrumental autorizados, letras, direitos/consentimento, duas anotações independentes por gravação, adjudicação e holdout. Contagem 5/9 (55,56%); score acústico 92/100. CI/fixtures/testes sintéticos não alteram essa métrica.
 - Próximo passo: obter corpus e permissões; usar o fluxo já existente no AI Studio e comparar com ground truth. Não criar extrator, matcher, mapper, UI ou trust anchor duplicados.
+
+
+## CHECKPOINT OPERACIONAL — 13/12/2026 — retomada após CI #3948
+
+- Branch autorizada confirmada: `feature/ai-sync-original-left`; HEAD remoto observado: `f19b2d0ba9e5a7b10c66c0a2cd683be783327e69`.
+- Último Windows build desta branch: #3948 / run `49055409821`, SHA `f19b2d0ba9e5a7b10c66c0a2cd683be783327e69`, terminal SUCCESS 6/6. Jobs: Playwright, Sync Windows, Sync Ubuntu, Cloud Worker/Offline, Build Windows e FlaUI Principal.
+- Também terminou SUCCESS o workflow separado Turbo-Lyrics Windows CPU Compatibility #28 / run `49055409858`, no mesmo SHA; ele não substitui o build principal.
+- A auditoria de continuidade encontrou este arquivo ainda apontando #3939/HEAD antigo. Este registro corrige o checkpoint sem reescrever o histórico anterior.
+- Auditoria de código: 14B.1 já possui contrato versionado `VocalInstrumentalGroundTruthContract` e loader `VocalInstrumentalGroundTruthLoader`; não criar contrato/loader duplicado. O contrato valida identidade de gravação/arranjo, hashes dos dois WAVs, três anotações (duas independentes + uma adjudicada), IDs únicos, ordem temporal estritamente crescente, limites de duração e identidade de seção/ocorrência.
+- 14B.2 parcial: `LocalAudioFingerprintService.ExtractTemporalChromaFrames` já tem limite explícito de frames e token cooperativo; `VocalPlaybackIncrementalSessionOrchestrator` recebe extrator assíncrono com CancellationToken e verifica limite depois do retorno. `AcousticAnchorCandidateProducer.ProduceFromAudioFiles` ainda recebe `Func<string, IReadOnlyList<TemporalChromaFrame>>`, portanto esse caminho público não transmite o token ao extrator. Não declarar cancelamento cooperativo durante extração nesse entry point.
+- Próximo lote: adicionar caminho compatível de extração token-aware ao produtor sem quebrar chamadores existentes; regressão deve provar que o token chega ao extrator e que OperationCanceledException não vira resultado de bloqueio genérico. Antes de editar, conferir call sites e limites existentes; depois CI consolidado.
+- Sem agente externo delegado nesta execução; GitHub MCP/Actions foram os únicos recursos efetivamente observados.
+- Bloqueios reais inalterados: corpus PT-BR autorizado/pares vocal-instrumental, letras e direitos/consentimento verificáveis, dupla anotação/adjudicação/holdout, trust anchor host-provisioned legítimo e benchmark físico i5/Xeon. Score acústico 92/100; execução 5/9 não deve ser incrementada por CI.
+- Escopo protegido: nenhuma alteração em main, Equipe congelada, Android/APK/DeX, layout, player, scheduler, timeline/cues ou projeção.
