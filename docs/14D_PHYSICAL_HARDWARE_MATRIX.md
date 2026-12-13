@@ -30,3 +30,11 @@ Harness deve salvar JSON/CSV com timestamp, hardware, SHA de áudio/modelo/worke
 - Commit `1cfc7ee3b5802888f6bb14c65898ddffc0e4f105`; Windows build #3941 / run `49048353648` SUCCESS 6/6.
 - `HardwareBenchmarkExecutionService.MeasureAsync` rejeita cancelamento antes de coletar hardware/iniciar o delegate e verifica novamente depois que o delegate retorna, antes de calcular/publicar a telemetria. Isso evita classificar como válida uma execução cancelada cujo delegate ignorou o token e retornou normalmente.
 - Testes regressivos 14D.1.3 passaram no Cloud Worker/OfflineTests Linux e no pacote offline Windows. Isso valida o contrato de cancelamento; não é benchmark físico nem prova de desempenho em i5/Xeon.
+
+
+## Atualização 14D.1.3 — cancelamento durante telemetria (13/12/2026)
+
+- Commit `14945643af0171c5b921b1efda26a312fc30ada0`; Windows build #3942 / run `49049043293`, SUCCESS 6/6.
+- Verificação final do token adicionada imediatamente antes do retorno de `HardwareBenchmarkMeasurement<T>`. Isso cobre cancelamento que ocorre durante coleta de PID/CPU/memória, após o delegate e durante a construção do snapshot.
+- Terceiro teste regressivo cancela o token na segunda consulta do worker PID; o método lança `OperationCanceledException` em vez de devolver telemetria aparentemente válida. Três cenários de cancelamento passaram em Linux e Windows.
+- Evidência é de contrato de cancelamento/CI, não benchmark físico; medições Intel i5 e Xeon continuam pendentes.

@@ -1,3 +1,15 @@
+## CHECKPOINT OPERACIONAL — 13/12/2026 — Windows build #3942
+
+- Branch Principal: `feature/ai-sync-original-left`; último SHA de código validado `14945643af0171c5b921b1efda26a312fc30ada0`.
+- Windows build #3942 / run `49049043293`: COMPLETED / SUCCESS, **6/6 jobs** (Cloud Worker, Playwright, Sync Windows, Sync Ubuntu, Build Windows Principal e FlaUI Principal). [Actions #3942](https://github.com/jabesguitar/Lyravoxen/actions/runs/49049043293).
+- #3942 completa o cancelamento 14D.1.3: além de rejeitar cancelamento antes da amostragem e depois do delegate, agora verifica o token imediatamente antes de retornar a telemetria. Um terceiro teste cancela o token durante a coleta do PID/telemetria e confirma que o resultado é descartado. Os três cenários passaram no OfflineTests Linux e Windows.
+- Artefatos #3942 verificados: Windows x64 `16648014287`; portable ZIP `16648563373`; instalador `16648826248`.
+- #3941 (`1cfc7ee3b5802888f6bb14c65898ddffc0e4f105`) SUCCESS 6/6; #3940 (`b51532dfc53c882523c1405a11fda5b0b9905c41`) SUCCESS 6/6. As correções de benchmark/telemetria estão cobertas por regressões, mas não equivalem a medições físicas.
+- Contagem funcional continua **5/9 (55,56%)**, score acústico **92/100**. Execução 6 requer corpus PT-BR real autorizado; 7 calibração/holdout real; 8 benchmark físico Intel i5/Xeon; 9 aceite Principal/Holyrics.
+- Trust fail-closed, mapper review-only e shadow-only preservados. Nenhuma alteração em `main`, Equipe, Android/APK/DeX ou layouts.
+
+---
+
 ## CHECKPOINT OPERACIONAL — 13/12/2026 — builds #3940 e #3941
 
 - Branch autorizada: `feature/ai-sync-original-left` (Principal). HEAD de código validado: `1cfc7ee3b5802888f6bb14c65898ddffc0e4f105`.
