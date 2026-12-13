@@ -1382,3 +1382,20 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - A automação ChatGPT `Lyravoxen Autonomous Engineering` foi atualizada com sucesso: GitHub/GitHub Actions somente, sem Railway/OpenHands/agentes externos, janela 02:30–10:40 America/Maceio. Limite real de automações: uma execução por hora; não promete 14 ciclos nem intervalos de 2/20/30 min. Próxima execução: 14/12/2026 05:30 BRT.
 - Equipe de solução: CI Observer/reporting está implementado; Failure Investigator, Public Tech Scout, Integration Engineer e Evidence Gatekeeper são papéis descritos no protocolo, não quatro agentes vivos confirmados. Operação externa Railway está descontinuada por solicitação do usuário; registros históricos serão tratados como históricos e não como disponibilidade atual.
 - Marcos funcionais permanecem **5/9**. 6/9 exige corpus PT-BR autorizado vocal/instrumental, letras, direitos/consentimento, duas anotações independentes, adjudicação e execução acústica real; 7/9 holdout/calibração; 8/9 hardware físico i5/Xeon; 9/9 aceite Principal/Holyrics.
+
+
+## 13/12/2026 — Correção 14B.3 e build #3969 reconciliado
+
+- Commit de código: `633afd91ef668d089382b25e23c2660a2b8c8cee` — `fix(sync): use optimal monotonic matching for transfer diagnostics`.
+- Defeito corrigido: a associação gulosa nearest-first podia consumir o candidato mais próximo do primeiro evento e deixar o evento seguinte sem uma correspondência válida, subcontando matches e distorcendo cobertura/omissões/extras.
+- Novo algoritmo: programação dinâmica monotônica 1:1, priorizando maior cardinalidade e depois menor erro temporal absoluto agregado; decisão limitada ao máximo contratual de 5.000 âncoras. Nova regressão adversarial cobre o caso e passou.
+- Build #3969 / run `49112116787`: **COMPLETED / SUCCESS 7/7** na branch `feature/ai-sync-original-left`. Jobs: cloud-worker-tests, Sync Engine Ubuntu, Sync Engine Windows, Playwright, Build Windows Principal, Desktop UI smoke/FlaUI e Problem-Solver checkpoint — todos SUCCESS.
+- O log Cloud Worker contém 564 linhas `PASS`; a regressão `14B.3 uses maximum-cardinality monotonic matching instead of a nearest-first greedy assignment` está explicitamente PASS. OfflineTests Windows, Qwen3 local inference smoke, native adblock build, build Windows, asset verification, cue timeline, ZIP portátil, installer e FlaUI também passaram.
+- Artefatos não expirados:
+  - Windows x64 id `16675133241`, 88.399.439 bytes, SHA-256 `012ed633a4906ae1e84bd897c9728f3ef1f0d40919a5f1552ee345e6474daca9`.
+  - Portable id `16675632122`, 88.396.075 bytes, SHA-256 `04096690fe4a8c4f163450a4c65f4bcebf88b06e07d74c876529e19131d7a412`.
+  - Installer id `16674804234`, 62.820.709 bytes, SHA-256 `c4f8dcf789683cf77bd13c5d135314cd9153cd7171e36c80a25a229449175c77`.
+  - Checkpoint JSON id `16675353610`, 1.074 bytes, SHA-256 `f07aaee9f53ce3abf0f92e8dce4984f467760580dd0b70ad876e3253646143dd`.
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49112116787
+- A automação ChatGPT `Lyravoxen Autonomous Engineering` foi pausada/desativada por solicitação expressa do usuário. Não depender de execução noturna; trabalho deve ocorrer em sessão ativa.
+- Limite de evidência: o algoritmo e a CI foram validados com fixtures/contratos sintéticos. Não foi executada gravação PT-BR autorizada, anotação dupla cega/adjudicação, holdout, benchmark físico i5/Xeon ou aceite Holyrics. Marco funcional permanece **5/9** e score acústico **92/100**.

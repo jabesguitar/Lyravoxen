@@ -18,3 +18,10 @@ Dependências: trust 14A e licença confirmados; referência vocal autorizada; a
 - O impedimento imediato de 6/9 é corpus autorizado e adjudicado, não falta de botão ou de extrator. Exigência: pelo menos três pares PT-BR vocal/instrumental correspondentes, letras, direitos/consentimento, duas anotações independentes por gravação, adjudicação e holdout.
 - CoVox (CC BY-NC-SA) não confirma instrumental pareado; MSingers não tem licença confirmada nem playback instrumental confirmado; Team BRAPA Public Corpus tem Custom ToS e conteúdo pareado não verificado. Contato público Team BRAPA: contato@teambrapa.com.br.
 - Nenhum alinhamento acústico real foi executado nesta rodada. Score 92/100 e progresso 5/9 permanecem.
+
+
+## 14B.3 — correção do matcher (13/12/2026)
+
+A revisão encontrou uma falha no matcher nearest-first: a escolha local do candidato mais próximo podia reduzir o número total de correspondências 1:1 válidas. O avaliador foi alterado para programação dinâmica monotônica, com objetivo lexicográfico: (1) maximizar correspondências e (2) minimizar o erro absoluto total na origem. A matriz de decisões é limitada pelo contrato de no máximo 5.000 âncoras.
+
+A regressão adversarial passou no Cloud Worker/OfflineTests e o build #3969 (run `49112116787`) concluiu SUCCESS 7/7, incluindo build Windows, artefatos e FlaUI. A correção melhora a confiabilidade das métricas de diagnóstico; não comprova sincronismo real nem eleva o gate 6/9. Marco permanece 5/9, score 92/100, até corpus PT-BR autorizado, anotações independentes/adjudicação, holdout, trust host legítimo e testes físicos/finais.

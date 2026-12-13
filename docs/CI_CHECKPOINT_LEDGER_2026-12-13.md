@@ -86,3 +86,19 @@ Issue de engenharia: https://github.com/jabesguitar/Lyravoxen/issues/162
 - Comentário terminal #162: `7666245634`. JSON foi capturado antes do término do próprio checkpoint; API posterior confirmou sucesso.
 - Não prova alinhamento acústico, holdout, hardware físico ou Holyrics.
 - HEAD documental atual antes deste update: `b013283a943b3ec06b97e3ad620189c804716860`; SHA de código validado neste run permanece b2f35a54.
+
+## #3969 — 14B.3 matching correction — terminal SUCCESS 7/7
+
+- SHA: `633afd91ef668d089382b25e23c2660a2b8c8cee`.
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49112116787
+- Root cause: nearest-first greedy matching could reduce valid one-to-one matches by consuming a candidate that a later expected event needed.
+- Fix: monotonic dynamic programming; maximize matched cardinality, then minimize total absolute source-time error. Maximum contract size remains bounded at 5,000 candidates.
+- Regression: adversarial case with two expected events and two candidates proves the previous greedy failure; PASS in Cloud Worker/OfflineTests.
+- Result: **SUCCESS 7/7** — cloud-worker-tests, Sync Ubuntu, Sync Windows, Playwright, Windows build, FlaUI and Problem-Solver checkpoint.
+- Cloud Worker log: 564 PASS lines, no failure/error matches. Windows OfflineTests and Qwen3 local inference smoke passed; native adblock, app build, asset checks, timeline, portable ZIP, installer and artifact verification passed.
+- Artifacts:
+  - x64 id `16675133241`, 88,399,439 bytes, SHA-256 `012ed633a4906ae1e84bd897c9728f3ef1f0d40919a5f1552ee345e6474daca9`.
+  - portable id `16675632122`, 88,396,075 bytes, SHA-256 `04096690fe4a8c4f163450a4c65f4bcebf88b06e07d74c876529e19131d7a412`.
+  - installer id `16674804234`, 62,820,709 bytes, SHA-256 `c4f8dcf789683cf77bd13c5d135314cd9153cd7171e36c80a25a229449175c77`.
+  - checkpoint id `16675353610`, 1,074 bytes, SHA-256 `f07aaee9f53ce3abf0f92e8dce4984f467760580dd0b70ad876e3253646143dd`.
+- Functional acceptance remains 5/9; no real PT-BR audio/holdout/hardware/Holyrics evidence was produced.
