@@ -1,1 +1,58 @@
 
+name: Status log
+
+# Workflow NOVO e independente. Nao altera codigo nem outros workflows.
+# Grava um resumo das ultimas execucoes no arquivo STATUS.md,
+# numa branch separada chamada status-log.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: status-log
+  cancel-in-progress: false
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gerar STATUS.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "# Status automatico do Lyravoxen"
+            echo
+            echo "Atualizado em (UTC): $(date -u +%FT%TZ)"
+            echo "Horario de Maceio = UTC menos 3 horas."
+            echo
+            echo "## Ultimas execucoes"
+            gh run list --repo "$GITHUB_REPOSITORY" --limit 80 \
+              --json createdAt,name,status,conclusion,headBranch,displayTitle,url \
+              --jq '[.[] | select(.name != "Status log")] | .[:30][] | "- \(.createdAt) | \(.name) | \(.status)/\(.conclusion) | \(.headBranch) | \(.displayTitle) | \(.url)"'
+          } > /tmp/STATUS.md
+
+      - name: Gravar na branch status-log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin status-log >/dev/null 2>&1; then
+            git fetch origin status-log
+            git checkout -B status-log origin/status-log
+          else
+            git checkout --orphan status-log
+            git rm -rf . -q
+          fi
+          cp /tmp/STATUS.md STATUS.md
+          git add STATUS.md
+          git commit -m "status: atualizacao automatica" || exit 0
+          git push origin status-log
