@@ -102,6 +102,9 @@ internal static class Program
     private static int SelfTest()
     {
         var blockedEvaluation = VocalInstrumentalTransferEvaluator.Evaluate((AcousticAnchorCandidateProductionResult?)null, null);
+        var holdoutOptions = ParseOptions(new[] { "--holdout" });
+        if (!holdoutOptions.HoldoutBatch || holdoutOptions.HoldoutPartitionManifestValidated)
+            return 1;
         var sampleRun = new BenchmarkRunSummary(
             "self-test", "cold", false, true, "self_test", 0, 0, 0, 0,
             null, null, 0, blockedEvaluation);
@@ -286,7 +289,7 @@ internal static class Program
             corpusMatch.TrustEstablished,
             corpusMatch.CanSatisfyAcceptanceGate,
             VocalInstrumentalTransferEvaluator.DefaultSourceMatchToleranceSeconds,
-            false,
+            options.HoldoutPartitionManifestValidated,
             AcousticAnchorCandidateProducer.ProducerId,
             AcousticAnchorCandidateProducer.ProducerVersion,
             engineConfigurationSha256,
@@ -322,7 +325,7 @@ internal static class Program
         builder.AppendLine($"- Trust do host estabelecido: {report.TrustEstablished}");
         builder.AppendLine($"- Elegível para gate de aceitação: {report.AcceptanceGateEligible}");
         builder.AppendLine($"- Tolerância de match da origem: {report.EvaluationSourceMatchToleranceSeconds:F2}s");
-        builder.AppendLine($"- Holdout validado: {report.HoldoutPartitionManifestValidated}");
+        builder.AppendLine($"- Partição Holdout validada pelo manifesto: {report.HoldoutPartitionManifestValidated}");
         builder.AppendLine($"- Engine: {report.EngineId} {report.EngineVersion}");
         builder.AppendLine($"- Fingerprint de configuração: {report.EngineConfigurationSha256}");
         builder.AppendLine();
@@ -444,7 +447,9 @@ internal static class Program
             manifest = AuthorizedSingingCorpusManifestJson.Deserialize(manifestJson);
             var validation = AuthorizedSingingCorpusManifestValidator.Validate(manifest, corpusRoot);
             validationErrors.AddRange(validation.Errors);
-            manifestValid = validation.IsValid;
+            if (validation.IsValid && manifest.SchemaVersion < 2)
+                validationErrors.Add("rights_consent_evidence_schema_v2_required");
+            manifestValid = validation.IsValid && manifest.SchemaVersion >= 2;
         }
         catch (OperationCanceledException)
         {
@@ -743,7 +748,13 @@ internal static class Program
         bool TrustEstablished,
         bool AcceptanceGateEligible,
         IReadOnlyList<string> ValidationErrors,
-        IReadOnlyList<HoldoutBatchRecordingResult> Recordings);
+        IReadOnlyList<HoldoutBatchRecordingResult> Recordings)
+    {
+        public bool DiagnosticOnly => true;
+        public bool RequiresHumanReview => true;
+        public bool CanApplyAutomatically => false;
+        public bool IsAcousticAcceptanceEvidence => false;
+    }
 
     private sealed record BenchmarkRunSummary(
         string RunId,
