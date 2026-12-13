@@ -93,6 +93,79 @@ static void TestGeminiSingleVideoRequestPolicy()
     Assert(rejected, "T3 rejects non-YouTube video sources");
 }
 
+static void TestYouTubeSearchPolicies()
+{
+    var today = new DateOnly(2026, 12, 13);
+    var atLimit = YouTubeSearchQuotaPolicy.Consume(today, today, 19);
+    Assert(atLimit.Used == 20, "YT-1 allows the twentieth official search within the local daily cap");
+    var blocked = false;
+    try { YouTubeSearchQuotaPolicy.Consume(today, today, 20); }
+    catch (InvalidOperationException) { blocked = true; }
+    Assert(blocked, "YT-1 blocks the twenty-first search before making another API request");
+    var reset = YouTubeSearchQuotaPolicy.Consume(today.AddDays(1), today, 20);
+    Assert(reset.Used == 1 && reset.UtcDate == today.AddDays(1), "YT-1 resets the persisted counter on the next UTC day");
+    Assert(YouTubeSungReferencePolicy.IsEligible("Amazing Grace - Jabes Guitar (Official Live)",
+        "Jabes Guitar", "Live worship recording", "Amazing Grace", "Jabes Guitar"),
+        "YT-2 accepts a title and artist-matched sung/live reference candidate");
+    Assert(!YouTubeSungReferencePolicy.IsEligible("Amazing Grace Karaoke Instrumental",
+        "Jabes Guitar", "", "Amazing Grace", "Jabes Guitar"),
+        "YT-2 excludes karaoke and instrumental search results");
+    Assert(!YouTubeSungReferencePolicy.IsEligible("Amazing Grace - Other Artist",
+        "Other Artist", "", "Amazing Grace", "Jabes Guitar"),
+        "YT-2 rejects a different artist when an artist was specified");
+}
+
+static async Task TestYouTubeDataApiSearchService(string root)
+{
+    var calls = 0;
+    using var client = new HttpClient(new StubHandler(request =>
+    {
+        calls++;
+        Assert(request.RequestUri!.Host == "www.googleapis.com" &&
+               request.RequestUri.AbsolutePath == "/youtube/v3/search" &&
+               request.RequestUri.Query.Contains("key=AIza", StringComparison.Ordinal),
+            "YT-3 uses the official YouTube Data API endpoint and sends the configured key");
+        const string response = """
+        {"items":[
+          {"id":{"videoId":"abc123"},"snippet":{"title":"Amazing Grace - Jabes Guitar (Official Live)","channelTitle":"Jabes Guitar","description":"Live worship"}},
+          {"id":{"videoId":"bad123"},"snippet":{"title":"Amazing Grace Karaoke Instrumental","channelTitle":"Jabes Guitar","description":"Karaoke"}},
+          {"id":{"videoId":"oth123"},"snippet":{"title":"Amazing Grace - Other Artist","channelTitle":"Other Artist","description":"Live"}}
+        ]}
+        """;
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(response) };
+    }));
+    var quotaPath = Path.Combine(root, "youtube-quota", "daily.json");
+    var service = new YouTubeDataApiSearchService(quotaPath, client);
+    var results = await service.SearchSungReferencesAsync("Amazing Grace", "Jabes Guitar",
+        "AIzaSyTestKey1234567890", CancellationToken.None);
+    Assert(results.Count == 1 && results[0].VideoId == "abc123" &&
+           results[0].Url == "https://www.youtube.com/watch?v=abc123",
+        "YT-3 returns only the eligible sung reference with a canonical watch URL");
+    for (var i = 1; i < YouTubeSearchQuotaPolicy.DailyLimit; i++)
+        await service.SearchSungReferencesAsync("Amazing Grace", "Jabes Guitar",
+            "AIzaSyTestKey1234567890", CancellationToken.None);
+    var blocked = false;
+    try
+    {
+        await service.SearchSungReferencesAsync("Amazing Grace", "Jabes Guitar",
+            "AIzaSyTestKey1234567890", CancellationToken.None);
+    }
+    catch (InvalidOperationException) { blocked = true; }
+    Assert(blocked && calls == YouTubeSearchQuotaPolicy.DailyLimit,
+        "YT-3 persists the daily cap and makes no twenty-first network request");
+    using var secondClient = new HttpClient(new StubHandler(_ =>
+        new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"items\":[]}") }));
+    var restarted = new YouTubeDataApiSearchService(quotaPath, secondClient);
+    blocked = false;
+    try
+    {
+        await restarted.SearchSungReferencesAsync("Amazing Grace", "Jabes Guitar",
+            "AIzaSyTestKey1234567890", CancellationToken.None);
+    }
+    catch (InvalidOperationException) { blocked = true; }
+    Assert(blocked, "YT-3 enforces the same quota after a service restart");
+}
+
 static void TestGeminiCandidateProjectionPolicy()
 {
     var high = new[]
@@ -3905,6 +3978,8 @@ var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.Ne
 Directory.CreateDirectory(root);
 TestGeminiVideoModelSelectionPolicy();
 TestGeminiSingleVideoRequestPolicy();
+TestYouTubeSearchPolicies();
+await TestYouTubeDataApiSearchService(root);
 TestGeminiCandidateProjectionPolicy();
 TestComfyUiOutputManifestParser();
 await TestAiStudioJobStore(root);
