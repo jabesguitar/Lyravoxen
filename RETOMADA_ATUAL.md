@@ -6172,3 +6172,21 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49113719022
 - Limite de evidência: estes valores são amostras do runner de CI e fixtures; não são medições físicas do Intel i5 ou Xeon do usuário. O marco 8/9 continua pendente até benchmark repetido nos dois equipamentos, com dados reais de hardware. Marco funcional geral permanece **5/9**, score acústico **92/100**.
 - A automação ChatGPT noturna permanece desativada por solicitação do usuário.
+
+
+## 13/12/2026 — Lote 14D.2: Benchmark Runner local publicado (#3976)
+
+- HEAD validado: `e99e623ea4b3070c0793e19719a02ee913f832d9` — `fix(benchmark): import filesystem APIs in runner`.
+- Run #3976: https://github.com/jabesguitar/Lyravoxen/actions/runs/49115712713 — **COMPLETED / SUCCESS 7/7**.
+- Jobs SUCCESS: Cloud Worker, Sync Windows, Playwright, Sync Ubuntu, Build Windows Principal, FlaUI e Problem-Solver checkpoint.
+- Novo projeto: `tools/Lyravoxen.BenchmarkRunner`. O executável self-contained Windows abre seletores de WAV quando iniciado sem argumentos; aceita também `--vocal`, `--instrumental`, `--corpus-root` e `--output`.
+- Exige correspondência SHA-256 exata com o corpus local autorizado, direitos completos e anotação adjudicada. Deriva segmentos da adjudicação e executa o produtor cromático local três vezes em sequência (primeira execução + duas aquecidas).
+- Produz `hardware-runs.json`, `hardware-runs.csv`, `summary.json` e `summary.md` em Documents/Lyravoxen/BenchmarkRuns. Registra hardware, CPU, memória amostrada, elapsed, RTF, estado do produtor e contagem de candidatos.
+- Não copia nem envia áudio, não acessa rede/Dropbox, não assina nem promove cues. O artefato é diagnóstico e mede o produtor cromático in-process; não é WhisperX nem modelo neural externo.
+- Limite: esta versão ainda **não calcula cobertura, omissões/extras nem P50/P95/máximo/drift de erro temporal**. Também não prova precisão acústica, holdout, gate 6/9 ou 8/9. Trust permanece não estabelecido; aceitação permanece false.
+- Smoke test `--self-test`: PASS.
+- Artefato auxiliar: `Lyravoxen-BenchmarkRunner-Windows-x64`, id `16676862764`, 78.207.757 bytes, SHA-256 `d404551c728e388f4ee8267cdba0203c88a46d4ecf1b99069998270e17310a9e`.
+- Artefatos principais: installer id `16677435340`, 62.825.850 bytes, SHA-256 `a9d449e92070054189fbbd506eef85a16ea869e6ccfaf7f28b63c88d02c640c4`; Windows x64 id `16677042142`, 88.402.139 bytes, SHA-256 `8e778b205e2bd8d7da8d340f5d08e57d9489317fd8d5969988fca71da44aa41d`; portable id `16676704304`, 88.399.777 bytes, SHA-256 `53746665a70cc8e1ef7a0d65e5c08629e8a8788385afb0bdbc55613337befef2`; checkpoint id `16677177631`, 1.111 bytes, SHA-256 `c57d201f22449cf20890a762c8ef1d5dfab84013ce668d9e17076a5c1447c9f8`.
+- Transientes de integração documentados: #3972 falhou porque o commit inicial de scaffolding ainda não continha `Program.cs`; #3975 falhou por ausência de `using System.IO`. A entrada do Runner e o import foram corrigidos e #3976 validou o projeto completo. Não são falhas do produtor acústico.
+- A automação noturna do ChatGPT foi desativada a pedido do usuário.
+- Estado funcional oficial continua **5/9**, score acústico **92/100**. A compilação, o smoke test do Runner e os artefatos não elevam marcos acústicos. Próxima engenharia: integrar o avaliador adjudicado ao relatório do Runner (coverage, omissions/extras, P50/P95/max/drift), sem declarar aceitação; depois executar com corpus autorizado nos Intel i5 e Xeon.

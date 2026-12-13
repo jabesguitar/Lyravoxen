@@ -47,3 +47,16 @@ O benchmark agora mantém separado o pico de vida do processo (`PeakWorkingSet64
 O pico do worker só é exportado quando PID e StartTimeUtc são estáveis antes/depois e correspondem à identidade amostrada; em caso de troca/instabilidade, o campo permanece ausente. Trata-se de amostragem aproximada, não de captura contínua: transientes menores que 50 ms podem não ser observados.
 
 Os testes de contrato 14D.1.4 passaram no Cloud Worker e no Windows OfflineTests; build #3971 (run `49113719022`) concluiu SUCCESS 7/7, incluindo FlaUI. As métricas obtidas em CI são apenas prova do sampler no runner/fixtures. **Não** substituem medições físicas repetidas nos Intel i5 e Xeon. O marco 8/9 continua pendente até esses testes reais.
+
+
+## 14D.2 — Runner local para benchmark físico
+
+O projeto `tools/Lyravoxen.BenchmarkRunner` fornece um executável Windows self-contained separado. Sem argumentos, abre diálogos para selecionar vocal e instrumental WAV; por argumentos, aceita `--vocal`, `--instrumental`, `--corpus-root` e `--output`.
+
+Antes de executar, compara SHA-256 dos dois WAVs com o corpus local autorizado, exige direitos completos e uma anotação adjudicada, e deriva segmentos de referência da adjudicação. Executa três rodadas sequenciais do produtor cromático local, medindo CPU, working set amostrado, elapsed e RTF. Exporta hardware-runs.json/CSV e summary.json/MD em Documents/Lyravoxen/BenchmarkRuns. Não copia nem envia áudio; não acessa rede/Dropbox; não assina nem promove cues.
+
+O artefato auxiliar foi publicado no build #3976 (run `49115712713`): id `16676862764`, 78.207.757 bytes, SHA-256 `d404551c728e388f4ee8267cdba0203c88a46d4ecf1b99069998270e17310a9e`. O smoke test `--self-test` passou.
+
+**Limitação atual:** o Runner mede desempenho do produtor cromático in-process e não calcula coverage, omissions/extras ou P50/P95/max/drift de erro temporal. Não é evidência de precisão acústica nem satisfaz 6/9, 7/9 ou 8/9 sozinho. A próxima extensão prevista é incluir o relatório do `VocalInstrumentalTransferEvaluator` para diagnóstico de precisão contra adjudicação; isso continuará marcado como diagnóstico, não aceitação.
+
+O build #3976 concluiu SUCCESS 7/7. As falhas transitórias #3972 (entrypoint ausente no commit inicial de scaffolding) e #3975 (import System.IO ausente) foram corrigidas antes do sucesso final.

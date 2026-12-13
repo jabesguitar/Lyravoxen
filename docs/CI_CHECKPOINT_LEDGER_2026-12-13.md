@@ -126,3 +126,21 @@ Issue de engenharia: https://github.com/jabesguitar/Lyravoxen/issues/162
 - Result: **SUCCESS 7/7** — Sync Ubuntu/Windows, Playwright, Cloud Worker, Windows build, FlaUI and Problem-Solver checkpoint.
 - Artifacts: x64 `16676650523` / 88,402,143 bytes / SHA-256 `3ec561050ce014aed7deec1dd721ae6ef311e2f2056a99748cfb9744c4aa3907`; portable `16676665577` / 88,399,793 bytes / SHA-256 `94e3dca361f15002c4fb207c5076521ff7ae35abe8104172f0823721be683534`; installer `16676675309` / 62,822,149 bytes / SHA-256 `67c48a1f2f715a4ebda2a7d47e5451b20664111207219c3f601a5cfe271ac33a`; checkpoint `16676261426` / 1,076 bytes / SHA-256 `92c9809ba465ac9e9146d62dc79270ad1245c047b6271d8b191b7f5b96ed118d`.
 - CI runner measurements do not satisfy physical i5/Xeon benchmark acceptance; milestone 8/9 remains pending.
+
+
+## #3972 / #3975 — falhas transitórias do novo Benchmark Runner
+
+- #3972 run `49114884732`: falhou na publicação do projeto recém-criado porque o commit de scaffolding ainda não incluía `Program.cs` (entry point ausente). O arquivo de execução foi adicionado em commits seguintes.
+- #3975 run `49115216829`: compilação do Runner encontrou ausência de `using System.IO` para `File` e `Path`. Corrigido com import explícito.
+- As execuções pendentes #3973/#3974 foram substituídas/canceladas pela política de concorrência após pushes mais recentes.
+
+## #3976 — Benchmark Runner local — SUCCESS 7/7
+
+- Commit: `e99e623ea4b3070c0793e19719a02ee913f832d9`.
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49115712713
+- Jobs SUCCESS: Cloud Worker, Sync Windows, Playwright, Sync Ubuntu, Windows build, FlaUI, Problem-Solver checkpoint.
+- `Lyravoxen.BenchmarkRunner` publicado como artefato auxiliar self-contained Windows x64; `--self-test` PASS.
+- Runner exige corpus local autorizado com hashes exatos, direitos completos e adjudicação; executa três medições do produtor cromático e grava JSON/CSV local. Não envia áudio.
+- Artefato Runner id `16676862764`, 78.207.757 bytes, SHA-256 `d404551c728e388f4ee8267cdba0203c88a46d4ecf1b99069998270e17310a9e`.
+- Runner ainda não calcula métricas de precisão temporal (coverage, omissions/extras, P50/P95/max/drift); portanto não satisfaz 6/9 ou 7/9 e não é evidência de 8/9 até execuções físicas.
+- Artefatos principais: installer `16677435340`; x64 `16677042142`; portable `16676704304`; checkpoint `16677177631`.
