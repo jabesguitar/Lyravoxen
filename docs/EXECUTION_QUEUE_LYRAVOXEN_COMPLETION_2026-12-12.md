@@ -253,3 +253,12 @@ Definição: uma execução = um lote de engenharia coerente, publicado em um ú
 - Score acústico permanece 92/100. Contador de referência permanece 5/9 concluídas; a 6ª execução é o primeiro teste acústico real e não pode ser declarada concluída por CI, fixtures, extração local sem corpus, documentação ou teste sintético.
 - Próxima ação técnica segura: preservar serviços atuais e não enviar um patch especulativo que repita componentes; manter a fila 6→7→8→9 pronta para execução assim que corpus/trust/hardware estiverem disponíveis. Se existir falha reproduzível independente desses insumos, corrigi-la em lote próprio e medir por CI.
 - CONFERE: https://github.com/jabesguitar/Lyravoxen/actions/runs/49049043293 ; issue #162: https://github.com/jabesguitar/Lyravoxen/issues/162.
+
+
+## Execução de continuidade — 13/12/2026 — regra de lote completo e #3944
+
+- Confirmado diretamente no GitHub: Windows build #3944 / run `49051916072`, SHA `beb26f03c18a45c80afd4087af1c094312e84a96`, COMPLETED/SUCCESS, 6/6 jobs (Playwright, Cloud Worker, Sync Windows, Sync Ubuntu, Build Windows Principal e FlaUI Principal). Etapas finais do build, empacotamento e verificação dos três artefatos passaram.
+- Lote #3944: `perf(sync): reject oversized vocal segment batches before audio work`; rejeição antecipada do limite de segmentos antes de hashing/decoding, com regressão CountOnly e zero chamadas ao extrator.
+- Regra reforçada: um lote completo por vez; correções relacionadas, regressões necessárias e documentação juntas; sem sublotes fragmentados, sem reteste de cenário verde sem justificativa e sem builds concorrentes.
+- O próximo lote técnico inclui o limite global de frames da sequência vocal em `PlaybackReferenceAlignmentService.AlignSegments`, distinto do limite por segmento já existente. A regressão deve usar lista CountOnly para provar rejeição sem indexação/enumeração.
+- Contagem funcional continua 5/9 (55,56%); #3944 e este lote defensivo não contam como primeiro teste acústico real. Score 92/100 inalterado.

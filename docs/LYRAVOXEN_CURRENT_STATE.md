@@ -209,3 +209,13 @@ Definição: uma execução = um lote de engenharia coerente, publicado em um ú
 - Score acústico permanece 92/100. Contador de referência permanece 5/9 concluídas; a 6ª execução é o primeiro teste acústico real e não pode ser declarada concluída por CI, fixtures, extração local sem corpus, documentação ou teste sintético.
 - Próxima ação técnica segura: preservar serviços atuais e não enviar um patch especulativo que repita componentes; manter a fila 6→7→8→9 pronta para execução assim que corpus/trust/hardware estiverem disponíveis. Se existir falha reproduzível independente desses insumos, corrigi-la em lote próprio e medir por CI.
 - CONFERE: https://github.com/jabesguitar/Lyravoxen/actions/runs/49049043293 ; issue #162: https://github.com/jabesguitar/Lyravoxen/issues/162.
+
+
+## Retomada operacional — 13/12/2026 — lote completo sem retrabalho
+
+- Regra de execução confirmada: um lote completo por vez; correções relacionadas, regressões necessárias e continuidade documental agrupadas no mesmo commit. Não criar sublotes fragmentados.
+- Não repetir testes verdes no mesmo SHA/escopo sem mudança relevante ou justificativa objetiva. Não iniciar builds concorrentes; aguardar o workflow do SHA atual terminar e conferir todos os jobs.
+- Fonte de verdade da retomada: branch/HEAD e GitHub Actions consultados diretamente. Arquivos de retomada são registros auxiliares, não substituem a verificação do estado atual no GitHub.
+- Último run confirmado nesta retomada: Windows build #3944, run 49051916072, SHA `beb26f03c18a45c80afd4087af1c094312e84a96`, COMPLETED/SUCCESS, 6/6 jobs. [Actions #3944](https://github.com/jabesguitar/Lyravoxen/actions/runs/49051916072).
+- #3944 validou a rejeição antecipada de lotes de segmentos acima do limite antes de hashing/extração; nenhum marco acústico real foi concluído.
+- Contador funcional permanece 5/9 (55,56%), score acústico 92/100. 6/9 continua dependente de corpus PT-BR vocal/instrumental autorizado, anotações independentes e adjudicação; 8/9 requer hardware físico Intel i5 e Xeon.

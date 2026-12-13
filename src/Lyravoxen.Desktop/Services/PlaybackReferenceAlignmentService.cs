@@ -54,6 +54,8 @@ public static class PlaybackReferenceAlignmentService
             return Empty("reference_segment_count_out_of_range");
         if (playbackFrames.Count > TempoWarpedChromaSubsequenceMatcher.MaxPlaybackFrames)
             return Empty("sequence_frame_limit_exceeded");
+        if (referenceFrames.Count > TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames)
+            return Empty("reference_sequence_frame_limit_exceeded");
         if (!double.IsFinite(minimumPlaybackGapSeconds) || minimumPlaybackGapSeconds < 0 ||
             !double.IsFinite(maximumAnchorGapSeconds) || maximumAnchorGapSeconds <= 0 ||
             minimumReferenceFrames is < 3 or > 10000)

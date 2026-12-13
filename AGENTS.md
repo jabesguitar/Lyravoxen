@@ -422,3 +422,14 @@ Uma etapa só é considerada concluída quando o código está publicado na bran
   9. [PENDENTE] Aceite Principal playback/seek/restart/cues/projeção/Holyrics.
 - Último checkpoint fechado: Windows build #3932, run `49041425508`, SUCCESS 6/6, SHA `0d0369e6b3c8f833b82019e496b6d2fe2304fb15`. Execuções 1/9 a 5/9 concluídas. Harness por ocorrência validado; primeiro teste acústico real aguarda corpus PT-BR autorizado (execução 6/9).
 - Escopo excluído da contagem: FIO-3/ComfyUI, Android/APK/DeX e portagem posterior para Equipe.
+
+
+## Regra operacional obrigatória — lote completo e continuidade sem retrabalho
+
+- Executar **um lote completo por vez**, agrupando no mesmo commit todas as correções tecnicamente relacionadas, suas regressões necessárias e os registros de continuidade correspondentes.
+- Não dividir uma correção dependente em sublotes/commits fragmentados; não abrir subtarefas artificiais para inflar progresso.
+- Antes de editar, consultar o HEAD real da branch autorizada e os workflows mais recentes. Usar o estado do GitHub como fonte de verdade, não repetir cegamente um arquivo de retomada antigo.
+- Não retestar cenários já verdes no mesmo SHA/escopo. Repetir somente quando o código alterado afetar a cobertura, houver regressão concreta, ambiente adicional indispensável ou execução anterior inconclusiva.
+- Nunca iniciar build concorrente na mesma branch enquanto o workflow do commit atual estiver ativo. Aguardar o estado terminal e conferir todos os jobs pertinentes antes do próximo lote.
+- Manter um único fluxo de escrita na branch Principal; preservar branches/layouts excluídos. Atualizar os registros compactos e cronológicos no mesmo lote, sem sobrescrever histórico.
+- Considerar o lote concluído somente com commit completo na branch autorizada e CI terminal aprovada no SHA exato. Testes sintéticos e CI não contam como sincronismo acústico real.

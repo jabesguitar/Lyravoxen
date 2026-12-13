@@ -280,6 +280,14 @@ internal static class PlaybackReferenceAlignmentTests
               oversizedPlaybackResult.ReasonCode == "sequence_frame_limit_exceeded",
             "14F.10 rejects oversized playback by Count without enumerating or indexing the sequence");
 
+        var oversizedReferenceSequence = new CountOnlyReadOnlyList<TemporalChromaFrame>(
+            TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames + 1);
+        var oversizedReferenceSequenceResult = PlaybackReferenceAlignmentService.AlignSegments(
+            oversizedReferenceSequence, playback, segments);
+        Check(!oversizedReferenceSequenceResult.IsComparable &&
+              oversizedReferenceSequenceResult.ReasonCode == "reference_sequence_frame_limit_exceeded",
+            "14F.13 rejects oversized vocal reference sequences by Count without enumerating or indexing");
+
         var oversizedReference = Enumerable.Range(0,
             TempoWarpedChromaSubsequenceMatcher.MaxReferenceFrames + 1)
             .Select(i => Frame(i, PatternA(i))).ToArray();
