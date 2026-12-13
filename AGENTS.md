@@ -442,3 +442,15 @@ Uma etapa só é considerada concluída quando o código está publicado na bran
 - Ao retomar, verificar diretamente branch HEAD, runs recentes e issue #162; não usar checkpoint antigo como substituto do estado real.
 - Preservar a Principal em `feature/ai-sync-original-left`; não alterar main, Equipe, Android/APK/DeX, layouts, cues ativos ou projeção.
 - Lotes defensivos/performance não elevam o contador acústico 5/9. 6/9 exige corpus PT-BR vocal/instrumental autorizado, anotações independentes, adjudicação e holdout.
+
+ 
+## 13/12/2026 — lote 14B.2: cancelamento cooperativo do produtor acústico
+
+- HEAD base antes do lote: `60e06b23152c0d31ed457f6933961715f1dd06be` (Principal).
+- CI #3948 / run `49055409821`: SUCCESS 6/6; Turbo-Lyrics Windows CPU #28 / run `49055409858`: SUCCESS. O carregamento do checkpoint PT-BR em CPU comprova preparação do runtime, não precisão de canto.
+- O AI Studio já transmite CancellationToken diretamente para `LocalAudioFingerprintService.ExtractTemporalChromaFrames` via `VocalPlaybackIncrementalSessionOrchestrator`. A lacuna auditada era a API pública `AcousticAnchorCandidateProducer.ProduceFromAudioFiles`, cujo delegate legado não recebia token.
+- Implementado no lote: preservar a assinatura legada e adicionar `ProduceFromAudioFilesWithCancellation`, que encaminha o mesmo CancellationToken para cada extração; `OperationCanceledException` permanece propagada e não é convertida em resultado de bloqueio genérico.
+- Testes novos no harness OfflineTests: token recebido pelo extractor, cancelamento durante a primeira extração impede iniciar a segunda, e token previamente cancelado não chama o extractor. A compatibilidade legada continua coberta.
+- A regressão de duração ausente do parser Turbo-Lyrics foi consolidada no método de teste existente em OfflineTests; removida a cópia redundante de testes do projeto TimelineTests.
+- Nenhum novo agente externo foi acionado nesta sessão; somente GitHub MCP/Actions observados. Railway/OpenHands permanece suspenso.
+- O progresso funcional permanece 5/9 (55,56%) e score acústico 92/100. O 6/9 ainda exige três pares PT-BR vocal/instrumental autorizados, letras, duas anotações independentes, adjudicação e holdout. Não contar CI como prova musical.

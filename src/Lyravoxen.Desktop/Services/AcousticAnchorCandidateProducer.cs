@@ -58,6 +58,31 @@ public static class AcousticAnchorCandidateProducer
         int minimumReferenceFrames = 6,
         CancellationToken cancellationToken = default)
     {
+        if (extractFrames is null)
+            return Blocked(sessionId ?? "", "", "", "temporal_extractor_missing");
+
+        return ProduceFromAudioFilesWithCancellation(
+            sessionId, sourceVocalAudioPath, targetPlaybackAudioPath, segments,
+            (path, _) => extractFrames(path), minimumSimilarity, minimumMargin,
+            minimumReferenceFrames, cancellationToken);
+    }
+
+    /// <summary>
+    /// Token-aware audio-file entry point. The extractor receives the same token
+    /// used for validation, hashing and downstream alignment, so cancellation can
+    /// interrupt decoding rather than merely being observed after it returns.
+    /// </summary>
+    public static AcousticAnchorCandidateProductionResult ProduceFromAudioFilesWithCancellation(
+        string sessionId,
+        string sourceVocalAudioPath,
+        string targetPlaybackAudioPath,
+        IReadOnlyList<VocalReferenceSegment> segments,
+        Func<string, CancellationToken, IReadOnlyList<TemporalChromaFrame>> extractFrames,
+        double minimumSimilarity = 0.78,
+        double minimumMargin = 0.06,
+        int minimumReferenceFrames = 6,
+        CancellationToken cancellationToken = default)
+    {
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(sessionId) || sessionId.Length > MaximumSessionIdLength)
             return Blocked(sessionId ?? "", "", "", "session_id_missing_or_invalid");
@@ -81,9 +106,9 @@ public static class AcousticAnchorCandidateProducer
             var sourceBefore = HashFile(sourceVocalAudioPath, cancellationToken);
             var targetBefore = HashFile(targetPlaybackAudioPath, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            var sourceFrames = extractFrames(sourceVocalAudioPath);
+            var sourceFrames = extractFrames(sourceVocalAudioPath, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            var targetFrames = extractFrames(targetPlaybackAudioPath);
+            var targetFrames = extractFrames(targetPlaybackAudioPath, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var sourceAfter = HashFile(sourceVocalAudioPath, cancellationToken);
             var targetAfter = HashFile(targetPlaybackAudioPath, cancellationToken);

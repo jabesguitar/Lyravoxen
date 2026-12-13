@@ -930,6 +930,15 @@ static void TestTurboLyricsAlignmentParser(string root)
     var overlap = TurboLyricsAlignmentParser.Parse(overlapJson, lyrics, audio, 4.0);
     Assert(!overlap.TimelineValid && !overlap.CanApply,
         "B1 rejects non-monotonic or materially overlapping CTC intervals");
+
+    var missingDurationNode = System.Text.Json.Nodes.JsonNode.Parse(payload)!;
+    missingDurationNode["data"]!["vad"]!["duration_s"] = null;
+    var missingDuration = TurboLyricsAlignmentParser.Parse(
+        missingDurationNode.ToJsonString(), lyrics, audio);
+    Assert(!missingDuration.TimelineValid && !missingDuration.CanApply &&
+           missingDuration.NeedsReview &&
+           missingDuration.Issues.Any(issue => issue.Contains("duração", StringComparison.OrdinalIgnoreCase)),
+        "B1 rejects a CTC candidate when WAV duration cannot be verified");
 }
 
 

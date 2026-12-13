@@ -243,3 +243,14 @@ Definição: uma execução = um lote de engenharia coerente, publicado em um ú
 - Corpus: CoVox tem licença CC BY-NC-SA e não confirma instrumental pareado; MSingers não tem licença verificada e não confirma playback instrumental; Team BRAPA Public Corpus está listado com Custom ToS e link de Drive que exige login, sem confirmação de três pares vocal/instrumental correspondentes. Contato público: contato@teambrapa.com.br. Nenhum corpus elegível foi confirmado.
 - **Progresso oficial permanece 5/9 (55,56%) e score acústico 92/100.** 6/9 só fecha após alinhamento real com pelo menos três pares PT-BR autorizados, letras/revisões, direitos/consentimento, duas anotações independentes por gravação, adjudicação e holdout. 7/9 requer métricas reais; 8/9 requer i5 e Xeon físicos; 9/9 requer aceite Principal/Holyrics.
 - Próxima ação externa objetiva: obter autorização e confirmar conteúdo/estrutura do Team BRAPA ou usar três pares próprios com cessão/consentimento escritos. Não inventar corpus, anotação, signer ou trust anchor.
+
+
+## 13/12/2026 — 14B.2 e corpus: resultado desta retomada
+
+- Windows #3948 / run `49055409821`: SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Principal, teste da timeline, três artefatos e FlaUI.
+- Turbo-Lyrics Windows CPU #28 / run `49055409858`: SUCCESS; dependências fixadas, FFmpeg e checkpoint PT-BR carregado em CPU. Não é validação de precisão musical.
+- Lote 14B.2: `AcousticAnchorCandidateProducer` mantém API legada e recebe novo caminho token-aware `ProduceFromAudioFilesWithCancellation`. O token é passado ao extractor; cancelamento durante a extração propaga `OperationCanceledException` e impede iniciar o segundo arquivo.
+- Testes de regressão consolidados no OfflineTests: propagação do token, cancelamento no meio da extração, cancelamento prévio e ausência de duração no parser Turbo-Lyrics. A suíte TimelineTests não duplica mais os testes do parser.
+- Pesquisa adicional: Database II/USP lista gravações de fala e canto em PT-BR de 11 pares de participantes, mas não confirma stems instrumentais pareados nem licença de uso no produto; dataset CC0 de vogais cantadas contém vogais isoladas, não letras contínuas; GTSinger oferece nove idiomas, nenhum PT-BR, e licença CC BY-NC-SA. Nenhum desses atende ao aceite 6/9.
+- Sem arquivos de áudio elegíveis na Library/anexos. Sem novo agente externo nesta sessão; Railway/OpenHands suspenso.
+- Contador oficial permanece 5/9 (55,56%); score acústico 92/100. 6/9 requer três pares autorizados, letra, dupla anotação, adjudicação e holdout.

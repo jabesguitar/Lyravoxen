@@ -47,3 +47,14 @@ O repositório contém `GEMINI.md` apontando para `AGENTS.md` e instruções do 
 - **CoVox:** confirmação bibliográfica atualizada: as participantes consentiram com partilha para fins não comerciais, sob CC BY-NC-SA. São performances vocais isoladas e fala; não fornece playback instrumental pareado. Pode apoiar estudo vocal não comercial, mas não fecha transferência vocal→instrumental nem o gate comercial.
 - **Conclusão operacional:** nenhum candidato localizado remove o bloqueio da execução 6/9. O melhor próximo contato externo é solicitar ao Team BRAPA os termos completos, escopo de uso comercial, acesso aos arquivos originais e confirmação de stems instrumentais correspondentes. Em paralelo, coletar três pares de gravações próprias com cessão/consentimento escritos continua sendo o caminho mais direto.
 - Referências de pesquisa: https://github-wiki-see.page/m/openvpi/MakeDiffSinger/wiki/Public-datasets ; https://huggingface.co/datasets/GTSinger/GTSinger ; https://link.springer.com/article/10.3758/s13428-025-02664-9 ; https://www.ae.mpg.de/en/newsroom/news/news-article/article/covox-a-matched-vocal-dataset-for-comparing-singing-and-speech-styles.html
+
+
+## 13/12/2026 — 14B.2 e corpus: resultado desta retomada
+
+- Windows #3948 / run `49055409821`: SUCCESS 6/6, incluindo Sync Windows/Ubuntu, Cloud Worker, Playwright, Build Principal, teste da timeline, três artefatos e FlaUI.
+- Turbo-Lyrics Windows CPU #28 / run `49055409858`: SUCCESS; dependências fixadas, FFmpeg e checkpoint PT-BR carregado em CPU. Não é validação de precisão musical.
+- Lote 14B.2: `AcousticAnchorCandidateProducer` mantém API legada e recebe novo caminho token-aware `ProduceFromAudioFilesWithCancellation`. O token é passado ao extractor; cancelamento durante a extração propaga `OperationCanceledException` e impede iniciar o segundo arquivo.
+- Testes de regressão consolidados no OfflineTests: propagação do token, cancelamento no meio da extração, cancelamento prévio e ausência de duração no parser Turbo-Lyrics. A suíte TimelineTests não duplica mais os testes do parser.
+- Pesquisa adicional: Database II/USP lista gravações de fala e canto em PT-BR de 11 pares de participantes, mas não confirma stems instrumentais pareados nem licença de uso no produto; dataset CC0 de vogais cantadas contém vogais isoladas, não letras contínuas; GTSinger oferece nove idiomas, nenhum PT-BR, e licença CC BY-NC-SA. Nenhum desses atende ao aceite 6/9.
+- Sem arquivos de áudio elegíveis na Library/anexos. Sem novo agente externo nesta sessão; Railway/OpenHands suspenso.
+- Contador oficial permanece 5/9 (55,56%); score acústico 92/100. 6/9 requer três pares autorizados, letra, dupla anotação, adjudicação e holdout.
