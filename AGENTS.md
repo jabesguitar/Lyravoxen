@@ -20,6 +20,21 @@
 - Colaboração multiagente: um único implementador escreve na branch autorizada; agentes auxiliares são revisores/auditores read-only. Não permitir commits concorrentes nem edição dos mesmos arquivos.
 - Incorporar críticas do usuário como regra operacional: reduzir retrabalho, não duplicar motores/testes, reutilizar implementação existente e não expandir o escopo de entrega.
 
+
+## 13/12/2026 — Comando de produto: automação automática de letra para playback — prioridade máxima
+
+- Estado inicial informado/confirmado: Windows build #3982 (run `49118428030`, SHA `fd66ca93d321fa09679a6b638aad6ca2f75f3712`) e #3983 (run `49119349562`, SHA `7f6ed541d27c456c7316fe910e4c71af19b46c9a`), ambos SUCCESS. Os dois commits alteram somente `tools/Lyravoxen.BenchmarkRunner/Program.cs`; não contam como alteração funcional de produto.
+- Usuário determina pausar Benchmark Runner, holdout e certificação agora. Não abrir, executar ou evoluir esses fluxos até nova instrução explícita. Manter arquivos, corpus, assinaturas e demais marcos 6–9 intactos.
+- Objetivo de produto: ao carregar link no Ao Vivo, confirmar a Próxima música ou receber pedido, automatizar identificação de título/intérprete, busca da biblioteca e LRCLIB/fontes já integradas e, quando necessário, alinhamento via Gemini. Para playback, obter tempos no instrumental e projetar cada bloco 1,0 segundo antes, respeitando 1–10 linhas por bloco. Música atual tem prioridade sobre preparação e pedidos.
+- Estados de UI obrigatórios: Procurando, Sincronizando, Conferindo, Pronta ou Revisar. Sem letra encontrada, tentar a versão cantada e manter Revisar. Guardar a versão anterior e persistir resultados por VideoId. Controles manuais permanecem como emergência.
+- Critério de confiança: "Pronta" exige duas fontes independentes concordantes com diferença máxima de 1,5 s. Resultado único, sem letra, identidade ambígua, sem áudio/playback matching, ou sem confiança independente fica "Revisar". Nunca rotular execução de benchmark/CI como aceite acústico.
+- Segredos Gemini: chave em arquivo local sob LocalApplicationData, nunca em código, GitHub, logs, commits ou backup remoto. Campo de configuração e ação Testar devem validar sem expor a chave.
+- Ordem de gatilhos: Ao Vivo > Próxima música > Pedidos; enfileirar/serializar trabalho de baixa prioridade e cancelar ou invalidar resultados obsoletos ao trocar a faixa.
+- Escopo de edição autorizado: somente layout/splash existentes (não fazer neste lote), timeline/projeção e fluxo de produto na Principal desta branch. Não alterar `main`, `feature/ai-sync-equipe-right`, Android/APK/DeX nem layout Equipe.
+- Criado backup de branch/tag antes das alterações: `backup/pre-gemini-live-automation-2026-12-13`, apontando para o HEAD anterior à implementação.
+- PRs em rascunho, sem merge; só afirmar revisão externa quando houver resultado observável. ChatGPT é o único escritor. Não afirmar que Codex/Claude/Antigravity/Railway foi executado sem evidência na sessão.
+- Cada lote exige alteração de código de produto em `src/`, uma compilação e registro do resultado. A existência de APIs Gemini ou configuração local não prova alinhamento de áudio. Nunca remover fail-closed, trust anchors ou exigir menor do que duas fontes independentes.
+
 ## 11/12/2026 — Reutilizar trust anchor existente (não criar segundo trust store)
 
 - O repositório já possui o contrato de trust de engines 14A: `SignedAlignmentEngineTrustProvider` e `MVocalToolkitTrustedHostComposition.TryCreate(... hostPublicTrustAnchors ...)` recebem anchors públicos provisionados pelo host, validam manifestos assinados, hashes, licenças, validade e revogação.
