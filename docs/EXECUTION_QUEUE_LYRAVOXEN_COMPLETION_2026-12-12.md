@@ -1,3 +1,16 @@
+## CHECKPOINT OPERACIONAL — 13/12/2026 — builds #3940 e #3941
+
+- Branch autorizada: `feature/ai-sync-original-left` (Principal). HEAD de código validado: `1cfc7ee3b5802888f6bb14c65898ddffc0e4f105`.
+- Windows build #3941 / run `49048353648`: COMPLETED / SUCCESS, **6/6 jobs**. Jobs: Cloud Worker/OfflineTests, Playwright, Sync Windows, Sync Ubuntu, Build Windows Principal e Desktop UI smoke/FlaUI. Artefatos: Windows x64 `16648481193`; portable ZIP `16647439498`; instalador `16648477341`. [Actions #3941](https://github.com/jabesguitar/Lyravoxen/actions/runs/49048353648).
+- Lote #3941: `1cfc7ee3b5802888f6bb14c65898ddffc0e4f105` — `HardwareBenchmarkExecutionService.MeasureAsync` agora respeita cancelamento antes da amostragem e depois do delegate, antes de publicar telemetria. Dois testes regressivos passaram no OfflineTests Linux e Windows: cancelamento prévio impede a execução; cancelamento após o delegate descarta o resultado.
+- Lote #3940: `b51532dfc53c882523c1405a11fda5b0b9905c41` — identidade de anotador e adjudicador no benchmark comparada sem distinção de maiúsculas/minúsculas. Dois testes regressivos passaram; Windows build #3940 / run `49047703202`, SUCCESS 6/6. Artefatos: Windows x64 `16648241995`; portable `16648251950`; instalador `16648680200`. [Actions #3940](https://github.com/jabesguitar/Lyravoxen/actions/runs/49047703202).
+- **Contagem funcional permanece 5/9 (55,56%)**, score acústico **92/100**. #3940 e #3941 são correções de suporte/robustez; não são prova acústica nem fecham os marcos 6–9.
+- 6/9 ainda depende de três pares reais PT-BR vocal/instrumental autorizados, letras, evidência de direitos/consentimento, duas anotações independentes, adjudicação e holdout. 7/9 depende de medições reais e holdout congelado. 8/9 depende de benchmark físico nos Intel i5 e Xeon. 9/9 depende de aceite real Principal/Holyrics.
+- Nenhuma alteração em `main`, Equipe, Android/APK/DeX, layouts ou projeção. Trust fail-closed, mapper review-only e shadow-only preservados.
+- Próxima ação operacional: usar o build #3941 para teste físico no i5/Xeon e aceite Principal/Holyrics quando o usuário executar; importar corpus autorizado pelo intake privado antes de declarar 6/9 ou 7/9.
+
+---
+
 # Lyravoxen — fila operacional de conclusão (13/12/2026)
 
 ## CHECKPOINT OPERACIONAL — 13/12/2026 (HEAD 999ee5da75de90d1c87e9faee82f09cbe9ffd37f)

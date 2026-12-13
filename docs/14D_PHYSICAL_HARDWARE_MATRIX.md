@@ -23,3 +23,10 @@ Harness deve salvar JSON/CSV com timestamp, hardware, SHA de áudio/modelo/worke
 - O PID deve vir do processo efetivo de WhisperX no caller real. Captura antes/depois não é telemetria contínua; PeakWorkingSet64 é pico de vida do processo. A disponibilidade do worker deve permanecer false/null quando não houver PID/Process válido.
 - A execução #3613 está validando os asserts worker no OfflineTests e build Windows; #3614 adiciona asserts das colunas CSV. Aguardar SUCCESS terminal antes de marcar validação CI.
 - Nenhuma medição física Intel i5/Xeon foi feita. Exigir pelo menos três execuções cold/warm por condição, corpus autorizado e exportação auditável antes de publicar qualquer perfil de desempenho.
+
+
+## Atualização 14D.1.3 — cancelamento seguro (13/12/2026)
+
+- Commit `1cfc7ee3b5802888f6bb14c65898ddffc0e4f105`; Windows build #3941 / run `49048353648` SUCCESS 6/6.
+- `HardwareBenchmarkExecutionService.MeasureAsync` rejeita cancelamento antes de coletar hardware/iniciar o delegate e verifica novamente depois que o delegate retorna, antes de calcular/publicar a telemetria. Isso evita classificar como válida uma execução cancelada cujo delegate ignorou o token e retornou normalmente.
+- Testes regressivos 14D.1.3 passaram no Cloud Worker/OfflineTests Linux e no pacote offline Windows. Isso valida o contrato de cancelamento; não é benchmark físico nem prova de desempenho em i5/Xeon.
