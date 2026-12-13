@@ -1,7 +1,7 @@
 # 14E.1 — Corpus validation operator workflow
 
 ## Current repository state
-This is an operator-facing workflow specification, not a claim that a local corpus CLI implementation is already integrated. Earlier agent patches were not published or recoverable and must not be treated as source.
+This is an operator-facing workflow specification. The private intake validator is now integrated at `tools/whisperx-aligner/validate_corpus_intake.py`; it validates local corpus integrity and annotation identity before the separate acoustic evaluation pipeline. It does not create or authorize a corpus.
 
 ## Existing tools
 - tools/whisperx-aligner/run_validation_batch.py: requires at least three cases, rejects duplicate audio hashes, unsafe relative paths, unverified offline environment, and model mismatch. It runs cases repeatedly and writes word timing CSVs and a batch summary.
@@ -24,3 +24,14 @@ Fixed in commit 025f5de5bb870170b3bee151f84d5a4e49ba7a4d: run_validation_batch.p
 
 ## Gate status
 No corpus files, permission evidence, independently annotated set, holdout or trust anchor were found in the repository during this audit. This is a data-availability blocker, not proof of a code defect. Safe implementation work may clarify placeholder handling and manifest metadata validation, but must not manufacture cases or mark 14E complete.
+
+
+## Implemented intake validator — 13/12/2026
+
+- CLI: `python tools/whisperx-aligner/validate_corpus_intake.py --manifest <private-corpus-root>/intake.json --output <private-output>/intake-report.json`.
+- Schema version 1: root object with `schema_version: 1` and `cases` array. Each case declares unique `case_id`, `recording_id`, one split (`train`, `dev`, `holdout`), and descriptors `vocal_audio`, `instrumental_audio`, `lyrics` containing relative `path` and physical `sha256`.
+- Each case includes `rights.permission_reference`, `rights.scope`, `rights.expires_on` and exactly three annotation descriptors: roles `annotator_a`, `annotator_b`, `adjudicated`; each has a distinct `annotator_id`, relative CSV `path` and physical `sha256`.
+- CSV word-level columns are mandatory: `word,start,end,section_id,occurrence_id,layer`. The validator checks UTF-8, row count, finite/in-range/monotonic timestamps, nonempty identity fields, occurrence-to-section consistency, SHA-256, WAV PCM metadata, path traversal/symlinks and duplicate audio hashes. It requires at least three cases and one distinct case in each split.
+- CI step: `Validate private PT-BR corpus intake contract`; tests in `tests/corpus_intake_tests.py`. Windows build #3935 / run `49043966998` SUCCESS 6/6.
+- Privacy: audio, lyric contents, permission documents and full annotations stay outside Git. Only redacted case IDs, hashes, split and aggregate row counts are emitted. Rights fields are references/metadata; the validator does not adjudicate legal sufficiency or cryptographically verify external trust roots.
+- **Interpretation:** this is intake-integrity validation only. It does not prove audio alignment, singer-to-instrumental transfer, calibration, hardware performance or product acceptance. Gate 6/9 remains blocked until authorized real recordings are supplied.
