@@ -83,3 +83,10 @@ Commit: \`c490676e86d8e7e7cb74e3c72e319c4884557538\`.
 - Windows build #3962 / run \`49068817765\` foi iniciado para compilar e testar a mudança; aguardar conclusão terminal.
 - Nenhum agente novo foi iniciado após HTTP 402 (usage limit). O integrador realizou a implementação diretamente.
 
+
+## Reconciliação terminal #3961 — 13/12/2026
+- Run `49068278205` terminou SUCCESS 7/7 jobs; SHA de código `b2f35a54b13854a8a560bb13430a49c43df6f13c`.
+- Artefatos: Windows x64 `16657087549`, portable `16656943128`, installer `16657351564`, checkpoint JSON `16656124999`.
+- JSON colhido durante execução registra checkpoint próprio como in_progress; API posterior confirmou sucesso. Issue #162 comentário terminal `7666245634`.
+- O hardening validado melhora redaction de segredos e classificação de erros; o mecanismo continua não aplicando patches externos automaticamente.
+- Build/CI não é evidência de sincronismo musical, holdout, hardware nem aceite Holyrics.

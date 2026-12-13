@@ -1,3 +1,20 @@
+# ESTADO AUTORITATIVO — 13/12/2026 — WINDOWS BUILD #3961
+> Substitui snapshots anteriores onde #3961 ainda aparecia em andamento. Histórico anterior preservado.
+
+- Branch: `feature/ai-sync-original-left` (Principal).
+- HEAD documental antes desta atualização: `b013283a943b3ec06b97e3ad620189c804716860`; SHA de código validado em #3961: `b2f35a54b13854a8a560bb13430a49c43df6f13c`.
+- Run #3961 / `49068278205`: **SUCCESS 7/7**, terminal confirmado.
+- Jobs: Playwright, cloud-worker-tests, Sync Engine Windows, Sync Engine Ubuntu, Windows Principal build, FlaUI Desktop UI smoke e Problem-Solver checkpoint — todos SUCCESS.
+- Artefatos não expirados: Windows x64 `16657087549` (88.383.945 bytes); portable `16656943128` (88.379.352 bytes); installer `16657351564` (62.806.258 bytes); checkpoint JSON `16656124999` (1.077 bytes).
+- O JSON do reporter foi coletado enquanto o próprio job estava em execução; a consulta posterior confirmou o próprio job terminal SUCCESS. Issue #162 comentário de reconciliação: `7666245634`.
+- Hardening #3961 do Solution Scout: redação de Authorization/Bearer/JWT/URLs assinadas e segredos entre aspas; prioridade para erros de compilação/dependência; classificação/fingerprint de falha.
+- #3960 / `49067005223` / SHA `3497e98bcd2c6224526c83f4a3155493aa69e38c`: SUCCESS 7/7. #3959 / `49066455511` / SHA `f5597983c246bc9f8c7af9adc3f9570793d35f94`: SUCCESS 6/6.
+- Qwen: não há patch de timestamps integrado. O relato anterior de 13/13 não corresponde a um patch persistido. Qwen3-ASR nativo suporta canto/PT-BR, mas o ForcedAligner oficial é Speech-only; qualquer timestamp em canto fica experimental/candidate-only/shadow-only/human review. A rota qwen-asr 0.0.6 fixa Transformers 4.57.6, enquanto o modelo nativo pede >=5.13; avaliar antes de implementar/baixar.
+- ccMixter: API oficial listou 9 assets, mas todos os downloads oficiais retornaram HTTP 403; nenhum áudio foi recuperado/processado. Não contornar.
+- Gates funcionais permanecem **5/9**, score 92/100. #3961 prova CI/build/FlaUI/reporter, não acústica, holdout, hardware físico nem Holyrics.
+- Próxima ação técnica: implementar avaliador diagnóstico 14B.3 em cima de produtores/mappers/ground truth existentes, sem duplicar mapper, sem promoção funcional e sem trust bypass.
+
+---
 # ATUALIZAÇÃO DE CONTINUIDADE — 13/12/2026 01:54 BRT
 
 > Esta atualização substitui checkpoints anteriores desta página.

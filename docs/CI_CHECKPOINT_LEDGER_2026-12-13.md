@@ -1,7 +1,7 @@
 # CI checkpoint ledger — Lyravoxen Principal — 13/12/2026
 
 Branch: `feature/ai-sync-original-left`
-HEAD no momento da atualização: `b2f35a54b13854a8a560bb13430a49c43df6f13c`
+HEAD documental após #3961: `b013283a943b3ec06b97e3ad620189c804716860`; SHA de código validado em #3961: `b2f35a54b13854a8a560bb13430a49c43df6f13c`
 Issue de engenharia: https://github.com/jabesguitar/Lyravoxen/issues/162
 
 ## Runs reconciliados
@@ -78,3 +78,11 @@ Issue de engenharia: https://github.com/jabesguitar/Lyravoxen/issues/162
 - Métricas: cobertura, omissões/extras, P50/P95/máximo e drift ms/min, por ocorrência e global.
 - Resultado marcado sempre como diagnóstico, revisão humana obrigatória, sem promoção ou evidência de aceite.
 - Fixtures sintéticas não representam execução acústica real.
+
+## #3961 reconciliado — terminal SUCCESS 7/7
+- Run `49068278205`, SHA `b2f35a54b13854a8a560bb13430a49c43df6f13c`.
+- Playwright, cloud-worker-tests, Sync Engine Windows/Ubuntu, build Windows Principal, FlaUI e Problem-Solver checkpoint: todos SUCCESS.
+- Artefatos: x64 `16657087549` 88.383.945 B; portable `16656943128` 88.379.352 B; installer `16657351564` 62.806.258 B; checkpoint JSON `16656124999` 1.077 B.
+- Comentário terminal #162: `7666245634`. JSON foi capturado antes do término do próprio checkpoint; API posterior confirmou sucesso.
+- Não prova alinhamento acústico, holdout, hardware físico ou Holyrics.
+- HEAD documental atual antes deste update: `b013283a943b3ec06b97e3ad620189c804716860`; SHA de código validado neste run permanece b2f35a54.

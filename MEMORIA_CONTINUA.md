@@ -1,3 +1,16 @@
+# CHECKPOINT MAIS RECENTE — 13/12/2026 — BUILD #3961 SUCCESS 7/7
+
+- HEAD documental antes desta atualização: `b013283a943b3ec06b97e3ad620189c804716860`; SHA de código compilado #3961: `b2f35a54b13854a8a560bb13430a49c43df6f13c`.
+- Run `49068278205`: SUCCESS 7/7; jobs Playwright, cloud-worker (incl. Solution Scout), Sync Engine Windows/Ubuntu, build Principal, FlaUI e Problem-Solver checkpoint.
+- Artefatos: x64 `16657087549` 88.383.945 B; portable `16656943128` 88.379.352 B; installer `16657351564` 62.806.258 B; checkpoint JSON `16656124999` 1.077 B.
+- JSON coletado durante job checkpoint ainda ativo; API posterior confirmou o job terminal success. Issue #162 reconciliação `7666245634`.
+- #3961 hardening do Solution Scout: redaction de Authorization/Bearer/JWT/URLs assinadas/segredos quoted e prioridade de erros de compilação/dependência.
+- #3960 `49067005223` SUCCESS 7/7; #3959 `49066455511` SUCCESS 6/6.
+- Não há patch Qwen timestamps integrado. Qwen3-ASR nativo suporta canto/PT-BR; ForcedAligner é speech-only. Wrapper qwen-asr 0.0.6 fixa Transformers 4.57.6, enquanto a rota nativa pede >=5.13; nenhuma inferência/model download executado.
+- ccMixter: 9 URLs oficiais de assets responderam HTTP 403; nenhum áudio baixado/processado.
+- Gates continuam 5/9; próxima ação 14B.3: avaliação diagnóstica de candidatos contra ground truth adjudicado, reaproveitando código existente.
+
+---
 # CHECKPOINT CRONOLÓGICO — 13/12/2026 01:54 BRT
 
 - HEAD Principal: `c490676e86d8e7e7cb74e3c72e319c4884557538`.

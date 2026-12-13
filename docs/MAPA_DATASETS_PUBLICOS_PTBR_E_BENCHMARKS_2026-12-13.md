@@ -142,3 +142,9 @@ Os pacotes de Tamy são os candidatos mais imediatos para uma primeira validaç�
 - Qwen3-ForcedAligner-0.6B (Apache-2.0, rev `c7cbfc2048c462b0d63a45797104fc9db3ad62b7`) tem Portuguese mas declara modalidade Speech-only. qwen-asr 0.0.6 expõe `transcribe(return_time_stamps=True)`; timestamps devem permanecer experimentais/candidate-only/shadow-only/human review para canto.
 - Um agente produziu patch experimental no worktree base #3960: manifest opcional de aligner com hashes, CLI --timestamps opt-in, output candidate, 9 testes adicionais (13 total PASS). O patch perdeu-se ao encerrar a sessão e não está na branch. Uma nova tarefa está reconstruindo o diff em partes. Nenhum modelo/áudio foi baixado; nenhuma inferência executada. Não considerar o patch ainda integrado.
 - #3960 / run `49067005223` provou CI, build Windows Principal, FlaUI e o mecanismo de checkpoint, não alinhamento de canto.
+
+## Atualização de compatibilidade Qwen — 13/12/2026
+- A rota `qwen-asr==0.0.6` fixa `transformers==4.57.6`; o checkpoint nativo Qwen3-ASR `.hf` requer Transformers >=5.13.0. Esse conflito impede tratar o wrapper antigo como instalação garantida para Qwen3.
+- `nagisa==0.2.11` possui relato de falha no Windows quando o caminho de instalação contém caracteres Unicode. Deve ser testado/evitado ao selecionar runtime.
+- Preferir avaliação do runtime nativo Transformers para Qwen3-ASR-0.6B-HF (Português, canto/BGM) e manter Qwen3-ForcedAligner-0.6B-HF opcional; o ForcedAligner declara Speech-only. Timestamps em canto só candidate-only/shadow-only/human review.
+- Não há patch de timestamps integrado nem inferência real. Não baixar pesos até confirmar pin imutável, licença, arquivos, memória e compatibilidade CPU/Windows.
