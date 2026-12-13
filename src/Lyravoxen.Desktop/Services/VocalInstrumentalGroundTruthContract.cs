@@ -41,7 +41,7 @@ public sealed record VocalInstrumentalGroundTruthValidation(
 public static class VocalInstrumentalGroundTruthContract
 {
     public const int CurrentSchemaVersion = 1;
-    private const int MinimumEventPairs = 2;
+    private const int MinimumEventPairs = 3;
     private const int MaximumEventPairs = 5000;
 
     private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();

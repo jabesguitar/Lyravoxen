@@ -4019,6 +4019,13 @@ static void TestVocalInstrumentalGroundTruthContract(string root)
     var valid = VocalInstrumentalGroundTruthContract.Validate(entry, artifacts, 10, 10);
     Assert(valid.IsValid, "14B.1a accepts two independent annotations and one adjudicated vocal/instrumental event map");
 
+    var insufficientPairs = artifacts.Select((item, index) => index == 0
+        ? item with { Annotation = item.Annotation with { EventPairs = item.Annotation.EventPairs.Take(2).ToArray() } }
+        : item).ToArray();
+    Assert(VocalInstrumentalGroundTruthContract.Validate(entry, insufficientPairs, 10, 10)
+            .Errors.Contains("ground_truth_event_pair_count_invalid"),
+        "14B.1a requires at least three ordered event pairs, matching the mapper's minimum of three trusted anchors");
+
     var roundTrip = VocalInstrumentalGroundTruthContract.Deserialize(
         VocalInstrumentalGroundTruthContract.Serialize(artifacts[0].Annotation));
     Assert(roundTrip.SchemaVersion == 1 && roundTrip.EventPairs.Count == 3 &&
