@@ -6198,3 +6198,12 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Run #3978: https://github.com/jabesguitar/Lyravoxen/actions/runs/49117114099 — **SUCCESS 7/7**; commit `c9b7876622e6495e9164411168186a8d5e319836`.
 - Runner artefact id `16677696992`, 78.209.864 bytes, SHA-256 `63d36dc0573d706d7b07cc9266a21e53b2a3606a5c81b7e506e5752c658de3bc`.
 - Artefatos principais #3978: Windows x64 id `16678120345`, installer id `16678110330`, portable id `16677164232`, checkpoint id `16678101017`.
+
+
+## 13/12/2026 — Retomada da automação Gemini para playback (Lote 1)
+- Ponto de partida confirmado: branch `feature/ai-sync-original-left`, builds Windows #3982 (run `49118428030`, commit `fd66ca93d321fa09679a6b638aad6ca2f75f3712`) e #3983 (run `49119349562`, commit `7f6ed541d27c456c7316fe910e4c71af19b46c9a`) SUCCESS, 7/7 jobs. Esses dois commits só mudaram `tools/Lyravoxen.BenchmarkRunner/Program.cs`; nenhum é prova acústica.
+- Backup pré-alteração: branch `backup/pre-gemini-live-automation-2026-12-13` a partir de `ada98311e8cee5f290a05730b05b443f697081eb` (substitui tag, pois a ação de Git disponível criou branch de backup).
+- `AGENTS.md` recebeu adição da ordem do usuário e suspensão explícita de Benchmark Runner/holdout/certificação.
+- Lote 1 em preparação: UI de configuração/teste da API Gemini; armazenamento DPAPI CurrentUser em `%LOCALAPPDATA%\Lyravoxen\gemini-api-key.dat`, chave nunca incluída no repo; descoberta dinâmica do modelo por `supportedGenerationMethods`; projeção atualizada para antecipação de 1,0 s. A sincronização vocal→instrumental ainda exige vídeo/áudio acessível e duas fontes independentes; não marcar Pronta sem isso.
+- Mantidas intactas as branches `main`, `feature/ai-sync-equipe-right`, Android/APK/DeX e os marcos 6–9/corpus/assinaturas/Qwen/ComfyUI.
+- Próxima ação: compilar pelo workflow Desktop da branch e corrigir eventuais falhas antes de avançar a próxima parte do lote.

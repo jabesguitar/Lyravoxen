@@ -31,7 +31,7 @@
 - Segredos Gemini: chave em arquivo local sob LocalApplicationData, nunca em código, GitHub, logs, commits ou backup remoto. Campo de configuração e ação Testar devem validar sem expor a chave.
 - Ordem de gatilhos: Ao Vivo > Próxima música > Pedidos; enfileirar/serializar trabalho de baixa prioridade e cancelar ou invalidar resultados obsoletos ao trocar a faixa.
 - Escopo de edição autorizado: somente layout/splash existentes (não fazer neste lote), timeline/projeção e fluxo de produto na Principal desta branch. Não alterar `main`, `feature/ai-sync-equipe-right`, Android/APK/DeX nem layout Equipe.
-- Criado backup de branch/tag antes das alterações: `backup/pre-gemini-live-automation-2026-12-13`, apontando para o HEAD anterior à implementação.
+- Criado backup de branch antes das alterações: `backup/pre-gemini-live-automation-2026-12-13`, apontando para o HEAD anterior à implementação.
 - PRs em rascunho, sem merge; só afirmar revisão externa quando houver resultado observável. ChatGPT é o único escritor. Não afirmar que Codex/Claude/Antigravity/Railway foi executado sem evidência na sessão.
 - Cada lote exige alteração de código de produto em `src/`, uma compilação e registro do resultado. A existência de APIs Gemini ou configuração local não prova alinhamento de áudio. Nunca remover fail-closed, trust anchors ou exigir menor do que duas fontes independentes.
 

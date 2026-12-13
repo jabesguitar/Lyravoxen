@@ -67,7 +67,7 @@ public partial class MainWindow : Window
     private int _manualCueIndex = -1;
     private double _playerDurationSeconds;
     private double _lastKnownPlaybackSeconds;
-    private const double ProjectionLeadSeconds = 1.5;
+    private const double ProjectionLeadSeconds = 1.0;
     private int _lastPlayerState = -1;
     private bool _playerReady;
     private bool _isLoadingVideo;
@@ -87,6 +87,13 @@ public partial class MainWindow : Window
     private readonly string _playerFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "Player");
     private readonly string _historyFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "video-history.json");
     private readonly string _libraryFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "library.json");
+    private readonly string _geminiKeyFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "gemini-api-key.dat");
+    private string _geminiPreparationState = "Revisar";
+    private string _geminiPreparationVideoId = "";
+    private bool _geminiBusy;
+    private CancellationTokenSource? _geminiCurrentWork;
+    private CancellationTokenSource? _geminiBackgroundWork;
+    private static readonly HttpClient GeminiHttp = new() { Timeout = TimeSpan.FromSeconds(90) };
     private readonly string _preferencesFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "preferences.json");
     private bool _loadingPreferences;
     private static readonly HttpClient MetadataHttp = new() { Timeout = TimeSpan.FromSeconds(8) };
@@ -1730,7 +1737,162 @@ public partial class MainWindow : Window
         await TryLoadAutomaticLyricsAsync(track, artist);
     }
 
-    private async Task OpenLyricsSourceSearchesAsync(string track, string artist)
+private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var currentKey = LoadGeminiApiKey();
+        var dialog = new Window
+        {
+            Title = "Configurar Gemini — IA de letras",
+            Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Width = 520,
+            Height = 250,
+            MinWidth = 460,
+            ResizeMode = ResizeMode.NoResize,
+            Background = new System.Windows.Media.SolidColorBrush(
+                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#081C34"))
+        };
+        var panel = new StackPanel { Margin = new Thickness(18) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "CHAVE DA API GEMINI",
+            Foreground = System.Windows.Media.Brushes.White,
+            FontWeight = FontWeights.Bold,
+            Margin = new Thickness(0, 0, 0, 8)
+        });
+        var input = new PasswordBox { Height = 34, Padding = new Thickness(8, 5, 8, 5), Password = currentKey };
+        panel.Children.Add(input);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "A chave é criptografada pelo Windows (DPAPI) e salva somente neste computador. Ela nunca é enviada ao GitHub nem aparece nos logs.",
+            Foreground = System.Windows.Media.Brushes.LightGray,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 8, 0, 10)
+        });
+        var status = new TextBlock { Foreground = System.Windows.Media.Brushes.LightGoldenrodYellow, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        panel.Children.Add(status);
+        var buttons = new WrapPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+        var save = new System.Windows.Controls.Button { Content = "Salvar neste computador", MinWidth = 155, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        var test = new System.Windows.Controls.Button { Content = "Testar Gemini", MinWidth = 110, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        var clear = new System.Windows.Controls.Button { Content = "Limpar", MinWidth = 75, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        var close = new System.Windows.Controls.Button { Content = "Fechar", MinWidth = 75, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6), IsCancel = true };
+        save.Click += (_, _) =>
+        {
+            try
+            {
+                SaveGeminiApiKey(input.Password);
+                status.Text = string.IsNullOrWhiteSpace(input.Password)
+                    ? "Chave removida deste computador."
+                    : "Chave salva localmente e protegida pelo Windows.";
+            }
+            catch (Exception ex) { status.Text = "Não foi possível salvar a chave: " + ex.Message; }
+        };
+        test.Click += async (_, _) =>
+        {
+            var candidate = input.Password.Trim();
+            if (candidate.Length == 0) { status.Text = "Informe uma chave Gemini primeiro."; return; }
+            test.IsEnabled = save.IsEnabled = clear.IsEnabled = false;
+            status.Text = "Testando a chave e consultando os modelos disponíveis…";
+            try
+            {
+                var result = await TestGeminiConnectionAsync(candidate);
+                status.Text = result.Message;
+            }
+            catch (Exception ex) { status.Text = "Falha no teste Gemini: " + ex.Message; }
+            finally { test.IsEnabled = save.IsEnabled = clear.IsEnabled = true; }
+        };
+        clear.Click += (_, _) =>
+        {
+            input.Clear();
+            try { SaveGeminiApiKey(""); status.Text = "Chave removida deste computador."; }
+            catch (Exception ex) { status.Text = "Não foi possível remover a chave: " + ex.Message; }
+        };
+        buttons.Children.Add(save);
+        buttons.Children.Add(test);
+        buttons.Children.Add(clear);
+        buttons.Children.Add(close);
+        panel.Children.Add(buttons);
+        dialog.Content = panel;
+        dialog.Loaded += (_, _) => input.Focus();
+        dialog.ShowDialog();
+    }
+
+    private string LoadGeminiApiKey()
+    {
+        try
+        {
+            if (!File.Exists(_geminiKeyFile)) return "";
+            var encrypted = File.ReadAllBytes(_geminiKeyFile);
+            var decrypted = System.Security.Cryptography.ProtectedData.Unprotect(
+                encrypted, null, System.Security.Cryptography.DataProtectionScope.CurrentUser);
+            return System.Text.Encoding.UTF8.GetString(decrypted);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info("[Gemini] A chave local não pôde ser lida: " + ex.GetType().Name);
+            return "";
+        }
+    }
+
+    private void SaveGeminiApiKey(string key)
+    {
+        var directory = Path.GetDirectoryName(_geminiKeyFile)!;
+        Directory.CreateDirectory(directory);
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            if (File.Exists(_geminiKeyFile)) File.Delete(_geminiKeyFile);
+            return;
+        }
+        var encrypted = System.Security.Cryptography.ProtectedData.Protect(
+            System.Text.Encoding.UTF8.GetBytes(key.Trim()), null,
+            System.Security.Cryptography.DataProtectionScope.CurrentUser);
+        var temp = _geminiKeyFile + ".tmp";
+        File.WriteAllBytes(temp, encrypted);
+        File.Move(temp, _geminiKeyFile, true);
+    }
+
+    private async Task<(bool Success, string Message)> TestGeminiConnectionAsync(string apiKey)
+    {
+        using var modelsRequest = new HttpRequestMessage(HttpMethod.Get,
+            "https://generativelanguage.googleapis.com/v1beta/models");
+        modelsRequest.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey);
+        using var modelsResponse = await GeminiHttp.SendAsync(modelsRequest);
+        var modelsBody = await modelsResponse.Content.ReadAsStringAsync();
+        if (!modelsResponse.IsSuccessStatusCode)
+            return (false, "A chave foi recusada ao listar modelos (HTTP " + (int)modelsResponse.StatusCode + "). Confira a chave e as permissões da API Gemini.");
+        using var modelsJson = JsonDocument.Parse(modelsBody);
+        if (!modelsJson.RootElement.TryGetProperty("models", out var models) || models.ValueKind != JsonValueKind.Array)
+            return (false, "A API respondeu sem a lista de modelos. Nenhum modelo foi presumido.");
+        var model = models.EnumerateArray()
+            .Where(item => item.TryGetProperty("supportedGenerationMethods", out var methods) &&
+                methods.ValueKind == JsonValueKind.Array &&
+                methods.EnumerateArray().Any(method => method.GetString() == "generateContent"))
+            .Select(item => item.TryGetProperty("name", out var name) ? name.GetString() ?? "" : "")
+            .Where(name => name.Length > 0)
+            .Select(name => name.StartsWith("models/", StringComparison.Ordinal) ? name[7..] : name)
+            .FirstOrDefault(name => name.Contains("flash", StringComparison.OrdinalIgnoreCase));
+        if (string.IsNullOrWhiteSpace(model))
+            return (false, "A chave respondeu, mas não há modelo Flash com generateContent disponível para este projeto.");
+        using var request = new HttpRequestMessage(HttpMethod.Post,
+            "https://generativelanguage.googleapis.com/v1beta/models/" + Uri.EscapeDataString(model) + ":generateContent");
+        request.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey);
+        request.Content = new StringContent(
+            JsonSerializer.Serialize(new
+            {
+                contents = new[] { new { parts = new[] { new { text = "Responda somente: OK" } } } },
+                generationConfig = new { maxOutputTokens = 16 }
+            }), System.Text.Encoding.UTF8, "application/json");
+        using var response = await GeminiHttp.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+            return (false, "O modelo " + model + " foi encontrado, mas falhou ao gerar conteúdo (HTTP " + (int)response.StatusCode + "). Verifique acesso, quota ou faturamento.");
+        using var resultJson = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var text = resultJson.RootElement
+            .GetProperty("candidates")[0].GetProperty("content")
+            .GetProperty("parts")[0].GetProperty("text").GetString();
+        return (!string.IsNullOrWhiteSpace(text), "Conexão Gemini confirmada. Modelo disponível: " + model + ".");
+    }
+
+        private async Task OpenLyricsSourceSearchesAsync(string track, string artist)
     {
         var searchTerms = string.IsNullOrWhiteSpace(artist)
             ? "\"" + track.Trim() + "\" letra música hino"
