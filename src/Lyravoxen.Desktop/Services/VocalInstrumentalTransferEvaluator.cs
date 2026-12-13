@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 
 namespace Lyravoxen.Services;
 
@@ -53,6 +55,12 @@ public sealed record VocalInstrumentalTransferEvaluationReport(
     public bool RequiresHumanReview => true;
     public bool CanApplyAutomatically => false;
     public bool IsAcousticAcceptanceEvidence => false;
+    public string CandidateSessionId { get; init; } = "";
+    public string CandidateProducerId { get; init; } = "";
+    public string CandidateProducerVersion { get; init; } = "";
+    public string CandidateMethodId { get; init; } = "";
+    public string SourceAudioSha256 { get; init; } = "";
+    public string TargetAudioSha256 { get; init; } = "";
 }
 
 /// <summary>
@@ -66,6 +74,132 @@ public static class VocalInstrumentalTransferEvaluator
     public const double DefaultSourceMatchToleranceSeconds = 0.20;
     public const double MaximumSourceMatchToleranceSeconds = 5.0;
     public const int MaximumCandidateCount = VocalToInstrumentalAnchorMapper.MaximumAnchorCount;
+
+    public static VocalInstrumentalTransferEvaluationReport Evaluate(
+        AcousticAnchorCandidateProductionResult? candidateProduction,
+        VocalInstrumentalGroundTruthLoadResult? groundTruth,
+        double sourceMatchToleranceSeconds = DefaultSourceMatchToleranceSeconds)
+    {
+        var recording = groundTruth?.Recording;
+        if (groundTruth is null || !groundTruth.IsSuccess || recording is null ||
+            groundTruth.Artifacts is null || groundTruth.Errors is null || groundTruth.Errors.Count != 0)
+            return Blocked("ground_truth_loader_not_successful", recording);
+
+        if (candidateProduction is null || !candidateProduction.IsComparable || !candidateProduction.NeedsReview ||
+            !string.Equals(candidateProduction.ReasonCode,
+                "candidate_artifact_requires_external_signature_and_human_review", StringComparison.Ordinal))
+            return Blocked("candidate_production_not_reviewable", recording);
+
+        if (string.IsNullOrWhiteSpace(candidateProduction.SessionId) ||
+            candidateProduction.SessionId.Length > 128 ||
+            !string.Equals(candidateProduction.ProducerId, AcousticAnchorCandidateProducer.ProducerId, StringComparison.Ordinal) ||
+            !string.Equals(candidateProduction.ProducerVersion, AcousticAnchorCandidateProducer.ProducerVersion, StringComparison.Ordinal) ||
+            !string.Equals(candidateProduction.MethodId, AcousticAnchorCandidateProducer.MethodId, StringComparison.Ordinal))
+            return Blocked("candidate_producer_identity_mismatch", recording);
+
+        if (!IsSha256(candidateProduction.SourceAudioSha256) ||
+            !IsSha256(candidateProduction.TargetAudioSha256) ||
+            !IsSha256(candidateProduction.EvidenceArtifactSha256) ||
+            string.IsNullOrWhiteSpace(candidateProduction.EvidenceArtifactJson) ||
+            candidateProduction.EvidenceArtifactJson.Length > 16 * 1024 * 1024)
+            return Blocked("candidate_production_artifact_metadata_invalid", recording);
+
+        if (!string.Equals(candidateProduction.SourceAudioSha256, recording.VocalAudioSha256, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(candidateProduction.TargetAudioSha256, recording.InstrumentalAudioSha256, StringComparison.OrdinalIgnoreCase))
+            return Blocked("candidate_audio_hashes_do_not_match_ground_truth", recording);
+
+        var actualArtifactHash = Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(candidateProduction.EvidenceArtifactJson))).ToLowerInvariant();
+        if (!string.Equals(actualArtifactHash, candidateProduction.EvidenceArtifactSha256, StringComparison.OrdinalIgnoreCase))
+            return Blocked("candidate_artifact_hash_mismatch", recording);
+
+        if (candidateProduction.Candidates is null ||
+            candidateProduction.Candidates.Count == 0 ||
+            candidateProduction.Candidates.Count > MaximumCandidateCount)
+            return Blocked("candidate_event_count_invalid", recording);
+        if (candidateProduction.Candidates.Any(item => item is null))
+            return Blocked("candidate_event_missing", recording);
+
+        var artifactJsonError = ValidateCandidateProductionArtifact(candidateProduction);
+        if (artifactJsonError is not null)
+            return Blocked(artifactJsonError, recording);
+
+        if (candidateProduction.Candidates.Any(item =>
+            !string.Equals(item.FingerprintSha256, candidateProduction.EvidenceArtifactSha256,
+                StringComparison.OrdinalIgnoreCase)))
+            return Blocked("candidate_event_artifact_hash_mismatch", recording);
+
+        var report = Evaluate(candidateProduction.Candidates, groundTruth, sourceMatchToleranceSeconds);
+        if (!report.IsComparable) return report;
+        return report with
+        {
+            CandidateSessionId = candidateProduction.SessionId,
+            CandidateProducerId = candidateProduction.ProducerId,
+            CandidateProducerVersion = candidateProduction.ProducerVersion,
+            CandidateMethodId = candidateProduction.MethodId,
+            SourceAudioSha256 = candidateProduction.SourceAudioSha256,
+            TargetAudioSha256 = candidateProduction.TargetAudioSha256
+        };
+    }
+
+    private static string? ValidateCandidateProductionArtifact(AcousticAnchorCandidateProductionResult production)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(
+                production.EvidenceArtifactJson,
+                new JsonDocumentOptions { MaxDepth = 32 });
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object ||
+                !root.TryGetProperty("SchemaVersion", out var schemaVersion) ||
+                !schemaVersion.TryGetInt32(out var version) || version != 1 ||
+                !JsonStringEquals(root, "SessionId", production.SessionId) ||
+                !JsonStringEquals(root, "ProducerId", production.ProducerId) ||
+                !JsonStringEquals(root, "ProducerVersion", production.ProducerVersion) ||
+                !JsonStringEquals(root, "MethodId", production.MethodId) ||
+                !JsonStringEquals(root, "SourceAudioSha256", production.SourceAudioSha256, StringComparison.OrdinalIgnoreCase) ||
+                !JsonStringEquals(root, "TargetAudioSha256", production.TargetAudioSha256, StringComparison.OrdinalIgnoreCase) ||
+                !root.TryGetProperty("Candidates", out var events) ||
+                events.ValueKind != JsonValueKind.Array ||
+                events.GetArrayLength() != production.Candidates.Count)
+                return "candidate_artifact_json_mismatch";
+
+            var index = 0;
+            foreach (var item in events.EnumerateArray())
+            {
+                var candidate = production.Candidates[index++];
+                if (item.ValueKind != JsonValueKind.Object ||
+                    !JsonStringEquals(item, "SourceEventId", candidate.SourceEventId) ||
+                    !JsonStringEquals(item, "TargetEventId", candidate.TargetEventId) ||
+                    !JsonNumberEquals(item, "SourceTimeSeconds", candidate.SourceTimeSeconds) ||
+                    !JsonNumberEquals(item, "TargetTimeSeconds", candidate.TargetTimeSeconds) ||
+                    !JsonNumberEquals(item, "FeatureSimilarity", candidate.FeatureSimilarity) ||
+                    !JsonNumberEquals(item, "AmbiguityMargin", candidate.AmbiguityMargin) ||
+                    !JsonStringEquals(item, "FeatureFingerprintSha256", candidate.FeatureFingerprintSha256, StringComparison.OrdinalIgnoreCase) ||
+                    !JsonStringEquals(item, "SectionId", candidate.SectionId) ||
+                    !JsonStringEquals(item, "OccurrenceId", candidate.OccurrenceId))
+                    return "candidate_artifact_json_mismatch";
+            }
+            return null;
+        }
+        catch (JsonException)
+        {
+            return "candidate_artifact_json_invalid";
+        }
+    }
+
+    private static bool JsonStringEquals(
+        JsonElement element, string propertyName, string expected,
+        StringComparison comparison = StringComparison.Ordinal) =>
+        element.TryGetProperty(propertyName, out var value) &&
+        value.ValueKind == JsonValueKind.String &&
+        string.Equals(value.GetString(), expected, comparison);
+
+    private static bool JsonNumberEquals(JsonElement element, string propertyName, double expected) =>
+        element.TryGetProperty(propertyName, out var value) &&
+        value.ValueKind == JsonValueKind.Number &&
+        value.TryGetDouble(out var actual) &&
+        actual.Equals(expected);
 
     public static VocalInstrumentalTransferEvaluationReport Evaluate(
         IReadOnlyList<AcousticAnchorCandidateEvent>? candidates,

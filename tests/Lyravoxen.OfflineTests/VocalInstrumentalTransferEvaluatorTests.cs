@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Lyravoxen.Services;
 
 internal static class VocalInstrumentalTransferEvaluatorTests
@@ -34,6 +35,37 @@ internal static class VocalInstrumentalTransferEvaluatorTests
         assert(exact.DiagnosticOnly && exact.RequiresHumanReview &&
                !exact.CanApplyAutomatically && !exact.IsAcousticAcceptanceEvidence,
             "14B.3 cannot promote candidates, create playback cues or satisfy an acceptance gate");
+        var production = CreateProductionResult(
+            perfect, groundTruth.Recording!.VocalAudioSha256, groundTruth.Recording.InstrumentalAudioSha256);
+        var fromProduction = VocalInstrumentalTransferEvaluator.Evaluate(production, groundTruth, 0.10);
+        assert(fromProduction.IsComparable && fromProduction.MatchedEventCount == 4 &&
+               fromProduction.CandidateSessionId == "fixture-session-14b3" &&
+               fromProduction.CandidateProducerId == AcousticAnchorCandidateProducer.ProducerId &&
+               fromProduction.SourceAudioSha256 == groundTruth.Recording.VocalAudioSha256 &&
+               fromProduction.TargetAudioSha256 == groundTruth.Recording.InstrumentalAudioSha256,
+            "14B.3 evaluates the real producer result and preserves candidate/audio provenance");
+
+        var tamperedHash = production with { EvidenceArtifactSha256 = new string('f', 64) };
+        var tamperedHashReport = VocalInstrumentalTransferEvaluator.Evaluate(tamperedHash, groundTruth);
+        assert(!tamperedHashReport.IsComparable &&
+               tamperedHashReport.ReasonCode == "candidate_artifact_hash_mismatch",
+            "14B.3 rejects producer evidence whose JSON hash has been changed");
+
+        var changedCandidateEvents = production.Candidates.Select((item, index) =>
+            index == 0 ? item with { TargetTimeSeconds = item.TargetTimeSeconds + 0.01 } : item).ToArray();
+        var changedCandidateProduction = production with { Candidates = changedCandidateEvents };
+        var changedCandidateReport = VocalInstrumentalTransferEvaluator.Evaluate(changedCandidateProduction, groundTruth);
+        assert(!changedCandidateReport.IsComparable &&
+               changedCandidateReport.ReasonCode == "candidate_artifact_json_mismatch",
+            "14B.3 rejects candidate objects that no longer match their canonical JSON artifact");
+
+        var wrongAudioProduction = CreateProductionResult(
+            perfect, new string('f', 64), groundTruth.Recording.InstrumentalAudioSha256);
+        var wrongAudioReport = VocalInstrumentalTransferEvaluator.Evaluate(wrongAudioProduction, groundTruth);
+        assert(!wrongAudioReport.IsComparable &&
+               wrongAudioReport.ReasonCode == "candidate_audio_hashes_do_not_match_ground_truth",
+            "14B.3 refuses to compare candidates generated from a different vocal/instrumental audio pair");
+
 
         var omissionAndExtra = new[]
         {
@@ -141,6 +173,38 @@ internal static class VocalInstrumentalTransferEvaluatorTests
         var validation = VocalInstrumentalGroundTruthContract.Validate(recording, artifacts, 10, 10);
         return new VocalInstrumentalGroundTruthLoadResult(
             validation.IsValid, recording, artifacts, 10, 10, validation.Errors);
+    }
+
+    private static AcousticAnchorCandidateProductionResult CreateProductionResult(
+        IReadOnlyList<AcousticAnchorCandidateEvent> sourceCandidates,
+        string sourceAudioSha256,
+        string targetAudioSha256)
+    {
+        const string sessionId = "fixture-session-14b3";
+        var json = JsonSerializer.Serialize(new
+        {
+            SchemaVersion = 1,
+            SessionId = sessionId,
+            ProducerId = AcousticAnchorCandidateProducer.ProducerId,
+            ProducerVersion = AcousticAnchorCandidateProducer.ProducerVersion,
+            MethodId = AcousticAnchorCandidateProducer.MethodId,
+            SourceAudioSha256 = sourceAudioSha256,
+            TargetAudioSha256 = targetAudioSha256,
+            Candidates = sourceCandidates.Select(item => new
+            {
+                item.SourceEventId, item.TargetEventId, item.SourceTimeSeconds,
+                item.TargetTimeSeconds, item.FeatureSimilarity, item.AmbiguityMargin,
+                item.FeatureFingerprintSha256, item.SectionId, item.OccurrenceId
+            }).ToArray()
+        });
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
+        var candidates = sourceCandidates.Select(item => item with { FingerprintSha256 = hash }).ToArray();
+        return new AcousticAnchorCandidateProductionResult(
+            true, true, "candidate_artifact_requires_external_signature_and_human_review",
+            sessionId, AcousticAnchorCandidateProducer.ProducerId,
+            AcousticAnchorCandidateProducer.ProducerVersion, AcousticAnchorCandidateProducer.MethodId,
+            sourceAudioSha256, targetAudioSha256, hash, json,
+            candidates, Array.Empty<PlaybackReferenceSegmentDiagnostic>());
     }
 
     private static AcousticAnchorCandidateEvent Candidate(

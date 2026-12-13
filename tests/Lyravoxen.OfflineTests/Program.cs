@@ -4516,6 +4516,27 @@ static void TestVocalInstrumentalGroundTruthLoader(string root)
            loaded.VocalDurationSeconds == 2 && loaded.InstrumentalDurationSeconds == 2,
         "14B.1b loads strict ground truth only after physical corpus/hash/WAV validation");
 
+    var localMatch = LocalVocalInstrumentalGroundTruthRepository.LoadMatching(
+        manifest, dir, recordings[0].VocalAudioSha256, recordings[0].InstrumentalAudioSha256);
+    Assert(localMatch.IsLoaded && localMatch.GroundTruth?.IsSuccess == true &&
+           localMatch.RecordingId == recordings[0].RecordingId &&
+           !localMatch.TrustEstablished && !localMatch.RightsEvidenceComplete &&
+           localMatch.DiagnosticOnly && !localMatch.CanSatisfyAcceptanceGate,
+        "14B.3 repository resolves the local pair but never invents trust or acceptance");
+
+    var noPair = LocalVocalInstrumentalGroundTruthRepository.LoadMatching(
+        manifest, dir, new string('f', 64), recordings[0].InstrumentalAudioSha256);
+    Assert(!noPair.IsLoaded && noPair.ReasonCode == "ground_truth_audio_pair_not_found",
+        "14B.3 repository fails closed when audio hashes do not identify a corpus pair");
+
+    var manifestPath = Path.Combine(dir, LocalVocalInstrumentalGroundTruthRepository.ManifestFileName);
+    File.WriteAllText(manifestPath, AuthorizedSingingCorpusManifestJson.Serialize(manifest), new UTF8Encoding(false));
+    var diskMatch = LocalVocalInstrumentalGroundTruthRepository.LoadMatchingFromDirectory(
+        dir, recordings[0].VocalAudioSha256, recordings[0].InstrumentalAudioSha256);
+    Assert(diskMatch.IsLoaded && diskMatch.ManifestSha256.Length == 64,
+        "14B.3 repository reads a strict local manifest and records its SHA-256");
+
+
     var missing = VocalInstrumentalGroundTruthLoader.Load(manifest, dir, "unknown-recording");
     Assert(!missing.IsSuccess && missing.Errors.Contains("ground_truth_recording_not_found"),
         "14B.1b fails closed for unknown recording identities");

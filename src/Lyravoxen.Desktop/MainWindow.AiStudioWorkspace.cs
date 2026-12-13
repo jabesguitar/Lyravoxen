@@ -824,6 +824,50 @@ public partial class MainWindow
                         " | margem " +
                         (segment.Margin?.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) ?? "n/d") +
                         " | " + segment.ReasonCode));
+
+                    var localGroundTruth = await Task.Run(
+                        () => LocalVocalInstrumentalGroundTruthRepository.LoadMatchingFromDefaultDirectory(
+                            vocalHashBefore, playbackHashBefore), token);
+                    lines.Add("Ground truth local: " + localGroundTruth.ReasonCode);
+                    lines.Add("Manifest SHA-256: " + (localGroundTruth.ManifestSha256.Length == 64
+                        ? localGroundTruth.ManifestSha256 : "n/d"));
+                    lines.Add("Evidências de direitos/consentimento schema 2: " +
+                        (localGroundTruth.RightsEvidenceComplete ? "SIM" : "NÃO"));
+                    lines.Add("Trust anchor do host: " +
+                        (localGroundTruth.TrustEstablished ? "VERIFICADO" : "NÃO PROVISIONADO — diagnóstico apenas"));
+                    if (evidence is not null && localGroundTruth.GroundTruth is { IsSuccess: true } groundTruth)
+                    {
+                        var transferEvaluation = await Task.Run(
+                            () => VocalInstrumentalTransferEvaluator.Evaluate(evidence, groundTruth), token);
+                        lines.Add("Avaliação contra ground truth: " + transferEvaluation.ReasonCode);
+                        if (transferEvaluation.IsComparable)
+                        {
+                            var culture = System.Globalization.CultureInfo.InvariantCulture;
+                            lines.Add("Cobertura adjudicada: " + transferEvaluation.CoveragePercent.ToString("0.0", culture) +
+                                "% (" + transferEvaluation.MatchedEventCount + "/" + transferEvaluation.GroundTruthEventCount + ")");
+                            lines.Add("Omissões: " + transferEvaluation.OmissionCount +
+                                " | extras: " + transferEvaluation.ExtraCount);
+                            lines.Add("Erro alvo P50/P95/máximo (ms): " +
+                                (transferEvaluation.MedianAbsoluteTargetErrorMilliseconds?.ToString("0.0", culture) ?? "n/d") + " / " +
+                                (transferEvaluation.P95AbsoluteTargetErrorMilliseconds?.ToString("0.0", culture) ?? "n/d") + " / " +
+                                (transferEvaluation.MaximumAbsoluteTargetErrorMilliseconds?.ToString("0.0", culture) ?? "n/d"));
+                            lines.Add("Drift (ms/min): " +
+                                (transferEvaluation.DriftMillisecondsPerMinute?.ToString("0.0", culture) ?? "n/d"));
+                            lines.Add("Sessão candidata: " + transferEvaluation.CandidateSessionId +
+                                " | artefato: " + transferEvaluation.CandidateArtifactSha256);
+                        }
+                        else
+                        {
+                            lines.Add("Avaliação bloqueada: " + string.Join(", ", transferEvaluation.ValidationErrors));
+                        }
+                    }
+                    else
+                    {
+                        lines.Add("Ground truth não carregado para este par: " +
+                            string.Join(", ", localGroundTruth.Errors.DefaultIfEmpty(localGroundTruth.ReasonCode)));
+                    }
+                    lines.Add("Aceite 6/9: NÃO PROMOVIDO — diagnóstico somente; sem trust anchor e sem revisão humana final.");
+
                     turboPlaybackPreview.Text = string.Join(Environment.NewLine, lines);
                     turboPlaybackStatus.Text = result.IsComparable
                         ? "Mapa vocal → instrumental produzido somente como candidato. Revisão humana obrigatória; nada foi aplicado ao palco."
