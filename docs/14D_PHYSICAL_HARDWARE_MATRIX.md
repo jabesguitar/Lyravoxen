@@ -38,3 +38,12 @@ Harness deve salvar JSON/CSV com timestamp, hardware, SHA de áudio/modelo/worke
 - Verificação final do token adicionada imediatamente antes do retorno de `HardwareBenchmarkMeasurement<T>`. Isso cobre cancelamento que ocorre durante coleta de PID/CPU/memória, após o delegate e durante a construção do snapshot.
 - Terceiro teste regressivo cancela o token na segunda consulta do worker PID; o método lança `OperationCanceledException` em vez de devolver telemetria aparentemente válida. Três cenários de cancelamento passaram em Linux e Windows.
 - Evidência é de contrato de cancelamento/CI, não benchmark físico; medições Intel i5 e Xeon continuam pendentes.
+
+
+## 14D.1.4 — pico de memória amostrado durante a execução (13/12/2026)
+
+O benchmark agora mantém separado o pico de vida do processo (`PeakWorkingSet64`) e o pico amostrado durante a execução. Um sampler periódico coleta o working set do processo principal e do worker estável a cada 50 ms. O snapshot e a exportação JSON/CSV registram os picos, número de amostras e intervalo.
+
+O pico do worker só é exportado quando PID e StartTimeUtc são estáveis antes/depois e correspondem à identidade amostrada; em caso de troca/instabilidade, o campo permanece ausente. Trata-se de amostragem aproximada, não de captura contínua: transientes menores que 50 ms podem não ser observados.
+
+Os testes de contrato 14D.1.4 passaram no Cloud Worker e no Windows OfflineTests; build #3971 (run `49113719022`) concluiu SUCCESS 7/7, incluindo FlaUI. As métricas obtidas em CI são apenas prova do sampler no runner/fixtures. **Não** substituem medições físicas repetidas nos Intel i5 e Xeon. O marco 8/9 continua pendente até esses testes reais.

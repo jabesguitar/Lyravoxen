@@ -114,3 +114,15 @@ Issue de engenharia: https://github.com/jabesguitar/Lyravoxen/issues/162
 - Resultado terminal: **7/7 SUCCESS**.
 - Artefatos: x64 `16675124446` / 88,399,381 bytes / SHA-256 `970a19ea2a4627824a6a121cbf739a3bf93c0ddaa63f4354c95afd0e8ec0b43a`; portable `16675373369` / 88,396,273 bytes / SHA-256 `756701b2e77dec07278901dce95c7e49edcc0a811155afd16295c7490d4daeb6`; installer `16675259010` / 62,816,832 bytes / SHA-256 `ea8eec6f980d1c37ea8d9517c1cca6123e05a95ff08682bafd626582ccf7f1b5`; checkpoint `16676265803` / 1,078 bytes / SHA-256 `97e9c3273b4dbff9b22a46fd8da37771d825a7f757cb554ff1d4657193988407`.
 - Nenhuma gravação PT-BR real, anotação/adjudicação, holdout, hardware físico ou aceite Holyrics foi produzido; funcional permanece 5/9.
+
+
+## #3971 — 14D.1.4 sampled per-run memory telemetry — SUCCESS 7/7
+
+- SHA: `75f114ac961dd0ce0d18590e0193f9e7228cdc34`.
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49113719022
+- New sampled metrics: host and stable worker peak working set during the run, sample counts and 50ms interval. Lifetime `PeakWorkingSet64` remains separate. JSON/CSV include all new fields.
+- Worker sampled peak is emitted only when PID and StartTimeUtc remain stable; otherwise omitted. Sampling is approximate and may miss transients shorter than 50ms.
+- 14D.1.4 assertions PASS in Cloud Worker and Windows OfflineTests; Cloud Worker log: 568 PASS lines, no failures.
+- Result: **SUCCESS 7/7** — Sync Ubuntu/Windows, Playwright, Cloud Worker, Windows build, FlaUI and Problem-Solver checkpoint.
+- Artifacts: x64 `16676650523` / 88,402,143 bytes / SHA-256 `3ec561050ce014aed7deec1dd721ae6ef311e2f2056a99748cfb9744c4aa3907`; portable `16676665577` / 88,399,793 bytes / SHA-256 `94e3dca361f15002c4fb207c5076521ff7ae35abe8104172f0823721be683534`; installer `16676675309` / 62,822,149 bytes / SHA-256 `67c48a1f2f715a4ebda2a7d47e5451b20664111207219c3f601a5cfe271ac33a`; checkpoint `16676261426` / 1,076 bytes / SHA-256 `92c9809ba465ac9e9146d62dc79270ad1245c047b6271d8b191b7f5b96ed118d`.
+- CI runner measurements do not satisfy physical i5/Xeon benchmark acceptance; milestone 8/9 remains pending.

@@ -1416,3 +1416,22 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49112954829
 - A automação ChatGPT noturna continua desativada por solicitação do usuário.
 - Limite de evidência: o cancelamento cooperativo foi validado por testes/CI, não por gravação musical real. Sem corpus PT-BR autorizado, anotação dupla/adjudicação, holdout, benchmark físico i5/Xeon e aceite Holyrics, marco funcional permanece **5/9** e score acústico **92/100**.
+
+
+## 13/12/2026 — 14D.1.4 telemetria amostrada por execução e build #3971
+
+- Commit de código: `75f114ac961dd0ce0d18590e0193f9e7228cdc34` — `feat(benchmark): sample per-run host and worker memory peaks`.
+- Corrigida a lacuna do benchmark: `PeakWorkingSet64` continua preservado como pico de vida do processo; novos campos capturam o pico amostrado durante a execução, separadamente para processo principal e worker estável.
+- Amostragem periódica a cada **50 ms**, com contagem de amostras e intervalo registrado. JSON e CSV exportam `ProcessPeakWorkingSetDuringRunBytes`, `ProcessTelemetrySampleCount`, `WorkerPeakWorkingSetDuringRunBytes`, `WorkerTelemetrySampleCount` e `TelemetrySamplingIntervalMilliseconds`.
+- O pico do worker só é publicado quando PID e StartTimeUtc permanecem iguais antes/depois e correspondem à identidade observada durante a amostragem; se a identidade não é estável, o campo fica ausente. O pico amostrado é aproximado e pode não capturar transientes menores que 50 ms.
+- Testes 14D.1.4 passaram no Cloud Worker e no Windows OfflineTests. Os dois asserts novos foram explicitamente encontrados como PASS nos logs Windows.
+- Build #3971 / run `49113719022`: **COMPLETED / SUCCESS 7/7** — Sync Ubuntu, Sync Windows, Playwright, Cloud Worker, Build Windows Principal, FlaUI e Problem-Solver checkpoint.
+- Cloud Worker log: 568 linhas PASS, sem falhas.
+- Artefatos:
+  - Windows x64 id `16676650523`, 88.402.143 bytes, SHA-256 `3ec561050ce014aed7deec1dd721ae6ef311e2f2056a99748cfb9744c4aa3907`.
+  - Portable id `16676665577`, 88.399.793 bytes, SHA-256 `94e3dca361f15002c4fb207c5076521ff7ae35abe8104172f0823721be683534`.
+  - Installer id `16676675309`, 62.822.149 bytes, SHA-256 `67c48a1f2f715a4ebda2a7d47e5451b20664111207219c3f601a5cfe271ac33a`.
+  - Checkpoint JSON id `16676261426`, 1.076 bytes, SHA-256 `92c9809ba465ac9e9146d62dc79270ad1245c047b6271d8b191b7f5b96ed118d`.
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/49113719022
+- Limite de evidência: estes valores são amostras do runner de CI e fixtures; não são medições físicas do Intel i5 ou Xeon do usuário. O marco 8/9 continua pendente até benchmark repetido nos dois equipamentos, com dados reais de hardware. Marco funcional geral permanece **5/9**, score acústico **92/100**.
+- A automação ChatGPT noturna permanece desativada por solicitação do usuário.
