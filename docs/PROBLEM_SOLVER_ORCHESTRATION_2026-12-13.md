@@ -69,3 +69,17 @@ Quatro Cloud Agents Claude Sonnet 5.5 foram executados em tarefas isoladas read-
 
 O mecanismo não executa comandos arbitrários nem aplica patches de terceiros. Um único integrador publica mudanças; auditores não escrevem. A tentativa de iniciar agente implementador 14B.3 falhou antes de gerar sessão utilizável; a implementação permanece pendente e não é declarada como feita.
 
+
+
+## Entrega 14B.3 — avaliador diagnóstico de transferência — 13/12/2026
+
+Commit: \`c490676e86d8e7e7cb74e3c72e319c4884557538\`.
+- Novo serviço \`VocalInstrumentalTransferEvaluator\` compara \`AcousticAnchorCandidateEvent\` unsigned com a anotação adjudicada obtida por \`VocalInstrumentalGroundTruthLoader\`.
+- Revalida os três artefatos com \`VocalInstrumentalGroundTruthContract.Validate\`; exige os dois anotadores independentes e o adjudicador.
+- Faz matching 1:1 por \`SectionId\`/\`OccurrenceId\` e tolerância de tempo de origem configurável.
+- Calcula cobertura, omissões, extras, P50, P95, máximo e drift assinado em ms/min, global e por ocorrência.
+- Report permanece \`DiagnosticOnly\`, \`RequiresHumanReview\`, \`CanApplyAutomatically=false\`, \`IsAcousticAcceptanceEvidence=false\`; não chama mapper nem cria WordCue.
+- Fixtures são sintéticas e rotuladas; não provam alinhamento acústico real.
+- Windows build #3962 / run \`49068817765\` foi iniciado para compilar e testar a mudança; aguardar conclusão terminal.
+- Nenhum agente novo foi iniciado após HTTP 402 (usage limit). O integrador realizou a implementação diretamente.
+

@@ -1,3 +1,17 @@
+# CHECKPOINT CRONOLÓGICO — 13/12/2026 01:54 BRT
+
+- HEAD Principal: `c490676e86d8e7e7cb74e3c72e319c4884557538`.
+- Último run terminal: #3961 / `49068278205` / SHA `b2f35a54b13854a8a560bb13430a49c43df6f13c` / SUCCESS 7/7.
+- #3961 validou 10/10 testes Solution Scout, Playwright, cloud-worker, Sync Engine Windows/Ubuntu, build Windows Principal, FlaUI e checkpoint.
+- Artefatos #3961: Windows x64 id `16657087549`; Installer id `16657351564`; Portable id `16656943128`; Checkpoint JSON id `16656124999`.
+- #3962 / `49068817765` / SHA `c490676e86d8e7e7cb74e3c72e319c4884557538` está queued para validar o avaliador 14B.3.
+- 14B.3 agora está implementado em código: avaliação 1:1 de eventos acústicos candidatos versus ground truth adjudicado, por seção/ocorrência e tolerância temporal; métricas de cobertura, omissões, extras, P50/P95/máximo e drift. O resultado não pode ser aplicado automaticamente e não é evidência de aceite.
+- Quatro auditorias Railway read-only concluídas. Tentativa de agente implementador falhou com HTTP 402 (usage limit reached); não criar mais agentes até restaurar limite. Automação ChatGPT permanece ativa; Railway automation configurada para 30 minutos entre 02:00 e 11:00 BRT, mas os agentes estão bloqueados pelo 402.
+- Estado funcional continua 5/9. Nenhum áudio real foi baixado/alinhado; nenhum hardware físico foi testado. O gate 6/9 exige corpus PT-BR autorizado e anotação dupla cega + adjudicação.
+- Não usar o patch Qwen timestamps 13/13 (não persistido), não contornar 403, não incorporar material CC-BY-NC no produto, não tocar em main/Equipe/Android.
+
+---
+
 # CHECKPOINT CRONOLÓGICO MAIS RECENTE — 13/12/2026 01:50 BRT
 
 - HEAD Principal: `b2f35a54b13854a8a560bb13430a49c43df6f13c`.

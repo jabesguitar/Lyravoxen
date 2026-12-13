@@ -1,3 +1,23 @@
+# ATUALIZAÇÃO DE CONTINUIDADE — 13/12/2026 01:54 BRT
+
+> Esta atualização substitui checkpoints anteriores desta página.
+
+- Branch: `feature/ai-sync-original-left`.
+- HEAD atual: `c490676e86d8e7e7cb74e3c72e319c4884557538`.
+- Último CI terminal: Windows build #3961 / run `49068278205` / SHA `b2f35a54b13854a8a560bb13430a49c43df6f13c`, SUCCESS 7/7.
+- #3962 / run `49068817765` / SHA `c490676e86d8e7e7cb74e3c72e319c4884557538` está QUEUED para validar a implementação 14B.3.
+- Ledger: `docs/CI_CHECKPOINT_LEDGER_2026-12-13.md`.
+- Solution Scout hardening commit `b2f35a54`: 10/10 testes passaram no #3961, incluindo redaction de Authorization/segredos entre aspas/JWT, prioridade CS+timeout e assinatura estável.
+- 14B.3 implementado em `c490676e`: avaliador de candidatos unsigned contra ground truth adjudicado, matching 1:1 por ocorrência e proximidade temporal; calcula cobertura, omissões/extras, P50/P95/máximo e drift ms/min. Sempre `DiagnosticOnly`, revisão humana obrigatória, sem auto-promoção, sem WordCue. CI #3962 ainda não validou o patch.
+- A tentativa de agente implementador Railway falhou com HTTP 402 (Agent usage limit reached). Quatro auditorias read-only foram concluídas; não iniciar mais agentes Railway até restaurar o limite. A automação ChatGPT Lyravoxen continua ativa.
+- Railway automation foi configurada para 30 minutos entre 02:00 e 11:00 BRT, mas as execuções de agente ficam bloqueadas por 402 até o limite ser atualizado.
+- Patch Qwen timestamps 13/13 não está persistido; não contar como validado. Qwen3 ForcedAligner é speech-only; timestamps em canto permanecem candidate-only.
+- Gates funcionais seguem 5/9. Não usar percentuais/score antigos sem método reproduzível. CI/fixtures não provam acústica real.
+- Dropbox é somente pesquisa auxiliar; nenhuma dependência no aplicativo. Não usar dark web, vazamentos ou contornar 403.
+- Próxima ação após #3962: corrigir qualquer falha de build; se verde, avançar na separação de papéis de trust engine/evidência sem criar signer ou contornar fail-closed.
+
+---
+
 # ATUALIZAÇÃO DE CONTINUIDADE — 13/12/2026 01:50 BRT
 
 > Esta seção substitui o checkpoint antigo #3954 como estado atual. O histórico abaixo permanece para rastreabilidade.
