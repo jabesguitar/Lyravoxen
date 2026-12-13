@@ -1,0 +1,139 @@
+using System.Security.Cryptography;
+using System.Text;
+using Lyravoxen.Services;
+
+internal static class VocalInstrumentalTransferEvaluatorTests
+{
+    public static void Run(Action<bool, string> assert)
+    {
+        var groundTruth = CreateGroundTruth();
+        var perfect = new[]
+        {
+            Candidate("c-v1", "c-i1", 1.02, 1.21, "verse", "occ-1"),
+            Candidate("c-v2", "c-i2", 2.02, 2.33, "verse", "occ-1"),
+            Candidate("c-v3", "c-i3", 3.02, 3.43, "chorus", "occ-2"),
+            Candidate("c-v4", "c-i4", 4.02, 4.45, "chorus", "occ-2")
+        };
+        var exact = VocalInstrumentalTransferEvaluator.Evaluate(perfect, groundTruth, 0.10);
+        assert(exact.IsComparable && exact.MatchedEventCount == 4 &&
+               exact.OmissionCount == 0 && exact.ExtraCount == 0 &&
+               Math.Abs(exact.CoveragePercent - 100d) < 0.0001,
+            "14B.3 compares four candidate anchors to adjudicated ground truth one-to-one");
+        assert(exact.MedianAbsoluteTargetErrorMilliseconds == 30d &&
+               exact.P95AbsoluteTargetErrorMilliseconds == 50d &&
+               exact.MaximumAbsoluteTargetErrorMilliseconds == 50d &&
+               Math.Abs(exact.DriftMillisecondsPerMinute!.Value - 800d) < 0.001,
+            "14B.3 calculates P50, P95, maximum target error and signed drift in ms/min");
+        assert(exact.Occurrences.Count == 2 &&
+               exact.Occurrences.All(item => item.MatchedEventCount == 2),
+            "14B.3 reports metrics independently for each section occurrence");
+        assert(exact.DiagnosticOnly && exact.RequiresHumanReview &&
+               !exact.CanApplyAutomatically && !exact.IsAcousticAcceptanceEvidence,
+            "14B.3 cannot promote candidates, create playback cues or satisfy an acceptance gate");
+
+        var omissionAndExtra = new[]
+        {
+            Candidate("c-v1", "c-i1", 1.02, 1.21, "verse", "occ-1"),
+            Candidate("c-v2", "c-i2", 2.02, 2.33, "verse", "occ-1"),
+            Candidate("extra-v", "extra-i", 3.02, 3.43, "bridge", "wrong-occurrence")
+        };
+        var partial = VocalInstrumentalTransferEvaluator.Evaluate(omissionAndExtra, groundTruth, 0.10);
+        assert(partial.IsComparable && partial.MatchedEventCount == 2 &&
+               partial.OmissionCount == 2 && partial.ExtraCount == 1 &&
+               Math.Abs(partial.CoveragePercent - 50d) < 0.0001,
+            "14B.3 reports omitted ground-truth events and extra candidates separately");
+
+        var wrongOccurrence = perfect.Select(item => item with
+        {
+            SectionId = "bridge",
+            OccurrenceId = "wrong-occurrence"
+        }).ToArray();
+        var wrong = VocalInstrumentalTransferEvaluator.Evaluate(wrongOccurrence, groundTruth, 0.10);
+        assert(wrong.IsComparable && wrong.MatchedEventCount == 0 &&
+               wrong.OmissionCount == 4 && wrong.ExtraCount == 4,
+            "14B.3 never matches anchors across different section/occurrence identities");
+
+        var outsideTolerance = new[]
+        {
+            Candidate("far-v", "far-i", 1.5, 1.7, "verse", "occ-1")
+        };
+        var far = VocalInstrumentalTransferEvaluator.Evaluate(outsideTolerance, groundTruth, 0.10);
+        assert(far.IsComparable && far.MatchedEventCount == 0 &&
+               far.OmissionCount == 4 && far.ExtraCount == 1,
+            "14B.3 enforces the configured source-time matching tolerance");
+
+        var oneCandidate = new[]
+        {
+            Candidate("single-v", "single-i", 1.5, 1.7, "verse", "occ-1")
+        };
+        var oneToOne = VocalInstrumentalTransferEvaluator.Evaluate(oneCandidate, groundTruth, 0.60);
+        assert(oneToOne.IsComparable && oneToOne.MatchedEventCount == 1 &&
+               oneToOne.OmissionCount == 3 && oneToOne.ExtraCount == 0,
+            "14B.3 never reuses one candidate to satisfy multiple adjudicated events");
+
+        var noAdjudicator = CreateGroundTruth(includeAdjudicator: false);
+        var missingAdjudicator = VocalInstrumentalTransferEvaluator.Evaluate(perfect, noAdjudicator);
+        assert(!missingAdjudicator.IsComparable &&
+               missingAdjudicator.ReasonCode == "ground_truth_contract_invalid",
+            "14B.3 fails closed without two independent annotations and a distinct adjudicator");
+
+        var invalidCandidate = new[]
+        {
+            Candidate("bad-v", "bad-i", double.NaN, 1.2, "verse", "occ-1")
+        };
+        var invalid = VocalInstrumentalTransferEvaluator.Evaluate(invalidCandidate, groundTruth);
+        assert(!invalid.IsComparable && invalid.ReasonCode == "candidate_event_time_outside_audio",
+            "14B.3 rejects non-finite candidate timestamps");
+
+        var invalidTolerance = VocalInstrumentalTransferEvaluator.Evaluate(perfect, groundTruth, 6);
+        assert(!invalidTolerance.IsComparable && invalidTolerance.ReasonCode == "source_match_tolerance_invalid",
+            "14B.3 rejects unbounded matching tolerances");
+    }
+
+    private static VocalInstrumentalGroundTruthLoadResult CreateGroundTruth(bool includeAdjudicator = true)
+    {
+        const string recordingId = "fixture-recording-14b3";
+        const string songIdentity = "fixture-song-14b3";
+        const string arrangementIdentity = "fixture-arrangement-14b3";
+        var vocalHash = new string('a', 64);
+        var instrumentalHash = new string('b', 64);
+        var pairs = new[]
+        {
+            new VocalInstrumentalGroundTruthEventPair("gt-v1", "gt-i1", 1.0, 1.2, "verse", "occ-1"),
+            new VocalInstrumentalGroundTruthEventPair("gt-v2", "gt-i2", 2.0, 2.3, "verse", "occ-1"),
+            new VocalInstrumentalGroundTruthEventPair("gt-v3", "gt-i3", 3.0, 3.4, "chorus", "occ-2"),
+            new VocalInstrumentalGroundTruthEventPair("gt-v4", "gt-i4", 4.0, 4.4, "chorus", "occ-2")
+        };
+        var artifacts = new List<VocalInstrumentalGroundTruthArtifact>();
+        var manifestAnnotations = new List<SingingCorpusAnnotation>();
+        foreach (var annotator in new[] { "annotator-a", "annotator-b", "adjudicator" })
+        {
+            var isAdjudicated = includeAdjudicator && annotator == "adjudicator";
+            var annotation = new VocalInstrumentalGroundTruthAnnotation(
+                VocalInstrumentalGroundTruthContract.CurrentSchemaVersion,
+                recordingId, songIdentity, arrangementIdentity, vocalHash, instrumentalHash,
+                annotator, "rev-1", isAdjudicated, pairs);
+            var relativePath = annotator + ".ground-truth.json";
+            var bytes = Encoding.UTF8.GetBytes(VocalInstrumentalGroundTruthContract.Serialize(annotation));
+            var sha = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            artifacts.Add(new VocalInstrumentalGroundTruthArtifact(relativePath, sha, annotation));
+            manifestAnnotations.Add(new SingingCorpusAnnotation(
+                annotator, "rev-1", relativePath, sha, isAdjudicated));
+        }
+
+        var recording = new AuthorizedSingingCorpusEntry(
+            recordingId, songIdentity, arrangementIdentity,
+            "vocal.wav", vocalHash, "instrumental.wav", instrumentalHash,
+            "lyrics.txt", new string('c', 64), "fixture-rights-ref", "fixture-consent-ref",
+            SingingCorpusSplit.Train, manifestAnnotations);
+        var validation = VocalInstrumentalGroundTruthContract.Validate(recording, artifacts, 10, 10);
+        return new VocalInstrumentalGroundTruthLoadResult(
+            validation.IsValid, recording, artifacts, 10, 10, validation.Errors);
+    }
+
+    private static AcousticAnchorCandidateEvent Candidate(
+        string sourceId, string targetId, double sourceTime, double targetTime,
+        string section, string occurrence) =>
+        new(sourceId, targetId, sourceTime, targetTime, 0.96, 0.20,
+            new string('d', 64), new string('e', 64), section, occurrence);
+}

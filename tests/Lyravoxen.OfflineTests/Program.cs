@@ -3860,6 +3860,7 @@ TestAuthorizedSingingCorpusManifest(root);
 TestAuthorizedSingingCorpusManifestJson();
 TestVocalInstrumentalGroundTruthContract(root);
 TestVocalInstrumentalGroundTruthLoader(root);
+VocalInstrumentalTransferEvaluatorTests.Run(Assert);
 TestSignedAuthorizedSingingCorpusManifestTrustProvider();
 TestSignedAlignmentEngineTrustProvider(root);
 TestRuntimeDependencyLockContract(root);
