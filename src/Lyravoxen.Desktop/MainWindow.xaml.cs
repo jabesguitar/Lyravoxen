@@ -1813,8 +1813,30 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             Margin = new Thickness(0, 8, 0, 8)
         });
         var youtubeButtons = new WrapPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+        var createYoutubeKey = new System.Windows.Controls.Button { Content = "ⓘ Criar chave YouTube", MinWidth = 160, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        var enableYoutubeApi = new System.Windows.Controls.Button { Content = "Ativar YouTube API", MinWidth = 145, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
         var saveYoutube = new System.Windows.Controls.Button { Content = "Salvar chave YouTube", MinWidth = 150, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
         var clearYoutube = new System.Windows.Controls.Button { Content = "Limpar chave YouTube", MinWidth = 150, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        createYoutubeKey.Click += (_, _) =>
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                    "https://console.cloud.google.com/apis/credentials") { UseShellExecute = true });
+                status.Text = "Google Cloud aberto. Entre com sua conta Google, selecione o projeto e crie uma chave de API.";
+            }
+            catch (Exception ex) { status.Text = "Não foi possível abrir o Google Cloud: " + ex.Message; }
+        };
+        enableYoutubeApi.Click += (_, _) =>
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                    "https://console.cloud.google.com/apis/library/youtube.googleapis.com") { UseShellExecute = true });
+                status.Text = "Ative YouTube Data API v3 no projeto usado para gerar a chave.";
+            }
+            catch (Exception ex) { status.Text = "Não foi possível abrir a página da API: " + ex.Message; }
+        };
         saveYoutube.Click += (_, _) =>
         {
             try
@@ -1832,6 +1854,8 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             try { SaveYouTubeDataApiKey(""); status.Text = "Chave YouTube removida deste computador."; }
             catch (Exception ex) { status.Text = "Não foi possível remover a chave YouTube: " + ex.Message; }
         };
+        youtubeButtons.Children.Add(createYoutubeKey);
+        youtubeButtons.Children.Add(enableYoutubeApi);
         youtubeButtons.Children.Add(saveYoutube);
         youtubeButtons.Children.Add(clearYoutube);
         panel.Children.Add(youtubeButtons);
