@@ -270,3 +270,15 @@ Definição: uma execução = um lote de engenharia coerente, publicado em um ú
 - Um lote completo por vez; sem sublotes, retestes sem justificativa ou builds concorrentes. HEAD e Actions devem ser conferidos diretamente na retomada.
 - 6/9 continua bloqueada: pesquisa da Library sem novos arquivos de áudio; CoVox não comprova playback instrumental pareado e MSINGERS permanece sem licença confirmada e sem playback instrumental pareado. Não elevar o contador por CI sintética.
 - Lote de engenharia em preparação: substituir a varredura integral por segmento por uma única validação temporal e buscas binárias de limites, com teste de contagem de leituras em 24.000 frames e regressão de cancelamento por indexação.
+
+## Correção de estado — 13/12/2026 — #3946/#3947
+
+A linha anterior que indicava a busca binária como “em preparação” foi superada: ela foi implementada no commit `dd2a55bbc465bf2a807e8e0973cf80c6fe905777` e validada em #3946. Em seguida, #3947 adicionou 14F.15 e endureceu 14F.14; o run `49054343591` terminou SUCCESS 6/6, incluindo FlaUI e verificação dos três artefatos.
+
+- Código HEAD: `1a138948e49c9a1bacb3b2632278f8c2b4441d70`.
+- Artefatos: x64 `16650049260`, portable `16650657684`, installer `16651270818`.
+- Agentes auxiliares Claude Sonnet 5.5: quatro auditorias/revisões read-only; nenhuma escrita delegada. Issues #164, #165, #166 e #167 fechadas com os relatórios/conclusões.
+- App AI Studio já tem o caminho vocal→instrumental candidato/review-only; a ausência de corpus autorizado é o bloqueio para 6/9.
+- Codecs: NAudio 2.2.1 e FFmpeg no setup do WhisperX; WhisperX + modelo PT-BR; importação de stem/playback limitada a WAV PCM. Sem Demucs/UVR/MFA adapter.
+- Corpus público verificado: CoVox CC BY-NC-SA sem instrumental pareado; MSingers sem licença confirmada; Team BRAPA com Custom ToS, Drive/login e conteúdo pareado não confirmado.
+- Contador 5/9 e score 92/100 permanecem inalterados.

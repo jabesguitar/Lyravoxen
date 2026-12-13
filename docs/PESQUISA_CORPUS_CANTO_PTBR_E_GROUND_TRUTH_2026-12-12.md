@@ -101,3 +101,11 @@ O melhor candidato específico para pesquisa acústica de canto em português br
 - MPB Corpus: https://github.com/ProjetoMPB/mpb-corpus e https://doi.org/10.5334/tismir.357
 - Inventário de fala PT-BR: https://lucashueda.github.io/brazilian-portuguese-speech-datasets/
 
+
+## Atualização da pesquisa de corpus — 13/12/2026
+
+- A lista pública de datasets de canto identifica somente CoVox e Team BRAPA Public Corpus na seção Brazilian Portuguese. CoVox aparece com licença CC-BY-NC-SA e sem rótulo fonema-level; Team BRAPA aparece com rótulo fonema-level, porém Custom ToS. Fonte: https://github-wiki-see.page/m/openvpi/MakeDiffSinger/wiki/Public-datasets
+- O link do Team BRAPA aponta para `BRAPINHA_v101.7z` no Google Drive e exige login. A existência do arquivo não comprova que contenha três pares vocais/instrumentais correspondentes, playback instrumental ou os direitos necessários para o uso pretendido. Não baixar/integrar sem obter e revisar os termos.
+- Contato público do Team BRAPA: contato@teambrapa.com.br; página da equipe: https://github.com/Team-BRAPA
+- CoVox continua limitado pela licença NC-SA e ausência de instrumental pareado confirmado. MSingers continua sem licença verificada e sem prova de playback instrumental.
+- Resultado: nenhum corpus público elegível confirmado para 6/9. Próxima ação externa: solicitar aos autores do Team BRAPA os termos completos, a estrutura do arquivo, confirmação de stems correspondentes e permissão explícita de uso/redistribuição; alternativa é três pares próprios com cessão/consentimento escritos.

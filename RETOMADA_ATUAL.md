@@ -5910,3 +5910,17 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Score acústico oficial permanece 92/100. Build, fixtures e testes sintéticos não comprovam sincronismo acústico.
 - Ferramentas/colaboração observadas nesta execução: GitHub MCP e GitHub Actions para leitura. Nenhum agente externo executou tarefa ou forneceu diff revisável; não atribuir participação fictícia.
 - Esta atualização é documental e não dispara build. Próxima ação: obter o HEAD remoto atual pela API de referência (a integração disponível nesta execução não expôs SHA de branch) e então auditar os contratos/call sites 14B.1 antes de qualquer alteração de código.
+
+## CHECKPOINT DE RETOMADA — 13/12/2026 — Windows build #3947
+
+- Branch autorizada: `feature/ai-sync-original-left`; HEAD de código `1a138948e49c9a1bacb3b2632278f8c2b4441d70`.
+- #3946 run `49053561909`: SUCCESS 6/6. #3947 run `49054343591`: SUCCESS 6/6, incluindo Cloud Worker, Playwright, Sync Windows, Sync Ubuntu, Build Windows Principal e Desktop UI smoke/FlaUI.
+- #3947 publicou/verificou x64 `16650049260`, portable `16650657684`, installer `16651270818`.
+- 14F.15 adicionou casos inválidos para timeline (início duplicado, fim decrescente, NaN, frame nulo). 14F.14 recebeu orçamento estrito de leituras. Revisão independente Claude Sonnet 5.5 executou localmente PlaybackReferenceMapper.Tests: todos os casos passaram; budget 24.148 versus 24.072 leituras esperadas.
+- Issues #164/#165/#166 concluídas após auditorias read-only; #167 fechada porque o diagnóstico UNSIGNED já estava implementado. Issue #162 continua tracker principal.
+- Quatro tarefas auxiliares Claude Sonnet 5.5: áudio/toolchain, testes/regressões, trust/security e revisão independente do commit. Nenhum agente editou o repositório; commit foi feito pelo integrador principal.
+- App AI Studio já contém fluxo vocal stem WAV PCM → CTC experimental em shadow → instrumental WAV PCM → cromas temporais NAudio → candidato vocal→instrumental unsigned/NeedsReview. Sem aplicação à timeline/projeção.
+- Toolchain: NAudio 2.2.1; Whisper.net/Runtime 1.8.1; WhisperX com modelo PT-BR; setup instala Python 3.11, torch CPU, WhisperX/psutil e FFmpeg via winget. Versões de FFmpeg/WhisperX/torch não fixadas no repo. Sem adapters Demucs/UVR/MFA. A VM auxiliar tem 2 CPUs e não possui FFmpeg/ffprobe/WhisperX/torch/Demucs/MFA; não usar para benchmark.
+- Corpus: CoVox CC BY-NC-SA sem instrumental pareado; MSingers licença não confirmada e sem playback instrumental confirmado; Team BRAPA Custom ToS/Drive, conteúdo pareado não verificado; contato público contato@teambrapa.com.br. Nenhum corpus elegível confirmado.
+- 6/9 continua bloqueada externamente: três pares PT-BR vocal/instrumental autorizados, letras, direitos/consentimento, duas anotações independentes por gravação, adjudicação e holdout. Contagem 5/9 (55,56%); score acústico 92/100. CI/fixtures/testes sintéticos não alteram essa métrica.
+- Próximo passo: obter corpus e permissões; usar o fluxo já existente no AI Studio e comparar com ground truth. Não criar extrator, matcher, mapper, UI ou trust anchor duplicados.

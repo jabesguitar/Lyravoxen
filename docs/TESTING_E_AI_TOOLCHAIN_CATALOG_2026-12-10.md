@@ -302,3 +302,26 @@ Abra o workspace local do Lyravoxen na branch feature/ai-sync-original-left e en
 > Leia AGENTS.md, RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/TESTING_E_AI_TOOLCHAIN_CATALOG_2026-12-10.md e docs/ACCELERACAO_PARALELA_AGENTES_E_DEVICE_FARMS_2026-12-11.md antes de agir. Use o maior esforço de raciocínio disponível sem habilitar API paga/overages. Execute em paralelo três subagentes READ-ONLY e worktrees isoladas para as issues #164, #165 e #166. Não editem arquivos, não compartilhem worktree e devolvam relatório com paths/linhas, SHA, comandos, logs e bloqueios. Aguarde CI #3786 terminal. Depois que os relatórios forem revisados, execute a issue #167 como única tarefa de escrita, em worktree própria e sem sobreposição com outros agentes. Não altere main, não faça merge, não toque feature/ai-sync-equipe-right, Android/APK/DeX, XAML/layout, player, timeline/cues ativos, projeção/Holyrics ou fallback. Não crie mapper, evaluator, trust store, signer ou chave fictícia. Preserve NeedsReview/abstenção. Antes de terminar, rode os testes proporcionais, revise o diff e entregue commit SHA e logs.
 
 Não iniciar #167 antes de #3786 terminar. Não presumir que subagentes foram executados só porque a instrução foi escrita; exigir resultados observáveis.
+
+## Auditoria de agentes e codecs — 13/12/2026
+
+**Execução observada nesta sessão**
+- Quatro tarefas auxiliares Claude Sonnet 5.5 em Railway automation, todas sem escrita: (1) inventário de runtimes/codecs/corpus; (2) auditoria de testes 14B/14C e cobertura; (3) trust/security 14A; (4) revisão independente do commit 1a138948 e orçamento 14F.14/14F.15.
+- Os três auditores concluíram sem alterações; o quarto executou localmente `dotnet run` em `tests/PlaybackReferenceMapper.Tests` e confirmou 14F.14/14F.15 sem falhas. A revisão independente calculou 24.072 leituras esperadas versus limite 24.148 para N=24.000 e dois segmentos.
+- O ChatGPT permaneceu integrador principal e realizou o único commit de código desta rodada. Os relatórios foram registrados nas issues #164–#166; #167 foi encerrada porque o diagnóstico unsigned já estava implementado.
+- Não confundir agentes de auditoria com agentes de implementação: nenhum deles editou, commitou ou fez push. Permissão de escrita do runner não foi testada.
+
+**Codecs, engines e runtimes confirmados no repositório**
+- Desktop: NAudio 2.2.1; Whisper.net e runtimes 1.8.1.
+- WhisperX worker: `tools/whisperx-aligner/align.py`; modelo `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`.
+- Setup Windows: Python 3.11, PyTorch CPU, WhisperX, psutil e FFmpeg via winget (`Gyan.FFmpeg`). O repositório não fixa versão de FFmpeg, WhisperX ou torch.
+- AI Studio recebe vocal stem e instrumental como WAV PCM. FLAC é rejeitado pelo validador de WAV. A importação não faz transcodificação automática.
+- Não há adapters de Demucs, UVR ou MFA em `src`/ `tools`; esses motores só aparecem como possibilidades em documentos. Não instalar pesos sem licença por checkpoint.
+- VM auxiliar dos agentes: Python 3.12.3, .NET e Node; sem ffmpeg/ffprobe, whisperx, torch, demucs, mfa, cargo ou sox; 2 CPUs e RAM não mensurável. Não usar essa VM para benchmark 14D ou validação acústica.
+- A execução real de WhisperX/FFmpeg deve ocorrer em Windows x64 provisionado pelo setup já existente; runners hospedados não substituem i5/Xeon físicos.
+
+**Corpus e autorização**
+- CoVox: CC BY-NC-SA, vocalizações PT-BR, sem playback instrumental pareado confirmado.
+- MSingers: mixdown/stems SATB, mas licença e correspondência com instrumental de playback não confirmadas.
+- Team BRAPA Public Corpus: listado com Custom ToS e link de Google Drive com login; não há confirmação de pares vocais/instrumentais. Contato público: contato@teambrapa.com.br.
+- Nenhum corpus público atende ao gate de três pares PT-BR vocal/instrumental autorizados, letras, direitos/consentimento, duas anotações independentes, adjudicação e holdout.

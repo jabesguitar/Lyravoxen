@@ -1220,3 +1220,14 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - Score acústico oficial permanece 92/100. Build, fixtures e testes sintéticos não comprovam sincronismo acústico.
 - Ferramentas/colaboração observadas nesta execução: GitHub MCP e GitHub Actions para leitura. Nenhum agente externo executou tarefa ou forneceu diff revisável; não atribuir participação fictícia.
 - Esta atualização é documental e não dispara build. Próxima ação: obter o HEAD remoto atual pela API de referência (a integração disponível nesta execução não expôs SHA de branch) e então auditar os contratos/call sites 14B.1 antes de qualquer alteração de código.
+
+## 2026-12-13 — #3947, 14F.15 e auditorias auxiliares
+
+- #3946 / run 49053561909 SUCCESS 6/6: busca binária de frames vocais por segmento.
+- #3947 / run 49054343591 SUCCESS 6/6, SHA 1a138948e49c9a1bacb3b2632278f8c2b4441d70. Artefatos: x64 16650049260, portable 16650657684, installer 16651270818.
+- 14F.15: rejeição de timelines inválidas (start duplicado, end decrescente, NaN, frame nulo). 14F.14: orçamento estrito de leituras. Quatro testes 14F.15 + 14F.14 passaram na revisão independente local; sem correção adicional.
+- Quatro agentes auxiliares Claude Sonnet 5.5 trabalharam em modo read-only: áudio/codecs, cobertura de testes, trust e revisão independente. Sem commits dos agentes. Issues #164–166 encerradas com relatórios; #167 encerrada porque o diagnóstico UNSIGNED já estava presente.
+- Toolchain: NAudio 2.2.1; Whisper.net 1.8.1; WhisperX com modelo português; Python 3.11 + torch CPU + FFmpeg pelo setup. Sem versões fixadas de FFmpeg/WhisperX/torch. Sem adapters Demucs/UVR/MFA. VM auxiliar 2 CPU, sem stack de áudio.
+- AI Studio já tem import de vocal e playback WAV PCM e gera candidato unsigned/NeedsReview. Não muda timeline/projeção.
+- Corpus PT-BR elegível não localizado: CoVox NC-SA sem instrumental pareado; MSingers sem licença confirmada; Team BRAPA Custom ToS e conteúdo pareado não confirmado. Contato: contato@teambrapa.com.br.
+- Contagem funcional 5/9, score 92/100. O primeiro alinhamento acústico real ainda depende de três pares autorizados, letra, duas anotações independentes, adjudicação e holdout.

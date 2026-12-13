@@ -45,3 +45,12 @@ O verificador criptográfico existe, mas a auditoria não encontrou configuraç�
 - O ciclo de job completo (health/catalog → submit → polling com timeout → parser → cancelamento em falha) existe no `MVocalToolkitAlignmentEngineAdapter`, mas não está conectado à UI. Não duplicar cliente, parser ou orquestrador; eventual integração deve reutilizar esses serviços e continuar shadow/review-only.
 - Bug identificado e corrigido em `cff9f9a`: `MVocalToolkitClient.CheckAsync(token)` agora captura `TaskCanceledException` somente quando o token caller não foi cancelado; cancelamento solicitado propaga `OperationCanceledException`. Teste Offline pré-cancelado incluído; CI #3882 valida.
 - A integração confiável permanece bloqueada por ausência de trust anchor/manifesto legítimo provisionado pelo host. Não contornar esse bloqueio com chave efêmera, autoassinatura local ou promoção automática.
+
+## Auditoria 14A — 13/12/2026
+
+- A composição confiável permanece fail-closed. `SignedAlignmentEngineTrustProvider` valida manifesto ECDSA/SHA-256, validade, revogação, licenças e hashes; `SignedAcousticAnchorPairEvidenceTrustProvider` valida assinatura do artefato acústico e schema v2.
+- `MVocalToolkitTrustedHostComposition` recebe trust anchors SPKI e manifesto do host; não há provisionamento de produção identificado nem call site operacional na UI para a composição confiável.
+- `WhisperXRuntimeAttestationValidator` só verifica integridade local do payload/modelo/worker; não substitui assinatura independente nem comprova qualidade acústica.
+- O AI Studio produz CandidateEvidence unsigned em revisão; não promove para `VocalToInstrumentalAnchorMapper`. Não fabricar chaves, signer, trust anchor ou manifesto.
+- Nenhum teste/CI substitui a autoridade externa necessária. O bloqueio de confiança é separado da validação acústica: candidato pode ser avaliado com ground truth, mas não promovido.
+- Auditoria auxiliar Claude Sonnet 5.5 read-only registrada na issue #165; issue concluída. Issue #162 continua aberta.
