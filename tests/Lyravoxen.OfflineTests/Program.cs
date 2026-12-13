@@ -63,6 +63,17 @@ if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
 
 
 
+
+static void TestGeminiVideoModelSelectionPolicy()
+{
+    Assert(GeminiVideoModelSelectionPolicy.Select(new[] { "gemini-2.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-image" }) == "gemini-3.8-flash",
+        "T3 selects the current stable multimodal Flash model ahead of older or image-only Flash variants");
+    Assert(GeminiVideoModelSelectionPolicy.Select(new[] { "gemini-3.6-flash", "gemini-3.7-flash" }) == "gemini-3.7-flash",
+        "T3 falls back to the newest available preferred video model");
+    Assert(GeminiVideoModelSelectionPolicy.Select(new[] { "gemini-3.1-flash-image", "gemini-3.8-live" }) is null,
+        "T3 rejects image-only and Live models for GenerateContent video alignment");
+}
+
 static void TestGeminiCandidateProjectionPolicy()
 {
     var high = new[]
@@ -3873,6 +3884,7 @@ static async Task TestAiEngineUpdateStagingHttp(string root)
 }
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
+TestGeminiVideoModelSelectionPolicy();
 TestGeminiCandidateProjectionPolicy();
 TestComfyUiOutputManifestParser();
 await TestAiStudioJobStore(root);

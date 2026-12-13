@@ -6274,3 +6274,9 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 ## T2 — correção de integração de teste — 13/12/2026
 - Build #3994 identificou erro de harness, não da regra: o projeto OfflineTests não vinculava Models/LyricCue.cs, necessário para compilar GeminiCandidateProjectionPolicy. O job Windows de sincronização e o Ubuntu passaram; Cloud Worker falhou na compilação do harness. Corrigido o include explícito para executar os testes de política na próxima CI.
 - Sem mudança no comportamento de produção neste reparo. Aguardando CI verde antes de iniciar T3.
+
+
+## T3 — seleção do modelo de vídeo — 13/12/2026
+- O seletor Gemini deixou de usar o primeiro modelo Flash retornado pela API. Agora prioriza modelos estáveis multimodais atuais, com gemini-3.8-flash primeiro, e exclui variantes image-only, Live, TTS e transcrição no fallback.
+- Testes offline cobrem preferência pela versão atual, fallback e rejeição de variantes incompatíveis. A API de modelos ainda só confirma generateContent; compatibilidade real de vídeo é confirmada pela chamada de vídeo no uso real.
+- O fluxo Próxima música/Pedidos já converge para LoadVideoAsync ao iniciar a faixa preparada, disparando a mesma preparação automática do Ao Vivo. A busca ampliada via YouTube Data API oficial ainda depende de chave YouTube separada e permanece pendente; não reutilizar nem publicar a chave Gemini.

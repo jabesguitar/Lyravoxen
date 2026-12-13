@@ -534,3 +534,9 @@ Uma etapa só é considerada concluída quando o código está publicado na bran
 - Proteção fail-safe: se existir qualquer cue já aprovado ou manual, nenhum candidato Gemini substitui a linha do tempo atual; candidato é arquivado para comparação.
 - Testes offline adicionados para alta confiança, baixa confiança, cobertura mínima, tempos aprovados e tempos manuais. Build #3993 (7c8f381) foi SUCCESS, 5/5 jobs; instalador #3993 disponível.
 - T2 ainda requer teste funcional no PC com música nova, sem tempos prévios, para confirmar projeção e revisão na interface.
+
+
+## T3 — seleção do modelo de vídeo — 13/12/2026
+- O seletor Gemini deixou de usar o primeiro modelo Flash retornado pela API. Agora prioriza modelos estáveis multimodais atuais, com gemini-3.8-flash primeiro, e exclui variantes image-only, Live, TTS e transcrição no fallback.
+- Testes offline cobrem preferência pela versão atual, fallback e rejeição de variantes incompatíveis. A API de modelos ainda só confirma generateContent; compatibilidade real de vídeo é confirmada pela chamada de vídeo no uso real.
+- O fluxo Próxima música/Pedidos já converge para LoadVideoAsync ao iniciar a faixa preparada, disparando a mesma preparação automática do Ao Vivo. A busca ampliada via YouTube Data API oficial ainda depende de chave YouTube separada e permanece pendente; não reutilizar nem publicar a chave Gemini.

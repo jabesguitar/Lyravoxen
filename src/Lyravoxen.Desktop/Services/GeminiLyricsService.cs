@@ -29,17 +29,16 @@ internal sealed class GeminiLyricsService
         using var json = JsonDocument.Parse(body);
         if (!json.RootElement.TryGetProperty("models", out var models) || models.ValueKind != JsonValueKind.Array)
             throw new InvalidOperationException("A resposta Gemini não contém modelos.");
-        var name = models.EnumerateArray()
+        var available = models.EnumerateArray()
             .Where(item => item.TryGetProperty("supportedGenerationMethods", out var methods) &&
                 methods.ValueKind == JsonValueKind.Array &&
                 methods.EnumerateArray().Any(method => method.GetString() == "generateContent"))
             .Select(item => item.TryGetProperty("name", out var value) ? value.GetString() ?? "" : "")
             .Where(value => value.Length > 0)
             .Select(value => value.StartsWith("models/", StringComparison.Ordinal) ? value[7..] : value)
-            .FirstOrDefault(value => value.Contains("flash", StringComparison.OrdinalIgnoreCase));
-        return string.IsNullOrWhiteSpace(name)
-            ? throw new InvalidOperationException("Nenhum modelo Flash com generateContent disponível para esta chave.")
-            : name;
+            .ToArray();
+        return GeminiVideoModelSelectionPolicy.Select(available)
+            ?? throw new InvalidOperationException("Nenhum modelo Gemini Flash compatível com generateContent disponível para esta chave.");
     }
 
     public async Task<GeminiPlaybackCandidate> AlignPlaybackAsync(string playbackId, string playbackUrl,
