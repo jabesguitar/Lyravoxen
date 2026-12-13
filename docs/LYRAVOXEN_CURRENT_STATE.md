@@ -1,20 +1,18 @@
 # Lyravoxen — estado autoritativo de retomada
 Atualizado em 13/12/2026 após verificação direta do GitHub Actions.
 
-## CHECKPOINT OPERACIONAL — 13/12/2026 (HEAD bddefd1dc440fa323df374dcae84bca218cb1659)
+## CHECKPOINT OPERACIONAL — 13/12/2026 (HEAD 999ee5da75de90d1c87e9faee82f09cbe9ffd37f)
 
-- Último commit: `bddefd1dc440fa323df374dcae84bca218cb1659` — `test(sync): make N7 concurrency assertion deterministic`.
-- Windows build #3935 / run `49043966998`: **COMPLETED / SUCCESS, 6/6 jobs**. Jobs: Cloud Worker/OfflineTests, Playwright, Sync Engine Windows, Sync Engine Ubuntu, Build Windows Principal e Desktop UI smoke/FlaUI.
-- Validação N7: o teste de concorrência passou em OfflineTests Linux e Windows depois de substituir a espera fixa de 120 ms por uma barreira `TaskCompletionSource` determinística. A falha #3934 era a asserção temporal instável, não uma falha observada no motor de produção; nenhuma política de concorrência/shadow foi relaxada.
-- Build Windows: OfflineTests Windows SUCCESS; inferência local Qwen3 SUCCESS; Rust adblock SUCCESS; `dotnet publish` SUCCESS; verificação de assets/payload SUCCESS; cue timeline SUCCESS; portable ZIP, x64 e instalador publicados; verificação dos três artefatos SUCCESS; FlaUI Principal SUCCESS.
-- Artefatos: Windows x64 `16646895325`; portable `16646735776`; instalador `16646442276`.
-- CI #3933 / run `49043593504` falhou apenas no teste de duplicidade do corpus porque o fixture alterava o hash declarado sem duplicar bytes. Correção do fixture no commit `b35efd9b7f70e48c79e23f2bcb9dba0aca54fd0c`; #3934 validou esse ajuste e encontrou a asserção N7 instável no Windows; #3935 fechou ambos.
-- Implementado `tools/whisperx-aligner/validate_corpus_intake.py` + `tests/corpus_intake_tests.py`, integrado no workflow. Valida hashes físicos, WAV PCM, letras, direitos por referência, três anotações distintas, identidade palavra/ocorrência/camada, monotonicidade e splits train/dev/holdout. O relatório é redigido sem expor mídia/letras. Testes do contrato passaram no #3935.
-- **Contagem fixa permanece 5/9 (55,56%).** A ferramenta de intake e CI não substituem gravações reais. Execução 6 ainda depende de pelo menos três pares PT-BR vocal/instrumental autorizados, letras, direitos/consentimento, duas anotações independentes, adjudicação e holdout. Execução 7 depende de resultados reais; 8 exige hardware físico i5/Xeon; 9 exige aceite real Principal/Holyrics.
-- Score acústico permanece **92/100**. Nenhum áudio privado foi enviado ao GitHub. Branch Principal exclusiva; `main`, Equipe, Android/APK/DeX e layouts não foram alterados.
-- Link CI: https://github.com/jabesguitar/Lyravoxen/actions/runs/49043966998
+- Windows build #3939 / run `49045647190`: **COMPLETED / SUCCESS, 6/6 jobs**, SHA `999ee5da75de90d1c87e9faee82f09cbe9ffd37f`. Jobs: Cloud Worker/OfflineTests, Playwright, Sync Engine Windows, Sync Engine Ubuntu, Build Windows Principal e Desktop UI smoke/FlaUI.
+- Artefatos Principal: Windows x64 `16646573385`; portable ZIP `16647430919`; instalador `16646768584`. Os três foram publicados e a etapa `Verify three published release artifacts` passou.
+- O intake PT-BR foi endurecido: exige data de autorização ISO válida e não expirada, recording_id único, múltiplos casos por split, hashes distintos de vocal/instrumental, três anotadores/conteúdos distintos por gravação e CSV estrito (cabeçalho exato/sem duplicatas, número exato de colunas por linha, aspas válidas). Regressões positivas/negativas passaram no #3939.
+- Histórico corretivo: #3936 detectou indevida comparação de hashes de anotação entre gravações; a regra foi restringida ao caso individual. #3938 detectou fixtures de CSV com escapes de newline duplos; os fixtures foram corrigidos em `999ee5da75de90d1c87e9faee82f09cbe9ffd37f`. #3939 validou o resultado final em todos os gates e build.
+- Execução de engenharia desta rodada não altera o contador funcional: **5/9 (55,56%)**. Execução 6 ainda requer três pares reais PT-BR vocal/instrumental com autorização e anotações independentes/adjudicação/holdout. Execução 7 depende de dados reais; 8 exige benchmark físico Intel i5/Xeon; 9 exige aceite real Principal/Holyrics.
+- Score acústico permanece **92/100**. CI, fixtures e intake não são prova de sincronismo acústico real. Trust fail-closed, mapper review-only e shadow-only preservados. Não alterar `main`, Equipe, Android/APK/DeX ou layouts.
+- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/49045647190
 
 ---
+
 
 Atualizado em 12/12/2026 após verificação direta do GitHub Actions.
 

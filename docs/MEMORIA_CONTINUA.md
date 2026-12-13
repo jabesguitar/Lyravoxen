@@ -60,3 +60,14 @@ Resultado: 6 de 6 jobs com conclusão success. A execução durou 410 segundos (
 - Artefatos Principal: x64 `16646895325`, portable `16646735776`, instalador `16646442276`.
 - Contador fixo: 5/9 concluídas. 6/9 continua bloqueada por ausência de três pares PT-BR autorizados e anotados; 7/9 aguarda medição/holdout; 8/9 aguarda hardware físico i5/Xeon; 9/9 aguarda aceite Principal/Holyrics. Score acústico 92/100, sem aumento.
 - CI: https://github.com/jabesguitar/Lyravoxen/actions/runs/49043966998
+
+
+## 2026-12-13 — #3939 strict corpus intake e build Principal
+
+- HEAD de código: `999ee5da75de90d1c87e9faee82f09cbe9ffd37f`, branch `feature/ai-sync-original-left`.
+- Windows build #3939 / run `49045647190`: SUCCESS 6/6, incluindo Cloud Worker/OfflineTests, Playwright, Sync Windows, Sync Ubuntu, Build Windows Principal e FlaUI.
+- Artefatos: x64 `16646573385`, portable `16647430919`, instalador `16646768584`.
+- Auditoria identificou e fechou parsing CSV permissivo: agora header deve corresponder exatamente a `word,start,end,section_id,occurrence_id,layer`, sem nomes repetidos; cada linha precisa ter exatamente seis colunas; csv.reader strict rejeita aspas malformadas. Testes negativos de header duplicado, colunas extra/ausentes e aspas passaram.
+- O intake também valida datas de autorização expiradas/invalidas, recording_id único, múltiplos casos por split e independência de anotadores apenas dentro de cada recording. #3936 e #3938 foram rodadas corretivas com falhas nos próprios testes/fixtures; #3939 validou a correção final.
+- Contador permanece 5/9; execução 6 bloqueada por corpus PT-BR autorizado real; 7 holdout/calibração; 8 benchmark físico i5/Xeon; 9 aceite Principal/Holyrics. Score acústico 92/100.
+- CI: https://github.com/jabesguitar/Lyravoxen/actions/runs/49045647190

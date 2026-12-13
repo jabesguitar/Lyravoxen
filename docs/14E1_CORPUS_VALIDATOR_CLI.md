@@ -35,3 +35,8 @@ No corpus files, permission evidence, independently annotated set, holdout or tr
 - CI step: `Validate private PT-BR corpus intake contract`; tests in `tests/corpus_intake_tests.py`. Windows build #3935 / run `49043966998` SUCCESS 6/6.
 - Privacy: audio, lyric contents, permission documents and full annotations stay outside Git. Only redacted case IDs, hashes, split and aggregate row counts are emitted. Rights fields are references/metadata; the validator does not adjudicate legal sufficiency or cryptographically verify external trust roots.
 - **Interpretation:** this is intake-integrity validation only. It does not prove audio alignment, singer-to-instrumental transfer, calibration, hardware performance or product acceptance. Gate 6/9 remains blocked until authorized real recordings are supplied.
+
+
+## Hardening do parser CSV — 13/12/2026
+
+O leitor agora usa `csv.reader(..., strict=True)` e exige cabeçalho exatamente igual a `word,start,end,section_id,occurrence_id,layer`, com nomes únicos e sem colunas adicionais. Cada linha deve conter exatamente seis valores; linhas curtas/excedentes e aspas malformadas são rejeitadas. Testes regressivos dedicados passaram em #3939 (SUCCESS 6/6). Isso protege integridade estrutural, não substitui adjudicação humana nem prova acústica.
