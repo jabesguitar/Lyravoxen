@@ -251,6 +251,42 @@ internal static class PlaybackReferenceAlignmentTests
         Check(!unordered.IsComparable && unordered.ReasonCode == "non_monotonic_reference_segments",
             "14.3D rejeita segmentos de referência fora de ordem");
 
+        var invalidReferenceSequences = new (TemporalChromaFrame[] Frames, string Label)[]
+        {
+            (new[]
+            {
+                new TemporalChromaFrame(0, 0.50, PatternA(0)),
+                new TemporalChromaFrame(0, 0.65, PatternA(1)),
+                new TemporalChromaFrame(0.50, 0.70, PatternA(2))
+            }, "duplicate start timestamp"),
+            (new[]
+            {
+                new TemporalChromaFrame(0, 0.50, PatternA(0)),
+                new TemporalChromaFrame(0.25, 0.40, PatternA(1)),
+                new TemporalChromaFrame(0.50, 0.70, PatternA(2))
+            }, "decreasing end timestamp"),
+            (new[]
+            {
+                new TemporalChromaFrame(double.NaN, 0.20, PatternA(0)),
+                new TemporalChromaFrame(0.25, 0.45, PatternA(1)),
+                new TemporalChromaFrame(0.50, 0.70, PatternA(2))
+            }, "non-finite start timestamp"),
+            (new TemporalChromaFrame[]
+            {
+                Frame(0, PatternA(0)),
+                null!,
+                Frame(2, PatternA(2))
+            }, "null frame")
+        };
+        foreach (var invalidSequence in invalidReferenceSequences)
+        {
+            var invalidTimeline = PlaybackReferenceAlignmentService.AlignSegments(
+                invalidSequence.Frames, playback, segments);
+            Check(!invalidTimeline.IsComparable &&
+                  invalidTimeline.ReasonCode == "invalid_reference_frame_sequence",
+                $"14F.15 rejects invalid vocal frame timeline: {invalidSequence.Label}");
+        }
+
         var oversizedSegments = new CountOnlyReadOnlyList<VocalReferenceSegment>(
             PlaybackReferenceAlignmentService.MaxReferenceSegments + 1);
         var oversizedSegmentsResult = PlaybackReferenceAlignmentService.AlignSegments(
@@ -305,10 +341,13 @@ internal static class PlaybackReferenceAlignmentTests
             countedReferenceFrames, playback, distantSegments,
             minimumSimilarity: 0.78, minimumMargin: 0.10,
             minimumReferenceFrames: 6, maximumAnchorGapSeconds: 3000);
+        var binarySearchReadBudget = largeReferenceFrames.Length +
+            (4 * (int)Math.Ceiling(Math.Log2(largeReferenceFrames.Length + 1)) * distantSegments.Length) +
+            (6 * distantSegments.Length) + 16;
         Check(indexedAlignment.Segments.Count == 2 &&
               indexedAlignment.Segments.All(x => x.IsComparable) &&
-              countedReferenceFrames.ReadCount < largeReferenceFrames.Length * 2,
-            "14F.14 indexes ordered vocal frames by section instead of rescanning the full sequence for every segment");
+              countedReferenceFrames.ReadCount <= binarySearchReadBudget,
+            "14F.14 bounds reference reads to one timeline validation plus logarithmic section lookups and bounded slices");
 
         var oversizedReference = Enumerable.Range(0,
             TempoWarpedChromaSubsequenceMatcher.MaxReferenceFrames + 1)
