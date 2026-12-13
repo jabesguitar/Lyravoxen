@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/GeminiCandidateProjectionPolicy.cs" Link="GeminiCandidateProjectionPolicy.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ComfyUiOutputManifestParser.cs" Link="ComfyUiOutputManifestParser.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ComfyUiLocalService.cs" Link="ComfyUiLocalService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiStudioAttachmentStore.cs" Link="AiStudioAttachmentStore.cs" />

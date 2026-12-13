@@ -1993,22 +1993,37 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             PublishAiPreparationMessage("Gemini · Conferindo evidências independentes do playback…");
             PersistGeminiCandidate(candidate);
             if (!ReferenceEquals(_currentVideo, video) || video.VideoId != candidate.PlaybackVideoId || token.IsCancellationRequested) return;
-            PublishAiPreparationMessage(candidate.State == "Pronta"
-                ? "Gemini · Pronta · evidência independente confirmada."
-                : "Gemini · Revisar · " + candidate.ReviewReason);
-            if (candidate.State != "Pronta")
+            var hasApprovedTimes = GeminiCandidateProjectionPolicy.HasApprovedCues(video.Cues) ||
+                GeminiCandidateProjectionPolicy.HasApprovedCues(_cues);
+            if (hasApprovedTimes)
             {
-                StatusText.Text = "Revisar: " + candidate.ReviewReason + " Os tempos anteriores foram preservados.";
+                PublishAiPreparationMessage("Gemini · Revisar · tempos aprovados existentes preservados; candidato salvo para comparação.");
+                StatusText.Text = "Revisar: os tempos aprovados desta música não foram substituídos.";
                 return;
             }
+            var canProjectForReview = candidate.State != "Pronta" &&
+                GeminiCandidateProjectionPolicy.CanProjectWithReview(candidate.Cues, hasApprovedTimes);
+            if (candidate.State != "Pronta" && !canProjectForReview)
+            {
+                PublishAiPreparationMessage("Gemini · Revisar · " + candidate.ReviewReason + " Nenhum tempo projetado.");
+                StatusText.Text = "Revisar: confiança insuficiente para projeção automática. " + candidate.ReviewReason;
+                return;
+            }
+            var cuesToProject = candidate.Cues.Select(CloneLyricCue).ToList();
+            if (canProjectForReview)
+                foreach (var cue in cuesToProject) cue.NeedsReview = true;
             _cues.Clear();
-            _cues.AddRange(candidate.Cues.Select(CloneLyricCue));
+            _cues.AddRange(cuesToProject);
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
             video.Cues = _cues.Select(CloneLyricCue).ToList();
             SaveLibrary();
             _lastAutomaticCue = -1;
-            StatusText.Text = "Pronta: tempos confirmados e salvos para este vídeo.";
+            StatusText.Text = canProjectForReview
+                ? "Revisar: tempos de alta confiança projetados provisoriamente. Confira antes de aprovar."
+                : "Pronta: tempos confirmados e salvos para este vídeo.";
+            if (canProjectForReview)
+                PublishAiPreparationMessage("Gemini · Revisar · projeção provisória (confiança ≥ 0,85); confira os tempos antes de aprovar.");
         }
         catch (OperationCanceledException)
         {

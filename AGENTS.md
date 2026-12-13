@@ -527,3 +527,10 @@ Uma etapa só é considerada concluída quando o código está publicado na bran
 - T1 só pode ser marcado concluído após CI terminal verde no SHA T1 e teste real do usuário com chave Gemini configurada localmente. T2–T4 ainda não implementados nesta etapa. Testes sintéticos/build não são prova de precisão acústica.
 - Proteções: somente feature/ai-sync-original-left; não alterar main, Equipe, Android/APK/DeX, layout, player ou cues aprovados. Recursos gratuitos; chave nunca no GitHub. Um build por etapa; sem concorrência na branch.
 - Próxima ação: conferir CI da etapa T1 e, se verde, avançar T2 sem alterar cues aprovados; T3/T4 seguem em sequência.
+
+
+## T2 — projeção provisória de alta confiança — 13/12/2026
+- Implementada política independente: candidato de uma fonte só é projetado em estado Revisar quando tem ao menos duas linhas válidas e todas com confiança reportada ≥ 0,85. O aviso permanece visível e os cues continuam NeedsReview=true; não é aprovação nem evidência acústica.
+- Proteção fail-safe: se existir qualquer cue já aprovado ou manual, nenhum candidato Gemini substitui a linha do tempo atual; candidato é arquivado para comparação.
+- Testes offline adicionados para alta confiança, baixa confiança, cobertura mínima, tempos aprovados e tempos manuais. Build #3993 (7c8f381) foi SUCCESS, 5/5 jobs; instalador #3993 disponível.
+- T2 ainda requer teste funcional no PC com música nova, sem tempos prévios, para confirmar projeção e revisão na interface.

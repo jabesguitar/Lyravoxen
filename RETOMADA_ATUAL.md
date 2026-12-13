@@ -6262,3 +6262,10 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - UI Principal agora exibe texto da etapa Gemini e barra indeterminada durante a análise; estados Pronta/Revisar/cancelado/falha encerram a barra. Botão IA tem nome de controle estável para automação UI.
 - O diálogo Gemini já inclui salvar local, testar chave por listagem de modelos + chamada generateContent, limpar e DPAPI CurrentUser. A chave permanece local; teste real depende da chave do usuário e rede no PC.
 - T1 pronto para teste após build verde e artefato instalado. Não declarar validação runtime Gemini nem sincronismo real antes do teste físico.
+
+
+## T2 — projeção provisória de alta confiança — 13/12/2026
+- Implementada política independente: candidato de uma fonte só é projetado em estado Revisar quando tem ao menos duas linhas válidas e todas com confiança reportada ≥ 0,85. O aviso permanece visível e os cues continuam NeedsReview=true; não é aprovação nem evidência acústica.
+- Proteção fail-safe: se existir qualquer cue já aprovado ou manual, nenhum candidato Gemini substitui a linha do tempo atual; candidato é arquivado para comparação.
+- Testes offline adicionados para alta confiança, baixa confiança, cobertura mínima, tempos aprovados e tempos manuais. Build #3993 (7c8f381) foi SUCCESS, 5/5 jobs; instalador #3993 disponível.
+- T2 ainda requer teste funcional no PC com música nova, sem tempos prévios, para confirmar projeção e revisão na interface.

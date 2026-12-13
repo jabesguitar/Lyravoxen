@@ -62,6 +62,27 @@ if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
 }
 
 
+
+static void TestGeminiCandidateProjectionPolicy()
+{
+    var high = new[]
+    {
+        new LyricCue { Seconds = 1.0, Text = "Graça", Confidence = 0.93, NeedsReview = true },
+        new LyricCue { Seconds = 2.0, Text = "e paz", Confidence = 0.88, NeedsReview = true }
+    };
+    Assert(GeminiCandidateProjectionPolicy.CanProjectWithReview(high, false),
+        "T2 projects a new single-source candidate with high confidence in review-only state");
+    Assert(!GeminiCandidateProjectionPolicy.CanProjectWithReview(high, true),
+        "T2 never overwrites an existing approved timeline");
+    Assert(!GeminiCandidateProjectionPolicy.CanProjectWithReview(high.Take(1).ToArray(), false),
+        "T2 requires at least two timed lines for provisional projection");
+    var low = high.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text, Confidence = 0.84, NeedsReview = true }).ToArray();
+    Assert(!GeminiCandidateProjectionPolicy.CanProjectWithReview(low, false),
+        "T2 keeps low-confidence single-source candidates out of projection");
+    Assert(GeminiCandidateProjectionPolicy.HasApprovedCues(new[] { new LyricCue { Seconds = 1, Text = "manual", IsManual = true, NeedsReview = true } }),
+        "T2 treats manually entered cues as protected approved times");
+}
+
 static void TestComfyUiOutputManifestParser()
 {
     const string promptId = "prompt-123";
@@ -3852,6 +3873,7 @@ static async Task TestAiEngineUpdateStagingHttp(string root)
 }
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
+TestGeminiCandidateProjectionPolicy();
 TestComfyUiOutputManifestParser();
 await TestAiStudioJobStore(root);
 await TestComfyUiQueueContracts();
