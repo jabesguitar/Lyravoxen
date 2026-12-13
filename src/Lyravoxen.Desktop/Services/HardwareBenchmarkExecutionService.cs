@@ -92,6 +92,7 @@ public static class HardwareBenchmarkExecutionService
             WorkerPeakWorkingSetBytes = workerAfter is null ? null : TryReadWorkingSet(workerAfter,true),
             WorkerTelemetryAvailable = workerAfter is not null
         };
+        cancellationToken.ThrowIfCancellationRequested();
         return new HardwareBenchmarkMeasurement<T>(result,snapshot);
     }
 

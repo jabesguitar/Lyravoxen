@@ -1977,6 +1977,24 @@ static void TestHardwareBenchmarkExecutionService()
         Assert(cancellationAfterExecutionObserved,
             "14D.1.3 discards a benchmark result when cancellation occurs before telemetry finalization");
 
+        using var cancelledDuringTelemetry = new CancellationTokenSource();
+        var telemetryProviderCalls = 0;
+        var cancellationDuringTelemetryObserved = false;
+        try
+        {
+            HardwareBenchmarkExecutionService.MeasureAsync("run-14d-cancel-telemetry", "warm", "fixture-engine",
+                "1.0.0", "worker-fixture-1", new string('a',64), new string('b',64), .5,
+                _ => Task.FromResult("completed"), cancelledDuringTelemetry.Token,
+                workerProcessIdProvider: () =>
+                {
+                    if (++telemetryProviderCalls == 2) cancelledDuringTelemetry.Cancel();
+                    return Environment.ProcessId;
+                }).GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException) { cancellationDuringTelemetryObserved = true; }
+        Assert(cancellationDuringTelemetryObserved && telemetryProviderCalls == 2,
+            "14D.1.3 discards a benchmark result when cancellation occurs during telemetry finalization");
+
         var workerPidSamples = 0;
         var workerIdentityLost = HardwareBenchmarkExecutionService.MeasureAsync(
             "run-14d-02", "warm", "fixture-engine", "1.0.0", "worker-fixture-1",
