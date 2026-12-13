@@ -16,6 +16,21 @@ def _local_name(tag):
     return tag.rsplit("}", 1)[-1]
 
 
+def _reject_unsafe_xml_declarations(raw, label):
+    """Reject DTD/entity declarations across XML's supported Unicode encodings."""
+    candidates = [raw.upper()]
+    # XML parsers can auto-detect UTF-16/32 from BOMs or the initial byte pattern.
+    # Scanning only raw UTF-8 bytes misses declarations encoded with interleaved NULs.
+    for encoding in ("utf-8-sig", "utf-16", "utf-16-le", "utf-16-be",
+                     "utf-32", "utf-32-le", "utf-32-be"):
+        try:
+            candidates.append(raw.decode(encoding, errors="ignore").upper())
+        except (LookupError, UnicodeError):
+            continue
+    if any("<!DOCTYPE" in value or "<!ENTITY" in value for value in candidates):
+        raise ValueError(f"{label} EAF: DTD/entity declarations are not supported")
+
+
 def read_eaf_words(path, label, tier=None):
     """Read word-level alignable annotations from one explicit ELAN EAF tier.
 
@@ -23,9 +38,7 @@ def read_eaf_words(path, label, tier=None):
     are never guessed to be section, occurrence, or vocal-layer identities.
     """
     raw = path.read_bytes()
-    upper = raw.upper()
-    if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
-        raise ValueError(f"{label} EAF: DTD/entity declarations are not supported")
+    _reject_unsafe_xml_declarations(raw, label)
     try:
         root = ET.fromstring(raw)
     except ET.ParseError as exc:

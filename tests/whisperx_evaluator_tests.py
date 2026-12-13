@@ -292,6 +292,18 @@ def test_elan_eaf_rejects_unresolved_time_and_entity_declarations():
         else:
             raise AssertionError("EAF com DTD/entity não pode ser processado")
 
+        # UTF-16 is a valid XML encoding and can be auto-detected by the parser.
+        # The security guard must inspect decoded markup, not only raw UTF-8 bytes.
+        hostile_utf16 = root / "hostile-utf16.eaf"
+        hostile_utf16.write_bytes(hostile.read_text(encoding="utf-8").encode("utf-16"))
+        try:
+            converter.read_words(hostile_utf16, "reference", tier="words")
+        except ValueError as exc:
+            require("DTD/entity declarations" in str(exc),
+                    "DTD/entity deve ser rejeitado também quando o EAF está em UTF-16")
+        else:
+            raise AssertionError("EAF UTF-16 com DTD/entity não pode ser processado")
+
 
 def main():
     test_score_validation_and_distribution()
