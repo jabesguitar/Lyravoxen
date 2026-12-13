@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -35,7 +36,7 @@ internal static class YouTubeSungReferencePolicy
     };
 
     public static bool IsEligible(string title, string channelTitle, string description,
-        string track, string artist)
+        string track, string? artist)
     {
         if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(track))
             return false;
@@ -78,7 +79,7 @@ internal sealed class YouTubeDataApiSearchService
     }
 
     public async Task<IReadOnlyList<YouTubeVideoSearchCandidate>> SearchSungReferencesAsync(
-        string track, string artist, string apiKey, CancellationToken cancellationToken)
+        string track, string? artist, string apiKey, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(track) || track.Length > 200 ||
             (artist?.Length ?? 0) > 200 || string.IsNullOrWhiteSpace(apiKey) ||
