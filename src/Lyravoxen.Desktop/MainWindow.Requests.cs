@@ -124,6 +124,8 @@ public partial class MainWindow
     private System.Windows.Controls.StackPanel? _requestsPanel;
     private bool _requestsRefreshPending;
     private string _requestsLastRenderFingerprint = "";
+    private readonly Dictionary<string, System.Windows.Controls.Border> _requestCardCache = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _requestCardFingerprints = new(StringComparer.Ordinal);
     private bool _requestsRefreshQueuedAgain;
     private bool _requestsPostProcessingScheduled;
     private WhatsAppSettings _whatsApp = new();
@@ -316,6 +318,9 @@ public partial class MainWindow
             _requestsWindow = null;
             _requestsScrollViewer = null;
             _requestsPanel = null;
+            _requestCardCache.Clear();
+            _requestCardFingerprints.Clear();
+            _requestsLastRenderFingerprint = "";
             _requestsRefreshPending = false;
             _requestsRefreshQueuedAgain = false;
         };
@@ -439,6 +444,99 @@ public partial class MainWindow
         return null;
     }
 
+    private string ComputeRequestCardFingerprint(SongRequest request)
+    {
+        var workspace = GetRequestLyricsWorkspace(request);
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            request.Id, request.Name, request.SubmittedName, request.Artist, request.Group,
+            request.Url, request.ReceivedAt, request.SenderIp, request.MetadataChecked,
+            request.MetadataResolved, request.OfflineLocalPath, request.OfflineExpiresAt,
+            IsBlocked = IsRequestSenderBlocked(request.SenderIp),
+            workspace.Track, workspace.Artist, workspace.ManualText, workspace.Status,
+            workspace.IsExpanded, workspace.IsSearching, workspace.IsTrackManuallyEdited,
+            workspace.IsArtistManuallyEdited, workspace.SearchGeneration, workspace.StagedVideoId,
+            workspace.Stanzas, workspace.StanzaStarts,
+            CandidateState = workspace.Candidates.Select(candidate => new
+            {
+                candidate.FoundTrack, candidate.FoundArtist, candidate.Preview,
+                candidate.CueCount, candidate.Availability, candidate.ArtistMatches
+            }).ToArray()
+        });
+    }
+
+    private System.Windows.Controls.Border BuildRequestCard(SongRequest request)
+    {
+        
+                    var card = new System.Windows.Controls.Border
+                    {
+                        Tag = request.Id,
+                        Background = Hex("#0B2548"),
+                        BorderBrush = Hex("#167BA3"),
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(13),
+                        Padding = new Thickness(15),
+                        Margin = new Thickness(0, 7, 0, 7)
+                    };
+                    var content = new System.Windows.Controls.StackPanel();
+                    content.Children.Add(RequestText(string.IsNullOrWhiteSpace(request.Name) ? "MÚSICA SEM TÍTULO IDENTIFICADO" : request.Name, 19, true, "#FFFFFF"));
+                    if (!string.IsNullOrWhiteSpace(request.SubmittedName) &&
+                        !string.Equals(request.SubmittedName, request.Name, StringComparison.OrdinalIgnoreCase))
+                        content.Children.Add(RequestText("TÍTULO INFORMADO: " + request.SubmittedName, 10, false, "#AFC8DF"));
+                    content.Children.Add(RequestText("INTÉRPRETE", 10, true, "#35DDF5"));
+                    content.Children.Add(RequestText(string.IsNullOrWhiteSpace(request.Artist) ? "Aguardando identificação pelo link" : request.Artist, 15, true, "#F3C969"));
+                    content.Children.Add(RequestText("PEDIDO POR", 10, true, "#35DDF5"));
+                    content.Children.Add(RequestText(string.IsNullOrWhiteSpace(request.Group) ? "Não informado" : request.Group, 13, true, "#D5E6F5"));
+                    if (request.MetadataChecked && !request.MetadataResolved)
+                        content.Children.Add(RequestText("⚠ Título e intérprete não puderam ser separados com segurança. Confira os campos antes da busca.", 10, false, "#F3C969"));
+                    else if (!request.MetadataChecked)
+                        content.Children.Add(RequestText("Identificando título e intérprete pelo link do vídeo…", 10, false, "#9BC7E1"));
+                    content.Children.Add(RequestText("LINK ENVIADO", 10, true, "#35DDF5"));
+                    var urlText = new System.Windows.Controls.TextBox
+                    {
+                        Text = request.Url,
+                        IsReadOnly = true,
+                        TextWrapping = TextWrapping.Wrap,
+                        FontSize = 12,
+                        Foreground = Hex("#9DD9F5"),
+                        Background = Hex("#06172F"),
+                        BorderBrush = Hex("#245B88"),
+                        Padding = new Thickness(8),
+                        Margin = new Thickness(0, 1, 0, 6)
+                    };
+                    content.Children.Add(urlText);
+                    content.Children.Add(RequestText("Recebido em " + request.ReceivedAt.ToString("dd/MM/yyyy 'às' HH:mm") +
+                        (string.IsNullOrWhiteSpace(request.SenderIp) ? "" : " · IP " + request.SenderIp), 11, false, "#AFC8DF"));
+                    content.Children.Add(RequestText(RequestLyricsLine(request), 12, false, "#EAF4FF"));
+                    content.Children.Add(BuildRequestLyricsExpander(request));
+                    if (!string.IsNullOrWhiteSpace(request.OfflineLocalPath))
+                        content.Children.Add(RequestText(File.Exists(request.OfflineLocalPath) && (!request.OfflineExpiresAt.HasValue || request.OfflineExpiresAt.Value > DateTime.Now)
+                            ? "✓ CÓPIA OFFLINE PRONTA · válida até " + request.OfflineExpiresAt?.ToString("dd/MM/yyyy")
+                            : "⚠ CÓPIA OFFLINE EXPIRADA OU AUSENTE", 11, true, "#43E0B1"));
+        
+                    if (!string.IsNullOrWhiteSpace(request.SenderIp))
+                    {
+                        var ipAction = _blockedRequestSenders.ContainsKey(request.SenderIp)
+                            ? RequestButton("Desbloquear IP", () => UnblockSender(request.SenderIp))
+                            : RequestButton("Bloquear IP", () => BlockSender(request.SenderIp, request.Group));
+                        ipAction.FontSize = 10;
+                        ipAction.MinHeight = 30;
+                        content.Children.Add(ipAction);
+                    }
+        
+                    var buttons = new System.Windows.Controls.WrapPanel { Margin = new Thickness(0, 5, 0, 0) };
+                    var item = request;
+                    var prepareNextButton = RequestButton("▶ Preparar próxima", () => PrepareRequestAsNext(item));
+                    prepareNextButton.Tag = item.Id;
+                    buttons.Children.Add(prepareNextButton);
+                    buttons.Children.Add(RequestButton("⬇ Baixar offline", () => ImportOfflineForRequest(item)));
+                    buttons.Children.Add(RequestButton("Abrir link", () => OpenRequest(item)));
+                    buttons.Children.Add(RequestButton("Descartar pedido", () => RemoveRequest(item)));
+                    content.Children.Add(buttons);
+                    card.Child = content;
+                    return card;
+    }
+
 private string ComputeRequestsRenderFingerprint()
     {
         // Refreshes can arrive repeatedly from cloud polling and AI status events.
@@ -456,8 +554,18 @@ private string ComputeRequestsRenderFingerprint()
             .Select(pair => new
             {
                 Id = pair.Key,
+                pair.Value.Track,
+                pair.Value.Artist,
+                pair.Value.ManualText,
                 pair.Value.Status,
+                pair.Value.IsExpanded,
                 pair.Value.IsSearching,
+                pair.Value.IsTrackManuallyEdited,
+                pair.Value.IsArtistManuallyEdited,
+                pair.Value.SearchGeneration,
+                pair.Value.StagedVideoId,
+                pair.Value.Stanzas,
+                pair.Value.StanzaStarts,
                 CandidateState = pair.Value.Candidates.Select(candidate => new
                 {
                     candidate.FoundTrack, candidate.FoundArtist, candidate.Preview,
@@ -493,75 +601,27 @@ private string ComputeRequestsRenderFingerprint()
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(14),
             Padding = new Thickness(16),
-            Margin = new Thickness(0, 0, 0, 12)
-        };
-        var headerInfo = new System.Windows.Controls.StackPanel();
-        headerInfo.Children.Add(RequestText("PEDIDOS RECEBIDOS", 21, true, "#FFFFFF"));
-        headerInfo.Children.Add(RequestText("Confira os pedidos, prepare a próxima música ou salve uma cópia offline.", 12, false, "#B8D5EA"));
-        headerInfo.Children.Add(RequestText(_requests.Count + (_requests.Count == 1 ? " música aguardando" : " músicas aguardando"), 13, true, "#35DDF5"));
-        header.Child = headerInfo;
-        _requestsPanel.Children.Add(header);
-
-        var toolbar = new System.Windows.Controls.WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        toolbar.Children.Add(RequestButton("🛡 IPs bloqueados", ManageBlockedSenders));
-        toolbar.Children.Add(RequestButton("↻ Atualizar bloqueios", () => _ = RefreshCloudBlockedSendersAsync()));
-        _requestsPanel.Children.Add(toolbar);
-
-        var settings = new System.Windows.Controls.StackPanel { Margin = new Thickness(8, 5, 8, 8) };
-        var urls = _remote?.LocalUrls().Select(u => u + "pedido").ToList() ?? new List<string>();
-        var link = urls.FirstOrDefault(u => u.Contains("//192.168.", StringComparison.Ordinal)) ?? urls.FirstOrDefault();
-        settings.Children.Add(RequestText(link is null
-            ? "Sem rede local encontrada. Conecte o computador ao Wi-Fi para receber pedidos na mesma rede."
-            : "LINK DA REDE LOCAL — compartilhe com quem estiver no mesmo Wi-Fi", 12, true, "#35DDF5"));
-        if (link is not null)
+            Margin = new Thi        var orderedRequests = _requests.OrderByDescending(r => r.ReceivedAt).ToList();
+        var activeRequestIds = new HashSet<string>(orderedRequests.Select(r => r.Id), StringComparer.Ordinal);
+        foreach (var request in orderedRequests)
         {
-            settings.Children.Add(new System.Windows.Controls.TextBox { Text = string.Join("\n", urls), IsReadOnly = true, FontSize = 13, Margin = new Thickness(0, 2, 0, 6), Padding = new Thickness(8) });
-            settings.Children.Add(RequestButton("Copiar link da rede local", () =>
+            var cardFingerprint = ComputeRequestCardFingerprint(request);
+            if (!_requestCardCache.TryGetValue(request.Id, out var card) ||
+                !_requestCardFingerprints.TryGetValue(request.Id, out var previousFingerprint) ||
+                !string.Equals(previousFingerprint, cardFingerprint, StringComparison.Ordinal))
             {
-                try { System.Windows.Clipboard.SetText(link); StatusText.Text = "Link de pedidos copiado: " + link; }
-                catch (Exception ex) { StatusText.Text = "Não foi possível copiar: " + ex.Message; }
-            }));
+                card = BuildRequestCard(request);
+                _requestCardCache[request.Id] = card;
+                _requestCardFingerprints[request.Id] = cardFingerprint;
+            }
+            _requestsPanel.Children.Add(card);
         }
-
-        var cloudLink = _whatsApp.OnlineRequestLink;
-        settings.Children.Add(RequestText("PEDIDOS PELA INTERNET — funciona em qualquer rede", 12, true, "#35DDF5"));
-        var qrImage = MakeQrImage(cloudLink);
-        if (qrImage is not null)
-            settings.Children.Add(new System.Windows.Controls.Image { Source = qrImage, Width = 130, Height = 130, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, Margin = new Thickness(0, 3, 0, 4) });
-        settings.Children.Add(new System.Windows.Controls.TextBox { Text = cloudLink, IsReadOnly = true, FontSize = 13, Margin = new Thickness(0, 2, 0, 6), Padding = new Thickness(8) });
-        settings.Children.Add(RequestButton("Copiar link da internet", () =>
+        foreach (var staleId in _requestCardCache.Keys.Where(id => !activeRequestIds.Contains(id)).ToList())
         {
-            try { System.Windows.Clipboard.SetText(cloudLink); StatusText.Text = "Link copiado: " + cloudLink; }
-            catch (Exception ex) { StatusText.Text = "Não foi possível copiar: " + ex.Message; }
-        }));
-
-        settings.Children.Add(RequestText("WHATSAPP — " + (!string.IsNullOrWhiteSpace(_whatsApp.GroupName) ? _whatsApp.GroupName : "configuração de grupo"), 12, true, "#35DDF5"));
-        settings.Children.Add(RequestText("Copie as mensagens no WhatsApp Web/Desktop (Ctrl+C) para importar automaticamente " +
-            (_whatsApp.WatchClipboard ? "— recurso ligado." : "— importação automática desligada nas configurações."), 11, false, "#B8D5EA"));
-        var setupButtons = new System.Windows.Controls.WrapPanel();
-        setupButtons.Children.Add(RequestButton("Configurar internet", CloudSettingsDialog));
-        setupButtons.Children.Add(RequestButton("Configurar WhatsApp", WhatsAppSettingsDialog));
-        setupButtons.Children.Add(RequestButton("Colar pedido", ImportRequestDialog));
-        setupButtons.Children.Add(RequestButton("Importar conversa .txt", ImportChatFile));
-        settings.Children.Add(setupButtons);
-
-        var settingsExpander = new System.Windows.Controls.Expander
-        {
-            Header = "⚙ Configurar recebimento de pedidos e links",
-            IsExpanded = false,
-            Foreground = Hex("#35DDF5"),
-            FontSize = 13,
-            FontWeight = FontWeights.Bold,
-            Background = Hex("#0A2342"),
-            BorderBrush = Hex("#245B88"),
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(12),
-            Margin = new Thickness(0, 0, 0, 14),
-            Content = settings
-        };
-        _requestsPanel.Children.Add(settingsExpander);
-
-        if (_blockedRequestSenders.Count > 0)
+            _requestCardCache.Remove(staleId);
+            _requestCardFingerprints.Remove(staleId);
+            _requestLyricsWorkspaces.Remove(staleId);
+        }     if (_blockedRequestSenders.Count > 0)
         {
             var blockedPanel = new System.Windows.Controls.StackPanel { Margin = new Thickness(8, 4, 8, 8) };
             foreach (var blocked in _blockedRequestSenders.ToList())
