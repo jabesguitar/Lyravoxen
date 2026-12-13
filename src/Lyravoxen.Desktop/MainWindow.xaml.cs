@@ -1870,6 +1870,45 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         return (!string.IsNullOrWhiteSpace(text), "Conexão Gemini confirmada. Modelo disponível: " + model + ".");
     }
 
+    private async Task<LibraryVideo?> FindSungReferenceAsync(
+        string track, string artist, string playbackVideoId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(track)) return null;
+        var knownVideos = _library.SelectMany(folder => folder.Videos)
+            .Where(item => !item.IsOffline && item.VideoId != playbackVideoId && item.Cues.Count >= 2)
+            .Concat(_permanentLyrics?.AllVideos ?? Enumerable.Empty<LibraryVideo>())
+            .Where(item => !string.IsNullOrWhiteSpace(item.VideoId) && item.VideoId != playbackVideoId && item.Cues.Count >= 2)
+            .GroupBy(item => item.VideoId, StringComparer.Ordinal)
+            .Select(group => group.First())
+            .ToList();
+        var normalizedTrack = NormalizeMusicText(track);
+        var normalizedArtist = NormalizeMusicText(artist);
+        var exact = knownVideos.FirstOrDefault(item =>
+            NormalizeMusicText(item.TrackName) == normalizedTrack &&
+            (normalizedArtist.Length == 0 || NormalizeMusicText(item.Artist) == normalizedArtist));
+        if (exact is not null) return exact;
+
+        var catalog = await LyricsPreviewService.SearchCandidatesAsync(track, artist);
+        cancellationToken.ThrowIfCancellationRequested();
+        foreach (var candidate in catalog.Candidates)
+        {
+            if (string.IsNullOrWhiteSpace(candidate.SourceVideoId) || candidate.SourceVideoId == playbackVideoId ||
+                candidate.Cues.Count < 2) continue;
+            var saved = _library.SelectMany(folder => folder.Videos)
+                .Concat(_permanentLyrics?.AllVideos ?? Enumerable.Empty<LibraryVideo>())
+                .FirstOrDefault(item => item.VideoId == candidate.SourceVideoId && item.Cues.Count >= 2);
+            if (saved is not null &&
+                NormalizeMusicText(saved.TrackName) == normalizedTrack &&
+                (normalizedArtist.Length == 0 || NormalizeMusicText(saved.Artist) == normalizedArtist))
+                return saved;
+        }
+
+        var metadataMatches = knownVideos.Where(item =>
+            NormalizeMusicText(item.TrackName) == normalizedTrack &&
+            (normalizedArtist.Length == 0 || NormalizeMusicText(item.Artist) == normalizedArtist)).ToList();
+        return metadataMatches.Count == 1 ? metadataMatches[0] : null;
+    }
+
     private async void GeminiLiveSync_Click(object sender, RoutedEventArgs e)
     {
         var video = _currentVideo;
@@ -1913,14 +1952,16 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             PublishAiPreparationMessage("Revisar · letra não encontrada; nenhum tempo foi alterado.");
             return;
         }
-        var sungUrl = PromptForText("Versão cantada de referência",
-            "Cole o link público do YouTube da versão cantada (não o playback):") ?? "";
-        var sungId = YouTubeLink.TryGetVideoId(sungUrl);
-        if (sungId is null)
+        PublishAiPreparationMessage("Gemini · Procurando versão cantada sincronizada no catálogo.");
+        var sung = await FindSungReferenceAsync(track, artist, video.VideoId, token);
+        if (sung is null || sung.Cues.Count < 2 || string.IsNullOrWhiteSpace(sung.VideoId) || string.IsNullOrWhiteSpace(sung.Url))
         {
-            PublishAiPreparationMessage("Revisar · link da versão cantada inválido.");
+            PublishAiPreparationMessage("Gemini · Revisar · não foi possível identificar uma versão cantada com letra sincronizada e origem independente.");
+            StatusText.Text = "Revisar: confirme título/intérprete ou cadastre a referência vocal sincronizada.";
             return;
         }
+        var sungUrl = sung.Url;
+        var sungId = sung.VideoId;
         var lines = lyrics.Replace("\r\n", "\n").Split('\n').Select(item => item.Trim())
             .Where(item => item.Length > 0).ToList();
         try
@@ -1929,9 +1970,9 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             var model = await GeminiLyricsService.FindAvailableFlashModelAsync(key, token);
             var service = new GeminiLyricsService(key, model);
             var candidate = await service.AlignPlaybackAsync(video.VideoId, video.Url, sungId, sungUrl,
-                track, artist, lines, _currentCatalogLyrics?.Cues ?? Array.Empty<LyricCue>(), token);
+                track, artist, lines, sung.Cues, token);
             PersistGeminiCandidate(candidate);
-            if (!ReferenceEquals(_currentVideo, video) || token.IsCancellationRequested) return;
+            if (!ReferenceEquals(_currentVideo, video) || video.VideoId != candidate.PlaybackVideoId || token.IsCancellationRequested) return;
             PublishAiPreparationMessage(candidate.State == "Pronta"
                 ? "Gemini · Pronta · evidência independente confirmada."
                 : "Gemini · Revisar · " + candidate.ReviewReason);

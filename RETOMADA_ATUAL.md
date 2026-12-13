@@ -6220,3 +6220,10 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Valida índice único, texto idêntico, segundos finitos e crescentes e confiança mínima 0,75. A resposta do Gemini não conta como segunda fonte; sem segunda referência temporizada independente, fica Revisar e preserva os cues prévios.
 - Botão do Ao Vivo: `🤖 IA · Sincronizar playback`. Recupera letra do cadastro ou do resolvedor de IA existente, solicita o link da versão cantada e guarda histórico por VideoId em `%LOCALAPPDATA%\\Lyravoxen\\gemini-sync-results.json`.
 - Este lote é candidato e ainda depende de compilação e teste com vídeos públicos reais. A operação totalmente sem entrada manual não está concluída: a seleção da versão cantada ainda é manual nesta entrega.
+
+
+## 13/12/2026 — Correção de fonte vocal e independência do alinhamento
+- O primeiro código do Lote 2 inicialmente solicitava ao operador o link vocal. Isso não atende ao requisito de automação. Corrigido para buscar primeiro a gravação cantada sincronizada no catálogo LRCLIB e nas fichas locais/permanentes; só usa uma gravação diferente do playback e com cues temporizados.
+- A referência independente é agora a versão cantada com cues originados em registro/catálogo separado. O resultado Gemini é comparado linha a linha com os tempos da referência; sem cobertura suficiente ou diferença mediana/P95 acima de 1,5 s, continua Revisar.
+- Não aplicar automaticamente sobre cues já existentes enquanto não houver identidade de arranjo/correspondência validada. O helper não transfere tempos da gravação cantada diretamente; apenas fornece o conjunto independente para comparar.
+- Build #3986 / run `49122787782`: todos os jobs, inclusive build, instalador e FlaUI, concluíram SUCCESS; nenhum step de publicação ou smoke-test do Benchmark Runner foi executado.

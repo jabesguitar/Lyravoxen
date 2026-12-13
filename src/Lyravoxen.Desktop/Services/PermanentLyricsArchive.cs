@@ -13,6 +13,8 @@ public sealed class PermanentLyricsArchive
     private readonly object _sync = new();
     private Dictionary<string, LibraryVideo> _items = new(StringComparer.OrdinalIgnoreCase);
 
+    public IReadOnlyList<LibraryVideo> AllVideos { get { lock (_sync) return _items.Values.Select(Clone).ToList(); } }
+
     public PermanentLyricsArchive(string file)
     {
         _file = file;
