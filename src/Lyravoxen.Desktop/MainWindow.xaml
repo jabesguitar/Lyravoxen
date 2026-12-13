@@ -264,7 +264,9 @@
       <Button Content="Encerrar música" Click="EndPlaybackManually_Click" Background="{DynamicResource Brush_8C3B3B}" ToolTip="Parar a música e fechar a projeção no Lyravoxen e no Holyrics"/>
       <TextBlock Text="FERRAMENTAS" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold" Margin="9,0,3,0" VerticalAlignment="Center"/>
       <Button Content="🤖 Gemini · chave e teste" Click="GeminiSettings_Click" ToolTip="Configura a chave local do Gemini e testa os modelos disponíveis"/>
-      <Button Content="🤖 IA · Sincronizar playback" Click="GeminiLiveSync_Click" ToolTip="Compara a versão cantada e o playback e prepara os tempos no instrumental"/>
+      <Button x:Name="GeminiLiveSyncButton" Content="🤖 IA · Sincronizar playback" Click="GeminiLiveSync_Click" ToolTip="Compara a versão cantada e o playback e prepara os tempos no instrumental"/>
+       <ProgressBar x:Name="GeminiProgressBar" Width="92" Height="8" Margin="5,0,2,0" Minimum="0" Maximum="100" IsIndeterminate="True" Visibility="Collapsed" VerticalAlignment="Center"/>
+       <TextBlock x:Name="GeminiProgressText" Foreground="{DynamicResource Brush_00D9F5}" FontSize="9" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="220" Margin="2,3" VerticalAlignment="Center" Visibility="Collapsed"/>
       <Button Content="🩺 Diagnóstico" Click="Diagnostics_Click" ToolTip="Confere Holyrics, permissões, microfone, monitores e internet"/>
       <Button Content="☁ Backup" Click="Backup_Click" ToolTip="Backup da biblioteca em uma pasta (OneDrive, Google Drive, pendrive) e restauração"/>
       <Button x:Name="RequestsButton" Content="📥 Pedidos (0)" Click="Requests_Click" ToolTip="Músicas enviadas pelas pessoas pelo link de pedidos"/>

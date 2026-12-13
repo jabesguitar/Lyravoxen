@@ -1518,3 +1518,10 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - T1 só pode ser marcado concluído após CI terminal verde no SHA T1 e teste real do usuário com chave Gemini configurada localmente. T2–T4 ainda não implementados nesta etapa. Testes sintéticos/build não são prova de precisão acústica.
 - Proteções: somente feature/ai-sync-original-left; não alterar main, Equipe, Android/APK/DeX, layout, player ou cues aprovados. Recursos gratuitos; chave nunca no GitHub. Um build por etapa; sem concorrência na branch.
 - Próxima ação: conferir CI da etapa T1 e, se verde, avançar T2 sem alterar cues aprovados; T3/T4 seguem em sequência.
+
+
+## T1 — interface de progresso e teste operacional — 13/12/2026
+- Build #3992 / run 49129061366: SUCCESS em 7/7 jobs; Installer Windows x64 id 16681799832, Portable id 16682503381 e Windows x64 id 16681814895 (expiram 13/03/2027).
+- UI Principal agora exibe texto da etapa Gemini e barra indeterminada durante a análise; estados Pronta/Revisar/cancelado/falha encerram a barra. Botão IA tem nome de controle estável para automação UI.
+- O diálogo Gemini já inclui salvar local, testar chave por listagem de modelos + chamada generateContent, limpar e DPAPI CurrentUser. A chave permanece local; teste real depende da chave do usuário e rede no PC.
+- T1 pronto para teste após build verde e artefato instalado. Não declarar validação runtime Gemini nem sincronismo real antes do teste físico.

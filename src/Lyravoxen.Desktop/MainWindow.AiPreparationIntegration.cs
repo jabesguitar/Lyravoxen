@@ -124,6 +124,17 @@ public partial class MainWindow
         _lastAiPreparationMessage = message;
         if (_aiPreparationStatusText is not null)
             _aiPreparationStatusText.Text = message;
+        if (GeminiProgressText is not null && GeminiProgressBar is not null)
+        {
+            var isGeminiProgress = message.Contains("Gemini", StringComparison.OrdinalIgnoreCase);
+            var isTerminal = message.Contains("Pronta", StringComparison.OrdinalIgnoreCase) ||
+                message.Contains("Revisar", StringComparison.OrdinalIgnoreCase) ||
+                message.Contains("cancelad", StringComparison.OrdinalIgnoreCase) ||
+                message.Contains("falha", StringComparison.OrdinalIgnoreCase);
+            GeminiProgressText.Text = message;
+            GeminiProgressText.Visibility = isGeminiProgress ? Visibility.Visible : Visibility.Collapsed;
+            GeminiProgressBar.Visibility = isGeminiProgress && !isTerminal ? Visibility.Visible : Visibility.Collapsed;
+        }
         if (LyricsEditorStatus is not null)
             LyricsEditorStatus.Text = message;
     }
