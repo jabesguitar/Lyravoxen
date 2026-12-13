@@ -18,7 +18,7 @@ def _local_name(tag):
 
 def _reject_unsafe_xml_declarations(raw, label):
     """Reject DTD/entity declarations across XML's supported Unicode encodings."""
-    candidates = [raw.upper()]
+    candidates = [raw.decode("latin-1").upper()]
     # XML parsers can auto-detect UTF-16/32 from BOMs or the initial byte pattern.
     # Scanning only raw UTF-8 bytes misses declarations encoded with interleaved NULs.
     for encoding in ("utf-8-sig", "utf-16", "utf-16-le", "utf-16-be",
