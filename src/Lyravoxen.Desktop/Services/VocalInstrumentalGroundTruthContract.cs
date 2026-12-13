@@ -41,8 +41,8 @@ public sealed record VocalInstrumentalGroundTruthValidation(
 public static class VocalInstrumentalGroundTruthContract
 {
     public const int CurrentSchemaVersion = 1;
-    private const int MinimumEventPairs = 3;
-    private const int MaximumEventPairs = 5000;
+    private const int MinimumEventPairs = VocalToInstrumentalAnchorMapper.MinimumAnchorCount;
+    private const int MaximumEventPairs = VocalToInstrumentalAnchorMapper.MaximumAnchorCount;
 
     private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
 
@@ -203,7 +203,7 @@ public static class VocalInstrumentalGroundTruthContract
                     errors.Add("ground_truth_occurrence_section_identity_conflict");
             }
 
-            if (occurrenceAnchorCounts.Values.Any(count => count < 2))
+            if (occurrenceAnchorCounts.Values.Any(count => count < VocalToInstrumentalAnchorMapper.MinimumAnchorsPerOccurrence))
                 errors.Add("ground_truth_occurrence_anchor_coverage_insufficient");
         }
     }

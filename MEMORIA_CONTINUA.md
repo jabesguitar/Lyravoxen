@@ -1261,6 +1261,19 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - Código de produção 14B.2: commit `0c98000b2dad3ad14f7a58b19fdebd9740a1072f`; método `ProduceFromAudioFilesWithCancellation` mantém o método legado e encaminha o token ao extractor.
 - Windows build #3949 / run `49056185097`: terminal SUCCESS 6/6; Sync Windows, Sync Ubuntu, Cloud Worker/Offline, Playwright, Build Principal, TimelineTests, três artefatos e FlaUI passaram. Artefatos: x64 `16651498852`, portable `16651533772`, installer `16652016107`.
 - A revisão do lote detectou que o commit 14B.2 precisava de testes explícitos para o token-aware path. Cobertura acrescentada no harness OfflineTests existente: token entregue ao delegate, cancelamento durante a primeira extração impede a segunda, token previamente cancelado não chama o delegate; caminho legado permanece testado.
-- A validação CI deste acréscimo está pendente no próximo run. Não considerar 14B.2 fechado até CI terminal.
+- O CI #3950 / run `49056845642` confirmou a cobertura: SUCCESS 6/6. 14B.2.1 está validado.
 - Não foram iniciados agentes auxiliares nesta sessão; Railway/OpenHands permanece suspenso. Nenhuma gravação privada foi baixada ou publicada.
 - Progresso funcional 5/9 (55,56%), score acústico 92/100. A barreira 6/9 continua sendo corpus PT-BR autorizado com vocal + instrumental, letras, dupla anotação, adjudicação e holdout.
+
+
+## 13/12/2026 — 14C.1: cobertura mínima por ocorrência
+
+- #3953 / run `49058331487`: SUCCESS 6/6 no commit `e54c640e26b5c131c55e17c6d5e17d4a283a2248`; Cloud Worker, Sync Windows/Ubuntu, Playwright, Build Principal, timeline, três artefatos e FlaUI passaram.
+- Artefatos #3953: x64 `16652752481`, portable `16652603335`, installer `16652314879`.
+- O contrato de ground truth agora rejeita ocorrências com menos de duas âncoras, alinhado ao requisito do mapper. A fixture válida foi ampliada para quatro pares, duas âncoras por ocorrência. O teste 14C cobre explicitamente a distribuição inválida 2+1.
+- O lote seguinte centraliza os limites compartilhados: mínimo global de âncoras, máximo e mínimo por ocorrência passam a ser constantes do mapper reutilizadas pelo contrato, evitando divergência futura.
+- CI #3952 / run `49058188879` falhou no Cloud Worker porque uma fixture antiga do loader ainda tinha 2+1; corrigida em `e54c640e`, sem relaxar a validação de produção.
+- 14B.2.1 / #3950 / run `49056845642`: SUCCESS 6/6; cancelamento durante extração, cancelamento prévio e compatibilidade legada passaram em OfflineTests.
+- 14B.3 / #3951 / run `49057512548`: SUCCESS 6/6; CTC agora vincula resultado ao SHA-256 do WAV e bloqueia alteração do arquivo durante a execução. Turbo-Lyrics Windows CPU #29 / run `49057512540`: SUCCESS, com modelo carregado, FFmpeg decodificando WAV e controle negativo de silêncio rejeitado.
+- Agentes externos não foram iniciados nesta sessão; Railway/OpenHands permanece suspenso.
+- 5/9 (55,56%) e score 92/100 permanecem. 6/9 depende de três pares PT-BR vocal/instrumental autorizados, letras, dupla anotação, adjudicação e holdout.

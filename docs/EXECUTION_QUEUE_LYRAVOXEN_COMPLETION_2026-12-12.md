@@ -302,3 +302,12 @@ A linha anterior que indicava a busca binária como “em preparação” foi su
 - Testes adicionados ao OfflineTests existente para propagação do token, cancelamento durante extração sem iniciar o segundo WAV e cancelamento prévio sem chamar o extrator. Esta atualização documental acompanha o commit de teste; aguardar o próximo CI para validar o novo teste.
 - A correção não altera player, scheduler, timeline/cues, projeção ou fluxo de sincronismo manual.
 - Contador permanece 5/9 e score 92/100; corpus PT-BR autorizado continua sendo a dependência externa para o primeiro alinhamento real.
+
+
+## 13/12/2026 — 14C.1 e estado dos lotes
+
+- #3953 / run `49058331487`: SUCCESS 6/6, com FlaUI e três artefatos verificados. Artefatos: x64 `16652752481`, portable `16652603335`, installer `16652314879`.
+- O contrato de ground truth rejeita ocorrências com menos de duas âncoras; o mapper e o contrato passam a compartilhar a constante `MinimumAnchorsPerOccurrence`. O teste cobre uma anotação 2+1 inválida.
+- #3952 falhou apenas porque a fixture antiga do loader não atendia ao novo contrato; a fixture foi corrigida com duas âncoras por ocorrência e #3953 confirmou sucesso.
+- #3950 validou cancelamento token-aware em OfflineTests; #3951 validou SHA-256 do WAV, bloqueio de escrita durante o alinhamento e parser que rejeita hash divergente; Turbo-Lyrics CPU #29 passou com checkpoint PT-BR e FFmpeg.
+- 6/9 continua bloqueado por corpus real autorizado; não elevar contador nem score com CI ou fixtures.

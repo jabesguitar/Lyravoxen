@@ -88,3 +88,8 @@ O mapa 04.5 é contrato matemático condicionado a âncoras; não extrai eventos
 - IA offline geral pertence a outro projeto e não é escopo desta branch.
 - Proibições preservadas: main, merge, Equipe em paralelo, Android/APK/DeX, XAML/layout, player, scheduler, timeline ativa, projeção/Holyrics, sync manual e fallback.
 - Score permanece 92/100 até corpus autorizado, holdout independente, trust anchor, hardware físico i5/Xeon e aceite playback/Holyrics.
+
+
+## 14C.1 — Cobertura de âncoras por ocorrência (13/12/2026)
+
+O contrato de ground truth deve espelhar o mapper: mínimo global de três âncoras e **mínimo de duas âncoras em cada par (SectionId, OccurrenceId)**. A validação de corpus rejeita 2+1 distribuído entre duas ocorrências, em vez de aceitar o manifesto e deixar o mapper bloqueá-lo mais tarde. A fixture válida contém quatro pares, duas âncoras em cada ocorrência. CI #3953 / run `49058331487` passou 6/6.

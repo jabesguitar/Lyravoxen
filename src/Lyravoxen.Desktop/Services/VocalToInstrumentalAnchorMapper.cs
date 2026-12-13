@@ -74,6 +74,7 @@ public sealed record VocalToInstrumentalTransferReport(
 public static class VocalToInstrumentalAnchorMapper
 {
     public const int MinimumAnchorCount = 3;
+    public const int MinimumAnchorsPerOccurrence = 2;
     public const int MaximumAnchorCount = 5000;
     public const int MaximumCueCount = 10000;
 
@@ -200,7 +201,7 @@ public static class VocalToInstrumentalAnchorMapper
         var occurrenceGroups = ordered
             .GroupBy(anchor => (anchor.SectionId, anchor.OccurrenceId))
             .ToDictionary(group => group.Key, group => group.ToArray());
-        if (occurrenceGroups.Values.Any(group => group.Length < 2))
+        if (occurrenceGroups.Values.Any(group => group.Length < MinimumAnchorsPerOccurrence))
             return Blocked(ordered.Length, new[] { "occurrence_anchor_coverage_insufficient" });
 
         var scales = new List<double>(ordered.Length - occurrenceGroups.Count);
