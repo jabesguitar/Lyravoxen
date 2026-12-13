@@ -1476,3 +1476,10 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - Commit `03715639030ad9e1a0e2b58e933f43b646cff5e1` alterou `src/Lyravoxen.Desktop/MainWindow.xaml.cs`, `MainWindow.xaml`, `.csproj` e acrescentou checkpoint nos dois registros. Chave Gemini via DPAPI CurrentUser em `%LOCALAPPDATA%\\Lyravoxen\\gemini-api-key.dat`; descoberta dinâmica de modelos através de `supportedGenerationMethods`; tempo de antecipação da timeline alterado de 1,5 para 1,0 segundo.
 - Windows build #3984 / run `49122076679` inicialmente falhou apenas em `tests/help_coverage.py`, que listou o novo botão e os botões do diálogo como sem cobertura. Testes de media offline passaram; sync engine Ubuntu e Windows passaram; Playwright de pedido mobile iniciou.
 - Correção em andamento: inserir item explícito para `🤖 Gemini · chave e teste` em `MainWindow.Help.cs`, com o funcionamento do armazenamento local e os limites do teste. Reexecutar uma única compilação após a correção. Não contar Lote 1 validado enquanto Windows build não encerrar verde.
+
+
+## 13/12/2026 — Lote 2: candidato de sincronização Gemini vocal→playback
+- Serviço `GeminiLyricsService` implementa envio de dois `file_data.file_uri` (versão cantada como referência e playback como destino) e letra por linha, recebendo tempos do playback.
+- Valida índice único, texto idêntico, segundos finitos e crescentes e confiança mínima 0,75. A resposta do Gemini não conta como segunda fonte; sem segunda referência temporizada independente, fica Revisar e preserva os cues prévios.
+- Botão do Ao Vivo: `🤖 IA · Sincronizar playback`. Recupera letra do cadastro ou do resolvedor de IA existente, solicita o link da versão cantada e guarda histórico por VideoId em `%LOCALAPPDATA%\\Lyravoxen\\gemini-sync-results.json`.
+- Este lote é candidato e ainda depende de compilação e teste com vídeos públicos reais. A operação totalmente sem entrada manual não está concluída: a seleção da versão cantada ainda é manual nesta entrega.

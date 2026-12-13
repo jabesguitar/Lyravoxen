@@ -1853,46 +1853,136 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
 
     private async Task<(bool Success, string Message)> TestGeminiConnectionAsync(string apiKey)
     {
-        using var modelsRequest = new HttpRequestMessage(HttpMethod.Get,
-            "https://generativelanguage.googleapis.com/v1beta/models");
-        modelsRequest.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey);
-        using var modelsResponse = await GeminiHttp.SendAsync(modelsRequest);
-        var modelsBody = await modelsResponse.Content.ReadAsStringAsync();
-        if (!modelsResponse.IsSuccessStatusCode)
-            return (false, "A chave foi recusada ao listar modelos (HTTP " + (int)modelsResponse.StatusCode + "). Confira a chave e as permissões da API Gemini.");
-        using var modelsJson = JsonDocument.Parse(modelsBody);
-        if (!modelsJson.RootElement.TryGetProperty("models", out var models) || models.ValueKind != JsonValueKind.Array)
-            return (false, "A API respondeu sem a lista de modelos. Nenhum modelo foi presumido.");
-        var model = models.EnumerateArray()
-            .Where(item => item.TryGetProperty("supportedGenerationMethods", out var methods) &&
-                methods.ValueKind == JsonValueKind.Array &&
-                methods.EnumerateArray().Any(method => method.GetString() == "generateContent"))
-            .Select(item => item.TryGetProperty("name", out var name) ? name.GetString() ?? "" : "")
-            .Where(name => name.Length > 0)
-            .Select(name => name.StartsWith("models/", StringComparison.Ordinal) ? name[7..] : name)
-            .FirstOrDefault(name => name.Contains("flash", StringComparison.OrdinalIgnoreCase));
-        if (string.IsNullOrWhiteSpace(model))
-            return (false, "A chave respondeu, mas não há modelo Flash com generateContent disponível para este projeto.");
+        var model = await GeminiLyricsService.FindAvailableFlashModelAsync(apiKey, CancellationToken.None);
         using var request = new HttpRequestMessage(HttpMethod.Post,
             "https://generativelanguage.googleapis.com/v1beta/models/" + Uri.EscapeDataString(model) + ":generateContent");
         request.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey);
-        request.Content = new StringContent(
-            JsonSerializer.Serialize(new
-            {
-                contents = new[] { new { parts = new[] { new { text = "Responda somente: OK" } } } },
-                generationConfig = new { maxOutputTokens = 16 }
-            }), System.Text.Encoding.UTF8, "application/json");
+        request.Content = new StringContent(JsonSerializer.Serialize(new {
+            contents = new[] { new { parts = new[] { new { text = "Responda somente: OK" } } } },
+            generationConfig = new { maxOutputTokens = 16 }
+        }), Encoding.UTF8, "application/json");
         using var response = await GeminiHttp.SendAsync(request);
         if (!response.IsSuccessStatusCode)
-            return (false, "O modelo " + model + " foi encontrado, mas falhou ao gerar conteúdo (HTTP " + (int)response.StatusCode + "). Verifique acesso, quota ou faturamento.");
-        using var resultJson = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var text = resultJson.RootElement
-            .GetProperty("candidates")[0].GetProperty("content")
+            return (false, "O modelo " + model + " foi encontrado, mas a geração falhou (HTTP " + (int)response.StatusCode + ").");
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var text = json.RootElement.GetProperty("candidates")[0].GetProperty("content")
             .GetProperty("parts")[0].GetProperty("text").GetString();
         return (!string.IsNullOrWhiteSpace(text), "Conexão Gemini confirmada. Modelo disponível: " + model + ".");
     }
 
-        private async Task OpenLyricsSourceSearchesAsync(string track, string artist)
+    private async void GeminiLiveSync_Click(object sender, RoutedEventArgs e)
+    {
+        var video = _currentVideo;
+        if (video is null || string.IsNullOrWhiteSpace(video.VideoId))
+        {
+            StatusText.Text = "Carregue primeiro a música no Ao Vivo.";
+            return;
+        }
+        var key = LoadGeminiApiKey();
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            StatusText.Text = "Configure a chave Gemini no botão Gemini · chave e teste.";
+            return;
+        }
+        _geminiCurrentWork?.Cancel();
+        _geminiCurrentWork?.Dispose();
+        _geminiCurrentWork = new CancellationTokenSource();
+        var token = _geminiCurrentWork.Token;
+        var track = video.TrackName;
+        var artist = video.Artist;
+        var lyrics = !string.IsNullOrWhiteSpace(video.FullLyrics)
+            ? video.FullLyrics : string.Join(Environment.NewLine, _cues.Select(item => item.Text));
+        if (string.IsNullOrWhiteSpace(track) || string.IsNullOrWhiteSpace(artist))
+        {
+            var metadata = await LyricsPreviewService.ResolveVideoMetadataAsync(video.VideoId, KnownArtists());
+            if (metadata is { Confident: true })
+            {
+                if (string.IsNullOrWhiteSpace(track)) track = metadata.Track;
+                if (string.IsNullOrWhiteSpace(artist)) artist = metadata.Artist;
+            }
+        }
+        if (string.IsNullOrWhiteSpace(lyrics))
+        {
+            var preview = await PrepareAiLyricsAsync(video.VideoId, AiPreparationPriority.CurrentPlayback, true, token);
+            lyrics = preview.PlainText;
+            if (string.IsNullOrWhiteSpace(track)) track = preview.FoundTrack.Length > 0 ? preview.FoundTrack : preview.GuessTrack;
+            if (string.IsNullOrWhiteSpace(artist)) artist = preview.FoundArtist.Length > 0 ? preview.FoundArtist : preview.GuessArtist;
+        }
+        if (string.IsNullOrWhiteSpace(lyrics))
+        {
+            PublishAiPreparationMessage("Revisar · letra não encontrada; nenhum tempo foi alterado.");
+            return;
+        }
+        var sungUrl = PromptForText("Versão cantada de referência",
+            "Cole o link público do YouTube da versão cantada (não o playback):") ?? "";
+        var sungId = YouTubeLink.TryGetVideoId(sungUrl);
+        if (sungId is null)
+        {
+            PublishAiPreparationMessage("Revisar · link da versão cantada inválido.");
+            return;
+        }
+        var lines = lyrics.Replace("\r\n", "\n").Split('\n').Select(item => item.Trim())
+            .Where(item => item.Length > 0).ToList();
+        try
+        {
+            PublishAiPreparationMessage("Gemini · Sincronizando versão cantada e playback…");
+            var model = await GeminiLyricsService.FindAvailableFlashModelAsync(key, token);
+            var service = new GeminiLyricsService(key, model);
+            var candidate = await service.AlignPlaybackAsync(video.VideoId, video.Url, sungId, sungUrl,
+                track, artist, lines, _currentCatalogLyrics?.Cues ?? Array.Empty<LyricCue>(), token);
+            PersistGeminiCandidate(candidate);
+            if (!ReferenceEquals(_currentVideo, video) || token.IsCancellationRequested) return;
+            PublishAiPreparationMessage(candidate.State == "Pronta"
+                ? "Gemini · Pronta · evidência independente confirmada."
+                : "Gemini · Revisar · " + candidate.ReviewReason);
+            if (candidate.State != "Pronta")
+            {
+                StatusText.Text = "Revisar: " + candidate.ReviewReason + " Os tempos anteriores foram preservados.";
+                return;
+            }
+            _cues.Clear();
+            _cues.AddRange(candidate.Cues.Select(CloneLyricCue));
+            CueList.ItemsSource = null;
+            CueList.ItemsSource = _cues;
+            video.Cues = _cues.Select(CloneLyricCue).ToList();
+            SaveLibrary();
+            _lastAutomaticCue = -1;
+            StatusText.Text = "Pronta: tempos confirmados e salvos para este vídeo.";
+        }
+        catch (OperationCanceledException)
+        {
+            PublishAiPreparationMessage("Gemini · Revisar · cancelado porque a faixa mudou.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Falha no alinhamento Gemini playback.", ex);
+            PublishAiPreparationMessage("Gemini · Revisar · " + ex.Message);
+            StatusText.Text = "Revisar: " + ex.Message;
+        }
+    }
+
+    private void PersistGeminiCandidate(GeminiPlaybackCandidate candidate)
+    {
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Lyravoxen", "gemini-sync-results.json");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var history = File.Exists(path)
+                ? JsonSerializer.Deserialize<Dictionary<string, List<GeminiPlaybackCandidate>>(File.ReadAllText(path))
+                    ?? new Dictionary<string, List<GeminiPlaybackCandidate>>(StringComparer.Ordinal)
+                : new Dictionary<string, List<GeminiPlaybackCandidate>>(StringComparer.Ordinal);
+            if (!history.TryGetValue(candidate.PlaybackVideoId, out var revisions))
+                history[candidate.PlaybackVideoId] = revisions = new List<GeminiPlaybackCandidate>();
+            revisions.Add(candidate);
+            var temp = path + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(history), Encoding.UTF8);
+            File.Move(temp, path, true);
+        }
+        catch (Exception ex) { AppLog.Error("Não foi possível preservar o histórico Gemini.", ex); }
+    }
+
+    private async Task OpenLyricsSourceSearchesAsync(string track, string artist)
     {
         var searchTerms = string.IsNullOrWhiteSpace(artist)
             ? "\"" + track.Trim() + "\" letra música hino"
