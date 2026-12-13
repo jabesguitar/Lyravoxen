@@ -8,6 +8,7 @@ import argparse
 import csv
 import hashlib
 import json
+from datetime import date
 import math
 import re
 import sys
@@ -137,7 +138,7 @@ def validate_manifest(manifest_path):
     cases = manifest.get("cases")
     if not isinstance(cases, list) or len(cases) < 3:
         fail("at least three distinct cases are required")
-    ids, all_hashes, splits = set(), set(), set()
+    ids, recording_ids, all_hashes, annotation_hashes, splits = set(), set(), set(), set(), set()
     summaries = []
     for case in cases:
         if not isinstance(case, dict):
@@ -147,16 +148,23 @@ def validate_manifest(manifest_path):
             fail("case_id must be unique and use ASCII letters, digits, '_' or '-'")
         ids.add(case_id)
         split = case.get("split")
-        if split not in ("train", "dev", "holdout") or split in splits:
-            fail("corpus must contain one distinct case in each split: train, dev, holdout")
+        if split not in ("train", "dev", "holdout"):
+            fail(f"{case_id}: split must be train, dev or holdout")
         splits.add(split)
         rights = case.get("rights")
         if not isinstance(rights, dict) or any(not isinstance(rights.get(key), str) or not rights[key].strip()
             for key in ("permission_reference", "scope", "expires_on")):
             fail(f"{case_id}: rights permission_reference, scope and expires_on are required")
+        try:
+            permission_expiry = date.fromisoformat(rights["expires_on"])
+        except (TypeError, ValueError):
+            fail(f"{case_id}: rights.expires_on must be an ISO date (YYYY-MM-DD)")
+        if permission_expiry < date.today():
+            fail(f"{case_id}: permission reference is expired")
         recording_id = case.get("recording_id")
-        if not isinstance(recording_id, str) or not recording_id.strip():
-            fail(f"{case_id}: recording_id is required")
+        if not isinstance(recording_id, str) or not recording_id.strip() or recording_id in recording_ids:
+            fail(f"{case_id}: recording_id is missing or duplicated")
+        recording_ids.add(recording_id)
         assets = {}
         for field in ("vocal_audio", "instrumental_audio", "lyrics"):
             path, digest = verify_asset(root, case.get(field), f"{case_id} {field}")
@@ -165,6 +173,13 @@ def validate_manifest(manifest_path):
                 if digest in all_hashes:
                     fail(f"{case_id}: duplicate audio content across corpus assets")
                 all_hashes.add(digest)
+        lyrics_path = resolve_private_file(root, case["lyrics"]["path"], f"{case_id} lyrics")
+        try:
+            lyrics_text = lyrics_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            fail(f"{case_id}: lyrics must be valid UTF-8")
+        if not lyrics_text.strip() or "\x00" in lyrics_text:
+            fail(f"{case_id}: lyrics must be non-empty UTF-8 text without NUL bytes")
         vocal_path = resolve_private_file(root, case["vocal_audio"]["path"], f"{case_id} vocal_audio")
         instrumental_path = resolve_private_file(root, case["instrumental_audio"]["path"], f"{case_id} instrumental_audio")
         vocal_duration = wav_duration(vocal_path, f"{case_id} vocal_audio")
@@ -180,6 +195,10 @@ def validate_manifest(manifest_path):
         annotators = [item["annotator_id"].casefold() for item in checked]
         if len(set(annotators)) != 3:
             fail(f"{case_id}: independent annotators and adjudicator must be distinct")
+        case_annotation_hashes = [item["sha256"] for item in checked]
+        if len(set(case_annotation_hashes)) != 3 or any(digest in annotation_hashes for digest in case_annotation_hashes):
+            fail(f"{case_id}: annotation content must be independent and unique")
+        annotation_hashes.update(case_annotation_hashes)
         summaries.append({
             "case_id": case_id, "recording_id": recording_id, "split": split,
             "vocal_sha256": assets["vocal_audio"], "instrumental_sha256": assets["instrumental_audio"],

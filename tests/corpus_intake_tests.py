@@ -25,14 +25,14 @@ def write_wav(path, sample_value):
         stream.writeframes((int(sample_value).to_bytes(2, "little", signed=True)) * 8000)
 
 
-def write_csv(path, words=("gloria", "santo"), layer="lead"):
+def write_csv(path, words=("gloria", "santo"), layer="lead", start_offset=0.0):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=VALIDATOR.CSV_FIELDS)
         writer.writeheader()
         for index, word in enumerate(words):
             writer.writerow({
-                "word": word, "start": index * 0.3, "end": index * 0.3 + 0.2,
+                "word": word, "start": index * 0.3 + start_offset, "end": index * 0.3 + start_offset + 0.2,
                 "section_id": "chorus", "occurrence_id": "chorus-1", "layer": layer
             })
 
@@ -42,7 +42,7 @@ class CorpusIntakeTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.cases = []
-        for index, split in enumerate(("train", "dev", "holdout"), start=1):
+        for index, split in enumerate(("train", "dev", "holdout", "train"), start=1):
             case_id = f"case-{index}"
             vocal = self.root / f"{case_id}-vocal.wav"
             instrumental = self.root / f"{case_id}-instrumental.wav"
@@ -51,11 +51,11 @@ class CorpusIntakeTests(unittest.TestCase):
             write_wav(instrumental, 200 + index)
             lyrics.write_text("gloria\nsanto\n", encoding="utf-8")
             annotations = []
-            for role, annotator in (("annotator_a", f"person-a-{index}"),
-                                    ("annotator_b", f"person-b-{index}"),
-                                    ("adjudicated", f"judge-{index}")):
+            for role, annotator, offset in (("annotator_a", f"person-a-{index}", 0.0),
+                                             ("annotator_b", f"person-b-{index}", 0.01),
+                                             ("adjudicated", f"judge-{index}", 0.02)):
                 annotation = self.root / f"{case_id}-{role}.csv"
-                write_csv(annotation)
+                write_csv(annotation, start_offset=offset)
                 annotations.append({
                     "role": role, "annotator_id": annotator, "path": annotation.name,
                     "sha256": VALIDATOR.sha256_file(annotation)
@@ -78,10 +78,10 @@ class CorpusIntakeTests(unittest.TestCase):
     def write_manifest(self):
         self.manifest.write_text(json.dumps({"schema_version": 1, "cases": self.cases}), encoding="utf-8")
 
-    def test_accepts_three_cases_with_distinct_holdout_and_independent_annotations(self):
+    def test_accepts_multiple_cases_with_repeated_train_split_and_distinct_holdout(self):
         report = VALIDATOR.validate_manifest(self.manifest)
         self.assertEqual(report["status"], "intake_validated")
-        self.assertEqual(report["case_count"], 3)
+        self.assertEqual(report["case_count"], 4)
         self.assertEqual(report["holdout_case_ids"], ["case-3"])
 
     def test_rejects_audio_hash_mismatch(self):
@@ -93,7 +93,7 @@ class CorpusIntakeTests(unittest.TestCase):
     def test_rejects_missing_holdout_split(self):
         self.cases[2]["split"] = "train"
         self.write_manifest()
-        with self.assertRaisesRegex(ValueError, "distinct case in each split"):
+        with self.assertRaisesRegex(ValueError, "train, dev and holdout splits must all be present"):
             VALIDATOR.validate_manifest(self.manifest)
 
     def test_rejects_duplicate_audio_content(self):
@@ -123,6 +123,34 @@ class CorpusIntakeTests(unittest.TestCase):
         self.cases[0]["annotations"][0]["sha256"] = VALIDATOR.sha256_file(annotation)
         self.write_manifest()
         with self.assertRaisesRegex(ValueError, "missing lexical/identity fields"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+
+    def test_rejects_duplicate_recording_identity(self):
+        self.cases[1]["recording_id"] = self.cases[0]["recording_id"]
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "recording_id is missing or duplicated"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_rejects_identical_annotation_bytes_for_different_annotators(self):
+        first = self.root / self.cases[0]["annotations"][0]["path"]
+        second = self.root / self.cases[0]["annotations"][1]["path"]
+        second.write_bytes(first.read_bytes())
+        self.cases[0]["annotations"][1]["sha256"] = VALIDATOR.sha256_file(second)
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "annotation content must be independent"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_rejects_expired_permission_reference(self):
+        self.cases[0]["rights"]["expires_on"] = "2020-01-01"
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "permission reference is expired"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_rejects_invalid_permission_expiry_date(self):
+        self.cases[0]["rights"]["expires_on"] = "not-a-date"
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "ISO date"):
             VALIDATOR.validate_manifest(self.manifest)
 
     def test_rejects_non_monotonic_or_out_of_duration_word_intervals(self):
