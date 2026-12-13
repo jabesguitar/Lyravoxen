@@ -52,3 +52,10 @@ Issue de engenharia: https://github.com/jabesguitar/Lyravoxen/issues/162
 - #3959: https://github.com/jabesguitar/Lyravoxen/actions/runs/49066455511
 - #3960: https://github.com/jabesguitar/Lyravoxen/actions/runs/49067005223
 - #3961: https://github.com/jabesguitar/Lyravoxen/actions/runs/49068278205
+
+
+## Agenda da equipe Railway
+- Automation: `Lyravoxen — Equipe Autônoma de Solução Principal`, FULL, enabled.
+- Triggers UTC: `0 5-14 * * *` e `30 5-13 * * *`, equivalentes a cada 30 minutos entre 02:00 e 11:00 BRT.
+- IDs: `708e76d5-7c8d-4e3b-832a-a75ad358d221` e `2cab42f8-ba41-4205-89be-5948c64d9d5a`.
+- A automação verifica execuções ativas antes de agir; não abre escrita ou compilação concorrente. Commits de documentação não iniciam build.

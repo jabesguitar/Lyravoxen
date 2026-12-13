@@ -18,7 +18,7 @@ O ambiente Railway fornece Cloud Agent com Claude Sonnet 5.5. A automação reut
 - Classifica permissão/autenticação, recursos, timeout/cancelamento, rede/dependência, compilação, regressão ou desconhecido.
 - Calcula fingerprint por run/attempt/SHA/steps e consulta issues públicas somente por códigos CSxxxx, MSBxxxx, NUxxxx, NETSDKxxxx e TSxxxx. Referências são pistas; patches externos nunca são aplicados automaticamente.
 - O relatório JSON é artifact do mesmo run. O reporter não altera código de produção.
-- A automação horária verifica novos checkpoints, issue #162, HEAD, Actions e barreiras. Usa Railway/GitHub para tarefas independentes e agentes quando a quota permitir.
+- A automação a cada 30 minutos na janela 02:00–11:00 BRT verifica novos checkpoints, issue #162, HEAD, Actions e barreiras. Usa Railway/GitHub para tarefas independentes e agentes quando a quota permitir.
 - Após run terminal, registrar em RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e issue #162.
 
 ## Proteções
