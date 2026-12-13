@@ -1589,3 +1589,10 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - Limite local: 20 chamadas search.list por dia UTC, contador persistente em LocalAppData; estado corrompido bloqueia a busca. O limite não substitui as cotas e restrições da própria Google Cloud.
 - Próximo teste real obrigatório: usuário inserir sua chave YouTube Data API v3 e a chave Gemini separadamente, carregar uma música/playback público com letra conhecida, observar seleção da referência cantada e conferir os tempos no Windows. CI não prova sincronização acústica humana.
 - T4 ainda não certificado: falta corpus de gravações autorizadas, âncora de confiança de produção e validação acústica/humana; transposição em 12 tons e detecção de cortes ao vivo seguem pendentes. Histórico 5/9 não foi alterado. Nenhuma mudança em main, Equipe ou Android/APK/DeX.
+
+
+## ATUALIZAÇÃO DO CHECKPOINT — build #4013 concluído — 13/12/2026
+- Run 49139143740 / commit de código 5a1c7a9d313a3533c7f189d2e7cb0bd0603615c1 finalizou SUCCESS 7/7. O job build e a verificação dos três artefatos foram SUCCESS; FlaUI Principal também SUCCESS.
+- Artefatos finais: Installer 16687285509; Portable 16686662800; Windows x64 16686579322. Expiram em 13/03/2027.
+- A falha intermediária #4011 foi cobertura da Ajuda para dois botões novos; corrigida em MainWindow.Help.cs e confirmada no #4013. A falha intermediária #4012 repetiu a mesma cobertura antes dessa atualização; não representa o commit final.
+- O build #4013 valida a integração YouTube Data API v3 e a chave DPAPI em compilação/CI, mas não valida com chave real do usuário nem confirma sincronização acústica em gravação real. Próxima ação: teste manual Windows com as duas chaves separadas e vídeo público cantado + playback autorizado.
