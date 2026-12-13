@@ -1,3 +1,18 @@
+## ATUALIZAÇÃO PRIORITÁRIA — plano de desbloqueio 6/9 — 13/12/2026
+
+- Plano operacional completo: [docs/PLAN_DEBLOQUEIO_REAL_MARCO_6_DE_9_2026-12-13.md](docs/PLAN_DEBLOQUEIO_REAL_MARCO_6_DE_9_2026-12-13.md), commit `5872b254b12d805ab25d7c776293b17a58c38d70`.
+- Estado funcional permanece **5/9**. O obstáculo é externo e de evidência: três pares vocais/instrumentais PT-BR autorizados, letras, duas anotações humanas independentes por música, adjudicação, holdout e runtime/modelo real provisionado pelo host com trust legítimo.
+- Correção ELAN UTF-16: commit `d9eb6e843e9f026086fc842ebddfd153f838765b`, Windows build #3956 / run `49060912417` SUCCESS 6/6.
+- Testes ampliados para UTF-16 LE/BE e UTF-16 com BOM, incluindo documentos válidos: commit `34c0d74623381306e581b6f6ce35452d2cb8821d`, Windows build #3957 / run `49062081644` SUCCESS 6/6. Isso é CI verde, não evidência acústica.
+- Rota preferencial: receber stems exportados da mesma sessão DAW de três músicas distintas de titulares/compositores que autorizem gravação, composição e letra. WAV PCM 24-bit, 44.1/48 kHz, vocal + instrumental no mesmo clock; arquivos privados não entram no GitHub.
+- Anotação: ELAN ou Praat; dois anotadores PT-BR independentes, às cegas, e adjudicador distinto. Audacity apenas para inspeção. FFmpeg já cobre conversão/inspeção; nenhum codec novo é requisito.
+- Rota comercial alternativa: solicitar amostra PT-BR à XIM Audio. O catálogo publica 2.006 pares alinhados, mas não informa distribuição PT-BR e a licença padrão exclui composição/letras; não comprar/usar sem confirmação escrita de idioma, direitos de áudio e clearance separado das letras/composições.
+- Papéis necessários: produtor/titular; anotador A; anotador B; adjudicador; responsável do runtime/mVocalToolkit para pacote/modelo/licença/hash/assinatura/trust anchor; operador Windows Principal.
+- Não há ferramenta conectada para iniciar Codex/Claude/Antigravity/Railway coding agent nesta sessão. Não alegar que algum agente foi iniciado. A equipe humana necessária é de anotação e direitos, não um novo agente de código.
+- Não recorrer a dark web, vazamentos, credenciais ou modelos sem licença. Não gerar trust anchor/assinatura artificial nem enfraquecer fail-closed.
+- Próxima sequência: (1) receber arquivos e autorizações; (2) validar manifesto local; (3) receber seis anotações independentes e três adjudicadas; (4) provisionar runtime legítimo; (5) executar vocal→instrumental em Principal; (6) comparar com ground truth e registrar aceite. Não iniciar novo lote de CI como substituto desses insumos.
+- Nenhum áudio/letra privado foi recebido ou commitado. Branch autorizada permanece `feature/ai-sync-original-left`; `main`, Equipe e Android/APK/DeX intocados.
+
 # CHECKPOINT — 12/12/2026 — Windows build #3932 confirmado
 
 ## Ponto de retomada autoritativo
