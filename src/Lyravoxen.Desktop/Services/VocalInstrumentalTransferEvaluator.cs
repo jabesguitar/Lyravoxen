@@ -272,7 +272,7 @@ public static class VocalInstrumentalTransferEvaluator
         var p95Index = Math.Clamp((int)Math.Ceiling(errors.Length * 0.95d) - 1, 0, errors.Length - 1);
         var ordered = matches.OrderBy(item => item.SourceTimeSeconds).ToArray();
         var span = ordered[^1].SourceTimeSeconds - ordered[0].SourceTimeSeconds;
-        var drift = span < 0.001
+        double? drift = span < 0.001
             ? null
             : (ordered[^1].SignedTargetErrorMilliseconds - ordered[0].SignedTargetErrorMilliseconds) * 60d / span;
         return (median, errors[p95Index], errors[^1], drift);

@@ -70,6 +70,8 @@ internal static class VocalInstrumentalTransferEvaluatorTests
         assert(oneToOne.IsComparable && oneToOne.MatchedEventCount == 1 &&
                oneToOne.OmissionCount == 3 && oneToOne.ExtraCount == 0,
             "14B.3 never reuses one candidate to satisfy multiple adjudicated events");
+        assert(oneToOne.DriftMillisecondsPerMinute is null,
+            "14B.3 leaves drift undefined when fewer than two matches exist");
 
         var noAdjudicator = CreateGroundTruth(includeAdjudicator: false);
         var missingAdjudicator = VocalInstrumentalTransferEvaluator.Evaluate(perfect, noAdjudicator);
