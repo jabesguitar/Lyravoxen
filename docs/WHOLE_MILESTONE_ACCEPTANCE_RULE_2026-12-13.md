@@ -34,3 +34,12 @@ A conclusão deve avançar somente pelos quatro marcos funcionais inteiros abaix
 - Bloqueios externos identificados: corpus PT-BR autorizado e adjudicado; trust anchor/signer de produção provisionado pelo host; acesso físico aos equipamentos; aceite humano Principal/Holyrics.
 
 Este registro formaliza a sequência e os critérios de aceite. Não declara nenhum marco adicional concluído.
+
+
+## Atualização operacional — 13/12/2026
+
+- Plano de desbloqueio executável: `docs/PLAN_DEBLOQUEIO_REAL_MARCO_6_DE_9_2026-12-13.md` (commit `5872b254b12d805ab25d7c776293b17a58c38d70`).
+- #3956 / run `49060912417`: SUCCESS 6/6 no commit `d9eb6e843e9f026086fc842ebddfd153f838765b`.
+- #3957 / run `49062081644`: SUCCESS 6/6 no commit `34c0d74623381306e581b6f6ce35452d2cb8821d`.
+- O 6/9 continua condicionado a três pares PT-BR autorizados, letras liberadas, anotação independente dupla, adjudicação, holdout e execução real com runtime legítimo. O CI não altera o marco funcional 5/9.
+- Preferir stems exportados da mesma sessão DAW; WAV PCM 24-bit/44.1–48 kHz. ELAN/Praat para anotação humana; FFmpeg já disponível no toolchain. Ver plano para papéis, sequência e rota XIM Audio.
