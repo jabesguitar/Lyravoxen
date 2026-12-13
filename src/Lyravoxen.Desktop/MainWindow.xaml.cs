@@ -1354,6 +1354,14 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Cole um link válido de vídeo do YouTube.", "Lyravoxen", MessageBoxButton.OK, MessageBoxImage.Information);
             return false;
         }
+        if (!string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
+        {
+            _geminiCurrentWork?.Cancel();
+            _geminiCurrentWork?.Dispose();
+            _geminiCurrentWork = null;
+            _geminiPreparationVideoId = videoId;
+            _geminiPreparationState = "Procurando";
+        }
         if (!string.Equals(_catalogPlaybackVideoId, videoId, StringComparison.Ordinal))
             _catalogPlaybackVideoId = "";
         if (!string.Equals(_savedLyricsOptOutVideoId, videoId, StringComparison.Ordinal) &&
@@ -1875,9 +1883,9 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(track)) return null;
         var knownVideos = _library.SelectMany(folder => folder.Videos)
-            .Where(item => !item.IsOffline && item.VideoId != playbackVideoId && item.Cues.Count >= 2)
+            .Where(item => !item.IsOffline && item.VideoId != playbackVideoId && !string.IsNullOrWhiteSpace(item.Url))
             .Concat(_permanentLyrics?.AllVideos ?? Enumerable.Empty<LibraryVideo>())
-            .Where(item => !string.IsNullOrWhiteSpace(item.VideoId) && item.VideoId != playbackVideoId && item.Cues.Count >= 2)
+            .Where(item => !string.IsNullOrWhiteSpace(item.VideoId) && item.VideoId != playbackVideoId && !string.IsNullOrWhiteSpace(item.Url))
             .GroupBy(item => item.VideoId, StringComparer.Ordinal)
             .Select(group => group.First())
             .ToList();
@@ -1896,7 +1904,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 candidate.Cues.Count < 2) continue;
             var saved = _library.SelectMany(folder => folder.Videos)
                 .Concat(_permanentLyrics?.AllVideos ?? Enumerable.Empty<LibraryVideo>())
-                .FirstOrDefault(item => item.VideoId == candidate.SourceVideoId && item.Cues.Count >= 2);
+                .FirstOrDefault(item => item.VideoId == candidate.SourceVideoId && !string.IsNullOrWhiteSpace(item.Url));
             if (saved is not null &&
                 NormalizeMusicText(saved.TrackName) == normalizedTrack &&
                 (normalizedArtist.Length == 0 || NormalizeMusicText(saved.Artist) == normalizedArtist))
@@ -1970,7 +1978,8 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             var model = await GeminiLyricsService.FindAvailableFlashModelAsync(key, token);
             var service = new GeminiLyricsService(key, model);
             var candidate = await service.AlignPlaybackAsync(video.VideoId, video.Url, sungId, sungUrl,
-                track, artist, lines, sung.Cues, token);
+                track, artist, lines, video.Cues.Where(cue => !cue.NeedsReview).Select(CloneLyricCue).ToList(), token);
+            PublishAiPreparationMessage("Gemini · Conferindo evidências independentes do playback…");
             PersistGeminiCandidate(candidate);
             if (!ReferenceEquals(_currentVideo, video) || video.VideoId != candidate.PlaybackVideoId || token.IsCancellationRequested) return;
             PublishAiPreparationMessage(candidate.State == "Pronta"

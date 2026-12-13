@@ -6227,3 +6227,10 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - A referência independente é agora a versão cantada com cues originados em registro/catálogo separado. O resultado Gemini é comparado linha a linha com os tempos da referência; sem cobertura suficiente ou diferença mediana/P95 acima de 1,5 s, continua Revisar.
 - Não aplicar automaticamente sobre cues já existentes enquanto não houver identidade de arranjo/correspondência validada. O helper não transfere tempos da gravação cantada diretamente; apenas fornece o conjunto independente para comparar.
 - Build #3986 / run `49122787782`: todos os jobs, inclusive build, instalador e FlaUI, concluíram SUCCESS; nenhum step de publicação ou smoke-test do Benchmark Runner foi executado.
+
+
+## 13/12/2026 — Correção de compilação e escopo da fonte independente
+- Build #3987 / run `49123386283` falhou no step `Build` por `CS0246 HttpClient` em `GeminiLyricsService.cs:16`; teste transacional, cache/modelo offline, restore e toolchain anteriores passaram. Corrigido adicionando `using System.Net.Http;`.
+- Corrigido critério de independência: tempos da versão cantada não são comparáveis diretamente aos tempos do playback. A validação agora recebe apenas cues anteriores do próprio VideoId do playback, filtrados para excluir itens NeedsReview. Sem timeline anterior confiável no playback, Gemini permanece Revisar. A versão vocal continua sendo usada como vídeo-fonte para o modelo, mas não serve como fonte temporal para a decisão Pronta.
+- O botão de Ao Vivo agora cancela o token Gemini ao carregar outro VideoId, para impedir que uma resposta atrasada sobrescreva a faixa corrente. A fase Conferindo é reportada explicitamente antes da persistência/resultado final.
+- A busca de versão vocal aceita vídeo salvo com identidade título/intérprete e URL, mesmo sem cues; o alinhamento multimodal é quem deve calcular os tempos no playback. Cues da fonte vocal não são usados na segunda validação.
