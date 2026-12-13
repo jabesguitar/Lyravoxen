@@ -403,6 +403,7 @@ payload = {
     "engine": "turbo-lyrics",
     "version": version("turbo-lyrics"),
     "audio_path": request["audio_path"],
+    "audio_sha256": request["audio_sha256"],
     "audio_duration_s": float(song.duration),
     "data": data,
     "words": result.words,
@@ -440,7 +441,13 @@ with open(sys.argv[2], "w", encoding="utf-8") as handle:
             throw new ArgumentException("Cole a letra de referência antes de alinhar.", nameof(lyrics));
 
         var audioPath = Path.GetFullPath(vocalStemWavPath);
+        await using var audioReadLease = new FileStream(
+            audioPath, FileMode.Open, FileAccess.Read, FileShare.Read,
+            128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
         var audio = WaveAudioMetadataReader.Read(audioPath);
+        audioReadLease.Position = 0;
+        var audioSha256Before = await ComputeStreamSha256Async(audioReadLease, cancellationToken)
+            .ConfigureAwait(false);
         var lines = lyrics.Replace("\r\n", "\n", StringComparison.Ordinal)
             .Replace('\r', '\n')
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -462,6 +469,7 @@ with open(sys.argv[2], "w", encoding="utf-8") as handle:
             var request = new
             {
                 audio_path = audioPath,
+                audio_sha256 = audioSha256Before,
                 lines,
                 model_path = modelPath,
                 cache_dir = Path.Combine(WhisperXSetupService.DataRoot, "WhisperXModels"),
@@ -509,8 +517,15 @@ with open(sys.argv[2], "w", encoding="utf-8") as handle:
             if (!File.Exists(resultPath))
                 throw new InvalidDataException("O worker terminou sem gravar o resultado JSON.");
 
+            audioReadLease.Position = 0;
+            var audioSha256After = await ComputeStreamSha256Async(audioReadLease, cancellationToken)
+                .ConfigureAwait(false);
+            if (!string.Equals(audioSha256Before, audioSha256After, StringComparison.Ordinal))
+                throw new InvalidDataException("O WAV foi alterado durante o alinhamento CTC.");
+
             var json = await File.ReadAllTextAsync(resultPath, cancellationToken).ConfigureAwait(false);
-            var preview = TurboLyricsAlignmentParser.Parse(json, lyrics, audioPath, audio.DurationSeconds);
+            var preview = TurboLyricsAlignmentParser.Parse(
+                json, lyrics, audioPath, audio.DurationSeconds, audioSha256Before);
             progress?.Report(preview.CanApply
                 ? "Gate aprovado. Resultado elegível para revisão humana; nenhuma timeline foi alterada."
                 : "Gate ou validação não aprovou o resultado. Consulte as pendências; nenhuma timeline foi alterada.");
@@ -520,5 +535,12 @@ with open(sys.argv[2], "w", encoding="utf-8") as handle:
         {
             try { Directory.Delete(jobDirectory, recursive: true); } catch { }
         }
+    }
+
+    private static async Task<string> ComputeStreamSha256Async(
+        Stream stream, CancellationToken cancellationToken)
+    {
+        var digest = await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
+        return Convert.ToHexString(digest).ToLowerInvariant();
     }
 }

@@ -44,7 +44,8 @@ public static class TurboLyricsAlignmentParser
         string json,
         string expectedLyrics,
         string expectedAudioPath,
-        double? expectedAudioDurationSeconds = null)
+        double? expectedAudioDurationSeconds = null,
+        string? expectedAudioSha256 = null)
     {
         if (string.IsNullOrWhiteSpace(json))
             throw new InvalidDataException("Resultado turbo-lyrics vazio.");
@@ -62,9 +63,16 @@ public static class TurboLyricsAlignmentParser
         var engine = GetString(root, "engine");
         var version = GetString(root, "version");
         var returnedAudio = GetString(root, "audio_path");
-        var audioMatches = PathsEqual(returnedAudio, expectedAudioPath);
-        if (!audioMatches)
-            issues.Add("A identidade do áudio retornado não corresponde à gravação selecionada.");
+        var audioPathMatches = PathsEqual(returnedAudio, expectedAudioPath);
+        var returnedAudioSha256 = GetString(root, "audio_sha256");
+        var audioHashMatches = expectedAudioSha256 is null ||
+            (IsSha256(expectedAudioSha256) && IsSha256(returnedAudioSha256) &&
+             string.Equals(returnedAudioSha256, expectedAudioSha256, StringComparison.OrdinalIgnoreCase));
+        var audioMatches = audioPathMatches && audioHashMatches;
+        if (!audioPathMatches)
+            issues.Add("A identidade do caminho de áudio retornado não corresponde à gravação selecionada.");
+        if (!audioHashMatches)
+            issues.Add("O SHA-256 do áudio retornado não corresponde ao arquivo validado antes do alinhamento.");
 
         var data = GetObject(root, "data");
         var source = GetString(data, "source");
@@ -199,6 +207,9 @@ public static class TurboLyricsAlignmentParser
             duration,
             meanScore);
     }
+
+    private static bool IsSha256(string value) =>
+        value.Length == 64 && value.All(Uri.IsHexDigit);
 
     private static bool PathsEqual(string actual, string expected)
     {

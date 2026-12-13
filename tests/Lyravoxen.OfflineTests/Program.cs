@@ -819,11 +819,13 @@ static void TestTurboLyricsAlignmentParser(string root)
     var audio = Path.Combine(root, "turbo-lyrics-fixture.wav");
     File.WriteAllBytes(audio, MakeWav());
     var lyrics = "Graça e paz\nSanto, Santo";
+    const string audioSha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     var payload = System.Text.Json.JsonSerializer.Serialize(new
     {
         engine = "turbo-lyrics",
         version = "0.1.0",
         audio_path = audio,
+        audio_sha256 = audioSha256,
         data = new
         {
             source = "reference",
@@ -840,7 +842,7 @@ static void TestTurboLyricsAlignmentParser(string root)
             new { word = "Santo", start = 2.50, end = 2.85, score = 0.88 }
         }
     });
-    var preview = TurboLyricsAlignmentParser.Parse(payload, lyrics, audio, 4.0);
+    var preview = TurboLyricsAlignmentParser.Parse(payload, lyrics, audio, 4.0, audioSha256);
     Assert(preview.GatePassed && preview.LexicallyMatched && preview.AudioIdentityMatched &&
            preview.TimelineValid && preview.CanApply && preview.NeedsReview,
         "B1 turbo-lyrics accepts a gated, exact PT-BR word sequence as review-only candidate");
@@ -910,6 +912,13 @@ static void TestTurboLyricsAlignmentParser(string root)
     var wrongAudio = TurboLyricsAlignmentParser.Parse(payload, lyrics, Path.Combine(root, "different.wav"), 4.0);
     Assert(!wrongAudio.AudioIdentityMatched && !wrongAudio.CanApply && wrongAudio.NeedsReview,
         "B1 rejects a result whose audio identity does not match the selected recording");
+
+    var wrongAudioHash = TurboLyricsAlignmentParser.Parse(
+        payload, lyrics, audio, 4.0,
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+    Assert(!wrongAudioHash.AudioIdentityMatched && !wrongAudioHash.CanApply && wrongAudioHash.NeedsReview &&
+           wrongAudioHash.Issues.Any(issue => issue.Contains("SHA-256", StringComparison.Ordinal)),
+        "B1 rejects a CTC result whose audio content hash differs from the validated WAV");
 
     var rejectedGateJson = payload.Replace("\"passed\":true", "\"passed\":false", StringComparison.Ordinal);
     var rejectedGate = TurboLyricsAlignmentParser.Parse(rejectedGateJson, lyrics, audio, 4.0);
