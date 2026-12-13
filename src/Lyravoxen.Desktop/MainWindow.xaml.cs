@@ -1816,6 +1816,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         var createYoutubeKey = new System.Windows.Controls.Button { Content = "ⓘ Criar chave YouTube", MinWidth = 160, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
         var enableYoutubeApi = new System.Windows.Controls.Button { Content = "Ativar YouTube API", MinWidth = 145, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
         var saveYoutube = new System.Windows.Controls.Button { Content = "Salvar chave YouTube", MinWidth = 150, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
+        var testYoutube = new System.Windows.Controls.Button { Content = "Testar YouTube", MinWidth = 125, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
         var clearYoutube = new System.Windows.Controls.Button { Content = "Limpar chave YouTube", MinWidth = 150, Margin = new Thickness(4), Padding = new Thickness(10, 6, 10, 6) };
         createYoutubeKey.Click += (_, _) =>
         {
@@ -1848,6 +1849,22 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             }
             catch (Exception ex) { status.Text = "Não foi possível salvar a chave YouTube: " + ex.Message; }
         };
+        testYoutube.Click += async (_, _) =>
+        {
+            var candidate = youtubeInput.Password.Trim();
+            if (candidate.Length == 0) { status.Text = "Informe uma chave YouTube primeiro."; return; }
+            testYoutube.IsEnabled = saveYoutube.IsEnabled = clearYoutube.IsEnabled = false;
+            status.Text = "Testando a chave YouTube Data API v3…";
+            try
+            {
+                var service = new YouTubeDataApiSearchService(Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Lyravoxen", "youtube-search-quota.json"));
+                status.Text = await service.TestConnectionAsync(candidate, CancellationToken.None);
+            }
+            catch (Exception ex) { status.Text = "Falha no teste YouTube: " + ex.Message; }
+            finally { testYoutube.IsEnabled = saveYoutube.IsEnabled = clearYoutube.IsEnabled = true; }
+        };
         clearYoutube.Click += (_, _) =>
         {
             youtubeInput.Clear();
@@ -1857,6 +1874,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         youtubeButtons.Children.Add(createYoutubeKey);
         youtubeButtons.Children.Add(enableYoutubeApi);
         youtubeButtons.Children.Add(saveYoutube);
+        youtubeButtons.Children.Add(testYoutube);
         youtubeButtons.Children.Add(clearYoutube);
         panel.Children.Add(youtubeButtons);
 
