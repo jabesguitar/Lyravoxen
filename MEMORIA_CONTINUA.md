@@ -1632,3 +1632,14 @@ O usuário prefere respostas objetivas, práticas e eficazes, sem rodeios nem in
 - Próximo passo: verificar CI do HEAD, corrigir falhas; após sucesso, verificar artefatos e entregar Portable. Testes manuais: Testar Gemini, Testar YouTube, persistência após reinício e busca real de referência. Teste de API não comprova alinhamento acústico.
 - Nenhuma alteração intencional ao layout Principal/XAML; apenas lógica de diagnóstico e controle na janela de credenciais. Confirmar visual após novo Portable.
 - Não alterar `main`, Equipe, Android/APK/DeX. Sincronização acústica real permanece 5/9 até validação humana com áudio autorizado.
+
+
+## CHECKPOINT CONSOLIDADO — WINDOWS #4018/#4019 — 13/12/2026
+- #4018 SUCCESS (commit 8fab968). #4019 SUCCESS (commit 6e34e10). Run #4019: https://github.com/jabesguitar/Lyravoxen/actions/runs/49150174788
+- Jobs aprovados: Sync engine Ubuntu/Windows, cloud-worker-tests, Playwright, build, UI smoke Principal/FlaUI e checkpoint/triage.
+- Três artefatos verificados: Portable ZIP artifact 16691528518 (88.4 MB), Installer artifact 16691568485 (62.8 MB), Windows build artifact 16691259202 (88.4 MB). Expiração: 13/03/2027.
+- Entrega recomendada para primeiro teste: Portable ZIP em pasta nova; não desinstalar a versão anterior nem apagar dados/configuração.
+- Chave Gemini: cadastrar uma vez; DPAPI armazena localmente para o usuário Windows. Não há necessidade de recriar a cada execução. Free tier pode ser sem custo se o projeto for elegível e o modelo/limites estiverem no plano gratuito. 429 significa limite temporário: aguardar janela/reset. 403 "free tier unavailable" significa projeto/conta sem elegibilidade; nova chave no mesmo projeto não corrige. Não ativar billing nem comprar tokens como requisito. Manter Gemini opcional, procurar modelos grátis elegíveis e preservar alternativa local/offline.
+- Teste do endpoint models/list não comprova geração. O botão Testar Gemini agora faz generateContent mínimo e a análise de vídeo também trata ausência de candidates/text sem KeyNotFoundException. YouTube tem botão Testar independente.
+- CI verde não comprova alinhamento acústico real. Falta teste manual no app com chave do usuário (sem compartilhá-la), chave YouTube e áudio autorizado; medir concordância independente antes de avançar o status de sincronização.
+- Branch exclusiva feature/ai-sync-original-left; sem alteração em main, Equipe, Android/APK/DeX.
