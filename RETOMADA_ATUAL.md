@@ -6234,3 +6234,13 @@ Quando o usuário enviar a última compilação/execução do GitHub Actions:
 - Corrigido critério de independência: tempos da versão cantada não são comparáveis diretamente aos tempos do playback. A validação agora recebe apenas cues anteriores do próprio VideoId do playback, filtrados para excluir itens NeedsReview. Sem timeline anterior confiável no playback, Gemini permanece Revisar. A versão vocal continua sendo usada como vídeo-fonte para o modelo, mas não serve como fonte temporal para a decisão Pronta.
 - O botão de Ao Vivo agora cancela o token Gemini ao carregar outro VideoId, para impedir que uma resposta atrasada sobrescreva a faixa corrente. A fase Conferindo é reportada explicitamente antes da persistência/resultado final.
 - A busca de versão vocal aceita vídeo salvo com identidade título/intérprete e URL, mesmo sem cues; o alinhamento multimodal é quem deve calcular os tempos no playback. Cues da fonte vocal não são usados na segunda validação.
+
+
+## 13/12/2026 — Correção do CS1955 Gemini e checkpoint de build
+- Baseline: #3986 / run `49122787782` / SHA `6fc5cb07a8d706d3cffe414e52abaacfd38c00de` SUCCESS.
+- #3987 / run `49123386283`: falha `CS0246 HttpClient` em `src/Lyravoxen.Desktop/Services/GeminiLyricsService.cs:16`; a correção `using System.Net.Http;` já está presente no HEAD subsequente.
+- #3988 / run `49123677933`: ultrapassou CS0246 e revelou o erro seguinte em `PersistGeminiCandidate`.
+- #3989 / run `49124188209`: único erro fatal identificado no log, `CS1955` em `src/Lyravoxen.Desktop/MainWindow.xaml.cs:2022`, causado pelo fechamento incorreto dos genéricos em `JsonSerializer.Deserialize`.
+- Correção mínima: `Deserialize<Dictionary<string, List<GeminiPlaybackCandidate>>>(File.ReadAllText(path))`. Nenhuma mudança na regra de revisão, cues aprovados, timeline, player, projeção, XAML/layout ou fallback.
+- Backup verificado: branch `backup/pre-gemini-build-fix-3989-20261213` no SHA anterior `2594201a01289b7e0de518f2d15023b1665f7478`. Não foi possível criar uma tag Git pela integração disponível; branch de backup usada em seu lugar.
+- Próxima etapa obrigatória: aguardar o CI do commit corretivo, analisar eventual novo erro até build Windows verde e verificar o inventário dos três artefatos. Teste acústico real continua pendente; CI não comprova precisão musical.
