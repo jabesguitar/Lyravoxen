@@ -153,6 +153,60 @@ class CorpusIntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ISO date"):
             VALIDATOR.validate_manifest(self.manifest)
 
+
+    def test_rejects_duplicate_csv_header(self):
+        path = self.root / self.cases[0]["annotations"][0]["path"]
+        path.write_text(
+            "word,start,end,section_id,occurrence_id,occurrence_id\\n"
+            "gloria,0.0,0.2,chorus,chorus-1,lead\\n", encoding="utf-8")
+        self.cases[0]["annotations"][0]["sha256"] = VALIDATOR.sha256_file(path)
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "header must exactly match"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_rejects_extra_csv_header_column(self):
+        path = self.root / self.cases[0]["annotations"][0]["path"]
+        path.write_text(
+            "word,start,end,section_id,occurrence_id,layer,extra\\n"
+            "gloria,0.0,0.2,chorus,chorus-1,lead,x\\n", encoding="utf-8")
+        self.cases[0]["annotations"][0]["sha256"] = VALIDATOR.sha256_file(path)
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "header must exactly match"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_rejects_extra_csv_row_value(self):
+        path = self.root / self.cases[0]["annotations"][0]["path"]
+        path.write_text(
+            "word,start,end,section_id,occurrence_id,layer\\n"
+            "gloria,0.0,0.2,chorus,chorus-1,lead,unexpected\\n"
+            "santo,0.3,0.5,chorus,chorus-1,lead\\n", encoding="utf-8")
+        self.cases[0]["annotations"][0]["sha256"] = VALIDATOR.sha256_file(path)
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "invalid column count"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_rejects_short_csv_row(self):
+        path = self.root / self.cases[0]["annotations"][0]["path"]
+        path.write_text(
+            "word,start,end,section_id,occurrence_id,layer\\n"
+            "gloria,0.0,0.2,chorus,chorus-1\\n"
+            "santo,0.3,0.5,chorus,chorus-1,lead\\n", encoding="utf-8")
+        self.cases[0]["annotations"][0]["sha256"] = VALIDATOR.sha256_file(path)
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "invalid column count"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_rejects_malformed_csv_quoting(self):
+        path = self.root / self.cases[0]["annotations"][0]["path"]
+        path.write_text(
+            "word,start,end,section_id,occurrence_id,layer\\n"
+            '"gloria,0.0,0.2,chorus,chorus-1,lead\\n'
+            "santo,0.3,0.5,chorus,chorus-1,lead\\n", encoding="utf-8")
+        self.cases[0]["annotations"][0]["sha256"] = VALIDATOR.sha256_file(path)
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "CSV is unreadable"):
+            VALIDATOR.validate_manifest(self.manifest)
+
     def test_rejects_non_monotonic_or_out_of_duration_word_intervals(self):
         annotation = self.root / self.cases[0]["annotations"][0]["path"]
         annotation.write_text(

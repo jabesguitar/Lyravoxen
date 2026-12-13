@@ -93,16 +93,20 @@ def validate_annotation(root, descriptor, role, duration, case_id):
         fail(f"{case_id}: {role} annotation exceeds size limit")
     try:
         with path.open("r", encoding="utf-8-sig", newline="") as stream:
-            reader = csv.DictReader(stream)
-            if reader.fieldnames is None or any(field not in reader.fieldnames for field in CSV_FIELDS):
-                fail(f"{case_id}: {role} CSV must contain {', '.join(CSV_FIELDS)}")
+            reader = csv.reader(stream, strict=True)
+            header = next(reader, None)
+            if header is None or len(header) != len(CSV_FIELDS) or len(set(header)) != len(header) or tuple(header) != CSV_FIELDS:
+                fail(f"{case_id}: {role} CSV header must exactly match {', '.join(CSV_FIELDS)} with no duplicates")
             count = 0
             previous_start = -1.0
             occurrence_sections = {}
-            for row in reader:
+            for values in reader:
                 count += 1
                 if count > MAX_ROWS:
                     fail(f"{case_id}: {role} annotation exceeds row limit")
+                if len(values) != len(CSV_FIELDS):
+                    fail(f"{case_id}: {role} row {count} has an invalid column count")
+                row = dict(zip(CSV_FIELDS, values))
                 if any(not isinstance(row.get(field), str) or not row[field].strip() for field in CSV_FIELDS):
                     fail(f"{case_id}: {role} row {count} has missing lexical/identity fields")
                 try:
