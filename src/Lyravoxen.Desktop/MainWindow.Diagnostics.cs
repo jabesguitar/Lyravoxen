@@ -53,6 +53,7 @@ public partial class MainWindow
                 catch (Exception ex)
                 {
                     text.AppendLine("Motor Whisper nativo: FALHOU — " + ex.Message);
+                    text.AppendLine(WhisperDiagnostics.DescribeRuntime());
                 }
             }
             else text.AppendLine("Motor Whisper nativo: não testado (modelo ainda não existe)");

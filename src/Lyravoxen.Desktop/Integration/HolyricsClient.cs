@@ -410,18 +410,68 @@ public sealed class HolyricsClient
         try
         {
             if (!File.Exists(_settingsPath)) return null;
-            var data = File.ReadAllText(_settingsPath);
-            return JsonSerializer.Deserialize<Settings>(data);
+            var stored = File.ReadAllBytes(_settingsPath);
+            byte[] plain;
+            var wasProtected = true;
+            try
+            {
+                plain = ProtectedData.Unprotect(stored, null, DataProtectionScope.CurrentUser);
+            }
+            catch (CryptographicException)
+            {
+                // Compatibilidade com builds intermediários que gravaram JSON sem DPAPI.
+                // O arquivo legado é migrado para DPAPI depois de desserializado com sucesso.
+                plain = stored;
+                wasProtected = false;
+            }
+
+            try
+            {
+                var settings = JsonSerializer.Deserialize<Settings>(plain);
+                if (settings is not null && !wasProtected)
+                {
+                    try { Save(settings); }
+                    catch (Exception migrationError)
+                    {
+                        AppLog.Error("Configuração Holyrics carregada, mas a migração para DPAPI não pôde ser concluída", migrationError);
+                    }
+                }
+                return settings;
+            }
+            finally
+            {
+                if (wasProtected) CryptographicOperations.ZeroMemory(plain);
+                CryptographicOperations.ZeroMemory(stored);
+            }
         }
-        catch (Exception ex) { AppLog.Error("Falha ao carregar configuração Holyrics", ex); return null; }
+        catch (Exception ex)
+        {
+            AppLog.Error("Falha ao carregar configuração Holyrics", ex);
+            return null;
+        }
     }
 
     private void Save(Settings settings)
     {
         var folder = Path.GetDirectoryName(_settingsPath)!;
         Directory.CreateDirectory(folder);
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(settings);
-        File.WriteAllBytes(_settingsPath, bytes);
+        var plain = JsonSerializer.SerializeToUtf8Bytes(settings);
+        try
+        {
+            var protectedBytes = ProtectedData.Protect(plain, null, DataProtectionScope.CurrentUser);
+            var temp = _settingsPath + ".tmp";
+            try
+            {
+                File.WriteAllBytes(temp, protectedBytes);
+                File.Move(temp, _settingsPath, true);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(protectedBytes);
+                if (File.Exists(temp)) File.Delete(temp);
+            }
+        }
+        finally { CryptographicOperations.ZeroMemory(plain); }
     }
 
     private static async Task<HttpResponseMessage> SendJsonAsync(string url, byte[] body)

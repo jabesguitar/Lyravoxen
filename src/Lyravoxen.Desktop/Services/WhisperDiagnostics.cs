@@ -27,6 +27,7 @@ internal static class WhisperDiagnostics
         catch (Exception ex) when (IsNativeLoadFailure(ex))
         {
             AppLog.Error("Falha ao carregar o whisper", ex);
+            AppLog.Info("Diagnóstico do runtime Whisper após falha:" + Environment.NewLine + DescribeRuntime());
             throw new InvalidOperationException(Explain(), ex);
         }
     }
@@ -152,6 +153,8 @@ internal static class WhisperDiagnostics
 
         if (!Environment.Is64BitProcess) text.Append(" O programa não está rodando em 64 bits.");
         text.Append(" [AVX: ").Append(Avx.IsSupported ? "sim" : "não")
+            .Append("; AVX2: ").Append(Avx2.IsSupported ? "sim" : "não")
+            .Append("; seleção runtime: ").Append(_runtimeSelectionReason)
             .Append("; whisper.dll: ").Append(found.Count == 0 ? "ausente" : "presente").Append(']');
         return text.ToString();
     }

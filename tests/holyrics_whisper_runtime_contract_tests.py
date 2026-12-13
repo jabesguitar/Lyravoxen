@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Source-contract tests for protected Holyrics settings and Whisper failure diagnostics."""
+from pathlib import Path
+root = Path(__file__).resolve().parents[1]
+holyrics = (root / "src/Lyravoxen.Desktop/Integration/HolyricsClient.cs").read_text(encoding="utf-8")
+whisper = (root / "src/Lyravoxen.Desktop/Services/WhisperDiagnostics.cs").read_text(encoding="utf-8")
+diag = (root / "src/Lyravoxen.Desktop/MainWindow.Diagnostics.cs").read_text(encoding="utf-8")
+workflow = (root / ".github/workflows/windows-build.yml").read_text(encoding="utf-8")
+
+def require(ok, message):
+    if not ok:
+        raise SystemExit("FAIL: " + message)
+
+require("ProtectedData.Unprotect(stored, null, DataProtectionScope.CurrentUser)" in holyrics,
+        "Holyrics must read the original DPAPI-protected configuration")
+require("ProtectedData.Protect(plain, null, DataProtectionScope.CurrentUser)" in holyrics,
+        "Holyrics credentials must be saved protected for the current Windows user")
+require("catch (CryptographicException)" in holyrics and "Save(settings);" in holyrics,
+        "plain JSON from interim builds must migrate to DPAPI after successful parsing")
+require("File.Move(temp, _settingsPath, true)" in holyrics,
+        "protected settings must be promoted atomically")
+require("Configuração Holyrics carregada, mas a migração para DPAPI não pôde ser concluída" in holyrics,
+        "migration failure must not prevent using a valid legacy configuration")
+require("AppLog.Info(\"Diagnóstico do runtime Whisper após falha:\"" in whisper,
+        "Whisper load failures must log the selected runtime and native DLL inventory")
+require("WhisperDiagnostics.DescribeRuntime()" in diag,
+        "the UI diagnostic report must include runtime details when Whisper fails")
+require("python tests/holyrics_whisper_runtime_contract_tests.py" in workflow,
+        "the contract test must run in CI")
+print("holyrics_whisper_runtime_contract_tests: PASS")
