@@ -178,7 +178,7 @@ jobs:
       - name: Publish local authorized-corpus benchmark runner
         run: dotnet publish tools/Lyravoxen.BenchmarkRunner/Lyravoxen.BenchmarkRunner.csproj -c Release -r win-x64 --self-contained true -o artifacts/benchmark-runner
       - name: Smoke-test benchmark runner
-        run: .\\artifacts\\benchmark-runner\\Lyravoxen.BenchmarkRunner.exe --self-test
+        run: ./artifacts/benchmark-runner/Lyravoxen.BenchmarkRunner.exe --self-test
       - name: Upload local benchmark runner
         uses: actions/upload-artifact@v7.0.2
         with:
