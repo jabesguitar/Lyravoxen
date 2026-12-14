@@ -84,7 +84,9 @@ public static class LocalAudioFingerprintService
                 if (windowCount != frameLength) continue;
 
                 var end = sampleFrame / (double)format.SampleRate;
-                var start = Math.Max(0d, end - frameLength / (double)format.SampleRate);
+                // Derive both boundaries from integer sample indices. Subtracting seconds
+                // can place an exact boundary infinitesimally inside the previous section.
+                var start = Math.Max(0L, sampleFrame - frameLength) / (double)format.SampleRate;
                 Array.Clear(combinedChroma);
 
                 // Compute magnitudes per channel before aggregation. Averaging waveforms

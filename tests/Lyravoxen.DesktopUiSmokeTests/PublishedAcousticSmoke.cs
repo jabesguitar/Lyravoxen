@@ -57,6 +57,15 @@ internal static class PublishedAcousticSmoke
             WriteWave(target, 3, Rate, true, false);
             WriteWave(silence, 0, 0, false, true);
 
+            // Regression: a 2 s boundary must not leak into the preceding section.
+            var sourceFrames = ((IEnumerable)extract.DynamicInvoke(source, CancellationToken.None)!).Cast<object>().ToArray();
+            var targetFrames = ((IEnumerable)extract.DynamicInvoke(target, CancellationToken.None)!).Cast<object>().ToArray();
+            Require(sourceFrames.Length == 16 && targetFrames.Length == 20, "unexpected fixture frame counts");
+            for (var i = 0; i < sourceFrames.Length; i++)
+                Require(Get<double>(sourceFrames[i], "StartSeconds") == i * 0.25d, "source sample boundary drift at frame " + i);
+            for (var i = 0; i < targetFrames.Length; i++)
+                Require(Get<double>(targetFrames[i], "StartSeconds") == i * 0.25d, "target sample boundary drift at frame " + i);
+
             object Run(string from, string to) => producer.Invoke(null, new object?[]
             {
                 "published-pcm-diagnostic", from, to, segments, extract,
@@ -65,7 +74,8 @@ internal static class PublishedAcousticSmoke
             var result = Run(source, target);
             var reason = Get<string>(result, "ReasonCode");
             Require(Get<bool>(result, "IsComparable") && Get<bool>(result, "NeedsReview"),
-                "actual PCM path must emit review-only candidates; reason=" + reason);
+                "actual PCM path must emit review-only candidates; reason=" + reason +
+                "; segments=" + System.Text.Json.JsonSerializer.Serialize(Get<object>(result, "Segments")));
             var items = ((IEnumerable)Get<object>(result, "Candidates")).Cast<object>().ToArray();
             Require(items.Length == 4, "two distinct occurrences must produce four anchors");
             var errors = items.Select(item => Math.Abs(Get<double>(item, "TargetTimeSeconds") -
