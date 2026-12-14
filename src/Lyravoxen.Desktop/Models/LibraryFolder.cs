@@ -45,7 +45,7 @@ public sealed class LibraryVideo
     /// <summary>Revisão única da última letra salva, usada para evitar reenvios duplicados.</summary>
     public string LyricsRevision { get; set; } = "";
     // Committed with the library, not the remote/cloud profile. Null means no pending archive write.
-    public LyricsArchiveWriteIntent? PendingLyricsArchive { get; set; };
+    public LyricsArchiveWriteIntent? PendingLyricsArchive { get; set; }
 
     /// <summary>Instante UTC da última alteração de letra, separado de SavedAt (que é local).</summary>
     public DateTime? LyricsModifiedAtUtc { get; set; }
