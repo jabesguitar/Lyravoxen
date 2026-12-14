@@ -494,7 +494,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   <summary>📖 Bíblia e versões</summary>
   <div class="dim"><p>A aba Bíblia mostra a edição selecionada no computador e, separadamente, a referência exibida na janela própria. O Holyrics não fornece retorno visual confirmado neste caminho.</p>
   <p>Escolha uma edição disponível e toque em Selecionar versão. Isso não projeta. Digite uma referência e toque em Projetar; avance ou volte por versículo ou capítulo. Limpar atua pelos mesmos controles bíblicos do computador.</p>
-  <p>A instalação de traduções autorizadas, configuração de confiança e arquivos editoriais são operações locais no Windows. Uma edição indisponível não é substituída automaticamente. A miniatura do telão fica no computador.</p></div>
+  <p>A instalação de traduções autorizadas, configuração de confiança e arquivos editoriais são operações locais no Windows. Uma edição indisponível não é substituída automaticamente. Configuração de confiança inválida exige revisão local pelo mantenedor. A miniatura do telão fica no computador.</p></div>
  </details>
  <details class="card collapsible">
  <summary>♫ Cadastro de Letras e rascunhos</summary>

@@ -70,6 +70,19 @@ static void Check(bool condition, string name)
             try { action(); return false; }
             catch (InvalidDataException) { return true; }
         }
+        var badTrustPath = Path.Combine(bibleRoot, "invalid-trust.json");
+        foreach (var malformedTrust in new[]
+        {
+            """{"SchemaVersion":1,"TrustedKeys":{"bad":null},"RevokedKeyIds":[]}""",
+            """{"SchemaVersion":1,"TrustedKeys":{"bad":{"PublicKeyBase64":"x","AllowedEditionIds":null}},"RevokedKeyIds":[]}""",
+            """{"SchemaVersion":1,"TrustedKeys":{},"RevokedKeyIds":[null]}"""
+        })
+        {
+            File.WriteAllText(badTrustPath, malformedTrust);
+            Check(Denied(() => NativeBibleEditionStore.OpenHostProvisioned(bibleRoot, badTrustPath)),
+                "native Bible rejects malformed host trust without exposing editions");
+        }
+        File.Delete(badTrustPath);
         var untrusted = new NativeBibleEditionStore(bibleRoot, new NativeBibleEditionTrust(new Dictionary<string, NativeBibleTrustedKey>()));
         var revoked = new NativeBibleEditionStore(bibleRoot, new NativeBibleEditionTrust(keys, new[] { "fixture-key" }));
         Check(Denied(() => untrusted.Open(installed.InstallationId, now)) &&

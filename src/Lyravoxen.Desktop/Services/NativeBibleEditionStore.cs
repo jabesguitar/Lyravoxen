@@ -97,6 +97,17 @@ public sealed class NativeBibleEditionStore
         if (config.SchemaVersion != 1 || config.TrustedKeys is null || config.TrustedKeys.Count > 64 ||
             config.RevokedKeyIds is null || config.RevokedKeyIds.Length > 256)
             throw new InvalidDataException("Configuração de confiança inválida.");
+        foreach (var entry in config.TrustedKeys)
+        {
+            if (string.IsNullOrWhiteSpace(entry.Key) || entry.Key.Length > 128 ||
+                entry.Value is null || string.IsNullOrWhiteSpace(entry.Value.PublicKeyBase64) ||
+                entry.Value.PublicKeyBase64.Length > 4096 ||
+                entry.Value.AllowedEditionIds is null || entry.Value.AllowedEditionIds.Count is < 1 or > 64 ||
+                entry.Value.AllowedEditionIds.Any(id => string.IsNullOrWhiteSpace(id) || id.Length > 128))
+                throw new InvalidDataException("Entrada de confiança editorial inválida.");
+        }
+        if (config.RevokedKeyIds.Any(id => string.IsNullOrWhiteSpace(id) || id.Length > 128))
+            throw new InvalidDataException("Identificador de revogação editorial inválido.");
         if (config.TrustedKeys.Count == 0) return null;
         return new NativeBibleEditionStore(storageRoot,
             new NativeBibleEditionTrust(config.TrustedKeys, config.RevokedKeyIds));
