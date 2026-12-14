@@ -364,6 +364,10 @@ public static class VocalInstrumentalTransferEvaluator
             currentCounts[0] = 0;
             currentCosts[0] = 0;
             directions[expectedIndex * width] = 1;
+            // Allow one representable step for subtraction noise, capped at one nanosecond.
+            var upperTime = expected[expectedIndex - 1].SourceTimeSeconds + sourceMatchToleranceSeconds;
+            var inclusiveTolerance = sourceMatchToleranceSeconds +
+                Math.Min(1e-9, Math.BitIncrement(upperTime) - upperTime);
 
             for (var candidateIndex = 1; candidateIndex <= candidateCount; candidateIndex++)
             {
@@ -385,7 +389,7 @@ public static class VocalInstrumentalTransferEvaluator
                 var delta = Math.Abs(
                     observed[candidateIndex - 1].SourceTimeSeconds -
                     expected[expectedIndex - 1].SourceTimeSeconds);
-                if (delta <= sourceMatchToleranceSeconds)
+                if (delta <= inclusiveTolerance)
                 {
                     var matchedCount = previousCounts[candidateIndex - 1] + 1;
                     var matchedCost = previousCosts[candidateIndex - 1] + delta;

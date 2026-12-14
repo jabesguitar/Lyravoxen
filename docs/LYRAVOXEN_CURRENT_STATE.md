@@ -1,3 +1,11 @@
+## 14/12/2026 · 08h04 BRT · Limite inclusivo de tempo no avaliador 14B.3 (#168)
+
+[Windows build #4061](https://github.com/jabesguitar/Lyravoxen/actions/runs/49227480375) em `c7c852be37bac49f92a1b3ea6e1aebb58f9cd03f` passou 7/7 com x64, portátil, instalador e checkpoint. [Registro anterior](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689734031). Retomado o diff das 03h42 após conferir a cópia de teste byte a byte. O histórico detalhado do agendador veio vazio, sem comprovação dos ciclos intermediários.
+
+A subtração de tempos podia excluir eventos exatamente a 100 ms da referência. O avaliador agora tolera um passo de representação com teto de 1 ns para decidir a inclusão. O custo usa o delta original. A revisão de regressao0342 motivou o teto e corpus0342 identificou ocorrências sem referência a distinguir no diagnóstico.
+
+No Linux, OfflineTests em .NET 8.0.428 falhou a −100 ms antes da correção. Depois dela o log chega à última asserção, com 626 PASS, incluindo os seis casos dentro, no limite e fora dele nas duas direções. Conferir o novo CI e distinguir cobertura da referência e proporção de candidatos com par em cada ocorrência. Manter 5/9 até medir com gravações autorizadas.
+
 ## 14/12/2026 · Separação do corpus por música e arranjo (#168)
 
 [Windows build #4060](https://github.com/jabesguitar/Lyravoxen/actions/runs/49226562822) em `4a584bbf04c769b7576580b2b78ca39de1e04fdb` passou 7/7, com x64, portátil, instalador e checkpoint. [Fila do lote](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689734031). Na base anterior a050781 o agente regressao0322 confirmou a compatibilidade dos resumos. O agente audit0322 reproduziu em leitura a mistura de versões da mesma música usando seis WAVs sintéticos e verificou o contrato de AuthorizedSingingCorpusManifestValidator.
@@ -51,31 +59,28 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "4a584bbf04c769b7576580b2b78ca39de1e04fdb",
+  "source_sha": "c7c852be37bac49f92a1b3ea6e1aebb58f9cd03f",
   "run": {
-    "id": 49226562822,
-    "number": 4060,
+    "id": 49227480375,
+    "number": 4061,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "4a584bbf04c769b7576580b2b78ca39de1e04fdb",
-    "run_id": 49226562822,
-    "number": 4060
+    "sha": "c7c852be37bac49f92a1b3ea6e1aebb58f9cd03f",
+    "run_id": 49227480375,
+    "number": 4061
   },
-  "objective": "Separar treino, desenvolvimento e avaliação pela música declarada em todas as versões e arranjos, sem expor identificadores privados ou impedir o formato anterior.",
-  "cause": "O plano do marco 6/9 e o validador C# agrupam versões por música. A auditoria audit0322 passou seis WAVs distintos da mesma música com três arranjos em partições diferentes na rota Python. Comparar só hashes dos arquivos não cobre essa situação.",
+  "objective": "Incluir eventos no limite de tempo do avaliador vocal para instrumental, preservando custo, identidades e abstenção.",
+  "cause": "Na base c7c852b com o teste novo e sem a correção, OfflineTests em .NET 8.0.428 falhou com deslocamento de -0,1 s. Na simulação dos quatro tempos da fixture só um evento em cada direção foi incluído no limite. Permitir um passo representável no limite superior, com teto de 1 ns para tempos extremos. Não arredondar o custo.",
   "existing_assets": [
-    "AuthorizedSingingCorpusManifestValidator.Validate",
-    "validate_corpus_intake.load_validated_intake",
-    "run_validation_batch.load_intake_cases",
-    "CorpusIntakeTests.run_synthetic_batch"
+    "VocalInstrumentalTransferEvaluator.MatchOccurrenceEvents",
+    "VocalInstrumentalTransferEvaluatorTests.Run",
+    "VocalInstrumentalTransferEvaluatorTests.CreateGroundTruth"
   ],
   "planned_paths": [
-    "tools/whisperx-aligner/validate_corpus_intake.py",
-    "tools/whisperx-aligner/run_validation_batch.py",
-    "tests/corpus_intake_tests.py",
-    "docs/14E1_CORPUS_VALIDATOR_CLI.md",
+    "src/Lyravoxen.Desktop/Services/VocalInstrumentalTransferEvaluator.cs",
+    "tests/Lyravoxen.OfflineTests/VocalInstrumentalTransferEvaluatorTests.cs",
     "docs/LYRAVOXEN_CURRENT_STATE.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -83,27 +88,21 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
   ],
   "tests": [
     {
-      "name": "Identidade musical na entrada e lote",
+      "name": "Fronteira dos tempos",
       "action": "targeted",
-      "reason": "Rejeitar declaração parcial e versões entre partições antes da primeira chamada. Preservar takes no mesmo conjunto, letras iguais, anonimato e compatibilidade.",
-      "evidence": "tests/corpus_intake_tests.py, matriz de 256 distribuições de músicas e oito avaliações sintéticas com subprocessos"
-    },
-    {
-      "name": "Rotas do avaliador",
-      "action": "targeted",
-      "reason": "A suíte importa o executor modificado e exercita o contrato das previsões.",
-      "evidence": "tests/whisperx_evaluator_tests.py"
+      "reason": "A suíte compilada falhou na fronteira de 100 ms antes da correção. Verificar o limite e os dois lados a 100 ns de distância no .NET 8.",
+      "evidence": "tests/Lyravoxen.OfflineTests/VocalInstrumentalTransferEvaluatorTests.cs, dotnet run em Release no Linux"
     },
     {
       "name": "Pré-voo V2",
       "action": "targeted",
-      "reason": "Conferir o SHA e os arquivos após o término da base.",
+      "reason": "Conferir os arquivos de código e o SHA.",
       "evidence": "tests/continuity_guard.py"
     },
     {
-      "name": "Windows build",
+      "name": "OfflineTests e Windows",
       "action": "ci-integration",
-      "reason": "Aguardar resultado da base e revisão do lote.",
+      "reason": "Compilar e testar as duas direções na implementação C#.",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]

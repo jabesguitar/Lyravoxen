@@ -1,3 +1,11 @@
+## 14/12/2026 · 08h04 BRT · Limite inclusivo de tempo no avaliador 14B.3 (#168)
+
+[Windows build #4061](https://github.com/jabesguitar/Lyravoxen/actions/runs/49227480375) em `c7c852be37bac49f92a1b3ea6e1aebb58f9cd03f` passou 7/7 com x64, portátil, instalador e checkpoint. [Registro anterior](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689734031). Retomado o diff das 03h42 após conferir a cópia de teste byte a byte. O histórico detalhado do agendador veio vazio, sem comprovação dos ciclos intermediários.
+
+A subtração de tempos podia excluir eventos exatamente a 100 ms da referência. O avaliador agora tolera um passo de representação com teto de 1 ns para decidir a inclusão. O custo usa o delta original. A revisão de regressao0342 motivou o teto e corpus0342 identificou ocorrências sem referência a distinguir no diagnóstico.
+
+No Linux, OfflineTests em .NET 8.0.428 falhou a −100 ms antes da correção. Depois dela o log chega à última asserção, com 626 PASS, incluindo os seis casos dentro, no limite e fora dele nas duas direções. Conferir o novo CI e distinguir cobertura da referência e proporção de candidatos com par em cada ocorrência. Manter 5/9 até medir com gravações autorizadas.
+
 ## 14/12/2026 · Separação do corpus por música e arranjo (#168)
 
 [Windows build #4060](https://github.com/jabesguitar/Lyravoxen/actions/runs/49226562822) em `4a584bbf04c769b7576580b2b78ca39de1e04fdb` passou 7/7, com x64, portátil, instalador e checkpoint. [Fila do lote](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689734031). Na base anterior a050781 o agente regressao0322 confirmou a compatibilidade dos resumos. O agente audit0322 reproduziu em leitura a mistura de versões da mesma música usando seis WAVs sintéticos e verificou o contrato de AuthorizedSingingCorpusManifestValidator.

@@ -114,6 +114,22 @@ internal static class VocalInstrumentalTransferEvaluatorTests
                wrong.OmissionCount == 4 && wrong.ExtraCount == 4,
             "14B.3 never matches anchors across different section/occurrence identities");
 
+        foreach (var sign in new[] { -1d, 1d })
+        {
+            foreach (var shift in new[] { 0.0999999, 0.10, 0.1000001 })
+            {
+                var shifted = perfect.Select((item, index) => item with
+                {
+                    SourceTimeSeconds = (index + 1d) + sign * shift
+                }).ToArray();
+                var edge = VocalInstrumentalTransferEvaluator.Evaluate(shifted, groundTruth, 0.10);
+                var expectedMatches = shift <= 0.10 ? 4 : 0;
+                assert(edge.IsComparable && edge.MatchedEventCount == expectedMatches &&
+                       edge.OmissionCount == 4 - expectedMatches && edge.ExtraCount == 4 - expectedMatches,
+                    $"14B.3 checks inclusive source tolerance at signed shift {sign * shift:R}");
+            }
+        }
+
         var outsideTolerance = new[]
         {
             Candidate("far-v", "far-i", 1.5, 1.7, "verse", "occ-1")
