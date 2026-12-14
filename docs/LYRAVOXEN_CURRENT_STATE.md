@@ -1,3 +1,78 @@
+## Checkpoint terminal #4097 — 14/12/2026
+- SUCCESS confirmado no run 49407407342 / produto 2493b3e19bd427b47e21caa365514e24e10e2472, todos os jobs concluídos. FlaUI 152077298140: PASS Whisper NoAVX e português nativo; PASS published PCM sintético → extrator Windows real → DTW → 4 âncoras não assinadas, max_error_ms=0.0, sem promoção de timeline; WPF iniciou. Artefatos não expirados: instalador 16817096973, portátil 16816097134, x64 16815244589, checkpoint 16815654765. Não é prova de canto humano ou teste físico.
+- Candidato 22d779c1db5a6e80a5ba647acc94773b6ad8b351, dois commits sobre base verde sem divergência, integra bloqueio do relógio online durante retomada, status no remoto e Ajuda, e classificação diagnóstica do runner (exit 5 para medição insuficiente). Revisão textual feita; CI e compilação do runner ainda pendentes. Nenhuma autorização para alterar workflow pausado do runner.
+- Operador autorizou Railway, exclusivamente alternativas sem custo. Conector Railway funcional, projeto Lyravoxen Night Engineering encontrado. Limite de agentes US$ 5 atingido, uso de agentes US$ 5,01, conta trial; Railway confirma que não há faturamento em plano pago nesta conta. Duas automações existentes desativadas. Execuções anteriores falharam com HTTP 402 e falta de escrita GitHub. Não aumentar limites, ativar automações ou iniciar novas tarefas pagas. Não divulgar credenciais. Agente externo não despachado nesta sessão.
+- GitHub público e runners padrão gratuitos conforme documentação oficial. Antigravity Individual gratuito com cota semanal é alternativa a verificar na conta/app; Aider + modelo local sem chamada paga é alternativa dependente de hardware. Não confundir instalação com execução real. Detalhes e três tarefas independentes em docs/ROTA_AGENTES_SEM_CUSTO_2026-12-14.md.
+- Gmail conectado: rascunho acadêmico para fonUFAL criado, não enviado; sem contratação. A dependência de corpus/consentimento/anotação permanece.
+- Marco funcional 5/9; preparar 6/9 sem inventar evidência. Sem main/Equipe/Android/APK/DeX, despesas ou agendamentos.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "2493b3e19bd427b47e21caa365514e24e10e2472",
+  "run": {
+    "id": 49407407342,
+    "number": 4097,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "2493b3e19bd427b47e21caa365514e24e10e2472",
+    "run_id": 49407407342,
+    "number": 4097
+  },
+  "objective": "Preservar relógio local enquanto retorno online não confirmado, corrigir classificação diagnóstica do runner e atualizar continuidade sem custo",
+  "cause": "Mensagens do iframe confirmado podiam alterar relógio/projeção antes do handoff; runner retornava 0 mesmo quando medição não comparável; Railway quota atingida",
+  "existing_assets": [
+    "MainWindow.MediaFailover",
+    "YouTube player bridge",
+    "Ajuda e controle remoto",
+    "BenchmarkRunner",
+    "GitHub Actions público",
+    "Agentes Railway existentes (desativados)"
+  ],
+  "planned_paths": [
+    ".agents/agents/audio-benchmark-auditor.md",
+    ".agents/agents/continuity-auditor.md",
+    "AGENTS.md",
+    "MEMORIA_CONTINUA.md",
+    "RETOMADA_ATUAL.md",
+    "docs/LYRAVOXEN_CURRENT_STATE.md",
+    "docs/RETOMADA_ONLINE_RELOGIO_CANDIDATO_4097.md",
+    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
+    "src/Lyravoxen.Desktop/MainWindow.Remote.cs",
+    "src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+    "tests/ai_layout_parity.py",
+    "tools/Lyravoxen.BenchmarkRunner/Program.cs",
+    "tools/Lyravoxen.BenchmarkRunner/README.md",
+    "docs/ROTA_AGENTES_SEM_CUSTO_2026-12-14.md"
+  ],
+  "tests": [
+    {
+      "name": "Online resume clock and interface parity",
+      "action": "ci-integration",
+      "reason": "Validar separação relógio e status durante probe",
+      "evidence": "tests/ai_layout_parity.py; Windows CI existente; teste físico futuro"
+    },
+    {
+      "name": "Runner diagnostic classification",
+      "action": "targeted",
+      "reason": "Auto-teste negativo acrescentado; workflow de publicação pausado",
+      "evidence": "tools/Lyravoxen.BenchmarkRunner/Program.cs --self-test; não executado ainda"
+    },
+    {
+      "name": "Reuse Windows published PCM evidence",
+      "action": "reuse",
+      "reason": "Sem alteração do extrator nesta rodada",
+      "evidence": "run 49407407342 / job 152077298140 PASS synthetic WAV, 4 anchors; não prova gate"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## Protocolo de aceleração orientado à entrega — 14/12/2026
 - Comunicação ao operador: somente marcos funcionais 5/9 → 6/9 → 7/9 → 8/9 → 9/9 como progresso; CI/commits ficam no registro técnico. Não exigir prova de urgência nem repetir perguntas já respondidas.
 - Caminho crítico: 6/9 três pares humanos PT-BR autorizados, anotações independentes/adjudicação e execução acústica real; 7/9 calibração e holdout mensurado, sem vazamento; 8/9 benchmark físico i5/Xeon; 9/9 aceite Principal/Holyrics, incluindo Pedidos→Próxima→Ao Vivo, seek/restart/trocas e projeção com antecipação de 1 s. Manter critérios históricos.
