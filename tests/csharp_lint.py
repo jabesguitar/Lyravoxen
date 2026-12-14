@@ -534,6 +534,13 @@ play_local = re.search(r"private void PlayLocalAudio\(.*?(?=\n    private )", ma
 if not play_local or not re.search(r"\+\+_linkCheckToken;.*?_currentCatalogLyrics = null;.*?_currentCatalogLyricsVideoId = null;.*?_currentVideo = video;", play_local.group(0), re.S):
     problems.append("Áudio local: troca de mídia precisa invalidar consultas e candidatas do vídeo anterior")
 
+# Selective correction entry point is review-only, without player or persistence writes.
+repair_ui = (__import__("pathlib").Path(__file__).resolve().parents[1] / "src/Lyravoxen.Desktop/MainWindow.SavedTimelineAudit.cs").read_text(encoding="utf-8")
+repair_handler = repair_ui.split("private void ReviewSavedTimelineRepair_Click(", 1)[-1]
+if "ReviewSavedTimelineRepair_Click" not in repair_ui or repair_handler.count("SavedTimelineRepairJournal.BuildReviewDraft(") != 2 or "dialog.ShowDialog() != true" not in repair_handler or "_legacyCueDraftPendingSave = true;" not in repair_handler:
+    problems.append("Sincronismo seletivo: revisão deve verificar evidência antes e depois da seleção explícita")
+if any(forbidden in repair_handler for forbidden in ("_cues.Clear(", "_cues.AddRange(", "TryPersistCurrentCues(", "CommitTo(", "PublishCueBlock(")):
+    problems.append("Sincronismo seletivo: o rascunho não pode alterar o Ao Vivo ou persistir automaticamente")
 
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)

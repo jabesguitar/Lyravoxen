@@ -1,4 +1,5 @@
 using System.IO;
+using WpfControls = System.Windows.Controls;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
@@ -7,6 +8,9 @@ namespace Lyravoxen;
 public partial class MainWindow
 {
     private readonly SavedTimelineAuditDedup _savedTimelineAuditKeys = new();
+    // One offer per active recording. The evidence remains on disk; this offer
+    // is never used after a change of recording, revision or measured duration.
+    private (LibraryVideo Video, SyncProfile Profile, string Path)? _savedRepairOffer;
     // Keep at most one active audit per recording/mode. A newer request is
     // coalesced and re-reads the live library only after the old job finishes.
     private readonly SavedTimelineAuditCoalescer<(string VideoId, LyricsPreview Preview, AiPreparationPriority Priority)> _savedAuditRequests = new();
@@ -56,6 +60,7 @@ public partial class MainWindow
             _lyricsEditorHasUnsavedChanges || _manualDraftProjectionActive || _manualProjectionMode ||
             _cues.Count == 0 || video.Cues.Count != _cues.Count)
             return false;
+        _savedRepairOffer = null;
         // Ensure the live cues still represent the saved record, not a temporary draft.
         for (var i = 0; i < _cues.Count; i++)
             if (_cues[i].Seconds != video.Cues[i].Seconds ||
@@ -76,7 +81,9 @@ public partial class MainWindow
                 "Lyravoxen", "SyncRepairCandidates");
             try
             {
-                SavedTimelineRepairJournal.Preserve(directory, video, profile, durationSeconds, plan);
+                var evidencePath = SavedTimelineRepairJournal.Preserve(directory, video, profile, durationSeconds, plan);
+                _savedRepairOffer = (video, profile, evidencePath);
+                message += " Menu IA: Revisar correções de tempo.";
             }
             catch (Exception ex)
             {
@@ -90,5 +97,112 @@ public partial class MainWindow
         LinkLyricsStatusText.Text = UrlLyricsHintText.Text = message;
         // Only matching, non-provisional saved cues may enrich word projection.
         return plan.IsComparable && !plan.RequiresReview;
+    }
+
+    // Explicit local operator action. Never changes the live cue list or saves
+    // a recording. The ordinary Cadastro de Letras review/save path owns that.
+    private void ReviewSavedTimelineRepair_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (_savedRepairOffer is not { } offer || !ReferenceEquals(_currentVideo, offer.Video))
+        {
+            StatusText.Text = "Nenhuma proposta verificada para esta gravação. Carregue a música e aguarde a conferência IA.";
+            return;
+        }
+        bool CanReview() => ReferenceEquals(_currentVideo, offer.Video) &&
+            !CurrentRecordingLyricsHeld && !SavedLyricsOptOutActiveForCurrentVideo &&
+            !_lyricsEditorHasUnsavedChanges && !_manualDraftProjectionActive &&
+            !_manualProjectionMode && !_manualDraftActive && _liveRecognition is null &&
+            !_isLocalAudioPlaying && _lastPlayerState != 1;
+        double Duration() => offer.Video.IsOffline
+            ? LocalAudioPlayer.NaturalDuration.HasTimeSpan ? LocalAudioPlayer.NaturalDuration.TimeSpan.TotalSeconds : 0
+            : _playerDurationSeconds;
+        if (!CanReview())
+        {
+            StatusText.Text = "Pause a reprodução e encerre a edição pendente para revisar a proposta no Windows.";
+            return;
+        }
+        try
+        {
+            var evidence = SavedTimelineRepairJournal.OpenVerified(offer.Path);
+            // Verify before presenting text; never display a previous recording's proposal.
+            _ = SavedTimelineRepairJournal.BuildReviewDraft(offer.Path, offer.Video, offer.Profile,
+                Duration(), evidence.Changes.Select(change => change.CueIndex).ToArray());
+            var dialog = new System.Windows.Window
+            {
+                Owner = this, Title = "Revisar correções de tempo", Width = 670, Height = 430,
+                MinWidth = 380, MinHeight = 280, WindowStartupLocation = System.Windows.WindowStartupLocation.CenterOwner,
+                ShowInTaskbar = false
+            };
+            var panel = new WpfControls.DockPanel { Margin = new System.Windows.Thickness(14) };
+            var summary = new WpfControls.TextBlock
+            {
+                Text = $"{evidence.PreservedCount} frases preservadas; {evidence.Changes.Length} propostas. Selecione apenas as correções que deseja conferir. A letra e o telão não serão alterados neste passo.",
+                TextWrapping = System.Windows.TextWrapping.Wrap, Margin = new System.Windows.Thickness(0, 0, 0, 12)
+            };
+            WpfControls.DockPanel.SetDock(summary, WpfControls.Dock.Top);
+            panel.Children.Add(summary);
+            var actions = new WpfControls.StackPanel { Orientation = WpfControls.Orientation.Horizontal,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Right, Margin = new System.Windows.Thickness(0, 10, 0, 0) };
+            WpfControls.DockPanel.SetDock(actions, WpfControls.Dock.Bottom);
+            panel.Children.Add(actions);
+            var list = new WpfControls.ListBox { SelectionMode = WpfControls.SelectionMode.Multiple };
+            foreach (var change in evidence.Changes)
+            {
+                var item = new WpfControls.ListBoxItem
+                {
+                    Tag = change.CueIndex,
+                    Content = new WpfControls.TextBlock
+                    {
+                        Text = $"{change.CueIndex + 1}. {change.OriginalSeconds:0.00}s → {change.ProposedSeconds:0.00}s  |  {evidence.Original.Cues[change.CueIndex].Text}",
+                        TextWrapping = System.Windows.TextWrapping.Wrap
+                    }
+                };
+                list.Items.Add(item);
+            }
+            var cancel = new WpfControls.Button { Content = "Cancelar", IsCancel = true, Padding = new System.Windows.Thickness(12, 5, 12, 5) };
+            var stage = new WpfControls.Button { Content = "Preparar rascunho", IsEnabled = false, Padding = new System.Windows.Thickness(12, 5, 12, 5), Margin = new System.Windows.Thickness(8, 0, 0, 0) };
+            actions.Children.Add(cancel);
+            actions.Children.Add(stage);
+            list.SelectionChanged += (_, _) => stage.IsEnabled = list.SelectedItems.Count > 0;
+            stage.Click += (_, _) => dialog.DialogResult = true;
+            panel.Children.Add(list);
+            dialog.Content = panel;
+            if (dialog.ShowDialog() != true) return;
+            if (!CanReview()) throw new InvalidDataException("A gravação ou o estado de edição mudou durante a revisão.");
+            var selected = list.SelectedItems.Cast<WpfControls.ListBoxItem>().Select(item => (int)item.Tag).ToArray();
+            var draftCues = SavedTimelineRepairJournal.BuildReviewDraft(offer.Path, offer.Video, offer.Profile,
+                Duration(), selected);
+            // Preserve the complete source snapshot and use the existing isolated draft.
+            // Do not touch _cues, the player, Holyrics, or the saved archive.
+            _lyricsEditorDraft = LyricsEditorDraft.From(offer.Video);
+            _lyricsTimelineDraftOwner = offer.Video;
+            _lyricsEditorDraft.Cues = draftCues.Select(CloneLyricCue).ToList();
+            var wasLoading = _lyricsEditorLoadingDraft;
+            _lyricsEditorLoadingDraft = true;
+            try
+            {
+                MusicTrackBox.Text = _lyricsEditorDraft.TrackName;
+                MusicArtistBox.Text = _lyricsEditorDraft.Artist;
+                MusicComposerBox.Text = _lyricsEditorDraft.Composer;
+                ManualLyricsBox.Text = _lyricsEditorDraft.FullLyrics;
+            }
+            finally { _lyricsEditorLoadingDraft = wasLoading; }
+            _savedLyricsReviewVideoId = offer.Video.VideoId;
+            _manualDraftCues.Clear();
+            _manualDraftCues.AddRange(draftCues.Select(CloneLyricCue));
+            _manualDraftCuesPendingSave = true;
+            ApplyDraftCueTimesToCards(draftCues);
+            SetLyricsEditorDirty("Proposta seletiva preparada no rascunho; confira antes de salvar. Nenhum tempo foi aplicado ao Ao Vivo.");
+            _legacyCueDraftPendingSave = true;
+            UpdateLyricsEditorAvailability();
+            LyricsEditorStatus.Text = $"{selected.Length} correções propostas em rascunho. Revise ou cancele; a sincronização salva permanece intacta.";
+            WorkspaceTabs.SelectedItem = ManualSyncTab;
+            StatusText.Text = LyricsEditorStatus.Text;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Falha ao preparar revisão seletiva.", ex);
+            StatusText.Text = "Proposta indisponível ou desatualizada. Faça nova conferência; a gravação salva foi preservada.";
+        }
     }
 }
