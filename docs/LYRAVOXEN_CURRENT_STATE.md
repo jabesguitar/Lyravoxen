@@ -1,3 +1,7 @@
+## 14/12/2026 — #4067 aprovada e pré-voo de documentos compartilhados (#168)
+
+[CI #4067](https://github.com/jabesguitar/Lyravoxen/actions/runs/49330099253) SUCCESS 7/7, SHA `eeb636bc9a5f0b1768ab7d78c8726dbf938ce11a`. Artefatos conferidos: Lyravoxen-Principal-Windows-x64-portable 16777427059; Lyravoxen-Principal-Windows-x64 16777297260; Lyravoxen-Principal-CI-Checkpoint 16777033265; Lyravoxen-Principal-Installer-Windows-x64 16776088993. Candidato isolado `9c52ede2db9e615971b418f68b9fbaf688112bb3`: dois paths C# comparados com base verde, sem divergência no HEAD documental. Corrige rejeição de um mesmo documento jurídico válido para várias músicas e recusa arquivo vazio, preserva isolamento dos ativos musicais e confere cada hash. Quatro regressões adicionadas; ainda não compiladas nesta sessão. Não confundir verificação estrutural com autorização legal ou aceite 6/9. Sem automação. Próxima ação: integrar candidato com lease e CI normal; buscar somente lacuna real do corpus, sem repetir pesquisa descartada.
+
 ## 14/12/2026 — prevenção proativa de pausas e retrabalho (#168)
 
 Ordem do usuário: continuar executando nos turnos, não encerrar após mero status, prevenir padrões de falha recorrentes em qualquer modelo. Novo protocolo AGENTS.md com dez riscos/ações e gate de encerramento interativo. Nenhuma automação ativa na releitura; sem novo agendamento. Último código verde #4066 (dfd5c2b); #4067 (eeb636b) ainda em andamento na consulta; candidato isolado 9c52ede revisado, restrito ao validador C# e Program.cs, sem conflito com a mudança documental. Só integrar após CI terminal verde e pré-voo atualizado. Marco 5/9: prioridade corpus PT-BR real, não repetir pesquisa/CI sem novo ganho. Limite do turno não equivale a limite total da conversa; checkpoint recuperável obrigatório.
@@ -117,47 +121,44 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "dfd5c2ba703a530841cf5b9d6cef83cdea86aca8",
+  "source_sha": "eeb636bc9a5f0b1768ab7d78c8726dbf938ce11a",
   "run": {
-    "id": 49326039144,
-    "number": 4066,
+    "id": 49330099253,
+    "number": 4067,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "dfd5c2ba703a530841cf5b9d6cef83cdea86aca8",
-    "run_id": 49326039144,
-    "number": 4066
+    "sha": "eeb636bc9a5f0b1768ab7d78c8726dbf938ce11a",
+    "run_id": 49330099253,
+    "number": 4067
   },
-  "objective": "Preparar corpus real 6/9 com verificação estrita de idioma e evidências privadas de direitos/consentimento antes do batch vocal.",
-  "cause": "Validador Python schema 1 exige referência de permissão, mas não declara idioma pt-BR nem verifica arquivos de evidência de direitos e consentimento; manifesto C# schema 2 já exige os vínculos SHA-256. Não é prova de corpus recebido.",
+  "objective": "Permitir um documento legítimo de direitos/consentimento compartilhado entre gravações, evitando rejeição de corpus real, e recusar evidência vazia ou que reutilize ativos musicais.",
+  "cause": "Manifest validator C# aplica unicidade de path/hash a todos os ativos, incluindo documentos de permissão; aceita arquivo vazio com hash correto. Python schema 2 já exige não vazio. Candidato isolado 9c52ede, base de código comparada sem divergência.",
   "existing_assets": [
-    "validate_corpus_intake.load_validated_intake",
-    "validate_corpus_intake.verify_asset",
-    "run_validation_batch.load_intake_batch",
-    "AuthorizedSingingCorpusManifestValidator",
-    "tests/corpus_intake_tests.py"
+    "AuthorizedSingingCorpusManifestValidator.Validate",
+    "AuthorizedSingingCorpusManifestJson",
+    "OfflineTests/Program.cs",
+    "validate_corpus_intake.py schema 2"
   ],
   "planned_paths": [
-    "tools/whisperx-aligner/validate_corpus_intake.py",
-    "tools/whisperx-aligner/run_validation_batch.py",
-    "tests/corpus_intake_tests.py",
-    "docs/14E1_CORPUS_VALIDATOR_CLI.md",
+    "src/Lyravoxen.Desktop/Services/AuthorizedSingingCorpusManifestValidator.cs",
+    "tests/Lyravoxen.OfflineTests/Program.cs",
     "docs/LYRAVOXEN_CURRENT_STATE.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md"
   ],
   "tests": [
     {
-      "name": "Intake versão estrita",
+      "name": "Quatro regressões direitos/consentimento",
       "action": "targeted",
-      "reason": "Verificar idioma, vínculos privados, recusa de ausência/hash incorreto e modo legado; impedir worker antes de intake válida.",
-      "evidence": "tests/corpus_intake_tests.py; Python local disponível, clone falhou DNS, CI executará suite real."
+      "reason": "Aceitar documento compartilhado, recusar vazio, reutilização de ativo e hash incorreto",
+      "evidence": "Candidato 9c52ede revisado por diff; testes C# pendentes de execução real na CI; SDK não disponível localmente."
     },
     {
-      "name": "Integração CI",
+      "name": "CI integração Principal",
       "action": "ci-integration",
-      "reason": "Validar compatibilidade CLI, testes do corpus e gates existentes no próximo SHA.",
+      "reason": "Validar novo código, sem repetir manualmente #4067",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]
