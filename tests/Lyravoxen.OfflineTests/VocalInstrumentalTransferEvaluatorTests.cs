@@ -70,6 +70,48 @@ internal static class VocalInstrumentalTransferEvaluatorTests
             assert(cancelled, "14B.3 evaluator honors cancellation inside the producer-result overload");
         }
 
+        // Independent occurrences still describe one chronological vocal/playback map.
+        // Reversing the input list alone is harmless; reversing the target order is not.
+        var reordered = VocalInstrumentalTransferEvaluator.Evaluate(perfect.Reverse().ToArray(), groundTruth, 0.10);
+        assert(reordered.IsComparable && reordered.MatchedEventCount == 4,
+            "14B.3 accepts unordered input when both audio timelines remain monotonic");
+
+        var crossedTargets = new[] { 3.43, 4.45, 1.21, 2.33 };
+        var crossed = perfect.Select((item, index) => item with
+        {
+            TargetTimeSeconds = crossedTargets[index]
+        }).ToArray();
+        var crossedReport = VocalInstrumentalTransferEvaluator.Evaluate(crossed, groundTruth, 0.10);
+        assert(!crossedReport.IsComparable &&
+               crossedReport.ReasonCode == "candidate_event_order_not_monotonic" &&
+               crossedReport.ReferenceCoveragePercent is null && crossedReport.Matches.Count == 0,
+            "14B.3 rejects target inversion across individually monotonic occurrences");
+
+        var crossedProduction = CreateProductionResult(
+            crossed, groundTruth.Recording!.VocalAudioSha256, groundTruth.Recording.InstrumentalAudioSha256);
+        var crossedProductionReport = VocalInstrumentalTransferEvaluator.Evaluate(crossedProduction, groundTruth, 0.10);
+        assert(!crossedProductionReport.IsComparable &&
+               crossedProductionReport.ReasonCode == "candidate_event_order_not_monotonic",
+            "14B.3 rejects globally crossed producer evidence even when its artifact hash is valid");
+
+        var tiedTarget = perfect.Select((item, index) => index == 2
+            ? item with { TargetTimeSeconds = perfect[1].TargetTimeSeconds } : item).ToArray();
+        var tiedSource = perfect.Select((item, index) => index == 2
+            ? item with { SourceTimeSeconds = perfect[1].SourceTimeSeconds } : item).ToArray();
+        foreach (var tied in new[] { tiedTarget, tiedSource })
+        {
+            var tiedReport = VocalInstrumentalTransferEvaluator.Evaluate(tied, groundTruth, 0.10);
+            assert(!tiedReport.IsComparable && tiedReport.ReasonCode == "candidate_event_order_not_monotonic",
+                "14B.3 rejects equal source or target timestamps at occurrence boundaries");
+        }
+
+        var localInversion = perfect.Select((item, index) => index == 1
+            ? item with { TargetTimeSeconds = 0.9 } : item).ToArray();
+        var localInversionReport = VocalInstrumentalTransferEvaluator.Evaluate(localInversion, groundTruth, 0.10);
+        assert(!localInversionReport.IsComparable &&
+               localInversionReport.ReasonCode == "candidate_event_order_not_monotonic",
+            "14B.3 preserves rejection of within-occurrence inversion");
+
         var tamperedHash = production with { EvidenceArtifactSha256 = new string('f', 64) };
         var tamperedHashReport = VocalInstrumentalTransferEvaluator.Evaluate(tamperedHash, groundTruth);
         assert(!tamperedHashReport.IsComparable &&

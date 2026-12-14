@@ -502,17 +502,17 @@ public static class VocalInstrumentalTransferEvaluator
                 return "candidate_artifact_identity_mismatch";
         }
 
-        foreach (var group in candidates.GroupBy(item => new OccurrenceKey(item.SectionId, item.OccurrenceId)))
+        // These anchors describe a single vocal-to-instrumental map, not parallel vocal layers.
+        // Validate the entire timeline before matching individual occurrences: a per-group
+        // check alone accepts crossed or duplicate timestamps at occurrence boundaries.
+        cancellationToken.ThrowIfCancellationRequested();
+        var ordered = candidates.OrderBy(item => item.SourceTimeSeconds).ToArray();
+        for (var index = 1; index < ordered.Length; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var ordered = group.OrderBy(item => item.SourceTimeSeconds).ToArray();
-            for (var index = 1; index < ordered.Length; index++)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (ordered[index].SourceTimeSeconds - ordered[index - 1].SourceTimeSeconds < 0.001 ||
-                    ordered[index].TargetTimeSeconds - ordered[index - 1].TargetTimeSeconds < 0.001)
-                    return "candidate_event_order_not_monotonic";
-            }
+            if (ordered[index].SourceTimeSeconds - ordered[index - 1].SourceTimeSeconds < 0.001 ||
+                ordered[index].TargetTimeSeconds - ordered[index - 1].TargetTimeSeconds < 0.001)
+                return "candidate_event_order_not_monotonic";
         }
 
         return null;
