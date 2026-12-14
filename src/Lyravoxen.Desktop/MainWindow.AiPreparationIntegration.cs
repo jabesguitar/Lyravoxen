@@ -122,7 +122,10 @@ public partial class MainWindow
 
         if (status.Priority == AiPreparationPriority.NextTrack &&
             string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), status.VideoId, StringComparison.Ordinal))
+        {
+            NextLyricsText.Visibility = Visibility.Visible;
             NextLyricsText.Text = message;
+        }
 
         UpdatePreparationIndicator();
         if (status.Priority == AiPreparationPriority.Request)
