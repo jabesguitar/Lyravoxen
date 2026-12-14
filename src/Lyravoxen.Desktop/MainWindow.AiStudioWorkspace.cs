@@ -1986,6 +1986,9 @@ public partial class MainWindow
             var actions = new WrapPanel { Orientation = Orientation.Horizontal };
             var accept = new Button { Content = "Aceitar para preparação", Padding = new Thickness(10, 8, 10, 8), IsEnabled = false };
             var defer = new Button { Content = "Adiar esta versão", Padding = new Thickness(10, 8, 10, 8), IsEnabled = false };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(accept, "EngineUpdateAccept");
+            System.Windows.Automation.AutomationProperties.SetAutomationId(defer, "EngineUpdateDefer");
+            System.Windows.Automation.AutomationProperties.SetAutomationId(download, "EngineUpdateDownload");
             actions.Children.Add(accept);
             actions.Children.Add(defer);
             actions.Children.Add(download);
@@ -2010,8 +2013,8 @@ public partial class MainWindow
                 var known = IsObservedEngineUpdate(selected);
                 var decision = _engineUpdateReview.GetDecision(selected.Id, EngineUpdateIdentity(selected));
                 var current = AiEngineUpdateReviewState.IsAtLeastCurrent(selected.InstalledVersion, selected.Version);
-                accept.IsEnabled = defer.IsEnabled = known && !current;
-                download.IsEnabled = known && decision == "accepted" && selected.AssetUrl is not null &&
+                accept.IsEnabled = defer.IsEnabled = !_engineUpdateDownloadBusy && known && !current;
+                download.IsEnabled = !_engineUpdateDownloadBusy && known && decision == "accepted" && selected.AssetUrl is not null &&
                     AiEngineUpdateCatalogService.IsValidSha256(selected.Sha256);
                 var decisionText = decision switch
                 {
@@ -2066,9 +2069,10 @@ public partial class MainWindow
             };
             download.Click += async (_, _) =>
             {
-                if (results.SelectedItem is not AiEngineUpdate selected ||
+                if (_engineUpdateDownloadBusy || results.SelectedItem is not AiEngineUpdate selected ||
                     !IsObservedEngineUpdate(selected) ||
                     _engineUpdateReview.GetDecision(selected.Id, EngineUpdateIdentity(selected)) != "accepted") return;
+                _engineUpdateDownloadBusy = true;
                 download.IsEnabled = false;
                 accept.IsEnabled = defer.IsEnabled = false;
                 var reporter = new Progress<long>(bytes => progress.Text = "Baixando e verificando: " + (bytes / (1024d * 1024d)).ToString("N1") + " MB");
@@ -2082,7 +2086,7 @@ public partial class MainWindow
                     details.Text += Environment.NewLine + "Download validado por SHA-256. A ativação aguarda o adaptador, licença, compatibilidade e health check.";
                 }
                 catch (Exception ex) { progress.Text = "Download rejeitado ou interrompido: " + ex.Message; }
-                finally { RefreshReview(); }
+                finally { _engineUpdateDownloadBusy = false; RefreshReview(); }
             };
             return grid;
         }
@@ -2104,6 +2108,8 @@ public partial class MainWindow
                 ToolTip = item.Hint
             };
             button.Click += (_, _) => ShowPanel((string)button.Tag);
+            if (item.Id == "updates")
+                System.Windows.Automation.AutomationProperties.SetAutomationId(button, "AiEngineUpdatesNav");
             nav[item.Id] = button;
             sidebar.Children.Add(button);
         }

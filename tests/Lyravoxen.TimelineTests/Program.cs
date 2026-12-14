@@ -8,6 +8,44 @@ static void Check(bool condition, string name)
 }
 
 {
+    var update = new AiEngineUpdateReviewState();
+    update.Observe("engine", "v2|source|digest-a");
+    Check(update.PendingCount == 1, "updates: newly observed revision is pending");
+    Check(!update.Review("engine", "v1|source|digest-old", "accepted") &&
+          !update.Review("engine", "v2|source|digest-a", "installed"),
+        "updates: stale selection and fictitious activation rejected");
+    Check(update.Review("engine", "v2|source|digest-a", "deferred") && update.PendingCount == 0,
+        "updates: defer exact revision");
+    update.Observe("engine", "v2|source|digest-b");
+    Check(update.PendingCount == 1 && update.GetDecision("engine", "v2|source|digest-b") is null,
+        "updates: changed artifact digest requires new review");
+    Check(update.Review("engine", "v2|source|digest-b", "accepted") &&
+          update.GetDecision("engine", "v2|source|digest-b") == "accepted",
+        "updates: approval records preparation, not installation");
+    update.Observe("package", "1.2.0|nuget|", alreadyCurrent: true);
+    Check(update.PendingCount == 0 && update.GetDecision("package", "1.2.0|nuget|") == "current",
+        "updates: installed version current does not create a false alert");
+    Check(AiEngineUpdateReviewState.IsAtLeastCurrent("1.2", "1.2.0") &&
+          AiEngineUpdateReviewState.IsAtLeastCurrent("1.10.0", "1.9.9") &&
+          !AiEngineUpdateReviewState.IsAtLeastCurrent("1.9.0", "1.10.0") &&
+          !AiEngineUpdateReviewState.IsAtLeastCurrent(null, "1.0.0"),
+        "updates: numeric version comparisons, unknown inventory");
+    var reviewDir = Path.Combine(Path.GetTempPath(), "lyravoxen-update-review-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        var reviewFile = Path.Combine(reviewDir, "state.json");
+        update.Save(reviewFile);
+        var restored = AiEngineUpdateReviewState.Load(reviewFile);
+        Check(restored.PendingCount == 0 && restored.GetDecision("engine", "v2|source|digest-b") == "accepted",
+            "updates: decision persists across restart");
+        File.WriteAllText(reviewFile, "{invalid json");
+        Check(AiEngineUpdateReviewState.Load(reviewFile).PendingCount == 0,
+            "updates: corrupt local state does not fabricate consent");
+    }
+    finally { if (Directory.Exists(reviewDir)) Directory.Delete(reviewDir, recursive: true); }
+}
+
+{
     var feed = new AiPreparationStatusFeed();
     var instant = DateTime.UtcNow;
     AiPreparationStatus Status(string key, string video, AiPreparationPriority priority,

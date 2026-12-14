@@ -17,6 +17,7 @@ public partial class MainWindow
     private IReadOnlyList<AiEngineUpdate> _engineUpdateSnapshot = Array.Empty<AiEngineUpdate>();
     private DateTimeOffset _engineUpdateRetryAfter;
     private bool _engineUpdateAutoRunning;
+    private bool _engineUpdateDownloadBusy;
     private event Action? EngineUpdatesChanged;
 
     private void InitializeEngineUpdateMonitor()
@@ -41,7 +42,7 @@ public partial class MainWindow
         {
             if (!NetworkInterface.GetIsNetworkAvailable()) return;
             _engineUpdateAutoRunning = true;
-            _engineUpdateRetryAfter = now.AddMinutes(30);
+            _engineUpdateRetryAfter = now.AddHours(1);
             await ScanEngineUpdatesAsync(metadataOnly: true);
         }
         catch (OperationCanceledException) { }
@@ -65,7 +66,12 @@ public partial class MainWindow
                         AiEngineUpdateReviewState.IsAtLeastCurrent(item.InstalledVersion, item.Version));
             if (updates.Count > 0 && updates.All(IsAvailableEngineVersion))
                 _engineUpdateReview.LastCompleteUtc = DateTimeOffset.UtcNow;
-            _engineUpdateReview.Save(EngineUpdateReviewPath);
+            try { _engineUpdateReview.Save(EngineUpdateReviewPath); }
+            catch
+            {
+                _engineUpdateReview = AiEngineUpdateReviewState.Load(EngineUpdateReviewPath);
+                throw;
+            }
             // Do not replace detailed manual metadata with the reduced snapshot for
             // the same revision. A newer revision must be reviewed separately.
             var detailed = _engineUpdateSnapshot.ToDictionary(item => item.Id, StringComparer.Ordinal);
@@ -81,7 +87,8 @@ public partial class MainWindow
         !string.IsNullOrWhiteSpace(item.Version) && item.Version != "Indisponível" &&
         item.Version != "unknown";
 
-    private static string EngineUpdateIdentity(AiEngineUpdate item) => item.Version + "|" + item.Url;
+    private static string EngineUpdateIdentity(AiEngineUpdate item) =>
+        item.Version + "|" + item.Url + "|" + (item.Sha256 ?? "");
 
     private bool IsObservedEngineUpdate(AiEngineUpdate item) =>
         IsAvailableEngineVersion(item) && _engineUpdateReview.Observed.TryGetValue(item.Id, out var version) &&
@@ -90,6 +97,7 @@ public partial class MainWindow
     private bool TryReviewEngineUpdate(AiEngineUpdate item, string decision)
     {
         if (!IsObservedEngineUpdate(item) ||
+            (decision == "staged" && _engineUpdateReview.GetDecision(item.Id, EngineUpdateIdentity(item)) != "accepted") ||
             !_engineUpdateReview.Review(item.Id, EngineUpdateIdentity(item), decision)) return false;
         try { _engineUpdateReview.Save(EngineUpdateReviewPath); }
         catch (Exception ex)

@@ -117,13 +117,12 @@ public sealed class AiEngineUpdateCatalogService
             }
         }
         results.AddRange(await CheckInstalledNuGetPackagesAsync(progress, token).ConfigureAwait(false));
-        if (!metadataOnly)
+        lock (CacheLock)
         {
-            lock (CacheLock)
-            {
-                CachedSnapshot = results.ToArray();
-                CachedSnapshotAt = DateTimeOffset.UtcNow;
-            }
+            // A metadata scan may find a newer version than the last detailed query.
+            // Invalidate that snapshot rather than offering acceptance of stale data.
+            CachedSnapshot = metadataOnly ? null : results.ToArray();
+            CachedSnapshotAt = DateTimeOffset.UtcNow;
         }
         return results;
     }
