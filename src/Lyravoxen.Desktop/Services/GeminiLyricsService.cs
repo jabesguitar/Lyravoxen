@@ -79,7 +79,7 @@ internal sealed class GeminiLyricsService
             Seconds = item.Seconds, Text = item.Text, Confidence = item.Confidence,
             NeedsReview = true, IsManual = false
         }).ToList();
-        var validation = ValidateIndependent(candidate, independentPlaybackReference);
+        var validation = GeminiCandidateProjectionPolicy.ValidateIndependent(candidate, independentPlaybackReference, lines.Count);
         var result = validation.Ready
             ? candidate.Select(item => new LyricCue { Seconds = item.Seconds, Text = item.Text,
                 Confidence = item.Confidence, NeedsReview = false, IsManual = false }).ToList()
@@ -137,7 +137,7 @@ internal sealed class GeminiLyricsService
                 !item.TryGetProperty("seconds", out var secondsNode) || !secondsNode.TryGetDouble(out var seconds) ||
                 !double.IsFinite(seconds) || seconds < 0 || seconds > 7200) continue;
             var returnedText = item.TryGetProperty("text", out var textNode) ? textNode.GetString() ?? "" : "";
-            if (string.IsNullOrWhiteSpace(returnedText) || returnedText.Length > 500 || Normalize(returnedText) != Normalize(expectedLines[index])) continue;
+            if (string.IsNullOrWhiteSpace(returnedText) || returnedText.Length > 500 || GeminiCandidateProjectionPolicy.Normalize(returnedText) != GeminiCandidateProjectionPolicy.Normalize(expectedLines[index])) continue;
             var confidence = item.TryGetProperty("confidence", out var confidenceNode) &&
                 confidenceNode.TryGetDouble(out var c) && double.IsFinite(c) ? Math.Clamp(c, 0, 1) : 0;
             timed.Add(new GeminiTimedLine(index, returnedText.Trim(), seconds, confidence));
@@ -172,37 +172,4 @@ internal sealed class GeminiLyricsService
         return prompt.ToString();
     }
 
-    private static (bool Ready, string Reason) ValidateIndependent(IReadOnlyList<LyricCue> candidate, IReadOnlyList<LyricCue> independent)
-    {
-        if (candidate.Count < 2) return (false, "Menos de duas linhas receberam tempo.");
-        if (candidate.Any(item => item.Confidence is null || item.Confidence < 0.75))
-            return (false, "Há linhas com confiança menor que 0,75.");
-        if (independent.Count < 2) return (false, "Falta uma segunda fonte temporizada independente.");
-        var diffs = new List<double>();
-        foreach (var line in candidate)
-        {
-            var match = independent.Where(source => Normalize(source.Text) == Normalize(line.Text))
-                .OrderBy(source => Math.Abs(source.Seconds - line.Seconds)).FirstOrDefault();
-            if (match is not null) diffs.Add(Math.Abs(match.Seconds - line.Seconds));
-        }
-        if (diffs.Count < Math.Max(2, (int)Math.Ceiling(candidate.Count * 0.8)))
-            return (false, "As fontes independentes não concordam em linhas suficientes.");
-        diffs.Sort();
-        var median = diffs.Count % 2 == 0 ? (diffs[diffs.Count/2-1] + diffs[diffs.Count/2]) / 2 : diffs[diffs.Count/2];
-        var p95 = diffs[Math.Clamp((int)Math.Ceiling(diffs.Count * 0.95) - 1, 0, diffs.Count - 1)];
-        return median <= 1.5 && p95 <= 1.5
-            ? (true, "Fontes independentes concordaram: mediana e P95 até 1,5 s.")
-            : (false, "Divergência acima de 1,5 s (mediana " + median.ToString("0.00", CultureInfo.InvariantCulture) +
-                " s; P95 " + p95.ToString("0.00", CultureInfo.InvariantCulture) + " s).");
-    }
-
-    private static string Normalize(string value)
-    {
-        var normalized = value.Normalize(NormalizationForm.FormD);
-        var builder = new StringBuilder();
-        foreach (var ch in normalized)
-            if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
-                builder.Append(char.ToLowerInvariant(ch));
-        return Regex.Replace(builder.ToString(), @"[^a-z0-9]+", "");
-    }
 }

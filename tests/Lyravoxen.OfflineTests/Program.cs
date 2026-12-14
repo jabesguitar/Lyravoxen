@@ -184,6 +184,36 @@ static void TestGeminiCandidateProjectionPolicy()
         "T2 keeps low-confidence single-source candidates out of projection");
     Assert(GeminiCandidateProjectionPolicy.HasApprovedCues(new[] { new LyricCue { Seconds = 1, Text = "manual", IsManual = true, NeedsReview = true } }),
         "T2 treats manually entered cues as protected approved times");
+    // R5: agreement is per occurrence, not per distinct string.
+    static LyricCue Line(double seconds, string text, double confidence = 0.95, bool review = false) =>
+        new() { Seconds = seconds, Text = text, Confidence = confidence, NeedsReview = review };
+    var repeated = new[] { Line(10, "Graça"), Line(10.2, "Graça"), Line(20, "Paz") };
+    var missingRepeat = new[] { Line(10, "Graca"), Line(20, "Paz") };
+    var distinct = new[] { Line(10, "Graca"), Line(10.2, "Graça"), Line(20, "Paz") };
+    Assert(!GeminiCandidateProjectionPolicy.ValidateIndependent(repeated, missingRepeat, 3).Ready,
+        "R5 does not reuse one reference for two chorus occurrences");
+    var unrelatedExtra = new[] { Line(10, "Graca"), Line(11, "Outra linha"), Line(20, "Paz") };
+    Assert(!GeminiCandidateProjectionPolicy.ValidateIndependent(repeated, unrelatedExtra, 3).Ready,
+        "R5 rejects reuse even when the reference has enough total lines");
+    Assert(GeminiCandidateProjectionPolicy.ValidateIndependent(repeated, distinct, 3).Ready,
+        "R5 accepts distinct ordered repeated occurrences and normalizes accents");
+    Assert(!GeminiCandidateProjectionPolicy.ValidateIndependent(repeated.Take(2).ToArray(), distinct, 3).Ready,
+        "R5 never marks a partially timed song ready");
+    Assert(!GeminiCandidateProjectionPolicy.ValidateIndependent(repeated, distinct.Reverse().ToArray(), 3).Ready,
+        "R5 rejects unordered reference times");
+    Assert(!GeminiCandidateProjectionPolicy.ValidateIndependent(repeated,
+        new[] { Line(10, "Graca"), Line(10.2, "Graça"), Line(21.51, "Paz") }, 3).Ready,
+        "R5 rejects any occurrence exceeding the 1.5 second tolerance");
+    Assert(!GeminiCandidateProjectionPolicy.ValidateIndependent(repeated,
+        new[] { Line(10, "Graca"), Line(10.2, "Graça", review: true), Line(20, "Paz") }, 3).Ready,
+        "R5 does not use unapproved review cues as independent confirmation");
+    Assert(!GeminiCandidateProjectionPolicy.ValidateIndependent(
+        new[] { Line(10, "Graça", double.NaN), Line(20, "Paz") }, missingRepeat, 2).Ready,
+        "R5 rejects non-finite candidate confidence");
+    Assert(!GeminiCandidateProjectionPolicy.ValidateIndependent(
+        new[] { Line(10, "Graça"), Line(10, "Paz") }, missingRepeat, 2).Ready,
+        "R5 rejects non-increasing candidate times");
+
 }
 
 static void TestComfyUiOutputManifestParser()
