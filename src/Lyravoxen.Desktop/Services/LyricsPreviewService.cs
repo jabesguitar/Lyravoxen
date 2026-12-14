@@ -7,7 +7,7 @@ using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
 
-internal enum LyricsAvailability { Library, Synced, PlainOnly, NotFound, OfflineNotFound, Error }
+internal enum LyricsAvailability { Library, Synced, PlainOnly, NotFound, OfflineNotFound, Error, Suspended }
 
 /// <summary>Resultado da verificação "este vídeo já tem letra?" (sem abrir janelas, sem alterar nada).</summary>
 internal sealed record LyricsPreview
@@ -43,6 +43,7 @@ internal sealed record LyricsPreview
 
     public string Headline => Availability switch
     {
+        LyricsAvailability.Suspended => RecordingLyricsHoldStore.ReviewMessage,
         LyricsAvailability.Library => "✅ Letra já cadastrada na sua biblioteca" +
             (CueCount > 0 ? " (" + CueCount + " frases sincronizadas)." : " (texto sem tempos)."),
         LyricsAvailability.Synced => (ArtistMatches ? "✅" : "🟡") + " Letra sincronizada no catálogo: " + FoundTrack +
@@ -75,11 +76,20 @@ internal static class LyricsPreviewService
     }
 
     /// <summary>Resultados de erro valem 2 minutos e ausências locais 15 segundos, para permitir troca de modo.</summary>
+    internal static LyricsPreview Suspended(string videoId) => new()
+    {
+        Availability = LyricsAvailability.Suspended,
+        SourceVideoId = videoId
+    };
+
     public static LyricsPreview? Cached(string videoId)
     {
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return Suspended(videoId);
+        if (RecordingLyricsHoldStore.Shared.WasHeld(videoId)) return null;
         lock (Cache)
         {
-            if (!Cache.TryGetValue(videoId, out var hit)) return null;
+            if (!Cache.TryGetValue(videoId, out var hit) ||
+                RecordingLyricsHoldStore.Shared.WasHeld(hit.SourceVideoId)) return null;
             if (hit.Availability == LyricsAvailability.Error && DateTime.Now - hit.CreatedAt > TimeSpan.FromMinutes(2)) return null;
             if (hit.Availability == LyricsAvailability.OfflineNotFound && DateTime.Now - hit.CreatedAt > TimeSpan.FromSeconds(15)) return null;
             return hit;
@@ -88,7 +98,11 @@ internal static class LyricsPreviewService
 
     private static LyricsPreview Store(string videoId, LyricsPreview preview)
     {
-        lock (Cache) Cache[videoId] = preview;
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId) ||
+            RecordingLyricsHoldStore.Shared.IsHeld(preview.SourceVideoId)) return Suspended(videoId);
+        if (!RecordingLyricsHoldStore.Shared.WasHeld(videoId) &&
+            !RecordingLyricsHoldStore.Shared.WasHeld(preview.SourceVideoId))
+            lock (Cache) Cache[videoId] = preview;
         return preview;
     }
 
@@ -145,6 +159,7 @@ internal static class LyricsPreviewService
     /// <summary>Chamar da thread da tela: a biblioteca é lida antes do primeiro await.</summary>
     public static LyricsPreview CheckLocal(string videoId, IEnumerable<LibraryFolder> library)
     {
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return Suspended(videoId);
         if (Cached(videoId) is { Availability: LyricsAvailability.Library or LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.NotFound or LyricsAvailability.OfflineNotFound } cached)
             return cached;
 
@@ -211,6 +226,7 @@ internal static class LyricsPreviewService
     /// <summary>Chamar da thread da tela: a biblioteca é lida antes do primeiro await.</summary>
     public static async Task<LyricsPreview> CheckAsync(string videoId, IEnumerable<LibraryFolder> library, bool force = false)
     {
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return Suspended(videoId);
         if (!force && Cached(videoId) is { } hit && hit.Availability != LyricsAvailability.OfflineNotFound) return hit;
 
         var videos = library.SelectMany(folder => folder.Videos).Where(video => !video.IsOffline).ToList();
@@ -280,6 +296,7 @@ internal static class LyricsPreviewService
     /// <summary>Letra já salva na biblioteca para este vídeo (ou null). Chamar da thread da tela.</summary>
     public static LyricsPreview? LibraryMatch(string videoId, IEnumerable<LibraryFolder> library)
     {
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return Suspended(videoId);
         var video = library.SelectMany(folder => folder.Videos)
             .FirstOrDefault(item => !item.IsOffline && item.VideoId == videoId && HasLyrics(item));
         return video is null ? null : FromLibrary(video, video.Title);
@@ -297,7 +314,8 @@ internal static class LyricsPreviewService
             return new LyricsPreview { Availability = LyricsAvailability.OfflineNotFound };
 
         var match = library.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
-            .Where(video => !string.IsNullOrWhiteSpace(video.FullLyrics) || (video.Cues?.Count ?? 0) > 0)
+            .Where(video => !RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId) &&
+                (!string.IsNullOrWhiteSpace(video.FullLyrics) || (video.Cues?.Count ?? 0) > 0))
             .Where(video =>
             {
                 var savedTrack = Normalize(string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName);
@@ -566,6 +584,8 @@ internal static class LyricsPreviewService
     }
 
     public static bool IsSafeAutomaticMatch(LyricsPreview preview, string? targetVideoId) =>
+        !RecordingLyricsHoldStore.Shared.IsHeld(targetVideoId) &&
+        !RecordingLyricsHoldStore.Shared.IsHeld(preview.SourceVideoId) &&
         preview.Availability == LyricsAvailability.Synced &&
         HasExactSourceIdentityForVideo(preview, targetVideoId) &&
         preview.ArtistMatches &&
@@ -692,7 +712,8 @@ internal static class LyricsPreviewService
         return cues.OrderBy(cue => cue.Seconds).ToList();
     }
 
-    private static bool HasLyrics(LibraryVideo video) => video.Cues.Count > 0 || !string.IsNullOrWhiteSpace(video.FullLyrics);
+    private static bool HasLyrics(LibraryVideo video) => !RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId) &&
+        (video.Cues.Count > 0 || !string.IsNullOrWhiteSpace(video.FullLyrics));
 
     /// <summary>
     /// Finds one saved library entry whose track name occurs as a complete phrase in the
@@ -707,6 +728,7 @@ internal static class LyricsPreviewService
 
         var candidates = savedVideos
             .Where(video => !video.IsOffline && video.Cues.Count > 0 &&
+                !RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId) &&
                 Normalize(video.TrackName).Length >= 5 &&
                 ContainsPhrase(title, Normalize(video.TrackName)))
             .GroupBy(video => video.VideoId, StringComparer.Ordinal)
@@ -733,6 +755,7 @@ internal static class LyricsPreviewService
 
     private static LyricsPreview FromLibrary(LibraryVideo video, string videoTitle)
     {
+        if (RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId)) return Suspended(video.VideoId);
         var lines = video.Cues.Count > 0
             ? video.Cues.OrderBy(cue => cue.Seconds).Select(cue => cue.Text)
             : (video.FullLyrics ?? "").Replace("\r", "").Split('\n');

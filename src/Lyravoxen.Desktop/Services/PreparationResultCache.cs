@@ -64,6 +64,7 @@ internal sealed class PreparationResultCache
     public async Task<LyricsPreview?> TryGetAsync(
         string videoId, AiPreparationMode mode, CancellationToken cancellationToken = default)
     {
+        if (RecordingLyricsHoldStore.Shared.WasHeld(videoId)) return null;
         var key = BuildKey(videoId, mode, _engineVersion);
         var path = Path.Combine(_directory, key + ".prep.json");
         if (!File.Exists(path)) return null;
@@ -80,7 +81,8 @@ internal sealed class PreparationResultCache
                 !string.Equals(entry.VideoId, videoId.Trim(), StringComparison.Ordinal) ||
                 entry.Mode != mode ||
                 !string.Equals(entry.EngineVersion, _engineVersion, StringComparison.Ordinal) ||
-                entry.ExpiresAtUtc <= DateTime.UtcNow)
+                entry.ExpiresAtUtc <= DateTime.UtcNow ||
+                RecordingLyricsHoldStore.Shared.WasHeld(entry.SourceVideoId))
                 return null;
 
             return new LyricsPreview
@@ -118,6 +120,8 @@ internal sealed class PreparationResultCache
     {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
+        if (RecordingLyricsHoldStore.Shared.WasHeld(videoId) ||
+            RecordingLyricsHoldStore.Shared.WasHeld(result.SourceVideoId)) return;
         Directory.CreateDirectory(_directory);
         var key = BuildKey(videoId, mode, _engineVersion);
         var path = Path.Combine(_directory, key + ".prep.json");

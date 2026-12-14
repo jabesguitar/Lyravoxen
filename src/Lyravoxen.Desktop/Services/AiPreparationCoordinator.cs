@@ -276,6 +276,12 @@ internal sealed class AiPreparationCoordinator
 
             try
             {
+                if (RecordingLyricsHoldStore.Shared.IsHeld(job.VideoId))
+                {
+                    Publish(CreateStatus(job, AiPreparationStage.NeedsReview, RecordingLyricsHoldStore.ReviewMessage));
+                    job.Completion.TrySetResult(LyricsPreviewService.Suspended(job.VideoId));
+                    continue;
+                }
                 Publish(CreateStatus(job, AiPreparationStage.Identifying));
                 if (job.Mode is AiPreparationMode.Offline or AiPreparationMode.Hybrid)
                 {
@@ -294,7 +300,7 @@ internal sealed class AiPreparationCoordinator
                     }
                 }
 
-                if (!job.Force)
+                if (!job.Force && !RecordingLyricsHoldStore.Shared.WasHeld(job.VideoId))
                 {
                     var cached = await _cache.TryGetAsync(job.VideoId, job.Mode).ConfigureAwait(false);
                     if (cached is not null)
@@ -326,6 +332,13 @@ internal sealed class AiPreparationCoordinator
                         : await _lookup(job.VideoId, job.LibrarySnapshot).ConfigureAwait(false)
                 };
 
+                if (RecordingLyricsHoldStore.Shared.IsHeld(job.VideoId) ||
+                    RecordingLyricsHoldStore.Shared.IsHeld(result.SourceVideoId))
+                {
+                    Publish(CreateStatus(job, AiPreparationStage.NeedsReview, RecordingLyricsHoldStore.ReviewMessage));
+                    job.Completion.TrySetResult(LyricsPreviewService.Suspended(job.VideoId));
+                    continue;
+                }
                 // Only cache positive findings; transient NotFound/Error must not suppress later discovery.
                 if (result.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library)
                 {
@@ -378,6 +391,7 @@ internal sealed class AiPreparationCoordinator
         var video = job.LibrarySnapshot.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
             .FirstOrDefault(item =>
                 string.Equals(item.VideoId, job.VideoId, StringComparison.Ordinal) &&
+                !RecordingLyricsHoldStore.Shared.IsHeld(item.VideoId) &&
                 ((item.Cues?.Count ?? 0) > 0 || !string.IsNullOrWhiteSpace(item.FullLyrics)));
         if (video is null) return null;
 

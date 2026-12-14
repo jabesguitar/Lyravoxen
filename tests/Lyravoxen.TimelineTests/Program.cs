@@ -8,6 +8,35 @@ static void Check(bool condition, string name)
 }
 
 {
+    var directory = Path.Combine(Path.GetTempPath(), "lyravoxen-hold-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        var path = Path.Combine(directory, "holds.json");
+        var holds = new RecordingLyricsHoldStore(path);
+        var original = new LibraryVideo { VideoId = "RecordingA", FullLyrics = "Synthetic original",
+            Cues = new() { new LyricCue { Seconds = 2, Text = "Synthetic original" } } };
+        Check(holds.SetHeld("RecordingA", true, original) && holds.IsHeld("RecordingA") &&
+              !holds.IsHeld("recordinga") && !holds.IsHeld("RecordingB"),
+            "lyrics hold: exact recording, case-sensitive, unrelated songs unaffected");
+        Check(original.Cues.Count == 1 && original.FullLyrics == "Synthetic original",
+            "lyrics hold: original library data not mutated");
+        var reopened = new RecordingLyricsHoldStore(path);
+        Check(reopened.IsHeld("RecordingA"), "lyrics hold: remains after restart");
+        Check(reopened.SetHeld("RecordingA", false) && !reopened.IsHeld("RecordingA") &&
+              reopened.WasHeld("RecordingA") && File.ReadAllText(path).Contains("Synthetic original"),
+            "lyrics hold: explicit release keeps original snapshot and prevents stale cache reuse");
+        File.WriteAllText(path, "{broken");
+        var damaged = new RecordingLyricsHoldStore(path);
+        Check(damaged.IsHeld("RecordingA"), "lyrics hold: damaged local decision file fails closed");
+        var rejectedWrite = false;
+        try { damaged.SetHeld("RecordingA", false); }
+        catch (InvalidOperationException) { rejectedWrite = true; }
+        Check(rejectedWrite, "lyrics hold: corrupt decision file is not overwritten");
+    }
+    finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+}
+
+{
     var update = new AiEngineUpdateReviewState();
     update.Observe("engine", "v2|source|digest-a");
     Check(update.PendingCount == 1, "updates: newly observed revision is pending");
