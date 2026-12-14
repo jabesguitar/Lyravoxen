@@ -104,6 +104,18 @@ static void Check(bool condition, string name)
         Check(path != other && File.Exists(path) && File.Exists(other),
             "selective journal isolates identical lyrics in different recordings");
         video.VideoId = "A"; profile.SourceVideoId = "A";
+        video.IsOffline = true; video.AudioContentHash = "exact-audio";
+        profile.ArrangementFingerprint = "exact-audio"; profile.SourceDurationSeconds = 0;
+        var localPath = SavedTimelineRepairJournal.Preserve(journalRoot, video, profile, 12, plan);
+        Check(localPath != path && File.Exists(localPath),
+            "selective journal supports exact local audio and measured duration even without legacy profile duration");
+        video.AudioContentHash = "different-audio";
+        var wrongLocalRejected = false;
+        try { SavedTimelineRepairJournal.Preserve(journalRoot, video, profile, 12, plan); }
+        catch (InvalidDataException) { wrongLocalRejected = true; }
+        Check(wrongLocalRejected, "selective journal rejects a different local recording");
+        video.IsOffline = false; video.AudioContentHash = "";
+        profile.ArrangementFingerprint = ""; profile.SourceDurationSeconds = 12;
         File.WriteAllText(path, "damaged journal");
         var rejected = false;
         try { SavedTimelineRepairJournal.Preserve(journalRoot, video, profile, 12, plan); }

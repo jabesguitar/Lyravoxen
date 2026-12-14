@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
@@ -57,7 +56,6 @@ public partial class MainWindow
             _lyricsEditorHasUnsavedChanges || _manualDraftProjectionActive || _manualProjectionMode ||
             _cues.Count == 0 || video.Cues.Count != _cues.Count)
             return false;
-        var snapshot = RecordingLyricsHoldStore.Fingerprint(video);
         // Ensure the live cues still represent the saved record, not a temporary draft.
         for (var i = 0; i < _cues.Count; i++)
             if (_cues[i].Seconds != video.Cues[i].Seconds ||

@@ -163,7 +163,7 @@ internal sealed class SavedTimelineAuditCoalescer<T>
 internal static class SavedTimelineRepairJournal
 {
     private const int MaxDocumentBytes = 16 * 1024 * 1024;
-    internal sealed record Evidence(int SchemaVersion, string VideoId, string OriginalRevision,
+    internal sealed record Evidence(int SchemaVersion, string RecordingIdentity, string VideoId, string OriginalRevision,
         string OriginalFingerprint, string ProfileId, string ProfileLyricsRevision,
         string ReferenceHash, double MeasuredDurationSeconds, LibraryVideo Original,
         SavedTimelineRepairChange[] Changes, LyricCue[] Candidate, int PreservedCount, int UncertainCount,
@@ -175,13 +175,24 @@ internal static class SavedTimelineRepairJournal
         ArgumentNullException.ThrowIfNull(video);
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(plan);
-        if (!plan.IsComparable || plan.Changes.Count == 0 || video.IsOffline ||
-            string.IsNullOrWhiteSpace(video.VideoId) || profile.Status != SyncProfileStatus.Validated ||
-            !string.Equals(video.VideoId, profile.SourceVideoId, StringComparison.Ordinal) ||
+        // The upstream exact gate is different for source-video and local-audio profiles.
+        // Preserve that distinction; a similar arrangement is never an exact audio identity.
+        var identityMatches = video.IsOffline
+            ? !string.IsNullOrWhiteSpace(video.AudioContentHash) &&
+              string.Equals(video.AudioContentHash, profile.ArrangementFingerprint, StringComparison.Ordinal)
+            : !string.IsNullOrWhiteSpace(video.VideoId) &&
+              string.IsNullOrWhiteSpace(profile.ArrangementFingerprint) &&
+              string.Equals(video.VideoId, profile.SourceVideoId, StringComparison.Ordinal);
+        var knownDurationMatches = double.IsFinite(profile.SourceDurationSeconds) &&
+            (video.IsOffline && profile.SourceDurationSeconds == 0 ||
+             profile.SourceDurationSeconds > 0 &&
+             Math.Abs(profile.SourceDurationSeconds - measuredDurationSeconds) <= 0.5);
+        if (!plan.IsComparable || plan.Changes.Count == 0 || !identityMatches ||
+            profile.Status != SyncProfileStatus.Validated ||
             !double.IsFinite(measuredDurationSeconds) || measuredDurationSeconds <= 0 ||
-            !double.IsFinite(profile.SourceDurationSeconds) ||
-            Math.Abs(profile.SourceDurationSeconds - measuredDurationSeconds) > 0.5)
+            !knownDurationMatches)
             throw new InvalidDataException("Proposta sem identidade/duração qualificada.");
+        var identity = video.IsOffline ? "audio:" + video.AudioContentHash : "youtube:" + video.VideoId;
         var originalBytes = JsonSerializer.SerializeToUtf8Bytes(video);
         if (originalBytes.Length > MaxDocumentBytes)
             throw new InvalidDataException("Ficha excede o limite do diário.");
@@ -192,12 +203,12 @@ internal static class SavedTimelineRepairJournal
         if (!recalculated.IsComparable || recalculated.Changes.Count == 0 ||
             !recalculated.Changes.SequenceEqual(plan.Changes))
             throw new InvalidDataException("A ficha mudou desde a comparação; não gravar proposta antiga.");
-        var evidence = new Evidence(2, original.VideoId, original.LyricsRevision,
+        var evidence = new Evidence(2, identity, original.VideoId, original.LyricsRevision,
             RecordingLyricsHoldStore.Fingerprint(original), profile.ProfileId, profile.LyricsRevision,
             Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
             {
                 profile.ProfileId, profile.CompositionKey, profile.SourceVideoId,
-                profile.SourceDurationSeconds, profile.LyricsRevision, profile.Words
+                profile.SourceDurationSeconds, profile.ArrangementFingerprint, profile.LyricsRevision, profile.Words
             }))), measuredDurationSeconds, original, recalculated.Changes.ToArray(),
             recalculated.Candidate.Select(LyricsPreviewService.CopyCue).ToArray(),
             recalculated.PreservedCount, recalculated.UncertainCount, false);
@@ -214,6 +225,8 @@ internal static class SavedTimelineRepairJournal
             VerifyExisting(path, bytes);
             return path;
         }
+        if (Directory.EnumerateFiles(directory, "v2-*.json").Take(2000).Count() >= 2000)
+            throw new InvalidDataException("Diário de revisões cheio; exporte evidências sem apagar automaticamente.");
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
