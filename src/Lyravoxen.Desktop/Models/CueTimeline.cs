@@ -105,6 +105,28 @@ public static class CueTimeline
         return preview;
     }
 
+    // Legacy and explicit manual cues remain eligible. An unreviewed
+    // machine/cross-recording candidate is not safe for automatic projection.
+    public static bool IsAutomaticProjectionEligible(LyricCue? cue) =>
+        cue is not null && double.IsFinite(cue.Seconds) && cue.Seconds >= 0 &&
+        !string.IsNullOrWhiteSpace(cue.Text) && (!cue.NeedsReview || cue.IsManual);
+
+    public static string BuildAutomaticProjectionBlock(IReadOnlyList<LyricCue> cues, int activeCueIndex, int lineCount)
+    {
+        if (activeCueIndex < 0 || activeCueIndex >= cues.Count ||
+            !IsAutomaticProjectionEligible(cues[activeCueIndex])) return string.Empty;
+        var first = activeCueIndex;
+        while (first > 0 && IsAutomaticProjectionEligible(cues[first - 1])) first--;
+        var last = activeCueIndex + 1;
+        while (last < cues.Count && IsAutomaticProjectionEligible(cues[last])) last++;
+        // Never include provisional neighbors or join two verified segments
+        // across a gap. Preserve original cue timestamps and section metadata.
+        if (first == 0 && last == cues.Count)
+            return BuildProjectionBlock(cues, activeCueIndex, lineCount);
+        return BuildProjectionBlock(cues.Skip(first).Take(last - first).ToArray(),
+            activeCueIndex - first, lineCount);
+    }
+
     // Build a rolling page from consecutive visual lyric lines.
     public static string BuildProjectionBlock(IReadOnlyList<LyricCue> cues, int activeCueIndex, int lineCount)
     {

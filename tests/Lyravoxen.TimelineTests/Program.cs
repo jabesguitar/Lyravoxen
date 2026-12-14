@@ -439,6 +439,26 @@ var uniqueSavedMatch = LyricsPreviewService.FindEquivalentSavedVideo(
 Check(ReferenceEquals(uniqueSavedMatch, savedEquivalent),
     "pedido preparado encontra uma única ficha sincronizada salva por título e intérprete");
 var sourcePreview = LyricsPreviewService.FromSavedVideo(savedEquivalent);
+var transferredCues = LyricsPreviewService.CopyCuesForSavedTarget(sourcePreview, "target-video-002");
+Check(transferredCues.All(cue => cue.NeedsReview && !cue.IsManual) &&
+      savedEquivalent.Cues.All(cue => !cue.NeedsReview),
+    "cross-recording copy cannot launder saved timing trust; original untouched");
+var mixedCues = new List<LyricCue>
+{
+    new() { Seconds = 2, Text = "good one" },
+    new() { Seconds = 4, Text = "bad candidate", NeedsReview = true },
+    new() { Seconds = 6, Text = "good two", IsManual = true },
+    new() { Seconds = 8, Text = "good three" }
+};
+Check(CueTimeline.BuildAutomaticProjectionBlock(mixedCues, 0, 4) == "good one" &&
+    CueTimeline.BuildAutomaticProjectionBlock(mixedCues, 1, 4) == "" &&
+    CueTimeline.BuildAutomaticProjectionBlock(mixedCues, 2, 4) ==
+        string.Join(Environment.NewLine, "good two", "good three"),
+    "automatic projection preserves eligible regions without showing or crossing provisional cues");
+var mixedPreview = sourcePreview with { Cues = mixedCues, CueCount = mixedCues.Count };
+Check(LyricsPreviewService.RequiresSyncReviewForVideo(mixedPreview, "saved-video-001") &&
+      !LyricsPreviewService.IsExactSavedTimelineForVideo(mixedPreview, "saved-video-001"),
+    "same recording ID with provisional cues is not announced as ready");
 Check(sourcePreview.SourceVideoId != "target-video-002",
     "identidade: timeline de origem diferente continua identificada como candidata, não como timeline do alvo");
 Check(sourcePreview.SourceVideoId == "saved-video-001",

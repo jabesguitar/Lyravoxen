@@ -140,6 +140,8 @@ public partial class MainWindow
     {
         // A projeção local é independente do Holyrics; somente o envio da sequência remota é opcional.
         if (CurrentRecordingLyricsHeld || _manualProjectionMode || !double.IsFinite(seconds) || _activeWordCues.Count == 0) return;
+        var currentCueIndex = FindActiveCue(seconds);
+        if (currentCueIndex >= 0 && !CueTimeline.IsAutomaticProjectionEligible(_cues[currentCueIndex])) return;
         var wordIndex = WordCuePlaybackClock.FindActiveWordIndex(_activeWordCues, seconds);
         if (wordIndex >= 0)
         {

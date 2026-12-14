@@ -1591,6 +1591,8 @@ public partial class MainWindow : Window
                 _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));
             if (CurrentRecordingLyricsHeld)
                 _currentVideo.SyncReviewMessage = RecordingLyricsHoldStore.ReviewMessage;
+            else if (_cues.Any(cue => !CueTimeline.IsAutomaticProjectionEligible(cue)))
+                _currentVideo.SyncReviewMessage = "Cadastro contém tempos provisórios. Somente frases elegíveis serão projetadas automaticamente.";
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
             // O painel de edição é secundário: se sua montagem falhar, a reprodução e os cues
@@ -2323,10 +2325,10 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 return;
             }
             StatusText.Text = canProjectForReview
-                ? "Revisar: tempos de alta confiança projetados provisoriamente. Confira antes de aprovar."
+                ? "Revisar: tempos candidatos salvos; use a conferência manual. Projeção automática bloqueada até aprovação."
                 : "Pronta: tempos confirmados e salvos para este vídeo.";
             Report(canProjectForReview ? AiPreparationStage.NeedsReview : AiPreparationStage.Ready,
-                canProjectForReview ? "Projeção provisória; aguarda evidência independente." : "Tempos confirmados e salvos.");
+                canProjectForReview ? "Candidata disponível para revisão manual; aguarda evidência independente." : "Tempos confirmados e salvos.");
         }
         catch (OperationCanceledException)
         {
@@ -3856,7 +3858,17 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
 
     private void PublishCueBlock(int activeCueIndex)
     {
-        var block = CueTimeline.BuildProjectionBlock(_cues, activeCueIndex, _maxProjectionLines);
+        var block = _manualProjectionMode
+            ? CueTimeline.BuildProjectionBlock(_cues, activeCueIndex, _maxProjectionLines)
+            : CueTimeline.BuildAutomaticProjectionBlock(_cues, activeCueIndex, _maxProjectionLines);
+        if (!_manualProjectionMode && string.IsNullOrWhiteSpace(block))
+        {
+            PublishProjectionOnly("");
+            ClearHolyricsWordSlides();
+            if (_holyricsEnabled && _holyrics.IsConfigured)
+                _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseQuickAsync());
+            return;
+        }
         PublishLyric(block);
     }
 

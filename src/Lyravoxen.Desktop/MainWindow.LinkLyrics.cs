@@ -318,7 +318,8 @@ public partial class MainWindow
             !LyricsPreviewService.HasExactSourceIdentityForVideo(preview, videoId) ||
             !preview.ArtistMatches ||
             string.IsNullOrWhiteSpace(preview.FoundTrack) ||
-            preview.Cues.Count < 2)
+            preview.Cues.Count < 2 ||
+            preview.Cues.Any(cue => !CueTimeline.IsAutomaticProjectionEligible(cue)))
             return false;
 
         var cues = CueTimeline.Normalize(preview.Cues.Select(CloneLyricCue));
@@ -408,7 +409,9 @@ public partial class MainWindow
 
             if (_cues.Count > 0)
             {
-                var headline = "✅ Letra sincronizada já cadastrada (" + _cues.Count + " frases). Pronta para projetar.";
+                var headline = _cues.Any(cue => !CueTimeline.IsAutomaticProjectionEligible(cue))
+                    ? "Cadastro contém tempos provisórios; somente frases elegíveis serão projetadas automaticamente."
+                    : "Letra sincronizada já cadastrada (" + _cues.Count + " frases). Conferência por referência exata quando disponível.";
                 LinkLyricsStatusText.Text = headline;
                 UrlLyricsHintText.Text = headline;
                 return;

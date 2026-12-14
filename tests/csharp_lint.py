@@ -426,8 +426,10 @@ if ('QueueSavedTimelineAudit(videoId, preview, priority);' not in integration_so
     'if (job.AuditExistingOnly)' not in coordinator_source or
     'PlanFromStoredProfile(record, localProfiles)' not in coordinator_source):
     problems.append('IA: conferência de tempos existentes deve começar em Pedidos e Próxima, usar fila única e não iniciar busca externa')
-if 'video.Cues = preview.Cues.Select(LyricsPreviewService.CopyCue).ToList();' not in next_lyrics_text:
-    problems.append('Próxima: confirmação deve preservar confiança e identidade dos cues')
+if ('video.Cues = LyricsPreviewService.CopyCuesForSavedTarget(preview, videoId);' not in next_lyrics_text or
+    'archived.Cues = LyricsPreviewService.CopyCuesForSavedTarget(candidate, videoId);' not in requests_text or
+    'CueTimeline.BuildAutomaticProjectionBlock(_cues, activeCueIndex, _maxProjectionLines)' not in main_text):
+    problems.append('Próxima/Pedidos: preservar origem, marcar candidatos provisórios e excluir da projeção automática')
 if 'SavedLyricsOptOutActiveForCurrentVideo ? null : _library.SelectMany' not in main_text:
     problems.append('Buscar letra: não oferecer novamente a mesma ficha local que o operador acabou de rejeitar')
 if 'if (!SavedLyricsOptOutActiveForCurrentVideo && !string.IsNullOrWhiteSpace(_currentVideo.FullLyrics))' not in link_text:

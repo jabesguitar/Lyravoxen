@@ -435,13 +435,15 @@ public partial class MainWindow
             };
             folder.Videos.Add(video);
         }
+        if (video.Cues.Count > 0)
+            return "A ficha já possui tempos salvos; use o Cadastro de Letras para corrigir somente as partes necessárias.";
         video.TrackName = track;
         video.Artist = artist;
         video.FullLyrics = string.IsNullOrWhiteSpace(preview.PlainText)
             ? string.Join(Environment.NewLine, preview.Cues.Select(cue => cue.Text))
             : preview.PlainText;
         video.SavedAt = DateTime.Now;
-        video.Cues = preview.Cues.Select(LyricsPreviewService.CopyCue).ToList();
+        video.Cues = LyricsPreviewService.CopyCuesForSavedTarget(preview, videoId);
         MarkLyricsRevision(video);
         if (!SaveLibrary()) return "Não foi possível gravar a letra da próxima música. Confira a biblioteca e tente novamente.";
         RefreshLibrarySongs();
@@ -451,6 +453,8 @@ public partial class MainWindow
         var summary = track + (artist.Length > 0 ? " — " + artist : "");
         StatusText.Text = "Letra confirmada: " + summary + ".";
 
+        if (video.Cues.Any(cue => !CueTimeline.IsAutomaticProjectionEligible(cue)))
+            return "Letra candidata salva separadamente para revisão. Tempos provisórios não serão projetados automaticamente.";
         return video.Cues.Count > 0
             ? "✅ Letra confirmada e salva: " + summary + " (" + video.Cues.Count + " frases). Ao tocar a próxima, ela roda no telão."
             : "Letra salva só como texto (sem tempos). Ao tocar, ela não roda sozinha.";
@@ -626,7 +630,7 @@ public partial class MainWindow
                 _nextLyricsVideoId == nextId ? _nextLyrics : null;
             var needsReview = preview is not null &&
                 LyricsPreviewService.RequiresSyncReviewForVideo(preview, nextId);
-            var exactSourceTimeline = preview is not null && preview.Cues.Count > 0 &&
+            var exactSourceTimeline = preview is not null && preview.Cues.Count > 0 && !needsReview &&
                 LyricsPreviewService.HasExactSourceIdentityForVideo(preview, nextId);
             var status = preview is null ? "checking" : needsReview ? "needsreview" : preview.Availability switch
             {
@@ -673,9 +677,9 @@ public partial class MainWindow
                 : null);
             var savedNeedsReview = LyricsPreviewService.RequiresSyncReviewForVideo(savedPreview, id);
             var cachedNeedsReview = LyricsPreviewService.RequiresSyncReviewForVideo(cached, id);
-            var savedExact = savedPreview is not null && savedPreview.Cues.Count > 0 &&
+            var savedExact = savedPreview is not null && savedPreview.Cues.Count > 0 && !savedNeedsReview &&
                 LyricsPreviewService.HasExactSourceIdentityForVideo(savedPreview, id);
-            var cachedExact = cached is not null && cached.Cues.Count > 0 &&
+            var cachedExact = cached is not null && cached.Cues.Count > 0 && !cachedNeedsReview &&
                 LyricsPreviewService.HasExactSourceIdentityForVideo(cached, id);
             var requestLyrics = id is null
                 ? "Sem link de vídeo do YouTube"

@@ -1082,13 +1082,15 @@ private string ComputeRequestsRenderFingerprint()
             archived.FullLyrics = string.IsNullOrWhiteSpace(candidate.PlainText)
                 ? string.Join(Environment.NewLine, candidate.Cues.Select(cue => cue.Text))
                 : candidate.PlainText;
-            archived.Cues = candidate.Cues.Select(CloneRequestCue).ToList();
+            archived.Cues = LyricsPreviewService.CopyCuesForSavedTarget(candidate, videoId);
             try
             {
                 _permanentLyrics!.Save(archived);
                 workspace.StagedVideoId = "";
-                workspace.Status = "✅ Letra sincronizada salva no arquivo permanente deste pedido (" +
-                    archived.Cues.Count + " tempos). O pedido permanece na lista.";
+                workspace.Status = archived.Cues.Any(cue => !CueTimeline.IsAutomaticProjectionEligible(cue))
+                    ? "Candidata salva no arquivo permanente para revisão. Tempos provisórios não serão projetados automaticamente."
+                    : "✅ Letra sincronizada salva no arquivo permanente deste pedido (" +
+                        archived.Cues.Count + " tempos). O pedido permanece na lista.";
                 AppLog.Info("Letra sincronizada associada ao pedido " + request.Id + " / vídeo " + videoId +
                     " sem alterar a Biblioteca.");
                 RefreshRequestsWindow();

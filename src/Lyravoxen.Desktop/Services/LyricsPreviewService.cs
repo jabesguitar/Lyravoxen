@@ -558,17 +558,40 @@ internal static class LyricsPreviewService
     public static bool IsExactSavedTimelineForVideo(LyricsPreview? preview, string? targetVideoId) =>
         preview is { Availability: LyricsAvailability.Library } &&
         preview.Cues.Count > 0 &&
-        HasExactSourceIdentityForVideo(preview, targetVideoId);
+        HasExactSourceIdentityForVideo(preview, targetVideoId) &&
+        preview.Cues.All(CueTimeline.IsAutomaticProjectionEligible);
 
     /// <summary>Catalog or saved cues without the exact source VideoId are review candidates, never auto-applied.</summary>
     public static bool RequiresSyncReviewForVideo(LyricsPreview? preview, string? targetVideoId) =>
         preview is not null &&
         preview.Cues.Count > 0 &&
         (preview.Availability is LyricsAvailability.Library or LyricsAvailability.Synced) &&
-        !HasExactSourceIdentityForVideo(preview, targetVideoId);
+        (!HasExactSourceIdentityForVideo(preview, targetVideoId) ||
+         preview.Cues.Any(cue => !CueTimeline.IsAutomaticProjectionEligible(cue)));
+
+    // Copying a candidate to another recording must never launder its
+    // provenance into an approved/manual timeline for the target recording.
+    internal static List<LyricCue> CopyCuesForSavedTarget(LyricsPreview preview, string targetVideoId)
+    {
+        var canPreserveTrust = IsExactSavedTimelineForVideo(preview, targetVideoId) ||
+            IsSafeAutomaticMatch(preview, targetVideoId);
+        var cues = preview.Cues.Select(CopyCue).ToList();
+        if (!canPreserveTrust)
+        {
+            foreach (var cue in cues)
+            {
+                cue.NeedsReview = true;
+                cue.IsManual = false;
+            }
+        }
+        return cues;
+    }
 
     public static string BuildSyncReviewMessage(LyricsPreview preview, string? targetVideoId)
     {
+        if (HasExactSourceIdentityForVideo(preview, targetVideoId) &&
+            preview.Cues.Any(cue => !CueTimeline.IsAutomaticProjectionEligible(cue)))
+            return "⚠ NEEDS REVIEW: esta gravação tem tempos provisórios. As frases pendentes não serão projetadas automaticamente; as válidas permanecem.";
         var sourceLabel = string.Join(" — ", new[] { preview.FoundTrack, preview.FoundArtist }
             .Where(value => !string.IsNullOrWhiteSpace(value)));
         if (sourceLabel.Length == 0) sourceLabel = preview.VideoTitle ?? "";
