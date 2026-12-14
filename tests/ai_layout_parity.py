@@ -239,3 +239,13 @@ require("src/Lyravoxen.Desktop/MainWindow.Requests.cs",
         "_requestsScrollViewer", "ScrollToVerticalOffset(offset)",
         "FindVisualChildByRequestTag", "_requestsRefreshQueuedAgain",
         "DispatcherPriority.Loaded", "RebuildRequestsWindowContent")
+
+# The verified iframe may still be a probe; never let it drive the live clock before handoff.
+resume_main = read("src/Lyravoxen.Desktop/MainWindow.xaml.cs")
+probe_start = resume_main.index('if (_pendingOnlineResume && type.GetString() is ("state" or "time"))')
+probe_end = resume_main.index('if (type.GetString() == "state")', probe_start)
+probe_body = resume_main[probe_start:probe_end]
+assert 'CompleteOnlineResumeAsync()' in probe_body and 'HandleOnlineResumeFailure(' in probe_body and 'return;' in probe_body
+assert 'PersistCurrentPlaybackPosition' not in probe_body and 'PublishCueBlock' not in probe_body and '_lastKnownPlaybackSeconds =' not in probe_body
+assert resume_main.index('if (type.GetString() is "state" or "time")') < probe_start < resume_main.index('PersistCurrentPlaybackPosition(seconds);', probe_end)
+require("src/Lyravoxen.Desktop/MainWindow.Remote.cs", "Áudio offline ativo; confirmando retorno ao YouTube.")

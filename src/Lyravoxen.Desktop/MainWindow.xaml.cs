@@ -3654,6 +3654,20 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                     return;
                 }
             }
+            // During an online-resume probe the local player still owns the clock,
+            // lyrics, volume and history. A valid iframe identity is necessary but
+            // not sufficient to hand over those responsibilities.
+            if (_pendingOnlineResume && type.GetString() is ("state" or "time"))
+            {
+                var probeState = root.TryGetProperty("state", out var probeStateValue) &&
+                    probeStateValue.ValueKind == JsonValueKind.Number &&
+                    probeStateValue.TryGetInt32(out var probeStateCode) ? probeStateCode : -1;
+                if (probeState == 1)
+                    _ = CompleteOnlineResumeAsync();
+                else if (probeState == 0)
+                    HandleOnlineResumeFailure("O vídeo não iniciou durante a retomada online.", permanent: false);
+                return;
+            }
             if (type.GetString() == "state")
             {
                 var playerState = root.TryGetProperty("state", out var stateValue) ? stateValue.GetInt32() : -1;
