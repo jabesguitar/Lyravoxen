@@ -5399,6 +5399,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 {
                     MusicTrackBox.Text = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
                     MusicArtistBox.Text = video.Artist;
+                    MusicComposerBox.Text = video.Composer;
                     ManualLyricsBox.Text = video.FullLyrics ?? "";
                 }
                 finally { _lyricsEditorLoadingDraft = wasLoadingDraft; }
@@ -5410,7 +5411,6 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             if (!CurrentRecordingLyricsHeld)
             {
                 _cues.AddRange(CueTimeline.Normalize(video.Cues));
-                _ = PrepareLocalAudioProfileAsync(video);
             }
             else
             {

@@ -1296,9 +1296,12 @@ Check(savedDraftTarget.TrackName == "Título editado" &&
     var unrelatedRecord = new LibraryVideo { VideoId = "other-fixture", TrackName = "unrelated" };
     var rollbackFolder = new LibraryFolder { Videos = new() { rollbackRecord, rollbackDuplicate, unrelatedRecord } };
     var rollbackFolders = new List<LibraryFolder> { rollbackFolder };
+    var originalArchiveIntent = new LyricsArchiveWriteIntent("original-destination", "before", "after");
+    rollbackRecord.PendingLyricsArchive = originalArchiveIntent;
     var rollbackState = new LyricsSaveRollback(rollbackFolders, rollbackRecord);
     editorDraft.CommitTo(rollbackRecord);
     rollbackRecord.LyricsRevision = "rev-new";
+    rollbackRecord.PendingLyricsArchive = new LyricsArchiveWriteIntent("other-destination", "old", "new");
     rollbackDuplicate.Title = "changed";
     rollbackDuplicate.LyricsRevision = "rev-new";
     unrelatedRecord.TrackName = "independent";
@@ -1308,7 +1311,8 @@ Check(savedDraftTarget.TrackName == "Título editado" &&
     Check(rollbackFolders.Count == 1 && ReferenceEquals(rollbackFolders[0], rollbackFolder) &&
           rollbackFolder.Videos.Count == 3 && ReferenceEquals(rollbackFolder.Videos[0], rollbackRecord) &&
           rollbackRecord.FullLyrics == "old" && rollbackRecord.Cues[0].Seconds == 2 &&
-          rollbackRecord.LyricsRevision == "rev-old" && rollbackDuplicate.Title == "second" &&
+          rollbackRecord.LyricsRevision == "rev-old" && rollbackRecord.PendingLyricsArchive == originalArchiveIntent &&
+          rollbackDuplicate.Title == "second" &&
           rollbackDuplicate.LyricsRevision == "rev-second" && unrelatedRecord.TrackName == "independent",
         "editor rollback restores original saved records and folder membership without replacing unrelated recordings");
 }

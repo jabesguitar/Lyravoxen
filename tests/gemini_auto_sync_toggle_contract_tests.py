@@ -155,4 +155,12 @@ require("não foi possível salvar a sincronização na biblioteca" in exact_onl
         "não foi possível salvar a sincronização na biblioteca" in exact_local and
         "nenhum tempo foi aplicado" in exact_online and "nenhum tempo foi aplicado" in exact_local,
         "failed durable save cannot advertise profile as applied")
+# A saved-timeline audit needs the actual local duration, and must not inspect the previous editor draft.
+local_open = main.split("private void PlayLocalAudio(", 1)[1].split("private bool _offlinePositionSeeking;", 1)[0]
+media_open = (root / "src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs").read_text(encoding="utf-8").split("private void LocalAudioPlayer_MediaOpened(", 1)[1].split("private void PersistCurrentPlaybackPosition(", 1)[0]
+require("PrepareLocalAudioProfileAsync(" not in local_open and
+        "MusicComposerBox.Text = video.Composer;" in local_open and
+        "LocalAudioPlayer.NaturalDuration.HasTimeSpan" in media_open and
+        media_open.index("LocalAudioPlayer.Play();") < media_open.index("PrepareLocalAudioProfileAsync(openedVideo)"),
+        "offline profile starts after actual audio open, correct composer and editor restoration")
 print("gemini_auto_sync_toggle_contract_tests: PASS")

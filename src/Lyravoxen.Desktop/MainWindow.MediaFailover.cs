@@ -103,6 +103,11 @@ public partial class MainWindow
             StatusText.Text = target > 0.05
                 ? $"Cópia offline retomada em {TimeSpan.FromSeconds(target):mm\\:ss}. Música e letra alinhadas."
                 : "Reprodução offline iniciada do começo.";
+            // The editor has restored the selected recording, and the real audio
+            // duration is now available. Do not race the previous song's draft.
+            if (_currentVideo is { IsOffline: true } openedVideo && !CurrentRecordingLyricsHeld &&
+                LocalAudioPlayer.NaturalDuration.HasTimeSpan)
+                _ = PrepareLocalAudioProfileAsync(openedVideo);
         }
         catch (Exception ex)
         {
