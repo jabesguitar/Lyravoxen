@@ -459,6 +459,9 @@ var mixedPreview = sourcePreview with { Cues = mixedCues, CueCount = mixedCues.C
 Check(LyricsPreviewService.RequiresSyncReviewForVideo(mixedPreview, "saved-video-001") &&
       !LyricsPreviewService.IsExactSavedTimelineForVideo(mixedPreview, "saved-video-001"),
     "same recording ID with provisional cues is not announced as ready");
+var sameCopy = LyricsPreviewService.CopyCuesForSavedTarget(mixedPreview, "saved-video-001");
+Check(!sameCopy[0].NeedsReview && sameCopy[1].NeedsReview && sameCopy[2].IsManual,
+    "same-recording copy preserves per-phrase trust without contaminating good sections");
 Check(sourcePreview.SourceVideoId != "target-video-002",
     "identidade: timeline de origem diferente continua identificada como candidata, não como timeline do alvo");
 Check(sourcePreview.SourceVideoId == "saved-video-001",

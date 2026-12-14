@@ -67,8 +67,10 @@ public partial class MainWindow
         {
             var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "Lyravoxen", "SyncRepairCandidates");
-            var path = Path.Combine(directory, snapshot + "-" + Guid.NewGuid().ToString("N") + ".json");
-            var temporary = path + ".tmp";
+            var referenceHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                JsonSerializer.SerializeToUtf8Bytes(new { profile.ProfileId, profile.LyricsRevision, profile.Words })));
+            var path = Path.Combine(directory, snapshot + "-" + referenceHash + ".json");
+            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
                 Directory.CreateDirectory(directory);
@@ -79,7 +81,7 @@ public partial class MainWindow
                     CanApplyAutomatically = false, plan.ReasonCode, plan.PreservedCount,
                     plan.UncertainCount, plan.Changes, plan.Candidate
                 }));
-                File.Move(temporary, path);
+                File.Move(temporary, path, overwrite: true);
             }
             catch (Exception ex)
             {

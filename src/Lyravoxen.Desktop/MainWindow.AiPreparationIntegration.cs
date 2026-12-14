@@ -507,9 +507,14 @@ public partial class MainWindow
             {
                 // Existing timings must agree with the exact validated profile before
                 // word projection may use a conflicting timeline.
-                if (_cues.Count > 0 && !AuditSavedTimelineAgainstValidatedProfile(video, profile,
-                        Math.Max(profile.Words.Max(word => word.EndSeconds), _playerDurationSeconds)))
-                    return;
+                if (_cues.Count > 0)
+                {
+                    // Never use stale online duration for the local audio clock.
+                    if (!LocalAudioPlayer.NaturalDuration.HasTimeSpan ||
+                        !AuditSavedTimelineAgainstValidatedProfile(video, profile,
+                            LocalAudioPlayer.NaturalDuration.TimeSpan.TotalSeconds))
+                        return;
+                }
                 // Perfil exato pode enriquecer a projeção palavra a palavra sem substituir tempos já salvos.
                 _activeWordCues = profile.Words
                     .Where(word => word is not null && word.IsValid)

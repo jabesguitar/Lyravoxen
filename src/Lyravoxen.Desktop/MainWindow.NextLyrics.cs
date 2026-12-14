@@ -488,8 +488,10 @@ public partial class MainWindow
             QueueSavedTimelineAudit(videoId, immediate, AiPreparationPriority.NextTrack);
             NextLyricsText.Visibility = Visibility.Visible;
             NextLyricsText.Text = immediate.Headline +
-                (immediate.Preview.Length > 0 ? "\\n\\nPrévia da letra:\\n" + immediate.Preview : "") +
-                (immediate.CueCount > 0 ? "\\n\\n✅ A sincronização salva será usada automaticamente ao tocar." : "");
+                (immediate.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + immediate.Preview : "") +
+                (LyricsPreviewService.RequiresSyncReviewForVideo(immediate, videoId)
+                    ? "\n\n" + LyricsPreviewService.BuildSyncReviewMessage(immediate, videoId)
+                    : immediate.CueCount > 0 ? "\n\nSincronização salva preservada; conferência antecipada quando houver referência." : "");
         }
         else
         {
@@ -498,7 +500,9 @@ public partial class MainWindow
 
         var preparedStatus = "Próxima preparada: " + (label.Length > 0 ? label : videoId) +
             (immediate is { CueCount: > 0 }
-                ? ". Letra sincronizada salva reconhecida e pronta para tocar."
+                ? LyricsPreviewService.RequiresSyncReviewForVideo(immediate, videoId)
+                    ? ". Cadastro com tempos pendentes de revisão."
+                    : ". Letra sincronizada salva preservada."
                 : ".");
         return (true, preparedStatus);
     }

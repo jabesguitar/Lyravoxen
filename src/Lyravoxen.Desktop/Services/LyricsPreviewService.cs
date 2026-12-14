@@ -573,7 +573,11 @@ internal static class LyricsPreviewService
     // provenance into an approved/manual timeline for the target recording.
     internal static List<LyricCue> CopyCuesForSavedTarget(LyricsPreview preview, string targetVideoId)
     {
-        var canPreserveTrust = IsExactSavedTimelineForVideo(preview, targetVideoId) ||
+        // A mixed timeline from the exact same recording retains the trust
+        // status of each cue; a cross-recording transfer never retains it.
+        var canPreserveTrust =
+            (preview.Availability == LyricsAvailability.Library &&
+             HasExactSourceIdentityForVideo(preview, targetVideoId)) ||
             IsSafeAutomaticMatch(preview, targetVideoId);
         var cues = preview.Cues.Select(CopyCue).ToList();
         if (!canPreserveTrust)
