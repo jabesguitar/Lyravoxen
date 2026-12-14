@@ -51,6 +51,28 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
               transposedMatch.GlobalPitchShift != 0,
             "14B.2 mantém uma transposição tonal global consistente");
 
+        // Operator stress matrix: signed shifts from two tones down to two up.
+        for (var signedShift = -4; signedShift <= 4; signedShift++)
+        {
+            var shifted = Encode(new[] { 0,6,10,1,4,7,2,9,5,11,3,8 }, 2, 1.0,
+                pitchShift: (signedShift + 12) % 12);
+            var shiftedMatch = TempoWarpedChromaSubsequenceMatcher.Match(reference, shifted, options);
+            Check(shiftedMatch.IsCandidate &&
+                  shiftedMatch.GlobalPitchShift == (signedShift + 12) % 12,
+                "Gospel stress: synthetic signed semitone shift " + signedShift);
+        }
+
+        // The earlier prefix competes for the same endpoint. The correct in-window
+        // candidate has one imperfect frame and was discarded by post-filtering.
+        var boundedReference = Encode(new[] { 1,9,7,5,5,10,1,8 }, 1);
+        var boundedPlayback = Encode(new[] { 1,9,1,9,7,5,5,10,1,8 }, 1);
+        var boundedStart = boundedPlayback[1].TimeSeconds;
+        var bounded = TempoWarpedChromaSubsequenceMatcher.Match(boundedReference, boundedPlayback,
+            options with { MinimumScore = 0.85, MinimumMargin = 0, MinimumPlaybackStartSeconds = boundedStart,
+                MaximumPlaybackStartSeconds = boundedStart });
+        Check(bounded.IsCandidate && bounded.PlaybackStartSeconds == boundedStart &&
+              bounded.Score >= 0.85, "Gospel stress: in-window path survives competing earlier prefix");
+
         var repeated = Encode(new[] { 1,4,7,2,9,5,11,3,6,0,1,4,7,2,9,5,11,3 }, 4);
         var ambiguous = TempoWarpedChromaSubsequenceMatcher.Match(
             Encode(new[] { 1,4,7,2,9,5,11,3 }, 4), repeated,
@@ -78,10 +100,20 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
             "14B.2-H rejeita mudança tonal local como se fosse transposição global");
 
         var silent = Encode(new[] { 6,0,1,4,7,2,9,5,11,3,8 }, 4, silenceAtFrame: 12);
-        var silentResult = TempoWarpedChromaSubsequenceMatcher.Match(reference, silent);
-        Check(silentResult.Status == TempoWarpedChromaSubsequenceMatcher.MatchStatus.Abstain &&
-              silentResult.ReasonCode.Contains("low_energy_frame", StringComparison.Ordinal),
-            "14B.2-H abstém diante de lacuna silenciosa na evidência");
+        var silentResult = TempoWarpedChromaSubsequenceMatcher.Match(reference, silent, options);
+        Check(!silentResult.IsCandidate,
+            "14B.2-H rejects a candidate that requires crossing a silent frame at strict score");
+        var silentIntro = Encode(new[] { 0,6,10,1,4,7,2,9,5,11,3,8 }, 2, silenceAtFrame: 0);
+        var silentIntroResult = TempoWarpedChromaSubsequenceMatcher.Match(reference, silentIntro, options);
+        Check(silentIntroResult.IsCandidate && silentIntroResult.Path.All(point => point.PlaybackIndex > 0),
+            "Gospel stress: silence outside the matched occurrence does not reject the entire playback");
+        var allSilent = silentIntro.Select(frame => frame with { Values = new double[12] }).ToArray();
+        Check(TempoWarpedChromaSubsequenceMatcher.Match(reference, allSilent, options).ReasonCode == "playback_low_energy_frame",
+            "Gospel stress: all-silent playback remains blocked");
+        var silentReference = reference.Select((frame, index) => index == 0 ?
+            frame with { Values = new double[12] } : frame).ToArray();
+        Check(TempoWarpedChromaSubsequenceMatcher.Match(silentReference, playback, options).ReasonCode == "reference_low_energy_frame",
+            "Gospel stress: silent reference evidence remains blocked");
 
         var temporalReference = reference.Select(frame =>
             new TemporalChromaFrame(frame.TimeSeconds, frame.TimeSeconds + 0.25, frame.Values)).ToArray();

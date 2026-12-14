@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 const cases = JSON.parse(fs.readFileSync(new URL('./gospel_repertoire.json', import.meta.url), 'utf8')).cases;
 export function validateCases(items) {
-  if (!Array.isArray(items) || items.length !== 12) throw Error('expected 12 repertoire videos');
+  if (!Array.isArray(items) || items.length !== 23) throw Error('expected 23 repertoire videos');
   const ids = new Set();
   for (const x of items) {
     if (!/^[A-Za-z0-9_-]{11}$/.test(x.id) || ids.has(x.id) ||
@@ -69,6 +69,7 @@ export async function probeRepertoire(chromium, options={}) {
             }
           }
           result.ready=first.ready;result.playerError=first.error;
+          if([101,150].includes(first.error))result.restriction='embedding_not_allowed';
           if(result.status==='blocked')result.reason=first.error!==null?'official_player_error':'playback_not_confirmed';
         }catch(e){result.reason='browser_or_network_unavailable';result.detail=String(e.message).split('\n')[0].slice(0,180)}
         finally{if(context)await context.close().catch(()=>{})}
@@ -84,7 +85,7 @@ export async function probeRepertoire(chromium, options={}) {
   }
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===process.argv[1]){
-  if(process.argv.includes('--validate-only')){validateCases(cases);console.log('12 repertoire identities validated; no playback or acoustic test');}
+  if(process.argv.includes('--validate-only')){validateCases(cases);console.log('23 repertoire identities validated; no playback or acoustic test');}
   else{
     const require=createRequire(import.meta.url);
     const playwright=process.env.PW_MODULES?require(process.env.PW_MODULES+'/playwright'):require('playwright');

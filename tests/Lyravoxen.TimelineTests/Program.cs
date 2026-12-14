@@ -672,8 +672,8 @@ Check(!LyricsPreviewService.IsExactSavedTimelineForVideo(sourcePreview, "target-
     var repertoirePath = Path.Combine(AppContext.BaseDirectory, "gospel_repertoire.json");
     using var repertoire = System.Text.Json.JsonDocument.Parse(File.ReadAllText(repertoirePath));
     var videoCases = repertoire.RootElement.GetProperty("cases").EnumerateArray().ToArray();
-    Check(videoCases.Length == 12 && videoCases.Select(x => x.GetProperty("id").GetString()).Distinct(StringComparer.Ordinal).Count() == 12,
-        "Gospel: doze identidades distintas");
+    Check(videoCases.Length == 23 && videoCases.Select(x => x.GetProperty("id").GetString()).Distinct(StringComparer.Ordinal).Count() == 23,
+        "Gospel: vinte e três identidades distintas");
     foreach (var playbackCase in videoCases.Where(x => x.GetProperty("reference").ValueKind == System.Text.Json.JsonValueKind.String))
     {
         var targetId = playbackCase.GetProperty("id").GetString()!;
