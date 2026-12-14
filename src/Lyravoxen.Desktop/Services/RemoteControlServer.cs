@@ -366,7 +366,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 <div class="tabs"><button id="t-bible" class="main" onclick="tab('bible')">📖 Bíblia</button><button id="t-live" onclick="tab('live')">▶ Ao vivo</button><button id="t-lyrics" onclick="tab('lyrics')">♫ Letras</button><button id="t-ai" onclick="tab('ai')">✨ IA</button><button id="t-help" onclick="tab('help')">❔ Ajuda</button></div>
 <button class="gap" style="margin-bottom:4px" onclick="showQr()">📲 QR code dos pedidos online</button>
 
-<div id="p-ai" style="display:none"><div class="card"><h2>✨ Sincronização musical</h2><p class="dim">O celular acompanha o mesmo estado do motor de sincronização no computador. Não inicia uma IA independente nem altera a sincronização.</p><div class="slide" id="remotePreparationState">Consultando preparação no computador…</div><div class="slide" id="remoteSyncState">Aguardando integração do motor de sincronização desktop.</div><button class="main gap" onclick="act('syncstatus')">↻ Atualizar estado da sincronização</button><p class="dim">Somente Ready validado pode liberar projeção. Candidatos exigem revisão humana; falha, cancelamento e estados incompletos não projetam automaticamente.</p></div></div><div id="p-live" style="display:none">
+<div id="p-ai" style="display:none"><div class="card"><h2>✨ Sincronização musical</h2><p class="dim">O celular acompanha o mesmo estado do motor de sincronização no computador. Não inicia uma IA independente nem altera a sincronização.</p><div class="slide" id="remotePreparationState">Consultando preparação no computador…</div><div class="slide" id="remoteSyncState">Aguardando integração do motor de sincronização desktop.</div><button class="main gap" onclick="act('syncstatus')">↻ Atualizar estado da sincronização</button><p class="dim">Somente Ready validado pode liberar projeção. Candidatos exigem revisão humana; falha, cancelamento e estados incompletos não projetam automaticamente.</p></div><div class="card"><h2>Estúdio IA — histórico local</h2><div id="remoteStudioState" class="slide" aria-live="polite">Consulte as tarefas no computador.</div><button onclick="refreshRemoteStudioState()">↻ Atualizar histórico do Estúdio IA</button><p class="dim">Somente consulta de contagens. Gerar, recuperar arquivos e reconciliar envios são ações do Windows. Um envio incerto não é repetido automaticamente.</p></div></div><div id="p-live" style="display:none">
 <div class="card"><h2>🎬 No telão agora</h2>
   <div class="slide big" id="nowline">Nenhuma música tocando</div>
   <div class="dim" id="nowinfo"></div>
@@ -680,6 +680,15 @@ async function chooseBibleSource(){
  try{await cmd('biblesource',value);}
  finally{bibleChoosing=false;select.dataset.serverSelection=value;await refreshRemoteBibleState();}
 }
+async function refreshRemoteStudioState(){
+ var target=$('remoteStudioState');if(!target)return;
+ try{
+  var j=await api('studiostate'),s=JSON.parse(j.status||'{}');
+  var values=[s.active,s.uncertain,s.completed,s.failed,s.cancelled];
+  if(!values.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=200))throw new Error('estado inválido');
+  target.textContent='Ativas: '+s.active+' · Envios incertos: '+s.uncertain+' · Concluídas: '+s.completed+' · Falhas: '+s.failed+' · Canceladas: '+s.cancelled;
+ }catch(e){target.textContent='Histórico do Estúdio IA indisponível no computador.';}
+}
 async function refreshRemoteSyncStatus(){
  try{const response=await cmd('syncstatus');const snapshot=JSON.parse(response||'{}');renderRemoteSyncStatus(snapshot);}
  catch(e){const target=$('remoteSyncState');if(target)target.textContent='Não foi possível consultar a sincronização no computador.';}
@@ -707,7 +716,7 @@ async function act(c,a,hold){
  pollLive();
 }
 function ask(c,q,a){if(confirm(q)){act(c,a);}}
-function tab(t){curTab=t;$('p-bible').style.display=t==='bible'?'block':'none';$('p-live').style.display=t==='live'?'block':'none';$('p-lyrics').style.display=t==='lyrics'?'block':'none';$('p-help').style.display=t==='help'?'block':'none';$('p-ai').style.display=t==='ai'?'block':'none';$('t-ai').className=t==='ai'?'main':'';$('t-bible').className=t==='bible'?'main':'';$('t-live').className=t==='live'?'main':'';$('t-lyrics').className=t==='lyrics'?'main':'';$('t-help').className=t==='help'?'main':'';if(t==='ai'){refreshRemoteSyncStatus();}else if(t==='live'||t==='lyrics'){pollLive();}else if(t==='bible'){refreshRemoteBibleState();}}
+function tab(t){curTab=t;$('p-bible').style.display=t==='bible'?'block':'none';$('p-live').style.display=t==='live'?'block':'none';$('p-lyrics').style.display=t==='lyrics'?'block':'none';$('p-help').style.display=t==='help'?'block':'none';$('p-ai').style.display=t==='ai'?'block':'none';$('t-ai').className=t==='ai'?'main':'';$('t-bible').className=t==='bible'?'main':'';$('t-live').className=t==='live'?'main':'';$('t-lyrics').className=t==='lyrics'?'main':'';$('t-help').className=t==='help'?'main':'';if(t==='ai'){refreshRemoteSyncStatus();refreshRemoteStudioState();}else if(t==='live'||t==='lyrics'){pollLive();}else if(t==='bible'){refreshRemoteBibleState();}}
 function go(){var v=$('ref').value.trim();if(v){cmd('ref',v);$('ref').select();}}
 function nextCheck(){holdUntil=Date.now()+90000;$('st').textContent='Verificando a letra…';cmd('nextcheck',$('nt').value.trim()+'\n'+$('na').value.trim()).then(pollLive);}
 function playNext(){

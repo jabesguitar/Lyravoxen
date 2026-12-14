@@ -36,6 +36,7 @@ function handle(c,a){
    case 'lyricsdiscard':S.lyricsState.unsaved=false;S.log.push(['lyricsdiscard','']);return 'Rascunho descartado.';
    case 'lyricsrepeat':S.lyricsState.unsaved=true;S.log.push(['lyricsrepeat','']);return 'Ocorrência repetida.';
    case 'lyricsmove':S.lyricsState.selected=Math.max(0,Math.min(S.lyricsState.items.length-1,S.lyricsState.selected+(parseInt(a)||1)));S.lyricsState.unsaved=true;S.log.push(['lyricsmove',a]);return 'Ocorrência movida.';
+   case 'studiostate': return JSON.stringify({active:2,uncertain:1,completed:4,failed:0,cancelled:1});
    case 'biblestate': return JSON.stringify({selectedSource:S.bibleSource||'holyrics:arc',selectedTitle:S.bibleSource==='local:native:fixture'?'ARC nativa · teste':'ARC — Holyrics',selectedReference:'João 3:16',nativeOutputVisible:false,nativeOutputReference:'',outputNote:'Holyrics — sem retorno visual confirmado',sources:[{id:'holyrics:arc',title:'ARC — Holyrics'},{id:'local:native:fixture',title:'ARC nativa · teste'},{id:'local:unsafe',title:'<img src=x onerror="window.__bibleXss=1">'}]});
    case 'biblesource': S.bibleSource=a; return 'Edição selecionada. Confira antes de projetar.';
    case 'syncstatus': return JSON.stringify(S.syncStatus||{Stage:'not_started',OverallProgress:0,StatusCode:'awaiting_desktop_sync_engine',CanProject:false});
@@ -469,6 +470,8 @@ ok(readyUi.includes('pronta para projeção validada'), 'Ready legado mantém a 
 // 13) A aba de sincronização remota consulta e renderiza o estado do motor desktop.
 ok(page_html.includes('id="t-ai"') && page_html.includes('id="p-ai"') && page_html.includes("refreshRemoteSyncStatus()"), 'controle remoto contém a aba e a consulta de sincronização');
 await page.click('#t-ai');
+await page.waitForFunction(()=>document.getElementById('remoteStudioState').textContent.includes('Envios incertos: 1'));
+ok((await text('remoteStudioState')).includes('Ativas: 2'),'Estúdio IA consulta contagens do histórico sem executar geração');
 await page.waitForFunction(()=>document.getElementById('p-ai').style.display==='block');
 await page.click('#p-ai button'); await page.waitForTimeout(250);
 ok(lastCall('syncstatus')!==undefined, 'aba de sincronização móvel envia syncstatus ao computador');

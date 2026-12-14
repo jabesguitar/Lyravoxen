@@ -124,6 +124,7 @@ public partial class MainWindow
                     case "livejson": return BuildLiveJson();
                     case "syncstatus": return BuildRemoteAiSyncStatusJson();
                     case "biblestate": return BuildRemoteBibleStateJson();
+                    case "studiostate": return await BuildRemoteStudioStateJsonAsync();
                     case "biblesource": return SelectRemoteBibleSource(argument);
                     case "onlinelink": return _whatsApp.OnlineRequestLink;
                     case "audiolevel":
@@ -271,6 +272,20 @@ public partial class MainWindow
             return "Edição indisponível ou ambígua; nenhuma substituição foi feita.";
         BibleSourceBox.SelectedItem = matches[0];
         return "Edição selecionada: " + matches[0].Title + ". Confira o estado antes de projetar.";
+    }
+
+    private static async Task<string> BuildRemoteStudioStateJsonAsync()
+    {
+        // Counts only: no prompts, logs, artifact paths, external IDs, or generation.
+        var jobs = await AiStudioJobStore.ListAsync();
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            active = jobs.Count(job => job.Status is "queued" or "running"),
+            uncertain = jobs.Count(job => job.Status is "submitting" or "submission_unknown"),
+            completed = jobs.Count(job => job.Status == "completed"),
+            failed = jobs.Count(job => job.Status == "failed"),
+            cancelled = jobs.Count(job => job.Status == "cancelled")
+        });
     }
 
     private string LiveStateText() =>
