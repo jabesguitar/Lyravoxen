@@ -105,9 +105,15 @@ persistence = main.split("private bool TryPersistCurrentCues()", 1)[1].split("pr
 require("MarkLyricsRevision(_currentVideo)" in persistence and
         "folder.Videos.Add(new LibraryVideo" in persistence and
         "var libraryPersisted = SaveLibrary();" in persistence and
-        "if (libraryPersisted) ArchiveCurrentLyrics();" in persistence and
-        "return libraryPersisted;" in persistence,
-        "live alignment persists missing library tracks and returns real save success")
+        "if (!libraryPersisted)" in persistence and
+        "rollback.Restore(_library);" in persistence and
+        persistence.index("var libraryPersisted = SaveLibrary();") <
+        persistence.index("rollback.Restore(_library);") <
+        persistence.index("return false;", persistence.index("rollback.Restore(_library);")) <
+        persistence.index("UpdateCurrentHistoryMetadata();") <
+        persistence.index("ArchiveCurrentLyrics();") <
+        persistence.index("return true;"),
+        "live alignment persists missing library tracks, rolls back failed writes and returns real save success")
 require("foreach (var saved in savedItems)" in persistence and
         "var saved = SaveLibrary();" not in persistence and
         "foreach (var libraryPersisted " not in persistence,
