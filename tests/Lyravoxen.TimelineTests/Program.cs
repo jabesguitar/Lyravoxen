@@ -8,6 +8,49 @@ static void Check(bool condition, string name)
 }
 
 {
+    // Synthetic structure only: this is not a real edition or proof of an editorial license.
+    var chapters = BibleReferenceParser.Books.SelectMany(book => Enumerable.Range(1, book.Chapters)
+        .Select(chapter => new NativeBibleChapter(book.Number, chapter, new[]
+        {
+            new NativeBibleVerse(1, "Árvore, ação;  texto!", null),
+            new NativeBibleVerse(3, "Outro texto de teste.", null)
+        }))).ToArray();
+    var payload = new NativeBiblePayload("arc-2009", "fixture", "Synthetic fixture", chapters);
+    byte[] Encode(NativeBiblePayload p) => System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(p);
+    NativeBibleApproval Approval(byte[] data) => new("arc-2009", "fixture",
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data)),
+        "https://example.org/fixture", "synthetic-not-a-license", true, false);
+    bool Reject(byte[] data, NativeBibleApproval approval)
+    {
+        try { NativeBibleEditionPackage.Load(data, approval); return false; }
+        catch (System.IO.InvalidDataException) { return true; }
+    }
+    var bytes = Encode(payload);
+    var approval = Approval(bytes);
+    var index = NativeBibleEditionPackage.Load(bytes, approval);
+    Check(index.GetText(1, 1, 1) == "Árvore, ação;  texto!" &&
+        index.GetText(1, 1, 2) is null && index.GetText(1, 1, 3) == "Outro texto de teste.",
+        "native Bible preserves exact text and explicit gaps without renumbering");
+    Check(Reject(bytes, approval with { EditionId = "nvi" }) &&
+        Reject(bytes, approval with { Revision = "wrong" }) &&
+        Reject(bytes, approval with { OfflineProjectionAllowed = false }) &&
+        Reject(bytes, approval with { ExpectedSha256 = new string('0', 64) }),
+        "native Bible rejects wrong edition, revision, missing offline authorization and digest mismatch");
+    var incomplete = Encode(payload with { Chapters = chapters.Skip(1).ToArray() });
+    Check(Reject(incomplete, Approval(incomplete)), "native Bible rejects missing chapter");
+    var duplicate = Encode(payload with { Chapters = chapters.Append(chapters[0]).ToArray() });
+    Check(Reject(duplicate, Approval(duplicate)), "native Bible rejects duplicate chapter");
+    var links = chapters.ToArray();
+    links[0] = links[0] with { Verses = new[] { new NativeBibleVerse(1, "Árvore", new[] { new NativeBibleStrongLink(0, 6, "Árvore", "H123") }) } };
+    var tagged = Encode(payload with { Chapters = links });
+    Check(Reject(tagged, Approval(tagged)) &&
+        NativeBibleEditionPackage.Load(tagged, Approval(tagged) with { StrongAlignmentAllowed = true }).GetStrong(1, 1, 1).Count == 1,
+        "native Bible Strong links require separate permission and exact token span");
+    Check(NativeBibleEditionCatalog.PreferredEdition == "arc-2009" &&
+        !NativeBibleEditionCatalog.RequestedIds.Contains("alm1911"), "native catalog prioritizes modern ARC");
+}
+
+{
     var saved = new List<LyricCue>
     {
         new() { Seconds = 2.1, Text = "Luz vem", IsManual = true, SectionId = "verse", Confidence = 0.99 },
