@@ -1,3 +1,11 @@
+## 14/12/2026 · 03h22 BRT · Consistência entre rodadas e máximos de erro (#168)
+
+[Windows build #4059](https://github.com/jabesguitar/Lyravoxen/actions/runs/49225490135) em `a0507813e87a559cc78e1e7d5ba5bbf1c05f6316` passou 7/7 e gerou x64, portátil, instalador e checkpoint. [Fila do candidato](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689534924). A auditoria de leitura audit0312 demonstrou divergência entre partições e atraso ausente das métricas. O integrador reproduziu ambos os casos em cópia isolada.
+
+Agora o resumo completo é conferido antes de selecionar uma rodada. Predições podem variar entre repetições. Cada caso mantém a mesma partição, gravação, letra e referência. As métricas incluem os máximos de início, fim e ponto médio. Passaram 49 testes de corpus e a suíte do avaliador. Quatro controles com duas a cinco rodadas passaram e 584 remoções isoladas de campos foram rejeitadas. Um desvio de 1.000 ms entre 21 medições aparece mesmo com mediana e P95 de zero.
+
+Conferir o CI do novo SHA na issue #168. Próxima análise é a separação por música e arranjo na entrada privada. Letras iguais podem ocorrer em gravações diferentes. O resumo exige armazenamento confiável. Sem ensaio real autorizado e teste vocal para instrumental, manter 5/9.
+
 ## 14/12/2026 · 03h12 BRT · Repetições vocais entre rodadas (#168)
 
 [Windows build #4058](https://github.com/jabesguitar/Lyravoxen/actions/runs/49224519776) em `0b01978d44aabba27aaeb9d67d9d2fa8de14b030` passou 7/7, com x64, portátil, instalador e checkpoint. A fila da [issue #168](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689392647) forneceu a impressão SHA-256 do candidato. A cópia isolada coincidiu byte a byte com o patch já testado. Preservados os resultados da suíte do avaliador e dos 46 testes de corpus.

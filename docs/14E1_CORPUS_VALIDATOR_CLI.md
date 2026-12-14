@@ -76,6 +76,8 @@ The legacy `--manifest` option takes the original batch format with `id`, `audio
 
 Keep the original `batch_summary.json` and its case directories together. Preserve the adjudicated reference byte for byte. On a copy of `predicted_words.csv`, add the three identity fields without changing words, row order, timings or scores. Choose a new private output path.
 
+Use the complete summary, including all partitions. Both review paths check the case and run counts, unique recording hashes, stable split and source hashes per case, and one comparison against run 1 for each later run with matching word counts. Predictions can vary between runs. Different recordings can share a lyric or annotation hash. Only the selected reference and original prediction are rehashed from disk. Keep the trusted original summary frozen. Internal consistency cannot detect a coordinated rewrite.
+
 ### Measure a reviewed run without exporting individual words
 
 Use a fresh output filename for each case and repetition. Keep the association between that file and the case in private storage. Set the midpoint tolerance before evaluation. The default is 150 ms.
@@ -90,6 +92,8 @@ python tools/whisperx-aligner/evaluate_alignment.py "$ADJUDICATED_CSV" \
 The evaluator checks the original prediction and reference hashes against the trusted summary, compares the reviewed rows to the prediction and requires all three identity fields. It measures those rows in memory. A comparison above two million alignment cells stops before matrix allocation. Check the section and occurrence labels if this limit is reached.
 
 The result includes only split, run number, status, counts and aggregate metrics. Inspect coverage alongside timing. A result of `no_matches` has no timing estimate. The midpoint count includes the tolerance boundary, with a 1e-9 ms allowance for arithmetic noise. The annotation agreement check above measures both boundaries separately. Keep command lines, logs and artifacts private and verify permission before sharing any aggregate. This check cannot establish rights, human accuracy or the authenticity of the summary.
+
+Check `max_absolute_error_ms` for start, end and midpoint alongside the median and P95. A single late word can be absent from both percentiles. Empty matches have null timing statistics.
 
 ### Inspect individual word errors privately
 

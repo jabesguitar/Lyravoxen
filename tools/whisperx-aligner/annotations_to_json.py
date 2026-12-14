@@ -171,26 +171,91 @@ def optional_metric(value, name):
     return number
 
 
+REVIEW_HASHES = ("audio_sha256", "lyrics_sha256", "adjudicated_sha256", "predicted_sha256")
+
+
+def check_comparisons(comparisons, group):
+    remaining = set(group) - {1}
+    if not isinstance(comparisons, list) or len(comparisons) != len(remaining):
+        raise ValueError("missing intake comparisons")
+    for item in comparisons:
+        if not isinstance(item, dict) or any(type(item.get(field)) is not int for field in (
+                "baseline_run", "comparison_run", "reference_words", "comparison_words")):
+            raise ValueError("invalid intake comparison")
+        number = item["comparison_run"]
+        if (item["baseline_run"] != 1 or number not in remaining
+                or item["reference_words"] != group[1]["word_count"]
+                or item["comparison_words"] != group[number]["word_count"]):
+            raise ValueError("comparison does not match intake runs")
+        remaining.remove(number)
+
+
+def checked_runs(summary):
+    """Check internal consistency of an intake export before selecting one run."""
+    count, runs = summary.get("case_count"), summary.get("runs_per_case")
+    results, repeats = summary.get("results"), summary.get("repeatability")
+    if (type(count) is not int or count < 3 or type(runs) is not int or not 2 <= runs <= 5
+            or not isinstance(results, list) or len(results) != count * runs
+            or not isinstance(repeats, list) or len(repeats) != count):
+        raise ValueError("incomplete intake batch")
+
+    cases = {}
+    for row in results:
+        if not isinstance(row, dict) or row.get("status") != "ok":
+            raise ValueError("successful intake runs required")
+        key, number = row.get("case_id"), row.get("run")
+        if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", key):
+            raise ValueError("invalid intake case ID")
+        group = cases.setdefault(key, {})
+        if type(number) is not int or not 1 <= number <= runs or number in group:
+            raise ValueError("invalid or duplicate intake run")
+        if type(row.get("word_count")) is not int or row["word_count"] < 2:
+            raise ValueError("invalid intake word count")
+        if row.get("split") not in ("train", "dev", "holdout"):
+            raise ValueError("invalid intake split")
+        for field in REVIEW_HASHES:
+            if not isinstance(row.get(field), str) or not re.fullmatch(r"[0-9a-f]{64}", row[field]):
+                raise ValueError(f"batch result requires {field}")
+        group[number] = row
+
+    if len(cases) != count or len({key.casefold() for key in cases}) != count:
+        raise ValueError("inconsistent intake case count")
+    # Each case has at most 'runs' distinct indices. The total guarantees all are present.
+    if len({group[1]["audio_sha256"] for group in cases.values()}) != count:
+        raise ValueError("audio reused across intake cases")
+    if {group[1].get("split") for group in cases.values()} != {"train", "dev", "holdout"}:
+        raise ValueError("all intake splits required")
+    seen = set()
+    for repeat in repeats:
+        if not isinstance(repeat, dict) or repeat.get("status") != "compared":
+            raise ValueError("intake comparison required")
+        key = repeat.get("case_id")
+        if not isinstance(key, str) or key not in cases or key in seen:
+            raise ValueError("unexpected or duplicate case comparison")
+        seen.add(key)
+        group = cases[key]
+        check_comparisons(repeat.get("comparisons"), group)
+        for row in group.values():
+            if (row.get("split") != repeat.get("split")
+                    or row["adjudicated_sha256"] != repeat.get("adjudicated_sha256")
+                    or row["audio_sha256"] != group[1]["audio_sha256"]
+                    or row["lyrics_sha256"] != group[1]["lyrics_sha256"]):
+                raise ValueError("inconsistent intake sources or split across runs")
+    return cases
+
+
 def check_review(summary_path, case_id, run, reference_path, reviewed):
     """Allow human identity labels while retaining the exact intake run's evidence."""
     from validate_corpus_intake import resolve_private_file, sha256_file
 
-    if not case_id or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", case_id) or not run or run < 1:
+    if not case_id or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", case_id) or type(run) is not int or run < 1:
         raise ValueError("batch review requires a case ID and positive run number")
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
-    if not isinstance(summary, dict) or summary.get("status") != "completed" or not isinstance(summary.get("results"), list):
+    if not isinstance(summary, dict) or summary.get("status") != "completed":
         raise ValueError("completed batch summary required")
-    matches = [item for item in summary["results"] if isinstance(item, dict)
-               and item.get("case_id") == case_id and type(item.get("run")) is int and item["run"] == run]
-    if len(matches) != 1 or matches[0].get("status") != "ok":
+    result = checked_runs(summary).get(case_id, {}).get(run)
+    if result is None:
         raise ValueError("expected exactly one successful case and run")
-    result = matches[0]
-    if result.get("split") not in ("train", "dev", "holdout"):
-        raise ValueError("intake split required")
-    hashes = ("audio_sha256", "lyrics_sha256", "adjudicated_sha256", "predicted_sha256")
-    for field in hashes:
-        if not isinstance(result.get(field), str) or not re.fullmatch(r"[0-9a-f]{64}", result[field]):
-            raise ValueError(f"batch result requires {field}")
     if sha256_file(reference_path) != result["adjudicated_sha256"]:
         raise ValueError("reference differs from the adjudicated intake file")
     path = resolve_private_file(summary_path.resolve().parent,
@@ -205,7 +270,7 @@ def check_review(summary_path, case_id, run, reference_path, reviewed):
             raise ValueError(f"prediction row {row} needs all identity fields")
         if any(raw.get(field) != annotated.get(field) for field in (*FIELDS, "score")):
             raise ValueError(f"prediction row {row} changed during identity review")
-    return {key: result[key] for key in ("case_id", "run", "split", *hashes)}
+    return {key: result[key] for key in ("case_id", "run", "split", *REVIEW_HASHES)}
 
 
 def main(argv=None):

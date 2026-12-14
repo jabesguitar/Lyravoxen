@@ -128,7 +128,8 @@ def percentile(values, p):
 def summarize(values):
     return {
         "median_absolute_error_ms": round(statistics.median(values), 2) if values else None,
-        "p95_absolute_error_ms": round(percentile(values, .95), 2) if values else None
+        "p95_absolute_error_ms": round(percentile(values, .95), 2) if values else None,
+        "max_absolute_error_ms": round(max(values), 2) if values else None
     }
 
 
@@ -179,9 +180,6 @@ def annotator_agreement(rows_a, rows_b, tolerance_ms):
         errors.append(delta)
         by_identity[identity_key(a[i])].append(delta)
 
-    def boundaries(values):
-        return {**summarize(values), "max_absolute_error_ms": round(max(values), 2) if values else None}
-
     def metrics(left, right, differences):
         n = len(differences)
         inside = sum(within_tolerance(max(delta), tolerance_ms) for delta in differences)
@@ -192,8 +190,8 @@ def annotator_agreement(rows_a, rows_b, tolerance_ms):
             "both_boundaries_within_tolerance": inside,
             "within_tolerance_fraction": round(inside / n, 4) if n else None,
             "requires_manual_review": inside != left or inside != right,
-            "start": boundaries([x for x, _ in differences]),
-            "end": boundaries([y for _, y in differences])
+            "start": summarize([x for x, _ in differences]),
+            "end": summarize([y for _, y in differences])
         }
 
     # Row numbers locate a group in the private CSVs without exposing its labels.

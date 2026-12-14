@@ -309,6 +309,76 @@ class CorpusIntakeTests(unittest.TestCase):
         self.assertEqual(report["status"], "no_matches")
         self.assertEqual(report["counts"]["omitted_reference_words"], 2)
         self.assertIsNone(report["metrics"]["midpoint"]["median_absolute_error_ms"])
+        self.assertIsNone(report["metrics"]["midpoint"]["max_absolute_error_ms"])
+
+    def test_review_rejects_inconsistent_case_run_table(self):
+        args = self.evaluation_inputs()
+        path = self.root / "results/batch_summary.json"
+        original = path.read_text(encoding="utf-8")
+        predicted = converter.read_words(self.root / "reviewed.csv", "predicted")
+
+        def check(summary):
+            path.write_text(json.dumps(summary), encoding="utf-8")
+            return converter.check_review(path, "case-1", 1, args[0], predicted)
+
+        summary = json.loads(original)
+        summary["results"][0]["split"] = "holdout"
+        path.write_text(json.dumps(summary), encoding="utf-8")
+        self.evaluate_review(args, 2)
+        for field, value in (("split", "dev"), ("run", 1), ("run", True), ("run", 3),
+                             ("audio_sha256", "a" * 64), ("lyrics_sha256", "b" * 64),
+                             ("adjudicated_sha256", "c" * 64), ("status", "failed")):
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                summary = json.loads(original)
+                summary["results"][1][field] = value
+                check(summary)
+        for table in ("results", "repeatability"):
+            summary = json.loads(original)
+            summary[table].pop()
+            with self.subTest(missing=table), self.assertRaises(ValueError):
+                check(summary)
+        summary = json.loads(original)
+        summary["repeatability"][0]["split"] = "dev"
+        with self.assertRaises(ValueError):
+            check(summary)
+        for field, value in (("baseline_run", True), ("comparison_run", 1),
+                             ("reference_words", 0), ("comparison_words", 3)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                summary = json.loads(original)
+                summary["repeatability"][0]["comparisons"][0][field] = value
+                check(summary)
+        summary = json.loads(original)
+        for result in summary["results"]:
+            if result["case_id"] == "case-3":
+                result["audio_sha256"] = summary["results"][0]["audio_sha256"]
+        with self.assertRaises(ValueError):
+            check(summary)
+        # Different takes can share lyrics and reference timings. Predictions can vary.
+        summary = json.loads(original)
+        summary["results"][1]["predicted_sha256"] = "d" * 64
+        summary["results"][1]["word_count"] = 3
+        summary["repeatability"][0]["comparisons"][0].update(
+            comparison_words=3, unmatched_comparison_words=1, stable_word_sequence=False)
+        summary["results"].reverse()
+        summary["repeatability"].reverse()
+        self.assertEqual(check(summary)["split"], "train")
+
+    def test_five_runs_per_case_require_each_comparison_once(self):
+        code, _, summary = self.run_synthetic_batch(runs=5)
+        self.assertEqual(code, 0, summary)
+        comparisons = summary["repeatability"][-1]["comparisons"]
+        comparisons.reverse()
+        self.assertEqual(len(converter.checked_runs(summary)["case-4"]), 5)
+        comparisons[-1] = comparisons[0]
+        with self.assertRaises(ValueError):
+            converter.checked_runs(summary)
+
+    def test_one_large_error_is_visible_even_with_zero_median_and_p95(self):
+        import evaluate_alignment as evaluator
+
+        summary = evaluator.summarize([0.0] * 20 + [1000.0])
+        self.assertEqual(summary, {"median_absolute_error_ms": 0, "p95_absolute_error_ms": 0,
+                                   "max_absolute_error_ms": 1000})
 
     def test_midpoint_tolerance_includes_exact_boundary_in_both_reports(self):
         args = self.evaluation_inputs()
@@ -329,6 +399,9 @@ class CorpusIntakeTests(unittest.TestCase):
                 self.assertEqual(direct["metrics"], detailed["metrics"])
                 group = detailed["grouping"]["groups"][0]
                 self.assertEqual(group["metrics"]["within_tolerance_words"], expected)
+                for edge in ("start", "end", "midpoint"):
+                    self.assertEqual(group["metrics"][edge]["max_absolute_error_ms"], 20)
+                    self.assertEqual(direct["metrics"][edge]["max_absolute_error_ms"], 20)
 
     def test_direct_review_rejects_edits_and_incomplete_selection_without_leaks(self):
         args = self.evaluation_inputs()

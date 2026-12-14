@@ -1,3 +1,11 @@
+## 14/12/2026 · 03h22 BRT · Consistência entre rodadas e máximos de erro (#168)
+
+[Windows build #4059](https://github.com/jabesguitar/Lyravoxen/actions/runs/49225490135) em `a0507813e87a559cc78e1e7d5ba5bbf1c05f6316` passou 7/7 e gerou x64, portátil, instalador e checkpoint. [Fila do candidato](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689534924). A auditoria de leitura audit0312 demonstrou divergência entre partições e atraso ausente das métricas. O integrador reproduziu ambos os casos em cópia isolada.
+
+Agora o resumo completo é conferido antes de selecionar uma rodada. Predições podem variar entre repetições. Cada caso mantém a mesma partição, gravação, letra e referência. As métricas incluem os máximos de início, fim e ponto médio. Passaram 49 testes de corpus e a suíte do avaliador. Quatro controles com duas a cinco rodadas passaram e 584 remoções isoladas de campos foram rejeitadas. Um desvio de 1.000 ms entre 21 medições aparece mesmo com mediana e P95 de zero.
+
+Conferir o CI do novo SHA na issue #168. Próxima análise é a separação por música e arranjo na entrada privada. Letras iguais podem ocorrer em gravações diferentes. O resumo exige armazenamento confiável. Sem ensaio real autorizado e teste vocal para instrumental, manter 5/9.
+
 ## 14/12/2026 · 03h12 BRT · Repetições vocais entre rodadas (#168)
 
 [Windows build #4058](https://github.com/jabesguitar/Lyravoxen/actions/runs/49224519776) em `0b01978d44aabba27aaeb9d67d9d2fa8de14b030` passou 7/7, com x64, portátil, instalador e checkpoint. A fila da [issue #168](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689392647) forneceu a impressão SHA-256 do candidato. A cópia isolada coincidiu byte a byte com o patch já testado. Preservados os resultados da suíte do avaliador e dos 46 testes de corpus.
@@ -35,29 +43,31 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "0b01978d44aabba27aaeb9d67d9d2fa8de14b030",
+  "source_sha": "a0507813e87a559cc78e1e7d5ba5bbf1c05f6316",
   "run": {
-    "id": 49224519776,
-    "number": 4058,
+    "id": 49225490135,
+    "number": 4059,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "0b01978d44aabba27aaeb9d67d9d2fa8de14b030",
-    "run_id": 49224519776,
-    "number": 4058
+    "sha": "a0507813e87a559cc78e1e7d5ba5bbf1c05f6316",
+    "run_id": 49225490135,
+    "number": 4059
   },
-  "objective": "Detectar ambiguidade de palavras repetidas entre rodadas e reduzir o custo de comparar sequências normalizadas idênticas.",
-  "cause": "Em duas rodadas sintéticas, omitir a primeira ou a segunda de duas palavras idênticas levou a medianas de 500 ou 0 ms apesar da preservação dos demais tempos. A comparação não sinaliza repetição ambígua. Em 1000 palavras idênticas entre rodadas, a matriz quadrática atingiu 12722968 bytes medidos com tracemalloc.",
+  "objective": "Medir erros máximos de início, fim e ponto médio e recusar resultados misturados entre partições ou rodadas antes do cálculo.",
+  "cause": "A avaliação da primeira rodada passou de train para holdout ao trocar apenas um campo do resumo, sem alterar a segunda rodada ou a comparação. O protocolo de anotação pede máximo. Em 21 erros com um desvio de 1000 ms a mediana e o P95 eram zero e não havia máximo.",
   "existing_assets": [
-    "run_validation_batch.lcs_pairs",
-    "run_validation_batch.compare_repeated_runs",
+    "annotations_to_json.check_review",
+    "run_validation_batch.main",
+    "evaluate_alignment.summarize",
     "evaluate_alignment.annotator_agreement",
-    "test_punctuation_cannot_match_or_displace_lexical_words"
+    "CorpusIntakeTests.evaluation_inputs"
   ],
   "planned_paths": [
-    "tools/whisperx-aligner/run_validation_batch.py",
-    "tests/whisperx_evaluator_tests.py",
+    "tools/whisperx-aligner/annotations_to_json.py",
+    "tools/whisperx-aligner/evaluate_alignment.py",
+    "tests/corpus_intake_tests.py",
     "docs/14E1_CORPUS_VALIDATOR_CLI.md",
     "docs/LYRAVOXEN_CURRENT_STATE.md",
     "MEMORIA_CONTINUA.md",
@@ -66,27 +76,27 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
   ],
   "tests": [
     {
-      "name": "Repetições",
+      "name": "Integridade das rodadas",
       "action": "targeted",
-      "reason": "Testar omissão nas duas direções, preservação de pontuação sem crédito e pareamento lexical.",
-      "evidence": "tests/whisperx_evaluator_tests.py e comparação de 116281 pares de sequências da base contra o candidato"
+      "reason": "Conferir todas as partições, referências e rodadas. Aceitar mesmos textos para gravações diferentes e predições variáveis.",
+      "evidence": "tests/corpus_intake_tests.py e remoção de 584 campos em quatro lotes sintéticos com duas a cinco rodadas"
     },
     {
-      "name": "Integração do lote",
+      "name": "Máximos e compatibilidade",
       "action": "targeted",
-      "reason": "O resumo de repetibilidade é consumido pelo executor de corpus.",
-      "evidence": "tests/corpus_intake_tests.py e ensaio independente de quatro casos com oito respostas simuladas"
+      "reason": "Cobrir desvio isolado, grupos, ausência de pares e métricas anteriores.",
+      "evidence": "tests/corpus_intake_tests.py e tests/whisperx_evaluator_tests.py"
     },
     {
       "name": "Pré-voo V2",
       "action": "targeted",
-      "reason": "Conferir o novo SHA e os caminhos somente após estado terminal.",
+      "reason": "Conferir o SHA e os arquivos após o término da base.",
       "evidence": "tests/continuity_guard.py"
     },
     {
       "name": "Windows build",
       "action": "ci-integration",
-      "reason": "Aguardar término da base e revisão do lote antes de integrar.",
+      "reason": "Aguardar resultado da base e revisão do lote.",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]
