@@ -342,7 +342,28 @@ def test_punctuation_cannot_match_or_displace_lexical_words():
         require(not comparison["stable_word_sequence"], "unmatched tokens cannot prove stability")
 
 
+def test_repeatability_flags_unequal_repetitions_without_changing_jitter():
+    baseline = [{"word": word, "start": i, "end": i + 0.2}
+                for i, word in enumerate(("Luz!", "luz", "vem"))]
+    for candidate, median in ((baseline[1:], 500), (baseline[::2], 0)):
+        for left, right in ((baseline, candidate), (candidate, baseline)):
+            comparison = batch.compare_repeated_runs(left, right)
+            require(comparison["ambiguous_repetition"], "a missing repetition needs review")
+            require(comparison["midpoint_jitter"]["median_ms"] == median,
+                    "flag ambiguity without selecting a better timing")
+    same = [dict(row, word=row["word"].lower().strip("!")) for row in baseline]
+    require(not batch.compare_repeated_runs(baseline, same)["ambiguous_repetition"],
+            "same normalized multiplicities are not an omitted repetition")
+    unique = baseline[1:]
+    require(not batch.compare_repeated_runs(unique, unique[:1])["ambiguous_repetition"],
+            "dropping a unique word does not create a repeated word")
+    punctuation = [{"word": "!"}, {"word": "luz"}, {"word": "?"}, {"word": "Luz!"}]
+    require(batch.lcs_pairs(punctuation, punctuation) == [(1, 1), (3, 3)],
+            "identical sequences must skip punctuation and preserve both indices")
+
+
 def main():
+    test_repeatability_flags_unequal_repetitions_without_changing_jitter()
     test_punctuation_cannot_match_or_displace_lexical_words()
     test_score_validation_and_distribution()
     test_occurrence_and_layer_isolation()

@@ -68,6 +68,8 @@ The runner validates every case, including the instrumental file and independent
 
 Check `results[].split` and `repeatability[].split` in `batch_summary.json` before analyzing the predictions. Keep the holdout separate. Human reference annotations remain independent, and predicted identities stay blank until review. This step measures the vocal path only. Instrumental transfer and musical acceptance require separate evidence.
 
+Review `repeatability[].comparisons[]` against run 1. If `ambiguous_repetition` is true, a repeated normalized word occurs a different number of times across runs. A missing occurrence can shift which timestamps are paired. Inspect the private originals before interpreting jitter, even when its median is zero. The flag preserves the original ordered comparison. Equal counts alone cannot certify occurrence identity. Matching sequences skip the alignment matrix and still exclude punctuation-only entries.
+
 The legacy `--manifest` option takes the original batch format with `id`, `audio` and `lyrics_file`. It does not perform intake validation. Choose only one input option.
 
 ## Check the human review against a frozen intake run

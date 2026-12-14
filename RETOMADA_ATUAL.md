@@ -1,3 +1,11 @@
+## 14/12/2026 · 03h12 BRT · Repetições vocais entre rodadas (#168)
+
+[Windows build #4058](https://github.com/jabesguitar/Lyravoxen/actions/runs/49224519776) em `0b01978d44aabba27aaeb9d67d9d2fa8de14b030` passou 7/7, com x64, portátil, instalador e checkpoint. A fila da [issue #168](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689392647) forneceu a impressão SHA-256 do candidato. A cópia isolada coincidiu byte a byte com o patch já testado. Preservados os resultados da suíte do avaliador e dos 46 testes de corpus.
+
+A comparação sinaliza repetições com contagens divergentes e evita a matriz quando as sequências normalizadas coincidem. Preservou os pares em 116.281 comparações sintéticas. Em 1.000 palavras iguais, o pico medido pelo tracemalloc caiu de 12.722.968 para 191.268 bytes. A revisão de leitura regressao0312 exerceu quatro casos e oito respostas simuladas. Ordem diferente pode gerar sequência instável mesmo sem repetição ambígua. Conferir os dois indicadores e os tempos originais.
+
+A auditoria de leitura audit0312 identificou registros inconsistentes de partição entre rodadas aceitos pelo avaliador. Próximo passo após conferir o CI deste lote é validar a tabela completa da rodada e os máximos dos erros de tempo. Marco 5/9 até ensaio com gravações autorizadas, anotação independente e avaliação instrumental.
+
 ## 14/12/2026 · 03h02 BRT · Avaliação direta da revisão vocal (#168)
 
 [Windows build #4057](https://github.com/jabesguitar/Lyravoxen/actions/runs/49221291366) em `ab614dcf31ccdc8989aaea3ce6444f5c19d938a3` passou 7/7, com x64, portátil, instalador e checkpoint. [Fila recuperada](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688592199) após interrupção das 02h52 sem envio. Auditorias locais de leitura corpus0302 e tests0302 em cópia isolada dessa base reproduziram a alteração de mediana de 20 para 0 ms no JSON intermediário com origem inalterada e a presença de palavras e rótulos no diagnóstico.

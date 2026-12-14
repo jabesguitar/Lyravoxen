@@ -1,3 +1,11 @@
+## 14/12/2026 · 03h12 BRT · Repetições vocais entre rodadas (#168)
+
+[Windows build #4058](https://github.com/jabesguitar/Lyravoxen/actions/runs/49224519776) em `0b01978d44aabba27aaeb9d67d9d2fa8de14b030` passou 7/7, com x64, portátil, instalador e checkpoint. A fila da [issue #168](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689392647) forneceu a impressão SHA-256 do candidato. A cópia isolada coincidiu byte a byte com o patch já testado. Preservados os resultados da suíte do avaliador e dos 46 testes de corpus.
+
+A comparação sinaliza repetições com contagens divergentes e evita a matriz quando as sequências normalizadas coincidem. Preservou os pares em 116.281 comparações sintéticas. Em 1.000 palavras iguais, o pico medido pelo tracemalloc caiu de 12.722.968 para 191.268 bytes. A revisão de leitura regressao0312 exerceu quatro casos e oito respostas simuladas. Ordem diferente pode gerar sequência instável mesmo sem repetição ambígua. Conferir os dois indicadores e os tempos originais.
+
+A auditoria de leitura audit0312 identificou registros inconsistentes de partição entre rodadas aceitos pelo avaliador. Próximo passo após conferir o CI deste lote é validar a tabela completa da rodada e os máximos dos erros de tempo. Marco 5/9 até ensaio com gravações autorizadas, anotação independente e avaliação instrumental.
+
 ## 14/12/2026 · 03h02 BRT · Avaliação direta da revisão vocal (#168)
 
 [Windows build #4057](https://github.com/jabesguitar/Lyravoxen/actions/runs/49221291366) em `ab614dcf31ccdc8989aaea3ce6444f5c19d938a3` passou 7/7, com x64, portátil, instalador e checkpoint. [Fila recuperada](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688592199) após interrupção das 02h52 sem envio. Auditorias locais de leitura corpus0302 e tests0302 em cópia isolada dessa base reproduziram a alteração de mediana de 20 para 0 ms no JSON intermediário com origem inalterada e a presença de palavras e rótulos no diagnóstico.
@@ -27,30 +35,29 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "ab614dcf31ccdc8989aaea3ce6444f5c19d938a3",
+  "source_sha": "0b01978d44aabba27aaeb9d67d9d2fa8de14b030",
   "run": {
-    "id": 49221291366,
-    "number": 4057,
+    "id": 49224519776,
+    "number": 4058,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "ab614dcf31ccdc8989aaea3ce6444f5c19d938a3",
-    "run_id": 49221291366,
-    "number": 4057
+    "sha": "0b01978d44aabba27aaeb9d67d9d2fa8de14b030",
+    "run_id": 49224519776,
+    "number": 4058
   },
-  "objective": "Medir a revisão do canto diretamente nos CSVs vinculados à rodada original e gerar um resumo sem letras, rótulos ou caminhos. Preservar o diagnóstico privado legado.",
-  "cause": "A conversão confere os arquivos, mas o JSON intermediário pode ser alterado antes da medição. Dois ensaios sintéticos em ab614dc reproduziram mediana de 20 ms alterada para 0 ms mantendo source. O relatório detalhado também contém palavras, identidades e campos livres. CI #4057 aprovado 7/7 com quatro artefatos. Ensaio com dois desvios exatos de 20 ms e tolerância de 20 ms contou só um acerto por arredondamento binário.",
+  "objective": "Detectar ambiguidade de palavras repetidas entre rodadas e reduzir o custo de comparar sequências normalizadas idênticas.",
+  "cause": "Em duas rodadas sintéticas, omitir a primeira ou a segunda de duas palavras idênticas levou a medianas de 500 ou 0 ms apesar da preservação dos demais tempos. A comparação não sinaliza repetição ambígua. Em 1000 palavras idênticas entre rodadas, a matriz quadrática atingiu 12722968 bytes medidos com tracemalloc.",
   "existing_assets": [
-    "annotations_to_json.check_review",
-    "annotations_to_json.read_words",
-    "evaluate_alignment.grouped_pairs",
+    "run_validation_batch.lcs_pairs",
+    "run_validation_batch.compare_repeated_runs",
     "evaluate_alignment.annotator_agreement",
-    "CorpusIntakeTests.run_synthetic_batch"
+    "test_punctuation_cannot_match_or_displace_lexical_words"
   ],
   "planned_paths": [
-    "tools/whisperx-aligner/evaluate_alignment.py",
-    "tests/corpus_intake_tests.py",
+    "tools/whisperx-aligner/run_validation_batch.py",
+    "tests/whisperx_evaluator_tests.py",
     "docs/14E1_CORPUS_VALIDATOR_CLI.md",
     "docs/LYRAVOXEN_CURRENT_STATE.md",
     "MEMORIA_CONTINUA.md",
@@ -59,33 +66,27 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
   ],
   "tests": [
     {
-      "name": "Medição vinculada",
+      "name": "Repetições",
       "action": "targeted",
-      "reason": "Provar mediana sintética, identidades, limites de processamento, rejeição de alterações e privacidade na saída e em falhas.",
-      "evidence": "tests/corpus_intake_tests.py"
+      "reason": "Testar omissão nas duas direções, preservação de pontuação sem crédito e pareamento lexical.",
+      "evidence": "tests/whisperx_evaluator_tests.py e comparação de 116281 pares de sequências da base contra o candidato"
     },
     {
-      "name": "Limite inclusivo de tempo",
+      "name": "Integração do lote",
       "action": "targeted",
-      "reason": "Medir o controle no limite de 20 ms e abaixo dele em métricas globais e por identidade.",
-      "evidence": "tests/corpus_intake_tests.py"
-    },
-    {
-      "name": "Avaliador JSON legado",
-      "action": "targeted",
-      "reason": "O ponto de entrada muda. Preservar relatórios privados, agrupamento e scores.",
-      "evidence": "tests/whisperx_evaluator_tests.py"
+      "reason": "O resumo de repetibilidade é consumido pelo executor de corpus.",
+      "evidence": "tests/corpus_intake_tests.py e ensaio independente de quatro casos com oito respostas simuladas"
     },
     {
       "name": "Pré-voo V2",
       "action": "targeted",
-      "reason": "Confirmar os arquivos de implementação e a base deste lote.",
+      "reason": "Conferir o novo SHA e os caminhos somente após estado terminal.",
       "evidence": "tests/continuity_guard.py"
     },
     {
       "name": "Windows build",
       "action": "ci-integration",
-      "reason": "Integrar a alteração somente com a base aprovada e sem CI concorrente.",
+      "reason": "Aguardar término da base e revisão do lote antes de integrar.",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]

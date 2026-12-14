@@ -12,6 +12,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections import Counter
 from pathlib import Path
 
 
@@ -23,6 +24,9 @@ def normalize_word(value):
 def lcs_pairs(left, right):
     a = [normalize_word(item.get("word", "")) for item in left]
     b = [normalize_word(item.get("word", "")) for item in right]
+    # Equal lexical sequences have a complete ordered pairing. Never match empty keys.
+    if a == b:
+        return [(i, i) for i, word in enumerate(a) if word]
     rows, cols = len(a), len(b)
     dp = [[0] * (cols + 1) for _ in range(rows + 1)]
     for i in range(rows - 1, -1, -1):
@@ -199,6 +203,13 @@ def summarize_jitter(values):
 
 def compare_repeated_runs(reference_words, candidate_words):
     pairs = lcs_pairs(reference_words, candidate_words)
+    stable = len(pairs) == len(reference_words) == len(candidate_words)
+    ambiguous = False
+    if not stable:
+        left_counts = Counter(normalize_word(item.get("word", "")) for item in reference_words)
+        right_counts = Counter(normalize_word(item.get("word", "")) for item in candidate_words)
+        ambiguous = any(word and count > 1 and left_counts[word] != right_counts[word]
+                        for word, count in (left_counts | right_counts).items())
     start_jitter, end_jitter, midpoint_jitter = [], [], []
     for left_index, right_index in pairs:
         left, right = reference_words[left_index], candidate_words[right_index]
@@ -213,7 +224,8 @@ def compare_repeated_runs(reference_words, candidate_words):
         "matched_words": len(pairs),
         "omitted_reference_words": len(reference_words) - len(pairs),
         "unmatched_comparison_words": len(candidate_words) - len(pairs),
-        "stable_word_sequence": len(pairs) == len(reference_words) == len(candidate_words),
+        "stable_word_sequence": stable,
+        "ambiguous_repetition": ambiguous,
         "start_jitter": summarize_jitter(start_jitter),
         "end_jitter": summarize_jitter(end_jitter),
         "midpoint_jitter": summarize_jitter(midpoint_jitter)
