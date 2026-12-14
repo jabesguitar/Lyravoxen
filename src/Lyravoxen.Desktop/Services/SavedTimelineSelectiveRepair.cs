@@ -243,6 +243,77 @@ internal static class SavedTimelineRepairJournal
         finally { try { if (File.Exists(temporary)) File.Delete(temporary); } catch { } }
     }
 
+    internal static Evidence OpenVerified(string path)
+    {
+        var info = new FileInfo(path);
+        if (!info.Exists || (info.Attributes & FileAttributes.ReparsePoint) != 0 ||
+            info.Length <= 0 || info.Length > MaxDocumentBytes)
+            throw new InvalidDataException("Diário ausente, inválido ou acima do limite.");
+        using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (input.Length <= 0 || input.Length > MaxDocumentBytes)
+            throw new InvalidDataException("Diário acima do limite.");
+        var bytes = new byte[checked((int)input.Length)];
+        input.ReadExactly(bytes);
+        if (input.ReadByte() != -1 || !string.Equals(info.Name,
+            "v2-" + Convert.ToHexString(SHA256.HashData(bytes)) + ".json", StringComparison.Ordinal))
+            throw new InvalidDataException("Diário não corresponde ao conteúdo original.");
+        var result = JsonSerializer.Deserialize<Evidence>(bytes)
+            ?? throw new InvalidDataException("Diário vazio.");
+        if (result.SchemaVersion != 2 || result.CanApplyAutomatically || result.Original is null ||
+            result.Changes is null || result.Candidate is null ||
+            result.Changes.Length == 0 || result.Candidate.Length != result.Original.Cues.Count ||
+            !string.Equals(result.OriginalRevision, result.Original.LyricsRevision, StringComparison.Ordinal) ||
+            !string.Equals(result.OriginalFingerprint, RecordingLyricsHoldStore.Fingerprint(result.Original), StringComparison.Ordinal))
+            throw new InvalidDataException("Estrutura de revisão inconsistente.");
+        return result;
+    }
+
+    // Compare current record and current exact source evidence before presenting a
+    // selective reviewed draft. The actual reviewer/authorization is external.
+    // This method never saves, validates acoustics, or clears NeedsReview.
+    internal static IReadOnlyList<LyricCue> BuildReviewDraft(string path, LibraryVideo current,
+        SyncProfile profile, double measuredDurationSeconds, IReadOnlyCollection<int> selectedCueIndexes)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(selectedCueIndexes);
+        var evidence = OpenVerified(path);
+        var identity = current.IsOffline ? "audio:" + current.AudioContentHash : "youtube:" + current.VideoId;
+        if (!string.Equals(evidence.RecordingIdentity, identity, StringComparison.Ordinal) ||
+            !string.Equals(evidence.VideoId, current.VideoId, StringComparison.Ordinal) ||
+            !string.Equals(evidence.OriginalRevision, current.LyricsRevision, StringComparison.Ordinal) ||
+            !string.Equals(evidence.OriginalFingerprint, RecordingLyricsHoldStore.Fingerprint(current), StringComparison.Ordinal) ||
+            !string.Equals(evidence.Original.Composer, current.Composer, StringComparison.Ordinal) ||
+            !JsonSerializer.SerializeToUtf8Bytes(evidence.Original.Sections).AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(current.Sections)) ||
+            !JsonSerializer.SerializeToUtf8Bytes(evidence.Original.ExecutionOrder).AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(current.ExecutionOrder)) ||
+            !JsonSerializer.SerializeToUtf8Bytes(evidence.Original.TimelineAdjustments).AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(current.TimelineAdjustments)) ||
+            profile.Status != SyncProfileStatus.Validated || !double.IsFinite(measuredDurationSeconds) ||
+            Math.Abs(evidence.MeasuredDurationSeconds - measuredDurationSeconds) > 0.05)
+            throw new InvalidDataException("Ficha, revisão ou duração mudou; nova comparação exigida.");
+        var referenceHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            profile.ProfileId, profile.CompositionKey, profile.SourceVideoId,
+            profile.SourceDurationSeconds, profile.ArrangementFingerprint, profile.LyricsRevision, profile.Words
+        })));
+        if (!string.Equals(referenceHash, evidence.ReferenceHash, StringComparison.Ordinal))
+            throw new InvalidDataException("Perfil de referência mudou.");
+        var plan = SavedTimelineSelectiveRepair.Plan(current.Cues,
+            profile.Words.OrderBy(word => word.StartSeconds).ToArray(), measuredDurationSeconds);
+        if (!plan.IsComparable || !plan.Changes.SequenceEqual(evidence.Changes))
+            throw new InvalidDataException("Proposta não corresponde à comparação atual.");
+        var chosen = selectedCueIndexes.ToHashSet();
+        if (chosen.Count == 0 || chosen.Count != selectedCueIndexes.Count ||
+            chosen.Any(index => !plan.Changes.Any(change => change.CueIndex == index)))
+            throw new InvalidDataException("Seleção contém correção inexistente ou repetida.");
+        var draft = current.Cues.Select(LyricsPreviewService.CopyCue).ToArray();
+        foreach (var change in plan.Changes.Where(change => chosen.Contains(change.CueIndex)))
+            draft[change.CueIndex] = LyricsPreviewService.CopyCue(plan.Candidate[change.CueIndex]);
+        for (var i = 1; i < draft.Length; i++)
+            if (draft[i].Seconds <= draft[i - 1].Seconds)
+                throw new InvalidDataException("Seleção parcial cruza tempos preservados.");
+        return Array.AsReadOnly(draft);
+    }
+
     private static void VerifyExisting(string path, byte[] expected)
     {
         var info = new FileInfo(path);

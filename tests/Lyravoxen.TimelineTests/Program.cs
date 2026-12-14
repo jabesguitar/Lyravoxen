@@ -99,6 +99,19 @@ static void Check(bool condition, string name)
             "selective journal preserves original rollback snapshot and separate diagnostic");
         Check(SavedTimelineRepairJournal.Preserve(journalRoot, video, profile, 12, plan) == path,
             "selective journal identical evidence is idempotent");
+        var reviewedDraft = SavedTimelineRepairJournal.BuildReviewDraft(path, video, profile, 12, new[] { 1 });
+        Check(reviewedDraft[1].Seconds == 5.4 && reviewedDraft[1].NeedsReview &&
+            reviewedDraft[0].IsManual && reviewedDraft[2].Seconds == 8.2 && video.Cues[1].Seconds == 4,
+            "selective review draft preserves originals and does not claim validation");
+        bool ReviewRejected(int[] indices)
+        {
+            try { SavedTimelineRepairJournal.BuildReviewDraft(path, video, profile, 12, indices); return false; }
+            catch (InvalidDataException) { return true; }
+        }
+        Check(ReviewRejected(new[] { 0 }) && ReviewRejected(new[] { 1, 1 }), "selective review rejects unproposed or duplicate changes");
+        video.LyricsRevision = "rev-new";
+        Check(ReviewRejected(new[] { 1 }), "selective review rejects a stale revision");
+        video.LyricsRevision = "rev1";
         video.VideoId = "B"; profile.SourceVideoId = "B";
         var other = SavedTimelineRepairJournal.Preserve(journalRoot, video, profile, 12, plan);
         Check(path != other && File.Exists(path) && File.Exists(other),
@@ -1515,6 +1528,16 @@ Check(ambiguousCatalogRejected, "Public Domain JSON: refuses unrelated title ins
               reopened.Find("casea", "")?.FullLyrics == second.FullLyrics &&
               reopened.Find("CASEA", "") is null,
             "permanent archive: case-sensitive recording IDs do not collide, including restart");
+        var reviewedOriginal = reopened.Find("CaseA", "")!;
+        var reviewedReplacement = reopened.Find("CaseA", "")!;
+        reviewedReplacement.LyricsRevision = "reviewed-revision";
+        reviewedReplacement.Cues.Add(new LyricCue { Text = "Synthetic first", Seconds = 4, NeedsReview = true });
+        Check(reopened.TryReplaceUnchanged(reviewedOriginal, reviewedReplacement) &&
+            new PermanentLyricsArchive(path).Find("CaseA", "")?.LyricsRevision == "reviewed-revision",
+            "permanent archive compare-and-swap persists only the expected original revision");
+        Check(!reopened.TryReplaceUnchanged(reviewedOriginal, reviewedReplacement) &&
+            reopened.Find("casea", "")?.FullLyrics == second.FullLyrics,
+            "permanent archive compare-and-swap rejects stale record and preserves other identity");
         var legacy = Path.Combine(folder, "legacy.json");
         File.WriteAllText(legacy, System.Text.Json.JsonSerializer.Serialize(
             new Dictionary<string, LibraryVideo> { ["youtube:CaseA"] = second }));
