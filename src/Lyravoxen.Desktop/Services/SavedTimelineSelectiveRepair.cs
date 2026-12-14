@@ -94,3 +94,40 @@ internal static class SavedTimelineSelectiveRepair
             proposed, changes, preserved, uncertain);
     }
 }
+
+// Bounded session deduplication, used on the UI dispatcher. A full cache
+// must not permanently exclude new recordings during a long session.
+internal sealed class SavedTimelineAuditDedup
+{
+    private readonly int _capacity;
+    private readonly Dictionary<string, (string Fingerprint, long Sequence)> _items = new(StringComparer.Ordinal);
+    private long _sequence;
+
+    internal SavedTimelineAuditDedup(int capacity = 200)
+    {
+        if (capacity < 1) throw new ArgumentOutOfRangeException(nameof(capacity));
+        _capacity = capacity;
+    }
+
+    internal bool TryStart(string key, string fingerprint)
+    {
+        if (_items.TryGetValue(key, out var existing) &&
+            string.Equals(existing.Fingerprint, fingerprint, StringComparison.Ordinal))
+        {
+            _items[key] = (fingerprint, ++_sequence);
+            return false;
+        }
+
+        if (_items.Count >= _capacity && !_items.ContainsKey(key))
+            _items.Remove(_items.OrderBy(item => item.Value.Sequence).First().Key);
+        _items[key] = (fingerprint, ++_sequence);
+        return true;
+    }
+
+    internal void Forget(string key, string fingerprint)
+    {
+        if (_items.TryGetValue(key, out var existing) &&
+            string.Equals(existing.Fingerprint, fingerprint, StringComparison.Ordinal))
+            _items.Remove(key);
+    }
+}

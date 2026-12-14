@@ -310,8 +310,9 @@ internal sealed class AiPreparationCoordinator
                                     : comparison.RequiresReview
                                         ? $"Conferência antecipada: {comparison.PreservedCount} preservadas, {comparison.Changes.Count} divergentes e {comparison.UncertainCount} incertas; confirmar duração real."
                                         : "Tempos salvos conferem com perfil exato armazenado; confirmar duração quando disponível. Nenhuma alteração.";
-                            Publish(CreateStatus(job, comparison is { RequiresReview: false } ?
-                                AiPreparationStage.Ready : AiPreparationStage.NeedsReview, auditMessage));
+                            // The duration above came from the stored reference, not the current media.
+                            // A preliminary comparison cannot advertise final readiness.
+                            Publish(CreateStatus(job, AiPreparationStage.NeedsReview, auditMessage));
                             job.Completion.TrySetResult(libraryPreview with { SavedProfileCandidates = localProfiles.ToList() });
                             continue;
                         }

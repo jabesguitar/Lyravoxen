@@ -7,7 +7,7 @@ namespace Lyravoxen;
 
 public partial class MainWindow
 {
-    private readonly Dictionary<string, string> _savedTimelineAuditKeys = new(StringComparer.Ordinal);
+    private readonly SavedTimelineAuditDedup _savedTimelineAuditKeys = new();
 
     private async void QueueSavedTimelineAudit(string videoId, LyricsPreview preview, AiPreparationPriority priority)
     {
@@ -24,10 +24,7 @@ public partial class MainWindow
         // The real duration check remains independent of this preliminary result.
         var mode = _aiPreparationMode;
         var auditKey = videoId + ":" + (int)mode;
-        if (_savedTimelineAuditKeys.TryGetValue(auditKey, out var previous) &&
-            string.Equals(previous, key, StringComparison.Ordinal)) return;
-        if (_savedTimelineAuditKeys.Count >= 200 && !_savedTimelineAuditKeys.ContainsKey(auditKey)) return;
-        _savedTimelineAuditKeys[auditKey] = key;
+        if (!_savedTimelineAuditKeys.TryStart(auditKey, key)) return;
         try
         {
             var snapshot = new[] { new LibraryFolder { Name = "Conferência antecipada", Videos = new() { record } } };
@@ -35,6 +32,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
+            _savedTimelineAuditKeys.Forget(auditKey, key);
             AppLog.Error("Falha na conferência antecipada de tempos salvos.", ex);
         }
     }

@@ -1,3 +1,7 @@
+## 14/12/2026 — #4076 aprovada; aceleração e auditoria antecipada
+#4076 SUCCESS 7/7, produto ec4daf9efe8a523114aee8a3ebb51577a827996e, run https://github.com/jabesguitar/Lyravoxen/actions/runs/49364989785. Artefatos disponíveis: installer 16797216749, x64 16797711067, portable 16797261330, checkpoint 16798621703. Todos os jobs terminais verdes; HEAD conferido. Teste físico/acústico ainda não realizado, 5/9 mantido.
+Lote seguinte: auditoria antecipada não anuncia Ready quando só dispõe de duração armazenada; usa NeedsReview informativo sem tocar cues ou critérios de projeção. Cache de auditoria limitado a 200 entradas recentes com substituição das menos recentes em vez de recusar toda faixa nova; revisão alterada é elegível e erro não bloqueia nova tentativa. Ajuda e regressões escritas; CI do novo SHA pendente. Ainda não é aplicação transacional de reparo aprovado: investigar persistência/rollback, coalescência de revisões em voo e evidência acústica real. Próxima ação: conferir CI terminal e regressões; desbloquear corpus real autorizado e duas anotações independentes, não criar builds periféricas. Protocolo de aceleração/proatividade ampliado no AGENTS e referência universal. Sem executor externo de agentes observado, sem custos/agendamento, sem main/Equipe/Android.
+
 ## 14/12/2026 — #4075 aprovada; proteção do arquivo e nuvem
 #4075 SUCCESS 7/7, produto ef7b27c15ad0ca86c4739b57fc3561755cb019b4, run https://github.com/jabesguitar/Lyravoxen/actions/runs/49363583345. Installer 16797775148, x64 16797685623, portable 16798135241, checkpoint 16797695282; validade 14/03/2027 18:43 UTC. Compilação, timeline, remoto e FlaUI aprovados. Sem teste acústico/físico.
 Próximo lote integra 3fc29a044b85739a4dc44188a28e53a871dd9ac4: arquivo permanente usa identidade Ordinal, reindexação conservadora de legado, não sobrescreve arquivo corrompido, só publica memória após persistência; conflitos de revisão na nuvem são preservados localmente antes de avançar cursor, bloqueando revisão provisória contra ficha com trechos válidos e divergência de identidade/hold. Não altera opt-in da nuvem. Testes de regressão escritos; CI pendente. Próximo passo: conferir CI e integrar aprovação/persistência seletiva com rollback e evidência acústica qualificada. Não promover candidatos sem evidência. Escopo Principal; main/Equipe/Android intactos.
@@ -228,49 +232,52 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "ef7b27c15ad0ca86c4739b57fc3561755cb019b4",
+  "source_sha": "ec4daf9efe8a523114aee8a3ebb51577a827996e",
   "run": {
-    "id": 49363583345,
-    "number": 4075,
+    "id": 49364989785,
+    "number": 4076,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "ef7b27c15ad0ca86c4739b57fc3561755cb019b4",
-    "run_id": 49363583345,
-    "number": 4075
+    "sha": "ec4daf9efe8a523114aee8a3ebb51577a827996e",
+    "run_id": 49364989785,
+    "number": 4076
   },
-  "objective": "Proteger identidade exata de gravação, arquivos permanentes e sincronização na nuvem contra substituição de tempos válidos por provisórios.",
-  "cause": "Arquivo permanente comparava IDs sem distinguir caixa; sincronização remota podia substituir ficha protegida; persistência não deveria publicar estado antes da gravação.",
+  "objective": "Evitar prontidão prematura na auditoria antecipada e exclusão permanente de novas faixas após limite de memória.",
+  "cause": "AiPreparationCoordinator publicava Ready antes da duração real; MainWindow.SavedTimelineAudit bloqueava novas chaves após 200 entradas.",
   "existing_assets": [
-    "PermanentLyricsArchive",
-    "LyricsCloudSyncService",
-    "RecordingLyricsHoldStore",
-    "CueTimeline",
-    "candidato 3fc29a044b85739a4dc44188a28e53a871dd9ac4"
+    "SavedTimelineSelectiveRepair",
+    "AiPreparationCoordinator",
+    "MainWindow.SavedTimelineAudit",
+    "AiPreparationStatusFeed",
+    "Ajuda contextual",
+    "TimelineTests"
   ],
   "planned_paths": [
+    "src/Lyravoxen.Desktop/MainWindow.SavedTimelineAudit.cs",
+    "src/Lyravoxen.Desktop/Services/SavedTimelineSelectiveRepair.cs",
+    "src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs",
     "src/Lyravoxen.Desktop/MainWindow.Help.cs",
-    "src/Lyravoxen.Desktop/MainWindow.LyricsCloudSync.cs",
-    "src/Lyravoxen.Desktop/Services/LyricsCloudSyncService.cs",
-    "src/Lyravoxen.Desktop/Services/PermanentLyricsArchive.cs",
     "tests/Lyravoxen.TimelineTests/Program.cs",
     "tests/csharp_lint.py",
+    "docs/JABESGUITAR_ENGINEERING_PROTOCOL.md",
+    "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
     "docs/LYRAVOXEN_CURRENT_STATE.md"
   ],
   "tests": [
     {
-      "name": "Archive and cloud conflict regression",
+      "name": "Saved audit dedup and status regression",
       "action": "ci-integration",
-      "reason": "Case-sensitive IDs, legacy index recovery, corruption fail-closed, atomic save, provisional conflict persistence.",
+      "reason": "Novas gravações, revisão alterada, falha antiga e nova, prontidão preliminar",
       "evidence": "tests/Lyravoxen.TimelineTests/Program.cs; tests/csharp_lint.py"
     },
     {
       "name": "Windows, remote and FlaUI",
       "action": "ci-integration",
-      "reason": "Ensure integrated feature safety.",
+      "reason": "Verificar status informativo, compatibilidade e interface",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]

@@ -52,6 +52,19 @@ static void Check(bool condition, string name)
 }
 
 {
+    var audit = new SavedTimelineAuditDedup(2);
+    Check(audit.TryStart("A", "rev1") && audit.TryStart("B", "rev1") &&
+        !audit.TryStart("A", "rev1") && audit.TryStart("C", "rev1") &&
+        !audit.TryStart("A", "rev1") && audit.TryStart("B", "rev1"),
+        "saved audit bounded dedup evicts least recent key and admits new recordings");
+    Check(audit.TryStart("A", "rev2"), "saved audit changed revision can be checked");
+    audit.Forget("A", "rev1");
+    Check(!audit.TryStart("A", "rev2"), "saved audit old failure cannot forget newer revision");
+    audit.Forget("A", "rev2");
+    Check(audit.TryStart("A", "rev2"), "saved audit failed attempt can be retried");
+}
+
+{
     var directory = Path.Combine(Path.GetTempPath(), "lyravoxen-hold-" + Guid.NewGuid().ToString("N"));
     try
     {

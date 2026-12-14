@@ -426,6 +426,12 @@ if ('QueueSavedTimelineAudit(videoId, preview, priority);' not in integration_so
     'if (job.AuditExistingOnly)' not in coordinator_source or
     'PlanFromStoredProfile(record, localProfiles)' not in coordinator_source):
     problems.append('IA: conferência de tempos existentes deve começar em Pedidos e Próxima, usar fila única e não iniciar busca externa')
+audit_branch = coordinator_source.split('if (job.AuditExistingOnly)', 1)[1].split('var localNeedsReview', 1)[0]
+if ('AiPreparationStage.Ready' in audit_branch or
+    'Publish(CreateStatus(job, AiPreparationStage.NeedsReview, auditMessage));' not in audit_branch or
+    '_savedTimelineAuditKeys.TryStart(auditKey, key)' not in saved_audit_source or
+    '_savedTimelineAuditKeys.Forget(auditKey, key)' not in saved_audit_source):
+    problems.append('IA: conferência antecipada não comprova duração real; deduplicação deve permitir novos registros e recuperar falhas')
 cloud_sync_source = open(os.path.join(D,'MainWindow.LyricsCloudSync.cs'),encoding='utf-8').read()
 cloud_service_source = open(os.path.join(D,'Services','LyricsCloudSyncService.cs'),encoding='utf-8').read()
 if ('RecordingLyricsHoldStore.Shared.IsRecordBlocked(incomingRecord)' not in cloud_sync_source or
