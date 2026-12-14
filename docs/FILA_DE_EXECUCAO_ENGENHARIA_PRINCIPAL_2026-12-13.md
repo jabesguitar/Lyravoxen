@@ -1,3 +1,9 @@
+## RETOMADA IMEDIATA — #4045 em execução
+
+- Último código publicado: e7751ac4fd305312c1b4271d721192bf99d7cd5f, branch exclusiva `feature/ai-sync-original-left`. [Run #4045](https://github.com/jabesguitar/Lyravoxen/actions/runs/49199200283), observado in_progress; resultado e artefatos ainda não confirmados. Último verde confirmado #4044, SHA b8fb4f1270403e6c51e562cf51930265143ca21f, 7/7. #4042 e #4043 também verdes 7/7.
+- #4045 incorpora o candidato de alinhamento antecipado 99d7b2820797c83e239a21aeea26ba1686908c59 com nove paths de código/testes exatos sobre memória prévia 940fc1b84b6465c7eac99a09b93be9b7335a3ce2. Uma fila serial, três entradas; testes de dedup, prioridade e identidade, sem layout novo. Não declarar testes novos aprovados antes do run terminal.
+- Ordem de retomada: consultar #4045 e todos os jobs, conferir artefatos e SHA; se falhar investigar log e corrigir causa específica; se verde verificar gaps reais de antecipação 1s, grupos 1–10 e repetição/ocorrências, planejar validação com gravações autorizadas; não repetir #4042–44. O teste de áudio real continua pendente (5/9). Não depender de automação indisponível nem prometer agentes não executados. Não ativar billing. Preservar todas as outras branches e interfaces.
+
 ## CHECKPOINT — #4044 verde / fila R5 de alinhamento compartilhado
 
 - #4043 SUCCESS 7/7 (49197106688); #4044 [run](https://github.com/jabesguitar/Lyravoxen/actions/runs/49197897615) SUCCESS terminal 7/7, código b8fb4f1270403e6c51e562cf51930265143ca21f; artefatos observados x64 16711730389, portable 16710763319, installer 16711452834, checkpoint 16710879300. Cache schema 3 preserva origem e flags/revisão; regressões passaram. Não declarar aceite acústico por CI.
