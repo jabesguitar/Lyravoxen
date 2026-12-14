@@ -3001,17 +3001,21 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
 
     private async Task TryLoadAutomaticLyricsAsync(string trackName, string artistName, string? expectedLyrics = null)
     {
+        var targetVideo = _currentVideo;
+        var targetSession = _playerSessionId;
+        bool StillCurrent() => targetVideo is not null && ReferenceEquals(_currentVideo, targetVideo) &&
+            string.Equals(_playerSessionId, targetSession, StringComparison.Ordinal);
         try
         {
+            if (!StillCurrent()) return;
             var normalizedTrack = NormalizeMusicText(trackName);
             var normalizedArtist = NormalizeMusicText(artistName);
             var localMatch = SavedLyricsOptOutActiveForCurrentVideo ? null : _library.SelectMany(folder => folder.Videos)
                 .Where(video => video.Cues.Count > 0 && !string.IsNullOrWhiteSpace(video.TrackName))
                 .FirstOrDefault(video =>
                     NormalizeMusicText(video.TrackName) == normalizedTrack &&
-                    (string.IsNullOrWhiteSpace(normalizedArtist) ||
-                     NormalizeMusicText(video.Artist) == normalizedArtist ||
-                     (expectedLyrics is not null && CalculateLyricMatch(expectedLyrics, video.Cues) >= 0.72d)) &&
+                    (string.Equals(video.VideoId, targetVideo!.VideoId, StringComparison.Ordinal) ||
+                     (!string.IsNullOrWhiteSpace(normalizedArtist) && NormalizeMusicText(video.Artist) == normalizedArtist)) &&
                     (expectedLyrics is null || CalculateLyricMatch(expectedLyrics, video.Cues) >= 0.72d));
 
             if (localMatch is not null)
@@ -3025,6 +3029,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                     "\n\nSim: reutilizar esta letra.\nNão: procurar outra versão no catálogo online.\nCriar: editar ou cadastrar outra letra.";
                 var localDialog = new MusicMatchDialog("Encontrei esta música na sua biblioteca", localDetails) { Owner = this };
                 localDialog.ShowDialog();
+                if (!StillCurrent()) return;
                 if (localDialog.Choice == MusicMatchChoice.Create)
                 {
                     OpenManualLyricsEditor(expectedLyrics);
@@ -3032,6 +3037,17 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 }
                 if (localDialog.Choice == MusicMatchChoice.Yes)
                 {
+                    // Title/artist agreement cannot transfer timing to another recording.
+                    if (string.IsNullOrWhiteSpace(localMatch.VideoId) ||
+                        !string.Equals(localMatch.VideoId, targetVideo!.VideoId, StringComparison.Ordinal))
+                    {
+                        var text = string.IsNullOrWhiteSpace(localMatch.FullLyrics)
+                            ? string.Join(Environment.NewLine, localMatch.Cues.Select(cue => cue.Text))
+                            : localMatch.FullLyrics;
+                        if (StageLyricsCatalogResult(localMatch.TrackName, localMatch.Artist, text, Array.Empty<LyricCue>()))
+                            StatusText.Text = "Letra candidata de outra gravação: somente texto no rascunho; tempos não aplicados.";
+                        return;
+                    }
                     _cues.Clear();
                     _cues.AddRange(CueTimeline.Normalize(localMatch.Cues));
                     CueList.ItemsSource = null;
@@ -3057,6 +3073,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 if (json.RootElement.ValueKind != JsonValueKind.Array) continue;
                 searchItems.AddRange(json.RootElement.EnumerateArray().Select(item => item.Clone()));
             }
+            if (!StillCurrent()) return;
             if (searchItems.Count == 0)
             {
                 StatusText.Text = "O catálogo automático não encontrou a letra. Abrindo outras fontes de pesquisa...";
@@ -3085,7 +3102,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 var artistMatches = normArtist == wantedArtist ||
                     ContainsMusicPhrase(normArtist, wantedArtist) ||
                     ContainsMusicPhrase(wantedArtist, normArtist);
-                if (!trackMatches)
+                if (!trackMatches || (!string.IsNullOrWhiteSpace(wantedArtist) && !artistMatches))
                     continue;
                 if (expectedLyrics is null &&
                     item.TryGetProperty("plainLyrics", out var plainElement) && plainElement.ValueKind == JsonValueKind.String &&
@@ -3128,6 +3145,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                         "Não encontrei uma versão sincronizada compatível",
                         "A letra foi recebida, mas não encontrei tempos que correspondam a ela.\n\nSim: abrir outras fontes para procurar uma versão temporizada.\nNão: manter a letra atual sem alterações.\nCriar: sincronizar esta letra ao vivo com a música que já está tocando.") { Owner = this };
                     noTimedMatch.ShowDialog();
+                    if (!StillCurrent()) return;
                     if (noTimedMatch.Choice == MusicMatchChoice.Create)
                         OpenManualLyricsEditor(expectedLyrics);
                     else if (noTimedMatch.Choice == MusicMatchChoice.Yes)
@@ -3149,6 +3167,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                         "\n\nPrévia da letra:\n" + plainPreview +
                         "\n\nSim: colocar esta letra no rascunho para revisar. Use Salvar cadastro para gravar.\nNão: não usar.\nCriar: só colocar a letra na caixa para eu revisar antes.") { Owner = this };
                     plainDialog.ShowDialog();
+                    if (!StillCurrent()) return;
                     if (plainDialog.Choice == MusicMatchChoice.Yes)
                     {
                         if (!StageLyricsCatalogResult(plain.Track, plain.Artist, plain.Text, Array.Empty<LyricCue>()))
@@ -3188,6 +3207,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 "\n\nSim: usar esta letra e seus tempos.\nNão: manter a letra atual.\nCriar: inserir ou editar a letra para esta música.";
             var matchDialog = new MusicMatchDialog("Esta é a música correta?", dialogDetails) { Owner = this };
             matchDialog.ShowDialog();
+            if (!StillCurrent()) return;
             if (matchDialog.Choice == MusicMatchChoice.Create)
             {
                 OpenManualLyricsEditor(expectedLyrics);
