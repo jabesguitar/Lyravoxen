@@ -396,7 +396,12 @@ if 'ApprovedFingerprint' not in hold_store_text or 'Fingerprint(video)' not in h
     problems.append('Letra suspensa: liberação precisa vincular conteúdo conferido e rejeitar cópias antigas')
 if 'CurrentRecordingLyricsHeld ? "" : text ?? ""' not in main_text or 'if (CurrentRecordingLyricsHeld || !_holyricsEnabled) return;' not in main_text:
     problems.append('Letra suspensa: projetores local e Holyrics precisam respeitar suspensão')
-if 'LyricsAvailability.Suspended => "needsreview"' not in next_lyrics_text or 'recording_lyrics_suspended' not in allsrc:
+remote_status_source=open(os.path.join(D,'MainWindow.Remote.cs'),encoding='utf-8').read()
+# The allsrc aggregate deliberately strips string literals. Status-code checks
+# must use the raw source and verify the fail-closed value, not just the label.
+if ('LyricsAvailability.Suspended => "needsreview"' not in next_lyrics_text or
+    'new RemoteAiSyncStatusSnapshot("", "", "needs_review", 0, 0, "recording_lyrics_suspended", false)' not in remote_status_source or
+    'var effective = CurrentRecordingLyricsHeld' not in remote_status_source):
     problems.append('Letra suspensa: remoto não deve anunciar prontidão')
 if 'video.Cues = preview.Cues.Select(LyricsPreviewService.CopyCue).ToList();' not in next_lyrics_text:
     problems.append('Próxima: confirmação deve preservar confiança e identidade dos cues')

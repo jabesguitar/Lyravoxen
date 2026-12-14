@@ -1,3 +1,6 @@
+## 14/12/2026 — triagem #4072 e correção do verificador
+#4072 FAILURE, produto 3ace141ab7b01222d8639b22a5aa4a5992f263a5, run https://github.com/jabesguitar/Lyravoxen/actions/runs/49358914667. Playwright, sync engine Ubuntu/Windows e checkpoint aprovados; cloud-worker-tests falhou em C# static checks (job 151900261916), build e FlaUI pulados. Log: "Letra suspensa: remoto não deve anunciar prontidão". Causa confirmada: allsrc é agregado com literais removidos por strip, portanto a busca de recording_lyrics_suspended sempre falharia. Fonte real contém needs_review/CanProject=false. Corrigido teste para ler MainWindow.Remote.cs bruto e exigir snapshot de bloqueio completo + condição CurrentRecordingLyricsHeld. Nenhuma alteração de comportamento nem relaxamento do gate; CI de novo SHA necessário. #4071 continua último instalador aprovado. Não declarar recuperação P0 validada antes da nova compilação e do teste físico. Pesquisa de corpus: fontes públicas consultadas, DNS binário local indisponível; sem novos áudios autorizados. Próxima ação: conferir novo run, logs e artefatos.
+
 ## 14/12/2026 — #4071 aprovada e recuperação seletiva de letra contaminada
 Build #4071 SUCCESS, 7/7, produto 68bdc68ebea5d5bb0ac81aed1dbd248128df287b, run https://github.com/jabesguitar/Lyravoxen/actions/runs/49356685607. Instalador 16793680678, portable 16793470772, x64 16793715580, checkpoint 16792278880; artefatos até 14/03/2027 18:09 UTC. Inclui testes de atualização consentida e NoAVX nativo pt na distribuição Windows; CPU física ainda não testada. Lote novo: suspensão por ID exato no menu circular, snapshot local original, áudio preservado, bloqueio local/Holyrics/perfis, online/offline, Pedidos/Próxima/remoto, cache antigo inelegível mesmo após liberação, liberação por hash de texto/cues conferidos (cópia antiga com mesmo ID continua bloqueada), erro de arquivo de decisão não libera silenciosamente. Próxima confirmação preserva metadados e verifica SaveLibrary. Testes escritos e contratos atualizados; CI ainda pendente. O mecanismo depende de marcação explícita de ficha errada: não confirma automaticamente composição nem corrige o caso físico sem seu ID/áudio. Procedimento físico e limitações em docs/RECUPERACAO_LETRA_SUSPENSA_2026-12-14.md. Próxima ação: consultar novo CI, corrigir causa específica de falhas, testar faixa real e continuidade offline/remoto, depois ativação transacional de upgrades e prova acústica. Sem mudanças main/Equipe/Android, workflow, despesa ou dados privados. Protocolo universal permanece em docs/JABESGUITAR_ENGINEERING_PROTOCOL.md.
 
@@ -205,51 +208,28 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "68bdc68ebea5d5bb0ac81aed1dbd248128df287b",
+  "source_sha": "3ace141ab7b01222d8639b22a5aa4a5992f263a5",
   "run": {
-    "id": 49356685607,
-    "number": 4071,
+    "id": 49358914667,
+    "number": 4072,
     "status": "completed",
-    "conclusion": "success"
+    "conclusion": "failure"
   },
   "last_green": {
     "sha": "68bdc68ebea5d5bb0ac81aed1dbd248128df287b",
     "run_id": 49356685607,
     "number": 4071
   },
-  "objective": "Suspender persistente e seletivamente letra incorreta, preservando ficha original e áudio; liberar somente conteúdo conferido.",
-  "cause": "Mesmo VideoId pode ter cues previamente contaminados; #4070 e #4071 verdes não comprovam a composição física. Ao Vivo carregava cues exatos de biblioteca/arquivo; confirmação da próxima descartava NeedsReview e demais metadados.",
+  "objective": "Corrigir falso negativo do verificador estático de estado remoto da letra suspensa.",
+  "cause": "Log do job 151900261916: C# static checks falhou apenas em 'Letra suspensa: remoto não deve anunciar prontidão'. allsrc agrega fontes após strip que remove todos literais; o código de status nunca poderia ser encontrado ali. Fonte real MainWindow.Remote.cs contém snapshot needs_review, progresso 0, CanProject false. Ler fonte bruta e verificar valor efetivo, não remover gate.",
   "existing_assets": [
-    "RecordingLyricsHoldStore candidato ba8c9d9a708d904772cd1f945a440da37f40642b",
-    "Cadastro e opt-out já existentes",
-    "LyricsPreviewService",
-    "PreparationResultCache",
-    "AiPreparationCoordinator",
-    "HolyricsWordSlides",
-    "controle remoto",
-    "TimelineTests",
-    "FlaUI"
+    "#4072 job 151900261916",
+    "tests/csharp_lint.py",
+    "MainWindow.Remote.cs",
+    "MainWindow.NextLyrics.cs",
+    "#4071 verde"
   ],
   "planned_paths": [
-    "docs/RECUPERACAO_LETRA_SUSPENSA_2026-12-14.md",
-    "src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
-    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
-    "src/Lyravoxen.Desktop/MainWindow.HolyricsWordSlides.cs",
-    "src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs",
-    "src/Lyravoxen.Desktop/MainWindow.LyricsEditor.cs",
-    "src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
-    "src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
-    "src/Lyravoxen.Desktop/MainWindow.RecordingLyricsHold.cs",
-    "src/Lyravoxen.Desktop/MainWindow.Remote.cs",
-    "src/Lyravoxen.Desktop/MainWindow.RemoteLive.cs",
-    "src/Lyravoxen.Desktop/MainWindow.xaml",
-    "src/Lyravoxen.Desktop/MainWindow.xaml.cs",
-    "src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs",
-    "src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs",
-    "src/Lyravoxen.Desktop/Services/PreparationResultCache.cs",
-    "src/Lyravoxen.Desktop/Services/RecordingLyricsHoldStore.cs",
-    "tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj",
-    "tests/Lyravoxen.TimelineTests/Program.cs",
     "tests/csharp_lint.py",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -257,21 +237,15 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
   ],
   "tests": [
     {
-      "name": "Suspensão persistente e cópia antiga",
+      "name": "Regressão do verificador estático",
       "action": "ci-integration",
-      "reason": "Validar escopo ID exato, snapshot, reinício, liberação por hash, metadados e corrupção.",
-      "evidence": "tests/Lyravoxen.TimelineTests/Program.cs; execução pendente."
+      "reason": "Executar leitura de fonte bruta e verificar snapshot CanProject false; build anterior interrompido pelo gate.",
+      "evidence": "Log #4072 job 151900261916; causa confirmada."
     },
     {
-      "name": "Contratos de projeção e remoto",
+      "name": "Compilação e testes restantes",
       "action": "ci-integration",
-      "reason": "Verificar proteção local/Holyrics, estado remoto, Ajuda e preservação de cue metadata.",
-      "evidence": "tests/csharp_lint.py; execução pendente."
-    },
-    {
-      "name": "Compilação Windows e integração",
-      "action": "ci-integration",
-      "reason": "Validar lote único de P0 sem duplicar #4071.",
+      "reason": "Código de suspensão ainda não foi compilado no Windows; novo SHA exige CI integral existente.",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]
