@@ -1,3 +1,10 @@
+## 14/12/2026 — ordem permanente: continuidade autônoma e correção seletiva
+Operador autoriza avançar sem pedir confirmação para etapas ordinárias de engenharia, testes, builds, correções e registros dentro do escopo Principal. Não interromper por mera fila/CI: usar o intervalo para tarefas independentes, testar, corrigir e retomar após resultado terminal; não disparar builds redundantes nem retroceder sem causa. Somente decisões de extrema relevância, destrutivas, gastos, dados privados ou mudança de escopo protegido exigem ordem expressa. Usar agentes reais quando disponíveis, sem simular. A sessão não é execução infinita; continuidade versionada obrigatória, sem promessa de trabalho fora dela.
+Sincronismo existente NÃO é presumido correto por estar salvo. Correto e validado: preservar sem nova busca desnecessária; antigo sem prova: conferir gravação/composição/revisão; divergências comprovadas: reparar somente as partes erradas, preservar integralmente texto, tempos, metadados e ocorrências corretas; erro generalizado: nova versão separada; letra de outra composição: não projetar, procurar identidade correta; incerteza: abster e buscar evidência independente. Não confundir antecipação de 1s da projeção com timestamps da música. Usar motor único, Pedidos → Próxima → Ao Vivo excepcionalmente. Não apagar fichas nem sobrescrever trecho bom; persistir versão, evidência, revisão e rollback. Sem áudio autorizado, não afirmar prova acústica nem promoção automática.
+
+## 14/12/2026 — #4073 aprovada, integração de proteção indireta e auditoria seletiva
+#4073 SUCCESS 7/7; produto f3af9b9d9bc71fdc4fe7d3053ba52dc7f9bda223; run https://github.com/jabesguitar/Lyravoxen/actions/runs/49359523326; instalador 16796025612, x64 16795331559, portable 16795191713, checkpoint 16794462632; validade 14/03/2027 18:23 UTC. Integração do candidato 03a6e5b5dce84ca1a512069c0ca1de7910659a8f, sem reescrever histórico nem alterar main/Equipe/Android. Novo lote: SavedTimelineSelectiveRepair compara sequência integral de tokens/ocorrências aos WordCue de perfil Validated exato e preserva frases dentro de 0,35s; divergências >=0,75s geram proposta não aplicada, intervalo intermediário incerto. Limiares diagnósticos conservadores, não calibrados; sequência divergente/incompleta, dados inválidos ou cruzamento de tempos preservados impedem proposta. Ao Vivo consulta perfil quando duração conhecida mesmo com cues; offline audita antes de enriquecer projeção por palavra. Candidato local privado com hash original, perfil, revisão e mudanças, sem alterar a biblioteca, sem enviar dados. Ajuda e regressões sintéticas adicionadas. Próxima etapa: execução CI, triagem, revisão de persistência/rollback e aplicar seletivamente apenas com evidência qualificada, integrar preparação antecipada e remoto; nenhum caso real avaliado ainda. Não atribuir novo marco 6/9. Sem executor de subagentes nesta sessão; revisão e testes via ferramentas reais.
+
 ## 14/12/2026 — checkpoint de retomada #4073 e proteção de gravações indiretas
 Build mais recente #4073, produto f3af9b9d9bc71fdc4fe7d3053ba52dc7f9bda223, run https://github.com/jabesguitar/Lyravoxen/actions/runs/49359523326. Consulta atual: testes sync Ubuntu/Windows, Cloud Worker (incluindo C# static checks corrigido) e Playwright SUCCESS; job build 151903378016 IN_PROGRESS (Build native adblock engine); FlaUI/checkpoint ainda não observados. Última build completamente aprovada #4071 (68bdc68..., run 49356685607, 7/7); #4072 falhou no verificador estático e foi corrigida em #4073. Não anunciar aprovação ou distribuir #4073 antes de status terminal e artefatos. 
 Candidato seguinte 03a6e5b5dce84ca1a512069c0ca1de7910659a8f (base f3af9b9d9bc71fdc4fe7d3053ba52dc7f9bda223) criado no GitHub, NÃO publicado na branch Principal nem compilado. Fecha gravações indiretas em Pedidos (texto, candidata e conclusão manual) e Próxima, inclusive após diálogos que podem processar eventos: para gravações com histórico de suspensão, alterações devem passar pelo Cadastro e revisão explícita, mesmo após liberar conteúdo específico. Rejeita candidata de origem com histórico de suspensão, verifica identidade e instância da prévia antes de salvar. Teste estático novo verifica todos os caminhos. Delta de 3 arquivos preservado em docs/PATCH_CANDIDATO_GRAVACOES_INDIRETAS_4073.md. Após #4073 terminal, confirmar HEAD atual; integrar candidato por merge/reaplicação do delta sem perder os checkpoints e só então disparar build seguinte; se #4073 falhar, corrigir sua causa primeiro. Atualizar preflight V2 com resultado terminal antes de publicar código. 
@@ -213,44 +220,55 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "3ace141ab7b01222d8639b22a5aa4a5992f263a5",
+  "source_sha": "35a6d11b240f696c1393dc22965050350bdd8c7f",
   "run": {
-    "id": 49358914667,
-    "number": 4072,
+    "id": 49359523326,
+    "number": 4073,
     "status": "completed",
-    "conclusion": "failure"
+    "conclusion": "success"
   },
   "last_green": {
-    "sha": "68bdc68ebea5d5bb0ac81aed1dbd248128df287b",
-    "run_id": 49356685607,
-    "number": 4071
+    "sha": "f3af9b9d9bc71fdc4fe7d3053ba52dc7f9bda223",
+    "run_id": 49359523326,
+    "number": 4073
   },
-  "objective": "Corrigir falso negativo do verificador estático de estado remoto da letra suspensa.",
-  "cause": "Log do job 151900261916: C# static checks falhou apenas em 'Letra suspensa: remoto não deve anunciar prontidão'. allsrc agrega fontes após strip que remove todos literais; o código de status nunca poderia ser encontrado ali. Fonte real MainWindow.Remote.cs contém snapshot needs_review, progresso 0, CanProject false. Ler fonte bruta e verificar valor efetivo, não remover gate.",
+  "objective": "Preservar sincronizações boas e preparar reparos localizados com evidência exata; integrar proteção de gravações indiretas.",
+  "cause": "Carregamento de perfil exato retornava quando _cues.Count > 0; havia gravações indiretas que ignoravam histórico de suspensão.",
   "existing_assets": [
-    "#4072 job 151900261916",
-    "tests/csharp_lint.py",
-    "MainWindow.Remote.cs",
-    "MainWindow.NextLyrics.cs",
-    "#4071 verde"
+    "ValidatedSyncProfileApplicator",
+    "SyncProfileStore",
+    "RecordingLyricsHoldStore",
+    "AlignmentRecoveryWindowPlanner",
+    "WordCueTimelineValidator",
+    "candidato 03a6e5b5dce84ca1a512069c0ca1de7910659a8f"
   ],
   "planned_paths": [
-    "tests/csharp_lint.py",
+    "src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
+    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
+    "tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj",
+    "tests/Lyravoxen.TimelineTests/Program.cs",
+    "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
-    "docs/LYRAVOXEN_CURRENT_STATE.md"
+    "docs/LYRAVOXEN_CURRENT_STATE.md",
+    "docs/JABESGUITAR_ENGINEERING_PROTOCOL.md",
+    "src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
+    "src/Lyravoxen.Desktop/MainWindow.Requests.cs",
+    "tests/csharp_lint.py",
+    "src/Lyravoxen.Desktop/Services/SavedTimelineSelectiveRepair.cs",
+    "src/Lyravoxen.Desktop/MainWindow.SavedTimelineAudit.cs"
   ],
   "tests": [
     {
-      "name": "Regressão do verificador estático",
+      "name": "Selective repair and indirect-write regression",
       "action": "ci-integration",
-      "reason": "Executar leitura de fonte bruta e verificar snapshot CanProject false; build anterior interrompido pelo gate.",
-      "evidence": "Log #4072 job 151900261916; causa confirmada."
+      "reason": "Mixed timing, repeats, unchanged timelines, uncertain and incomplete references; guard candidate writes.",
+      "evidence": "tests/Lyravoxen.TimelineTests/Program.cs; tests/csharp_lint.py"
     },
     {
-      "name": "Compilação e testes restantes",
+      "name": "Windows and remote integration",
       "action": "ci-integration",
-      "reason": "Código de suspensão ainda não foi compilado no Windows; novo SHA exige CI integral existente.",
+      "reason": "Validate real build and existing product protections.",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]

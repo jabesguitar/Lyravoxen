@@ -983,6 +983,11 @@ private string ComputeRequestsRenderFingerprint()
             message = "Este pedido não contém um link de YouTube identificável. Não é possível vincular a letra a um vídeo com segurança.";
             return false;
         }
+        if (RecordingLyricsHoldStore.Shared.WasHeld(videoId))
+        {
+            message = "Esta gravação possui histórico de suspensão. Edite e confira a ficha pelo Cadastro de Letras no computador.";
+            return false;
+        }
         if (_permanentLyrics is null)
         {
             message = "O arquivo permanente de letras ainda não está disponível. Confira a configuração da Biblioteca Offline.";
@@ -1015,6 +1020,13 @@ private string ComputeRequestsRenderFingerprint()
             return;
         }
 
+        if (RecordingLyricsHoldStore.Shared.WasHeld(candidate.SourceVideoId))
+        {
+            workspace.Status = "A candidata possui origem com histórico de suspensão. Pesquise outra candidata ou confira pelo Cadastro.";
+            RefreshRequestsWindow();
+            return;
+        }
+
         if (!candidate.ArtistMatches &&
             System.Windows.MessageBox.Show(_requestsWindow ?? this,
                 "O intérprete retornado pelo catálogo não corresponde claramente ao intérprete informado no pedido. Deseja usar esta versão mesmo assim?",
@@ -1028,6 +1040,16 @@ private string ComputeRequestsRenderFingerprint()
                 "\n\nSe confirmar, será criada uma ficha independente para este vídeo. A ficha original e perfis Validated não serão alterados.",
                 "Revisão de sincronização", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
+
+        // Recheck after modal dialogs (which may pump dispatcher events).
+        if (!CanStoreRequestLyrics(request, out var currentId, out message) ||
+            !string.Equals(currentId, videoId, StringComparison.Ordinal) ||
+            RecordingLyricsHoldStore.Shared.WasHeld(candidate.SourceVideoId))
+        {
+            workspace.Status = string.IsNullOrWhiteSpace(message) ? "A identidade ou a conferência da candidata mudou. Pesquise novamente." : message;
+            RefreshRequestsWindow();
+            return;
+        }
 
         var librarySync = LyricsPreviewService.LibraryMatch(videoId, _library);
         if (candidate.Cues.Count >= 2 &&
@@ -1123,6 +1145,14 @@ private string ComputeRequestsRenderFingerprint()
                 "Já existe uma letra em texto para este vídeo. Deseja substituí-la por esta versão?",
                 "Letra do pedido", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
+
+        if (!CanStoreRequestLyrics(request, out var currentId, out message) ||
+            !string.Equals(currentId, videoId, StringComparison.Ordinal))
+        {
+            workspace.Status = string.IsNullOrWhiteSpace(message) ? "A identidade do pedido mudou. Confira novamente." : message;
+            RefreshRequestsWindow();
+            return;
+        }
 
         track = string.IsNullOrWhiteSpace(track) ? request.Name.Trim() : track.Trim();
         artist = string.IsNullOrWhiteSpace(artist) ? request.Group.Trim() : artist.Trim();
@@ -1264,6 +1294,13 @@ private string ComputeRequestsRenderFingerprint()
 
     private void CompleteRequestLyricsSync(SongRequest request, RequestLyricsWorkspace workspace, string videoId)
     {
+        if (!CanStoreRequestLyrics(request, out var currentId, out var message) ||
+            !string.Equals(currentId, videoId, StringComparison.Ordinal))
+        {
+            workspace.Status = string.IsNullOrWhiteSpace(message) ? "A identidade do pedido mudou. Confira novamente." : message;
+            RefreshRequestsWindow();
+            return;
+        }
         if (!IsRequestVideoPlaying(videoId))
         {
             workspace.Status = "O vídeo deste pedido não está tocando agora. Nenhuma sincronização foi concluída.";

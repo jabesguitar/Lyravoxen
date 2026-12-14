@@ -9,6 +9,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricCue.cs" Link="LyricCue.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiEngineUpdateReviewState.cs" Link="AiEngineUpdateReviewState.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/RecordingLyricsHoldStore.cs" Link="RecordingLyricsHoldStore.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/SavedTimelineSelectiveRepair.cs" Link="SavedTimelineSelectiveRepair.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiPreparationMode.cs" Link="AiPreparationMode.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiPreparationStatusFeed.cs" Link="AiPreparationStatusFeed.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LiveAudioSegmentQueue.cs" Link="LiveAudioSegmentQueue.cs" />

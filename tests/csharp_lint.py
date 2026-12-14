@@ -403,6 +403,20 @@ if ('LyricsAvailability.Suspended => "needsreview"' not in next_lyrics_text or
     'new RemoteAiSyncStatusSnapshot("", "", "needs_review", 0, 0, "recording_lyrics_suspended", false)' not in remote_status_source or
     'var effective = CurrentRecordingLyricsHeld' not in remote_status_source):
     problems.append('Letra suspensa: remoto não deve anunciar prontidão')
+request_write_guard = requests_text.split('private bool CanStoreRequestLyrics(', 1)[1].split('private LibraryVideo CreateRequestLyricsArchiveVideo(', 1)[0]
+request_candidate_save = requests_text.split('private void SaveRequestLyricsCandidate(', 1)[1].split('private void SaveRequestPlainLyrics(', 1)[0]
+request_plain_save = requests_text.split('private void SaveRequestPlainLyrics(', 1)[1].split('private static LyricCue CloneRequestCue(', 1)[0]
+request_manual_save = requests_text.split('private void CompleteRequestLyricsSync(', 1)[1]
+next_confirm_save = next_lyrics_text.split('private string ConfirmNextLyrics()', 1)[1].split('private (bool Ok, string Message) PrepareNextForRemote(', 1)[0]
+if ('RecordingLyricsHoldStore.Shared.WasHeld(videoId)' not in request_write_guard or
+    request_candidate_save.count('CanStoreRequestLyrics(') < 2 or
+    request_candidate_save.count('RecordingLyricsHoldStore.Shared.WasHeld(candidate.SourceVideoId)') < 2 or
+    request_plain_save.count('CanStoreRequestLyrics(') < 2 or
+    'CanStoreRequestLyrics(' not in request_manual_save or
+    next_confirm_save.count('RecordingLyricsHoldStore.Shared.WasHeld(videoId)') < 2 or
+    next_confirm_save.count('RecordingLyricsHoldStore.Shared.WasHeld(preview.SourceVideoId)') < 2 or
+    '!ReferenceEquals(_nextLyrics, preview)' not in next_confirm_save):
+    problems.append('Letra suspensa: todas as gravações indiretas e confirmações após diálogo precisam preservar decisão e identidade')
 if 'video.Cues = preview.Cues.Select(LyricsPreviewService.CopyCue).ToList();' not in next_lyrics_text:
     problems.append('Próxima: confirmação deve preservar confiança e identidade dos cues')
 if 'SavedLyricsOptOutActiveForCurrentVideo ? null : _library.SelectMany' not in main_text:

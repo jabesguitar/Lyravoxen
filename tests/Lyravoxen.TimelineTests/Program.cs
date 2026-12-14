@@ -8,6 +8,50 @@ static void Check(bool condition, string name)
 }
 
 {
+    var saved = new List<LyricCue>
+    {
+        new() { Seconds = 2.1, Text = "Luz vem", IsManual = true, SectionId = "verse", Confidence = 0.99 },
+        new() { Seconds = 4, Text = "Canto aqui", SectionId = "chorus", OccurrenceIndex = 1 },
+        new() { Seconds = 8.2, Text = "Luz vem", SectionId = "chorus", OccurrenceIndex = 2, IsManual = true }
+    };
+    var reference = new List<WordCue>
+    {
+        new() { Text = "Luz", StartSeconds = 2, EndSeconds = 2.3 },
+        new() { Text = "vem", StartSeconds = 2.5, EndSeconds = 2.8 },
+        new() { Text = "Canto", StartSeconds = 5.4, EndSeconds = 5.7 },
+        new() { Text = "aqui", StartSeconds = 5.8, EndSeconds = 6.2 },
+        new() { Text = "Luz", StartSeconds = 8, EndSeconds = 8.3 },
+        new() { Text = "vem", StartSeconds = 8.5, EndSeconds = 8.8 }
+    };
+    var plan = SavedTimelineSelectiveRepair.Plan(saved, reference, 12);
+    Check(plan.IsComparable && plan.Changes.Count == 1 && plan.Changes[0].CueIndex == 1 &&
+        plan.Candidate[1].Seconds == 5.4 && saved[1].Seconds == 4 &&
+        plan.PreservedCount == 2 && !plan.CanApplyAutomatically,
+        "selective repair changes only the erroneous phrase in a separate candidate");
+    Check(plan.Candidate[0].Seconds == saved[0].Seconds && plan.Candidate[0].IsManual &&
+        plan.Candidate[0].Confidence == 0.99 && plan.Candidate[2].OccurrenceIndex == 2 &&
+        plan.Candidate[2].Seconds == 8.2 && plan.Candidate[1].NeedsReview,
+        "selective repair preserves good timing, manual metadata, and repeated chorus identity");
+    saved[1].Seconds = 5.4;
+    var correct = SavedTimelineSelectiveRepair.Plan(saved, reference, 12);
+    Check(correct.IsComparable && !correct.RequiresReview && correct.Changes.Count == 0,
+        "selective repair does not rewrite already correct synchronization");
+    saved[1].Seconds = 4.9;
+    var uncertain = SavedTimelineSelectiveRepair.Plan(saved, reference, 12);
+    Check(uncertain.IsComparable && uncertain.UncertainCount == 1 && uncertain.Changes.Count == 0,
+        "selective repair does not guess at ambiguous timing");
+    saved[1].Text = "Outra composição";
+    Check(!SavedTimelineSelectiveRepair.Plan(saved, reference, 12).IsComparable,
+        "selective repair abstains for wrong song or different lexical occurrence sequence");
+    saved[1].Text = "Canto aqui";
+    Check(!SavedTimelineSelectiveRepair.Plan(saved, reference.Take(5).ToArray(), 12).IsComparable,
+        "selective repair abstains for incomplete reference");
+    saved[1].Seconds = double.NaN;
+    Check(!SavedTimelineSelectiveRepair.Plan(saved, reference, 12).IsComparable,
+        "selective repair rejects nonfinite input");
+}
+
+{
     var directory = Path.Combine(Path.GetTempPath(), "lyravoxen-hold-" + Guid.NewGuid().ToString("N"));
     try
     {

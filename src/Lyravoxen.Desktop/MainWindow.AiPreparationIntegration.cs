@@ -395,7 +395,7 @@ public partial class MainWindow
         string videoId, string lyricsText, int requestToken)
     {
         if (CurrentRecordingLyricsHeld || _currentVideo is null || _currentVideo.VideoId != videoId ||
-            string.IsNullOrWhiteSpace(lyricsText) || _cues.Count > 0 ||
+            string.IsNullOrWhiteSpace(lyricsText) ||
             !double.IsFinite(_playerDurationSeconds) || _playerDurationSeconds <= 0)
             return false;
 
@@ -414,17 +414,27 @@ public partial class MainWindow
         var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(lyricsText);
         if (compositionKey.Length == 0 || lyricsRevision.Length == 0) return false;
 
+        var savedFingerprint = RecordingLyricsHoldStore.Fingerprint(targetVideo);
+        var expectedDuration = _playerDurationSeconds;
         var profile = await SyncProfileStore.FindBestExactSourceVideoAsync(
             SyncProfileStore.DefaultDirectory, compositionKey, sourceVideoId,
-            _playerDurationSeconds, lyricsRevision);
+            expectedDuration, lyricsRevision);
         if (requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
-            targetVideo.VideoId != videoId || CurrentRecordingLyricsHeld || _cues.Count > 0 || profile is null)
+            targetVideo.VideoId != videoId || CurrentRecordingLyricsHeld || profile is null ||
+            _lyricsEditorHasUnsavedChanges || _manualDraftProjectionActive ||
+            !string.Equals(savedFingerprint, RecordingLyricsHoldStore.Fingerprint(targetVideo), StringComparison.Ordinal) ||
+            Math.Abs(_playerDurationSeconds - expectedDuration) > 0.05)
             return false;
         if (!ValidatedSyncProfileApplicator.TryCreatePhraseCuesForSourceVideo(
                 profile, compositionKey, sourceVideoId, _playerDurationSeconds,
                 lyricsRevision, out var exactCues))
             return false;
 
+        if (_cues.Count > 0)
+        {
+            AuditSavedTimelineAgainstValidatedProfile(targetVideo, profile, expectedDuration);
+            return true;
+        }
         targetVideo.FullLyrics = lyricsText;
         ManualLyricsBox.Text = lyricsText;
         _activeWordCues = profile.Words.OrderBy(word => word.StartSeconds).ToList();
@@ -453,7 +463,7 @@ public partial class MainWindow
     private async Task TryApplyCurrentValidatedProfileWhenDurationKnownAsync()
     {
         var video = _currentVideo;
-        if (video is null || _cues.Count > 0 || !double.IsFinite(_playerDurationSeconds) || _playerDurationSeconds <= 0)
+        if (video is null || CurrentRecordingLyricsHeld || !double.IsFinite(_playerDurationSeconds) || _playerDurationSeconds <= 0)
             return;
         var lyrics = string.IsNullOrWhiteSpace(video.FullLyrics) ? ManualLyricsBox.Text : video.FullLyrics;
         if (string.IsNullOrWhiteSpace(lyrics)) return;
@@ -494,6 +504,11 @@ public partial class MainWindow
                     profile, preparation.CompositionKey, preparation.AudioFingerprint,
                     preparation.LyricsRevision, out var exactCues))
             {
+                // Existing timings must agree with the exact validated profile before
+                // word projection may use a conflicting timeline.
+                if (_cues.Count > 0 && !AuditSavedTimelineAgainstValidatedProfile(video, profile,
+                        Math.Max(profile.Words.Max(word => word.EndSeconds), _playerDurationSeconds)))
+                    return;
                 // Perfil exato pode enriquecer a projeção palavra a palavra sem substituir tempos já salvos.
                 _activeWordCues = profile.Words
                     .Where(word => word is not null && word.IsValid)
