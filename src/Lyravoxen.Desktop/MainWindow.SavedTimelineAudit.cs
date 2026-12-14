@@ -108,7 +108,10 @@ public partial class MainWindow
             StatusText.Text = "Nenhuma proposta verificada para esta gravação. Carregue a música e aguarde a conferência IA.";
             return;
         }
-        bool CanReview() => ReferenceEquals(_currentVideo, offer.Video) &&
+        var mediaToken = _linkCheckToken;
+        bool CanReview() => mediaToken == _linkCheckToken &&
+            _savedRepairOffer is { } latest && string.Equals(latest.Path, offer.Path, StringComparison.Ordinal) &&
+            ReferenceEquals(latest.Profile, offer.Profile) && ReferenceEquals(_currentVideo, offer.Video) &&
             !CurrentRecordingLyricsHeld && !SavedLyricsOptOutActiveForCurrentVideo &&
             !_lyricsEditorHasUnsavedChanges && !_manualDraftProjectionActive &&
             !_manualProjectionMode && !_manualDraftActive && _liveRecognition is null &&
