@@ -23,6 +23,7 @@ public sealed class AiEngineUpdateReviewState
     {
         if (decision is not ("accepted" or "deferred" or "staged")) return false;
         if (!Observed.TryGetValue(id, out var observed) || observed != versionIdentity) return false;
+        if (decision == "staged" && GetDecision(id, versionIdentity) != "accepted") return false;
         Reviewed[id] = observed;
         Decisions[id] = decision;
         return true;

@@ -17,6 +17,7 @@ public partial class MainWindow
     private IReadOnlyList<AiEngineUpdate> _engineUpdateSnapshot = Array.Empty<AiEngineUpdate>();
     private DateTimeOffset _engineUpdateRetryAfter;
     private bool _engineUpdateAutoRunning;
+    private CancellationTokenSource? _engineUpdateAutoCancellation;
     private bool _engineUpdateDownloadBusy;
     private event Action? EngineUpdatesChanged;
 
@@ -32,9 +33,13 @@ public partial class MainWindow
     private async Task TryAutomaticEngineScanAsync()
     {
         var now = DateTimeOffset.UtcNow;
+        if (_aiPreparationMode == AiPreparationMode.Offline || _isLoadingVideo ||
+            _lastPlayerState == 1 || _isLocalAudioPlaying)
+        {
+            _engineUpdateAutoCancellation?.Cancel();
+            return;
+        }
         if (_engineUpdateAutoRunning || _engineUpdateLifetime.IsCancellationRequested ||
-            _aiPreparationMode == AiPreparationMode.Offline || _isLoadingVideo ||
-            _lastPlayerState == 1 || _isLocalAudioPlaying ||
             now < _engineUpdateRetryAfter ||
             (_engineUpdateReview.LastCompleteUtc <= now &&
              now - _engineUpdateReview.LastCompleteUtc < TimeSpan.FromHours(24))) return;
@@ -43,16 +48,19 @@ public partial class MainWindow
             if (!NetworkInterface.GetIsNetworkAvailable()) return;
             _engineUpdateAutoRunning = true;
             _engineUpdateRetryAfter = now.AddHours(1);
-            await ScanEngineUpdatesAsync(metadataOnly: true);
+            using var scanCancellation = CancellationTokenSource.CreateLinkedTokenSource(_engineUpdateLifetime.Token);
+            _engineUpdateAutoCancellation = scanCancellation;
+            await ScanEngineUpdatesAsync(metadataOnly: true, scanToken: scanCancellation.Token);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { AppLog.Error("Consulta automática de tecnologias indisponível.", ex); }
-        finally { _engineUpdateAutoRunning = false; }
+        finally { _engineUpdateAutoCancellation = null; _engineUpdateAutoRunning = false; }
     }
 
-    private async Task ScanEngineUpdatesAsync(bool metadataOnly, IProgress<string>? progress = null)
+    private async Task ScanEngineUpdatesAsync(bool metadataOnly, IProgress<string>? progress = null,
+        CancellationToken scanToken = default)
     {
-        var token = _engineUpdateLifetime.Token;
+        var token = scanToken.CanBeCanceled ? scanToken : _engineUpdateLifetime.Token;
         await _engineUpdateScanGate.WaitAsync(token);
         try
         {
@@ -115,6 +123,8 @@ public partial class MainWindow
         _engineUpdateReview.PendingCount + " revisão(ões) a analisar. " +
         (_engineUpdateReview.LastCompleteUtc == default ? "Sem consulta integral registrada." :
             "Última consulta integral: " + _engineUpdateReview.LastCompleteUtc.ToLocalTime().ToString("g")) +
+        (_engineUpdateSnapshot.Count == 0 && _engineUpdateReview.PendingCount > 0
+            ? " Use a pesquisa manual para recarregar os detalhes." : "") +
         " Nenhum motor é instalado ou ativado automaticamente.";
 
     private void PublishEngineUpdateNotice()

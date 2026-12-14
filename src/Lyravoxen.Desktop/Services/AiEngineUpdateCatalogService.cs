@@ -430,7 +430,9 @@ public sealed class AiEngineUpdateCatalogService
         {
             using var doc = JsonDocument.Parse(await releaseResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false));
             var root = doc.RootElement;
-            var tag = GetString(root, "tag_name") ?? "release";
+            var tag = GetString(root, "tag_name");
+            if (string.IsNullOrWhiteSpace(tag))
+                throw new InvalidDataException("Release sem versão identificada.");
             var page = GetString(root, "html_url") ?? "https://github.com/" + source.Repository + "/releases";
             var published = DateTimeOffset.TryParse(GetString(root, "published_at"), out var date) ? date : (DateTimeOffset?)null;
             string? assetName = null, assetUrl = null, digest = null;
@@ -447,8 +449,12 @@ public sealed class AiEngineUpdateCatalogService
                 }
             }
             var sha = digest?.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) == true ? digest[7..] : null;
+            var releaseNotes = GetString(root, "body");
+            var summary = GetString(root, "name") ?? "Nova versão publicada";
+            if (!string.IsNullOrWhiteSpace(releaseNotes))
+                summary += Environment.NewLine + (releaseNotes.Length > 1600 ? releaseNotes[..1600] + "…" : releaseNotes);
             return new AiEngineUpdate(source.Id, source.Name, source.Repository, source.Purpose, tag,
-                GetString(root, "name") ?? "Nova versão publicada", page, published, true,
+                summary, page, published, true,
                 assetName, assetUrl, sha, source.LicenseReview,
                 sha is null ? "Versão encontrada; sem digest SHA-256 verificável para download automático." :
                     "Versão encontrada; artefato com SHA-256 disponível para preparação verificada.");

@@ -1,3 +1,6 @@
+## 14/12/2026 — lote integrado: atualização consentida + runtime NoAVX
+Build anterior #4070 SUCCESS 7/7, SHA e9fbe6fc046ef869ec08590f3dfedcd223e131b6, run 49353775788. Artefatos: portable 16791283356, instalador 16792605586, x64 16791753098, checkpoint 16791248886; expiram 14/03/2027. Novo lote combina candidato de atualizações d1a6eada580bee424b90c0c1306e1d52abdb2db1 e NoAVX 5ae1acb706ca8a1594b1e5c7699e41949b9d6b4d preservando protocolo universal e memórias. Catálogo automático de metadados com intervalo, modo Offline/reprodução protegidos, inventário de oito dependências diretas no manifesto publicado, decisões por revisão/digest, aceitação para preparação e adiamento, staging SHA-256 sem ativação. Ajuda e atalho no menu IA existentes. Testes Timeline e FlaUI reforçados, NoAVX prova API nativa de idiomas sem modelo. Não afirmar instalação/rollback de terceiros, cobertura de todo inventário externo, confirmação física ou alinhamento acústico; ainda pendentes. P0 ficha contaminada exige correção seletiva sem perda de dados. Próxima ação: verificar run novo e logs, corrigir falhas concretas; avaliar ativação segura por motor, manifesto assinado, health check, rollback e reprodução real. Sem workflows novos, mudanças em main/Equipe/Android, despesas ou agentes fictícios. Protocolo universal: docs/JABESGUITAR_ENGINEERING_PROTOCOL.md, origem central futura jabesguitar/jabesguitar ainda indisponível.
+ 
 ## 14/12/2026 — protocolo universal Jabesguitar e atualização consentida
 Operador determina ação concreta, protocolo anti-erro e proatividade reutilizáveis em todos os projetos; consulta automática de atualizações ao conectar à internet, decisão aceitar/adiar, sem desatualização silenciosa. Referência portátil: docs/JABESGUITAR_ENGINEERING_PROTOCOL.md. Destino central pretendido jabesguitar/jabesguitar ainda não existe no acesso atual; conector não oferece criação de repositório. Não confundir cópia neste projeto com política de conta ou memória interna gravada. Build #4070 (49353775788, produto e9fbe6fc046ef869ec08590f3dfedcd223e131b6): 7/7 jobs concluídos com sucesso, incluindo FlaUI e Playwright; teste físico e acústico ainda não realizado. Candidato NoAVX 5ae1acb706ca8a1594b1e5c7699e41949b9d6b4d ainda isolado. Catálogo atual possui pesquisa manual de 14 fontes GitHub e 5 modelos HF, staging SHA-256 sem ativação. Ampliar com descoberta automática leve, persistência, revisão de versão e consentimento, preservando motor ativo e modo offline. Sem instalar ou atualizar motores sem teste/compatibilidade/rollback. Não usar contagem 9/9 como substituto de entrega real.
 
@@ -196,68 +199,67 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "6d62c8b8c4a2ca8785b732c0b730cb83f3227d29",
+  "source_sha": "e9fbe6fc046ef869ec08590f3dfedcd223e131b6",
   "run": {
-    "id": 49333778573,
-    "number": 4069,
+    "id": 49353775788,
+    "number": 4070,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "6d62c8b8c4a2ca8785b732c0b730cb83f3227d29",
-    "run_id": 49333778573,
-    "number": 4069
+    "sha": "e9fbe6fc046ef869ec08590f3dfedcd223e131b6",
+    "run_id": 49353775788,
+    "number": 4070
   },
-  "objective": "Integrar recuperação visual e funcional sem perder documentação; validar lote único no CI Principal.",
-  "cause": "Teste físico reprovado: letra homônima, rodapé global, saída instável, controles redundantes, estados invisíveis, ACK Holyrics. Seis commits de código e cinco documentais sem interseção.",
+  "objective": "Atualizações consentidas com descoberta automática, inventário real de NuGet e decisões persistentes; testar runtime NoAVX publicado.",
+  "cause": "Catálogo existente manual, sem histórico de revisão, sem comparação de dependências instaladas; relatório físico NoAVX falhou apesar de DLL presente. #4070 verde 7/7. Candidatos independentes sem interseção antes do lote final.",
   "existing_assets": [
-    "43b61c159006989f3ef5d003d2657ca1f0a88d60",
-    "f874720b9f55c0e13341cbbda621fe01c876b03a",
+    "d1a6eada580bee424b90c0c1306e1d52abdb2db1",
+    "5ae1acb706ca8a1594b1e5c7699e41949b9d6b4d",
+    "AiEngineUpdateCatalogService",
+    "Estúdio IA > Atualizações",
+    "GitHub/Hugging Face/NuGet oficiais",
     "FlaUI",
-    "Playwright",
-    "contratos Python",
-    "motor chroma/DTW",
-    "controle remoto e Ajuda"
+    "TimelineTests",
+    "Playwright"
   ],
   "planned_paths": [
-    "src/Lyravoxen.Desktop/Integration/HolyricsClient.cs",
-    "src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
+    "docs/ATUALIZACOES_CONSENTIDAS_2026-12-14.md",
+    "docs/WHISPER_NOAVX_PROVA_RUNTIME_2026-12-14.md",
     "src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
+    "src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs",
+    "src/Lyravoxen.Desktop/MainWindow.EngineUpdates.cs",
     "src/Lyravoxen.Desktop/MainWindow.Help.cs",
-    "src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
-    "src/Lyravoxen.Desktop/MainWindow.Remote.cs",
-    "src/Lyravoxen.Desktop/MainWindow.Requests.cs",
     "src/Lyravoxen.Desktop/MainWindow.xaml",
     "src/Lyravoxen.Desktop/MainWindow.xaml.cs",
-    "src/Lyravoxen.Desktop/Services/RemoteAiSyncStatusContract.cs",
-    "src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
+    "src/Lyravoxen.Desktop/Services/AiEngineUpdateCatalogService.cs",
+    "src/Lyravoxen.Desktop/Services/AiEngineUpdateReviewState.cs",
+    "src/Lyravoxen.Desktop/Services/WhisperDiagnostics.cs",
     "tests/Lyravoxen.DesktopUiSmokeTests/Program.cs",
-    "tests/Lyravoxen.TimelineTests/RemoteAiSyncStatusContractTests.cs",
-    "tests/help_coverage.py",
-    "tests/holyrics_whisper_runtime_contract_tests.py",
-    "tests/requests_card_reuse_tests.py",
-    "src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs",
-    "tests/js/phone.test.mjs",
-    "docs/LYRAVOXEN_CURRENT_STATE.md",
-    "RETOMADA_ATUAL.md"
+    "tests/Lyravoxen.DesktopUiSmokeTests/WhisperNoAvxPublishedSmoke.cs",
+    "tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj",
+    "tests/Lyravoxen.TimelineTests/Program.cs",
+    "RETOMADA_ATUAL.md",
+    "MEMORIA_CONTINUA.md",
+    "docs/LYRAVOXEN_CURRENT_STATE.md"
   ],
   "tests": [
     {
-      "name": "Geometria e botão IA",
+      "name": "Decisão por revisão e persistência",
       "action": "ci-integration",
-      "reason": "Usar TextBlocks acessíveis e verificar botão e saída.",
-      "evidence": "tests/Lyravoxen.DesktopUiSmokeTests/Program.cs; escrito, execução pendente."
+      "reason": "Testar atualização nova, obsoleta, digest alterado, versão instalada, adiamento e arquivo corrompido.",
+      "evidence": "tests/Lyravoxen.TimelineTests/Program.cs; execução pendente."
     },
     {
-      "name": "Remoto e segurança",
+      "name": "UI e runtime publicado",
       "action": "ci-integration",
-      "reason": "Preparação disponível não libera projeção.",
-      "evidence": "tests/js/phone.test.mjs; escrito, execução pendente."
+      "reason": "Testar botões bloqueados sem seleção, dependências NoAVX e API nativa pt.",
+      "evidence": "tests/Lyravoxen.DesktopUiSmokeTests/Program.cs; execução pendente."
     },
     {
-      "name": "Compilação, contratos e motor",
+      "name": "Compilação, contratos, integração",
       "action": "ci-integration",
-      "reason": "Validar SHA novo, não repetir #4069.",
+      "reason": "Validar lote único sem repetir #4070.",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]

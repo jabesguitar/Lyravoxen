@@ -21,6 +21,7 @@ Application? app = null;
 Window? mainWindow = null;
 try
 {
+    WhisperNoAvxPublishedSmoke.Verify(Path.GetDirectoryName(executable)!);
     app = Application.Launch(new ProcessStartInfo
     {
         FileName = executable,
@@ -108,6 +109,24 @@ try
         titleBounds.Left < logoBounds.Right || statusBounds.Left < logoBounds.Right ||
         statusBounds.Bottom <= logoBounds.Top + 2)
         throw new InvalidOperationException("O rodapé lateral invade ou reduz a área útil do workspace.");
+
+    var updatesNav = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiEngineUpdatesNav"));
+    if (updatesNav is null) throw new InvalidOperationException("Área de Atualizações ausente.");
+    updatesNav.AsButton().Invoke();
+    var reviewDeadline = DateTime.UtcNow.AddSeconds(10);
+    var accept = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("EngineUpdateAccept"));
+    var defer = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("EngineUpdateDefer"));
+    var download = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("EngineUpdateDownload"));
+    while ((accept is null || defer is null || download is null) && DateTime.UtcNow < reviewDeadline)
+    {
+        Thread.Sleep(200);
+        accept = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("EngineUpdateAccept"));
+        defer = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("EngineUpdateDefer"));
+        download = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("EngineUpdateDownload"));
+    }
+    if (accept is null || defer is null || download is null || accept.IsEnabled || defer.IsEnabled || download.IsEnabled)
+        throw new InvalidOperationException("Atualizações não devem permitir decisão/download sem selecionar revisão.");
+    Console.WriteLine("PASS: painel de atualizações e controles de consentimento inicialmente bloqueados.");
 
     var liveTab = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("LiveWorkspaceTab"));
     if (liveTab is null) throw new InvalidOperationException("Aba Ao Vivo ausente.");

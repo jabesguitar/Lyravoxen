@@ -12,7 +12,8 @@ static void Check(bool condition, string name)
     update.Observe("engine", "v2|source|digest-a");
     Check(update.PendingCount == 1, "updates: newly observed revision is pending");
     Check(!update.Review("engine", "v1|source|digest-old", "accepted") &&
-          !update.Review("engine", "v2|source|digest-a", "installed"),
+          !update.Review("engine", "v2|source|digest-a", "installed") &&
+          !update.Review("engine", "v2|source|digest-a", "staged"),
         "updates: stale selection and fictitious activation rejected");
     Check(update.Review("engine", "v2|source|digest-a", "deferred") && update.PendingCount == 0,
         "updates: defer exact revision");
