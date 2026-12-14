@@ -22,6 +22,7 @@ Window? mainWindow = null;
 try
 {
     WhisperNoAvxPublishedSmoke.Verify(Path.GetDirectoryName(executable)!);
+    PublishedAcousticSmoke.Verify(Path.GetDirectoryName(executable)!);
     app = Application.Launch(new ProcessStartInfo
     {
         FileName = executable,

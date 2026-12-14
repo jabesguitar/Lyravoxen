@@ -3617,6 +3617,43 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 Dispatcher.Invoke(() => StatusText.Text = "Player do YouTube pronto. Aguardando reprodução.");
                 return;
             }
+            if (type.GetString() is "state" or "time")
+            {
+                var expectedVideo = _pendingOnlineResume ? _pendingOnlineResumeVideo : _currentVideo;
+                var expectedId = YouTubeLink.TryGetVideoId(expectedVideo?.Url) ?? expectedVideo?.VideoId;
+                var reportedId = root.TryGetProperty("videoUrl", out var videoUrl) && videoUrl.ValueKind == JsonValueKind.String
+                    ? YouTubeLink.TryGetVideoId(videoUrl.GetString()) : null;
+                // The session alone is insufficient: the iframe can load another video.
+                if (string.IsNullOrWhiteSpace(expectedId) || string.IsNullOrWhiteSpace(reportedId)) return;
+                if (!string.Equals(expectedId, reportedId, StringComparison.Ordinal))
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        if (_pendingOnlineResume)
+                        {
+                            HandleOnlineResumeFailure("O player abriu outro vídeo.", permanent: false);
+                            return;
+                        }
+                        InvalidateYoutubeBridge();
+                        _youtubePlaybackIntended = false;
+                        _autoSyncPending = false;
+                        ClearPendingOnlineNext();
+                        _pendingOfflineFallbackVideo = null;
+                        if (_liveRecognition is not null) _ = StopAutoRecognitionAsync(savePartial: false);
+                        _lastAutomaticCue = -1;
+                        if (!_manualProjectionMode)
+                        {
+                            ClearHolyricsWordSlides();
+                            PublishProjectionOnly("");
+                            if (_holyricsEnabled && _holyrics.IsConfigured)
+                                _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseQuickAsync());
+                        }
+                        PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
+                        StatusText.Text = "O player abriu outro vídeo. A sincronização automática foi interrompida; carregue o link correto. A fila foi preservada.";
+                    });
+                    return;
+                }
+            }
             if (type.GetString() == "state")
             {
                 var playerState = root.TryGetProperty("state", out var stateValue) ? stateValue.GetInt32() : -1;

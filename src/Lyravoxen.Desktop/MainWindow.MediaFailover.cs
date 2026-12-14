@@ -521,10 +521,12 @@ public partial class MainWindow
     {
         if (!_pendingOnlineResume || _onlineResumeCompleting || _pendingOnlineResumeVideo is null) return;
         _onlineResumeCompleting = true;
+        var resumeSession = _playerSessionId;
         var position = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds);
         try
         {
             var confirmed = await ConfirmOnlinePlayerAtLocalPositionAsync();
+            if (!_pendingOnlineResume || !string.Equals(resumeSession, _playerSessionId, StringComparison.Ordinal)) return;
             if (!confirmed)
             {
                 HandleOnlineResumeFailure("O player carregou, mas não confirmou reprodução no segundo atual. O áudio offline foi mantido.", permanent: false);
@@ -534,10 +536,12 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            HandleOnlineResumeFailure("Não foi possível confirmar o alinhamento do player online: " + ex.Message, permanent: false);
+            if (_pendingOnlineResume && string.Equals(resumeSession, _playerSessionId, StringComparison.Ordinal))
+                HandleOnlineResumeFailure("Não foi possível confirmar o alinhamento do player online: " + ex.Message, permanent: false);
             return;
         }
-        if (!_pendingOnlineResume || _pendingOnlineResumeVideo is null) return;
+        if (!_pendingOnlineResume || _pendingOnlineResumeVideo is null ||
+            !string.Equals(resumeSession, _playerSessionId, StringComparison.Ordinal)) return;
         var onlineVersion = CreateOnlinePlaybackCopy(_pendingOnlineResumeVideo);
         _lastYoutubeVolume = Math.Clamp(LocalAudioPlayer.Volume, 0d, 1d);
         var preserveEditorDraft = _lyricsEditorHasUnsavedChanges && _lyricsEditorDraft is not null &&
@@ -597,7 +601,10 @@ public partial class MainWindow
 
     private async Task<bool> ConfirmOnlinePlayerAtLocalPositionAsync()
     {
-        if (YoutubePlayer.CoreWebView2 is null) return false;
+        if (YoutubePlayer.CoreWebView2 is null || _pendingOnlineResumeVideo is null) return false;
+        var resumeSession = _playerSessionId;
+        var expectedId = YouTubeLink.TryGetVideoId(_pendingOnlineResumeVideo.Url) ?? _pendingOnlineResumeVideo.VideoId;
+        if (string.IsNullOrWhiteSpace(expectedId)) return false;
         var initial = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds)
             .ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         var volumePercent = Math.Round(Math.Clamp(LocalAudioPlayer.Volume, 0d, 1d) * 100d)
@@ -609,12 +616,15 @@ public partial class MainWindow
         for (var attempt = 0; attempt < 8; attempt++)
         {
             await Task.Delay(250);
-            if (!_pendingOnlineResume || YoutubePlayer.CoreWebView2 is null) return false;
+            if (!_pendingOnlineResume || YoutubePlayer.CoreWebView2 is null ||
+                !string.Equals(resumeSession, _playerSessionId, StringComparison.Ordinal)) return false;
 
             var localSeconds = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds);
             var script = "JSON.stringify({state:(typeof player !== 'undefined' && player)?player.getPlayerState():-1," +
-                "seconds:(typeof player !== 'undefined' && player)?player.getCurrentTime():-1})";
+                "seconds:(typeof player !== 'undefined' && player)?player.getCurrentTime():-1," +
+                "videoUrl:(typeof reportedVideoUrl === 'function')?reportedVideoUrl():''})";
             var encoded = await YoutubePlayer.CoreWebView2.ExecuteScriptAsync(script);
+            if (!_pendingOnlineResume || !string.Equals(resumeSession, _playerSessionId, StringComparison.Ordinal)) return false;
             using var outer = System.Text.Json.JsonDocument.Parse(encoded);
             var payload = outer.RootElement.ValueKind == System.Text.Json.JsonValueKind.String
                 ? outer.RootElement.GetString()
@@ -626,7 +636,11 @@ public partial class MainWindow
             if (root.ValueKind != System.Text.Json.JsonValueKind.Object) continue;
             var state = root.TryGetProperty("state", out var stateNode) ? stateNode.GetInt32() : -1;
             var remoteSeconds = root.TryGetProperty("seconds", out var timeNode) ? timeNode.GetDouble() : -1;
-            if (state == 1 && double.IsFinite(remoteSeconds) && remoteSeconds >= 0 &&
+            var reportedId = root.TryGetProperty("videoUrl", out var videoUrl) &&
+                videoUrl.ValueKind == System.Text.Json.JsonValueKind.String
+                ? YouTubeLink.TryGetVideoId(videoUrl.GetString()) : null;
+            if (!string.IsNullOrEmpty(reportedId) && !string.Equals(expectedId, reportedId, StringComparison.Ordinal)) return false;
+            if (string.Equals(expectedId, reportedId, StringComparison.Ordinal) && state == 1 && double.IsFinite(remoteSeconds) && remoteSeconds >= 0 &&
                 Math.Abs(remoteSeconds - localSeconds) <= 1.5)
                 return true;
 

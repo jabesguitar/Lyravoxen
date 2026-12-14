@@ -34,6 +34,7 @@ const resumeAtSeconds = __START_SECONDS__;
 const resumeAutoplay = __AUTOPLAY__;
 const resumeVolume = __START_VOLUME__;
 function sendMessage(message){ if(terminalError && message.type !== 'playerError') return; message.session = sessionId; window.chrome.webview.postMessage(message); }
+function reportedVideoUrl(){ try { return player && typeof player.getVideoUrl === 'function' ? player.getVideoUrl() : ''; } catch { return ''; } }
 function failPlayer(code, detail){ if(terminalError) return; terminalError = true; sendMessage({type:'playerError',code:code,detail:detail || ''}); }
 function onYouTubeIframeAPIReady(){
   player = new YT.Player('player', {
@@ -50,7 +51,7 @@ function onYouTubeIframeAPIReady(){
         if(terminalError) return;
         if(event.data === 1) autoplayBlocked = false;
         if(resumeAutoplay && event.data === 1){ player.setVolume(resumeVolume); player.unMute(); }
-        sendMessage({type:'state',state:event.data});
+        sendMessage({type:'state',state:event.data,videoUrl:reportedVideoUrl()});
       },
       onError:function(event){failPlayer(event.data);},
       onAutoplayBlocked:function(){
@@ -62,7 +63,7 @@ function onYouTubeIframeAPIReady(){
   });
   window.setInterval(function(){
     if(!terminalError && player && typeof player.getCurrentTime === 'function'){
-      sendMessage({type:'time',seconds:player.getCurrentTime(),duration:player.getDuration(),state:player.getPlayerState(),volume:player.getVolume()});
+      sendMessage({type:'time',seconds:player.getCurrentTime(),duration:player.getDuration(),state:player.getPlayerState(),volume:player.getVolume(),videoUrl:reportedVideoUrl()});
     }
   },200);
 }
