@@ -812,6 +812,10 @@ public partial class MainWindow
                         Binding = new AiSyncIncrementalSessionContract.SourceBinding(
                             vocalSourceId, playbackSourceId, trackIdentity, lyricRevisionId,
                             cancellationGenerationId, vocalProvenance, playbackProvenance)
+                        {
+                            VocalAudioSha256 = vocalHashBefore,
+                            PlaybackAudioSha256 = playbackHashBefore
+                        }
                     };
                     var orchestrator = new VocalPlaybackIncrementalSessionOrchestrator((sourcePath, cancellationToken) =>
                     {

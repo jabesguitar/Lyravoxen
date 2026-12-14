@@ -59,4 +59,16 @@ require("SourceVideoId = result.SourceVideoId" in cache and
         "SourceVideoId = entry.SourceVideoId" in cache and
         "Select(LyricsPreviewService.CopyCue)" in cache,
         "R5 cache never substitutes the target identity or drops cue review metadata")
+# The UI must supply the physical file identities required by ValidateBoundSession;
+# provenance hashes of derived feature sequences are not interchangeable with file hashes.
+require(
+    re.search(r"new AiSyncIncrementalSessionContract\.SourceBinding\([\s\S]*?"
+              r"vocalProvenance, playbackProvenance\)\s*\{\s*"
+              r"VocalAudioSha256\s*=\s*vocalHashBefore,\s*"
+              r"PlaybackAudioSha256\s*=\s*playbackHashBefore\s*\}", workspace) is not None,
+    "UI binds both independently measured physical SHA-256 identities to the diagnostic session",
+)
+require("vocalHashBefore, vocalHashAfter" in workspace and
+        "playbackHashBefore, playbackHashAfter" in workspace,
+        "UI rejects files changed during feature extraction before creating the session")
 print("OK: AI sync UI trust boundary remains fail-closed pending external host trust.")
