@@ -382,6 +382,22 @@ static async Task TestAiStudioJobStore(string root)
     catch (ArgumentException) { invalidStatusRejected = true; }
     Assert(invalidStatusRejected, "FIO-2 rejects unsupported job states");
 
+    var reserved = await AiStudioJobStore.ReserveSubmissionAsync("image", "ComfyUI", "model", "reserved", storeRoot);
+    Assert(reserved.Status == "submitting" && reserved.ExternalJobId == "" &&
+        (await AiStudioJobStore.ListAsync(storeRoot)).Any(job => job.Id == reserved.Id),
+        "FIO-2 reserves durable identity before external submission");
+    await AiStudioJobStore.UpdateAsync(reserved.Id, "submission_unknown", "uncertain", root: storeRoot);
+    var blockedRetry = false;
+    try { await AiStudioJobStore.RetryAsync(reserved.Id, storeRoot); }
+    catch (InvalidOperationException) { blockedRetry = true; }
+    Assert(blockedRetry, "FIO-2 never retries uncertain submission automatically");
+    var bound = await AiStudioJobStore.BindSubmissionAsync(reserved.Id, "prompt-new", storeRoot);
+    Assert(bound.Status == "queued" && bound.ExternalJobId == "prompt-new" &&
+        (await AiStudioJobStore.BindSubmissionAsync(reserved.Id, "prompt-new", storeRoot)).Id == reserved.Id,
+        "FIO-2 binds confirmed external identity idempotently");
+    var late = await AiStudioJobStore.UpdateAsync(completed.Id, "running", "stale poll", root: storeRoot);
+    Assert(late.Status == "completed" && late.OutputPaths.Count == 1,
+        "FIO-2 late poll cannot downgrade terminal job");
     var oversizedPromptRejected = false;
     try { await AiStudioJobStore.CreateAsync("image", "ComfyUI", "checkpoint",
         new string('x', 4001), "", storeRoot); }

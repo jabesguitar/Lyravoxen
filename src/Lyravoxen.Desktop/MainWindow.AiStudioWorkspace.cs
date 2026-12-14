@@ -1672,54 +1672,46 @@ public partial class MainWindow
                 create.IsEnabled = false;
                 currentProjectJobId = null;
                 lastPromptId = null;
-                string? persistenceWarning = null;
                 try
                 {
-                    if (engine.Contains("Wan", StringComparison.OrdinalIgnoreCase))
-                    {
-                        var job = await ComfyUiLocalService.QueueWanTextToVideoAsync(prompt.Text);
-                        lastPromptId = job.PromptId;
-                        try
-                        {
-                            currentProjectJobId = (await AiStudioJobStore.CreateAsync(
-                                "video", "ComfyUI", "Wan 2.1 1.3B", prompt.Text, job.PromptId)).Id;
-                        }
-                        catch (Exception persistenceError)
-                        {
-                            persistenceWarning = "Histórico não persistido: " + persistenceError.Message;
-                        }
-                        retrieve.IsEnabled = true;
-                        artifactList.ItemsSource = null;
-                        saveArtifact.IsEnabled = false;
-                        output.Text = "Vídeo enviado à fila local do ComfyUI. ID: " + job.PromptId +
-                            Environment.NewLine + job.Message +
-                            Environment.NewLine + "Configuração inicial: Wan 2.1 1.3B, 832x480, 33 quadros a 16 FPS. O arquivo será salvo na pasta de saída configurada no ComfyUI.";
-                        if (!string.IsNullOrWhiteSpace(persistenceWarning)) output.Text += Environment.NewLine + persistenceWarning;
-                        return;
-                    }
-                    if (checkpointSelector.SelectedItem is not string checkpoint || checkpoint.Length == 0)
+                    var isVideo = engine.Contains("Wan", StringComparison.OrdinalIgnoreCase);
+                    var checkpoint = isVideo ? "Wan 2.1 1.3B" : checkpointSelector.SelectedItem as string;
+                    if (string.IsNullOrWhiteSpace(checkpoint))
                     {
                         output.Text = "Verifique o motor e selecione um checkpoint instalado antes de gerar.";
                         return;
                     }
-                    var imageJob = await ComfyUiLocalService.QueueImageGenerationAsync(prompt.Text, checkpoint);
-                    lastPromptId = imageJob.PromptId;
+                    var description = prompt.Text;
+                    var reserved = await AiStudioJobStore.ReserveSubmissionAsync(isVideo ? "video" : "image",
+                        "ComfyUI", checkpoint, description);
+                    currentProjectJobId = reserved.Id;
+                    ComfyUiImageJobResult job;
                     try
                     {
-                        currentProjectJobId = (await AiStudioJobStore.CreateAsync(
-                            "image", "ComfyUI", checkpoint, prompt.Text, imageJob.PromptId)).Id;
+                        job = isVideo
+                            ? await ComfyUiLocalService.QueueWanTextToVideoAsync(description)
+                            : await ComfyUiLocalService.QueueImageGenerationAsync(description, checkpoint);
                     }
-                    catch (Exception persistenceError)
+                    catch (Exception ex)
                     {
-                        persistenceWarning = "Histórico não persistido: " + persistenceError.Message;
+                        try { await AiStudioJobStore.UpdateAsync(reserved.Id, "submission_unknown",
+                            "Resposta do motor não confirmada; confira a fila antes de repetir."); }
+                        catch (Exception persistenceError) { AppLog.Error("Falha ao registrar envio incerto.", persistenceError); }
+                        output.Text = "Envio não confirmado. Confira a fila local antes de repetir. " + ex.Message;
+                        return;
                     }
+                    lastPromptId = job.PromptId;
                     retrieve.IsEnabled = true;
                     artifactList.ItemsSource = null;
                     saveArtifact.IsEnabled = false;
-                    output.Text = "Imagem enviada à fila local do ComfyUI. ID: " + imageJob.PromptId +
-                        Environment.NewLine + imageJob.Message +
-                        Environment.NewLine + "O arquivo será salvo na pasta de saída configurada no ComfyUI. O Lyravoxen não executou código externo.";
-                    if (!string.IsNullOrWhiteSpace(persistenceWarning)) output.Text += Environment.NewLine + persistenceWarning;
+                    output.Text = "Tarefa enviada à fila local do ComfyUI. ID: " + job.PromptId +
+                        Environment.NewLine + job.Message;
+                    try { await AiStudioJobStore.BindSubmissionAsync(reserved.Id, job.PromptId); }
+                    catch (Exception persistenceError)
+                    {
+                        output.Text += Environment.NewLine + "ID não vinculado ao histórico: " + persistenceError.Message +
+                            ". Preserve este ID e confira a fila; não repita automaticamente.";
+                    }
                 }
                 catch (Exception ex) { output.Text = "Geração não iniciada: " + ex.Message; }
                 finally { create.IsEnabled = true; }
@@ -1816,18 +1808,33 @@ public partial class MainWindow
                 retry.IsEnabled = false;
                 try
                 {
-                    ComfyUiImageJobResult queued;
-                    if (selected.Kind == "image")
-                        queued = await ComfyUiLocalService.QueueImageGenerationAsync(selected.Prompt, selected.Model);
-                    else if (selected.Kind == "video")
-                        queued = await ComfyUiLocalService.QueueWanTextToVideoAsync(selected.Prompt);
-                    else
+                    if (selected.Kind is not ("image" or "video") ||
+                        selected.Status is not ("completed" or "failed" or "cancelled"))
                     {
-                        details.Text = "Tipo de tarefa ainda não possui rotina de repetição.";
+                        details.Text = "Tarefa ativa, envio incerto ou tipo não suportado.";
                         return;
                     }
-                    await AiStudioJobStore.CreateAsync(selected.Kind, selected.Engine, selected.Model,
-                        selected.Prompt, queued.PromptId);
+                    var reserved = await AiStudioJobStore.ReserveSubmissionAsync(selected.Kind, selected.Engine,
+                        selected.Model, selected.Prompt);
+                    ComfyUiImageJobResult queued;
+                    try
+                    {
+                        queued = selected.Kind == "image"
+                            ? await ComfyUiLocalService.QueueImageGenerationAsync(selected.Prompt, selected.Model)
+                            : await ComfyUiLocalService.QueueWanTextToVideoAsync(selected.Prompt);
+                    }
+                    catch
+                    {
+                        await AiStudioJobStore.UpdateAsync(reserved.Id, "submission_unknown",
+                            "Resposta do motor não confirmada; confira a fila antes de repetir.");
+                        throw;
+                    }
+                    try { await AiStudioJobStore.BindSubmissionAsync(reserved.Id, queued.PromptId); }
+                    catch (Exception ex)
+                    {
+                        details.Text = "Motor aceitou o ID " + queued.PromptId + ", mas histórico não vinculado: " + ex.Message;
+                        return;
+                    }
                     await RefreshJobsAsync();
                     details.Text = "Nova tentativa enviada à fila local do ComfyUI. ID: " + queued.PromptId;
                 }
