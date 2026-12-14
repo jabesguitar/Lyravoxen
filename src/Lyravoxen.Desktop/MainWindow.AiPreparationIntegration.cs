@@ -401,6 +401,8 @@ public partial class MainWindow
             return false;
 
         var targetVideo = _currentVideo;
+        if (!string.IsNullOrWhiteSpace(targetVideo.FullLyrics) &&
+            !SavedLyricsBundleRecovery.SameText(targetVideo.FullLyrics, lyricsText)) return false;
         var sourceVideoId = YouTubeLink.TryGetVideoId(targetVideo.Url);
         if (!string.Equals(sourceVideoId, videoId, StringComparison.Ordinal))
         {

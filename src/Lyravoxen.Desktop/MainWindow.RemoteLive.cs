@@ -254,6 +254,7 @@ public partial class MainWindow
             unsaved = _lyricsEditorHasUnsavedChanges,
             synchronized = CurrentVideoHasSavedSynchronization(),
             archivePending = CurrentLyricsArchivePending,
+            reviewMessage = _currentVideo?.SyncReviewMessage ?? "",
             items
         });
     }

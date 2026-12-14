@@ -319,6 +319,8 @@ public partial class MainWindow
             !preview.ArtistMatches ||
             string.IsNullOrWhiteSpace(preview.FoundTrack) ||
             preview.Cues.Count < 2 ||
+            (!string.IsNullOrWhiteSpace(_currentVideo.FullLyrics) &&
+                !SavedLyricsBundleRecovery.SameText(_currentVideo.FullLyrics, preview.PlainText)) ||
             preview.Cues.Any(cue => !CueTimeline.IsAutomaticProjectionEligible(cue)))
             return false;
 

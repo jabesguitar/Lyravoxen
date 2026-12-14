@@ -1668,31 +1668,18 @@ public partial class MainWindow : Window
                 AppLog.Info(_currentVideo.SyncReviewMessage);
             }
             if (keepEditorDraftForSameSong && _currentVideo is not null) _lyricsTimelineDraftOwner = _currentVideo;
-            // Se já existia uma ficha online incompleta, aproveita os dados da cópia salva.
-            if (offlineBackupVideo is not null)
+            // Restore the lyric, cues and structure together. Never mix revisions,
+            // never fill a recording held or opted out, and prefer its permanent archive.
+            if (!ignoreSavedLyricsForVideo && !CurrentRecordingLyricsHeld)
             {
-                if (string.IsNullOrWhiteSpace(_currentVideo.FullLyrics)) _currentVideo.FullLyrics = offlineBackupVideo.FullLyrics;
-                if (_currentVideo.Cues.Count == 0)
-                    _currentVideo.Cues = offlineBackupVideo.Cues.Select(CloneLyricCue).ToList();
-                if (_currentVideo.Sections.Count == 0)
-                    _currentVideo.Sections = CloneLyricsSections(offlineBackupVideo.Sections);
-                if (_currentVideo.ExecutionOrder.Count == 0)
-                    _currentVideo.ExecutionOrder = CloneLyricsExecutionOrder(offlineBackupVideo.ExecutionOrder);
-                if (_currentVideo.TimelineAdjustments.Count == 0)
-                    _currentVideo.TimelineAdjustments = CloneLyricsTimelineAdjustments(offlineBackupVideo.TimelineAdjustments);
-                if (string.IsNullOrWhiteSpace(_currentVideo.TrackName)) _currentVideo.TrackName = offlineBackupVideo.TrackName;
-                if (string.IsNullOrWhiteSpace(_currentVideo.Artist)) _currentVideo.Artist = offlineBackupVideo.Artist;
-            }
-            // A ficha permanente prevalece sobre uma ficha sem letra; não perde letra/cues já arquivados.
-            if (preparedVideo is not null && archivedLyrics is not null)
-            {
-                if (string.IsNullOrWhiteSpace(_currentVideo.FullLyrics)) _currentVideo.FullLyrics = archivedLyrics.FullLyrics;
-                if (_currentVideo.Cues.Count == 0) _currentVideo.Cues = archivedLyrics.Cues;
-                if (_currentVideo.Sections.Count == 0) _currentVideo.Sections = CloneLyricsSections(archivedLyrics.Sections);
-                if (_currentVideo.ExecutionOrder.Count == 0) _currentVideo.ExecutionOrder = CloneLyricsExecutionOrder(archivedLyrics.ExecutionOrder);
-                if (_currentVideo.TimelineAdjustments.Count == 0) _currentVideo.TimelineAdjustments = CloneLyricsTimelineAdjustments(archivedLyrics.TimelineAdjustments);
-                if (string.IsNullOrWhiteSpace(_currentVideo.TrackName)) _currentVideo.TrackName = archivedLyrics.TrackName;
-                if (string.IsNullOrWhiteSpace(_currentVideo.Artist)) _currentVideo.Artist = archivedLyrics.Artist;
+                var archivedConflict = false;
+                if (archivedLyrics is not null)
+                    SavedLyricsBundleRecovery.TryRecoverMissing(_currentVideo, archivedLyrics, out archivedConflict);
+                var backupConflict = false;
+                if (!archivedConflict && offlineBackupVideo is not null)
+                    SavedLyricsBundleRecovery.TryRecoverMissing(_currentVideo, offlineBackupVideo, out backupConflict);
+                if (archivedConflict || backupConflict)
+                    _currentVideo.SyncReviewMessage = SavedLyricsBundleRecovery.ConflictMessage;
             }
             _currentVideo.Url = url;
             var historyMetadata = _history.FirstOrDefault(v => v.VideoId == videoId);

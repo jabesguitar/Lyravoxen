@@ -1316,6 +1316,32 @@ Check(savedDraftTarget.TrackName == "Título editado" &&
           rollbackDuplicate.LyricsRevision == "rev-second" && unrelatedRecord.TrackName == "independent",
         "editor rollback restores original saved records and folder membership without replacing unrelated recordings");
 }
+// Same recording is not sufficient when a saved text or order differs.
+{
+    var bundleSource = new LibraryVideo { VideoId = "bundle-fixture", FullLyrics = "Verso\nCoro",
+        Cues = new() { new() { Seconds = 3, Text = "Verso" } },
+        Sections = new() { new() { SectionId = "v", Lines = new() { "Verso" } } } };
+    var conflictingBundle = new LibraryVideo { VideoId = "bundle-fixture", FullLyrics = "Outra letra" };
+    Check(!SavedLyricsBundleRecovery.TryRecoverMissing(conflictingBundle, bundleSource, out var textConflict) &&
+          textConflict && conflictingBundle.Cues.Count == 0 && conflictingBundle.FullLyrics == "Outra letra",
+        "saved bundle: same recording with different lyrics cannot mix timing");
+    var compatibleBundle = new LibraryVideo { VideoId = "bundle-fixture", FullLyrics = "Verso\r\nCoro" };
+    Check(SavedLyricsBundleRecovery.TryRecoverMissing(compatibleBundle, bundleSource, out var compatibleConflict) &&
+          !compatibleConflict && compatibleBundle.Cues.Count == 1 && compatibleBundle.Sections.Count == 1 &&
+          !ReferenceEquals(compatibleBundle.Cues[0], bundleSource.Cues[0]),
+        "saved bundle: matching text recovers isolated cues and complete structure");
+    var differentOrder = new LibraryVideo { VideoId = "bundle-fixture", FullLyrics = bundleSource.FullLyrics,
+        Sections = new() { new() { SectionId = "other", Lines = new() { "Coro" } } } };
+    Check(!SavedLyricsBundleRecovery.TryRecoverMissing(differentOrder, bundleSource, out var orderConflict) &&
+          orderConflict && differentOrder.Cues.Count == 0,
+        "saved bundle: incompatible existing structure blocks recovery");
+    var pendingBundle = new LibraryVideo { VideoId = "bundle-fixture",
+        PendingLyricsArchive = new LyricsArchiveWriteIntent("destination", "", "target") };
+    Check(!SavedLyricsBundleRecovery.TryRecoverMissing(pendingBundle, bundleSource, out var pendingConflict) &&
+          pendingConflict, "saved bundle: pending new revision cannot recover old archive timings");
+    Check(!SavedLyricsBundleRecovery.TryRecoverMissing(new LibraryVideo { VideoId = "other-fixture" },
+          bundleSource, out _), "saved bundle: different recording is never recovered");
+}
 var draftArchivePath = Path.Combine(Path.GetTempPath(), "lyravoxen-editor-roundtrip-" + Guid.NewGuid().ToString("N") + ".json");
 try
 {

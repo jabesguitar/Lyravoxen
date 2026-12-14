@@ -150,3 +150,54 @@ internal sealed class LyricsSaveRollback
         folders.AddRange(_originalFolders);
     }
 }
+
+// Recover one coherent lyrics bundle. A matching video ID alone cannot justify
+// joining a different text/section revision to the current recording's timings.
+internal static class SavedLyricsBundleRecovery
+{
+    internal const string ConflictMessage = "As versões salvas da letra ou da ordem divergem; confira o Cadastro de Letras antes de usar outros tempos.";
+
+    internal static bool SameText(string? left, string? right) =>
+        string.Equals((left ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Trim(),
+                      (right ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Trim(),
+                      StringComparison.Ordinal);
+
+    private static bool CompatibleStructure<T>(List<T> current, List<T> source) =>
+        current.Count == 0 || string.Equals(System.Text.Json.JsonSerializer.Serialize(current),
+            System.Text.Json.JsonSerializer.Serialize(source), StringComparison.Ordinal);
+
+    internal static bool TryRecoverMissing(LibraryVideo target, LibraryVideo source, out bool conflict)
+    {
+        conflict = false;
+        if (ReferenceEquals(target, source) || target.Cues.Count > 0 ||
+            string.IsNullOrWhiteSpace(target.VideoId) ||
+            !string.Equals(target.VideoId, source.VideoId, StringComparison.Ordinal) ||
+            (source.Cues.Count == 0 && string.IsNullOrWhiteSpace(source.FullLyrics)))
+            return false;
+
+        var targetHasText = !string.IsNullOrWhiteSpace(target.FullLyrics);
+        if (targetHasText && source.Cues.Count == 0) return false;
+        if (target.PendingLyricsArchive is not null ||
+            (targetHasText && !SameText(target.FullLyrics, source.FullLyrics)) ||
+            !CompatibleStructure(target.Sections, source.Sections) ||
+            !CompatibleStructure(target.ExecutionOrder, source.ExecutionOrder) ||
+            !CompatibleStructure(target.TimelineAdjustments, source.TimelineAdjustments))
+        {
+            conflict = true;
+            return false;
+        }
+
+        var draft = LyricsEditorDraft.From(source);
+        target.FullLyrics = draft.FullLyrics;
+        target.Cues = draft.Cues;
+        target.Sections = draft.Sections;
+        target.ExecutionOrder = draft.ExecutionOrder;
+        target.TimelineAdjustments = draft.TimelineAdjustments;
+        if (string.IsNullOrWhiteSpace(target.TrackName)) target.TrackName = draft.TrackName;
+        if (string.IsNullOrWhiteSpace(target.Artist)) target.Artist = draft.Artist;
+        if (string.IsNullOrWhiteSpace(target.Composer)) target.Composer = draft.Composer;
+        if (string.IsNullOrWhiteSpace(target.CopyrightNotice)) target.CopyrightNotice = draft.CopyrightNotice;
+        if (string.IsNullOrWhiteSpace(target.CcliSongNumber)) target.CcliSongNumber = draft.CcliSongNumber;
+        return true;
+    }
+}
