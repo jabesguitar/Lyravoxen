@@ -784,6 +784,13 @@ public partial class MainWindow
                 {
                     var vocalHashBefore = await ComputeAudioSha256Async(vocalPath, token);
                     var playbackHashBefore = await ComputeAudioSha256Async(playbackPath, token);
+                    if (string.Equals(vocalHashBefore, playbackHashBefore, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("O vocal e o instrumental têm conteúdo idêntico; selecione fontes independentes.");
+                    var vocalPcmReason = AcousticAnchorCandidateProducer.ValidateWavPcm(vocalPath, token);
+                    var playbackPcmReason = AcousticAnchorCandidateProducer.ValidateWavPcm(playbackPath, token);
+                    if (vocalPcmReason is not null || playbackPcmReason is not null)
+                        throw new InvalidDataException("WAV PCM inválido: vocal=" + (vocalPcmReason ?? "ok") +
+                            "; instrumental=" + (playbackPcmReason ?? "ok"));
                     if (string.IsNullOrWhiteSpace(turboJobAudioSha256) ||
                         !string.Equals(vocalHashBefore, turboJobAudioSha256, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("O vocal stem foi alterado depois do alinhamento CTC; execute o alinhamento novamente.");
@@ -800,7 +807,10 @@ public partial class MainWindow
 
                     var vocalProvenance = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(vocalFrames, token);
                     var playbackProvenance = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(playbackFrames, token);
-                    var lyricRevisionId = turboJobLyricsSha256 ?? ComputeLyricsSha256(mvtLyrics.Text.Trim());
+                    // Keep the original revision; edits during async work invalidate this diagnostic.
+                    var lyricRevisionId = currentLyricsHash;
+                    if (!string.Equals(ComputeLyricsSha256(mvtLyrics.Text.Trim()), lyricRevisionId, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("A letra foi alterada durante a extração; execute o alinhamento novamente.");
                     var cancellationGenerationId = Guid.NewGuid().ToString("N");
                     var vocalSourceId = "vocal:" + vocalHashBefore;
                     var playbackSourceId = "playback:" + playbackHashBefore;
@@ -908,6 +918,9 @@ public partial class MainWindow
                     }
                     lines.Add("Aceite 6/9: NÃO PROMOVIDO — diagnóstico somente; sem trust anchor e sem revisão humana final.");
 
+                    token.ThrowIfCancellationRequested();
+                    if (!string.Equals(ComputeLyricsSha256(mvtLyrics.Text.Trim()), lyricRevisionId, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("A letra foi alterada durante a comparação; o diagnóstico obsoleto não será exibido.");
                     turboPlaybackPreview.Text = string.Join(Environment.NewLine, lines);
                     turboPlaybackStatus.Text = result.IsComparable
                         ? "Mapa vocal → instrumental produzido somente como candidato. Revisão humana obrigatória; nada foi aplicado ao palco."

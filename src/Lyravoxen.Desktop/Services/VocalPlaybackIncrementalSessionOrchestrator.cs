@@ -89,6 +89,12 @@ public sealed class VocalPlaybackIncrementalSessionOrchestrator
                 return Abstain(current, "vocal_audio_identity_mismatch", vocalProvenance, playbackProvenance);
             if (!string.Equals(playbackAudioSha256Before, binding.PlaybackAudioSha256, StringComparison.OrdinalIgnoreCase))
                 return Abstain(current, "playback_audio_identity_mismatch", vocalProvenance, playbackProvenance);
+            var vocalPcmReason = AcousticAnchorCandidateProducer.ValidateWavPcm(vocalAudioPath, cancellationToken);
+            if (vocalPcmReason is not null)
+                return Abstain(current, "source_audio_" + vocalPcmReason, vocalProvenance, playbackProvenance);
+            var playbackPcmReason = AcousticAnchorCandidateProducer.ValidateWavPcm(playbackAudioPath, cancellationToken);
+            if (playbackPcmReason is not null)
+                return Abstain(current, "target_audio_" + playbackPcmReason, vocalProvenance, playbackProvenance);
             var vocalFrames = await _extractFrames(vocalAudioPath, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             if (vocalFrames.Count > TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames)

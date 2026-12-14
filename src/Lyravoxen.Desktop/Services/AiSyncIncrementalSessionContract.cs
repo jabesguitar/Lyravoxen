@@ -93,6 +93,8 @@ public static class AiSyncIncrementalSessionContract
             return Invalid("session_source_binding_incomplete");
         if (string.Equals(binding.VocalSourceId, binding.PlaybackSourceId, StringComparison.Ordinal))
             return Invalid("session_sources_not_independent");
+        if (string.Equals(binding.VocalAudioSha256, binding.PlaybackAudioSha256, StringComparison.OrdinalIgnoreCase))
+            return Invalid("session_audio_files_not_independent");
         if (string.Equals(binding.VocalSequenceProvenanceId,
                 binding.PlaybackSequenceProvenanceId, StringComparison.Ordinal))
             return Invalid("session_sequence_provenance_not_independent");

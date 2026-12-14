@@ -93,6 +93,13 @@ public static class AiSyncIncrementalSessionContractTests
         };
         Check(AiSyncIncrementalSessionContract.ValidateBoundSession(bound).IsValid,
             "14H.1 valida binding completo da sessão sem quebrar o contrato legado");
+        var duplicateAudioBound = bound with
+        {
+            Binding = bound.Binding! with { PlaybackAudioSha256 = new string('A',64) }
+        };
+        Check(AiSyncIncrementalSessionContract.ValidateBoundSession(duplicateAudioBound).ReasonCode ==
+              "session_audio_files_not_independent",
+            "14I rejects identical physical file hashes regardless of source IDs and SHA casing");
         bool CanPublishBound(AiSyncIncrementalSessionContract.Session candidate)
         {
             var candidateBinding = candidate.Binding!;

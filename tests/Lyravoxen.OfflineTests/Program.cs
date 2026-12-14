@@ -1789,6 +1789,17 @@ static void TestAcousticAnchorCandidateProducer()
                fileResult.TargetAudioSha256 == Convert.ToHexString(SHA256.HashData(targetBytes)).ToLowerInvariant(),
             "14C.3 binds exact SHA-256 identities of vocal and playback files around extraction");
 
+        var copiedPath = Path.Combine(root, "copy-of-vocal.wav");
+        File.Copy(sourcePath, copiedPath);
+        var duplicateExtractionCalls = 0;
+        var duplicateAudioResult = AcousticAnchorCandidateProducer.ProduceFromAudioFiles(
+            "session-duplicate-audio", sourcePath, copiedPath, segments,
+            _ => { duplicateExtractionCalls++; return source; });
+        Assert(!duplicateAudioResult.IsComparable &&
+               duplicateAudioResult.ReasonCode == "audio_files_not_independent" &&
+               duplicateAudioResult.Candidates.Count == 0 && duplicateExtractionCalls == 0,
+            "14I rejects identical file bytes under different names before decoding");
+
         using (var cancelledDuringExtraction = new CancellationTokenSource())
         {
             var tokenAwareCalls = 0;
@@ -1887,6 +1898,11 @@ static void TestAcousticAnchorCandidateProducer()
     {
         Directory.Delete(root, recursive: true);
     }
+    var duplicateFrameSource = AcousticAnchorCandidateProducer.ProduceFromFrames(
+        "session-duplicate-frames", sourceHash, sourceHash.ToUpperInvariant(), source, target, segments);
+    Assert(!duplicateFrameSource.IsComparable && duplicateFrameSource.ReasonCode == "audio_files_not_independent" &&
+           duplicateFrameSource.Candidates.Count == 0,
+        "14I rejects identical physical hashes even when different feature sequences are supplied");
     var invalidHash = AcousticAnchorCandidateProducer.ProduceFromFrames(
         "session-14c3", "not-a-hash", targetHash, source, target, segments);
     Assert(!invalidHash.IsComparable && invalidHash.ReasonCode == "audio_sha256_invalid" &&

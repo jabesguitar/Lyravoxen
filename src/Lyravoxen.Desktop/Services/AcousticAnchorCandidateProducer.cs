@@ -105,6 +105,8 @@ public static class AcousticAnchorCandidateProducer
             cancellationToken.ThrowIfCancellationRequested();
             var sourceBefore = HashFile(sourceVocalAudioPath, cancellationToken);
             var targetBefore = HashFile(targetPlaybackAudioPath, cancellationToken);
+            if (string.Equals(sourceBefore, targetBefore, StringComparison.OrdinalIgnoreCase))
+                return Blocked(sessionId, sourceBefore, targetBefore, "audio_files_not_independent");
             cancellationToken.ThrowIfCancellationRequested();
             var sourceFrames = extractFrames(sourceVocalAudioPath, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -149,6 +151,8 @@ public static class AcousticAnchorCandidateProducer
             return Blocked(sessionId ?? "", sourceAudioSha256, targetAudioSha256, "session_id_missing_or_invalid");
         if (!IsSha256(sourceAudioSha256) || !IsSha256(targetAudioSha256))
             return Blocked(sessionId, sourceAudioSha256, targetAudioSha256, "audio_sha256_invalid");
+        if (string.Equals(sourceAudioSha256, targetAudioSha256, StringComparison.OrdinalIgnoreCase))
+            return Blocked(sessionId, sourceAudioSha256, targetAudioSha256, "audio_files_not_independent");
         if (sourceFrames is null || targetFrames is null || segments is null)
             return Blocked(sessionId, sourceAudioSha256, targetAudioSha256, "invalid_alignment_input");
         if (segments.Count is < 2 or > PlaybackReferenceAlignmentService.MaxReferenceSegments)
@@ -248,7 +252,7 @@ public static class AcousticAnchorCandidateProducer
     /// Structural RIFF/WAVE PCM check (header only, no decoding). Returns null when valid,
     /// otherwise a stable reason suffix. Never throws for malformed content.
     /// </summary>
-    private static string? ValidateWavPcm(string path, CancellationToken cancellationToken)
+    internal static string? ValidateWavPcm(string path, CancellationToken cancellationToken)
     {
         try
         {

@@ -71,4 +71,14 @@ require(
 require("vocalHashBefore, vocalHashAfter" in workspace and
         "playbackHashBefore, playbackHashAfter" in workspace,
         "UI rejects files changed during feature extraction before creating the session")
+require("string.Equals(vocalHashBefore, playbackHashBefore, StringComparison.OrdinalIgnoreCase)" in workspace and
+        workspace.index("string.Equals(vocalHashBefore, playbackHashBefore, StringComparison.OrdinalIgnoreCase)") <
+        workspace.index("LocalAudioFingerprintService.ExtractTemporalChromaFrames(vocalPath"),
+        "UI rejects identical physical audio before extraction")
+require("AcousticAnchorCandidateProducer.ValidateWavPcm(vocalPath, token)" in workspace and
+        "AcousticAnchorCandidateProducer.ValidateWavPcm(playbackPath, token)" in workspace,
+        "UI reuses structural PCM validation for both independent inputs")
+require("var lyricRevisionId = currentLyricsHash;" in workspace and
+        workspace.count("string.Equals(ComputeLyricsSha256(mvtLyrics.Text.Trim()), lyricRevisionId, StringComparison.OrdinalIgnoreCase)") == 2,
+        "UI checks the captured lyric revision after extraction and before presenting diagnostic")
 print("OK: AI sync UI trust boundary remains fail-closed pending external host trust.")

@@ -118,6 +118,34 @@ public static class VocalPlaybackIncrementalSessionOrchestratorTests
               sourceHashMismatchCalls == 0 && wrongPlaybackFileIdentity.Map is null,
             "14I.1 rejects an instrumental playback file that differs from the session-bound SHA-256 before extraction");
 
+        var copiedAudio = session with
+        {
+            Binding = session.Binding! with { PlaybackAudioSha256 = session.Binding!.VocalAudioSha256 }
+        };
+        var copiedResult = guardedService.AlignAsync(copiedAudio,1,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,audioFiles.VocalPath,segments)
+            .GetAwaiter().GetResult();
+        Check(copiedResult.ReasonCode == "session_audio_files_not_independent" &&
+              untrustedSourceExtractionCalls == 0 && copiedResult.Map is null,
+            "14I refuses duplicate physical audio before extraction even with different source IDs");
+
+        var invalidPcmPath = Path.Combine(Path.GetDirectoryName(audioFiles.VocalPath)!, "invalid-pcm.wav");
+        File.WriteAllBytes(invalidPcmPath, new byte[] { 1, 2, 3 });
+        var invalidPcmSession = session with
+        {
+            Binding = session.Binding! with
+            {
+                PlaybackAudioSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                    File.ReadAllBytes(invalidPcmPath))).ToLowerInvariant()
+            }
+        };
+        var invalidPcmResult = guardedService.AlignAsync(invalidPcmSession,1,"playback-01","track-01","lyrics-rev-4",
+            "generation-1","vocal-source","playback-source",audioFiles.VocalPath,invalidPcmPath,segments)
+            .GetAwaiter().GetResult();
+        Check(invalidPcmResult.ReasonCode == "target_audio_wav_invalid" &&
+              untrustedSourceExtractionCalls == 0 && invalidPcmResult.Map is null,
+            "14I rejects a bound but malformed WAV before invoking either extractor");
+
         var wrongProvenanceSession = CreateSession(new string('0',64),playbackHash,
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(audioFiles.VocalPath))).ToLowerInvariant(),
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(audioFiles.PlaybackPath))).ToLowerInvariant());
