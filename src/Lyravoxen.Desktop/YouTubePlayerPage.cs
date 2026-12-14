@@ -27,30 +27,41 @@ html,body{margin:0;width:100%;height:100%;background:#080d12;overflow:hidden}
 <div id="player"></div>
 <script>
 var player;
+let terminalError = false;
+let autoplayBlocked = false;
 const sessionId = '__SESSION_ID__';
 const resumeAtSeconds = __START_SECONDS__;
 const resumeAutoplay = __AUTOPLAY__;
 const resumeVolume = __START_VOLUME__;
-function sendMessage(message){ message.session = sessionId; window.chrome.webview.postMessage(message); }
+function sendMessage(message){ if(terminalError && message.type !== 'playerError') return; message.session = sessionId; window.chrome.webview.postMessage(message); }
+function failPlayer(code, detail){ if(terminalError) return; terminalError = true; sendMessage({type:'playerError',code:code,detail:detail || ''}); }
 function onYouTubeIframeAPIReady(){
   player = new YT.Player('player', {
     width:'100%', height:'100%', videoId:'__VIDEO_ID__',
     playerVars:{playsinline:1, controls:1, rel:0, origin:'https://lyravoxen.local'},
     events:{
       onReady:function(event){
+        if(terminalError) return;
         sendMessage({type:'ready'});
         if(resumeAtSeconds > 0) event.target.seekTo(resumeAtSeconds, true);
         if(resumeAutoplay){ event.target.mute(); event.target.setVolume(resumeVolume); event.target.playVideo(); }
       },
       onStateChange:function(event){
+        if(terminalError) return;
+        if(event.data === 1) autoplayBlocked = false;
         if(resumeAutoplay && event.data === 1){ player.setVolume(resumeVolume); player.unMute(); }
         sendMessage({type:'state',state:event.data});
       },
-      onError:function(event){sendMessage({type:'playerError',code:event.data});}
+      onError:function(event){failPlayer(event.data);},
+      onAutoplayBlocked:function(){
+        if(terminalError || autoplayBlocked) return;
+        autoplayBlocked = true;
+        sendMessage({type:'autoplayBlocked'});
+      }
     }
   });
   window.setInterval(function(){
-    if(player && typeof player.getCurrentTime === 'function'){
+    if(!terminalError && player && typeof player.getCurrentTime === 'function'){
       sendMessage({type:'time',seconds:player.getCurrentTime(),duration:player.getDuration(),state:player.getPlayerState(),volume:player.getVolume()});
     }
   },200);
@@ -60,7 +71,7 @@ function onYouTubeIframeAPIReady(){
 window.addEventListener('error', function(event){
   if(event && event.target && event.target.tagName === 'SCRIPT' &&
      String(event.target.src || '').includes('youtube.com/iframe_api')){
-    sendMessage({type:'playerError',code:-1,detail:'Não foi possível carregar a API oficial do player do YouTube. Verifique a conexão com a internet e tente novamente.'});
+    failPlayer(-1,'Não foi possível carregar a API oficial do player do YouTube. Verifique a conexão com a internet e tente novamente.');
   }
 }, true);
 </script>

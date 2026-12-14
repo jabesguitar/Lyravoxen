@@ -115,10 +115,10 @@ public partial class MainWindow
                 switch (command)
                 {
                     case "playnext":
-                        if (string.IsNullOrWhiteSpace(_nextVideoUrl)) return "Não há próxima música preparada." + "\n" + LiveStateText();
+                        if (string.IsNullOrWhiteSpace(_nextVideoUrl) && _nextOfflineVideo is null) return "Não há próxima música preparada." + "\n" + LiveStateText();
                         var lyricsWarning = NextLyricsWarning();
                         PlayNextPrepared_Click(this, new RoutedEventArgs());
-                        return "Tocando a próxima música…" + lyricsWarning + "\n" + LiveStateText();
+                        return "Reprodução da próxima solicitada; aguarde a confirmação do player." + lyricsWarning + "\n" + LiveStateText();
                     case "nextcheck": return await CheckNextLyricsFromRemoteAsync(argument);
                     case "nextconfirm": return ConfirmNextLyrics();
                     case "livejson": return BuildLiveJson();

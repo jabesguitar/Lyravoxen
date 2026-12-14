@@ -61,6 +61,25 @@ public partial class MainWindow
         CancelPendingOnlineResume();
     }
 
+    private void InvalidateYoutubeBridge()
+    {
+        _playerSessionId = "";
+        _playerReady = false;
+        _lastPlayerState = -1;
+        _youtubePlaybackHealth.Reset();
+    }
+
+    private void StopYoutubeBridgeForLocalPlayback()
+    {
+        InvalidateYoutubeBridge();
+        try
+        {
+            // Navigating away stops the old embedded document even if its JS is unresponsive.
+            YoutubePlayer.CoreWebView2?.Navigate("about:blank");
+        }
+        catch (Exception ex) { AppLog.Error("Não foi possível fechar o documento do player online.", ex); }
+    }
+
     private void SetPendingLocalPlaybackStart(double seconds)
     {
         _pendingLocalPlaybackStartSeconds = OfflineLibraryMatcher.ResolveResumePosition(seconds, 0);
@@ -627,6 +646,7 @@ public partial class MainWindow
 
     private void HandleOnlineResumeFailure(string explanation, bool permanent)
     {
+        StopYoutubeBridgeForLocalPlayback();
         _pendingOnlineResume = false;
         _onlineResumeCompleting = false;
         _pendingOnlineResumeVideo = null;
