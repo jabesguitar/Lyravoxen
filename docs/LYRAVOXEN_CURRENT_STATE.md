@@ -1,3 +1,11 @@
+## 14/12/2026 · 08h12 BRT · Tempos obrigatórios na anotação vocal e instrumental (#168)
+
+[Windows build #4063](https://github.com/jabesguitar/Lyravoxen/actions/runs/49272849303) em `bfc077f7b5a29ba4a0f6290d8f542a979dcf6681` passou 7/7. [Registro anterior](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7696589084). As duas revisões identificaram a mesma omissão no JSON. A auditoria do corpus reproduziu 3/4 pares sem o primeiro tempo vocal e 120 ms de erro espúrio sem o tempo instrumental, com tolerância de 50 ms e candidatos sintéticos exatos.
+
+A leitura do JSON agora exige sourceTimeSeconds e targetTimeSeconds em cada par. O zero declarado continua permitido no início da gravação. A regressão no loader usa os WAVs PCM da suíte e recalcula o SHA-256 dos bytes de cada variante. Falhou antes da correção e passou depois com 635 verificações em Linux .NET 8.0.428. Uma matriz independente rejeitou 72 variantes e preservou as três serializações completas.
+
+Conferir o novo CI e separar no diagnóstico do Estúdio a referência ausente da sessão sem candidatos. A árvore pública oferece manifesto sintético. Permanecem pendentes os pares PT-BR autorizados, evidências de direitos e consentimento, duas anotações independentes e adjudicação. Marco 5/9.
+
 ## 14/12/2026 · Cobertura por ocorrência e por evento em 14B.3 (#168)
 
 [Windows build #4062](https://github.com/jabesguitar/Lyravoxen/actions/runs/49271868975) em `8d980d4316dbd4acb2808ff8358f1e77416dd8e1` passou 7/7. O [registro do lote](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7696589084) inclui a revisão do limite de tempo e o diagnóstico seguinte. O agente corpus0802 conferiu o uso das métricas na interface e regressao0802 revisou os cenários.
@@ -67,29 +75,29 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "8d980d4316dbd4acb2808ff8358f1e77416dd8e1",
+  "source_sha": "bfc077f7b5a29ba4a0f6290d8f542a979dcf6681",
   "run": {
-    "id": 49271868975,
-    "number": 4062,
+    "id": 49272849303,
+    "number": 4063,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "8d980d4316dbd4acb2808ff8358f1e77416dd8e1",
-    "run_id": 49271868975,
-    "number": 4062
+    "sha": "bfc077f7b5a29ba4a0f6290d8f542a979dcf6681",
+    "run_id": 49272849303,
+    "number": 4063
   },
-  "objective": "Distinguir referência ausente, candidato ausente e zero pares no diagnóstico de transferência de cada ocorrência e no agregado.",
-  "cause": "Em 14B.3 a fixture partial atribui CoveragePercent zero tanto a uma ponte sem referência como a um refrão sem candidatos. Os dois casos têm denominadores diferentes.",
+  "objective": "Exigir os tempos vocal e instrumental de cada par na referência humana e preservar o instante zero explícito.",
+  "cause": "No .NET 8 uma propriedade double omitida vira zero, que passa na validação do primeiro evento. O primeiro alvo da fixture é 0,12 s e sua ausência pode gerar 120 ms de erro falso.",
   "existing_assets": [
-    "VocalInstrumentalTransferOccurrenceMetrics",
-    "VocalInstrumentalTransferEvaluationReport",
-    "VocalInstrumentalTransferEvaluatorTests.Run",
-    "VocalInstrumentalTransferEvaluator.Evaluate"
+    "VocalInstrumentalGroundTruthContract.Deserialize",
+    "VocalInstrumentalGroundTruthLoader.Load",
+    "TestVocalInstrumentalGroundTruthLoader",
+    "LocalVocalInstrumentalGroundTruthRepository.LoadMatching"
   ],
   "planned_paths": [
-    "src/Lyravoxen.Desktop/Services/VocalInstrumentalTransferEvaluator.cs",
-    "tests/Lyravoxen.OfflineTests/VocalInstrumentalTransferEvaluatorTests.cs",
+    "src/Lyravoxen.Desktop/Services/VocalInstrumentalGroundTruthContract.cs",
+    "tests/Lyravoxen.OfflineTests/Program.cs",
     "docs/LYRAVOXEN_CURRENT_STATE.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -97,10 +105,10 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
   ],
   "tests": [
     {
-      "name": "Cobertura e proporção de candidatos",
+      "name": "Tempos obrigatórios na entrada da anotação",
       "action": "targeted",
-      "reason": "Verificar denominadores ausentes, par parcial, zero pares, relatório bloqueado e compatibilidade JSON.",
-      "evidence": "tests/Lyravoxen.OfflineTests/VocalInstrumentalTransferEvaluatorTests.cs, Linux .NET 8.0.428 em Release e matriz com 128 avaliações sintéticas"
+      "reason": "Provar com WAV PCM e JSON vinculado por SHA-256 que o tempo zero declarado é válido e a omissão de cada campo é rejeitada.",
+      "evidence": "tests/Lyravoxen.OfflineTests/Program.cs, 14B.1b com WAV PCM e SHA-256 atualizado no Linux .NET 8.0.428 em Release. Matriz de 72 variações do JSON."
     },
     {
       "name": "Pré-voo V2",
@@ -111,7 +119,7 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
     {
       "name": "OfflineTests e Windows",
       "action": "ci-integration",
-      "reason": "Validar os diagnósticos em Windows e Linux sem alterar a aplicação de tempos.",
+      "reason": "Validar a leitura de anotações e as rotas dependentes em Windows e Linux.",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]

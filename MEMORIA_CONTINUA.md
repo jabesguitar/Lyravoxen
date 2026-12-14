@@ -1,3 +1,11 @@
+## 14/12/2026 · 08h12 BRT · Tempos obrigatórios na anotação vocal e instrumental (#168)
+
+[Windows build #4063](https://github.com/jabesguitar/Lyravoxen/actions/runs/49272849303) em `bfc077f7b5a29ba4a0f6290d8f542a979dcf6681` passou 7/7. [Registro anterior](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7696589084). As duas revisões identificaram a mesma omissão no JSON. A auditoria do corpus reproduziu 3/4 pares sem o primeiro tempo vocal e 120 ms de erro espúrio sem o tempo instrumental, com tolerância de 50 ms e candidatos sintéticos exatos.
+
+A leitura do JSON agora exige sourceTimeSeconds e targetTimeSeconds em cada par. O zero declarado continua permitido no início da gravação. A regressão no loader usa os WAVs PCM da suíte e recalcula o SHA-256 dos bytes de cada variante. Falhou antes da correção e passou depois com 635 verificações em Linux .NET 8.0.428. Uma matriz independente rejeitou 72 variantes e preservou as três serializações completas.
+
+Conferir o novo CI e separar no diagnóstico do Estúdio a referência ausente da sessão sem candidatos. A árvore pública oferece manifesto sintético. Permanecem pendentes os pares PT-BR autorizados, evidências de direitos e consentimento, duas anotações independentes e adjudicação. Marco 5/9.
+
 ## 14/12/2026 · Cobertura por ocorrência e por evento em 14B.3 (#168)
 
 [Windows build #4062](https://github.com/jabesguitar/Lyravoxen/actions/runs/49271868975) em `8d980d4316dbd4acb2808ff8358f1e77416dd8e1` passou 7/7. O [registro do lote](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7696589084) inclui a revisão do limite de tempo e o diagnóstico seguinte. O agente corpus0802 conferiu o uso das métricas na interface e regressao0802 revisou os cenários.

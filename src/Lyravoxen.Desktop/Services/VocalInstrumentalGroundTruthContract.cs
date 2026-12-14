@@ -7,8 +7,8 @@ namespace Lyravoxen.Services;
 public sealed record VocalInstrumentalGroundTruthEventPair(
     string SourceEventId,
     string TargetEventId,
-    double SourceTimeSeconds,
-    double TargetTimeSeconds,
+    [property: JsonRequired] double SourceTimeSeconds,
+    [property: JsonRequired] double TargetTimeSeconds,
     string SectionId,
     string OccurrenceId);
 

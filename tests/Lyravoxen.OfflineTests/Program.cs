@@ -4793,6 +4793,45 @@ static void TestVocalInstrumentalGroundTruthLoader(string root)
     Assert(diskMatch.IsLoaded && diskMatch.ManifestSha256.Length == 64,
         "14B.3 repository reads a strict local manifest and records its SHA-256");
 
+    // Rebind the modified bytes so that these checks exercise parsing after hash validation.
+    var adjudicated = recordings[0].Annotations.Single(row => row.IsAdjudicated);
+    var originalJson = File.ReadAllText(Path.Combine(dir, adjudicated.RelativePath));
+    VocalInstrumentalGroundTruthLoadResult LoadFirstEvent(string? omittedTime)
+    {
+        var document = System.Text.Json.Nodes.JsonNode.Parse(originalJson)!;
+        var firstPair = document["eventPairs"]![0]!.AsObject();
+        if (omittedTime is null)
+        {
+            firstPair["sourceTimeSeconds"] = 0;
+            firstPair["targetTimeSeconds"] = 0;
+        }
+        else
+        {
+            firstPair.Remove(omittedTime);
+        }
+
+        const string fileName = "first-event-variant.json";
+        var path = Path.Combine(dir, fileName);
+        File.WriteAllText(path, document.ToJsonString(), new UTF8Encoding(false));
+        var variant = adjudicated with { RelativePath = fileName, Sha256 = Hash(path) };
+        var entries = recordings.ToArray();
+        entries[0] = entries[0] with
+        {
+            Annotations = entries[0].Annotations.Select(row => row.IsAdjudicated ? variant : row).ToArray()
+        };
+        return VocalInstrumentalGroundTruthLoader.Load(manifest with { Recordings = entries }, dir, entries[0].RecordingId);
+    }
+
+    var zero = LoadFirstEvent(null);
+    Assert(zero.IsSuccess && zero.Artifacts.Single(item => item.Annotation.IsAdjudicated)
+               .Annotation.EventPairs[0] is { SourceTimeSeconds: 0, TargetTimeSeconds: 0 },
+        "14B.1b accepts explicit zero timestamps at the start of the audio");
+    foreach (var field in new[] { "sourceTimeSeconds", "targetTimeSeconds" })
+    {
+        var incomplete = LoadFirstEvent(field);
+        Assert(!incomplete.IsSuccess && incomplete.Errors.Contains("ground_truth_asset_read_or_parse_failed"),
+            $"14B.1b rejects a missing first {field} even when the annotation hash matches");
+    }
 
     var missing = VocalInstrumentalGroundTruthLoader.Load(manifest, dir, "unknown-recording");
     Assert(!missing.IsSuccess && missing.Errors.Contains("ground_truth_recording_not_found"),
