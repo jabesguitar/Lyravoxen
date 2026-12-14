@@ -1,3 +1,7 @@
+## ORDEM VIGENTE — REGRESSÕES DE PRODUTO REPROVADAS NO TESTE FÍSICO (14/12/2026)
+
+Preservar todas as funções e layout já aprovados; não sacrificar espaço útil de nenhuma aba por IA. Fixar controles de palco, status compacto circular com espaço estável. Prioridade P0: jamais projetar letra de composição homônima errada; falha de identidade deve abster e preservar cadastro, não usar tempos incertos. Tratar regressões físicas antes de declarar marco /9; CI verde não equivale a teste funcional. Corrigir no Principal sem tocar Equipe. Pausa de novas builds mantida até nova autorização, sem automação. Registro detalhado no estado/memória e issue #168.
+
 ## ORDEM VIGENTE — TESTES REAIS ANTES DE NOVAS BUILDS (14/12/2026)
 
 Usuário solicitou parar a sequência de compilações e avançar à execução real 6/9. Usar #4069 verde como base estável, preservar candidatos isolados, não disparar novas builds nem integrar mudanças de produto até nova autorização; não alterar workflows ou cancelar CI existente. Priorizar entrada privada de corpus, anotações independentes, adjudicação, execução Principal e relatório real. Não pular aceite 6/9 para 7/9, não contar testes sintéticos. Nenhuma automação sem pedido específico.
