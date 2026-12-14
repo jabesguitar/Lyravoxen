@@ -41,6 +41,44 @@ static void Check(bool condition, string name)
         !index.TryGetRange(1, 1, 3, 1000, out _) &&
         !index.TryGetRange(1, 1, 3, 1, out _),
         "native Bible refuses incomplete or invalid selection instead of silently substituting a verse");
+    // A synthetic signing key is generated in the test process only, never trusted in production.
+    var bibleRoot = Path.Combine(Path.GetTempPath(), "lyravoxen-bible-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        using var signer = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        var now = DateTimeOffset.UtcNow;
+        var unsigned = new NativeBibleSignedApproval(1, "fixture-key", "synthetic authority", now.AddMinutes(-1),
+            now.AddHours(1), approval, "");
+        var envelope = unsigned with { SignatureBase64 = Convert.ToBase64String(signer.SignData(
+            NativeBibleEditionTrust.BuildSigningPayload(unsigned), System.Security.Cryptography.HashAlgorithmName.SHA256)) };
+        var keys = new Dictionary<string, NativeBibleTrustedKey> {
+            ["fixture-key"] = new(Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo()), new[] { "arc-2009" }) };
+        var store = new NativeBibleEditionStore(bibleRoot, new NativeBibleEditionTrust(keys));
+        var installed = store.Install(bytes, envelope, now);
+        Check(installed.EditionId == "arc-2009" &&
+            store.Open(installed.InstallationId, now).Package.GetText(1, 1, 1) == "Árvore, ação;  texto!" &&
+            store.Install(bytes, envelope, now).InstallationId == installed.InstallationId,
+            "native Bible installs signed package atomically, reopens exact text and is idempotent");
+        bool Denied(Action action)
+        {
+            try { action(); return false; }
+            catch (InvalidDataException) { return true; }
+        }
+        var untrusted = new NativeBibleEditionStore(bibleRoot, new NativeBibleEditionTrust(new Dictionary<string, NativeBibleTrustedKey>()));
+        var revoked = new NativeBibleEditionStore(bibleRoot, new NativeBibleEditionTrust(keys, new[] { "fixture-key" }));
+        Check(Denied(() => untrusted.Open(installed.InstallationId, now)) &&
+            Denied(() => revoked.Open(installed.InstallationId, now)) &&
+            Denied(() => store.Open(installed.InstallationId, now.AddHours(2))) &&
+            Denied(() => store.Install(bytes, envelope with { Approval = approval with { PermissionReference = "tampered" } }, now)),
+            "native Bible rejects missing/revoked/expired trust and altered approval");
+        var path = Path.Combine(bibleRoot, installed.InstallationId, "edition.json");
+        File.WriteAllText(path, "tampered");
+        Check(Denied(() => store.Open(installed.InstallationId, now)) &&
+            Denied(() => store.Install(bytes, envelope, now)) && File.ReadAllText(path) == "tampered",
+            "native Bible does not overwrite a damaged installed edition");
+    }
+    finally { if (Directory.Exists(bibleRoot)) Directory.Delete(bibleRoot, true); }
+
 
     Check(Reject(bytes, approval with { EditionId = "nvi" }) &&
         Reject(bytes, approval with { Revision = "wrong" }) &&
