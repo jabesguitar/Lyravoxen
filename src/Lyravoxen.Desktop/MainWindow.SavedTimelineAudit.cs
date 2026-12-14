@@ -7,6 +7,38 @@ namespace Lyravoxen;
 
 public partial class MainWindow
 {
+    private readonly Dictionary<string, string> _savedTimelineAuditKeys = new(StringComparer.Ordinal);
+
+    private async void QueueSavedTimelineAudit(string videoId, LyricsPreview preview, AiPreparationPriority priority)
+    {
+        if (priority == AiPreparationPriority.CurrentPlayback ||
+            !LyricsPreviewService.HasExactSourceIdentityForVideo(preview, videoId) ||
+            preview.Availability != LyricsAvailability.Library || preview.Cues.Count == 0 ||
+            RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return;
+        var record = _library.SelectMany(folder => folder.Videos)
+            .FirstOrDefault(item => !item.IsOffline && item.VideoId == videoId && item.Cues.Count > 0)
+            ?? _permanentLyrics?.Find(videoId, "");
+        if (record is null || record.IsOffline || IsRecordingLyricsHeld(record)) return;
+        var key = RecordingLyricsHoldStore.Fingerprint(record);
+        // One comparison per unchanged record and mode in this session.
+        // The real duration check remains independent of this preliminary result.
+        var mode = _aiPreparationMode;
+        var auditKey = videoId + ":" + (int)mode;
+        if (_savedTimelineAuditKeys.TryGetValue(auditKey, out var previous) &&
+            string.Equals(previous, key, StringComparison.Ordinal)) return;
+        if (_savedTimelineAuditKeys.Count >= 200 && !_savedTimelineAuditKeys.ContainsKey(auditKey)) return;
+        _savedTimelineAuditKeys[auditKey] = key;
+        try
+        {
+            var snapshot = new[] { new LibraryFolder { Name = "Conferência antecipada", Videos = new() { record } } };
+            await _aiPreparation.PrepareLyricsAsync(videoId, snapshot, priority, mode, auditExistingOnly: true);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Falha na conferência antecipada de tempos salvos.", ex);
+        }
+    }
+
     // Called only after the existing exact profile identity/duration/revision gate.
     // Local diagnostic candidate, never a replacement of the library or playback.
     private bool AuditSavedTimelineAgainstValidatedProfile(LibraryVideo video, SyncProfile profile,

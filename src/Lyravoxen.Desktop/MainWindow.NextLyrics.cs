@@ -481,6 +481,7 @@ public partial class MainWindow
         {
             _nextLyrics = immediate;
             _nextLyricsVideoId = videoId;
+            QueueSavedTimelineAudit(videoId, immediate, AiPreparationPriority.NextTrack);
             NextLyricsText.Visibility = Visibility.Visible;
             NextLyricsText.Text = immediate.Headline +
                 (immediate.Preview.Length > 0 ? "\\n\\nPrévia da letra:\\n" + immediate.Preview : "") +

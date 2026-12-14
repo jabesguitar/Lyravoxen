@@ -417,6 +417,15 @@ if ('RecordingLyricsHoldStore.Shared.WasHeld(videoId)' not in request_write_guar
     next_confirm_save.count('RecordingLyricsHoldStore.Shared.WasHeld(preview.SourceVideoId)') < 2 or
     '!ReferenceEquals(_nextLyrics, preview)' not in next_confirm_save):
     problems.append('Letra suspensa: todas as gravações indiretas e confirmações após diálogo precisam preservar decisão e identidade')
+saved_audit_source = open(os.path.join(D,'MainWindow.SavedTimelineAudit.cs'),encoding='utf-8').read()
+coordinator_source = open(os.path.join(D,'Services','AiPreparationCoordinator.cs'),encoding='utf-8').read()
+integration_source = open(os.path.join(D,'MainWindow.AiPreparationIntegration.cs'),encoding='utf-8').read()
+if ('QueueSavedTimelineAudit(videoId, preview, priority);' not in integration_source or
+    'QueueSavedTimelineAudit(videoId, immediate, AiPreparationPriority.NextTrack);' not in next_lyrics_text or
+    'auditExistingOnly: true' not in saved_audit_source or
+    'if (job.AuditExistingOnly)' not in coordinator_source or
+    'PlanFromStoredProfile(record, localProfiles)' not in coordinator_source):
+    problems.append('IA: conferência de tempos existentes deve começar em Pedidos e Próxima, usar fila única e não iniciar busca externa')
 if 'video.Cues = preview.Cues.Select(LyricsPreviewService.CopyCue).ToList();' not in next_lyrics_text:
     problems.append('Próxima: confirmação deve preservar confiança e identidade dos cues')
 if 'SavedLyricsOptOutActiveForCurrentVideo ? null : _library.SelectMany' not in main_text:

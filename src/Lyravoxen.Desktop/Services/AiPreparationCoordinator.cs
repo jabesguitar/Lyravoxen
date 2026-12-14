@@ -25,6 +25,7 @@ internal sealed class AiPreparationCoordinator
         public AiPreparationPriority Priority { get; set; }
         public AiPreparationMode Mode { get; init; }
         public bool Force { get; set; }
+        public bool AuditExistingOnly { get; init; }
         public long Revision { get; set; }
         public bool IsRunning { get; set; }
         public int ReferenceCount { get; set; }
@@ -63,13 +64,13 @@ internal sealed class AiPreparationCoordinator
         string videoId, IReadOnlyCollection<LibraryFolder> library,
         AiPreparationPriority priority = AiPreparationPriority.Background,
         AiPreparationMode mode = AiPreparationMode.Hybrid, bool force = false,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool auditExistingOnly = false)
     {
         if (string.IsNullOrWhiteSpace(videoId))
             throw new ArgumentException("Video ID obrigatório.", nameof(videoId));
 
         var key = videoId.Trim();
-        var jobKey = ((int)mode).ToString() + ":" + key;
+        var jobKey = ((int)mode).ToString() + ":" + key + (auditExistingOnly ? ":saved-audit" : "");
         Task<LyricsPreview> sharedTask;
         Job selectedJob;
         AiPreparationStatus queuedStatus;
@@ -96,7 +97,7 @@ internal sealed class AiPreparationCoordinator
                 var job = new Job
                 {
                     Key = jobKey, VideoId = key, LibrarySnapshot = SnapshotLibrary(library),
-                    Priority = priority, Mode = mode, Force = force,
+                    Priority = priority, Mode = mode, Force = force, AuditExistingOnly = auditExistingOnly,
                     Completion = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously)
                 };
                 _inFlight.Add(jobKey, job);
@@ -283,7 +284,7 @@ internal sealed class AiPreparationCoordinator
                     continue;
                 }
                 Publish(CreateStatus(job, AiPreparationStage.Identifying));
-                if (job.Mode is AiPreparationMode.Offline or AiPreparationMode.Hybrid)
+                if (job.AuditExistingOnly || job.Mode is AiPreparationMode.Offline or AiPreparationMode.Hybrid)
                 {
                     var libraryPreview = FindLocalLibraryLyrics(job);
                     if (libraryPreview is not null)
@@ -296,6 +297,24 @@ internal sealed class AiPreparationCoordinator
                             job.Completion.TrySetResult(LyricsPreviewService.Suspended(job.VideoId));
                             continue;
                         }
+                        if (job.AuditExistingOnly)
+                        {
+                            var record = job.LibrarySnapshot.SelectMany(folder => folder.Videos)
+                                .FirstOrDefault(video => string.Equals(video.VideoId, job.VideoId, StringComparison.Ordinal) &&
+                                    !video.IsOffline && !RecordingLyricsHoldStore.Shared.IsRecordBlocked(video));
+                            var comparison = record is null ? null : PlanFromStoredProfile(record, localProfiles);
+                            var auditMessage = comparison is null
+                                ? "Letra salva preservada; não há perfil exato para conferência antecipada."
+                                : !comparison.IsComparable
+                                    ? "Conferência antecipada inconclusiva; cadastro preservado."
+                                    : comparison.RequiresReview
+                                        ? $"Conferência antecipada: {comparison.PreservedCount} preservadas, {comparison.Changes.Count} divergentes e {comparison.UncertainCount} incertas; confirmar duração real."
+                                        : "Tempos salvos conferem com perfil exato armazenado; confirmar duração quando disponível. Nenhuma alteração.";
+                            Publish(CreateStatus(job, comparison is { RequiresReview: false } ?
+                                AiPreparationStage.Ready : AiPreparationStage.NeedsReview, auditMessage));
+                            job.Completion.TrySetResult(libraryPreview with { SavedProfileCandidates = localProfiles.ToList() });
+                            continue;
+                        }
                         var localNeedsReview = libraryPreview.Cues.Count == 0 ||
                             libraryPreview.Cues.Any(cue => cue.NeedsReview && !cue.IsManual);
                         Publish(CreateStatus(job, localNeedsReview ? AiPreparationStage.NeedsReview : AiPreparationStage.Ready,
@@ -306,6 +325,12 @@ internal sealed class AiPreparationCoordinator
                     }
                 }
 
+                if (job.AuditExistingOnly)
+                {
+                    Publish(CreateStatus(job, AiPreparationStage.NeedsReview, "Ficha exata não encontrada para conferência antecipada; nenhuma consulta externa iniciada."));
+                    job.Completion.TrySetResult(new LyricsPreview { Availability = LyricsAvailability.OfflineNotFound });
+                    continue;
+                }
                 if (!job.Force && !RecordingLyricsHoldStore.Shared.WasHeld(job.VideoId))
                 {
                     var cached = await _cache.TryGetAsync(job.VideoId, job.Mode).ConfigureAwait(false);
@@ -398,6 +423,24 @@ internal sealed class AiPreparationCoordinator
         }
     }
 
+
+    // Early audit only: actual playback must recheck the measured duration.
+    private static SavedTimelineRepairPlan? PlanFromStoredProfile(
+        LibraryVideo video, IEnumerable<SyncProfile> profiles)
+    {
+        if (video.IsOffline || string.IsNullOrWhiteSpace(video.VideoId) ||
+            string.IsNullOrWhiteSpace(video.FullLyrics) || video.Cues.Count == 0)
+            return null;
+        var composition = SyncProfileStore.BuildCompositionKey(video.TrackName, video.Artist, video.Composer);
+        var revision = SyncProfileStore.ComputeLyricsRevision(video.FullLyrics);
+        var profile = profiles.Where(profile => SyncProfileStore.IsExactValidatedSourceVideoProfile(
+                profile, composition, video.VideoId, profile.SourceDurationSeconds, revision))
+            .OrderByDescending(profile => profile.Confidence)
+            .ThenByDescending(profile => profile.UpdatedAtUtc).FirstOrDefault();
+        return profile is null ? null :
+            SavedTimelineSelectiveRepair.Plan(video.Cues,
+                profile.Words.OrderBy(word => word.StartSeconds).ToArray(), profile.SourceDurationSeconds);
+    }
 
     private static LyricsPreview? FindLocalLibraryLyrics(Job job)
     {

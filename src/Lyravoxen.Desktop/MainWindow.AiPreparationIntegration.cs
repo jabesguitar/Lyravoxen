@@ -286,6 +286,7 @@ public partial class MainWindow
 
     private void QueueGeminiPreparation(string videoId, LyricsPreview preview, AiPreparationPriority priority)
     {
+        QueueSavedTimelineAudit(videoId, preview, priority);
         if (priority == AiPreparationPriority.CurrentPlayback ||
             string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal) ||
             !CanRunGeminiPreparation(videoId, automatic: true) ||
