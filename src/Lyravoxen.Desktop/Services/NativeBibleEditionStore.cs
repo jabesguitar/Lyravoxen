@@ -131,7 +131,7 @@ public sealed class NativeBibleEditionStore
                 break;
             }
             try { valid.Add(Open(id, nowUtc).Edition); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
                 JsonException or ArgumentException or InvalidOperationException)
             { rejected++; }
         }

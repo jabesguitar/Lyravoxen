@@ -291,7 +291,7 @@ public partial class MainWindow
                 }
                 else
                 {
-                    await _bibleLocalCatalogLoadTask;
+                    if (source is not { NativeInstallationId: not null }) await _bibleLocalCatalogLoadTask;
                     await ReloadBibleChapterTextAsync();
                 }
                 UpdateBibleQuickEntryOverlay("VERSÍCULO  ·  Capítulo " + chapter + " selecionado. Digite o versículo e pressione Enter para projetar.");

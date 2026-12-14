@@ -751,6 +751,7 @@
       <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
        <StackPanel><TextBlock Text="VERSÃO BÍBLICA" Foreground="{DynamicResource TextMuted}" FontSize="9" FontWeight="Bold" Margin="3,0,0,2"/><ComboBox x:Name="BibleSourceBox" Width="190" MinHeight="28" SelectionChanged="BibleSourceBox_SelectionChanged" ToolTip="Versão licenciada do Holyrics ou tradução local"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox></StackPanel>
        <Button Content="↻" ToolTip="Atualizar versões do Holyrics" Click="RefreshHolyricsBibleVersions_Click" VerticalAlignment="Bottom" MinHeight="32" MinWidth="34" Margin="5,0,0,0"/>
+       <Button x:Name="ImportNativeBibleButton" Content="+" ToolTip="Importar edição bíblica autorizada" AutomationProperties.Name="Importar edição bíblica autorizada" Click="ImportNativeBible_Click" VerticalAlignment="Bottom" MinHeight="32" MinWidth="30" Margin="3,0,0,0"/>
        <TextBox x:Name="BibleSearchBox" Width="1" Height="1" Opacity="0" BorderThickness="0" Padding="0" Margin="0" Focusable="True" IsTabStop="False" KeyDown="BibleSearchBox_KeyDown" TextChanged="BibleSearchBox_TextChanged" ToolTip="Digite diretamente: OS, Ob, Sl 23, Jo 3:16 ou 1 Co 13:4-7"/>
       </StackPanel>
      </Grid>
