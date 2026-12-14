@@ -1,3 +1,71 @@
+## Checkpoint terminal #4098 e recuperação de agente — 14/12/2026
+- #4098 SUCCESS, run 49409904459, produto 4d7255643a193be126db1f6e5e67026b686ced40, todos os jobs verdes; FlaUI 152085271739 confirma NoAVX português, PCM sintético 4 âncoras max_error_ms=0.0 e WPF. Artefatos ativos: instalador 16816559495, portátil 16817194315, x64 16817029287, checkpoint 16816784265. Sem prova física/acústica de canto; runner pausado ainda não compilado.
+- Recuperado diff real de task Railway 1098fda9-89bf-4d8c-a35e-d093be595074 (13/12) em resultado arquivado, sem acordar VM. Quatro blobs de base idênticos; patch aplicado com contexto e revisado. Candidato 9820dd96d6b7f3f59b8267f6ad161a93f6c4d8fe, dois commits sem divergência: Qwen3 forced alignment opcional, oito arquivos exatos e versão upstream Apache-2.0 verificada, validação estrita de tempos e manifestos, sem instalação de modelo. API C# não chama timestamps e nenhum cue/projeção alterado; Ajuda e Remoto do produto preservados, sem anunciar função indisponível.
+- Verificação independente no executor: blobs correspondem ao GitHub; após restaurar fixture bootstrap ausente, 18 testes com mocks OK, schema JSON válido, py_compile exit 0. Nenhuma inferência real, alinhador upstream speech-only; não prova canto PT-BR. CI será nova execução de integração, não build vazio. Evidência docs/QWEN3_ALIGNER_AGENTE_RECUPERADO_4098.md.
+- Railway trial conectado, quota US$5 atingida; automações desativadas, sem novos agentes/cobrança. Rotas alternativas gratuitas em docs/ROTA_AGENTES_SEM_CUSTO_2026-12-14.md. Reutilizar resultados reais de agentes já concluídos antes de iniciar novos. Não pedir token ao operador. Gmail rascunho não enviado. 
+- Marco funcional 5/9. Prioridade 6/9 corpus PT-BR autorizado, anotações, adjudicação, runtime e execução reais. Sem main/Equipe/Android/APK/DeX, custos ou agenda.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "4d7255643a193be126db1f6e5e67026b686ced40",
+  "run": {
+    "id": 49409904459,
+    "number": 4098,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "4d7255643a193be126db1f6e5e67026b686ced40",
+    "run_id": 49409904459,
+    "number": 4098
+  },
+  "objective": "Recuperar trabalho real de agente sem custo para preparar timestamps Qwen3 somente em modo experimental",
+  "cause": "Agente Railway havia produzido patch não publicado; quota e credencial impediam nova execução. Resultados recuperados por leitura sem VM e base dos quatro blobs idêntica.",
+  "existing_assets": [
+    "Qwen3-ASR offline worker",
+    "runtime-manifest schema",
+    "tests/test_qwen3_asr_worker.py",
+    "archived Railway task",
+    "GitHub Actions público"
+  ],
+  "planned_paths": [
+    "docs/QWEN3_ALIGNER_AGENTE_RECUPERADO_4098.md",
+    "tests/test_qwen3_asr_worker.py",
+    "tools/qwen3-asr/README.md",
+    "tools/qwen3-asr/runtime-manifest.schema.json",
+    "tools/qwen3-asr/worker.py",
+    "AGENTS.md",
+    "MEMORIA_CONTINUA.md",
+    "RETOMADA_ATUAL.md",
+    "docs/LYRAVOXEN_CURRENT_STATE.md"
+  ],
+  "tests": [
+    {
+      "name": "Qwen3 manifest and timestamps local",
+      "action": "targeted",
+      "reason": "18 testes mock e integridade de blobs confirmados",
+      "evidence": "docs/QWEN3_ALIGNER_AGENTE_RECUPERADO_4098.md; python unittest exit 0; JSON/py_compile exit 0"
+    },
+    {
+      "name": "Cloud worker regression and Windows integration",
+      "action": "ci-integration",
+      "reason": "Verificar worker e produto sem modificar C# ou projeção",
+      "evidence": ".github/workflows/windows-build.yml"
+    },
+    {
+      "name": "Published PCM and WPF baseline",
+      "action": "reuse",
+      "reason": "Sem alteração do extrator/host neste candidato",
+      "evidence": "run 49409904459 / job 152085271739; sintético apenas"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## Checkpoint terminal #4097 — 14/12/2026
 - SUCCESS confirmado no run 49407407342 / produto 2493b3e19bd427b47e21caa365514e24e10e2472, todos os jobs concluídos. FlaUI 152077298140: PASS Whisper NoAVX e português nativo; PASS published PCM sintético → extrator Windows real → DTW → 4 âncoras não assinadas, max_error_ms=0.0, sem promoção de timeline; WPF iniciou. Artefatos não expirados: instalador 16817096973, portátil 16816097134, x64 16815244589, checkpoint 16815654765. Não é prova de canto humano ou teste físico.
 - Candidato 22d779c1db5a6e80a5ba647acc94773b6ad8b351, dois commits sobre base verde sem divergência, integra bloqueio do relógio online durante retomada, status no remoto e Ajuda, e classificação diagnóstica do runner (exit 5 para medição insuficiente). Revisão textual feita; CI e compilação do runner ainda pendentes. Nenhuma autorização para alterar workflow pausado do runner.
