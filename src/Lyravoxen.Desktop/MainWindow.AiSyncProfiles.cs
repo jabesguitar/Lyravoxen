@@ -217,6 +217,14 @@ public partial class MainWindow
         }
 
         var targetVideo = _currentVideo;
+        if (CurrentRecordingLyricsHeld || _lyricsEditorHasUnsavedChanges || _manualDraftProjectionActive)
+        {
+            StatusText.Text = "Salve ou descarte o rascunho e resolva a suspensão da letra antes de aplicar um perfil IA.";
+            return;
+        }
+        var mediaToken = _linkCheckToken;
+        var originalRevision = targetVideo.LyricsRevision;
+        var originalFingerprint = RecordingLyricsHoldStore.Fingerprint(targetVideo);
         var track = MusicTrackBox.Text.Trim();
         var artist = MusicArtistBox.Text.Trim();
         var compositionKey = SyncProfileStore.BuildCompositionKey(track, artist, targetVideo.Composer);
@@ -227,11 +235,19 @@ public partial class MainWindow
             return;
         }
 
+        bool ApprovalStillCurrent() => mediaToken == _linkCheckToken &&
+            ReferenceEquals(_currentVideo, targetVideo) && !CurrentRecordingLyricsHeld &&
+            !_lyricsEditorHasUnsavedChanges && !_manualDraftProjectionActive &&
+            string.Equals(originalRevision, targetVideo.LyricsRevision, StringComparison.Ordinal) &&
+            string.Equals(originalFingerprint, RecordingLyricsHoldStore.Fingerprint(targetVideo), StringComparison.Ordinal) &&
+            string.Equals(compositionKey, SyncProfileStore.BuildCompositionKey(
+                MusicTrackBox.Text.Trim(), MusicArtistBox.Text.Trim(), targetVideo.Composer), StringComparison.Ordinal) &&
+            string.Equals(lyricsRevision, SyncProfileStore.ComputeLyricsRevision(ManualLyricsBox.Text), StringComparison.Ordinal);
         try
         {
             var candidates = await SyncProfileStore.FindCandidatesAsync(
                 SyncProfileStore.DefaultDirectory, compositionKey);
-            if (!ReferenceEquals(_currentVideo, targetVideo)) return;
+            if (!ApprovalStillCurrent()) return;
             var draft = candidates.FirstOrDefault(profile =>
                 profile.Status == SyncProfileStatus.NeedsReview &&
                 string.Equals(profile.LyricsRevision, lyricsRevision, StringComparison.Ordinal));
@@ -246,6 +262,7 @@ public partial class MainWindow
             if (hasLocalAudio)
             {
                 fingerprint = await LocalAudioFingerprintService.EnsureFingerprintAsync(targetVideo);
+                if (!ApprovalStillCurrent()) return;
                 SaveLibrary();
             }
 
@@ -322,7 +339,15 @@ public partial class MainWindow
                 "Revisar e aplicar sincronização IA",
                 System.Windows.MessageBoxButton.YesNo,
                 System.Windows.MessageBoxImage.Warning);
-            if (confirmation != System.Windows.MessageBoxResult.Yes) return;
+            if (confirmation != System.Windows.MessageBoxResult.Yes || !ApprovalStillCurrent()) return;
+            bool IdentityStillCurrent() => localIdentity
+                ? !string.IsNullOrWhiteSpace(targetVideo.LocalPath) &&
+                  string.Equals(targetVideo.AudioContentHash, fingerprint, StringComparison.Ordinal) &&
+                  LocalAudioFingerprintService.IsCacheValid(targetVideo.LocalPath, fingerprint,
+                      targetVideo.AudioContentHashFileLength, targetVideo.AudioContentHashLastWriteUtcTicks)
+                : string.Equals(targetVideo.VideoId, sourceVideoId, StringComparison.Ordinal) &&
+                  Math.Abs(_playerDurationSeconds - sourceDurationSeconds) <= 0.05;
+            if (!IdentityStillCurrent()) return;
 
             var validated = localIdentity
                 ? SyncProfileStore.TryValidateDraft(draft, compositionKey, fingerprint, lyricsRevision, 0.90, out reason)
@@ -335,18 +360,28 @@ public partial class MainWindow
             }
 
             await SyncProfileStore.SaveAsync(draft);
-            if (!ReferenceEquals(_currentVideo, targetVideo)) return;
+            if (!ApprovalStillCurrent() || !IdentityStillCurrent()) return;
 
+            var previousLiveCues = _cues.Select(CloneLyricCue).ToArray();
             _cues.Clear();
             _cues.AddRange(CueTimeline.Normalize(phraseCues));
+            if (!TryPersistCurrentCues())
+            {
+                _cues.Clear();
+                _cues.AddRange(previousLiveCues);
+                RefreshCueList();
+                StatusText.Text = "Perfil aprovado e salvo separadamente, mas a biblioteca não foi gravada. A sincronização anterior continua ativa.";
+                return;
+            }
+            ClearHolyricsWordSlides();
+            ResetLyricsEditorDraftFromCurrentVideo();
             ApplyDraftCueTimesToCards(_cues);
             RefreshCueList();
-            PersistCurrentCues();
-            _activeWordCues = draft.Words.Select(CloneWordCue).ToList();
+            var appliedWords = draft.Words.Select(CloneWordCue).ToList();
+            _activeWordCues = appliedWords;
             await EnsureHolyricsWordSlidesAsync();
-            _manualDraftCuesPendingSave = false;
-            _legacyCueDraftPendingSave = false;
-            _lyricsEditorHasUnsavedChanges = false;
+            if (mediaToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
+                !ReferenceEquals(_activeWordCues, appliedWords)) return;
             UpdateLyricsEditorAvailability();
             UpdateLyricsSaveState();
             if (_isLocalAudioPlaying)
@@ -362,7 +397,8 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Error("[IA word cues] Falha na revisão/aplicação do perfil.", ex);
-            StatusText.Text = "Não foi possível revisar o perfil IA: " + ex.Message;
+            if (mediaToken == _linkCheckToken && ReferenceEquals(_currentVideo, targetVideo))
+                StatusText.Text = "Não foi possível revisar o perfil IA: " + ex.Message;
         }
     }
 

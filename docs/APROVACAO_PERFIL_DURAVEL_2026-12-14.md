@@ -1,0 +1,2 @@
+# Candidato funcional — aprovação de perfil
+Base 5eee6a73e839306614eba5fa4b35ff5a23da4c32. A confirmação de perfil IA revalida faixa, revisão, texto, identidade e duração após awaits e diálogo; bloqueia rascunho/suspensão. Só troca a projeção por palavra após biblioteca gravada; falha restaura cues e informa perfil separado. Ajuda e Controle Remoto atualizados; regressão estática. Não é prova de alinhamento acústico nem transação atômica entre perfil, biblioteca e arquivo. CI pendente; candidato isolado até base terminal verde. 5/9 preservado.
