@@ -1,3 +1,62 @@
+## 14/12/2026 — #4048 verde; integração acústica autorizada
+
+- #4048 [run](https://github.com/jabesguitar/Lyravoxen/actions/runs/49204494151) terminal SUCCESS 7/7, SHA d04b7731a72ba1f9bbd62971222a63f9d7c55cd8, quatro artefatos não expirados: x64 16713907888, portable 16713623305, installer 16714580851, checkpoint 16713769091. Correção CS0136 passou. Não repetir esse build.
+- Candidato f306c82b9437e0820727f98e767c64d1287a07f8 revisado por diff e blobs: os dois arquivos base são idênticos no HEAD b1d22788c00cc979384bda28c9e547b84e516321. Reaplicar somente esses dois blobs, sem apagar memória ou alterar confiança. O contrato continua unsigned/review-only; nenhuma promoção à timeline. CI necessário; compilação local indisponível. 5/9.
+- Usuário exige execução máxima com qualidade, não metas vazias; investigar GitHub bot existente, somente custo zero e escopo autorizado. Janela noturna não ativada nesta etapa.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "d04b7731a72ba1f9bbd62971222a63f9d7c55cd8",
+  "run": {
+    "id": 49204494151,
+    "number": 4048,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "d04b7731a72ba1f9bbd62971222a63f9d7c55cd8",
+    "run_id": 49204494151,
+    "number": 4048
+  },
+  "objective": "Desbloquear sessão acústica diagnóstica com identidade física dos dois arquivos.",
+  "cause": "ValidateBoundSession exige VocalAudioSha256 e PlaybackAudioSha256; a UI já mede e verifica ambos, mas não os inclui em SourceBinding.",
+  "existing_assets": [
+    "LocalAudioFingerprintService",
+    "AiSyncIncrementalSessionContract.SourceBinding",
+    "VocalPlaybackIncrementalSessionOrchestrator",
+    "ai_sync_ui_trust_boundary.py"
+  ],
+  "planned_paths": [
+    "src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs",
+    "tests/ai_sync_ui_trust_boundary.py"
+  ],
+  "tests": [
+    {
+      "name": "CI #4048",
+      "action": "reuse",
+      "reason": "7/7 e artefatos confirmados",
+      "evidence": "49204494151"
+    },
+    {
+      "name": "Identidade física da sessão",
+      "action": "targeted",
+      "reason": "Teste textual verifica binding dos hashes medidos antes e depois da extração",
+      "evidence": "tests/ai_sync_ui_trust_boundary.py"
+    },
+    {
+      "name": "CI existente",
+      "action": "ci-integration",
+      "reason": "Compilar e testar novo SHA sem alterar trust",
+      "evidence": "Windows build"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## 14/12/2026 — Meta noturna de 24 execuções, sem ativação antecipada
 
 - Ordem do usuário: ampliar a meta de 10 para 24 execuções úteis entre 01h40 e 10h40 BRT, custo adicional zero. Não ativar agora; monitor anterior verificado pausado. Distinguir meta e capacidade real: automação ChatGPT oferece no máximo uma execução por hora (10 horários inclusivos); não criar tarefas sobrepostas para contornar limite nem confundir operações/jobs com 24 disparos de agentes. O executor de código independente ainda não está confirmado.
