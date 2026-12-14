@@ -1,3 +1,7 @@
+## 14/12/2026 — DIRETRIZ DO OPERADOR: fluxo real e recuperação sem reinício
+
+Prevalece sobre prioridades de entrada anteriores: **Pedidos → Próxima música → Ao Vivo (entrada excepcional)**. Preparar imediatamente ao receber link permitido e identificável. Recomendação técnica separada: respeitar prazo da música já tocando sem deixar fila pesada bloquear palco; mesma fila/motor, não duplicar. Objetivo: letra correta com antecedência de 1 s em reprodução vocal/instrumental, versões/tom/arranjo quando validados. Não garantir todo link, toda gravação ou tempo de processamento sem medida. Preservar funções e área útil já aprovadas; prioridade P0 de identidade e regressões. Plano, fontes técnicas e checkpoint integral: docs/DIRETRIZ_OPERACIONAL_SYNC_2026-12-14.md. #4069 verde mas teste físico reprovado; 5/9. Candidatos ee5ab3a (inclui 28cef85) e efc376e isolados. Sem novas builds ou automações; próxima ação de engenharia: recuperar P0/P1 e provar uma execução musical real, sem reinício nem mais commits periféricos. Nenhuma mudança funcional nesta atualização.
+
 ## 14/12/2026 — REPROVAÇÃO de teste físico e regressões P0/P1 (#168)
 
 Evidências privadas fornecidas pelo operador: capturas atuais versus antigas, diagnóstico e relatório local. Não publicar imagens, letras, credenciais, caminhos pessoais ou IDs de pedidos. Teste de produto reprovado; 5/9 não promove. Base #4069 verde (6d62c8b), relatório indica compilação 14/12/2026 16:25, correspondência exata com SHA instalado ainda não confirmada. Windows 10 x64, AVX sim/AVX2 e FMA não, dois monitores.
