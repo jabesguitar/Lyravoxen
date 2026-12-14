@@ -474,6 +474,21 @@ internal static class PlaybackReferenceAlignmentTests
 }
 
 
+// Valid PCM containers for tests with an injected, synthetic frame extractor.
+// These bytes exercise physical file guards, not real musical alignment.
+internal static class IncrementalPcmFixture
+{
+    public static byte[] Create(byte sample) =>
+    [
+        0x52, 0x49, 0x46, 0x46, 0x26, 0x00, 0x00, 0x00,
+        0x57, 0x41, 0x56, 0x45, 0x66, 0x6D, 0x74, 0x20,
+        0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00,
+        0x40, 0x1F, 0x00, 0x00, 0x40, 0x1F, 0x00, 0x00,
+        0x01, 0x00, 0x08, 0x00, 0x64, 0x61, 0x74, 0x61,
+        0x01, 0x00, 0x00, 0x00, sample, 0x00
+    ];
+}
+
 internal static class IncrementalVocalPlaybackSessionTests
 {
     public static void Run()
@@ -484,14 +499,16 @@ internal static class IncrementalVocalPlaybackSessionTests
         var playback = BuildPlayback();
         var vocalProvenance = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(vocal);
         var playbackProvenance = VocalPlaybackIncrementalSessionOrchestrator.ComputeSequenceProvenance(playback);
+        var vocalBytes = IncrementalPcmFixture.Create(0x40);
+        var playbackBytes = IncrementalPcmFixture.Create(0xC0);
         var binding = new AiSyncIncrementalSessionContract.SourceBinding(
             "vocal-source", "playback-source", "track-14f1", "lyrics-rev-1", "cancel-gen-1",
             vocalProvenance, playbackProvenance)
         {
             VocalAudioSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-                System.Text.Encoding.UTF8.GetBytes("authorized-vocal-fixture-placeholder"))).ToLowerInvariant(),
+                vocalBytes)).ToLowerInvariant(),
             PlaybackAudioSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-                System.Text.Encoding.UTF8.GetBytes("authorized-playback-fixture-placeholder"))).ToLowerInvariant()
+                playbackBytes)).ToLowerInvariant()
         };
         var session = new AiSyncIncrementalSessionContract.Session(
             "session-14f1", "playback-14f1", 1, AiSyncIncrementalSessionContract.State.Queued, 0, 0)
@@ -505,8 +522,8 @@ internal static class IncrementalVocalPlaybackSessionTests
         var playbackPath = Path.Combine(Path.GetTempPath(), "lyravoxen-playback-" + Guid.NewGuid().ToString("N") + ".wav");
         try
         {
-            File.WriteAllText(vocalPath, "authorized-vocal-fixture-placeholder");
-            File.WriteAllText(playbackPath, "authorized-playback-fixture-placeholder");
+            File.WriteAllBytes(vocalPath, vocalBytes);
+            File.WriteAllBytes(playbackPath, playbackBytes);
             var orchestrator = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
             {
                 token.ThrowIfCancellationRequested();
@@ -550,7 +567,7 @@ internal static class IncrementalVocalPlaybackSessionTests
             var mutationOrchestrator = new VocalPlaybackIncrementalSessionOrchestrator((path, token) =>
             {
                 token.ThrowIfCancellationRequested();
-                if (path == playbackPath) File.WriteAllText(playbackPath, "playback-mutated-during-extraction");
+                if (path == playbackPath) File.WriteAllBytes(playbackPath, IncrementalPcmFixture.Create(0x70));
                 IReadOnlyList<TemporalChromaFrame> extracted = path == vocalPath ? vocal : playback;
                 return Task.FromResult(extracted);
             });

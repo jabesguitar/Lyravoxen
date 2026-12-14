@@ -156,8 +156,8 @@ internal static class IncrementalVocalPlaybackGuardRegressionTests
 
         public TempAudioFiles()
         {
-            File.WriteAllText(VocalPath, "vocal-fixture-audio-content");
-            File.WriteAllText(PlaybackPath, "playback-fixture-audio-content");
+            File.WriteAllBytes(VocalPath, IncrementalPcmFixture.Create(0x40));
+            File.WriteAllBytes(PlaybackPath, IncrementalPcmFixture.Create(0xC0));
         }
 
         public void Dispose()
