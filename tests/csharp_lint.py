@@ -542,6 +542,16 @@ if "ReviewSavedTimelineRepair_Click" not in repair_ui or repair_handler.count("S
 if any(forbidden in repair_handler for forbidden in ("_cues.Clear(", "_cues.AddRange(", "TryPersistCurrentCues(", "CommitTo(", "PublishCueBlock(")):
     problems.append("Sincronismo seletivo: o rascunho não pode alterar o Ao Vivo ou persistir automaticamente")
 
+# Manual profile approval must recheck the exact source and durable library save.
+approval_source = (__import__("pathlib").Path(__file__).resolve().parents[1] / "src/Lyravoxen.Desktop/MainWindow.AiSyncProfiles.cs").read_text(encoding="utf-8")
+approval = approval_source.split("private async void ValidateAiSyncProfile_Click(", 1)[-1]
+if ("if (!ApprovalStillCurrent() || !IdentityStillCurrent()) return;" not in approval or
+    "if (!TryPersistCurrentCues())" not in approval or
+    "_cues.AddRange(previousLiveCues);" not in approval or
+    "_activeWordCues = appliedWords;" not in approval or
+    approval.index("if (!TryPersistCurrentCues())") > approval.index("_activeWordCues = appliedWords;")):
+    problems.append("Perfil IA: aprovação precisa revalidar identidade e preservar cues se persistência falhar")
+
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
 print('csharp_lint: verificações estáticas, continuidade e regressões atuais passaram.')
