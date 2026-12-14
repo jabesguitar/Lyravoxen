@@ -1,3 +1,9 @@
+## 14/12/2026 · 03h02 BRT · Avaliação direta da revisão vocal (#168)
+
+[Windows build #4057](https://github.com/jabesguitar/Lyravoxen/actions/runs/49221291366) em `ab614dcf31ccdc8989aaea3ce6444f5c19d938a3` passou 7/7, com x64, portátil, instalador e checkpoint. [Fila recuperada](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688592199) após interrupção das 02h52 sem envio. Auditorias locais de leitura corpus0302 e tests0302 em cópia isolada dessa base reproduziram a alteração de mediana de 20 para 0 ms no JSON intermediário com origem inalterada e a presença de palavras e rótulos no diagnóstico.
+
+O avaliador agora mede os CSVs conferidos na própria rodada e oferece apenas agregados nesse modo. Procedimento em `docs/14E1_CORPUS_VALIDATOR_CLI.md`. O controle sintético no limite de 20 ms passou de 1/2 para 2/2 palavras, com 0/2 a 19,9999 ms. Passaram 46 testes de corpus e a suíte do avaliador em Python. Conferir o novo SHA e artefatos na issue #168. Sem corpus real autorizado, manter 5/9. Próximo passo é validar a consistência entre repetições e a cobertura por partição antes do ensaio vocal real.
+
 ## 14/12/2026 · 02h32 BRT · Medição de concordância e integridade do lote vocal (#168)
 
 [Windows build #4056](https://github.com/jabesguitar/Lyravoxen/actions/runs/49219213159) em `c52db591a30e2fea3cfb3c9000851a5b14486a4b` terminou em falha no [job Windows](https://github.com/jabesguitar/Lyravoxen/actions/runs/49219213159/job/151417162015). ZIP transferido, FinalizeArtifact recebeu HTML em vez de JSON após cinco tentativas. Quatro testes e checkpoint aprovados, FlaUI pulado, apenas checkpoint 16721011297 disponível. Último verde #4055. Nenhuma mudança de workflow ou repetição de SHA. Conferir a [fila do lote](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688592199) antes de publicar.

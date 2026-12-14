@@ -15,7 +15,7 @@ This is an operator-facing workflow specification. The private intake validator 
 3. Prepare the offline environment manifest with status verified_offline, offline true, language pt, device cpu, the exact pinned alignment model jonatasgrosman/wav2vec2-large-xlsr-53-portuguese, and the exact model directory. This is not a replacement for cryptographic vendor provenance/trust-root verification.
 4. Run `run_validation_batch.py --intake-manifest` with the original private intake manifest, the verified Python executable, model directory, environment manifest and a fresh private output directory. See the example below.
 5. Annotate a separate copy of each prediction with section_id, occurrence_id and layer using human review. Preserve the original CSV and do not infer identities from predicted order.
-6. Link each reviewed copy to the original case and run with `annotations_to_json.py` as shown below. Run `evaluate_alignment.py --require-identities` on the converted file.
+6. Measure each reviewed copy directly with the adjudicated CSV, trusted batch summary, case ID and run number as shown below. Use the JSON route only for private diagnosis.
 7. Review errors, coverage, omissions, drift, per-layer/occurrence results and resource metrics. Do not tune on the frozen holdout.
 8. Publish only redacted aggregate reports and manifest/recording hashes; keep audio and full annotations outside Git.
 
@@ -73,6 +73,25 @@ The legacy `--manifest` option takes the original batch format with `id`, `audio
 ## Check the human review against a frozen intake run
 
 Keep the original `batch_summary.json` and its case directories together. Preserve the adjudicated reference byte for byte. On a copy of `predicted_words.csv`, add the three identity fields without changing words, row order, timings or scores. Choose a new private output path.
+
+### Measure a reviewed run without exporting individual words
+
+Use a fresh output filename for each case and repetition. Keep the association between that file and the case in private storage. Set the midpoint tolerance before evaluation. The default is 150 ms.
+
+```sh
+python tools/whisperx-aligner/evaluate_alignment.py "$ADJUDICATED_CSV" \
+  --reviewed-csv "$REVIEWED_CSV" --batch-summary "$PRIVATE_OUTPUT/batch_summary.json" \
+  --case-id "$CASE_ID" --run 1 --tolerance-ms "$MIDPOINT_TOLERANCE_MS" \
+  --output "$FRESH_AGGREGATE_PATH"
+```
+
+The evaluator checks the original prediction and reference hashes against the trusted summary, compares the reviewed rows to the prediction and requires all three identity fields. It measures those rows in memory. A comparison above two million alignment cells stops before matrix allocation. Check the section and occurrence labels if this limit is reached.
+
+The result includes only split, run number, status, counts and aggregate metrics. Inspect coverage alongside timing. A result of `no_matches` has no timing estimate. The midpoint count includes the tolerance boundary, with a 1e-9 ms allowance for arithmetic noise. The annotation agreement check above measures both boundaries separately. Keep command lines, logs and artifacts private and verify permission before sharing any aggregate. This check cannot establish rights, human accuracy or the authenticity of the summary.
+
+### Inspect individual word errors privately
+
+Use this path to diagnose per-word and per-group errors. Both commands print private data. A converted JSON file can change after conversion. Recompute aggregate evidence directly from the CSVs after review.
 
 ```sh
 python tools/whisperx-aligner/annotations_to_json.py \

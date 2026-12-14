@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare WhisperX word timings with an independently annotated JSON reference.
+"""Evaluate private JSON or measure reviewed CSVs directly against an intake run.
 
 Optional identity fields on each word: section_id, occurrence_id, layer.
 When present, words are matched only inside the same identity group. This prevents
@@ -7,6 +7,7 @@ identical repeated choruses or backing-vocal layers from being cross-matched.
 All timestamps are seconds. This tool does not process or upload audio.
 """
 import argparse
+import csv
 import json
 import math
 import statistics
@@ -131,18 +132,27 @@ def summarize(values):
     }
 
 
+def within_tolerance(error_ms, tolerance_ms):
+    # Equal decimal timestamps can differ by a few binary rounding units after subtraction.
+    return error_ms <= tolerance_ms + 1e-9
+
+
+def check_comparison_size(a, b):
+    counts_a = Counter(map(identity_key, a))
+    counts_b = Counter(map(identity_key, b))
+    # Intake allows long recordings. Bound total LCS work before allocating any matrix.
+    keys = counts_a.keys() | counts_b.keys()
+    if sum((counts_a[key] + 1) * (counts_b[key] + 1) for key in keys) > 2_000_000:
+        raise ValueError("comparison exceeds the LCS cell limit")
+
+
 def annotator_agreement(rows_a, rows_b, tolerance_ms):
     """Compare two independent labels. Return only counts and aggregate errors."""
     if not math.isfinite(tolerance_ms) or tolerance_ms < 0:
         raise ValueError("agreement tolerance must be finite and non-negative")
     a = valid(rows_a, "annotator_a")
     b = valid(rows_b, "annotator_b")
-    counts_a = Counter(map(identity_key, a))
-    counts_b = Counter(map(identity_key, b))
-    # Intake allows long recordings. Bound total LCS work before allocating any matrix.
-    keys = counts_a.keys() | counts_b.keys()
-    if sum((counts_a[key] + 1) * (counts_b[key] + 1) for key in keys) > 2_000_000:
-        raise ValueError("agreement comparison exceeds the LCS cell limit")
+    check_comparison_size(a, b)
 
     def index_words(items):
         first_rows, words = {}, Counter()
@@ -174,8 +184,7 @@ def annotator_agreement(rows_a, rows_b, tolerance_ms):
 
     def metrics(left, right, differences):
         n = len(differences)
-        # Include equal decimal timestamps at the boundary despite floating-point noise.
-        inside = sum(max(delta) <= tolerance_ms + 1e-9 for delta in differences)
+        inside = sum(within_tolerance(max(delta), tolerance_ms) for delta in differences)
         return {
             "words_a": left, "words_b": right, "matched_words": n,
             "coverage_a": round(n / left, 4) if left else None,
@@ -258,22 +267,53 @@ def validate_resources(resources):
     return result
 
 
+def read_review(args):
+    """Verify the original batch and measure the same parsed rows in memory."""
+    from annotations_to_json import check_review, read_words
+
+    if not all((args.batch_summary, args.reviewed_csv, args.case_id, args.run)):
+        raise ValueError("incomplete batch selection")
+    reference = read_words(args.input, "reference")
+    predicted = read_words(args.reviewed_csv, "predicted")
+    source = check_review(args.batch_summary, args.case_id, int(args.run), args.input, predicted)
+    return {
+        "reference": reference, "predicted": predicted,
+        "tolerance_ms": args.tolerance_ms if args.tolerance_ms is not None else 150
+    }, source
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", type=Path)
+    parser.add_argument("input", type=Path, help="Private JSON, or the adjudicated CSV in batch mode")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--require-identities", action="store_true",
                         help="Require section_id, occurrence_id and layer on every word.")
-    args = parser.parse_args()
+    batch = parser.add_argument_group("Direct batch evaluation (aggregate output only)")
+    batch.add_argument("--batch-summary", type=Path, help="Trusted intake batch_summary.json")
+    batch.add_argument("--reviewed-csv", type=Path, help="Prediction copy with human identity labels")
+    batch.add_argument("--case-id")
+    batch.add_argument("--run", help="Positive run number")
+    batch.add_argument("--tolerance-ms", help="Midpoint tolerance for this review (default 150)")
+    args, unknown = parser.parse_known_args()
+    direct = any(value is not None for value in (
+        args.batch_summary, args.reviewed_csv, args.case_id, args.run, args.tolerance_ms
+    ))
+    if unknown and not direct:
+        parser.error("unrecognized arguments: " + " ".join(unknown))
     try:
-        payload = json.loads(args.input.read_text(encoding="utf-8"))
+        if direct:
+            if unknown:
+                raise ValueError("unexpected batch arguments")
+            payload, source = read_review(args)
+        else:
+            payload = json.loads(args.input.read_text(encoding="utf-8"))
         if not isinstance(payload, dict):
             raise ValueError("input root must be a JSON object")
         ref = valid(payload.get("reference"), "reference")
         pred = valid(payload.get("predicted"), "predicted")
         if not ref:
             raise ValueError("reference must contain at least one word")
-        if args.require_identities:
+        if direct or args.require_identities:
             if not pred:
                 raise ValueError("predicted must contain at least one word when identity validation is required")
             for label, items in (("reference", ref), ("predicted", pred)):
@@ -289,7 +329,11 @@ def main():
             raise ValueError("tolerance_ms must be a finite non-negative number")
         resources = validate_resources(payload.get("resources", {}))
 
+        if direct:
+            check_comparison_size(ref, pred)
         pairs, groups = grouped_pairs(ref, pred)
+        if direct:
+            groups = []  # Detailed identities are only used for private diagnostics.
         matched_ref = {i for i, _ in pairs}
         matched_pred = {j for _, j in pairs}
         errors = []
@@ -310,6 +354,8 @@ def main():
             midpoint_errors.append(midpoint_error)
             signed_midpoint_errors.append(signed_midpoint_error)
             reference_midpoints.append(reference_midpoint)
+            if direct:
+                continue
             group_error = grouped_errors[identity_key(ref[i])]
             group_error["start"].append(abs(start_error))
             group_error["end"].append(abs(end_error))
@@ -342,12 +388,12 @@ def main():
                 "signed_midpoint_drift_ms_per_minute": drift_ms_per_minute(
                     values["reference_midpoints"], values["signed_midpoint"]
                 ),
-                "within_tolerance_words": sum(value <= tolerance for value in values["midpoint"]),
+                "within_tolerance_words": sum(within_tolerance(value, tolerance) for value in values["midpoint"]),
                 "alignment_score": summarize_scores(values["scores"], group["matched_words"])
             }
 
         report = {
-            "status": "measured" if errors else "no_matches",
+            "status": "measured" if pairs else "no_matches",
             "counts": {
                 "reference_words": len(ref),
                 "predicted_words": len(pred),
@@ -363,7 +409,7 @@ def main():
                 "signed_midpoint_drift_ms_per_minute": drift_ms_per_minute(
                     reference_midpoints, signed_midpoint_errors
                 ),
-                "within_tolerance_words": sum(x <= tolerance for x in midpoint_errors),
+                "within_tolerance_words": sum(within_tolerance(x, tolerance) for x in midpoint_errors),
                 "tolerance_ms": tolerance,
                 "predicted_alignment_score": summarize_scores([item["score"] for item in pred], len(pred)),
                 "matched_alignment_score": summarize_scores(
@@ -385,13 +431,22 @@ def main():
                 "CTC alignment score distributions are diagnostic only; they are not calibrated confidence probabilities and thresholds require real pt-BR singing benchmarks."
             ]
         }
+        if direct:
+            # Allowlist the aggregate fields. Group labels and matched words stay private.
+            report = {
+                "split": source["split"], "run": source["run"],
+                "status": report["status"], "counts": report["counts"], "metrics": report["metrics"]
+            }
         output = json.dumps(report, ensure_ascii=False, indent=2)
         if args.output:
-            args.output.write_text(output + "\n", encoding="utf-8")
+            with args.output.open("x" if direct else "w", encoding="utf-8") as stream:
+                stream.write(output + "\n")
         print(output)
         return 0
-    except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
-        print(json.dumps({"status": "invalid_input", "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
+    except (OSError, ValueError, TypeError, csv.Error, OverflowError) as exc:
+        # File errors may include private paths or labels.
+        error = "Check batch selection, input files, identities, tolerance and fresh output path." if direct else str(exc)
+        print(json.dumps({"status": "invalid_input", "error": error}, ensure_ascii=False), file=sys.stderr)
         return 2
 
 

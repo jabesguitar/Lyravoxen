@@ -271,6 +271,105 @@ class CorpusIntakeTests(unittest.TestCase):
         original.write_bytes(original.read_bytes() + b"\n")
         self.assertEqual(check(rows)[0], 2)
 
+    def evaluation_inputs(self):
+        code, _, summary = self.run_synthetic_batch()
+        self.assertEqual(code, 0, summary)
+        reference = self.root / "case-1-adjudicated.csv"
+        reviewed = self.root / "reviewed.csv"
+        write_csv(reviewed)
+        return [reference, "--batch-summary", self.root / "results/batch_summary.json",
+                "--reviewed-csv", reviewed, "--case-id", "case-1", "--run", "1"]
+
+    def evaluate_review(self, args, expected=0):
+        cli = ROOT / "tools" / "whisperx-aligner" / "evaluate_alignment.py"
+        result = subprocess.run([sys.executable, "-B", cli, *args], capture_output=True, text=True)
+        self.assertEqual(result.returncode, expected, result.stderr)
+        for marker in ("gloria", "santo", "chorus", "lead", "case-1", "reviewed.csv",
+                       "adjudicated.csv", self.root.name):
+            self.assertNotIn(marker, result.stdout + result.stderr)
+        if expected:
+            self.assertFalse(result.stdout)
+            self.assertEqual(json.loads(result.stderr)["status"], "invalid_input")
+            return
+        self.assertFalse(result.stderr)
+        return json.loads(result.stdout)
+
+    def test_direct_review_reports_aggregate_only_and_preserves_identity_matching(self):
+        args = self.evaluation_inputs()
+        output = self.root / "aggregate.json"
+        report = self.evaluate_review([*args, "--tolerance-ms", "15", "--output", output])
+        self.assertEqual(report, json.loads(output.read_text(encoding="utf-8")))
+        self.assertEqual(set(report), {"status", "split", "run", "counts", "metrics"})
+        self.assertEqual((report["status"], report["split"], report["run"]), ("measured", "train", 1))
+        self.assertEqual(report["counts"]["matched_words"], 2)
+        self.assertEqual(report["metrics"]["midpoint"]["median_absolute_error_ms"], 20)
+        self.assertEqual(report["metrics"]["within_tolerance_words"], 0)
+        write_csv(self.root / "reviewed.csv", layer="different-private-layer")
+        report = self.evaluate_review(args)
+        self.assertEqual(report["status"], "no_matches")
+        self.assertEqual(report["counts"]["omitted_reference_words"], 2)
+        self.assertIsNone(report["metrics"]["midpoint"]["median_absolute_error_ms"])
+
+    def test_midpoint_tolerance_includes_exact_boundary_in_both_reports(self):
+        args = self.evaluation_inputs()
+        cli = ROOT / "tools" / "whisperx-aligner" / "evaluate_alignment.py"
+        private = self.root / "private.json"
+        for tolerance, expected in ((20, 2), (19.9999, 0)):
+            with self.subTest(tolerance=tolerance):
+                direct = self.evaluate_review([*args, "--tolerance-ms", str(tolerance)])
+                self.assertEqual(direct["metrics"]["within_tolerance_words"], expected)
+                private.write_text(json.dumps({
+                    "reference": converter.read_words(args[0], "reference"),
+                    "predicted": converter.read_words(self.root / "reviewed.csv", "predicted"),
+                    "tolerance_ms": tolerance,
+                }), encoding="utf-8")
+                result = subprocess.run([sys.executable, "-B", cli, private, "--require-identities"],
+                                        capture_output=True, text=True, check=True)
+                detailed = json.loads(result.stdout)
+                self.assertEqual(direct["metrics"], detailed["metrics"])
+                group = detailed["grouping"]["groups"][0]
+                self.assertEqual(group["metrics"]["within_tolerance_words"], expected)
+
+    def test_direct_review_rejects_edits_and_incomplete_selection_without_leaks(self):
+        args = self.evaluation_inputs()
+        reviewed = self.root / "reviewed.csv"
+        original = self.root / "results/case-1/run_01/predicted_words.csv"
+        self.evaluate_review(args[:-2], 2)
+        self.evaluate_review([args[0], *args[3:]], 2)
+        self.evaluate_review([*args[:-1], "3"], 2)
+        self.evaluate_review([*args, "--tolerance-ms", "nan"], 2)
+        self.evaluate_review([*args, "--unexpected", str(reviewed)], 2)
+        before = original.read_bytes()
+        self.evaluate_review([*args, "--output", original], 2)
+        self.assertEqual(original.read_bytes(), before)
+        original.write_bytes(before + b"\n")
+        self.evaluate_review(args, 2)
+        original.write_bytes(before)
+        write_csv(reviewed, start_offset=0.02)
+        output = self.root / "aggregate.json"
+        self.evaluate_review([*args, "--output", output], 2)
+        self.assertFalse(output.exists())
+        write_csv(reviewed, layer="")
+        self.evaluate_review(args, 2)
+        write_csv(reviewed)
+        write_csv(args[0], start_offset=0.18)
+        self.evaluate_review(args, 2)
+        reviewed.unlink()
+        self.evaluate_review(args, 2)
+
+    def test_direct_review_limits_comparison_before_allocating_lcs(self):
+        import evaluate_alignment as evaluator
+
+        args = self.evaluation_inputs()
+        identity = {"section_id": "chorus", "occurrence_id": "1", "layer": "lead"}
+        rows = [dict(word="gloria", start=0, end=0.2, **identity)] * 1500
+        payload = {"reference": rows, "predicted": rows}
+        with mock.patch.object(sys, "argv", ["evaluate_alignment.py", *map(str, args)]), \
+                mock.patch.object(evaluator, "read_review", return_value=(payload, {})), \
+                mock.patch.object(evaluator, "lcs_pairs") as lcs, redirect_stderr(io.StringIO()):
+            self.assertEqual(evaluator.main(), 2)
+            lcs.assert_not_called()
+
     def test_intake_batch_maps_only_vocal_and_lyrics_and_preserves_splits(self):
         code, requests, summary = self.run_synthetic_batch()
         self.assertEqual(code, 0, summary)
