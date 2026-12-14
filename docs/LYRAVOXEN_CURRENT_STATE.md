@@ -1,3 +1,7 @@
+## 14/12/2026 — #4075 aprovada; proteção do arquivo e nuvem
+#4075 SUCCESS 7/7, produto ef7b27c15ad0ca86c4739b57fc3561755cb019b4, run https://github.com/jabesguitar/Lyravoxen/actions/runs/49363583345. Installer 16797775148, x64 16797685623, portable 16798135241, checkpoint 16797695282; validade 14/03/2027 18:43 UTC. Compilação, timeline, remoto e FlaUI aprovados. Sem teste acústico/físico.
+Próximo lote integra 3fc29a044b85739a4dc44188a28e53a871dd9ac4: arquivo permanente usa identidade Ordinal, reindexação conservadora de legado, não sobrescreve arquivo corrompido, só publica memória após persistência; conflitos de revisão na nuvem são preservados localmente antes de avançar cursor, bloqueando revisão provisória contra ficha com trechos válidos e divergência de identidade/hold. Não altera opt-in da nuvem. Testes de regressão escritos; CI pendente. Próximo passo: conferir CI e integrar aprovação/persistência seletiva com rollback e evidência acústica qualificada. Não promover candidatos sem evidência. Escopo Principal; main/Equipe/Android intactos.
+
 ## 14/12/2026 — #4074 aprovada, próxima integração: revisão antecipada e proteção por frase
 #4074 SUCCESS 7/7, produto 42a684322faeb645021c2c5d4d3a9250f3f7b2f2, run https://github.com/jabesguitar/Lyravoxen/actions/runs/49361937289. Logs job 151912148816: 7 regressões seletivas OK e 9 testes de suspensão OK. Installer 16795168438, x64 16795473783, portable 16794709363, checkpoint 16795903820; validade 14/03/2027 18:35 UTC. Teste físico/acústico não realizado.
 Lote seguinte encadeia 239ea15 (auditoria preliminar de fichas em Pedidos/Próxima usando fila existente, chave de dedup por conteúdo/modo, sem chamada externa; duração real ainda deve ser confirmada) + 2eb9aacf4c618b6a55948cdb144d77056b4d4541 (cópia de candidata de outra gravação marca NeedsReview e remove falsa origem manual, preserva trust por frase no mesmo ID; projeção automática mantém segmentos elegíveis e não inclui vizinhos provisórios, bloqueia palavra Holyrics nos trechos pendentes; revisão manual continua disponível). Ajustes de integração: proposta local deduplicada por hashes de ficha e referência, duração offline real, status da próxima não anuncia prontidão para candidatos. Testes escritos e CI pendente. A proteção não diagnostica todos os legados incorretos que não têm flag; referência acústica qualificada ainda necessária. Não aplicar propostas automaticamente sem evidência qualificada e persistência/rollback; não modificar main/Equipe/Android. Próxima tarefa: consultar novo CI; integrar aplicação transacional de reparos aprovados, proteger histórico/cópias e sincronização de nuvem, buscar corpus real autorizado, testar áudio real. Protocolo de continuidade autônoma e correção seletiva gravado nos documentos e AGENTS. Sem executor real de subagentes disponível; usar ferramentas e CI reais.
@@ -224,42 +228,32 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "42a684322faeb645021c2c5d4d3a9250f3f7b2f2",
+  "source_sha": "ef7b27c15ad0ca86c4739b57fc3561755cb019b4",
   "run": {
-    "id": 49361937289,
-    "number": 4074,
+    "id": 49363583345,
+    "number": 4075,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "42a684322faeb645021c2c5d4d3a9250f3f7b2f2",
-    "run_id": 49361937289,
-    "number": 4074
+    "sha": "ef7b27c15ad0ca86c4739b57fc3561755cb019b4",
+    "run_id": 49363583345,
+    "number": 4075
   },
-  "objective": "Conferir antecipadamente tempos existentes e preservar partes válidas sem promover trechos provisórios.",
-  "cause": "Pedidos/Próxima evitavam perfil quando tempos salvos existiam; confirmação de candidata copiava confiança de outra gravação; bloco de projeção podia incluir tempos NeedsReview.",
+  "objective": "Proteger identidade exata de gravação, arquivos permanentes e sincronização na nuvem contra substituição de tempos válidos por provisórios.",
+  "cause": "Arquivo permanente comparava IDs sem distinguir caixa; sincronização remota podia substituir ficha protegida; persistência não deveria publicar estado antes da gravação.",
   "existing_assets": [
-    "SavedTimelineSelectiveRepair",
-    "#4074 7/7",
-    "AiPreparationCoordinator",
-    "CueTimeline",
-    "LyricsPreviewService",
+    "PermanentLyricsArchive",
+    "LyricsCloudSyncService",
     "RecordingLyricsHoldStore",
-    "HolyricsWordSlides",
-    "candidato 2eb9aacf4c618b6a55948cdb144d77056b4d4541"
+    "CueTimeline",
+    "candidato 3fc29a044b85739a4dc44188a28e53a871dd9ac4"
   ],
   "planned_paths": [
-    "src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
     "src/Lyravoxen.Desktop/MainWindow.Help.cs",
-    "src/Lyravoxen.Desktop/MainWindow.HolyricsWordSlides.cs",
-    "src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs",
-    "src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
-    "src/Lyravoxen.Desktop/MainWindow.Requests.cs",
-    "src/Lyravoxen.Desktop/MainWindow.SavedTimelineAudit.cs",
-    "src/Lyravoxen.Desktop/MainWindow.xaml.cs",
-    "src/Lyravoxen.Desktop/Models/CueTimeline.cs",
-    "src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs",
-    "src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs",
+    "src/Lyravoxen.Desktop/MainWindow.LyricsCloudSync.cs",
+    "src/Lyravoxen.Desktop/Services/LyricsCloudSyncService.cs",
+    "src/Lyravoxen.Desktop/Services/PermanentLyricsArchive.cs",
     "tests/Lyravoxen.TimelineTests/Program.cs",
     "tests/csharp_lint.py",
     "MEMORIA_CONTINUA.md",
@@ -268,15 +262,15 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
   ],
   "tests": [
     {
-      "name": "Saved-timeline audit and projection trust",
+      "name": "Archive and cloud conflict regression",
       "action": "ci-integration",
-      "reason": "Confirm early queue, per-phrase trust, cross-recording copy, contiguous eligible regions, remote review status, real audio duration.",
+      "reason": "Case-sensitive IDs, legacy index recovery, corruption fail-closed, atomic save, provisional conflict persistence.",
       "evidence": "tests/Lyravoxen.TimelineTests/Program.cs; tests/csharp_lint.py"
     },
     {
       "name": "Windows, remote and FlaUI",
       "action": "ci-integration",
-      "reason": "Ensure existing features and layout still work.",
+      "reason": "Ensure integrated feature safety.",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]
