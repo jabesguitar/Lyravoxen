@@ -27,6 +27,15 @@ def fail(message):
     raise ValueError(message)
 
 
+def unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            fail("manifest contains duplicate JSON members")
+        result[key] = value
+    return result
+
+
 def sha256_file(path):
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -164,7 +173,7 @@ def load_validated_intake(manifest_path, *, agreement_tolerance_ms=None, require
     manifest_path = Path(manifest_path).resolve(strict=True)
     root = manifest_path.parent
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"), object_pairs_hook=unique_json_object)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         fail(f"manifest is not valid UTF-8 JSON ({exc})")
     if (not isinstance(manifest, dict) or type(manifest.get("schema_version")) is not int

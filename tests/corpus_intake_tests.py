@@ -95,6 +95,17 @@ class CorpusIntakeTests(unittest.TestCase):
     def write_manifest(self, **metadata):
         self.manifest.write_text(json.dumps({"schema_version": 1, "cases": self.cases, **metadata}), encoding="utf-8")
 
+    def test_manifest_rejects_duplicate_json_members_at_any_depth(self):
+        raw = self.manifest.read_text(encoding="utf-8")
+        for ambiguous in (raw.replace('"schema_version": 1', '"schema_version": 1, "schema_version": 1', 1),
+                          raw.replace('"split": "train"', '"split": "holdout", "split": "train"', 1)):
+            self.assertNotEqual(ambiguous, raw)
+            self.manifest.write_text(ambiguous, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate JSON members"):
+                VALIDATOR.validate_manifest(self.manifest)
+        self.manifest.write_text(raw, encoding="utf-8")
+        self.assertEqual(VALIDATOR.validate_manifest(self.manifest)["case_count"], 4)
+
     def test_occurrence_identity_matches_converter_whitespace_rules(self):
         descriptor = self.cases[0]["annotations"][0]
         path = self.root / descriptor["path"]
