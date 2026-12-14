@@ -60,6 +60,7 @@ internal sealed class LyricsCloudSyncService
     {
         return videos
             .Where(video => !video.IsOffline &&
+                !RecordingLyricsHoldStore.Shared.IsRecordBlocked(video) &&
                 !string.IsNullOrWhiteSpace(video.VideoId) &&
                 (!string.IsNullOrWhiteSpace(video.FullLyrics) || video.Cues.Count > 0) &&
                 !string.IsNullOrWhiteSpace(video.LyricsRevision))
@@ -171,6 +172,30 @@ internal sealed class LyricsCloudSyncService
             ExecutionOrder = video.ExecutionOrder.Select(CloneOccurrence).ToList(),
             TimelineAdjustments = video.TimelineAdjustments.Select(CloneAdjustment).ToList()
         };
+    }
+
+    internal static bool ShouldPreserveLocalTiming(LibraryVideo local, LibraryVideo incoming) =>
+        string.Equals(local.VideoId, incoming.VideoId, StringComparison.Ordinal) &&
+        local.Cues.Any(CueTimeline.IsAutomaticProjectionEligible) &&
+        (incoming.Cues.Count == 0 ||
+         incoming.Cues.Any(cue => !CueTimeline.IsAutomaticProjectionEligible(cue)));
+
+    // Durable local-only conflict record. The caller must not advance the
+    // cloud cursor if this write fails; no remote event or private lyric is lost.
+    internal static string PreserveProtectedConflict(string directory, LyricsCloudSyncItem incoming, string reason)
+    {
+        var content = JsonSerializer.SerializeToUtf8Bytes(new { SchemaVersion = 1, Reason = reason, Incoming = incoming });
+        var key = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(content));
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, key + ".json");
+        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllBytes(temp, content);
+            File.Move(temp, path, overwrite: true);
+            return path;
+        }
+        finally { try { if (File.Exists(temp)) File.Delete(temp); } catch { } }
     }
 
     public static bool IsNewer(LyricsCloudSyncItem incoming, LibraryVideo local)

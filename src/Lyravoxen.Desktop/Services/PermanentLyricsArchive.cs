@@ -11,7 +11,8 @@ public sealed class PermanentLyricsArchive
 {
     private readonly string _file;
     private readonly object _sync = new();
-    private Dictionary<string, LibraryVideo> _items = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, LibraryVideo> _items = new(StringComparer.Ordinal);
+    private bool _writeBlocked;
 
     public IReadOnlyList<LibraryVideo> AllVideos { get { lock (_sync) return _items.Values.Select(Clone).ToList(); } }
 
@@ -27,8 +28,15 @@ public sealed class PermanentLyricsArchive
         if (string.IsNullOrWhiteSpace(key) || (string.IsNullOrWhiteSpace(video.FullLyrics) && video.Cues.Count == 0 && video.ExecutionOrder.Count == 0)) return;
         lock (_sync)
         {
-            _items[key] = Clone(video);
-            Persist();
+            if (_writeBlocked)
+                throw new InvalidOperationException("Arquivo de letras precisa de recuperação; originais preservados.");
+            var next = new Dictionary<string, LibraryVideo>(_items, StringComparer.Ordinal)
+            {
+                [key] = Clone(video)
+            };
+            Persist(next);
+            // The in-memory archive is published only after the atomic disk write.
+            _items = next;
         }
     }
 
@@ -37,7 +45,13 @@ public sealed class PermanentLyricsArchive
         var key = !string.IsNullOrWhiteSpace(videoId) ? "youtube:" + videoId :
             (!string.IsNullOrWhiteSpace(url) ? "url:" + url.Trim() : "");
         if (key.Length == 0) return null;
-        lock (_sync) return _items.TryGetValue(key, out var item) ? Clone(item) : null;
+        lock (_sync)
+        {
+            if (!_items.TryGetValue(key, out var item)) return null;
+            if (!string.IsNullOrWhiteSpace(videoId) &&
+                !string.Equals(item.VideoId, videoId, StringComparison.Ordinal)) return null;
+            return Clone(item);
+        }
     }
 
     /// <summary>Retorna uma ficha temporizada única quando título e canal identificam a faixa sem ambiguidade.</summary>
@@ -57,30 +71,52 @@ public sealed class PermanentLyricsArchive
         return identity.Length == 0 ? "" : "metadata:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity.ToUpperInvariant())));
     }
 
+    private static Dictionary<string, LibraryVideo> ReadExactArchive(string path)
+    {
+        var raw = JsonSerializer.Deserialize<Dictionary<string, LibraryVideo>>(File.ReadAllText(path))
+            ?? throw new InvalidDataException("Arquivo de letras sem conteúdo válido.");
+        var exact = new Dictionary<string, LibraryVideo>(StringComparer.Ordinal);
+        foreach (var pair in raw)
+        {
+            // A legacy case-insensitive dictionary could keep the first key
+            // while replacing its value. Recover only the value's actual identity.
+            if (pair.Value is null) throw new InvalidDataException("Ficha de letra inválida.");
+            var canonical = GetKey(pair.Value);
+            if (string.IsNullOrWhiteSpace(canonical) || !exact.TryAdd(canonical, pair.Value))
+                throw new InvalidDataException("Identidade duplicada ou ambígua no arquivo de letras.");
+        }
+        return exact;
+    }
+
     private void Load()
     {
         try
         {
             if (!File.Exists(_file)) return;
-            _items = JsonSerializer.Deserialize<Dictionary<string, LibraryVideo>>(File.ReadAllText(_file)) ??
-                new Dictionary<string, LibraryVideo>(StringComparer.OrdinalIgnoreCase);
+            _items = ReadExactArchive(_file);
         }
-        catch
+        catch (Exception ex)
         {
+            _writeBlocked = true;
+            AppLog.Error("Arquivo de letras não pode ser alterado até recuperação; originais preservados.", ex);
             var backup = _file + ".bak";
-            try { if (File.Exists(backup)) _items = JsonSerializer.Deserialize<Dictionary<string, LibraryVideo>>(File.ReadAllText(backup)) ?? new(); }
-            catch { _items = new(StringComparer.OrdinalIgnoreCase); }
+            try { if (File.Exists(backup)) _items = ReadExactArchive(backup); }
+            catch { _items = new(StringComparer.Ordinal); }
         }
     }
 
-    private void Persist()
+    private void Persist(Dictionary<string, LibraryVideo> next)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-        var temp = _file + ".tmp";
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_file))!);
+        var temp = _file + "." + Guid.NewGuid().ToString("N") + ".tmp";
         var backup = _file + ".bak";
-        File.WriteAllText(temp, JsonSerializer.Serialize(_items, new JsonSerializerOptions { WriteIndented = true }));
-        if (File.Exists(_file)) File.Copy(_file, backup, true);
-        File.Move(temp, _file, true);
+        try
+        {
+            File.WriteAllText(temp, JsonSerializer.Serialize(next, new JsonSerializerOptions { WriteIndented = true }));
+            if (File.Exists(_file)) File.Copy(_file, backup, true);
+            File.Move(temp, _file, true);
+        }
+        finally { try { if (File.Exists(temp)) File.Delete(temp); } catch { } }
     }
 
     private static LibraryVideo Clone(LibraryVideo v) => new()

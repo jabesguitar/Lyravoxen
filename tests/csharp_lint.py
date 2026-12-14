@@ -426,6 +426,13 @@ if ('QueueSavedTimelineAudit(videoId, preview, priority);' not in integration_so
     'if (job.AuditExistingOnly)' not in coordinator_source or
     'PlanFromStoredProfile(record, localProfiles)' not in coordinator_source):
     problems.append('IA: conferência de tempos existentes deve começar em Pedidos e Próxima, usar fila única e não iniciar busca externa')
+cloud_sync_source = open(os.path.join(D,'MainWindow.LyricsCloudSync.cs'),encoding='utf-8').read()
+cloud_service_source = open(os.path.join(D,'Services','LyricsCloudSyncService.cs'),encoding='utf-8').read()
+if ('RecordingLyricsHoldStore.Shared.IsRecordBlocked(incomingRecord)' not in cloud_sync_source or
+    'LyricsCloudSyncService.PreserveProtectedConflict(conflictDirectory, incoming, conflictReason)' not in cloud_sync_source or
+    'ShouldPreserveLocalTiming' not in cloud_sync_source or
+    '!RecordingLyricsHoldStore.Shared.IsRecordBlocked(video)' not in cloud_service_source):
+    problems.append('Nuvem: revisões suspensas/provisórias não devem substituir fichas protegidas; conflito preservado antes do cursor')
 if ('video.Cues = LyricsPreviewService.CopyCuesForSavedTarget(preview, videoId);' not in next_lyrics_text or
     'archived.Cues = LyricsPreviewService.CopyCuesForSavedTarget(candidate, videoId);' not in requests_text or
     'CueTimeline.BuildAutomaticProjectionBlock(_cues, activeCueIndex, _maxProjectionLines)' not in main_text):

@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -110,6 +111,7 @@ public partial class MainWindow
         {
             var received = 0;
             var updated = 0;
+            var protectedConflicts = 0;
             var changed = false;
 
             // Lotes limitados evitam uma operação longa bloquear o restante do aplicativo.
@@ -128,6 +130,7 @@ public partial class MainWindow
                 {
                     var outcome = ApplyIncomingCloudLyrics(incoming);
                     updated += outcome.Updated ? 1 : 0;
+                    protectedConflicts += outcome.ProtectedConflict ? 1 : 0;
                     changed |= outcome.Changed;
                     if (outcome.LocalRevision == incoming.Revision)
                         _lyricsCloudSync.AcknowledgePulled(incoming);
@@ -170,6 +173,8 @@ public partial class MainWindow
             var message = received == 0 && pending.Count == 0
                 ? "Biblioteca sincronizada. Nenhuma alteração nova."
                 : $"{updated} atualização(ões) recebida(s); {pending.Count} revisão(ões) enviada(s).";
+            if (protectedConflicts > 0)
+                message += $" {protectedConflicts} revisão(ões) conflitante(s) preservada(s) localmente, sem substituir tempos protegidos.";
             UpdateLyricsCloudSyncStatus(message);
             if (showStatus)
                 StatusText.Text = "Sincronização de letras concluída: " + message;
@@ -186,14 +191,36 @@ public partial class MainWindow
         }
     }
 
-    private (bool Updated, bool Changed, string LocalRevision) ApplyIncomingCloudLyrics(LyricsCloudSyncItem incoming)
+    private (bool Updated, bool Changed, string LocalRevision, bool ProtectedConflict) ApplyIncomingCloudLyrics(LyricsCloudSyncItem incoming)
     {
         if (string.IsNullOrWhiteSpace(incoming.VideoId) || string.IsNullOrWhiteSpace(incoming.Revision))
-            return (false, false, "");
+            return (false, false, "", false);
 
         var matches = _library.SelectMany(folder => folder.Videos)
             .Where(video => !video.IsOffline && string.Equals(video.VideoId, incoming.VideoId, StringComparison.Ordinal))
             .ToList();
+
+        var incomingRecord = CreateLibraryVideoFromCloud(incoming);
+        var currentMatches = _currentVideo is { IsOffline: false } live &&
+            string.Equals(live.VideoId, incoming.VideoId, StringComparison.Ordinal);
+        var archived = _permanentLyrics?.Find(incoming.VideoId, incoming.Url);
+        var incomingUrlId = YouTubeLink.TryGetVideoId(incoming.Url);
+        var conflictReason = incomingUrlId is not null && !string.Equals(incomingUrlId, incoming.VideoId, StringComparison.Ordinal)
+            ? "recording_identity_mismatch"
+            : RecordingLyricsHoldStore.Shared.IsRecordBlocked(incomingRecord)
+                ? "protected_recording_content"
+                : matches.Any(local => LyricsCloudSyncService.ShouldPreserveLocalTiming(local, incomingRecord)) ||
+                    (archived is not null && LyricsCloudSyncService.ShouldPreserveLocalTiming(archived, incomingRecord)) ||
+                    (currentMatches && LyricsCloudSyncService.ShouldPreserveLocalTiming(_currentVideo!, incomingRecord))
+                    ? "provisional_revision_cannot_replace_eligible_timing" : "";
+        if (conflictReason.Length > 0)
+        {
+            var conflictDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Lyravoxen", "SyncRepairCandidates", "CloudConflicts");
+            LyricsCloudSyncService.PreserveProtectedConflict(conflictDirectory, incoming, conflictReason);
+            AppLog.Info("[IA] Revisão recebida preservada separadamente: " + conflictReason);
+            return (false, false, matches.FirstOrDefault()?.LyricsRevision ?? "", true);
+        }
 
         if (matches.Count == 0)
         {
@@ -204,7 +231,7 @@ public partial class MainWindow
                 folder = new LibraryFolder { Name = "Músicas sincronizadas" };
                 _library.Add(folder);
             }
-            var created = CreateLibraryVideoFromCloud(incoming);
+            var created = incomingRecord;
             folder.Videos.Add(created);
             if (_currentVideo is not null &&
                 string.Equals(_currentVideo.VideoId, incoming.VideoId, StringComparison.Ordinal))
@@ -216,12 +243,12 @@ public partial class MainWindow
                     LyricsEditorStatus.Text = "Esta música foi recebida da biblioteca compartilhada. Seu rascunho local foi preservado; descarte ou salve antes de recarregar a versão recebida.";
             }
             _permanentLyrics?.Save(created);
-            return (true, true, incoming.Revision);
+            return (true, true, incoming.Revision, false);
         }
 
         var representative = matches[0];
         if (!LyricsCloudSyncService.IsNewer(incoming, representative))
-            return (false, false, representative.LyricsRevision);
+            return (false, false, representative.LyricsRevision, false);
 
         foreach (var local in matches)
         {
@@ -245,7 +272,7 @@ public partial class MainWindow
                 LyricsEditorStatus.Text = "Outra instalação atualizou esta música. Seu rascunho não foi substituído; salve ou descarte antes de recarregar a versão sincronizada.";
         }
 
-        return (true, true, incoming.Revision);
+        return (true, true, incoming.Revision, false);
     }
 
     private static LibraryVideo CreateLibraryVideoFromCloud(LyricsCloudSyncItem incoming)
@@ -293,7 +320,8 @@ public partial class MainWindow
             MusicArtistBox.Text = _currentVideo.Artist;
             ManualLyricsBox.Text = _currentVideo.FullLyrics;
             _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));
+            if (!CurrentRecordingLyricsHeld)
+                _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));
             RefreshCueList();
             _lyricsEditorDraft = LyricsEditorDraft.From(_currentVideo);
             ReloadLyricsCardsFromCurrentVideo();

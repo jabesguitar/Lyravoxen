@@ -1379,6 +1379,60 @@ try { LyricsInterchangeService.Import("lyrics_data.json", publicDomainJson, "Unk
 catch (InvalidDataException) { ambiguousCatalogRejected = true; }
 Check(ambiguousCatalogRejected, "Public Domain JSON: refuses unrelated title instead of importing a random song");
 
+{
+    var folder = Path.Combine(Path.GetTempPath(), "lyravoxen-exact-archive-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(folder);
+    try
+    {
+        var path = Path.Combine(folder, "archive.json");
+        var first = new LibraryVideo { VideoId = "CaseA", FullLyrics = "Synthetic first" };
+        var second = new LibraryVideo { VideoId = "casea", FullLyrics = "Synthetic second" };
+        var archive = new PermanentLyricsArchive(path);
+        archive.Save(first);
+        archive.Save(second);
+        var reopened = new PermanentLyricsArchive(path);
+        Check(reopened.Find("CaseA", "")?.FullLyrics == first.FullLyrics &&
+              reopened.Find("casea", "")?.FullLyrics == second.FullLyrics &&
+              reopened.Find("CASEA", "") is null,
+            "permanent archive: case-sensitive recording IDs do not collide, including restart");
+        var legacy = Path.Combine(folder, "legacy.json");
+        File.WriteAllText(legacy, System.Text.Json.JsonSerializer.Serialize(
+            new Dictionary<string, LibraryVideo> { ["youtube:CaseA"] = second }));
+        var recovered = new PermanentLyricsArchive(legacy);
+        Check(recovered.Find("CaseA", "") is null && recovered.Find("casea", "")?.FullLyrics == second.FullLyrics,
+            "permanent archive: legacy mismatched key never returns another recording");
+        recovered.Save(first);
+        Check(new PermanentLyricsArchive(legacy).AllVideos.Count == 2 && File.Exists(legacy + ".bak"),
+            "permanent archive: safe reindex preserves both distinct records and original backup");
+        var broken = Path.Combine(folder, "broken.json");
+        File.WriteAllText(broken, "{broken");
+        var protectedArchive = new PermanentLyricsArchive(broken);
+        var refused = false;
+        try { protectedArchive.Save(first); } catch (InvalidOperationException) { refused = true; }
+        Check(refused && File.ReadAllText(broken) == "{broken", "permanent archive: corrupt source never overwritten");
+        var badTarget = Path.Combine(folder, "directory-target");
+        Directory.CreateDirectory(badTarget);
+        var cannotPersist = new PermanentLyricsArchive(badTarget);
+        var failed = false;
+        try { cannotPersist.Save(first); } catch (IOException) { failed = true; } catch (UnauthorizedAccessException) { failed = true; }
+        Check(failed && cannotPersist.AllVideos.Count == 0, "permanent archive: failed write does not publish unpersisted in-memory record");
+
+        first.Cues.Add(new LyricCue { Seconds = 2, Text = "Synthetic first", IsManual = true });
+        var incoming = new LibraryVideo { VideoId = first.VideoId, Cues = new()
+            { new LyricCue { Seconds = 6, Text = "Synthetic candidate", NeedsReview = true } } };
+        Check(LyricsCloudSyncService.ShouldPreserveLocalTiming(first, incoming) &&
+              !LyricsCloudSyncService.ShouldPreserveLocalTiming(second, incoming),
+            "cloud lyrics: provisional same-recording revision cannot replace eligible local timings");
+        var conflict = new LyricsCloudSyncItem { VideoId = first.VideoId, Revision = "synthetic-conflict",
+            FullLyrics = "Synthetic conflict" };
+        var conflictPath = LyricsCloudSyncService.PreserveProtectedConflict(folder, conflict, "synthetic");
+        var again = LyricsCloudSyncService.PreserveProtectedConflict(folder, conflict, "synthetic");
+        Check(conflictPath == again && File.Exists(conflictPath) && File.ReadAllText(conflictPath).Contains("synthetic-conflict"),
+            "cloud lyrics: conflict is durably preserved with stable key before cursor advances");
+    }
+    finally { Directory.Delete(folder, recursive: true); }
+}
+
 var syncLocal = new LibraryVideo
 {
     VideoId = "video-sync-test",
