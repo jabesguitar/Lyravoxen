@@ -35,14 +35,15 @@ handler = main.split("private async void GeminiLiveSync_Click(", 1)[1].split(
 require(handler.index("try") < handler.index("await LyricsPreviewService.ResolveVideoMetadataAsync"),
         "metadata failures must be handled by the same async event try/catch")
 require(handler.index("try") < handler.index("await PrepareAiLyricsAsync") <
-        handler.index("await FindSungReferenceAsync") < handler.index("catch (OperationCanceledException)"),
+        handler.index("await _aiPreparation.PlaybackAlignment.PrepareAsync") < handler.index("catch (OperationCanceledException)"),
         "all pre-alignment awaits must be guarded")
 require("ReferenceEquals(_geminiCurrentWork, work)" in handler and
         "ReferenceEquals(_currentVideo, video)" in handler and
         "!token.IsCancellationRequested" in handler,
         "current request must be identified by operation, song, and cancellation")
-require(handler.count("if (!IsCurrentWork()) return;") >= 5,
-        "obsolete operations must stop after awaits and before reporting errors")
+require(handler.count("if (!IsCurrentWork()) return;") >= 3 and
+        "if (!OwnsCurrentWork()) return;" in handler,
+        "obsolete operations must stop after awaits; quota errors still reach the owning operation")
 require(handler.index("if (!IsCurrentWork() || video.VideoId != candidate.PlaybackVideoId) return;") <
         handler.index("PersistGeminiCandidate(candidate)"),
         "obsolete results must not be persisted or projected")
@@ -51,4 +52,26 @@ require("finally" in handler and "work.Dispose();" in handler,
 require("string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal)" in
         main.split("// Start Gemini automatically", 1)[1].split("return true;", 1)[0],
         "queued automatic dispatch must recheck the song at execution time")
+integration = (root / "src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs").read_text(encoding="utf-8")
+next_lyrics = (root / "src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs").read_text(encoding="utf-8")
+require("QueueGeminiPreparation(videoId, preview, AiPreparationPriority.NextTrack)" in next_lyrics and
+        "QueueGeminiPreparation(videoId, preview, AiPreparationPriority.Request)" in next_lyrics,
+        "Next and Requests submit real alignment preparation, not only lyric discovery")
+require("PlaybackAlignment.PrepareAsync" in integration and "PlaybackAlignment.PrepareAsync" in handler,
+        "all entry points reuse one alignment stage")
+background = integration.split("private async Task RunGeminiPrefetchAsync(", 1)[1].split(
+    "private string GetCurrentAiPreparationIdentity(", 1)[0]
+require("_cues.Clear()" not in background and "SaveLibrary()" not in background and
+        "PersistGeminiCandidate" not in background,
+        "background alignment does not mutate the live timeline or library")
+require("_aiPreparationMode != AiPreparationMode.Offline" in integration and
+        "PlaybackAlignment.CancelAll()" in integration and "PlaybackAlignment.CancelBackground()" in main,
+        "offline mode and disabling automatic work guard the shared queue")
+require("YouTubeSungReferencePolicy.IsEligible" in main and
+        "onlineCandidates.FirstOrDefault" in main,
+        "reference selection excludes instrumental and same-recording candidates")
+require("if (_geminiCurrentWorkAutomatic) _geminiCurrentWork?.Cancel();" in main,
+        "turning off automatic preparation cancels automatic live work, not manual work")
+require("YouTubeLink.TryGetVideoId(url), videoId, StringComparison.Ordinal" in integration,
+        "remote alignment must use the exact recording URL")
 print("gemini_auto_sync_toggle_contract_tests: PASS")

@@ -79,6 +79,7 @@ public partial class MainWindow
             if (token != _nextLyricsToken) return null;
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
+            QueueGeminiPreparation(videoId, preview, AiPreparationPriority.NextTrack);
             if (_nextTyped is null && LyricsPreviewService.IsSafeAutomaticMatch(preview, videoId))
             {
                 var automaticallySaved = SaveAutomaticLyricsPreview(videoId, _nextVideoUrl ?? "", preview);
@@ -186,9 +187,19 @@ public partial class MainWindow
             QueueRequestMetadataResolution(request);
             var archived = _permanentLyrics?.Find(videoId, request.Url);
             if (archived is not null &&
-                (!string.IsNullOrWhiteSpace(archived.FullLyrics) || archived.Cues.Count > 0)) continue;
-            if (LyricsPreviewService.LibraryMatch(videoId, _library) is not null) continue;
-            if (LyricsPreviewService.Cached(videoId) is null) QueueLyricsCheck(videoId);
+                (!string.IsNullOrWhiteSpace(archived.FullLyrics) || archived.Cues.Count > 0))
+            {
+                QueueGeminiPreparation(videoId, LyricsPreviewService.FromSavedVideo(archived), AiPreparationPriority.Request);
+                continue;
+            }
+            if (LyricsPreviewService.LibraryMatch(videoId, _library) is { } saved)
+            {
+                QueueGeminiPreparation(videoId, saved, AiPreparationPriority.Request);
+                continue;
+            }
+            if (LyricsPreviewService.Cached(videoId) is { } cached)
+                QueueGeminiPreparation(videoId, cached, AiPreparationPriority.Request);
+            else QueueLyricsCheck(videoId);
         }
     }
 
@@ -260,7 +271,11 @@ public partial class MainWindow
         try
         {
             await _lyricsGate.WaitAsync();
-            try { await PrepareAiLyricsAsync(videoId, AiPreparationPriority.Request); }
+            try
+            {
+                var preview = await PrepareAiLyricsAsync(videoId, AiPreparationPriority.Request);
+                QueueGeminiPreparation(videoId, preview, AiPreparationPriority.Request);
+            }
             finally { _lyricsGate.Release(); }
         }
         catch (Exception ex) { AppLog.Error("Verificação de letra do pedido falhou", ex); }

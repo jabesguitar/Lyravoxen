@@ -94,6 +94,7 @@ public partial class MainWindow : Window
     private bool _geminiBusy;
     private bool _geminiAutoSyncEnabled = true;
     private CancellationTokenSource? _geminiCurrentWork;
+    private bool _geminiCurrentWorkAutomatic;
     private CancellationTokenSource? _geminiBackgroundWork;
     private static readonly HttpClient GeminiHttp = new() { Timeout = TimeSpan.FromSeconds(90) };
     private readonly string _preferencesFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "preferences.json");
@@ -1665,11 +1666,13 @@ public partial class MainWindow : Window
             // Start Gemini automatically after a new Live video has finished loading.
             // Keep the existing fail-closed validation and approved cue preservation.
             if (shouldAutoRunGemini && _geminiAutoSyncEnabled && WorkspaceTabs.SelectedIndex == 0 &&
+                _aiPreparationMode != AiPreparationMode.Offline && !_geminiAutomaticUnavailable &&
                 !string.IsNullOrWhiteSpace(LoadGeminiApiKey()))
             {
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (_geminiAutoSyncEnabled && WorkspaceTabs.SelectedIndex == 0 &&
+                        _aiPreparationMode != AiPreparationMode.Offline && !_geminiAutomaticUnavailable &&
                         string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
                         GeminiLiveSync_Click(this, new RoutedEventArgs());
                 }));
@@ -1800,7 +1803,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         {
             Content = new System.Windows.Controls.TextBlock
             {
-                Text = "Sincronizar automaticamente ao carregar uma música no Ao Vivo",
+                Text = "Sincronizar automaticamente (Ao Vivo, Próxima Música e Pedidos)",
                 TextWrapping = TextWrapping.Wrap
             },
             IsChecked = _geminiAutoSyncEnabled,
@@ -1817,6 +1820,8 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         autoSync.Unchecked += (_, _) =>
         {
             _geminiAutoSyncEnabled = false;
+            _aiPreparation.PlaybackAlignment.CancelBackground();
+            if (_geminiCurrentWorkAutomatic) _geminiCurrentWork?.Cancel();
             SaveGeminiAutoSyncPreference(false);
             status.Text = "Sincronização automática Gemini desativada. A execução manual continua disponível.";
         };
@@ -2109,9 +2114,11 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(track)) return null;
         var knownVideos = _library.SelectMany(folder => folder.Videos)
-            .Where(item => !item.IsOffline && item.VideoId != playbackVideoId && !string.IsNullOrWhiteSpace(item.Url))
             .Concat(_permanentLyrics?.AllVideos ?? Enumerable.Empty<LibraryVideo>())
-            .Where(item => !string.IsNullOrWhiteSpace(item.VideoId) && item.VideoId != playbackVideoId && !string.IsNullOrWhiteSpace(item.Url))
+            .Where(item => !item.IsOffline && !string.IsNullOrWhiteSpace(item.VideoId) &&
+                !string.Equals(item.VideoId, playbackVideoId, StringComparison.Ordinal) &&
+                string.Equals(YouTubeLink.TryGetVideoId(item.Url), item.VideoId, StringComparison.Ordinal) &&
+                YouTubeSungReferencePolicy.IsEligible(item.Title, item.Artist, "", track, artist))
             .GroupBy(item => item.VideoId, StringComparer.Ordinal)
             .Select(group => group.First())
             .ToList();
@@ -2131,9 +2138,10 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             var onlineCandidates = await youtubeSearch.SearchSungReferencesAsync(
                 track, artist, youtubeApiKey, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            if (onlineCandidates.Count > 0)
+            var selected = onlineCandidates.FirstOrDefault(item =>
+                !string.Equals(item.VideoId, playbackVideoId, StringComparison.Ordinal));
+            if (selected is not null)
             {
-                var selected = onlineCandidates[0];
                 return new LibraryVideo
                 {
                     VideoId = selected.VideoId,
@@ -2155,7 +2163,9 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             var saved = _library.SelectMany(folder => folder.Videos)
                 .Concat(_permanentLyrics?.AllVideos ?? Enumerable.Empty<LibraryVideo>())
                 .FirstOrDefault(item => item.VideoId == candidate.SourceVideoId && !string.IsNullOrWhiteSpace(item.Url));
-            if (saved is not null &&
+            if (saved is not null && !saved.IsOffline &&
+                string.Equals(YouTubeLink.TryGetVideoId(saved.Url), saved.VideoId, StringComparison.Ordinal) &&
+                YouTubeSungReferencePolicy.IsEligible(saved.Title, saved.Artist, "", track, artist) &&
                 NormalizeMusicText(saved.TrackName) == normalizedTrack &&
                 (normalizedArtist.Length == 0 || NormalizeMusicText(saved.Artist) == normalizedArtist))
                 return saved;
@@ -2175,6 +2185,13 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             StatusText.Text = "Carregue primeiro a música no Ao Vivo.";
             return;
         }
+        var automatic = ReferenceEquals(sender, this);
+        if (_aiPreparationMode == AiPreparationMode.Offline)
+        {
+            StatusText.Text = "Modo offline: a análise Gemini online está desativada.";
+            return;
+        }
+        if (automatic && (!_geminiAutoSyncEnabled || _geminiAutomaticUnavailable)) return;
         var key = LoadGeminiApiKey();
         if (string.IsNullOrWhiteSpace(key))
         {
@@ -2185,9 +2202,14 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         _geminiCurrentWork?.Dispose();
         var work = new CancellationTokenSource();
         _geminiCurrentWork = work;
+        _geminiCurrentWorkAutomatic = automatic;
         var token = work.Token;
-        bool IsCurrentWork() => ReferenceEquals(_geminiCurrentWork, work) &&
-            ReferenceEquals(_currentVideo, video) && !token.IsCancellationRequested;
+        var videoId = video.VideoId;
+        var videoUrl = video.Url;
+        bool OwnsCurrentWork() => ReferenceEquals(_geminiCurrentWork, work) &&
+            ReferenceEquals(_currentVideo, video) && !token.IsCancellationRequested &&
+            string.Equals(video.VideoId, videoId, StringComparison.Ordinal);
+        bool IsCurrentWork() => OwnsCurrentWork() && CanRunGeminiPreparation(videoId, automatic);
 
         try
         {
@@ -2207,7 +2229,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             }
             if (string.IsNullOrWhiteSpace(lyrics))
             {
-                var preview = await PrepareAiLyricsAsync(video.VideoId, AiPreparationPriority.CurrentPlayback, true, token);
+                var preview = await PrepareAiLyricsAsync(video.VideoId, AiPreparationPriority.CurrentPlayback, !automatic, token);
                 if (!IsCurrentWork()) return;
                 lyrics = preview.PlainText;
                 if (string.IsNullOrWhiteSpace(track)) track = preview.FoundTrack.Length > 0 ? preview.FoundTrack : preview.GuessTrack;
@@ -2218,25 +2240,22 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 PublishAiPreparationMessage("Revisar · letra não encontrada; nenhum tempo foi alterado.");
                 return;
             }
-            PublishAiPreparationMessage("Gemini · Procurando versão cantada sincronizada no catálogo.");
-            var sung = await FindSungReferenceAsync(track, artist, video.VideoId, token);
+            var lines = GeminiLyricLines(lyrics);
+            var independent = video.Cues.Where(cue => !cue.NeedsReview).Select(CloneLyricCue).ToList();
+            var preparationKey = GeminiPreparationKey.Create(video.VideoId, track, artist, lines, independent);
+            PublishAiPreparationMessage("Gemini · Preparando ou reutilizando alinhamento desta gravação…");
+            var candidate = await _aiPreparation.PlaybackAlignment.PrepareAsync(preparationKey,
+                (int)AiPreparationPriority.CurrentPlayback, !automatic,
+                workToken => BuildGeminiPlaybackCandidateAsync(videoId, videoUrl, track, artist, lines,
+                    independent, key, automatic, workToken,
+                    message => { if (IsCurrentWork()) PublishAiPreparationMessage(message); }), token);
             if (!IsCurrentWork()) return;
-            if (sung is null || string.IsNullOrWhiteSpace(sung.VideoId) || string.IsNullOrWhiteSpace(sung.Url))
+            if (candidate is null)
             {
-                PublishAiPreparationMessage("Gemini · Revisar · não foi possível identificar uma versão cantada com letra sincronizada e origem independente.");
+                PublishAiPreparationMessage("Gemini · Revisar · nenhuma referência vocal segura disponível.");
                 StatusText.Text = "Revisar: confirme título/intérprete ou cadastre a referência vocal sincronizada.";
                 return;
             }
-            var sungUrl = sung.Url;
-            var sungId = sung.VideoId;
-            var lines = lyrics.Replace("\r\n", "\n").Split('\n').Select(item => item.Trim())
-                .Where(item => item.Length > 0).ToList();
-            PublishAiPreparationMessage("Gemini · Sincronizando versão cantada e playback…");
-            var model = await GeminiLyricsService.FindAvailableFlashModelAsync(key, token);
-            if (!IsCurrentWork()) return;
-            var service = new GeminiLyricsService(key, model);
-            var candidate = await service.AlignPlaybackAsync(video.VideoId, video.Url, sungId, sungUrl,
-                track, artist, lines, video.Cues.Where(cue => !cue.NeedsReview).Select(CloneLyricCue).ToList(), token);
             if (!IsCurrentWork() || video.VideoId != candidate.PlaybackVideoId) return;
             PublishAiPreparationMessage("Gemini · Conferindo evidências independentes do playback…");
             PersistGeminiCandidate(candidate);
@@ -2280,7 +2299,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         catch (Exception ex)
         {
             AppLog.Error("Falha no alinhamento Gemini playback.", ex);
-            if (!IsCurrentWork()) return;
+            if (!OwnsCurrentWork()) return;
             PublishAiPreparationMessage("Gemini · Revisar · " + ex.Message);
             StatusText.Text = "Revisar: " + ex.Message;
         }
@@ -2289,6 +2308,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             if (ReferenceEquals(_geminiCurrentWork, work))
             {
                 _geminiCurrentWork = null;
+                _geminiCurrentWorkAutomatic = false;
                 work.Dispose();
             }
         }

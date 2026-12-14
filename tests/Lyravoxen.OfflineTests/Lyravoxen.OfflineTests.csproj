@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/Lyravoxen.Desktop/Services/GeminiCandidateProjectionPolicy.cs" Link="GeminiCandidateProjectionPolicy.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/GeminiLyricsService.cs" Link="GeminiLyricsService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/GeminiPlaybackPreparationQueue.cs" Link="GeminiPlaybackPreparationQueue.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/GeminiVideoModelSelectionPolicy.cs" Link="GeminiVideoModelSelectionPolicy.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/GeminiSingleVideoRequestPolicy.cs" Link="GeminiSingleVideoRequestPolicy.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/YouTubeDataApiSearchService.cs" Link="YouTubeDataApiSearchService.cs" />

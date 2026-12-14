@@ -42,6 +42,7 @@ internal sealed class AiPreparationCoordinator
     private long _sequence;
 
     public AiPreparationStatusFeed StatusFeed { get; } = new();
+    internal GeminiPlaybackPreparationQueue PlaybackAlignment { get; } = new();
     public event EventHandler<AiPreparationStatusChangedEventArgs>? StatusChanged;
 
     public AiPreparationCoordinator(

@@ -216,6 +216,77 @@ static void TestGeminiCandidateProjectionPolicy()
 
 }
 
+
+static async Task TestGeminiPlaybackPreparationQueueAsync()
+{
+    static GeminiPreparationKey Key(string video, string text = "Graça") =>
+        GeminiPreparationKey.Create(video, "Canção", "Artista", new[] { text, "Paz" }, Array.Empty<LyricCue>());
+    static GeminiPlaybackCandidate Candidate(string video) =>
+        new(video, "sung-reference", "test-model", Array.Empty<LyricCue>(), "Revisar", "test", DateTime.UtcNow);
+    var queue = new GeminiPlaybackPreparationQueue();
+    var key = Key("PlaybackA");
+    var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var calls = 0;
+    var request = queue.PrepareAsync(key, 20, false, async token =>
+    {
+        calls++;
+        entered.TrySetResult(true);
+        await release.Task.WaitAsync(token);
+        return Candidate("PlaybackA");
+    });
+    await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    var live = queue.PrepareAsync(key, 0, false, _ =>
+        throw new InvalidOperationException("same track must share existing alignment"));
+    release.TrySetResult(true);
+    var first = await request.WaitAsync(TimeSpan.FromSeconds(5));
+    var second = await live.WaitAsync(TimeSpan.FromSeconds(5));
+    Assert(calls == 1 && ReferenceEquals(first, second), "R5 shares one alignment between request and live");
+    var cached = await queue.PrepareAsync(key, 0, false, _ =>
+        throw new InvalidOperationException("completed alignment must be reused"));
+    Assert(ReferenceEquals(first, cached), "R5 session cache reuses exact recording and revision");
+    Assert(Key("PlaybackA") != Key("playbackA") && Key("PlaybackA") != Key("PlaybackA", "Outra letra"),
+        "R5 queue key preserves recording case and lyric revision");
+    var forced = await queue.PrepareAsync(key, 0, true, _ =>
+        Task.FromResult<GeminiPlaybackCandidate?>(Candidate("PlaybackA")));
+    Assert(!ReferenceEquals(first, forced), "R5 explicit manual request may bypass cached candidate");
+
+    var priorityQueue = new GeminiPlaybackPreparationQueue();
+    var active = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var background = priorityQueue.PrepareAsync(Key("background"), 20, false, async token =>
+    {
+        active.TrySetResult(true);
+        await Task.Delay(Timeout.Infinite, token);
+        return Candidate("background");
+    });
+    await active.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    var order = new List<string>();
+    Task<GeminiPlaybackCandidate?> Run(string video, int priority) =>
+        priorityQueue.PrepareAsync(Key(video), priority, false, _ =>
+        {
+            order.Add(video);
+            return Task.FromResult<GeminiPlaybackCandidate?>(Candidate(video));
+        });
+    var pendingRequest = Run("request", 20);
+    var pendingNext = Run("next", 10);
+    var urgentLive = Run("live", 0);
+    var cancelled = false;
+    try { await background.WaitAsync(TimeSpan.FromSeconds(5)); }
+    catch (OperationCanceledException) { cancelled = true; }
+    await Task.WhenAll(pendingRequest, pendingNext, urgentLive).WaitAsync(TimeSpan.FromSeconds(5));
+    Assert(cancelled && order.SequenceEqual(new[] { "live", "next", "request" }),
+        "R5 live preempts background and queued next outranks requests");
+
+    var wrong = false;
+    try
+    {
+        await queue.PrepareAsync(Key("expected"), 0, false, _ =>
+            Task.FromResult<GeminiPlaybackCandidate?>(Candidate("wrong")));
+    }
+    catch (InvalidOperationException) { wrong = true; }
+    Assert(wrong, "R5 mismatched recording candidate is never cached or returned");
+}
+
 static void TestComfyUiOutputManifestParser()
 {
     const string promptId = "prompt-123";
@@ -4011,6 +4082,7 @@ TestGeminiSingleVideoRequestPolicy();
 TestYouTubeSearchPolicies();
 await TestYouTubeDataApiSearchService(root);
 TestGeminiCandidateProjectionPolicy();
+await TestGeminiPlaybackPreparationQueueAsync();
 TestComfyUiOutputManifestParser();
 await TestAiStudioJobStore(root);
 await TestComfyUiQueueContracts();
