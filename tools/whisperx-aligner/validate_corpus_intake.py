@@ -133,8 +133,9 @@ def validate_annotation(root, descriptor, role, duration, case_id):
                 if start < previous_start:
                     fail(f"{case_id}: {role} timestamps are not monotonic")
                 previous_start = start
-                occurrence = row["occurrence_id"]
-                section = row["section_id"]
+                # Match the identifiers used by annotations_to_json.read_words.
+                occurrence = row["occurrence_id"].strip()
+                section = row["section_id"].strip()
                 prior = occurrence_sections.setdefault(occurrence, section)
                 if prior != section:
                     fail(f"{case_id}: {role} occurrence maps to multiple sections")
@@ -146,6 +147,13 @@ def validate_annotation(root, descriptor, role, duration, case_id):
 
 
 def validate_manifest(manifest_path):
+    """Return only the redacted report, never the underlying private manifest."""
+    _, report = load_validated_intake(manifest_path)
+    return report
+
+
+def load_validated_intake(manifest_path):
+    """Read once and return the private manifest and report after all cases pass."""
     manifest_path = Path(manifest_path).resolve(strict=True)
     root = manifest_path.parent
     try:
@@ -227,7 +235,7 @@ def validate_manifest(manifest_path):
         })
     if splits != {"train", "dev", "holdout"}:
         fail("train, dev and holdout splits must all be present")
-    return {
+    return manifest, {
         "status": "intake_validated",
         "schema_version": 1,
         "case_count": len(summaries),

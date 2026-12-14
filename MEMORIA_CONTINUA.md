@@ -1,3 +1,13 @@
+## 14/12/2026 · 02h12 BRT · Integração do corpus ao lote vocal (#168)
+
+[Windows build #4054](https://github.com/jabesguitar/Lyravoxen/actions/runs/49217216811) em `5a56d1f9de32005fb6f55749019285315de210f5` passou nas sete etapas. O GitHub publicou x64, portátil, instalador e checkpoint. O [primeiro ciclo automático comprovado](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688355449) recuperou esse SHA da execução direta.
+
+O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mantém a separação de treino, desenvolvimento e avaliação e trata espaços nos identificadores como o conversor de anotações. Testes sintéticos locais aprovados. Conferir o CI do novo SHA na issue #168 antes do próximo envio. Marco **5/9**. Próxima ação para 6/9: obter o corpus PT-BR autorizado e o ambiente offline verificado, seguir `docs/14E1_CORPUS_VALIDATOR_CLI.md` e avaliar as predições com revisão humana.
+
+- Os agentes de auditoria do corpus e regressão trabalharam em leitura na base 5a56d1f. Detectaram a incompatibilidade de campos entre o intake e o lote e a divergência de espaços em section_id e occurrence_id. A revisão reproduziu uma troca de WAV que permitia iniciar a segunda repetição antes de detectar a alteração. O executor agora confere o áudio a cada repetição antes de exportar. Um único integrador prepara a publicação em feature/ai-sync-original-left.
+- Na base #4054, o log da etapa cloud-worker-tests confirmou 20 testes do corpus. No lote novo, 27 testes de corpus e a suíte do avaliador passaram. Ensaio da CLI com quatro casos, oito subprocessos simulados e oito CSVs manteve as identidades de predição vazias. Sem áudio privado, modelo real ou prova de alinhamento. Guardar saídas reais em ambiente privado.
+- Acompanhar os resultados do lote por SHA na issue #168. Não repetir #4054 nem usar as predições para preencher anotações independentes.
+
 ## 14/12/2026 — Separação do corpus de avaliação (#168)
 
 [Build #4053](https://github.com/jabesguitar/Lyravoxen/actions/runs/49216389232) passou 7/7, quatro artefatos. Revisão independente de 36 casos PCM aprovada. Auditoria reproduziu duplicação entre treino e holdout por variação de metadados WAV. Novo lote conserva SHA do arquivo e compara formato e hash dos frames. Inclui regressão multibloco. Testes locais 20/20 após falha reproduzida. Próximo passo conferir CI e seguir com áudio autorizado, marco 5/9.

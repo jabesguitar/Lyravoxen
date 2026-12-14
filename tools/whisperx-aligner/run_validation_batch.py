@@ -483,9 +483,36 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
         "sampling_note": "Periodic process-tree samples; brief peaks between samples may be missed. Inaccessible child processes are excluded and recorded as sampling errors."
     }
 
-def main():
+def load_intake_cases(manifest_path):
+    """Adapt the original, fully validated intake snapshot to vocal batch inputs."""
+    from validate_corpus_intake import load_validated_intake
+
+    manifest, _ = load_validated_intake(manifest_path)
+    cases = []
+    output_ids = set()
+    for case in manifest["cases"]:
+        case_id = case["case_id"]
+        # Each id becomes an output directory, including on case-insensitive Windows.
+        if (len(case_id) > 64 or case_id.casefold() in output_ids
+                or re.fullmatch(r"CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", case_id, re.IGNORECASE)):
+            raise ValueError(f"invalid or duplicate batch case id: {case_id!r}")
+        output_ids.add(case_id.casefold())
+        cases.append({
+            "id": case_id,
+            "split": case["split"],
+            "audio": case["vocal_audio"]["path"],
+            "lyrics_file": case["lyrics"]["path"],
+            "audio_sha256": case["vocal_audio"]["sha256"],
+            "lyrics_sha256": case["lyrics"]["sha256"]
+        })
+    return cases
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", required=True, type=Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--manifest", type=Path, help="Legacy id/audio/lyrics_file batch JSON")
+    source.add_argument("--intake-manifest", type=Path, help="Private schema 1 PT-BR intake JSON")
     parser.add_argument("--python", required=True, type=Path)
     parser.add_argument("--model-dir", required=True, type=Path)
     parser.add_argument("--environment-manifest", required=True, type=Path)
@@ -493,17 +520,27 @@ def main():
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--runs-per-case", type=int, default=2)
     parser.add_argument("--timeout-seconds", type=int, default=1200)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
-        if args.runs_per_case < 1 or args.runs_per_case > 5:
-            raise ValueError("runs-per-case must be between 1 and 5")
+        intake = args.intake_manifest is not None
+        minimum_runs = 2 if intake else 1
+        if not minimum_runs <= args.runs_per_case <= 5:
+            raise ValueError(f"runs-per-case must be between {minimum_runs} and 5")
         if args.timeout_seconds < 30 or args.timeout_seconds > 7200:
             raise ValueError("timeout-seconds must be between 30 and 7200")
-        manifest_path = args.manifest.resolve()
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if not isinstance(manifest, dict) or not isinstance(manifest.get("cases"), list) or not manifest["cases"]:
-            raise ValueError("manifest must be an object with a non-empty cases array")
-        if len(manifest["cases"]) < 3:
+        manifest_path = (args.intake_manifest or args.manifest).resolve()
+        if intake:
+            from validate_corpus_intake import resolve_private_file
+
+            resolve_input = resolve_private_file
+            cases = load_intake_cases(manifest_path)
+        else:
+            resolve_input = resolve_manifest_file
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if not isinstance(manifest, dict) or not isinstance(manifest.get("cases"), list) or not manifest["cases"]:
+                raise ValueError("manifest must be an object with a non-empty cases array")
+            cases = manifest["cases"]
+        if len(cases) < 3:
             raise ValueError("at least three authorized recordings are required for musical validation")
         if not args.python.is_file() or not args.worker.is_file() or not args.model_dir.is_dir():
             raise ValueError("python executable, worker script and local model directory must exist")
@@ -523,15 +560,15 @@ def main():
         repeatability = []
         seen = set()
         seen_audio_hashes = {}
-        for case in manifest["cases"]:
+        for case in cases:
             if not isinstance(case, dict):
                 raise ValueError("each case must be an object")
             case_id = str(case.get("id", "")).strip()
             if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", case_id) or case_id in seen:
                 raise ValueError(f"invalid or duplicate case id: {case_id!r}")
             seen.add(case_id)
-            audio = resolve_manifest_file(manifest_path.parent, case.get("audio", ""), f"{case_id} audio")
-            lyrics_file = resolve_manifest_file(manifest_path.parent, case.get("lyrics_file", ""), f"{case_id} lyrics_file")
+            audio = resolve_input(manifest_path.parent, case.get("audio", ""), f"{case_id} audio")
+            lyrics_file = resolve_input(manifest_path.parent, case.get("lyrics_file", ""), f"{case_id} lyrics_file")
             if not audio.is_file() or not lyrics_file.is_file():
                 raise ValueError(f"{case_id}: audio and lyrics_file must exist relative to manifest")
             lyrics_bytes = lyrics_file.read_bytes()
@@ -540,11 +577,19 @@ def main():
             if not lyrics:
                 raise ValueError(f"{case_id}: lyrics file is empty")
             audio_sha256 = sha256_file(audio)
+            if intake and (audio_sha256 != case["audio_sha256"] or lyrics_sha256 != case["lyrics_sha256"]):
+                raise ValueError(f"{case_id}: audio or lyrics changed since intake")
             register_unique_audio_hash(seen_audio_hashes, audio_sha256, case_id)
+            identity = {"case_id": case_id}
+            if intake:
+                identity["split"] = case["split"]
             case_dir = args.output_dir / case_id
             case_dir.mkdir(parents=True, exist_ok=True)
             case_responses = []
             for run_index in range(1, args.runs_per_case + 1):
+                # The worker reopens the WAV on every run. Lyrics stay in memory.
+                if intake and run_index > 1 and sha256_file(audio) != audio_sha256:
+                    raise RuntimeError(f"{case_id}: audio file changed between repetitions")
                 request = {
                     "protocolVersion": 1,
                     "audioPath": str(audio),
@@ -562,6 +607,8 @@ def main():
                         f"{case_id} run {run_index}: worker exit {completed.returncode}: "
                         f"{completed.stderr[-2000:]} {completed.stdout[-1000:]}"
                     )
+                if intake and sha256_file(audio) != audio_sha256:
+                    raise RuntimeError(f"{case_id}: audio file changed during run {run_index}")
                 response = json.loads(completed.stdout)
                 try:
                     validate_worker_response(response, case_id, run_index)
@@ -591,7 +638,7 @@ def main():
                             "layer": ""
                         })
                 results.append({
-                    "case_id": case_id,
+                    **identity,
                     "run": run_index,
                     "status": "ok",
                     "word_count": len(response.get("words", [])),
@@ -604,7 +651,7 @@ def main():
                         "runner_observed": observed_resources
                     }
                 })
-            if sha256_file(audio) != audio_sha256:
+            if not intake and sha256_file(audio) != audio_sha256:
                 raise RuntimeError(f"{case_id}: audio file changed while batch runs were executing")
             if sha256_file(lyrics_file) != lyrics_sha256:
                 raise RuntimeError(f"{case_id}: lyrics file changed while batch runs were executing")
@@ -617,7 +664,7 @@ def main():
                 for index in range(1, len(case_responses))
             ]
             repeatability.append({
-                "case_id": case_id,
+                **identity,
                 "status": "compared" if comparisons else "requires_multiple_runs",
                 "comparisons": comparisons
             })

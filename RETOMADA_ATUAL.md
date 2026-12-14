@@ -1,3 +1,9 @@
+## 14/12/2026 · 02h12 BRT · Integração do corpus ao lote vocal (#168)
+
+[Windows build #4054](https://github.com/jabesguitar/Lyravoxen/actions/runs/49217216811) em `5a56d1f9de32005fb6f55749019285315de210f5` passou nas sete etapas. O GitHub publicou x64, portátil, instalador e checkpoint. O [primeiro ciclo automático comprovado](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688355449) recuperou esse SHA da execução direta.
+
+O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mantém a separação de treino, desenvolvimento e avaliação e trata espaços nos identificadores como o conversor de anotações. Testes sintéticos locais aprovados. Conferir o CI do novo SHA na issue #168 antes do próximo envio. Marco **5/9**. Próxima ação para 6/9: obter o corpus PT-BR autorizado e o ambiente offline verificado, seguir `docs/14E1_CORPUS_VALIDATOR_CLI.md` e avaliar as predições com revisão humana.
+
 ## RETOMADA — #4046 / motor híbrido
 
 - Último código publicado b443c3cb171e5f7e1ad7dfa926bca52b79cea20d, [#4046](https://github.com/jabesguitar/Lyravoxen/actions/runs/49200505653) in_progress, conclusão pendente. Último verde confirmado #4045 (49199200283, e7751ac4fd305312c1b4271d721192bf99d7cd5f) 7/7 e artefatos conferidos. #4046 espelho IA tipado; nenhuma alteração XAML. Não alegar que a rota acústica já está ativa em links.

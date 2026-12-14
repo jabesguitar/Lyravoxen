@@ -1,3 +1,75 @@
+## 14/12/2026 · 02h12 BRT · Integração do corpus ao lote vocal (#168)
+
+[Windows build #4054](https://github.com/jabesguitar/Lyravoxen/actions/runs/49217216811) em `5a56d1f9de32005fb6f55749019285315de210f5` passou nas sete etapas. O GitHub publicou x64, portátil, instalador e checkpoint. O [primeiro ciclo automático comprovado](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688355449) recuperou esse SHA da execução direta.
+
+O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mantém a separação de treino, desenvolvimento e avaliação e trata espaços nos identificadores como o conversor de anotações. Testes sintéticos locais aprovados. Conferir o CI do novo SHA na issue #168 antes do próximo envio. Marco **5/9**. Próxima ação para 6/9: obter o corpus PT-BR autorizado e o ambiente offline verificado, seguir `docs/14E1_CORPUS_VALIDATOR_CLI.md` e avaliar as predições com revisão humana.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "5a56d1f9de32005fb6f55749019285315de210f5",
+  "run": {
+    "id": 49217216811,
+    "number": 4054,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "5a56d1f9de32005fb6f55749019285315de210f5",
+    "run_id": 49217216811,
+    "number": 4054
+  },
+  "objective": "Ligar o manifesto privado validado ao lote vocal WhisperX sem transcrever caminhos manualmente e preservar a identidade das ocorrências.",
+  "cause": "O intake usa case_id e descritores de arquivos. O lote exige id, audio e lyrics_file. O conversor remove espaços nas identidades que o intake compara literalmente.",
+  "existing_assets": [
+    "validate_manifest",
+    "validate_annotation",
+    "run_validation_batch.main",
+    "annotations_to_json.read_words",
+    "CorpusIntakeTests"
+  ],
+  "planned_paths": [
+    "tools/whisperx-aligner/validate_corpus_intake.py",
+    "tools/whisperx-aligner/run_validation_batch.py",
+    "tests/corpus_intake_tests.py",
+    "docs/LYRAVOXEN_CURRENT_STATE.md",
+    "docs/14E1_CORPUS_VALIDATOR_CLI.md",
+    "MEMORIA_CONTINUA.md",
+    "RETOMADA_ATUAL.md",
+    "docs/EXECUTION_QUEUE_LYRAVOXEN_COMPLETION_2026-12-12.md"
+  ],
+  "tests": [
+    {
+      "name": "Intake e lote sintético",
+      "action": "targeted",
+      "reason": "Mudança de contrato. Verificar dados validados, splits, erros antes do worker, repetições e compatibilidade.",
+      "evidence": "tests/corpus_intake_tests.py"
+    },
+    {
+      "name": "Conversão e avaliação",
+      "action": "targeted",
+      "reason": "Conferir harmonização das identidades e contrato de exportação do lote.",
+      "evidence": "tests/whisperx_evaluator_tests.py"
+    },
+    {
+      "name": "Pré-voo e escopo",
+      "action": "targeted",
+      "reason": "Conferir o registro V2 e a lista de arquivos.",
+      "evidence": "tests/continuity_guard.py"
+    },
+    {
+      "name": "Windows build",
+      "action": "ci-integration",
+      "reason": "Integrar após CI terminal da base.",
+      "evidence": ".github/workflows/windows-build.yml"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## 14/12/2026 — Separação do corpus de avaliação (#168)
 
 [Build #4053](https://github.com/jabesguitar/Lyravoxen/actions/runs/49216389232) passou 7/7, quatro artefatos. Revisão independente de 36 casos PCM aprovada. Auditoria reproduziu duplicação entre treino e holdout por variação de metadados WAV. Novo lote conserva SHA do arquivo e compara formato e hash dos frames. Inclui regressão multibloco. Testes locais 20/20 após falha reproduzida. Próximo passo conferir CI e seguir com áudio autorizado, marco 5/9.
@@ -5,54 +77,6 @@
 ## 14/12/2026 — Integridade do corpus PCM (#168)
 
 [Build #4052](https://github.com/jabesguitar/Lyravoxen/actions/runs/49211398857) aprovado 7/7 com quatro artefatos. Sincronismo 5/9. Conferir novo CI e retomar corpus PT-BR autorizado para teste real.
-
-<!-- LYRAVOXEN_PREFLIGHT_V2 -->
-```json
-{
-  "version": 2,
-  "branch": "feature/ai-sync-original-left",
-  "source_sha": "2a747b2ef34f506e694e3eede736694ee43b540f",
-  "run": {
-    "id": 49216389232,
-    "number": 4053,
-    "status": "completed",
-    "conclusion": "success"
-  },
-  "last_green": {
-    "sha": "2a747b2ef34f506e694e3eede736694ee43b540f",
-    "run_id": 49216389232,
-    "number": 4053
-  },
-  "objective": "Separar treino e holdout pelo conteúdo PCM e testar múltiplos blocos.",
-  "cause": "Auditoria reproduziu aceitação do mesmo PCM com metadados RIFF distintos.",
-  "existing_assets": [
-    "wav_duration",
-    "write_wav",
-    "CorpusIntakeTests"
-  ],
-  "planned_paths": [
-    "tools/whisperx-aligner/validate_corpus_intake.py",
-    "tests/corpus_intake_tests.py",
-    "docs/LYRAVOXEN_CURRENT_STATE.md",
-    "MEMORIA_CONTINUA.md"
-  ],
-  "tests": [
-    {
-      "name": "Corpus",
-      "action": "targeted",
-      "reason": "Cobrir duplicação PCM com bloco JUNK e truncamento no segundo bloco.",
-      "evidence": "tests/corpus_intake_tests.py"
-    },
-    {
-      "name": "Windows build",
-      "action": "ci-integration",
-      "reason": "Validar integração",
-      "evidence": ".github/workflows/windows-build.yml"
-    }
-  ]
-}
-```
-<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
 
 ## 14/12/2026 — Auditoria independente Copilot e correção causal #4051
 

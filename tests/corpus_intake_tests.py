@@ -2,18 +2,21 @@
 """Unit tests for the private authorized corpus intake validator."""
 import csv
 import hashlib
+import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 import wave
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-import importlib.util
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "tools" / "whisperx-aligner" / "validate_corpus_intake.py"
-SPEC = importlib.util.spec_from_file_location("validate_corpus_intake", SCRIPT)
-VALIDATOR = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(VALIDATOR)
+sys.path.insert(0, str(ROOT / "tools" / "whisperx-aligner"))
+import run_validation_batch as batch  # noqa: E402
+import validate_corpus_intake as VALIDATOR  # noqa: E402
 
 
 def write_wav(path, sample_value):
@@ -89,6 +92,132 @@ class CorpusIntakeTests(unittest.TestCase):
 
     def write_manifest(self):
         self.manifest.write_text(json.dumps({"schema_version": 1, "cases": self.cases}), encoding="utf-8")
+
+    def test_occurrence_identity_matches_converter_whitespace_rules(self):
+        descriptor = self.cases[0]["annotations"][0]
+        path = self.root / descriptor["path"]
+
+        def replace_rows(second_section, occurrence):
+            path.write_text(
+                "word,start,end,section_id,occurrence_id,layer\n"
+                "santo,0,0.6,chorus,c1,lead\n"
+                f"santo,0.3,0.8,{second_section},{occurrence},choir\n", encoding="utf-8")
+            descriptor["sha256"] = VALIDATOR.sha256_file(path)
+            self.write_manifest()
+
+        replace_rows("verse", " c1 ")
+        with self.assertRaisesRegex(ValueError, "multiple sections"):
+            VALIDATOR.validate_manifest(self.manifest)
+        replace_rows(" chorus ", "c1")
+        self.assertEqual(VALIDATOR.validate_manifest(self.manifest)["case_count"], 4)
+
+    def run_synthetic_batch(self, *, legacy=False, runs=2, on_request=None):
+        model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese"
+        environment = self.root / "environment.json"
+        environment.write_text(json.dumps({
+            "status": "verified_offline", "offline": True, "language": "pt",
+            "device": "cpu", "alignment_model": model, "model_directory": str(self.root)
+        }), encoding="utf-8")
+        response = json.dumps({
+            "protocol_version": 1, "status": "ok", "engine": "whisperx",
+            "language_code": "pt", "alignment_model": model, "duration_seconds": 1,
+            "words": [{"word": "gloria", "start": 0, "end": 0.2},
+                      {"word": "santo", "start": 0.3, "end": 0.5}]
+        })
+        requests = []
+
+        def worker(command, request, timeout):
+            requests.append(request)
+            if on_request:
+                on_request(len(requests))
+            return subprocess.CompletedProcess(command, 0, stdout=response), {}
+
+        args = ["--manifest" if legacy else "--intake-manifest", str(self.manifest),
+                "--python", sys.executable, "--worker", __file__, "--model-dir", str(self.root),
+                "--environment-manifest", str(environment), "--output-dir", str(self.root / "results"),
+                "--runs-per-case", str(runs)]
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with mock.patch.object(batch, "run_worker", worker), redirect_stdout(stdout), redirect_stderr(stderr):
+            code = batch.main(args)
+        return code, requests, json.loads(stderr.getvalue() if code else stdout.getvalue())
+
+    def test_intake_batch_maps_only_vocal_and_lyrics_and_preserves_splits(self):
+        code, requests, summary = self.run_synthetic_batch()
+        self.assertEqual(code, 0, summary)
+        self.assertEqual(len(requests), 8)
+        self.assertEqual(summary["case_count"], 4)
+        self.assertEqual([row["split"] for row in summary["repeatability"]],
+                         [case["split"] for case in self.cases])
+        for index, case in enumerate(self.cases):
+            for run in (0, 1):
+                request = requests[2 * index + run]
+                self.assertEqual(Path(request["audioPath"]), (self.root / case["vocal_audio"]["path"]).resolve())
+                self.assertEqual(request["lyricsText"], "gloria\nsanto")
+                row = summary["results"][2 * index + run]
+                self.assertEqual(row["case_id"], case["case_id"])
+                self.assertEqual(row["split"], case["split"])
+                self.assertEqual(row["audio_sha256"], case["vocal_audio"]["sha256"])
+                self.assertEqual(row["lyrics_sha256"], case["lyrics"]["sha256"])
+        for marker in ("private-consent-", "person-a-", "judge-", "adjudicated.csv"):
+            self.assertNotIn(marker, json.dumps([summary, requests]))
+        self.assertNotIn("gloria", json.dumps(summary))
+
+    def test_intake_batch_checks_last_case_before_first_worker(self):
+        self.cases[-1]["instrumental_audio"]["sha256"] = "0" * 64
+        self.write_manifest()
+        code, requests, result = self.run_synthetic_batch()
+        self.assertEqual((code, requests), (2, []))
+        self.assertIn("SHA-256 mismatch", result["error"])
+        self.assertFalse((self.root / "results").exists())
+
+    def test_intake_batch_rejects_unusable_ids_before_running(self):
+        for invalid in ("x" * 65, self.cases[0]["case_id"].upper(), "CoM1"):
+            with self.subTest(case_id=invalid):
+                self.cases[-1]["case_id"] = invalid
+                self.write_manifest()
+                code, requests, result = self.run_synthetic_batch()
+                self.assertEqual((code, requests), (2, []))
+                self.assertIn("case id", result["error"])
+
+    def test_intake_batch_detects_late_change_before_using_next_case(self):
+        for field in ("lyrics", "vocal_audio"):
+            with self.subTest(field=field):
+                path = self.root / self.cases[1][field]["path"]
+                original = path.read_bytes()
+
+                def mutate(count):
+                    if count == 2:
+                        path.write_bytes(original + b" ")
+
+                try:
+                    code, requests, result = self.run_synthetic_batch(on_request=mutate)
+                    self.assertEqual((code, len(requests)), (2, 2))
+                    self.assertIn("changed since intake", result["error"])
+                finally:
+                    path.write_bytes(original)
+
+    def test_intake_stops_before_export_or_repetition_when_worker_input_changes(self):
+        path = self.root / self.cases[0]["vocal_audio"]["path"]
+
+        def mutate(count):
+            if count == 1:
+                write_wav(path, 999)
+
+        code, requests, result = self.run_synthetic_batch(on_request=mutate)
+        self.assertEqual((code, len(requests)), (2, 1))
+        self.assertIn("audio file changed", result["error"])
+        self.assertFalse(list((self.root / "results").rglob("predicted_words.csv")))
+
+    def test_intake_batch_requires_repetitions_but_legacy_allows_one(self):
+        code, requests, result = self.run_synthetic_batch(runs=1)
+        self.assertEqual((code, requests), (2, []))
+        self.assertIn("runs-per-case", result["error"])
+        legacy = [{"id": case["case_id"], "audio": case["vocal_audio"]["path"],
+                   "lyrics_file": case["lyrics"]["path"]} for case in self.cases]
+        self.manifest.write_text(json.dumps({"cases": legacy}), encoding="utf-8")
+        code, requests, result = self.run_synthetic_batch(legacy=True, runs=1)
+        self.assertEqual((code, len(requests)), (0, 4))
+        self.assertNotIn("split", result["results"][0])
 
     def test_accepts_multiple_cases_with_repeated_train_split_and_distinct_holdout(self):
         report = VALIDATOR.validate_manifest(self.manifest)
