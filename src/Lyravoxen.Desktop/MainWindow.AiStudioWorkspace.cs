@@ -80,6 +80,7 @@ public partial class MainWindow
         var nav = new Dictionary<string, Button>(StringComparer.Ordinal);
         var workspace = new Grid { Background = Brushes.Transparent };
         var status = new TextBlock { Text = "Estúdio pronto. Selecione uma área de trabalho.", Foreground = muted, Margin = new Thickness(4, 8, 4, 0), TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(status, "AiStudioStatus");
         var modules = new (string Id, string Label, string Hint)[]
         {
             ("music", "♫  IA MUSICAL", "Identificar, preparar e sincronizar gravações"),

@@ -27,4 +27,11 @@ require("WhisperDiagnostics.DescribeRuntime()" in diag,
         "the UI diagnostic report must include runtime details when Whisper fails")
 require("python tests/holyrics_whisper_runtime_contract_tests.py" in workflow,
         "the contract test must run in CI")
+require("bool allowCommandOk = false" in holyrics and
+        'allowCommandOk && string.Equals(ok.GetString(), "ok", StringComparison.OrdinalIgnoreCase)' in holyrics,
+        "Holyrics command acknowledgements may accept ok, read checks remain strict")
+require("EnsureApiSuccess(body);" in holyrics and "EnsureApiSuccess(responseBody);" in holyrics,
+        "do not treat an empty status ok as validated read data")
+require("EnsureApiSuccess(responseBody, allowCommandOk: true);" in holyrics,
+        "command call sites must handle the observed acknowledgement")
 print("holyrics_whisper_runtime_contract_tests: PASS")

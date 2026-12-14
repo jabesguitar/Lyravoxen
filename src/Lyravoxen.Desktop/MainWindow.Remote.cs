@@ -18,8 +18,38 @@ public partial class MainWindow
         _ = Dispatcher.InvokeAsync(() => _remoteAiSyncStatus = snapshot);
     }
 
-    private string BuildRemoteAiSyncStatusJson() =>
-        System.Text.Json.JsonSerializer.Serialize(_remoteAiSyncStatus);
+    private string BuildRemoteAiSyncStatusJson()
+    {
+        // The preparation feed is informational, not evidence that a candidate can project.
+        string DescribePreparation(string? videoId)
+        {
+            if (string.IsNullOrWhiteSpace(videoId)) return "Nenhuma música selecionada";
+            var status = _aiPreparation.StatusFeed.SelectIndicator(item =>
+                item.Mode == _aiPreparationMode &&
+                string.Equals(item.VideoId, videoId, StringComparison.Ordinal));
+            return status?.Stage switch
+            {
+                AiPreparationStage.Received or AiPreparationStage.Queued => "Na fila",
+                AiPreparationStage.Identifying => "Identificando",
+                AiPreparationStage.LookingUpProfile => "Consultando biblioteca",
+                AiPreparationStage.FindingLyrics => "Buscando letra",
+                AiPreparationStage.Aligning => "Alinhando",
+                AiPreparationStage.Saving or AiPreparationStage.SavingProfile => "Salvando",
+                AiPreparationStage.Ready => "Preparação disponível — confira a validação",
+                AiPreparationStage.NeedsReview => "Requer revisão",
+                AiPreparationStage.Failed => "Falha na preparação",
+                AiPreparationStage.Cancelled => "Cancelada",
+                _ => "Sem estado de preparação registrado"
+            };
+        }
+
+        var snapshot = _remoteAiSyncStatus with
+        {
+            PreparationSummary = "Ao Vivo: " + DescribePreparation(GetCurrentAiPreparationIdentity()) +
+                " · Próxima: " + DescribePreparation(YouTubeLink.TryGetVideoId(_nextVideoUrl))
+        };
+        return System.Text.Json.JsonSerializer.Serialize(snapshot);
+    }
 
     private RemoteControlServer? _remote;
 

@@ -366,7 +366,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 <div class="tabs"><button id="t-bible" class="main" onclick="tab('bible')">📖 Bíblia</button><button id="t-live" onclick="tab('live')">▶ Ao vivo</button><button id="t-lyrics" onclick="tab('lyrics')">♫ Letras</button><button id="t-ai" onclick="tab('ai')">✨ IA</button><button id="t-help" onclick="tab('help')">❔ Ajuda</button></div>
 <button class="gap" style="margin-bottom:4px" onclick="showQr()">📲 QR code dos pedidos online</button>
 
-<div id="p-ai" style="display:none"><div class="card"><h2>✨ Sincronização musical</h2><p class="dim">O celular acompanha o mesmo estado do motor de sincronização no computador. Não inicia uma IA independente nem altera a sincronização.</p><div class="slide" id="remoteSyncState">Aguardando integração do motor de sincronização desktop.</div><button class="main gap" onclick="act('syncstatus')">↻ Atualizar estado da sincronização</button><p class="dim">Somente Ready validado pode liberar projeção. Candidatos exigem revisão humana; falha, cancelamento e estados incompletos não projetam automaticamente.</p></div></div><div id="p-live" style="display:none">
+<div id="p-ai" style="display:none"><div class="card"><h2>✨ Sincronização musical</h2><p class="dim">O celular acompanha o mesmo estado do motor de sincronização no computador. Não inicia uma IA independente nem altera a sincronização.</p><div class="slide" id="remotePreparationState">Consultando preparação no computador…</div><div class="slide" id="remoteSyncState">Aguardando integração do motor de sincronização desktop.</div><button class="main gap" onclick="act('syncstatus')">↻ Atualizar estado da sincronização</button><p class="dim">Somente Ready validado pode liberar projeção. Candidatos exigem revisão humana; falha, cancelamento e estados incompletos não projetam automaticamente.</p></div></div><div id="p-live" style="display:none">
 <div class="card"><h2>🎬 No telão agora</h2>
   <div class="slide big" id="nowline">Nenhuma música tocando</div>
   <div class="dim" id="nowinfo"></div>
@@ -511,6 +511,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   <div class="dim">
    <p>Toque em <b>Assistente IA</b> para abrir a área do assistente no computador. No Windows, escolha <b>Música e letras</b> para pesquisar repertório ou <b>Pesquisa geral</b> para assuntos diversos. O navegador integrado aceita endereços HTTP/HTTPS e oferece Voltar, Avançar e Atualizar.</p>
    <p>O celular abre o assistente no PC, mas não controla a barra de endereço nem o navegador. A navegação e a pesquisa geral são feitas na tela do Windows.</p>
+   <p><b>Preparação musical:</b> pedidos iniciam o fluxo habitual, depois Próxima música; carregar diretamente em Ao Vivo é a alternativa. Na página IA, consulte a preparação de cada faixa e, separadamente, a validação. Preparação disponível ou em revisão não autoriza projetar. Não há um segundo motor no celular.</p>
    <p>O modo Offline/Híbrido/Online controla a preparação de letras e é independente do escopo da pesquisa web. Whisper é o modelo de transcrição local; WhisperX pt-BR é o alinhador musical preparado separadamente. A primeira preparação exige internet.</p>
   </div>
  </details>
@@ -638,6 +639,8 @@ function renderRemoteSyncStatus(s){
  const canProject=Boolean(s.canProject??s.CanProject);
  const isCandidate=Boolean(s.isCandidateForReview??s.IsCandidateForReview);
  const playbackId=s.playbackId??s.PlaybackId??'';
+ const preparation=$('remotePreparationState');
+ if(preparation)preparation.textContent=s.preparationSummary??s.PreparationSummary??'Sem informação de preparação.';
  const target=$('remoteSyncState');if(!target)return;
  if(isCandidate&&stage==='candidate_review'&&!canProject){target.textContent='Candidato pronto para revisão humana · Progresso: '+progress.toFixed(1)+'% · Estado: '+statusCode+' · Playback: '+(playbackId||'identidade ausente')+' · projeção bloqueada.';return;}
  target.textContent=stage==='ready'&&canProject?'Sincronização pronta para projeção validada.':'Etapa: '+stage+' · Progresso: '+progress.toFixed(1)+'% · Estado: '+statusCode+' · projeção bloqueada.';

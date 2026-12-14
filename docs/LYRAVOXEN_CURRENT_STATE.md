@@ -1,3 +1,7 @@
+## 14/12/2026 — retomada ativa e integração de recuperação (#168)
+
+Operador determinou avançar de forma proativa e manter continuidade no GitHub, sem começar do zero. Retomada de uma compilação integrada pelo pedido de execução, sem novos agendamentos, sem alterar workflows, main, Equipe ou Android/APK/DeX. #4069 7/7 e quatro artefatos conferidos; HEAD documental f874720b9f55c0e13341cbbda621fe01c876b03a, candidato 43b61c159006989f3ef5d003d2657ca1f0a88d60. Seis commits de código/16 arquivos e cinco documentais/seis arquivos sem interseção. Integração preserva ambos os históricos; teste FlaUI usa TextBlocks acessíveis, verifica geometria do botão IA e saída; Playwright verifica que preparação disponível não libera projeção. Sem .NET ou DNS Git local; CI pendente, nenhuma aprovação física nova. 5/9 permanece; não promover 6/9 sem prova acústica. P0 cadastro contaminado para mesmo VideoId e runtime Whisper sem AVX2/FMA continuam pendentes; preservar biblioteca. Próxima ação: consultar CI do novo SHA, corrigir causas específicas de falhas e validar uma faixa real. Fotos privadas não publicadas; diagnósticos preservados. Sem agentes ou execução assíncrona fictícios.
+
 ## 14/12/2026 — checkpoint de correções compactas, Ajuda e remoto (#168)
 
 Candidato completo encadeado `43b61c159006989f3ef5d003d2657ca1f0a88d60`, contém b973767 e anteriores (não reaplicar em duplicidade). 1d746c2911fd6442393f8604d374a19133f2a1a3 concentra os três controles IA em botão circular de 38 DIP, sem barra/texto horizontal, menu preserva acesso Assistente IA, sincronismo manual e configuração/teste Gemini, anel dentro do botão anima somente durante processamento (não fila/terminal). Ajuda contextual de Próxima música corrigida por identidade da aba, busca de assunto dentro das seções expansíveis, passos/estados, explicações de Pedidos, remoto e proteção de letra. 43b61c159006989f3ef5d003d2657ca1f0a88d60 acrescenta ao JSON remoto um resumo informativo separado do estado de validação, para Ao Vivo e Próxima música, diretamente da mesma fila; página móvel mostra ambos e Ajuda móvel atualizada. Campo opcional mantém contrato legado; não altera CanProject, não libera candidatos, não inicia motor separado. Testes de cobertura Ajuda e contrato remoto escritos, ainda não executados. 1 botão e 1 spinner conferidos por contagem estática, não prova WPF. Candidato não integrado nem compilado. Verificar teclado, foco, menu, geometria, estados ativos/inativos, ajuda de todas as abas, fluxo remoto e PIN antes de aceitar. Preservar ícones e funções restantes nesta etapa; redesign global posterior. Ainda faltam P0 cadastro errado para mesmo ID, runtime Whisper e prova acústica real. Base #4069 permanece; 5/9, teste físico reprovado. Nenhuma automação, nenhum executor de subagentes disponível, nenhuma despesa; pausa de novas builds respeitada. Ao retomar, comparar HEAD e candidato, revisão e preflight V2 antes de integração autorizada; não começar do zero. Todos os arquivos de produto alterados permanecem no candidato isolado, não na versão instalada.
@@ -176,46 +180,68 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "7a47837783d42dc470b1e92b6cbae7b4e81cbe90",
+  "source_sha": "6d62c8b8c4a2ca8785b732c0b730cb83f3227d29",
   "run": {
-    "id": 49332020663,
-    "number": 4068,
+    "id": 49333778573,
+    "number": 4069,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "7a47837783d42dc470b1e92b6cbae7b4e81cbe90",
-    "run_id": 49332020663,
-    "number": 4068
+    "sha": "6d62c8b8c4a2ca8785b732c0b730cb83f3227d29",
+    "run_id": 49333778573,
+    "number": 4069
   },
-  "objective": "Reduzir trabalho manual para preparar corpus real: serializar pares de eventos humanos vocal/instrumental para o loader existente no Principal.",
-  "cause": "CSV de palavras de WhisperX não representa pares de eventos em ambas as faixas. Candidato isolado com entrada explícita, sem deduzir tempos; três arquivos comparados com HEAD e base verde, sem conflitos.",
+  "objective": "Integrar recuperação visual e funcional sem perder documentação; validar lote único no CI Principal.",
+  "cause": "Teste físico reprovado: letra homônima, rodapé global, saída instável, controles redundantes, estados invisíveis, ACK Holyrics. Seis commits de código e cinco documentais sem interseção.",
   "existing_assets": [
-    "annotations_to_json.py",
-    "validate_corpus_intake.wav_duration",
-    "VocalInstrumentalGroundTruthContract",
-    "VocalInstrumentalGroundTruthLoader",
-    "whisperx_evaluator_tests.py"
+    "43b61c159006989f3ef5d003d2657ca1f0a88d60",
+    "f874720b9f55c0e13341cbbda621fe01c876b03a",
+    "FlaUI",
+    "Playwright",
+    "contratos Python",
+    "motor chroma/DTW",
+    "controle remoto e Ajuda"
   ],
   "planned_paths": [
-    "tools/whisperx-aligner/annotations_to_json.py",
-    "tests/whisperx_evaluator_tests.py",
-    "docs/CORPUS_PTBR_ANNOTATION_PROTOCOL.md",
+    "src/Lyravoxen.Desktop/Integration/HolyricsClient.cs",
+    "src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
+    "src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
+    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
+    "src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
+    "src/Lyravoxen.Desktop/MainWindow.Remote.cs",
+    "src/Lyravoxen.Desktop/MainWindow.Requests.cs",
+    "src/Lyravoxen.Desktop/MainWindow.xaml",
+    "src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+    "src/Lyravoxen.Desktop/Services/RemoteAiSyncStatusContract.cs",
+    "src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
+    "tests/Lyravoxen.DesktopUiSmokeTests/Program.cs",
+    "tests/Lyravoxen.TimelineTests/RemoteAiSyncStatusContractTests.cs",
+    "tests/help_coverage.py",
+    "tests/holyrics_whisper_runtime_contract_tests.py",
+    "tests/requests_card_reuse_tests.py",
+    "src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs",
+    "tests/js/phone.test.mjs",
     "docs/LYRAVOXEN_CURRENT_STATE.md",
-    "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md"
   ],
   "tests": [
     {
-      "name": "Conversor de pares explícitos",
-      "action": "targeted",
-      "reason": "Cobrir hash, zero válido, não sobrescrita, nove casos inválidos; preservar CLI existente.",
-      "evidence": "Regressão escrita no candidato ad306f4ed133b4c303cd57c6e7c1ad4de25b4589; não executada no ambiente local."
+      "name": "Geometria e botão IA",
+      "action": "ci-integration",
+      "reason": "Usar TextBlocks acessíveis e verificar botão e saída.",
+      "evidence": "tests/Lyravoxen.DesktopUiSmokeTests/Program.cs; escrito, execução pendente."
     },
     {
-      "name": "CI integração",
+      "name": "Remoto e segurança",
       "action": "ci-integration",
-      "reason": "Validar suíte Python e produto no SHA novo; não repetir #4068 manualmente.",
+      "reason": "Preparação disponível não libera projeção.",
+      "evidence": "tests/js/phone.test.mjs; escrito, execução pendente."
+    },
+    {
+      "name": "Compilação, contratos e motor",
+      "action": "ci-integration",
+      "reason": "Validar SHA novo, não repetir #4069.",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]

@@ -45,4 +45,12 @@ for member in ("workspace.Track", "workspace.Artist", "workspace.ManualText",
     require(member in source, f"per-card fingerprint omits visible workspace state: {member}")
 require("python tests/requests_card_reuse_tests.py" in workflow,
         "the source-contract test must run in CI")
+require("PreparationState = RequestPreparationStateLabel(request)" in source and
+        "PreparationState = RequestPreparationStateLabel(r)" in source,
+        "preparation status must invalidate both per-card and global render caches")
+require("LyricsState = RequestLyricsLine(request, queueIfMissing: false)" in source and
+        "LyricsState = RequestLyricsLine(r, queueIfMissing: false)" in source,
+        "lyric status must invalidate both render caches")
+require("RequestText(RequestPreparationStateLabel(request)" in source,
+        "each request card must display its own preparation state")
 print("requests_card_reuse_tests: PASS — per-ID cache, content fingerprints, stale cleanup and CI wiring verified.")

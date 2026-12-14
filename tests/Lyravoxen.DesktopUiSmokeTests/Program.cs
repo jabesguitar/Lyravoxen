@@ -85,9 +85,8 @@ try
     if (aiReady is null)
         throw new InvalidOperationException("A aba Assistente IA foi selecionada, mas o workspace permaneceu vazio.");
 
-    // WPF Border is a decorator without an AutomationPeer. The named Image
-    // has a peer and its top edge coincides with the reserved band's top
-    // (38 DIP image height + 14 DIP bottom margin = 52 DIP band height).
+    // The branding footer occupies only the left navigation column. Content
+    // must extend below the top of the logo and never overlap the logo horizontally.
     var workspaceTabs = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("WorkspaceTabs"));
     if (workspaceTabs is null)
         throw new InvalidOperationException("A navegação Principal (WorkspaceTabs) não foi encontrada.");
@@ -99,8 +98,38 @@ try
     Console.WriteLine($"R4 geometry: WorkspaceTabs={tabsBounds}; SidebarBrandLogo={logoBounds}");
     if (tabsBounds.Width <= 0 || tabsBounds.Height <= 0 || logoBounds.Width <= 0 || logoBounds.Height <= 0)
         throw new InvalidOperationException("A navegação ou o logotipo possui geometria vazia.");
-    if (tabsBounds.Bottom > logoBounds.Top + 2)
-        throw new InvalidOperationException("A navegação lateral invade a faixa reservada ao logotipo/tema.");
+    // Grid does not guarantee a WPF UI Automation peer. Use accessible TextBlocks.
+    var status = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiStudioStatus"));
+    if (status is null) throw new InvalidOperationException("Estado inferior do Estúdio IA ausente.");
+    var statusBounds = status.BoundingRectangle;
+    var titleBounds = aiReady.BoundingRectangle;
+    Console.WriteLine($"Workspace: title={titleBounds}; status={statusBounds}");
+    if (titleBounds.Width <= 0 || statusBounds.Width <= 0 || statusBounds.Height <= 0 ||
+        titleBounds.Left < logoBounds.Right || statusBounds.Left < logoBounds.Right ||
+        statusBounds.Bottom <= logoBounds.Top + 2)
+        throw new InvalidOperationException("O rodapé lateral invade ou reduz a área útil do workspace.");
+
+    var liveTab = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("LiveWorkspaceTab"));
+    if (liveTab is null) throw new InvalidOperationException("Aba Ao Vivo ausente.");
+    liveTab.AsTabItem().Select();
+    var liveDeadline = DateTime.UtcNow.AddSeconds(10);
+    var aiButton = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("GeminiLiveSyncButton"));
+    var exitButton = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("ExitProjectionButton"));
+    while ((aiButton is null || exitButton is null) && DateTime.UtcNow < liveDeadline)
+    {
+        Thread.Sleep(200);
+        aiButton = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("GeminiLiveSyncButton"));
+        exitButton = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("ExitProjectionButton"));
+    }
+    if (aiButton is null || exitButton is null)
+        throw new InvalidOperationException("Controles de IA ou de saída da projeção ausentes.");
+    var aiBounds = aiButton.BoundingRectangle;
+    var exitBounds = exitButton.BoundingRectangle;
+    Console.WriteLine($"Live: IA={aiBounds}; exit={exitBounds}");
+    if (aiBounds.Width <= 0 || aiBounds.Height <= 0 ||
+        Math.Abs(aiBounds.Width - aiBounds.Height) > 2 || aiBounds.Width >= exitBounds.Width ||
+        exitBounds.Left < aiBounds.Right || tabsBounds.Right - exitBounds.Right > tabsBounds.Width * 0.20)
+        throw new InvalidOperationException("O controle IA deve ser compacto/quadrado e a saída deve permanecer à direita.");
 
     var title = mainWindow.Title ?? string.Empty;
     var version = FileVersionInfo.GetVersionInfo(executable).FileVersion ?? "unknown";

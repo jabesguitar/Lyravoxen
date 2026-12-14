@@ -444,6 +444,12 @@ public partial class MainWindow
         return null;
     }
 
+    private string RequestPreparationStateLabel(SongRequest request)
+    {
+        var videoId = YouTubeLink.TryGetVideoId(request.Url);
+        return string.IsNullOrWhiteSpace(videoId) ? "IA: link sem identificação de vídeo" : PreparationStateText(videoId);
+    }
+
     private string ComputeRequestCardFingerprint(SongRequest request)
     {
         var workspace = GetRequestLyricsWorkspace(request);
@@ -453,6 +459,8 @@ public partial class MainWindow
             request.Url, request.ReceivedAt, request.SenderIp, request.MetadataChecked,
             request.MetadataResolved, request.OfflineLocalPath, request.OfflineExpiresAt,
             IsBlocked = IsRequestSenderBlocked(request.SenderIp),
+            PreparationState = RequestPreparationStateLabel(request),
+            LyricsState = RequestLyricsLine(request, queueIfMissing: false),
             WorkspaceTrack = workspace.Track, WorkspaceArtist = workspace.Artist,
             WorkspaceManualText = workspace.ManualText, WorkspaceStatus = workspace.Status,
             workspace.IsExpanded, workspace.IsSearching, workspace.IsTrackManuallyEdited,
@@ -508,6 +516,7 @@ public partial class MainWindow
                     content.Children.Add(urlText);
                     content.Children.Add(RequestText("Recebido em " + request.ReceivedAt.ToString("dd/MM/yyyy 'às' HH:mm") +
                         (string.IsNullOrWhiteSpace(request.SenderIp) ? "" : " · IP " + request.SenderIp), 11, false, "#AFC8DF"));
+                    content.Children.Add(RequestText(RequestPreparationStateLabel(request), 12, true, "#35DDF5"));
                     content.Children.Add(RequestText(RequestLyricsLine(request), 12, false, "#EAF4FF"));
                     content.Children.Add(BuildRequestLyricsExpander(request));
                     if (!string.IsNullOrWhiteSpace(request.OfflineLocalPath))
@@ -547,7 +556,9 @@ private string ComputeRequestsRenderFingerprint()
             .Select(r => new
             {
                 r.Id, r.Name, r.SubmittedName, r.Artist, r.Group, r.Url, r.ReceivedAt,
-                r.SenderIp, r.MetadataChecked, r.MetadataResolved, r.OfflineLocalPath, r.OfflineExpiresAt
+                r.SenderIp, r.MetadataChecked, r.MetadataResolved, r.OfflineLocalPath, r.OfflineExpiresAt,
+                PreparationState = RequestPreparationStateLabel(r),
+                LyricsState = RequestLyricsLine(r, queueIfMissing: false)
             })
             .ToArray();
         var workspaceState = _requestLyricsWorkspaces

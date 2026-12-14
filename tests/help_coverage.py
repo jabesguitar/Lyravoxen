@@ -17,6 +17,13 @@ ignore={'Fechar','Salvar','Importar','Abrir','Cancelar','Testar conexão','Nova 
 missing=[]
 if 'if (ReferenceEquals(tab, AiWorkspaceTab)) return AiHelp;' not in help_source:
     missing.append('Assistente IA: aba deve abrir sua página de Ajuda específica')
+if 'if (ReferenceEquals(tab, NextMusicTab))' not in help_source:
+    missing.append('Próxima música: ajuda contextual deve usar a identidade da aba')
+for required in ('IA musical — botão circular', 'Sincronizar música atual',
+                 'Configuração e teste do Gemini', 'Estado e segurança da sincronização',
+                 'Pesquisar na ajuda', 'No celular, a página IA'):
+    if norm(required) not in help_text:
+        missing.append('Ajuda: falta documentar ' + required)
 for required in ('Pesquisa geral', 'Endereço / Ir', 'Voltar', 'Avançar', 'Atualizar', 'NeedsReview / Validated'):
     if norm(required) not in help_text:
         missing.append('Assistente IA: falta documentar ' + required)

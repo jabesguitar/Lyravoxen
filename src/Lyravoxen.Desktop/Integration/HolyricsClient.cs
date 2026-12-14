@@ -98,7 +98,7 @@ public sealed class HolyricsClient
             using var response = await SendJsonAsync(BuildUrl(settings, "ShowVerse"), body);
             var responseBody = await response.Content.ReadAsStringAsync();
             if (!response.IsSuccessStatusCode) throw HttpFailure("ShowVerse", response.StatusCode, responseBody);
-            if (!string.IsNullOrWhiteSpace(responseBody)) EnsureApiSuccess(responseBody);
+            if (!string.IsNullOrWhiteSpace(responseBody)) EnsureApiSuccess(responseBody, allowCommandOk: true);
             showTimer.Stop();
             total.Stop();
             AppLog.Info($"[Holyrics][BibleTiming] caminho={cleanup.Path}; gate_wait_ms={gateWait.Elapsed.TotalMilliseconds:0.0}; api_probe_ms={cleanup.ApiProbeMs:0.0}; api_close_ms={cleanup.ApiCloseMs:0.0}; native_close_ms={cleanup.NativeCloseMs:0.0}; native_drain_wait_ms={cleanup.NativeDrainWaitMs:0.0}; api_verify_ms={cleanup.ApiVerifyMs:0.0}; show_verse_ms={showTimer.Elapsed.TotalMilliseconds:0.0}; total_ms={total.Elapsed.TotalMilliseconds:0.0}; wm_close={cleanup.WmCloseRequested}; windows_before={cleanup.WindowsBefore}; windows_after={cleanup.WindowsAfter}; api_known={cleanup.ApiKnown}.");
@@ -236,7 +236,7 @@ public sealed class HolyricsClient
         if (!response.IsSuccessStatusCode)
             throw HttpFailure("ShowQuickPresentation", response.StatusCode, responseBody);
         if (!string.IsNullOrWhiteSpace(responseBody))
-            EnsureApiSuccess(responseBody);
+            EnsureApiSuccess(responseBody, allowCommandOk: true);
     }
 
     /// <summary>Word-level slide navigation is optional; phrase projection remains available without this permission.</summary>
@@ -267,7 +267,7 @@ public sealed class HolyricsClient
         if (!response.IsSuccessStatusCode)
             throw HttpFailure("ShowQuickPresentation", response.StatusCode, responseBody);
         if (!string.IsNullOrWhiteSpace(responseBody))
-            EnsureApiSuccess(responseBody);
+            EnsureApiSuccess(responseBody, allowCommandOk: true);
     }
 
     /// <summary>Moves the current Holyrics Quick Presentation to the indexed word slide.</summary>
@@ -282,7 +282,7 @@ public sealed class HolyricsClient
         if (!response.IsSuccessStatusCode)
             throw HttpFailure("ActionGoToIndex", response.StatusCode, responseBody);
         if (!string.IsNullOrWhiteSpace(responseBody))
-            EnsureApiSuccess(responseBody);
+            EnsureApiSuccess(responseBody, allowCommandOk: true);
     }
 
     public async Task CloseQuickPresentationAsync()
@@ -300,7 +300,7 @@ public sealed class HolyricsClient
         if (!response.IsSuccessStatusCode)
             throw HttpFailure("CloseCurrentQuickPresentation", response.StatusCode, responseBody);
         if (!string.IsNullOrWhiteSpace(responseBody))
-            EnsureApiSuccess(responseBody);
+            EnsureApiSuccess(responseBody, allowCommandOk: true);
     }
 
     public async Task CloseProjectionAsync()
@@ -319,7 +319,7 @@ public sealed class HolyricsClient
                 using var response = await SendJsonAsync(BuildUrl(settings, action), JsonSerializer.SerializeToUtf8Bytes(new { }));
                 var responseBody = await response.Content.ReadAsStringAsync();
                 if (!response.IsSuccessStatusCode) throw HttpFailure(action, response.StatusCode, responseBody);
-                if (!string.IsNullOrWhiteSpace(responseBody)) EnsureApiSuccess(responseBody);
+                if (!string.IsNullOrWhiteSpace(responseBody)) EnsureApiSuccess(responseBody, allowCommandOk: true);
             }
             catch (Exception ex) { errors.Add(ex); }
         }
@@ -492,7 +492,7 @@ public sealed class HolyricsClient
     private static string BuildUrl(Settings settings, string action) =>
         $"http://{settings.Host}:{settings.Port}/api/{action}?token={Uri.EscapeDataString(settings.Token)}";
 
-    private static void EnsureApiSuccess(string body)
+    private static void EnsureApiSuccess(string body, bool allowCommandOk = false)
     {
         using var json = JsonDocument.Parse(body);
         var root = json.RootElement;
@@ -502,8 +502,9 @@ public sealed class HolyricsClient
             var detail = root.TryGetProperty("error", out var error) ? error.ToString() : "A API recusou a solicitação.";
             throw new InvalidOperationException("Holyrics: " + detail);
         }
-        if (!root.TryGetProperty("status", out var ok) ||
-            !string.Equals(ok.GetString(), "success", StringComparison.OrdinalIgnoreCase))
+        if (!root.TryGetProperty("status", out var ok) || ok.ValueKind != JsonValueKind.String ||
+            (!string.Equals(ok.GetString(), "success", StringComparison.OrdinalIgnoreCase) &&
+             !(allowCommandOk && string.Equals(ok.GetString(), "ok", StringComparison.OrdinalIgnoreCase))))
             throw new InvalidOperationException("Resposta inesperada do Holyrics: " + body);
     }
 

@@ -450,6 +450,8 @@ ok(page_html.includes('id="remoteSyncState"') && page_html.includes("act('syncst
 ok(page_html.includes("function renderRemoteSyncStatus(s)") && page_html.includes("candidate_review") && page_html.includes("Candidato pronto para revisão humana"), 'painel mobile apresenta candidato para revisão humana');
 const candidateUi=await page.evaluate(()=>{renderRemoteSyncStatus({Stage:'candidate_review',OverallProgress:100,StatusCode:'candidate_requires_human_review',CanProject:false,IsCandidateForReview:true,PlaybackId:'playback-ui-14g'});return document.getElementById('remoteSyncState').textContent;});
 ok(candidateUi.includes('revisão humana')&&candidateUi.includes('playback-ui-14g')&&candidateUi.includes('projeção bloqueada'), 'candidato móvel mostra playback e mantém projeção bloqueada');
+const prepUi=await page.evaluate(()=>{renderRemoteSyncStatus({Stage:'candidate_review',OverallProgress:100,StatusCode:'candidate_requires_human_review',CanProject:false,IsCandidateForReview:true,PlaybackId:'playback-ui-14g',PreparationSummary:'Ao Vivo: Preparação disponível — confira a validação'});return {preparation:document.getElementById('remotePreparationState').textContent,validation:document.getElementById('remoteSyncState').textContent};});
+ok(prepUi.preparation.includes('Preparação disponível')&&prepUi.validation.includes('projeção bloqueada'), 'preparação disponível não libera projeção no navegador móvel');
 const readyUi=await page.evaluate(()=>{renderRemoteSyncStatus({Stage:'ready',OverallProgress:100,StatusCode:'validated',CanProject:true});return document.getElementById('remoteSyncState').textContent;});
 ok(readyUi.includes('pronta para projeção validada'), 'Ready legado mantém a mensagem de projeção validada');
 

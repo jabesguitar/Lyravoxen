@@ -140,7 +140,7 @@ public partial class MainWindow
         return preview;
     }
 
-    private string RequestLyricsLine(SongRequest request)
+    private string RequestLyricsLine(SongRequest request, bool queueIfMissing = true)
     {
         var videoId = YouTubeLink.TryGetVideoId(request.Url);
         if (videoId is null) return "Letra: não dá para verificar (o link não é de um vídeo do YouTube).";
@@ -170,7 +170,7 @@ public partial class MainWindow
         var cached = LyricsPreviewService.Cached(videoId);
         if (cached is null)
         {
-            QueueLyricsCheck(videoId);
+            if (queueIfMissing) QueueLyricsCheck(videoId);
             return "🔎 Verificando se tem letra…";
         }
         if (LyricsPreviewService.RequiresSyncReviewForVideo(cached, videoId))
