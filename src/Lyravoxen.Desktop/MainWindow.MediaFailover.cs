@@ -115,7 +115,7 @@ public partial class MainWindow
             _pendingLocalSeek = false;
             _isLocalAudioPlaying = false;
             _audioTimer.Stop();
-            _pendingPreparedLocalNext = null;
+            ClearPendingPreparedLocalNext();
             PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
             AppLog.Error("Falha ao posicionar o áudio local no segundo solicitado", ex);
             StatusText.Text = "O áudio abriu, mas não foi possível posicioná-lo no ponto solicitado: " + ex.Message;
@@ -125,10 +125,52 @@ public partial class MainWindow
     private void CompletePreparedLocalNextAfterOpen()
     {
         var prepared = _pendingPreparedLocalNext;
-        _pendingPreparedLocalNext = null;
+        var selectedOffline = _pendingPreparedLocalNextSelection;
+        var selectedOnlineId = _pendingPreparedLocalNextVideoId;
+        ClearPendingPreparedLocalNext();
         if (prepared is null || !ReferenceEquals(_currentVideo, prepared) ||
-            !ReferenceEquals(_nextOfflineVideo, prepared) ||
             !string.Equals(LocalAudioPlayer.Source?.LocalPath, prepared.LocalPath, StringComparison.OrdinalIgnoreCase)) return;
+        if (selectedOffline is not null)
+        {
+            if (!ReferenceEquals(_nextOfflineVideo, selectedOffline)) return;
+        }
+        else if (selectedOnlineId is null || _nextOfflineVideo is not null ||
+            !string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), selectedOnlineId, StringComparison.Ordinal) ||
+            !string.Equals(YouTubeLink.TryGetVideoId(prepared.Url) ?? prepared.VideoId, selectedOnlineId, StringComparison.Ordinal)) return;
+        ConsumeConfirmedNext();
+    }
+
+    private void ClearPendingPreparedLocalNext()
+    {
+        _pendingPreparedLocalNext = null;
+        _pendingPreparedLocalNextSelection = null;
+        _pendingPreparedLocalNextVideoId = null;
+    }
+
+    private void ClearPendingOnlineNext()
+    {
+        _pendingQueueVideoId = null;
+        _pendingQueueOfflineSelection = null;
+    }
+
+    private void CompletePreparedOnlineNextAfterPlaying()
+    {
+        if (_pendingQueueVideoId is null ||
+            !string.Equals(_currentVideo?.VideoId, _pendingQueueVideoId, StringComparison.Ordinal)) return;
+        var completedVideoId = _pendingQueueVideoId;
+        var selectedOffline = _pendingQueueOfflineSelection;
+        ClearPendingOnlineNext();
+        if (selectedOffline is not null)
+        {
+            if (!ReferenceEquals(_nextOfflineVideo, selectedOffline)) return;
+        }
+        else if (_nextOfflineVideo is not null ||
+            !string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), completedVideoId, StringComparison.Ordinal)) return;
+        ConsumeConfirmedNext();
+    }
+
+    private void ConsumeConfirmedNext()
+    {
         _nextOfflineVideo = null;
         _nextVideoUrl = null;
         SaveNextVideoPreference();
