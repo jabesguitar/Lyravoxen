@@ -1506,6 +1506,8 @@ public partial class MainWindow
         var marked = BuildCurrentLyricsDraftCues();
         _lyricsEditorDraft.Cues = marked;
         var previousSave = new LyricsSaveRollback(_library, saveTargetVideo);
+        var previousWordFingerprint = RecordingLyricsHoldStore.Fingerprint(saveTargetVideo);
+        var previousComposer = saveTargetVideo.Composer;
         var previousLiveCues = _cues.Select(CloneLyricCue).ToArray();
         _lyricsEditorDraft.CommitTo(_currentVideo);
         _cues.Clear();
@@ -1526,6 +1528,9 @@ public partial class MainWindow
             StatusText.Text = "Cadastro não foi gravado. A sincronização anterior continua ativa; o rascunho pode ser salvo novamente.";
             return;
         }
+        if (!string.Equals(previousWordFingerprint, RecordingLyricsHoldStore.Fingerprint(saveTargetVideo), StringComparison.Ordinal) ||
+            !string.Equals(previousComposer, saveTargetVideo.Composer, StringComparison.Ordinal))
+            ClearHolyricsWordSlides();
         RefreshCueList();
         _savedLyricsOptOutVideoId = "";
         _savedLyricsRestoredVideoId = "";
@@ -1552,6 +1557,12 @@ public partial class MainWindow
             var activeCue = FindActiveCue(GetPlaybackSeconds());
             _lastAutomaticCue = activeCue;
             if (activeCue >= 0) PublishCueBlock(activeCue);
+            else if (!CurrentRecordingLyricsHeld)
+            {
+                PublishProjectionOnly("");
+                if (_holyricsEnabled && _holyrics.IsConfigured)
+                    _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseQuickAsync());
+            }
         }
 
         var unmarked = Math.Max(0, _lyricsEditorCards.Count - _cues.Count);

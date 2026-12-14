@@ -1,0 +1,2 @@
+# Candidato funcional — revisão e projeção por palavra
+Base cb48766c7d6654859b0538626242a0e7b0c8b748. Invalida realce antigo após gravação efetiva e mudança de fingerprint/compositor. Preparação assíncrona Holyrics vinculada à geração e à lista exata de palavras; fila confirma execução do envio (não renderização física), callbacks antigos não desativam sequência nova. Sem frase elegível, limpa a saída musical. Ajuda e Controle Remoto atualizados; regressão estática. CI/teste físico pendentes. Integrar somente após validação terminal da base. 5/9 permanece.

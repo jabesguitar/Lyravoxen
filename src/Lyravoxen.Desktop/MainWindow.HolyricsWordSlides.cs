@@ -14,9 +14,11 @@ public partial class MainWindow
     private string _holyricsWordSlidesVideoId = "";
     private string _holyricsWordSlidesCueKey = "";
     private int _lastHolyricsWordSlideIndex = -1;
+    private long _holyricsWordGeneration;
 
     private void ClearHolyricsWordSlides()
     {
+        Interlocked.Increment(ref _holyricsWordGeneration);
         _holyricsWordSlidesPreparing = false;
         _holyricsWordSlidesActive = false;
         _holyricsWordSlideSequence = null;
@@ -37,13 +39,14 @@ public partial class MainWindow
         var slideIndex = _holyricsWordSlideSequence.WordToSlideIndex[wordIndex];
         if (slideIndex == _lastHolyricsWordSlideIndex) return;
         _lastHolyricsWordSlideIndex = slideIndex;
+        var generation = Interlocked.Read(ref _holyricsWordGeneration);
         var version = Interlocked.Increment(ref _holyricsUpdateVersion);
         lock (_holyricsQueueSync)
         {
             _holyricsSendQueue = _holyricsSendQueue.ContinueWith(async _ =>
             {
                 if (version != Interlocked.Read(ref _holyricsUpdateVersion)) return;
-                await SendHolyricsWordSlideAsync(slideIndex);
+                await SendHolyricsWordSlideAsync(slideIndex, generation);
             }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
             _ = ObserveHolyricsQueueAsync(_holyricsSendQueue);
         }
@@ -54,7 +57,8 @@ public partial class MainWindow
         if (CurrentRecordingLyricsHeld || !_holyricsEnabled || _activeWordCues.Count < 2) return false;
         var videoId = _currentVideo?.VideoId ?? "";
         var target = _currentVideo;
-        var cueIdentity = string.Join("\n", _activeWordCues.Select(word =>
+        var words = _activeWordCues;
+        var cueIdentity = string.Join("\n", words.Select(word =>
             word.StartSeconds.ToString("R", CultureInfo.InvariantCulture) + "|" +
             word.EndSeconds.ToString("R", CultureInfo.InvariantCulture) + "|" + word.Text));
         var cueKey = SyncProfileStore.ComputeLyricsRevision(videoId + "\n" + cueIdentity);
@@ -63,17 +67,27 @@ public partial class MainWindow
             string.Equals(_holyricsWordSlidesCueKey, cueKey, StringComparison.Ordinal))
             return true;
 
+        var generation = Interlocked.Increment(ref _holyricsWordGeneration);
+        Interlocked.Increment(ref _holyricsUpdateVersion);
+        _holyricsWordSlidesPreparing = false;
+        _holyricsWordSlidesActive = false;
+        _holyricsWordSlideSequence = null;
+        _lastHolyricsWordSlideIndex = -1;
+        bool StillCurrent() => generation == Interlocked.Read(ref _holyricsWordGeneration) &&
+            !CurrentRecordingLyricsHeld && ReferenceEquals(_currentVideo, target) &&
+            ReferenceEquals(_activeWordCues, words);
+
         try
         {
-            if (!await _holyrics.SupportsWordCueSlidesAsync()) return false;
-            if (CurrentRecordingLyricsHeld || !ReferenceEquals(_currentVideo, target)) return false;
-            var sequence = HolyricsWordSlideBuilder.Build(_activeWordCues);
+            if (!await _holyrics.SupportsWordCueSlidesAsync() || !StillCurrent()) return false;
+            var sequence = HolyricsWordSlideBuilder.Build(words);
             if (sequence.Slides.Count < 2) return false;
             _holyricsWordSlidesPreparing = true;
-            await QueueHolyricsWordSequenceAsync(sequence.Slides);
-            if (CurrentRecordingLyricsHeld || !ReferenceEquals(_currentVideo, target))
+            var delivered = await QueueHolyricsWordSequenceAsync(sequence.Slides);
+            if (!StillCurrent() || !delivered)
             {
-                _holyricsWordSlidesPreparing = false;
+                if (generation == Interlocked.Read(ref _holyricsWordGeneration))
+                    _holyricsWordSlidesPreparing = false;
                 return false;
             }
             _holyricsWordSlideSequence = sequence;
@@ -87,6 +101,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
+            if (!StillCurrent()) return false;
             _holyricsWordSlidesPreparing = false;
             _holyricsWordSlidesActive = false;
             _holyricsWordSlideSequence = null;
@@ -102,37 +117,37 @@ public partial class MainWindow
         }
     }
 
-    private Task QueueHolyricsWordSequenceAsync(IReadOnlyList<string> slides)
+    private Task<bool> QueueHolyricsWordSequenceAsync(IReadOnlyList<string> slides)
     {
         var version = Interlocked.Increment(ref _holyricsUpdateVersion);
         lock (_holyricsQueueSync)
         {
-            _holyricsSendQueue = _holyricsSendQueue.ContinueWith(async _ =>
+            var delivery = _holyricsSendQueue.ContinueWith(async _ =>
             {
-                if (version != Interlocked.Read(ref _holyricsUpdateVersion)) return;
+                if (version != Interlocked.Read(ref _holyricsUpdateVersion)) return false;
                 await _holyrics.ShowWordCueSequenceAsync(slides, 0);
+                return true;
             }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
+            _holyricsSendQueue = delivery;
             _ = ObserveHolyricsQueueAsync(_holyricsSendQueue);
-            return _holyricsSendQueue;
+            return delivery;
         }
     }
 
-    private async Task SendHolyricsWordSlideAsync(int slideIndex)
+    private async Task SendHolyricsWordSlideAsync(int slideIndex, long generation)
     {
         try { await _holyrics.GoToSlideAsync(slideIndex); }
         catch (Exception ex)
         {
-            _holyricsWordSlidesPreparing = false;
-            _holyricsWordSlidesActive = false;
-            _holyricsWordSlideSequence = null;
-            _holyricsWordSlidesVideoId = "";
-            _holyricsWordSlidesCueKey = "";
-            _lastHolyricsWordSlideIndex = -1;
-            AppLog.Error("[Holyrics word projection] A navegação por palavra falhou; projeção por frase será retomada.", ex);
+            AppLog.Error("[Holyrics word projection] A navegação por palavra falhou.", ex);
             Dispatcher.BeginInvoke(new Action(() =>
-                StatusText.Text = "Falha na navegação por palavra do Holyrics; projeção por frase retomada."));
-            if (!string.IsNullOrWhiteSpace(_currentProjectedLyric))
-                QueueHolyricsUpdate(_currentProjectedLyric);
+            {
+                if (generation != Interlocked.Read(ref _holyricsWordGeneration)) return;
+                ClearHolyricsWordSlides();
+                StatusText.Text = "Falha na navegação por palavra do Holyrics; projeção por frase retomada.";
+                if (!string.IsNullOrWhiteSpace(_currentProjectedLyric))
+                    QueueHolyricsUpdate(_currentProjectedLyric);
+            }));
         }
     }
 

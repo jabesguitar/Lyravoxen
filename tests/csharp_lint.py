@@ -90,6 +90,14 @@ if re.search(r'<CheckBox[^>]*x:Name="AutoLyricsProjectionToggle"[^>]*IsChecked="
     problems.append('MainWindow.xaml: AutoLyricsProjectionToggle define IsChecked antes de InitializeComponent terminar')
 if not re.search(r'InitializeComponent\(\);\s*InitializeLyricsEditor\(\);',main_text):
     problems.append('MainWindow.xaml.cs: InitializeLyricsEditor deve ocorrer após InitializeComponent')
+# A late word-slide preparation or error must not restore a discarded sequence.
+word_slides = (__import__("pathlib").Path(__file__).resolve().parents[1] / "src/Lyravoxen.Desktop/MainWindow.HolyricsWordSlides.cs").read_text(encoding="utf-8")
+for required in ("Interlocked.Increment(ref _holyricsWordGeneration)", "ReferenceEquals(_activeWordCues, words)",
+                 "if (!StillCurrent() || !delivered)", "generation != Interlocked.Read(ref _holyricsWordGeneration)",
+                 "private Task<bool> QueueHolyricsWordSequenceAsync"):
+    if required not in word_slides:
+        problems.append("Projeção por palavra: proteção de geração/entrega ausente: " + required)
+
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
 print('csharp_lint: nada suspeito encontrado.')
