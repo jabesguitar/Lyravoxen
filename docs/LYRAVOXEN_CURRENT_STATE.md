@@ -1,3 +1,9 @@
+## Checkpoint #4099 e protocolo de urgência V3 — 14/12/2026
+- #4099 terminal SUCCESS: produto 14aaeb298bbf9c2a9e627d65df45a6b145588b32, run https://github.com/jabesguitar/Lyravoxen/actions/runs/49412552733; FlaUI 152094966205: NoAVX português, PCM sintético publicado 4 âncoras / 0 ms e WPF PASS. Artefatos ativos: instalador 16818148651, portátil 16817863775, x64 16818777816, checkpoint 16818788414. Não é prova de canto real.
+- Operador autorizou engenharia noturna ChatGPT das 20h30 às 23h30 America/Maceio, 14/12/2026, uma rodada por hora, fechamento às 23h30. Tarefa confirmada habilitada; não é workflow GitHub. Sem novas agendas, despesas ou agentes pagos. Retomar da fonte GitHub mesmo em nova conversa.
+- Auditoria de falhas reais e protocolo anti-erro V3 permanente: docs/PROTOCOLO_ANTI_ERRO_NOTURNO_2026-12-14.md. Prioridade urgência: progresso funcional 5/9→6/9→7/9→8/9→9/9, não quantidade de builds. Verificar logs exatos, testes locais possíveis, diff/lease, preservação da Ajuda/Remoto, sem ciclos redundantes. 
+- Novo detector estático de CS1597 em tests/csharp_lint.py, reproduz declaração exata da falha #4090 e oito fixtures. Sonda local Python de expressão regular passou 8/8; lint completo e compilação .NET não executados localmente, dependem de CI. Não altera produto nem workflows. Marco 5/9 permanece; corpus PT-BR, anotações, trust e testes reais ainda faltam.
+
 ## Checkpoint terminal #4098 e recuperação de agente — 14/12/2026
 - #4098 SUCCESS, run 49409904459, produto 4d7255643a193be126db1f6e5e67026b686ced40, todos os jobs verdes; FlaUI 152085271739 confirma NoAVX português, PCM sintético 4 âncoras max_error_ms=0.0 e WPF. Artefatos ativos: instalador 16816559495, portátil 16817194315, x64 16817029287, checkpoint 16816784265. Sem prova física/acústica de canto; runner pausado ainda não compilado.
 - Recuperado diff real de task Railway 1098fda9-89bf-4d8c-a35e-d093be595074 (13/12) em resultado arquivado, sem acordar VM. Quatro blobs de base idênticos; patch aplicado com contexto e revisado. Candidato 9820dd96d6b7f3f59b8267f6ad161a93f6c4d8fe, dois commits sem divergência: Qwen3 forced alignment opcional, oito arquivos exatos e versão upstream Apache-2.0 verificada, validação estrita de tempos e manifestos, sem instalação de modelo. API C# não chama timestamps e nenhum cue/projeção alterado; Ajuda e Remoto do produto preservados, sem anunciar função indisponível.
@@ -10,56 +16,52 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "4d7255643a193be126db1f6e5e67026b686ced40",
+  "source_sha": "14aaeb298bbf9c2a9e627d65df45a6b145588b32",
   "run": {
-    "id": 49409904459,
-    "number": 4098,
+    "id": 49412552733,
+    "number": 4099,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "4d7255643a193be126db1f6e5e67026b686ced40",
-    "run_id": 49409904459,
-    "number": 4098
+    "sha": "14aaeb298bbf9c2a9e627d65df45a6b145588b32",
+    "run_id": 49412552733,
+    "number": 4099
   },
-  "objective": "Recuperar trabalho real de agente sem custo para preparar timestamps Qwen3 somente em modo experimental",
-  "cause": "Agente Railway havia produzido patch não publicado; quota e credencial impediam nova execução. Resultados recuperados por leitura sem VM e base dos quatro blobs idêntica.",
+  "objective": "Prevenir reincidência CS1597 e tornar protocolo de urgência/anti-erro auditável",
+  "cause": "Logs históricos #4090 CS1597 em LibraryFolder.cs; auditoria de 11 runs falhos, descrita em docs/PROTOCOLO_ANTI_ERRO_NOTURNO_2026-12-14.md",
   "existing_assets": [
-    "Qwen3-ASR offline worker",
-    "runtime-manifest schema",
-    "tests/test_qwen3_asr_worker.py",
-    "archived Railway task",
-    "GitHub Actions público"
+    "tests/csharp_lint.py",
+    "tests/continuity_guard.py",
+    "GitHub Actions padrão",
+    "logs de CI"
   ],
   "planned_paths": [
-    "docs/QWEN3_ALIGNER_AGENTE_RECUPERADO_4098.md",
-    "tests/test_qwen3_asr_worker.py",
-    "tools/qwen3-asr/README.md",
-    "tools/qwen3-asr/runtime-manifest.schema.json",
-    "tools/qwen3-asr/worker.py",
+    "tests/csharp_lint.py",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
-    "docs/LYRAVOXEN_CURRENT_STATE.md"
+    "docs/LYRAVOXEN_CURRENT_STATE.md",
+    "docs/PROTOCOLO_ANTI_ERRO_NOTURNO_2026-12-14.md"
   ],
   "tests": [
     {
-      "name": "Qwen3 manifest and timestamps local",
+      "name": "Detector CS1597 oito fixtures",
       "action": "targeted",
-      "reason": "18 testes mock e integridade de blobs confirmados",
-      "evidence": "docs/QWEN3_ALIGNER_AGENTE_RECUPERADO_4098.md; python unittest exit 0; JSON/py_compile exit 0"
+      "reason": "Reproduzir declaração histórica e distinguir inicializadores válidos",
+      "evidence": "Sonda Python isolada 8/8, sem compilador .NET"
     },
     {
-      "name": "Cloud worker regression and Windows integration",
+      "name": "Lint e CI Windows",
       "action": "ci-integration",
-      "reason": "Verificar worker e produto sem modificar C# ou projeção",
-      "evidence": ".github/workflows/windows-build.yml"
+      "reason": "Executar lint completo no checkout e regressões existentes",
+      "evidence": ".github/workflows/windows-build.yml; pendente"
     },
     {
-      "name": "Published PCM and WPF baseline",
+      "name": "Base publicada PCM WPF",
       "action": "reuse",
-      "reason": "Sem alteração do extrator/host neste candidato",
-      "evidence": "run 49409904459 / job 152085271739; sintético apenas"
+      "reason": "Sem alterações no produto",
+      "evidence": "4099 job 152094966205, PASS sintético"
     }
   ]
 }

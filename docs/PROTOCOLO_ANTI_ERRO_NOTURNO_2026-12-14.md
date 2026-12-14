@@ -1,0 +1,33 @@
+# Protocolo anti-erro V3 + urgência — engenharia noturna de 14/12/2026
+
+## Checkpoint #4099 e protocolo de urgência V3 — 14/12/2026
+- #4099 terminal SUCCESS: produto 14aaeb298bbf9c2a9e627d65df45a6b145588b32, run https://github.com/jabesguitar/Lyravoxen/actions/runs/49412552733; FlaUI 152094966205: NoAVX português, PCM sintético publicado 4 âncoras / 0 ms e WPF PASS. Artefatos ativos: instalador 16818148651, portátil 16817863775, x64 16818777816, checkpoint 16818788414. Não é prova de canto real.
+- Operador autorizou engenharia noturna ChatGPT das 20h30 às 23h30 America/Maceio, 14/12/2026, uma rodada por hora, fechamento às 23h30. Tarefa confirmada habilitada; não é workflow GitHub. Sem novas agendas, despesas ou agentes pagos. Retomar da fonte GitHub mesmo em nova conversa.
+- Auditoria de falhas reais e protocolo anti-erro V3 permanente: docs/PROTOCOLO_ANTI_ERRO_NOTURNO_2026-12-14.md. Prioridade urgência: progresso funcional 5/9→6/9→7/9→8/9→9/9, não quantidade de builds. Verificar logs exatos, testes locais possíveis, diff/lease, preservação da Ajuda/Remoto, sem ciclos redundantes. 
+- Novo detector estático de CS1597 em tests/csharp_lint.py, reproduz declaração exata da falha #4090 e oito fixtures. Sonda local Python de expressão regular passou 8/8; lint completo e compilação .NET não executados localmente, dependem de CI. Não altera produto nem workflows. Marco 5/9 permanece; corpus PT-BR, anotações, trust e testes reais ainda faltam.
+
+
+## Auditoria observada (logs reais, não inferências de causa completa)
+| Build | Run | Job | Evidência e prevenção |
+|---|---:|---:|---|
+| 4047 | 49203173908 | 151365647417 | CS0136 saved em MainWindow.xaml.cs; compilar e revisar escopo |
+| 4051 | 49208049343 | 151380993234 / 151380993357 | 14F.1 artefato incremental unsigned/human review falhou Windows e Ubuntu; reproduzir contrato |
+| 4056 | 49219213159 | 151417162015 | FinalizeArtifact recebeu HTML após cinco tentativas; infraestrutura, não refatorar produto |
+| 4080 | 49377492078 | 151966765522 | Ajuda não documentava projeção imediata com um clique |
+| 4082 | 49381181729 | 151980877458 | CS0136 catalog em TimelineTests |
+| 4084 | 49385200408 | 151994261713 | Ajuda sem botão Preparar rascunho |
+| 4085 | 49385994467 | 151997067243 | persistência de biblioteca e retorno de save falharam contrato |
+| 4088 | 49389993661 | 152011279343 | paridade de integração/preservação de tempos |
+| 4089 | 49390531563 | 152013205764 | paridade PrepareLocalAudioProfileAsync(video) |
+| 4090 | 49392251301 | 152020279434 | CS1597 ; após accessor de PendingLyricsArchive |
+| 4096 | 49404801232 | 152067419660 | PCM publicado: segment_alignment_abstained; #4097–4099 PASS cenário sintético corrigido |
+
+## Regras operacionais
+1. A cada rodada: hora local, AGENTS, memória, retomada, estado, issues 168/162, HEAD, runs, jobs, logs e artefatos. Não assumir que a rodada anterior ocorreu. Registrar recibo com ações e evidências.
+2. Classificar falha de código, teste, contrato, infraestrutura ou permissão; revisar diff falho e correção. Em falha determinística corrigir causa e adicionar regressão, nunca rerodar sem mudança; em infraestrutura transitória comprovada, no máximo um retry controlado de jobs falhos do mesmo SHA, quando gratuito. Duas falhas equivalentes exigem mudar abordagem.
+3. Pré-publicação: diff completo, call sites, partial classes, escopos C#, linked source csproj, XAML, Ajuda, Remoto, contratos. Executar localmente quando disponível csharp_lint, help_coverage, ai_layout_parity, gemini_auto_sync_toggle_contract_tests, continuity_guard, testes afetados e compilação .NET. Registrar comandos, resultados, exit codes, SHA. Sem SDK ou arquivos, indicar NÃO EXECUTADO, não simular.
+4. Preservar limiares, provas negativas e políticas de revisão. Não modificar asserts para esconder falhas. Verificar red/green quando possível. Não confundir PCM sintético, mock ou CI verde com evidência de canto humano.
+5. Uma integração principal por vez. Confirmar HEAD e run terminal, lease expected_sha, fast-forward, paths permitidos, ausência de outro escritor. Se CI ativo, candidato isolado e tarefa independente; não cancelar CI saudável. Sem commits vazios para gerar builds. Se divergência, reavaliar antes de publicar.
+6. Priorizar caminho crítico, preparar tarefas independentes em paralelo quando disponíveis e úteis, reaproveitar agentes já concluídos. Nenhum agente novo com custo, sem tokens, compras, alteração de workflows ou main/Equipe/Android/APK/DeX, sem e-mail enviado nem mídia sem direitos.
+7. Cada checkpoint terminal: SHA/run/attempt/jobs/artefatos, falha, causa, fix, teste e próximo bloqueio concreto. Manter último verde e candidatos rastreáveis. Às 23h30 somente fechamento e entrega; CI já iniciado pode concluir. Não fabricar quantidade de ações ou resultados. Não afirmar execução contínua entre rodadas.
+8. Sem novo comando técnico do operador, seguir os trabalhos autorizados sempre que houver ação verificável. Se o recurso não está disponível, usar alternativa legítima gratuita ou registrar bloqueio externo. Não avançar marco sem evidência.

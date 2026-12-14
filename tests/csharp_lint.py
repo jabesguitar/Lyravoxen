@@ -10,6 +10,27 @@ def strip(t):
 src={f:open(f,encoding='utf-8').read() for f in files}
 clean={f:strip(t) for f,t in src.items()}
 problems=[]
+
+# Regression #4090 / CS1597: a bare semicolon after an auto-property is invalid.
+# Run on sanitized source; valid property initializers start with "=" instead.
+accessor_semicolon = re.compile(r'\{\s*(?:(?:(?:public|private|protected|internal)\s+)?(?:get|set|init)\s*;\s*)+\}\s*;')
+accessor_cases = [
+    ('public LyricsArchiveWriteIntent? PendingLyricsArchive { get; set; };', True),
+    ('public string Value { get; private set; };', True),
+    ('public string Value { get; init; };', True),
+    ('public LyricsArchiveWriteIntent? PendingLyricsArchive { get; set; }', False),
+    ('public string Value { get; set; } = "";', False),
+    ('public string Value { get; } = "";', False),
+    ('public string Value { get { return ""; } }', False),
+    ('public string Value => "";', False),
+]
+for declaration, expected in accessor_cases:
+    if bool(accessor_semicolon.search(strip(declaration))) != expected:
+        problems.append('CS1597: regression detector self-check failed: ' + declaration)
+for f, t in clean.items():
+    if accessor_semicolon.search(t):
+        problems.append(f'{os.path.relpath(f,ROOT)}: possible CS1597: semicolon after auto-property accessor block')
+
 # 1) usings
 TYPES={'Regex':'System.Text.RegularExpressions','JsonSerializer':'System.Text.Json','JsonDocument':'System.Text.Json','JsonElement':'System.Text.Json','JsonException':'System.Text.Json','JsonValueKind':'System.Text.Json','JsonSerializerOptions':'System.Text.Json','JsonNode':'System.Text.Json.Nodes','JsonObject':'System.Text.Json.Nodes','StringBuilder':'System.Text','Encoding':'System.Text','CultureInfo':'System.Globalization','NumberStyles':'System.Globalization','CharUnicodeInfo':'System.Globalization','UnicodeCategory':'System.Globalization','Channel':'System.Threading.Channels','BoundedChannelOptions':'System.Threading.Channels','DispatcherTimer':'System.Windows.Threading','RandomNumberGenerator':'System.Security.Cryptography','AuthenticationHeaderValue':'System.Net.Http.Headers','BitmapImage':'System.Windows.Media.Imaging','QRCodeGenerator':'QRCoder','PngByteQRCode':'QRCoder','WasapiLoopbackCapture':'NAudio.Wave','WaveInEventArgs':'NAudio.Wave','RoutedEventArgs':'System.Windows','MessageBoxResult':'System.Windows','Visibility':'System.Windows','Thickness':'System.Windows','LibraryFolder':'Lyravoxen.Models','LibraryVideo':'Lyravoxen.Models','LyricCue':'Lyravoxen.Models','CueTimeline':'Lyravoxen.Models','TapSyncPlanner':'Lyravoxen.Models','LyricsPreviewService':'Lyravoxen.Services','TrackTitleParser':'Lyravoxen.Services','LyricsTextCleaner':'Lyravoxen.Services','SongRequestStore':'Lyravoxen.Services','WhatsAppSettings':'Lyravoxen.Services','AudioMonitorService':'Lyravoxen.Services','VagalumeLyricsService':'Lyravoxen.Services','LyricsSourceSettings':'Lyravoxen.Services','CloudRequestClient':'Lyravoxen.Services','CloudWorker':'Lyravoxen.Services','OfflineRequestForm':'Lyravoxen.Services','AppLog':'Lyravoxen.Services','LyricsPreview':'Lyravoxen.Services','LyricsAvailability':'Lyravoxen.Services','ParsedTrack':'Lyravoxen.Services','SongRequest':'Lyravoxen.Services'}
 for f,t in clean.items():
