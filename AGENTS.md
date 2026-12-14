@@ -1,3 +1,22 @@
+## PROTOCOLO ANTI-ERRO — PREVENÇÃO PROATIVA DE PAUSAS E RETRABALHO (14/12/2026, #168)
+
+Ordem permanente do usuário: enquanto houver trabalho útil, seguro e autorizado no turno, executar em vez de pedir novo comando. Não confundir uma atualização intermediária com encerramento. Este protocolo vale para qualquer modelo/conta/executor; não pressupõe causa interna comum entre chats. Nenhum agendamento, monitor ou automação sem pedido expresso. CI normal permanece.
+
+| Risco recorrente a prevenir | Ação obrigatória |
+|---|---|
+| Encerrar após leitura de CI ou relatório, sem ação disponível | Antes de encerrar, conferir fila e executar próximo lote seguro; se CI ativa, revisar candidato isolado ou desbloqueio real. |
+| Perguntar novamente o que já foi autorizado | Ler ordem vigente, estado e issue; executar diretamente no escopo. |
+| Perder patch ou repetir trabalho na troca de conversa | Persistir SHA base, SHA candidato, paths, testes e próxima ação; conferir HEAD e reaplicar somente diff não incorporado com lease. |
+| Contar jobs, fixtures, documentação ou builds como avanço /9 | Manter gate de evidência real, indicar dependência concreta, priorizar obtenção/execução do corpus. |
+| Ficar preso em pesquisa repetida de fontes já rejeitadas | Consultar inventário antes de pesquisar; buscar somente nova evidência ou rota comprovadamente distinta; se não houver, trabalhar lacuna de execução relevante. |
+| Fazer polling sem ganho, repetir build verde ou criar commits para aparentar atividade | Usar tempo de CI para trabalho independente; sem loop artificial, sem reexecutar gates verdes, sem publicação concorrente. |
+| Prometer agentes, testes ou continuidade sem executor | Conferir ferramenta, licença/custo, resultado e SHA; executar diretamente se agente indisponível; não inventar execução. |
+| Perder contexto por limite de resposta, cota ou falha de ferramenta | Gravar checkpoint incremental verificável antes de limite; distinguir bloqueio de dados, ferramenta, CI, autorização ou limite técnico. |
+| Acumular correções periféricas e atrasar o marco principal | Para cada lote explicitar qual requisito /9 aproxima; preservar o caminho de produto, reduzir escopo e evitar reestruturações desnecessárias. |
+| Publicar em HEAD obsoleto ou com CI ativa | Reconciliar CI e parent, validar diff, pré-voo V2, um escritor e expected_sha; não forçar. |
+
+**Gate de encerramento interativo:** registrar ação efetivamente executada, evidência, último código verde, candidato recuperável, bloqueio real e próxima ação específica. Se há ação útil disponível no tempo/recursos do turno, executá-la antes de finalizar. Se plataforma encerrar o turno, não alegar que segue trabalhando; retomar pelo link da build e memória quando usuário enviar nova mensagem. Não prometer atingir o limite total da conversa nem gastar contexto artificialmente. Não usar automação como substituto. Respeitar custo adicional zero, segurança e áreas protegidas.
+
 ## ORDEM VIGENTE — SEM AGENDAMENTO NÃO SOLICITADO; FOCO NOS MARCOS /9 (14/12/2026)
 
 - Ordem expressa mais recente: NÃO criar, sugerir como substituto da execução atual, ativar ou reativar monitoramento, tarefa programada ou automação ChatGPT sem solicitação explícita específica do usuário. A tarefa horária 14h–23h foi desativada e relida como pausada, sem execução; as demais tarefas estavam desabilitadas. Qualquer registro anterior sobre automação ativa é histórico, não autorização. Isso não desliga a CI normal do GitHub.

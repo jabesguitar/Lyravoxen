@@ -1,3 +1,7 @@
+## 14/12/2026 — prevenção proativa de pausas e retrabalho (#168)
+
+Ordem do usuário: continuar executando nos turnos, não encerrar após mero status, prevenir padrões de falha recorrentes em qualquer modelo. Novo protocolo AGENTS.md com dez riscos/ações e gate de encerramento interativo. Nenhuma automação ativa na releitura; sem novo agendamento. Último código verde #4066 (dfd5c2b); #4067 (eeb636b) ainda em andamento na consulta; candidato isolado 9c52ede revisado, restrito ao validador C# e Program.cs, sem conflito com a mudança documental. Só integrar após CI terminal verde e pré-voo atualizado. Marco 5/9: prioridade corpus PT-BR real, não repetir pesquisa/CI sem novo ganho. Limite do turno não equivale a limite total da conversa; checkpoint recuperável obrigatório.
+
 ## 14/12/2026 — revogação de agendamento e execução interativa (#168)
 
 Usuário determina trabalhar nos turnos, sem monitoramento programado a menos que solicite expressamente. A tarefa Avançar Lyravoxen 6/9 foi desativada e relida pausada, sem execução registrada; nenhuma outra tarefa habilitada na consulta. Registro histórico da janela noturna corrigido para 01h50–11h segundo usuário. Base de código `eeb636bc9a5f0b1768ab7d78c8726dbf938ce11a`, #4067 em validação na consulta; candidato `9c52ede2db9e615971b418f68b9fbaf688112bb3` isolado, não promover antes de CI terminal verde e lease. Prioridade 6/9 real, não jobs/CI; manter 5/9 até prova musical. Retomar por link da build + HEAD/issue/memória. Sem custo adicional, sem Codex, sem alegar agentes indisponíveis. Sem novos agendamentos.
