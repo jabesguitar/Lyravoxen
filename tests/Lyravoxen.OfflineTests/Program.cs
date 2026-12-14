@@ -4593,6 +4593,54 @@ static void TestAuthorizedSingingCorpusManifest(string root)
     File.WriteAllText(Path.Combine(dir, "manifest-v2.json"), AuthorizedSingingCorpusManifestJson.Serialize(manifestV2));
     Assert(AuthorizedSingingCorpusManifestValidator.Validate(manifestV2, dir).IsValid,
         "14L.1 schema v2 validates separate rights and consent evidence files by SHA-256");
+    // One real permission may cover multiple songs and both rights/consent scopes.
+    var sharedEvidence = manifestV2 with
+    {
+        Recordings = v2Entries.Select(entry => entry with
+        {
+            RightsEvidencePath = v2Entries[0].RightsEvidencePath,
+            RightsEvidenceSha256 = v2Entries[0].RightsEvidenceSha256,
+            ConsentEvidencePath = v2Entries[0].RightsEvidencePath,
+            ConsentEvidenceSha256 = v2Entries[0].RightsEvidenceSha256
+        }).ToArray()
+    };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(sharedEvidence, dir).IsValid,
+        "14L validates a shared nonempty permission document without requiring artificial copies");
+
+    var emptyPermissionPath = Path.Combine(dir, "empty-permission.txt");
+    File.WriteAllText(emptyPermissionPath, "");
+    var emptyPermission = manifestV2 with
+    {
+        Recordings = new[] { v2Entries[0] with
+        {
+            RightsEvidencePath = Path.GetFileName(emptyPermissionPath),
+            RightsEvidenceSha256 = HashFile(emptyPermissionPath)
+        }, v2Entries[1], v2Entries[2] }
+    };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(emptyPermission, dir).Errors.Contains("rights_evidence_asset_empty"),
+        "14L rejects an empty permission document even with a correct SHA-256");
+
+    var disguisedEvidence = manifestV2 with
+    {
+        Recordings = new[] { v2Entries[0] with
+        {
+            ConsentEvidencePath = entries[1].RelativeLyricsPath,
+            ConsentEvidenceSha256 = entries[1].LyricsSha256
+        }, v2Entries[1], v2Entries[2] }
+    };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(disguisedEvidence, dir).Errors.Contains("corpus_asset_path_reused"),
+        "14L still rejects evidence reusing a future recording's lyric asset");
+
+    var badSharedEvidence = sharedEvidence with
+    {
+        Recordings = new[] { sharedEvidence.Recordings[0], sharedEvidence.Recordings[1] with
+        {
+            ConsentEvidenceSha256 = new string('0', 64)
+        }, sharedEvidence.Recordings[2] }
+    };
+    Assert(AuthorizedSingingCorpusManifestValidator.Validate(badSharedEvidence, dir).Errors.Contains("consent_evidence_hash_mismatch"),
+        "14L verifies every shared document binding rather than trusting the first reference");
+
     var badRightsEvidence = manifestV2 with
     {
         Recordings = new[] { v2Entries[0] with { RightsEvidenceSha256 = new string('0',64) }, v2Entries[1], v2Entries[2] }

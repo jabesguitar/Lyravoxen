@@ -26,6 +26,10 @@ public static class AuthorizedSingingCorpusManifestValidator
   string root;try{root=Path.TrimEndingDirectorySeparator(Path.GetFullPath(rootPath));if(!Directory.Exists(root)||(File.GetAttributes(root)&FileAttributes.ReparsePoint)!=0){errors.Add("corpus_root_invalid");return new(false,errors);}}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException){errors.Add("corpus_root_invalid");return new(false,errors);}
   var prefix=root+Path.DirectorySeparatorChar;var cmp=OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal;
   var ids=new HashSet<string>(StringComparer.Ordinal);var songSplits=new Dictionary<string,SingingCorpusSplit>(StringComparer.OrdinalIgnoreCase);var paths=new HashSet<string>(OperatingSystem.IsWindows()?StringComparer.OrdinalIgnoreCase:StringComparer.Ordinal);var hashes=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  // Legal evidence can be shared across recordings/roles; audio, lyrics and independent
+  // annotation assets cannot masquerade as permission documents (in either traversal order).
+  var evidencePaths=new HashSet<string>(paths.Comparer);
+  var evidenceHashes=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   foreach(var item in manifest.Recordings)
   {
    if(item is null){errors.Add("recording_entry_null");continue;}
@@ -68,8 +72,18 @@ public static class AuthorizedSingingCorpusManifestValidator
     {
      var full=Path.GetFullPath(Path.Combine(new[]{root}.Concat(segments).ToArray()));if(!full.StartsWith(prefix,cmp)){errors.Add(label+"_path_escapes_root");return;}
      var current=root;for(var i=0;i<segments.Length;i++){current=Path.Combine(current,segments[i]);var attr=File.GetAttributes(current);if((attr&FileAttributes.ReparsePoint)!=0){errors.Add(label+"_symlink_rejected");return;}if(i==segments.Length-1?!File.Exists(current):!Directory.Exists(current)){errors.Add(label+"_file_missing");return;}}
-     if(!paths.Add(full)){errors.Add("corpus_asset_path_reused");return;}
-     using var stream=new FileStream(full,FileMode.Open,FileAccess.Read,FileShare.Read);var actual=Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();if(!string.Equals(actual,expected,StringComparison.OrdinalIgnoreCase)){errors.Add(label+"_hash_mismatch");return;}if(!hashes.Add(actual))errors.Add(label+"_duplicate_content_hash");
+     var isPermission=label is "rights_evidence" or "consent_evidence";
+     if(isPermission ? paths.Contains(full) : evidencePaths.Contains(full)||!paths.Add(full)){errors.Add("corpus_asset_path_reused");return;}
+     if(isPermission)evidencePaths.Add(full);
+     using var stream=new FileStream(full,FileMode.Open,FileAccess.Read,FileShare.Read);
+     if(isPermission&&stream.Length==0){errors.Add(label+"_asset_empty");return;}
+     var actual=Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();if(!string.Equals(actual,expected,StringComparison.OrdinalIgnoreCase)){errors.Add(label+"_hash_mismatch");return;}
+     if(isPermission)
+     {
+      if(hashes.Contains(actual))errors.Add(label+"_duplicate_content_hash");
+      evidenceHashes.Add(actual);
+     }
+     else if(evidenceHashes.Contains(actual)||!hashes.Add(actual))errors.Add(label+"_duplicate_content_hash");
      if(label=="lyrics"){var text=File.ReadAllText(full,new UTF8Encoding(false,true));if(string.IsNullOrWhiteSpace(text))errors.Add("lyrics_asset_empty");}
     }
     catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or DecoderFallbackException){errors.Add(label+"_asset_unreadable");}

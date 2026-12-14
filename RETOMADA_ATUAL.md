@@ -1,3 +1,7 @@
+## 14/12/2026 — entrada de corpus real: autorização compartilhada (#168)
+
+Integrado diff isolado `9c52ede2db9e615971b418f68b9fbaf688112bb3` sobre pré-voo `ad4fa67435daa2997354e138a639f527a392145a`, após CI #4067 terminal verde. C# valida documento de permissão compartilhado por vários pares ou papéis, sem permitir que evidência jurídica seja áudio/letra/anotação, recusa arquivo vazio, revalida cada vínculo SHA-256. Quatro regressões incluídas; revisão de escopo concluída, execução C# pendente de CI. Não é prova de direitos legais ou acústica real. Marco 5/9. Próximo: reconciliar CI e realizar o intake/execução do corpus real autorizado; evitar mais mudanças periféricas sem caso reproduzível. Sem agendamento ou agente fictício.
+
 ## 14/12/2026 — prevenção proativa de pausas e retrabalho (#168)
 
 Ordem do usuário: continuar executando nos turnos, não encerrar após mero status, prevenir padrões de falha recorrentes em qualquer modelo. Novo protocolo AGENTS.md com dez riscos/ações e gate de encerramento interativo. Nenhuma automação ativa na releitura; sem novo agendamento. Último código verde #4066 (dfd5c2b); #4067 (eeb636b) ainda em andamento na consulta; candidato isolado 9c52ede revisado, restrito ao validador C# e Program.cs, sem conflito com a mudança documental. Só integrar após CI terminal verde e pré-voo atualizado. Marco 5/9: prioridade corpus PT-BR real, não repetir pesquisa/CI sem novo ganho. Limite do turno não equivale a limite total da conversa; checkpoint recuperável obrigatório.
