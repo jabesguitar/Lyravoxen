@@ -48,3 +48,7 @@ Antes de iniciar, valida o manifesto inteiro: pelo menos três gravações, part
 Somente entradas Holdout são processadas. Cada gravação recebe três execuções sequenciais e uma subpasta com seus relatórios individuais, incluindo `alignment-evaluation.csv`, `summary.json` e `summary.md`. A raiz do lote recebe `holdout-batch-summary.json`, `holdout-batch-summary.md` e `holdout-batch-index.csv`.
 
 `HoldoutPartitionManifestValidated=true` confirma apenas que o manifesto passou pela validação e que o lote processou exclusivamente entradas Holdout. Não significa aceitação: o host continua sem trust provisionado e todos os resultados permanecem diagnósticos. Nenhum áudio é copiado ou enviado.
+
+## Classificação de saída
+
+Código 0: três rodadas com candidatos e avaliações comparáveis; significa somente medição diagnóstica, não aprovação de limiares. Código 5: relatórios gravados, mas medição insuficiente em uma ou mais rodadas. No holdout, uma gravação com código 5 é marcada `insufficient_measurement`, não contada como concluída; o lote retorna 4 se qualquer gravação falhar. Não alterar limiares para obter código 0. O workflow de publicação do runner permanece pausado; não prometer artefato recente sem conferir Actions. Para uso autorizado, compilar o projeto existente localmente com .NET 8 Windows.

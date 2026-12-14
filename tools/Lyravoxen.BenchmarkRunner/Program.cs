@@ -124,6 +124,13 @@ internal static class Program
         var sampleRun = new BenchmarkRunSummary(
             "self-test", "cold", false, true, "self_test", 0, 0, 0, 0,
             null, null, 0, blockedEvaluation);
+        // Completing three invocations does not imply usable acoustic measurements.
+        if (ClassifyDiagnosticExit(Array.Empty<BenchmarkRunSummary>()) != 5 ||
+            ClassifyDiagnosticExit(new[] { sampleRun, sampleRun, sampleRun }) != 5 ||
+            ClassifyDiagnosticExit(new[] { sampleRun with { IsComparable = true, CandidateCount = 4 },
+                sampleRun with { IsComparable = true, CandidateCount = 4 },
+                sampleRun with { IsComparable = true, CandidateCount = 4 } }) != 5)
+            return 1;
         var report = new BenchmarkRunnerReport(
             1,
             DateTimeOffset.UtcNow,
@@ -338,8 +345,18 @@ internal static class Program
         Console.WriteLine($"Relatórios gravados localmente em: {outputDirectory}");
         Console.WriteLine("Resultado diagnóstico: NeedsReview permanece ativo; nenhum cue/mapa foi promovido.");
         Console.WriteLine("Envie apenas os relatórios JSON/CSV para auditoria; nunca envie os arquivos de áudio.");
-        return 0;
+        var diagnosticExit = ClassifyDiagnosticExit(summaries);
+        if (diagnosticExit != 0)
+            Console.Error.WriteLine("Medição insuficiente: pelo menos uma rodada não produziu alinhamento e avaliação comparáveis. Relatórios preservados; nenhuma aceitação.");
+        return diagnosticExit;
     }
+
+    // Exit 0 means only that each requested diagnostic round is measurable.
+    // Threshold acceptance, corpus trust and human review remain separate gates.
+    private static int ClassifyDiagnosticExit(IReadOnlyList<BenchmarkRunSummary> runs) =>
+        runs.Count == RunCount && runs.All(run =>
+            run.IsComparable && run.NeedsReview && run.CandidateCount > 0 && run.Evaluation.IsComparable)
+            ? 0 : 5;
 
     private static string BuildMarkdownSummary(BenchmarkRunnerReport report)
     {
@@ -560,7 +577,7 @@ internal static class Program
                 entry.SongIdentity,
                 entry.Split.ToString(),
                 exitCode,
-                exitCode == 0 ? "completed" : "failed",
+                exitCode == 0 ? "completed" : exitCode == 5 ? "insufficient_measurement" : "failed",
                 folderName,
                 error));
         }
