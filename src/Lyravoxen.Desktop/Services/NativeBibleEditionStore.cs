@@ -63,6 +63,12 @@ public sealed class NativeBibleEditionTrust
 
 public sealed record NativeBibleInstalledEdition(string EditionId, string Revision, string InstallationId,
     string Copyright, DateTimeOffset AuthorizationExpiresAtUtc);
+public sealed record NativeBibleInstalledCatalog(IReadOnlyList<NativeBibleInstalledEdition> Editions, int RejectedCount);
+
+// Provisioned by the host/maintainer after independent legal review. No trust
+// anchors are shipped until an actual authorized source is obtained.
+public sealed record NativeBibleHostTrustConfiguration(int SchemaVersion,
+    Dictionary<string, NativeBibleTrustedKey> TrustedKeys, string[] RevokedKeyIds);
 
 // Immutable directory per signed package, no implicit switch of an active edition.
 // Package and authorization are promoted together, and are rechecked on every open.
@@ -80,6 +86,59 @@ public sealed class NativeBibleEditionStore
     {
         _root = Path.GetFullPath(root);
         _trust = trust ?? throw new ArgumentNullException(nameof(trust));
+    }
+
+    public static NativeBibleEditionStore? OpenHostProvisioned(string storageRoot, string trustFile)
+    {
+        if (!File.Exists(trustFile)) return null;
+        var bytes = ReadBounded(trustFile, MaximumApprovalBytes);
+        var config = JsonSerializer.Deserialize<NativeBibleHostTrustConfiguration>(bytes, Options)
+            ?? throw new InvalidDataException("Configuração de confiança vazia.");
+        if (config.SchemaVersion != 1 || config.TrustedKeys is null || config.TrustedKeys.Count > 64 ||
+            config.RevokedKeyIds is null || config.RevokedKeyIds.Length > 256)
+            throw new InvalidDataException("Configuração de confiança inválida.");
+        if (config.TrustedKeys.Count == 0) return null;
+        return new NativeBibleEditionStore(storageRoot,
+            new NativeBibleEditionTrust(config.TrustedKeys, config.RevokedKeyIds));
+    }
+
+    public NativeBibleInstalledEdition InstallFromFiles(string packagePath, string approvalPath,
+        DateTimeOffset nowUtc)
+    {
+        var approval = JsonSerializer.Deserialize<NativeBibleSignedApproval>(
+            ReadBounded(approvalPath, MaximumApprovalBytes), Options)
+            ?? throw new InvalidDataException("Autorização vazia.");
+        RequireTrust(approval, nowUtc);
+        return Install(ReadBounded(packagePath, MaximumPackageBytes), approval, nowUtc);
+    }
+
+    // Only fully opened and revalidated editions are advertised as available.
+    // Staging directories and failed/expired packages are never selected.
+    public NativeBibleInstalledCatalog ListInstalled(DateTimeOffset nowUtc)
+    {
+        if (!Directory.Exists(_root))
+            return new(Array.Empty<NativeBibleInstalledEdition>(), 0);
+        CheckDirectory(_root);
+        var valid = new List<NativeBibleInstalledEdition>();
+        var rejected = 0;
+        foreach (var directory in Directory.EnumerateDirectories(_root).Take(101))
+        {
+            var id = Path.GetFileName(directory);
+            if (id.StartsWith(".stage-", StringComparison.Ordinal)) continue;
+            if (valid.Count + rejected >= 100)
+            {
+                rejected++;
+                break;
+            }
+            try { valid.Add(Open(id, nowUtc).Edition); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+                JsonException or ArgumentException or InvalidOperationException)
+            { rejected++; }
+        }
+        return new(valid.OrderBy(item => item.EditionId == NativeBibleEditionCatalog.PreferredEdition ? 0 : 1)
+            .ThenBy(item => item.EditionId, StringComparer.Ordinal)
+            .ThenBy(item => item.Revision, StringComparer.Ordinal)
+            .ThenBy(item => item.InstallationId, StringComparer.Ordinal).ToArray(), rejected);
     }
 
     public NativeBibleInstalledEdition Install(byte[] packageBytes, NativeBibleSignedApproval envelope,

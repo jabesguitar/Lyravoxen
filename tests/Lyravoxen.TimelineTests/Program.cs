@@ -59,6 +59,12 @@ static void Check(bool condition, string name)
             store.Open(installed.InstallationId, now).Package.GetText(1, 1, 1) == "Árvore, ação;  texto!" &&
             store.Install(bytes, envelope, now).InstallationId == installed.InstallationId,
             "native Bible installs signed package atomically, reopens exact text and is idempotent");
+        var catalog = store.ListInstalled(now);
+        Check(catalog.Editions.Count == 1 && catalog.Editions[0].InstallationId == installed.InstallationId &&
+            store.ListInstalled(now.AddHours(2)).Editions.Count == 0,
+            "native Bible catalog advertises only currently authorized and intact editions");
+        Check(NativeBibleEditionStore.OpenHostProvisioned(bibleRoot, Path.Combine(bibleRoot, "missing-trust.json")) is null,
+            "native Bible no host trust means no installed editions exposed");
         bool Denied(Action action)
         {
             try { action(); return false; }
