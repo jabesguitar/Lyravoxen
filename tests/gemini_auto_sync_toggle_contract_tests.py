@@ -131,17 +131,28 @@ require("((result.Availability is LyricsAvailability.Synced or LyricsAvailabilit
 exact_online = integration.split("private async Task<bool> TryApplyValidatedYouTubeProfileAsync(", 1)[1].split("private async Task TryApplyCurrentValidatedProfileWhenDurationKnownAsync()", 1)[0]
 require(exact_online.count("!ReferenceEquals(_currentVideo, targetVideo)") == 2 and
         "var profilePersisted = TryPersistCurrentCues();" in exact_online and
+        "rollback.Restore(_library);" in exact_online and
+        exact_online.index("var profilePersisted = TryPersistCurrentCues();") <
+        exact_online.index("if (!profilePersisted)") <
+        exact_online.index("_activeWordCues = words;") <
         exact_online.index("await EnsureHolyricsWordSlidesAsync();") <
         exact_online.rindex("!ReferenceEquals(_currentVideo, targetVideo)") <
         exact_online.index("UseCatalogLyricsButton.Visibility"),
-        "validated online profile checks recording ownership before applying and after external await")
+        "validated online profile requires durable phrases or preserved audit before word projection")
 exact_local = integration.split("private async Task PrepareLocalAudioProfileAsync(", 1)[1].split("private bool TryAutoApplyLiveLyrics(", 1)[0]
-require(exact_local.index("await EnsureHolyricsWordSlidesAsync();") <
-        exact_local.rindex("if (!ReferenceEquals(_currentVideo, video)) return;") <
-        exact_local.index("_cues.AddRange(exactCues)") and
-        "var localProfilePersisted = TryPersistCurrentCues();" in exact_local,
-        "validated local profile cannot write another track after Holyrics await and reports real save result")
+require("LocalAudioFingerprintService.IsCacheValid" in exact_local and
+        "RecordingLyricsHoldStore.Fingerprint(video)" in exact_local and
+        exact_local.index("if (!SameLocalSelection()") <
+        exact_local.index("_cues.AddRange(exactCues)") <
+        exact_local.index("var localProfilePersisted = TryPersistCurrentCues();") <
+        exact_local.index("if (!localProfilePersisted)") <
+        exact_local.index("_activeWordCues = words;") <
+        exact_local.index("await EnsureHolyricsWordSlidesAsync();") <
+        exact_local.rindex("if (!SameLocalSelection()") and
+        "ReferenceEquals(_activeWordCues, words)" in exact_local,
+        "validated local profile rechecks exact file and revision, persists before word projection and rejects stale completion")
 require("não foi possível salvar a sincronização na biblioteca" in exact_online and
-        "não foi possível salvar a sincronização na biblioteca" in exact_local,
-        "exact profile application is distinct from durable save")
+        "não foi possível salvar a sincronização na biblioteca" in exact_local and
+        "nenhum tempo foi aplicado" in exact_online and "nenhum tempo foi aplicado" in exact_local,
+        "failed durable save cannot advertise profile as applied")
 print("gemini_auto_sync_toggle_contract_tests: PASS")

@@ -395,7 +395,7 @@ public partial class MainWindow
     private async Task<bool> TryApplyValidatedYouTubeProfileAsync(
         string videoId, string lyricsText, int requestToken)
     {
-        if (CurrentRecordingLyricsHeld || _currentVideo is null || _currentVideo.VideoId != videoId ||
+        if (SavedLyricsOptOutActiveForCurrentVideo || _currentVideo is null || _currentVideo.VideoId != videoId ||
             string.IsNullOrWhiteSpace(lyricsText) ||
             !double.IsFinite(_playerDurationSeconds) || _playerDurationSeconds <= 0)
             return false;
@@ -421,7 +421,7 @@ public partial class MainWindow
             SyncProfileStore.DefaultDirectory, compositionKey, sourceVideoId,
             expectedDuration, lyricsRevision);
         if (requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
-            targetVideo.VideoId != videoId || CurrentRecordingLyricsHeld || profile is null ||
+            targetVideo.VideoId != videoId || SavedLyricsOptOutActiveForCurrentVideo || profile is null ||
             _lyricsEditorHasUnsavedChanges || _manualDraftProjectionActive ||
             !string.Equals(savedFingerprint, RecordingLyricsHoldStore.Fingerprint(targetVideo), StringComparison.Ordinal) ||
             Math.Abs(_playerDurationSeconds - expectedDuration) > 0.05)
@@ -431,28 +431,49 @@ public partial class MainWindow
                 lyricsRevision, out var exactCues))
             return false;
 
-        if (_cues.Count > 0)
+        var hadSavedCues = _cues.Count > 0;
+        if (hadSavedCues)
         {
-            AuditSavedTimelineAgainstValidatedProfile(targetVideo, profile, expectedDuration);
-            return true;
+            if (!AuditSavedTimelineAgainstValidatedProfile(targetVideo, profile, expectedDuration))
+                return true; // exact comparison handled; never replace the saved cues
         }
-        targetVideo.FullLyrics = lyricsText;
-        ManualLyricsBox.Text = lyricsText;
-        _activeWordCues = profile.Words.OrderBy(word => word.StartSeconds).ToList();
-        _cues.Clear();
-        _cues.AddRange(exactCues);
-        CueList.ItemsSource = null;
-        CueList.ItemsSource = _cues;
-        _lastAutomaticCue = -1;
-        var profilePersisted = TryPersistCurrentCues();
+        else
+        {
+            var rollback = new LyricsSaveRollback(_library, targetVideo);
+            var previousText = ManualLyricsBox.Text;
+            var wasLoading = _lyricsEditorLoadingDraft;
+            _lyricsEditorLoadingDraft = true;
+            try { targetVideo.FullLyrics = lyricsText; ManualLyricsBox.Text = lyricsText; }
+            finally { _lyricsEditorLoadingDraft = wasLoading; }
+            _cues.AddRange(exactCues);
+            var profilePersisted = TryPersistCurrentCues();
+            if (!profilePersisted)
+            {
+                rollback.Restore(_library);
+                _cues.Clear();
+                _lyricsEditorLoadingDraft = true;
+                try { ManualLyricsBox.Text = previousText; }
+                finally { _lyricsEditorLoadingDraft = wasLoading; }
+                RefreshCueList();
+                PublishAiPreparationMessage("Perfil IA exato disponível, mas não foi possível salvar a sincronização na biblioteca; nenhum tempo foi aplicado.");
+                return false;
+            }
+            ResetLyricsEditorDraftFromCurrentVideo();
+            RefreshCueList();
+            _lastAutomaticCue = -1;
+        }
+        ClearHolyricsWordSlides();
+        var words = profile.Words.OrderBy(word => word.StartSeconds).ToList();
+        _activeWordCues = words;
         await EnsureHolyricsWordSlidesAsync();
-        if (requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo))
+        if (requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
+            SavedLyricsOptOutActiveForCurrentVideo || !ReferenceEquals(_activeWordCues, words))
             return false;
         UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
 
-        var applied = profilePersisted
-            ? "Perfil IA Validated exato recuperado pelo mesmo vídeo, duração e revisão da letra. Sincronização preservada."
-            : "Perfil IA Validated exato aplicado nesta sessão, mas não foi possível salvar a sincronização na biblioteca.";
+        var applied = hadSavedCues
+            ? "Perfil IA Validated exato conferido; tempos salvos preservados e realce por palavra habilitado."
+            : "Perfil IA Validated exato recuperado pelo mesmo vídeo, duração e revisão da letra. Sincronização preservada.";
         LinkLyricsStatusText.Text = applied;
         UrlLyricsHintText.Text = applied;
         StatusText.Text = applied;
@@ -484,7 +505,16 @@ public partial class MainWindow
 
     private async Task PrepareLocalAudioProfileAsync(LibraryVideo video)
     {
-        if (IsRecordingLyricsHeld(video)) return;
+        if (IsRecordingLyricsHeld(video) || !ReferenceEquals(_currentVideo, video) ||
+            _lyricsEditorHasUnsavedChanges || SavedLyricsOptOutActiveForCurrentVideo) return;
+        var mediaToken = _linkCheckToken;
+        var originalFingerprint = RecordingLyricsHoldStore.Fingerprint(video);
+        var originalRevision = video.LyricsRevision;
+        var originalPath = video.LocalPath;
+        bool SameLocalSelection() => mediaToken == _linkCheckToken &&
+            ReferenceEquals(_currentVideo, video) && !IsRecordingLyricsHeld(video) &&
+            !SavedLyricsOptOutActiveForCurrentVideo && !_lyricsEditorHasUnsavedChanges &&
+            !_manualDraftProjectionActive && string.Equals(originalPath, video.LocalPath, StringComparison.OrdinalIgnoreCase);
         try
         {
             var previousAudioHash = video.AudioContentHash;
@@ -492,13 +522,18 @@ public partial class MainWindow
             var previousArrangementFeatures = video.ArrangementFeatures;
             var preparation = await _aiPreparation.PrepareLocalAudioAsync(
                 video, AiPreparationPriority.CurrentPlayback);
+            if (!SameLocalSelection() ||
+                !string.Equals(originalRevision, video.LyricsRevision, StringComparison.Ordinal) ||
+                !string.Equals(originalFingerprint, RecordingLyricsHoldStore.Fingerprint(video), StringComparison.Ordinal) ||
+                string.IsNullOrWhiteSpace(video.LocalPath) ||
+                !LocalAudioFingerprintService.IsCacheValid(video.LocalPath, preparation.AudioFingerprint,
+                    video.AudioContentHashFileLength, video.AudioContentHashLastWriteUtcTicks)) return;
             if (!string.Equals(previousAudioHash, video.AudioContentHash, StringComparison.Ordinal) ||
                 !string.Equals(previousArrangementHash, video.ArrangementHash, StringComparison.Ordinal) ||
                 !string.Equals(previousArrangementFeatures, video.ArrangementFeatures, StringComparison.Ordinal))
                 SaveLibrary();
 
-            if (!ReferenceEquals(_currentVideo, video)) return;
-            if (IsRecordingLyricsHeld(video)) return;
+            if (!SameLocalSelection()) return;
             var profile = preparation.ExactValidatedProfile;
             if (profile is not null &&
                 ValidatedSyncProfileApplicator.TryCreatePhraseCues(
@@ -515,34 +550,39 @@ public partial class MainWindow
                             LocalAudioPlayer.NaturalDuration.TimeSpan.TotalSeconds))
                         return;
                 }
-                // Perfil exato pode enriquecer a projeção palavra a palavra sem substituir tempos já salvos.
-                _activeWordCues = profile.Words
-                    .Where(word => word is not null && word.IsValid)
-                    .OrderBy(word => word.StartSeconds)
-                    .ToList();
-                await EnsureHolyricsWordSlidesAsync();
-                // The operator may have selected another recording while Holyrics was awaiting I/O.
-                if (IsRecordingLyricsHeld(video)) return;
-                if (!ReferenceEquals(_currentVideo, video)) return;
-
-                if (_cues.Count == 0 && (video.Cues?.Count ?? 0) == 0)
+                var needsSave = _cues.Count == 0 && (video.Cues?.Count ?? 0) == 0;
+                if (_cues.Count == 0 && !needsSave) return;
+                if (needsSave)
                 {
                     _cues.AddRange(exactCues);
-                    CueList.ItemsSource = null;
-                    CueList.ItemsSource = _cues;
                     var localProfilePersisted = TryPersistCurrentCues();
-                    if (_isLocalAudioPlaying) ProcessAudioCue();
-                    PublishAiPreparationMessage(localProfilePersisted
-                        ? "IA OFFLINE: perfil Validated exato aplicado à gravação; " +
-                          profile.Words.Count + " palavras convertidas em " + exactCues.Count + " blocos."
-                        : "IA OFFLINE: perfil exato aplicado nesta sessão, mas não foi possível salvar a sincronização na biblioteca.");
-                    AppLog.Info("[IA local] Perfil Validated exato aplicado ao áudio local " + preparation.AudioFingerprint);
+                    if (!localProfilePersisted)
+                    {
+                        _cues.Clear();
+                        RefreshCueList();
+                        PublishAiPreparationMessage("IA OFFLINE: perfil exato disponível, mas não foi possível salvar a sincronização na biblioteca; nenhum tempo foi aplicado.");
+                        return;
+                    }
+                    ResetLyricsEditorDraftFromCurrentVideo();
+                    RefreshCueList();
                 }
-                else
+                // Start word projection only after phrase persistence, or a successful saved-cue audit.
+                ClearHolyricsWordSlides();
+                var words = profile.Words.Where(word => word is not null && word.IsValid)
+                    .OrderBy(word => word.StartSeconds).ToList();
+                _activeWordCues = words;
+                await EnsureHolyricsWordSlidesAsync();
+                if (!SameLocalSelection() || !ReferenceEquals(_activeWordCues, words)) return;
+                if (_isLocalAudioPlaying && needsSave)
                 {
-                    PublishAiPreparationMessage("IA OFFLINE: perfil Validated exato encontrado. Os tempos de frase existentes foram preservados; a projeção por palavra foi habilitada.");
-                    AppLog.Info("[IA local] Perfil Validated exato encontrado; tempos de frase preservados para " + preparation.AudioFingerprint);
+                    _lastAutomaticCue = -1;
+                    ProcessAudioCue();
                 }
+                PublishAiPreparationMessage(needsSave
+                    ? "IA OFFLINE: perfil Validated exato aplicado à gravação; " +
+                      profile.Words.Count + " palavras convertidas em " + exactCues.Count + " blocos."
+                    : "IA OFFLINE: perfil Validated exato conferido. Tempos de frase preservados; projeção por palavra habilitada.");
+                AppLog.Info("[IA local] Perfil Validated exato recuperado para " + preparation.AudioFingerprint);
                 return;
             }
 
@@ -556,7 +596,8 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Error("[IA local] Falha ao consultar perfis da gravação.", ex);
-            PublishAiPreparationMessage("IA OFFLINE: não foi possível consultar os perfis locais desta gravação.");
+            if (SameLocalSelection())
+                PublishAiPreparationMessage("IA OFFLINE: não foi possível consultar os perfis locais desta gravação.");
         }
     }
     private bool TryAutoApplyLiveLyrics(
