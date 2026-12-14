@@ -1,3 +1,13 @@
+> Antes de continuar, leia `AGENTS.md` (protocolo anti-erro V2). Este checkpoint substitui somente os estados operacionais antigos; histórico preservado.
+
+## CHECKPOINT OPERACIONAL — R4 / PROTOCOLO ANTI-ERRO V2 — 13/12/2026
+
+- Branch exclusiva: `feature/ai-sync-original-left`. HEAD de código observado antes desta atualização: `744ac43f7a59968cfc8686626385cb44174a8a33`.
+- Última validação verde: [#4033](https://github.com/jabesguitar/Lyravoxen/actions/runs/49160517335), SHA `74581540ef3feb4aee6cd2f01108c18641563e6a`, SUCCESS 7/7. Artefatos portable 16696011501, installer 16696510073, x64 16695782236.
+- Último run: [#4039](https://github.com/jabesguitar/Lyravoxen/actions/runs/49192318329), terminal FAILURE; quatro jobs de produto verdes, Build falhou MC3072 no `MainWindow.xaml` linha 952 (`Selected` não reconhecido); FlaUI pulado; reporter passou. Log job 151330596932. Não reexecutar o SHA defeituoso.
+- O lote R4 preparado foi publicado; corrigir somente o wiring do Estúdio IA usando o `WorkspaceTabs_SelectionChanged` existente, sem modificar a lógica da Bíblia nem estilos/posições. Preservar o novo FlaUI de R4. Fortalecer o guard já existente com registro de pré-voo, verificação estrutural e regressões negativas. Alterações planejadas, **ainda não implementadas** neste registro.
+- Protocolo V2: inventário/reuso, evidência de testes, análise de causa-raiz, lease/CI, um escritor, critérios de aceite, pesquisa proativa e proteção de escopo. Sem agentes externos alegados, serviços pagos ou novos marcos. Contagem histórica 5/9, benchmark/holdout/certificação pausados por ordem de produto mais recente; foco no fluxo automático e recuperação R4. Não alterar main/Equipe/Android/APK/DeX. Próxima ação: correção pontual + guard, CI novo SHA e aceite do Portable somente após gates pertinentes.
+
 # CHECKPOINT MAIS RECENTE — 13/12/2026 — BUILD #3961 SUCCESS 7/7
 
 - HEAD documental antes desta atualização: `b013283a943b3ec06b97e3ad620189c804716860`; SHA de código compilado #3961: `b2f35a54b13854a8a560bb13430a49c43df6f13c`.

@@ -1,3 +1,71 @@
+> Antes de continuar, leia `AGENTS.md` (protocolo anti-erro V2). Este checkpoint substitui somente os estados operacionais antigos; histórico preservado.
+
+## CHECKPOINT OPERACIONAL — R4 / PROTOCOLO ANTI-ERRO V2 — 13/12/2026
+
+- Branch exclusiva: `feature/ai-sync-original-left`. HEAD de código observado antes desta atualização: `744ac43f7a59968cfc8686626385cb44174a8a33`.
+- Última validação verde: [#4033](https://github.com/jabesguitar/Lyravoxen/actions/runs/49160517335), SHA `74581540ef3feb4aee6cd2f01108c18641563e6a`, SUCCESS 7/7. Artefatos portable 16696011501, installer 16696510073, x64 16695782236.
+- Último run: [#4039](https://github.com/jabesguitar/Lyravoxen/actions/runs/49192318329), terminal FAILURE; quatro jobs de produto verdes, Build falhou MC3072 no `MainWindow.xaml` linha 952 (`Selected` não reconhecido); FlaUI pulado; reporter passou. Log job 151330596932. Não reexecutar o SHA defeituoso.
+- O lote R4 preparado foi publicado; corrigir somente o wiring do Estúdio IA usando o `WorkspaceTabs_SelectionChanged` existente, sem modificar a lógica da Bíblia nem estilos/posições. Preservar o novo FlaUI de R4. Fortalecer o guard já existente com registro de pré-voo, verificação estrutural e regressões negativas. Alterações planejadas, **ainda não implementadas** neste registro.
+- Protocolo V2: inventário/reuso, evidência de testes, análise de causa-raiz, lease/CI, um escritor, critérios de aceite, pesquisa proativa e proteção de escopo. Sem agentes externos alegados, serviços pagos ou novos marcos. Contagem histórica 5/9, benchmark/holdout/certificação pausados por ordem de produto mais recente; foco no fluxo automático e recuperação R4. Não alterar main/Equipe/Android/APK/DeX. Próxima ação: correção pontual + guard, CI novo SHA e aceite do Portable somente após gates pertinentes.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "744ac43f7a59968cfc8686626385cb44174a8a33",
+  "run": {
+    "id": 49192318329,
+    "number": 4039,
+    "status": "completed",
+    "conclusion": "failure"
+  },
+  "last_green": {
+    "sha": "74581540ef3feb4aee6cd2f01108c18641563e6a",
+    "run_id": 49160517335,
+    "number": 4033
+  },
+  "objective": "Corrigir a causa raiz do R4 e fortalecer o protocolo anti-retrabalho existente, sem abrir novo marco funcional.",
+  "cause": "MC3072 no MainWindow.xaml, evento Selected não reconhecido. Job Build 151330596932; FlaUI não executado.",
+  "existing_assets": [
+    "AGENTS.md",
+    "tests/continuity_guard.py",
+    ".github/workflows/windows-build.yml",
+    "tools/solution-scout/record_ci_checkpoint.py",
+    "MainWindow.QuickBible.cs: WorkspaceTabs_SelectionChanged",
+    "MainWindow.AiStudioWorkspace.cs: OpenAiStudioWorkspace",
+    "FlaUI: AiStudioReady"
+  ],
+  "planned_paths": [
+    "tests/continuity_guard.py",
+    "src/Lyravoxen.Desktop/MainWindow.xaml",
+    "src/Lyravoxen.Desktop/MainWindow.QuickBible.cs",
+    "src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs"
+  ],
+  "tests": [
+    {
+      "name": "Quatro jobs de produto do #4039",
+      "action": "reuse",
+      "reason": "Sync Windows/Ubuntu, Playwright e Cloud Worker já passaram no SHA anterior; não disparar reruns manuais.",
+      "evidence": "49192318329"
+    },
+    {
+      "name": "Continuity Guard",
+      "action": "targeted",
+      "reason": "Regressão do verificador e validação de registro estrutural.",
+      "evidence": "tests/continuity_guard.py"
+    },
+    {
+      "name": "Build Windows e FlaUI",
+      "action": "ci-integration",
+      "reason": "Novo SHA corrige MC3072; FlaUI foi pulado no #4039. Workflow consolidado existente é o gate; demais jobs automáticos podem repetir por dependência do novo SHA.",
+      "evidence": "49192318329"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## CHECKPOINT OPERACIONAL — 13/12/2026 — Windows build #3942
 
 - Branch Principal: `feature/ai-sync-original-left`; último SHA de código validado `14945643af0171c5b921b1efda26a312fc30ada0`.
