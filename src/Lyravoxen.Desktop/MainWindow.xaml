@@ -262,7 +262,15 @@
       <TextBox x:Name="YoutubeUrlBox" Width="225" MinHeight="38" VerticalContentAlignment="Center" ToolTip="Cole aqui o link do YouTube" TextChanged="YoutubeUrlBox_TextChanged"/>
       <Button x:Name="LoadYoutubeButton" Content="▶ Carregar YouTube" Click="LoadYoutube_Click" Background="{DynamicResource Brush_087F9E}"/>
       <Button x:Name="PlayNextButton" Content="Tocar próxima" Click="PlayNextPrepared_Click" IsEnabled="False"/>
-      <Button Content="✨ IA" Click="OpenAiQuickPanel_Click" ToolTip="Abrir o assistente de IA musical" Background="{DynamicResource Brush_087F9E}"/>
+      <Button x:Name="GeminiLiveSyncButton" AutomationProperties.AutomationId="GeminiLiveSyncButton" AutomationProperties.Name="IA musical" Width="38" Height="38" MinWidth="38" MinHeight="38" Padding="0" Click="OpenMusicalAiMenu_Click" ToolTip="IA musical: abrir ações e consultar estado" Background="{DynamicResource Brush_087F9E}">
+       <Button.Template><ControlTemplate TargetType="{x:Type Button}"><Border x:Name="AiButtonBorder" CornerRadius="19" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Brush_00D9F5}" BorderThickness="1"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="AiButtonBorder" Property="Opacity" Value="0.85"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="AiButtonBorder" Property="BorderBrush" Value="White"/><Setter TargetName="AiButtonBorder" Property="BorderThickness" Value="2"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template>
+       <Button.ContextMenu><ContextMenu><MenuItem Header="Abrir Assistente IA" Click="OpenAiQuickPanel_Click"/><MenuItem Header="Sincronizar música atual" Click="GeminiLiveSync_Click"/><MenuItem Header="Configuração e teste do Gemini" Click="GeminiSettings_Click"/></ContextMenu></Button.ContextMenu>
+       <Grid Width="36" Height="36"><ProgressBar x:Name="GeminiProgressBar" Width="32" Height="32" Margin="0" HorizontalAlignment="Center" IsHitTestVisible="False" Minimum="0" Maximum="100" IsIndeterminate="True" Visibility="Hidden" VerticalAlignment="Center" AutomationProperties.Name="IA trabalhando">
+         <ProgressBar.Template><ControlTemplate TargetType="{x:Type ProgressBar}">
+          <Viewbox Stretch="Uniform"><Grid Width="20" Height="20"><Ellipse Stroke="{DynamicResource Brush_245B88}" StrokeThickness="2" Margin="2"/><Path x:Name="SpinnerArc" Stroke="{DynamicResource Brush_00D9F5}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 10,2 A 8,8 0 0 1 18,10" RenderTransformOrigin="0.5,0.5"><Path.RenderTransform><RotateTransform/></Path.RenderTransform></Path></Grid></Viewbox>
+          <ControlTemplate.Triggers><Trigger Property="IsVisible" Value="True"><Trigger.EnterActions><BeginStoryboard x:Name="Spin"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetName="SpinnerArc" Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1"/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><StopStoryboard BeginStoryboardName="Spin"/></Trigger.ExitActions></Trigger></ControlTemplate.Triggers>
+         </ControlTemplate></ProgressBar.Template>
+        </ProgressBar><TextBlock Text="IA" FontSize="12" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/><TextBlock x:Name="GeminiProgressText" Visibility="Collapsed"/></Grid></Button>
       <TextBlock Text="INTEGRAÇÃO" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold" Margin="9,0,3,0" VerticalAlignment="Center"/>
       <Button Content="Conectar Holyrics" Click="HolyricsSettings_Click" Background="{DynamicResource Brush_087F9E}" ToolTip="Configurar endereço, porta e token e testar a conexão com o Holyrics"/>
       <CheckBox x:Name="HolyricsEnabledBox" Content="Holyrics ativo" IsChecked="True" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="8,5,4,5" Checked="HolyricsEnabled_Changed" Unchecked="HolyricsEnabled_Changed" ToolTip="Desativar interrompe o envio e fecha a apresentação rápida, sem encerrar o Holyrics"/>
@@ -273,15 +281,10 @@
       
       <Button Content="Encerrar música" Click="EndPlaybackManually_Click" Background="{DynamicResource Brush_8C3B3B}" ToolTip="Parar a música e fechar a projeção no Lyravoxen e no Holyrics"/>
       <TextBlock Text="FERRAMENTAS" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold" Margin="9,0,3,0" VerticalAlignment="Center"/>
-      <Button Content="⚙" AutomationProperties.Name="Configurar Gemini" Click="GeminiSettings_Click" ToolTip="Configura a chave local do Gemini e testa os modelos disponíveis"/>
-      <Button x:Name="GeminiLiveSyncButton" Content="Sincronizar" AutomationProperties.Name="IA · Sincronizar playback" Click="GeminiLiveSync_Click" ToolTip="Compara a versão cantada e o playback e prepara os tempos no instrumental"/>
-       <ProgressBar x:Name="GeminiProgressBar" Width="20" Height="20" Margin="5,0,2,0" Minimum="0" Maximum="100" IsIndeterminate="True" Visibility="Hidden" VerticalAlignment="Center" AutomationProperties.Name="IA trabalhando">
-         <ProgressBar.Template><ControlTemplate TargetType="{x:Type ProgressBar}">
-          <Grid><Ellipse Stroke="{DynamicResource Brush_245B88}" StrokeThickness="2" Margin="2"/><Path x:Name="SpinnerArc" Stroke="{DynamicResource Brush_00D9F5}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 10,2 A 8,8 0 0 1 18,10" RenderTransformOrigin="0.5,0.5"><Path.RenderTransform><RotateTransform/></Path.RenderTransform></Path></Grid>
-          <ControlTemplate.Triggers><Trigger Property="IsVisible" Value="True"><Trigger.EnterActions><BeginStoryboard x:Name="Spin"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetName="SpinnerArc" Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1"/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><StopStoryboard BeginStoryboardName="Spin"/></Trigger.ExitActions></Trigger></ControlTemplate.Triggers>
-         </ControlTemplate></ProgressBar.Template>
-        </ProgressBar>
-       <TextBlock x:Name="GeminiProgressText" Foreground="{DynamicResource Brush_00D9F5}" FontSize="9" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Width="95" MaxHeight="28" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="2,3" VerticalAlignment="Center" Visibility="Hidden"/>
+      
+      
+       
+       
       <Button Content="🩺 Diagnóstico" Click="Diagnostics_Click" ToolTip="Confere Holyrics, permissões, microfone, monitores e internet"/>
       <Button Content="☁ Backup" Click="Backup_Click" ToolTip="Backup da biblioteca em uma pasta (OneDrive, Google Drive, pendrive) e restauração"/>
       <Button x:Name="RequestsButton" Content="📥 Pedidos (0)" Click="Requests_Click" ToolTip="Músicas enviadas pelas pessoas pelo link de pedidos"/>

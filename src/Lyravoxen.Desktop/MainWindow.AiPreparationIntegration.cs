@@ -162,9 +162,9 @@ public partial class MainWindow
             }));
         if (status is null)
         {
-            GeminiProgressText.Visibility = Visibility.Hidden;
+            GeminiProgressText.Visibility = Visibility.Collapsed;
             GeminiProgressBar.Visibility = Visibility.Hidden;
-            GeminiLiveSyncButton.ToolTip = "IA · preparação musical automática; clique para verificar a música atual.";
+            GeminiLiveSyncButton.ToolTip = "IA musical · clique para abrir ações e configurações.";
             return;
         }
         var source = status.Priority switch
@@ -190,8 +190,11 @@ public partial class MainWindow
         var label = "IA · " + source + " · " + stage;
         if (!string.Equals(GeminiProgressText.Text, label, StringComparison.Ordinal))
             GeminiProgressText.Text = label;
-        GeminiProgressText.Visibility = Visibility.Visible;
-        GeminiProgressBar.Visibility = status.IsTerminal ? Visibility.Hidden : Visibility.Visible;
+        GeminiProgressText.Visibility = Visibility.Collapsed;
+        // Queued means waiting, not processing.
+        GeminiProgressBar.Visibility = !status.IsTerminal &&
+            status.Stage is not (AiPreparationStage.Received or AiPreparationStage.Queued)
+            ? Visibility.Visible : Visibility.Hidden;
         var title = status.Priority switch
         {
             AiPreparationPriority.CurrentPlayback when

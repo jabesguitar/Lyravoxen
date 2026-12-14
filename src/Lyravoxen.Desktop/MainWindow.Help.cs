@@ -68,7 +68,7 @@ public partial class MainWindow
         if (ReferenceEquals(tab, BibleWorkspaceTab)) return BibleHelp;
         if (ReferenceEquals(tab, ManualSyncTab)) return RegisterHelp;
         if (ReferenceEquals(tab, AiWorkspaceTab)) return AiHelp;
-        if (tab is System.Windows.Controls.TabItem item && item.Header is string header && header.Contains("Próxima", StringComparison.Ordinal))
+        if (ReferenceEquals(tab, NextMusicTab))
             return NextSongHelp;
         return LiveHelp;
     }
@@ -94,6 +94,16 @@ public partial class MainWindow
             Text = "BOTÕES E RECURSOS (clique para abrir)", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = muted, Margin = new Thickness(0, 0, 0, 6)
         });
 
+        var search = new System.Windows.Controls.TextBox
+        {
+            Margin = new Thickness(0, 0, 0, 10), MinHeight = 32,
+            ToolTip = "Pesquisar assunto ou botão na ajuda desta aba"
+        };
+        stack.Children.Add(new System.Windows.Controls.TextBlock
+        {
+            Text = "Pesquisar na ajuda", Foreground = muted, Margin = new Thickness(0, 0, 0, 4)
+        });
+        stack.Children.Add(search);
         var expanders = new List<System.Windows.Controls.Expander>();
         foreach (var item in page.Items)
         {
@@ -117,6 +127,19 @@ public partial class MainWindow
             expanders.Add(expander);
             stack.Children.Add(expander);
         }
+
+        search.TextChanged += (_, _) =>
+        {
+            var term = search.Text.Trim();
+            for (var i = 0; i < expanders.Count; i++)
+            {
+                var item = page.Items[i];
+                var found = term.Length == 0 ||
+                    item.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase) ||
+                    item.Text.Contains(term, StringComparison.CurrentCultureIgnoreCase);
+                expanders[i].Visibility = found ? Visibility.Visible : Visibility.Collapsed;
+            }
+        };
 
         var toggle = new System.Windows.Controls.Button { Content = "Abrir tudo", Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 0, 8, 0), Background = Hex("#123A66"), Foreground = Hex("#F2F6F8"), BorderBrush = Hex("#00D9F5"), BorderThickness = new Thickness(1) };
         var opened = false;
@@ -181,6 +204,8 @@ public partial class MainWindow
             new HelpItem("🌐 Buscar online", "Abre a pesquisa online incorporada para localizar músicas e letras. Exige conexão com a internet."),
             new HelpItem("Carregar música selecionada", "Abre a música selecionada na biblioteca, reproduzindo o arquivo local quando disponível ou carregando o vídeo salvo."),
             new HelpItem("Cancelar preparação", "Interrompe a preparação do ambiente local de IA. A preparação pode ser retomada posteriormente."),
+            new HelpItem("IA musical — botão circular", "Clique no botão IA para Abrir Assistente IA, Sincronizar música atual ou Configuração e teste do Gemini. O anel gira apenas durante processamento, não quando está na fila ou terminou. Passe o mouse para ver a etapa, música e eventual erro. A preparação começa nos Pedidos, depois Próxima música; carregar direto em Ao vivo é a alternativa. O motor respeita a música já em execução."),
+            new HelpItem("Estado e segurança da sincronização", "Preparação disponível não significa tempos aprovados. Se o estado indicar revisão ou falha, não aplique uma letra incerta. Confira título, intérprete e gravação. Em Pedidos, cada cartão mostra seu próprio estado; em Próxima música, passe o mouse no aviso para ler os detalhes. No celular, a página IA acompanha o estado do computador; não há segundo motor nem liberação automática de candidato."),
             new HelpItem("Assistente IA", "O painel Assistente IA reúne pesquisa local e online e preparação do alinhador WhisperX em português. Resultados externos e sincronizações de IA só são aplicados automaticamente com VideoId de origem exato e critérios de qualidade aprovados. Sem identidade exata, a prévia permanece em NeedsReview; perfis Validated e fichas originais ficam protegidos."),
             new HelpItem("Carregar YouTube", "Cole o link do vídeo e clique. Tempos salvos da Biblioteca/arquivo e resultados sincronizados externos só entram automaticamente quando o VideoId de origem coincide exatamente com o vídeo consultado e os critérios de qualidade são aprovados. Título/intérprete semelhantes, sem VideoId de origem exato, ficam em NeedsReview: a prévia é mantida, mas nenhum cue é aplicado. Use Revisar candidata ou Conferir / editar para revisar e salvar uma ficha independente. Letra só em texto não rola sozinha; os metadados cadastrados são preservados."),
             new HelpItem("Troca automática online/offline", "Quando a música está tocando pelo YouTube e a conexão cai, o Lyravoxen verifica se existe uma cópia offline válida do mesmo vídeo. Se existir, troca para o arquivo local no ponto atual e mantém a sincronização da letra. Quando a internet volta, prepara o YouTube no segundo atual e só interrompe a cópia local depois que o player online confirma que começou. Sem cópia offline válida, o aplicativo não tem como continuar a música sem internet. A detecção e a retomada automática são tentadas em intervalos curtos; falhas temporárias não devem mandar a música ao começo."),
@@ -204,14 +229,14 @@ public partial class MainWindow
             new HelpItem("Rascunho e sincronização no controle móvel", "As edições de Letras pelo celular ficam no rascunho do VideoId atual; trocar ou preparar uma faixa não abre a janela de substituir letra e não descarta a edição. Ao Vivo, Pedidos e Próxima Música só aplicam automaticamente cues cuja origem declara o VideoId exato do destino e passa pelos critérios de qualidade. Sem essa identidade, a prévia fica em NeedsReview e nenhum cue é aplicado; o controle móvel mostra o aviso. Para identidade exata, a sincronização fica pronta sem pedir confirmação novamente. Rascunhos isolados por música, perfis Validated e fichas originais permanecem protegidos; correspondência ambígua exige conferência."),
             new HelpItem("📌 Fixar à frente", "Mantém o Lyravoxen por cima das outras janelas."),
             new HelpItem("📋 Relatório", "Copia os registros recentes de uso/erros e acrescenta um retrato da reprodução: faixa, segundo atual, estado do player, frases sincronizadas, última sonda do YouTube e existência, localização e validade da cópia offline correspondente. Use quando o problema acontecer e cole o conteúdo na conversa de suporte."),
-            new HelpItem("🤖 Gemini · chave e teste", "Abre a configuração da API Gemini. Cole sua chave e escolha Salvar neste computador para armazená-la criptografada pelo Windows (DPAPI, usuário atual), fora da pasta do repositório e fora do GitHub. Testar Gemini consulta a lista de modelos liberados para a chave, seleciona um modelo Flash que anuncie generateContent e faz uma geração mínima. O teste não sincroniza áudio nem altera a letra; a sincronização real só será considerada Pronta quando houver evidência independente de alinhamento e concordância dentro de 1,5 segundo. Se a chave não estiver configurada, os caminhos LRCLIB e biblioteca continuam disponíveis."),
+            new HelpItem("Configuração e teste do Gemini", "Abre a configuração da API Gemini. Cole sua chave e escolha Salvar neste computador para armazená-la criptografada pelo Windows (DPAPI, usuário atual), fora da pasta do repositório e fora do GitHub. Testar Gemini consulta a lista de modelos liberados para a chave, seleciona um modelo Flash que anuncie generateContent e faz uma geração mínima. O teste não sincroniza áudio nem altera a letra; a sincronização real só será considerada Pronta quando houver evidência independente de alinhamento e concordância dentro de 1,5 segundo. Se a chave não estiver configurada, os caminhos LRCLIB e biblioteca continuam disponíveis."),
             new HelpItem("ⓘ Criar chave YouTube", "Abre o Google Cloud para criar uma credencial API Key no projeto escolhido. A chave é independente da Gemini e deve ser restringida à YouTube Data API v3. O aplicativo não cria credenciais automaticamente."),
             new HelpItem("Ativar YouTube API", "Abre a página da YouTube Data API v3 no Google Cloud. Ative a API no mesmo projeto em que a chave foi criada; ativar a API em outro projeto não habilita a chave atual."),
             new HelpItem("Salvar chave YouTube", "Armazena a chave YouTube localmente, protegida por DPAPI para o usuário Windows atual. A chave não é enviada ao GitHub nem compartilhada entre computadores."),
             new HelpItem("Testar YouTube", "Faz uma chamada de validação à YouTube Data API v3 usando videos.list. O teste não executa uma pesquisa de música nem consome o limite local de 20 pesquisas diárias; a API do Google pode contabilizar a unidade de cota correspondente à operação videos.list."),
             new HelpItem("Limpar chave YouTube", "Remove a credencial YouTube armazenada neste perfil do Windows. Use somente se desejar trocar ou revogar a chave cadastrada."),
-            new HelpItem("Sincronizar automaticamente no Ao Vivo", "Ativa ou desativa a execução automática Gemini no Ao Vivo, Próxima Música e Pedidos. A preparação antecipada cria apenas um candidato, sem alterar a música atual, e reutiliza resultados da mesma gravação e letra. Ao Vivo tem prioridade. Usa a chave já configurada, com limite de 20 preparações antecipadas por sessão e pausa em caso de cota indisponível. O modo offline não inicia análise externa. A preferência é salva neste computador; a ação manual IA · Sincronizar playback continua disponível quando a automação está desligada."),
-            new HelpItem("🤖 IA · Sincronizar playback", "Compara a versão cantada com o playback da música atual. Informe o link público da versão cantada; o vídeo atual será o destino. O Gemini propõe tempos por linha no instrumental e o app preserva cada resultado no histórico local por VideoId. A resposta do próprio Gemini não vale como segunda fonte independente; sem outra referência temporizada concordante dentro de 1,5 s, permanece Revisar e não substitui os tempos atuais."),
+            new HelpItem("Sincronizar automaticamente no Ao Vivo", "Ativa ou desativa a execução automática Gemini no Ao Vivo, Próxima Música e Pedidos. A preparação antecipada cria apenas um candidato, sem alterar a música atual, e reutiliza resultados da mesma gravação e letra. Ao Vivo tem prioridade. Usa a chave já configurada, com limite de 20 preparações antecipadas por sessão e pausa em caso de cota indisponível. O modo offline não inicia análise externa. A preferência é salva neste computador; a ação manual Sincronizar música atual continua disponível quando a automação está desligada."),
+            new HelpItem("Sincronizar música atual", "Compara a versão cantada com o playback da música atual. Informe o link público da versão cantada; o vídeo atual será o destino. O Gemini propõe tempos por linha no instrumental e o app preserva cada resultado no histórico local por VideoId. A resposta do próprio Gemini não vale como segunda fonte independente; sem outra referência temporizada concordante dentro de 1,5 s, permanece Revisar e não substitui os tempos atuais."),
             new HelpItem("Abrir projeção própria", "Abre ou fecha a tela independente de projeção (tela cheia, no outro monitor)."),
             new HelpItem("Escolher fundo", "Importa uma imagem JPG ou PNG para ser o fundo da projeção própria."),
             new HelpItem("Holyrics ativo", "Liga ou desliga o envio ao Holyrics, sem fechá-lo."),
