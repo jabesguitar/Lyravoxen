@@ -12,7 +12,7 @@ public sealed record HuggingFaceModelFile(string Path, long Size, string? LfsSha
 public sealed record AiEngineUpdate(string Id, string Name, string Repository, string Purpose, string Version,
     string Summary, string Url, DateTimeOffset? PublishedAt, bool IsRelease, string? AssetName,
     string? AssetUrl, string? Sha256, string LicenseReview, string Status,
-    IReadOnlyList<HuggingFaceModelFile>? ModelFiles = null);
+    IReadOnlyList<HuggingFaceModelFile>? ModelFiles = null, string? InstalledVersion = null);
 
 /// <summary>
 /// Checks curated upstream repositories. It never executes downloaded files. Only GitHub release assets
@@ -75,11 +75,11 @@ public sealed class AiEngineUpdateCatalogService
         return client;
     }
 
-    public async Task<IReadOnlyList<AiEngineUpdate>> CheckAsync(IProgress<string>? progress = null, CancellationToken token = default)
+    public async Task<IReadOnlyList<AiEngineUpdate>> CheckAsync(IProgress<string>? progress = null, CancellationToken token = default, bool metadataOnly = false)
     {
         lock (CacheLock)
         {
-            if (CachedSnapshot is not null && DateTimeOffset.UtcNow - CachedSnapshotAt < TimeSpan.FromMinutes(15))
+            if (!metadataOnly && CachedSnapshot is not null && DateTimeOffset.UtcNow - CachedSnapshotAt < TimeSpan.FromMinutes(15))
             {
                 progress?.Report("Usando consulta recente (cache de 15 minutos).");
                 return CachedSnapshot!;
@@ -91,7 +91,7 @@ public sealed class AiEngineUpdateCatalogService
             token.ThrowIfCancellationRequested();
             progress?.Report("Consultando " + source.Name + "...");
             try { results.Add(await CheckOneAsync(source, token).ConfigureAwait(false)); }
-            catch (OperationCanceledException) { throw; }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or InvalidDataException or OverflowException)
             {
                 results.Add(new AiEngineUpdate(source.Id, source.Name, source.Repository, source.Purpose, "Indisponível",
@@ -105,10 +105,10 @@ public sealed class AiEngineUpdateCatalogService
             progress?.Report("Consultando pesos no Hugging Face: " + model.Name + "...");
             try
             {
-                var modelResult = await CheckHuggingFaceModelAsync(model, token).ConfigureAwait(false);
+                var modelResult = await CheckHuggingFaceModelAsync(model, token, metadataOnly).ConfigureAwait(false);
                 results.Add(modelResult);
             }
-            catch (OperationCanceledException) { throw; }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or InvalidDataException or OverflowException)
             {
                 results.Add(new AiEngineUpdate(model.Id, model.Name, model.Repository, model.Purpose,
@@ -116,15 +116,97 @@ public sealed class AiEngineUpdateCatalogService
                     null, null, null, model.LicenseReview, "Consulta de metadados do modelo falhou; nenhum peso foi alterado."));
             }
         }
-        lock (CacheLock)
+        results.AddRange(await CheckInstalledNuGetPackagesAsync(progress, token).ConfigureAwait(false));
+        if (!metadataOnly)
         {
-            CachedSnapshot = results.ToArray();
-            CachedSnapshotAt = DateTimeOffset.UtcNow;
+            lock (CacheLock)
+            {
+                CachedSnapshot = results.ToArray();
+                CachedSnapshotAt = DateTimeOffset.UtcNow;
+            }
         }
         return results;
     }
 
-    private static async Task<AiEngineUpdate> CheckHuggingFaceModelAsync(AiEngineSource model, CancellationToken token)
+    // Only direct, curated packaged dependencies are compared here. Read actual
+    // package versions from the published .deps.json, not guessed release tags.
+    private static readonly string[] PackagedNuGetIds =
+    [
+        "Microsoft.Web.WebView2", "NAudio", "System.Speech", "QRCoder",
+        "System.Security.Cryptography.ProtectedData", "Whisper.net",
+        "Whisper.net.Runtime", "Whisper.net.Runtime.NoAvx"
+    ];
+
+    private static async Task<IReadOnlyList<AiEngineUpdate>> CheckInstalledNuGetPackagesAsync(
+        IProgress<string>? progress, CancellationToken token)
+    {
+        var result = new List<AiEngineUpdate>();
+        var manifest = Path.Combine(AppContext.BaseDirectory, "Lyravoxen.deps.json");
+        Dictionary<string, string> installed = new(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(manifest, token).ConfigureAwait(false));
+            foreach (var item in doc.RootElement.GetProperty("libraries").EnumerateObject())
+            {
+                var separator = item.Name.LastIndexOf('/');
+                if (separator <= 0 || GetString(item.Value, "type") != "package") continue;
+                var id = item.Name[..separator];
+                if (PackagedNuGetIds.Contains(id, StringComparer.OrdinalIgnoreCase))
+                    installed[id] = item.Name[(separator + 1)..];
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or KeyNotFoundException)
+        {
+            result.Add(new AiEngineUpdate("nuget-inventory", "Inventário NuGet", "nuget.org",
+                "Versões empacotadas", "Indisponível", "Não foi possível ler o manifesto de dependências.",
+                "https://www.nuget.org", null, false, null, null, null,
+                "Verificar manifesto publicado", "Nenhuma versão instalada foi presumida."));
+            return result;
+        }
+
+        foreach (var id in PackagedNuGetIds)
+        {
+            token.ThrowIfCancellationRequested();
+            var key = "nuget-" + id.ToLowerInvariant();
+            var page = "https://www.nuget.org/packages/" + id;
+            installed.TryGetValue(id, out var local);
+            if (local is null)
+            {
+                result.Add(new AiEngineUpdate(key, id, "nuget.org", "Dependência empacotada",
+                    "Indisponível", "Pacote não identificado no manifesto publicado.", page, null, false,
+                    null, null, null, "Revisar licença", "Versão instalada desconhecida."));
+                continue;
+            }
+            progress?.Report("Consultando dependência " + id + "...");
+            try
+            {
+                var url = "https://api.nuget.org/v3-flatcontainer/" + id.ToLowerInvariant() + "/index.json";
+                using var response = await Http.GetAsync(url, token).ConfigureAwait(false);
+                response.EnsureSuccessStatusCode();
+                using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
+                var versions = doc.RootElement.GetProperty("versions").EnumerateArray()
+                    .Select(item => item.GetString() ?? "")
+                    .Where(value => !value.Contains('-') && Version.TryParse(value, out _))
+                    .OrderByDescending(value => Version.Parse(value)).ToList();
+                if (versions.Count == 0) throw new InvalidDataException("Nenhuma versão estável identificada.");
+                var latest = versions[0];
+                result.Add(new AiEngineUpdate(key, id, "nuget.org", "Dependência empacotada", latest,
+                    "Instalada: " + local + " | Estável publicada: " + latest,
+                    page + "/" + latest, null, false, null, null, null, "Revisar licença e compatibilidade",
+                    "Atualização exige recompilar, testar e publicar o Lyravoxen; não substituir DLLs.", InstalledVersion: local));
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or InvalidDataException or KeyNotFoundException)
+            {
+                result.Add(new AiEngineUpdate(key, id, "nuget.org", "Dependência empacotada",
+                    "Indisponível", "Consulta NuGet indisponível.", page, null, false, null, null, null,
+                    "Revisar licença", "Nenhum componente foi alterado.", InstalledVersion: local));
+            }
+        }
+        return result;
+    }
+
+    private static async Task<AiEngineUpdate> CheckHuggingFaceModelAsync(AiEngineSource model, CancellationToken token, bool metadataOnly)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://huggingface.co/api/models/" + model.Repository);
         request.Headers.Accept.Clear();
@@ -143,6 +225,12 @@ public sealed class AiEngineUpdateCatalogService
         }
         if (!IsValidGitCommitSha(sha))
             throw new InvalidDataException("O Hugging Face não retornou um commit SHA imutável válido.");
+
+        if (metadataOnly)
+            return new AiEngineUpdate(model.Id, model.Name, model.Repository, model.Purpose, sha[..12],
+                "Revisão upstream identificada; abra a pesquisa manual para inspecionar a árvore e os digests.",
+                "https://huggingface.co/" + model.Repository + "/tree/" + sha, modified, false,
+                null, null, null, license, "Somente metadados; nenhum arquivo foi baixado.");
 
         var initialTreeUri = new Uri("https://huggingface.co/api/models/" + model.Repository +
             "/tree/" + sha + "?recursive=true&expand=true");
@@ -378,10 +466,12 @@ public sealed class AiEngineUpdateCatalogService
         using var commitDoc = JsonDocument.Parse(await commitResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false));
         var commit = commitDoc.RootElement;
         var shaCommit = GetString(commit, "sha") ?? "unknown";
+        if (!IsValidGitCommitSha(shaCommit))
+            throw new InvalidDataException("O GitHub não retornou um SHA de commit válido.");
         var message = commit.TryGetProperty("commit", out var commitData) ? GetString(commitData, "message") ?? "Atualização do repositório" : "Atualização do repositório";
         var commitDate = commit.TryGetProperty("commit", out commitData) && commitData.TryGetProperty("committer", out var committer) &&
                          DateTimeOffset.TryParse(GetString(committer, "date"), out var parsed) ? parsed : (DateTimeOffset?)null;
-        var commitPage = GetString(commit, "html_url") ?? "https://github.com/" + source.Repository + "/commits/" + branch;
+        var commitPage = "https://github.com/" + source.Repository + "/commit/" + shaCommit;
         return new AiEngineUpdate(source.Id, source.Name, source.Repository, source.Purpose, shaCommit[..Math.Min(12, shaCommit.Length)],
             message, commitPage, commitDate, false, null, null, null, source.LicenseReview,
             "Último commit consultado; não é pacote instalável. Exige build, revisão e testes antes de upgrade.");
