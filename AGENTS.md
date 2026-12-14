@@ -1,3 +1,12 @@
+## PROTOCOLO ANTI-ERRO — CONTINUIDADE, RECIBOS E RECUPERAÇÃO (14/12/2026)
+
+Complemento obrigatório ao monitoramento verificável e V2; não altera a autorização de horários nem cria automação. Incidente #168: ausência de publicação entre 03h37 e 08h05 e após 08h31, apesar de agendamento 02h02–10h52. Histórico detalhado vazio; causa da interrupção não comprovada.
+
+- Cada ciclo iniciado deve registrar recibo verificável na fila existente #168 (ou no registro do lote): ID quando disponível, hora prevista/real UTC e local, executor, HEAD, run, estado, objetivo, lease e próxima ação. Ao encerrar, registrar resultado terminal ou bloqueio, evidência e checkpoint recuperável. Não publicar heartbeat como commit de produto; agrupar registros no comentário do lote quando possível.
+- Dois intervalos programados sem recibo de execução constituem alerta de continuidade, não prova de falha do scheduler. Usar cadência efetivamente suportada; não assumir que uma configuração de 10 minutos garante execução nessa frequência. Em ciclos sem código novo, distinguir CI ativa, trabalho isolado, bloqueio externo, falha de ferramenta, limite/quota e execução não verificável.
+- Em retomada, reconciliar recibos, fila, HEAD e CI terminal; recuperar patch já preservado, checar parent e integridade, não repetir lote aprovado. Sem recibos ou acesso ao executor, informar lacuna e retomar o próximo lote seguro; não inventar motivo, não reativar automação encerrada nem sobrepor escritores. Monitor independente somente se autorizado, disponível e sem custo adicional; não prometer watchdog externo sem provisionamento confirmado.
+- Antes de terminar a janela, persistir ponto de retomada, diff recuperável quando houver, testes, resultados, bloqueios, próximo passo e relatório final verificável. Se a janela terminar sem recibo final, classificar fechamento como não verificado. Não criar build artificial, não cancelar CI, não relaxar confiança nem promover evidência unsigned.
+
 ## PROTOCOLO ANTI-ERRO — MONITORAMENTO VERIFICÁVEL (14/12/2026)
 
 Ordem explícita do usuário: reativar e aplicar o protocolo anti-erro, auditar o próprio monitoramento, não depender do mesmo mecanismo que deixou a fila parada. A janela noturna pretendida de 01h40–10h40 (America/Maceio) NÃO foi autorizada para ativação neste momento; aguardar comando explícito para programá-la. Este protocolo complementa V2 e é obrigatório para todos os executores.

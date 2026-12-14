@@ -1,3 +1,10 @@
+## 14/12/2026 — Incidente de continuidade e reconciliação #4065 (#168)
+
+- Último código aprovado: `22764f73da2972296403793b67e15306392e5d52`, [Windows build #4065](https://github.com/jabesguitar/Lyravoxen/actions/runs/49275207465), terminal SUCCESS 7/7, 08h24m55s–08h31m27s BRT. Artefatos não expirados: x64 16744163383, portable 16745071051, installer 16743668717, checkpoint 16744303498. Sem CI ativa na consulta.
+- Ausência de novos commits após #4061 (03h37) até 08h05 e após #4065 até o fim da janela 11h. Automação de 54 ciclos configurados a cada 10 min, 02h02–10h52 BRT, consta finalizada/desabilitada, último horário 10h52, mas consulta de histórico retornou zero recibos e nenhum resultado final; cobertura admite omissões. Não inferir execução ou falha de quota. Não reagendar sem ordem explícita.
+- Ação desta retomada: reforço documental no AGENTS.md para recibos por ciclo, alerta após dois intervalos sem evidência, checkpoint recuperável e reconciliação; sem alteração de produto, workflow ou custo adicional. Documentação somente, sem nova CI necessária. Marco 5/9; nenhuma nova prova acústica.
+- Próxima ação técnica: auditar a ordem temporal global na passagem entre ocorrências em `VocalInstrumentalTransferEvaluator` e os testes existentes, reproduzir caso cruzado antes de alterar, manter diagnóstico review-only e preservar motor/projeção/layout. Priorizar utilidade para o fluxo real de letra/playback; não abrir fases extras nem repetir gates verdes. Corpus PT-BR autorizado/adjudicado, confiança legítima e aceite real permanecem bloqueios externos conforme ordens vigentes.
+
 ## 14/12/2026 · Diagnóstico por ocorrência no Estúdio (#168)
 
 [Windows build #4064](https://github.com/jabesguitar/Lyravoxen/actions/runs/49274088763) em `2b1078a04ede09df79100d8a0dcc2f706f3388f9` passou 7/7. [Registro do lote](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7696994620). As revisões independentes indicaram como distinguir uma sessão sem candidatos de uma referência indisponível e como testar duas derivas locais em sentidos opostos.
