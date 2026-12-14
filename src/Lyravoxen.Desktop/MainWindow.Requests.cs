@@ -460,7 +460,7 @@ public partial class MainWindow
             request.MetadataResolved, request.OfflineLocalPath, request.OfflineExpiresAt,
             IsBlocked = IsRequestSenderBlocked(request.SenderIp),
             PreparationState = RequestPreparationStateLabel(request),
-            LyricsState = RequestLyricsLine(request),
+            LyricsState = RequestLyricsLine(request, queueIfMissing: false),
             WorkspaceTrack = workspace.Track, WorkspaceArtist = workspace.Artist,
             WorkspaceManualText = workspace.ManualText, WorkspaceStatus = workspace.Status,
             workspace.IsExpanded, workspace.IsSearching, workspace.IsTrackManuallyEdited,
@@ -558,7 +558,7 @@ private string ComputeRequestsRenderFingerprint()
                 r.Id, r.Name, r.SubmittedName, r.Artist, r.Group, r.Url, r.ReceivedAt,
                 r.SenderIp, r.MetadataChecked, r.MetadataResolved, r.OfflineLocalPath, r.OfflineExpiresAt,
                 PreparationState = RequestPreparationStateLabel(r),
-                LyricsState = RequestLyricsLine(r)
+                LyricsState = RequestLyricsLine(r, queueIfMissing: false)
             })
             .ToArray();
         var workspaceState = _requestLyricsWorkspaces

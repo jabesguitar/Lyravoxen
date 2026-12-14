@@ -48,8 +48,8 @@ require("python tests/requests_card_reuse_tests.py" in workflow,
 require("PreparationState = RequestPreparationStateLabel(request)" in source and
         "PreparationState = RequestPreparationStateLabel(r)" in source,
         "preparation status must invalidate both per-card and global render caches")
-require("LyricsState = RequestLyricsLine(request)" in source and
-        "LyricsState = RequestLyricsLine(r)" in source,
+require("LyricsState = RequestLyricsLine(request, queueIfMissing: false)" in source and
+        "LyricsState = RequestLyricsLine(r, queueIfMissing: false)" in source,
         "lyric status must invalidate both render caches")
 require("RequestText(RequestPreparationStateLabel(request)" in source,
         "each request card must display its own preparation state")
