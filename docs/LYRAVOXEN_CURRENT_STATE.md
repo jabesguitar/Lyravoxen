@@ -1,3 +1,9 @@
+## 14/12/2026 — Correção #4048 publicada; monitor antigo pausado
+
+- Protocolo anti-erro de monitoramento verificável publicado em 61b2a4bbd72933c61766d3ff695773f898264395; correção CS0136 e guard publicado em d04b7731a72ba1f9bbd62971222a63f9d7c55cd8. [Windows build #4048](https://github.com/jabesguitar/Lyravoxen/actions/runs/49204494151): in_progress, conclusão pendente; jobs observados: cloud-worker-tests=in_progress; Sync engine tests (windows-latest)=in_progress; Remote Control and public form (Playwright)=in_progress; Sync engine tests (ubuntu-24.04)=in_progress. Não declarar sucesso antes de verificação terminal. #4047 falhou; não rerun. 
+- Monitor anterior Fila CI Lyravoxen pausado para impedir que seu escopo obsoleto escreva durante a engenharia interativa; estado relido: is_enabled=false. Janela noturna 01h40–10h40 não agendada, conforme usuário. O protocolo anti-erro permanece obrigatório, independente da automação. Cadência horária e ausência de evento confirmado não garantem reação imediata ao CI. 
+- Próximo: confirmar #4048 terminal, logs e artefatos; candidato acústico f306c82b9437e0820727f98e767c64d1287a07f8 permanece não promovido até sucesso e revisão de lease/diff sobre novo HEAD. 5/9. Sem billing, outras branches intocadas.
+
 ## 14/12/2026 — Incidente #4047: anti-erro reativado, correção causal
 
 - Última execução efetiva da automação: 13/12 23:36:07–23:36:23 BRT (02:36Z); configuração atual confirmada habilitada, RRULE horário COUNT=4, próxima prevista 14/12 01:06:52 BRT. Atualização do prompt anterior não disparou nova execução. Build #4047 terminou em 14/12 00:12:21 BRT (03:12:21Z). A ausência de ação imediata é compatível com cadência horária; não há evidência de falha de disparo no horário seguinte. Monitor não contínuo. Consulta de fontes de evento retornou 404; não alegar webhook disponível. Janela 01h40–10h40 não agendada por ordem do usuário.
