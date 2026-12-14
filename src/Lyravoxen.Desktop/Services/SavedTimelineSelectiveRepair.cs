@@ -150,6 +150,6 @@ internal sealed class SavedTimelineAuditCoalescer<T>
         return _pending.Remove(key, out pending!);
     }
     internal static string RevisionKey(LibraryVideo video) =>
-        RecordingLyricsHoldStore.Fingerprint(video) + ":" + video.LyricsRevision + ":" +
-        SyncProfileStore.BuildCompositionKey(video.TrackName, video.Artist, video.Composer);
+        RecordingLyricsHoldStore.Fingerprint(video) + ":" +
+        System.Text.Json.JsonSerializer.Serialize(new { video.LyricsRevision, video.TrackName, video.Artist, video.Composer });
 }

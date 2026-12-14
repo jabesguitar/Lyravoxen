@@ -77,6 +77,10 @@ internal sealed class AiPreparationCoordinator
 
         lock (_gate)
         {
+            // A completion continuation may run before the previous worker's finally.
+            // Never join a completed task when a new request arrives in that window.
+            if (_inFlight.TryGetValue(jobKey, out var completed) && completed.Completion.Task.IsCompleted)
+                _inFlight.Remove(jobKey);
             if (_inFlight.TryGetValue(jobKey, out var existing))
             {
                 existing.Force |= force;
