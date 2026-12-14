@@ -1,3 +1,11 @@
+## 14/12/2026 · Separação do corpus por música e arranjo (#168)
+
+[Windows build #4060](https://github.com/jabesguitar/Lyravoxen/actions/runs/49226562822) em `4a584bbf04c769b7576580b2b78ca39de1e04fdb` passou 7/7, com x64, portátil, instalador e checkpoint. [Fila do lote](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689734031). Na base anterior a050781 o agente regressao0322 confirmou a compatibilidade dos resumos. O agente audit0322 reproduziu em leitura a mistura de versões da mesma música usando seis WAVs sintéticos e verificou o contrato de AuthorizedSingingCorpusManifestValidator.
+
+O validador Python e o lote aceitam `--require-song-identities`. Todas as versões declaradas da mesma música devem permanecer na mesma partição. Os relatórios acrescentam apenas contagens de músicas por partição. A identificação depende dos metadados fornecidos. Procedimento em `docs/14E1_CORPUS_VALIDATOR_CLI.md`.
+
+Na cópia isolada passaram 53 testes de corpus e a suíte do avaliador. Em 256 distribuições sintéticas houve 48 aprovações e 208 rejeições esperadas. Oito subprocessos com worker simulado e oito avaliações por CLI preservaram a medição de 20 ms. Conferir o CI do novo SHA e examinar a inclusão do limite de tolerância no avaliador vocal para instrumental. Marco 5/9 até validar o fluxo real com gravações autorizadas.
+
 ## 14/12/2026 · 03h22 BRT · Consistência entre rodadas e máximos de erro (#168)
 
 [Windows build #4059](https://github.com/jabesguitar/Lyravoxen/actions/runs/49225490135) em `a0507813e87a559cc78e1e7d5ba5bbf1c05f6316` passou 7/7 e gerou x64, portátil, instalador e checkpoint. [Fila do candidato](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689534924). A auditoria de leitura audit0312 demonstrou divergência entre partições e atraso ausente das métricas. O integrador reproduziu ambos os casos em cópia isolada.
@@ -43,30 +51,29 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "a0507813e87a559cc78e1e7d5ba5bbf1c05f6316",
+  "source_sha": "4a584bbf04c769b7576580b2b78ca39de1e04fdb",
   "run": {
-    "id": 49225490135,
-    "number": 4059,
+    "id": 49226562822,
+    "number": 4060,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "a0507813e87a559cc78e1e7d5ba5bbf1c05f6316",
-    "run_id": 49225490135,
-    "number": 4059
+    "sha": "4a584bbf04c769b7576580b2b78ca39de1e04fdb",
+    "run_id": 49226562822,
+    "number": 4060
   },
-  "objective": "Medir erros máximos de início, fim e ponto médio e recusar resultados misturados entre partições ou rodadas antes do cálculo.",
-  "cause": "A avaliação da primeira rodada passou de train para holdout ao trocar apenas um campo do resumo, sem alterar a segunda rodada ou a comparação. O protocolo de anotação pede máximo. Em 21 erros com um desvio de 1000 ms a mediana e o P95 eram zero e não havia máximo.",
+  "objective": "Separar treino, desenvolvimento e avaliação pela música declarada em todas as versões e arranjos, sem expor identificadores privados ou impedir o formato anterior.",
+  "cause": "O plano do marco 6/9 e o validador C# agrupam versões por música. A auditoria audit0322 passou seis WAVs distintos da mesma música com três arranjos em partições diferentes na rota Python. Comparar só hashes dos arquivos não cobre essa situação.",
   "existing_assets": [
-    "annotations_to_json.check_review",
-    "run_validation_batch.main",
-    "evaluate_alignment.summarize",
-    "evaluate_alignment.annotator_agreement",
-    "CorpusIntakeTests.evaluation_inputs"
+    "AuthorizedSingingCorpusManifestValidator.Validate",
+    "validate_corpus_intake.load_validated_intake",
+    "run_validation_batch.load_intake_cases",
+    "CorpusIntakeTests.run_synthetic_batch"
   ],
   "planned_paths": [
-    "tools/whisperx-aligner/annotations_to_json.py",
-    "tools/whisperx-aligner/evaluate_alignment.py",
+    "tools/whisperx-aligner/validate_corpus_intake.py",
+    "tools/whisperx-aligner/run_validation_batch.py",
     "tests/corpus_intake_tests.py",
     "docs/14E1_CORPUS_VALIDATOR_CLI.md",
     "docs/LYRAVOXEN_CURRENT_STATE.md",
@@ -76,16 +83,16 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
   ],
   "tests": [
     {
-      "name": "Integridade das rodadas",
+      "name": "Identidade musical na entrada e lote",
       "action": "targeted",
-      "reason": "Conferir todas as partições, referências e rodadas. Aceitar mesmos textos para gravações diferentes e predições variáveis.",
-      "evidence": "tests/corpus_intake_tests.py e remoção de 584 campos em quatro lotes sintéticos com duas a cinco rodadas"
+      "reason": "Rejeitar declaração parcial e versões entre partições antes da primeira chamada. Preservar takes no mesmo conjunto, letras iguais, anonimato e compatibilidade.",
+      "evidence": "tests/corpus_intake_tests.py, matriz de 256 distribuições de músicas e oito avaliações sintéticas com subprocessos"
     },
     {
-      "name": "Máximos e compatibilidade",
+      "name": "Rotas do avaliador",
       "action": "targeted",
-      "reason": "Cobrir desvio isolado, grupos, ausência de pares e métricas anteriores.",
-      "evidence": "tests/corpus_intake_tests.py e tests/whisperx_evaluator_tests.py"
+      "reason": "A suíte importa o executor modificado e exercita o contrato das previsões.",
+      "evidence": "tests/whisperx_evaluator_tests.py"
     },
     {
       "name": "Pré-voo V2",

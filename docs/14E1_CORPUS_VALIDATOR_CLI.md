@@ -19,13 +19,21 @@ This is an operator-facing workflow specification. The private intake validator 
 7. Review errors, coverage, omissions, drift, per-layer/occurrence results and resource metrics. Do not tune on the frozen holdout.
 8. Publish only redacted aggregate reports and manifest/recording hashes; keep audio and full annotations outside Git.
 
+## Separate songs before freezing the holdout
+
+For a real evaluation assign two private, nonempty string IDs to every case. Use the same `song_identity` for all takes, edits and versions of a song. Use `arrangement_identity` to distinguish arrangements. Keep both IDs separate from public case and recording IDs. Choose the split by song before tuning any thresholds.
+
+If either field appears anywhere, both are required everywhere. The validator trims outer whitespace, normalizes song IDs to Unicode NFC and compares them without regard to case. A song cannot cross splits, even when its audio, lyrics and arrangement change. Separate songs may share lyrics or arrangement labels. Both commands below use `--require-song-identities` so that removing every ID cannot silently disable the check.
+
+Check `songs_by_split` in both reports. It counts distinct declared songs, with at least one each in train, dev and holdout. Only counts are added to the output. The grouping depends on honest, consistent labeling. It cannot recognize a mislabeled recording from the audio. Older manifests without either field still work without the flag and omit these counts.
+
 ## Compare the original annotations before model evaluation
 
 Predefine the boundary tolerance in milliseconds for the project. Keep annotations and identifiers private. Supply a fresh report path outside the input files.
 
 ```sh
 python tools/whisperx-aligner/validate_corpus_intake.py \
-  --manifest "$PRIVATE_ROOT/intake.json" \
+  --manifest "$PRIVATE_ROOT/intake.json" --require-song-identities \
   --agreement-tolerance-ms "$TOLERANCE_MS" \
   --output "$PRIVATE_OUTPUT/agreement.json"
 ```
@@ -56,7 +64,7 @@ Run the batch with an empty output directory outside the model cache:
 
 ```sh
 python tools/whisperx-aligner/run_validation_batch.py \
-  --intake-manifest "$PRIVATE_ROOT/intake.json" \
+  --intake-manifest "$PRIVATE_ROOT/intake.json" --require-song-identities \
   --python "$VERIFIED_PYTHON" --model-dir "$VERIFIED_MODEL" \
   --environment-manifest "$PRIVATE_ROOT/environment.json" --require-runtime-hashes \
   --output-dir "$PRIVATE_OUTPUT" --runs-per-case 2

@@ -114,7 +114,7 @@ class CorpusIntakeTests(unittest.TestCase):
         self.assertEqual(VALIDATOR.validate_manifest(self.manifest)["case_count"], 4)
 
     def run_synthetic_batch(self, *, legacy=False, runs=2, on_request=None, fingerprints=None,
-                            require_hashes=False):
+                            require_hashes=False, require_songs=False):
         model_dir = self.root / "model"
         model_dir.mkdir(exist_ok=True)
         worker_path = self.root / "worker.py"
@@ -147,6 +147,8 @@ class CorpusIntakeTests(unittest.TestCase):
                 "--runs-per-case", str(runs)]
         if require_hashes:
             args.append("--require-runtime-hashes")
+        if require_songs:
+            args.append("--require-song-identities")
         stdout, stderr = io.StringIO(), io.StringIO()
         with mock.patch.object(batch, "run_worker", worker), redirect_stdout(stdout), redirect_stderr(stderr):
             code = batch.main(args)
@@ -463,6 +465,62 @@ class CorpusIntakeTests(unittest.TestCase):
         for marker in ("private-consent-", "person-a-", "judge-", "adjudicated.csv"):
             self.assertNotIn(marker, json.dumps([summary, requests]))
         self.assertNotIn("gloria", json.dumps(summary))
+
+    def declare_songs(self):
+        for case, song in zip(self.cases, ("private-A", "private-B", "private-C", " PRIVATE-A ")):
+            case.update(song_identity=song, arrangement_identity="private-arrangement")
+        self.cases[-1]["arrangement_identity"] = "private-alternate"
+        self.write_manifest()
+
+    def test_song_partitions_count_songs_not_takes_or_lyrics(self):
+        self.declare_songs()
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = VALIDATOR.main(["--manifest", str(self.manifest), "--require-song-identities"])
+        self.assertEqual(code, 0)
+        counts = {"train": 1, "dev": 1, "holdout": 1}
+        self.assertEqual(json.loads(out.getvalue())["songs_by_split"], counts)
+        code, requests, summary = self.run_synthetic_batch(require_songs=True)
+        self.assertEqual((code, len(requests)), (0, 8))
+        self.assertEqual(summary["songs_by_split"], counts)
+        self.assertNotIn("private-", (out.getvalue() + json.dumps([summary, requests])).casefold())
+
+    def test_song_partitions_reject_other_arrangement_across_splits_before_worker(self):
+        self.declare_songs()
+        self.cases[2]["song_identity"] = "private-Café"
+        self.cases[-1]["song_identity"] = " PRIVATE-CAFE\u0301 "
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "song_identity.*splits"):
+            VALIDATOR.validate_manifest(self.manifest)
+        code, requests, result = self.run_synthetic_batch()
+        self.assertEqual((code, requests), (2, []))
+        self.assertIn("song_identity", result["error"])
+        self.assertNotIn("private-", result["error"].casefold())
+        self.assertFalse((self.root / "results").exists())
+
+    def test_song_partitions_reject_partial_or_invalid_declarations(self):
+        self.cases[-1]["song_identity"] = None
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "song_identity"):
+            VALIDATOR.validate_manifest(self.manifest)
+        for key in ("song_identity", "arrangement_identity"):
+            for value in (None, True, "   "):
+                self.declare_songs()
+                self.cases[-1][key] = value
+                self.write_manifest()
+                with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, key):
+                    VALIDATOR.validate_manifest(self.manifest)
+
+    def test_song_partitions_strict_mode_cannot_fall_back_to_missing_identities(self):
+        self.assertIsNone(VALIDATOR.validate_manifest(self.manifest).get("songs_by_split"))
+        with redirect_stderr(io.StringIO()) as err:
+            code = VALIDATOR.main(["--manifest", str(self.manifest), "--require-song-identities"])
+        self.assertEqual(code, 2)
+        self.assertIn("song_identity", err.getvalue())
+        for legacy in (False, True):
+            code, requests, result = self.run_synthetic_batch(legacy=legacy, require_songs=True)
+            self.assertEqual((code, requests), (2, []))
+            self.assertIn("--intake-manifest" if legacy else "song_identity", result["error"])
 
     def test_intake_batch_checks_last_case_before_first_worker(self):
         self.cases[-1]["instrumental_audio"]["sha256"] = "0" * 64

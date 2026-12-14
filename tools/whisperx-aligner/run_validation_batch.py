@@ -499,10 +499,14 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
     }
 
 def load_intake_cases(manifest_path):
+    return load_intake_batch(manifest_path)[0]
+
+
+def load_intake_batch(manifest_path, *, require_song_identities=False):
     """Adapt the original, fully validated intake snapshot to vocal batch inputs."""
     from validate_corpus_intake import load_validated_intake
 
-    manifest, _ = load_validated_intake(manifest_path)
+    manifest, report = load_validated_intake(manifest_path, require_song_identities=require_song_identities)
     cases = []
     output_ids = set()
     for case in manifest["cases"]:
@@ -522,7 +526,7 @@ def load_intake_cases(manifest_path):
             "audio_sha256": case["vocal_audio"]["sha256"],
             "lyrics_sha256": case["lyrics"]["sha256"]
         })
-    return cases
+    return cases, report.get("songs_by_split")
 
 
 def check_worker_hash(environment, worker):
@@ -565,6 +569,8 @@ def main(argv=None):
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--manifest", type=Path, help="Legacy id/audio/lyrics_file batch JSON")
     source.add_argument("--intake-manifest", type=Path, help="Private schema 1 PT-BR intake JSON")
+    parser.add_argument("--require-song-identities", action="store_true",
+                        help="Require an intake manifest with splits separated by song")
     parser.add_argument("--python", required=True, type=Path)
     parser.add_argument("--model-dir", required=True, type=Path)
     parser.add_argument("--environment-manifest", required=True, type=Path)
@@ -577,6 +583,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         intake = args.intake_manifest is not None
+        if args.require_song_identities and not intake:
+            raise ValueError("--require-song-identities requires --intake-manifest")
+        songs_by_split = None
         minimum_runs = 2 if intake else 1
         if not minimum_runs <= args.runs_per_case <= 5:
             raise ValueError(f"runs-per-case must be between {minimum_runs} and 5")
@@ -587,7 +596,8 @@ def main(argv=None):
             from validate_corpus_intake import resolve_private_file
 
             resolve_input = resolve_private_file
-            cases = load_intake_cases(manifest_path)
+            cases, songs_by_split = load_intake_batch(
+                manifest_path, require_song_identities=args.require_song_identities)
         else:
             resolve_input = resolve_manifest_file
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -748,6 +758,8 @@ def main(argv=None):
             "timing_summary": summarize_batch_timings(results),
             "note": "Predicted CSV files require manual section_id/occurrence_id annotation before comparison. Phase timings separate imports, audio loading, model loading, alignment and post-processing; worker_total_seconds includes worker startup. timing_summary reports min/median/P95/max and missing measurements globally and per case; it is descriptive for this run's hardware/environment, not a cross-machine benchmark. Outputs may contain protected lyrics/audio-derived content; keep them outside Git."
         }
+        if songs_by_split is not None:
+            summary["songs_by_split"] = songs_by_split
         (args.output_dir / "batch_summary.json").write_text(
             json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )

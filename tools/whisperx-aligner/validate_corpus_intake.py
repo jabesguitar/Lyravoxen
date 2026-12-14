@@ -12,6 +12,7 @@ from datetime import date
 import math
 import re
 import sys
+import unicodedata
 import wave
 from pathlib import Path
 
@@ -148,13 +149,14 @@ def validate_annotation(root, descriptor, role, duration, case_id, *, collect_ro
     return {"role": role, "annotator_id": annotator, "sha256": digest, "rows": count}
 
 
-def validate_manifest(manifest_path, *, agreement_tolerance_ms=None):
+def validate_manifest(manifest_path, *, agreement_tolerance_ms=None, require_song_identities=False):
     """Return only the redacted report, never the underlying private manifest."""
-    _, report = load_validated_intake(manifest_path, agreement_tolerance_ms=agreement_tolerance_ms)
+    _, report = load_validated_intake(manifest_path, agreement_tolerance_ms=agreement_tolerance_ms,
+                                      require_song_identities=require_song_identities)
     return report
 
 
-def load_validated_intake(manifest_path, *, agreement_tolerance_ms=None):
+def load_validated_intake(manifest_path, *, agreement_tolerance_ms=None, require_song_identities=False):
     """Read once and return the private manifest and report after all cases pass."""
     manifest_path = Path(manifest_path).resolve(strict=True)
     root = manifest_path.parent
@@ -167,6 +169,11 @@ def load_validated_intake(manifest_path, *, agreement_tolerance_ms=None):
     cases = manifest.get("cases")
     if not isinstance(cases, list) or len(cases) < 3:
         fail("at least three distinct cases are required")
+    check_songs = require_song_identities or any(
+        isinstance(case, dict) and ("song_identity" in case or "arrangement_identity" in case)
+        for case in cases
+    )
+    song_splits = {}
     seen_pcm = set()
     ids, recording_ids, all_hashes, splits = set(), set(), set(), set()
     summaries = []
@@ -181,6 +188,14 @@ def load_validated_intake(manifest_path, *, agreement_tolerance_ms=None):
         if split not in ("train", "dev", "holdout"):
             fail(f"{case_id}: split must be train, dev or holdout")
         splits.add(split)
+        if check_songs:
+            for field in ("song_identity", "arrangement_identity"):
+                if not isinstance(case.get(field), str) or not case[field].strip():
+                    fail(f"{field} is required for every recording")
+            # Every take of the same song stays together, even across arrangements.
+            song = unicodedata.normalize("NFC", case["song_identity"].strip()).casefold()
+            if song_splits.setdefault(song, split) != split:
+                fail("song_identity occurs across multiple splits")
         rights = case.get("rights")
         if not isinstance(rights, dict) or any(not isinstance(rights.get(key), str) or not rights[key].strip()
             for key in ("permission_reference", "scope", "expires_on")):
@@ -249,7 +264,7 @@ def load_validated_intake(manifest_path, *, agreement_tolerance_ms=None):
         summaries.append(summary)
     if splits != {"train", "dev", "holdout"}:
         fail("train, dev and holdout splits must all be present")
-    return manifest, {
+    report = {
         "status": "intake_validated",
         "schema_version": 1,
         "case_count": len(summaries),
@@ -257,17 +272,26 @@ def load_validated_intake(manifest_path, *, agreement_tolerance_ms=None):
         "cases": summaries,
         "note": "Intake integrity only; not acoustic alignment evidence, calibration approval or production trust."
     }
+    if check_songs:
+        report["songs_by_split"] = {
+            split: sum(value == split for value in song_splits.values())
+            for split in ("train", "dev", "holdout")
+        }
+    return manifest, report
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, help="Private corpus intake JSON manifest")
+    parser.add_argument("--require-song-identities", action="store_true",
+                        help="Require song and arrangement identities and separate splits by song")
     parser.add_argument("--agreement-tolerance-ms", type=float,
                         help="Compare independent A/B annotations with this boundary tolerance in ms")
     parser.add_argument("--output", help="Optional redacted JSON report path")
     args = parser.parse_args(argv)
     try:
-        report = validate_manifest(args.manifest, agreement_tolerance_ms=args.agreement_tolerance_ms)
+        report = validate_manifest(args.manifest, agreement_tolerance_ms=args.agreement_tolerance_ms,
+                                   require_song_identities=args.require_song_identities)
         rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
         if args.output:
             output = Path(args.output)

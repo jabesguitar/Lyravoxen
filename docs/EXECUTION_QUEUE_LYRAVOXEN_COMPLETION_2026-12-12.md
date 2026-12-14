@@ -1,3 +1,11 @@
+## 14/12/2026 · Separação do corpus por música e arranjo (#168)
+
+[Windows build #4060](https://github.com/jabesguitar/Lyravoxen/actions/runs/49226562822) em `4a584bbf04c769b7576580b2b78ca39de1e04fdb` passou 7/7, com x64, portátil, instalador e checkpoint. [Fila do lote](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689734031). Na base anterior a050781 o agente regressao0322 confirmou a compatibilidade dos resumos. O agente audit0322 reproduziu em leitura a mistura de versões da mesma música usando seis WAVs sintéticos e verificou o contrato de AuthorizedSingingCorpusManifestValidator.
+
+O validador Python e o lote aceitam `--require-song-identities`. Todas as versões declaradas da mesma música devem permanecer na mesma partição. Os relatórios acrescentam apenas contagens de músicas por partição. A identificação depende dos metadados fornecidos. Procedimento em `docs/14E1_CORPUS_VALIDATOR_CLI.md`.
+
+Na cópia isolada passaram 53 testes de corpus e a suíte do avaliador. Em 256 distribuições sintéticas houve 48 aprovações e 208 rejeições esperadas. Oito subprocessos com worker simulado e oito avaliações por CLI preservaram a medição de 20 ms. Conferir o CI do novo SHA e examinar a inclusão do limite de tolerância no avaliador vocal para instrumental. Marco 5/9 até validar o fluxo real com gravações autorizadas.
+
 ## 14/12/2026 · 03h22 BRT · Consistência entre rodadas e máximos de erro (#168)
 
 [Windows build #4059](https://github.com/jabesguitar/Lyravoxen/actions/runs/49225490135) em `a0507813e87a559cc78e1e7d5ba5bbf1c05f6316` passou 7/7 e gerou x64, portátil, instalador e checkpoint. [Fila do candidato](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689534924). A auditoria de leitura audit0312 demonstrou divergência entre partições e atraso ausente das métricas. O integrador reproduziu ambos os casos em cópia isolada.
