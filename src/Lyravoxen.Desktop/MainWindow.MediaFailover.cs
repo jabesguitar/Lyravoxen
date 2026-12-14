@@ -108,15 +108,76 @@ public partial class MainWindow
             if (_currentVideo is { IsOffline: true } openedVideo && !CurrentRecordingLyricsHeld &&
                 LocalAudioPlayer.NaturalDuration.HasTimeSpan)
                 _ = PrepareLocalAudioProfileAsync(openedVideo);
+            CompletePreparedLocalNextAfterOpen();
         }
         catch (Exception ex)
         {
             _pendingLocalSeek = false;
             _isLocalAudioPlaying = false;
             _audioTimer.Stop();
+            ClearPendingPreparedLocalNext();
+            PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
             AppLog.Error("Falha ao posicionar o áudio local no segundo solicitado", ex);
             StatusText.Text = "O áudio abriu, mas não foi possível posicioná-lo no ponto solicitado: " + ex.Message;
         }
+    }
+
+    private void CompletePreparedLocalNextAfterOpen()
+    {
+        var prepared = _pendingPreparedLocalNext;
+        var selectedOffline = _pendingPreparedLocalNextSelection;
+        var selectedOnlineId = _pendingPreparedLocalNextVideoId;
+        ClearPendingPreparedLocalNext();
+        if (prepared is null || !ReferenceEquals(_currentVideo, prepared) ||
+            !string.Equals(LocalAudioPlayer.Source?.LocalPath, prepared.LocalPath, StringComparison.OrdinalIgnoreCase)) return;
+        if (selectedOffline is not null)
+        {
+            if (!ReferenceEquals(_nextOfflineVideo, selectedOffline)) return;
+        }
+        else if (selectedOnlineId is null || _nextOfflineVideo is not null ||
+            !string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), selectedOnlineId, StringComparison.Ordinal) ||
+            !string.Equals(YouTubeLink.TryGetVideoId(prepared.Url) ?? prepared.VideoId, selectedOnlineId, StringComparison.Ordinal)) return;
+        ConsumeConfirmedNext();
+    }
+
+    private void ClearPendingPreparedLocalNext()
+    {
+        _pendingPreparedLocalNext = null;
+        _pendingPreparedLocalNextSelection = null;
+        _pendingPreparedLocalNextVideoId = null;
+    }
+
+    private void ClearPendingOnlineNext()
+    {
+        _pendingQueueVideoId = null;
+        _pendingQueueOfflineSelection = null;
+    }
+
+    private void CompletePreparedOnlineNextAfterPlaying()
+    {
+        if (_pendingQueueVideoId is null ||
+            !string.Equals(_currentVideo?.VideoId, _pendingQueueVideoId, StringComparison.Ordinal)) return;
+        var completedVideoId = _pendingQueueVideoId;
+        var selectedOffline = _pendingQueueOfflineSelection;
+        ClearPendingOnlineNext();
+        if (selectedOffline is not null)
+        {
+            if (!ReferenceEquals(_nextOfflineVideo, selectedOffline)) return;
+        }
+        else if (_nextOfflineVideo is not null ||
+            !string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), completedVideoId, StringComparison.Ordinal)) return;
+        ConsumeConfirmedNext();
+    }
+
+    private void ConsumeConfirmedNext()
+    {
+        _nextOfflineVideo = null;
+        _nextVideoUrl = null;
+        SaveNextVideoPreference();
+        PlayNextButton.IsEnabled = false;
+        NextTrackText.Text = "Pesquise e prepare a próxima música.";
+        RefreshNextLyricsPreview();
+        PromoteQueue();
     }
 
     private void PersistCurrentPlaybackPosition(double seconds, bool force = false)
