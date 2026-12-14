@@ -1,3 +1,7 @@
+## 14/12/2026 — prioridade crítica e pré-voo do lote de ordem global (#168)
+
+Atraso e fim da cota Codex relatados pelo usuário; [registro de urgência](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7704691274). Base documental `93faca2870345a58ef1e2875041b367191c62076`, código verde #4065. Revisão de contrato: candidato acústico não possui Layer; a referência adjudicada e o mapper exigem monotonicidade global. Modelo do predicado antigo aceita cruzamento entre ocorrências; novo predicado o rejeita. C# ainda não executado por ausência de SDK local. Preservar backing vocal, cues, projeção e UI; sem custo extra, sem alegar subagentes ativos. GitHub Actions padrão será a validação real. Marco 5/9.
+
 ## 14/12/2026 — Incidente de continuidade e reconciliação #4065 (#168)
 
 - Último código aprovado: `22764f73da2972296403793b67e15306392e5d52`, [Windows build #4065](https://github.com/jabesguitar/Lyravoxen/actions/runs/49275207465), terminal SUCCESS 7/7, 08h24m55s–08h31m27s BRT. Artefatos não expirados: x64 16744163383, portable 16745071051, installer 16743668717, checkpoint 16744303498. Sem CI ativa na consulta.
@@ -90,55 +94,44 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "2b1078a04ede09df79100d8a0dcc2f706f3388f9",
+  "source_sha": "22764f73da2972296403793b67e15306392e5d52",
   "run": {
-    "id": 49274088763,
-    "number": 4064,
+    "id": 49275207465,
+    "number": 4065,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "2b1078a04ede09df79100d8a0dcc2f706f3388f9",
-    "run_id": 49274088763,
-    "number": 4064
+    "sha": "22764f73da2972296403793b67e15306392e5d52",
+    "run_id": 49275207465,
+    "number": 4065
   },
-  "objective": "No diagnóstico local do Estúdio distinguir referência carregada sem evidência candidata e mostrar cobertura, acerto e erro de cada ocorrência.",
-  "cause": "A sessão pode se abster sem CandidateEvidence. A tela nesse caso informa que não foi possível carregar a referência mesmo quando o repositório a carregou. O painel usa apenas a cobertura global e não mostra os denominadores das ocorrências.",
+  "objective": "Recusar inversões temporais globais entre ocorrências no avaliador diagnóstico 14B.3.",
+  "cause": "ValidateCandidates valida apenas grupos. O contraexemplo com destinos 3.43,4.45,1.21,2.33 passa em cada grupo, mas viola a sequência global. A referência humana exige ordem global e o mapper também; AcousticAnchorCandidateEvent não representa camadas vocais.",
   "existing_assets": [
-    "MainWindow.AiStudioWorkspace",
-    "LocalVocalInstrumentalGroundTruthMatchResult",
-    "VocalInstrumentalTransferEvaluationReport",
-    "VocalInstrumentalTransferEvaluatorTests.Run",
-    "tests/ai_sync_ui_trust_boundary.py"
+    "VocalInstrumentalTransferEvaluator.ValidateCandidates",
+    "VocalInstrumentalGroundTruthContract.Validate",
+    "VocalToInstrumentalAnchorMapper.Map",
+    "VocalInstrumentalTransferEvaluatorTests.Run"
   ],
   "planned_paths": [
-    "src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs",
-    "src/Lyravoxen.Desktop/Services/VocalInstrumentalTransferDiagnostics.cs",
-    "tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj",
-    "tests/Lyravoxen.OfflineTests/Program.cs",
+    "src/Lyravoxen.Desktop/Services/VocalInstrumentalTransferEvaluator.cs",
     "tests/Lyravoxen.OfflineTests/VocalInstrumentalTransferEvaluatorTests.cs",
     "docs/LYRAVOXEN_CURRENT_STATE.md",
     "MEMORIA_CONTINUA.md",
-    "RETOMADA_ATUAL.md",
-    "docs/EXECUTION_QUEUE_LYRAVOXEN_COMPLETION_2026-12-12.md"
+    "RETOMADA_ATUAL.md"
   ],
   "tests": [
     {
-      "name": "Diagnóstico da comparação",
+      "name": "Ordem global",
       "action": "targeted",
-      "reason": "Distinguir causa da abstenção, acertos nulos e zero, cobertura por ocorrência e relatório bloqueado.",
-      "evidence": "OfflineTests Linux .NET 8.0.428 em Release, 192 formatações sintéticas, tests/csharp_lint.py, tests/ai_layout_parity.py e tests/ai_sync_ui_trust_boundary.py"
+      "reason": "Recusar inversão e empate entre ocorrências, preservar lista permutada e erro local existente",
+      "evidence": "Predicado antigo/novo reproduzido em JavaScript; testes C# adicionados ao OfflineTests, execução real pendente de CI (sem SDK .NET local)."
     },
     {
-      "name": "Pré-voo V2",
-      "action": "targeted",
-      "reason": "Conferir os arquivos de código e o SHA.",
-      "evidence": "tests/continuity_guard.py"
-    },
-    {
-      "name": "OfflineTests e Windows",
+      "name": "CI Windows",
       "action": "ci-integration",
-      "reason": "Conferir o painel WPF, os testes e a publicação Windows.",
+      "reason": "Compilar e executar regressões reais no novo SHA",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]
