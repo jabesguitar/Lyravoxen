@@ -581,7 +581,7 @@ public partial class MainWindow
                 PublishAiPreparationMessage(needsSave
                     ? "IA OFFLINE: perfil Validated exato aplicado à gravação; " +
                       profile.Words.Count + " palavras convertidas em " + exactCues.Count + " blocos."
-                    : "IA OFFLINE: perfil Validated exato conferido. Tempos de frase preservados; projeção por palavra habilitada.");
+                    : "IA OFFLINE: perfil Validated exato conferido; os tempos de frase existentes foram preservados e a projeção por palavra foi habilitada.");
                 AppLog.Info("[IA local] Perfil Validated exato recuperado para " + preparation.AudioFingerprint);
                 return;
             }
