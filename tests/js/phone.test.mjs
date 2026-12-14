@@ -513,4 +513,10 @@ S.next=mkNext('REQ00000009','Santo — Fernandinho','synced'); S.checkingUntil=0
 await page.goto(base); await page.click('#t-live'); await page.waitForSelector('#confirmbox',{state:'visible'});
 await page.waitForTimeout(500); await page.screenshot({path:'/tmp/shot_phone_live.png',fullPage:true});
 await browser.close(); server.close();
-console.log(`celular: ${pass} ok, ${fail} falhas`); process.exit(fail?1:0);
+console.log(`celular: ${pass} ok, ${fail} falhas`);
+// Independent public-player diagnostic, never a claim of acoustic success.
+if(!fail){
+  try { const {probeRepertoire}=await import('./gospel_player_probe.mjs'); await probeRepertoire(chromium); }
+  catch(e){ console.log('GOSPEL_PLAYER_BLOCKED '+String(e.message).slice(0,200)); }
+}
+process.exit(fail?1:0);

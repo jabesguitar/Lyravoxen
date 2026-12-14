@@ -68,4 +68,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TempoWarpedChromaSubsequenceMatcher.cs" Link="TempoWarpedChromaSubsequenceMatcher.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiSyncIncrementalSessionContract.cs" Link="AiSyncIncrementalSessionContract.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="../js/gospel_repertoire.json" Link="gospel_repertoire.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

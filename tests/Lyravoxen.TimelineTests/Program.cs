@@ -667,6 +667,30 @@ Check(LyricsPreviewService.HasExactSourceIdentityForVideo(sourcePreview, "saved-
 Check(!LyricsPreviewService.IsExactSavedTimelineForVideo(sourcePreview, "target-video-002") &&
       LyricsPreviewService.RequiresSyncReviewForVideo(sourcePreview, "target-video-002"),
     "gravação diferente: ficha salva é NeedsReview e não pode ser aplicada automaticamente");
+// Operator repertoire: identity safety using original fixture text, not copyrighted lyrics.
+{
+    var repertoirePath = Path.Combine(AppContext.BaseDirectory, "gospel_repertoire.json");
+    using var repertoire = System.Text.Json.JsonDocument.Parse(File.ReadAllText(repertoirePath));
+    var videoCases = repertoire.RootElement.GetProperty("cases").EnumerateArray().ToArray();
+    Check(videoCases.Length == 12 && videoCases.Select(x => x.GetProperty("id").GetString()).Distinct(StringComparer.Ordinal).Count() == 12,
+        "Gospel: doze identidades distintas");
+    foreach (var playbackCase in videoCases.Where(x => x.GetProperty("reference").ValueKind == System.Text.Json.JsonValueKind.String))
+    {
+        var targetId = playbackCase.GetProperty("id").GetString()!;
+        var referenceId = playbackCase.GetProperty("reference").GetString()!;
+        var fixture = new LibraryVideo
+        {
+            VideoId = referenceId, TrackName = playbackCase.GetProperty("title").GetString()!,
+            Cues = new List<LyricCue> { new() { Seconds = 5, Text = "frase sintética de teste" } }
+        };
+        var fixturePreview = LyricsPreviewService.FromSavedVideo(fixture);
+        var provisionalCues = LyricsPreviewService.CopyCuesForSavedTarget(fixturePreview, targetId);
+        Check(LyricsPreviewService.RequiresSyncReviewForVideo(fixturePreview, targetId) &&
+            provisionalCues.Count == 1 && provisionalCues[0].NeedsReview && !provisionalCues[0].IsManual &&
+            !fixture.Cues[0].NeedsReview, "Gospel: voz e playback separados por identidade " + targetId);
+    }
+}
+
 var catalogCandidate = new LyricsPreview
 {
     Availability = LyricsAvailability.Synced,
