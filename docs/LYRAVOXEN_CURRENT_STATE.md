@@ -1,3 +1,71 @@
+## CHECKPOINT — #4043 e fila de identidade/revisão
+
+- #4042 código 08e2b5d99b0833245fac10cb27d07129ab27e248 SUCCESS 7/7; artefatos x64 16710845278, portable 16710346742, instalador 16711005091. #4043 código 36aa8d65b845220ca42dd0e1b1bf803877889dd9, [run](https://github.com/jabesguitar/Lyravoxen/actions/runs/49197106688): completed, conclusão success, jobs cloud-worker-tests: success; Remote Control and public form (Playwright): success; Sync engine tests (ubuntu-24.04): success; Sync engine tests (windows-latest): success; build: success; Desktop UI smoke test (Principal / FlaUI): success; Problem-solver checkpoint and failure triage (Principal): success. Artefatos observados: Lyravoxen-Principal-Installer-Windows-x64 16711515696; Lyravoxen-Principal-Windows-x64 16711196302; Lyravoxen-Principal-CI-Checkpoint 16711082909; Lyravoxen-Principal-Windows-x64-portable 16710319352.
+- #4043 integra candidato de isolamento de faixa previamente registrado (26f2a2b): try/catch abrange descoberta, guardas de operação/faixa/token, descarte de obsoletos antes da persistência, rechecagem do dispatch e limpeza. Mudanças exclusivamente MainWindow.xaml.cs e gemini_auto_sync_toggle_contract_tests.py. Não declarar aceite físico por CI.
+- Candidato seguinte be408d1ab78c9fdceb95e91f56557562926c6f3b, parent 36aa8d65b845220ca42dd0e1b1bf803877889dd9, [issue #168](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7685431680): preserva SourceVideoId e todos os campos do LyricCue no coordenador/cache; schema 3 explícito invalida caches antigos, sem apagar biblioteca; não promove NeedsReview; testes roundtrip e fronteira. Diff 7 arquivos revisado estaticamente; sem .NET local. Gate anterior confirmado, lote apto à publicação após lease e revisão de paths.
+- Auditoria da automação: consulta 404, não afirmar execução; usuário não quer depender de automação noturna. Superpowers skills de verificação, revisão e colaboração consultadas; Context7 acessível, busca System.Text.Json não retornou docs Microsoft exatas. Nenhum executor de subagentes foi encontrado nesta sessão. Não simular agentes. Trabalhar com conector e CI reais, sem custos extras.
+- Próxima prioridade de produto, após este lote: alinhar antecipadamente em Próxima Música/Pedidos usando GeminiLyricsService existente e um único estágio de preparação compartilhada. Hoje ambos usam descoberta de letras e disparam alinhamento Gemini ao entrar no Ao Vivo. Não confundir descoberta com alinhamento. Reusar chave/opt-in existentes somente dentro de condições gratuitas verificáveis; respeitar modo offline, não disparar repetidamente por refresh, preservar faixa atual e tempos aprovados. Candidatos de referência vocal local devem passar pelo filtro YouTubeSungReferencePolicy e não reutilizar playback/mesmo VideoId. Validar caso de referência errada, mudança de faixa, chave/cota indisponível, deduplicação e revisão. Não duplicar engine. Implementação maior ainda não validada.
+- Marco 5/9 inalterado; CI não comprova áudio real. Preservar Principal, main/Equipe/Android/APK/DeX intocados. Não contratar serviço pago nem cancelar builds. Próximo lote deve ser publicado somente com CI anterior verde e parent validado.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "36aa8d65b845220ca42dd0e1b1bf803877889dd9",
+  "run": {
+    "id": 49197106688,
+    "number": 4043,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "36aa8d65b845220ca42dd0e1b1bf803877889dd9",
+    "run_id": 49197106688,
+    "number": 4043
+  },
+  "objective": "Preservar identidade e revisão na preparação compartilhada, cache e cópia de cues.",
+  "cause": "SnapshotLibrary e FindLocalLibraryLyrics copiavam Seconds/Text sem metadata; cache schema 2 omitira SourceVideoId e flags. Comparação case-insensitive de VideoId permitia associação indevida.",
+  "existing_assets": [
+    "AiPreparationCoordinator",
+    "LyricsPreviewService.FromSavedVideo",
+    "PreparationResultCache",
+    "TimelineTests",
+    "ai_sync_ui_trust_boundary.py"
+  ],
+  "planned_paths": [
+    "src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
+    "src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs",
+    "src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs",
+    "src/Lyravoxen.Desktop/Services/PreparationResultCache.cs",
+    "tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj",
+    "tests/Lyravoxen.TimelineTests/Program.cs",
+    "tests/ai_sync_ui_trust_boundary.py"
+  ],
+  "tests": [
+    {
+      "name": "R5 isolamento #4043",
+      "action": "reuse",
+      "reason": "Sete jobs verdes, não repetir manualmente.",
+      "evidence": "49197106688"
+    },
+    {
+      "name": "Cache roundtrip e schema",
+      "action": "targeted",
+      "reason": "Teste real em TimelineTests de origem, confiança, ocorrência, review, manual, isolamento por ID/modo e rejeição schema antigo/ausente.",
+      "evidence": "tests/Lyravoxen.TimelineTests/Program.cs"
+    },
+    {
+      "name": "CI Windows existente",
+      "action": "ci-integration",
+      "reason": "Novo SHA de código precisa dos gates já existentes.",
+      "evidence": "49197106688"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## CHECKPOINT — #4042 aprovada / promoção do lote R5 de isolamento
 
 - Branch exclusiva feature/ai-sync-original-left. SHA de código 08e2b5d99b0833245fac10cb27d07129ab27e248; [#4042](https://github.com/jabesguitar/Lyravoxen/actions/runs/49195704245) SUCCESS terminal 7/7: Playwright, Cloud Worker, Sync Ubuntu/Windows, Build, FlaUI, checkpoint. Artefatos conferidos e não expirados: x64 16710845278, Portable 16710346742, instalador 16711005091, checkpoint 16711110306. Consenso por ocorrência confirmado nos testes existentes; não equivale a sincronismo físico.
