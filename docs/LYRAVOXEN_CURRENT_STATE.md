@@ -1,3 +1,7 @@
+## 14/12/2026 — #4068 reconciliada e pré-voo da ponte de anotações (#168)
+
+#4068 SUCCESS 7/7, `7a47837783d42dc470b1e92b6cbae7b4e81cbe90`, artefatos Lyravoxen-Principal-Windows-x64 16779880746; Lyravoxen-Principal-Windows-x64-portable 16779641031; Lyravoxen-Principal-Installer-Windows-x64 16779305248; Lyravoxen-Principal-CI-Checkpoint 16777847160 não expirados. Candidato `ad306f4ed133b4c303cd57c6e7c1ad4de25b4589` comparado com base de código e HEAD documental, sem conflito em três paths. Revisão estática do contrato C# (3–5000 pares, 2 por ocorrência, ordem mínima 1 ms), CLI Python e regressões concluída; testes ainda pendentes. Não é alinhamento real. Integrar com lease, sem agendamento, sem publicação concorrente. Prioridade 6/9: corpus real e execução.
+
 ## 14/12/2026 — ponte operacional de anotações para o 6/9 (#168)
 
 Durante #4068, não repetir pesquisa/CI. A auditoria identificou que o CSV de palavras usado no batch vocal não representa os pares acústicos humanos requeridos pelo VocalInstrumentalGroundTruthLoader. Candidato isolado `ad306f4ed133b4c303cd57c6e7c1ad4de25b4589`, parent `7a47837783d42dc470b1e92b6cbae7b4e81cbe90`, preservado na [issue #168](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7705783555): acrescenta modo pair-events ao conversor existente, sem motor novo, com tempos de origem/destino fornecidos explicitamente, validação de WAV/hash, ordem global, identidades/ocorrências, tamanho e não sobrescrita; testes escritos ainda não executados. Guia atualizado no candidato. Próximo: confirmar CI #4068 terminal verde, revisar diff e pré-voo, integrar com lease, conferir CI do candidato. Sem agendamento, sem agentes externos disponíveis. Continua faltando corpus real de três pares PT-BR autorizados, anotações independentes/adjudicação e execução; nenhum marco artificial. Comunicação final não inicia novo turno; preservar checkpoint para retomar pelo link de build.
@@ -129,44 +133,46 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "eeb636bc9a5f0b1768ab7d78c8726dbf938ce11a",
+  "source_sha": "7a47837783d42dc470b1e92b6cbae7b4e81cbe90",
   "run": {
-    "id": 49330099253,
-    "number": 4067,
+    "id": 49332020663,
+    "number": 4068,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "eeb636bc9a5f0b1768ab7d78c8726dbf938ce11a",
-    "run_id": 49330099253,
-    "number": 4067
+    "sha": "7a47837783d42dc470b1e92b6cbae7b4e81cbe90",
+    "run_id": 49332020663,
+    "number": 4068
   },
-  "objective": "Permitir um documento legítimo de direitos/consentimento compartilhado entre gravações, evitando rejeição de corpus real, e recusar evidência vazia ou que reutilize ativos musicais.",
-  "cause": "Manifest validator C# aplica unicidade de path/hash a todos os ativos, incluindo documentos de permissão; aceita arquivo vazio com hash correto. Python schema 2 já exige não vazio. Candidato isolado 9c52ede, base de código comparada sem divergência.",
+  "objective": "Reduzir trabalho manual para preparar corpus real: serializar pares de eventos humanos vocal/instrumental para o loader existente no Principal.",
+  "cause": "CSV de palavras de WhisperX não representa pares de eventos em ambas as faixas. Candidato isolado com entrada explícita, sem deduzir tempos; três arquivos comparados com HEAD e base verde, sem conflitos.",
   "existing_assets": [
-    "AuthorizedSingingCorpusManifestValidator.Validate",
-    "AuthorizedSingingCorpusManifestJson",
-    "OfflineTests/Program.cs",
-    "validate_corpus_intake.py schema 2"
+    "annotations_to_json.py",
+    "validate_corpus_intake.wav_duration",
+    "VocalInstrumentalGroundTruthContract",
+    "VocalInstrumentalGroundTruthLoader",
+    "whisperx_evaluator_tests.py"
   ],
   "planned_paths": [
-    "src/Lyravoxen.Desktop/Services/AuthorizedSingingCorpusManifestValidator.cs",
-    "tests/Lyravoxen.OfflineTests/Program.cs",
+    "tools/whisperx-aligner/annotations_to_json.py",
+    "tests/whisperx_evaluator_tests.py",
+    "docs/CORPUS_PTBR_ANNOTATION_PROTOCOL.md",
     "docs/LYRAVOXEN_CURRENT_STATE.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md"
   ],
   "tests": [
     {
-      "name": "Quatro regressões direitos/consentimento",
+      "name": "Conversor de pares explícitos",
       "action": "targeted",
-      "reason": "Aceitar documento compartilhado, recusar vazio, reutilização de ativo e hash incorreto",
-      "evidence": "Candidato 9c52ede revisado por diff; testes C# pendentes de execução real na CI; SDK não disponível localmente."
+      "reason": "Cobrir hash, zero válido, não sobrescrita, nove casos inválidos; preservar CLI existente.",
+      "evidence": "Regressão escrita no candidato ad306f4ed133b4c303cd57c6e7c1ad4de25b4589; não executada no ambiente local."
     },
     {
-      "name": "CI integração Principal",
+      "name": "CI integração",
       "action": "ci-integration",
-      "reason": "Validar novo código, sem repetir manualmente #4067",
+      "reason": "Validar suíte Python e produto no SHA novo; não repetir #4068 manualmente.",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]
