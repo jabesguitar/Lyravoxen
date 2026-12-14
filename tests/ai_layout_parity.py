@@ -101,8 +101,19 @@ require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
         "ValidatedSyncProfileApplicator.TryCreatePhraseCuesForSourceVideo",
         "ValidatedSyncProfileApplicator.TryCreatePhraseCues")
 require("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
-        "InitializeLyricsEditor();\n        InitializeAiPreparationIntegration();",
-        "PrepareLocalAudioProfileAsync(video);")
+        "InitializeLyricsEditor();\n        InitializeAiPreparationIntegration();")
+# Offline preparation must wait for MediaOpened, after the actual recording is selected.
+require_order("src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
+        "private void LocalAudioPlayer_MediaOpened(",
+        "if (!_pendingLocalSeek) return;",
+        "LocalAudioPlayer.Position = TimeSpan.FromSeconds(target);",
+        "LocalAudioPlayer.Play();",
+        "PersistCurrentPlaybackPosition(target, force: true);",
+        "if (_currentVideo is { IsOffline: true } openedVideo && !CurrentRecordingLyricsHeld &&",
+        "LocalAudioPlayer.NaturalDuration.HasTimeSpan)",
+        "_ = PrepareLocalAudioProfileAsync(openedVideo);")
+if "PrepareLocalAudioProfileAsync(" in read("src/Lyravoxen.Desktop/MainWindow.xaml.cs"):
+    raise AssertionError("preparação offline não deve ser disparada antes de MediaOpened")
 require("src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs",
         "PrepareAiLyricsAsync(videoId, AiPreparationPriority.Background)",
         "PrepareAiLyricsAsync(videoId, AiPreparationPriority.CurrentPlayback)",
