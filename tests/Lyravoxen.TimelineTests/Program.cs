@@ -95,6 +95,21 @@ static void Check(bool condition, string name)
 }
 
 {
+    var gate = new SavedTimelineAuditCoalescer<string>();
+    Check(gate.TryBegin("A", "rev1") && !gate.TryBegin("A", "rev2") &&
+        !gate.TryBegin("A", "rev3") && gate.TryBegin("B", "rev1") &&
+        gate.Finish("A", out var next) && next == "rev3" &&
+        gate.TryBegin("A", next) && !gate.Finish("A", out _),
+        "saved audit coalesces in-flight revisions and preserves independent recordings");
+    var recording = new LibraryVideo { VideoId = "A", TrackName = "Luz", Artist = "Voz", Composer = "Autor", LyricsRevision = "rev1" };
+    var firstRevision = SavedTimelineAuditCoalescer<string>.RevisionKey(recording);
+    recording.LyricsRevision = "rev2";
+    Check(firstRevision != SavedTimelineAuditCoalescer<string>.RevisionKey(recording),
+        "saved audit includes persisted revision in dedup identity");
+    firstRevision = SavedTimelineAuditCoalescer<string>.RevisionKey(recording);
+    recording.Composer = "Outro autor";
+    Check(firstRevision != SavedTimelineAuditCoalescer<string>.RevisionKey(recording),
+        "saved audit includes composition identity in dedup");
     var audit = new SavedTimelineAuditDedup(2);
     Check(audit.TryStart("A", "rev1") && audit.TryStart("B", "rev1") &&
         !audit.TryStart("A", "rev1") && audit.TryStart("C", "rev1") &&

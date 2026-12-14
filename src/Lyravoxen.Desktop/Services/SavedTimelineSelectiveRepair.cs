@@ -131,3 +131,25 @@ internal sealed class SavedTimelineAuditDedup
             _items.Remove(key);
     }
 }
+
+// UI-dispatcher-owned single flight per recording/mode; pending is replaced by
+// the latest request rather than joining a task using the previous revision.
+internal sealed class SavedTimelineAuditCoalescer<T>
+{
+    private readonly HashSet<string> _running = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, T> _pending = new(StringComparer.Ordinal);
+    internal bool TryBegin(string key, T request)
+    {
+        if (_running.Add(key)) return true;
+        _pending[key] = request;
+        return false;
+    }
+    internal bool Finish(string key, out T pending)
+    {
+        _running.Remove(key);
+        return _pending.Remove(key, out pending!);
+    }
+    internal static string RevisionKey(LibraryVideo video) =>
+        RecordingLyricsHoldStore.Fingerprint(video) + ":" + video.LyricsRevision + ":" +
+        SyncProfileStore.BuildCompositionKey(video.TrackName, video.Artist, video.Composer);
+}
