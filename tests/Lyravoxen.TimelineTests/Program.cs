@@ -86,6 +86,32 @@ static void Check(bool condition, string name)
         plan.Candidate[0].Confidence == 0.99 && plan.Candidate[2].OccurrenceIndex == 2 &&
         plan.Candidate[2].Seconds == 8.2 && plan.Candidate[1].NeedsReview,
         "selective repair preserves good timing, manual metadata, and repeated chorus identity");
+    var journalRoot = Path.Combine(Path.GetTempPath(), "lyravoxen-repair-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        var video = new LibraryVideo { VideoId = "A", LyricsRevision = "rev1", FullLyrics = "synthetic", Cues = saved };
+        var profile = new SyncProfile { ProfileId = "p1", SourceVideoId = "A", SourceDurationSeconds = 12,
+            LyricsRevision = "lyric1", Status = SyncProfileStatus.Validated, Words = reference };
+        var path = SavedTimelineRepairJournal.Preserve(journalRoot, video, profile, 12, plan);
+        var evidence = System.Text.Json.JsonSerializer.Deserialize<SavedTimelineRepairJournal.Evidence>(File.ReadAllBytes(path))!;
+        Check(evidence.Original.Cues[1].Seconds == 4 && evidence.Candidate[1].Seconds == 5.4 &&
+            evidence.OriginalRevision == "rev1" && !evidence.CanApplyAutomatically && saved[1].Seconds == 4,
+            "selective journal preserves original rollback snapshot and separate diagnostic");
+        Check(SavedTimelineRepairJournal.Preserve(journalRoot, video, profile, 12, plan) == path,
+            "selective journal identical evidence is idempotent");
+        video.VideoId = "B"; profile.SourceVideoId = "B";
+        var other = SavedTimelineRepairJournal.Preserve(journalRoot, video, profile, 12, plan);
+        Check(path != other && File.Exists(path) && File.Exists(other),
+            "selective journal isolates identical lyrics in different recordings");
+        video.VideoId = "A"; profile.SourceVideoId = "A";
+        File.WriteAllText(path, "damaged journal");
+        var rejected = false;
+        try { SavedTimelineRepairJournal.Preserve(journalRoot, video, profile, 12, plan); }
+        catch (InvalidDataException) { rejected = true; }
+        Check(rejected && File.ReadAllText(path) == "damaged journal",
+            "selective journal never overwrites damaged evidence");
+    }
+    finally { if (Directory.Exists(journalRoot)) Directory.Delete(journalRoot, true); }
     saved[1].Seconds = 5.4;
     var correct = SavedTimelineSelectiveRepair.Plan(saved, reference, 12);
     Check(correct.IsComparable && !correct.RequiresReview && correct.Changes.Count == 0,
