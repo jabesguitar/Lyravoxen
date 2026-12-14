@@ -398,6 +398,22 @@ static async Task TestAiStudioJobStore(string root)
     var late = await AiStudioJobStore.UpdateAsync(completed.Id, "running", "stale poll", root: storeRoot);
     Assert(late.Status == "completed" && late.OutputPaths.Count == 1,
         "FIO-2 late poll cannot downgrade terminal job");
+    var emptyRecovery = await AiStudioJobStore.UpdateAsync(completed.Id, "completed", "empty recovery",
+        Array.Empty<string>(), storeRoot);
+    Assert(emptyRecovery.OutputPaths.SequenceEqual(completed.OutputPaths),
+        "FIO-2 empty recovery cannot erase previous artifact links");
+    var extraArtifact = Path.Combine(storeRoot, "second.png");
+    var mergedRecovery = await AiStudioJobStore.UpdateAsync(completed.Id, "completed", "new recovery",
+        new[] { completed.OutputPaths[0], extraArtifact }, storeRoot);
+    Assert(mergedRecovery.OutputPaths.Count == 2 && mergedRecovery.OutputPaths.Contains(extraArtifact),
+        "FIO-2 recovery adds unique links without replacing previous artifacts");
+    var excessiveRecoveryRejected = false;
+    try { await AiStudioJobStore.UpdateAsync(completed.Id, "completed", "too many",
+        Enumerable.Range(0, 20).Select(i => Path.Combine(storeRoot, "extra-" + i)).ToArray(), storeRoot); }
+    catch (InvalidOperationException) { excessiveRecoveryRejected = true; }
+    Assert(excessiveRecoveryRejected && (await AiStudioJobStore.ListAsync(storeRoot))
+        .Single(job => job.Id == completed.Id).OutputPaths.SequenceEqual(mergedRecovery.OutputPaths),
+        "FIO-2 rejects excessive recovery without losing durable links");
     var oversizedPromptRejected = false;
     try { await AiStudioJobStore.CreateAsync("image", "ComfyUI", "checkpoint",
         new string('x', 4001), "", storeRoot); }

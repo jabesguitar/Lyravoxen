@@ -494,7 +494,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   <summary>📖 Bíblia e versões</summary>
   <div class="dim"><p>A aba Bíblia mostra a edição selecionada no computador e, separadamente, a referência exibida na janela própria. O Holyrics não fornece retorno visual confirmado neste caminho.</p>
   <p>Escolha uma edição disponível e toque em Selecionar versão. Isso não projeta. Digite uma referência e toque em Projetar; avance ou volte por versículo ou capítulo. Limpar atua pelos mesmos controles bíblicos do computador.</p>
-  <p>A instalação de traduções autorizadas, configuração de confiança e arquivos editoriais são operações locais no Windows. Uma edição indisponível não é substituída automaticamente. A miniatura do telão fica no computador.</p></div>
+  <p>A instalação de traduções autorizadas, configuração de confiança e arquivos editoriais são operações locais no Windows. Uma edição indisponível não é substituída automaticamente. Configuração de confiança inválida exige revisão local pelo mantenedor. A miniatura do telão fica no computador.</p></div>
  </details>
  <details class="card collapsible">
  <summary>♫ Cadastro de Letras e rascunhos</summary>
@@ -518,7 +518,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
    <p>Toque em <b>Assistente IA</b> para abrir a área do assistente no computador. No Windows, escolha <b>Música e letras</b> para pesquisar repertório ou <b>Pesquisa geral</b> para assuntos diversos. O navegador integrado aceita endereços HTTP/HTTPS e oferece Voltar, Avançar e Atualizar.</p>
    <p>O celular abre o assistente no PC, mas não controla a barra de endereço nem o navegador. A navegação e a pesquisa geral são feitas na tela do Windows.</p>
    <p><b>Preparação musical:</b> pedidos iniciam o fluxo habitual, depois Próxima música; carregar diretamente em Ao Vivo é a alternativa. Na página IA, consulte a preparação de cada faixa e, separadamente, a validação. Preparação disponível ou em revisão não autoriza projetar. Não há um segundo motor no celular.</p>
-   <p><b>Estúdio IA:</b> a criação de imagem/vídeo, a importação de arquivos e a revisão do histórico acontecem no Windows. Uma tarefa de envio incerto não é repetida automaticamente; consulte a fila local. O controle não inicia outro motor.</p>
+   <p><b>Estúdio IA:</b> a criação de imagem/vídeo, a importação de arquivos e a revisão do histórico acontecem no Windows. Uma tarefa de envio incerto não é repetida automaticamente; consulte a fila local. Recuperações locais preservam vínculos anteriores de artefatos; o celular não lista arquivos. O controle não inicia outro motor.</p>
    <p>O modo Offline/Híbrido/Online controla a preparação de letras e é independente do escopo da pesquisa web. Whisper é o modelo de transcrição local; WhisperX pt-BR é o alinhador musical preparado separadamente. A primeira preparação exige internet.</p>
   </div>
  </details>

@@ -174,9 +174,12 @@ public static class AiStudioJobStore
                 return current; // late polling cannot downgrade a terminal result
             var logs = string.IsNullOrWhiteSpace(log) ? current.Logs :
                 current.Logs.Append(log.Trim()).TakeLast(MaximumLogEntries).ToArray();
-            var outputs = outputPaths ?? current.OutputPaths;
+            IReadOnlyList<string> outputs = outputPaths is null ? current.OutputPaths :
+                current.OutputPaths.Concat(outputPaths).Distinct(StringComparer.Ordinal).ToArray();
             if (outputs.Any(value => string.IsNullOrWhiteSpace(value) || value.Length > 1024))
                 throw new ArgumentException("Caminho de artefato inválido.", nameof(outputPaths));
+            if (outputs.Count > MaximumOutputs)
+                throw new InvalidOperationException("Limite de artefatos vinculados; os vínculos anteriores foram preservados.");
             var updated = current with
             {
                 Status = status,
