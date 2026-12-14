@@ -274,9 +274,17 @@ public static class TempoWarpedChromaSubsequenceMatcher
         // 3 horizontal, 0 unreachable. The caller has already bounded the matrix size.
         var predecessors = new byte[n + 1, m + 1];
 
-        // Semi-global start: the first reference frame may align to any playback frame.
-        // A fixed start penalty is not used; candidate boundaries are reconstructed from the path.
-        Array.Fill(previousCost, 0d);
+        // Constrain starts before optimizing. Post-filtering only the winning path
+        // per endpoint can discard a valid in-window path dominated by an earlier repeat.
+        // Row zero uses the diagonal predecessor j-1 for a start at playback frame j-1.
+        for (var start = 0; start < m; start++)
+        {
+            var seconds = playbackFrames[start].TimeSeconds;
+            if (seconds >= options.MinimumPlaybackStartSeconds &&
+                (!options.MaximumPlaybackStartSeconds.HasValue ||
+                 seconds <= options.MaximumPlaybackStartSeconds.Value))
+                previousCost[start] = 0d;
+        }
 
         for (var i = 1; i <= n; i++)
         {
@@ -295,7 +303,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
 
                 // Vertical and horizontal paths allow moderate tempo differences.
                 // Repeated same-axis steps are bounded by a global path-length ratio.
-                if (previousCost[j] < bestCost)
+                if (i > 1 && previousCost[j] < bestCost)
                 {
                     bestCost = previousCost[j];
                     bestLength = previousLength[j];
