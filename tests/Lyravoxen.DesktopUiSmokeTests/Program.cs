@@ -85,9 +85,8 @@ try
     if (aiReady is null)
         throw new InvalidOperationException("A aba Assistente IA foi selecionada, mas o workspace permaneceu vazio.");
 
-    // WPF Border is a decorator without an AutomationPeer. The named Image
-    // has a peer and its top edge coincides with the reserved band's top
-    // (38 DIP image height + 14 DIP bottom margin = 52 DIP band height).
+    // The branding footer occupies only the left navigation column. Content
+    // must extend below the top of the logo and never overlap the logo horizontally.
     var workspaceTabs = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("WorkspaceTabs"));
     if (workspaceTabs is null)
         throw new InvalidOperationException("A navegação Principal (WorkspaceTabs) não foi encontrada.");
@@ -99,8 +98,11 @@ try
     Console.WriteLine($"R4 geometry: WorkspaceTabs={tabsBounds}; SidebarBrandLogo={logoBounds}");
     if (tabsBounds.Width <= 0 || tabsBounds.Height <= 0 || logoBounds.Width <= 0 || logoBounds.Height <= 0)
         throw new InvalidOperationException("A navegação ou o logotipo possui geometria vazia.");
-    if (tabsBounds.Bottom > logoBounds.Top + 2)
-        throw new InvalidOperationException("A navegação lateral invade a faixa reservada ao logotipo/tema.");
+    var host = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiWorkspaceHost"));
+    if (host is null) throw new InvalidOperationException("Workspace de IA ausente.");
+    var hostBounds = host.BoundingRectangle;
+    if (hostBounds.Left < logoBounds.Right || hostBounds.Bottom <= logoBounds.Top + 2)
+        throw new InvalidOperationException("O rodapé lateral invade ou reduz a área útil do workspace.");
 
     var title = mainWindow.Title ?? string.Empty;
     var version = FileVersionInfo.GetVersionInfo(executable).FileVersion ?? "unknown";

@@ -214,7 +214,15 @@
  </Window.Resources>
  <Grid Margin="12,8,12,10">
   <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="420" Height="420" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,35" Stretch="Uniform" Opacity="0.045" IsHitTestVisible="False"/>
- <TabControl x:Name="WorkspaceTabs" AutomationProperties.AutomationId="WorkspaceTabs" Background="{DynamicResource Bg}" BorderThickness="0" TabStripPlacement="Left" Margin="0,0,0,52" SelectionChanged="WorkspaceTabs_SelectionChanged">
+ <TabControl x:Name="WorkspaceTabs" AutomationProperties.AutomationId="WorkspaceTabs" Background="{DynamicResource Bg}" BorderThickness="0" TabStripPlacement="Left" SelectionChanged="WorkspaceTabs_SelectionChanged">
+   <TabControl.Template><ControlTemplate TargetType="{x:Type TabControl}">
+    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,52" Width="148" Focusable="False">
+      <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1"/>
+     </ScrollViewer>
+     <ContentPresenter Grid.Column="1" x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+    </Grid>
+   </ControlTemplate></TabControl.Template>
   <TabControl.ItemContainerStyle><Style TargetType="{x:Type TabItem}">
   <Setter Property="Width" Value="142"/><Setter Property="MinHeight" Value="43"/><Setter Property="Padding" Value="6,5"/><Setter Property="Margin" Value="2,2,2,4"/><Setter Property="Cursor" Value="Hand"/>
   <Setter Property="FontSize" Value="10"/><Setter Property="FontWeight" Value="Bold"/>
@@ -247,8 +255,10 @@
    <Grid Margin="8,4,8,8">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Border Grid.Row="0" Background="{DynamicResource Panel}" CornerRadius="14" Padding="8" Margin="0,0,0,8">
-     <WrapPanel VerticalAlignment="Center">
-      <TextBlock Text="MÚSICA" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold" Margin="5,0,3,0" VerticalAlignment="Center"/>
+     <DockPanel LastChildFill="True">
+       <Button x:Name="ExitProjectionButton" AutomationProperties.AutomationId="ExitProjectionButton" DockPanel.Dock="Right" VerticalAlignment="Top" Content="Sair da projeção" Click="ExitProjection_Click" Background="{DynamicResource Brush_8C3B3B}" ToolTip="Fechar a projeção própria e a apresentação atual do Holyrics"/>
+       <WrapPanel VerticalAlignment="Center">
+       <TextBlock Text="MÚSICA" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold" Margin="5,0,3,0" VerticalAlignment="Center"/>
       <TextBox x:Name="YoutubeUrlBox" Width="225" MinHeight="38" VerticalContentAlignment="Center" ToolTip="Cole aqui o link do YouTube" TextChanged="YoutubeUrlBox_TextChanged"/>
       <Button x:Name="LoadYoutubeButton" Content="▶ Carregar YouTube" Click="LoadYoutube_Click" Background="{DynamicResource Brush_087F9E}"/>
       <Button x:Name="PlayNextButton" Content="Tocar próxima" Click="PlayNextPrepared_Click" IsEnabled="False"/>
@@ -260,13 +270,18 @@
 
       <Button x:Name="LocalProjectionToggleButton" Content="Abrir projeção própria" Click="OpenLocalProjection_Click" Visibility="Collapsed" ToolTip="Abrir ou fechar a tela independente de projeção"/>
 
-      <Button Content="Sair da projeção" Click="ExitProjection_Click" Background="{DynamicResource Brush_8C3B3B}" ToolTip="Fechar a projeção própria e a apresentação atual do Holyrics"/>
+      
       <Button Content="Encerrar música" Click="EndPlaybackManually_Click" Background="{DynamicResource Brush_8C3B3B}" ToolTip="Parar a música e fechar a projeção no Lyravoxen e no Holyrics"/>
       <TextBlock Text="FERRAMENTAS" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold" Margin="9,0,3,0" VerticalAlignment="Center"/>
-      <Button Content="🤖 Gemini · chave e teste" Click="GeminiSettings_Click" ToolTip="Configura a chave local do Gemini e testa os modelos disponíveis"/>
-      <Button x:Name="GeminiLiveSyncButton" Content="🤖 IA · Sincronizar playback" Click="GeminiLiveSync_Click" ToolTip="Compara a versão cantada e o playback e prepara os tempos no instrumental"/>
-       <ProgressBar x:Name="GeminiProgressBar" Width="92" Height="8" Margin="5,0,2,0" Minimum="0" Maximum="100" IsIndeterminate="True" Visibility="Collapsed" VerticalAlignment="Center"/>
-       <TextBlock x:Name="GeminiProgressText" Foreground="{DynamicResource Brush_00D9F5}" FontSize="9" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Width="130" MaxHeight="28" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="2,3" VerticalAlignment="Center" Visibility="Collapsed"/>
+      <Button Content="⚙" AutomationProperties.Name="Configurar Gemini" Click="GeminiSettings_Click" ToolTip="Configura a chave local do Gemini e testa os modelos disponíveis"/>
+      <Button x:Name="GeminiLiveSyncButton" Content="Sincronizar" AutomationProperties.Name="IA · Sincronizar playback" Click="GeminiLiveSync_Click" ToolTip="Compara a versão cantada e o playback e prepara os tempos no instrumental"/>
+       <ProgressBar x:Name="GeminiProgressBar" Width="20" Height="20" Margin="5,0,2,0" Minimum="0" Maximum="100" IsIndeterminate="True" Visibility="Hidden" VerticalAlignment="Center" AutomationProperties.Name="IA trabalhando">
+         <ProgressBar.Template><ControlTemplate TargetType="{x:Type ProgressBar}">
+          <Grid><Ellipse Stroke="{DynamicResource Brush_245B88}" StrokeThickness="2" Margin="2"/><Path x:Name="SpinnerArc" Stroke="{DynamicResource Brush_00D9F5}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 10,2 A 8,8 0 0 1 18,10" RenderTransformOrigin="0.5,0.5"><Path.RenderTransform><RotateTransform/></Path.RenderTransform></Path></Grid>
+          <ControlTemplate.Triggers><Trigger Property="IsVisible" Value="True"><Trigger.EnterActions><BeginStoryboard x:Name="Spin"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetName="SpinnerArc" Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1"/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><StopStoryboard BeginStoryboardName="Spin"/></Trigger.ExitActions></Trigger></ControlTemplate.Triggers>
+         </ControlTemplate></ProgressBar.Template>
+        </ProgressBar>
+       <TextBlock x:Name="GeminiProgressText" Foreground="{DynamicResource Brush_00D9F5}" FontSize="9" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Width="95" MaxHeight="28" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="2,3" VerticalAlignment="Center" Visibility="Hidden"/>
       <Button Content="🩺 Diagnóstico" Click="Diagnostics_Click" ToolTip="Confere Holyrics, permissões, microfone, monitores e internet"/>
       <Button Content="☁ Backup" Click="Backup_Click" ToolTip="Backup da biblioteca em uma pasta (OneDrive, Google Drive, pendrive) e restauração"/>
       <Button x:Name="RequestsButton" Content="📥 Pedidos (0)" Click="Requests_Click" ToolTip="Músicas enviadas pelas pessoas pelo link de pedidos"/>
@@ -274,6 +289,7 @@
       <Button Content="📋 Relatório" Click="Report_Click" ToolTip="Copia o relatório de uso e erros para colar na conversa"/>
       <TextBlock x:Name="UrlLyricsHintText" Foreground="{DynamicResource Brush_B8CAD5}" FontSize="10" FontWeight="SemiBold" TextWrapping="Wrap" Margin="6,3" VerticalAlignment="Center"/>
      </WrapPanel>
+      </DockPanel>
     </Border>
     <Grid Grid.Row="1">
      <Grid.ColumnDefinitions><ColumnDefinition Width="0.78*"/><ColumnDefinition Width="1.22*"/></Grid.ColumnDefinitions>
@@ -953,11 +969,11 @@
   <Grid x:Name="AiWorkspaceHost" AutomationProperties.AutomationId="AiWorkspaceHost" Margin="8"/>
  </TabItem>
 </TabControl>
-  <Border x:Name="SidebarBrandingBand" AutomationProperties.AutomationId="SidebarBrandingBand" Height="52" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="0,1,0,0" IsHitTestVisible="False" Panel.ZIndex="5"/>
+  <Border x:Name="SidebarBrandingBand" AutomationProperties.AutomationId="SidebarBrandingBand" Height="52" Width="148" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="0,1,0,0" IsHitTestVisible="False" Panel.ZIndex="5"/>
   <Image x:Name="SidebarBrandLogo" AutomationProperties.AutomationId="SidebarBrandLogo" AutomationProperties.Name="Logotipo Lyravoxen" Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="38" Height="38" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="58,0,0,14" Stretch="Uniform" Opacity="0.92" IsHitTestVisible="False" Panel.ZIndex="10">
    <Image.Effect><DropShadowEffect Color="{DynamicResource Color_13C8E4}" BlurRadius="18" ShadowDepth="0" Opacity="0.62"/></Image.Effect>
   </Image>
-   <Border x:Name="OfflinePlaybackBar" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,0,12,60" Padding="8,5" Background="#E9081B36" BorderBrush="#00D9F5" BorderThickness="1" CornerRadius="14" Panel.ZIndex="20" Visibility="Collapsed">
+   <Border x:Name="OfflinePlaybackBar" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,0,12,8" Padding="8,5" Background="#E9081B36" BorderBrush="#00D9F5" BorderThickness="1" CornerRadius="14" Panel.ZIndex="20" Visibility="Collapsed">
    <DockPanel LastChildFill="True">
     <TextBlock x:Name="OfflinePlaybackTitle" DockPanel.Dock="Left" Text="Reprodução offline" Foreground="#FFFFFF" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,12,0" MaxWidth="190" TextTrimming="CharacterEllipsis"/>
     <Button Content="Ⅱ / ▶" Click="OfflinePlaybackToggle_Click" MinWidth="54" MinHeight="30" Padding="6,2"/>

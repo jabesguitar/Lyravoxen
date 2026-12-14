@@ -159,8 +159,8 @@ public partial class MainWindow
             }));
         if (status is null)
         {
-            GeminiProgressText.Visibility = Visibility.Collapsed;
-            GeminiProgressBar.Visibility = Visibility.Collapsed;
+            GeminiProgressText.Visibility = Visibility.Hidden;
+            GeminiProgressBar.Visibility = Visibility.Hidden;
             GeminiLiveSyncButton.ToolTip = "IA · preparação musical automática; clique para verificar a música atual.";
             return;
         }
@@ -188,7 +188,7 @@ public partial class MainWindow
         if (!string.Equals(GeminiProgressText.Text, label, StringComparison.Ordinal))
             GeminiProgressText.Text = label;
         GeminiProgressText.Visibility = Visibility.Visible;
-        GeminiProgressBar.Visibility = status.IsTerminal ? Visibility.Collapsed : Visibility.Visible;
+        GeminiProgressBar.Visibility = status.IsTerminal ? Visibility.Hidden : Visibility.Visible;
         var title = status.Priority switch
         {
             AiPreparationPriority.CurrentPlayback when
