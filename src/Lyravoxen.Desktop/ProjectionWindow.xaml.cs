@@ -12,7 +12,7 @@ public partial class ProjectionWindow : Window
 {
     public ProjectionWindow() => InitializeComponent();
 
-    public string? ShowOnOutputDisplay(string? preferredDeviceName = null)
+    public string? ShowOnOutputDisplay(string? preferredDeviceName = null, bool activate = true)
     {
         var screens = Forms.Screen.AllScreens;
         var output = !string.IsNullOrWhiteSpace(preferredDeviceName)
@@ -31,7 +31,7 @@ public partial class ProjectionWindow : Window
         Show();
         WindowState = WindowState.Maximized;
         Topmost = true;
-        Activate();
+        if (activate) Activate();
         return output?.DeviceName;
     }
 
@@ -62,6 +62,7 @@ public partial class ProjectionWindow : Window
     private string _lastBibleReference = "";
     private string _lastBibleText = "";
     private ProjectionDisplayMode _displayMode = ProjectionDisplayMode.Lyric;
+    public bool IsBibleDisplaying => _displayMode == ProjectionDisplayMode.Bible;
 
     private enum ProjectionDisplayMode { Lyric, Bible, Standby, Ending, Blank }
 

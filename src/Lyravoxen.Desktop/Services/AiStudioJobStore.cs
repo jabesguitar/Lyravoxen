@@ -70,13 +70,83 @@ public static class AiStudioJobStore
             var now = DateTimeOffset.UtcNow;
             var job = new AiStudioProjectJob(Guid.NewGuid().ToString("N"), kind.Trim(), engine.Trim(),
                 model.Trim(), prompt.Trim(), externalJobId.Trim(), "queued",
-                Array.Empty<string>(), new[] { "Tarefa enviada ao motor local." }, now, now);
+                Array.Empty<string>(), new[] { string.IsNullOrWhiteSpace(externalJobId) ? "Tarefa local preparada." : "Tarefa enviada ao motor local." }, now, now);
             jobs.Insert(0, job);
-            if (jobs.Count > MaximumJobs) jobs.RemoveRange(MaximumJobs, jobs.Count - MaximumJobs);
+            TrimHistoryOrReject(jobs);
             await WriteUnlockedAsync(path, jobs, cancellationToken).ConfigureAwait(false);
             return job;
         }
         finally { Gate.Release(); }
+    }
+
+    // Reserve durable local identity before contacting the generator. An interrupted
+    // submission cannot be retried automatically: the motor may have received it.
+    public static async Task<AiStudioProjectJob> ReserveSubmissionAsync(
+        string kind, string engine, string model, string prompt,
+        string? root = null, CancellationToken cancellationToken = default)
+    {
+        ValidateText(kind, 32, nameof(kind));
+        ValidateText(engine, 128, nameof(engine));
+        ValidateText(model, 256, nameof(model), allowEmpty: true);
+        ValidateText(prompt, 4000, nameof(prompt));
+        await Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var path = GetPath(root);
+            var jobs = await ReadUnlockedAsync(path, cancellationToken).ConfigureAwait(false);
+            var now = DateTimeOffset.UtcNow;
+            var job = new AiStudioProjectJob(Guid.NewGuid().ToString("N"), kind.Trim(), engine.Trim(),
+                model.Trim(), prompt.Trim(), "", "submitting", Array.Empty<string>(),
+                new[] { "Envio reservado localmente; confirmação do motor pendente." }, now, now);
+            jobs.Insert(0, job);
+            TrimHistoryOrReject(jobs);
+            await WriteUnlockedAsync(path, jobs, cancellationToken).ConfigureAwait(false);
+            return job;
+        }
+        finally { Gate.Release(); }
+    }
+
+    public static async Task<AiStudioProjectJob> BindSubmissionAsync(string id, string externalJobId,
+        string? root = null, CancellationToken cancellationToken = default)
+    {
+        ValidateId(id);
+        ValidateExternalId(externalJobId, allowEmpty: false);
+        await Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var path = GetPath(root);
+            var jobs = await ReadUnlockedAsync(path, cancellationToken).ConfigureAwait(false);
+            var index = jobs.FindIndex(job => job.Id == id);
+            if (index < 0) throw new KeyNotFoundException("Reserva do Estúdio IA não encontrada.");
+            var current = jobs[index];
+            if (current.ExternalJobId == externalJobId && current.Status == "queued") return current;
+            if (current.Status is not ("submitting" or "submission_unknown") ||
+                !string.IsNullOrEmpty(current.ExternalJobId) ||
+                jobs.Any(job => job.Id != id && job.ExternalJobId == externalJobId && job.Engine == current.Engine))
+                throw new InvalidOperationException("A reserva não admite este ID externo.");
+            var updated = current with { ExternalJobId = externalJobId, Status = "queued",
+                Logs = current.Logs.Append("Motor confirmou o ID da tarefa.").TakeLast(MaximumLogEntries).ToArray(),
+                UpdatedAtUtc = DateTimeOffset.UtcNow };
+            jobs[index] = updated;
+            await WriteUnlockedAsync(path, jobs, cancellationToken).ConfigureAwait(false);
+            return updated;
+        }
+        finally { Gate.Release(); }
+    }
+
+    // Never evict a task that is active, whose submission is uncertain, or whose
+    // artifacts are still linked. Refuse a new submission before invoking the motor.
+    private static void TrimHistoryOrReject(List<AiStudioProjectJob> jobs)
+    {
+        while (jobs.Count > MaximumJobs)
+        {
+            var disposable = jobs.Where(job => (job.Status is "failed" or "cancelled") &&
+                    job.OutputPaths.Count == 0)
+                .OrderBy(job => job.UpdatedAtUtc).FirstOrDefault();
+            if (disposable is null)
+                throw new InvalidOperationException("Histórico cheio; preserve tarefas e artefatos e exporte/organize o histórico antes de gerar.");
+            jobs.Remove(disposable);
+        }
     }
 
     public static async Task<AiStudioProjectJob> UpdateAsync(
@@ -84,7 +154,7 @@ public static class AiStudioJobStore
         string? root = null, CancellationToken cancellationToken = default)
     {
         ValidateId(id);
-        if (status is not ("queued" or "running" or "completed" or "failed" or "cancelled"))
+        if (status is not ("queued" or "running" or "completed" or "failed" or "cancelled" or "submission_unknown"))
             throw new ArgumentException("Estado de tarefa inválido.", nameof(status));
         if (log is { Length: > 2000 }) throw new ArgumentOutOfRangeException(nameof(log));
         if (outputPaths is { Count: > MaximumOutputs }) throw new ArgumentOutOfRangeException(nameof(outputPaths));
@@ -97,6 +167,11 @@ public static class AiStudioJobStore
             var index = jobs.FindIndex(job => string.Equals(job.Id, id, StringComparison.Ordinal));
             if (index < 0) throw new KeyNotFoundException("Tarefa do Estúdio IA não encontrada.");
             var current = jobs[index];
+            if ((status == "submission_unknown" && current.Status is not ("submitting" or "submission_unknown")) ||
+                ((current.Status is "submitting" or "submission_unknown") && status != "submission_unknown"))
+                throw new InvalidOperationException("Envio não confirmado: vincule o ID externo antes de alterar o estado.");
+            if ((current.Status is "completed" or "failed" or "cancelled") && status != current.Status)
+                return current; // late polling cannot downgrade a terminal result
             var logs = string.IsNullOrWhiteSpace(log) ? current.Logs :
                 current.Logs.Append(log.Trim()).TakeLast(MaximumLogEntries).ToArray();
             var outputs = outputPaths ?? current.OutputPaths;
@@ -127,12 +202,14 @@ public static class AiStudioJobStore
             var jobs = await ReadUnlockedAsync(path, cancellationToken).ConfigureAwait(false);
             var original = jobs.FirstOrDefault(job => string.Equals(job.Id, id, StringComparison.Ordinal))
                 ?? throw new KeyNotFoundException("Tarefa do Estúdio IA não encontrada.");
+            if (original.Status is not ("completed" or "failed" or "cancelled"))
+                throw new InvalidOperationException("Tarefa ativa ou envio incerto não pode ser repetido.");
             var now = DateTimeOffset.UtcNow;
             var retry = new AiStudioProjectJob(Guid.NewGuid().ToString("N"), original.Kind, original.Engine,
                 original.Model, original.Prompt, "", "queued", Array.Empty<string>(),
                 new[] { "Nova tentativa baseada na tarefa " + original.Id + "." }, now, now);
             jobs.Insert(0, retry);
-            if (jobs.Count > MaximumJobs) jobs.RemoveRange(MaximumJobs, jobs.Count - MaximumJobs);
+            TrimHistoryOrReject(jobs);
             await WriteUnlockedAsync(path, jobs, cancellationToken).ConfigureAwait(false);
             return retry;
         }
@@ -153,6 +230,8 @@ public static class AiStudioJobStore
             if (document.SchemaVersion != SchemaVersion || document.Jobs is null || document.Jobs.Count > MaximumJobs)
                 throw new InvalidDataException("Schema ou quantidade de tarefas do Estúdio IA inválida.");
             foreach (var job in document.Jobs) ValidateJob(job);
+            if (document.Jobs.Select(job => job.Id).Distinct(StringComparer.Ordinal).Count() != document.Jobs.Count)
+                throw new InvalidDataException("Histórico contém IDs duplicados.");
             return document.Jobs;
         }
         catch (JsonException ex) { throw new InvalidDataException("Histórico de projetos do Estúdio IA corrompido.", ex); }
@@ -173,6 +252,8 @@ public static class AiStudioJobStore
                 await stream.FlushAsync(token).ConfigureAwait(false);
             }
             token.ThrowIfCancellationRequested();
+            if (new FileInfo(temporary).Length > MaximumDocumentBytes)
+                throw new InvalidDataException("Histórico ultrapassa o limite de armazenamento; o anterior foi preservado.");
             File.Move(temporary, path, overwrite: true);
         }
         finally
@@ -196,7 +277,7 @@ public static class AiStudioJobStore
         ValidateText(job.Model, 256, nameof(job.Model), allowEmpty: true);
         ValidateText(job.Prompt, 4000, nameof(job.Prompt));
         ValidateExternalId(job.ExternalJobId, allowEmpty: true);
-        if (job.Status is not ("queued" or "running" or "completed" or "failed" or "cancelled") ||
+        if (job.Status is not ("queued" or "running" or "completed" or "failed" or "cancelled" or "submitting" or "submission_unknown") ||
             job.OutputPaths is null || job.OutputPaths.Count > MaximumOutputs ||
             job.OutputPaths.Any(value => string.IsNullOrWhiteSpace(value) || value.Length > 1024) ||
             job.Logs is null || job.Logs.Count > MaximumLogEntries ||

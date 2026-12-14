@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
@@ -57,7 +56,6 @@ public partial class MainWindow
             _lyricsEditorHasUnsavedChanges || _manualDraftProjectionActive || _manualProjectionMode ||
             _cues.Count == 0 || video.Cues.Count != _cues.Count)
             return false;
-        var snapshot = RecordingLyricsHoldStore.Fingerprint(video);
         // Ensure the live cues still represent the saved record, not a temporary draft.
         for (var i = 0; i < _cues.Count; i++)
             if (_cues[i].Seconds != video.Cues[i].Seconds ||
@@ -76,28 +74,15 @@ public partial class MainWindow
         {
             var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "Lyravoxen", "SyncRepairCandidates");
-            var referenceHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-                JsonSerializer.SerializeToUtf8Bytes(new { profile.ProfileId, profile.LyricsRevision, profile.Words })));
-            var path = Path.Combine(directory, snapshot + "-" + referenceHash + ".json");
-            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                Directory.CreateDirectory(directory);
-                File.WriteAllText(temporary, JsonSerializer.Serialize(new
-                {
-                    SchemaVersion = 1, video.VideoId, profile.ProfileId, profile.LyricsRevision,
-                    OriginalFingerprint = snapshot, CreatedUtc = DateTimeOffset.UtcNow,
-                    CanApplyAutomatically = false, plan.ReasonCode, plan.PreservedCount,
-                    plan.UncertainCount, plan.Changes, plan.Candidate
-                }));
-                File.Move(temporary, path, overwrite: true);
+                SavedTimelineRepairJournal.Preserve(directory, video, profile, durationSeconds, plan);
             }
             catch (Exception ex)
             {
                 AppLog.Error("Não foi possível preservar proposta seletiva de sincronização.", ex);
                 message = "IA: divergências detectadas, mas a proposta não pôde ser gravada. Cadastro preservado.";
             }
-            finally { try { if (File.Exists(temporary)) File.Delete(temporary); } catch { } }
         }
         AppLog.Info("[IA auditoria de tempos] " + plan.ReasonCode + "; preservadas=" +
             plan.PreservedCount + "; correções candidatas=" + plan.Changes.Count + "; incertas=" + plan.UncertainCount);

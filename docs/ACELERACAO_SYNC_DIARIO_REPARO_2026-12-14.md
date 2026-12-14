@@ -1,0 +1,4 @@
+# Sincronismo — diário imutável de revisão seletiva
+Base #4079. Versão 2 grava identidade de gravação, revisão original, hash de referência, duração medida, ficha original completa para rollback, mudanças e candidato separados. Recalcula a proposta antes de gravar; arquivo endereçado por conteúdo e gravação exclusiva atômica; não sobrescreve evidência corrompida ou de outra gravação. Sem autoaplicar, sem alterar letra/cues atuais, sem chamar nuvem. Regressões sintéticas escritas. Próximo: aprovação explícita/evidência acústica qualificada, transação de atualização e rollback da biblioteca; 5/9 não muda.
+
+Revisão: suporta identidade exata de áudio local (AudioContentHash) e perfil legado sem duração declarada quando duração real medida disponível; perfis de vídeo exigem SourceVideoId e duração correspondente. Limite de 2000 evidências v2 sem apagar originais. Não aceitar similaridade de arranjo.

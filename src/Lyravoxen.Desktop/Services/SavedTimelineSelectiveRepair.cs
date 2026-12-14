@@ -1,3 +1,6 @@
+using System.IO;
+using System.Security.Cryptography;
+using System.Text.Json;
 using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
@@ -152,4 +155,100 @@ internal sealed class SavedTimelineAuditCoalescer<T>
     internal static string RevisionKey(LibraryVideo video) =>
         RecordingLyricsHoldStore.Fingerprint(video) + ":" +
         System.Text.Json.JsonSerializer.Serialize(new { video.LyricsRevision, video.TrackName, video.Artist, video.Composer });
+}
+
+
+// Immutable local review evidence; a diagnostic is never an approval or an applied repair.
+// The caller must have passed the exact profile/real measured duration gate first.
+internal static class SavedTimelineRepairJournal
+{
+    private const int MaxDocumentBytes = 16 * 1024 * 1024;
+    internal sealed record Evidence(int SchemaVersion, string RecordingIdentity, string VideoId, string OriginalRevision,
+        string OriginalFingerprint, string ProfileId, string ProfileLyricsRevision,
+        string ReferenceHash, double MeasuredDurationSeconds, LibraryVideo Original,
+        SavedTimelineRepairChange[] Changes, LyricCue[] Candidate, int PreservedCount, int UncertainCount,
+        bool CanApplyAutomatically);
+
+    internal static string Preserve(string directory, LibraryVideo video, SyncProfile profile,
+        double measuredDurationSeconds, SavedTimelineRepairPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(video);
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(plan);
+        // The upstream exact gate is different for source-video and local-audio profiles.
+        // Preserve that distinction; a similar arrangement is never an exact audio identity.
+        var identityMatches = video.IsOffline
+            ? !string.IsNullOrWhiteSpace(video.AudioContentHash) &&
+              string.Equals(video.AudioContentHash, profile.ArrangementFingerprint, StringComparison.Ordinal)
+            : !string.IsNullOrWhiteSpace(video.VideoId) &&
+              string.IsNullOrWhiteSpace(profile.ArrangementFingerprint) &&
+              string.Equals(video.VideoId, profile.SourceVideoId, StringComparison.Ordinal);
+        var knownDurationMatches = double.IsFinite(profile.SourceDurationSeconds) &&
+            (video.IsOffline && profile.SourceDurationSeconds == 0 ||
+             profile.SourceDurationSeconds > 0 &&
+             Math.Abs(profile.SourceDurationSeconds - measuredDurationSeconds) <= 0.5);
+        if (!plan.IsComparable || plan.Changes.Count == 0 || !identityMatches ||
+            profile.Status != SyncProfileStatus.Validated ||
+            !double.IsFinite(measuredDurationSeconds) || measuredDurationSeconds <= 0 ||
+            !knownDurationMatches)
+            throw new InvalidDataException("Proposta sem identidade/duração qualificada.");
+        var identity = video.IsOffline ? "audio:" + video.AudioContentHash : "youtube:" + video.VideoId;
+        var originalBytes = JsonSerializer.SerializeToUtf8Bytes(video);
+        if (originalBytes.Length > MaxDocumentBytes)
+            throw new InvalidDataException("Ficha excede o limite do diário.");
+        var original = JsonSerializer.Deserialize<LibraryVideo>(originalBytes)
+            ?? throw new InvalidDataException("Ficha original não pôde ser clonada.");
+        var recalculated = SavedTimelineSelectiveRepair.Plan(original.Cues,
+            profile.Words.OrderBy(word => word.StartSeconds).ToArray(), measuredDurationSeconds);
+        if (!recalculated.IsComparable || recalculated.Changes.Count == 0 ||
+            !recalculated.Changes.SequenceEqual(plan.Changes))
+            throw new InvalidDataException("A ficha mudou desde a comparação; não gravar proposta antiga.");
+        var evidence = new Evidence(2, identity, original.VideoId, original.LyricsRevision,
+            RecordingLyricsHoldStore.Fingerprint(original), profile.ProfileId, profile.LyricsRevision,
+            Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                profile.ProfileId, profile.CompositionKey, profile.SourceVideoId,
+                profile.SourceDurationSeconds, profile.ArrangementFingerprint, profile.LyricsRevision, profile.Words
+            }))), measuredDurationSeconds, original, recalculated.Changes.ToArray(),
+            recalculated.Candidate.Select(LyricsPreviewService.CopyCue).ToArray(),
+            recalculated.PreservedCount, recalculated.UncertainCount, false);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(evidence);
+        if (bytes.Length > MaxDocumentBytes)
+            throw new InvalidDataException("Proposta excede o limite do diário.");
+        // Content-addressed: recording ID, revision, all original metadata and
+        // evidence are included; different recordings cannot replace one another.
+        var digest = Convert.ToHexString(SHA256.HashData(bytes));
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "v2-" + digest + ".json");
+        if (File.Exists(path))
+        {
+            VerifyExisting(path, bytes);
+            return path;
+        }
+        if (Directory.EnumerateFiles(directory, "v2-*.json").Take(2000).Count() >= 2000)
+            throw new InvalidDataException("Diário de revisões cheio; exporte evidências sem apagar automaticamente.");
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write,
+                FileShare.None, 64 * 1024, FileOptions.WriteThrough))
+            {
+                output.Write(bytes);
+                output.Flush(flushToDisk: true);
+            }
+            try { File.Move(temporary, path, overwrite: false); }
+            catch (IOException) when (File.Exists(path)) { VerifyExisting(path, bytes); }
+            return path;
+        }
+        finally { try { if (File.Exists(temporary)) File.Delete(temporary); } catch { } }
+    }
+
+    private static void VerifyExisting(string path, byte[] expected)
+    {
+        var info = new FileInfo(path);
+        if ((info.Attributes & FileAttributes.ReparsePoint) != 0 ||
+            info.Length != expected.Length || info.Length > MaxDocumentBytes ||
+            !File.ReadAllBytes(path).AsSpan().SequenceEqual(expected))
+            throw new InvalidDataException("Diário existente divergente; arquivo preservado, não sobrescrito.");
+    }
 }
