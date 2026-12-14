@@ -1,3 +1,7 @@
+## 14/12/2026 — Separação do corpus de avaliação (#168)
+
+[Build #4053](https://github.com/jabesguitar/Lyravoxen/actions/runs/49216389232) passou 7/7, quatro artefatos. Revisão independente de 36 casos PCM aprovada. Auditoria reproduziu duplicação entre treino e holdout por variação de metadados WAV. Novo lote conserva SHA do arquivo e compara formato e hash dos frames. Inclui regressão multibloco. Testes locais 20/20 após falha reproduzida. Próximo passo conferir CI e seguir com áudio autorizado, marco 5/9.
+
 ## 14/12/2026 — Integridade do corpus PCM (#168)
 
 [Build #4052](https://github.com/jabesguitar/Lyravoxen/actions/runs/49211398857) aprovado 7/7 com quatro artefatos. Sincronismo 5/9. Conferir novo CI e retomar corpus PT-BR autorizado para teste real.
@@ -7,20 +11,20 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "a9a828548dac96405eb4be488a0bf212eaf8a495",
+  "source_sha": "2a747b2ef34f506e694e3eede736694ee43b540f",
   "run": {
-    "id": 49211398857,
-    "number": 4052,
+    "id": 49216389232,
+    "number": 4053,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "a9a828548dac96405eb4be488a0bf212eaf8a495",
-    "run_id": 49211398857,
-    "number": 4052
+    "sha": "2a747b2ef34f506e694e3eede736694ee43b540f",
+    "run_id": 49216389232,
+    "number": 4053
   },
-  "objective": "Validar frames PCM do corpus vocal e instrumental.",
-  "cause": "WAV de 1 segundo com metade dos dados removidos ainda retorna 1 segundo em wav_duration.",
+  "objective": "Separar treino e holdout pelo conteúdo PCM e testar múltiplos blocos.",
+  "cause": "Auditoria reproduziu aceitação do mesmo PCM com metadados RIFF distintos.",
   "existing_assets": [
     "wav_duration",
     "write_wav",
@@ -36,7 +40,7 @@
     {
       "name": "Corpus",
       "action": "targeted",
-      "reason": "Reproduzir truncamento e preservar WAV completo",
+      "reason": "Cobrir duplicação PCM com bloco JUNK e truncamento no segundo bloco.",
       "evidence": "tests/corpus_intake_tests.py"
     },
     {

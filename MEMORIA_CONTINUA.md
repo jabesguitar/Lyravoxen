@@ -1,3 +1,7 @@
+## 14/12/2026 — Separação do corpus de avaliação (#168)
+
+[Build #4053](https://github.com/jabesguitar/Lyravoxen/actions/runs/49216389232) passou 7/7, quatro artefatos. Revisão independente de 36 casos PCM aprovada. Auditoria reproduziu duplicação entre treino e holdout por variação de metadados WAV. Novo lote conserva SHA do arquivo e compara formato e hash dos frames. Inclui regressão multibloco. Testes locais 20/20 após falha reproduzida. Próximo passo conferir CI e seguir com áudio autorizado, marco 5/9.
+
 ## 14/12/2026 — Integridade do corpus PCM (#168)
 
 [Build #4052](https://github.com/jabesguitar/Lyravoxen/actions/runs/49211398857) aprovado 7/7 com quatro artefatos. Sincronismo 5/9. Conferir novo CI e retomar corpus PT-BR autorizado para teste real.

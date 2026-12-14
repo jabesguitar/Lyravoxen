@@ -108,6 +108,29 @@ class CorpusIntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "train, dev and holdout splits must all be present"):
             VALIDATOR.validate_manifest(self.manifest)
 
+    def test_rejects_same_pcm_with_different_wav_metadata_in_holdout(self):
+        source = self.root / self.cases[0]["vocal_audio"]["path"]
+        asset = self.cases[2]["vocal_audio"]
+        target = self.root / asset["path"]
+        data = source.read_bytes()
+        chunk = b"JUNK" + (4).to_bytes(4, "little") + b"test"
+        size = len(data) + len(chunk) - 8
+        target.write_bytes(data[:4] + size.to_bytes(4, "little") + data[8:12] + chunk + data[12:])
+        asset["sha256"] = VALIDATOR.sha256_file(target)
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "duplicate audio content"):
+            VALIDATOR.validate_manifest(self.manifest)
+
+    def test_truncation_in_second_pcm_block(self):
+        path = self.root / "large.wav"
+        with wave.open(str(path), "wb") as stream:
+            stream.setparams((2, 2, 48000, 0, "NONE", ""))
+            stream.writeframes(bytes(1048580))
+        self.assertEqual(VALIDATOR.wav_duration(path, "vocal"), 262145 / 48000)
+        path.write_bytes(path.read_bytes()[:-1])
+        with self.assertRaisesRegex(ValueError, "truncated PCM"):
+            VALIDATOR.wav_duration(path, "vocal")
+
     def test_rejects_duplicate_audio_content(self):
         first = self.root / self.cases[0]["vocal_audio"]["path"]
         second = self.root / self.cases[1]["vocal_audio"]["path"]

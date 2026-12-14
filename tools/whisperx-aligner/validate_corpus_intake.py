@@ -69,7 +69,7 @@ def verify_asset(root, asset, label):
     return path, actual
 
 
-def wav_duration(path, label):
+def wav_duration(path, label, *, seen_pcm=None):
     try:
         with wave.open(str(path), "rb") as audio:
             frames, rate, channels, width = audio.getnframes(), audio.getframerate(), audio.getnchannels(), audio.getsampwidth()
@@ -78,12 +78,20 @@ def wav_duration(path, label):
             if audio.getcomptype() != "NONE":
                 fail(f"{label}: compressed WAV is not accepted")
             # The WAV header can advertise more frames than the file contains.
+            pcm = hashlib.sha256()
             remaining = frames
             while remaining:
                 count = min(remaining, 1048576 // (channels * width))
-                if len(audio.readframes(count)) != count * channels * width:
+                block = audio.readframes(count)
+                if len(block) != count * channels * width:
                     fail(f"{label}: truncated PCM data")
+                pcm.update(block)
                 remaining -= count
+            if seen_pcm is not None:
+                identity = (rate, channels, width, pcm.digest())
+                if identity in seen_pcm:
+                    fail(f"{label}: duplicate audio content across corpus assets")
+                seen_pcm.add(identity)
             return frames / rate
     except (wave.Error, EOFError) as exc:
         fail(f"{label}: readable PCM WAV required ({exc})")
@@ -149,6 +157,7 @@ def validate_manifest(manifest_path):
     cases = manifest.get("cases")
     if not isinstance(cases, list) or len(cases) < 3:
         fail("at least three distinct cases are required")
+    seen_pcm = set()
     ids, recording_ids, all_hashes, splits = set(), set(), set(), set()
     summaries = []
     for case in cases:
@@ -193,8 +202,8 @@ def validate_manifest(manifest_path):
             fail(f"{case_id}: lyrics must be non-empty UTF-8 text without NUL bytes")
         vocal_path = resolve_private_file(root, case["vocal_audio"]["path"], f"{case_id} vocal_audio")
         instrumental_path = resolve_private_file(root, case["instrumental_audio"]["path"], f"{case_id} instrumental_audio")
-        vocal_duration = wav_duration(vocal_path, f"{case_id} vocal_audio")
-        instrumental_duration = wav_duration(instrumental_path, f"{case_id} instrumental_audio")
+        vocal_duration = wav_duration(vocal_path, f"{case_id} vocal_audio", seen_pcm=seen_pcm)
+        instrumental_duration = wav_duration(instrumental_path, f"{case_id} instrumental_audio", seen_pcm=seen_pcm)
         annotations = case.get("annotations")
         if not isinstance(annotations, list) or len(annotations) != 3:
             fail(f"{case_id}: exactly two independent annotations and one adjudication are required")
