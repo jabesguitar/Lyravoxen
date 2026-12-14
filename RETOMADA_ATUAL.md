@@ -1,3 +1,11 @@
+## 14/12/2026 · Cobertura por ocorrência e por evento em 14B.3 (#168)
+
+[Windows build #4062](https://github.com/jabesguitar/Lyravoxen/actions/runs/49271868975) em `8d980d4316dbd4acb2808ff8358f1e77416dd8e1` passou 7/7. O [registro do lote](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7696589084) inclui a revisão do limite de tempo e o diagnóstico seguinte. O agente corpus0802 conferiu o uso das métricas na interface e regressao0802 revisou os cenários.
+
+No relatório inteiro e em cada ocorrência, `ReferenceCoveragePercent` mede pares por evento adjudicado e `CandidateMatchPercent` mede pares por candidato. Denominador ausente produz null. Zero indica que havia eventos desse lado e nenhum par. O agregado usa contagens totais. O campo anterior `CoveragePercent` permanece compatível. As duas propriedades adicionais aparecem no JSON. Nenhuma alteração de reprodução ou aprovação automática.
+
+A nova verificação de JSON falhou antes da alteração e a suíte Linux em .NET 8.0.428 registrou 632 PASS depois. Uma matriz com 64 subconjuntos de quatro candidatos correspondentes e dois extras, em ordem direta e inversa, conferiu 128 avaliações e 352 ocorrências serializadas. Conferir o novo CI. A entrada pública é sintética. O próximo teste real exige pares autorizados, hashes conferidos e referências humanas independentes. Marco 5/9.
+
 ## 14/12/2026 · 08h04 BRT · Limite inclusivo de tempo no avaliador 14B.3 (#168)
 
 [Windows build #4061](https://github.com/jabesguitar/Lyravoxen/actions/runs/49227480375) em `c7c852be37bac49f92a1b3ea6e1aebb58f9cd03f` passou 7/7 com x64, portátil, instalador e checkpoint. [Registro anterior](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7689734031). Retomado o diff das 03h42 após conferir a cópia de teste byte a byte. O histórico detalhado do agendador veio vazio, sem comprovação dos ciclos intermediários.

@@ -104,6 +104,27 @@ internal static class VocalInstrumentalTransferEvaluatorTests
                Math.Abs(partial.CoveragePercent - 50d) < 0.0001,
             "14B.3 reports omitted ground-truth events and extra candidates separately");
 
+        var diagnosticJson = JsonSerializer.SerializeToElement(partial);
+        assert(diagnosticJson.GetProperty("CoveragePercent").GetDouble() == 50d &&
+               diagnosticJson.TryGetProperty("ReferenceCoveragePercent", out var referenceRate) &&
+               referenceRate.GetDouble() == 50d &&
+               diagnosticJson.TryGetProperty("CandidateMatchPercent", out var candidateRate) &&
+               Math.Abs(candidateRate.GetDouble() - 200d / 3) < 0.0001,
+            "14B.3 exports event-weighted rates alongside legacy JSON coverage");
+
+        var verse = partial.Occurrences.Single(x => x.SectionId == "verse" && x.OccurrenceId == "occ-1");
+        var chorus = partial.Occurrences.Single(x => x.SectionId == "chorus" && x.OccurrenceId == "occ-2");
+        var bridge = partial.Occurrences.Single(x => x.SectionId == "bridge" && x.OccurrenceId == "wrong-occurrence");
+        assert(verse.ReferenceCoveragePercent == 100 && verse.CandidateMatchPercent == 100 &&
+               chorus.ReferenceCoveragePercent == 0 && chorus.CandidateMatchPercent is null &&
+               bridge.ReferenceCoveragePercent is null && bridge.CandidateMatchPercent == 0 &&
+               bridge.CoveragePercent == 0,
+            "14B.3 distinguishes missing reference and missing candidates in occurrence rates");
+
+        var empty = VocalInstrumentalTransferEvaluator.Evaluate(Array.Empty<AcousticAnchorCandidateEvent>(), groundTruth);
+        assert(empty.IsComparable && empty.ReferenceCoveragePercent == 0 && empty.CandidateMatchPercent is null,
+            "14B.3 measures reference coverage even when the candidate list is empty");
+
         var wrongOccurrence = perfect.Select(item => item with
         {
             SectionId = "bridge",
@@ -139,6 +160,11 @@ internal static class VocalInstrumentalTransferEvaluatorTests
                far.OmissionCount == 4 && far.ExtraCount == 1,
             "14B.3 enforces the configured source-time matching tolerance");
 
+        var farVerse = far.Occurrences.Single(x => x.SectionId == "verse" && x.OccurrenceId == "occ-1");
+        assert(farVerse.ReferenceCoveragePercent == 0 && farVerse.CandidateMatchPercent == 0 &&
+               farVerse.MedianAbsoluteTargetErrorMilliseconds is null,
+            "14B.3 reports zero pairs without inventing a timing error");
+
         var oneCandidate = new[]
         {
             Candidate("single-v", "single-i", 1.5, 1.7, "verse", "occ-1")
@@ -149,6 +175,10 @@ internal static class VocalInstrumentalTransferEvaluatorTests
             "14B.3 never reuses one candidate to satisfy multiple adjudicated events");
         assert(oneToOne.DriftMillisecondsPerMinute is null,
             "14B.3 leaves drift undefined when fewer than two matches exist");
+        var singleVerse = oneToOne.Occurrences.Single(x => x.SectionId == "verse" && x.OccurrenceId == "occ-1");
+        assert(singleVerse.ReferenceCoveragePercent == 50 && singleVerse.CandidateMatchPercent == 100 &&
+               oneToOne.ReferenceCoveragePercent == 25 && oneToOne.CandidateMatchPercent == 100,
+            "14B.3 separates occurrence rates from rates across all events");
         var greedyTrap = new[]
         {
             Candidate("early-v", "early-i", 0.1, 1.21, "verse", "occ-1"),
@@ -168,6 +198,8 @@ internal static class VocalInstrumentalTransferEvaluatorTests
         assert(!loaderRejected.IsComparable &&
                loaderRejected.ReasonCode == "ground_truth_loader_not_successful",
             "14B.3 fails closed when the ground-truth loader rejects an annotation set");
+        assert(loaderRejected.ReferenceCoveragePercent is null && loaderRejected.CandidateMatchPercent is null,
+            "14B.3 returns no rates for a blocked comparison with no denominators");
         var forgedLoaderSuccess = new VocalInstrumentalGroundTruthLoadResult(
             true, noAdjudicator.Recording, noAdjudicator.Artifacts, 10, 10, Array.Empty<string>());
         var missingAdjudicator = VocalInstrumentalTransferEvaluator.Evaluate(perfect, forgedLoaderSuccess);

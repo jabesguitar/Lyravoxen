@@ -28,7 +28,12 @@ public sealed record VocalInstrumentalTransferOccurrenceMetrics(
     double? MedianAbsoluteTargetErrorMilliseconds,
     double? P95AbsoluteTargetErrorMilliseconds,
     double? MaximumAbsoluteTargetErrorMilliseconds,
-    double? DriftMillisecondsPerMinute);
+    double? DriftMillisecondsPerMinute)
+{
+    // No denominator means no measurement. Keep CoveragePercent for existing consumers.
+    public double? ReferenceCoveragePercent => GroundTruthEventCount == 0 ? null : CoveragePercent;
+    public double? CandidateMatchPercent => CandidateEventCount == 0 ? null : MatchedEventCount * 100d / CandidateEventCount;
+}
 
 public sealed record VocalInstrumentalTransferEvaluationReport(
     bool IsComparable,
@@ -52,6 +57,8 @@ public sealed record VocalInstrumentalTransferEvaluationReport(
     IReadOnlyList<VocalInstrumentalTransferMatchedEvent> Matches,
     IReadOnlyList<string> ValidationErrors)
 {
+    public double? ReferenceCoveragePercent => GroundTruthEventCount == 0 ? null : CoveragePercent;
+    public double? CandidateMatchPercent => CandidateEventCount == 0 ? null : MatchedEventCount * 100d / CandidateEventCount;
     public bool DiagnosticOnly => true;
     public bool RequiresHumanReview => true;
     public bool CanApplyAutomatically => false;
