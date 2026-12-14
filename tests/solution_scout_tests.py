@@ -157,6 +157,38 @@ class SolutionScoutTests(unittest.TestCase):
         self.assertEqual(SCOUT.classify_failure(["Resource not accessible"], [])[0],
                          "permission_or_authentication")
 
+    def test_artifact_finalize_failure_is_not_a_compiler_error(self):
+        failure = [{"job": "build", "step": "Upload Windows build"}]
+        lines = ["##[error]Failed to FinalizeArtifact: Failed to make request after 5 attempts: Unexpected token '<', not valid JSON"]
+        kind, actions, confidence = SCOUT.classify_failure(lines, failure)
+        self.assertEqual(kind, "artifact_upload_failure")
+        self.assertEqual(confidence, "high")
+        self.assertIn("preserve the SHA", actions[0])
+        self.assertEqual(SCOUT.classify_failure(["unexpected response"], failure)[0],
+                         "artifact_upload_failure")
+        self.assertNotEqual(SCOUT.classify_failure(lines, [{"job": "test", "step": "API test"}])[0],
+                            "artifact_upload_failure")
+        self.assertEqual(SCOUT.classify_failure(["error CS0136: local variable"], failure)[0],
+                         "compilation_or_dependency")
+
+    def test_assertion_signatures_distinguish_regressions_in_same_step(self):
+        failures = [{"job": "cloud-worker-tests", "step": "Validate AI technology parity"}]
+        one = ["2026-12-14T01:00:00Z AssertionError: missing local profile integration"]
+        same = ["2026-12-14T02:00:00Z AssertionError: missing local profile integration"]
+        other = ["2026-12-14T02:00:00Z AssertionError: missing phrase time preservation"]
+        self.assertEqual(SCOUT.failure_signature("regression_test", failures, one),
+                         SCOUT.failure_signature("regression_test", failures, same))
+        self.assertNotEqual(SCOUT.failure_signature("regression_test", failures, one),
+                            SCOUT.failure_signature("regression_test", failures, other))
+
+    def test_skipped_or_missing_upstream_conclusion_is_not_green(self):
+        run = {"id": 7, "head_sha": "abc"}
+        for conclusion in ("skipped", "neutral", "action_required", None):
+            with self.subTest(conclusion=conclusion):
+                jobs = [{"id": 1, "name": "Build", "status": "completed", "conclusion": conclusion}]
+                report = SCOUT.build_report(run, jobs, [])
+                self.assertEqual(report["upstream_validation_result"], "incomplete_validation")
+
     def test_report_records_artifacts_and_excludes_its_own_pending_job(self):
         run = {"id": 7, "run_number": 3958, "run_attempt": 1, "head_sha": "abc123",
                "head_branch": "feature/ai-sync-original-left", "html_url": "https://github.com/run/7",

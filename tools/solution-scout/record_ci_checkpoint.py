@@ -89,6 +89,13 @@ def classify_failure(lines, failures):
     if "log_archive_invalid" in text or "log_fetch_error_" in text or "log_fetch_http_404" in text:
         return "diagnostic_collection_failure", ["The Actions log could not be collected; inspect the job's step summary and preserve the original run before classifying the application failure."], "medium"
 
+    # A successful compiler followed by an artifact service failure is not a build
+    # regression. Require evidence from the failed upload step; don't infer from
+    # a generic HTML response in unrelated application/network tests.
+    upload_step = any("upload" in x.get("step", "").casefold() for x in failures)
+    if upload_step and "failed to finalizeartifact" in text:
+        return "artifact_upload_failure", ["Inspect GitHub artifact service status and the artifact upload log; preserve the SHA. If confirmed transient, retry only failed jobs at most once; never change product code just to retry."], "high"
+
     rules = [
         ("permission_or_authentication", ("permission denied", "403 forbidden", "resource not accessible", "401 unauthorized"),
          ["Verify GitHub App installation and repository/token permissions; never bypass branch protection."], "high"),
@@ -106,7 +113,9 @@ def classify_failure(lines, failures):
     for name, needles, actions, confidence in rules:
         if any(x in text for x in needles):
             return name, actions, confidence
-    if CODE.search(text) or any(x in steps for x in ("build", "compile", "restore")):
+    if upload_step:
+        return "artifact_upload_failure", ["Read the failed upload step; distinguish service, storage quota, permission and missing output before retrying. Do not infer a compiler regression."], "medium"
+    if CODE.search(text) or any(re.match(r"^(?:build|compile|restore)(?:\s|$)", x.get("step", "").casefold()) for x in failures):
         return "compilation_or_dependency", ["Inspect the first compiler/package error; verify TFM, project references and package versions."], "medium"
     if "test" in steps:
         return "regression_test", ["Reproduce the failing test and fix its production root cause without weakening assertions."], "medium"
@@ -133,7 +142,9 @@ def build_report(run, jobs, artifacts, diagnostics=None, related=None):
     elif "cancelled" in conclusions:
         upstream_result = "cancelled"
     elif upstream and all(x.get("status") == "completed" for x in upstream):
-        upstream_result = "success"
+        # Skipped, neutral, action_required or missing conclusions are not
+        # evidence that all upstream validations ran successfully.
+        upstream_result = "success" if all(x == "success" for x in conclusions) else "incomplete_validation"
     else:
         upstream_result = "in_progress_at_report_time"
     attempt = int(run.get("run_attempt") or 1)
@@ -233,11 +244,21 @@ class GitHub:
 def failure_signature(problem_class, failures, lines):
     """Stable across run IDs/attempts so recurring root failures can be recognized."""
     codes = sorted(set(code.upper() for line in lines for code in CODE.findall(line)))
+    # Keep deterministic assertion messages distinct even when they fail in
+    # the same CI step. Exclude generic exit codes, timestamps and stack frames.
+    messages = set()
+    for line in lines:
+        clean = re.sub(r"\x1b\[[0-9;]*m", "", line).strip()
+        match = re.search(r"(?:AssertionError:\s*|(?:^|\s)FAIL:\s*|System\.Exception:\s*Falha:\s*)(.+)$", clean, re.I)
+        if match:
+            messages.add(redact(match.group(1)).strip().casefold()[:400])
     identity = {
         "problem_class": problem_class,
         "codes": codes,
         "failures": sorted((x.get("job", ""), x.get("step", "")) for x in failures),
     }
+    if messages:
+        identity["assertions"] = sorted(messages)[:10]
     raw = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()[:20]
 
