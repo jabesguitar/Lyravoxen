@@ -24,11 +24,14 @@ public partial class MainWindow
     private bool _aiWorkspaceInitialized;
     private readonly AiEngineUpdateCatalogService _aiEngineCatalog = new();
 
-    private void OpenAiStudioWorkspace()
+    private Action<string>? _showAiStudioPanel;
+
+    private void OpenAiStudioWorkspace(string initialPanel = "music")
     {
         if (_aiWorkspaceInitialized)
         {
             WorkspaceTabs.SelectedItem = AiWorkspaceTab;
+            if (initialPanel == "updates") _showAiStudioPanel?.Invoke(initialPanel);
             return;
         }
 
@@ -1970,7 +1973,7 @@ public partial class MainWindow
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var run = new Button { Content = "↻ Pesquisar atualizações na internet", Padding = new Thickness(14, 9, 14, 9), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
             grid.Children.Add(run);
-            var progress = new TextBlock { Text = "A consulta não foi iniciada.", Foreground = muted, Margin = new Thickness(0, 8, 0, 8) };
+            var progress = new TextBlock { Text = EngineUpdateSummary(), Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
             Grid.SetRow(progress, 1);
             grid.Children.Add(progress);
             var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border, FontSize = 13, DisplayMemberPath = nameof(AiEngineUpdate.Name) };
@@ -1980,51 +1983,106 @@ public partial class MainWindow
             Grid.SetRow(details, 3);
             grid.Children.Add(details);
             var download = new Button { Content = "Baixar e verificar artefato (sem ativar)", Padding = new Thickness(12, 8, 12, 8), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, IsEnabled = false };
-            Grid.SetRow(download, 4);
-            grid.Children.Add(download);
-            results.SelectionChanged += (_, _) =>
+            var actions = new WrapPanel { Orientation = Orientation.Horizontal };
+            var accept = new Button { Content = "Aceitar para preparação", Padding = new Thickness(10, 8, 10, 8), IsEnabled = false };
+            var defer = new Button { Content = "Adiar esta versão", Padding = new Thickness(10, 8, 10, 8), IsEnabled = false };
+            actions.Children.Add(accept);
+            actions.Children.Add(defer);
+            actions.Children.Add(download);
+            Grid.SetRow(actions, 4);
+            grid.Children.Add(actions);
+
+            void ShowResults()
+            {
+                var previousId = (results.SelectedItem as AiEngineUpdate)?.Id;
+                results.ItemsSource = _engineUpdateSnapshot;
+                if (previousId is not null)
+                    results.SelectedItem = _engineUpdateSnapshot.FirstOrDefault(item => item.Id == previousId);
+                progress.Text = EngineUpdateSummary();
+            }
+            void RefreshReview()
             {
                 if (results.SelectedItem is not AiEngineUpdate selected)
                 {
-                    download.IsEnabled = false;
+                    accept.IsEnabled = defer.IsEnabled = download.IsEnabled = false;
                     return;
                 }
+                var known = IsObservedEngineUpdate(selected);
+                var decision = _engineUpdateReview.GetDecision(selected.Id, EngineUpdateIdentity(selected));
+                var current = AiEngineUpdateReviewState.IsAtLeastCurrent(selected.InstalledVersion, selected.Version);
+                accept.IsEnabled = defer.IsEnabled = known && !current;
+                download.IsEnabled = known && decision == "accepted" && selected.AssetUrl is not null &&
+                    AiEngineUpdateCatalogService.IsValidSha256(selected.Sha256);
+                var decisionText = decision switch
+                {
+                    "accepted" => "Aceita para preparação (não instalada)",
+                    "deferred" => "Adiada nesta revisão",
+                    "staged" => "Artefato preparado, sem ativação",
+                    "current" => "Versão empacotada já atual",
+                    _ => "Aguardando revisão"
+                };
                 details.Text = selected.Name + " | " + selected.Version + Environment.NewLine +
-                    selected.Summary + Environment.NewLine + selected.Status + Environment.NewLine +
-                    "Licença: " + selected.LicenseReview + Environment.NewLine + selected.Url +
-                    (selected.AssetName is null ? "" : Environment.NewLine + "Artefato: " + selected.AssetName) +
-                    (selected.Sha256 is null ? Environment.NewLine + "Sem SHA-256 publicado; download automático bloqueado." : Environment.NewLine + "SHA-256 publicado: " + selected.Sha256);
-                download.IsEnabled = selected.AssetUrl is not null && selected.Sha256 is not null;
+                    (selected.InstalledVersion is null ? "Versão instalada não comprovada; informação upstream." :
+                        "Instalada: " + selected.InstalledVersion) + Environment.NewLine +
+                    "Decisão: " + decisionText + Environment.NewLine + selected.Summary + Environment.NewLine +
+                    selected.Status + Environment.NewLine + "Licença: " + selected.LicenseReview + Environment.NewLine +
+                    selected.Url + (selected.AssetName is null ? "" : Environment.NewLine + "Artefato: " + selected.AssetName) +
+                    (selected.Sha256 is null ? Environment.NewLine + "Sem artefato com SHA-256; instalação não autorizada." :
+                        Environment.NewLine + "SHA-256 publicado: " + selected.Sha256);
+            }
+            grid.Loaded += (_, _) => { EngineUpdatesChanged += ShowResults; ShowResults(); };
+            grid.Unloaded += (_, _) => EngineUpdatesChanged -= ShowResults;
+            results.SelectionChanged += (_, _) =>
+            {
+                RefreshReview();
             };
             run.Click += async (_, _) =>
             {
                 run.IsEnabled = false;
-                results.ItemsSource = null;
                 download.IsEnabled = false;
                 var reporter = new Progress<string>(message => progress.Text = message);
                 try
                 {
-                    var updates = await _aiEngineCatalog.CheckAsync(reporter);
-                    results.ItemsSource = updates;
-                    progress.Text = "Consulta concluída: " + updates.Count + " tecnologias verificadas. Selecione um resultado para detalhes.";
+                    await ScanEngineUpdatesAsync(metadataOnly: false, reporter);
+                    ShowResults();
                 }
+                catch (OperationCanceledException) { progress.Text = "Consulta cancelada."; }
                 catch (Exception ex) { progress.Text = "Falha na consulta: " + ex.Message; }
-                finally { run.IsEnabled = true; }
+                finally { run.IsEnabled = true; RefreshReview(); }
+            };
+            accept.Click += (_, _) =>
+            {
+                if (results.SelectedItem is AiEngineUpdate selected &&
+                    TryReviewEngineUpdate(selected, "accepted"))
+                    RefreshReview();
+                else progress.Text = "Não foi possível registrar a decisão. Faça uma nova consulta.";
+            };
+            defer.Click += (_, _) =>
+            {
+                if (results.SelectedItem is AiEngineUpdate selected &&
+                    TryReviewEngineUpdate(selected, "deferred"))
+                    RefreshReview();
+                else progress.Text = "Não foi possível registrar a decisão. Faça uma nova consulta.";
             };
             download.Click += async (_, _) =>
             {
-                if (results.SelectedItem is not AiEngineUpdate selected) return;
+                if (results.SelectedItem is not AiEngineUpdate selected ||
+                    !IsObservedEngineUpdate(selected) ||
+                    _engineUpdateReview.GetDecision(selected.Id, EngineUpdateIdentity(selected)) != "accepted") return;
                 download.IsEnabled = false;
+                accept.IsEnabled = defer.IsEnabled = false;
                 var reporter = new Progress<long>(bytes => progress.Text = "Baixando e verificando: " + (bytes / (1024d * 1024d)).ToString("N1") + " MB");
                 try
                 {
                     var staging = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "EngineStaging");
-                    var path = await _aiEngineCatalog.DownloadVerifiedAssetAsync(selected, staging, reporter);
-                    progress.Text = "Artefato verificado e guardado em staging: " + path + ". Nenhum motor foi ativado.";
+                    var path = await _aiEngineCatalog.DownloadVerifiedAssetAsync(selected, staging, reporter, _engineUpdateLifetime.Token);
+                    var decisionSaved = TryReviewEngineUpdate(selected, "staged");
+                    progress.Text = "Artefato verificado e guardado em staging: " + path + ". Nenhum motor foi ativado." +
+                        (decisionSaved ? "" : " A decisão não pôde ser persistida ou a versão mudou.");
                     details.Text += Environment.NewLine + "Download validado por SHA-256. A ativação aguarda o adaptador, licença, compatibilidade e health check.";
                 }
                 catch (Exception ex) { progress.Text = "Download rejeitado ou interrompido: " + ex.Message; }
-                finally { download.IsEnabled = results.SelectedItem is AiEngineUpdate item && item.AssetUrl is not null && item.Sha256 is not null; }
+                finally { RefreshReview(); }
             };
             return grid;
         }
@@ -2061,7 +2119,8 @@ public partial class MainWindow
         AiWorkspaceHost.Children.Clear();
         AiWorkspaceHost.Children.Add(root);
         _aiWorkspaceInitialized = true;
+        _showAiStudioPanel = ShowPanel;
         WorkspaceTabs.SelectedItem = AiWorkspaceTab;
-        ShowPanel("music");
+        ShowPanel(initialPanel);
     }
 }

@@ -7,6 +7,7 @@ public sealed class AiEngineUpdateReviewState
 {
     public Dictionary<string, string> Observed { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, string> Reviewed { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Decisions { get; set; } = new(StringComparer.Ordinal);
     public DateTimeOffset LastCompleteUtc { get; set; }
     public int PendingCount => Observed.Count(pair =>
         !Reviewed.TryGetValue(pair.Key, out var reviewed) || reviewed != pair.Value);
@@ -15,15 +16,21 @@ public sealed class AiEngineUpdateReviewState
     {
         if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(versionIdentity)) return;
         Observed[id] = versionIdentity;
-        if (alreadyCurrent) Reviewed[id] = versionIdentity;
+        if (alreadyCurrent) { Reviewed[id] = versionIdentity; Decisions[id] = "current"; }
     }
 
-    public bool Review(string id, string versionIdentity)
+    public bool Review(string id, string versionIdentity, string decision)
     {
+        if (decision is not ("accepted" or "deferred" or "staged")) return false;
         if (!Observed.TryGetValue(id, out var observed) || observed != versionIdentity) return false;
         Reviewed[id] = observed;
+        Decisions[id] = decision;
         return true;
     }
+
+    public string? GetDecision(string id, string versionIdentity) =>
+        Reviewed.TryGetValue(id, out var reviewed) && reviewed == versionIdentity &&
+        Decisions.TryGetValue(id, out var decision) ? decision : null;
 
     public bool IsPending(string id, string versionIdentity) =>
         Observed.TryGetValue(id, out var observed) && observed == versionIdentity &&
@@ -42,7 +49,7 @@ public sealed class AiEngineUpdateReviewState
         {
             if (!File.Exists(path)) return new();
             var state = JsonSerializer.Deserialize<AiEngineUpdateReviewState>(File.ReadAllText(path));
-            return state is { Observed: not null, Reviewed: not null } ? state : new();
+            return state is { Observed: not null, Reviewed: not null, Decisions: not null } ? state : new();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {

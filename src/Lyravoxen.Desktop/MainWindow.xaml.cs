@@ -129,6 +129,7 @@ public partial class MainWindow : Window
         LoadHistory();
         LoadLibrary();
         InitializeMediaConnectivityMonitor();
+        InitializeEngineUpdateMonitor();
         Closing += async (_, _) =>
         {
             PersistCurrentPlaybackPosition(GetPlaybackSeconds(), force: true);

@@ -181,7 +181,10 @@ public sealed class AiEngineUpdateCatalogService
             try
             {
                 var url = "https://api.nuget.org/v3-flatcontainer/" + id.ToLowerInvariant() + "/index.json";
-                using var response = await Http.GetAsync(url, token).ConfigureAwait(false);
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                request.Headers.Accept.Clear();
+                request.Headers.Accept.ParseAdd("application/json");
+                using var response = await Http.SendAsync(request, token).ConfigureAwait(false);
                 response.EnsureSuccessStatusCode();
                 using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
                 var versions = doc.RootElement.GetProperty("versions").EnumerateArray()

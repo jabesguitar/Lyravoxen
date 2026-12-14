@@ -13,4 +13,6 @@ public partial class MainWindow
     }
 
     private void OpenAiQuickPanel_Click(object sender, RoutedEventArgs e) => OpenAiStudioWorkspace();
+
+    private void OpenEngineUpdates_Click(object sender, RoutedEventArgs e) => OpenAiStudioWorkspace("updates");
 }
