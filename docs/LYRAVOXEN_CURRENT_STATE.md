@@ -1,62 +1,63 @@
-## 14/12/2026 — Auditoria independente Copilot e correção causal #4051
+## 14/12/2026 — Integridade do corpus PCM (#168)
 
-- #4051 [run](https://github.com/jabesguitar/Lyravoxen/actions/runs/49208049343) terminal FAILURE, SHA 0677ce2b3ff1ab345b956d7695b7c76f99dfbe54. Windows e Ubuntu falharam no teste 14F.1; Playwright, cloud-worker-tests e checkpoint aprovados; build e FlaUI skipped. Último green #4050, 7/7. Não repetir o SHA falho.
-- Usuário instalou e autenticou GitHub Copilot desktop. Relatório da primeira sessão "Sincronismo musical 6/9", enviado pelo usuário às 01h17 BRT: auditoria independente leu branch remota e logs e identificou a mesma causa (fixtures .wav com texto, source_audio_wav_invalid). Sem alterações/commit/push segundo relatório; branch local gerenciada distinta, .NET SDK ausente conforme relatório. Não confundir com prova de execução musical ou agente cloud. 
-- Candidato 0fc1da27e475fa7c64e45f1534d1ee854405d89d preparado anteriormente, diff limitado aos dois arquivos de testes; reaplicar blobs finais com SHA lease, preservando documentação, assertivas, validação PCM e gate. Não houve teste local C#; CI obrigatório. 
-- Próxima tarefa Copilot: auditar a rota de corpus autorizado e preparar procedimento de teste real, sem repetir correção das fixtures; trabalhar em leitura, sem push. Não conceder permissão irrestrita, não comprar créditos, não alterar main. Marco 5/9. Agendamento noturno ainda desativado.
+[Build #4052](https://github.com/jabesguitar/Lyravoxen/actions/runs/49211398857) aprovado 7/7 com quatro artefatos. Sincronismo 5/9. Conferir novo CI e retomar corpus PT-BR autorizado para teste real.
 
 <!-- LYRAVOXEN_PREFLIGHT_V2 -->
 ```json
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "0677ce2b3ff1ab345b956d7695b7c76f99dfbe54",
+  "source_sha": "a9a828548dac96405eb4be488a0bf212eaf8a495",
   "run": {
-    "id": 49208049343,
-    "number": 4051,
+    "id": 49211398857,
+    "number": 4052,
     "status": "completed",
-    "conclusion": "failure"
+    "conclusion": "success"
   },
   "last_green": {
-    "sha": "8374f39a7f32333f5a9a5c68c3e6dd8761a7cb44",
-    "run_id": 49206846045,
-    "number": 4050
+    "sha": "a9a828548dac96405eb4be488a0bf212eaf8a495",
+    "run_id": 49211398857,
+    "number": 4052
   },
-  "objective": "Corrigir fixtures de WAV para manter as novas validações de integridade acústica.",
-  "cause": "Windows e Ubuntu falham em IncrementalVocalPlaybackSessionTests.Run: arquivos .wav de texto simples rejeitados pela validação estrutural PCM.",
+  "objective": "Validar frames PCM do corpus vocal e instrumental.",
+  "cause": "WAV de 1 segundo com metade dos dados removidos ainda retorna 1 segundo em wav_duration.",
   "existing_assets": [
-    "AcousticAnchorCandidateProducer.ValidateWavPcm",
-    "VocalPlaybackIncrementalSessionOrchestrator",
-    "PlaybackReferenceMapper.Tests",
-    "candidato 0fc1da27e475fa7c64e45f1534d1ee854405d89d"
+    "wav_duration",
+    "write_wav",
+    "CorpusIntakeTests"
   ],
   "planned_paths": [
-    "tests/PlaybackReferenceMapper.Tests/Program.cs",
-    "tests/PlaybackReferenceMapper.Tests/IncrementalVocalPlaybackGuardRegressionTests.cs"
+    "tools/whisperx-aligner/validate_corpus_intake.py",
+    "tests/corpus_intake_tests.py",
+    "docs/LYRAVOXEN_CURRENT_STATE.md",
+    "MEMORIA_CONTINUA.md"
   ],
   "tests": [
     {
-      "name": "Logs #4051",
-      "action": "reuse",
-      "reason": "Falha causal confirmada em Windows e Ubuntu",
-      "evidence": "151380993234,151380993357"
-    },
-    {
-      "name": "Fixtures PCM e mutação",
+      "name": "Corpus",
       "action": "targeted",
-      "reason": "Substituir texto por RIFF/WAVE PCM distintos, hashes calculados dos bytes, manter assertivas e teste de mutação",
-      "evidence": "tests/PlaybackReferenceMapper.Tests/Program.cs, tests/PlaybackReferenceMapper.Tests/IncrementalVocalPlaybackGuardRegressionTests.cs"
+      "reason": "Reproduzir truncamento e preservar WAV completo",
+      "evidence": "tests/corpus_intake_tests.py"
     },
     {
-      "name": "CI existente",
+      "name": "Windows build",
       "action": "ci-integration",
-      "reason": "Validar novo SHA sem repetir #4051 inalterada",
-      "evidence": "Windows build"
+      "reason": "Validar integração",
+      "evidence": ".github/workflows/windows-build.yml"
     }
   ]
 }
 ```
 <!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
+## 14/12/2026 — Auditoria independente Copilot e correção causal #4051
+
+- #4051 [run](https://github.com/jabesguitar/Lyravoxen/actions/runs/49208049343) terminal FAILURE, SHA 0677ce2b3ff1ab345b956d7695b7c76f99dfbe54. Windows e Ubuntu falharam no teste 14F.1; Playwright, cloud-worker-tests e checkpoint aprovados; build e FlaUI skipped. Último green #4050, 7/7. Não repetir o SHA falho.
+- Usuário instalou e autenticou GitHub Copilot desktop. Relatório da primeira sessão "Sincronismo musical 6/9", enviado pelo usuário às 01h17 BRT: auditoria independente leu branch remota e logs e identificou a mesma causa (fixtures .wav com texto, source_audio_wav_invalid). Sem alterações/commit/push segundo relatório; branch local gerenciada distinta, .NET SDK ausente conforme relatório. Não confundir com prova de execução musical ou agente cloud.
+- Candidato 0fc1da27e475fa7c64e45f1534d1ee854405d89d preparado anteriormente, diff limitado aos dois arquivos de testes; reaplicar blobs finais com SHA lease, preservando documentação, assertivas, validação PCM e gate. Não houve teste local C#; CI obrigatório.
+- Próxima tarefa Copilot: auditar a rota de corpus autorizado e preparar procedimento de teste real, sem repetir correção das fixtures; trabalhar em leitura, sem push. Não conceder permissão irrestrita, não comprar créditos, não alterar main. Marco 5/9. Agendamento noturno ainda desativado.
+
+
 
 ## 14/12/2026 — #4050 integralmente verde; lote de integridade acústica
 

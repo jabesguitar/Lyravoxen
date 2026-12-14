@@ -38,6 +38,18 @@ def write_csv(path, words=("gloria", "santo"), layer="lead", start_offset=0.0):
 
 
 class CorpusIntakeTests(unittest.TestCase):
+    def test_wav_duration_requires_all_declared_pcm_frames(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "audio.wav"
+            write_wav(path, 1)
+            data = path.read_bytes()
+            self.assertEqual(VALIDATOR.wav_duration(path, "vocal"), 1.0)
+            for missing in (1, 8000):
+                with self.subTest(missing=missing):
+                    path.write_bytes(data[:-missing])
+                    with self.assertRaisesRegex(ValueError, "truncated PCM"):
+                        VALIDATOR.wav_duration(path, "vocal")
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)

@@ -77,6 +77,13 @@ def wav_duration(path, label):
                 fail(f"{label}: WAV PCM metadata is invalid")
             if audio.getcomptype() != "NONE":
                 fail(f"{label}: compressed WAV is not accepted")
+            # The WAV header can advertise more frames than the file contains.
+            remaining = frames
+            while remaining:
+                count = min(remaining, 1048576 // (channels * width))
+                if len(audio.readframes(count)) != count * channels * width:
+                    fail(f"{label}: truncated PCM data")
+                remaining -= count
             return frames / rate
     except (wave.Error, EOFError) as exc:
         fail(f"{label}: readable PCM WAV required ({exc})")

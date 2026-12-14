@@ -1,3 +1,9 @@
+## 14/12/2026 — Integridade do corpus PCM (#168)
+
+[Build #4052](https://github.com/jabesguitar/Lyravoxen/actions/runs/49211398857) aprovado 7/7 com quatro artefatos. Sincronismo 5/9. Conferir novo CI e retomar corpus PT-BR autorizado para teste real.
+
+WAV de 1 segundo com metade dos dados removidos ainda retorna 1 segundo em wav_duration. Leitura em blocos implementada. Antes da correção dois casos falharam. Após a correção 18 testes passaram.
+
 ## 14/12/2026 — Auditoria independente Copilot e correção causal #4051
 
 - #4051 [run](https://github.com/jabesguitar/Lyravoxen/actions/runs/49208049343) terminal FAILURE, SHA 0677ce2b3ff1ab345b956d7695b7c76f99dfbe54. Windows e Ubuntu falharam no teste 14F.1; Playwright, cloud-worker-tests e checkpoint aprovados; build e FlaUI skipped. Último green #4050, 7/7. Não repetir o SHA falho.
