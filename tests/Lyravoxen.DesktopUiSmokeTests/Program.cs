@@ -85,11 +85,21 @@ try
     if (aiReady is null)
         throw new InvalidOperationException("A aba Assistente IA foi selecionada, mas o workspace permaneceu vazio.");
 
+    // WPF Border is a decorator without an AutomationPeer. The named Image
+    // has a peer and its top edge coincides with the reserved band's top
+    // (38 DIP image height + 14 DIP bottom margin = 52 DIP band height).
     var workspaceTabs = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("WorkspaceTabs"));
-    var brandingBand = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("SidebarBrandingBand"));
-    if (workspaceTabs is null || brandingBand is null)
-        throw new InvalidOperationException("A navegação Principal ou a faixa de identidade não foi encontrada.");
-    if (workspaceTabs.BoundingRectangle.Bottom > brandingBand.BoundingRectangle.Top + 2)
+    if (workspaceTabs is null)
+        throw new InvalidOperationException("A navegação Principal (WorkspaceTabs) não foi encontrada.");
+    var brandLogo = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("SidebarBrandLogo"));
+    if (brandLogo is null)
+        throw new InvalidOperationException("O logotipo Principal (SidebarBrandLogo) não foi encontrado.");
+    var tabsBounds = workspaceTabs.BoundingRectangle;
+    var logoBounds = brandLogo.BoundingRectangle;
+    Console.WriteLine($"R4 geometry: WorkspaceTabs={tabsBounds}; SidebarBrandLogo={logoBounds}");
+    if (tabsBounds.Width <= 0 || tabsBounds.Height <= 0 || logoBounds.Width <= 0 || logoBounds.Height <= 0)
+        throw new InvalidOperationException("A navegação ou o logotipo possui geometria vazia.");
+    if (tabsBounds.Bottom > logoBounds.Top + 2)
         throw new InvalidOperationException("A navegação lateral invade a faixa reservada ao logotipo/tema.");
 
     var title = mainWindow.Title ?? string.Empty;
