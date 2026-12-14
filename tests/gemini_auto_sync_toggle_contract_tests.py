@@ -29,4 +29,26 @@ require("Sincronizar automaticamente no Ao Vivo" in help_text,
         "the setting must be documented in Help")
 require("python tests/gemini_auto_sync_toggle_contract_tests.py" in workflow,
         "the contract test must run in CI")
+# R5: the entire preparation path belongs to the same guarded operation.
+handler = main.split("private async void GeminiLiveSync_Click(", 1)[1].split(
+    "private void PersistGeminiCandidate(", 1)[0]
+require(handler.index("try") < handler.index("await LyricsPreviewService.ResolveVideoMetadataAsync"),
+        "metadata failures must be handled by the same async event try/catch")
+require(handler.index("try") < handler.index("await PrepareAiLyricsAsync") <
+        handler.index("await FindSungReferenceAsync") < handler.index("catch (OperationCanceledException)"),
+        "all pre-alignment awaits must be guarded")
+require("ReferenceEquals(_geminiCurrentWork, work)" in handler and
+        "ReferenceEquals(_currentVideo, video)" in handler and
+        "!token.IsCancellationRequested" in handler,
+        "current request must be identified by operation, song, and cancellation")
+require(handler.count("if (!IsCurrentWork()) return;") >= 5,
+        "obsolete operations must stop after awaits and before reporting errors")
+require(handler.index("if (!IsCurrentWork() || video.VideoId != candidate.PlaybackVideoId) return;") <
+        handler.index("PersistGeminiCandidate(candidate)"),
+        "obsolete results must not be persisted or projected")
+require("finally" in handler and "work.Dispose();" in handler,
+        "the active operation must release its own cancellation source")
+require("string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal)" in
+        main.split("// Start Gemini automatically", 1)[1].split("return true;", 1)[0],
+        "queued automatic dispatch must recheck the song at execution time")
 print("gemini_auto_sync_toggle_contract_tests: PASS")

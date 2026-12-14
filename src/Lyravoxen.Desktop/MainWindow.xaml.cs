@@ -1668,7 +1668,11 @@ public partial class MainWindow : Window
                 !string.IsNullOrWhiteSpace(LoadGeminiApiKey()))
             {
                 Dispatcher.BeginInvoke(new Action(() =>
-                    GeminiLiveSync_Click(this, new RoutedEventArgs())));
+                {
+                    if (_geminiAutoSyncEnabled && WorkspaceTabs.SelectedIndex == 0 &&
+                        string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
+                        GeminiLiveSync_Click(this, new RoutedEventArgs());
+                }));
             }
             return true;
         }
@@ -2179,55 +2183,63 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         }
         _geminiCurrentWork?.Cancel();
         _geminiCurrentWork?.Dispose();
-        _geminiCurrentWork = new CancellationTokenSource();
-        var token = _geminiCurrentWork.Token;
-        var track = video.TrackName;
-        var artist = video.Artist;
-        var lyrics = !string.IsNullOrWhiteSpace(video.FullLyrics)
-            ? video.FullLyrics : string.Join(Environment.NewLine, _cues.Select(item => item.Text));
-        if (string.IsNullOrWhiteSpace(track) || string.IsNullOrWhiteSpace(artist))
-        {
-            var metadata = await LyricsPreviewService.ResolveVideoMetadataAsync(video.VideoId, KnownArtists());
-            if (metadata is { Confident: true })
-            {
-                if (string.IsNullOrWhiteSpace(track)) track = metadata.Track;
-                if (string.IsNullOrWhiteSpace(artist)) artist = metadata.Artist;
-            }
-        }
-        if (string.IsNullOrWhiteSpace(lyrics))
-        {
-            var preview = await PrepareAiLyricsAsync(video.VideoId, AiPreparationPriority.CurrentPlayback, true, token);
-            lyrics = preview.PlainText;
-            if (string.IsNullOrWhiteSpace(track)) track = preview.FoundTrack.Length > 0 ? preview.FoundTrack : preview.GuessTrack;
-            if (string.IsNullOrWhiteSpace(artist)) artist = preview.FoundArtist.Length > 0 ? preview.FoundArtist : preview.GuessArtist;
-        }
-        if (string.IsNullOrWhiteSpace(lyrics))
-        {
-            PublishAiPreparationMessage("Revisar · letra não encontrada; nenhum tempo foi alterado.");
-            return;
-        }
-        PublishAiPreparationMessage("Gemini · Procurando versão cantada sincronizada no catálogo.");
-        var sung = await FindSungReferenceAsync(track, artist, video.VideoId, token);
-        if (sung is null || string.IsNullOrWhiteSpace(sung.VideoId) || string.IsNullOrWhiteSpace(sung.Url))
-        {
-            PublishAiPreparationMessage("Gemini · Revisar · não foi possível identificar uma versão cantada com letra sincronizada e origem independente.");
-            StatusText.Text = "Revisar: confirme título/intérprete ou cadastre a referência vocal sincronizada.";
-            return;
-        }
-        var sungUrl = sung.Url;
-        var sungId = sung.VideoId;
-        var lines = lyrics.Replace("\r\n", "\n").Split('\n').Select(item => item.Trim())
-            .Where(item => item.Length > 0).ToList();
+        var work = new CancellationTokenSource();
+        _geminiCurrentWork = work;
+        var token = work.Token;
+        bool IsCurrentWork() => ReferenceEquals(_geminiCurrentWork, work) &&
+            ReferenceEquals(_currentVideo, video) && !token.IsCancellationRequested;
+
         try
         {
+            var track = video.TrackName;
+            var artist = video.Artist;
+            var lyrics = !string.IsNullOrWhiteSpace(video.FullLyrics)
+                ? video.FullLyrics : string.Join(Environment.NewLine, _cues.Select(item => item.Text));
+            if (string.IsNullOrWhiteSpace(track) || string.IsNullOrWhiteSpace(artist))
+            {
+                var metadata = await LyricsPreviewService.ResolveVideoMetadataAsync(video.VideoId, KnownArtists());
+                if (!IsCurrentWork()) return;
+                if (metadata is { Confident: true })
+                {
+                    if (string.IsNullOrWhiteSpace(track)) track = metadata.Track;
+                    if (string.IsNullOrWhiteSpace(artist)) artist = metadata.Artist;
+                }
+            }
+            if (string.IsNullOrWhiteSpace(lyrics))
+            {
+                var preview = await PrepareAiLyricsAsync(video.VideoId, AiPreparationPriority.CurrentPlayback, true, token);
+                if (!IsCurrentWork()) return;
+                lyrics = preview.PlainText;
+                if (string.IsNullOrWhiteSpace(track)) track = preview.FoundTrack.Length > 0 ? preview.FoundTrack : preview.GuessTrack;
+                if (string.IsNullOrWhiteSpace(artist)) artist = preview.FoundArtist.Length > 0 ? preview.FoundArtist : preview.GuessArtist;
+            }
+            if (string.IsNullOrWhiteSpace(lyrics))
+            {
+                PublishAiPreparationMessage("Revisar · letra não encontrada; nenhum tempo foi alterado.");
+                return;
+            }
+            PublishAiPreparationMessage("Gemini · Procurando versão cantada sincronizada no catálogo.");
+            var sung = await FindSungReferenceAsync(track, artist, video.VideoId, token);
+            if (!IsCurrentWork()) return;
+            if (sung is null || string.IsNullOrWhiteSpace(sung.VideoId) || string.IsNullOrWhiteSpace(sung.Url))
+            {
+                PublishAiPreparationMessage("Gemini · Revisar · não foi possível identificar uma versão cantada com letra sincronizada e origem independente.");
+                StatusText.Text = "Revisar: confirme título/intérprete ou cadastre a referência vocal sincronizada.";
+                return;
+            }
+            var sungUrl = sung.Url;
+            var sungId = sung.VideoId;
+            var lines = lyrics.Replace("\r\n", "\n").Split('\n').Select(item => item.Trim())
+                .Where(item => item.Length > 0).ToList();
             PublishAiPreparationMessage("Gemini · Sincronizando versão cantada e playback…");
             var model = await GeminiLyricsService.FindAvailableFlashModelAsync(key, token);
+            if (!IsCurrentWork()) return;
             var service = new GeminiLyricsService(key, model);
             var candidate = await service.AlignPlaybackAsync(video.VideoId, video.Url, sungId, sungUrl,
                 track, artist, lines, video.Cues.Where(cue => !cue.NeedsReview).Select(CloneLyricCue).ToList(), token);
+            if (!IsCurrentWork() || video.VideoId != candidate.PlaybackVideoId) return;
             PublishAiPreparationMessage("Gemini · Conferindo evidências independentes do playback…");
             PersistGeminiCandidate(candidate);
-            if (!ReferenceEquals(_currentVideo, video) || video.VideoId != candidate.PlaybackVideoId || token.IsCancellationRequested) return;
             var hasApprovedTimes = GeminiCandidateProjectionPolicy.HasApprovedCues(video.Cues) ||
                 GeminiCandidateProjectionPolicy.HasApprovedCues(_cues);
             if (hasApprovedTimes)
@@ -2262,13 +2274,23 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         }
         catch (OperationCanceledException)
         {
-            PublishAiPreparationMessage("Gemini · Revisar · cancelado porque a faixa mudou.");
+            if (IsCurrentWork())
+                PublishAiPreparationMessage("Gemini · Revisar · operação cancelada ou expirada.");
         }
         catch (Exception ex)
         {
             AppLog.Error("Falha no alinhamento Gemini playback.", ex);
+            if (!IsCurrentWork()) return;
             PublishAiPreparationMessage("Gemini · Revisar · " + ex.Message);
             StatusText.Text = "Revisar: " + ex.Message;
+        }
+        finally
+        {
+            if (ReferenceEquals(_geminiCurrentWork, work))
+            {
+                _geminiCurrentWork = null;
+                work.Dispose();
+            }
         }
     }
 
