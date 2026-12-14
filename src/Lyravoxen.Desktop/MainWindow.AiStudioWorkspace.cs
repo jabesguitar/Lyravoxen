@@ -903,6 +903,7 @@ public partial class MainWindow
                                 (transferEvaluation.MaximumAbsoluteTargetErrorMilliseconds?.ToString("0.0", culture) ?? "n/d"));
                             lines.Add("Drift (ms/min): " +
                                 (transferEvaluation.DriftMillisecondsPerMinute?.ToString("0.0", culture) ?? "n/d"));
+                            lines.AddRange(VocalInstrumentalTransferDiagnostics.DescribeMatches(transferEvaluation));
                             lines.Add("Sessão candidata: " + transferEvaluation.CandidateSessionId +
                                 " | artefato: " + transferEvaluation.CandidateArtifactSha256);
                         }
@@ -913,8 +914,7 @@ public partial class MainWindow
                     }
                     else
                     {
-                        lines.Add("Ground truth não carregado para este par: " +
-                            string.Join(", ", localGroundTruth.Errors.DefaultIfEmpty(localGroundTruth.ReasonCode)));
+                        lines.Add(VocalInstrumentalTransferDiagnostics.DescribeUnavailable(localGroundTruth));
                     }
                     lines.Add("Aceite 6/9: NÃO PROMOVIDO — diagnóstico somente; sem trust anchor e sem revisão humana final.");
 

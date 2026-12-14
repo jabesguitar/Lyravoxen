@@ -125,6 +125,24 @@ internal static class VocalInstrumentalTransferEvaluatorTests
         assert(empty.IsComparable && empty.ReferenceCoveragePercent == 0 && empty.CandidateMatchPercent is null,
             "14B.3 measures reference coverage even when the candidate list is empty");
 
+        var lines = VocalInstrumentalTransferDiagnostics.DescribeMatches(partial).ToArray();
+        assert(lines.Length == 4 && lines[0].Contains("66.7% (2/3)") &&
+               lines.Any(line => line.Contains("chorus/occ-2") &&
+                   line.Contains("cobertura 0.0%") && line.Contains("candidatos com par n/d")) &&
+               lines.Any(line => line.Contains("bridge/wrong-occurrence") &&
+                   line.Contains("cobertura n/d") && line.Contains("candidatos com par 0.0%") &&
+                   line.Contains("P95 n/d")),
+            "14B.3 displays missing denominators independently from zero matches");
+
+        var targets = new[] { 1.20, 2.34, 3.44, 4.40 };
+        var opposing = VocalInstrumentalTransferEvaluator.Evaluate(
+            perfect.Select((item, i) => item with { TargetTimeSeconds = targets[i] }).ToArray(), groundTruth);
+        var trends = VocalInstrumentalTransferDiagnostics.DescribeMatches(opposing).ToArray();
+        assert(opposing.DriftMillisecondsPerMinute == 0 &&
+               trends.Any(line => line.Contains("verse/occ-1") && line.Contains("deriva 2400.0 ms/min")) &&
+               trends.Any(line => line.Contains("chorus/occ-2") && line.Contains("deriva -2400.0 ms/min")),
+            "14B.3 shows opposing local drifts even when the global drift is zero");
+
         var wrongOccurrence = perfect.Select(item => item with
         {
             SectionId = "bridge",
@@ -200,6 +218,8 @@ internal static class VocalInstrumentalTransferEvaluatorTests
             "14B.3 fails closed when the ground-truth loader rejects an annotation set");
         assert(loaderRejected.ReferenceCoveragePercent is null && loaderRejected.CandidateMatchPercent is null,
             "14B.3 returns no rates for a blocked comparison with no denominators");
+        assert(!VocalInstrumentalTransferDiagnostics.DescribeMatches(loaderRejected).Any(),
+            "14B.3 hides occurrence measurements for blocked evaluations");
         var forgedLoaderSuccess = new VocalInstrumentalGroundTruthLoadResult(
             true, noAdjudicator.Recording, noAdjudicator.Artifacts, 10, 10, Array.Empty<string>());
         var missingAdjudicator = VocalInstrumentalTransferEvaluator.Evaluate(perfect, forgedLoaderSuccess);

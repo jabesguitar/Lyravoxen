@@ -4786,6 +4786,12 @@ static void TestVocalInstrumentalGroundTruthLoader(string root)
     Assert(!noPair.IsLoaded && noPair.ReasonCode == "ground_truth_audio_pair_not_found",
         "14B.3 repository fails closed when audio hashes do not identify a corpus pair");
 
+    Assert(VocalInstrumentalTransferDiagnostics.DescribeUnavailable(localMatch)
+               .Contains("sem candidatos", StringComparison.Ordinal) &&
+           VocalInstrumentalTransferDiagnostics.DescribeUnavailable(noPair)
+               .Contains(noPair.ReasonCode, StringComparison.Ordinal),
+        "14B.3 distinguishes absent candidates from missing reference audio pairs");
+
     var manifestPath = Path.Combine(dir, LocalVocalInstrumentalGroundTruthRepository.ManifestFileName);
     File.WriteAllText(manifestPath, AuthorizedSingingCorpusManifestJson.Serialize(manifest), new UTF8Encoding(false));
     var diskMatch = LocalVocalInstrumentalGroundTruthRepository.LoadMatchingFromDirectory(
