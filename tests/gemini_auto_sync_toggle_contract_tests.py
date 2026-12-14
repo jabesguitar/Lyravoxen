@@ -61,9 +61,21 @@ require("PlaybackAlignment.PrepareAsync" in integration and "PlaybackAlignment.P
         "all entry points reuse one alignment stage")
 background = integration.split("private async Task RunGeminiPrefetchAsync(", 1)[1].split(
     "private string GetCurrentAiPreparationIdentity(", 1)[0]
-require("_cues.Clear()" not in background and "SaveLibrary()" not in background and
-        "PersistGeminiCandidate" not in background,
-        "background alignment does not mutate the live timeline or library")
+require("_cues." not in background and "SaveLibrary()" not in background and
+        "TryPersistCurrentCues()" not in background and "PublishCueBlock" not in background and
+        "AiPreparationStage.Ready" not in background,
+        "background alignment does not mutate the live timeline or library or mark it ready")
+require(background.index("if (!CanRunGeminiPreparation(key.VideoId, automatic: true))") <
+        background.index("string.Equals(candidate.PlaybackVideoId, key.VideoId, StringComparison.Ordinal)") <
+        background.index("var prefetchHistorySaved = PersistGeminiCandidate(candidate);") and
+        "prefetchHistorySaved ? AiPreparationStage.NeedsReview : AiPreparationStage.Failed" in background,
+        "relevant exact-recording prefetch candidates are archived, never automatically approved")
+history = main.split("private bool PersistGeminiCandidate(", 1)[1].split("private async Task OpenLyricsSourceSearchesAsync(", 1)[0]
+require("item.CreatedUtc == candidate.CreatedUtc" in history and
+        "string.Equals(item.SungVideoId, candidate.SungVideoId, StringComparison.Ordinal)" in history and
+        "string.Equals(item.Model, candidate.Model, StringComparison.Ordinal)" in history and
+        history.index("if (revisions.Any(") < history.index("revisions.Add(candidate);"),
+        "the shared history does not append the same reused preparation twice")
 require("_aiPreparationMode != AiPreparationMode.Offline" in integration and
         "PlaybackAlignment.CancelAll()" in integration and "PlaybackAlignment.CancelBackground()" in main,
         "offline mode and disabling automatic work guard the shared queue")
@@ -109,4 +121,21 @@ require("var video = libraryVideo ?? targetVideo;" in auto_save and
 coordinator = (root / "src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs").read_text(encoding="utf-8")
 require("((result.Availability is LyricsAvailability.Synced or LyricsAvailability.Library) && result.Cues.Count == 0)" in coordinator,
         "fresh discovery with no timing cues cannot report Ready")
+# Exact validated profiles also share the durable save and stale-track guards.
+exact_online = integration.split("private async Task<bool> TryApplyValidatedYouTubeProfileAsync(", 1)[1].split("private async Task TryApplyCurrentValidatedProfileWhenDurationKnownAsync()", 1)[0]
+require(exact_online.count("!ReferenceEquals(_currentVideo, targetVideo)") == 2 and
+        "var profilePersisted = TryPersistCurrentCues();" in exact_online and
+        exact_online.index("await EnsureHolyricsWordSlidesAsync();") <
+        exact_online.rindex("!ReferenceEquals(_currentVideo, targetVideo)") <
+        exact_online.index("UseCatalogLyricsButton.Visibility"),
+        "validated online profile checks recording ownership before applying and after external await")
+exact_local = integration.split("private async Task PrepareLocalAudioProfileAsync(", 1)[1].split("private bool TryAutoApplyLiveLyrics(", 1)[0]
+require(exact_local.index("await EnsureHolyricsWordSlidesAsync();") <
+        exact_local.rindex("if (!ReferenceEquals(_currentVideo, video)) return;") <
+        exact_local.index("_cues.AddRange(exactCues)") and
+        "var localProfilePersisted = TryPersistCurrentCues();" in exact_local,
+        "validated local profile cannot write another track after Holyrics await and reports real save result")
+require("não foi possível salvar a sincronização na biblioteca" in exact_online and
+        "não foi possível salvar a sincronização na biblioteca" in exact_local,
+        "exact profile application is distinct from durable save")
 print("gemini_auto_sync_toggle_contract_tests: PASS")

@@ -2356,6 +2356,13 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 : new Dictionary<string, List<GeminiPlaybackCandidate>>(StringComparer.Ordinal);
             if (!history.TryGetValue(candidate.PlaybackVideoId, out var revisions))
                 history[candidate.PlaybackVideoId] = revisions = new List<GeminiPlaybackCandidate>();
+            // Live and prefetch may receive the same cached candidate. Do not append it twice.
+            if (revisions.Any(item => item is not null &&
+                item.CreatedUtc == candidate.CreatedUtc &&
+                string.Equals(item.SungVideoId, candidate.SungVideoId, StringComparison.Ordinal) &&
+                string.Equals(item.Model, candidate.Model, StringComparison.Ordinal) &&
+                string.Equals(item.State, candidate.State, StringComparison.Ordinal)))
+                return true;
             revisions.Add(candidate);
             var temp = path + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(history), Encoding.UTF8);

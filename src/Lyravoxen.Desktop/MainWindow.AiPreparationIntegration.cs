@@ -332,12 +332,30 @@ public partial class MainWindow
                         "https://www.youtube.com/watch?v=" + key.VideoId, track, artist, lines,
                         Array.Empty<LyricCue>(), apiKey, true, token);
                 });
-            // Clear the background stage even when the track has moved or automatic work is disabled.
+            // Never save results from work that is no longer relevant or authorized.
+            if (!CanRunGeminiPreparation(key.VideoId, automatic: true))
+            {
+                _aiPreparation.PublishStatus(key.VideoId, mode, AiPreparationStage.Cancelled,
+                    "Preparação interrompida.", priority, alignment: true);
+                return;
+            }
+            if (candidate is null)
+            {
+                _aiPreparation.PublishStatus(key.VideoId, mode, AiPreparationStage.NeedsReview,
+                    "Nenhuma referência vocal segura encontrada.", priority, alignment: true);
+                return;
+            }
+            if (!string.Equals(candidate.PlaybackVideoId, key.VideoId, StringComparison.Ordinal))
+                throw new InvalidOperationException("Identidade da preparação antecipada divergente.");
+            // History is separate from the library, live timeline and projection.
+            _aiPreparation.PublishStatus(key.VideoId, mode, AiPreparationStage.Saving,
+                "Salvando candidato de playback para revisão.", priority, alignment: true);
+            var prefetchHistorySaved = PersistGeminiCandidate(candidate);
             _aiPreparation.PublishStatus(key.VideoId, mode,
-                candidate is null && !CanRunGeminiPreparation(key.VideoId, automatic: true)
-                    ? AiPreparationStage.Cancelled : AiPreparationStage.NeedsReview,
-                candidate is null ? "Nenhuma referência vocal segura encontrada." :
-                    "Candidato de playback preparado para revisão; a projeção atual não foi alterada.",
+                prefetchHistorySaved ? AiPreparationStage.NeedsReview : AiPreparationStage.Failed,
+                prefetchHistorySaved
+                    ? "Candidato de playback salvo para revisão; a projeção atual não foi alterada."
+                    : "Candidato preparado nesta sessão, mas não foi possível salvar o histórico.",
                 priority, alignment: true);
         }
         catch (OperationCanceledException)
@@ -372,7 +390,8 @@ public partial class MainWindow
             !double.IsFinite(_playerDurationSeconds) || _playerDurationSeconds <= 0)
             return false;
 
-        var sourceVideoId = YouTubeLink.TryGetVideoId(_currentVideo.Url);
+        var targetVideo = _currentVideo;
+        var sourceVideoId = YouTubeLink.TryGetVideoId(targetVideo.Url);
         if (!string.Equals(sourceVideoId, videoId, StringComparison.Ordinal))
         {
             var typedSourceId = YouTubeLink.TryGetVideoId(YoutubeUrlBox.Text);
@@ -389,28 +408,31 @@ public partial class MainWindow
         var profile = await SyncProfileStore.FindBestExactSourceVideoAsync(
             SyncProfileStore.DefaultDirectory, compositionKey, sourceVideoId,
             _playerDurationSeconds, lyricsRevision);
-        if (requestToken != _linkCheckToken || _currentVideo?.VideoId != videoId ||
-            _cues.Count > 0 || profile is null)
+        if (requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
+            targetVideo.VideoId != videoId || _cues.Count > 0 || profile is null)
             return false;
         if (!ValidatedSyncProfileApplicator.TryCreatePhraseCuesForSourceVideo(
                 profile, compositionKey, sourceVideoId, _playerDurationSeconds,
                 lyricsRevision, out var exactCues))
             return false;
 
-        _currentVideo.FullLyrics = lyricsText;
+        targetVideo.FullLyrics = lyricsText;
         ManualLyricsBox.Text = lyricsText;
-        SaveLibrary();
         _activeWordCues = profile.Words.OrderBy(word => word.StartSeconds).ToList();
         _cues.Clear();
         _cues.AddRange(exactCues);
         CueList.ItemsSource = null;
         CueList.ItemsSource = _cues;
         _lastAutomaticCue = -1;
-        PersistCurrentCues();
+        var profilePersisted = TryPersistCurrentCues();
         await EnsureHolyricsWordSlidesAsync();
+        if (requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo))
+            return false;
         UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
 
-        const string applied = "Perfil IA Validated exato recuperado pelo mesmo vídeo, duração e revisão da letra. Sincronização preservada.";
+        var applied = profilePersisted
+            ? "Perfil IA Validated exato recuperado pelo mesmo vídeo, duração e revisão da letra. Sincronização preservada."
+            : "Perfil IA Validated exato aplicado nesta sessão, mas não foi possível salvar a sincronização na biblioteca.";
         LinkLyricsStatusText.Text = applied;
         UrlLyricsHintText.Text = applied;
         StatusText.Text = applied;
@@ -467,16 +489,20 @@ public partial class MainWindow
                     .OrderBy(word => word.StartSeconds)
                     .ToList();
                 await EnsureHolyricsWordSlidesAsync();
+                // The operator may have selected another recording while Holyrics was awaiting I/O.
+                if (!ReferenceEquals(_currentVideo, video)) return;
 
                 if (_cues.Count == 0 && (video.Cues?.Count ?? 0) == 0)
                 {
                     _cues.AddRange(exactCues);
                     CueList.ItemsSource = null;
                     CueList.ItemsSource = _cues;
-                    PersistCurrentCues();
+                    var localProfilePersisted = TryPersistCurrentCues();
                     if (_isLocalAudioPlaying) ProcessAudioCue();
-                    PublishAiPreparationMessage("IA OFFLINE: perfil Validated exato aplicado à gravação; " +
-                        profile.Words.Count + " palavras convertidas em " + exactCues.Count + " blocos.");
+                    PublishAiPreparationMessage(localProfilePersisted
+                        ? "IA OFFLINE: perfil Validated exato aplicado à gravação; " +
+                          profile.Words.Count + " palavras convertidas em " + exactCues.Count + " blocos."
+                        : "IA OFFLINE: perfil exato aplicado nesta sessão, mas não foi possível salvar a sincronização na biblioteca.");
                     AppLog.Info("[IA local] Perfil Validated exato aplicado ao áudio local " + preparation.AudioFingerprint);
                 }
                 else
