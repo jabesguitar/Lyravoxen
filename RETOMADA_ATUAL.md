@@ -1,3 +1,9 @@
+## CHECKPOINT R4 — #4040 terminal / correção focal do teste FlaUI
+
+- HEAD documental observado: `2aad7db0619c37ce3f9dadc4a8e0818957094633`; SHA de código #4040: `6bf505b78e52b8a4df26de1e6d4673a3d2283d93`. [#4040](https://github.com/jabesguitar/Lyravoxen/actions/runs/49193294415) FAILURE terminal: 6 jobs passaram (incluindo Build e reporter); FlaUI falhou na busca por navegação/faixa da marca. A asserção AiStudioReady anterior foi superada. Não declarar aceite visual nem redistribuir como versão final.
+- Causa provável confirmada pela documentação de WPF: Border não implementa AutomationPeer; o teste procura SidebarBrandingBand. Image e TabControl possuem peers; usar logo existente (topo coincide com topo da faixa: 38+14=52 DIP). Preservar verificação de geometria, adicionar diagnóstico individual e de retângulos. Não mudar layout nem app. Fonte: https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/ui-automation-of-a-wpf-custom-control .
+- Último verde integral #4033. Nenhum rerun do SHA falho; próximo lote limitado ao teste FlaUI existente. Não criar novo marco; 5/9 permanece. Usuário pede avançar continuamente dentro da janela real de execução, sem gastar recursos em atividade artificial. Nenhuma tarefa externa alegada.
+
 ## CHECKPOINT — colaboração e Estúdio IA / #4040 — 13/12/2026
 
 - Ordem do usuário: acelerar sincronismo, custo adicional zero, agentes/skills, memória permanente; prioridade Estúdio IA: chat com arquivos, imagem/edição, vídeo, música, agentes/programação. Não reconstruir a aba nem o aplicativo.
