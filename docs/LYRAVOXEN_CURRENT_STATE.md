@@ -1,3 +1,10 @@
+## 14/12/2026 — continuidade autônoma e #4066 reconciliada (#168)
+
+- Código verde `dfd5c2ba703a530841cf5b9d6cef83cdea86aca8`, [Windows build #4066](https://github.com/jabesguitar/Lyravoxen/actions/runs/49326039144) SUCCESS terminal 7/7. Artefatos não expirados x64 16773449913, portable 16774504243, installer 16775416246, checkpoint 16774674444. Correção da ordem temporal entre ocorrências validada em CI. Não repetir.
+- Usuário exige avanço sem pausas voluntárias, prioridade 6/9 hoje e retomada em nova conversa pelo link da build; protocolo atualizado no AGENTS.md. Tarefa horária finita criada e relida ativa, hoje 14h–23h BRT; primeiro disparo previsto 14h, sem execução comprovada ainda. Nenhuma outra automação habilitada encontrada. Codex indisponível segundo relato do usuário; nenhum executor de subagentes exposto nesta sessão; não contratar. CI e GitHub MCP disponíveis. Ambiente local: ffmpeg presente, .NET ausente e git clone público falhou por DNS.
+- Bloqueio real: ainda não há três pares PT-BR autorizados com dupla anotação e adjudicação nem execução acústica real verificada. Pesquisa adicional: MoisesDB possui stems, licença CC BY-NC-SA 4.0 (https://github.com/moises-ai/moises-db); MUSDB18/MedleyDB têm restrições de uso e não demonstram pares PT-BR anotados elegíveis (https://sigsep.github.io/datasets/musdb.html; https://steinhardt.nyu.edu/marl/research/resources/medleydb). Não usar como prova. Rota de gravações próprias autorizadas permanece preferencial. 5/9.
+- Próximo lote: alinhar validador Python de entrada privada e batch vocal ao requisito de idioma pt-BR e vinculação de evidências de direitos/consentimento que o manifesto C# versão 2 já possui. Preservar schema legado diagnóstico, oferecer modo estrito para preparação de 6/9, impedir execução do worker antes da validação. Não confundir verificação de hashes com autorização legal ou aceite acústico.
+
 ## 14/12/2026 — correção de ordem global e aceleração prioritária (#168)
 
 Atraso/limite Codex registrado na [issue #168](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7704691274). Base pré-voo `fead57e9db6ef04d4ceb72770ced886a277ba55e`, último código verde #4065. O avaliador diagnóstico exige ordem estritamente crescente de ambos os tempos em toda a sequência de âncoras, não apenas em cada ocorrência. Mantém tolerância mínima existente (1 ms), aceita entrada fora de ordem quando a sequência temporal é válida, conserva o código de recusa e não modifica camadas, UI, reprodução, cues, projeção ou confiança. Regressões C# cobrem inversão global, artefato válido cruzado, empates em ambas as linhas de tempo, inversão local e ordem de entrada. Modelo JavaScript: 576 combinações de permutações, 24 válidas, 552 recusadas; 120 falsos positivos do predicado antigo. Isso não substitui execução C#: SDK indisponível nesta sessão, CI do novo SHA pendente. Sem agentes externos executáveis comprovados; GitHub Actions paraleliza os gates existentes. Não comprar créditos nem repetir #4065. Marco 5/9 sem aceite real.
@@ -98,44 +105,47 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "22764f73da2972296403793b67e15306392e5d52",
+  "source_sha": "dfd5c2ba703a530841cf5b9d6cef83cdea86aca8",
   "run": {
-    "id": 49275207465,
-    "number": 4065,
+    "id": 49326039144,
+    "number": 4066,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "22764f73da2972296403793b67e15306392e5d52",
-    "run_id": 49275207465,
-    "number": 4065
+    "sha": "dfd5c2ba703a530841cf5b9d6cef83cdea86aca8",
+    "run_id": 49326039144,
+    "number": 4066
   },
-  "objective": "Recusar inversões temporais globais entre ocorrências no avaliador diagnóstico 14B.3.",
-  "cause": "ValidateCandidates valida apenas grupos. O contraexemplo com destinos 3.43,4.45,1.21,2.33 passa em cada grupo, mas viola a sequência global. A referência humana exige ordem global e o mapper também; AcousticAnchorCandidateEvent não representa camadas vocais.",
+  "objective": "Preparar corpus real 6/9 com verificação estrita de idioma e evidências privadas de direitos/consentimento antes do batch vocal.",
+  "cause": "Validador Python schema 1 exige referência de permissão, mas não declara idioma pt-BR nem verifica arquivos de evidência de direitos e consentimento; manifesto C# schema 2 já exige os vínculos SHA-256. Não é prova de corpus recebido.",
   "existing_assets": [
-    "VocalInstrumentalTransferEvaluator.ValidateCandidates",
-    "VocalInstrumentalGroundTruthContract.Validate",
-    "VocalToInstrumentalAnchorMapper.Map",
-    "VocalInstrumentalTransferEvaluatorTests.Run"
+    "validate_corpus_intake.load_validated_intake",
+    "validate_corpus_intake.verify_asset",
+    "run_validation_batch.load_intake_batch",
+    "AuthorizedSingingCorpusManifestValidator",
+    "tests/corpus_intake_tests.py"
   ],
   "planned_paths": [
-    "src/Lyravoxen.Desktop/Services/VocalInstrumentalTransferEvaluator.cs",
-    "tests/Lyravoxen.OfflineTests/VocalInstrumentalTransferEvaluatorTests.cs",
+    "tools/whisperx-aligner/validate_corpus_intake.py",
+    "tools/whisperx-aligner/run_validation_batch.py",
+    "tests/corpus_intake_tests.py",
+    "docs/14E1_CORPUS_VALIDATOR_CLI.md",
     "docs/LYRAVOXEN_CURRENT_STATE.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md"
   ],
   "tests": [
     {
-      "name": "Ordem global",
+      "name": "Intake versão estrita",
       "action": "targeted",
-      "reason": "Recusar inversão e empate entre ocorrências, preservar lista permutada e erro local existente",
-      "evidence": "Predicado antigo/novo reproduzido em JavaScript; testes C# adicionados ao OfflineTests, execução real pendente de CI (sem SDK .NET local)."
+      "reason": "Verificar idioma, vínculos privados, recusa de ausência/hash incorreto e modo legado; impedir worker antes de intake válida.",
+      "evidence": "tests/corpus_intake_tests.py; Python local disponível, clone falhou DNS, CI executará suite real."
     },
     {
-      "name": "CI Windows",
+      "name": "Integração CI",
       "action": "ci-integration",
-      "reason": "Compilar e executar regressões reais no novo SHA",
+      "reason": "Validar compatibilidade CLI, testes do corpus e gates existentes no próximo SHA.",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]
