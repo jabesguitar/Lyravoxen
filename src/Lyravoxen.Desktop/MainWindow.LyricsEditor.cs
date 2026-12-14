@@ -1505,19 +1505,28 @@ public partial class MainWindow
         }
         var marked = BuildCurrentLyricsDraftCues();
         _lyricsEditorDraft.Cues = marked;
+        var previousSave = new LyricsSaveRollback(_library, saveTargetVideo);
+        var previousLiveCues = _cues.Select(CloneLyricCue).ToArray();
         _lyricsEditorDraft.CommitTo(_currentVideo);
         _cues.Clear();
         _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));
-        RefreshCueList();
         bool persisted;
         _savingHeldLyricsExplicitly = true;
         try { persisted = TryPersistCurrentCues(); }
         finally { _savingHeldLyricsExplicitly = false; }
         if (!persisted)
         {
-            StatusText.Text = "Cadastro não foi gravado. O rascunho continua disponível para tentar novamente.";
+            previousSave.Restore(_library);
+            _cues.Clear();
+            _cues.AddRange(previousLiveCues);
+            RefreshCueList();
+            RefreshLibrarySongs();
+            _lyricsEditorHasUnsavedChanges = true;
+            UpdateLyricsSaveState();
+            StatusText.Text = "Cadastro não foi gravado. A sincronização anterior continua ativa; o rascunho pode ser salvo novamente.";
             return;
         }
+        RefreshCueList();
         _savedLyricsOptOutVideoId = "";
         _savedLyricsRestoredVideoId = "";
         _savedLyricsReviewVideoId = "";

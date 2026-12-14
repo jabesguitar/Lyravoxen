@@ -1288,6 +1288,30 @@ Check(savedDraftTarget.TrackName == "Título editado" &&
       savedDraftTarget.ExecutionOrder[0].LineOrder[0] == 5 &&
       Math.Abs(savedDraftTarget.TimelineAdjustments[0].DeltaSeconds - 1.0) < 0.001,
     "editor draft: explicit CommitTo writes the full editor snapshot");
+// Simulated failed library write: restore the same objects, not replacements.
+{
+    var rollbackRecord = new LibraryVideo { VideoId = "rollback-fixture", Title = "old", FullLyrics = "old", LyricsRevision = "rev-old",
+        Cues = new() { new() { Seconds = 2, Text = "old" } } };
+    var rollbackDuplicate = new LibraryVideo { VideoId = "rollback-fixture", Title = "second", LyricsRevision = "rev-second" };
+    var unrelatedRecord = new LibraryVideo { VideoId = "other-fixture", TrackName = "unrelated" };
+    var rollbackFolder = new LibraryFolder { Videos = new() { rollbackRecord, rollbackDuplicate, unrelatedRecord } };
+    var rollbackFolders = new List<LibraryFolder> { rollbackFolder };
+    var rollbackState = new LyricsSaveRollback(rollbackFolders, rollbackRecord);
+    editorDraft.CommitTo(rollbackRecord);
+    rollbackRecord.LyricsRevision = "rev-new";
+    rollbackDuplicate.Title = "changed";
+    rollbackDuplicate.LyricsRevision = "rev-new";
+    unrelatedRecord.TrackName = "independent";
+    rollbackFolder.Videos.Add(new LibraryVideo());
+    rollbackFolders.Add(new LibraryFolder());
+    rollbackState.Restore(rollbackFolders);
+    Check(rollbackFolders.Count == 1 && ReferenceEquals(rollbackFolders[0], rollbackFolder) &&
+          rollbackFolder.Videos.Count == 3 && ReferenceEquals(rollbackFolder.Videos[0], rollbackRecord) &&
+          rollbackRecord.FullLyrics == "old" && rollbackRecord.Cues[0].Seconds == 2 &&
+          rollbackRecord.LyricsRevision == "rev-old" && rollbackDuplicate.Title == "second" &&
+          rollbackDuplicate.LyricsRevision == "rev-second" && unrelatedRecord.TrackName == "independent",
+        "editor rollback restores original saved records and folder membership without replacing unrelated recordings");
+}
 var draftArchivePath = Path.Combine(Path.GetTempPath(), "lyravoxen-editor-roundtrip-" + Guid.NewGuid().ToString("N") + ".json");
 try
 {

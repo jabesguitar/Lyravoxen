@@ -94,3 +94,57 @@ public sealed class LyricsEditorDraft
         DeltaSeconds = adjustment.DeltaSeconds
     };
 }
+
+// Restores only the fields changed by a lyrics save, preserving object identity,
+// offline media paths, and unrelated playback metadata.
+internal sealed class LyricsSaveRollback
+{
+    private readonly Action[] _restoreRecords;
+    private readonly LibraryFolder[] _originalFolders;
+    private readonly (LibraryFolder Folder, LibraryVideo[] Videos)[] _originalLists;
+
+    internal LyricsSaveRollback(List<LibraryFolder> folders, LibraryVideo target)
+    {
+        _originalFolders = folders.ToArray();
+        _originalLists = folders.Select(folder => (folder, folder.Videos.ToArray())).ToArray();
+        _restoreRecords = folders.SelectMany(folder => folder.Videos)
+            .Where(item => item.IsOffline == target.IsOffline &&
+                (item.IsOffline
+                    ? string.Equals(item.LocalPath, target.LocalPath, StringComparison.OrdinalIgnoreCase)
+                    : string.Equals(item.VideoId, target.VideoId, StringComparison.Ordinal)))
+            .Append(target).Distinct().Select(Capture).ToArray();
+    }
+
+    private static Action Capture(LibraryVideo record)
+    {
+        var draft = LyricsEditorDraft.From(record);
+        var title = record.Title;
+        var url = record.Url;
+        var savedAt = record.SavedAt;
+        var revision = record.LyricsRevision;
+        var modifiedAt = record.LyricsModifiedAtUtc;
+        var device = record.LyricsModifiedByDevice;
+        return () =>
+        {
+            draft.CommitTo(record);
+            record.Title = title;
+            record.Url = url;
+            record.SavedAt = savedAt;
+            record.LyricsRevision = revision;
+            record.LyricsModifiedAtUtc = modifiedAt;
+            record.LyricsModifiedByDevice = device;
+        };
+    }
+
+    internal void Restore(List<LibraryFolder> folders)
+    {
+        foreach (var restore in _restoreRecords) restore();
+        foreach (var entry in _originalLists)
+        {
+            entry.Folder.Videos.Clear();
+            entry.Folder.Videos.AddRange(entry.Videos);
+        }
+        folders.Clear();
+        folders.AddRange(_originalFolders);
+    }
+}

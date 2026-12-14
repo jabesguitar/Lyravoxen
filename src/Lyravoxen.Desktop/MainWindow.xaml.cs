@@ -4548,11 +4548,12 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
     private bool TryPersistCurrentCues()
     {
         if (_currentVideo is null || (CurrentRecordingLyricsHeld && !_savingHeldLyricsExplicitly)) return false;
+        var rollback = new LyricsSaveRollback(_library, _currentVideo);
+        string? addedFolderId = null;
         _currentVideo.TrackName = MusicTrackBox.Text.Trim();
         _currentVideo.Composer = MusicComposerBox.Text.Trim();
         _currentVideo.Artist = MusicArtistBox.Text.Trim();
         MarkLyricsRevision(_currentVideo);
-        UpdateCurrentHistoryMetadata();
         _currentVideo.Cues = _cues.Select(cue => CloneLyricCue(cue)).ToList();
 
         var savedItems = _library.SelectMany(folder => folder.Videos)
@@ -4569,7 +4570,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             {
                 folder = new LibraryFolder { Name = "Músicas sincronizadas" };
                 _library.Add(folder);
-                RefreshFolders(folder.Id);
+                addedFolderId = folder.Id;
             }
 
             folder.Videos.Add(new LibraryVideo
@@ -4619,9 +4620,16 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             }
         }
         var libraryPersisted = SaveLibrary();
-        if (libraryPersisted) ArchiveCurrentLyrics();
-        RefreshLibrarySongs();
-        return libraryPersisted;
+        if (!libraryPersisted)
+        {
+            rollback.Restore(_library);
+            return false;
+        }
+        UpdateCurrentHistoryMetadata();
+        ArchiveCurrentLyrics();
+        if (addedFolderId is not null) RefreshFolders(addedFolderId);
+        else RefreshLibrarySongs();
+        return true;
     }
 
 
