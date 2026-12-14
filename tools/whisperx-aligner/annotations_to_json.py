@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import math
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -170,18 +171,58 @@ def optional_metric(value, name):
     return number
 
 
-def main():
+def check_review(summary_path, case_id, run, reference_path, reviewed):
+    """Allow human identity labels while retaining the exact intake run's evidence."""
+    from validate_corpus_intake import resolve_private_file, sha256_file
+
+    if not case_id or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", case_id) or not run or run < 1:
+        raise ValueError("batch review requires a case ID and positive run number")
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    if not isinstance(summary, dict) or summary.get("status") != "completed" or not isinstance(summary.get("results"), list):
+        raise ValueError("completed batch summary required")
+    matches = [item for item in summary["results"] if isinstance(item, dict)
+               and item.get("case_id") == case_id and type(item.get("run")) is int and item["run"] == run]
+    if len(matches) != 1 or matches[0].get("status") != "ok":
+        raise ValueError("expected exactly one successful case and run")
+    result = matches[0]
+    if result.get("split") not in ("train", "dev", "holdout"):
+        raise ValueError("intake split required")
+    hashes = ("audio_sha256", "lyrics_sha256", "adjudicated_sha256", "predicted_sha256")
+    for field in hashes:
+        if not isinstance(result.get(field), str) or not re.fullmatch(r"[0-9a-f]{64}", result[field]):
+            raise ValueError(f"batch result requires {field}")
+    if sha256_file(reference_path) != result["adjudicated_sha256"]:
+        raise ValueError("reference differs from the adjudicated intake file")
+    path = resolve_private_file(summary_path.resolve().parent,
+                                f"{case_id}/run_{run:02d}/predicted_words.csv", "original prediction")
+    if sha256_file(path) != result["predicted_sha256"]:
+        raise ValueError("original prediction changed after batch export")
+    original = read_words(path, "predicted")
+    if not original or len(original) != result.get("word_count") or len(reviewed) != len(original):
+        raise ValueError("review changed prediction length")
+    for row, (raw, annotated) in enumerate(zip(original, reviewed), 1):
+        if any(not annotated.get(field) for field in IDENTITY_FIELDS):
+            raise ValueError(f"prediction row {row} needs all identity fields")
+        if any(raw.get(field) != annotated.get(field) for field in (*FIELDS, "score")):
+            raise ValueError(f"prediction row {row} changed during identity review")
+    return {key: result[key] for key in ("case_id", "run", "split", *hashes)}
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference_file", type=Path, help="CSV or ELAN EAF word annotations")
     parser.add_argument("predicted_file", type=Path, help="CSV or ELAN EAF word annotations")
     parser.add_argument("--reference-tier", help="Required when the reference EAF has multiple alignable tiers")
     parser.add_argument("--predicted-tier", help="Required when the predicted EAF has multiple alignable tiers")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--batch-summary", type=Path, help="Bind the reviewed CSV to an intake batch")
+    parser.add_argument("--case-id")
+    parser.add_argument("--run", type=int)
     parser.add_argument("--tolerance-ms", type=float, default=150)
     parser.add_argument("--cpu-percent", type=float)
     parser.add_argument("--ram-mb", type=float)
     parser.add_argument("--elapsed-seconds", type=float)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         if not math.isfinite(args.tolerance_ms) or args.tolerance_ms < 0:
             raise ValueError("tolerance-ms must be finite and non-negative")
@@ -190,6 +231,11 @@ def main():
             "reference": read_words(args.reference_file, "reference", args.reference_tier),
             "predicted": read_words(args.predicted_file, "predicted", args.predicted_tier),
         }
+        if args.batch_summary is not None:
+            payload["source"] = check_review(args.batch_summary, args.case_id, args.run,
+                                             args.reference_file, payload["predicted"])
+        elif args.case_id is not None or args.run is not None:
+            raise ValueError("--case-id and --run require --batch-summary")
         metrics = {
             "cpu_percent": optional_metric(args.cpu_percent, "cpu-percent"),
             "ram_mb": optional_metric(args.ram_mb, "ram-mb"),

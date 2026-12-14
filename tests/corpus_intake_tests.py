@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "whisperx-aligner"))
 import run_validation_batch as batch  # noqa: E402
 import validate_corpus_intake as VALIDATOR  # noqa: E402
+import verify_model  # noqa: E402
+import annotations_to_json as converter  # noqa: E402
 
 
 def write_wav(path, sample_value):
@@ -111,12 +113,19 @@ class CorpusIntakeTests(unittest.TestCase):
         replace_rows(" chorus ", "c1")
         self.assertEqual(VALIDATOR.validate_manifest(self.manifest)["case_count"], 4)
 
-    def run_synthetic_batch(self, *, legacy=False, runs=2, on_request=None):
+    def run_synthetic_batch(self, *, legacy=False, runs=2, on_request=None, fingerprints=None,
+                            require_hashes=False):
+        model_dir = self.root / "model"
+        model_dir.mkdir(exist_ok=True)
+        worker_path = self.root / "worker.py"
+        if not worker_path.exists():
+            worker_path.write_bytes(b"# fixture")
         model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese"
         environment = self.root / "environment.json"
         environment.write_text(json.dumps({
             "status": "verified_offline", "offline": True, "language": "pt",
-            "device": "cpu", "alignment_model": model, "model_directory": str(self.root)
+            "device": "cpu", "alignment_model": model, "model_directory": str(model_dir),
+            **(fingerprints or {})
         }), encoding="utf-8")
         response = json.dumps({
             "protocol_version": 1, "status": "ok", "engine": "whisperx",
@@ -133,13 +142,134 @@ class CorpusIntakeTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0, stdout=response), {}
 
         args = ["--manifest" if legacy else "--intake-manifest", str(self.manifest),
-                "--python", sys.executable, "--worker", __file__, "--model-dir", str(self.root),
+                "--python", sys.executable, "--worker", str(worker_path), "--model-dir", str(model_dir),
                 "--environment-manifest", str(environment), "--output-dir", str(self.root / "results"),
                 "--runs-per-case", str(runs)]
+        if require_hashes:
+            args.append("--require-runtime-hashes")
         stdout, stderr = io.StringIO(), io.StringIO()
         with mock.patch.object(batch, "run_worker", worker), redirect_stdout(stdout), redirect_stderr(stderr):
             code = batch.main(args)
         return code, requests, json.loads(stderr.getvalue() if code else stdout.getvalue())
+
+    def synthetic_fingerprints(self):
+        model_dir = self.root / "model"
+        model_dir.mkdir(exist_ok=True)
+        (model_dir / "weights.bin").write_bytes(b"test-weights")
+        worker = self.root / "worker.py"
+        worker.write_bytes(b"# fixture")
+        digest, count, size = verify_model.directory_fingerprint(model_dir)
+        return {"model_directory_sha256": digest, "model_file_count": count,
+                "model_total_bytes": size, "worker_script_sha256": verify_model.file_sha256(worker)}
+
+    def test_runtime_rejects_declared_fingerprints_before_first_call(self):
+        for field, value in (("model_directory_sha256", "0" * 64),
+                             ("worker_script_sha256", "f" * 64),
+                             ("model_file_count", 2), ("model_total_bytes", 1),
+                             ("model_file_count", True), ("model_total_bytes", 12.0)):
+            with self.subTest(field=field, value=value):
+                hashes = self.synthetic_fingerprints()
+                hashes[field] = value
+                code, requests, result = self.run_synthetic_batch(fingerprints=hashes)
+                self.assertEqual((code, len(requests)), (2, 0))
+                self.assertIn(field, result["error"])
+                self.assertFalse((self.root / "results").exists())
+
+    def test_runtime_requires_complete_model_metadata_and_optional_strict_mode(self):
+        hashes = self.synthetic_fingerprints()
+        for field in ("model_total_bytes", "model_file_count", "model_directory_sha256"):
+            with self.subTest(missing=field):
+                partial = {k: v for k, v in hashes.items() if k != field}
+                code, requests, result = self.run_synthetic_batch(fingerprints=partial)
+                self.assertEqual((code, len(requests)), (2, 0))
+                self.assertIn(field, result["error"])
+        for partial in ({}, {"worker_script_sha256": hashes["worker_script_sha256"]},
+                        {k: v for k, v in hashes.items() if k != "worker_script_sha256"}):
+            code, requests, _ = self.run_synthetic_batch(fingerprints=partial, require_hashes=True)
+            self.assertEqual((code, len(requests)), (2, 0))
+        code, requests, result = self.run_synthetic_batch(fingerprints=hashes, require_hashes=True)
+        self.assertEqual((code, len(requests)), (0, 8))
+        self.assertEqual(result["runtime_hash_checks"], {"model": True, "worker": True})
+
+    def test_runtime_detects_same_length_change_during_batch(self):
+        for path, replacement, field in ((self.root / "worker.py", b"# altered", "worker_script_sha256"),
+                                         (self.root / "model" / "weights.bin", b"TEST-weights", "model_directory_sha256")):
+            with self.subTest(field=field):
+                hashes = self.synthetic_fingerprints()
+                self.assertEqual(path.stat().st_size, len(replacement))
+
+                def change_at_end(count):
+                    if count == 8:
+                        path.write_bytes(replacement)
+
+                code, requests, result = self.run_synthetic_batch(fingerprints=hashes, on_request=change_at_end)
+                self.assertEqual((code, len(requests)), (2, 8))
+                self.assertIn(field, result["error"])
+                self.assertFalse((self.root / "results" / "batch_summary.json").exists())
+
+    def test_runtime_worker_only_check_stops_before_next_repetition(self):
+        hashes = self.synthetic_fingerprints()
+        worker_only = {"worker_script_sha256": hashes["worker_script_sha256"]}
+
+        def mutate_worker(count):
+            if count == 1:
+                (self.root / "worker.py").write_bytes(b"# altered")
+
+        code, requests, result = self.run_synthetic_batch(fingerprints=worker_only, on_request=mutate_worker)
+        self.assertEqual((code, len(requests)), (2, 1))
+        self.assertIn("worker_script_sha256", result["error"])
+
+    def test_strict_batch_does_not_mix_a_previous_summary_with_partial_outputs(self):
+        hashes = self.synthetic_fingerprints()
+        previous = self.root / "results" / "batch_summary.json"
+        previous.parent.mkdir()
+        previous.write_text('{"status": "completed"}', encoding="utf-8")
+        code, requests, result = self.run_synthetic_batch(fingerprints=hashes, require_hashes=True)
+        self.assertEqual((code, len(requests)), (2, 0))
+        self.assertIn("empty output", result["error"])
+        self.assertEqual(previous.read_text(encoding="utf-8"), '{"status": "completed"}')
+        self.assertEqual(list(previous.parent.iterdir()), [previous])
+
+    def test_case_bound_review_preserves_prediction_and_reference(self):
+        second = self.root / "case-2-adjudicated.csv"
+        write_csv(second, start_offset=0.18)
+        self.cases[1]["annotations"][2]["sha256"] = VALIDATOR.sha256_file(second)
+        self.write_manifest()
+        code, _, summary = self.run_synthetic_batch()
+        self.assertEqual(code, 0, summary)
+        root = self.root / "results"
+        original = root / "case-1/run_01/predicted_words.csv"
+        reviewed = self.root / "reviewed.csv"
+        with original.open(encoding="utf-8", newline="") as stream:
+            rows = [dict(row, section_id="verse", occurrence_id="v1", layer="lead")
+                    for row in csv.DictReader(stream)]
+
+        def check(data, reference="case-1-adjudicated.csv", run="1"):
+            with reviewed.open("w", encoding="utf-8", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(data)
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = converter.main([str(self.root / reference), str(reviewed),
+                                       "--batch-summary", str(root / "batch_summary.json"),
+                                       "--case-id", "case-1", "--run", run])
+            return code, json.loads(err.getvalue() if code else out.getvalue())
+
+        code, converted = check(rows)
+        self.assertEqual(code, 0, converted)
+        self.assertEqual(converted["source"]["split"], "train")
+        self.assertEqual(converted["source"]["predicted_sha256"], VALIDATOR.sha256_file(original))
+        self.assertEqual(check(rows, second.name)[0], 2)
+        self.assertEqual(check(rows, run="3")[0], 2)
+        self.assertEqual(check(rows[:1])[0], 2)
+        self.assertEqual(check(rows[::-1])[0], 2)
+        for field, value in (("word", "new"), ("start", "0.02"), ("end", "0.19"),
+                             ("score", "0.9"), ("layer", "")):
+            with self.subTest(field=field):
+                self.assertEqual(check([{**rows[0], field: value}, rows[1]])[0], 2)
+        original.write_bytes(original.read_bytes() + b"\n")
+        self.assertEqual(check(rows)[0], 2)
 
     def test_intake_batch_maps_only_vocal_and_lyrics_and_preserves_splits(self):
         code, requests, summary = self.run_synthetic_batch()
@@ -218,6 +348,130 @@ class CorpusIntakeTests(unittest.TestCase):
         code, requests, result = self.run_synthetic_batch(legacy=True, runs=1)
         self.assertEqual((code, len(requests)), (0, 4))
         self.assertNotIn("split", result["results"][0])
+
+    def replace_annotation(self, role, rows):
+        descriptor = next(a for a in self.cases[0]["annotations"] if a["role"] == role)
+        path = self.root / descriptor["path"]
+        with path.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(VALIDATOR.CSV_FIELDS)
+            writer.writerows(rows)
+        descriptor["sha256"] = VALIDATOR.sha256_file(path)
+        self.write_manifest()
+
+    def test_agreement_is_optional_and_compares_only_the_two_originals(self):
+        original = VALIDATOR.validate_manifest(self.manifest)
+        self.assertNotIn("agreement", original["cases"][0])
+        report = VALIDATOR.validate_manifest(self.manifest, agreement_tolerance_ms=10)
+        self.assertEqual(report["holdout_case_ids"], ["case-3"])
+        for case in report["cases"]:
+            agreement = case["agreement"]
+            self.assertEqual(agreement["matched_words"], 2)
+            self.assertEqual(agreement["both_boundaries_within_tolerance"], 2)
+            self.assertEqual(agreement["within_tolerance_fraction"], 1.0)
+            for edge in ("start", "end"):
+                self.assertEqual(agreement[edge], {"median_absolute_error_ms": 10.0,
+                                                  "p95_absolute_error_ms": 10.0,
+                                                  "max_absolute_error_ms": 10.0})
+        for private in ("private-consent", "person-a", "judge-", "gloria", "chorus-1", "lead", ".csv"):
+            self.assertNotIn(private, json.dumps(report))
+
+    def test_agreement_requires_both_boundaries_even_when_midpoints_match(self):
+        self.replace_annotation("annotator_a", [
+            ("Glória", 0.0, 0.4, "chorus", "1", "lead"),
+            ("santo", 0.5, 0.7, "chorus", "1", "lead")])
+        self.replace_annotation("annotator_b", [
+            ("gloria!", 0.1, 0.3, "chorus", "1", "lead"),
+            ("santo", 0.5, 0.7, "chorus", "1", "lead")])
+        agreement = VALIDATOR.validate_manifest(self.manifest, agreement_tolerance_ms=50)["cases"][0]["agreement"]
+        self.assertEqual(agreement["matched_words"], 2)
+        self.assertEqual(agreement["within_tolerance_fraction"], 0.5)
+        self.assertEqual(agreement["start"]["median_absolute_error_ms"], 50.0)
+        self.assertEqual(agreement["end"]["p95_absolute_error_ms"], 95.0)
+        self.assertEqual(agreement["end"]["max_absolute_error_ms"], 100.0)
+
+    def test_agreement_preserves_missing_layers_and_separate_refrains(self):
+        self.replace_annotation("annotator_a", [
+            ("santo", 0.0, 0.2, "chorus", "1", "lead"),
+            ("santo", 0.3, 0.5, "chorus", "2", "lead"),
+            ("santo", 0.6, 0.8, "chorus", "3", "lead")])
+        self.replace_annotation("annotator_b", [
+            ("santo", 0.0, 0.2, "chorus", "1", "choir"),
+            ("santo", 0.3, 0.5, "chorus", "2", "lead")])
+        agreement = VALIDATOR.validate_manifest(self.manifest, agreement_tolerance_ms=0)["cases"][0]["agreement"]
+        self.assertEqual(agreement["matched_words"], 1)
+        self.assertAlmostEqual(agreement["coverage_a"], 1/3, places=4)
+        self.assertEqual(agreement["coverage_b"], 0.5)
+        self.assertEqual(len(agreement["groups"]), 4)
+        self.assertEqual(sum(g["matched_words"] for g in agreement["groups"]), 1)
+        self.assertEqual(agreement["groups"][1]["both_boundaries_within_tolerance"], 1)
+
+    def test_agreement_no_match_does_not_report_zero_error(self):
+        self.replace_annotation("annotator_b", [
+            ("gloria", 0, 0.2, "chorus", "unseen", "lead"),
+            ("santo", 0.3, 0.5, "chorus", "unseen", "lead")])
+        agreement = VALIDATOR.validate_manifest(self.manifest, agreement_tolerance_ms=10)["cases"][0]["agreement"]
+        self.assertEqual(agreement["matched_words"], 0)
+        self.assertEqual(agreement["coverage_a"], 0)
+        self.assertIsNone(agreement["within_tolerance_fraction"])
+        self.assertIsNone(agreement["start"]["median_absolute_error_ms"])
+        self.assertIsNone(agreement["end"]["max_absolute_error_ms"])
+
+    def test_agreement_cli_binds_results_to_original_csv_hashes_by_role(self):
+        self.cases[0]["annotations"].reverse()
+        self.write_manifest()
+        output = self.root / "report.json"
+        with redirect_stdout(io.StringIO()) as stdout:
+            code = VALIDATOR.main(["--manifest", str(self.manifest), "--output", str(output),
+                                   "--agreement-tolerance-ms", "10"])
+        self.assertEqual(code, 0)
+        report = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(report, json.loads(stdout.getvalue()))
+        expected = {entry["role"]: entry["sha256"] for entry in self.cases[0]["annotations"]
+                    if entry["role"] != "adjudicated"}
+        self.assertEqual(report["cases"][0]["agreement"]["source_sha256"], expected)
+
+    def test_agreement_rejects_an_annotator_reused_with_padding(self):
+        for alias in ("  PERSON-A-1 ", " judge-1 "):
+            with self.subTest(alias=alias):
+                self.cases[0]["annotations"][1]["annotator_id"] = alias
+                self.write_manifest()
+                with self.assertRaisesRegex(ValueError, "must be distinct"):
+                    VALIDATOR.validate_manifest(self.manifest, agreement_tolerance_ms=10)
+
+    def test_agreement_flags_ambiguous_repeated_word_for_human_review(self):
+        self.replace_annotation("annotator_a", [
+            ("luz", 0, 0.2, "verse", "1", "lead"),
+            ("luz", 0.3, 0.5, "verse", "1", "lead"),
+            ("vem", 0.6, 0.8, "verse", "1", "lead")])
+        self.replace_annotation("annotator_b", [
+            ("luz", 0.3, 0.5, "verse", "1", "lead"),
+            ("vem", 0.6, 0.8, "verse", "1", "lead")])
+        cases = VALIDATOR.validate_manifest(self.manifest, agreement_tolerance_ms=10)["cases"]
+        self.assertTrue(cases[0]["agreement"]["requires_manual_review"])
+        group = cases[0]["agreement"]["groups"][0]
+        self.assertTrue(group["ambiguous_repetition"])
+        self.assertEqual((group["first_row_a"], group["first_row_b"]), (1, 1))
+        self.assertFalse(cases[1]["agreement"]["requires_manual_review"])
+
+    def test_agreement_rejects_excessive_comparison_before_lcs(self):
+        for role, offset in (("annotator_a", 0.0), ("annotator_b", 0.01)):
+            self.replace_annotation(role, [
+                ("santo", offset, 0.2, "chorus", "1", "lead") for _ in range(1500)])
+        with mock.patch("evaluate_alignment.lcs_pairs") as lcs:
+            with self.assertRaisesRegex(ValueError, "LCS cell limit"):
+                VALIDATOR.validate_manifest(self.manifest, agreement_tolerance_ms=10)
+            lcs.assert_not_called()
+
+    def test_agreement_cli_rejects_invalid_tolerance_without_output(self):
+        output = self.root / "agreement.json"
+        for value in ("-1", "nan", "inf"):
+            with self.subTest(value=value), redirect_stderr(io.StringIO()) as err:
+                code = VALIDATOR.main(["--manifest", str(self.manifest), "--output", str(output),
+                                       "--agreement-tolerance-ms", value])
+                self.assertEqual(code, 2)
+                self.assertIn("tolerance must be finite", err.getvalue())
+                self.assertFalse(output.exists())
 
     def test_accepts_multiple_cases_with_repeated_train_split_and_distinct_holdout(self):
         report = VALIDATOR.validate_manifest(self.manifest)

@@ -11,31 +11,79 @@ This is an operator-facing workflow specification. The private intake validator 
 
 ## Required operator sequence
 1. Privately collect at least three distinct authorized vocal recordings, corresponding instrumental playback files and exact lyric revisions. Keep permission evidence private and record reference IDs in an access-controlled manifest.
-2. Obtain independent annotations from two people before showing model output. Adjudicate disagreements and freeze a holdout by recording hash.
+2. Obtain independent annotations from two people before showing model output. Record a third person's adjudication, check agreement between the original annotations as described below, and freeze a holdout by recording hash.
 3. Prepare the offline environment manifest with status verified_offline, offline true, language pt, device cpu, the exact pinned alignment model jonatasgrosman/wav2vec2-large-xlsr-53-portuguese, and the exact model directory. This is not a replacement for cryptographic vendor provenance/trust-root verification.
 4. Run `run_validation_batch.py --intake-manifest` with the original private intake manifest, the verified Python executable, model directory, environment manifest and a fresh private output directory. See the example below.
-5. Annotate predicted output with section_id, occurrence_id and layer using human review; do not fill these fields from predicted order.
-6. Convert each reference/prediction pair with annotations_to_json.py and run evaluate_alignment.py --require-identities.
+5. Annotate a separate copy of each prediction with section_id, occurrence_id and layer using human review. Preserve the original CSV and do not infer identities from predicted order.
+6. Link each reviewed copy to the original case and run with `annotations_to_json.py` as shown below. Run `evaluate_alignment.py --require-identities` on the converted file.
 7. Review errors, coverage, omissions, drift, per-layer/occurrence results and resource metrics. Do not tune on the frozen holdout.
 8. Publish only redacted aggregate reports and manifest/recording hashes; keep audio and full annotations outside Git.
+
+## Compare the original annotations before model evaluation
+
+Predefine the boundary tolerance in milliseconds for the project. Keep annotations and identifiers private. Supply a fresh report path outside the input files.
+
+```sh
+python tools/whisperx-aligner/validate_corpus_intake.py \
+  --manifest "$PRIVATE_ROOT/intake.json" \
+  --agreement-tolerance-ms "$TOLERANCE_MS" \
+  --output "$PRIVATE_OUTPUT/agreement.json"
+```
+
+The optional flag adds `cases[].agreement` without starting a model. Check `source_sha256` against both original CSVs by role. The validated adjudication CSV remains mandatory but does not enter the comparison. Words match within the same section, occurrence and vocal layer. Use `first_row_a` and `first_row_b` to find each group in the private originals. Data rows start at 1 after the header. A missing side has a null row and null coverage.
+
+- Check `coverage_a` and `coverage_b` separately. Each divides matches by all entries on that side. Punctuation-only rows earn no match.
+- Start and end report median, P95 and maximum absolute differences in milliseconds. The fraction within tolerance requires **both** boundaries to agree and uses only matched words as its denominator. Without matches, timing statistics and this fraction are null.
+- `requires_manual_review` flags unmatched words or boundary differences above tolerance. If `ambiguous_repetition` is true, unequal repetition counts can make word pairing ambiguous. Review the original timestamps before interpreting the metrics. Preserve the independent files and record the adjudication separately.
+- Comparisons exceeding two million dynamic programming cells per case stop before allocating the alignment matrices. Inspect the section and occurrence labels if this happens.
+
+An intake status of `intake_validated` confirms structural checks only. Review agreement and consent separately before proceeding. Omitting the flag preserves the original report.
 
 ## From intake to the vocal batch
 
 Use the original schema 1 JSON. The redacted intake report omits the paths needed to run a batch. Review permission scope before running. Keep the offline model, inputs, stdout, logs and output directory in private storage.
 
+For reproducible measurements, use the same local model cache and worker that passed offline verification. Generate the environment manifest outside the model directory with the prepared Python environment:
+
+```sh
+"$VERIFIED_PYTHON" tools/whisperx-aligner/verify_model.py \
+  --offline --model-dir "$VERIFIED_MODEL" --hash-model-files \
+  --worker-script tools/whisperx-aligner/align.py \
+  --manifest-output "$PRIVATE_ROOT/environment.json"
+```
+
+Run the batch with an empty output directory outside the model cache:
+
 ```sh
 python tools/whisperx-aligner/run_validation_batch.py \
   --intake-manifest "$PRIVATE_ROOT/intake.json" \
   --python "$VERIFIED_PYTHON" --model-dir "$VERIFIED_MODEL" \
-  --environment-manifest "$PRIVATE_ROOT/environment.json" \
+  --environment-manifest "$PRIVATE_ROOT/environment.json" --require-runtime-hashes \
   --output-dir "$PRIVATE_OUTPUT" --runs-per-case 2
 ```
+
+The strict flag requires the directory SHA-256, file count, total bytes and worker SHA-256. Without it, older manifests can omit fingerprints. The runner checks any declared fingerprints and rejects partial model metadata. It checks the model at batch start and finish and the worker at both boundaries and before each invocation. Check `runtime_hash_checks` in the completed summary to see which checks ran. These comparisons establish file consistency at those times. They cannot establish model provenance, the contents of a running process or musical accuracy. Discard partial outputs after any failed run.
 
 The runner validates every case, including the instrumental file and independent annotations, before starting the first worker. Use IDs of 1–64 ASCII letters, digits, underscores or hyphens. IDs must be unique ignoring case and usable as Windows directory names. Each case runs two to five times. The runner rechecks the vocal and lyrics hashes against the validated intake before processing each case and checks the WAV before and after every repetition. It passes only the vocal recording and lyrics as musical inputs to WhisperX.
 
 Check `results[].split` and `repeatability[].split` in `batch_summary.json` before analyzing the predictions. Keep the holdout separate. Human reference annotations remain independent, and predicted identities stay blank until review. This step measures the vocal path only. Instrumental transfer and musical acceptance require separate evidence.
 
 The legacy `--manifest` option takes the original batch format with `id`, `audio` and `lyrics_file`. It does not perform intake validation. Choose only one input option.
+
+## Check the human review against a frozen intake run
+
+Keep the original `batch_summary.json` and its case directories together. Preserve the adjudicated reference byte for byte. On a copy of `predicted_words.csv`, add the three identity fields without changing words, row order, timings or scores. Choose a new private output path.
+
+```sh
+python tools/whisperx-aligner/annotations_to_json.py \
+  "$ADJUDICATED_CSV" "$REVIEWED_CSV" \
+  --batch-summary "$PRIVATE_OUTPUT/batch_summary.json" \
+  --case-id "$CASE_ID" --run 1 --output "$PRIVATE_OUTPUT/review-1.json"
+python tools/whisperx-aligner/evaluate_alignment.py \
+  "$PRIVATE_OUTPUT/review-1.json" --require-identities
+```
+
+Repeat for each run with its own paths. The converter verifies the reference and original prediction hashes from the selected intake result, then compares the parsed prediction rows. Its private JSON includes the case, split, run and file digests under `source`. Keep the summary in trusted storage. The check establishes consistency with that summary, not independent authenticity. Legacy conversion without a batch summary cannot establish this link.
 
 ## Known limitation to fix in implementation
 Fixed in commit 025f5de5bb870170b3bee151f84d5a4e49ba7a4d: run_validation_batch.py now leaves section_id, occurrence_id and layer empty in predicted_words.csv until independent human annotation. The new test verifies that an unannotated prediction remains identity-incomplete and is rejected by strict --require-identities evaluation. Never infer layer/occurrence from prediction order. CI #3766 / run 48889122614 passed SUCCESS 6/6 for the exporter commit. CI #3767 / run 48889128092 / SHA 025f5de5bb870170b3bee151f84d5a4e49ba7a4d passed SUCCESS 6/6, including the evaluator diagnostics test and Desktop UI smoke. This sublot is validated at code/CI level only; no acoustic corpus was supplied.

@@ -1,3 +1,9 @@
+## 14/12/2026 · 02h32 BRT · Medição de concordância e integridade do lote vocal (#168)
+
+[Windows build #4056](https://github.com/jabesguitar/Lyravoxen/actions/runs/49219213159) em `c52db591a30e2fea3cfb3c9000851a5b14486a4b` terminou em falha no [job Windows](https://github.com/jabesguitar/Lyravoxen/actions/runs/49219213159/job/151417162015). ZIP transferido, FinalizeArtifact recebeu HTML em vez de JSON após cinco tentativas. Quatro testes e checkpoint aprovados, FlaUI pulado, apenas checkpoint 16721011297 disponível. Último verde #4055. Nenhuma mudança de workflow ou repetição de SHA. Conferir a [fila do lote](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688592199) antes de publicar.
+
+A entrada privada permite comparar os dois anotadores com `--agreement-tolerance-ms`. O executor valida os hashes declarados e oferece `--require-runtime-hashes` para exigir modelo e worker. Procedimento em `docs/14E1_CORPUS_VALIDATOR_CLI.md`. O conversor agora permite ligar a revisão de identidades à referência adjudicada e ao CSV da rodada por hash. Usar --batch-summary, --case-id e --run conforme docs/14E1_CORPUS_VALIDATOR_CLI.md. Conferir CI do lote antes de prosseguir. Marco 5/9 até prova real autorizada.
+
 ## 14/12/2026 · 02h22 BRT · Correspondência de palavras cantadas (#168)
 
 [Windows build #4055](https://github.com/jabesguitar/Lyravoxen/actions/runs/49218289172) em `09ca137df309a4acf5ec6a5d4be442e56d84a827` terminou com sete etapas aprovadas e quatro artefatos. Os registros de execução do GitHub confirmam os 27 testes de corpus e o avaliador. O ciclo automático retomou o patch lexical da [fila anterior](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688355449).
@@ -15,53 +21,87 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "09ca137df309a4acf5ec6a5d4be442e56d84a827",
+  "source_sha": "c52db591a30e2fea3cfb3c9000851a5b14486a4b",
   "run": {
-    "id": 49218289172,
-    "number": 4055,
+    "id": 49219213159,
+    "number": 4056,
     "status": "completed",
-    "conclusion": "success"
+    "conclusion": "failure"
   },
   "last_green": {
     "sha": "09ca137df309a4acf5ec6a5d4be442e56d84a827",
     "run_id": 49218289172,
     "number": 4055
   },
-  "objective": "Impedir que marcas de pontuação contem como palavras ou desloquem correspondências vocais.",
-  "cause": "Em 09ca137, o avaliador alinha reticências e exclamação como uma palavra. Em repetições, a matriz permite chave vazia e a reconstrução impede, perdendo a palavra em [a,!] contra [!,a].",
+  "objective": "Medir concordância entre as anotações independentes antes do modelo por caso e identidade, com tolerância explícita. Confirmar o conteúdo do modelo e do worker registrados para a avaliação vocal local. Conferir a referência e preservar a predição original na revisão de cada rodada.",
+  "cause": "CORPUS_PTBR_ANNOTATION_PROTOCOL exige concordância. A validação de entrada confere estrutura e hashes, mas não compara os limites de palavras A e B. O executor aceita arquivos com conteúdo diferente sem verificar hashes declarados. Auditoria reproduziu divergências de pesos, worker, contagem e tamanho em quatro casos sintéticos. Reproduzida troca manual de referência e edição de tempos que alteraram erro mediano de 20 para 180 ou zero ms. #4056 falhou na finalização do artefato após transferência. Cinco respostas não JSON, job 151417162015 etapa 21. Novo código de validação independente, sem reenviar o mesmo SHA.",
   "existing_assets": [
+    "validate_corpus_intake.validate_annotation",
+    "evaluate_alignment.valid",
     "evaluate_alignment.grouped_pairs",
-    "evaluate_alignment.lcs_pairs",
-    "run_validation_batch.compare_repeated_runs",
-    "run_validation_batch.lcs_pairs"
+    "evaluate_alignment.summarize",
+    "CorpusIntakeTests",
+    "verify_model.directory_fingerprint",
+    "verify_model.file_sha256",
+    "run_validation_batch.main",
+    "CorpusIntakeTests.run_synthetic_batch",
+    "annotations_to_json.read_words",
+    "run_validation_batch.load_intake_cases"
   ],
   "planned_paths": [
     "tools/whisperx-aligner/evaluate_alignment.py",
-    "tools/whisperx-aligner/run_validation_batch.py",
-    "tests/whisperx_evaluator_tests.py",
+    "tools/whisperx-aligner/validate_corpus_intake.py",
+    "tests/corpus_intake_tests.py",
+    "docs/14E1_CORPUS_VALIDATOR_CLI.md",
     "docs/LYRAVOXEN_CURRENT_STATE.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
-    "docs/EXECUTION_QUEUE_LYRAVOXEN_COMPLETION_2026-12-12.md"
+    "docs/EXECUTION_QUEUE_LYRAVOXEN_COMPLETION_2026-12-12.md",
+    "tools/whisperx-aligner/run_validation_batch.py",
+    "tools/whisperx-aligner/annotations_to_json.py"
   ],
   "tests": [
     {
-      "name": "Pareamento lexical",
-      "action": "reuse",
-      "reason": "Mesmo patch lexical 04ba640c testado sobre 09ca137 no ciclo anterior, SHA-256 conferido. Revisão adicional via CLI com três refrões e duas camadas.",
+      "name": "Concordância A e B",
+      "action": "targeted",
+      "reason": "Testar métricas de fronteiras, cobertura, identidade, privacidade e recursos com dados sintéticos.",
+      "evidence": "tests/corpus_intake_tests.py"
+    },
+    {
+      "name": "Manifesto offline e lote",
+      "action": "targeted",
+      "reason": "Testar alteração de bytes antes e durante o lote, campos ausentes, configuração legada e estrita.",
+      "evidence": "tests/corpus_intake_tests.py"
+    },
+    {
+      "name": "Compatibilidade do avaliador",
+      "action": "targeted",
+      "reason": "Conferir agrupamento e métricas pré-existentes no módulo alterado.",
       "evidence": "tests/whisperx_evaluator_tests.py"
     },
     {
       "name": "Pré-voo",
       "action": "targeted",
-      "reason": "Confirmar escopo e estado da base após CI terminal",
+      "reason": "Conferir base e escopo antes de publicar",
       "evidence": "tests/continuity_guard.py"
     },
     {
       "name": "Windows build",
       "action": "ci-integration",
-      "reason": "Integração após gate terminal",
+      "reason": "Integrar somente após terminal da base",
       "evidence": ".github/workflows/windows-build.yml"
+    },
+    {
+      "name": "Teste de integração local",
+      "action": "targeted",
+      "reason": "Conferir CLI de concordância e lote estrito no mesmo manifesto com worker sintético.",
+      "evidence": "tests/corpus_intake_tests.py e ensaio CLI sintético"
+    },
+    {
+      "name": "Revisão vinculada",
+      "action": "targeted",
+      "reason": "Recusar troca da referência e alterações nos tempos, texto, score e sequência.",
+      "evidence": "tests/corpus_intake_tests.py"
     }
   ]
 }

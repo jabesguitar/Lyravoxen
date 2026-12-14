@@ -1,3 +1,9 @@
+## 14/12/2026 · 02h32 BRT · Medição de concordância e integridade do lote vocal (#168)
+
+[Windows build #4056](https://github.com/jabesguitar/Lyravoxen/actions/runs/49219213159) em `c52db591a30e2fea3cfb3c9000851a5b14486a4b` terminou em falha no [job Windows](https://github.com/jabesguitar/Lyravoxen/actions/runs/49219213159/job/151417162015). ZIP transferido, FinalizeArtifact recebeu HTML em vez de JSON após cinco tentativas. Quatro testes e checkpoint aprovados, FlaUI pulado, apenas checkpoint 16721011297 disponível. Último verde #4055. Nenhuma mudança de workflow ou repetição de SHA. Conferir a [fila do lote](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688592199) antes de publicar.
+
+A entrada privada permite comparar os dois anotadores com `--agreement-tolerance-ms`. O executor valida os hashes declarados e oferece `--require-runtime-hashes` para exigir modelo e worker. Procedimento em `docs/14E1_CORPUS_VALIDATOR_CLI.md`. O conversor agora permite ligar a revisão de identidades à referência adjudicada e ao CSV da rodada por hash. Usar --batch-summary, --case-id e --run conforme docs/14E1_CORPUS_VALIDATOR_CLI.md. Conferir CI do lote antes de prosseguir. Marco 5/9 até prova real autorizada.
+
 ## 14/12/2026 · 02h22 BRT · Correspondência de palavras cantadas (#168)
 
 [Windows build #4055](https://github.com/jabesguitar/Lyravoxen/actions/runs/49218289172) em `09ca137df309a4acf5ec6a5d4be442e56d84a827` terminou com sete etapas aprovadas e quatro artefatos. Os registros de execução do GitHub confirmam os 27 testes de corpus e o avaliador. O ciclo automático retomou o patch lexical da [fila anterior](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688355449).

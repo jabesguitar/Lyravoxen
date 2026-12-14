@@ -503,12 +503,49 @@ def load_intake_cases(manifest_path):
         cases.append({
             "id": case_id,
             "split": case["split"],
+            "adjudicated_sha256": next(entry["sha256"] for entry in case["annotations"]
+                                       if entry["role"] == "adjudicated"),
             "audio": case["vocal_audio"]["path"],
             "lyrics_file": case["lyrics"]["path"],
             "audio_sha256": case["vocal_audio"]["sha256"],
             "lyrics_sha256": case["lyrics"]["sha256"]
         })
     return cases
+
+
+def check_worker_hash(environment, worker):
+    from verify_model import file_sha256
+
+    if file_sha256(worker) != environment["worker_script_sha256"].lower():
+        raise ValueError("worker_script_sha256 differs from the offline manifest")
+
+
+def check_runtime_hashes(environment, model_dir, worker, required):
+    """Match declared fingerprints to local files without importing the ML runtime."""
+    model_fields = ("model_directory_sha256", "model_file_count", "model_total_bytes")
+    check_model = required or any(field in environment for field in model_fields)
+    check_worker = required or "worker_script_sha256" in environment
+    for field, enabled in (("worker_script_sha256", check_worker), ("model_directory_sha256", check_model)):
+        if enabled:
+            digest = environment.get(field)
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+                raise ValueError(f"offline manifest requires a valid {field}")
+    if check_worker:
+        check_worker_hash(environment, worker)
+    if check_model:
+        from verify_model import directory_fingerprint
+
+        for field in model_fields[1:]:
+            if type(environment.get(field)) is not int or environment[field] <= 0:
+                raise ValueError(f"offline manifest requires a positive integer {field}")
+        digest, count, size = directory_fingerprint(model_dir)
+        if digest != environment["model_directory_sha256"].lower():
+            raise ValueError("model_directory_sha256 differs from the offline manifest")
+        if count != environment["model_file_count"]:
+            raise ValueError("model_file_count differs from the offline manifest")
+        if size != environment["model_total_bytes"]:
+            raise ValueError("model_total_bytes differs from the offline manifest")
+    return {"model": check_model, "worker": check_worker}
 
 
 def main(argv=None):
@@ -519,6 +556,8 @@ def main(argv=None):
     parser.add_argument("--python", required=True, type=Path)
     parser.add_argument("--model-dir", required=True, type=Path)
     parser.add_argument("--environment-manifest", required=True, type=Path)
+    parser.add_argument("--require-runtime-hashes", action="store_true",
+                        help="Require both model and worker fingerprints in the offline manifest")
     parser.add_argument("--worker", type=Path, default=Path(__file__).with_name("align.py"))
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--runs-per-case", type=int, default=2)
@@ -555,9 +594,17 @@ def main(argv=None):
             raise ValueError("environment manifest does not identify the pinned Portuguese alignment model")
         if environment.get("language") != "pt" or environment.get("device") != "cpu":
             raise ValueError("environment manifest must confirm Portuguese CPU alignment")
-        verified_model_dir = Path(str(environment.get("model_directory", ""))).resolve()
+        directory = environment.get("model_directory")
+        if not isinstance(directory, str) or not directory.strip():
+            raise ValueError("offline manifest requires model_directory")
+        verified_model_dir = Path(directory).resolve()
         if verified_model_dir != args.model_dir.resolve():
             raise ValueError("batch model directory differs from the offline-verified model directory")
+        if args.require_runtime_hashes and args.output_dir.exists() and any(args.output_dir.iterdir()):
+            raise ValueError("strict batch requires an empty output directory")
+        checks = check_runtime_hashes(environment, verified_model_dir, args.worker, args.require_runtime_hashes)
+        if checks["model"] and args.output_dir.resolve().is_relative_to(verified_model_dir):
+            raise ValueError("keep batch outputs outside the fingerprinted model directory")
         args.output_dir.mkdir(parents=True, exist_ok=True)
         results = []
         repeatability = []
@@ -586,6 +633,7 @@ def main(argv=None):
             identity = {"case_id": case_id}
             if intake:
                 identity["split"] = case["split"]
+                identity["adjudicated_sha256"] = case["adjudicated_sha256"]
             case_dir = args.output_dir / case_id
             case_dir.mkdir(parents=True, exist_ok=True)
             case_responses = []
@@ -600,6 +648,8 @@ def main(argv=None):
                     "languageCode": "pt",
                     "modelDirectory": str(args.model_dir.resolve())
                 }
+                if checks["worker"]:
+                    check_worker_hash(environment, args.worker)
                 completed, observed_resources = run_worker(
                     [str(args.python), str(args.worker)],
                     request,
@@ -642,6 +692,7 @@ def main(argv=None):
                         })
                 results.append({
                     **identity,
+                    "predicted_sha256": sha256_file(run_dir / "predicted_words.csv"),
                     "run": run_index,
                     "status": "ok",
                     "word_count": len(response.get("words", [])),
@@ -671,11 +722,15 @@ def main(argv=None):
                 "status": "compared" if comparisons else "requires_multiple_runs",
                 "comparisons": comparisons
             })
+        # Model files can be large. Hash the directory at batch boundaries only.
+        if any(checks.values()):
+            check_runtime_hashes(environment, verified_model_dir, args.worker, args.require_runtime_hashes)
         summary = {
             "status": "completed",
             "runs_per_case": args.runs_per_case,
             "case_count": len(seen),
             "environment": environment,
+            "runtime_hash_checks": checks,
             "results": results,
             "repeatability": repeatability,
             "timing_summary": summarize_batch_timings(results),

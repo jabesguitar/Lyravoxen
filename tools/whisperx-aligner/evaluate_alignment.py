@@ -12,7 +12,7 @@ import math
 import statistics
 import sys
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 IDENTITY_FIELDS = ("section_id", "occurrence_id", "layer")
@@ -128,6 +128,79 @@ def summarize(values):
     return {
         "median_absolute_error_ms": round(statistics.median(values), 2) if values else None,
         "p95_absolute_error_ms": round(percentile(values, .95), 2) if values else None
+    }
+
+
+def annotator_agreement(rows_a, rows_b, tolerance_ms):
+    """Compare two independent labels. Return only counts and aggregate errors."""
+    if not math.isfinite(tolerance_ms) or tolerance_ms < 0:
+        raise ValueError("agreement tolerance must be finite and non-negative")
+    a = valid(rows_a, "annotator_a")
+    b = valid(rows_b, "annotator_b")
+    counts_a = Counter(map(identity_key, a))
+    counts_b = Counter(map(identity_key, b))
+    # Intake allows long recordings. Bound total LCS work before allocating any matrix.
+    keys = counts_a.keys() | counts_b.keys()
+    if sum((counts_a[key] + 1) * (counts_b[key] + 1) for key in keys) > 2_000_000:
+        raise ValueError("agreement comparison exceeds the LCS cell limit")
+
+    def index_words(items):
+        first_rows, words = {}, Counter()
+        for row, item in enumerate(items, 1):
+            key = identity_key(item)
+            first_rows.setdefault(key, row)
+            if item["norm"]:
+                words[key, item["norm"]] += 1
+        return first_rows, words
+
+    first_a, words_a = index_words(a)
+    first_b, words_b = index_words(b)
+    # A missing repetition can change which word LCS pairs with a timestamp.
+    ambiguous = {
+        key for (key, word), count in (words_a | words_b).items()
+        if count > 1 and words_a[key, word] != words_b[key, word]
+    }
+
+    pairs, groups = grouped_pairs(a, b)
+    errors = []
+    by_identity = defaultdict(list)
+    for i, j in pairs:
+        delta = tuple(abs(a[i][edge] - b[j][edge]) * 1000 for edge in ("start", "end"))
+        errors.append(delta)
+        by_identity[identity_key(a[i])].append(delta)
+
+    def boundaries(values):
+        return {**summarize(values), "max_absolute_error_ms": round(max(values), 2) if values else None}
+
+    def metrics(left, right, differences):
+        n = len(differences)
+        # Include equal decimal timestamps at the boundary despite floating-point noise.
+        inside = sum(max(delta) <= tolerance_ms + 1e-9 for delta in differences)
+        return {
+            "words_a": left, "words_b": right, "matched_words": n,
+            "coverage_a": round(n / left, 4) if left else None,
+            "coverage_b": round(n / right, 4) if right else None,
+            "both_boundaries_within_tolerance": inside,
+            "within_tolerance_fraction": round(inside / n, 4) if n else None,
+            "requires_manual_review": inside != left or inside != right,
+            "start": boundaries([x for x, _ in differences]),
+            "end": boundaries([y for _, y in differences])
+        }
+
+    # Row numbers locate a group in the private CSVs without exposing its labels.
+    summaries = []
+    for index, group in enumerate(groups, 1):
+        key = identity_key(group["identity"])
+        summaries.append({
+            "group": index,
+            "first_row_a": first_a.get(key), "first_row_b": first_b.get(key),
+            "ambiguous_repetition": key in ambiguous,
+            **metrics(group["reference_words"], group["predicted_words"], by_identity[key])
+        })
+    return {
+        "tolerance_ms": tolerance_ms,
+        **metrics(len(a), len(b), errors),
+        "groups": summaries
     }
 
 

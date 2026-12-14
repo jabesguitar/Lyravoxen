@@ -97,7 +97,7 @@ def wav_duration(path, label, *, seen_pcm=None):
         fail(f"{label}: readable PCM WAV required ({exc})")
 
 
-def validate_annotation(root, descriptor, role, duration, case_id):
+def validate_annotation(root, descriptor, role, duration, case_id, *, collect_rows=None):
     if not isinstance(descriptor, dict) or descriptor.get("role") != role:
         fail(f"{case_id}: exactly one {role} annotation is required")
     annotator = descriptor.get("annotator_id")
@@ -139,6 +139,8 @@ def validate_annotation(root, descriptor, role, duration, case_id):
                 prior = occurrence_sections.setdefault(occurrence, section)
                 if prior != section:
                     fail(f"{case_id}: {role} occurrence maps to multiple sections")
+                if collect_rows is not None:
+                    collect_rows.append(row)
             if count < 2:
                 fail(f"{case_id}: {role} requires at least two word/event rows")
     except (UnicodeDecodeError, csv.Error) as exc:
@@ -146,13 +148,13 @@ def validate_annotation(root, descriptor, role, duration, case_id):
     return {"role": role, "annotator_id": annotator, "sha256": digest, "rows": count}
 
 
-def validate_manifest(manifest_path):
+def validate_manifest(manifest_path, *, agreement_tolerance_ms=None):
     """Return only the redacted report, never the underlying private manifest."""
-    _, report = load_validated_intake(manifest_path)
+    _, report = load_validated_intake(manifest_path, agreement_tolerance_ms=agreement_tolerance_ms)
     return report
 
 
-def load_validated_intake(manifest_path):
+def load_validated_intake(manifest_path, *, agreement_tolerance_ms=None):
     """Read once and return the private manifest and report after all cases pass."""
     manifest_path = Path(manifest_path).resolve(strict=True)
     root = manifest_path.parent
@@ -218,21 +220,33 @@ def load_validated_intake(manifest_path):
         by_role = {item.get("role"): item for item in annotations if isinstance(item, dict)}
         if set(by_role) != ROLES or len(by_role) != 3:
             fail(f"{case_id}: annotation roles must be annotator_a, annotator_b and adjudicated")
-        checked = [validate_annotation(root, by_role[role], role, vocal_duration, case_id)
+        # Collect only the two original annotations, from the same validated CSV pass.
+        originals = {"annotator_a": [], "annotator_b": []} if agreement_tolerance_ms is not None else {}
+        checked = [validate_annotation(root, by_role[role], role, vocal_duration, case_id,
+                                       collect_rows=originals.get(role))
                    for role in ("annotator_a", "annotator_b", "adjudicated")]
-        annotators = [item["annotator_id"].casefold() for item in checked]
+        annotators = [item["annotator_id"].strip().casefold() for item in checked]
         if len(set(annotators)) != 3:
             fail(f"{case_id}: independent annotators and adjudicator must be distinct")
         case_annotation_hashes = [item["sha256"] for item in checked]
         if len(set(case_annotation_hashes)) != 3:
             fail(f"{case_id}: annotation content must be independent and unique")
-        summaries.append({
+        summary = {
             "case_id": case_id, "recording_id": recording_id, "split": split,
             "vocal_sha256": assets["vocal_audio"], "instrumental_sha256": assets["instrumental_audio"],
             "lyrics_sha256": assets["lyrics"], "vocal_duration_seconds": round(vocal_duration, 3),
             "instrumental_duration_seconds": round(instrumental_duration, 3),
             "annotation_rows": {item["role"]: item["rows"] for item in checked}
-        })
+        }
+        if originals:
+            from evaluate_alignment import annotator_agreement
+
+            summary["agreement"] = annotator_agreement(
+                originals["annotator_a"], originals["annotator_b"], agreement_tolerance_ms)
+            summary["agreement"]["source_sha256"] = {
+                item["role"]: item["sha256"] for item in checked if item["role"] in originals
+            }
+        summaries.append(summary)
     if splits != {"train", "dev", "holdout"}:
         fail("train, dev and holdout splits must all be present")
     return manifest, {
@@ -248,10 +262,12 @@ def load_validated_intake(manifest_path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, help="Private corpus intake JSON manifest")
+    parser.add_argument("--agreement-tolerance-ms", type=float,
+                        help="Compare independent A/B annotations with this boundary tolerance in ms")
     parser.add_argument("--output", help="Optional redacted JSON report path")
     args = parser.parse_args(argv)
     try:
-        report = validate_manifest(args.manifest)
+        report = validate_manifest(args.manifest, agreement_tolerance_ms=args.agreement_tolerance_ms)
         rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
         if args.output:
             output = Path(args.output)
