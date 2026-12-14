@@ -119,7 +119,7 @@ public static class AiStudioJobStore
             var index = jobs.FindIndex(job => job.Id == id);
             if (index < 0) throw new KeyNotFoundException("Reserva do Estúdio IA não encontrada.");
             var current = jobs[index];
-            if (current.ExternalJobId == externalJobId && current.Status == "queued") return current;
+            if (current.ExternalJobId == externalJobId && current.Status is not ("submitting" or "submission_unknown")) return current;
             if (current.Status is not ("submitting" or "submission_unknown") ||
                 !string.IsNullOrEmpty(current.ExternalJobId) ||
                 jobs.Any(job => job.Id != id && job.ExternalJobId == externalJobId && job.Engine == current.Engine))

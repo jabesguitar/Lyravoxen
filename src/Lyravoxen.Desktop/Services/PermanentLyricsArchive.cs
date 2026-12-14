@@ -40,6 +40,31 @@ public sealed class PermanentLyricsArchive
         }
     }
 
+    // Compare-and-swap for a separately reviewed revision. A stale copy cannot
+    // overwrite a newer saved record. This API is not an approval or live-player gate.
+    internal bool TryReplaceUnchanged(LibraryVideo expected, LibraryVideo replacement)
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        ArgumentNullException.ThrowIfNull(replacement);
+        var key = GetKey(expected);
+        if (string.IsNullOrWhiteSpace(key) || !string.Equals(key, GetKey(replacement), StringComparison.Ordinal) ||
+            !string.Equals(expected.VideoId, replacement.VideoId, StringComparison.Ordinal) ||
+            string.IsNullOrWhiteSpace(replacement.LyricsRevision) ||
+            string.Equals(expected.LyricsRevision, replacement.LyricsRevision, StringComparison.Ordinal))
+            return false;
+        lock (_sync)
+        {
+            if (_writeBlocked) throw new InvalidOperationException("Arquivo de letras precisa de recuperação; originais preservados.");
+            if (!_items.TryGetValue(key, out var current) ||
+                !JsonSerializer.SerializeToUtf8Bytes(Clone(current)).AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(Clone(expected))))
+                return false;
+            var next = new Dictionary<string, LibraryVideo>(_items, StringComparer.Ordinal) { [key] = Clone(replacement) };
+            Persist(next);
+            _items = next;
+            return true;
+        }
+    }
+
     public LibraryVideo? Find(string videoId, string url)
     {
         var key = !string.IsNullOrWhiteSpace(videoId) ? "youtube:" + videoId :

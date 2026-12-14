@@ -169,7 +169,7 @@ public partial class MainWindow : Window
     }
 
     // ====================================================================== Central Bíblica
-    private sealed record BibleSourceOption(bool IsHolyrics, string Id, string Title, string Note);
+    private sealed record BibleSourceOption(bool IsHolyrics, string Id, string Title, string Note, string? NativeInstallationId = null);
 
     private sealed record BibleVerseItem(int Chapter, int Number, string Text);
     private sealed record BibleShortcutStore(List<string> Favorites, List<string> History);
@@ -189,6 +189,7 @@ public partial class MainWindow : Window
         _ = ReloadBibleChapterTextAsync();
         _bibleLocalCatalogLoadTask = LoadBibleLocalCatalogAsync();
         _ = RefreshBibleHolyricsVersionsAsync(showErrors: false);
+        _ = RefreshNativeBibleCatalogAsync(showStatus: false);
         return Task.CompletedTask;
     }
 
@@ -198,12 +199,14 @@ public partial class MainWindow : Window
         {
             _bibleCatalog = await _bibleReader.GetBooksAsync();
             BuildLocalBibleBookMap();
+            if (BibleSourceBox.SelectedItem is BibleSourceOption { NativeInstallationId: not null }) return;
             var current = SelectedBibleVerses();
             await ReloadBibleChapterTextAsync(current.FirstOrDefault()?.Number, current.Count > 1 ? (int?)current[^1].Number : null);
         }
         catch (Exception ex)
         {
-            SetBibleStatus("Textos locais indisponíveis sem conexão inicial. A projeção pelo Holyrics continua funcionando. (" + ex.Message + ")");
+            if (BibleSourceBox.SelectedItem is not BibleSourceOption { NativeInstallationId: not null })
+                SetBibleStatus("Textos locais indisponíveis sem conexão inicial. A projeção pelo Holyrics continua funcionando. (" + ex.Message + ")");
         }
     }
 
@@ -258,7 +261,12 @@ public partial class MainWindow : Window
     private void RebuildBibleSources(IReadOnlyList<HolyricsClient.BibleVersionInfo>? holyricsVersions)
     {
         var previous = BibleSourceBox.SelectedItem as BibleSourceOption;
+        if (holyricsVersions is not null) _lastBibleHolyricsVersions = holyricsVersions;
+        holyricsVersions = _lastBibleHolyricsVersions;
         var options = new List<BibleSourceOption>();
+        foreach (var edition in _nativeBibleEditions)
+            options.Add(new BibleSourceOption(false, "native:" + edition.InstallationId,
+                NativeBibleEditionTitle(edition), edition.Copyright, edition.InstallationId));
         if (holyricsVersions is not null)
         {
             var arc = holyricsVersions.FirstOrDefault(v => string.Equals(v.Version, "pt_arc", StringComparison.OrdinalIgnoreCase));
@@ -275,9 +283,26 @@ public partial class MainWindow : Window
 
         // Enquanto você não escolher manualmente, a ARC do Holyrics (se instalada) é a versão padrão.
         BibleSourceOption? selected = null;
-        if (_bibleSourceChosenByUser && previous is not null)
+        if (previous is { NativeInstallationId: not null })
+        {
+            selected = options.FirstOrDefault(option => option.Id == previous.Id);
+            if (selected is null)
+            {
+                // Do not silently fall back after expiration, revocation or damage.
+                selected = previous with { Title = "Edição nativa indisponível · " + previous.NativeInstallationId[..8] };
+                options.Insert(0, selected);
+            }
+        }
+        else if (_bibleSourceChosenByUser && previous is not null)
             selected = options.FirstOrDefault(o => o.IsHolyrics == previous.IsHolyrics && string.Equals(o.Id, previous.Id, StringComparison.Ordinal));
-        selected ??= options.FirstOrDefault();
+        var nativeArc = options.Where(option => option.NativeInstallationId is not null &&
+            _nativeBibleEditions.Any(edition => edition.InstallationId == option.NativeInstallationId &&
+                edition.EditionId == NativeBibleEditionCatalog.PreferredEdition)).ToArray();
+        // A single authorized ARC revision is the default. Multiple revisions
+        // require explicit selection, never an arbitrary edition substitution.
+        selected ??= nativeArc.Length == 1 ? nativeArc[0] :
+            options.FirstOrDefault(option => option.NativeInstallationId is null);
+        selected ??= options.Count == 1 ? options[0] : null;
 
         _bibleUiUpdating = true;
         try
@@ -309,6 +334,14 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (source.NativeInstallationId is not null)
+        {
+            BibleSourceNoteText.Text = _nativeBibleEditions.Any(item => item.InstallationId == source.NativeInstallationId)
+                ? "Saída nativa · edição instalada, sem consulta ao Holyrics."
+                : "Edição nativa indisponível; nenhuma tradução alternativa será usada.";
+            BibleCopyrightText.Text = source.Note;
+            return;
+        }
         BibleSourceNoteText.Text = source.IsHolyrics
             ? "Saída: Holyrics (" + source.Title + "). O texto desta prévia é local e pode ter diferenças de edição em relação à Bíblia instalada no Holyrics."
             : "Saída: tela própria do Lyravoxen · texto da versão local selecionada.";
@@ -334,6 +367,7 @@ public partial class MainWindow : Window
             SetBibleStatus("Consultando as Bíblias instaladas no Holyrics...");
             var versions = await _holyrics.GetBibleVersionsAsync();
             RebuildBibleSources(versions);
+            if (BibleSourceBox.SelectedItem is BibleSourceOption { NativeInstallationId: not null }) return;
             var hasArc = versions.Any(v => string.Equals(v.Version, "pt_arc", StringComparison.OrdinalIgnoreCase));
             SetBibleStatus(hasArc
                 ? versions.Count + " versões no Holyrics. ARC pronta para projetar."
@@ -541,7 +575,10 @@ public partial class MainWindow : Window
             _bibleUiUpdating = false;
         }
 
-        await ReloadBibleChapterTextAsync(parsed.VerseStart, parsed.VerseEnd);
+        var load = ReloadBibleChapterTextAsync(parsed.VerseStart, parsed.VerseEnd);
+        var loadRevision = _bibleLoadVersion;
+        await load;
+        if (loadRevision != _bibleLoadVersion) return;
         RememberBibleHistory();
         if (project && parsed.VerseStart.HasValue) await ProjectBibleSelectionAsync();
     }
@@ -556,10 +593,6 @@ public partial class MainWindow : Window
         // O texto local aparece sempre na prévia. A versão instalada no Holyrics continua sendo a saída final.
         const bool numbersOnly = false;
         ApplyBibleVerseLayout(numbersOnly);
-        var previewVersion = source is { IsHolyrics: false }
-            ? BibleReaderService.FreePortugueseVersions.FirstOrDefault(v => v.Slug == source.Id) ?? BibleReaderService.FreePortugueseVersions[0]
-            : BibleReaderService.FreePortugueseVersions[0];
-
         _bibleUiUpdating = true;
         try
         {
@@ -574,6 +607,19 @@ public partial class MainWindow : Window
 
         UpdateBiblePreview();
 
+        if (source is { NativeInstallationId: not null })
+        {
+            await LoadNativeBibleChapterAsync(source, book, chapter, requestId, selectVerseStart, selectVerseEnd);
+            return; // no legacy/API fallback for a native edition
+        }
+        var previewVersion = source is { IsHolyrics: false }
+            ? BibleReaderService.FreePortugueseVersions.FirstOrDefault(v => v.Slug == source.Id)
+            : BibleReaderService.FreePortugueseVersions[0];
+        if (previewVersion is null)
+        {
+            SetBibleStatus("Edição indisponível; nenhuma substituição automática.");
+            return;
+        }
         var local = ResolveLocalBibleBook(book);
         if (local is null)
         {
@@ -833,13 +879,15 @@ public partial class MainWindow : Window
         }
 
         var selected = SelectedBibleVerses();
-        int target;
-        if (selected.Count == 0) target = direction > 0 ? 1 : _bibleVerses.Count;
-        else target = (direction > 0 ? selected[^1].Number : selected[0].Number) + direction;
-
-        if (target >= 1 && target <= _bibleVerses.Count)
+        var edge = selected.Count == 0 ? (direction > 0 ? 0 : int.MaxValue) :
+            direction > 0 ? selected[^1].Number : selected[0].Number;
+        // Navigate the actual editorial numbers; an omitted number is not a verse.
+        var target = direction > 0
+            ? _bibleVerses.FirstOrDefault(verse => verse.Number > edge)
+            : _bibleVerses.LastOrDefault(verse => verse.Number < edge);
+        if (target is not null)
         {
-            SelectBibleVerses(target, null);
+            SelectBibleVerses(target.Number, null);
             await ProjectBibleSelectionAsync();
             return;
         }
@@ -863,7 +911,15 @@ public partial class MainWindow : Window
             _bibleUiUpdating = false;
         }
 
-        await ReloadBibleChapterTextAsync(direction > 0 ? 1 : int.MaxValue, null);
+        var native = BibleSourceBox.SelectedItem is BibleSourceOption { NativeInstallationId: not null };
+        var load = ReloadBibleChapterTextAsync(native ? null : direction > 0 ? 1 : int.MaxValue, null);
+        var loadRevision = _bibleLoadVersion;
+        await load;
+        if (loadRevision != _bibleLoadVersion ||
+            BibleBooksList.SelectedItem is not BibleBookInfo actualBook || actualBook.Number != book.Number ||
+            BibleChaptersList.SelectedItem is not int actualChapter || actualChapter != nextChapter) return;
+        if (native && _bibleVerses.Count > 0)
+            SelectBibleVerses(direction > 0 ? _bibleVerses[0].Number : _bibleVerses[^1].Number, null);
         await ProjectBibleSelectionAsync();
     }
 
@@ -924,12 +980,24 @@ public partial class MainWindow : Window
                 SetBibleStatus("Seleção não contígua; escolha um intervalo completo.");
                 return;
             }
+            var projectionReference = referenceText;
+            var projectionCredit = "";
+            var projectionText = ComposeBibleText(selected);
+            if (source.NativeInstallationId is not null)
+            {
+                if (!TryGetNativeBibleProjection(source, reference, selected, out projectionText, out projectionCredit))
+                {
+                    SetBibleStatus("Edição nativa não confirmada ou referência indisponível; projeção recusada.", true);
+                    return;
+                }
+                projectionReference += " · " + source.Title;
+            }
             // Reuse the actual output window; do not decode its background or activate
             // it again on every verse, and do not flash the previous lyric.
             string? outputDevice = null;
             if (_projection is null || !_projection.IsVisible)
                 outputDevice = EnsureProjectionWindow(activate: false, initializeLyric: false);
-            _projection!.ShowBibleVerse(referenceText, ComposeBibleText(selected));
+            _projection!.ShowBibleVerse(projectionReference, projectionText, projectionCredit);
             AttachBibleOutputPreview(_projection);
             BibleProjectionStateText.Text = "PROJETADO NA TELA PRÓPRIA · " + referenceText;
             RememberBibleHistory();

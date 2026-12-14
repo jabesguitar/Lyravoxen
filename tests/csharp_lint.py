@@ -331,6 +331,13 @@ if 'VisualBrush((System.Windows.Media.Visual)window.Content)' not in main_text o
     problems.append('Bíblia: espelho deve usar saída própria real e não simular retorno externo')
 if 'EnsureProjectionWindow(activate: false, initializeLyric: false)' not in main_text:
     problems.append('Bíblia: não reativar ou renderizar letra antiga a cada versículo local')
+native_bible=open(os.path.join(D,'MainWindow.NativeBible.cs'),encoding='utf-8').read()
+if 'await LoadNativeBibleChapterAsync(source, book, chapter, requestId' not in main_text or 'return; // no legacy/API fallback for a native edition' not in main_text:
+    problems.append('Bíblia nativa: não consultar fallback para edição licenciada local')
+if 'TryGetNativeBibleProjection(source, reference, selected' not in main_text or 'AuthorizationExpiresAtUtc <= DateTimeOffset.UtcNow' not in native_bible:
+    problems.append('Bíblia nativa: conferir edição, validade e texto exato antes de projetar')
+if 'ImportNativeBibleButton' not in xaml_text or 'ImportNativeBible_Click' not in native_bible:
+    problems.append('Bíblia nativa: importação autorizada precisa de entrada explícita')
 if 'MouseDoubleClick="BibleVersesList_MouseDoubleClick"' in xaml_text or 'BibleVersesList_MouseDoubleClick' in main_text:
     problems.append('Bíblia: projeção não pode depender de duplo clique')
 if 'Um único clique' not in help_source or 'Não é necessário duplo clique' not in help_source:

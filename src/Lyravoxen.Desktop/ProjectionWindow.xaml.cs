@@ -61,8 +61,10 @@ public partial class ProjectionWindow : Window
     public bool HasWordHighlight => !string.IsNullOrWhiteSpace(_lastWordHighlightKey);
     private string _lastBibleReference = "";
     private string _lastBibleText = "";
+    private string _lastBibleCredit = "";
     private ProjectionDisplayMode _displayMode = ProjectionDisplayMode.Lyric;
     public bool IsBibleDisplaying => _displayMode == ProjectionDisplayMode.Bible;
+    public string BibleDisplayedReference => IsBibleDisplaying ? _lastBibleReference : "";
 
     private enum ProjectionDisplayMode { Lyric, Bible, Standby, Ending, Blank }
 
@@ -176,17 +178,20 @@ public partial class ProjectionWindow : Window
         UpdateTextLayout(displayText);
     }
 
-    public void ShowBibleVerse(string reference, string verseText)
+    public void ShowBibleVerse(string reference, string verseText, string credit = "")
     {
         _lastWordHighlightKey = "";
         _lastBibleReference = reference ?? "";
         _lastBibleText = verseText ?? "";
+        _lastBibleCredit = credit ?? "";
         _displayMode = ProjectionDisplayMode.Bible;
         OverlayPanel.Visibility = Visibility.Collapsed;
         LyricDisplay.Visibility = Visibility.Collapsed;
         BibleVersePanel.Visibility = Visibility.Visible;
         BibleReferenceDisplay.Text = _lastBibleReference;
         BibleVerseDisplay.Text = _lastBibleText;
+        BibleCreditDisplay.Text = _lastBibleCredit;
+        BibleCreditDisplay.Visibility = string.IsNullOrWhiteSpace(_lastBibleCredit) ? Visibility.Collapsed : Visibility.Visible;
         var length = _lastBibleText.Length;
         BibleVerseDisplay.FontSize = length > 520 ? 34 : length > 360 ? 38 : length > 240 ? 42 : 48;
     }
@@ -241,7 +246,7 @@ public partial class ProjectionWindow : Window
                 ClearDisplay();
                 break;
             case ProjectionDisplayMode.Bible:
-                ShowBibleVerse(_lastBibleReference, _lastBibleText);
+                ShowBibleVerse(_lastBibleReference, _lastBibleText, _lastBibleCredit);
                 break;
             default:
                 ShowLyric(_lastLyric);

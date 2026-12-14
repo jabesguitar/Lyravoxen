@@ -1692,8 +1692,8 @@ public partial class MainWindow
                     try
                     {
                         job = isVideo
-                            ? await ComfyUiLocalService.QueueWanTextToVideoAsync(description)
-                            : await ComfyUiLocalService.QueueImageGenerationAsync(description, checkpoint);
+                            ? await ComfyUiLocalService.QueueWanTextToVideoAsync(description, reservationId: reserved.Id)
+                            : await ComfyUiLocalService.QueueImageGenerationAsync(description, checkpoint, reservationId: reserved.Id);
                     }
                     catch (Exception ex)
                     {
@@ -1753,12 +1753,19 @@ public partial class MainWindow
                 try
                 {
                     var snapshot = await AiStudioJobStore.ListAsync();
-                    foreach (var job in snapshot.Where(job =>
-                        job.Status is "queued" or "running").Take(10))
+                    foreach (var item in snapshot.Where(job =>
+                        job.Status is "queued" or "running" or "submitting" or "submission_unknown").Take(10))
                     {
-                        if (string.IsNullOrWhiteSpace(job.ExternalJobId)) continue;
                         try
                         {
+                            var job = item;
+                            if (job.Status is "submitting" or "submission_unknown")
+                            {
+                                var recovered = await ComfyUiLocalService.FindPromptForReservationAsync(job.Id);
+                                if (recovered is null) continue;
+                                job = await AiStudioJobStore.BindSubmissionAsync(job.Id, recovered);
+                            }
+                            if (string.IsNullOrWhiteSpace(job.ExternalJobId)) continue;
                             var state = await ComfyUiLocalService.GetPromptStateAsync(job.ExternalJobId);
                             var status = state switch
                             {
@@ -1825,8 +1832,8 @@ public partial class MainWindow
                     try
                     {
                         queued = selected.Kind == "image"
-                            ? await ComfyUiLocalService.QueueImageGenerationAsync(selected.Prompt, selected.Model)
-                            : await ComfyUiLocalService.QueueWanTextToVideoAsync(selected.Prompt);
+                            ? await ComfyUiLocalService.QueueImageGenerationAsync(selected.Prompt, selected.Model, reservationId: reserved.Id)
+                            : await ComfyUiLocalService.QueueWanTextToVideoAsync(selected.Prompt, reservationId: reserved.Id);
                     }
                     catch
                     {

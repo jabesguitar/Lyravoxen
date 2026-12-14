@@ -538,6 +538,37 @@ static async Task TestComfyUiQueueContracts()
     Assert(cancelledState == ComfyUiPromptState.Cancelled,
         "FIO-2 recognizes terminal cancellation state from ComfyUI history");
 
+    var reservation = Guid.NewGuid().ToString("N");
+    var clientId = "lyravoxen-ai-studio-" + reservation;
+    string Tuple(string id, string client) => System.Text.Json.JsonSerializer.Serialize(new object[]
+        { 1, id, new { }, new { client_id = client }, Array.Empty<object>() });
+    using var recoveredClient = new HttpClient(new StubHandler(request =>
+    {
+        Assert(request.Method == HttpMethod.Get, "FIO-2 reconciliation never submits or cancels");
+        var json = request.RequestUri!.AbsolutePath == "/queue"
+            ? "{\"queue_pending\":[],\"queue_running\":[]}"
+            : "{\"prompt-123\":{\"prompt\":" + Tuple("prompt-123", clientId) + "}}";
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) };
+    }));
+    Assert(await ComfyUiLocalService.FindPromptForReservationAsync(reservation, httpClient: recoveredClient) == promptId,
+        "FIO-2 recovers the unique reservation correlation from history");
+    using var ambiguousClient = new HttpClient(new StubHandler(request =>
+    {
+        var json = request.RequestUri!.AbsolutePath == "/queue"
+            ? "{\"queue_pending\":[" + Tuple("prompt-123", clientId) + "],\"queue_running\":[]}"
+            : "{\"other\":{\"prompt\":" + Tuple("other", clientId) + "}}";
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) };
+    }));
+    Assert(await ComfyUiLocalService.FindPromptForReservationAsync(reservation, httpClient: ambiguousClient) is null,
+        "FIO-2 refuses ambiguous correlation instead of binding another task");
+    using var unrelatedClient = new HttpClient(new StubHandler(request =>
+    {
+        var json = request.RequestUri!.AbsolutePath == "/queue"
+            ? "{\"queue_pending\":[" + Tuple("prompt-123", "other-client") + "],\"queue_running\":[]}" : "{}";
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) };
+    }));
+    Assert(await ComfyUiLocalService.FindPromptForReservationAsync(reservation, httpClient: unrelatedClient) is null,
+        "FIO-2 never recovers a different client task");
     var invalidIdRejected = false;
     try { await ComfyUiLocalService.CancelPendingPromptAsync("../other"); }
     catch (ArgumentException) { invalidIdRejected = true; }
