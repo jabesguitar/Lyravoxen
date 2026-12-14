@@ -949,7 +949,7 @@
   </TabControl>
  </Grid>
  </TabItem>
- <TabItem x:Name="AiWorkspaceTab" AutomationProperties.AutomationId="AiWorkspaceTab" Header="✨ Assistente IA" Selected="AiWorkspaceTab_Selected">
+ <TabItem x:Name="AiWorkspaceTab" AutomationProperties.AutomationId="AiWorkspaceTab" Header="✨ Assistente IA">
   <Grid x:Name="AiWorkspaceHost" AutomationProperties.AutomationId="AiWorkspaceHost" Margin="8"/>
  </TabItem>
 </TabControl>

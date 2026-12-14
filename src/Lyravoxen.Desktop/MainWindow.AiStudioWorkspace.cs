@@ -24,12 +24,6 @@ public partial class MainWindow
     private bool _aiWorkspaceInitialized;
     private readonly AiEngineUpdateCatalogService _aiEngineCatalog = new();
 
-    private void AiWorkspaceTab_Selected(object sender, RoutedEventArgs e)
-    {
-        if (ReferenceEquals(sender, AiWorkspaceTab) && !_aiWorkspaceInitialized)
-            OpenAiStudioWorkspace();
-    }
-
     private void OpenAiStudioWorkspace()
     {
         if (_aiWorkspaceInitialized)

@@ -341,6 +341,12 @@ public partial class MainWindow
         if (!ReferenceEquals(sender, WorkspaceTabs)) return;
         if (WorkspaceTabs.SelectedItem != BibleWorkspaceTab && _bibleQuickEntryActive)
             CloseBibleQuickEntry();
+
+        // Reuse the existing tab-selection event; ignore selection events from nested controls.
+        if (ReferenceEquals(e.Source, WorkspaceTabs) && AiWorkspaceTab is not null &&
+            ReferenceEquals(WorkspaceTabs.SelectedItem, AiWorkspaceTab) &&
+            AiWorkspaceHost is not null && !_aiWorkspaceInitialized)
+            OpenAiStudioWorkspace();
     }
 
     private void ExpandTypedBookPrefix()
