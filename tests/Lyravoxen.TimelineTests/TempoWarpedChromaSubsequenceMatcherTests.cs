@@ -100,10 +100,20 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
             "14B.2-H rejeita mudança tonal local como se fosse transposição global");
 
         var silent = Encode(new[] { 6,0,1,4,7,2,9,5,11,3,8 }, 4, silenceAtFrame: 12);
-        var silentResult = TempoWarpedChromaSubsequenceMatcher.Match(reference, silent);
-        Check(silentResult.Status == TempoWarpedChromaSubsequenceMatcher.MatchStatus.Abstain &&
-              silentResult.ReasonCode.Contains("low_energy_frame", StringComparison.Ordinal),
-            "14B.2-H abstém diante de lacuna silenciosa na evidência");
+        var silentResult = TempoWarpedChromaSubsequenceMatcher.Match(reference, silent, options);
+        Check(!silentResult.IsCandidate,
+            "14B.2-H rejects a candidate that requires crossing a silent frame at strict score");
+        var silentIntro = Encode(new[] { 0,6,10,1,4,7,2,9,5,11,3,8 }, 2, silenceAtFrame: 0);
+        var silentIntroResult = TempoWarpedChromaSubsequenceMatcher.Match(reference, silentIntro, options);
+        Check(silentIntroResult.IsCandidate && silentIntroResult.Path.All(point => point.PlaybackIndex > 0),
+            "Gospel stress: silence outside the matched occurrence does not reject the entire playback");
+        var allSilent = silentIntro.Select(frame => frame with { Values = new double[12] }).ToArray();
+        Check(TempoWarpedChromaSubsequenceMatcher.Match(reference, allSilent, options).ReasonCode == "playback_low_energy_frame",
+            "Gospel stress: all-silent playback remains blocked");
+        var silentReference = reference.Select((frame, index) => index == 0 ?
+            frame with { Values = new double[12] } : frame).ToArray();
+        Check(TempoWarpedChromaSubsequenceMatcher.Match(silentReference, playback, options).ReasonCode == "reference_low_energy_frame",
+            "Gospel stress: silent reference evidence remains blocked");
 
         var temporalReference = reference.Select(frame =>
             new TemporalChromaFrame(frame.TimeSeconds, frame.TimeSeconds + 0.25, frame.Values)).ToArray();

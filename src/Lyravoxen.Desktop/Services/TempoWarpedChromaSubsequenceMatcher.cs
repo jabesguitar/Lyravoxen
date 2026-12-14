@@ -96,15 +96,18 @@ public static class TempoWarpedChromaSubsequenceMatcher
 
         if (!TryNormalize(reference, out var normalizedReference, out var reason))
             return Result.Abstain("reference_" + reason);
-        if (!TryNormalize(playback, out var normalizedPlayback, out reason))
+        if (!TryNormalize(playback, out var normalizedPlayback, out reason, allowSilentFrames: true))
             return Result.Abstain("playback_" + reason);
+        var playbackUsable = normalizedPlayback.Select(frame => frame.Any(value => value > 0d)).ToArray();
+        if (!playbackUsable.Any(value => value))
+            return Result.Abstain("playback_low_energy_frame");
 
         var candidates = new List<Candidate>(PitchClassCount * 4);
         for (var shift = 0; shift < PitchClassCount; shift++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             candidates.AddRange(AlignForShift(
-                normalizedReference, normalizedPlayback, playback, shift, options, cancellationToken));
+                normalizedReference, normalizedPlayback, playbackUsable, playback, shift, options, cancellationToken));
         }
 
         if (candidates.Count == 0)
@@ -254,6 +257,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
     private static IReadOnlyList<Candidate> AlignForShift(
         double[][] reference,
         double[][] playback,
+        bool[] playbackUsable,
         IReadOnlyList<ChromaFrame> playbackFrames,
         int shift,
         Options options,
@@ -280,7 +284,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
         for (var start = 0; start < m; start++)
         {
             var seconds = playbackFrames[start].TimeSeconds;
-            if (seconds >= options.MinimumPlaybackStartSeconds &&
+            if (playbackUsable[start] && seconds >= options.MinimumPlaybackStartSeconds &&
                 (!options.MaximumPlaybackStartSeconds.HasValue ||
                  seconds <= options.MaximumPlaybackStartSeconds.Value))
                 previousCost[start] = 0d;
@@ -294,6 +298,14 @@ public static class TempoWarpedChromaSubsequenceMatcher
 
             for (var j = 1; j <= m; j++)
             {
+                // A silent playback frame is not acoustic evidence. It blocks paths
+                // through that column, but unrelated occurrences remain searchable.
+                if (!playbackUsable[j - 1])
+                {
+                    currentCost[j] = double.PositiveInfinity;
+                    currentLength[j] = 0;
+                    continue;
+                }
                 var local = CosineDistance(reference[i - 1], playback[j - 1], shift);
 
                 // Diagonal consumes one frame from each recording.
@@ -456,7 +468,8 @@ public static class TempoWarpedChromaSubsequenceMatcher
     private static bool TryNormalize(
         IReadOnlyList<ChromaFrame> frames,
         out double[][] normalized,
-        out string reason)
+        out string reason,
+        bool allowSilentFrames = false)
     {
         normalized = new double[frames.Count][];
         reason = string.Empty;
@@ -488,10 +501,21 @@ public static class TempoWarpedChromaSubsequenceMatcher
                 vector[pitch] = value;
                 norm += value * value;
             }
-            if (!double.IsFinite(norm) || norm <= 1e-12)
+            if (!double.IsFinite(norm))
             {
                 reason = "low_energy_frame";
                 return false;
+            }
+            if (norm <= 1e-12)
+            {
+                if (!allowSilentFrames)
+                {
+                    reason = "low_energy_frame";
+                    return false;
+                }
+                normalized[i] = new double[PitchClassCount];
+                priorTime = frame.TimeSeconds;
+                continue;
             }
 
             var inverseNorm = 1d / Math.Sqrt(norm);
