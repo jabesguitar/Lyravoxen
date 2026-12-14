@@ -31,7 +31,7 @@ public partial class MainWindow
 
     private void QueueHolyricsWordSlide(int wordIndex)
     {
-        if (!_holyricsEnabled || !_holyricsWordSlidesActive || _holyricsWordSlideSequence is null ||
+        if (CurrentRecordingLyricsHeld || !_holyricsEnabled || !_holyricsWordSlidesActive || _holyricsWordSlideSequence is null ||
             wordIndex < 0 || wordIndex >= _holyricsWordSlideSequence.WordToSlideIndex.Count)
             return;
         var slideIndex = _holyricsWordSlideSequence.WordToSlideIndex[wordIndex];

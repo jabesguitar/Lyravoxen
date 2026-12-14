@@ -64,8 +64,8 @@ public partial class MainWindow
             _cues.Clear();
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
-            ClearHolyricsWordSlides();
             PublishProjectionOnly("");
+            ClearHolyricsWordSlides();
             SyncLyricsProjectionModeControl();
             target.SyncReviewMessage = held ? "" : RecordingLyricsHoldStore.ReviewMessage;
             UpdateLyricsEditorAvailability();

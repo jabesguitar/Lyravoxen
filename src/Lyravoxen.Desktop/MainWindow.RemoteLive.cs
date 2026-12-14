@@ -92,6 +92,8 @@ public partial class MainWindow
     {
         var videoId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
         if (videoId is null) return "Prepare uma próxima música antes.";
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return RecordingLyricsHoldStore.ReviewMessage +
+            " Corrija pelo Cadastro de Letras no computador.";
         var problem = ValidateLyricsText(text, out var cleaned);
         if (problem is not null) return problem;
 

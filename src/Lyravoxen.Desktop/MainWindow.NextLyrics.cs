@@ -64,6 +64,14 @@ public partial class MainWindow
         }
 
         NextLyricsText.Visibility = Visibility.Visible;
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId))
+        {
+            _nextLyrics = LyricsPreviewService.Suspended(videoId);
+            _nextLyricsVideoId = videoId;
+            _nextLyricsLookupTask = null;
+            NextLyricsText.Text = RecordingLyricsHoldStore.ReviewMessage;
+            return;
+        }
         NextLyricsText.Text = "🔎 Verificando se esta música já tem letra…";
         _nextLyricsLookupTask = RefreshNextLyricsPreviewAsync(videoId, token, force);
     }
@@ -77,6 +85,8 @@ public partial class MainWindow
                 ? await LyricsPreviewService.SearchByNamesAsync(typed.Value.Track, typed.Value.Artist, _library, _aiPreparationMode)
                 : await PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack, force);
             if (token != _nextLyricsToken) return null;
+            if (RecordingLyricsHoldStore.Shared.IsHeld(videoId))
+                preview = LyricsPreviewService.Suspended(videoId);
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
             QueueGeminiPreparation(videoId, preview, AiPreparationPriority.NextTrack);
@@ -121,6 +131,7 @@ public partial class MainWindow
     /// poderão alimentar a reprodução automaticamente; sugestões externas continuam exigindo conferência.</summary>
     private async Task<LyricsPreview?> GetPreparedLyricsPreviewForPlaybackAsync(string videoId)
     {
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return LyricsPreviewService.Suspended(videoId);
         if (_nextLyricsVideoId == videoId && _nextLyrics is not null) return _nextLyrics;
         if (_nextLyricsLookupVideoId == videoId && _nextLyricsLookupTask is not null)
         {
@@ -144,6 +155,7 @@ public partial class MainWindow
     {
         var videoId = YouTubeLink.TryGetVideoId(request.Url);
         if (videoId is null) return "Letra: não dá para verificar (o link não é de um vídeo do YouTube).";
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return RecordingLyricsHoldStore.ReviewMessage;
 
         var archived = _permanentLyrics?.Find(videoId, request.Url);
         var librarySaved = LyricsPreviewService.LibraryMatch(videoId, _library);
@@ -185,6 +197,7 @@ public partial class MainWindow
         {
             if (YouTubeLink.TryGetVideoId(request.Url) is not { } videoId) continue;
             QueueRequestMetadataResolution(request);
+            if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) continue;
             var archived = _permanentLyrics?.Find(videoId, request.Url);
             if (archived is not null &&
                 (!string.IsNullOrWhiteSpace(archived.FullLyrics) || archived.Cues.Count > 0))
@@ -374,9 +387,13 @@ public partial class MainWindow
     {
         var videoId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
         if (videoId is null) return "Não há próxima música preparada.";
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return RecordingLyricsHoldStore.ReviewMessage +
+            " Corrija pelo Cadastro de Letras no computador.";
         if (_nextLyrics is null || _nextLyricsVideoId != videoId)
             return "Ainda verificando a letra. Espere alguns segundos e toque de novo.";
         var preview = _nextLyrics;
+        if (RecordingLyricsHoldStore.Shared.IsHeld(preview.SourceVideoId))
+            return "A ficha de origem está suspensa para conferência; pesquise outra candidata.";
         var requiresReview = LyricsPreviewService.RequiresSyncReviewForVideo(preview, videoId);
         if (preview.Availability == LyricsAvailability.Library && !requiresReview)
             return "Esta música já tem letra salva. É só tocar.";
@@ -419,8 +436,9 @@ public partial class MainWindow
             ? string.Join(Environment.NewLine, preview.Cues.Select(cue => cue.Text))
             : preview.PlainText;
         video.SavedAt = DateTime.Now;
-        video.Cues = preview.Cues.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList();
-        SaveLibrary();
+        video.Cues = preview.Cues.Select(LyricsPreviewService.CopyCue).ToList();
+        MarkLyricsRevision(video);
+        if (!SaveLibrary()) return "Não foi possível gravar a letra da próxima música. Confira a biblioteca e tente novamente.";
         RefreshLibrarySongs();
         _nextTyped = null;
         RefreshNextLyricsPreview(force: true);
@@ -499,7 +517,8 @@ public partial class MainWindow
             {
                 id = video.VideoId,
                 title = LibraryLabel(video),
-                lyrics = video.Cues.Count > 0 ? "sync" : !string.IsNullOrWhiteSpace(video.FullLyrics) ? "text" : "none"
+                lyrics = IsRecordingLyricsHeld(video) ? "none" :
+                    video.Cues.Count > 0 ? "sync" : !string.IsNullOrWhiteSpace(video.FullLyrics) ? "text" : "none"
             });
         return JsonSerializer.Serialize(found);
     }
@@ -514,7 +533,8 @@ public partial class MainWindow
         if (video is null) return "Música não encontrada na biblioteca.";
         var (ok, message) = PrepareNextForRemote(videoId, LibraryLabel(video), replace: true);
         if (!ok || !play) return message;
-        var warning = video.Cues.Count == 0 ? " (sem letra com tempos: não vai projetar sozinha)" : "";
+        var warning = IsRecordingLyricsHeld(video) ? " (letra suspensa para conferência)" :
+            video.Cues.Count == 0 ? " (sem letra com tempos: não vai projetar sozinha)" : "";
         PlayNextPrepared_Click(this, new RoutedEventArgs());
         return "Tocando: " + LibraryLabel(video) + warning;
     }
@@ -542,6 +562,7 @@ public partial class MainWindow
     /// </summary>
     private void ApplySavedRequestLyricsPreviewForRemote(SongRequest request, string videoId)
     {
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return;
         var preview = LyricsPreviewService.LibraryMatch(videoId, _library);
         var exactArchive = _permanentLyrics?.Find(videoId, request.Url);
         if (preview is null && exactArchive is { Cues.Count: > 0 })
@@ -595,7 +616,8 @@ public partial class MainWindow
         var nextId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
         if (nextId is not null)
         {
-            var preview = _nextLyricsVideoId == nextId ? _nextLyrics : null;
+            var preview = RecordingLyricsHoldStore.Shared.IsHeld(nextId) ? LyricsPreviewService.Suspended(nextId) :
+                _nextLyricsVideoId == nextId ? _nextLyrics : null;
             var needsReview = preview is not null &&
                 LyricsPreviewService.RequiresSyncReviewForVideo(preview, nextId);
             var exactSourceTimeline = preview is not null && preview.Cues.Count > 0 &&
@@ -606,6 +628,7 @@ public partial class MainWindow
                 LyricsAvailability.Synced => "synced",
                 LyricsAvailability.PlainOnly => "plain",
                 LyricsAvailability.NotFound => "notfound",
+                LyricsAvailability.Suspended => "needsreview",
                 _ => "error"
             };
             var hint = _nextHint is { } h && h.VideoId == nextId ? h.Label : "";

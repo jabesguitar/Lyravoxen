@@ -35,7 +35,7 @@ internal sealed class RecordingLyricsHoldStore
                 _entries = new(loaded, StringComparer.Ordinal);
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
         {
             _readFailed = true;
             AppLog.Error("Não foi possível ler as suspensões de letras; aplicação automática bloqueada até recuperação.", ex);

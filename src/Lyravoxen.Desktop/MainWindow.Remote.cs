@@ -24,6 +24,7 @@ public partial class MainWindow
         string DescribePreparation(string? videoId)
         {
             if (string.IsNullOrWhiteSpace(videoId)) return "Nenhuma música selecionada";
+            if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return RecordingLyricsHoldStore.ReviewMessage;
             var status = _aiPreparation.StatusFeed.SelectIndicator(item =>
                 item.Mode == _aiPreparationMode &&
                 string.Equals(item.VideoId, videoId, StringComparison.Ordinal));
@@ -43,7 +44,10 @@ public partial class MainWindow
             };
         }
 
-        var snapshot = _remoteAiSyncStatus with
+        var effective = CurrentRecordingLyricsHeld
+            ? new RemoteAiSyncStatusSnapshot("", "", "needs_review", 0, 0, "recording_lyrics_suspended", false)
+            : _remoteAiSyncStatus;
+        var snapshot = effective with
         {
             PreparationSummary = "Ao Vivo: " + DescribePreparation(GetCurrentAiPreparationIdentity()) +
                 " · Próxima: " + DescribePreparation(YouTubeLink.TryGetVideoId(_nextVideoUrl))

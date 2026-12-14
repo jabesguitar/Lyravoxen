@@ -290,6 +290,12 @@ internal sealed class AiPreparationCoordinator
                     {
                         Publish(CreateStatus(job, AiPreparationStage.LookingUpProfile));
                         var localProfiles = await FindSavedProfilesAsync(job).ConfigureAwait(false);
+                        if (RecordingLyricsHoldStore.Shared.IsHeld(job.VideoId))
+                        {
+                            Publish(CreateStatus(job, AiPreparationStage.NeedsReview, RecordingLyricsHoldStore.ReviewMessage));
+                            job.Completion.TrySetResult(LyricsPreviewService.Suspended(job.VideoId));
+                            continue;
+                        }
                         var localNeedsReview = libraryPreview.Cues.Count == 0 ||
                             libraryPreview.Cues.Any(cue => cue.NeedsReview && !cue.IsManual);
                         Publish(CreateStatus(job, localNeedsReview ? AiPreparationStage.NeedsReview : AiPreparationStage.Ready,
@@ -307,6 +313,13 @@ internal sealed class AiPreparationCoordinator
                     {
                         Publish(CreateStatus(job, AiPreparationStage.LookingUpProfile));
                         var cachedProfiles = await FindSavedProfilesAsync(job).ConfigureAwait(false);
+                        if (RecordingLyricsHoldStore.Shared.WasHeld(job.VideoId) ||
+                            RecordingLyricsHoldStore.Shared.WasHeld(cached.SourceVideoId))
+                        {
+                            Publish(CreateStatus(job, AiPreparationStage.NeedsReview, RecordingLyricsHoldStore.ReviewMessage));
+                            job.Completion.TrySetResult(LyricsPreviewService.Suspended(job.VideoId));
+                            continue;
+                        }
                         var cachedIdentityReview = LyricsPreviewService.RequiresSyncReviewForVideo(cached, job.VideoId);
                         var cachedNeedsReview = cachedIdentityReview || cached.Cues.Count == 0 ||
                             cached.Cues.Any(cue => cue.NeedsReview && !cue.IsManual);
