@@ -34,6 +34,12 @@ public static class RemoteAiSyncStatusContractTests
         var waiting = RemoteAiSyncStatusSnapshot.NotStarted("session-1", "revision-1");
         if (!RemoteAiSyncStatusContract.IsValid(waiting) || waiting.CanProject)
             throw new Exception("Controle remoto deve iniciar sem projetar nem inventar progresso.");
+        var informational = waiting with { PreparationSummary = "Ao Vivo: Preparação disponível" };
+        var informationalJson = System.Text.Json.JsonSerializer.Serialize(informational);
+        var informationalRead = System.Text.Json.JsonSerializer.Deserialize<RemoteAiSyncStatusSnapshot>(informationalJson);
+        if (!RemoteAiSyncStatusContract.IsValid(informationalRead) ||
+            informationalRead!.CanProject || informationalRead.PreparationSummary != informational.PreparationSummary)
+            throw new Exception("Estado informativo de preparação deve preservar bloqueio de projeção e sobreviver ao JSON.");
         var partial = new RemoteAiSyncStatusSnapshot("s", "r", "alignment", 40, 52,
             "in_progress", false);
         if (!RemoteAiSyncStatusContract.IsValid(partial))

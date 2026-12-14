@@ -12,6 +12,8 @@ public sealed record RemoteAiSyncStatusSnapshot(
     // Campos opcionais e aditivos: JSON legado continua desserializável sem alterações.
     public bool IsCandidateForReview { get; init; }
     public string? PlaybackId { get; init; }
+    // Informational only; never affects CanProject or validation.
+    public string? PreparationSummary { get; init; }
 
     public static RemoteAiSyncStatusSnapshot NotStarted(string sessionId = "", string revision = "") =>
         new(sessionId, revision, "not_started", 0, 0, "awaiting_desktop_sync_engine", false);
