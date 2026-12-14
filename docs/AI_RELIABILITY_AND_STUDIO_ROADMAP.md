@@ -1,3 +1,20 @@
+> Leia AGENTS.md antes de qualquer implementação.
+
+## Atualização 13/12/2026 — seleção de tecnologias e prioridades de entrega
+
+A ordem do usuário é chat com mensagens/arquivos, imagens e edição, vídeo, música e agentes/programação. Recuperar UI existente antes de ampliar. Sincronismo principal não depende da geração criativa. Todas as opções abaixo são candidatas ou componentes existentes, não alegação de instalação, qualidade, execução ou licença integral já verificada.
+
+| Área | Reusar primeiro | Candidatos opcionais, somente após teste |
+|---|---|---|
+| Chat/arquivos | LocalChatRuntimeService, AiStudioAttachmentStore, AiStudioTextAttachmentReader, histórico existente; llama.cpp e Qwen3 0.6B GGUF | Gemma/Qwen pequenos quantizados, KoboldCpp para CPU antiga conforme instruções/ISA; modelo multimodal para imagens somente se hardware permitir. Avaliar contexto, streaming, cancelamento, anexos, histórico, privacidade; guardar bytes não prova entendimento multimodal. |
+| Imagem/edição | ComfyUiLocalService, AiStudioJobStore, workflows locais existentes | SD1.5/SDXS para perfil leve; SDXL/Qwen Image Edit, FLUX conforme licença específica; Real-ESRGAN, BiRefNet, CodeFormer somente após licença e teste de desempenho. |
+| Vídeo | ComfyUI + Wan 2.1 1.3B já referenciado no código | Wan 2.2, LTX, FramePack/Wan2GP, RIFE/ProPainter conforme hardware e licença. Não prometer vídeo generativo rápido sem GPU; oferecer edição/transcodificação FFmpeg local. |
+| Música criativa | Painel IA Musical existente; manter separado da sincronização | ACE-Step (código Apache-2.0; pesos e runtime a verificar), DiffRhythm somente se trouxer vantagem; geração não serve de referência acústica para canções reais. |
+| Agentes/programação | GitHub, Actions, quatro perfis .agents; Superpowers e Context7 conectados para apoiar engenharia | Codex incluído no Plus sem excedentes, Aider com modelo local. Cline/OpenHands somente se houver backend local viável e custo zero. Agente de aplicativo deve ter sandbox, aprovação de ações destrutivas, arquivos/segredos protegidos e logs; não executar comandos de anexos automaticamente. |
+| Sincronismo | AiPreparationCoordinator, TurboLyrics/WhisperX, alinhamento chroma, referência vocal, mapper e política de consenso existentes | Qwen3-ASR como candidato independente, Singhouse lyricsync como referência técnica (licenças MIT/AGPL variam), fontes oficiais/permitidas de letras e áudio. Não importar motor redundante nem tratar alinhamento de fala como prova de canto. |
+
+Fontes públicas consultadas: https://github.com/ggml-org/llama.cpp/releases ; https://github.com/Comfy-Org/ComfyUI ; https://github.com/Comfy-Org/workflows ; https://github.com/ACE-Music/ACE-Step ; https://github.com/LoggeL/turbo-lyrics ; https://github.com/singhouse/singhouse ; https://github.com/obra/superpowers ; https://github.com/upstash/context7 ; https://help.openai.com/pt-br/articles/11369540-using-codex-com-seu-plano-chatgpt (usar artigo oficial se URL redirecionar). Revisar versões/licenças na adoção; não incluir todos os modelos no instalador. Hardware reportado Windows x64 sem AVX2, GPU/RAM ainda precisam confirmação. Priorizar detectar capacidades, escolher perfil, instalar somente sob demanda, hash e licença; sem serviços pagos obrigatórios.
+
 # Lyravoxen — IA confiável, sincronização e Estúdio Criativo
 
 Data do registro: 2026-12-08
