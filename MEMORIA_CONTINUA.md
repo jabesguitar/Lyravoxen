@@ -1,3 +1,65 @@
+## 14/12/2026 — Lote de engenharia completo: perfis validados e preparação antecipada
+
+- #4049 terminal SUCCESS 7/7, [run](https://github.com/jabesguitar/Lyravoxen/actions/runs/49205575209), SHA f6306d7ee72eb271a80239e53712b1c35d956ce0; artefatos não expirados x64 16715045918, portable 16715075826, installer 16714359184, checkpoint 16714732116. Binding físico integrado; diagnóstico unsigned não é aceite musical.
+- Ordem explícita do usuário: lotes completos, não sublotes; integrar candidatos encadeados e5f9e505992b9bc3b8646f01983874c515a89d57 + f4ab6721d16a376c26629f9455422fefa0f1ed26 em um único lote de código, substituindo o plano de dois builds. Diff total 3 paths, bases idênticas ao HEAD 39ebfd1947062ec26c84498f255ed9c54cefba87; reaplicar blobs finais, preservar documentos e gates. Sem layout/sidebar, main/Equipe/Android/APK/DeX. Revisão estática, compilação local não disponível (dotnet ausente; git público sem DNS no container). CI necessário.
+- Marco ORIGINAL 5/9; 6/9 é primeiro alinhamento acústico real PT-BR autorizado, 7/9 holdout, 8/9 hardware físico i5/Xeon, 9/9 Principal/Holyrics. Não confundir número de jobs com progresso musical. Usuário quer iniciar testes reais. Retomar corpus e harness existentes, não criar novas fases ou substituir áudio real por fixtures.
+- Skills Superpowers dispatching-parallel-agents, executing-plans e verification-before-completion lidas; não há ferramenta de despacho de subagentes nesta sessão. GitHub Actions confirmado como executor real. Busca plugins Codex/VM: GitHub e Superpowers instalados; não há executor Windows remoto gratuito confirmado. Railway anteriormente bloqueado por quota, Replit/Deepnote não substituem WPF e hardware. Sem cobrança extra. Janela noturna não ativada.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "f6306d7ee72eb271a80239e53712b1c35d956ce0",
+  "run": {
+    "id": 49205575209,
+    "number": 4049,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "f6306d7ee72eb271a80239e53712b1c35d956ce0",
+    "run_id": 49205575209,
+    "number": 4049
+  },
+  "objective": "Lote completo: identidade de gravação dos perfis validados e persistência de preparação antecipada.",
+  "cause": "Após await de Holyrics, perfil local pode escrever cues de outra faixa; perfil online não revalida objeto; persistência ignorada; prefetch perde resultados fora da sessão.",
+  "existing_assets": [
+    "TryPersistCurrentCues",
+    "PersistGeminiCandidate",
+    "TryApplyValidatedYouTubeProfileAsync",
+    "PrepareLocalAudioProfileAsync",
+    "RunGeminiPrefetchAsync"
+  ],
+  "planned_paths": [
+    "src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
+    "src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+    "tests/gemini_auto_sync_toggle_contract_tests.py"
+  ],
+  "tests": [
+    {
+      "name": "CI #4049",
+      "action": "reuse",
+      "reason": "7/7 e artefatos conferidos",
+      "evidence": "49205575209"
+    },
+    {
+      "name": "Regressões de identidade e persistência",
+      "action": "targeted",
+      "reason": "Testes de contrato existentes ampliados para revalidação após await, histórico sem duplicatas, falha de gravação e isolamento da timeline",
+      "evidence": "tests/gemini_auto_sync_toggle_contract_tests.py"
+    },
+    {
+      "name": "CI existente",
+      "action": "ci-integration",
+      "reason": "Lote coeso com novo SHA, manter todos gates",
+      "evidence": "Windows build"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## 14/12/2026 — Segundo candidato pré-registrado: histórico durável da preparação antecipada
 
 - Candidato f4ab6721d16a376c26629f9455422fefa0f1ed26, parent e5f9e505992b9bc3b8646f01983874c515a89d57, árvore 8e1466754ea10f99a5170df88a074d079ca1f413. Três paths: src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs, src/Lyravoxen.Desktop/MainWindow.xaml.cs, tests/gemini_auto_sync_toggle_contract_tests.py. RunGeminiPrefetchAsync antes só guardava resultado no cache de sessão. Agora verifica relevância/opt-in e gravação exata depois do await, publica Saving, arquiva via PersistGeminiCandidate já existente e informa NeedsReview ou Failed conforme retorno real. Nenhuma alteração de timeline, biblioteca, projeção ou confiança; nunca Ready no background. Histórico compartilhado deduplica candidato reutilizado pela identidade de geração (PlaybackVideoId no dicionário, CreatedUtc, SungVideoId, Model, State). Teste textual atualizado preservando isolamento e exigindo guardas de identidade, estado de gravação e dedup. Diff revisado; NÃO publicado ou compilado; ainda não é cache persistente reutilizável nem sincronismo de conta.
