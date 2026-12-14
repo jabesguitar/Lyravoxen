@@ -84,7 +84,8 @@ public partial class MainWindow
             var preview = typed is { Track.Length: > 0 }
                 ? await LyricsPreviewService.SearchByNamesAsync(typed.Value.Track, typed.Value.Artist, _library, _aiPreparationMode)
                 : await PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack, force);
-            if (token != _nextLyricsToken) return null;
+            if (token != _nextLyricsToken ||
+                !string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), videoId, StringComparison.Ordinal)) return null;
             if (RecordingLyricsHoldStore.Shared.IsHeld(videoId))
                 preview = LyricsPreviewService.Suspended(videoId);
             _nextLyrics = preview;
@@ -133,9 +134,13 @@ public partial class MainWindow
     {
         if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return LyricsPreviewService.Suspended(videoId);
         if (_nextLyricsVideoId == videoId && _nextLyrics is not null) return _nextLyrics;
+        var token = _nextLyricsToken;
         if (_nextLyricsLookupVideoId == videoId && _nextLyricsLookupTask is not null)
         {
             var pending = await _nextLyricsLookupTask;
+            if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return LyricsPreviewService.Suspended(videoId);
+            if (token != _nextLyricsToken)
+                return _nextLyricsVideoId == videoId ? _nextLyrics : null;
             if (pending is not null) return pending;
         }
         if (LyricsPreviewService.Cached(videoId) is { } cached) return cached;
@@ -143,6 +148,9 @@ public partial class MainWindow
         var preview = typed is { Track.Length: > 0 }
             ? await LyricsPreviewService.SearchByNamesAsync(typed.Value.Track, typed.Value.Artist, _library, _aiPreparationMode)
             : await PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack);
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return LyricsPreviewService.Suspended(videoId);
+        if (token != _nextLyricsToken)
+            return _nextLyricsVideoId == videoId ? _nextLyrics : null;
         if (YouTubeLink.TryGetVideoId(_nextVideoUrl) == videoId)
         {
             _nextLyrics = preview;
@@ -323,7 +331,17 @@ public partial class MainWindow
         var track = parts[0].Trim();
         var artist = parts.Length > 1 ? parts[1].Trim() : "";
         var token = ++_nextLyricsToken; // a verificação automática (título) que ainda estiver rodando passa a ser ignorada
-
+        _nextLyrics = null;
+        _nextLyricsVideoId = null;
+        _nextLyricsLookupTask = null;
+        _nextLyricsLookupVideoId = null;
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId))
+        {
+            _nextLyrics = LyricsPreviewService.Suspended(videoId);
+            _nextLyricsVideoId = videoId;
+            NextLyricsText.Text = RecordingLyricsHoldStore.ReviewMessage;
+            return RecordingLyricsHoldStore.ReviewMessage;
+        }
         LyricsPreview preview;
         if (LyricsPreviewService.LibraryMatch(videoId, _library) is { } saved) preview = saved;
         else if (track.Length == 0) preview = await PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack, force: true);
@@ -332,6 +350,8 @@ public partial class MainWindow
         if (YouTubeLink.TryGetVideoId(_nextVideoUrl) != videoId || token != _nextLyricsToken)
             return "A próxima música mudou durante a verificação. Verifique de novo.";
 
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId))
+            preview = LyricsPreviewService.Suspended(videoId);
         _nextRejectedVideoId = null;
         _nextTyped = track.Length > 0 ? (videoId, track, artist) : null;
         _nextLyrics = preview;
@@ -417,26 +437,30 @@ public partial class MainWindow
         var track = typedTrack.Length > 0 ? typedTrack : preview.FoundTrack;
         var artist = typedTrack.Length > 0 ? typedArtist : preview.FoundArtist;
 
-        var folder = _library.FirstOrDefault(item => string.Equals(item.Name, "Músicas sincronizadas", StringComparison.OrdinalIgnoreCase));
-        if (folder is null)
-        {
-            folder = new LibraryFolder { Name = "Músicas sincronizadas" };
-            _library.Add(folder);
-            RefreshFolders(folder.Id);
-        }
         var video = _library.SelectMany(item => item.Videos).FirstOrDefault(item => !item.IsOffline && item.VideoId == videoId);
-        if (video is null)
+        if (_library.SelectMany(item => item.Videos).Any(item => !item.IsOffline &&
+            string.Equals(item.VideoId, videoId, StringComparison.Ordinal) && item.Cues.Count > 0))
+            return "A ficha já possui tempos salvos; use o Cadastro de Letras para corrigir somente as partes necessárias.";
+        var newRecord = video is null;
+        video ??= new LibraryVideo
         {
-            video = new LibraryVideo
+            VideoId = videoId,
+            Url = _nextVideoUrl ?? "",
+            Title = string.IsNullOrWhiteSpace(preview.VideoTitle) ? track : preview.VideoTitle
+        };
+        var rollback = new LyricsSaveRollback(_library, video);
+        string? addedFolderId = null;
+        if (newRecord)
+        {
+            var folder = _library.FirstOrDefault(item => string.Equals(item.Name, "Músicas sincronizadas", StringComparison.OrdinalIgnoreCase));
+            if (folder is null)
             {
-                VideoId = videoId,
-                Url = _nextVideoUrl ?? "",
-                Title = string.IsNullOrWhiteSpace(preview.VideoTitle) ? track : preview.VideoTitle
-            };
+                folder = new LibraryFolder { Name = "Músicas sincronizadas" };
+                _library.Add(folder);
+                addedFolderId = folder.Id;
+            }
             folder.Videos.Add(video);
         }
-        if (video.Cues.Count > 0)
-            return "A ficha já possui tempos salvos; use o Cadastro de Letras para corrigir somente as partes necessárias.";
         video.TrackName = track;
         video.Artist = artist;
         video.FullLyrics = string.IsNullOrWhiteSpace(preview.PlainText)
@@ -445,8 +469,13 @@ public partial class MainWindow
         video.SavedAt = DateTime.Now;
         video.Cues = LyricsPreviewService.CopyCuesForSavedTarget(preview, videoId);
         MarkLyricsRevision(video);
-        if (!SaveLibrary()) return "Não foi possível gravar a letra da próxima música. Confira a biblioteca e tente novamente.";
-        RefreshLibrarySongs();
+        if (!SaveLibrary())
+        {
+            rollback.Restore(_library);
+            return "Não foi possível gravar a letra da próxima música. A ficha original foi preservada; confira a biblioteca e tente novamente.";
+        }
+        if (addedFolderId is not null) RefreshFolders(addedFolderId);
+        else RefreshLibrarySongs();
         _nextTyped = null;
         RefreshNextLyricsPreview(force: true);
         AppLog.Info("Letra confirmada para " + videoId + ": " + track + " — " + artist + " (" + video.Cues.Count + " frases)");
@@ -471,12 +500,19 @@ public partial class MainWindow
         _nextHint = (videoId, label);
         _nextTyped = null;
         _nextRejectedVideoId = null;
+        ++_nextLyricsToken;
+        _nextLyrics = null;
+        _nextLyricsVideoId = null;
+        _nextLyricsLookupTask = null;
+        _nextLyricsLookupVideoId = null;
         SaveNextVideoPreference();
         NextTrackText.Text = "Próxima faixa preparada (" + videoId + ")" + (label.Length > 0 ? ": " + label : "") +
                              ". A música atual continua tocando até você selecionar Tocar próxima.";
         PlayNextButton.IsEnabled = true;
 
-        var immediate = LyricsPreviewService.LibraryMatch(videoId, _library);
+        var immediate = RecordingLyricsHoldStore.Shared.IsHeld(videoId)
+            ? LyricsPreviewService.Suspended(videoId)
+            : LyricsPreviewService.LibraryMatch(videoId, _library);
         if (immediate is null && _permanentLyrics?.Find(videoId, _nextVideoUrl) is { } archived &&
             (!string.IsNullOrWhiteSpace(archived.FullLyrics) || archived.Cues.Count > 0))
             immediate = LyricsPreviewService.FromSavedVideo(archived);

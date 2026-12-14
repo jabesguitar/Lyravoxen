@@ -561,6 +561,15 @@ for required in ("Interlocked.Increment(ref _holyricsWordGeneration)", "Referenc
         problems.append("Projeção por palavra: proteção de geração/entrega ausente: " + required)
 
 
+# Next-track confirmation must not consume a newer prepared selection.
+if ("var completedVideoId = _pendingQueueVideoId;" not in main_text or
+    "string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), completedVideoId, StringComparison.Ordinal)" not in main_text or
+    "if (!ReferenceEquals(_nextOfflineVideo, offline) || _isLoadingVideo) return;" not in main_text):
+    problems.append("Próxima: confirmação do player precisa preservar uma nova seleção")
+if ("rollback.Restore(_library);" not in next_confirm_save or
+    next_confirm_save.index("rollback.Restore(_library);") < next_confirm_save.index("if (!SaveLibrary())")):
+    problems.append("Próxima: falha de salvamento precisa restaurar ficha e pastas")
+
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
 print('csharp_lint: verificações estáticas, continuidade e regressões atuais passaram.')
