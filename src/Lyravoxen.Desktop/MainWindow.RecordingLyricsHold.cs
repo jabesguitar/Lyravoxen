@@ -12,8 +12,8 @@ public partial class MainWindow
         video is null ? "" : YouTubeLink.TryGetVideoId(video.Url) ?? video.VideoId;
 
     private static bool IsRecordingLyricsHeld(LibraryVideo? video) =>
-        video is not null && (RecordingLyricsHoldStore.Shared.IsHeld(RecordingLyricsIdentity(video)) ||
-            RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId));
+        video is not null && (RecordingLyricsHoldStore.Shared.IsRecordBlocked(video, RecordingLyricsIdentity(video)) ||
+            RecordingLyricsHoldStore.Shared.IsRecordBlocked(video));
 
     private bool CurrentRecordingLyricsHeld => IsRecordingLyricsHeld(_currentVideo);
 

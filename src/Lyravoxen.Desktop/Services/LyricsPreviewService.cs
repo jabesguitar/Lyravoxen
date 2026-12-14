@@ -177,6 +177,7 @@ internal static class LyricsPreviewService
         string videoId,
         IEnumerable<LibraryFolder> library)
     {
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return Suspended(videoId);
         var videos = library.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
             .Where(video => !video.IsOffline)
             .ToList();
@@ -314,7 +315,7 @@ internal static class LyricsPreviewService
             return new LyricsPreview { Availability = LyricsAvailability.OfflineNotFound };
 
         var match = library.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
-            .Where(video => !RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId) &&
+            .Where(video => !RecordingLyricsHoldStore.Shared.IsRecordBlocked(video) &&
                 (!string.IsNullOrWhiteSpace(video.FullLyrics) || (video.Cues?.Count ?? 0) > 0))
             .Where(video =>
             {
@@ -712,7 +713,7 @@ internal static class LyricsPreviewService
         return cues.OrderBy(cue => cue.Seconds).ToList();
     }
 
-    private static bool HasLyrics(LibraryVideo video) => !RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId) &&
+    private static bool HasLyrics(LibraryVideo video) => !RecordingLyricsHoldStore.Shared.IsRecordBlocked(video) &&
         (video.Cues.Count > 0 || !string.IsNullOrWhiteSpace(video.FullLyrics));
 
     /// <summary>
@@ -728,7 +729,7 @@ internal static class LyricsPreviewService
 
         var candidates = savedVideos
             .Where(video => !video.IsOffline && video.Cues.Count > 0 &&
-                !RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId) &&
+                !RecordingLyricsHoldStore.Shared.IsRecordBlocked(video) &&
                 Normalize(video.TrackName).Length >= 5 &&
                 ContainsPhrase(title, Normalize(video.TrackName)))
             .GroupBy(video => video.VideoId, StringComparer.Ordinal)
@@ -755,7 +756,7 @@ internal static class LyricsPreviewService
 
     private static LyricsPreview FromLibrary(LibraryVideo video, string videoTitle)
     {
-        if (RecordingLyricsHoldStore.Shared.IsHeld(video.VideoId)) return Suspended(video.VideoId);
+        if (RecordingLyricsHoldStore.Shared.IsRecordBlocked(video)) return Suspended(video.VideoId);
         var lines = video.Cues.Count > 0
             ? video.Cues.OrderBy(cue => cue.Seconds).Select(cue => cue.Text)
             : (video.FullLyrics ?? "").Replace("\r", "").Split('\n');

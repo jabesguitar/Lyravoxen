@@ -1,4 +1,5 @@
 using System.IO;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Lyravoxen.Models;
 
@@ -11,7 +12,7 @@ namespace Lyravoxen.Services;
 /// </summary>
 internal sealed class RecordingLyricsHoldStore
 {
-    internal sealed record Entry(bool Held, DateTimeOffset ChangedUtc, string OriginalSnapshot);
+    internal sealed record Entry(bool Held, DateTimeOffset ChangedUtc, string OriginalSnapshot, string? ApprovedFingerprint = null);
     private readonly string _path;
     private readonly object _gate = new();
     private Dictionary<string, Entry> _entries = new(StringComparer.Ordinal);
@@ -48,6 +49,33 @@ internal sealed class RecordingLyricsHoldStore
         lock (_gate) return _readFailed || (_entries.TryGetValue(id, out var entry) && entry.Held);
     }
 
+    // Release is for the reviewed content, not every old copy with the same ID.
+    // Include text and ordered timing metadata; do not bind mutable path/title/date.
+    internal static string Fingerprint(LibraryVideo video) =>
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            Lyrics = video.FullLyrics ?? "",
+            Cues = (video.Cues ?? new List<LyricCue>()).Select(cue => new
+            {
+                cue.Seconds, cue.Text, cue.NeedsReview, cue.IsManual,
+                cue.SectionId, cue.OccurrenceIndex, cue.SourceLineIndex
+            }).ToArray()
+        })));
+
+    internal bool IsRecordBlocked(LibraryVideo? video, string? identity = null)
+    {
+        if (video is null) return false;
+        var key = identity ?? video.VideoId;
+        if (string.IsNullOrWhiteSpace(key)) return false;
+        lock (_gate)
+        {
+            if (_readFailed) return true;
+            if (!_entries.TryGetValue(key, out var entry)) return false;
+            return entry.Held || string.IsNullOrWhiteSpace(entry.ApprovedFingerprint) ||
+                !string.Equals(entry.ApprovedFingerprint, Fingerprint(video), StringComparison.Ordinal);
+        }
+    }
+
     // Never replay older cache results for a recording that has been held, even
     // after release. Keep the original audit entry rather than deleting the key.
     internal bool WasHeld(string? id)
@@ -62,12 +90,13 @@ internal sealed class RecordingLyricsHoldStore
         lock (_gate)
         {
             if (_readFailed) throw new InvalidOperationException("Arquivo de suspensão precisa ser recuperado; não será sobrescrito.");
-            if (!held && !_entries.ContainsKey(id)) return false;
+            if (!held && (!_entries.ContainsKey(id) || original is null)) return false;
             var previous = _entries.TryGetValue(id, out var existing) ? existing : null;
             var snapshot = previous?.OriginalSnapshot ?? (original is null ? "" : JsonSerializer.Serialize(original));
             var next = new Dictionary<string, Entry>(_entries, StringComparer.Ordinal)
             {
-                [id] = new(held, DateTimeOffset.UtcNow, snapshot)
+                [id] = new(held, DateTimeOffset.UtcNow, snapshot,
+                    held ? null : Fingerprint(original!))
             };
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             var temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";

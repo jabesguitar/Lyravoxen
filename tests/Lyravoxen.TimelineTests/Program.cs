@@ -22,9 +22,20 @@ static void Check(bool condition, string name)
             "lyrics hold: original library data not mutated");
         var reopened = new RecordingLyricsHoldStore(path);
         Check(reopened.IsHeld("RecordingA"), "lyrics hold: remains after restart");
-        Check(reopened.SetHeld("RecordingA", false) && !reopened.IsHeld("RecordingA") &&
+        var corrected = new LibraryVideo { VideoId = "RecordingA", FullLyrics = "Synthetic corrected",
+            Cues = new() { new LyricCue { Seconds = 3, Text = "Synthetic corrected" } } };
+        Check(!reopened.SetHeld("RecordingA", false), "lyrics hold: cannot release without reviewed record");
+        Check(reopened.SetHeld("RecordingA", false, corrected) && !reopened.IsHeld("RecordingA") &&
               reopened.WasHeld("RecordingA") && File.ReadAllText(path).Contains("Synthetic original"),
             "lyrics hold: explicit release keeps original snapshot and prevents stale cache reuse");
+        Check(!reopened.IsRecordBlocked(corrected) && reopened.IsRecordBlocked(original),
+            "lyrics hold: an older copy with the same recording ID remains blocked after release");
+        var copied = new LibraryVideo { VideoId = "RecordingA", FullLyrics = corrected.FullLyrics,
+            Cues = corrected.Cues.Select(LyricsPreviewService.CopyCue).ToList(), LocalPath = "other-path" };
+        Check(!reopened.IsRecordBlocked(copied),
+            "lyrics hold: identical reviewed cues survive copy to another storage location");
+        copied.Cues[0].NeedsReview = true;
+        Check(reopened.IsRecordBlocked(copied), "lyrics hold: altered trust metadata needs another review");
         File.WriteAllText(path, "{broken");
         var damaged = new RecordingLyricsHoldStore(path);
         Check(damaged.IsHeld("RecordingA"), "lyrics hold: damaged local decision file fails closed");

@@ -404,7 +404,7 @@ internal sealed class AiPreparationCoordinator
         var video = job.LibrarySnapshot.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
             .FirstOrDefault(item =>
                 string.Equals(item.VideoId, job.VideoId, StringComparison.Ordinal) &&
-                !RecordingLyricsHoldStore.Shared.IsHeld(item.VideoId) &&
+                !RecordingLyricsHoldStore.Shared.IsRecordBlocked(item) &&
                 ((item.Cues?.Count ?? 0) > 0 || !string.IsNullOrWhiteSpace(item.FullLyrics)));
         if (video is null) return null;
 
