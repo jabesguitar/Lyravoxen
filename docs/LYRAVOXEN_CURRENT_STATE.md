@@ -1,3 +1,9 @@
+## 14/12/2026 · 02h22 BRT · Correspondência de palavras cantadas (#168)
+
+[Windows build #4055](https://github.com/jabesguitar/Lyravoxen/actions/runs/49218289172) em `09ca137df309a4acf5ec6a5d4be442e56d84a827` terminou com sete etapas aprovadas e quatro artefatos. Os registros de execução do GitHub confirmam os 27 testes de corpus e o avaliador. O ciclo automático retomou o patch lexical da [fila anterior](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688355449).
+
+O avaliador e a comparação entre repetições agora exigem uma chave lexical não vazia. Pontuação isolada permanece sem correspondência e não desloca palavras. Marco 5/9. Conferir o novo CI por SHA na issue #168. Preparar a medição da concordância entre anotadores antes de avaliar gravações PT-BR autorizadas.
+
 ## 14/12/2026 · 02h12 BRT · Integração do corpus ao lote vocal (#168)
 
 [Windows build #4054](https://github.com/jabesguitar/Lyravoxen/actions/runs/49217216811) em `5a56d1f9de32005fb6f55749019285315de210f5` passou nas sete etapas. O GitHub publicou x64, portátil, instalador e checkpoint. O [primeiro ciclo automático comprovado](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688355449) recuperou esse SHA da execução direta.
@@ -9,60 +15,52 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "5a56d1f9de32005fb6f55749019285315de210f5",
+  "source_sha": "09ca137df309a4acf5ec6a5d4be442e56d84a827",
   "run": {
-    "id": 49217216811,
-    "number": 4054,
+    "id": 49218289172,
+    "number": 4055,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "5a56d1f9de32005fb6f55749019285315de210f5",
-    "run_id": 49217216811,
-    "number": 4054
+    "sha": "09ca137df309a4acf5ec6a5d4be442e56d84a827",
+    "run_id": 49218289172,
+    "number": 4055
   },
-  "objective": "Ligar o manifesto privado validado ao lote vocal WhisperX sem transcrever caminhos manualmente e preservar a identidade das ocorrências.",
-  "cause": "O intake usa case_id e descritores de arquivos. O lote exige id, audio e lyrics_file. O conversor remove espaços nas identidades que o intake compara literalmente.",
+  "objective": "Impedir que marcas de pontuação contem como palavras ou desloquem correspondências vocais.",
+  "cause": "Em 09ca137, o avaliador alinha reticências e exclamação como uma palavra. Em repetições, a matriz permite chave vazia e a reconstrução impede, perdendo a palavra em [a,!] contra [!,a].",
   "existing_assets": [
-    "validate_manifest",
-    "validate_annotation",
-    "run_validation_batch.main",
-    "annotations_to_json.read_words",
-    "CorpusIntakeTests"
+    "evaluate_alignment.grouped_pairs",
+    "evaluate_alignment.lcs_pairs",
+    "run_validation_batch.compare_repeated_runs",
+    "run_validation_batch.lcs_pairs"
   ],
   "planned_paths": [
-    "tools/whisperx-aligner/validate_corpus_intake.py",
+    "tools/whisperx-aligner/evaluate_alignment.py",
     "tools/whisperx-aligner/run_validation_batch.py",
-    "tests/corpus_intake_tests.py",
+    "tests/whisperx_evaluator_tests.py",
     "docs/LYRAVOXEN_CURRENT_STATE.md",
-    "docs/14E1_CORPUS_VALIDATOR_CLI.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
     "docs/EXECUTION_QUEUE_LYRAVOXEN_COMPLETION_2026-12-12.md"
   ],
   "tests": [
     {
-      "name": "Intake e lote sintético",
-      "action": "targeted",
-      "reason": "Mudança de contrato. Verificar dados validados, splits, erros antes do worker, repetições e compatibilidade.",
-      "evidence": "tests/corpus_intake_tests.py"
-    },
-    {
-      "name": "Conversão e avaliação",
-      "action": "targeted",
-      "reason": "Conferir harmonização das identidades e contrato de exportação do lote.",
+      "name": "Pareamento lexical",
+      "action": "reuse",
+      "reason": "Mesmo patch lexical 04ba640c testado sobre 09ca137 no ciclo anterior, SHA-256 conferido. Revisão adicional via CLI com três refrões e duas camadas.",
       "evidence": "tests/whisperx_evaluator_tests.py"
     },
     {
-      "name": "Pré-voo e escopo",
+      "name": "Pré-voo",
       "action": "targeted",
-      "reason": "Conferir o registro V2 e a lista de arquivos.",
+      "reason": "Confirmar escopo e estado da base após CI terminal",
       "evidence": "tests/continuity_guard.py"
     },
     {
       "name": "Windows build",
       "action": "ci-integration",
-      "reason": "Integrar após CI terminal da base.",
+      "reason": "Integração após gate terminal",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]

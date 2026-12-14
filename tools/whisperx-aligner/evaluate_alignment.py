@@ -73,12 +73,12 @@ def lcs_pairs(ref, pred):
     for i in range(n - 1, -1, -1):
         for j in range(m - 1, -1, -1):
             dp[i][j] = (
-                1 + dp[i + 1][j + 1] if ref[i]["norm"] == pred[j]["norm"]
+                1 + dp[i + 1][j + 1] if ref[i]["norm"] and ref[i]["norm"] == pred[j]["norm"]
                 else max(dp[i + 1][j], dp[i][j + 1])
             )
     pairs, i, j = [], 0, 0
     while i < n and j < m:
-        if ref[i]["norm"] == pred[j]["norm"]:
+        if ref[i]["norm"] and ref[i]["norm"] == pred[j]["norm"]:
             pairs.append((i, j))
             i += 1
             j += 1

@@ -1,3 +1,9 @@
+## 14/12/2026 · 02h22 BRT · Correspondência de palavras cantadas (#168)
+
+[Windows build #4055](https://github.com/jabesguitar/Lyravoxen/actions/runs/49218289172) em `09ca137df309a4acf5ec6a5d4be442e56d84a827` terminou com sete etapas aprovadas e quatro artefatos. Os registros de execução do GitHub confirmam os 27 testes de corpus e o avaliador. O ciclo automático retomou o patch lexical da [fila anterior](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688355449).
+
+O avaliador e a comparação entre repetições agora exigem uma chave lexical não vazia. Pontuação isolada permanece sem correspondência e não desloca palavras. Marco 5/9. Conferir o novo CI por SHA na issue #168. Preparar a medição da concordância entre anotadores antes de avaliar gravações PT-BR autorizadas.
+
 ## 14/12/2026 · 02h12 BRT · Integração do corpus ao lote vocal (#168)
 
 [Windows build #4054](https://github.com/jabesguitar/Lyravoxen/actions/runs/49217216811) em `5a56d1f9de32005fb6f55749019285315de210f5` passou nas sete etapas. O GitHub publicou x64, portátil, instalador e checkpoint. O [primeiro ciclo automático comprovado](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7688355449) recuperou esse SHA da execução direta.

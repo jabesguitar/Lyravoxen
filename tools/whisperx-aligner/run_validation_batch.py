@@ -27,7 +27,10 @@ def lcs_pairs(left, right):
     dp = [[0] * (cols + 1) for _ in range(rows + 1)]
     for i in range(rows - 1, -1, -1):
         for j in range(cols - 1, -1, -1):
-            dp[i][j] = 1 + dp[i + 1][j + 1] if a[i] == b[j] else max(dp[i + 1][j], dp[i][j + 1])
+            dp[i][j] = (
+                1 + dp[i + 1][j + 1] if a[i] and a[i] == b[j]
+                else max(dp[i + 1][j], dp[i][j + 1])
+            )
     pairs, i, j = [], 0, 0
     while i < rows and j < cols:
         if a[i] and a[i] == b[j]:

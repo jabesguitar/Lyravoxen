@@ -319,7 +319,31 @@ def test_elan_eaf_rejects_unresolved_time_and_entity_declarations():
                     f"EAF válido {encoding} deve continuar importável")
 
 
+def test_punctuation_cannot_match_or_displace_lexical_words():
+    def words(tokens):
+        return [{"word": token, "start": i, "end": i + 0.25,
+                 "section_id": "chorus", "occurrence_id": "c1", "layer": "lead"}
+                for i, token in enumerate(tokens)]
+
+    for left, right, expected in [
+        (["…"], ["!"], []),
+        (["Glória!", "—"], ["?", "gloria"], [(0, 1)]),
+        (["Santo", "…", "santo"], ["santo", "!", "SANTO"], [(0, 0), (2, 2)]),
+    ]:
+        ref, pred = words(left), words(right)
+        pairs, groups = evaluator.grouped_pairs(evaluator.valid(ref, "reference"),
+                                                evaluator.valid(pred, "predicted"))
+        require(pairs == expected, f"incorrect evaluation matches: {pairs}")
+        require(groups[0]["omitted_reference_words"] == len(left) - len(expected),
+                "preserve unmatched rows without crediting punctuation as a word")
+        require(batch.lcs_pairs(ref, pred) == expected, "repeatability must use lexical matches")
+        comparison = batch.compare_repeated_runs(ref, pred)
+        require(comparison["matched_words"] == len(expected), "invalid repetition count")
+        require(not comparison["stable_word_sequence"], "unmatched tokens cannot prove stability")
+
+
 def main():
+    test_punctuation_cannot_match_or_displace_lexical_words()
     test_score_validation_and_distribution()
     test_occurrence_and_layer_isolation()
     test_phase_timing_validation()
