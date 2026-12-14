@@ -49,14 +49,18 @@ public partial class MainWindow
                 return (Store: store, Catalog: store?.ListInstalled(DateTimeOffset.UtcNow));
             });
             if (revision != _nativeBibleRefreshRevision) return;
+            var previousId = (BibleSourceBox.SelectedItem as BibleSourceOption)?.Id;
+            var selection = SelectedBibleVerses();
             _nativeBibleStore = result.Store;
             _nativeBibleEditions = result.Catalog?.Editions ?? Array.Empty<NativeBibleInstalledEdition>();
             // Explicit refresh rechecks trust/expiry before another projection.
             _nativeBibleActiveEdition = null;
             _nativeBiblePackage = null;
             RebuildBibleSources(null);
-            if (BibleSourceBox.SelectedItem is BibleSourceOption { NativeInstallationId: not null })
-                await ReloadBibleChapterTextAsync();
+            if (BibleSourceBox.SelectedItem is BibleSourceOption { NativeInstallationId: not null } selected &&
+                selected.Id == previousId)
+                await ReloadBibleChapterTextAsync(selection.FirstOrDefault()?.Number,
+                    selection.Count > 1 ? (int?)selection[^1].Number : null);
             if (showStatus)
                 SetBibleStatus(result.Store is null
                     ? "Nenhuma autorização editorial confiável configurada. Nenhuma edição nativa foi habilitada."

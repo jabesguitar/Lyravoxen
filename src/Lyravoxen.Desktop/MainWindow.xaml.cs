@@ -283,7 +283,17 @@ public partial class MainWindow : Window
 
         // Enquanto você não escolher manualmente, a ARC do Holyrics (se instalada) é a versão padrão.
         BibleSourceOption? selected = null;
-        if (_bibleSourceChosenByUser && previous is not null)
+        if (previous is { NativeInstallationId: not null })
+        {
+            selected = options.FirstOrDefault(option => option.Id == previous.Id);
+            if (selected is null)
+            {
+                // Do not silently fall back after expiration, revocation or damage.
+                selected = previous with { Title = "Edição nativa indisponível · " + previous.NativeInstallationId[..8] };
+                options.Insert(0, selected);
+            }
+        }
+        else if (_bibleSourceChosenByUser && previous is not null)
             selected = options.FirstOrDefault(o => o.IsHolyrics == previous.IsHolyrics && string.Equals(o.Id, previous.Id, StringComparison.Ordinal));
         var nativeArc = options.Where(option => option.NativeInstallationId is not null &&
             _nativeBibleEditions.Any(edition => edition.InstallationId == option.NativeInstallationId &&
@@ -326,7 +336,9 @@ public partial class MainWindow : Window
 
         if (source.NativeInstallationId is not null)
         {
-            BibleSourceNoteText.Text = "Saída nativa · edição instalada, sem consulta ao Holyrics.";
+            BibleSourceNoteText.Text = _nativeBibleEditions.Any(item => item.InstallationId == source.NativeInstallationId)
+                ? "Saída nativa · edição instalada, sem consulta ao Holyrics."
+                : "Edição nativa indisponível; nenhuma tradução alternativa será usada.";
             BibleCopyrightText.Text = source.Note;
             return;
         }
@@ -563,7 +575,10 @@ public partial class MainWindow : Window
             _bibleUiUpdating = false;
         }
 
-        await ReloadBibleChapterTextAsync(parsed.VerseStart, parsed.VerseEnd);
+        var load = ReloadBibleChapterTextAsync(parsed.VerseStart, parsed.VerseEnd);
+        var loadRevision = _bibleLoadVersion;
+        await load;
+        if (loadRevision != _bibleLoadVersion) return;
         RememberBibleHistory();
         if (project && parsed.VerseStart.HasValue) await ProjectBibleSelectionAsync();
     }
@@ -897,8 +912,11 @@ public partial class MainWindow : Window
         }
 
         var native = BibleSourceBox.SelectedItem is BibleSourceOption { NativeInstallationId: not null };
-        await ReloadBibleChapterTextAsync(native ? null : direction > 0 ? 1 : int.MaxValue, null);
-        if (BibleBooksList.SelectedItem is not BibleBookInfo actualBook || actualBook.Number != book.Number ||
+        var load = ReloadBibleChapterTextAsync(native ? null : direction > 0 ? 1 : int.MaxValue, null);
+        var loadRevision = _bibleLoadVersion;
+        await load;
+        if (loadRevision != _bibleLoadVersion ||
+            BibleBooksList.SelectedItem is not BibleBookInfo actualBook || actualBook.Number != book.Number ||
             BibleChaptersList.SelectedItem is not int actualChapter || actualChapter != nextChapter) return;
         if (native && _bibleVerses.Count > 0)
             SelectBibleVerses(direction > 0 ? _bibleVerses[0].Number : _bibleVerses[^1].Number, null);
