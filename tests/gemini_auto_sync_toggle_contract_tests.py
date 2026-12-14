@@ -31,7 +31,7 @@ require("python tests/gemini_auto_sync_toggle_contract_tests.py" in workflow,
         "the contract test must run in CI")
 # R5: the entire preparation path belongs to the same guarded operation.
 handler = main.split("private async void GeminiLiveSync_Click(", 1)[1].split(
-    "private void PersistGeminiCandidate(", 1)[0]
+    "private bool PersistGeminiCandidate(", 1)[0]
 require(handler.index("try") < handler.index("await LyricsPreviewService.ResolveVideoMetadataAsync"),
         "metadata failures must be handled by the same async event try/catch")
 require(handler.index("try") < handler.index("await PrepareAiLyricsAsync") <
@@ -81,4 +81,26 @@ require('message.Contains("Gemini"' not in integration,
 require("alignment: true" in handler and "Report(AiPreparationStage.Aligning" in handler and
         "AiPreparationStage.Cancelled" in background,
         "alignment phases and cancellation must be visible for live and background work")
+# Persistence and completion must reflect durable results, not only in-memory cues.
+require("var historySaved = PersistGeminiCandidate(candidate);" in handler and
+        "var librarySaved = TryPersistCurrentCues();" in handler and
+        handler.index("if (!historySaved || !librarySaved)") <
+        handler.index('StatusText.Text = canProjectForReview'),
+        "live alignment cannot report Ready when either persistence operation fails")
+require('var canProjectForReview = !automatic && candidate.State != "Pronta"' in handler,
+        "unvalidated candidates are not automatically projected; manual review remains possible")
+persistence = main.split("private bool TryPersistCurrentCues()", 1)[1].split("private void LoadLibrary()", 1)[0]
+require("MarkLyricsRevision(_currentVideo)" in persistence and
+        "folder.Videos.Add(new LibraryVideo" in persistence and
+        "var saved = SaveLibrary();" in persistence and "return saved;" in persistence,
+        "live alignment persists missing library tracks and returns real save success")
+auto_save = integration.split("private LibraryVideo? SaveAutomaticLyricsPreview(", 1)[1].split("private static string SavedProfileNote", 1)[0]
+require("var video = libraryVideo ?? targetVideo;" in auto_save and
+        "if (!SaveLibrary())" in auto_save and " = previous;" in auto_save and
+        "MarkLyricsRevision(video);" in auto_save and
+        auto_save.index("if (!SaveLibrary())") < auto_save.index("return video;"),
+        "automatic preview uses the stored recording, rolls back on failure and records revision")
+coordinator = (root / "src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs").read_text(encoding="utf-8")
+require("((result.Availability is LyricsAvailability.Synced or LyricsAvailability.Library) && result.Cues.Count == 0)" in coordinator,
+        "fresh discovery with no timing cues cannot report Ready")
 print("gemini_auto_sync_toggle_contract_tests: PASS")

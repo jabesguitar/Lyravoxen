@@ -2273,16 +2273,21 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             }
             if (!IsCurrentWork() || video.VideoId != candidate.PlaybackVideoId) return;
             Report(AiPreparationStage.Aligning, "Conferindo evidências independentes do playback.");
-            PersistGeminiCandidate(candidate);
+            Report(AiPreparationStage.Saving, "Salvando evidências do alinhamento.");
+            var historySaved = PersistGeminiCandidate(candidate);
             var hasApprovedTimes = GeminiCandidateProjectionPolicy.HasApprovedCues(video.Cues) ||
                 GeminiCandidateProjectionPolicy.HasApprovedCues(_cues);
             if (hasApprovedTimes)
             {
-                Report(AiPreparationStage.Ready, "Tempos aprovados existentes preservados; candidato salvo para comparação.");
+                Report(historySaved ? AiPreparationStage.NeedsReview : AiPreparationStage.Failed,
+                    historySaved ? "Tempos aprovados existentes preservados; candidato salvo para comparação." :
+                        "Tempos aprovados preservados; não foi possível salvar o candidato.");
                 StatusText.Text = "Revisar: os tempos aprovados desta música não foram substituídos.";
                 return;
             }
-            var canProjectForReview = candidate.State != "Pronta" &&
+            // Automatic playback must not promote a candidate lacking independent validation.
+            // Keep the existing explicit/manual review option.
+            var canProjectForReview = !automatic && candidate.State != "Pronta" &&
                 GeminiCandidateProjectionPolicy.CanProjectWithReview(candidate.Cues, hasApprovedTimes);
             if (candidate.State != "Pronta" && !canProjectForReview)
             {
@@ -2297,9 +2302,17 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             _cues.AddRange(cuesToProject);
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
-            video.Cues = _cues.Select(CloneLyricCue).ToList();
-            SaveLibrary();
+            // Persist through the existing library path (which inserts missing tracks and
+            // marks cloud revisions); SaveLibrary alone may not contain the playing object.
+            Report(AiPreparationStage.Saving, "Salvando tempos na biblioteca.");
+            var librarySaved = TryPersistCurrentCues();
             _lastAutomaticCue = -1;
+            if (!historySaved || !librarySaved)
+            {
+                Report(AiPreparationStage.Failed, "Tempos disponíveis nesta sessão, mas a gravação local não foi concluída.");
+                StatusText.Text = "Não foi possível salvar todos os resultados. A projeção atual foi preservada; tente salvar novamente.";
+                return;
+            }
             StatusText.Text = canProjectForReview
                 ? "Revisar: tempos de alta confiança projetados provisoriamente. Confira antes de aprovar."
                 : "Pronta: tempos confirmados e salvos para este vídeo.";
@@ -2330,7 +2343,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         }
     }
 
-    private void PersistGeminiCandidate(GeminiPlaybackCandidate candidate)
+    private bool PersistGeminiCandidate(GeminiPlaybackCandidate candidate)
     {
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "Lyravoxen", "gemini-sync-results.json");
@@ -2347,8 +2360,13 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             var temp = path + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(history), Encoding.UTF8);
             File.Move(temp, path, true);
+            return true;
         }
-        catch (Exception ex) { AppLog.Error("Não foi possível preservar o histórico Gemini.", ex); }
+        catch (Exception ex)
+        {
+            AppLog.Error("Não foi possível preservar o histórico Gemini.", ex);
+            return false;
+        }
     }
 
     private async Task OpenLyricsSourceSearchesAsync(string track, string artist)
@@ -4359,9 +4377,11 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             DeltaSeconds = item.DeltaSeconds
         }).ToList();
 
-    private void PersistCurrentCues()
+    private void PersistCurrentCues() => TryPersistCurrentCues();
+
+    private bool TryPersistCurrentCues()
     {
-        if (_currentVideo is null) return;
+        if (_currentVideo is null) return false;
         _currentVideo.TrackName = MusicTrackBox.Text.Trim();
         _currentVideo.Composer = MusicComposerBox.Text.Trim();
         _currentVideo.Artist = MusicArtistBox.Text.Trim();
@@ -4432,9 +4452,10 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 saved.LyricsModifiedByDevice = _currentVideo.LyricsModifiedByDevice;
             }
         }
-        SaveLibrary();
-        ArchiveCurrentLyrics();
+        var saved = SaveLibrary();
+        if (saved) ArchiveCurrentLyrics();
         RefreshLibrarySongs();
+        return saved;
     }
 
 

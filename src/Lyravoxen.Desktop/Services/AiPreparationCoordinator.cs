@@ -340,7 +340,8 @@ internal sealed class AiPreparationCoordinator
                 }
 
                 var identityReview = LyricsPreviewService.RequiresSyncReviewForVideo(result, job.VideoId);
-                var needsReview = identityReview || result.Cues.Any(cue => cue.NeedsReview && !cue.IsManual);
+                var needsReview = identityReview || result.Cues.Any(cue => cue.NeedsReview && !cue.IsManual) ||
+                    ((result.Availability is LyricsAvailability.Synced or LyricsAvailability.Library) && result.Cues.Count == 0);
                 var finalStage = needsReview
                     ? AiPreparationStage.NeedsReview
                     : result.Availability is LyricsAvailability.Synced or LyricsAvailability.Library
@@ -351,7 +352,7 @@ internal sealed class AiPreparationCoordinator
                                 ? AiPreparationStage.Failed : AiPreparationStage.NeedsReview;
                 var finalMessage = identityReview
                     ? LyricsPreviewService.BuildSyncReviewMessage(result, job.VideoId)
-                    : needsReview ? "Tempos provisórios exigem revisão." : result.Headline;
+                    : needsReview ? "Tempos ausentes ou provisórios exigem revisão." : result.Headline;
                 Publish(CreateStatus(job, finalStage, finalMessage));
                 job.Completion.TrySetResult(result with { SavedProfileCandidates = profiles.ToList() });
             }

@@ -535,8 +535,10 @@ public partial class MainWindow
         if (!LyricsPreviewService.IsSafeAutomaticMatch(preview, videoId) ||
             string.IsNullOrWhiteSpace(preview.PlainText) || preview.Cues.Count < 2)
             return null;
-        var video = targetVideo ?? _library.SelectMany(folder => folder.Videos)
+        var libraryVideo = _library.SelectMany(folder => folder.Videos)
             .FirstOrDefault(item => !item.IsOffline && item.VideoId == videoId);
+        // Persist the actual library object, not a detached copy of the live track.
+        var video = libraryVideo ?? targetVideo;
         if (video is not null &&
             (!string.IsNullOrWhiteSpace(video.FullLyrics) || (video.Cues?.Count ?? 0) > 0))
             return null;
@@ -547,6 +549,8 @@ public partial class MainWindow
             Url = url,
             Title = string.IsNullOrWhiteSpace(preview.VideoTitle) ? preview.FoundTrack : preview.VideoTitle
         };
+        var previous = (video.VideoId, video.Url, video.TrackName, video.Artist, video.FullLyrics,
+            video.Cues, video.SavedAt, video.LyricsRevision, video.LyricsModifiedAtUtc, video.LyricsModifiedByDevice);
         video.VideoId = videoId;
         if (string.IsNullOrWhiteSpace(video.Url)) video.Url = url;
         if (string.IsNullOrWhiteSpace(video.TrackName))
@@ -565,21 +569,41 @@ public partial class MainWindow
         video.Cues = preview.Cues.Select(LyricsPreviewService.CopyCue).ToList();
         video.SavedAt = DateTime.Now;
 
-        var alreadyInLibrary = _library.SelectMany(folder => folder.Videos)
-            .Any(item => ReferenceEquals(item, video) || (!item.IsOffline && item.VideoId == videoId));
-        if (!alreadyInLibrary)
+        MarkLyricsRevision(video);
+        LibraryFolder? addedTo = null;
+        var createdFolder = false;
+        if (libraryVideo is null)
         {
-            var folder = _library.FirstOrDefault(item =>
+            addedTo = _library.FirstOrDefault(item =>
                 string.Equals(item.Name, "Músicas sincronizadas", StringComparison.OrdinalIgnoreCase));
-            if (folder is null)
+            if (addedTo is null)
             {
-                folder = new LibraryFolder { Name = "Músicas sincronizadas" };
-                _library.Add(folder);
-                RefreshFolders(folder.Id);
+                addedTo = new LibraryFolder { Name = "Músicas sincronizadas" };
+                _library.Add(addedTo);
+                createdFolder = true;
             }
-            folder.Videos.Add(video);
+            addedTo.Videos.Add(video);
         }
-        SaveLibrary();
+        if (!SaveLibrary())
+        {
+            // Do not expose an unsaved mutation as a saved match or block later retries.
+            (video.VideoId, video.Url, video.TrackName, video.Artist, video.FullLyrics,
+                video.Cues, video.SavedAt, video.LyricsRevision, video.LyricsModifiedAtUtc,
+                video.LyricsModifiedByDevice) = previous;
+            if (addedTo is not null) addedTo.Videos.Remove(video);
+            if (createdFolder && addedTo is not null) _library.Remove(addedTo);
+            return null;
+        }
+        if (targetVideo is not null && !ReferenceEquals(targetVideo, video))
+        {
+            targetVideo.FullLyrics = video.FullLyrics;
+            targetVideo.Cues = video.Cues.Select(LyricsPreviewService.CopyCue).ToList();
+            targetVideo.SavedAt = video.SavedAt;
+            targetVideo.LyricsRevision = video.LyricsRevision;
+            targetVideo.LyricsModifiedAtUtc = video.LyricsModifiedAtUtc;
+            targetVideo.LyricsModifiedByDevice = video.LyricsModifiedByDevice;
+        }
+        if (createdFolder && addedTo is not null) RefreshFolders(addedTo.Id);
         RefreshLibrarySongs();
         return video;
     }
