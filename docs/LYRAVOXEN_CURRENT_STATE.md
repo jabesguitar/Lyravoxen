@@ -1,3 +1,77 @@
+## CHECKPOINT — #4044 verde / fila R5 de alinhamento compartilhado
+
+- #4043 SUCCESS 7/7 (49197106688); #4044 [run](https://github.com/jabesguitar/Lyravoxen/actions/runs/49197897615) SUCCESS terminal 7/7, código b8fb4f1270403e6c51e562cf51930265143ca21f; artefatos observados x64 16711730389, portable 16710763319, installer 16711452834, checkpoint 16710879300. Cache schema 3 preserva origem e flags/revisão; regressões passaram. Não declarar aceite acústico por CI.
+- Próximo candidato revisado 99d7b2820797c83e239a21aeea26ba1686908c59, parent b8fb4f1270403e6c51e562cf51930265143ca21f, [pré-registro #168](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7685636266): prepara Gemini nas três entradas, estágio serial único, prioridade Ao Vivo > próxima > pedidos, chave exata por gravação/letra/evidência, dedup/cache em sessão, preempção, cancelamento com ownership, limite 20 prefetch por sessão, bloqueio offline/opt-in, pausa automática em 403/429. Background não altera timeline/biblioteca. Filtro de referência vocal rejeita playback e próprio ID. Mudança de label e ajuda, sem XAML/layout. Testes escritos e revisão estática; execução .NET local indisponível, CI necessário. API usa chave existente; gratuidade do projeto não garantida; não ativar billing/contratar serviço.
+- Promover somente após conferir lease e diff de 9 paths. Após CI do lote, verificar resultados e artefatos antes de qualquer novo push; se falhar, corrigir apenas causa evidenciada. Se verde, priorizar aceite real e avaliar lacunas de latência/antecipação 1s, agrupamento 1–10, preservação de repetições. Marco 5/9 permanece por falta de áudio autorizado/medição real. Main/Equipe/Android/APK/DeX intocados. Sem executor de subagentes disponível; GitHub Actions executa jobs reais, não simular agentes. Automação consultada retornou 404; não depender dela.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "b8fb4f1270403e6c51e562cf51930265143ca21f",
+  "run": {
+    "id": 49197897615,
+    "number": 4044,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "b8fb4f1270403e6c51e562cf51930265143ca21f",
+    "run_id": 49197897615,
+    "number": 4044
+  },
+  "objective": "Preparar alinhamento antecipado de próxima música e pedidos, reutilizando trabalho no Ao Vivo.",
+  "cause": "As três entradas compartilhavam descoberta de letras, mas alinhamento Gemini começava somente ao entrar no Ao Vivo; referência vocal podia confundir playback e vídeo idêntico.",
+  "existing_assets": [
+    "AiPreparationCoordinator",
+    "GeminiLyricsService",
+    "YouTubeSungReferencePolicy",
+    "GeminiCandidateProjectionPolicy",
+    "OfflineTests",
+    "gemini_auto_sync_toggle_contract_tests.py"
+  ],
+  "planned_paths": [
+    "src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
+    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
+    "src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
+    "src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+    "src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs",
+    "src/Lyravoxen.Desktop/Services/GeminiPlaybackPreparationQueue.cs",
+    "tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj",
+    "tests/Lyravoxen.OfflineTests/Program.cs",
+    "tests/gemini_auto_sync_toggle_contract_tests.py"
+  ],
+  "tests": [
+    {
+      "name": "CI #4044",
+      "action": "reuse",
+      "reason": "SUCCESS 7/7, sem rerun.",
+      "evidence": "49197897615"
+    },
+    {
+      "name": "Fila Gemini",
+      "action": "targeted",
+      "reason": "Dedup, cache, força manual, prioridade, cancelamento, identidade/revisão e descarte de gravação incorreta.",
+      "evidence": "tests/Lyravoxen.OfflineTests/Program.cs"
+    },
+    {
+      "name": "Contrato três entradas",
+      "action": "targeted",
+      "reason": "Guardas offline, opt-in, faixa e não mutação background.",
+      "evidence": "tests/gemini_auto_sync_toggle_contract_tests.py"
+    },
+    {
+      "name": "CI existente",
+      "action": "ci-integration",
+      "reason": "Novo SHA necessita gates existentes, sem execução duplicada.",
+      "evidence": "49197897615"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## CHECKPOINT — #4043 e fila de identidade/revisão
 
 - #4042 código 08e2b5d99b0833245fac10cb27d07129ab27e248 SUCCESS 7/7; artefatos x64 16710845278, portable 16710346742, instalador 16711005091. #4043 código 36aa8d65b845220ca42dd0e1b1bf803877889dd9, [run](https://github.com/jabesguitar/Lyravoxen/actions/runs/49197106688): completed, conclusão success, jobs cloud-worker-tests: success; Remote Control and public form (Playwright): success; Sync engine tests (ubuntu-24.04): success; Sync engine tests (windows-latest): success; build: success; Desktop UI smoke test (Principal / FlaUI): success; Problem-solver checkpoint and failure triage (Principal): success. Artefatos observados: Lyravoxen-Principal-Installer-Windows-x64 16711515696; Lyravoxen-Principal-Windows-x64 16711196302; Lyravoxen-Principal-CI-Checkpoint 16711082909; Lyravoxen-Principal-Windows-x64-portable 16710319352.
