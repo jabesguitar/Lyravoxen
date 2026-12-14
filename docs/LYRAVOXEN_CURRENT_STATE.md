@@ -1,3 +1,69 @@
+## 14/12/2026 — #4050 integralmente verde; lote de integridade acústica
+
+- #4050 [run](https://github.com/jabesguitar/Lyravoxen/actions/runs/49206846045) SUCCESS 7/7, SHA 8374f39a7f32333f5a9a5c68c3e6dd8761a7cb44, artefatos não expirados: x64 16713929933, portable 16714388541, installer 16715605635, checkpoint 16715600920. Não repetir. Lote identidade/persistência completo aprovado.
+- Ordem do usuário: seguir sem esperar nova autorização; priorizar 6/9 e lotes completos. Causa concreta: SourceBinding permite mesmo SHA físico com IDs/proveniências diferentes; produtor de frames e de arquivos permite par idêntico; orquestrador usa frames e não verifica PCM estrutural antes de chamar extrator; UI aceita cópias de bytes idênticos e pode apresentar diagnóstico de letra alterada durante awaits. Reutilizar validação estrutural existente, rejeitar mesma identidade antes de extrair, revisar a letra antes de exibir. Testes de regressão associados; manter confiança fail-closed e nenhuma mudança de timeline, layout ou outras branches. Sem compilador local disponível; CI obrigatório.
+- Pesquisa pública adicional: https://dic.ccmixter.org/files/Coruscate/69760 indica "Music Unites Us (Pells & stems)" CC BY 4.0 e ZIP com vocal em português, mas página não abriu na consulta de detalhe; idioma PT-BR, instrumental correspondente, direitos da composição/letra e anotações não confirmados. Não baixar/incorporar nem declarar elegível. MUSDB/MedleyDB possuem restrições de pesquisa/não comercial. Nenhum par autorizado novo entregue. Benchmark/certificação não iniciados; 5/9 permanece. Sem cobrança adicional, agendamento noturno ainda desativado.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "8374f39a7f32333f5a9a5c68c3e6dd8761a7cb44",
+  "run": {
+    "id": 49206846045,
+    "number": 4050,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "8374f39a7f32333f5a9a5c68c3e6dd8761a7cb44",
+    "run_id": 49206846045,
+    "number": 4050
+  },
+  "objective": "Lote completo de integridade das entradas acústicas reais, antes da extração e publicação diagnóstica.",
+  "cause": "Contrato valida IDs e provenance diferentes, não SHA físico distinto; produtor de frames aceita hash igual; orquestrador usa ProduceFromFrames e não reaproveita validação PCM; UI apenas compara caminhos e não revalida revisão de letra ao final.",
+  "existing_assets": [
+    "ValidateBoundSession",
+    "AcousticAnchorCandidateProducer.ValidateWavPcm",
+    "VocalPlaybackIncrementalSessionOrchestrator",
+    "LocalAudioFingerprintService",
+    "tests de Timeline e Offline"
+  ],
+  "planned_paths": [
+    "src/Lyravoxen.Desktop/Services/AiSyncIncrementalSessionContract.cs",
+    "src/Lyravoxen.Desktop/Services/AcousticAnchorCandidateProducer.cs",
+    "src/Lyravoxen.Desktop/Services/VocalPlaybackIncrementalSessionOrchestrator.cs",
+    "src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs",
+    "tests/Lyravoxen.TimelineTests/AiSyncIncrementalSessionContractTests.cs",
+    "tests/Lyravoxen.TimelineTests/VocalPlaybackIncrementalSessionOrchestratorTests.cs",
+    "tests/Lyravoxen.OfflineTests/Program.cs",
+    "tests/ai_sync_ui_trust_boundary.py"
+  ],
+  "tests": [
+    {
+      "name": "CI #4050",
+      "action": "reuse",
+      "reason": "7/7 e quatro artefatos confirmados",
+      "evidence": "49206846045"
+    },
+    {
+      "name": "Entradas acústicas independentes e PCM",
+      "action": "targeted",
+      "reason": "Casos negativos com hash igual e WAV inválido, verificação antes da extração, revisão da letra na UI",
+      "evidence": "TimelineTests, OfflineTests, ai_sync_ui_trust_boundary.py"
+    },
+    {
+      "name": "CI existente",
+      "action": "ci-integration",
+      "reason": "Novo SHA, gates inalterados",
+      "evidence": "Windows build"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## 14/12/2026 — Lote de engenharia completo: perfis validados e preparação antecipada
 
 - #4049 terminal SUCCESS 7/7, [run](https://github.com/jabesguitar/Lyravoxen/actions/runs/49205575209), SHA f6306d7ee72eb271a80239e53712b1c35d956ce0; artefatos não expirados x64 16715045918, portable 16715075826, installer 16714359184, checkpoint 16714732116. Binding físico integrado; diagnóstico unsigned não é aceite musical.
