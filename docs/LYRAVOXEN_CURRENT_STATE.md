@@ -1,3 +1,7 @@
+## 14/12/2026 — entrada estrita para o corpus real (6/9, #168)
+
+Implementado no validador Python e no batch existentes o schema 2 com idioma declarado pt-BR, identidade de música/arranjo obrigatória, referência de consentimento e vínculos SHA-256 de documentos privados não vazios de direitos e consentimento. `--require-gate6-evidence` impede downgrade para schema 1 ou batch legado e valida todos os casos antes de chamar worker. Schema 1 segue disponível para diagnóstico. A evidência é estrutural: não certifica validade legal, idioma ouvido, independência humana nem alinhamento musical. Cinco testes de regressão adicionados; execução real da suíte pendente de CI (clone local indisponível por DNS). Sem corpus real recebido, marco 5/9. Próximo: reconciliar CI, obter seis WAVs autorizados, letras e anotações reais; processar pelo Estúdio Principal, não inventar aceite.
+
 ## 14/12/2026 — continuidade autônoma e #4066 reconciliada (#168)
 
 - Código verde `dfd5c2ba703a530841cf5b9d6cef83cdea86aca8`, [Windows build #4066](https://github.com/jabesguitar/Lyravoxen/actions/runs/49326039144) SUCCESS terminal 7/7. Artefatos não expirados x64 16773449913, portable 16774504243, installer 16775416246, checkpoint 16774674444. Correção da ordem temporal entre ocorrências validada em CI. Não repetir.

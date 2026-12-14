@@ -149,14 +149,17 @@ def validate_annotation(root, descriptor, role, duration, case_id, *, collect_ro
     return {"role": role, "annotator_id": annotator, "sha256": digest, "rows": count}
 
 
-def validate_manifest(manifest_path, *, agreement_tolerance_ms=None, require_song_identities=False):
+def validate_manifest(manifest_path, *, agreement_tolerance_ms=None, require_song_identities=False,
+                      require_gate6_evidence=False):
     """Return only the redacted report, never the underlying private manifest."""
     _, report = load_validated_intake(manifest_path, agreement_tolerance_ms=agreement_tolerance_ms,
-                                      require_song_identities=require_song_identities)
+                                      require_song_identities=require_song_identities,
+                                      require_gate6_evidence=require_gate6_evidence)
     return report
 
 
-def load_validated_intake(manifest_path, *, agreement_tolerance_ms=None, require_song_identities=False):
+def load_validated_intake(manifest_path, *, agreement_tolerance_ms=None, require_song_identities=False,
+                          require_gate6_evidence=False):
     """Read once and return the private manifest and report after all cases pass."""
     manifest_path = Path(manifest_path).resolve(strict=True)
     root = manifest_path.parent
@@ -164,12 +167,19 @@ def load_validated_intake(manifest_path, *, agreement_tolerance_ms=None, require
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         fail(f"manifest is not valid UTF-8 JSON ({exc})")
-    if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
-        fail("manifest schema_version 1 is required")
+    if (not isinstance(manifest, dict) or type(manifest.get("schema_version")) is not int
+            or manifest["schema_version"] not in (1, 2)):
+        fail("manifest schema_version 1 or 2 is required")
+    schema_version = manifest["schema_version"]
+    if require_gate6_evidence and schema_version != 2:
+        fail("gate 6 preparation requires manifest schema_version 2")
+    check_evidence = schema_version == 2
+    if check_evidence and manifest.get("language_tag") != "pt-BR":
+        fail("schema_version 2 language_tag must be pt-BR")
     cases = manifest.get("cases")
     if not isinstance(cases, list) or len(cases) < 3:
         fail("at least three distinct cases are required")
-    check_songs = require_song_identities or any(
+    check_songs = check_evidence or require_song_identities or any(
         isinstance(case, dict) and ("song_identity" in case or "arrangement_identity" in case)
         for case in cases
     )
@@ -206,6 +216,18 @@ def load_validated_intake(manifest_path, *, agreement_tolerance_ms=None, require
             fail(f"{case_id}: rights.expires_on must be an ISO date (YYYY-MM-DD)")
         if permission_expiry < date.today():
             fail(f"{case_id}: permission reference is expired")
+        if check_evidence:
+            # Bind private evidence bytes, not the legal validity of those documents.
+            if not isinstance(case.get("consent_reference"), str) or not case["consent_reference"].strip():
+                fail(f"{case_id}: consent_reference is required")
+            for field in ("rights_evidence", "consent_evidence"):
+                label = f"{case_id} {field}"
+                try:
+                    evidence_path, _ = verify_asset(root, case.get(field), label)
+                    if evidence_path.stat().st_size == 0:
+                        fail(f"{label}: document is empty")
+                except OSError:
+                    fail(f"{label}: document is unavailable")
         recording_id = case.get("recording_id")
         if not isinstance(recording_id, str) or not recording_id.strip() or recording_id in recording_ids:
             fail(f"{case_id}: recording_id is missing or duplicated")
@@ -266,12 +288,14 @@ def load_validated_intake(manifest_path, *, agreement_tolerance_ms=None, require
         fail("train, dev and holdout splits must all be present")
     report = {
         "status": "intake_validated",
-        "schema_version": 1,
+        "schema_version": schema_version,
         "case_count": len(summaries),
         "holdout_case_ids": [item["case_id"] for item in summaries if item["split"] == "holdout"],
         "cases": summaries,
         "note": "Intake integrity only; not acoustic alignment evidence, calibration approval or production trust."
     }
+    if check_evidence:
+        report["rights_consent_bindings_checked"] = True
     if check_songs:
         report["songs_by_split"] = {
             split: sum(value == split for value in song_splits.values())
@@ -285,13 +309,16 @@ def main(argv=None):
     parser.add_argument("--manifest", required=True, help="Private corpus intake JSON manifest")
     parser.add_argument("--require-song-identities", action="store_true",
                         help="Require song and arrangement identities and separate splits by song")
+    parser.add_argument("--require-gate6-evidence", action="store_true",
+                        help="Require schema 2, pt-BR and hashed rights/consent documents for gate 6 preparation")
     parser.add_argument("--agreement-tolerance-ms", type=float,
                         help="Compare independent A/B annotations with this boundary tolerance in ms")
     parser.add_argument("--output", help="Optional redacted JSON report path")
     args = parser.parse_args(argv)
     try:
         report = validate_manifest(args.manifest, agreement_tolerance_ms=args.agreement_tolerance_ms,
-                                   require_song_identities=args.require_song_identities)
+                                   require_song_identities=args.require_song_identities,
+                                   require_gate6_evidence=args.require_gate6_evidence)
         rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
         if args.output:
             output = Path(args.output)

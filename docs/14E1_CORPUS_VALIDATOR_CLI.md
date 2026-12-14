@@ -1,3 +1,9 @@
+## Gate 6 preparation — strict private evidence intake (14/12/2026)
+
+The existing Python intake now also accepts schema 2. Schema 1 remains supported for legacy diagnostics, but must not be used to claim gate 6. For a real run use schema 2 with root `language_tag: "pt-BR"` and the existing cases. Each case must additionally have a nonempty `consent_reference` and two private asset descriptors `rights_evidence` and `consent_evidence` (each with normalized relative `path` and lowercase physical `sha256`). Files must exist, be nonempty, stay inside the private root and match their hashes. Existing rights fields and expiry still apply; song/arrangement identities and song-level splits are mandatory in schema 2. One genuine document may cover both scopes if reviewed by the operator. Do not fabricate it.
+
+Add `--require-gate6-evidence` to **both** the intake validator and vocal batch commands below. It rejects schema 1 and legacy batch input; schema 2 is always validated even without the flag. The redacted intake report adds `rights_consent_bindings_checked: true`; the batch summary records `gate6_evidence_required: true` if requested. No document content, path or consent reference is copied into those outputs by this feature. This only binds bytes and declared language, not actual language, legal validity, scope, signatures or human independence. The vocal batch still does not execute instrumental transfer. The Principal Studio workflow and separate acoustic event-pair annotations are required for gate 6, plus human review. Do not publish private inputs or reports containing protected content.
+
 # 14E.1 — Corpus validation operator workflow
 
 ## Current repository state

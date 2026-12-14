@@ -502,11 +502,12 @@ def load_intake_cases(manifest_path):
     return load_intake_batch(manifest_path)[0]
 
 
-def load_intake_batch(manifest_path, *, require_song_identities=False):
+def load_intake_batch(manifest_path, *, require_song_identities=False, require_gate6_evidence=False):
     """Adapt the original, fully validated intake snapshot to vocal batch inputs."""
     from validate_corpus_intake import load_validated_intake
 
-    manifest, report = load_validated_intake(manifest_path, require_song_identities=require_song_identities)
+    manifest, report = load_validated_intake(manifest_path, require_song_identities=require_song_identities,
+                                             require_gate6_evidence=require_gate6_evidence)
     cases = []
     output_ids = set()
     for case in manifest["cases"]:
@@ -568,9 +569,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--manifest", type=Path, help="Legacy id/audio/lyrics_file batch JSON")
-    source.add_argument("--intake-manifest", type=Path, help="Private schema 1 PT-BR intake JSON")
+    source.add_argument("--intake-manifest", type=Path, help="Private schema 1 or 2 PT-BR intake JSON")
     parser.add_argument("--require-song-identities", action="store_true",
                         help="Require an intake manifest with splits separated by song")
+    parser.add_argument("--require-gate6-evidence", action="store_true",
+                        help="Require schema 2, pt-BR and hashed rights/consent documents before processing")
     parser.add_argument("--python", required=True, type=Path)
     parser.add_argument("--model-dir", required=True, type=Path)
     parser.add_argument("--environment-manifest", required=True, type=Path)
@@ -585,6 +588,8 @@ def main(argv=None):
         intake = args.intake_manifest is not None
         if args.require_song_identities and not intake:
             raise ValueError("--require-song-identities requires --intake-manifest")
+        if args.require_gate6_evidence and not intake:
+            raise ValueError("--require-gate6-evidence requires --intake-manifest")
         songs_by_split = None
         minimum_runs = 2 if intake else 1
         if not minimum_runs <= args.runs_per_case <= 5:
@@ -597,7 +602,8 @@ def main(argv=None):
 
             resolve_input = resolve_private_file
             cases, songs_by_split = load_intake_batch(
-                manifest_path, require_song_identities=args.require_song_identities)
+                manifest_path, require_song_identities=args.require_song_identities,
+                require_gate6_evidence=args.require_gate6_evidence)
         else:
             resolve_input = resolve_manifest_file
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -760,6 +766,8 @@ def main(argv=None):
         }
         if songs_by_split is not None:
             summary["songs_by_split"] = songs_by_split
+        if args.require_gate6_evidence:
+            summary["gate6_evidence_required"] = True
         (args.output_dir / "batch_summary.json").write_text(
             json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )

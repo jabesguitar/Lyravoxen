@@ -92,8 +92,8 @@ class CorpusIntakeTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def write_manifest(self):
-        self.manifest.write_text(json.dumps({"schema_version": 1, "cases": self.cases}), encoding="utf-8")
+    def write_manifest(self, **metadata):
+        self.manifest.write_text(json.dumps({"schema_version": 1, "cases": self.cases, **metadata}), encoding="utf-8")
 
     def test_occurrence_identity_matches_converter_whitespace_rules(self):
         descriptor = self.cases[0]["annotations"][0]
@@ -114,7 +114,7 @@ class CorpusIntakeTests(unittest.TestCase):
         self.assertEqual(VALIDATOR.validate_manifest(self.manifest)["case_count"], 4)
 
     def run_synthetic_batch(self, *, legacy=False, runs=2, on_request=None, fingerprints=None,
-                            require_hashes=False, require_songs=False):
+                            require_hashes=False, require_songs=False, require_gate6=False):
         model_dir = self.root / "model"
         model_dir.mkdir(exist_ok=True)
         worker_path = self.root / "worker.py"
@@ -149,6 +149,8 @@ class CorpusIntakeTests(unittest.TestCase):
             args.append("--require-runtime-hashes")
         if require_songs:
             args.append("--require-song-identities")
+        if require_gate6:
+            args.append("--require-gate6-evidence")
         stdout, stderr = io.StringIO(), io.StringIO()
         with mock.patch.object(batch, "run_worker", worker), redirect_stdout(stdout), redirect_stderr(stderr):
             code = batch.main(args)
@@ -521,6 +523,75 @@ class CorpusIntakeTests(unittest.TestCase):
             code, requests, result = self.run_synthetic_batch(legacy=legacy, require_songs=True)
             self.assertEqual((code, requests), (2, []))
             self.assertIn("--intake-manifest" if legacy else "song_identity", result["error"])
+
+    def declare_gate6_evidence(self):
+        self.declare_songs()
+        for case in self.cases:
+            case["consent_reference"] = "private-consent-reference"
+            for field in ("rights_evidence", "consent_evidence"):
+                path = self.root / f"{case['case_id']}-{field}.txt"
+                path.write_text("private-fixture-document " + field, encoding="utf-8")
+                case[field] = {"path": path.name, "sha256": VALIDATOR.sha256_file(path)}
+        self.write_manifest(schema_version=2, language_tag="pt-BR")
+
+    def test_gate6_evidence_mode_rejects_legacy_before_worker(self):
+        with self.assertRaisesRegex(ValueError, "schema_version 2"):
+            VALIDATOR.validate_manifest(self.manifest, require_gate6_evidence=True)
+        for legacy in (False, True):
+            code, requests, result = self.run_synthetic_batch(legacy=legacy, require_gate6=True)
+            self.assertEqual((code, requests), (2, []))
+            self.assertIn("--intake-manifest" if legacy else "schema_version 2", result["error"])
+        self.assertFalse((self.root / "results").exists())
+
+    def test_gate6_evidence_mode_checks_private_bindings_without_export(self):
+        self.declare_gate6_evidence()
+        report = VALIDATOR.validate_manifest(self.manifest, require_gate6_evidence=True)
+        self.assertEqual(report["schema_version"], 2)
+        self.assertTrue(report["rights_consent_bindings_checked"])
+        self.assertEqual(report["songs_by_split"], {"train": 1, "dev": 1, "holdout": 1})
+        code, requests, result = self.run_synthetic_batch(require_gate6=True)
+        self.assertEqual((code, len(requests)), (0, 8))
+        self.assertTrue(result["gate6_evidence_required"])
+        for marker in ("private-fixture-document", "private-consent-reference", "-rights_evidence.txt",
+                       "-consent_evidence.txt"):
+            self.assertNotIn(marker, json.dumps([report, result, requests]))
+
+    def test_gate6_evidence_version_rejects_wrong_language(self):
+        self.declare_gate6_evidence()
+        for language in (None, "pt", "en-US", "pt-PT"):
+            self.write_manifest(schema_version=2, language_tag=language)
+            with self.subTest(language=language), self.assertRaisesRegex(ValueError, "language_tag"):
+                VALIDATOR.validate_manifest(self.manifest)
+
+    def test_gate6_evidence_rejects_incomplete_or_tampered_evidence_before_worker(self):
+        self.declare_gate6_evidence()
+        case = self.cases[-1]
+        for field in ("consent_reference", "rights_evidence", "consent_evidence"):
+            saved = case.pop(field)
+            self.write_manifest(schema_version=2, language_tag="pt-BR")
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, field):
+                VALIDATOR.validate_manifest(self.manifest)
+            case[field] = saved
+        evidence = case["consent_evidence"]
+        (self.root / evidence["path"]).write_text("changed fixture", encoding="utf-8")
+        self.write_manifest(schema_version=2, language_tag="pt-BR")
+        code, requests, result = self.run_synthetic_batch(require_gate6=True)
+        self.assertEqual((code, requests), (2, []))
+        self.assertIn("SHA-256 mismatch", result["error"])
+        self.assertFalse((self.root / "results").exists())
+
+    def test_gate6_evidence_rejects_empty_or_missing_document(self):
+        self.declare_gate6_evidence()
+        descriptor = self.cases[-1]["rights_evidence"]
+        path = self.root / descriptor["path"]
+        path.write_bytes(b"")
+        descriptor["sha256"] = VALIDATOR.sha256_file(path)
+        self.write_manifest(schema_version=2, language_tag="pt-BR")
+        with self.assertRaisesRegex(ValueError, "rights_evidence.*empty"):
+            VALIDATOR.validate_manifest(self.manifest)
+        path.unlink()
+        with self.assertRaisesRegex(ValueError, "rights_evidence.*unavailable"):
+            VALIDATOR.validate_manifest(self.manifest)
 
     def test_intake_batch_checks_last_case_before_first_worker(self):
         self.cases[-1]["instrumental_audio"]["sha256"] = "0" * 64
