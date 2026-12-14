@@ -387,13 +387,13 @@ public partial class MainWindow
     {
         var videoId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
         if (videoId is null) return "Não há próxima música preparada.";
-        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return RecordingLyricsHoldStore.ReviewMessage +
-            " Corrija pelo Cadastro de Letras no computador.";
+        if (RecordingLyricsHoldStore.Shared.WasHeld(videoId))
+            return "Esta gravação possui histórico de suspensão. Edite e confira a ficha pelo Cadastro de Letras no computador.";
         if (_nextLyrics is null || _nextLyricsVideoId != videoId)
             return "Ainda verificando a letra. Espere alguns segundos e toque de novo.";
         var preview = _nextLyrics;
-        if (RecordingLyricsHoldStore.Shared.IsHeld(preview.SourceVideoId))
-            return "A ficha de origem está suspensa para conferência; pesquise outra candidata.";
+        if (RecordingLyricsHoldStore.Shared.WasHeld(preview.SourceVideoId))
+            return "A candidata possui origem com histórico de suspensão; pesquise outra candidata.";
         var requiresReview = LyricsPreviewService.RequiresSyncReviewForVideo(preview, videoId);
         if (preview.Availability == LyricsAvailability.Library && !requiresReview)
             return "Esta música já tem letra salva. É só tocar.";
@@ -406,6 +406,11 @@ public partial class MainWindow
                 "\n\nSe confirmar, será criada uma ficha separada para este vídeo. A ficha original e perfis Validated não serão alterados.",
                 "Revisão de sincronização", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return "Revisão cancelada. A ficha original permanece intacta.";
+
+        if (!string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), videoId, StringComparison.Ordinal) ||
+            !ReferenceEquals(_nextLyrics, preview) || RecordingLyricsHoldStore.Shared.WasHeld(videoId) ||
+            RecordingLyricsHoldStore.Shared.WasHeld(preview.SourceVideoId))
+            return "A próxima música ou a conferência da candidata mudou. Verifique novamente.";
 
         var typedTrack = _nextTyped is { } typed && typed.VideoId == videoId ? typed.Track : "";
         var typedArtist = _nextTyped is { } typedBoth && typedBoth.VideoId == videoId ? typedBoth.Artist : "";
