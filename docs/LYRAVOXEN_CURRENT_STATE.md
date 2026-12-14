@@ -1,3 +1,64 @@
+## CHECKPOINT — #4042 aprovada / promoção do lote R5 de isolamento
+
+- Branch exclusiva feature/ai-sync-original-left. SHA de código 08e2b5d99b0833245fac10cb27d07129ab27e248; [#4042](https://github.com/jabesguitar/Lyravoxen/actions/runs/49195704245) SUCCESS terminal 7/7: Playwright, Cloud Worker, Sync Ubuntu/Windows, Build, FlaUI, checkpoint. Artefatos conferidos e não expirados: x64 16710845278, Portable 16710346742, instalador 16711005091, checkpoint 16711110306. Consenso por ocorrência confirmado nos testes existentes; não equivale a sincronismo físico.
+- HEAD documental observado 16105bc0c435bfd9e6b108a26dd9e453f475e860; comparação com o SHA verde confirma somente quatro arquivos Markdown modificados. Candidato pré-registrado 26f2a2b16128e2592cf0ff4f0eb05c78ed1adb69, parent 08e2b5d99b0833245fac10cb27d07129ab27e248, diff exclusivamente MainWindow.xaml.cs e gemini_auto_sync_toggle_contract_tests.py. Reaplicar os blobs exatos sobre HEAD atual, com lease, preservando memória. Nenhuma promoção feita neste registro prévio.
+- Usuário reafirma não depender de automação noturna, continuar sem comandos repetidos e preparar o próximo lote durante CI. Tentativa de consultar automação retornou erro 404; não presumir que esteja executando. Não criar outra automação concorrente. Executor de subagentes ainda não confirmado. Um escritor, sem serviços pagos, sem cancelar runs, sem main/Equipe/Android/APK/DeX.
+- Próxima auditoria: caminho de Próxima Música/Pedidos e reutilização real de preparação de playback sem projetar faixa errada. Preservar 5/9 até evidência acústica autorizada. Registrar cada SHA, run e bloqueio para retomada.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "08e2b5d99b0833245fac10cb27d07129ab27e248",
+  "run": {
+    "id": 49195704245,
+    "number": 4042,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "08e2b5d99b0833245fac10cb27d07129ab27e248",
+    "run_id": 49195704245,
+    "number": 4042
+  },
+  "objective": "R5: isolar a operação Gemini do Ao Vivo contra mudança de faixa e falhas nas etapas anteriores ao alinhamento.",
+  "cause": "No async void GeminiLiveSync_Click, awaits de metadados, letras e referência vocal estavam fora do try; status e persistência podiam pertencer a operação obsoleta. Dispatcher automático não revalidava a faixa/toggle.",
+  "existing_assets": [
+    "GeminiLiveSync_Click",
+    "GeminiLyricsService",
+    "AiPreparationCoordinator",
+    "tests/gemini_auto_sync_toggle_contract_tests.py",
+    "Issue #168, comentário 7685169435"
+  ],
+  "planned_paths": [
+    "src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+    "tests/gemini_auto_sync_toggle_contract_tests.py"
+  ],
+  "tests": [
+    {
+      "name": "R5 consenso #4042",
+      "action": "reuse",
+      "reason": "Sete jobs verdes e artefatos publicados; sem rerun manual.",
+      "evidence": "49195704245"
+    },
+    {
+      "name": "Contrato Gemini auto-sync",
+      "action": "targeted",
+      "reason": "Cobertura de guardas, try/catch, descarte, limpeza e revalidação do disparo automático.",
+      "evidence": "tests/gemini_auto_sync_toggle_contract_tests.py"
+    },
+    {
+      "name": "CI Windows e gates existentes",
+      "action": "ci-integration",
+      "reason": "Novo SHA modifica o handler de produção; executar workflow padrão uma única vez.",
+      "evidence": "49195704245"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## CHECKPOINT — #4042 e próximo lote pré-registrado — 13/12/2026 BRT
 
 - #4041 / código `1ec764ef70303beb691e03c25b6ccee6b4c7bec1`: SUCCESS 7/7; artefatos x64 16710415065, portable 16709777050, installer 16710181724. R4 gate automatizado fechado; não repetir o mesmo teste manualmente.
