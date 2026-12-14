@@ -80,6 +80,7 @@ public partial class MainWindow
         }
 
         var status = e.Status;
+        if (RecordingLyricsHoldStore.Shared.IsHeld(status.VideoId)) return;
         var isCurrentLocalAudio = _currentVideo is not null &&
             !string.IsNullOrWhiteSpace(_currentVideo.LocalPath) &&
             string.Equals(status.VideoId, GetCurrentAiPreparationIdentity(), StringComparison.OrdinalIgnoreCase);
@@ -240,6 +241,7 @@ public partial class MainWindow
         _requests.Any(request => string.Equals(YouTubeLink.TryGetVideoId(request.Url), videoId, StringComparison.Ordinal));
 
     private bool CanRunGeminiPreparation(string videoId, bool automatic) =>
+        !RecordingLyricsHoldStore.Shared.IsHeld(videoId) &&
         _aiPreparationMode != AiPreparationMode.Offline &&
         (!automatic || (_geminiAutoSyncEnabled && !_geminiAutomaticUnavailable)) &&
         IsGeminiPreparationRelevant(videoId);
@@ -391,7 +393,7 @@ public partial class MainWindow
     private async Task<bool> TryApplyValidatedYouTubeProfileAsync(
         string videoId, string lyricsText, int requestToken)
     {
-        if (_currentVideo is null || _currentVideo.VideoId != videoId ||
+        if (CurrentRecordingLyricsHeld || _currentVideo is null || _currentVideo.VideoId != videoId ||
             string.IsNullOrWhiteSpace(lyricsText) || _cues.Count > 0 ||
             !double.IsFinite(_playerDurationSeconds) || _playerDurationSeconds <= 0)
             return false;
@@ -415,7 +417,7 @@ public partial class MainWindow
             SyncProfileStore.DefaultDirectory, compositionKey, sourceVideoId,
             _playerDurationSeconds, lyricsRevision);
         if (requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
-            targetVideo.VideoId != videoId || _cues.Count > 0 || profile is null)
+            targetVideo.VideoId != videoId || CurrentRecordingLyricsHeld || _cues.Count > 0 || profile is null)
             return false;
         if (!ValidatedSyncProfileApplicator.TryCreatePhraseCuesForSourceVideo(
                 profile, compositionKey, sourceVideoId, _playerDurationSeconds,
@@ -470,6 +472,7 @@ public partial class MainWindow
 
     private async Task PrepareLocalAudioProfileAsync(LibraryVideo video)
     {
+        if (IsRecordingLyricsHeld(video)) return;
         try
         {
             var previousAudioHash = video.AudioContentHash;
@@ -483,6 +486,7 @@ public partial class MainWindow
                 SaveLibrary();
 
             if (!ReferenceEquals(_currentVideo, video)) return;
+            if (IsRecordingLyricsHeld(video)) return;
             var profile = preparation.ExactValidatedProfile;
             if (profile is not null &&
                 ValidatedSyncProfileApplicator.TryCreatePhraseCues(
@@ -496,6 +500,7 @@ public partial class MainWindow
                     .ToList();
                 await EnsureHolyricsWordSlidesAsync();
                 // The operator may have selected another recording while Holyrics was awaiting I/O.
+                if (IsRecordingLyricsHeld(video)) return;
                 if (!ReferenceEquals(_currentVideo, video)) return;
 
                 if (_cues.Count == 0 && (video.Cues?.Count ?? 0) == 0)
@@ -535,7 +540,7 @@ public partial class MainWindow
     private bool TryAutoApplyLiveLyrics(
         string videoId, LibraryVideo targetVideo, string manualLyricsSnapshot, LyricsPreview preview)
     {
-        if (!LyricsPreviewService.IsSafeAutomaticMatch(preview, videoId) ||
+        if (CurrentRecordingLyricsHeld || !LyricsPreviewService.IsSafeAutomaticMatch(preview, videoId) ||
             !ReferenceEquals(_currentVideo, targetVideo) ||
             !string.Equals(targetVideo.VideoId, videoId, StringComparison.Ordinal) ||
             !string.IsNullOrWhiteSpace(manualLyricsSnapshot) ||
@@ -648,6 +653,7 @@ public partial class MainWindow
 
     private string PreparationStateText(string videoId)
     {
+        if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return RecordingLyricsHoldStore.ReviewMessage;
         var latest = _aiPreparation.StatusFeed.Snapshot().FirstOrDefault(item =>
             string.Equals(item.VideoId, videoId, StringComparison.OrdinalIgnoreCase) &&
             item.Mode == _aiPreparationMode);

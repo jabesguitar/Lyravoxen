@@ -477,6 +477,13 @@ public partial class MainWindow
             _cues.Clear();
             _cues.AddRange(CueTimeline.Normalize(onlineVersion.Cues));
         }
+        if (CurrentRecordingLyricsHeld)
+        {
+            _cues.Clear();
+            ClearHolyricsWordSlides();
+            PublishProjectionOnly("");
+            onlineVersion.SyncReviewMessage = RecordingLyricsHoldStore.ReviewMessage;
+        }
         CueList.ItemsSource = null;
         CueList.ItemsSource = _cues;
         if (!preserveEditorDraft) ReloadLyricsCardsFromCurrentVideo();

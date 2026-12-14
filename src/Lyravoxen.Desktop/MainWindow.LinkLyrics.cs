@@ -29,8 +29,8 @@ public partial class MainWindow
         string.Equals(_savedLyricsReviewVideoId, _currentVideo.VideoId, StringComparison.Ordinal);
 
     private bool SavedLyricsOptOutActiveForCurrentVideo =>
-        _currentVideo is not null &&
-        string.Equals(_savedLyricsOptOutVideoId, _currentVideo.VideoId, StringComparison.Ordinal);
+        CurrentRecordingLyricsHeld || (_currentVideo is not null &&
+        string.Equals(_savedLyricsOptOutVideoId, _currentVideo.VideoId, StringComparison.Ordinal));
 
     private bool SavedLyricsRestoredActiveForCurrentVideo =>
         _currentVideo is not null &&
@@ -40,6 +40,17 @@ public partial class MainWindow
     private void UpdateSavedLyricsToggleForCurrentVideo()
     {
         if (SavedLyricsEnabledBox is null) return;
+        if (CurrentRecordingLyricsHeld)
+        {
+            _savedLyricsToggleUpdating = true;
+            try
+            {
+                SavedLyricsEnabledBox.Visibility = Visibility.Collapsed;
+                if (SavedLyricsReviewModeBox is not null) SavedLyricsReviewModeBox.Visibility = Visibility.Collapsed;
+            }
+            finally { _savedLyricsToggleUpdating = false; }
+            return;
+        }
 
         var optedOut = SavedLyricsOptOutActiveForCurrentVideo;
         var savedCount = optedOut || SavedLyricsRestoredActiveForCurrentVideo
@@ -117,7 +128,7 @@ public partial class MainWindow
 
     private async void SavedLyricsEnabled_Changed(object sender, RoutedEventArgs e)
     {
-        if (_savedLyricsToggleUpdating || _currentVideo is null) return;
+        if (_savedLyricsToggleUpdating || _currentVideo is null || CurrentRecordingLyricsHeld) return;
         var videoId = _currentVideo.VideoId;
         if (string.IsNullOrWhiteSpace(videoId)) return;
 
@@ -389,6 +400,11 @@ public partial class MainWindow
             if (_currentVideo is null || _currentVideo.VideoId != videoId) return;
             _urlHintFor = videoId;
             UpdateSavedLyricsToggleForCurrentVideo();
+            if (CurrentRecordingLyricsHeld)
+            {
+                LinkLyricsStatusText.Text = UrlLyricsHintText.Text = RecordingLyricsHoldStore.ReviewMessage;
+                return;
+            }
 
             if (_cues.Count > 0)
             {

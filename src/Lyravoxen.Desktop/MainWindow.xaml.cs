@@ -1384,7 +1384,8 @@ public partial class MainWindow : Window
         SavedLyricsReviewModeBox.Visibility = Visibility.Collapsed;
         if (!string.Equals(_savedLyricsReviewVideoId, videoId, StringComparison.Ordinal))
             _savedLyricsReviewVideoId = "";
-        var ignoreSavedLyricsForVideo = string.Equals(_savedLyricsOptOutVideoId, videoId, StringComparison.Ordinal);
+        var ignoreSavedLyricsForVideo = RecordingLyricsHoldStore.Shared.IsHeld(videoId) ||
+            string.Equals(_savedLyricsOptOutVideoId, videoId, StringComparison.Ordinal);
         if (_pendingOfflineFallbackVideo is { } pendingFallback)
         {
             var pendingFallbackId = YouTubeLink.TryGetVideoId(pendingFallback.Url) ?? pendingFallback.VideoId;
@@ -1586,8 +1587,10 @@ public partial class MainWindow : Window
                 ? "Esta música ainda não tem letra completa salva."
                 : "Letra completa carregada da biblioteca. Edite se necessário e salve para atualizar.";
             _cues.Clear();
-            if (!ignoreSavedLyricsForVideo)
+            if (!ignoreSavedLyricsForVideo && !CurrentRecordingLyricsHeld)
                 _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));
+            if (CurrentRecordingLyricsHeld)
+                _currentVideo.SyncReviewMessage = RecordingLyricsHoldStore.ReviewMessage;
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
             // O painel de edição é secundário: se sua montagem falhar, a reprodução e os cues
@@ -1613,7 +1616,7 @@ public partial class MainWindow : Window
             // LRCLIB fornece letra/timeline por título e artista, não prova a identidade da
             // gravação do vídeo. Até existir validação acústica vinculada ao VideoId, não
             // transferir cues do catálogo diretamente para a projeção ao vivo.
-            if (_cues.Count == 0 &&
+            if (!CurrentRecordingLyricsHeld && _cues.Count == 0 &&
                 preparedLyricsPreview is { Availability: LyricsAvailability.Synced } &&
                 LyricsPreviewService.HasExactSourceIdentityForVideo(preparedLyricsPreview, videoId))
                 appliedCatalogSynchronizedLyrics = TryApplyCatalogSynchronizedLyrics(videoId, preparedLyricsPreview);
@@ -2191,6 +2194,11 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             return;
         }
         var automatic = ReferenceEquals(sender, this);
+        if (CurrentRecordingLyricsHeld)
+        {
+            StatusText.Text = RecordingLyricsHoldStore.ReviewMessage;
+            return;
+        }
         if (_aiPreparationMode == AiPreparationMode.Offline)
         {
             StatusText.Text = "Modo offline: a análise Gemini online está desativada.";
@@ -3012,7 +3020,8 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             var normalizedTrack = NormalizeMusicText(trackName);
             var normalizedArtist = NormalizeMusicText(artistName);
             var localMatch = SavedLyricsOptOutActiveForCurrentVideo ? null : _library.SelectMany(folder => folder.Videos)
-                .Where(video => video.Cues.Count > 0 && !string.IsNullOrWhiteSpace(video.TrackName))
+                .Where(video => video.Cues.Count > 0 && !string.IsNullOrWhiteSpace(video.TrackName) &&
+                    !IsRecordingLyricsHeld(video))
                 .FirstOrDefault(video =>
                     NormalizeMusicText(video.TrackName) == normalizedTrack &&
                     (string.Equals(video.VideoId, targetVideo!.VideoId, StringComparison.Ordinal) ||
@@ -3574,7 +3583,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
 
     private void QueueHolyricsUpdate(string text)
     {
-        if (!_holyricsEnabled) return;
+        if (CurrentRecordingLyricsHeld || !_holyricsEnabled) return;
         if (_holyricsWordSlidesPreparing) return;
         if (_holyricsWordSlidesActive)
         {
@@ -3826,12 +3835,13 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
     {
         // A busca binária não guarda estado: funciona também após seek para trás.
         // A antecipação é aplicada na comparação, sem alterar os tempos salvos.
-        return CueTimeline.FindActiveIndex(_cues, playbackSeconds, ProjectionLeadSeconds);
+        return CurrentRecordingLyricsHeld ? -1 :
+            CueTimeline.FindActiveIndex(_cues, playbackSeconds, ProjectionLeadSeconds);
     }
 
     private void PublishProjectionOnly(string text)
     {
-        var safeText = text ?? "";
+        var safeText = CurrentRecordingLyricsHeld ? "" : text ?? "";
         _currentProjectedLyric = safeText;
         if (ProjectionPreviewText is not null)
             ProjectionPreviewText.Text = string.IsNullOrWhiteSpace(safeText) ? "Aguardando a próxima frase..." : safeText;
@@ -3839,7 +3849,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         var activeIndex = _manualProjectionMode ? _manualCueIndex : _lastAutomaticCue;
         var nextIndex = activeIndex + 1;
         if (NextProjectionPreviewText is not null)
-            NextProjectionPreviewText.Text = nextIndex >= 0 && nextIndex < _cues.Count
+            NextProjectionPreviewText.Text = !CurrentRecordingLyricsHeld && nextIndex >= 0 && nextIndex < _cues.Count
                 ? "Próxima: " + _cues[nextIndex].Text
                 : "Próxima: —";
     }
@@ -3916,8 +3926,6 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             SetLyricsEditorDirty($"Marcação adicionada em {cueSeconds:0.00}s. A sincronização está no rascunho.");
 
             var draftBlock = CueTimeline.BuildProjectionBlock(_manualDraftCues, _manualDraftCues.Count - 1, _maxProjectionLines);
-            _currentProjectedLyric = draftBlock;
-            ProjectionPreviewText.Text = string.IsNullOrWhiteSpace(draftBlock) ? "Aguardando a próxima frase..." : draftBlock;
             PublishLyric(draftBlock);
 
             SecondsBox.Text = cueSeconds.ToString("0.00", CultureInfo.InvariantCulture);
@@ -4355,7 +4363,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
 
     private void SaveCurrentVideoMetadata()
     {
-        if (_currentVideo is null) return;
+        if (_currentVideo is null || CurrentRecordingLyricsHeld) return;
         _currentVideo.TrackName = MusicTrackBox.Text.Trim();
         _currentVideo.Composer = MusicComposerBox.Text.Trim();
         _currentVideo.Artist = MusicArtistBox.Text.Trim();
@@ -4409,7 +4417,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
 
     private bool TryPersistCurrentCues()
     {
-        if (_currentVideo is null) return false;
+        if (_currentVideo is null || (CurrentRecordingLyricsHeld && !_savingHeldLyricsExplicitly)) return false;
         _currentVideo.TrackName = MusicTrackBox.Text.Trim();
         _currentVideo.Composer = MusicComposerBox.Text.Trim();
         _currentVideo.Artist = MusicArtistBox.Text.Trim();
@@ -5247,8 +5255,19 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                     : "Letra completa carregada da biblioteca.";
             }
             _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(video.Cues));
-            _ = PrepareLocalAudioProfileAsync(video);
+            if (!CurrentRecordingLyricsHeld)
+            {
+                _cues.AddRange(CueTimeline.Normalize(video.Cues));
+                _ = PrepareLocalAudioProfileAsync(video);
+            }
+            else
+            {
+                video.SyncReviewMessage = RecordingLyricsHoldStore.ReviewMessage;
+                ClearHolyricsWordSlides();
+                PublishProjectionOnly("");
+                if (_holyricsEnabled && _holyrics.IsConfigured)
+                    _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseProjectionAsync());
+            }
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
             if (!keepSameSongDraft)

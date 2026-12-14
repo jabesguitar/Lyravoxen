@@ -51,8 +51,9 @@ public partial class MainWindow
 
     private async Task<bool> EnsureHolyricsWordSlidesAsync()
     {
-        if (!_holyricsEnabled || _activeWordCues.Count < 2) return false;
+        if (CurrentRecordingLyricsHeld || !_holyricsEnabled || _activeWordCues.Count < 2) return false;
         var videoId = _currentVideo?.VideoId ?? "";
+        var target = _currentVideo;
         var cueIdentity = string.Join("\n", _activeWordCues.Select(word =>
             word.StartSeconds.ToString("R", CultureInfo.InvariantCulture) + "|" +
             word.EndSeconds.ToString("R", CultureInfo.InvariantCulture) + "|" + word.Text));
@@ -65,10 +66,16 @@ public partial class MainWindow
         try
         {
             if (!await _holyrics.SupportsWordCueSlidesAsync()) return false;
+            if (CurrentRecordingLyricsHeld || !ReferenceEquals(_currentVideo, target)) return false;
             var sequence = HolyricsWordSlideBuilder.Build(_activeWordCues);
             if (sequence.Slides.Count < 2) return false;
             _holyricsWordSlidesPreparing = true;
             await QueueHolyricsWordSequenceAsync(sequence.Slides);
+            if (CurrentRecordingLyricsHeld || !ReferenceEquals(_currentVideo, target))
+            {
+                _holyricsWordSlidesPreparing = false;
+                return false;
+            }
             _holyricsWordSlideSequence = sequence;
             _holyricsWordSlidesVideoId = videoId;
             _holyricsWordSlidesCueKey = cueKey;
@@ -132,7 +139,7 @@ public partial class MainWindow
     private void UpdateHolyricsWordSlide(double seconds)
     {
         // A projeção local é independente do Holyrics; somente o envio da sequência remota é opcional.
-        if (_manualProjectionMode || !double.IsFinite(seconds) || _activeWordCues.Count == 0) return;
+        if (CurrentRecordingLyricsHeld || _manualProjectionMode || !double.IsFinite(seconds) || _activeWordCues.Count == 0) return;
         var wordIndex = WordCuePlaybackClock.FindActiveWordIndex(_activeWordCues, seconds);
         if (wordIndex >= 0)
         {

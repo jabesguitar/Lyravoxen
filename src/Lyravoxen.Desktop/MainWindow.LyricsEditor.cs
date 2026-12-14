@@ -200,7 +200,9 @@ public partial class MainWindow
 
         if (LyricsEditorStatus is not null)
         {
-            if (SavedLyricsOptOutActiveForCurrentVideo)
+            if (CurrentRecordingLyricsHeld)
+                LyricsEditorStatus.Text = RecordingLyricsHoldStore.ReviewMessage + " Corrija e salve o cadastro; depois libere explicitamente pelo menu IA.";
+            else if (SavedLyricsOptOutActiveForCurrentVideo)
                 LyricsEditorStatus.Text = "Sincronização salva desmarcada somente nesta sessão. A ficha original está preservada; você pode buscar outra versão.";
             else if (synchronized && reviewMode)
                 LyricsEditorStatus.Text = _catalogPlaybackVideoId == _currentVideo?.VideoId
@@ -1507,7 +1509,15 @@ public partial class MainWindow
         _cues.Clear();
         _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));
         RefreshCueList();
-        PersistCurrentCues();
+        bool persisted;
+        _savingHeldLyricsExplicitly = true;
+        try { persisted = TryPersistCurrentCues(); }
+        finally { _savingHeldLyricsExplicitly = false; }
+        if (!persisted)
+        {
+            StatusText.Text = "Cadastro não foi gravado. O rascunho continua disponível para tentar novamente.";
+            return;
+        }
         _savedLyricsOptOutVideoId = "";
         _savedLyricsRestoredVideoId = "";
         _savedLyricsReviewVideoId = "";
@@ -1541,7 +1551,9 @@ public partial class MainWindow
         ManualSyncProgressText.Text = unmarked == 0
             ? "Cadastro salvo. A letra-fonte, a ordem e a sincronização foram gravadas na biblioteca."
             : $"Cadastro salvo parcialmente. {unmarked} cartões ainda não têm tempo; você poderá completá-los e salvar novamente.";
-        StatusText.Text = $"Cadastro salvo para {MusicTrackBox.Text}: {_cues.Count} frases. A música continuou no mesmo ponto.";
+        StatusText.Text = CurrentRecordingLyricsHeld
+            ? "Cadastro corrigido salvo. A projeção continua suspensa até sua liberação explícita no menu IA."
+            : $"Cadastro salvo para {MusicTrackBox.Text}: {_cues.Count} frases. A música continuou no mesmo ponto.";
 
         if (await SaveAiSyncDraftProfileAsync())
             ResetAiWordDraft();
