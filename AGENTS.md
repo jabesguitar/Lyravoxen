@@ -1,3 +1,7 @@
+## ORDEM VIGENTE — TESTES REAIS ANTES DE NOVAS BUILDS (14/12/2026)
+
+Usuário solicitou parar a sequência de compilações e avançar à execução real 6/9. Usar #4069 verde como base estável, preservar candidatos isolados, não disparar novas builds nem integrar mudanças de produto até nova autorização; não alterar workflows ou cancelar CI existente. Priorizar entrada privada de corpus, anotações independentes, adjudicação, execução Principal e relatório real. Não pular aceite 6/9 para 7/9, não contar testes sintéticos. Nenhuma automação sem pedido específico.
+
 ## PROTOCOLO ANTI-ERRO — PREVENÇÃO PROATIVA DE PAUSAS E RETRABALHO (14/12/2026, #168)
 
 Ordem permanente do usuário: enquanto houver trabalho útil, seguro e autorizado no turno, executar em vez de pedir novo comando. Não confundir uma atualização intermediária com encerramento. Este protocolo vale para qualquer modelo/conta/executor; não pressupõe causa interna comum entre chats. Nenhum agendamento, monitor ou automação sem pedido expresso. CI normal permanece.
