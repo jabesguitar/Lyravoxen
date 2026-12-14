@@ -1,3 +1,11 @@
+## CHECKPOINT OPERACIONAL — #4041 aprovado / fila contínua R5–R6
+
+- [Windows build #4041](https://github.com/jabesguitar/Lyravoxen/actions/runs/49194636495), SHA `1ec764ef70303beb691e03c25b6ccee6b4c7bec1`: terminal SUCCESS, 7/7 jobs (Sync Windows/Ubuntu, Playwright, Worker, Build, FlaUI, checkpoint). R4 automatizado aprovado; aceite físico ainda pendente. Artefatos conferidos: x64 16710415065, portable 16709777050, instalador 16710181724, checkpoint 16710157069 (não expirados na consulta).
+- Ordem expressa do usuário: preparar/pré-registrar próximo lote enquanto CI atual roda, sem cancelar builds nem pedir novo comando; preservar todos os SHAs/runs/resultados na memória para retomada. Reutilizar issue #168, fila existente, um escritor, lease e avanço condicional ao CI verde. Não reativar avanço via GITHUB_TOKEN que falhou 403, nem criar infraestrutura paga. Sem executor contínuo confirmado nesta conversa; fila preparada não equivale a avanço automático sem agente/ação executora.
+- R5 primeiro: corrigir concordância Gemini por ocorrência ordenada 1:1; não aprovar candidato incompleto, inválido ou com desvio acima de 1,5 s. Manter política provisória Revisar T2 e não substituir tempos aprovados. Reutilizar política existente, testes OfflineTests, sem novo motor.
+- R5 sequência: auditar cancelamento/obsolescência do Ao Vivo e integração real Próxima Música/Pedidos; preparar somente alterações comprovadas em lote separado, condicionado ao resultado R5. R6: gate integrado e Portable; teste real autorizado não é CI. Não inventar lote nem aumentar 5/9.
+- Nenhuma alteração em main, Equipe, Android/APK/DeX; sem custo adicional. Pré-voo abaixo é registro anterior à implementação. Histórico preservado.
+
 # CI checkpoint ledger — Lyravoxen Principal — 13/12/2026
 
 Branch: `feature/ai-sync-original-left`

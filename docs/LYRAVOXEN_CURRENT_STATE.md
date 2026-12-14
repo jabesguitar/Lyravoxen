@@ -1,3 +1,66 @@
+## CHECKPOINT OPERACIONAL — #4041 aprovado / fila contínua R5–R6
+
+- [Windows build #4041](https://github.com/jabesguitar/Lyravoxen/actions/runs/49194636495), SHA `1ec764ef70303beb691e03c25b6ccee6b4c7bec1`: terminal SUCCESS, 7/7 jobs (Sync Windows/Ubuntu, Playwright, Worker, Build, FlaUI, checkpoint). R4 automatizado aprovado; aceite físico ainda pendente. Artefatos conferidos: x64 16710415065, portable 16709777050, instalador 16710181724, checkpoint 16710157069 (não expirados na consulta).
+- Ordem expressa do usuário: preparar/pré-registrar próximo lote enquanto CI atual roda, sem cancelar builds nem pedir novo comando; preservar todos os SHAs/runs/resultados na memória para retomada. Reutilizar issue #168, fila existente, um escritor, lease e avanço condicional ao CI verde. Não reativar avanço via GITHUB_TOKEN que falhou 403, nem criar infraestrutura paga. Sem executor contínuo confirmado nesta conversa; fila preparada não equivale a avanço automático sem agente/ação executora.
+- R5 primeiro: corrigir concordância Gemini por ocorrência ordenada 1:1; não aprovar candidato incompleto, inválido ou com desvio acima de 1,5 s. Manter política provisória Revisar T2 e não substituir tempos aprovados. Reutilizar política existente, testes OfflineTests, sem novo motor.
+- R5 sequência: auditar cancelamento/obsolescência do Ao Vivo e integração real Próxima Música/Pedidos; preparar somente alterações comprovadas em lote separado, condicionado ao resultado R5. R6: gate integrado e Portable; teste real autorizado não é CI. Não inventar lote nem aumentar 5/9.
+- Nenhuma alteração em main, Equipe, Android/APK/DeX; sem custo adicional. Pré-voo abaixo é registro anterior à implementação. Histórico preservado.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "1ec764ef70303beb691e03c25b6ccee6b4c7bec1",
+  "run": {
+    "id": 49194636495,
+    "number": 4041,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "1ec764ef70303beb691e03c25b6ccee6b4c7bec1",
+    "run_id": 49194636495,
+    "number": 4041
+  },
+  "objective": "R5: corrigir concordância de linhas Gemini que reutiliza a mesma ocorrência de refrão como duas evidências.",
+  "cause": "ValidateIndependent em GeminiLyricsService busca texto e tempo mais próximos sem consumir referência, e aceita 80% de matches para aprovar todos os cues, inclusive linhas sem confirmação. Caso analítico A@10, A@10.2, B@20 versus A@10, B@20.",
+  "existing_assets": [
+    "GeminiLyricsService.ValidateIndependent",
+    "GeminiCandidateProjectionPolicy (já linked-source OfflineTests)",
+    "AlignmentEngineConsensusService (WordCue diagnóstico; conceito 1:1 ordenado, sem converter palavras/linhas artificialmente)",
+    "LyricCue.SourceLineIndex",
+    "TestGeminiCandidateProjectionPolicy"
+  ],
+  "planned_paths": [
+    "src/Lyravoxen.Desktop/Services/GeminiCandidateProjectionPolicy.cs",
+    "src/Lyravoxen.Desktop/Services/GeminiLyricsService.cs",
+    "tests/Lyravoxen.OfflineTests/Program.cs"
+  ],
+  "tests": [
+    {
+      "name": "R4 #4041",
+      "action": "reuse",
+      "reason": "7/7 já aprovados; nenhum rerun manual.",
+      "evidence": "49194636495"
+    },
+    {
+      "name": "Gemini independent agreement",
+      "action": "targeted",
+      "reason": "Adicionar casos positivos e negativos ao teste existente; repetição distinta, reutilização de referência, linha ausente, ordem, confiança e tolerância.",
+      "evidence": "tests/Lyravoxen.OfflineTests/Program.cs: TestGeminiCandidateProjectionPolicy"
+    },
+    {
+      "name": "Windows build gate",
+      "action": "ci-integration",
+      "reason": "Novo SHA muda política de produto; executar workflow existente uma vez.",
+      "evidence": "49194636495"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## CHECKPOINT #4041 — R4 / auditoria do sincronismo
 
 - SHA de código: `1ec764ef70303beb691e03c25b6ccee6b4c7bec1`. [#4041](https://github.com/jabesguitar/Lyravoxen/actions/runs/49194636495): in_progress, conclusão pendente; jobs observados: Remote Control and public form (Playwright): success; cloud-worker-tests: success; Sync engine tests (ubuntu-24.04): success; Sync engine tests (windows-latest): success; build: in_progress. Último verde integral anterior #4033. Não afirmar sucesso terminal ou liberar pacote sem verificar a execução completa.
