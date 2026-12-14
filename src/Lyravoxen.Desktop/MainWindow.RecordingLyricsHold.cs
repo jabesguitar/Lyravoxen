@@ -38,7 +38,7 @@ public partial class MainWindow
             return;
         }
         var prompt = held
-            ? "Você confirmou que a letra salva pertence a esta gravação e que seus tempos foram conferidos? A liberação permite uso futuro; o áudio não será reiniciado automaticamente."
+            ? "Você confirmou que a letra salva pertence a esta gravação e que seus tempos foram conferidos? Somente o conteúdo desta ficha será liberado; cópias antigas diferentes continuarão bloqueadas. O áudio não será reiniciado automaticamente."
             : "Suspender a letra desta gravação também após reiniciar? O áudio continuará; a projeção de letra será bloqueada. A ficha original ficará preservada localmente.";
         if (System.Windows.MessageBox.Show(this, prompt, "Conferência da letra",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)

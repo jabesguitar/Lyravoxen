@@ -54,10 +54,14 @@ internal sealed class RecordingLyricsHoldStore
     internal static string Fingerprint(LibraryVideo video) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
         {
+            Track = video.TrackName ?? "",
+            Artist = video.Artist ?? "",
             Lyrics = video.FullLyrics ?? "",
             Cues = (video.Cues ?? new List<LyricCue>()).Select(cue => new
             {
-                cue.Seconds, cue.Text, cue.NeedsReview, cue.IsManual,
+                Seconds = cue.Seconds.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+                cue.Text, cue.NeedsReview, cue.IsManual,
+                Confidence = cue.Confidence?.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
                 cue.SectionId, cue.OccurrenceIndex, cue.SourceLineIndex
             }).ToArray()
         })));

@@ -5263,8 +5263,8 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             else
             {
                 video.SyncReviewMessage = RecordingLyricsHoldStore.ReviewMessage;
-                ClearHolyricsWordSlides();
                 PublishProjectionOnly("");
+                ClearHolyricsWordSlides();
                 if (_holyricsEnabled && _holyrics.IsConfigured)
                     _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseProjectionAsync());
             }
@@ -5285,6 +5285,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             StatusText.Text = targetSeconds > 0.05
                 ? $"Carregando a cópia offline para retomar em {TimeSpan.FromSeconds(targetSeconds):mm\\:ss}..."
                 : $"Carregando áudio offline: {video.Title}...";
+            if (CurrentRecordingLyricsHeld) StatusText.Text = RecordingLyricsHoldStore.ReviewMessage;
             AppLog.Info($"Solicitada reprodução offline: {video.TrackName} — {video.Artist}; ponto={TimeSpan.FromSeconds(targetSeconds):mm\\:ss}; frases={_cues.Count}; preservar projeção={preserveProjection}.");
         }
         catch (Exception ex)

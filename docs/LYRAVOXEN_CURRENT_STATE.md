@@ -1,3 +1,6 @@
+## 14/12/2026 — #4071 aprovada e recuperação seletiva de letra contaminada
+Build #4071 SUCCESS, 7/7, produto 68bdc68ebea5d5bb0ac81aed1dbd248128df287b, run https://github.com/jabesguitar/Lyravoxen/actions/runs/49356685607. Instalador 16793680678, portable 16793470772, x64 16793715580, checkpoint 16792278880; artefatos até 14/03/2027 18:09 UTC. Inclui testes de atualização consentida e NoAVX nativo pt na distribuição Windows; CPU física ainda não testada. Lote novo: suspensão por ID exato no menu circular, snapshot local original, áudio preservado, bloqueio local/Holyrics/perfis, online/offline, Pedidos/Próxima/remoto, cache antigo inelegível mesmo após liberação, liberação por hash de texto/cues conferidos (cópia antiga com mesmo ID continua bloqueada), erro de arquivo de decisão não libera silenciosamente. Próxima confirmação preserva metadados e verifica SaveLibrary. Testes escritos e contratos atualizados; CI ainda pendente. O mecanismo depende de marcação explícita de ficha errada: não confirma automaticamente composição nem corrige o caso físico sem seu ID/áudio. Procedimento físico e limitações em docs/RECUPERACAO_LETRA_SUSPENSA_2026-12-14.md. Próxima ação: consultar novo CI, corrigir causa específica de falhas, testar faixa real e continuidade offline/remoto, depois ativação transacional de upgrades e prova acústica. Sem mudanças main/Equipe/Android, workflow, despesa ou dados privados. Protocolo universal permanece em docs/JABESGUITAR_ENGINEERING_PROTOCOL.md.
+
 ## 14/12/2026 — checkpoint CI #4071
 Produto Principal: 68bdc68ebea5d5bb0ac81aed1dbd248128df287b; run #4071 https://github.com/jabesguitar/Lyravoxen/actions/runs/49356685607; estado consultado: in_progress. Inclui protocolo universal, monitor de atualização consentida e prova NoAVX. Comparação de escopo: 18 arquivos; histórico de ambos os candidatos preservado. Última build integralmente aprovada #4070 (e9fbe6f, run 49353775788); artefatos válidos até 14/03/2027. Não distribuir #4071 antes dos resultados terminais e conferir artefatos. Próxima ação: consultar #4071, corrigir falhas específicas, validar atualização/revisão e NoAVX no Windows; ativação transacional/rollback, inventário externo completo, identidade contaminada e prova acústica continuam pendentes. Protocolo geral registrado em docs/JABESGUITAR_ENGINEERING_PROTOCOL.md; repositório central de conta não acessível/criável pelo conector atual. Não declarar memória interna gravada.
  
@@ -202,67 +205,73 @@ O lote atual liga o manifesto privado ao WhisperX com `--intake-manifest`, mant�
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "e9fbe6fc046ef869ec08590f3dfedcd223e131b6",
+  "source_sha": "68bdc68ebea5d5bb0ac81aed1dbd248128df287b",
   "run": {
-    "id": 49353775788,
-    "number": 4070,
+    "id": 49356685607,
+    "number": 4071,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "e9fbe6fc046ef869ec08590f3dfedcd223e131b6",
-    "run_id": 49353775788,
-    "number": 4070
+    "sha": "68bdc68ebea5d5bb0ac81aed1dbd248128df287b",
+    "run_id": 49356685607,
+    "number": 4071
   },
-  "objective": "Atualizações consentidas com descoberta automática, inventário real de NuGet e decisões persistentes; testar runtime NoAVX publicado.",
-  "cause": "Catálogo existente manual, sem histórico de revisão, sem comparação de dependências instaladas; relatório físico NoAVX falhou apesar de DLL presente. #4070 verde 7/7. Candidatos independentes sem interseção antes do lote final.",
+  "objective": "Suspender persistente e seletivamente letra incorreta, preservando ficha original e áudio; liberar somente conteúdo conferido.",
+  "cause": "Mesmo VideoId pode ter cues previamente contaminados; #4070 e #4071 verdes não comprovam a composição física. Ao Vivo carregava cues exatos de biblioteca/arquivo; confirmação da próxima descartava NeedsReview e demais metadados.",
   "existing_assets": [
-    "d1a6eada580bee424b90c0c1306e1d52abdb2db1",
-    "5ae1acb706ca8a1594b1e5c7699e41949b9d6b4d",
-    "AiEngineUpdateCatalogService",
-    "Estúdio IA > Atualizações",
-    "GitHub/Hugging Face/NuGet oficiais",
-    "FlaUI",
+    "RecordingLyricsHoldStore candidato ba8c9d9a708d904772cd1f945a440da37f40642b",
+    "Cadastro e opt-out já existentes",
+    "LyricsPreviewService",
+    "PreparationResultCache",
+    "AiPreparationCoordinator",
+    "HolyricsWordSlides",
+    "controle remoto",
     "TimelineTests",
-    "Playwright"
+    "FlaUI"
   ],
   "planned_paths": [
-    "docs/ATUALIZACOES_CONSENTIDAS_2026-12-14.md",
-    "docs/WHISPER_NOAVX_PROVA_RUNTIME_2026-12-14.md",
-    "src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
-    "src/Lyravoxen.Desktop/MainWindow.AiStudioWorkspace.cs",
-    "src/Lyravoxen.Desktop/MainWindow.EngineUpdates.cs",
+    "docs/RECUPERACAO_LETRA_SUSPENSA_2026-12-14.md",
+    "src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
     "src/Lyravoxen.Desktop/MainWindow.Help.cs",
+    "src/Lyravoxen.Desktop/MainWindow.HolyricsWordSlides.cs",
+    "src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs",
+    "src/Lyravoxen.Desktop/MainWindow.LyricsEditor.cs",
+    "src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
+    "src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
+    "src/Lyravoxen.Desktop/MainWindow.RecordingLyricsHold.cs",
+    "src/Lyravoxen.Desktop/MainWindow.Remote.cs",
+    "src/Lyravoxen.Desktop/MainWindow.RemoteLive.cs",
     "src/Lyravoxen.Desktop/MainWindow.xaml",
     "src/Lyravoxen.Desktop/MainWindow.xaml.cs",
-    "src/Lyravoxen.Desktop/Services/AiEngineUpdateCatalogService.cs",
-    "src/Lyravoxen.Desktop/Services/AiEngineUpdateReviewState.cs",
-    "src/Lyravoxen.Desktop/Services/WhisperDiagnostics.cs",
-    "tests/Lyravoxen.DesktopUiSmokeTests/Program.cs",
-    "tests/Lyravoxen.DesktopUiSmokeTests/WhisperNoAvxPublishedSmoke.cs",
+    "src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs",
+    "src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs",
+    "src/Lyravoxen.Desktop/Services/PreparationResultCache.cs",
+    "src/Lyravoxen.Desktop/Services/RecordingLyricsHoldStore.cs",
     "tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj",
     "tests/Lyravoxen.TimelineTests/Program.cs",
-    "RETOMADA_ATUAL.md",
+    "tests/csharp_lint.py",
     "MEMORIA_CONTINUA.md",
+    "RETOMADA_ATUAL.md",
     "docs/LYRAVOXEN_CURRENT_STATE.md"
   ],
   "tests": [
     {
-      "name": "Decisão por revisão e persistência",
+      "name": "Suspensão persistente e cópia antiga",
       "action": "ci-integration",
-      "reason": "Testar atualização nova, obsoleta, digest alterado, versão instalada, adiamento e arquivo corrompido.",
+      "reason": "Validar escopo ID exato, snapshot, reinício, liberação por hash, metadados e corrupção.",
       "evidence": "tests/Lyravoxen.TimelineTests/Program.cs; execução pendente."
     },
     {
-      "name": "UI e runtime publicado",
+      "name": "Contratos de projeção e remoto",
       "action": "ci-integration",
-      "reason": "Testar botões bloqueados sem seleção, dependências NoAVX e API nativa pt.",
-      "evidence": "tests/Lyravoxen.DesktopUiSmokeTests/Program.cs; execução pendente."
+      "reason": "Verificar proteção local/Holyrics, estado remoto, Ajuda e preservação de cue metadata.",
+      "evidence": "tests/csharp_lint.py; execução pendente."
     },
     {
-      "name": "Compilação, contratos, integração",
+      "name": "Compilação Windows e integração",
       "action": "ci-integration",
-      "reason": "Validar lote único sem repetir #4070.",
+      "reason": "Validar lote único de P0 sem duplicar #4071.",
       "evidence": ".github/workflows/windows-build.yml"
     }
   ]

@@ -150,6 +150,7 @@ public partial class MainWindow
             ? _geminiPreparationVideoId : GetCurrentAiPreparationIdentity();
         var nextId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
         var status = _aiPreparation.StatusFeed.SelectIndicator(item =>
+            !RecordingLyricsHoldStore.Shared.IsHeld(item.VideoId) &&
             (item.Mode == _aiPreparationMode ||
              (item.Mode == AiPreparationMode.Offline && _currentVideo is { LocalPath: not null } &&
               string.Equals(item.VideoId, liveId, StringComparison.Ordinal))) &&

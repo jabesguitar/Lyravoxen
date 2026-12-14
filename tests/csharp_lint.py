@@ -386,8 +386,20 @@ if 'SavedLyricsEnabled_Changed' not in link_text or '_savedLyricsBeforeOverride 
     problems.append('Ao Vivo: desmarcar precisa guardar os tempos para restaurá-los sem alterar a ficha original')
 if 'SavedLyricsOptOutActiveForCurrentVideo' not in editor_text or 'SavedLyricsRestoredActiveForCurrentVideo' not in editor_text:
     problems.append('Cadastro: o opt-out deve liberar busca/edição somente para o VideoId atual e proteger a versão reativada')
-if 'ignoreSavedLyricsForVideo' not in main_text or 'if (!ignoreSavedLyricsForVideo)' not in main_text:
-    problems.append('Ao Vivo: carregamento precisa respeitar o opt-out e não reaplicar automaticamente os mesmos tempos')
+if 'ignoreSavedLyricsForVideo' not in main_text or 'if (!ignoreSavedLyricsForVideo && !CurrentRecordingLyricsHeld)' not in main_text:
+    problems.append('Ao Vivo: carregamento precisa respeitar o opt-out e suspensão persistente antes de reaplicar tempos')
+hold_text=open(os.path.join(D,'MainWindow.RecordingLyricsHold.cs'),encoding='utf-8').read()
+hold_store_text=open(os.path.join(D,'Services','RecordingLyricsHoldStore.cs'),encoding='utf-8').read()
+if 'RecordingLyricsHoldStore.Shared.SetHeld(id, !held, target)' not in hold_text or 'MessageBoxResult.Yes' not in hold_text:
+    problems.append('Letra suspensa: decisão persistente exige confirmação explícita')
+if 'ApprovedFingerprint' not in hold_store_text or 'Fingerprint(video)' not in hold_store_text:
+    problems.append('Letra suspensa: liberação precisa vincular conteúdo conferido e rejeitar cópias antigas')
+if 'CurrentRecordingLyricsHeld ? "" : text ?? ""' not in main_text or 'if (CurrentRecordingLyricsHeld || !_holyricsEnabled) return;' not in main_text:
+    problems.append('Letra suspensa: projetores local e Holyrics precisam respeitar suspensão')
+if 'LyricsAvailability.Suspended => "needsreview"' not in next_lyrics_text or 'recording_lyrics_suspended' not in allsrc:
+    problems.append('Letra suspensa: remoto não deve anunciar prontidão')
+if 'video.Cues = preview.Cues.Select(LyricsPreviewService.CopyCue).ToList();' not in next_lyrics_text:
+    problems.append('Próxima: confirmação deve preservar confiança e identidade dos cues')
 if 'SavedLyricsOptOutActiveForCurrentVideo ? null : _library.SelectMany' not in main_text:
     problems.append('Buscar letra: não oferecer novamente a mesma ficha local que o operador acabou de rejeitar')
 if 'if (!SavedLyricsOptOutActiveForCurrentVideo && !string.IsNullOrWhiteSpace(_currentVideo.FullLyrics))' not in link_text:
