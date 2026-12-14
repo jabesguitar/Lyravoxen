@@ -574,6 +574,7 @@ internal static class LyricsPreviewService
         (preview.CandidateCount == 1 ||
          (double.IsFinite(preview.MatchMargin) && preview.MatchMargin >= 1.0)) &&
         preview.Cues.Count >= 2 &&
+        preview.Cues.All(cue => !cue.NeedsReview || cue.IsManual) &&
         preview.PlainText.Trim().Length >= 10;
 
     public static int NameMatch(string typed, string found) => NameScore(Normalize(CleanTitle(typed)), Normalize(found));
@@ -745,19 +746,22 @@ internal static class LyricsPreviewService
             CueCount = video.Cues.Count,
             Preview = FirstLines(lines),
             PlainText = video.FullLyrics ?? "",
-            Cues = video.Cues.Select(cue => new LyricCue
-            {
-                Seconds = cue.Seconds,
-                Text = cue.Text,
-                SectionId = cue.SectionId,
-                OccurrenceIndex = cue.OccurrenceIndex,
-                SourceLineIndex = cue.SourceLineIndex,
-                Confidence = cue.Confidence,
-                NeedsReview = cue.NeedsReview,
-                IsManual = cue.IsManual
-            }).ToList()
+            Cues = video.Cues.Select(CopyCue).ToList()
         };
     }
+    // Preserve the trust and occurrence metadata at all preparation boundaries.
+    internal static LyricCue CopyCue(LyricCue cue) => new()
+    {
+        Seconds = cue.Seconds,
+        Text = cue.Text,
+        SectionId = cue.SectionId,
+        OccurrenceIndex = cue.OccurrenceIndex,
+        SourceLineIndex = cue.SourceLineIndex,
+        Confidence = cue.Confidence,
+        NeedsReview = cue.NeedsReview,
+        IsManual = cue.IsManual
+    };
+
     public static string FirstLines(IEnumerable<string> lines, int count = 5) =>
         string.Join("\n", lines.Select(line => line.Trim()).Where(line => line.Length > 0).Take(count));
 

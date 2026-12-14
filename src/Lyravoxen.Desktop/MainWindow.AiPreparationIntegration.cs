@@ -366,7 +366,7 @@ public partial class MainWindow
             if (!string.IsNullOrWhiteSpace(artistName)) video.Artist = artistName;
         }
         video.FullLyrics = preview.PlainText;
-        video.Cues = preview.Cues.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList();
+        video.Cues = preview.Cues.Select(LyricsPreviewService.CopyCue).ToList();
         video.SavedAt = DateTime.Now;
 
         var alreadyInLibrary = _library.SelectMany(folder => folder.Videos)

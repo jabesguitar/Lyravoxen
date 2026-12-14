@@ -8,9 +8,10 @@ namespace Lyravoxen.Services;
 
 internal sealed record PreparationCacheEntry
 {
-    public int SchemaVersion { get; init; } = 2;
+    public int SchemaVersion { get; init; }
     public required string CacheKey { get; init; }
     public required string VideoId { get; init; }
+    public string SourceVideoId { get; init; } = "";
     public required AiPreparationMode Mode { get; init; }
     public required string Source { get; init; }
     public required string EngineVersion { get; init; }
@@ -74,9 +75,9 @@ internal sealed class PreparationResultCache
                 16 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
             var entry = await JsonSerializer.DeserializeAsync<PreparationCacheEntry>(
                 stream, JsonOptions, cancellationToken).ConfigureAwait(false);
-            if (entry is null || entry.SchemaVersion != 2 ||
+            if (entry is null || entry.SchemaVersion != 3 ||
                 !string.Equals(entry.CacheKey, key, StringComparison.Ordinal) ||
-                !string.Equals(entry.VideoId, videoId.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(entry.VideoId, videoId.Trim(), StringComparison.Ordinal) ||
                 entry.Mode != mode ||
                 !string.Equals(entry.EngineVersion, _engineVersion, StringComparison.Ordinal) ||
                 entry.ExpiresAtUtc <= DateTime.UtcNow)
@@ -85,6 +86,7 @@ internal sealed class PreparationResultCache
             return new LyricsPreview
             {
                 Availability = entry.Availability,
+                SourceVideoId = entry.SourceVideoId ?? "",
                 VideoTitle = entry.VideoTitle,
                 VideoChannel = entry.VideoChannel,
                 GuessTrack = entry.GuessTrack,
@@ -123,10 +125,12 @@ internal sealed class PreparationResultCache
         var now = DateTime.UtcNow;
         var entry = new PreparationCacheEntry
         {
+            SchemaVersion = 3,
             CacheKey = key, VideoId = videoId.Trim(), Mode = mode,
             Source = source.Trim(), EngineVersion = _engineVersion,
             CreatedAtUtc = now, ExpiresAtUtc = now.Add(_ttl),
             Availability = result.Availability,
+            SourceVideoId = result.SourceVideoId ?? "",
             VideoTitle = result.VideoTitle ?? "", VideoChannel = result.VideoChannel ?? "",
             GuessTrack = result.GuessTrack ?? "", GuessArtist = result.GuessArtist ?? "",
             FoundTrack = result.FoundTrack ?? "", FoundArtist = result.FoundArtist ?? "",
@@ -134,7 +138,7 @@ internal sealed class PreparationResultCache
             PreviewCreatedAt = result.CreatedAt, PlainText = result.PlainText ?? "",
             Preview = result.Preview ?? "",
             Cues = (result.Cues ?? new List<LyricCue>())
-                .Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList(),
+                .Select(LyricsPreviewService.CopyCue).ToList(),
             ArtistMatches = result.ArtistMatches,
             MatchScore = result.MatchScore,
             MatchMargin = result.MatchMargin,

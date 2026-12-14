@@ -334,6 +334,65 @@ var exactCatalogCandidate = new LyricsPreview
 };
 Check(LyricsPreviewService.IsSafeAutomaticMatch(exactCatalogCandidate, "target-video-002"),
     "catálogo só pode autoaplicar quando declara o VideoId exato e passa os gates de qualidade");
+{
+    var provisionalCue = new LyricCue
+    {
+        Seconds = 3, Text = "Estamos de pé", SectionId = "refrao",
+        OccurrenceIndex = 2, SourceLineIndex = 7, Confidence = 0.91,
+        NeedsReview = true, IsManual = false
+    };
+    var provisional = exactCatalogCandidate with
+    {
+        SourceVideoId = "target-video-002",
+        Cues = new List<LyricCue> { provisionalCue, LyricsPreviewService.CopyCue(exactCatalogCandidate.Cues[1]) }
+    };
+    Check(!LyricsPreviewService.IsSafeAutomaticMatch(provisional, "target-video-002"),
+        "preparação: candidato ainda em revisão não vira sincronização aprovada do catálogo");
+    var copied = LyricsPreviewService.CopyCue(provisionalCue);
+    Check(!ReferenceEquals(copied, provisionalCue) && copied.NeedsReview &&
+          copied.Confidence == 0.91 && copied.OccurrenceIndex == 2 && copied.SourceLineIndex == 7 &&
+          copied.SectionId == "refrao" && !copied.IsManual,
+        "preparação: cópia preserva identidade de ocorrência, confiança e revisão");
+    var directory = Path.Combine(Path.GetTempPath(), "lyravoxen-prep-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        var cache = new PreparationResultCache(directory, "test-prep-v3");
+        var manual = new LyricCue { Seconds = 7, Text = "para te adorar", IsManual = true, NeedsReview = false };
+        var payload = provisional with
+        {
+            SourceVideoId = "original-video",
+            Cues = new List<LyricCue> { provisionalCue, manual }
+        };
+        await cache.SaveAsync("target-video-002", AiPreparationMode.Hybrid, payload, "test");
+        provisionalCue.Text = "mutação posterior";
+        var restored = await cache.TryGetAsync("target-video-002", AiPreparationMode.Hybrid);
+        Check(restored is not null && restored.SourceVideoId == "original-video" &&
+              restored.Cues.Count == 2 && restored.Cues[0].Text == "Estamos de pé" &&
+              restored.Cues[0].NeedsReview && restored.Cues[0].Confidence == 0.91 &&
+              restored.Cues[0].SectionId == "refrao" && restored.Cues[0].SourceLineIndex == 7 &&
+              restored.Cues[0].OccurrenceIndex == 2 && restored.Cues[1].IsManual,
+            "cache: round-trip mantém origem real e metadados de ambos os cues");
+        Check(LyricsPreviewService.RequiresSyncReviewForVideo(restored, "target-video-002"),
+            "cache: gravação diferente continua exigindo revisão após reiniciar");
+        Check(await cache.TryGetAsync("TARGET-video-002", AiPreparationMode.Hybrid) is null &&
+              await cache.TryGetAsync("target-video-002", AiPreparationMode.Offline) is null,
+            "cache: VideoId sensível a maiúsculas e isolamento por modo");
+        var path = Directory.GetFiles(directory, "*.prep.json").Single();
+        var json = File.ReadAllText(path);
+        Check(json.Contains("\"SchemaVersion\": 3", StringComparison.Ordinal), "cache: schema seguro versionado");
+        File.WriteAllText(path, json.Replace("\"SchemaVersion\": 3", "\"SchemaVersion\": 2", StringComparison.Ordinal));
+        Check(await cache.TryGetAsync("target-video-002", AiPreparationMode.Hybrid) is null,
+            "cache: schema antigo que perdeu identidade e revisão é descartado, não promovido");
+        File.WriteAllText(path, json.Replace("  \"SchemaVersion\": 3,", "", StringComparison.Ordinal));
+        Check(await cache.TryGetAsync("target-video-002", AiPreparationMode.Hybrid) is null,
+            "cache: ausência de versão explícita não é tratada como schema atual");
+    }
+    finally
+    {
+        if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+    }
+}
+
 var identityReviewMessage = LyricsPreviewService.BuildSyncReviewMessage(sourcePreview, "target-video-002");
 Check(identityReviewMessage.Contains("NEEDS REVIEW", StringComparison.Ordinal) &&
       identityReviewMessage.Contains("saved-video-001", StringComparison.Ordinal) &&

@@ -30,6 +30,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricsNavigation.cs" Link="LyricsNavigation.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricsSequenceOperations.cs" Link="LyricsSequenceOperations.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs" Link="LyricsPreviewService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/PreparationResultCache.cs" Link="PreparationResultCache.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsInterchangeService.cs" Link="LyricsInterchangeService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsCloudSyncService.cs" Link="LyricsCloudSyncService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TrackTitleParser.cs" Link="TrackTitleParser.cs" />

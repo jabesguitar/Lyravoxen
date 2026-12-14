@@ -49,4 +49,14 @@ require(
     "14C.4.5 UI explicitly preserves live timeline, cues and projection",
 )
 
+# Preparation copies must not turn provisional cues into implicitly approved cues.
+coordinator = (ROOT / "src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs").read_text(encoding="utf-8")
+cache = (ROOT / "src/Lyravoxen.Desktop/Services/PreparationResultCache.cs").read_text(encoding="utf-8")
+require("LyricsPreviewService.FromSavedVideo(video) with" in coordinator and
+        "Select(LyricsPreviewService.CopyCue)" in coordinator,
+        "R5 preparation reuses canonical metadata-preserving copies")
+require("SourceVideoId = result.SourceVideoId" in cache and
+        "SourceVideoId = entry.SourceVideoId" in cache and
+        "Select(LyricsPreviewService.CopyCue)" in cache,
+        "R5 cache never substitutes the target identity or drops cue review metadata")
 print("OK: AI sync UI trust boundary remains fail-closed pending external host trust.")

@@ -32,7 +32,7 @@ internal sealed class AiPreparationCoordinator
     }
 
     private readonly object _gate = new();
-    private readonly Dictionary<string, Job> _inFlight = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Job> _inFlight = new(StringComparer.Ordinal);
     private readonly PriorityQueue<(Job Job, long Revision), (int Priority, long Sequence)> _queue = new();
     private readonly SemaphoreSlim _signal = new(0);
     private readonly Task[] _workers;
@@ -283,7 +283,11 @@ internal sealed class AiPreparationCoordinator
                     {
                         Publish(CreateStatus(job, AiPreparationStage.LookingUpProfile));
                         var localProfiles = await FindSavedProfilesAsync(job).ConfigureAwait(false);
-                        Publish(CreateStatus(job, AiPreparationStage.Ready, "Letra atual da biblioteca local prevaleceu sobre o cache."));
+                        var localNeedsReview = libraryPreview.Cues.Count == 0 ||
+                            libraryPreview.Cues.Any(cue => cue.NeedsReview && !cue.IsManual);
+                        Publish(CreateStatus(job, localNeedsReview ? AiPreparationStage.NeedsReview : AiPreparationStage.Ready,
+                            localNeedsReview ? "Letra local encontrada; tempos ausentes ou provisórios exigem revisão." :
+                                "Letra atual da biblioteca local prevaleceu sobre o cache."));
                         job.Completion.TrySetResult(libraryPreview with { SavedProfileCandidates = localProfiles.ToList() });
                         continue;
                     }
@@ -296,12 +300,14 @@ internal sealed class AiPreparationCoordinator
                     {
                         Publish(CreateStatus(job, AiPreparationStage.LookingUpProfile));
                         var cachedProfiles = await FindSavedProfilesAsync(job).ConfigureAwait(false);
-                        var cachedNeedsReview = LyricsPreviewService.RequiresSyncReviewForVideo(cached, job.VideoId);
+                        var cachedIdentityReview = LyricsPreviewService.RequiresSyncReviewForVideo(cached, job.VideoId);
+                        var cachedNeedsReview = cachedIdentityReview || cached.Cues.Count == 0 ||
+                            cached.Cues.Any(cue => cue.NeedsReview && !cue.IsManual);
                         Publish(CreateStatus(job,
                             cachedNeedsReview ? AiPreparationStage.NeedsReview : AiPreparationStage.Ready,
-                            cachedNeedsReview
-                                ? LyricsPreviewService.BuildSyncReviewMessage(cached, job.VideoId)
-                                : "Resultado recuperado do cache persistente."));
+                            cachedIdentityReview ? LyricsPreviewService.BuildSyncReviewMessage(cached, job.VideoId) :
+                            cachedNeedsReview ? "Resultado do cache tem tempos ausentes ou provisórios; exige revisão." :
+                                "Resultado recuperado do cache persistente."));
                         job.Completion.TrySetResult(cached with { SavedProfileCandidates = cachedProfiles.ToList() });
                         continue;
                     }
@@ -332,7 +338,8 @@ internal sealed class AiPreparationCoordinator
                     await _cache.SaveAsync(job.VideoId, job.Mode, result, source).ConfigureAwait(false);
                 }
 
-                var needsReview = LyricsPreviewService.RequiresSyncReviewForVideo(result, job.VideoId);
+                var identityReview = LyricsPreviewService.RequiresSyncReviewForVideo(result, job.VideoId);
+                var needsReview = identityReview || result.Cues.Any(cue => cue.NeedsReview && !cue.IsManual);
                 var finalStage = needsReview
                     ? AiPreparationStage.NeedsReview
                     : result.Availability is LyricsAvailability.Synced or LyricsAvailability.Library
@@ -341,9 +348,9 @@ internal sealed class AiPreparationCoordinator
                             ? AiPreparationStage.NeedsReview
                             : result.Availability == LyricsAvailability.Error
                                 ? AiPreparationStage.Failed : AiPreparationStage.NeedsReview;
-                var finalMessage = needsReview
+                var finalMessage = identityReview
                     ? LyricsPreviewService.BuildSyncReviewMessage(result, job.VideoId)
-                    : result.Headline;
+                    : needsReview ? "Tempos provisórios exigem revisão." : result.Headline;
                 Publish(CreateStatus(job, finalStage, finalMessage));
                 job.Completion.TrySetResult(result with { SavedProfileCandidates = profiles.ToList() });
             }
@@ -368,29 +375,16 @@ internal sealed class AiPreparationCoordinator
     {
         var video = job.LibrarySnapshot.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
             .FirstOrDefault(item =>
-                string.Equals(item.VideoId, job.VideoId, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(item.VideoId, job.VideoId, StringComparison.Ordinal) &&
                 ((item.Cues?.Count ?? 0) > 0 || !string.IsNullOrWhiteSpace(item.FullLyrics)));
         if (video is null) return null;
 
-        var cues = (video.Cues ?? new List<LyricCue>())
-            .Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text })
-            .ToList();
-        var plainText = video.FullLyrics ?? "";
-        var preview = string.Join(Environment.NewLine,
-            plainText.Replace("\r\n", "\n").Replace('\r', '\n')
-                .Split('\n', StringSplitOptions.RemoveEmptyEntries).Take(3));
-        return new LyricsPreview
+        // Reuse the existing canonical preview builder; do not erase review flags
+        // or occurrence identity when preparing an already saved recording.
+        return LyricsPreviewService.FromSavedVideo(video) with
         {
-            Availability = LyricsAvailability.Library,
-            SourceVideoId = video.VideoId,
-            VideoTitle = video.Title ?? "",
             GuessTrack = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title ?? "" : video.TrackName,
-            GuessArtist = video.Artist ?? "",
-            PlainText = plainText,
-            Preview = preview,
-            Cues = cues,
-            CueCount = cues.Count,
-            ArtistMatches = true
+            GuessArtist = video.Artist ?? ""
         };
     }
 
@@ -428,7 +422,7 @@ internal sealed class AiPreparationCoordinator
                 AudioContentHashLastWriteUtcTicks = video.AudioContentHashLastWriteUtcTicks,
                 FullLyrics = video.FullLyrics,
                 Cues = (video.Cues ?? new List<LyricCue>())
-                    .Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList(),
+                    .Select(LyricsPreviewService.CopyCue).ToList(),
                 SavedAt = video.SavedAt
             }).ToList()
         }).ToArray();
@@ -439,7 +433,7 @@ internal sealed class AiPreparationCoordinator
         lock (_gate)
         {
             foreach (var key in _inFlight.Where(pair =>
-                string.Equals(pair.Value.VideoId, videoId.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(pair.Value.VideoId, videoId.Trim(), StringComparison.Ordinal) &&
                 pair.Value.Completion.Task.IsCompleted).Select(pair => pair.Key).ToList())
                 _inFlight.Remove(key);
         }
