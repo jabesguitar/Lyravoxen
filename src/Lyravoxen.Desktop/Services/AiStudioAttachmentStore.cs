@@ -75,7 +75,17 @@ public static class AiStudioAttachmentStore
         var safeName = SanitizeFileName(originalFileName);
         var extension = Path.GetExtension(safeName);
         var prefix = new byte[32];
-        var prefixLength = await input.ReadAsync(prefix.AsMemory(), cancellationToken).ConfigureAwait(false);
+        // Streams may return fewer bytes than requested without reaching EOF.
+        // Fill the signature buffer before format detection, preserving every byte.
+        var prefixLength = 0;
+        while (prefixLength < prefix.Length)
+        {
+            var read = await input.ReadAsync(prefix.AsMemory(prefixLength), cancellationToken).ConfigureAwait(false);
+            if (read == 0) break;
+            prefixLength += read;
+            if (prefixLength > maximumFileBytes)
+                throw new InvalidDataException("O arquivo ultrapassa o limite permitido.");
+        }
         var (category, mediaType) = DetectType(extension, prefix.AsSpan(0, prefixLength));
 
         var id = Guid.NewGuid().ToString("N");

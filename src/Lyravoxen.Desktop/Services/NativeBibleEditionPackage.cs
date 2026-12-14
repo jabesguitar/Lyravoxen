@@ -111,6 +111,30 @@ public sealed class NativeBibleEditionPackage
         return new NativeBibleEditionPackage(payload, index);
     }
 
+    // Reader/projection adapters consume explicit editorial verse numbers.
+    // No array index is treated as a verse number and no range is clamped.
+    public IReadOnlyList<(int Number, string Text)> GetChapter(int book, int chapter) =>
+        _index.TryGetValue((book, chapter), out var verses)
+            ? Array.AsReadOnly(verses.Values.OrderBy(item => item.Number)
+                .Select(item => (item.Number, item.Text)).ToArray())
+            : Array.Empty<(int, string)>();
+
+    public bool TryGetRange(int book, int chapter, int first, int last,
+        out IReadOnlyList<(int Number, string Text)> selection)
+    {
+        selection = Array.Empty<(int, string)>();
+        if (first < 1 || last < first || last > 999 ||
+            !_index.TryGetValue((book, chapter), out var verses)) return false;
+        var result = new List<(int, string)>(last - first + 1);
+        for (var number = first; number <= last; number++)
+        {
+            if (!verses.TryGetValue(number, out var item)) return false;
+            result.Add((item.Number, item.Text));
+        }
+        selection = result.AsReadOnly();
+        return true;
+    }
+
     public string? GetText(int book, int chapter, int verse) =>
         _index.TryGetValue((book, chapter), out var verses) && verses.TryGetValue(verse, out var item)
             ? item.Text : null;

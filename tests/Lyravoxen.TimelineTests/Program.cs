@@ -31,6 +31,17 @@ static void Check(bool condition, string name)
     Check(index.GetText(1, 1, 1) == "Árvore, ação;  texto!" &&
         index.GetText(1, 1, 2) is null && index.GetText(1, 1, 3) == "Outro texto de teste.",
         "native Bible preserves exact text and explicit gaps without renumbering");
+    var chapterIndex = index.GetChapter(1, 1);
+    Check(chapterIndex.Count == 2 && chapterIndex[0].Number == 1 && chapterIndex[1].Number == 3 &&
+        chapterIndex[0].Text == "Árvore, ação;  texto!" && index.GetChapter(0, 1).Count == 0,
+        "native Bible chapter navigation exposes editorial numbers without shifting gaps");
+    Check(index.TryGetRange(1, 1, 1, 1, out var one) && one.Count == 1 &&
+        one[0].Text == "Árvore, ação;  texto!" &&
+        !index.TryGetRange(1, 1, 1, 3, out var missing) && missing.Count == 0 &&
+        !index.TryGetRange(1, 1, 3, 1000, out _) &&
+        !index.TryGetRange(1, 1, 3, 1, out _),
+        "native Bible refuses incomplete or invalid selection instead of silently substituting a verse");
+
     Check(Reject(bytes, approval with { EditionId = "nvi" }) &&
         Reject(bytes, approval with { Revision = "wrong" }) &&
         Reject(bytes, approval with { OfflineProjectionAllowed = false }) &&
@@ -95,6 +106,21 @@ static void Check(bool condition, string name)
 }
 
 {
+    var gate = new SavedTimelineAuditCoalescer<string>();
+    Check(gate.TryBegin("A", "rev1") && !gate.TryBegin("A", "rev2") &&
+        !gate.TryBegin("A", "rev3") && gate.TryBegin("B", "rev1") &&
+        gate.Finish("A", out var next) && next == "rev3" &&
+        gate.TryBegin("A", next) && !gate.Finish("A", out _),
+        "saved audit coalesces in-flight revisions and preserves independent recordings");
+    var recording = new LibraryVideo { VideoId = "A", TrackName = "Luz", Artist = "Voz", Composer = "Autor", LyricsRevision = "rev1" };
+    var firstRevision = SavedTimelineAuditCoalescer<string>.RevisionKey(recording);
+    recording.LyricsRevision = "rev2";
+    Check(firstRevision != SavedTimelineAuditCoalescer<string>.RevisionKey(recording),
+        "saved audit includes persisted revision in dedup identity");
+    firstRevision = SavedTimelineAuditCoalescer<string>.RevisionKey(recording);
+    recording.Composer = "Outro autor";
+    Check(firstRevision != SavedTimelineAuditCoalescer<string>.RevisionKey(recording),
+        "saved audit includes composition identity in dedup");
     var audit = new SavedTimelineAuditDedup(2);
     Check(audit.TryStart("A", "rev1") && audit.TryStart("B", "rev1") &&
         !audit.TryStart("A", "rev1") && audit.TryStart("C", "rev1") &&

@@ -8,6 +8,9 @@ namespace Lyravoxen;
 public partial class MainWindow
 {
     private readonly SavedTimelineAuditDedup _savedTimelineAuditKeys = new();
+    // Keep at most one active audit per recording/mode. A newer request is
+    // coalesced and re-reads the live library only after the old job finishes.
+    private readonly SavedTimelineAuditCoalescer<(string VideoId, LyricsPreview Preview, AiPreparationPriority Priority)> _savedAuditRequests = new();
 
     private async void QueueSavedTimelineAudit(string videoId, LyricsPreview preview, AiPreparationPriority priority)
     {
@@ -19,12 +22,15 @@ public partial class MainWindow
             .FirstOrDefault(item => !item.IsOffline && item.VideoId == videoId && item.Cues.Count > 0)
             ?? _permanentLyrics?.Find(videoId, "");
         if (record is null || record.IsOffline || IsRecordingLyricsHeld(record)) return;
-        var key = RecordingLyricsHoldStore.Fingerprint(record);
-        // One comparison per unchanged record and mode in this session.
-        // The real duration check remains independent of this preliminary result.
+        var key = SavedTimelineAuditCoalescer<(string, LyricsPreview, AiPreparationPriority)>.RevisionKey(record);
         var mode = _aiPreparationMode;
         var auditKey = videoId + ":" + (int)mode;
-        if (!_savedTimelineAuditKeys.TryStart(auditKey, key)) return;
+        if (!_savedAuditRequests.TryBegin(auditKey, (videoId, preview, priority))) return;
+        if (!_savedTimelineAuditKeys.TryStart(auditKey, key))
+        {
+            _savedAuditRequests.Finish(auditKey, out _);
+            return;
+        }
         try
         {
             var snapshot = new[] { new LibraryFolder { Name = "Conferência antecipada", Videos = new() { record } } };
@@ -34,6 +40,11 @@ public partial class MainWindow
         {
             _savedTimelineAuditKeys.Forget(auditKey, key);
             AppLog.Error("Falha na conferência antecipada de tempos salvos.", ex);
+        }
+        finally
+        {
+            if (_savedAuditRequests.Finish(auditKey, out var pending))
+                QueueSavedTimelineAudit(pending.VideoId, pending.Preview, pending.Priority);
         }
     }
 

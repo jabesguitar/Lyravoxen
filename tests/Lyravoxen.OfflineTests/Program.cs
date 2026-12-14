@@ -683,6 +683,15 @@ static async Task TestAiStudioAttachmentStore(string root)
         "FIO-1 importa imagem por assinatura, persiste bytes e manifesto de metadados");
     Assert(first.Sha256 == Convert.ToHexString(SHA256.HashData(png)).ToLowerInvariant(),
         "FIO-1 calcula SHA-256 real do anexo armazenado");
+    await using (var fragmented = new FragmentedAttachmentTestStream(png))
+    {
+        var imported = await AiStudioAttachmentStore.ImportStreamAsync(fragmented, "fragmented.png", storeRoot);
+        Assert(imported.SizeBytes == png.Length &&
+               imported.Sha256 == first.Sha256 &&
+               (await File.ReadAllBytesAsync(imported.FilePath)).SequenceEqual(png),
+            "FIO-1 fragmented stream fills signature without losing bytes");
+    }
+
     var second = await AiStudioAttachmentStore.ImportAsync(pngPath, storeRoot);
     Assert(first.Id != second.Id && first.FilePath != second.FilePath,
         "FIO-1 gera IDs e destinos exclusivos sem sobrescrever anexos anteriores");
@@ -5876,4 +5885,11 @@ sealed class TestAcousticAnchorPairEvidenceTrustProvider(bool trust = true, bool
         return trust && evidence.ProducerId == "fixture-producer" &&
                evidence.ProducerVersion == "1.2.0" && evidence.MethodId == "acoustic-event-match-v2";
     }
+}
+
+sealed class FragmentedAttachmentTestStream : MemoryStream
+{
+    public FragmentedAttachmentTestStream(byte[] bytes) : base(bytes, writable: false) { }
+    public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+        base.ReadAsync(buffer[..Math.Min(2, buffer.Length)], cancellationToken);
 }

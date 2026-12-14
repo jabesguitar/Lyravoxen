@@ -1,0 +1,2 @@
+# Bíblia nativa — candidato de leitura
+Base #4078 014e88bc54db3184eec3ead8f31e25cc2c5c78c3. API in-memory de leitura de capítulo preserva números editoriais, sem renumeração; intervalo só é aceito se cada referência existir, sem clamp/omissão/substituição. Testes sintéticos acrescidos. Nenhuma tradução real instalada; sem mudança de UI nem de Holyrics. Próximo: ligar leitor/miniatura nativa a pacote autorizado, tratar explicitamente edição indisponível e medir clique→frame; não promover sem licença e verificação editorial. ARC 2009 prioritária, Strong separado do texto.
