@@ -5,6 +5,7 @@ using System.Runtime.Intrinsics.X86;
 using System.Text;
 using Whisper.net;
 using Whisper.net.LibraryLoader;
+using Whisper.net.Logger;
 
 namespace Lyravoxen.Services;
 
@@ -19,6 +20,18 @@ internal static class WhisperDiagnostics
 
     public static WhisperFactory CreateFactory(string modelPath)
     {
+        // Whisper.net 1.8.1 emits the exact dependency and loader error before
+        // returning its aggregate failure. Keep a bounded trace only for this attempt.
+        var loaderTrace = new Queue<string>();
+        using var loaderLogger = LogProvider.AddLogger((level, message) =>
+        {
+            if (level != WhisperLogLevel.Debug || string.IsNullOrWhiteSpace(message)) return;
+            lock (loaderTrace)
+            {
+                if (loaderTrace.Count >= 80) loaderTrace.Dequeue();
+                loaderTrace.Enqueue(message.Length > 1024 ? message[..1024] : message);
+            }
+        });
         try
         {
             ConfigureRuntimeSelectionBeforeFirstFactory();
@@ -27,6 +40,10 @@ internal static class WhisperDiagnostics
         catch (Exception ex) when (IsNativeLoadFailure(ex))
         {
             AppLog.Error("Falha ao carregar o whisper", ex);
+            string nativeTrace;
+            lock (loaderTrace) nativeTrace = string.Join(Environment.NewLine, loaderTrace);
+            if (nativeTrace.Length > 0)
+                AppLog.Info("Rastreamento do carregador Whisper.net:" + Environment.NewLine + nativeTrace);
             AppLog.Info("Diagnóstico do runtime Whisper após falha:" + Environment.NewLine + DescribeRuntime());
             throw new InvalidOperationException(Explain(), ex);
         }
@@ -67,7 +84,10 @@ internal static class WhisperDiagnostics
         {
             var runtimes = Path.Combine(baseDir, "runtimes");
             if (Directory.Exists(runtimes))
+            {
                 nativeFiles.AddRange(Directory.EnumerateFiles(runtimes, "whisper.dll", SearchOption.AllDirectories));
+                nativeFiles.AddRange(Directory.EnumerateFiles(runtimes, "ggml*-whisper.dll", SearchOption.AllDirectories));
+            }
             var rootLibrary = Path.Combine(baseDir, "whisper.dll");
             if (File.Exists(rootLibrary)) nativeFiles.Add(rootLibrary);
         }
@@ -95,7 +115,16 @@ internal static class WhisperDiagnostics
             "; AVX2=" + (Avx2.IsSupported ? "sim" : "não") +
             "; FMA=" + (Fma.IsSupported ? "sim" : "não") +
             "; F16C=" + (IsF16CSupported() ? "sim" : "não"));
-        text.AppendLine("DLL whisper.dll encontradas: " + nativeFiles.Count);
+        text.AppendLine("DLL whisper.dll encontradas: " + nativeFiles.Count(file =>
+            string.Equals(Path.GetFileName(file), "whisper.dll", StringComparison.OrdinalIgnoreCase)));
+        if (OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64)
+        {
+            var noAvxDir = Path.Combine(baseDir, "runtimes", "noavx", "win-x64");
+            foreach (var dependency in new[] { "ggml-base-whisper.dll", "ggml-cpu-whisper.dll",
+                         "ggml-whisper.dll", "whisper.dll" })
+                text.AppendLine("NoAVX x64 " + dependency + ": " +
+                    (File.Exists(Path.Combine(noAvxDir, dependency)) ? "presente" : "ausente"));
+        }
         text.AppendLine("Módulos nativos Whisper/ggml carregados: " + loadedNativeModules.Count);
         foreach (var file in loadedNativeModules)
             text.AppendLine(" + carregado: " + file);
@@ -116,6 +145,7 @@ internal static class WhisperDiagnostics
             var text = current.Message ?? "";
             if (text.Contains("native whisper library", StringComparison.OrdinalIgnoreCase) ||
                 text.Contains("NativeLibrary", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("native library not found", StringComparison.OrdinalIgnoreCase) ||
                 current is DllNotFoundException or BadImageFormatException)
                 return true;
             if (current.InnerException is null) break;
