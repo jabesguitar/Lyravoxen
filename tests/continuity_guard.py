@@ -10,7 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = {
-    "AGENTS.md": ["primeira leitura obrigatória", "docs/HISTORICO_CADASTRO_LETRAS.md", "não altere a aba", "PROTOCOLO ANTI-ERRO E PROATIVIDADE V2", "LYRAVOXEN_PREFLIGHT_V2"],
+    "AGENTS.md": ["primeira leitura obrigatória", "docs/HISTORICO_CADASTRO_LETRAS.md", "não altere a aba", "PROTOCOLO ANTI-ERRO E PROATIVIDADE V2", "LYRAVOXEN_PREFLIGHT_V2", "PROTOCOLO ANTI-ERRO — MONITORAMENTO VERIFICÁVEL"],
     "docs/LYRAVOXEN_CURRENT_STATE.md": ["LYRAVOXEN_PREFLIGHT_V2"],
     ".github/copilot-instructions.md": ["AGENTS.md", "MEMORIA_CONTINUA.md", "RETOMADA_ATUAL.md"],
     "MEMORIA_CONTINUA.md": ["PRIORIDADE ATUAL", "PROTOCOLO obrigatório"],

@@ -4452,10 +4452,10 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 saved.LyricsModifiedByDevice = _currentVideo.LyricsModifiedByDevice;
             }
         }
-        var saved = SaveLibrary();
-        if (saved) ArchiveCurrentLyrics();
+        var libraryPersisted = SaveLibrary();
+        if (libraryPersisted) ArchiveCurrentLyrics();
         RefreshLibrarySongs();
-        return saved;
+        return libraryPersisted;
     }
 
 

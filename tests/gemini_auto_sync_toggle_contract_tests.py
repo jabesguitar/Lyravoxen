@@ -92,8 +92,14 @@ require('var canProjectForReview = !automatic && candidate.State != "Pronta"' in
 persistence = main.split("private bool TryPersistCurrentCues()", 1)[1].split("private void LoadLibrary()", 1)[0]
 require("MarkLyricsRevision(_currentVideo)" in persistence and
         "folder.Videos.Add(new LibraryVideo" in persistence and
-        "var saved = SaveLibrary();" in persistence and "return saved;" in persistence,
+        "var libraryPersisted = SaveLibrary();" in persistence and
+        "if (libraryPersisted) ArchiveCurrentLyrics();" in persistence and
+        "return libraryPersisted;" in persistence,
         "live alignment persists missing library tracks and returns real save success")
+require("foreach (var saved in savedItems)" in persistence and
+        "var saved = SaveLibrary();" not in persistence and
+        "foreach (var libraryPersisted " not in persistence,
+        "CS0136 regression #4047: the save result must not shadow the existing loop variable")
 auto_save = integration.split("private LibraryVideo? SaveAutomaticLyricsPreview(", 1)[1].split("private static string SavedProfileNote", 1)[0]
 require("var video = libraryVideo ?? targetVideo;" in auto_save and
         "if (!SaveLibrary())" in auto_save and " = previous;" in auto_save and
