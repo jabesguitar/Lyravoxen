@@ -167,8 +167,8 @@ public static class AiStudioJobStore
             var index = jobs.FindIndex(job => string.Equals(job.Id, id, StringComparison.Ordinal));
             if (index < 0) throw new KeyNotFoundException("Tarefa do Estúdio IA não encontrada.");
             var current = jobs[index];
-            if (status == "submission_unknown" && current.Status is not ("submitting" or "submission_unknown") ||
-                current.Status is "submitting" or "submission_unknown" && status != "submission_unknown")
+            if ((status == "submission_unknown" && current.Status is not ("submitting" or "submission_unknown")) ||
+                ((current.Status is "submitting" or "submission_unknown") && status != "submission_unknown"))
                 throw new InvalidOperationException("Envio não confirmado: vincule o ID externo antes de alterar o estado.");
             if ((current.Status is "completed" or "failed" or "cancelled") && status != current.Status)
                 return current; // late polling cannot downgrade a terminal result

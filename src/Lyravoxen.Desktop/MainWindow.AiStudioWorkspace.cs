@@ -1682,6 +1682,9 @@ public partial class MainWindow
                         return;
                     }
                     var description = prompt.Text;
+                    retrieve.IsEnabled = false;
+                    artifactList.ItemsSource = null;
+                    saveArtifact.IsEnabled = false;
                     var reserved = await AiStudioJobStore.ReserveSubmissionAsync(isVideo ? "video" : "image",
                         "ComfyUI", checkpoint, description);
                     currentProjectJobId = reserved.Id;
@@ -1704,8 +1707,10 @@ public partial class MainWindow
                     retrieve.IsEnabled = true;
                     artifactList.ItemsSource = null;
                     saveArtifact.IsEnabled = false;
-                    output.Text = "Tarefa enviada à fila local do ComfyUI. ID: " + job.PromptId +
-                        Environment.NewLine + job.Message;
+                    output.Text = (isVideo ? "Vídeo" : "Imagem") + " enviado à fila local do ComfyUI. ID: " + job.PromptId +
+                        Environment.NewLine + job.Message +
+                        (isVideo ? Environment.NewLine + "Configuração inicial: Wan 2.1 1.3B, 832x480, 33 quadros a 16 FPS." : "") +
+                        Environment.NewLine + "O arquivo será salvo na pasta de saída configurada no ComfyUI.";
                     try { await AiStudioJobStore.BindSubmissionAsync(reserved.Id, job.PromptId); }
                     catch (Exception persistenceError)
                     {

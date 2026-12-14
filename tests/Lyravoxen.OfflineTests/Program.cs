@@ -403,6 +403,29 @@ static async Task TestAiStudioJobStore(string root)
         new string('x', 4001), "", storeRoot); }
     catch (ArgumentException) { oversizedPromptRejected = true; }
     Assert(oversizedPromptRejected, "FIO-2 bounds persisted prompts and external job identifiers");
+
+    var capacityRoot = Path.Combine(root, "ai-studio-capacity-store");
+    Directory.CreateDirectory(capacityRoot);
+    var capacityPath = Path.Combine(capacityRoot, "projects.json");
+    var active = Enumerable.Range(0, 200).Select(i => reserved with
+    {
+        Id = Guid.NewGuid().ToString("N"), ExternalJobId = "active-" + i, Status = "running"
+    }).ToArray();
+    await File.WriteAllTextAsync(capacityPath, System.Text.Json.JsonSerializer.Serialize(new { SchemaVersion = 1, Jobs = active }));
+    var originalDocument = await File.ReadAllTextAsync(capacityPath);
+    var fullRejected = false;
+    try { await AiStudioJobStore.ReserveSubmissionAsync("image", "ComfyUI", "model", "new", capacityRoot); }
+    catch (InvalidOperationException) { fullRejected = true; }
+    Assert(fullRejected && await File.ReadAllTextAsync(capacityPath) == originalDocument,
+        "FIO-2 refuses full active history before submission without discarding jobs");
+    var removable = active[0] = active[0] with { Status = "failed" };
+    await File.WriteAllTextAsync(capacityPath, System.Text.Json.JsonSerializer.Serialize(new { SchemaVersion = 1, Jobs = active }));
+    var admitted = await AiStudioJobStore.ReserveSubmissionAsync("image", "ComfyUI", "model", "new", capacityRoot);
+    var retained = await AiStudioJobStore.ListAsync(capacityRoot);
+    Assert(retained.Count == 200 && retained.Any(job => job.Id == admitted.Id) &&
+        retained.All(job => job.Id != removable.Id) &&
+        active.Skip(1).All(job => retained.Any(item => item.Id == job.Id)),
+        "FIO-2 retains every active job and removes only disposable terminal metadata");
 }
 
 static async Task TestComfyUiQueueContracts()
