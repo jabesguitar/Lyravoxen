@@ -1,3 +1,70 @@
+## 14/12/2026 — Aceleração por lotes funcionais e evidências (ordem do usuário)
+
+Separar entrega funcional de certificação 5/9; não inflar contagem nem criar fases artificiais. Usuário autoriza lotes maiores coerentes, uso gratuito de agentes/skills/repositórios/VM e memória integral de decisões, evidências e links. Prioridade A: preparação, projeção incremental, persistência; B: áudio autorizado, reaproveitar motores existentes e trust; C: biblioteca portátil/conta; D: Estúdio IA independente. Fazer auditoria de próximos lotes enquanto CI executa, sem escritores concorrentes; um build por lote, não empilhar nem repetir. Certificação 6–9 depende de autorização/corpus/trust/hardware; benchmark/holdout pausados pela ordem anterior; não simular aceite. 
+- GitHub público confirmado, runners padrão de Actions gratuitos para repos públicos segundo https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax ; confirmar limites/sem custos antes de qualquer alternativa, não ativar billing. Usar os jobs Windows/Ubuntu/Playwright/FlaUI existentes. Não usar Actions para VM interativa permanente/fora de CI; hardware físico continua distinto.
+- Windows Sandbox (https://learn.microsoft.com/pt-br/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file): candidato local, edição e virtualização compatíveis; mapear somente pasta de artefato read-only, rede desativada inicialmente; não é benchmark físico. Aider (https://github.com/Aider-AI/aider) + Ollama local (https://github.com/Aider-AI/aider/blob/main/aider/website/docs/llms/ollama.md): candidato sem API paga, dependente de hardware e instalação; não executado. Cloudflare Quick Tunnel (https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/): somente teste temporário de endpoint autorizado sem segredos, não produção/VM/desktop remoto, não aberto nesta sessão. Codex https://chatgpt.com/codex somente uso incluído; não executor confirmado. Superpowers instalado (catálogo), Context7 disponível para docs; perfis de auditoria já existem em .agents/agents, não são processos ativos. CodeRabbit instalado conforme memória anterior; revisão desta alteração não confirmada. GitHub MCP e Actions são os únicos executores externos confirmados para este lote. Não contratar serviços, não instalar novos agentes sem necessidade concreta, não reativar Railway/OpenHands. Links exatos enviados ao Go para VM/túnel não recuperados; não atribuir candidatos novos ao usuário.
+- Automação Fila CI Lyravoxen existente ativa, verificada com último run concluído; prompt anterior limita-se ao candidato antigo #4042/#4043; atualizar escopo de monitoramento para novo lote somente após promoção, sem gerar escritor concorrente ou prometer atividade contínua ilimitada.
+- Lote preparado: corrigir falso Ready por falha de histórico/biblioteca, registrar revisão, incluir gravação ausente no caminho de persistência existente; rollback de prévia em falha, respeitar validação para projeção automática, preservar opção manual. Não implementar círculo, prefixo incremental, conta ou acústica nova neste lote; não mudar layout, workflow, main, Equipe, Android/APK/DeX. Revisão estática; execução .NET local indisponível pelo conector, CI necessário. 
+- Pré-voo: #4046 SUCCESS 7/7, quatro artefatos; HEAD antes do lote dce407bb1bfe3f407ee523524101067172f25e36; CI da branch sem execução ativa observada. Após CI terminal conferir gates e artefatos e corrigir causa real; próximo lote mapear prefixo incremental/relógio e providers com confiança; depois portabilidade segura.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "b443c3cb171e5f7e1ad7dfa926bca52b79cea20d",
+  "run": {
+    "id": 49200505653,
+    "number": 4046,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "b443c3cb171e5f7e1ad7dfa926bca52b79cea20d",
+    "run_id": 49200505653,
+    "number": 4046
+  },
+  "objective": "Lote coeso: persistência verdadeira da letra/sincronia e revisão automática sem falso Pronta.",
+  "cause": "GeminiLiveSync_Click ignora resultado de SaveLibrary e histórico; gravação ao vivo pode ser objeto fora da biblioteca; SaveAutomaticLyricsPreview também ignora falha e pode usar objeto destacado; discovery fresco Synced/Library com zero cues fica Ready; candidato provisório pode ser automaticamente projetado.",
+  "existing_assets": [
+    "SaveLibrary (retorna bool)",
+    "PersistCurrentCues",
+    "MarkLyricsRevision",
+    "PersistGeminiCandidate",
+    "SaveAutomaticLyricsPreview",
+    "AiPreparationCoordinator",
+    "GeminiCandidateProjectionPolicy"
+  ],
+  "planned_paths": [
+    "src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+    "src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
+    "src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs",
+    "tests/gemini_auto_sync_toggle_contract_tests.py"
+  ],
+  "tests": [
+    {
+      "name": "CI #4046",
+      "action": "reuse",
+      "reason": "7/7 e artefatos já verificados, sem rerun",
+      "evidence": "49200505653"
+    },
+    {
+      "name": "Contrato de persistência e revisão",
+      "action": "targeted",
+      "reason": "Verificar guardas de falha, biblioteca real, rollback, status e projeção automática sem revisão",
+      "evidence": "tests/gemini_auto_sync_toggle_contract_tests.py"
+    },
+    {
+      "name": "CI existente",
+      "action": "ci-integration",
+      "reason": "Novo SHA exige gates existentes; sem workflow duplicado",
+      "evidence": ".github/workflows/windows-build.yml"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## 13/12/2026 — Ordem de produto: projeção progressiva, salvamento automático e conta multi-dispositivo
 
 **Estado verificado:** Windows build [#4046](https://github.com/jabesguitar/Lyravoxen/actions/runs/49200505653), código b443c3cb171e5f7e1ad7dfa926bca52b79cea20d, completed/success, 7/7 jobs. Artefatos observados não expirados: x64 16712885739, portable 16712193121, installer 16711704764, checkpoint 16712169787. HEAD documental anterior e52a43cfb50bd37b7785039f723ce79f4d864beb. Não repetir #4046. Não confundir CI com validação musical real; marco 5/9 inalterado. Não reabrir benchmark/holdout/certificação pausados sem nova ordem.
