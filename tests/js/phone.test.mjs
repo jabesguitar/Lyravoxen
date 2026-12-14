@@ -514,6 +514,7 @@ await page.goto(base); await page.click('#t-live'); await page.waitForSelector('
 await page.waitForTimeout(500); await page.screenshot({path:'/tmp/shot_phone_live.png',fullPage:true});
 await browser.close(); server.close();
 console.log(`celular: ${pass} ok, ${fail} falhas`);
+const {verifyYoutubeBridge}=await import('./youtube_bridge.test.mjs'); verifyYoutubeBridge();
 // Independent public-player diagnostic, never a claim of acoustic success.
 if(!fail){
   try { const {probeRepertoire}=await import('./gospel_player_probe.mjs'); await probeRepertoire(chromium); }

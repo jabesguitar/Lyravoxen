@@ -1417,9 +1417,8 @@ public partial class MainWindow : Window
                 if (!ReferenceEquals(_nextOfflineVideo, offline)) return;
                 if (!localBackupAvailable)
                 {
-                    _nextOfflineVideo = null;
-                    PlayNextButton.IsEnabled = !string.IsNullOrWhiteSpace(_nextVideoUrl);
-                    StatusText.Text = "O vídeo online não pôde ser preparado e a cópia offline está vencida ou indisponível.";
+                    PlayNextButton.IsEnabled = true;
+                    StatusText.Text = "O vídeo online não pôde ser preparado e a cópia offline está vencida ou indisponível. A próxima faixa foi preservada.";
                     return;
                 }
 
@@ -1427,9 +1426,8 @@ public partial class MainWindow : Window
             }
             else if (!localBackupAvailable)
             {
-                _nextOfflineVideo = null;
                 _pendingOfflineFallbackVideo = null;
-                PlayNextButton.IsEnabled = !string.IsNullOrWhiteSpace(_nextVideoUrl);
+                PlayNextButton.IsEnabled = true;
                 StatusText.Text = string.IsNullOrWhiteSpace(originalVideoId)
                     ? "Esta cópia não tem um vídeo original vinculado e o arquivo offline venceu ou não está disponível."
                     : "YouTube sem conexão e a cópia offline venceu ou não está disponível.";
@@ -1769,7 +1767,8 @@ public partial class MainWindow : Window
                 YoutubePlayer.CoreWebView2.SetVirtualHostNameToFolderMapping("lyravoxen.local", _playerFolder, CoreWebView2HostResourceAccessKind.Allow);
                 _virtualHostMapped = true;
             }
-            var html = YouTubePlayerPage.Build(videoId, _playerSessionId, autoplay: autoplay);
+            var loadingPlayerSession = _playerSessionId;
+            var html = YouTubePlayerPage.Build(videoId, loadingPlayerSession, autoplay: autoplay);
             await File.WriteAllTextAsync(Path.Combine(_playerFolder, "index.html"), html);
             YoutubePlayer.CoreWebView2.Navigate("https://lyravoxen.local/index.html");
             YoutubeUrlBox.Text = url;
@@ -1779,6 +1778,9 @@ public partial class MainWindow : Window
             {
                 AppLog.Error("Não foi possível atualizar o histórico após enviar o vídeo ao player. A reprodução continuará.", historyException);
             }
+            // Player error/fallback can arrive while metadata history is awaited.
+            // Do not overwrite its result or launch an obsolete online AI request.
+            if (!string.Equals(_playerSessionId, loadingPlayerSession, StringComparison.Ordinal)) return true;
             // O título salvo no histórico pode conter também o nome do canal.
             // A busca usa o título puro do vídeo; o intérprete é informado separadamente.
             StatusText.Text = _cues.Count > 0
@@ -3528,7 +3530,8 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         {
             using var message = JsonDocument.Parse(e.WebMessageAsJson);
             var root = message.RootElement;
-            if (!root.TryGetProperty("session", out var sessionElement) ||
+            if (string.IsNullOrEmpty(_playerSessionId) ||
+                !root.TryGetProperty("session", out var sessionElement) ||
                 !string.Equals(sessionElement.GetString(), _playerSessionId, StringComparison.Ordinal))
                 return; // Ignora eventos atrasados de um player/vídeo anterior.
             if (root.TryGetProperty("type", out var type) && type.GetString() == "playerError")
@@ -3547,7 +3550,8 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 };
                 Dispatcher.Invoke(() =>
                 {
-                    _playerReady = false;
+                    // The failing session is terminal. Ignore subsequent stale state/time messages.
+                    InvalidateYoutubeBridge();
                     var failedQueueVideoId = string.Equals(_pendingQueueVideoId, _currentVideo?.VideoId, StringComparison.Ordinal)
                         ? _pendingQueueVideoId : null;
                     var failedQueueSelection = failedQueueVideoId is not null ? _pendingQueueOfflineSelection : null;
@@ -3583,12 +3587,30 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                     }
 
                     _pendingOfflineFallbackVideo = null;
+                    _youtubePlaybackIntended = false;
                     PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
                     StatusText.Text = "Falha no player: " + explanation + " A próxima música continua guardada na fila.";
                 });
                 return;
             }
             if (!root.TryGetProperty("type", out type)) return;
+            if (type.GetString() == "autoplayBlocked")
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    if (_pendingOnlineResume)
+                    {
+                        HandleOnlineResumeFailure("O navegador bloqueou o início automático.", permanent: false);
+                        return;
+                    }
+                    // Manual play can still succeed in this session. Keep the prepared track.
+                    _lastPlayerState = -1;
+                    _youtubePlaybackIntended = false;
+                    _youtubePlaybackHealth.Reset();
+                    StatusText.Text = "O navegador bloqueou o início automático. Clique em Play no próprio player; a próxima música permanece guardada até a confirmação.";
+                });
+                return;
+            }
             if (type.GetString() == "ready")
             {
                 _playerReady = true;
@@ -5353,6 +5375,9 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 throw new FileNotFoundException("O arquivo de áudio offline não foi encontrado.", video.LocalPath);
 
             var targetSeconds = OfflineLibraryMatcher.ResolveResumePosition(startSeconds, video.LastPlaybackPositionSeconds);
+            // Hiding a WebView does not stop audio. Detach its session and document first.
+            CancelPendingOnlineResume();
+            StopYoutubeBridgeForLocalPlayback();
             _audioTimer.Stop();
             _isLocalAudioPlaying = false;
             _playbackEnded = false;
