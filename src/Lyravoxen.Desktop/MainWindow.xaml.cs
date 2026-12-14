@@ -636,8 +636,18 @@ public partial class MainWindow : Window
             BibleReadingList.SelectedItems.Clear();
             if (_bibleVerses.Count > 0)
             {
-                var first = start == int.MaxValue ? _bibleVerses.Count : Math.Clamp(start, 1, _bibleVerses.Count);
-                var last = end.HasValue ? Math.Clamp(end.Value, first, _bibleVerses.Count) : first;
+                var local = BibleSourceBox.SelectedItem is BibleSourceOption { IsHolyrics: false };
+                var first = start == int.MaxValue ? _bibleVerses[^1].Number :
+                    local ? start : Math.Clamp(start, 1, _bibleVerses.Count);
+                var last = local ? end ?? first :
+                    end.HasValue ? Math.Clamp(end.Value, first, _bibleVerses.Count) : first;
+                if (local && (first < 1 || last < first || last > 999 ||
+                    _bibleVerses.Count(v => v.Number >= first && v.Number <= last) != last - first + 1))
+                {
+                    SetBibleStatus("Referência indisponível nesta edição; nenhum versículo substituído.");
+                    UpdateBiblePreview();
+                    return;
+                }
                 foreach (var verse in _bibleVerses.Where(v => v.Number >= first && v.Number <= last))
                 {
                     BibleVersesList.SelectedItems.Add(verse);
@@ -937,15 +947,16 @@ public partial class MainWindow : Window
         Interlocked.Increment(ref _bibleSelectionProjectionRequest);
         try
         {
-            // Fecha a tela própria de verdade: some o fundo e aparece a área de trabalho do computador.
-            if (_projection is { IsVisible: true }) _projection.Close();
+            // The Bible clear action must not close a native lyric output.
+            if (_projection is { IsVisible: true, IsBibleDisplaying: true }) _projection.Close();
         }
         catch (Exception ex)
         {
             SetBibleStatus("Falha ao fechar a projeção própria: " + ex.Message);
         }
 
-        if (_holyricsEnabled && _holyrics.IsConfigured)
+        if (BibleSourceBox.SelectedItem is BibleSourceOption { IsHolyrics: true } &&
+            _holyricsEnabled && _holyrics.IsConfigured)
             _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseProjectionAsync());
         DetachBibleOutputPreview("Sem retorno da saída própria");
         BibleProjectionStateText.Text = "TELÃO LIMPO";
@@ -999,11 +1010,12 @@ public partial class MainWindow : Window
                 if (ReferenceEquals(_projection, opened)) DetachBibleOutputPreview("Sem retorno da saída própria");
             };
         }
-        // Prepare the visual before showing a new native Bible window.
+        // Preserve the existing music path; prepare the Bible visual without
+        // flashing the prior lyric or stealing focus.
+        var outputDevice = _projection.ShowOnOutputDisplay(activate: activate);
         _projection.SetMaxLines(_maxProjectionLines);
         _projection.SetBackgroundImage(_selectedProjectionBackgroundPath);
         if (initializeLyric) _projection.ShowLyric(_currentProjectedLyric);
-        var outputDevice = _projection.ShowOnOutputDisplay(activate: activate);
         return outputDevice;
     }
 
