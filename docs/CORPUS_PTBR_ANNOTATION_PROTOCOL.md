@@ -42,3 +42,19 @@ Audio, lyric files, consent documents, annotated word-level timestamps and worke
 
 ## Status
 This document defines the process; it does not assert that any authorized corpus exists. Evaluation remains blocked until three distinct authorized cases and a genuinely independent held-out set have been curated and adjudicated.
+
+## Operational bridge: manually paired events for the Principal Studio
+
+The vocal-word CSV above is **not** the paired-acoustic reference used by VocalInstrumentalGroundTruthLoader. For each of the three humans, independently mark corresponding audible events in both actual tracks. Use this separate header (seconds, original audio clocks, no predicted timestamps):
+
+`source_event_id,target_event_id,source_time_seconds,target_time_seconds,section_id,occurrence_id`
+
+Use unique source/target IDs, at least 3 pairs total and 2 per occurrence, times increasing on both tracks (minimum 1 ms), distinct occurrence identities for repeated sections. Do not sort, invent a target time from a word boundary, or assume both stems have zero offset. The third reviewer marks the adjudicated version only after resolving differences. Retain the word CSV and paired CSV separately.
+
+The existing converter now has a separate mode (run locally, with private paths and actual identities):
+
+```powershell
+python tools/whisperx-aligner/annotations_to_json.py pair-events $PAIR_CSV --vocal $VOCAL_WAV --instrumental $INSTRUMENTAL_WAV --recording-id $RECORDING_ID --song-identity $SONG_ID --arrangement-identity $ARRANGEMENT_ID --annotator-id $ANNOTATOR_ID --revision $REVISION --output $NEW_JSON
+```
+
+Use `--adjudicated` only for the distinct adjudicator. The converter validates both WAVs and hashes, reads explicit pairs, refuses invalid/order-crossed data and never overwrites existing output. It prints only count and output hash. Bind each output relative path, SHA-256, annotator/revision and adjudicated flag to the existing private schema 2 `authorized-corpus-manifest.json` (split train/calibration/holdout). The Principal loader performs final validation. No audio, annotation text or permissions should go to Git. A valid export establishes format only; it cannot prove consent, independent human work, musical accuracy or acceptance of 6/9.

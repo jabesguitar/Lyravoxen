@@ -362,7 +362,68 @@ def test_repeatability_flags_unequal_repetitions_without_changing_jitter():
             "identical sequences must skip punctuation and preserve both indices")
 
 
+def test_explicit_paired_events_for_principal():
+    import wave
+    import hashlib
+    import json
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        vocal, instrumental = root / "vocal.wav", root / "instrumental.wav"
+        for path, byte in ((vocal, b"\x01\x00"), (instrumental, b"\x02\x00")):
+            with wave.open(str(path), "wb") as audio:
+                audio.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+                audio.writeframes(byte * 40000)
+        source = root / "pairs.csv"
+        output = root / "a.json"
+        header = ",".join(converter.PAIR_FIELDS) + "\n"
+        rows = ["v1,i1,0,0.1,verse,occ1", "v2,i2,1,1.1,verse,occ1",
+                "v3,i3,2,2.1,chorus,occ2", "v4,i4,3,3.1,chorus,occ2"]
+        metadata = dict(recordingId="r1", songIdentity="song1", arrangementIdentity="arr1",
+                        annotatorId="human-a", annotationRevision="rev1", isAdjudicated=False)
+        source.write_text(header + "\n".join(rows), encoding="utf-8")
+        result = converter.export_paired_events(source, vocal, instrumental, metadata, output)
+        data = json.loads(output.read_text(encoding="utf-8"))
+        require(data["schemaVersion"] == 1 and data["isAdjudicated"] is False and
+                data["vocalAudioSha256"] == hashlib.sha256(vocal.read_bytes()).hexdigest() and
+                data["instrumentalAudioSha256"] == hashlib.sha256(instrumental.read_bytes()).hexdigest() and
+                data["eventPairs"][0]["sourceTimeSeconds"] == 0 and
+                data["eventPairs"][3]["occurrenceId"] == "occ2" and
+                result["sha256"] == hashlib.sha256(output.read_bytes()).hexdigest(),
+                "paired JSON must preserve explicit times, identities and actual file hashes")
+        original = output.read_bytes()
+        try:
+            converter.export_paired_events(source, vocal, instrumental, metadata, output)
+        except FileExistsError:
+            pass
+        else:
+            raise AssertionError("an existing annotation must never be overwritten")
+        require(output.read_bytes() == original, "preserve original annotation")
+        invalid = [
+            rows[:2],
+            rows[:3],
+            [rows[0], rows[1], "v3,i3,2,0.2,chorus,occ2", rows[3]],
+            [rows[0], rows[1], "v3,i3,2,6,chorus,occ2", rows[3]],
+            [rows[0], rows[1], "v3,i3,NaN,2.1,chorus,occ2", rows[3]],
+            [rows[0], rows[1], "v1,i3,2,2.1,chorus,occ2", rows[3]],
+            [rows[0], rows[1], "v3,i3,2,2.1,chorus,occ1", rows[3]],
+            [rows[0], rows[1], rows[2], rows[3], "v5,i5,4,4.1,verse,occ1"],
+            [rows[0], rows[1], "v3,i3,2,,chorus,occ2", rows[3]],
+        ]
+        for index, bad in enumerate(invalid):
+            source.write_text(header + "\n".join(bad), encoding="utf-8")
+            rejected = root / f"bad-{index}.json"
+            try:
+                converter.export_paired_events(source, vocal, instrumental, metadata, rejected)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError(f"invalid paired annotation {index} accepted")
+            require(not rejected.exists(), "invalid input cannot publish an annotation")
+
+
 def main():
+    test_explicit_paired_events_for_principal()
     test_repeatability_flags_unequal_repetitions_without_changing_jitter()
     test_punctuation_cannot_match_or_displace_lexical_words()
     test_score_validation_and_distribution()

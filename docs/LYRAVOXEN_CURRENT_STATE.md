@@ -1,3 +1,7 @@
+## 14/12/2026 — conversor de pares acústicos humanos integrado (#168)
+
+Candidato `ad306f4ed133b4c303cd57c6e7c1ad4de25b4589` integrado após #4068 verde e pré-voo `a74a2b1fe035c2ded403426a4c891a598960540b`. Modo pair-events do conversor existente, com tempos de ambas as faixas marcados explicitamente, IDs, ordem, cobertura, WAV/hash e proteção contra sobrescrita. Guia de anotação e regressão (nove entradas inválidas mais caso válido e não sobrescrita). Testes Python ainda aguardam CI do novo SHA. Não há corpus PT-BR autorizado/adjudicado recebido nem execução acústica real; 5/9. Próximo: reconciliar CI, executar intake com material real quando disponível, avaliar saída em modo diagnóstico. Não fabricar dados, não criar agendamento nem repetir builds verdes.
+
 ## 14/12/2026 — #4068 reconciliada e pré-voo da ponte de anotações (#168)
 
 #4068 SUCCESS 7/7, `7a47837783d42dc470b1e92b6cbae7b4e81cbe90`, artefatos Lyravoxen-Principal-Windows-x64 16779880746; Lyravoxen-Principal-Windows-x64-portable 16779641031; Lyravoxen-Principal-Installer-Windows-x64 16779305248; Lyravoxen-Principal-CI-Checkpoint 16777847160 não expirados. Candidato `ad306f4ed133b4c303cd57c6e7c1ad4de25b4589` comparado com base de código e HEAD documental, sem conflito em três paths. Revisão estática do contrato C# (3–5000 pares, 2 por ocorrência, ordem mínima 1 ms), CLI Python e regressões concluída; testes ainda pendentes. Não é alinhamento real. Integrar com lease, sem agendamento, sem publicação concorrente. Prioridade 6/9: corpus real e execução.

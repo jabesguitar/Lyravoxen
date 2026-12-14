@@ -273,7 +273,115 @@ def check_review(summary_path, case_id, run, reference_path, reviewed):
     return {key: result[key] for key in ("case_id", "run", "split", *REVIEW_HASHES)}
 
 
+# Human-marked event pairs are distinct from vocal word intervals and predictions.
+# This mode serializes the existing C# ground-truth contract; it never predicts times.
+PAIR_FIELDS = ("source_event_id", "target_event_id", "source_time_seconds",
+               "target_time_seconds", "section_id", "occurrence_id")
+PAIR_METADATA = ("recordingId", "songIdentity", "arrangementIdentity",
+                 "annotatorId", "annotationRevision")
+PAIR_MAX_BYTES = 1_048_576
+
+
+def export_paired_events(source, vocal, instrumental, metadata, output):
+    from validate_corpus_intake import sha256_file, wav_duration
+
+    if set(metadata) != set(PAIR_METADATA) | {"isAdjudicated"} or any(
+            not isinstance(metadata[key], str) or not metadata[key].strip()
+            or metadata[key] != metadata[key].strip() for key in PAIR_METADATA
+    ) or type(metadata["isAdjudicated"]) is not bool:
+        raise ValueError("explicit annotation and recording identities required")
+    source, vocal, instrumental, output = map(Path, (source, vocal, instrumental, output))
+    if source.stat().st_size > PAIR_MAX_BYTES:
+        raise ValueError("paired CSV exceeds size limit")
+    source_hash = sha256_file(source)
+    vocal_hash, instrumental_hash = sha256_file(vocal), sha256_file(instrumental)
+    if vocal_hash == instrumental_hash:
+        raise ValueError("independent vocal and instrumental files required")
+    seen_pcm = set()
+    source_duration = wav_duration(vocal, "vocal", seen_pcm=seen_pcm)
+    target_duration = wav_duration(instrumental, "instrumental", seen_pcm=seen_pcm)
+    pairs, source_ids, target_ids, counts = [], set(), set(), {}
+    closed, active = set(), None
+    with source.open("r", encoding="utf-8-sig", newline="") as stream:
+        reader = csv.reader(stream, strict=True)
+        if tuple(next(reader, [])) != PAIR_FIELDS:
+            raise ValueError("paired CSV header must exactly match PAIR_FIELDS")
+        for row in reader:
+            if len(pairs) >= 5000 or len(row) != len(PAIR_FIELDS):
+                raise ValueError("invalid paired CSV row count or width")
+            sid, tid, st, tt, section, occurrence = row
+            if any(not v.strip() or v != v.strip() for v in (sid, tid, section, occurrence)):
+                raise ValueError("explicit unpadded event and occurrence identities required")
+            if sid in source_ids or tid in target_ids:
+                raise ValueError("duplicate paired event identity")
+            source_ids.add(sid)
+            target_ids.add(tid)
+            st, tt = float(st), float(tt)
+            if not math.isfinite(st) or not math.isfinite(tt) or not (
+                    0 <= st <= source_duration and 0 <= tt <= target_duration):
+                raise ValueError("paired timestamp outside audio")
+            if pairs and (st - pairs[-1]["sourceTimeSeconds"] < 0.001 or
+                          tt - pairs[-1]["targetTimeSeconds"] < 0.001):
+                raise ValueError("paired timestamps must increase in serialized order")
+            if occurrence != active:
+                if active is not None:
+                    closed.add(active)
+                if occurrence in closed:
+                    raise ValueError("occurrence reappears after a later occurrence")
+                active = occurrence
+            if occurrence in counts and counts[occurrence][0] != section:
+                raise ValueError("occurrence has conflicting section identities")
+            counts[occurrence] = (section, counts.get(occurrence, (section, 0))[1] + 1)
+            pairs.append(dict(sourceEventId=sid, targetEventId=tid,
+                              sourceTimeSeconds=st, targetTimeSeconds=tt,
+                              sectionId=section, occurrenceId=occurrence))
+    if len(pairs) < 3 or any(count < 2 for _, count in counts.values()):
+        raise ValueError("at least three pairs and two per occurrence required")
+    if (sha256_file(source) != source_hash or sha256_file(vocal) != vocal_hash or
+            sha256_file(instrumental) != instrumental_hash):
+        raise ValueError("input changed during export")
+    payload = dict(schemaVersion=1, **metadata, vocalAudioSha256=vocal_hash,
+                   instrumentalAudioSha256=instrumental_hash, eventPairs=pairs)
+    encoded = (json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
+    if len(encoded) > PAIR_MAX_BYTES:
+        raise ValueError("paired JSON exceeds loader size limit")
+    # Never overwrite an independent annotation, input asset, or prior adjudication.
+    with output.open("xb") as stream:
+        stream.write(encoded)
+    return dict(status="exported_diagnostic_only", event_count=len(pairs),
+                sha256=sha256_file(output))
+
+
+def paired_events_main(argv):
+    parser = argparse.ArgumentParser(description="Serialize manually marked vocal/instrumental event pairs")
+    parser.add_argument("csv", type=Path)
+    parser.add_argument("--vocal", type=Path, required=True)
+    parser.add_argument("--instrumental", type=Path, required=True)
+    parser.add_argument("--recording-id", required=True)
+    parser.add_argument("--song-identity", required=True)
+    parser.add_argument("--arrangement-identity", required=True)
+    parser.add_argument("--annotator-id", required=True)
+    parser.add_argument("--revision", required=True)
+    parser.add_argument("--adjudicated", action="store_true")
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args(argv)
+    metadata = dict(recordingId=args.recording_id, songIdentity=args.song_identity,
+                    arrangementIdentity=args.arrangement_identity, annotatorId=args.annotator_id,
+                    annotationRevision=args.revision, isAdjudicated=args.adjudicated)
+    try:
+        report = export_paired_events(args.csv, args.vocal, args.instrumental, metadata, args.output)
+        print(json.dumps(report, ensure_ascii=False))
+        return 0
+    except (OSError, ValueError, TypeError, csv.Error) as exc:
+        # Paths, file contents and identities are private; report only the error class.
+        print(json.dumps({"status": "paired_export_rejected", "error_type": type(exc).__name__}), file=sys.stderr)
+        return 2
+
+
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == 'pair-events':
+        return paired_events_main(argv[1:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference_file", type=Path, help="CSV or ELAN EAF word annotations")
     parser.add_argument("predicted_file", type=Path, help="CSV or ELAN EAF word annotations")
