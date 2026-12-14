@@ -1,0 +1,32 @@
+# Recuperação do produto e prova acústica — 14/12/2026
+
+## Ordem e preservação
+Não reconstruir nem modernizar agora. Recuperar a área útil e comportamento da versão anterior segundo capturas do operador (referência visual, não copiar sidebar direita da Equipe). Modernização futura separada, só após estabilidade e aprovação, mantendo no mínimo a área útil anterior. Não apagar configurações, biblioteca, cadastros, backups ou tokens. Preservar mídia, timeline, projeção, busca e controle remoto aprovados. Antes de instalar versão futura, guardar cópia do executável atual e backup dos dados; nunca restaurar backup automaticamente. Ordem de entrada Pedidos → Próxima música → Ao Vivo. Escalonamento por prazo do palco é separado.
+
+## Diagnóstico e engenharia executada
+Base do código verde: 6d62c8b8c4a2ca8785b732c0b730cb83f3227d29, #4069 / run 49333778573. Teste físico anterior reprovado. Candidatos encadeados (não integrados):
+- 28cef85b42bda91c8e77b4dd6dcbba8d41170b82: rodapé lateral, área útil, botão saída fixo, controles compactos e spinner circular;
+- ee5ab3ac1fbc26c248a90128f67c9d149a694b82: bloqueia reuso direto de tempos de outro VideoId em busca manual, filtra intérprete divergente, impede aplicar resultado após troca de sessão; ACK Holyrics ok somente para comandos;
+- a87e09f0712809dfca04803f62f977f68e4905cd: causa identificada em Pedidos: eventos de IA já solicitam refresh mas fingerprints globais e por cartão não contemplam status de preparação/letra; agora ambos consideram o status, cada cartão mostra estado e Próxima música volta a mostrar status após atualização, texto truncado tem tooltip;
+- b9737676664e5aaa36d109ff01b8712a3ae1fd4e: consulta do texto de letra durante cálculo do fingerprint não inicia nova consulta; renderização conserva comportamento anterior. Último candidato contém todos os anteriores; não aplicar os patches em duplicidade.
+- efc376e06ce34c2c2040d2872135e85f0c43ad59: preparação de manifesto de corpus, isolado à parte, não integrar junto sem revisão.
+
+Revisão estática executada sobre arquivos do último candidato: 11/11 predicados de fonte satisfeitos (estado por cartão, estado global, sem nova consulta no fingerprint, status visível em Pedidos, Próxima visível e tooltip, faixa somente lateral, saída fixa, spinner, bloqueio entre VideoIds, ACK comando estrito). Isto não é teste C#, WPF, compilação nem validação acústica. Testes Python de contrato acrescentados no candidato, ainda não executados. Origem da letra já incorreta associada ao mesmo VideoId não resolvida; runtime Whisper e leitura Holyrics não verificados. Evitar falso sucesso.
+
+## Proatividade técnica: escolha fundamentada
+O código existente contém TempoWarpedChromaSubsequenceMatcher (12 transposições, DTW local, margem para ambiguidades), PlaybackReferenceAlignmentService e AcousticAnchorCandidateProducer (candidatos sem promoção). Não instalar segundo motor por moda. Comparar resultado com referência independente antes de substituir qualquer componente:
+- Sync Toolbox (MIT para código, dados têm licenças próprias): https://github.com/groupmm/synctoolbox ; https://joss.theoj.org/papers/10.21105/joss.03434 ; DTW multiescala e restrição de memória, features harmônicas/onsets.
+- Librosa 0.11.0 está instalada no ambiente de execução desta conversa; NumPy 2.3.5, SciPy 1.17.0, FFmpeg presente. https://librosa.org/doc/0.11.0/generated/librosa.sequence.dtw.html ; https://librosa.org/librosa_gallery/auto_examples/plot_music_sync.html ; baseline independente de tempo/alinhamento, não dependência nova do produto.
+- Ambiente atual sem SDK dotnet, sem synctoolbox instalado, sem áudio autorizado em /mnt/data ou cache librosa, DNS para raw.githubusercontent.com falhou. GitHub connector permite leitura/escrita; não permite executar Windows local do operador. Nenhum subagente executor encontrado. Não usar dark web, vazamentos, DRM bypass, assinatura fictícia ou compra/conta paga. Nenhum cadastro gratuito específico é necessário neste momento.
+- Fonte nova consultada: DataverseNO DOI 10.18710/3PKATY, CC0, vogais de canto e fala PT-BR; não contém pares completos correspondentes para o objetivo, não conta no gate. Não repetir busca de corpus sem evidência nova.
+
+## Prova de valor (sem prometer segundos)
+1. Primeiro estabilizar reprodução e identidade: música homônima nunca reutiliza tempo por nome; testar cache contaminado sem destruir cadastro, versão exata, mudança de vídeo, saída e retorno da projeção. Na falha do motor a música toca sem letra não comprovada.
+2. Validar layout Principal nas resoluções do operador, com screenshots antes/depois e testes de geometria, status ativo/inativo, duas telas; preservar todas as abas e controles. Não trocar sidebar esquerda por direita.
+3. Uma música autorizada da equipe musical, vocal isolado e acompanhamento WAV da mesma sessão, letra e autorização. Diagnóstico inicial pode começar antes de completar corpus; enviar apenas relatórios privados, não áudio/letra para GitHub. Usar Estúdio IA e comparar vocal × playback; se não preparar, registrar erro real, sem simular.
+4. Baseline independente DTW/chroma com áudio autorizado e marcações conhecidas: testar mesma sessão, transposição de tom, alteração de tempo, arranjo/repetição e homônimo negativo. Medir cobertura, omissões/extras, P50/P95/máximo, drift, tempo até preparo, CPU/memória. Avaliar a hipótese vocal isolado vs instrumental com harmonias diferentes; se necessário comparar versão cantada mixada autorizada ao instrumental para mapear a timeline vocal. Não enfraquecer gates nem substituir anotadores humanos por IA. Se não houver evidência, abster.
+5. Três pares PT-BR distintos, anotadores e adjudicação, holdout e execução conforme gate 6/9; 7/9 calibração, 8/9 hardware, 9/9 aceitação final. Nenhum marco promovido.
+6. Sem novas builds conforme pausa vigente, até autorização explícita de retomar uma build coesa de recuperação. Sem automação programada. Antes de integração, comparar HEAD/candidatos, verificar critérios, preflight V2 e lease. Manter Principal e áreas protegidas. Não insistir em Gemini 503 ou acumular código experimental sem medir.
+
+## Próxima ação
+Revisar em detalhe proteção de cadastro já contaminado e carregamento nativo sem AVX2/FMA; confirmar comportamento de todas as abas e status em um lote de recuperação, executar teste real com primeiro par autorizado assim que disponível. Em nova conversa ler este documento e RETOMADA_ATUAL.md; retomar pelo último candidato, não pelo começo.

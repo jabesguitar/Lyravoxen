@@ -1,3 +1,7 @@
+## 14/12/2026 — proatividade aplicada à recuperação do produto (#168)
+
+Usuário determinou recuperar layout e funções anteriores, modernização futura separada mantendo espaço útil, iniciativa técnica sem exigir que ele invente soluções. Registro de recuperação: docs/RECUPERACAO_PRODUTO_E_PROVA_ACUSTICA_2026-12-14.md. Causa concreta Pedidos: fingerprints ignoravam status de IA/letra, impedindo refresh visível. Candidato encadeado b9737676664e5aaa36d109ff01b8712a3ae1fd4e inclui layout 28cef85, identidade/ACK ee5ab3a, status por pedido/Próxima a87e09f e proteção contra iniciar consultas no fingerprint. Revisão estática 11/11 predicados, não compilado/testado no Windows, não integrado. DTW/transposição/chroma já existentes: comparar com Librosa/Sync Toolbox (MIT código) em vez de duplicar motor. Ambiente sem dotnet, sem áudio autorizado, DNS download indisponível; sem nova compra, sem cadastro obrigatório, sem agentes fictícios. Pausa de builds e automação mantida, marco 5/9, teste físico reprovado. Próximos: corrigir cadastro contaminado e runtime, prova de uma música real, recuperação coesa e teste físico. Não modernizar/recriar layout antes de recuperar estabilidade. Preservar dados e checkpoints.
+
 # Diretriz operacional definitiva — sincronismo e preservação do Principal (14/12/2026)
 
 ## Ordem expressa do operador (prevalece sobre ordens anteriores conflitantes)
