@@ -7,6 +7,39 @@ static void Check(bool condition, string name)
     Console.WriteLine("OK: " + name);
 }
 
+{
+    var feed = new AiPreparationStatusFeed();
+    var instant = DateTime.UtcNow;
+    AiPreparationStatus Status(string key, string video, AiPreparationPriority priority,
+        AiPreparationStage stage, bool alignment = false, int offset = 0) =>
+        new(key, video, AiPreparationMode.Hybrid, priority, stage, instant.AddSeconds(offset), null, alignment);
+    feed.Publish(Status("live-align", "live", AiPreparationPriority.CurrentPlayback, AiPreparationStage.Aligning, true));
+    feed.Publish(Status("live-discovery", "live", AiPreparationPriority.CurrentPlayback, AiPreparationStage.Ready, offset: 1));
+    feed.Publish(Status("next-align", "next", AiPreparationPriority.NextTrack, AiPreparationStage.Aligning, true, 2));
+    feed.Publish(Status("request-align", "request", AiPreparationPriority.Request, AiPreparationStage.Queued, true, 3));
+    Check(feed.SelectIndicator(_ => true)?.JobKey == "live-align",
+        "IA indicator: completed lyric discovery does not hide live alignment");
+    feed.Publish(Status("live-align", "live", AiPreparationPriority.CurrentPlayback, AiPreparationStage.Ready, true, 4));
+    Check(feed.SelectIndicator(_ => true)?.JobKey == "next-align",
+        "IA indicator: active next track is shown once live is complete");
+    feed.Publish(Status("next-align", "next", AiPreparationPriority.NextTrack, AiPreparationStage.Cancelled, true, 5));
+    Check(feed.SelectIndicator(_ => true)?.JobKey == "request-align",
+        "IA indicator: cancellation releases next-track progress for pending requests");
+    Check(feed.SelectIndicator(item => item.VideoId == "live")?.IsTerminal == true,
+        "IA indicator: unrelated tracks cannot overwrite selected live status");
+    Check(feed.SelectIndicator(item => item.VideoId == "LIVE") is null,
+        "IA indicator: recording identity remains case sensitive");
+    Check(feed.SelectIndicator(_ => false) is null,
+        "IA indicator: no relevant job means idle");
+    feed.Publish(Status("live-discovery", "live", AiPreparationPriority.CurrentPlayback, AiPreparationStage.FindingLyrics, offset: 6));
+    Check(feed.SelectIndicator(item => item.VideoId == "live")?.JobKey == "live-discovery",
+        "IA indicator: a new discovery supersedes old completed alignment");
+    feed.Publish(Status("live-align", "live", AiPreparationPriority.CurrentPlayback, AiPreparationStage.Aligning, true, 7));
+    feed.Publish(Status("live-prefetch", "live", AiPreparationPriority.Request, AiPreparationStage.NeedsReview, true, 8));
+    Check(feed.SelectIndicator(item => item.VideoId == "live")?.JobKey == "live-align",
+        "IA indicator: a background completion cannot replace ongoing live alignment");
+}
+
 using (var capturedSegments = new LiveAudioSegmentQueue())
 {
     capturedSegments.Enqueue(new short[] { 1, 2, 3 }, 0.0);

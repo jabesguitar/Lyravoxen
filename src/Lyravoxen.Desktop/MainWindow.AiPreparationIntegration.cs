@@ -55,6 +55,7 @@ public partial class MainWindow
         try
         {
             AiPreparationModeStore.Save(_aiPreparationMode);
+            UpdatePreparationIndicator();
             _lastAiPreparationMessage = _aiPreparationMode switch
             {
                 AiPreparationMode.Offline => "Modo OFFLINE: somente biblioteca, cache e perfis locais; nenhuma busca externa será iniciada.",
@@ -113,16 +114,17 @@ public partial class MainWindow
             PublishAiPreparationMessage(message);
 
         if (status.Priority == AiPreparationPriority.CurrentPlayback &&
-            string.Equals(status.VideoId, GetCurrentAiPreparationIdentity(), StringComparison.OrdinalIgnoreCase))
+            string.Equals(status.VideoId, GetCurrentAiPreparationIdentity(), StringComparison.Ordinal))
         {
             LinkLyricsStatusText.Text = message;
             UrlLyricsHintText.Text = message;
         }
 
         if (status.Priority == AiPreparationPriority.NextTrack &&
-            string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), status.VideoId, StringComparison.OrdinalIgnoreCase))
+            string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), status.VideoId, StringComparison.Ordinal))
             NextLyricsText.Text = message;
 
+        UpdatePreparationIndicator();
         if (status.Priority == AiPreparationPriority.Request)
             RefreshRequestsWindow();
     }
@@ -132,19 +134,74 @@ public partial class MainWindow
         _lastAiPreparationMessage = message;
         if (_aiPreparationStatusText is not null)
             _aiPreparationStatusText.Text = message;
-        if (GeminiProgressText is not null && GeminiProgressBar is not null)
-        {
-            var isGeminiProgress = message.Contains("Gemini", StringComparison.OrdinalIgnoreCase);
-            var isTerminal = message.Contains("Pronta", StringComparison.OrdinalIgnoreCase) ||
-                message.Contains("Revisar", StringComparison.OrdinalIgnoreCase) ||
-                message.Contains("cancelad", StringComparison.OrdinalIgnoreCase) ||
-                message.Contains("falha", StringComparison.OrdinalIgnoreCase);
-            GeminiProgressText.Text = message;
-            GeminiProgressText.Visibility = isGeminiProgress ? Visibility.Visible : Visibility.Collapsed;
-            GeminiProgressBar.Visibility = isGeminiProgress && !isTerminal ? Visibility.Visible : Visibility.Collapsed;
-        }
         if (LyricsEditorStatus is not null)
             LyricsEditorStatus.Text = message;
+    }
+
+    // The existing IA control is a view of the preparation state, not of a specific provider.
+    private void UpdatePreparationIndicator()
+    {
+        if (GeminiProgressText is null || GeminiProgressBar is null || GeminiLiveSyncButton is null) return;
+        var liveId = _isLoadingVideo && !string.IsNullOrWhiteSpace(_geminiPreparationVideoId)
+            ? _geminiPreparationVideoId : GetCurrentAiPreparationIdentity();
+        var nextId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
+        var status = _aiPreparation.StatusFeed.SelectIndicator(item =>
+            (item.Mode == _aiPreparationMode ||
+             (item.Mode == AiPreparationMode.Offline && _currentVideo is { LocalPath: not null } &&
+              string.Equals(item.VideoId, liveId, StringComparison.Ordinal))) &&
+            (item.Priority switch
+            {
+                AiPreparationPriority.CurrentPlayback => string.Equals(item.VideoId, liveId, StringComparison.Ordinal),
+                AiPreparationPriority.NextTrack => string.Equals(item.VideoId, nextId, StringComparison.Ordinal),
+                AiPreparationPriority.Request => _requests.Any(request =>
+                    string.Equals(YouTubeLink.TryGetVideoId(request.Url), item.VideoId, StringComparison.Ordinal)),
+                _ => false
+            }));
+        if (status is null)
+        {
+            GeminiProgressText.Visibility = Visibility.Collapsed;
+            GeminiProgressBar.Visibility = Visibility.Collapsed;
+            GeminiLiveSyncButton.ToolTip = "IA · preparação musical automática; clique para verificar a música atual.";
+            return;
+        }
+        var source = status.Priority switch
+        {
+            AiPreparationPriority.CurrentPlayback => "Ao Vivo",
+            AiPreparationPriority.NextTrack => "Próxima Música",
+            _ => "Pedidos"
+        };
+        var stage = status.Stage switch
+        {
+            AiPreparationStage.Received or AiPreparationStage.Queued => "Na fila",
+            AiPreparationStage.Identifying => "Identificando música",
+            AiPreparationStage.LookingUpProfile => "Consultando biblioteca",
+            AiPreparationStage.FindingLyrics => "Procurando letra",
+            AiPreparationStage.Aligning => "Alinhando música",
+            AiPreparationStage.Saving or AiPreparationStage.SavingProfile => "Salvando preparação",
+            AiPreparationStage.Ready => status.IsAlignment ? "Sincronização pronta" : "Preparação disponível",
+            AiPreparationStage.NeedsReview => "Verificando / requer evidência",
+            AiPreparationStage.Failed => "Preparação indisponível",
+            AiPreparationStage.Cancelled => "Preparação cancelada",
+            _ => "Preparando"
+        };
+        var label = "IA · " + source + " · " + stage;
+        if (!string.Equals(GeminiProgressText.Text, label, StringComparison.Ordinal))
+            GeminiProgressText.Text = label;
+        GeminiProgressText.Visibility = Visibility.Visible;
+        GeminiProgressBar.Visibility = status.IsTerminal ? Visibility.Collapsed : Visibility.Visible;
+        var title = status.Priority switch
+        {
+            AiPreparationPriority.CurrentPlayback when
+                string.Equals(_currentVideo?.VideoId, status.VideoId, StringComparison.Ordinal) => _currentVideo?.Title,
+            AiPreparationPriority.NextTrack when _nextHint is { } hint &&
+                string.Equals(hint.VideoId, status.VideoId, StringComparison.Ordinal) => hint.Label,
+            AiPreparationPriority.Request => _requests.FirstOrDefault(request =>
+                string.Equals(YouTubeLink.TryGetVideoId(request.Url), status.VideoId, StringComparison.Ordinal))?.Name,
+            _ => null
+        };
+        GeminiLiveSyncButton.ToolTip = label + " — " +
+            (string.IsNullOrWhiteSpace(title) ? status.VideoId : title) +
+            (string.IsNullOrWhiteSpace(status.Message) ? "" : " — " + status.Message);
     }
 
     private Task<LyricsPreview> PrepareAiLyricsAsync(
@@ -191,7 +248,7 @@ public partial class MainWindow
         token.ThrowIfCancellationRequested();
         if (!CanRunGeminiPreparation(videoId, automatic) ||
             !string.Equals(YouTubeLink.TryGetVideoId(url), videoId, StringComparison.Ordinal)) return null;
-        progress?.Invoke("Gemini · Procurando versão cantada sincronizada no catálogo.");
+        progress?.Invoke("Procurando referência vocal sincronizada.");
         var sung = await FindSungReferenceAsync(track, artist, videoId, token);
         token.ThrowIfCancellationRequested();
         if (!CanRunGeminiPreparation(videoId, automatic) || sung is null ||
@@ -199,7 +256,7 @@ public partial class MainWindow
 
         try
         {
-            progress?.Invoke("Gemini · Sincronizando versão cantada e playback…");
+            progress?.Invoke("Comparando referência vocal e playback.");
             var model = await GeminiLyricsService.FindAvailableFlashModelAsync(apiKey, token);
             token.ThrowIfCancellationRequested();
             if (!CanRunGeminiPreparation(videoId, automatic)) return null;
@@ -264,28 +321,36 @@ public partial class MainWindow
         var mode = _aiPreparationMode;
         try
         {
-            _aiPreparation.PublishStatus(key.VideoId, mode, AiPreparationStage.Aligning,
-                "Preparando candidato de playback sem alterar a música atual.", priority);
+            _aiPreparation.PublishStatus(key.VideoId, mode, AiPreparationStage.Queued,
+                "Preparação antecipada na fila.", priority, alignment: true);
             var candidate = await _aiPreparation.PlaybackAlignment.PrepareAsync(key, (int)priority, false,
-                token => BuildGeminiPlaybackCandidateAsync(key.VideoId,
-                    "https://www.youtube.com/watch?v=" + key.VideoId, track, artist, lines,
-                    Array.Empty<LyricCue>(), apiKey, true, token));
-            if (!CanRunGeminiPreparation(key.VideoId, automatic: true) ||
-                string.Equals(_currentVideo?.VideoId, key.VideoId, StringComparison.Ordinal)) return;
-            _aiPreparation.PublishStatus(key.VideoId, mode, AiPreparationStage.NeedsReview,
+                token =>
+                {
+                    _aiPreparation.PublishStatus(key.VideoId, mode, AiPreparationStage.Aligning,
+                        "Preparando candidato de playback sem alterar a música atual.", priority, alignment: true);
+                    return BuildGeminiPlaybackCandidateAsync(key.VideoId,
+                        "https://www.youtube.com/watch?v=" + key.VideoId, track, artist, lines,
+                        Array.Empty<LyricCue>(), apiKey, true, token);
+                });
+            // Clear the background stage even when the track has moved or automatic work is disabled.
+            _aiPreparation.PublishStatus(key.VideoId, mode,
+                candidate is null && !CanRunGeminiPreparation(key.VideoId, automatic: true)
+                    ? AiPreparationStage.Cancelled : AiPreparationStage.NeedsReview,
                 candidate is null ? "Nenhuma referência vocal segura encontrada." :
-                    "Candidato de playback preparado para revisão; a projeção atual não foi alterada.", priority);
+                    "Candidato de playback preparado para revisão; a projeção atual não foi alterada.",
+                priority, alignment: true);
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException)
+        {
+            _aiPreparation.PublishStatus(key.VideoId, mode, AiPreparationStage.Cancelled,
+                "Preparação interrompida.", priority, alignment: true);
+        }
         catch (Exception)
         {
             // No raw provider messages or keys in a background status.
             AppLog.Info("Preparação antecipada Gemini indisponível; biblioteca e execução manual preservadas.");
-            if (_aiPreparationMode != AiPreparationMode.Offline && _geminiAutoSyncEnabled &&
-                IsGeminiPreparationRelevant(key.VideoId) &&
-                !string.Equals(_currentVideo?.VideoId, key.VideoId, StringComparison.Ordinal))
-                _aiPreparation.PublishStatus(key.VideoId, mode, AiPreparationStage.NeedsReview,
-                    "Alinhamento antecipado indisponível; confira a referência e a cota.", priority);
+            _aiPreparation.PublishStatus(key.VideoId, mode, AiPreparationStage.Failed,
+                "Alinhamento antecipado indisponível; confira a referência e a cota.", priority, alignment: true);
         }
     }
 

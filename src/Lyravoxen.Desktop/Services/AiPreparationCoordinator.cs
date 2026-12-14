@@ -3,7 +3,6 @@ using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
 
-internal enum AiPreparationPriority { CurrentPlayback = 0, NextTrack = 10, Request = 20, Background = 30 }
 
 /// <summary>
 /// Shared single-flight scheduler for lyric discovery. Cache entries are isolated by mode and engine version.
@@ -212,12 +211,13 @@ internal sealed class AiPreparationCoordinator
 
     public void PublishStatus(
         string videoId, AiPreparationMode mode, AiPreparationStage stage,
-        string? message = null, AiPreparationPriority priority = AiPreparationPriority.CurrentPlayback)
+        string? message = null, AiPreparationPriority priority = AiPreparationPriority.CurrentPlayback,
+        bool alignment = false)
     {
         if (string.IsNullOrWhiteSpace(videoId)) return;
         var normalizedId = videoId.Trim();
-        var key = ((int)mode).ToString() + ":" + normalizedId;
-        Publish(new AiPreparationStatus(key, normalizedId, mode, priority, stage, DateTime.UtcNow, message));
+        var key = ((int)mode).ToString() + ":" + normalizedId + (alignment ? ":alignment:" + (int)priority : "");
+        Publish(new AiPreparationStatus(key, normalizedId, mode, priority, stage, DateTime.UtcNow, message, alignment));
     }
 
     public bool TryGetStatus(string videoId, AiPreparationMode mode,

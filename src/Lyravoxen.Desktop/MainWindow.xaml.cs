@@ -1361,12 +1361,15 @@ public partial class MainWindow : Window
         }
         if (!string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
         {
+            if (_geminiCurrentWork is not null && _currentVideo is { } previous)
+                _aiPreparation.PublishStatus(previous.VideoId, _aiPreparationMode, AiPreparationStage.Cancelled,
+                    "Música substituída.", AiPreparationPriority.CurrentPlayback, alignment: true);
             _geminiCurrentWork?.Cancel();
             _geminiCurrentWork?.Dispose();
             _geminiCurrentWork = null;
-            _geminiPreparationVideoId = videoId;
             _geminiPreparationState = "Procurando";
         }
+        _geminiPreparationVideoId = videoId;
         if (!string.Equals(_catalogPlaybackVideoId, videoId, StringComparison.Ordinal))
             _catalogPlaybackVideoId = "";
         if (!string.Equals(_savedLyricsOptOutVideoId, videoId, StringComparison.Ordinal) &&
@@ -1689,6 +1692,7 @@ public partial class MainWindow : Window
         finally
         {
             _isLoadingVideo = false;
+            UpdatePreparationIndicator();
             LoadYoutubeButton.IsEnabled = true;
             PlayNextButton.IsEnabled = !string.IsNullOrWhiteSpace(_nextVideoUrl);
         }
@@ -2210,9 +2214,20 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             ReferenceEquals(_currentVideo, video) && !token.IsCancellationRequested &&
             string.Equals(video.VideoId, videoId, StringComparison.Ordinal);
         bool IsCurrentWork() => OwnsCurrentWork() && CanRunGeminiPreparation(videoId, automatic);
+        var mode = _aiPreparationMode;
+        var finished = false;
+        void Report(AiPreparationStage stage, string message)
+        {
+            if (!ReferenceEquals(_geminiCurrentWork, work)) return;
+            _aiPreparation.PublishStatus(videoId, mode, stage, message,
+                AiPreparationPriority.CurrentPlayback, alignment: true);
+            finished = stage is AiPreparationStage.Ready or AiPreparationStage.NeedsReview
+                or AiPreparationStage.Failed or AiPreparationStage.Cancelled;
+        }
 
         try
         {
+            Report(AiPreparationStage.Identifying, "Identificando composição e letra.");
             var track = video.TrackName;
             var artist = video.Artist;
             var lyrics = !string.IsNullOrWhiteSpace(video.FullLyrics)
@@ -2237,33 +2252,33 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             }
             if (string.IsNullOrWhiteSpace(lyrics))
             {
-                PublishAiPreparationMessage("Revisar · letra não encontrada; nenhum tempo foi alterado.");
+                Report(AiPreparationStage.NeedsReview, "Letra não encontrada; nenhum tempo foi alterado.");
                 return;
             }
             var lines = GeminiLyricLines(lyrics);
             var independent = video.Cues.Where(cue => !cue.NeedsReview).Select(CloneLyricCue).ToList();
             var preparationKey = GeminiPreparationKey.Create(video.VideoId, track, artist, lines, independent);
-            PublishAiPreparationMessage("Gemini · Preparando ou reutilizando alinhamento desta gravação…");
+            Report(AiPreparationStage.Aligning, "Preparando ou reutilizando alinhamento desta gravação.");
             var candidate = await _aiPreparation.PlaybackAlignment.PrepareAsync(preparationKey,
                 (int)AiPreparationPriority.CurrentPlayback, !automatic,
                 workToken => BuildGeminiPlaybackCandidateAsync(videoId, videoUrl, track, artist, lines,
                     independent, key, automatic, workToken,
-                    message => { if (IsCurrentWork()) PublishAiPreparationMessage(message); }), token);
+                    message => { if (IsCurrentWork()) Report(AiPreparationStage.Aligning, message); }), token);
             if (!IsCurrentWork()) return;
             if (candidate is null)
             {
-                PublishAiPreparationMessage("Gemini · Revisar · nenhuma referência vocal segura disponível.");
+                Report(AiPreparationStage.NeedsReview, "Nenhuma referência vocal segura disponível.");
                 StatusText.Text = "Revisar: confirme título/intérprete ou cadastre a referência vocal sincronizada.";
                 return;
             }
             if (!IsCurrentWork() || video.VideoId != candidate.PlaybackVideoId) return;
-            PublishAiPreparationMessage("Gemini · Conferindo evidências independentes do playback…");
+            Report(AiPreparationStage.Aligning, "Conferindo evidências independentes do playback.");
             PersistGeminiCandidate(candidate);
             var hasApprovedTimes = GeminiCandidateProjectionPolicy.HasApprovedCues(video.Cues) ||
                 GeminiCandidateProjectionPolicy.HasApprovedCues(_cues);
             if (hasApprovedTimes)
             {
-                PublishAiPreparationMessage("Gemini · Revisar · tempos aprovados existentes preservados; candidato salvo para comparação.");
+                Report(AiPreparationStage.Ready, "Tempos aprovados existentes preservados; candidato salvo para comparação.");
                 StatusText.Text = "Revisar: os tempos aprovados desta música não foram substituídos.";
                 return;
             }
@@ -2271,7 +2286,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 GeminiCandidateProjectionPolicy.CanProjectWithReview(candidate.Cues, hasApprovedTimes);
             if (candidate.State != "Pronta" && !canProjectForReview)
             {
-                PublishAiPreparationMessage("Gemini · Revisar · " + candidate.ReviewReason + " Nenhum tempo projetado.");
+                Report(AiPreparationStage.NeedsReview, candidate.ReviewReason + " Nenhum tempo projetado.");
                 StatusText.Text = "Revisar: confiança insuficiente para projeção automática. " + candidate.ReviewReason;
                 return;
             }
@@ -2288,28 +2303,29 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             StatusText.Text = canProjectForReview
                 ? "Revisar: tempos de alta confiança projetados provisoriamente. Confira antes de aprovar."
                 : "Pronta: tempos confirmados e salvos para este vídeo.";
-            if (canProjectForReview)
-                PublishAiPreparationMessage("Gemini · Revisar · projeção provisória (confiança ≥ 0,85); confira os tempos antes de aprovar.");
+            Report(canProjectForReview ? AiPreparationStage.NeedsReview : AiPreparationStage.Ready,
+                canProjectForReview ? "Projeção provisória; aguarda evidência independente." : "Tempos confirmados e salvos.");
         }
         catch (OperationCanceledException)
         {
-            if (IsCurrentWork())
-                PublishAiPreparationMessage("Gemini · Revisar · operação cancelada ou expirada.");
+            Report(AiPreparationStage.Cancelled, "Operação cancelada ou expirada.");
         }
         catch (Exception ex)
         {
             AppLog.Error("Falha no alinhamento Gemini playback.", ex);
             if (!OwnsCurrentWork()) return;
-            PublishAiPreparationMessage("Gemini · Revisar · " + ex.Message);
+            Report(AiPreparationStage.Failed, "Alinhamento indisponível; consulte o diagnóstico.");
             StatusText.Text = "Revisar: " + ex.Message;
         }
         finally
         {
             if (ReferenceEquals(_geminiCurrentWork, work))
             {
+                if (!finished) Report(AiPreparationStage.Cancelled, "Preparação interrompida.");
                 _geminiCurrentWork = null;
                 _geminiCurrentWorkAutomatic = false;
                 work.Dispose();
+                UpdatePreparationIndicator();
             }
         }
     }

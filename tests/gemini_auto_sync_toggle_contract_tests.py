@@ -74,4 +74,11 @@ require("if (_geminiCurrentWorkAutomatic) _geminiCurrentWork?.Cancel();" in main
         "turning off automatic preparation cancels automatic live work, not manual work")
 require("YouTubeLink.TryGetVideoId(url), videoId, StringComparison.Ordinal" in integration,
         "remote alignment must use the exact recording URL")
+require("StatusFeed.SelectIndicator" in integration and "status.IsTerminal" in integration,
+        "IA indicator derives visibility from typed shared preparation status")
+require('message.Contains("Gemini"' not in integration,
+        "IA progress must not depend on the provider name")
+require("alignment: true" in handler and "Report(AiPreparationStage.Aligning" in handler and
+        "AiPreparationStage.Cancelled" in background,
+        "alignment phases and cancellation must be visible for live and background work")
 print("gemini_auto_sync_toggle_contract_tests: PASS")
