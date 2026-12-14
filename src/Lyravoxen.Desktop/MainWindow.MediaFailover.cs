@@ -108,15 +108,34 @@ public partial class MainWindow
             if (_currentVideo is { IsOffline: true } openedVideo && !CurrentRecordingLyricsHeld &&
                 LocalAudioPlayer.NaturalDuration.HasTimeSpan)
                 _ = PrepareLocalAudioProfileAsync(openedVideo);
+            CompletePreparedLocalNextAfterOpen();
         }
         catch (Exception ex)
         {
             _pendingLocalSeek = false;
             _isLocalAudioPlaying = false;
             _audioTimer.Stop();
+            _pendingPreparedLocalNext = null;
+            PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
             AppLog.Error("Falha ao posicionar o áudio local no segundo solicitado", ex);
             StatusText.Text = "O áudio abriu, mas não foi possível posicioná-lo no ponto solicitado: " + ex.Message;
         }
+    }
+
+    private void CompletePreparedLocalNextAfterOpen()
+    {
+        var prepared = _pendingPreparedLocalNext;
+        _pendingPreparedLocalNext = null;
+        if (prepared is null || !ReferenceEquals(_currentVideo, prepared) ||
+            !ReferenceEquals(_nextOfflineVideo, prepared) ||
+            !string.Equals(LocalAudioPlayer.Source?.LocalPath, prepared.LocalPath, StringComparison.OrdinalIgnoreCase)) return;
+        _nextOfflineVideo = null;
+        _nextVideoUrl = null;
+        SaveNextVideoPreference();
+        PlayNextButton.IsEnabled = false;
+        NextTrackText.Text = "Pesquise e prepare a próxima música.";
+        RefreshNextLyricsPreview();
+        PromoteQueue();
     }
 
     private void PersistCurrentPlaybackPosition(double seconds, bool force = false)

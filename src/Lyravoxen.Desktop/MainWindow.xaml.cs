@@ -78,6 +78,7 @@ public partial class MainWindow : Window
     private string? _nextVideoUrl;
     private LibraryVideo? _nextOfflineVideo;
     private string? _pendingQueueVideoId;
+    private LibraryVideo? _pendingPreparedLocalNext;
     // Arquivo local mantido como reserva até o player do YouTube confirmar que começou a tocar.
     private LibraryVideo? _pendingOfflineFallbackVideo;
     private bool _virtualHostMapped;
@@ -1380,6 +1381,7 @@ public partial class MainWindow : Window
 
     private async void PlayNextPrepared_Click(object sender, RoutedEventArgs e)
     {
+        if (_isLoadingVideo || (_pendingLocalSeek && _pendingPreparedLocalNext is not null && ReferenceEquals(_pendingPreparedLocalNext, _nextOfflineVideo))) return;
         if (_nextOfflineVideo is { } offline)
         {
             var localBackupAvailable = IsOfflineBackupUsable(offline);
@@ -1389,17 +1391,24 @@ public partial class MainWindow : Window
             var originalVideoId = YouTubeLink.TryGetVideoId(originalUrl) ?? offline.VideoId;
 
             // A validade expira somente a cópia local. Nunca impede tentar o vídeo original online.
-            if (!string.IsNullOrWhiteSpace(originalVideoId) && await CanReachYoutubeAsync())
+            var reachable = !string.IsNullOrWhiteSpace(originalVideoId) && await CanReachYoutubeAsync();
+            if (!ReferenceEquals(_nextOfflineVideo, offline) || _isLoadingVideo) return;
+            if (reachable)
             {
                 var onlineUrl = "https://www.youtube.com/watch?v=" + originalVideoId;
                 WorkspaceTabs.SelectedIndex = 0;
                 _pendingOfflineFallbackVideo = localBackupAvailable ? offline : null;
                 if (await LoadVideoAsync(onlineUrl, true, autoplay: true))
                 {
-                    _nextOfflineVideo = null;
-                    _nextVideoUrl = null;
-                    SaveNextVideoPreference();
-                    PlayNextButton.IsEnabled = false;
+                    if (ReferenceEquals(_nextOfflineVideo, offline))
+                    {
+                        _nextOfflineVideo = null;
+                        _nextVideoUrl = null;
+                        SaveNextVideoPreference();
+                        PlayNextButton.IsEnabled = false;
+                        RefreshNextLyricsPreview();
+                        PromoteQueue();
+                    }
                     StatusText.Text = localBackupAvailable
                         ? "Internet disponível: aguardando o vídeo original do YouTube iniciar. A cópia offline válida está reservada para fallback."
                         : "Internet disponível: abrindo o vídeo original do YouTube. A cópia offline expirou e não será usada como fallback.";
@@ -1407,6 +1416,7 @@ public partial class MainWindow : Window
                 }
 
                 _pendingOfflineFallbackVideo = null;
+                if (!ReferenceEquals(_nextOfflineVideo, offline)) return;
                 if (!localBackupAvailable)
                 {
                     _nextOfflineVideo = null;
@@ -1434,13 +1444,8 @@ public partial class MainWindow : Window
             }
 
             _pendingOfflineFallbackVideo = null;
-            _nextOfflineVideo = null;
-            _nextVideoUrl = null;
-            SaveNextVideoPreference();
-            PlayNextButton.IsEnabled = false;
             WorkspaceTabs.SelectedIndex = 0;
-            PlayLocalAudio(offline);
-            StatusText.Text = "Reproduzindo a cópia local de segurança: " + (offline.TrackName.Length > 0 ? offline.TrackName : offline.Title);
+            PlayLocalAudio(offline, consumePreparedNext: true);
             return;
         }
 
@@ -1568,6 +1573,8 @@ public partial class MainWindow : Window
             }
 
             loadStage = "preparando a transição de mídia";
+            _pendingPreparedLocalNext = null;
+            _pendingLocalSeek = false;
             ++_linkCheckToken;
             _currentCatalogLyrics = null;
             _currentCatalogLyricsVideoId = null;
@@ -3585,13 +3592,20 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                     if (_pendingQueueVideoId is not null &&
                         string.Equals(_currentVideo?.VideoId, _pendingQueueVideoId, StringComparison.Ordinal))
                     {
-                        _nextVideoUrl = null;
+                        var completedVideoId = _pendingQueueVideoId;
                         _pendingQueueVideoId = null;
-                        SaveNextVideoPreference();
-                        PlayNextButton.IsEnabled = false;
-                        NextTrackText.Text = "Pesquise e prepare a próxima música.";
-                        RefreshNextLyricsPreview();
-                        PromoteQueue(); // a primeira da fila vira a próxima
+                        if (_nextOfflineVideo is null &&
+                            string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), completedVideoId, StringComparison.Ordinal))
+                        {
+                            _nextVideoUrl = null;
+                            SaveNextVideoPreference();
+                            PlayNextButton.IsEnabled = false;
+                            NextTrackText.Text = "Pesquise e prepare a próxima música.";
+                            RefreshNextLyricsPreview();
+                            PromoteQueue();
+                        }
+                        else PlayNextButton.IsEnabled = _nextOfflineVideo is not null ||
+                            !string.IsNullOrWhiteSpace(_nextVideoUrl);
                         StatusText.Text = "Próxima música carregada e player confirmado.";
                     }
                     else
@@ -5333,8 +5347,9 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         dialog.ShowDialog();
     }
 
-    private void PlayLocalAudio(LibraryVideo video, double? startSeconds = null, bool preserveProjection = false)
+    private void PlayLocalAudio(LibraryVideo video, double? startSeconds = null, bool preserveProjection = false, bool consumePreparedNext = false)
     {
+        _pendingPreparedLocalNext = null;
         var keepSameSongDraft = _currentVideo is not null &&
             OfflineLibraryMatcher.AreSameRecording(_currentVideo, video);
         if (keepSameSongDraft)
@@ -5375,6 +5390,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             _currentCatalogLyricsVideoId = null;
             UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
             _currentVideo = video;
+            if (consumePreparedNext) _pendingPreparedLocalNext = video;
             if (keepSameSongDraft) _lyricsTimelineDraftOwner = video;
             SetPendingLocalPlaybackStart(targetSeconds);
             LocalAudioPlayer.Stop();
@@ -5445,6 +5461,8 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             _pendingLocalSeek = false;
             _isLocalAudioPlaying = false;
             _audioTimer.Stop();
+            _pendingPreparedLocalNext = null;
+            PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
             AppLog.Error("Não foi possível abrir o áudio local", ex);
             StatusText.Text = "Não foi possível reproduzir o áudio offline: " + ex.Message;
         }
@@ -5550,6 +5568,8 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
     private void EndPlayback(string status)
     {
         if (_playbackEnded) return;
+        _pendingPreparedLocalNext = null;
+        _pendingLocalSeek = false;
         PersistCurrentPlaybackPosition(0, force: true);
         _playbackEnded = true;
         ResetMediaFailoverState();
@@ -5591,6 +5611,8 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         _audioTimer.Stop();
         _isLocalAudioPlaying = false;
         _pendingLocalSeek = false;
+        _pendingPreparedLocalNext = null;
+        PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
         PublishProjectionOnly("");
         _lastAutomaticCue = -1;
         var detail = e.ErrorException?.Message ?? "Falha desconhecida ao abrir o arquivo.";

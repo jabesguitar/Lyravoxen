@@ -561,6 +561,29 @@ for required in ("Interlocked.Increment(ref _holyricsWordGeneration)", "Referenc
         problems.append("Projeção por palavra: proteção de geração/entrega ausente: " + required)
 
 
+# Next-track confirmation must not consume a newer prepared selection.
+if ("var completedVideoId = _pendingQueueVideoId;" not in main_text or
+    "string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), completedVideoId, StringComparison.Ordinal)" not in main_text or
+    "if (!ReferenceEquals(_nextOfflineVideo, offline) || _isLoadingVideo) return;" not in main_text):
+    problems.append("Próxima: confirmação do player precisa preservar uma nova seleção")
+if ("rollback.Restore(_library);" not in next_confirm_save or
+    next_confirm_save.index("rollback.Restore(_library);") < next_confirm_save.index("if (!SaveLibrary())")):
+    problems.append("Próxima: falha de salvamento precisa restaurar ficha e pastas")
+
+# Offline prepared track is consumed only after opening the selected audio.
+local_next_media = open(os.path.join(D, 'MainWindow.MediaFailover.cs'), encoding='utf-8').read()
+local_opened = local_next_media.split("private void LocalAudioPlayer_MediaOpened(", 1)[1].split("private void CompletePreparedLocalNextAfterOpen(", 1)[0]
+local_complete = local_next_media.split("private void CompletePreparedLocalNextAfterOpen(", 1)[1].split("private void PersistCurrentPlaybackPosition(", 1)[0]
+if ("PlayLocalAudio(offline, consumePreparedNext: true);" not in main_text or
+    "CompletePreparedLocalNextAfterOpen();" not in local_opened or
+    local_opened.find("LocalAudioPlayer.Play();") < 0 or
+    local_opened.index("CompletePreparedLocalNextAfterOpen();") < local_opened.index("LocalAudioPlayer.Play();") or
+    "!ReferenceEquals(_nextOfflineVideo, prepared)" not in local_complete or
+    "!ReferenceEquals(_currentVideo, prepared)" not in local_complete or
+    "_nextOfflineVideo = null;" not in local_complete or
+    "PromoteQueue();" not in local_complete):
+    problems.append("Próxima offline: consumir somente após MediaOpened e identidade da seleção")
+
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
 print('csharp_lint: verificações estáticas, continuidade e regressões atuais passaram.')
