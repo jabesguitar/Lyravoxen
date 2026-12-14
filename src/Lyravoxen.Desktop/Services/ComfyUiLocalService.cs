@@ -169,7 +169,7 @@ public static class ComfyUiLocalService
     public static async Task<ComfyUiImageJobResult> QueueWanTextToVideoAsync(
         string prompt, int width = 832, int height = 480, int frames = 33,
         int steps = 30, double cfg = 6, long? seed = null, string negativePrompt = "",
-        CancellationToken token = default)
+        CancellationToken token = default, string? reservationId = null)
     {
         prompt = (prompt ?? "").Trim();
         if (prompt.Length < 12 || prompt.Length > 4000)
@@ -213,7 +213,7 @@ public static class ComfyUiLocalService
             ["50"] = new { class_type = "SaveVideo", inputs = new { video = new object[] { "49", 0 }, filename_prefix = "video/Lyravoxen", format = "auto", codec = "auto" } }
         };
         using var response = await Http.PostAsJsonAsync("http://127.0.0.1:8188/prompt",
-            new { prompt = workflow, client_id = "lyravoxen-ai-studio" }, token).ConfigureAwait(false);
+            new { prompt = workflow, client_id = BuildClientId(reservationId) }, token).ConfigureAwait(false);
         var body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException("ComfyUI recusou o workflow Wan: HTTP " + (int)response.StatusCode + " " + body);
@@ -246,6 +246,76 @@ public static class ComfyUiLocalService
         response.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
         return doc.RootElement.EnumerateObject().Select(property => property.Name).ToArray();
+    }
+
+    private static string BuildClientId(string? reservationId)
+    {
+        if (reservationId is null) return "lyravoxen-ai-studio";
+        if (!Guid.TryParseExact(reservationId, "N", out _))
+            throw new ArgumentException("Reserva local inválida.", nameof(reservationId));
+        return "lyravoxen-ai-studio-" + reservationId;
+    }
+
+    // Read-only reconciliation. ComfyUI stores client_id in the queue/history
+    // tuple extra_data (index 3). Never guess using a prompt string or resubmit.
+    // History retention is bounded, so absence is not proof that it never ran.
+    public static async Task<string?> FindPromptForReservationAsync(string reservationId,
+        CancellationToken token = default, HttpClient? httpClient = null)
+    {
+        var clientId = BuildClientId(reservationId);
+        var client = httpClient ?? Http;
+        var matches = new HashSet<string>(StringComparer.Ordinal);
+        using var queue = await ReadBoundedJsonAsync(client, "http://127.0.0.1:8188/queue", token).ConfigureAwait(false);
+        if (queue.RootElement.ValueKind != JsonValueKind.Object) return null;
+        foreach (var name in new[] { "queue_pending", "queue_running" })
+        {
+            if (!queue.RootElement.TryGetProperty(name, out var items) || items.ValueKind != JsonValueKind.Array)
+                return null;
+            foreach (var item in items.EnumerateArray())
+                AddMatch(item, null);
+        }
+        using var history = await ReadBoundedJsonAsync(client, "http://127.0.0.1:8188/history?max_items=200", token).ConfigureAwait(false);
+        if (history.RootElement.ValueKind != JsonValueKind.Object) return null;
+        foreach (var item in history.RootElement.EnumerateObject())
+            if (item.Value.ValueKind == JsonValueKind.Object && item.Value.TryGetProperty("prompt", out var tuple))
+                AddMatch(tuple, item.Name);
+        return matches.Count == 1 ? matches.Single() : null;
+
+        void AddMatch(JsonElement tuple, string? historyId)
+        {
+            if (tuple.ValueKind != JsonValueKind.Array || tuple.GetArrayLength() < 4 ||
+                tuple[1].ValueKind != JsonValueKind.String || tuple[3].ValueKind != JsonValueKind.Object ||
+                !string.Equals(GetString(tuple[3], "client_id"), clientId, StringComparison.Ordinal))
+                return;
+            var id = tuple[1].GetString() ?? "";
+            if (historyId is not null && !string.Equals(historyId, id, StringComparison.Ordinal)) return;
+            try { ValidatePromptId(id); }
+            catch (ArgumentException) { return; }
+            matches.Add(id);
+        }
+    }
+
+    private static async Task<JsonDocument> ReadBoundedJsonAsync(HttpClient client, string url, CancellationToken token)
+    {
+        const int maximumBytes = 8 * 1024 * 1024;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        var boundedToken = timeout.Token;
+        using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, boundedToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength > maximumBytes)
+            throw new InvalidDataException("Resposta de histórico acima do limite.");
+        await using var stream = await response.Content.ReadAsStreamAsync(boundedToken).ConfigureAwait(false);
+        using var buffer = new MemoryStream();
+        var chunk = new byte[32 * 1024];
+        while (true)
+        {
+            var read = await stream.ReadAsync(chunk.AsMemory(), boundedToken).ConfigureAwait(false);
+            if (read == 0) break;
+            if (buffer.Length + read > maximumBytes) throw new InvalidDataException("Resposta de histórico acima do limite.");
+            buffer.Write(chunk, 0, read);
+        }
+        return JsonDocument.Parse(buffer.ToArray());
     }
 
     public static async Task<ComfyUiPromptState> GetPromptStateAsync(
@@ -325,7 +395,7 @@ public static class ComfyUiLocalService
     public static async Task<ComfyUiImageJobResult> QueueImageGenerationAsync(
         string prompt, string checkpoint, int width = 1024, int height = 1024,
         int steps = 24, double cfg = 7, long? seed = null, string negativePrompt = "",
-        CancellationToken token = default)
+        CancellationToken token = default, string? reservationId = null)
     {
         prompt = (prompt ?? "").Trim();
         checkpoint = (checkpoint ?? "").Trim();
@@ -351,7 +421,7 @@ public static class ComfyUiLocalService
             ["6"] = new { class_type = "VAEDecode", inputs = new { samples = new object[] { "5", 0 }, vae = new object[] { "1", 2 } } },
             ["7"] = new { class_type = "SaveImage", inputs = new { filename_prefix = "Lyravoxen/EstudioIA", images = new object[] { "6", 0 } } }
         };
-        var payload = new { prompt = workflow, client_id = "lyravoxen-ai-studio" };
+        var payload = new { prompt = workflow, client_id = BuildClientId(reservationId) };
         using var response = await Http.PostAsJsonAsync("http://127.0.0.1:8188/prompt", payload, token).ConfigureAwait(false);
         var body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
