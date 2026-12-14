@@ -124,6 +124,7 @@ internal sealed class LyricsSaveRollback
         var revision = record.LyricsRevision;
         var modifiedAt = record.LyricsModifiedAtUtc;
         var device = record.LyricsModifiedByDevice;
+        var pendingArchive = record.PendingLyricsArchive;
         return () =>
         {
             draft.CommitTo(record);
@@ -133,6 +134,7 @@ internal sealed class LyricsSaveRollback
             record.LyricsRevision = revision;
             record.LyricsModifiedAtUtc = modifiedAt;
             record.LyricsModifiedByDevice = device;
+            record.PendingLyricsArchive = pendingArchive;
         };
     }
 

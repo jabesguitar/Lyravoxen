@@ -4619,6 +4619,13 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 saved.LyricsModifiedByDevice = _currentVideo.LyricsModifiedByDevice;
             }
         }
+        // Save the recovery intent together with the actual library revision.
+        var archiveIntent = _permanentLyrics?.PreparePendingWrite(_currentVideo);
+        _currentVideo.PendingLyricsArchive = archiveIntent;
+        if (!_currentVideo.IsOffline && !string.IsNullOrWhiteSpace(_currentVideo.VideoId))
+            foreach (var record in _library.SelectMany(folder => folder.Videos).Where(record =>
+                !record.IsOffline && string.Equals(record.VideoId, _currentVideo.VideoId, StringComparison.Ordinal)))
+                record.PendingLyricsArchive = archiveIntent;
         var libraryPersisted = SaveLibrary();
         if (!libraryPersisted)
         {
@@ -4636,10 +4643,16 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
     private void LoadLibrary()
     {
         var backupFile = _libraryFile + ".bak";
+        var primaryLoaded = false;
         try
         {
             if (File.Exists(_libraryFile))
-                _library.AddRange(JsonSerializer.Deserialize<List<LibraryFolder>>(File.ReadAllText(_libraryFile)) ?? new());
+            {
+                var primary = JsonSerializer.Deserialize<List<LibraryFolder>>(File.ReadAllText(_libraryFile))
+                    ?? throw new InvalidDataException("Biblioteca vazia ou inválida.");
+                _library.AddRange(primary);
+                primaryLoaded = true;
+            }
             else if (File.Exists(backupFile))
                 _library.AddRange(JsonSerializer.Deserialize<List<LibraryFolder>>(File.ReadAllText(backupFile)) ?? new());
         }
@@ -4658,6 +4671,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 StatusText.Text = "Não foi possível ler a biblioteca nem sua cópia de segurança. Os arquivos originais foram preservados.";
             }
         }
+        if (primaryLoaded) RecoverPendingLyricsArchives();
         CleanupExpiredOfflineCopies();
         RefreshFolders();
     }

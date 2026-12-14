@@ -253,6 +253,7 @@ public partial class MainWindow
             hasSourceText = !string.IsNullOrWhiteSpace(ManualLyricsBox.Text),
             unsaved = _lyricsEditorHasUnsavedChanges,
             synchronized = CurrentVideoHasSavedSynchronization(),
+            archivePending = CurrentLyricsArchivePending,
             items
         });
     }

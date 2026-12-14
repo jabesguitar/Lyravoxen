@@ -44,6 +44,9 @@ public sealed class LibraryVideo
     public List<LyricsTimelineAdjustment> TimelineAdjustments { get; set; } = new();
     /// <summary>Revisão única da última letra salva, usada para evitar reenvios duplicados.</summary>
     public string LyricsRevision { get; set; } = "";
+    // Committed with the library, not the remote/cloud profile. Null means no pending archive write.
+    public LyricsArchiveWriteIntent? PendingLyricsArchive { get; set; };
+
     /// <summary>Instante UTC da última alteração de letra, separado de SavedAt (que é local).</summary>
     public DateTime? LyricsModifiedAtUtc { get; set; }
     /// <summary>Identificador estável do aparelho que produziu a revisão.</summary>
@@ -55,3 +58,5 @@ public sealed class LibraryVideo
     /// <summary>Última posição conhecida para retomar a mesma gravação offline.</summary>
     public double LastPlaybackPositionSeconds { get; set; }
 }
+
+public sealed record LyricsArchiveWriteIntent(string Destination, string ExpectedDigest, string TargetDigest);

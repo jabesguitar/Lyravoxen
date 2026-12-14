@@ -38,11 +38,79 @@ public partial class MainWindow
             OfflineStoragePathText.Text = _offlineRootFolder;
     }
 
+    private LibraryVideo? _archiveWriteFailureVideo;
+    private bool CurrentLyricsArchivePending => _currentVideo is not null &&
+        (ReferenceEquals(_archiveWriteFailureVideo, _currentVideo) ||
+         _currentVideo.PendingLyricsArchive is not null ||
+         (!_currentVideo.IsOffline && _library.SelectMany(folder => folder.Videos).Any(record =>
+             !record.IsOffline && string.Equals(record.VideoId, _currentVideo.VideoId, StringComparison.Ordinal) &&
+             record.PendingLyricsArchive is not null)));
+
     private void ArchiveCurrentLyrics()
     {
-        if (_currentVideo is null || _permanentLyrics is null) return;
-        try { _permanentLyrics.Save(_currentVideo); }
-        catch (Exception ex) { AppLog.Error("Não foi possível arquivar a letra permanentemente.", ex); }
+        var video = _currentVideo;
+        if (video is null) return;
+        try
+        {
+            if (_permanentLyrics is null) throw new InvalidOperationException("Arquivo permanente indisponível.");
+            var intent = video.PendingLyricsArchive;
+            if (intent is null)
+            {
+                // Do not bypass a pending write by using another copy of this recording.
+                if (!video.IsOffline && _library.SelectMany(folder => folder.Videos).Any(record =>
+                    !record.IsOffline && string.Equals(record.VideoId, video.VideoId, StringComparison.Ordinal) &&
+                    record.PendingLyricsArchive is not null))
+                    throw new InvalidOperationException("Há uma revisão de arquivo pendente nesta gravação.");
+                _permanentLyrics.Save(video);
+            }
+            else
+            {
+                if (!_permanentLyrics.TryCompletePendingWrite(video, intent))
+                    throw new InvalidOperationException("Revisão de arquivo divergente; não sobrescrever.");
+                video.PendingLyricsArchive = null;
+                foreach (var record in _library.SelectMany(folder => folder.Videos).Where(record =>
+                    !record.IsOffline && string.Equals(record.VideoId, video.VideoId, StringComparison.Ordinal) &&
+                    record.PendingLyricsArchive == intent &&
+                    string.Equals(PermanentLyricsArchive.RecordDigest(record), intent.TargetDigest, StringComparison.Ordinal)))
+                    record.PendingLyricsArchive = null;
+            }
+            _archiveWriteFailureVideo = null;
+        }
+        catch (Exception ex)
+        {
+            _archiveWriteFailureVideo = video;
+            AppLog.Error("Biblioteca salva; arquivo permanente pendente ou divergente.", ex);
+            StatusText.Text = "Biblioteca salva; arquivo permanente pendente. Originais preservados.";
+        }
+    }
+
+    private void RecoverPendingLyricsArchives()
+    {
+        if (_permanentLyrics is null) return;
+        var groups = _library.SelectMany(folder => folder.Videos)
+            .Where(record => !record.IsOffline && !string.IsNullOrWhiteSpace(record.VideoId))
+            .GroupBy(record => record.VideoId, StringComparer.Ordinal)
+            .Where(group => group.Any(record => record.PendingLyricsArchive is not null)).ToList();
+        var pending = groups.Count;
+        // Bound startup work; no timer or background job. Never recover from a backup library.
+        foreach (var group in groups.Take(32))
+        {
+            try
+            {
+                var records = group.ToArray();
+                var first = records.First(record => record.PendingLyricsArchive is not null);
+                var intent = first.PendingLyricsArchive!;
+                if (records.Any(record => record.PendingLyricsArchive != intent ||
+                    !string.Equals(PermanentLyricsArchive.RecordDigest(record), intent.TargetDigest, StringComparison.Ordinal)))
+                    continue; // conflicting folders: leave every original intact
+                if (!_permanentLyrics.TryCompletePendingWrite(first, intent)) continue;
+                foreach (var record in records) record.PendingLyricsArchive = null;
+                pending--;
+            }
+            catch (Exception ex) { AppLog.Error("Recuperação do arquivo permanente pendente; originais preservados.", ex); }
+        }
+        if (pending > 0)
+            StatusText.Text = $"{pending} gravações com arquivo permanente pendente. A biblioteca e as revisões originais foram preservadas.";
     }
 
     private void ChooseOfflineStorageFolder_Click(object sender, RoutedEventArgs e)

@@ -1621,6 +1621,40 @@ Check(ambiguousCatalogRejected, "Public Domain JSON: refuses unrelated title ins
         Check(!reopened.TryReplaceUnchanged(reviewedOriginal, reviewedReplacement) &&
             reopened.Find("casea", "")?.FullLyrics == second.FullLyrics,
             "permanent archive compare-and-swap rejects stale record and preserves other identity");
+        // Simulate a committed library intent followed by restart before archive write.
+        var pendingRecord = reopened.Find("CaseA", "")!;
+        pendingRecord.LyricsRevision = "pending-revision";
+        pendingRecord.Cues[0].Seconds = 5;
+        var archiveIntent = reopened.PreparePendingWrite(pendingRecord)!;
+        pendingRecord.PendingLyricsArchive = archiveIntent;
+        var committedLibraryRecord = System.Text.Json.JsonSerializer.Deserialize<LibraryVideo>(
+            System.Text.Json.JsonSerializer.Serialize(pendingRecord))!;
+        var afterCrash = new PermanentLyricsArchive(path);
+        Check(afterCrash.TryCompletePendingWrite(committedLibraryRecord, committedLibraryRecord.PendingLyricsArchive!) &&
+              new PermanentLyricsArchive(path).Find("CaseA", "")?.Cues[0].Seconds == 5,
+            "archive intent: recovery after restart persists only committed exact revision");
+        Check(afterCrash.TryCompletePendingWrite(committedLibraryRecord, archiveIntent),
+            "archive intent: replay after completed write is idempotent");
+        committedLibraryRecord.Cues[0].Seconds = 7;
+        Check(!afterCrash.TryCompletePendingWrite(committedLibraryRecord, archiveIntent),
+            "archive intent: modified target revision is rejected");
+        committedLibraryRecord.Cues[0].Seconds = 5;
+        var differentArchive = new PermanentLyricsArchive(Path.Combine(folder, "different.json"));
+        Check(!differentArchive.TryCompletePendingWrite(committedLibraryRecord, archiveIntent),
+            "archive intent: changing storage destination never replays an old intent");
+        var conflictRecord = afterCrash.Find("CaseA", "")!;
+        conflictRecord.LyricsRevision = "conflicting-pending";
+        var conflictIntent = afterCrash.PreparePendingWrite(conflictRecord)!;
+        var externalArchive = new PermanentLyricsArchive(path);
+        var externalRevision = externalArchive.Find("CaseA", "")!;
+        externalRevision.LyricsRevision = "newer-external-revision";
+        externalArchive.Save(externalRevision);
+        Check(!afterCrash.TryCompletePendingWrite(conflictRecord, conflictIntent) &&
+              new PermanentLyricsArchive(path).Find("CaseA", "")?.LyricsRevision == "newer-external-revision",
+            "archive intent: never overwrites a divergent revision on disk");
+        pendingRecord.IsOffline = true;
+        Check(afterCrash.PreparePendingWrite(pendingRecord) is null,
+            "archive intent: offline metadata identity is not eligible for automatic replay");
         var legacy = Path.Combine(folder, "legacy.json");
         File.WriteAllText(legacy, System.Text.Json.JsonSerializer.Serialize(
             new Dictionary<string, LibraryVideo> { ["youtube:CaseA"] = second }));

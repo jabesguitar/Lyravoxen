@@ -40,6 +40,62 @@ public sealed class PermanentLyricsArchive
         }
     }
 
+    // The library stores this intent atomically with the new lyrics revision.
+    // It contains only digests and never authorizes projection.
+    private string DestinationDigest() => Convert.ToHexString(SHA256.HashData(
+        Encoding.UTF8.GetBytes(Path.GetFullPath(_file))));
+
+    internal static string RecordDigest(LibraryVideo record)
+    {
+        var copy = Clone(record);
+        copy.SavedAt = default; // folder duplicates may have distinct display timestamps
+        return Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(copy)));
+    }
+
+    internal LyricsArchiveWriteIntent? PreparePendingWrite(LibraryVideo video)
+    {
+        // Legacy offline archive keys are metadata-based, not exact audio hashes.
+        // Do not replay those automatically until their identity contract is migrated.
+        if (video.IsOffline || string.IsNullOrWhiteSpace(video.VideoId) ||
+            !string.Equals(video.VideoId, video.VideoId.Trim(), StringComparison.Ordinal) ||
+            string.IsNullOrWhiteSpace(video.LyricsRevision) ||
+            (string.IsNullOrWhiteSpace(video.FullLyrics) && video.Cues.Count == 0 && video.ExecutionOrder.Count == 0))
+            return null;
+        lock (_sync)
+        {
+            var before = _items.TryGetValue(GetKey(video), out var existing) ? RecordDigest(existing) : "";
+            return new LyricsArchiveWriteIntent(DestinationDigest(), before, RecordDigest(video));
+        }
+    }
+
+    internal bool TryCompletePendingWrite(LibraryVideo video, LyricsArchiveWriteIntent intent)
+    {
+        if (video.IsOffline || string.IsNullOrWhiteSpace(video.VideoId) ||
+            !string.Equals(video.VideoId, video.VideoId.Trim(), StringComparison.Ordinal) ||
+            string.IsNullOrWhiteSpace(video.LyricsRevision) ||
+            !string.Equals(intent.Destination, DestinationDigest(), StringComparison.Ordinal) ||
+            !string.Equals(intent.TargetDigest, RecordDigest(video), StringComparison.Ordinal))
+            return false;
+        lock (_sync)
+        {
+            if (_writeBlocked) throw new InvalidOperationException("Arquivo de letras precisa de recuperação; originais preservados.");
+            // Re-read the destination rather than overwriting a newer external revision.
+            var disk = File.Exists(_file) ? ReadExactArchive(_file) : new Dictionary<string, LibraryVideo>(StringComparer.Ordinal);
+            var key = GetKey(video);
+            var current = disk.TryGetValue(key, out var existing) ? RecordDigest(existing) : "";
+            if (string.Equals(current, intent.TargetDigest, StringComparison.Ordinal))
+            {
+                _items = disk;
+                return true; // idempotent after a crash following archive write
+            }
+            if (!string.Equals(current, intent.ExpectedDigest, StringComparison.Ordinal)) return false;
+            disk[key] = Clone(video);
+            Persist(disk);
+            _items = disk;
+            return true;
+        }
+    }
+
     // Compare-and-swap for a separately reviewed revision. A stale copy cannot
     // overwrite a newer saved record. This API is not an approval or live-player gate.
     internal bool TryReplaceUnchanged(LibraryVideo expected, LibraryVideo replacement)

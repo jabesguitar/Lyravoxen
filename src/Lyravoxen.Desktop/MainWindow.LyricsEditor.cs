@@ -1575,6 +1575,12 @@ public partial class MainWindow
             ? "Cadastro corrigido salvo. A projeção continua suspensa até sua liberação explícita no menu IA."
             : $"Cadastro salvo para {MusicTrackBox.Text}: {_cues.Count} frases. A música continuou no mesmo ponto.";
 
+        if (CurrentLyricsArchivePending)
+        {
+            StatusText.Text += " Arquivo permanente pendente; a biblioteca foi gravada.";
+            ManualSyncProgressText.Text += " Confira a pasta de armazenamento; não substitua o arquivo original.";
+        }
+
         if (await SaveAiSyncDraftProfileAsync())
             ResetAiWordDraft();
     }
