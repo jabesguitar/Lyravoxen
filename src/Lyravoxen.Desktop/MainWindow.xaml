@@ -727,7 +727,7 @@
   
 <TabItem x:Name="BibleWorkspaceTab">
  <TabItem.Header><StackPanel Orientation="Horizontal"><Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource Brush_087F9E}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,5,0"><TextBlock Text="✝" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Bíblia" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/></StackPanel></TabItem.Header>
- <Grid Margin="7"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+ <Grid Margin="3"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <StackPanel Grid.Row="0" Visibility="Collapsed" Height="0" Width="0">
    <ComboBox x:Name="BibleMicDeviceBox"/>
    <Button x:Name="BibleMicButton" Content="Voz"/>
@@ -736,17 +736,22 @@
     <StackPanel><TextBlock x:Name="BibleVoiceHeardText"/><TextBlock x:Name="BibleVoiceHintText"/><Button x:Name="BibleVoiceConfirmButton" Content="OK"/><Button Content="Não"/></StackPanel>
    </Border>
   </StackPanel>
-  <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="1.02*"/><ColumnDefinition Width="1.82*"/></Grid.ColumnDefinitions>
-   <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="12" Padding="9" Margin="0,0,7,0">
+  <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="1.02*"/><ColumnDefinition Width="1.82*"/></Grid.ColumnDefinitions>
+   <StackPanel Grid.Column="0" Width="34" Margin="0,0,3,0" VerticalAlignment="Top">
+    <Button Content="↑" ToolTip="Versículo anterior" AutomationProperties.Name="Versículo anterior" Click="BiblePrevious_Click" MinHeight="32" Padding="2" Margin="0,1"/>
+    <Button Content="↓" ToolTip="Próximo versículo" AutomationProperties.Name="Próximo versículo" Click="BibleNext_Click" MinHeight="32" Padding="2" Margin="0,1"/>
+    <Button Content="▶" ToolTip="Projetar versículo" AutomationProperties.Name="Projetar versículo" Click="ProjectBibleSelection_Click" MinHeight="32" Padding="2" Margin="0,1" Background="{DynamicResource Brush_087F9E}"/>
+    <Button Content="■" ToolTip="Limpar projeção bíblica" AutomationProperties.Name="Limpar projeção bíblica" Click="ClearBibleProjection_Click" MinHeight="32" Padding="2" Margin="0,1"/>
+   </StackPanel>
+   <Border Grid.Column="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="12" Padding="5" Margin="0,0,4,0">
     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Grid Grid.Row="0" Margin="2,0,2,6">
+     <Grid Grid.Row="0" Margin="1,0,1,3">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel Grid.Row="0" Margin="0,0,0,4"><Button x:Name="BibleFavoriteToggleButton" DockPanel.Dock="Right" Content="☆ Favoritar" Click="BibleFavoriteToggle_Click" MinHeight="30" Padding="9,3"/><StackPanel><TextBlock x:Name="BiblePreviewReferenceText" Text="Gênesis 1" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="19" FontWeight="Bold"/><TextBlock x:Name="BiblePreviewVersionText" Text="Escolha uma versão e um livro" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel></DockPanel>
       <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
-       <StackPanel><TextBlock Text="VERSÃO BÍBLICA" Foreground="{DynamicResource TextMuted}" FontSize="9" FontWeight="Bold" Margin="3,0,0,2"/><ComboBox x:Name="BibleSourceBox" Width="220" MinHeight="32" SelectionChanged="BibleSourceBox_SelectionChanged" ToolTip="Versão licenciada do Holyrics ou tradução local"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox></StackPanel>
+       <StackPanel><TextBlock Text="VERSÃO BÍBLICA" Foreground="{DynamicResource TextMuted}" FontSize="9" FontWeight="Bold" Margin="3,0,0,2"/><ComboBox x:Name="BibleSourceBox" Width="190" MinHeight="28" SelectionChanged="BibleSourceBox_SelectionChanged" ToolTip="Versão licenciada do Holyrics ou tradução local"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox></StackPanel>
        <Button Content="↻" ToolTip="Atualizar versões do Holyrics" Click="RefreshHolyricsBibleVersions_Click" VerticalAlignment="Bottom" MinHeight="32" MinWidth="34" Margin="5,0,0,0"/>
        <TextBox x:Name="BibleSearchBox" Width="1" Height="1" Opacity="0" BorderThickness="0" Padding="0" Margin="0" Focusable="True" IsTabStop="False" KeyDown="BibleSearchBox_KeyDown" TextChanged="BibleSearchBox_TextChanged" ToolTip="Digite diretamente: OS, Ob, Sl 23, Jo 3:16 ou 1 Co 13:4-7"/>
-       <TextBlock Text="Digite para pesquisar · Enter projeta" Foreground="{DynamicResource TextMuted}" FontSize="9" VerticalAlignment="Bottom" Margin="8,0,0,5"/>
       </StackPanel>
      </Grid>
      <TabControl x:Name="BibleSubTabs" Grid.Row="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" Margin="0,0,0,3">
@@ -801,11 +806,20 @@
        </ListBox>
       </TabItem>
      </TabControl>
-     <StackPanel Grid.Row="3" Margin="2,7,2,0"><TextBlock x:Name="BibleProjectionStateText" Text="PRONTO PARA PROJETAR" Foreground="{DynamicResource Brush_00D9F5}" FontSize="9" FontWeight="Bold" Margin="1,0,0,4"/><UniformGrid Columns="4"><Button Content="◀ Anterior" Click="BiblePrevious_Click" MinHeight="34" Margin="2"/><Button Content="Próximo ▶" Click="BibleNext_Click" MinHeight="34" Margin="2"/><Button Content="Projetar" Click="ProjectBibleSelection_Click" Background="{DynamicResource Brush_087F9E}" MinHeight="34" FontWeight="Bold" Margin="2"/><Button Content="Limpar" Click="ClearBibleProjection_Click" MinHeight="34" Margin="2"/></UniformGrid></StackPanel>
+     <Grid Grid.Row="2" Margin="1,2,1,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Expander Header="TELÃO PRÓPRIO" IsExpanded="True" Foreground="{DynamicResource Accent}" Margin="0,0,5,0" ToolTip="Recolha para liberar espaço">
+       <Rectangle x:Name="BibleOutputPreview" Width="144" Height="81" Fill="Black" Stroke="{DynamicResource Brush_245B88}" StrokeThickness="1"/>
+      </Expander>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+       <TextBlock x:Name="BibleOutputStatus" Text="Sem retorno da saída própria" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap"/>
+       <TextBlock x:Name="BibleProjectionStateText" Text="PRONTO PARA PROJETAR" Foreground="{DynamicResource Brush_00D9F5}" FontSize="9" FontWeight="Bold" TextWrapping="Wrap"/>
+      </StackPanel>
+     </Grid>
     </Grid>
    </Border>
-   <Grid Grid.Column="1"><Grid.RowDefinitions><RowDefinition Height="1.05*"/><RowDefinition Height="1.55*"/></Grid.RowDefinitions>
-    <Border Grid.Row="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="11" Padding="8" Margin="0,0,0,6">
+   <Grid Grid.Column="2"><Grid.RowDefinitions><RowDefinition Height="1.05*"/><RowDefinition Height="1.55*"/></Grid.RowDefinitions>
+    <Border Grid.Row="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="11" Padding="5" Margin="0,0,0,3">
      <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><DockPanel Grid.Row="0" Margin="2,0,2,4"><TextBlock DockPanel.Dock="Right" Text="66 LIVROS" Foreground="{DynamicResource TextMuted}" FontSize="9" VerticalAlignment="Center"/><TextBlock Text="LIVROS DA BÍBLIA" Foreground="{DynamicResource Accent}" FontSize="11" FontWeight="Bold"/></DockPanel>
       <ListBox x:Name="BibleBooksList" Grid.Row="1" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" SelectionChanged="BibleBooksList_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
        <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemWidth="103" ItemHeight="50"/></ItemsPanelTemplate></ListBox.ItemsPanel>
@@ -826,7 +840,7 @@
     </Grid>
    </Grid>
   </Grid>
-  <StackPanel Grid.Row="2" Margin="3,6,3,0"><TextBlock x:Name="BibleSourceNoteText" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap"/><TextBlock x:Name="BibleStatusText" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,0"/><TextBlock x:Name="BibleCopyrightText" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="0,1,0,0"/><TextBlock x:Name="BiblePreviewVerseText" Visibility="Collapsed"/></StackPanel>
+  <StackPanel Grid.Row="2" Margin="2,2,2,0"><TextBlock x:Name="BibleSourceNoteText" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap"/><TextBlock x:Name="BibleStatusText" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,0"/><TextBlock x:Name="BibleCopyrightText" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="0,1,0,0"/><TextBlock x:Name="BiblePreviewVerseText" Visibility="Collapsed"/></StackPanel>
   <Grid x:Name="BibleQuickEntryOverlay" Grid.RowSpan="3" Panel.ZIndex="100" Visibility="Collapsed" Background="#B9000717" IsHitTestVisible="False">
    <Border Width="590" MaxHeight="360" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#F2F7FC" BorderBrush="#00AFCB" BorderThickness="2" CornerRadius="18" Padding="28">
     <StackPanel>

@@ -399,7 +399,11 @@ public partial class MainWindow : Window
 
     private async Task ProjectBibleSelectionAfterSelectionAsync(int requestId)
     {
-        await Task.Delay(110);
+        // Compatibility keeps its existing debounce; local rendering needs no fixed delay.
+        if (BibleSourceBox.SelectedItem is BibleSourceOption { IsHolyrics: true })
+            await Task.Delay(110);
+        else
+            await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Background);
         if (requestId != Volatile.Read(ref _bibleSelectionProjectionRequest) ||
             _bibleUiUpdating || !IsLoaded || SelectedBibleVerses().Count == 0)
             return;
@@ -546,6 +550,7 @@ public partial class MainWindow : Window
     {
         if (BibleBooksList.SelectedItem is not BibleBookInfo book || BibleChaptersList.SelectedItem is not int chapter) return;
 
+        Interlocked.Increment(ref _bibleSelectionProjectionRequest);
         var requestId = Interlocked.Increment(ref _bibleLoadVersion);
         var source = BibleSourceBox.SelectedItem as BibleSourceOption;
         // O texto local aparece sempre na prévia. A versão instalada no Holyrics continua sendo a saída final.
@@ -881,6 +886,7 @@ public partial class MainWindow : Window
             try
             {
                 await _holyrics.ShowBibleVerseAsync(referenceText, source.Id);
+                DetachBibleOutputPreview("Holyrics · retorno visual indisponível");
                 BibleProjectionStateText.Text = "ENVIADO AO HOLYRICS · " + referenceText;
                 RememberBibleHistory();
                 SetBibleStatus("Projetado no Holyrics: " + referenceText + " — " + source.Title, true);
@@ -903,9 +909,18 @@ public partial class MainWindow : Window
 
         try
         {
-            var outputDevice = EnsureProjectionWindow();
+            if (selected[^1].Number - selected[0].Number + 1 != selected.Count)
+            {
+                SetBibleStatus("Seleção não contígua; escolha um intervalo completo.");
+                return;
+            }
+            // Reuse the actual output window; do not decode its background or activate
+            // it again on every verse, and do not flash the previous lyric.
+            string? outputDevice = null;
+            if (_projection is null || !_projection.IsVisible)
+                outputDevice = EnsureProjectionWindow(activate: false, initializeLyric: false);
             _projection!.ShowBibleVerse(referenceText, ComposeBibleText(selected));
-            _projection.Activate();
+            AttachBibleOutputPreview(_projection);
             BibleProjectionStateText.Text = "PROJETADO NA TELA PRÓPRIA · " + referenceText;
             RememberBibleHistory();
             SetBibleStatus("Enviado para a projeção própria: " + referenceText +
@@ -919,6 +934,7 @@ public partial class MainWindow : Window
 
     private void ClearBibleProjection_Click(object sender, RoutedEventArgs e)
     {
+        Interlocked.Increment(ref _bibleSelectionProjectionRequest);
         try
         {
             // Fecha a tela própria de verdade: some o fundo e aparece a área de trabalho do computador.
@@ -931,8 +947,8 @@ public partial class MainWindow : Window
 
         if (_holyricsEnabled && _holyrics.IsConfigured)
             _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseProjectionAsync());
+        DetachBibleOutputPreview("Sem retorno da saída própria");
         BibleProjectionStateText.Text = "TELÃO LIMPO";
-        if (BibleProjectionStateText is not null) BibleProjectionStateText.Text = "TELÃO LIMPO";
         SetBibleStatus("Telão limpo.", true);
     }
 
@@ -951,21 +967,43 @@ public partial class MainWindow : Window
         StatusText.Text = "Projeção própria aberta. Pressione ESC ou use Fechar projeção própria para sair.";
     }
 
-    private string? EnsureProjectionWindow()
+    private void AttachBibleOutputPreview(ProjectionWindow window)
+    {
+        // The visual is the actual Lyravoxen output, not the selected text.
+        // Holyrics has no verified visual return in this path.
+        if (BibleOutputPreview.Fill is not System.Windows.Media.VisualBrush existing ||
+            !ReferenceEquals(existing.Visual, window.Content))
+            BibleOutputPreview.Fill = new System.Windows.Media.VisualBrush((System.Windows.Media.Visual)window.Content)
+            {
+                Stretch = System.Windows.Media.Stretch.Uniform
+            };
+        BibleOutputStatus.Text = "Espelho da janela Lyravoxen";
+    }
+
+    private void DetachBibleOutputPreview(string status)
+    {
+        BibleOutputPreview.Fill = System.Windows.Media.Brushes.Black;
+        BibleOutputStatus.Text = status;
+    }
+
+    private string? EnsureProjectionWindow(bool activate = true, bool initializeLyric = true)
     {
         if (_projection is null || !_projection.IsVisible)
         {
-            _projection = new ProjectionWindow();
+            _projection = new ProjectionWindow { ShowActivated = activate };
+            var opened = _projection;
             _projection.Closed += (_, _) =>
             {
                 if (LocalProjectionToggleButton is not null)
                     LocalProjectionToggleButton.Content = "Abrir projeção própria";
+                if (ReferenceEquals(_projection, opened)) DetachBibleOutputPreview("Sem retorno da saída própria");
             };
         }
-        var outputDevice = _projection.ShowOnOutputDisplay();
+        // Prepare the visual before showing a new native Bible window.
         _projection.SetMaxLines(_maxProjectionLines);
         _projection.SetBackgroundImage(_selectedProjectionBackgroundPath);
-        _projection.ShowLyric(_currentProjectedLyric);
+        if (initializeLyric) _projection.ShowLyric(_currentProjectedLyric);
+        var outputDevice = _projection.ShowOnOutputDisplay(activate: activate);
         return outputDevice;
     }
 

@@ -325,6 +325,12 @@ if 'GetCurrentQuickPresentation' not in help_source or 'CloseCurrentQuickPresent
 
 if 'QueueBibleSelectionProjection();' not in main_text or 'ProjectBibleSelectionAfterSelectionAsync' not in main_text:
     problems.append('Bíblia: um clique em um versículo deve projetar a seleção final')
+if 'BibleOutputPreview' not in xaml_text or 'AutomationProperties.Name="Projetar versículo"' not in xaml_text:
+    problems.append('Bíblia: miniatura e controles laterais acessíveis')
+if 'VisualBrush((System.Windows.Media.Visual)window.Content)' not in main_text or 'Holyrics · retorno visual indisponível' not in main_text:
+    problems.append('Bíblia: espelho deve usar saída própria real e não simular retorno externo')
+if 'EnsureProjectionWindow(activate: false, initializeLyric: false)' not in main_text:
+    problems.append('Bíblia: não reativar ou renderizar letra antiga a cada versículo local')
 if 'MouseDoubleClick="BibleVersesList_MouseDoubleClick"' in xaml_text or 'BibleVersesList_MouseDoubleClick' in main_text:
     problems.append('Bíblia: projeção não pode depender de duplo clique')
 if 'Um único clique' not in help_source or 'Não é necessário duplo clique' not in help_source:
