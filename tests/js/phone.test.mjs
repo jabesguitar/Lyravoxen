@@ -36,6 +36,8 @@ function handle(c,a){
    case 'lyricsdiscard':S.lyricsState.unsaved=false;S.log.push(['lyricsdiscard','']);return 'Rascunho descartado.';
    case 'lyricsrepeat':S.lyricsState.unsaved=true;S.log.push(['lyricsrepeat','']);return 'Ocorrência repetida.';
    case 'lyricsmove':S.lyricsState.selected=Math.max(0,Math.min(S.lyricsState.items.length-1,S.lyricsState.selected+(parseInt(a)||1)));S.lyricsState.unsaved=true;S.log.push(['lyricsmove',a]);return 'Ocorrência movida.';
+   case 'biblestate': return JSON.stringify({selectedSource:S.bibleSource||'holyrics:arc',selectedTitle:S.bibleSource==='local:native:fixture'?'ARC nativa · teste':'ARC — Holyrics',selectedReference:'João 3:16',nativeOutputVisible:false,nativeOutputReference:'',outputNote:'Holyrics — sem retorno visual confirmado',sources:[{id:'holyrics:arc',title:'ARC — Holyrics'},{id:'local:native:fixture',title:'ARC nativa · teste'},{id:'local:unsafe',title:'<img src=x onerror="window.__bibleXss=1">'}]});
+   case 'biblesource': S.bibleSource=a; return 'Edição selecionada. Confira antes de projetar.';
    case 'syncstatus': return JSON.stringify(S.syncStatus||{Stage:'not_started',OverallProgress:0,StatusCode:'awaiting_desktop_sync_engine',CanProject:false});
    case 'aiopen': return 'Assistente IA aberto dentro do layout atual do Lyravoxen.';
    case 'state': return 'Bíblia: pronta\n▶ Próxima: '+(S.next?'preparada':'nenhuma preparada')+' · 📥 '+S.requests.length+' pedidos';
@@ -130,6 +132,15 @@ ok((await text('p-help')).includes('O rascunho é isolado pelo vídeo'),'aba Aju
 ok((await text('p-help')).includes('correspondência ambígua'),'aba Ajuda explica quando não reaproveitar tempos');
 await page.click('#t-bible');
 await page.waitForFunction(()=>document.getElementById('p-bible').style.display==='block');
+
+await page.waitForFunction(()=>document.getElementById('remoteBibleSource').textContent.includes('ARC'));
+ok((await text('remoteBibleOutput')).includes('sem retorno visual confirmado'),'Bíblia distingue saída Holyrics de retorno visual real');
+const beforeBibleProject=S.log.filter(x=>x[0]==='ref'||x[0]==='project').length;
+await page.selectOption('#remoteBibleVersions','local:native:fixture');
+await page.getByRole('button',{name:'Selecionar versão',exact:true}).click();
+await page.waitForFunction(()=>document.getElementById('remoteBibleSource').textContent.includes('ARC nativa'));
+ok(lastCall('biblesource')?.[1]==='local:native:fixture'&&S.log.filter(x=>x[0]==='ref'||x[0]==='project').length===beforeBibleProject,'seleção remota usa identidade exata e não projeta');
+ok(await page.evaluate(()=>window.__bibleXss===undefined),'nomes de edições são texto, não HTML');
 
 // 2) aba Ao vivo vazia
 await page.click('#t-live'); await page.waitForFunction(()=>document.getElementById('reqhead').textContent.includes('(2)'));

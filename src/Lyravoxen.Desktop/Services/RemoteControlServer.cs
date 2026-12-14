@@ -491,7 +491,13 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   </div>
  </details>
  <details class="card collapsible">
-  <summary>♫ Cadastro de Letras e rascunhos</summary>
+  <summary>📖 Bíblia e versões</summary>
+  <div class="dim"><p>A aba Bíblia mostra a edição selecionada no computador e, separadamente, a referência exibida na janela própria. O Holyrics não fornece retorno visual confirmado neste caminho.</p>
+  <p>Escolha uma edição disponível e toque em Selecionar versão. Isso não projeta. Digite uma referência e toque em Projetar; avance ou volte por versículo ou capítulo. Limpar atua pelos mesmos controles bíblicos do computador.</p>
+  <p>A instalação de traduções autorizadas, configuração de confiança e arquivos editoriais são operações locais no Windows. Uma edição indisponível não é substituída automaticamente. A miniatura do telão fica no computador.</p></div>
+ </details>
+ <details class="card collapsible">
+ <summary>♫ Cadastro de Letras e rascunhos</summary>
   <div class="dim">
    <p>O controle pode pesquisar letras no catálogo gratuito, mostrar versões e importar texto ou letra com tempos para o computador. O conteúdo importado fica como <b>rascunho</b> até ser salvo no Cadastro de Letras.</p>
    <p>O rascunho é isolado pelo vídeo. Ao preparar/tocar outra música, a edição pendente fica suspensa e não interfere no Ao Vivo, não é salva nem descartada automaticamente e não abre confirmação para substituir. Ao voltar ao mesmo vídeo, a edição pode ser retomada.</p>
@@ -512,6 +518,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
    <p>Toque em <b>Assistente IA</b> para abrir a área do assistente no computador. No Windows, escolha <b>Música e letras</b> para pesquisar repertório ou <b>Pesquisa geral</b> para assuntos diversos. O navegador integrado aceita endereços HTTP/HTTPS e oferece Voltar, Avançar e Atualizar.</p>
    <p>O celular abre o assistente no PC, mas não controla a barra de endereço nem o navegador. A navegação e a pesquisa geral são feitas na tela do Windows.</p>
    <p><b>Preparação musical:</b> pedidos iniciam o fluxo habitual, depois Próxima música; carregar diretamente em Ao Vivo é a alternativa. Na página IA, consulte a preparação de cada faixa e, separadamente, a validação. Preparação disponível ou em revisão não autoriza projetar. Não há um segundo motor no celular.</p>
+   <p><b>Estúdio IA:</b> a criação de imagem/vídeo, a importação de arquivos e a revisão do histórico acontecem no Windows. Uma tarefa de envio incerto não é repetida automaticamente; consulte a fila local. O controle não inicia outro motor.</p>
    <p>O modo Offline/Híbrido/Online controla a preparação de letras e é independente do escopo da pesquisa web. Whisper é o modelo de transcrição local; WhisperX pt-BR é o alinhador musical preparado separadamente. A primeira preparação exige internet.</p>
   </div>
  </details>
@@ -525,6 +532,14 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 </div>
 
 <div id="p-bible">
+<div class="card">
+ <div class="dim">Edição no computador</div>
+ <div id="remoteBibleSource">Consultando…</div>
+ <div class="dim" id="remoteBibleOutput" aria-live="polite">Sem retorno confirmado.</div>
+ <select id="remoteBibleVersions" aria-label="Edição bíblica disponível"></select>
+ <div class="row"><button onclick="chooseBibleSource()">Selecionar versão</button><button onclick="refreshRemoteBibleState()">↻ Atualizar Bíblia</button></div>
+ <div class="dim">Selecionar a edição não projeta. Importação autorizada somente no computador.</div>
+</div>
 <input id="ref" list="bible-books" placeholder="Digite OS (Oseias), Ob (Obadias), Sl 23 ou Jo 3:16" autocomplete="off" autocapitalize="none" onkeydown="if(event.key==='Enter')go()">
 <datalist id="bible-books">
  <option value="Gênesis"></option>
@@ -625,8 +640,45 @@ async function api(c,a){
  return j;
 }
 async function cmd(c,a,poll){
- try{var j=await api(c,a);if(poll&&Date.now()<holdUntil){return;}$('st').textContent=j.status||j.error||'';}
+ try{var j=await api(c,a);var status=j.status||j.error||'';if(poll&&Date.now()<holdUntil){return status;}$('st').textContent=status;return status;}
  catch(e){$('st').textContent='Sem conexão com o computador.';}
+}
+var bibleStateRequest=0,bibleChoosing=false;
+async function refreshRemoteBibleState(){
+ var request=++bibleStateRequest;
+ try{
+  var j=await api('biblestate');
+  if(request!==bibleStateRequest||!pin)return;
+  var s=JSON.parse(j.status||'{}');
+  if(!Array.isArray(s.sources))throw new Error('estado inválido');
+  $('remoteBibleSource').textContent=s.selectedTitle||'Nenhuma edição selecionada';
+  $('remoteBibleOutput').textContent=(s.outputNote||'Sem retorno confirmado.')+
+    (s.nativeOutputVisible&&s.nativeOutputReference?' · '+s.nativeOutputReference:'')+
+    (s.selectedReference?' | Seleção: '+s.selectedReference:'');
+  var select=$('remoteBibleVersions'),previous=select.value,focused=document.activeElement===select;
+  var signature=JSON.stringify(s.sources);
+  if(select.dataset.signature!==signature){
+   select.replaceChildren();
+   select.appendChild(new Option('Escolha uma edição',''));
+   for(var item of s.sources){select.appendChild(new Option(item.title,item.id));}
+   select.dataset.signature=signature;
+   if(s.sources.some(x=>x.id===previous))select.value=previous;
+  }
+  if(!focused&&!bibleChoosing&&(!previous||previous===select.dataset.serverSelection)){
+   select.value=s.selectedSource||'';
+  }
+  select.dataset.serverSelection=s.selectedSource||'';
+ }catch(e){if(request===bibleStateRequest){
+  $('remoteBibleSource').textContent='Não foi possível consultar a edição.';
+  $('remoteBibleOutput').textContent='Retorno indisponível; não confirma o telão.';
+ }}
+}
+async function chooseBibleSource(){
+ var select=$('remoteBibleVersions'),value=select.value;
+ if(!value||bibleChoosing)return;
+ bibleChoosing=true;
+ try{await cmd('biblesource',value);}
+ finally{bibleChoosing=false;select.dataset.serverSelection=value;await refreshRemoteBibleState();}
 }
 async function refreshRemoteSyncStatus(){
  try{const response=await cmd('syncstatus');const snapshot=JSON.parse(response||'{}');renderRemoteSyncStatus(snapshot);}
@@ -655,7 +707,7 @@ async function act(c,a,hold){
  pollLive();
 }
 function ask(c,q,a){if(confirm(q)){act(c,a);}}
-function tab(t){curTab=t;$('p-bible').style.display=t==='bible'?'block':'none';$('p-live').style.display=t==='live'?'block':'none';$('p-lyrics').style.display=t==='lyrics'?'block':'none';$('p-help').style.display=t==='help'?'block':'none';$('p-ai').style.display=t==='ai'?'block':'none';$('t-ai').className=t==='ai'?'main':'';$('t-bible').className=t==='bible'?'main':'';$('t-live').className=t==='live'?'main':'';$('t-lyrics').className=t==='lyrics'?'main':'';$('t-help').className=t==='help'?'main':'';if(t==='ai'){refreshRemoteSyncStatus();}else if(t==='live'||t==='lyrics'){pollLive();}}
+function tab(t){curTab=t;$('p-bible').style.display=t==='bible'?'block':'none';$('p-live').style.display=t==='live'?'block':'none';$('p-lyrics').style.display=t==='lyrics'?'block':'none';$('p-help').style.display=t==='help'?'block':'none';$('p-ai').style.display=t==='ai'?'block':'none';$('t-ai').className=t==='ai'?'main':'';$('t-bible').className=t==='bible'?'main':'';$('t-live').className=t==='live'?'main':'';$('t-lyrics').className=t==='lyrics'?'main':'';$('t-help').className=t==='help'?'main':'';if(t==='ai'){refreshRemoteSyncStatus();}else if(t==='live'||t==='lyrics'){pollLive();}else if(t==='bible'){refreshRemoteBibleState();}}
 function go(){var v=$('ref').value.trim();if(v){cmd('ref',v);$('ref').select();}}
 function nextCheck(){holdUntil=Date.now()+90000;$('st').textContent='Verificando a letra…';cmd('nextcheck',$('nt').value.trim()+'\n'+$('na').value.trim()).then(pollLive);}
 function playNext(){
@@ -974,11 +1026,12 @@ async function pollLive(){
  try{
   if(curTab==='live'){var j=await api('livejson');if(j.status){render(JSON.parse(j.status));}}
   else if(curTab==='lyrics'){var j=await api('lyricsstate');if(j.status){renderLyricsState(JSON.parse(j.status));}}
+  else if(curTab==='bible'){await refreshRemoteBibleState();await cmd('state','',true);}
   else{await cmd('state','',true);}
  }catch(e){}
  polling=false;
 }
-show();if(pin){cmd('state');}
+show();if(pin){cmd('state');refreshRemoteBibleState();}
 setInterval(pollLive,3000);
 </script></body></html>
 """;

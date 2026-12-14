@@ -123,6 +123,8 @@ public partial class MainWindow
                     case "nextconfirm": return ConfirmNextLyrics();
                     case "livejson": return BuildLiveJson();
                     case "syncstatus": return BuildRemoteAiSyncStatusJson();
+                    case "biblestate": return BuildRemoteBibleStateJson();
+                    case "biblesource": return SelectRemoteBibleSource(argument);
                     case "onlinelink": return _whatsApp.OnlineRequestLink;
                     case "audiolevel":
                         _audioMonitor.EnsureStarted();
@@ -226,6 +228,49 @@ public partial class MainWindow
                 return "Erro: " + ex.Message;
             }
         }).Task.Unwrap();
+    }
+
+    // Remote commands share the desktop's Bible selection and projection handlers.
+    // Never send protected verse text, a package path, trust key or licence to the phone.
+    private static string RemoteBibleSourceKey(BibleSourceOption source) =>
+        (source.IsHolyrics ? "holyrics:" : "local:") + source.Id;
+
+    private bool IsRemoteBibleSourceAvailable(BibleSourceOption source) =>
+        source.NativeInstallationId is null ||
+        _nativeBibleEditions.Any(edition => edition.InstallationId == source.NativeInstallationId &&
+            edition.AuthorizationExpiresAtUtc > DateTimeOffset.UtcNow);
+
+    private string BuildRemoteBibleStateJson()
+    {
+        var source = BibleSourceBox.SelectedItem as BibleSourceOption;
+        var nativeVisible = _projection is { IsVisible: true, IsBibleDisplaying: true };
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            selectedSource = source is null ? "" : RemoteBibleSourceKey(source),
+            selectedTitle = source?.Title ?? "Nenhuma edição selecionada",
+            selectedReference = GetBibleSelectionReference()?.ToString() ?? "",
+            nativeOutputVisible = nativeVisible,
+            nativeOutputReference = nativeVisible ? _projection!.BibleDisplayedReference : "",
+            outputNote = nativeVisible ? "Saída própria do Lyravoxen — janela ativa" :
+                source is { IsHolyrics: true } ? "Holyrics — sem retorno visual confirmado" : "Sem saída bíblica própria ativa",
+            status = BibleStatusText.Text,
+            sources = BibleSourceBox.Items.OfType<BibleSourceOption>()
+                .Where(IsRemoteBibleSourceAvailable)
+                .Select(item => new { id = RemoteBibleSourceKey(item), title = item.Title }).ToArray()
+        });
+    }
+
+    private string SelectRemoteBibleSource(string argument)
+    {
+        if (string.IsNullOrWhiteSpace(argument) || argument.Length > 200)
+            return "Escolha uma edição disponível no computador.";
+        var matches = BibleSourceBox.Items.OfType<BibleSourceOption>()
+            .Where(item => IsRemoteBibleSourceAvailable(item) &&
+                string.Equals(RemoteBibleSourceKey(item), argument, StringComparison.Ordinal)).ToArray();
+        if (matches.Length != 1)
+            return "Edição indisponível ou ambígua; nenhuma substituição foi feita.";
+        BibleSourceBox.SelectedItem = matches[0];
+        return "Edição selecionada: " + matches[0].Title + ". Confira o estado antes de projetar.";
     }
 
     private string LiveStateText() =>
@@ -475,7 +520,7 @@ public partial class MainWindow
 
         var help = new System.Windows.Controls.StackPanel();
         help.Children.Add(Text("O QUE VOCÊ PODE FAZER", 12, true, "#35DDF5"));
-        help.Children.Add(Text("Usar os controles compatíveis da página móvel, navegar pela Bíblia, projetar referências e controlar funções disponíveis da reprodução e dos pedidos.", 13));
+        help.Children.Add(Text("Usar os controles da página móvel: consultar edição bíblica, selecionar versão disponível, projetar referências, navegar, acompanhar a sincronização e controlar reprodução e pedidos. A instalação de edições e operações sensíveis continuam no computador.", 13));
         help.Children.Add(Text("Na primeira conexão, permita o acesso do Lyravoxen no Firewall do Windows em Redes privadas. O controle funciona enquanto o aplicativo estiver aberto.", 12, false, "#B8D5EA"));
         panel.Children.Add(Card(help));
 

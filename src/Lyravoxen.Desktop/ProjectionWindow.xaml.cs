@@ -64,6 +64,7 @@ public partial class ProjectionWindow : Window
     private string _lastBibleCredit = "";
     private ProjectionDisplayMode _displayMode = ProjectionDisplayMode.Lyric;
     public bool IsBibleDisplaying => _displayMode == ProjectionDisplayMode.Bible;
+    public string BibleDisplayedReference => IsBibleDisplaying ? _lastBibleReference : "";
 
     private enum ProjectionDisplayMode { Lyric, Bible, Standby, Ending, Blank }
 

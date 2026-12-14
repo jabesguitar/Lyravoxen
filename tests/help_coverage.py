@@ -33,6 +33,13 @@ for label in sorted(labels):
     n=norm(label)
     if len(n)<4 or label in ignore or re.search(r'\(\d+\)$',label): continue  # rótulos com contador, ex.: Pedidos (0)
     if n not in help_text: missing.append(label)
+# Permanent delivery contract: local help and phone help/state must stay in parity.
+for required in ('Importar edição bíblica autorizada', 'TELÃO PRÓPRIO', 'Selecionar versão', 'envio'):
+    if norm(required) not in help_text:
+        missing.append('Protocolo Ajuda/Controle: falta ' + required)
+for required in ('Bíblia e versões', 'remoteBibleSource', 'remoteBibleOutput', 'biblestate', 'biblesource', 'Selecionar versão'):
+    if required not in remote_source:
+        missing.append('Protocolo Ajuda/Controle remoto: falta ' + required)
 print('Botões sem menção na Ajuda:' if missing else 'Ajuda cobre todos os botões.')
 for m in missing: print('  -',m)
 sys.exit(1 if missing else 0)
