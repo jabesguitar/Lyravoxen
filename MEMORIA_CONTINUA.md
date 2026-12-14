@@ -1,3 +1,71 @@
+## 14/12/2026 — Incidente #4047: anti-erro reativado, correção causal
+
+- Última execução efetiva da automação: 13/12 23:36:07–23:36:23 BRT (02:36Z); configuração atual confirmada habilitada, RRULE horário COUNT=4, próxima prevista 14/12 01:06:52 BRT. Atualização do prompt anterior não disparou nova execução. Build #4047 terminou em 14/12 00:12:21 BRT (03:12:21Z). A ausência de ação imediata é compatível com cadência horária; não há evidência de falha de disparo no horário seguinte. Monitor não contínuo. Consulta de fontes de evento retornou 404; não alegar webhook disponível. Janela 01h40–10h40 não agendada por ordem do usuário.
+- #4047 [run](https://github.com/jabesguitar/Lyravoxen/actions/runs/49203173908) terminal failure; 5 jobs SUCCESS, build FAILURE, FlaUI SKIPPED. Log do job [151365647417](https://github.com/jabesguitar/Lyravoxen/actions/runs/49203173908/job/151365647417), step Build, erro único de compilação observado: MainWindow.xaml.cs(4435,26) CS0136, foreach(var saved in savedItems) conflita com var saved = SaveLibrary() introduzido na última alteração. Responsabilidade da integração anterior. Correção mínima: libraryPersisted; teste de regressão mantém o retorno de persistência e rejeita colisão conhecida. Guard exige o novo protocolo de monitoramento. Nenhum rerun de #4047; novo SHA necessita CI. Compilador .NET/C# indisponível no ambiente local consultado; revisão estática somente. Preservar restante do lote, sem alterar regras de trust, layout ou branches protegidas.
+- Candidato acústico f306c82b9437e0820727f98e767c64d1287a07f8 NÃO promover enquanto a correção de #4047 não estiver verde. Seu parent é SHA que falhou; revalidar/aplicar apenas blobs dos dois paths se não houver divergência nesses paths depois da correção, com novo pré-voo, e somente com autorização já vigente. Não avançar contagem 5/9.
+- Protocolo de monitoramento verificável registrado em AGENTS.md e guard; nenhum agendamento noturno iniciado. 
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "2188b9b2e4350609b99fce0cb41fa3234aec8aae",
+  "run": {
+    "id": 49203173908,
+    "number": 4047,
+    "status": "completed",
+    "conclusion": "failure"
+  },
+  "last_green": {
+    "sha": "b443c3cb171e5f7e1ad7dfa926bca52b79cea20d",
+    "run_id": 49200505653,
+    "number": 4046
+  },
+  "objective": "Corrigir CS0136 de #4047 e tornar obrigatória a verificação de monitoramento.",
+  "cause": "Log job 151365647417 step Build: MainWindow.xaml.cs(4435,26) CS0136, variável saved do foreach e nova variável saved externa no método TryPersistCurrentCues. Monitor horário não executou após término #4047, último run real 23h36, próximo programado 01h06.",
+  "existing_assets": [
+    "TryPersistCurrentCues",
+    "SaveLibrary",
+    "gemini_auto_sync_toggle_contract_tests.py",
+    "continuity_guard.py",
+    "Fila CI Lyravoxen"
+  ],
+  "planned_paths": [
+    "src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+    "tests/gemini_auto_sync_toggle_contract_tests.py",
+    "tests/continuity_guard.py"
+  ],
+  "tests": [
+    {
+      "name": "CI #4046",
+      "action": "reuse",
+      "reason": "Última versão integral verde; não rerun",
+      "evidence": "49200505653"
+    },
+    {
+      "name": "CS0136 e persistência",
+      "action": "targeted",
+      "reason": "Renomear resultado para libraryPersisted, manter retorno/arquivo e conferir variável de iteração existente; teste textual complementar",
+      "evidence": "tests/gemini_auto_sync_toggle_contract_tests.py"
+    },
+    {
+      "name": "Protocolo anti-erro",
+      "action": "targeted",
+      "reason": "Guard exige marcador de verificação efetiva do monitor",
+      "evidence": "tests/continuity_guard.py"
+    },
+    {
+      "name": "CI existente",
+      "action": "ci-integration",
+      "reason": "Compilar novo SHA; não rerun do SHA com erro determinístico",
+      "evidence": ".github/workflows/windows-build.yml"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## 14/12/2026 — Lote de persistência publicado / próximo candidato acústico pré-registrado
 
 - Código publicado 2188b9b2e4350609b99fce0cb41fa3234aec8aae, [Windows build #4047](https://github.com/jabesguitar/Lyravoxen/actions/runs/49203173908): in_progress, conclusão pendente; jobs observados: Remote Control and public form (Playwright)=success; cloud-worker-tests=success; Sync engine tests (windows-latest)=success; Sync engine tests (ubuntu-24.04)=success; build=in_progress. Não afirmar conclusão ou distribuir antes de terminal + gates + artefatos. Plano/preflight publicado em 31017af91970c36054171ae0048c67b2528c4490. Quatro paths de código/teste: MainWindow.xaml.cs, MainWindow.AiPreparationIntegration.cs, AiPreparationCoordinator.cs, gemini_auto_sync_toggle_contract_tests.py. Status Saving/Failed agora usa retorno de histórico e biblioteca; reutiliza TryPersistCurrentCues para criar ficha faltante e marcar revisão; prévia automática usa objeto da biblioteca e rollback em falha; candidato não validado não projeta automaticamente (opção manual preservada); descoberta sem cues não é Ready. Revisão estática feita, CI necessário. Nada disso é validação acústica real; 5/9.
