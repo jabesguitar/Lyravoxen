@@ -1,3 +1,8 @@
+## Checkpoint #4105 e proteção contra sonda obsoleta — 14/12/2026
+- #4105 terminal SUCCESS, SHA 56970593e8a477a6f5cc97e516310f02990e7b72, run 49450513219; todos os sete jobs aprovados, incluindo continuity_guard, build e FlaUI. Artefatos ativos: instalador 16838111655, portátil 16838256311, x64 16838246329, checkpoint 16837679700. Corrigida falha de pré-voo #4104; não prova canto humano.
+- Integração candidata c979de5066909bf82c3a9e3d12a36e63da22a768: captura identidade e sessão antes de sondas assíncronas e revalida antes de efetivar troca offline; após pauseVideo descarta transição antiga se faixa/sessão mudou. Ajuda e verificações estruturais incluídas. Diff revisado; testes desta alteração ainda pendentes CI; interleaving WPF físico não comprovado. Remoto preservado.
+- Copilot #170 continua draft, SHA 7e596d052cc41af534aaf44414e7c4724a7240c4; operador mostrou execução de TimelineTests e alterações ainda locais do agente. Aguardar publicação para revisão, não duplicar. Codex sem candidato confirmado; Antigravity cota esgotada. Marco 5/9. Sem custos adicionais ou escopos protegidos. Próxima ação: validar CI novo, revisar PR #170 quando SHA mudar, atacar bloqueio de corpus acústico real autorizado.
+
 ## Checkpoint #4104 e correção de pré-voo — 14/12/2026
 - #4104 terminal FAILURE SHA 784ba12f0ca1c80009b835ce822a4f12666a62f2, run 49449852075. Jobs Windows/Ubuntu sync e remoto PASS; cloud-worker-tests 152220315418 falhou na etapa Check project continuity protocol com "preflight: missing, invalid or protected planned paths". Build/FlaUI skipped. Último verde #4103 SHA 3316125db8325b369082f94a3eaf12e9ba836344, instalador 16834253138. Não promover #4104.
 - Causa confirmada por leitura de tests/continuity_guard.py e record: regex de proteção rejeitou docs/REGISTRO_EQUIPE_ENGENHARIA_2026-12-14.md pelo segmento EQUIPE no nome. Documento de colaboração, não a área protegida, já publicado no SHA falho. Não editar esse arquivo nem relaxar regex. Record novo descreve apenas o diff corretivo sobre #4104; histórico de identidade de gravação preservado. Guard agora informa caminhos rejeitados com repr e limite, adiciona casos negativos de colisão e tipo inválido. Revisão estática realizada; suíte completa Python no checkout e CI ainda não executadas para novo SHA. Antes de publicar, conferir nomes com mesma regra; não voltar a criar nomes com segmentos protegidos. 
@@ -41,28 +46,31 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "784ba12f0ca1c80009b835ce822a4f12666a62f2",
+  "source_sha": "56970593e8a477a6f5cc97e516310f02990e7b72",
   "run": {
-    "id": 49449852075,
-    "number": 4104,
+    "id": 49450513219,
+    "number": 4105,
     "status": "completed",
-    "conclusion": "failure"
+    "conclusion": "success"
   },
   "last_green": {
-    "sha": "3316125db8325b369082f94a3eaf12e9ba836344",
-    "run_id": 49444038632,
-    "number": 4103
+    "sha": "56970593e8a477a6f5cc97e516310f02990e7b72",
+    "run_id": 49450513219,
+    "number": 4105
   },
-  "objective": "Corrigir record de pré-voo e diagnóstico de caminho protegido sem relaxar política",
-  "cause": "Job 152220315418: regex protected_path rejeita segmento EQUIPE no nome do documento de colaboração incluído em planned_paths; diff corretivo não toca esse arquivo.",
+  "objective": "Descartar sonda de rede e troca offline obsoletas",
+  "cause": "Inspeção de MediaConnectivityTimer_Tick e SwitchToOfflineAtCurrentPositionAsync confirma await sem revalidação da sessão",
   "existing_assets": [
-    "tests/continuity_guard.py",
-    "record preflight V2",
-    "#4104 logs",
-    "regressões identidade já publicadas"
+    "MediaFailover",
+    "ai_layout_parity",
+    "Ajuda",
+    "CI #4105"
   ],
   "planned_paths": [
-    "tests/continuity_guard.py",
+    "docs/CANDIDATO_SONDA_OBSOLETA_4105.md",
+    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
+    "src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
+    "tests/ai_layout_parity.py",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -70,16 +78,16 @@
   ],
   "tests": [
     {
-      "name": "Validação de paths e casos negativos",
+      "name": "Paridade estrutural de sonda e pausa",
       "action": "ci-integration",
-      "reason": "Confirmar record válido e rejeitar colisão/tipo inválido sem enfraquecer política",
-      "evidence": "Guard original + 2 cenários negativos, CI pendente"
+      "reason": "Verificar revalidação antes da transição",
+      "evidence": "tests/ai_layout_parity.py; pendente"
     },
     {
-      "name": "CI completo após falha de preflight",
+      "name": "Build Windows e regressões",
       "action": "ci-integration",
-      "reason": "Build e FlaUI não executados na #4104",
-      "evidence": "run 49449852075, build/FlaUI skipped"
+      "reason": "Validar candidato no produto",
+      "evidence": "CI existente; pendente"
     }
   ]
 }
