@@ -300,6 +300,30 @@ class AcousticBenchmarkTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "note_matching_budget_exceeded"):
                 bench.note_metrics(self.vocal_events, self.inst_events, 5, {})
 
+    def test_note_matching_excludes_disjoint_and_touching_intervals(self):
+        alignment = {"x_times": [1.0, 2.0], "y_times": [3.0, 4.0]}
+        def note(start, end):
+            return {"start": start, "end": end, "pitch": 60, "velocity": 100}
+        report = bench.note_metrics(
+            [note(0.1, 0.5), note(0.5, 1.0), note(2.0, 2.5), note(3.0, 4.0)],
+            [note(3.0, 3.2), note(4.0, 4.2)], 0, alignment)
+        self.assertEqual(report["vocal_notes_in_aligned_span"], 0)
+        self.assertEqual(report["matched_notes"], 0)
+        self.assertEqual(report["recall"], 0.0)
+
+    def test_note_matching_reports_only_observed_endpoint_errors(self):
+        alignment = {"x_times": [1.0, 2.0], "y_times": [3.0, 4.0]}
+        def note(start, end, pitch):
+            return {"start": start, "end": end, "pitch": pitch, "velocity": 100}
+        report = bench.note_metrics(
+            [note(0.5, 1.5, 60), note(1.5, 2.5, 64)],
+            [note(3.0, 3.5, 60), note(3.5, 4.0, 64)], 0, alignment)
+        self.assertEqual(report["matched_notes"], 2)
+        self.assertEqual(report["onset_error_sample_count"], 1)
+        self.assertEqual(report["offset_error_sample_count"], 1)
+        self.assertEqual(report["onset_absolute_error_ms"]["max"], 0.0)
+        self.assertEqual(report["offset_absolute_error_ms"]["max"], 0.0)
+
     def test_key_estimator_transposition_pair(self):
         vocal = bench.extract_features(bench.read_pcm_wav(self.vocal)[0], SR)
         instrumental = bench.extract_features(bench.read_pcm_wav(self.instrumental)[0], SR)

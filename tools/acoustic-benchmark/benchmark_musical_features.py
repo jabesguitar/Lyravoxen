@@ -365,20 +365,22 @@ def note_metrics(vocal_events: list[dict], instrumental_events: list[dict], shif
     for index, event in enumerate(vocal_active):
         start_time = float(event["start"])
         end_time = float(event["end"])
-        start = _interpolate(x_times, y_times, start_time)
-        end = _interpolate(x_times, y_times, end_time)
-        if start is None and 0.0 <= start_time < x_times[0]:
-            start = y_times[0]
-        if end is None and end_time > x_times[-1]:
-            end = y_times[-1]
-        if start is not None and end is None and end_time < x_times[0]:
-            end = y_times[0]
+        # A note must have positive overlap with the mapped time domain.
+        # Otherwise clamping creates a phantom note at a boundary.
+        if end_time <= x_times[0] or start_time >= x_times[-1]:
+            continue
+        clipped_start = start_time < x_times[0]
+        clipped_end = end_time > x_times[-1]
+        start = _interpolate(x_times, y_times, max(start_time, x_times[0]))
+        end = _interpolate(x_times, y_times, min(end_time, x_times[-1]))
         if start is None or end is None:
             continue
         mapped = {
             "start": start,
             "end": end,
             "pitch_class": (int(event["pitch"]) + shift) % 12,
+            "clipped_start": clipped_start,
+            "clipped_end": clipped_end,
         }
         mapped_vocal.append((index, mapped))
         for inst_index, inst_event in enumerate(inst_active):
@@ -400,8 +402,12 @@ def note_metrics(vocal_events: list[dict], instrumental_events: list[dict], shif
         used_vocal.add(vocal_index)
         used_inst.add(inst_index)
         matched += 1
-        onset_errors.append(abs(delta) * 1000.0)
-        offset_errors.append(abs(float(inst_event["end"]) - mapped["end"]) * 1000.0)
+        # Clamped boundaries are not observed endpoints; exclude them
+        # from endpoint error statistics while retaining agreement counts.
+        if not mapped["clipped_start"]:
+            onset_errors.append(abs(delta) * 1000.0)
+        if not mapped["clipped_end"]:
+            offset_errors.append(abs(float(inst_event["end"]) - mapped["end"]) * 1000.0)
     precision = matched / len(inst_active)
     recall = matched / len(vocal_active)
     f1 = 0.0 if precision + recall == 0 else 2.0 * precision * recall / (precision + recall)
@@ -411,6 +417,8 @@ def note_metrics(vocal_events: list[dict], instrumental_events: list[dict], shif
         "instrumental_note_count": len(inst_active),
         "vocal_notes_in_aligned_span": len(mapped_vocal),
         "matched_notes": matched,
+        "onset_error_sample_count": len(onset_errors),
+        "offset_error_sample_count": len(offset_errors),
         "precision": precision,
         "recall": recall,
         "f1": f1,

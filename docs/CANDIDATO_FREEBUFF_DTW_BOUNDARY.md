@@ -1,3 +1,8 @@
+## V7 — fronteiras de notas e retomada direta
+- Run 49619665263/job 152811190504 no SHA d7966711933e33118634690570682d4b2ad35444: SUCCESS, 14 testes em 4.689s (log conferido).
+- Falha encontrada: nota completamente anterior à primeira âncora era artificialmente colapsada na borda e podia virar match falso. Excluir intervalos disjuntos (inclusive contato sem duração); recortar apenas os que realmente atravessam a fronteira; não contar endpoints recortados como erros observados. Contagens de amostras de erro explícitas, regressões de prefixo/sufixo e recorte. Denominador de recall preservado, orçamento anterior preservado. CI ainda não conferida. Diagnóstico isolado, não promove trust/cues nem marco 6/9.
+- Próxima hipótese: indexar notas por classe de altura/tempo com equivalência ao oráculo e orçamento de candidatos; não integrar worker duplicado.
+
 ## Checkpoint de auditoria de recursos — 15/12/2026
 Run 49615452512/job 152796027329 do commit dc70cdd33965d3ceadcce45fc5f9e2b6a67a742f: SUCCESS 12/12. Corrigida leitura PCM que ocorria antes de validar cabeçalho e duração; teto conservador de 12 milhões de amostras intercaladas para listas Python. Limitada comparação exaustiva de notas a 2 milhões de pares (diagnóstico, rejeita entradas acima do orçamento sem alegar ausência musical). Duas regressões novas, inclusive mock que impede readframes para entrada acima do orçamento. Limites não são desempenho medido; futura alternativa indexar por classe de altura e tempo. Sem integração no produto, sem custos adicionais, sem trust/cues. CI pendente.
 
