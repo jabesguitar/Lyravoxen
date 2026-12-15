@@ -1,3 +1,9 @@
+## Checkpoint #4114 e integridade de entrada da revisão acústica — 15/12/2026
+- #4114 terminal SUCCESS 7/7, SHA 7d6c3128ff1383b5d9a8c1dc32076633d4be2f27, run 49463635549. Artefatos: Lyravoxen-Principal-Windows-x64 16844066578; Lyravoxen-Principal-Windows-x64-portable 16843931645; Lyravoxen-Principal-Installer-Windows-x64 16843438843; Lyravoxen-Principal-CI-Checkpoint 16842554655. Seleção linear 14M.6 validada pelo CI; sem prova acústica humana.
+- Candidato 901fbb560457addaeed3900fe5c322de1430721b: conversor rejeita colunas CSV duplicadas, linhas com quantidade incorreta de valores e membros JSON duplicados no resumo de revisão, usando o helper do intake. Preserva campos opcionais vazios e resumo válido. Testes novos pendentes de CI; sem alteração de trust, projeção, UI, Ajuda ou Controle Remoto.
+- Protocolo obrigatório de custo adicional zero (issue #168 comentário 7723603175): somente recursos efetivamente gratuitos ou já incluídos, sem compra, assinatura, créditos adicionais, hospedagem paga, trial com cobrança ou pagamento por uso. Verificar custo total de modelo, compute, armazenamento e excedentes antes de ativar. Se não comprovadamente gratuito, não executar.
+- Protocolo universal multiagente (comentário 7723716305): pré-voo de permissões, execução direta do escopo autorizado sem confirmações redundantes, respeitar aprovações obrigatórias, não repetir operação negada; diante de bloqueio trabalhar em alternativa independente permitida. Cline Cloud conectado na captura, ClineFree selecionado, execução não confirmada; Freebuff em auditoria na última captura, OpenCode local aguardando nova tarefa. Copilot em reserva. Não expor dados privados nem alterar áreas protegidas. Marco 5/9, corpus humano PT-BR autorizado, anotações e avaliação real pendentes. Sem despesas, agendas ou merge automático.
+
 ## Checkpoint #4113 e 14M.6 linear — 15/12/2026
 - #4113 terminal SUCCESS 7/7, SHA c9667a1b4bacc5d1da87306ff20a0b989f2b18a8, run 49461999254. Artefatos: Lyravoxen-Principal-CI-Checkpoint 16843731565; Lyravoxen-Principal-Windows-x64-portable 16843366103; Lyravoxen-Principal-Installer-Windows-x64 16842518547; Lyravoxen-Principal-Windows-x64 16841929385. JSON estrito do corpus validado pelo CI, sem prova acústica humana.
 - Candidato 21baa70ccff83c453d5a37202ae6fa11d463f1dc: portagem seletiva do Copilot bff13570, seleção linear do segundo pico usando sobreposição temporal real, sem buckets. Testes de refrões repetidos, duração irregular e sobreposição prolongada; comparação com oráculo guloso. Revisão estática; testes locais relatados pelo Copilot; CI integrado pendente. Sem alteração de critérios, projeção, Ajuda ou Remoto. Não implica medição de latência real.
@@ -89,30 +95,30 @@ Antes de emitir comandos a agentes, conferir escopo, branch, efeitos e permissõ
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "c9667a1b4bacc5d1da87306ff20a0b989f2b18a8",
+  "source_sha": "7d6c3128ff1383b5d9a8c1dc32076633d4be2f27",
   "run": {
-    "id": 49461999254,
-    "number": 4113,
+    "id": 49463635549,
+    "number": 4114,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "c9667a1b4bacc5d1da87306ff20a0b989f2b18a8",
-    "run_id": 49461999254,
-    "number": 4113
+    "sha": "7d6c3128ff1383b5d9a8c1dc32076633d4be2f27",
+    "run_id": 49463635549,
+    "number": 4114
   },
-  "objective": "Integrar seleção linear revisada de picos acústicos 14M.6 sem aproximação por buckets",
-  "cause": "A redução gulosa anterior calcula todos os picos embora consuma apenas os dois primeiros; buckets por índice não garantem equivalência temporal",
+  "objective": "Rejeitar entradas CSV e JSON ambíguas na conversão e revisão de anotações acústicas",
+  "cause": "DictReader sobrescrevia colunas duplicadas e aceitava linhas desalinhadas; resumo JSON de revisão aceitava membros repetidos",
   "existing_assets": [
-    "ChromaSubsequenceAligner",
-    "PlaybackReferenceMapper.Tests",
-    "PR #171 bff13570 (testes locais relatados)",
-    "CI #4113"
+    "annotations_to_json.py",
+    "validate_corpus_intake.unique_json_object",
+    "corpus_intake_tests.py",
+    "CI #4114"
   ],
   "planned_paths": [
-    "docs/14C_VOCAL_TO_INSTRUMENTAL_TRANSFER.md",
-    "src/Lyravoxen.Desktop/Services/ChromaSubsequenceAligner.cs",
-    "tests/PlaybackReferenceMapper.Tests/Program.cs",
+    "docs/14E_PTBR_AUTHORIZED_CORPUS.md",
+    "tests/corpus_intake_tests.py",
+    "tools/whisperx-aligner/annotations_to_json.py",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -120,15 +126,15 @@ Antes de emitir comandos a agentes, conferir escopo, branch, efeitos e permissõ
   ],
   "tests": [
     {
-      "name": "Equivalência do redutor linear com oráculo guloso",
+      "name": "Rejeição de CSV ambíguo e resumo JSON duplicado",
       "action": "ci-integration",
-      "reason": "Preservar best, runner-up e margem em durações irregulares e refrões repetidos",
-      "evidence": "Testes locais relatados pelo Copilot; CI integrado pendente"
+      "reason": "Preservar integridade das anotações, inclusive campos opcionais vazios e resumo válido",
+      "evidence": "Novos testes de regressão; revisão estática; CI pendente"
     },
     {
       "name": "Regressões e continuidade",
       "action": "ci-integration",
-      "reason": "Preservar 14M.5 e corpus JSON estrito",
+      "reason": "Preservar motor, corpus e funcionalidades aprovadas",
       "evidence": "Workflow existente; pendente"
     }
   ]
