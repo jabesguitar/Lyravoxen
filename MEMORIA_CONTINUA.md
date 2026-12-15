@@ -1,3 +1,7 @@
+## Revisão CodeRabbit recebida — 15/12/2026
+- PR #171: https://github.com/jabesguitar/Lyravoxen/pull/171#pullrequestreview-6354523338. Revisão publicada; risco de merge mínimo com cobertura parcial, uma observação documental (chamada para AGENTS.md). Verificada no HEAD candidato e corrigida em docs/14C_VOCAL_TO_INSTRUMENTAL_TRANSFER.md. Não equivale a aceite acústico, nem autoriza merge do PR antigo.
+- Candidato de relógio permanece isolado enquanto #4125 executa. Nenhuma função paga ativada ou autofix contratado.
+
 ## Candidato de precisão do relógio Basic Pitch durante #4125 — 15/12/2026
 - Base cb4b05120d66f01ab7a7fcf2f6aba8bcb76e9e4a; #4125 run 49578801881 em execução na consulta. Branch isolada candidate/basic-pitch-clock-grid-4125; não integrar até confirmar CI/HEAD.
 - Corrige arredondamento na quantidade de frames e índices de sobreposição usando limites multiplicados reais, preservando intervalos positivos, orçamento e cancelamento. Oráculo independente JS: 49.500 verificações (4.500 contagens, 45.000 intervalos), 97 divergências na contagem antiga, nenhuma divergência na variante corrigida. Não é execução C# nem benchmark acústico. Três regressões C# adicionadas.

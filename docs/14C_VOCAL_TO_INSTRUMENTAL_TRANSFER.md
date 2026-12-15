@@ -1,3 +1,4 @@
+> Protocolo obrigatório: consulte [AGENTS.md](../AGENTS.md) antes de modificar este documento.
 
 # 14C — Transferência de referência vocal para playback instrumental
 
