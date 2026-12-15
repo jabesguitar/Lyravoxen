@@ -22,6 +22,11 @@ internal static class BasicPitchNoteRuntimeClientTests
         Reject(() => BasicPitchNoteRuntimeClient.ParseResponse(Response(audio: new string('a',64)), null, AudioSha, 44144));
         Reject(() => BasicPitchNoteRuntimeClient.ParseResponse(Response(bytes: 12), null, AudioSha, 44144));
         Reject(() => BasicPitchNoteRuntimeClient.ParseResponse(Response(count: 3)));
+        var silent = Csv.Replace("69,83", "69,0").Replace("72,81", "72,0");
+        Reject(() => BasicPitchNoteRuntimeClient.ParseResponse(Response(csv: silent)));
+        var partlyActive = Csv.Replace("69,83", "69,0");
+        Check(BasicPitchNoteRuntimeClient.ParseResponse(Response(csv: partlyActive)).Csv == partlyActive,
+            "active musical evidence survives zero-velocity rows");
         Reject(() => BasicPitchNoteRuntimeClient.ParseResponse(Response(model: "other.onnx")));
         Reject(() => BasicPitchNoteRuntimeClient.ParseResponse(Response(csv: Csv.Replace("69,83","200,83"))));
         Reject(() => BasicPitchNoteRuntimeClient.ParseResponse(Response(csv: Csv.Replace("0.5,1,72","0.5,2,72"))));

@@ -1,3 +1,9 @@
+## Checkpoint #4139 e endurecimento de evidência neural — 15/12/2026
+- Windows #4139 SUCCESS 7/7, SHA 721c94ff8a1a36cef2fc4fe1d3f2518c9e6d036b, run 49615098548. Artefatos ativos: portátil 16916395825, checkpoint 16915988621, instalador 16915697375, x64 16914669373. Popup integrado, interação física ainda pendente.
+- Basic Pitch diagnóstico #2 SUCCESS run 49615098538/job 152794745415: 17 testes Python OK e PASS C# -> Python -> ONNX CPU fixado -> CSV -> chroma. Nova regressão rejeita resposta cujo CSV só possui notas de velocidade zero, preserva resposta com evidência ativa; CI pendente. Não habilita runtime no produto.
+- Freebuff DTW candidato dc70cdd33965d3ceadcce45fc5f9e2b6a67a742f, run 49615452512/job 152796027329 SUCCESS, 12/12 testes, regressões de prefixo e entrada vazia aprovadas. Não integrar integralmente: ainda revisar orçamento WAV/matching, dependências e sobreposição com Mistral.
+- Autonomia V6: operador instalando Docker/Ollama/OpenHands; conexão local ainda não confirmada. CodeLazr suspenso, sem evidência útil. Sem novo agendamento, sem cobrança, sem main/Equipe/Android/APK/DeX, trust/cues inalterados. P0 corpus humano PT-BR autorizado e dupla anotação/holdout; marco 5/9. Próxima ação: conferir CI de integração e diagnóstico; avançar auditoria de recursos Freebuff.
+
 ## Checkpoint #4138 e integração de candidatos — 15/12/2026
 - Windows #4138 SUCCESS 7/7, SHA a80e4051078b31a7177f23586b5a5658e10a68b4, run 49611692450. Artefatos ativos: instalador 16915545380, portátil 16915315219, x64 16913969568, checkpoint 16914239597. Cliente Mistral integrado anteriormente, opt-in e sem chamada de produto.
 - Prova neural cbccd5524c612f79b7830f46cb8c9037393bb810, run 49611955607/job 152783397446 SUCCESS; log PASS C# -> Python -> ONNX CPU fixado -> CSV -> cromagrama, fixture sintética 1s, hash independente, caminho com espaços. Incorpora harness e prova no workflow diagnóstico existente, sem workflow candidato. CI de integração ainda pendente.

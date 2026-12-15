@@ -217,8 +217,11 @@ public static class BasicPitchNoteRuntimeClient
                     throw new FormatException("basic_pitch_response_csv_invalid");
             if (rows != noteCount) throw new FormatException("basic_pitch_response_csv_invalid");
             // Reuse the existing strict event/overlap/frame-budget checks.
-            BasicPitchNoteEvidenceAdapter.Parse(csv, seconds, maximumFrames:
+            var frames = BasicPitchNoteEvidenceAdapter.Parse(csv, seconds, maximumFrames:
                 TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames, cancellationToken: cancellationToken);
+            // The worker must return musical evidence, not just structurally valid zero-velocity rows.
+            if (!frames.Any(frame => frame.Values.Any(value => value > 0)))
+                throw new FormatException("basic_pitch_response_no_active_notes");
             return new BasicPitchNoteRuntimeResult(csv, seconds, noteCount, ExpectedEngineVersion,
                 ExpectedModelSha256, audioSha, elapsedSeconds);
         }
