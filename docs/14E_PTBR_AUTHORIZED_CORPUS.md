@@ -9,3 +9,7 @@ Separar treino/calibração/holdout por música/arranjo, sem recortes da mesma g
 Métricas: WER/CER, cobertura lexical, omissões/extras, onset/offset mediano/P95/máximo, drift por seção, correspondência vocal→instrumental, abstenção e falsos positivos por música e agregado. Mínimo operacional proposto: 3 músicas PT-BR distintas autorizadas, cada uma com referência vocal e playback instrumental; ampliar antes de alegar generalização. Sem autorização documentada, arquivo inelegível. Nenhum corpus foi inventado/incorporado nesta rodada.
 
 Validação do manifesto: objetos JSON com campos repetidos são rejeitados, inclusive em metadados internos; corrigir o manifesto local sem publicar conteúdo privado. Controle Remoto não recebe ou modifica este corpus.
+
+
+## Candidato — consistência entre intake e leitores C#
+Os codecs de manifesto e ground truth verificam membros JSON duplicados recursivamente antes de desserializar, reutilizando o validador já integrado em #4110. Os testes cobrem manifesto/annotation válidos, duplicatas de raiz, nomes escapados e objetos aninhados. Não valida direitos por si só, não cria anotações e não promove o gate. CI pendente.

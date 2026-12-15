@@ -8,6 +8,7 @@ internal static class VocalInstrumentalTransferEvaluatorTests
     public static void Run(Action<bool, string> assert)
     {
         var groundTruth = CreateGroundTruth();
+        CheckStrictCorpusJson(groundTruth, assert);
         var perfect = new[]
         {
             Candidate("c-v1", "c-i1", 1.02, 1.21, "verse", "occ-1"),
@@ -325,6 +326,49 @@ internal static class VocalInstrumentalTransferEvaluatorTests
         var invalidTolerance = VocalInstrumentalTransferEvaluator.Evaluate(perfect, groundTruth, 6);
         assert(!invalidTolerance.IsComparable && invalidTolerance.ReasonCode == "source_match_tolerance_invalid",
             "14B.3 rejects unbounded matching tolerances");
+    }
+
+    private static void CheckStrictCorpusJson(
+        VocalInstrumentalGroundTruthLoadResult groundTruth, Action<bool, string> assert)
+    {
+        var manifest = new AuthorizedSingingCorpusManifest(1, "pt-BR", "fixture-owner",
+            DateTimeOffset.UnixEpoch, new[] { groundTruth.Recording! });
+        var manifestJson = AuthorizedSingingCorpusManifestJson.Serialize(manifest);
+        var annotationJson = VocalInstrumentalGroundTruthContract.Serialize(groundTruth.Artifacts[0].Annotation);
+        assert(AuthorizedSingingCorpusManifestJson.Deserialize(manifestJson).Recordings.Count == 1 &&
+               VocalInstrumentalGroundTruthContract.Deserialize(annotationJson).EventPairs.Count == 4,
+            "14E strict duplicate checks preserve valid corpus and annotation round-trips");
+
+        static bool RejectsDuplicate(Action operation)
+        {
+            try { operation(); }
+            catch (JsonException exception)
+            { return exception.Message.Contains("duplicate JSON members", StringComparison.Ordinal); }
+            return false;
+        }
+
+        foreach (var malformed in new[]
+        {
+            manifestJson.Insert(1, "\"schemaVersion\":99,"),
+            manifestJson.Insert(1, "\"\\u0073chemaVersion\":99,"),
+            manifestJson.Replace("\"annotatorId\":", "\"annotatorId\":\"wrong\",\"annotatorId\":", StringComparison.Ordinal)
+        })
+        {
+            assert(malformed != manifestJson &&
+                   RejectsDuplicate(() => AuthorizedSingingCorpusManifestJson.Deserialize(malformed)),
+                "14E rejects duplicate corpus manifest members including escaped and nested names");
+        }
+
+        foreach (var malformed in new[]
+        {
+            annotationJson.Insert(1, "\"schemaVersion\":99,"),
+            annotationJson.Replace("\"sourceTimeSeconds\":", "\"sourceTimeSeconds\":999,\"sourceTimeSeconds\":", StringComparison.Ordinal)
+        })
+        {
+            assert(malformed != annotationJson &&
+                   RejectsDuplicate(() => VocalInstrumentalGroundTruthContract.Deserialize(malformed)),
+                "14E rejects duplicate human annotation members including nested timestamps");
+        }
     }
 
     private static VocalInstrumentalGroundTruthLoadResult CreateGroundTruth(bool includeAdjudicator = true)

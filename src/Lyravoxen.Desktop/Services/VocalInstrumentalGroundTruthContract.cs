@@ -67,7 +67,10 @@ public static class VocalInstrumentalGroundTruthContract
     public static VocalInstrumentalGroundTruthAnnotation Deserialize(string json)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
-        var annotation = JsonSerializer.Deserialize<VocalInstrumentalGroundTruthAnnotation>(json, JsonOptions)
+        using var document = JsonDocument.Parse(json);
+        if (AcousticAnchorEvidenceArtifactValidator.ContainsDuplicateJsonMembers(document.RootElement))
+            throw new JsonException("Ground-truth annotation contains duplicate JSON members.");
+        var annotation = document.RootElement.Deserialize<VocalInstrumentalGroundTruthAnnotation>(JsonOptions)
             ?? throw new JsonException("Ground-truth annotation cannot be null.");
         if (annotation.EventPairs is null || annotation.EventPairs.Any(pair => pair is null))
             throw new JsonException("Ground-truth annotation requires a non-null eventPairs array.");

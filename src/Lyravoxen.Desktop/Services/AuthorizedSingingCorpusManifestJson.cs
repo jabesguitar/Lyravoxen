@@ -40,7 +40,10 @@ public static class AuthorizedSingingCorpusManifestJson
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
 
-        var manifest = JsonSerializer.Deserialize<AuthorizedSingingCorpusManifest>(json, Options);
+        using var document = JsonDocument.Parse(json);
+        if (AcousticAnchorEvidenceArtifactValidator.ContainsDuplicateJsonMembers(document.RootElement))
+            throw new JsonException("Authorized corpus manifest contains duplicate JSON members.");
+        var manifest = document.RootElement.Deserialize<AuthorizedSingingCorpusManifest>(Options);
         if (manifest is null)
             throw new JsonException("Authorized corpus manifest cannot be null.");
 
