@@ -59,6 +59,8 @@ public partial class MainWindow : Window
     private LibraryVideo? _selectedLibraryVideo;
     private readonly DispatcherTimer _audioTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(80) };
     private readonly DispatcherTimer _offlineCleanupTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMinutes(1) };
+    private readonly OfflineCleanupJournal _offlineCleanupJournal = new(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "offline-cleanup.json"));
     private bool _isLocalAudioPlaying;
     private bool _playbackEnded;
     private bool _librarySelectionChanging;
@@ -91,6 +93,7 @@ public partial class MainWindow : Window
     private readonly string _playerFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "Player");
     private readonly string _historyFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "video-history.json");
     private readonly string _libraryFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "library.json");
+    private bool _librarySnapshotAvailableForCleanup;
     private readonly string _geminiKeyFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "gemini-api-key.dat");
     private readonly string _youtubeDataApiKeyFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "youtube-data-api-key.dat");
     private string _geminiPreparationState = "Revisar";
@@ -4716,26 +4719,42 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
     private void LoadLibrary()
     {
         var backupFile = _libraryFile + ".bak";
+        string? ReadOptionalFile(string path)
+        {
+            try { return File.ReadAllText(path); }
+            catch (FileNotFoundException) { return null; }
+            catch (DirectoryNotFoundException) { return null; }
+        }
+
+        var librarySnapshotAvailable = false;
         var primaryLoaded = false;
         try
         {
-            if (File.Exists(_libraryFile))
+            var primaryContents = ReadOptionalFile(_libraryFile);
+            if (primaryContents is not null)
             {
-                var primary = JsonSerializer.Deserialize<List<LibraryFolder>>(File.ReadAllText(_libraryFile))
+                var primary = JsonSerializer.Deserialize<List<LibraryFolder>>(primaryContents)
                     ?? throw new InvalidDataException("Biblioteca vazia ou inválida.");
                 _library.AddRange(primary);
                 primaryLoaded = true;
+                librarySnapshotAvailable = true;
             }
-            else if (File.Exists(backupFile))
-                _library.AddRange(JsonSerializer.Deserialize<List<LibraryFolder>>(File.ReadAllText(backupFile)) ?? new());
+            else
+            {
+                var backupContents = ReadOptionalFile(backupFile);
+                if (backupContents is null)
+                    librarySnapshotAvailable = true;
+                else
+                    _library.AddRange(JsonSerializer.Deserialize<List<LibraryFolder>>(backupContents) ?? new());
+            }
         }
         catch
         {
             _library.Clear();
             try
             {
-                if (!File.Exists(backupFile)) throw;
-                _library.AddRange(JsonSerializer.Deserialize<List<LibraryFolder>>(File.ReadAllText(backupFile)) ?? new());
+                var backupContents = ReadOptionalFile(backupFile) ?? throw new FileNotFoundException("Cópia de segurança não encontrada.");
+                _library.AddRange(JsonSerializer.Deserialize<List<LibraryFolder>>(backupContents) ?? new());
                 StatusText.Text = "A biblioteca principal apresentou erro; os dados foram recuperados da cópia de segurança.";
             }
             catch
@@ -4744,6 +4763,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 StatusText.Text = "Não foi possível ler a biblioteca nem sua cópia de segurança. Os arquivos originais foram preservados.";
             }
         }
+        _librarySnapshotAvailableForCleanup = librarySnapshotAvailable;
         if (primaryLoaded) RecoverPendingLyricsArchives();
         CleanupExpiredOfflineCopies();
         RefreshFolders();
@@ -4751,6 +4771,12 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
 
     private void CleanupExpiredOfflineCopies()
     {
+        if (!_librarySnapshotAvailableForCleanup || !SongRequestStore.SnapshotAvailable)
+        {
+            StatusText.Text = "Limpeza offline suspensa: não foi possível confirmar os snapshots da Biblioteca e dos Pedidos. Os áudios foram preservados.";
+            return;
+        }
+
         var now = DateTime.Now;
         var expiredPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var expiredLibraryVideos = _library.SelectMany(folder => folder.Videos)
@@ -4767,16 +4793,22 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             .ToList();
 
         foreach (var video in expiredLibraryVideos)
-        {
             if (!string.IsNullOrWhiteSpace(video.LocalPath)) expiredPaths.Add(video.LocalPath);
-            video.LocalPath = null;
-            video.OfflineExpiresAt = null;
-        }
-
         foreach (var update in expiredRequestUpdates)
-        {
             if (!string.IsNullOrWhiteSpace(update.Request.OfflineLocalPath))
                 expiredPaths.Add(update.Request.OfflineLocalPath);
+
+        if (!_offlineCleanupJournal.TryRemember(expiredPaths))
+        {
+            StatusText.Text = "Não foi possível registrar a fila de limpeza offline. Nenhum áudio foi excluído; a limpeza tentará novamente.";
+            RefreshFolders();
+            return;
+        }
+
+        foreach (var video in expiredLibraryVideos)
+        {
+            video.LocalPath = null;
+            video.OfflineExpiresAt = null;
         }
 
         if (expiredLibraryVideos.Count > 0 && !SaveLibrary())
@@ -4801,19 +4833,21 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             return;
         }
 
-        // Remove bytes only after both durable snapshots were updated successfully.
-        foreach (var path in expiredPaths)
-        {
-            var libraryReferences = _library.SelectMany(folder => folder.Videos)
-                .Where(video => video.IsOffline).Select(video => video.LocalPath);
-            var requestReferences = _requests
-                .Where(request => !request.OfflineExpiresAt.HasValue || request.OfflineExpiresAt.Value > now)
-                .Select(request => request.OfflineLocalPath);
-            if (OfflineExpiryPolicy.CanDelete(path, libraryReferences, requestReferences))
+        var cleanupResult = _offlineCleanupJournal.ProcessPending(
+            path =>
             {
-                try { if (File.Exists(path)) File.Delete(path); }
-                catch (Exception ex) { AppLog.Error("Não foi possível remover uma cópia offline vencida", ex); }
-            }
+                var libraryReferences = _library.SelectMany(folder => folder.Videos)
+                    .Where(video => video.IsOffline).Select(video => video.LocalPath);
+                var requestReferences = _requests
+                    .Where(request => !request.OfflineExpiresAt.HasValue || request.OfflineExpiresAt.Value > now)
+                    .Select(request => request.OfflineLocalPath);
+                return OfflineExpiryPolicy.CanDelete(path, libraryReferences, requestReferences);
+            },
+            OfflineCleanupJournal.DeleteFileIfExists);
+        if (cleanupResult.FailedCount > 0 || cleanupResult.JournalUnavailable)
+        {
+            StatusText.Text = "Alguns áudios offline vencidos não puderam ser removidos. Seus caminhos foram preservados para nova tentativa; arquivos ainda referenciados não são excluídos.";
+            AppLog.Error($"Limpeza offline incompleta: {cleanupResult.FailedCount} falha(s), {cleanupResult.RetainedCount} caminho(s) aguardando referências.");
         }
 
         if (expiredLibraryVideos.Count > 0) RefreshFolders();
@@ -4835,6 +4869,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             if (File.Exists(_libraryFile))
                 File.Copy(_libraryFile, backupFile, true);
             File.Move(tempFile, _libraryFile, true);
+            _librarySnapshotAvailableForCleanup = true;
             return true;
         }
         catch (Exception ex)

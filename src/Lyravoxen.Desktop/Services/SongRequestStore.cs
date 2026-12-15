@@ -37,24 +37,51 @@ internal static class SongRequestStore
 {
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "pedidos.json");
+    internal static bool SnapshotAvailable { get; private set; }
 
     public static List<SongRequest> Load()
     {
+        TryLoad(out var requests);
+        return requests;
+    }
+
+    internal static bool TryLoad(out List<SongRequest> requests)
+    {
+        var loaded = TryLoadFromPath(FilePath, out requests);
+        SnapshotAvailable = loaded;
+        return loaded;
+    }
+
+    internal static bool TryLoadFromPath(string filePath, out List<SongRequest> requests)
+    {
         try
         {
-            if (!File.Exists(FilePath)) return new List<SongRequest>();
-            return JsonSerializer.Deserialize<List<SongRequest>>(File.ReadAllText(FilePath)) ?? new List<SongRequest>();
+            requests = JsonSerializer.Deserialize<List<SongRequest>>(File.ReadAllText(filePath))
+                ?? throw new InvalidDataException("A fila de pedidos está vazia ou inválida.");
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            requests = new List<SongRequest>();
+            return true;
+        }
+        catch (DirectoryNotFoundException)
+        {
+            requests = new List<SongRequest>();
+            return true;
         }
         catch (Exception ex)
         {
             AppLog.Error("Não foi possível ler os pedidos", ex);
-            return new List<SongRequest>();
+            requests = new List<SongRequest>();
+            return false;
         }
     }
 
     public static bool Save(List<SongRequest> requests)
     {
         if (!SaveToPath(FilePath, requests)) return false;
+        SnapshotAvailable = true;
         Remember(requests.Select(r => r.Url));
         return true;
     }

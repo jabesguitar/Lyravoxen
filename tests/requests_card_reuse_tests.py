@@ -74,12 +74,33 @@ require("TryPersistOfflineAssociations" in store and
         "store helpers must roll back request removals and offline associations on persistence failure")
 cleanup = main_window[main_window.index("private void CleanupExpiredOfflineCopies()"):
                      main_window.index("private bool SaveLibrary()", main_window.index("private void CleanupExpiredOfflineCopies()"))]
-require(cleanup.index("!SaveLibrary()") < cleanup.index("TryPersistOfflineAssociations") <
-        cleanup.index("File.Delete(path)"),
-        "expired audio must only be deleted after library and request snapshots persist")
+require(cleanup.index("_offlineCleanupJournal.TryRemember(expiredPaths)") <
+        cleanup.index("video.LocalPath = null;") <
+        cleanup.index("!SaveLibrary()") <
+        cleanup.index("TryPersistOfflineAssociations") <
+        cleanup.index("_offlineCleanupJournal.ProcessPending"),
+        "cleanup paths must be journaled before mutations and deletion must follow both durable snapshots")
+request_save_failure = cleanup.index("!SongRequestStore.TryPersistOfflineAssociations")
+require(cleanup.index("return;", request_save_failure) <
+        cleanup.index("_offlineCleanupJournal.ProcessPending"),
+        "request-save failure must leave journaled files untouched until a later retry")
 require("!SongRequestStore.TryPersistOfflineAssociations" in cleanup and
-        "os arquivos não foram excluídos" in cleanup,
-        "cleanup failure must preserve expired audio and retry later")
+        "_offlineCleanupJournal.TryRemember(expiredPaths)" in cleanup and
+        "caminhos foram preservados para nova tentativa" in cleanup,
+        "partial persistence or deletion failure must retain durable retry paths")
+cleanup_journal = (root / "src/Lyravoxen.Desktop/Services/OfflineCleanupJournal.cs").read_text(encoding="utf-8")
+require("class OfflineCleanupJournal" in cleanup_journal and
+        "ProcessPending" in cleanup_journal and
+        "TryRemember" in cleanup_journal,
+        "offline cleanup journal implementation is missing")
+require(cleanup.index("if (!_librarySnapshotAvailableForCleanup || !SongRequestStore.SnapshotAvailable)") <
+        cleanup.index("_offlineCleanupJournal.TryRemember(expiredPaths)"),
+        "cleanup must fail closed when either persisted reference snapshot could not be loaded")
+require("TryLoadFromPath" in store and "SnapshotAvailable = loaded;" in store,
+        "request load failures must be distinguishable from a valid empty queue")
+require("_offlineCleanupTimer.Tick += (_, _) => CleanupExpiredOfflineCopies();" in main_window and
+        "CleanupExpiredOfflineCopies();" in main_window,
+        "persisted cleanup paths must be retried during normal/startup cleanup")
 require("ela continuará na lista de Pedidos" in help_source and
         "o áudio é preservado e o pedido continua na fila" in help_source,
         "Help must explain queue retention and offline-import partial failure")
