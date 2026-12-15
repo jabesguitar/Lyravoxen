@@ -1,3 +1,8 @@
+## Checkpoint #4126 e integração comparativa — 15/12/2026
+- #4126 SUCCESS 7/7, SHA b6ede90e6f46c112eba867edf6dcb09840c5e92e, run 49583272094. Artefatos ativos: x64 16902012494, instalador 16900852998, portátil 16899903142, checkpoint 16900172933.
+- Integrar candidato 13f182a6144205c5e3a5b9dcd0ab5da7e45ab909: comparação por ocorrência e intervalo de referência comum; cinco regressões C# aguardam novo CI. Diagnóstico de divergência, sem inferência neural nem aceite acústico.
+- Kilo: cadastro GitHub apresentou "The check did not finish"; orientar nova tentativa ou método alternativo oficial, sem contornar verificação ou contratar créditos. Mistral mostra missão na aba, mas nenhum novo ref confirmado. Marco 5/9, sem alteração de áreas protegidas.
+
 ## Candidato de comparação de mapas durante #4126 — 15/12/2026
 - Base b6ede90e6f46c112eba867edf6dcb09840c5e92e, #4126 run 49583272094 em execução; candidato isolado candidate/basic-pitch-map-agreement-4126.
 - CompareDiagnosticMaps reutiliza mapas do motor atual para quantificar divergência entre cromagrama FFT e evidência de notas: compara somente ocorrências com identidade igual e intervalo comum, não compara frames por índice, não extrapola ou cria cues. Registra cobertura parcial e diferença assinada/max em ms. Exige dois anchors por ocorrência; não certifica identidade do áudio, precisão ou aceitação. Cinco regressões sintéticas adicionadas, C# pendente.
