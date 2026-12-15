@@ -1,3 +1,8 @@
+## Checkpoint #4125 e integração da grade temporal — 15/12/2026
+- #4125 SUCCESS 7/7, SHA cb4b05120d66f01ab7a7fcf2f6aba8bcb76e9e4a, run 49578801881. Artefatos ativos: x64 16898429556, portátil 16898299533, instalador 16898489620, checkpoint 16899707773.
+- Integrar lote de precisão temporal 28a214b e revisão CodeRabbit c2697c8: código e três regressões C# aguardam novo CI. Preserva relógio absoluto, orçamento e limites de confiança. Não declara ganho acústico.
+- Kilo Desktop exibiu Auto Free, sem workspace e sem login, janela não respondendo. Sem execução confirmada; manter local e gratuito, sem ativar cloud cobrada. Marco 5/9; inferência real, corpus autorizado e testes físicos pendentes.
+
 ## Revisão CodeRabbit recebida — 15/12/2026
 - PR #171: https://github.com/jabesguitar/Lyravoxen/pull/171#pullrequestreview-6354523338. Revisão publicada; risco de merge mínimo com cobertura parcial, uma observação documental (chamada para AGENTS.md). Verificada no HEAD candidato e corrigida em docs/14C_VOCAL_TO_INSTRUMENTAL_TRANSFER.md. Não equivale a aceite acústico, nem autoriza merge do PR antigo.
 - Candidato de relógio permanece isolado enquanto #4125 executa. Nenhuma função paga ativada ou autofix contratado.
