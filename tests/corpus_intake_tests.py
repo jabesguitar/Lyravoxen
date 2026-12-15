@@ -43,6 +43,30 @@ def write_csv(path, words=("gloria", "santo"), layer="lead", start_offset=0.0):
 
 
 class CorpusIntakeTests(unittest.TestCase):
+    def test_verify_model_rejects_manifest_inside_model_cache_before_loading(self):
+        model = self.root / "models"
+        output = model / "nested" / "environment.json"
+        args = ["verify_model.py", "--model-dir", str(model), "--offline",
+                "--hash-model-files", "--manifest-output", str(output)]
+        with mock.patch.object(sys, "argv", args), redirect_stderr(io.StringIO()) as stderr:
+            self.assertEqual(verify_model.main(), 2)
+        self.assertIn("outside the model directory", stderr.getvalue())
+        self.assertFalse(model.exists())
+        self.assertFalse(output.exists())
+
+    def test_verify_model_manifest_destination_allows_external_refresh(self):
+        model = self.root / "models"
+        model.mkdir()
+        output = self.root / "environment.json"
+        output.write_text("previous", encoding="utf-8")
+        verify_model.validate_manifest_destination(model, output)
+        verify_model.validate_manifest_destination(model, None)
+        with self.assertRaisesRegex(ValueError, "outside the model directory"):
+            verify_model.validate_manifest_destination(model, model)
+        with self.assertRaisesRegex(ValueError, "outside the model directory"):
+            verify_model.validate_manifest_destination(model, model / ".." / "models" / "environment.json")
+        self.assertEqual(output.read_text(encoding="utf-8"), "previous")
+
     def test_wav_duration_requires_all_declared_pcm_frames(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "audio.wav"

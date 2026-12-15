@@ -33,6 +33,14 @@ def directory_fingerprint(directory):
     return digest.hexdigest(), file_count, total_bytes
 
 
+def validate_manifest_destination(model_dir, manifest_output):
+    # A manifest written inside the model cache changes the very fingerprint
+    # it attests. Resolve aliases before testing containment, before loading
+    # the model or creating output directories.
+    if manifest_output is not None and manifest_output.resolve().is_relative_to(model_dir.resolve()):
+        raise ValueError("keep the environment manifest outside the model directory")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-dir", required=True, type=Path)
@@ -41,11 +49,12 @@ def main():
     parser.add_argument("--hash-model-files", action="store_true")
     parser.add_argument("--worker-script", type=Path)
     args = parser.parse_args()
-    args.model_dir.mkdir(parents=True, exist_ok=True)
-    if args.offline:
-        os.environ["HF_HUB_OFFLINE"] = "1"
-        os.environ["TRANSFORMERS_OFFLINE"] = "1"
     try:
+        validate_manifest_destination(args.model_dir, args.manifest_output)
+        args.model_dir.mkdir(parents=True, exist_ok=True)
+        if args.offline:
+            os.environ["HF_HUB_OFFLINE"] = "1"
+            os.environ["TRANSFORMERS_OFFLINE"] = "1"
         import torch
         import whisperx
         model, metadata = whisperx.load_align_model(
