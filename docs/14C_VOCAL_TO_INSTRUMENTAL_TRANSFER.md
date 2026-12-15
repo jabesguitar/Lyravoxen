@@ -106,3 +106,6 @@ IDs de eventos candidatos usam formatação numérica invariante para tempos fra
 
 ## Candidato — formato PCM extensível
 O produtor de âncoras verificava somente os 16 bits iniciais do GUID SubFormat. O candidato exige o GUID PCM completo (KSDATAFORMAT_SUBTYPE_PCM), extensão declarada de pelo menos 22 bytes contida no chunk e bits válidos não superiores ao contêiner. Seis fixtures verificam PCM válido, GUID impostor, float, extensão curta/longa e bits incompatíveis. Referência: https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatextensible e https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-rdpeai/84835e47-1f12-470f-aacb-80775c854b04. Teste estrutural, não validação acústica humana; CI pendente.
+
+## Candidato — JSON canônico sem ambiguidade
+Validador de artefato e avaliador diagnóstico rejeitam membros duplicados na raiz ou em objetos aninhados, mesmo com hash recalculado e último valor correto. Regressão no harness OfflineTests. Não confere trust, não cria cues e não substitui corpus humano. Candidato independente b06af065a24d936e58eedeca67fc5b1dc6dc80e7 incorporado por conteúdo exato, sem sobreposição com PCM; CI pendente.

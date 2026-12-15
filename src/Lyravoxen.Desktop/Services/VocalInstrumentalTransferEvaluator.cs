@@ -171,6 +171,8 @@ public static class VocalInstrumentalTransferEvaluator
                 new JsonDocumentOptions { MaxDepth = 32 });
             cancellationToken.ThrowIfCancellationRequested();
             var root = document.RootElement;
+            if (AcousticAnchorEvidenceArtifactValidator.ContainsDuplicateJsonMembers(root, cancellationToken))
+                return "candidate_artifact_duplicate_json_member";
             if (root.ValueKind != JsonValueKind.Object ||
                 !root.TryGetProperty("SchemaVersion", out var schemaVersion) ||
                 !schemaVersion.TryGetInt32(out var version) || version != 1 ||

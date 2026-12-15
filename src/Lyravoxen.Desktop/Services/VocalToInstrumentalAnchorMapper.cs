@@ -379,6 +379,8 @@ public static class AcousticAnchorEvidenceArtifactValidator
             { reasonCode = "acoustic_artifact_sha256_mismatch"; return false; }
             using var doc = System.Text.Json.JsonDocument.Parse(bytes);
             var root = doc.RootElement;
+            if (ContainsDuplicateJsonMembers(root))
+            { reasonCode = "acoustic_artifact_duplicate_json_member"; return false; }
             if (root.ValueKind != System.Text.Json.JsonValueKind.Object ||
                 !ReadString(root,"SessionId",out var actualSession) ||
                 !ReadString(root,"ProducerId",out var actualProducer) ||
@@ -451,6 +453,31 @@ public static class AcousticAnchorEvidenceArtifactValidator
         catch (Exception ex) when (ex is System.Text.Json.JsonException or ArgumentException or
             System.Security.Cryptography.CryptographicException or InvalidOperationException)
         { reasonCode = "acoustic_artifact_parse_failed"; return false; }
+    }
+
+    // JSON object member names must have a single meaning across parsers.
+    // JsonDocument.TryGetProperty otherwise returns the last matching value.
+    internal static bool ContainsDuplicateJsonMembers(
+        System.Text.Json.JsonElement element,
+        System.Threading.CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (element.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in element.EnumerateObject())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!names.Add(property.Name) || ContainsDuplicateJsonMembers(property.Value, cancellationToken))
+                    return true;
+            }
+        }
+        else if (element.ValueKind == System.Text.Json.JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+                if (ContainsDuplicateJsonMembers(item, cancellationToken)) return true;
+        }
+        return false;
     }
 
     private static bool ReadString(System.Text.Json.JsonElement e,string name,out string value)
