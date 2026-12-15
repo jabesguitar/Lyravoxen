@@ -1,3 +1,10 @@
+## Checkpoint #4134 e recuperação Mistral — 15/12/2026
+- Windows #4134 SUCCESS 7/7, SHA d4a8daf3590abd2056a602d3895961ff8eba5f75, run 49603492756. Artefatos ativos: portátil 16910806947, x64 16910746845, instalador 16910598402, checkpoint 16911826932.
+- Operador enviou patch Mistral 201343 bytes e guia 3179 bytes; patch SHA-256 427fd62867ee4b1ce2c37048b53f00d0525af93015976bf81bd4bc17eaf59b22, 24 arquivos/2766 inserções, base d94f05156a9864200de0b73846f9176bcfb9d1ec, commit local relatado e9e2cc60999d94c67b2621db8ff38627e5161e56. Recuperação parcial de 13 arquivos novos com hashes de blobs conferidos em candidate/mistral-basic-pitch-runtime, SHA ccb00fe24d6974c4a3139c82be445b2918b3963a. Não é o commit integral nem integração de produto.
+- Auditoria local original: 15 testes Python passaram, 2 pulados por falta do modelo, py_compile passou; quatro CSVs humanos correspondem a hashes e contagens do manifesto. ccMixter 71349 CC BY 4.0 confirmado na fonte; licença 71537 não confirmada. Reter fixtures humanas, manifesto e harness humano até revisão. Cliente C# não compara o hash real do áudio, usa saída sem limite; harness humano descarta cabeçalho exigido e usa duração aproximada. Não ligar esses componentes agora.
+- Integração parcial corrigida: worker, verificador, testes de contrato e smoke sintético CPU obrigatório, documentação e perfil de dependências já usado no CI JaCRC. Corrige seleção explícita do ONNX verificado, exige CPUExecutionProvider, limita leitura stdin, rejeita protocolo booleano/duração de nota não finita ou fracionária, verifica se áudio mudou e isola stdout. Testes originais dependentes de fixtures humanas retidos na candidata; regressões adicionais para entrada inválida. Novo workflow de diagnóstico sem segredos e sem serviços pagos. Código corrigido ainda não executado no CI; não alegar sucesso antecipado.
+- Freebuff candidato cc30261073cdedaa1173ab97fab96127c73f270d recuperado, quota esgotada; auditar sem duplicar worker. Kilo contribuição auditada e variante integrada na #4134. Cline quota esgotada; CodeLazr somente leitura. Marco 5/9, custo zero adicional, P0 corpus PT-BR autorizado e duplas anotações/adjudicação/trust legítimo. Não alterar main/Equipe/Android/APK/DeX, UI/Ajuda/Remoto, trust/cues ou BenchmarkRunner pausado.
+
 ## Checkpoint #4133 e auditoria Kilo — 15/12/2026
 - Windows #4133 SUCCESS 7/7, SHA 536aef44f3d3f91a12e880cb9cce52708c907164, run 49601334186. Artefatos ativos: portátil 16910646204, x64 16908738636, instalador 16911235245, checkpoint 16910616896.
 - Diagnóstico #4 SUCCESS run 49601334145, job 152745176686, artefato 16911015349. Segundo par JaCRC lseh-Niang_zi_bu-Sou_gu_jiu03-nacta: quatro janelas abstiveram nos dois métodos. FFT autocontrole exato (0 ms); neural autocontrole abstém por 8/16 quadros sem notas. Não comprova sincronismo nem justifica nova repetição de JaCRC. Prioridade permanece corpus PT-BR autorizado.
@@ -39,29 +46,33 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "536aef44f3d3f91a12e880cb9cce52708c907164",
+  "source_sha": "d4a8daf3590abd2056a602d3895961ff8eba5f75",
   "run": {
-    "id": 49601334186,
-    "number": 4133,
+    "id": 49603492756,
+    "number": 4134,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "536aef44f3d3f91a12e880cb9cce52708c907164",
-    "run_id": 49601334186,
-    "number": 4133
+    "sha": "d4a8daf3590abd2056a602d3895961ff8eba5f75",
+    "run_id": 49603492756,
+    "number": 4134
   },
-  "objective": "Auditar Kilo e reduzir custo aritmético sem ampliar memória ou alterar decisões",
-  "cause": "Kilo d02dc9b1 mantém 12 cálculos e aumenta memória simultânea; segundo par JaCRC abstém",
+  "objective": "Recuperar e validar runtime Mistral local com ONNX CPU fixado",
+  "cause": "Patch recebido, auditoria encontrou modelo padrão não vinculado ao hash; C# e fixtures humanas requerem revisão",
   "existing_assets": [
-    "TempoWarpedChromaSubsequenceMatcher",
-    "PlaybackReferenceMapper.Tests",
-    "candidate/kilo-acoustic-validation",
-    "diagnóstico #4"
+    "candidate/mistral-basic-pitch-runtime",
+    "Basic Pitch human diagnostic",
+    "BasicPitchNoteEvidenceAdapter",
+    "candidate/freebuff-acoustic"
   ],
   "planned_paths": [
-    "src/Lyravoxen.Desktop/Services/TempoWarpedChromaSubsequenceMatcher.cs",
-    "tests/PlaybackReferenceMapper.Tests/Program.cs",
+    "tools/basic-pitch-runtime/infer_notes.py",
+    "tools/basic-pitch-runtime/test_basic_pitch_runtime.py",
+    "tools/basic-pitch-runtime/verify_model.py",
+    "tools/basic-pitch-runtime/README.md",
+    "tools/basic-pitch-runtime/requirements-bootstrap.txt",
+    ".github/workflows/basic-pitch-runtime-diagnostic.yml",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -71,16 +82,16 @@
   ],
   "tests": [
     {
-      "name": "Exact rotation arithmetic",
+      "name": "Worker protocol and mandatory inference",
       "action": "targeted",
-      "reason": "Comparar soma e resultado bit a bit em 12 tons, zero e vetores esparsos/densos",
-      "evidence": "12.288 verificações JS; 3.072 C# pendentes"
+      "reason": "Executar worker corrigido e controle de inferência CPU",
+      "evidence": "Original: 15 Python pass, 2 skip; corrigido pendente CI"
     },
     {
       "name": "Windows build",
       "action": "ci-integration",
-      "reason": "Matcher e harness alterados",
-      "evidence": "#4133 7/7, novo CI pendente"
+      "reason": "Novo runtime de diagnóstico e workflow",
+      "evidence": "#4134 7/7; novo CI pendente"
     }
   ]
 }

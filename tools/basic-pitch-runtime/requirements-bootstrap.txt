@@ -1,0 +1,8 @@
+# Diagnostic CPU stack used in the existing JaCRC and human-vocal CI.
+# Install normally in a fresh virtual environment, not in the desktop product.
+basic-pitch[onnx]==0.4.0
+onnxruntime==1.20.1
+numpy==1.26.4
+librosa==0.10.2.post1
+scipy==1.11.4
+numba==0.60.0
