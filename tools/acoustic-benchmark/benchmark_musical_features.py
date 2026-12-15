@@ -231,6 +231,7 @@ def align_dtw(vocal: dict, instrumental: dict, shift: int, onset_weight: float =
     a_chroma, b_chroma = vocal["chroma"], instrumental["chroma"]
     a_onset, b_onset = vocal["onset"], instrumental["onset"]
     n, m = len(a_chroma), len(b_chroma)
+    require(n > 0 and m > 0, "alignment_empty")
     require(n * m <= MAX_CELLS, "alignment_matrix_budget_exceeded")
     shifted_b = [_shift_cycle(frame, shift) for frame in b_chroma]
     inf = float("inf")
@@ -247,7 +248,8 @@ def align_dtw(vocal: dict, instrumental: dict, shift: int, onset_weight: float =
 
     for i in range(1, n + 1):
         current = [inf] * (m + 1)
-        current[0] = 0.0
+        # Global alignment has exactly one zero-cost origin: (0, 0).
+        current[0] = inf
         for j in range(1, m + 1):
             cost = local_cost(i - 1, j - 1)
             diagonal = previous[j - 1] + cost
@@ -267,7 +269,7 @@ def align_dtw(vocal: dict, instrumental: dict, shift: int, onset_weight: float =
     require(math.isfinite(total_cost), "alignment_unreachable")
     path = []
     i, j = n, m
-    while i > 0 or j > 0:
+    while i > 0 and j > 0:
         path.append((i - 1, j - 1))
         direction = directions[i][j]
         if direction == 1:
@@ -278,7 +280,8 @@ def align_dtw(vocal: dict, instrumental: dict, shift: int, onset_weight: float =
         elif direction == 3:
             j -= 1
         else:
-            break
+            raise ValueError("alignment_backtrace_invalid")
+    require(i == 0 and j == 0, "alignment_backtrace_incomplete")
     path.reverse()
     x_frames: list[int] = []
     y_values: list[list[int]] = []

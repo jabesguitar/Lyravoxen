@@ -1,0 +1,21 @@
+name: Candidate Freebuff DTW boundary regression
+on:
+  push:
+    branches: [candidate/freebuff-dtw-boundary-audit]
+    paths:
+      - 'tools/acoustic-benchmark/**'
+      - 'tests/acoustic_benchmark_tests.py'
+      - '.github/workflows/candidate-freebuff-dtw-boundary.yml'
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Run synthetic benchmark regressions
+        run: python tests/acoustic_benchmark_tests.py

@@ -266,6 +266,24 @@ class AcousticBenchmarkTests(unittest.TestCase):
         self.assertEqual(components["transcpybe"]["review_status"], "rejected_for_product_redistribution")
         self.assertEqual(components["sheet-sage"]["review_status"], "pending")
 
+    def test_global_dtw_preserves_unmatched_vocal_prefix(self):
+        def features(pitches):
+            return {"chroma": [[float(j == p) for j in range(12)] for p in pitches],
+                    "onset": [0.0] * len(pitches),
+                    "frame_times": [0.25 * i for i in range(len(pitches))]}
+        result = bench.align_dtw(features([1, 0, 2]), features([0, 2]), 0)
+        self.assertEqual(result["x_frames"], [0, 1, 2])
+        self.assertEqual(result["y_frames"], [0, 0, 1])
+        self.assertEqual(result["x_coverage_fraction"], 1.0)
+        self.assertAlmostEqual(result["normalized_cost"], 1.0 / 3.0)
+        self.assertEqual(result["y_times"], sorted(result["y_times"]))
+
+    def test_dtw_rejects_empty_input(self):
+        empty = {"chroma": [], "onset": [], "frame_times": []}
+        one = {"chroma": [[1.0] + [0.0] * 11], "onset": [0.0], "frame_times": [0.0]}
+        with self.assertRaisesRegex(ValueError, "alignment_empty"):
+            bench.align_dtw(empty, one, 0)
+
     def test_key_estimator_transposition_pair(self):
         vocal = bench.extract_features(bench.read_pcm_wav(self.vocal)[0], SR)
         instrumental = bench.extract_features(bench.read_pcm_wav(self.instrumental)[0], SR)
