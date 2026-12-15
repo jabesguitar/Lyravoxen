@@ -15,6 +15,38 @@ public sealed record PlaybackReferenceMapResult(
     double? MaximumResidualMilliseconds,
     string ReasonCode);
 
+
+public sealed record PlaybackReferenceOccurrenceAgreement(
+    string SectionId,
+    string OccurrenceId,
+    double CommonReferenceStartSeconds,
+    double CommonReferenceEndSeconds,
+    double AlternativeMinusBaselineStartMilliseconds,
+    double AlternativeMinusBaselineEndMilliseconds)
+{
+    // Both maps are linear within the paired anchors, so the maximum absolute
+    // disagreement on the common interval is attained at one of its endpoints.
+    public double MaximumAbsoluteDisagreementMilliseconds =>
+        Math.Max(Math.Abs(AlternativeMinusBaselineStartMilliseconds),
+            Math.Abs(AlternativeMinusBaselineEndMilliseconds));
+}
+
+public sealed record PlaybackReferenceMapAgreement(
+    bool IsComparable,
+    int BaselineOccurrenceCount,
+    int AlternativeOccurrenceCount,
+    IReadOnlyList<PlaybackReferenceOccurrenceAgreement> ComparedOccurrences,
+    int MissingOrNonOverlappingOccurrenceCount,
+    string ReasonCode)
+{
+    public bool NeedsReview => true;
+    public bool CanApplyAutomatically => false;
+    public bool IsAcousticAcceptanceEvidence => false;
+    public bool AllOccurrencesCompared => IsComparable && MissingOrNonOverlappingOccurrenceCount == 0;
+    public double? MaximumAbsoluteDisagreementMilliseconds => ComparedOccurrences.Count == 0
+        ? null : ComparedOccurrences.Max(x => x.MaximumAbsoluteDisagreementMilliseconds);
+}
+
 /// <summary>
 /// Diagnostic-only transfer map from a vocal reference recording to an instrumental
 /// playback. It never creates WordCue values or authorizes projection.
@@ -102,6 +134,104 @@ public static class PlaybackReferenceMapper
 
         return false;
     }
+
+
+    /// <summary>
+    /// Compares two diagnostic maps for the same caller-identified recording pair
+    /// (e.g. FFT chroma versus Basic Pitch notes). Only matching occurrence IDs
+    /// with overlapping source intervals are compared; never extrapolates or
+    /// crosses an occurrence boundary. Agreement is not accuracy or approval.
+    /// Requires exactly two anchors per occurrence, as emitted for one segment.
+    /// </summary>
+    public static PlaybackReferenceMapAgreement CompareDiagnosticMaps(
+        PlaybackReferenceMapResult? baseline, PlaybackReferenceMapResult? alternative,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!TryGetOccurrencePairs(baseline, cancellationToken, out var left) ||
+            !TryGetOccurrencePairs(alternative, cancellationToken, out var right))
+            return new(false, 0, 0, Array.Empty<PlaybackReferenceOccurrenceAgreement>(), 0,
+                "diagnostic_map_invalid_or_not_two_anchors_per_occurrence");
+
+        var compared = new List<PlaybackReferenceOccurrenceAgreement>();
+        var missing = 0;
+        foreach (var pair in left)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!right.TryGetValue(pair.Key, out var other))
+            {
+                missing++;
+                continue;
+            }
+            var start = Math.Max(pair.Value.Start.ReferenceSeconds, other.Start.ReferenceSeconds);
+            var end = Math.Min(pair.Value.End.ReferenceSeconds, other.End.ReferenceSeconds);
+            if (end <= start)
+            {
+                missing++;
+                continue;
+            }
+            var startDelta = (MapWithinPair(other, start) - MapWithinPair(pair.Value, start)) * 1000d;
+            var endDelta = (MapWithinPair(other, end) - MapWithinPair(pair.Value, end)) * 1000d;
+            if (!double.IsFinite(startDelta) || !double.IsFinite(endDelta))
+                return new(false, left.Count, right.Count, Array.Empty<PlaybackReferenceOccurrenceAgreement>(),
+                    0, "diagnostic_map_disagreement_nonfinite");
+            compared.Add(new(pair.Key.Section, pair.Key.Occurrence, start, end, startDelta, endDelta));
+        }
+        foreach (var key in right.Keys)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!left.ContainsKey(key)) missing++;
+        }
+        return new(compared.Count > 0, left.Count, right.Count, compared.AsReadOnly(), missing,
+            compared.Count == 0 ? "diagnostic_maps_no_common_occurrence_interval" :
+            missing > 0 ? "diagnostic_maps_partial_occurrence_agreement" :
+            "diagnostic_maps_compared_requires_acoustic_validation");
+    }
+
+    private static bool TryGetOccurrencePairs(
+        PlaybackReferenceMapResult? map, CancellationToken cancellationToken,
+        out Dictionary<(string Section, string Occurrence),
+            (PlaybackReferenceAnchor Start, PlaybackReferenceAnchor End)> pairs)
+    {
+        pairs = new();
+        if (map is not { IsComparable: true, NeedsReview: true } ||
+            map.Anchors is null || map.Anchors.Count is < 2 or > 5000 ||
+            map.Anchors.Count % 2 != 0)
+            return false;
+        var occurrences = new HashSet<string>(StringComparer.Ordinal);
+        PlaybackReferenceAnchor? previous = null;
+        for (var index = 0; index < map.Anchors.Count; index += 2)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var start = map.Anchors[index];
+            var end = map.Anchors[index + 1];
+            if (!ValidAgreementAnchor(start) || !ValidAgreementAnchor(end) ||
+                !string.Equals(start.SectionId, end.SectionId, StringComparison.Ordinal) ||
+                !string.Equals(start.OccurrenceId, end.OccurrenceId, StringComparison.Ordinal) ||
+                end.ReferenceSeconds <= start.ReferenceSeconds ||
+                end.PlaybackSeconds <= start.PlaybackSeconds ||
+                (previous is not null && (start.ReferenceSeconds <= previous.ReferenceSeconds ||
+                    start.PlaybackSeconds <= previous.PlaybackSeconds)) ||
+                !occurrences.Add(start.OccurrenceId))
+                return false;
+            pairs.Add((start.SectionId, start.OccurrenceId), (start, end));
+            previous = end;
+        }
+        return true;
+    }
+
+    private static bool ValidAgreementAnchor(PlaybackReferenceAnchor? anchor) =>
+        anchor is not null && double.IsFinite(anchor.ReferenceSeconds) &&
+        double.IsFinite(anchor.PlaybackSeconds) && anchor.ReferenceSeconds >= 0 &&
+        anchor.PlaybackSeconds >= 0 && !string.IsNullOrWhiteSpace(anchor.SectionId) &&
+        !string.IsNullOrWhiteSpace(anchor.OccurrenceId);
+
+    private static double MapWithinPair(
+        (PlaybackReferenceAnchor Start, PlaybackReferenceAnchor End) pair, double sourceSeconds) =>
+        pair.Start.PlaybackSeconds +
+        (sourceSeconds - pair.Start.ReferenceSeconds) /
+        (pair.End.ReferenceSeconds - pair.Start.ReferenceSeconds) *
+        (pair.End.PlaybackSeconds - pair.Start.PlaybackSeconds);
 
     private static PlaybackReferenceMapResult Empty(string reason) =>
         new(false, true, Array.Empty<PlaybackReferenceAnchor>(), null, null, null, reason);

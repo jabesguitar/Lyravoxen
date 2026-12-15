@@ -1,3 +1,8 @@
+## Candidato de comparação de mapas durante #4126 — 15/12/2026
+- Base b6ede90e6f46c112eba867edf6dcb09840c5e92e, #4126 run 49583272094 em execução; candidato isolado candidate/basic-pitch-map-agreement-4126.
+- CompareDiagnosticMaps reutiliza mapas do motor atual para quantificar divergência entre cromagrama FFT e evidência de notas: compara somente ocorrências com identidade igual e intervalo comum, não compara frames por índice, não extrapola ou cria cues. Registra cobertura parcial e diferença assinada/max em ms. Exige dois anchors por ocorrência; não certifica identidade do áudio, precisão ou aceitação. Cinco regressões sintéticas adicionadas, C# pendente.
+- Sem reativar BenchmarkRunner, sem novo motor ou mudança de UI, Ajuda, Remoto, trust/projeção, limiares, main/Equipe/Android/APK/DeX. Sem serviço pago. Marco 5/9; corpus autorizado e inferência neural real pendentes.
+
 ## Checkpoint #4125 e integração da grade temporal — 15/12/2026
 - #4125 SUCCESS 7/7, SHA cb4b05120d66f01ab7a7fcf2f6aba8bcb76e9e4a, run 49578801881. Artefatos ativos: x64 16898429556, portátil 16898299533, instalador 16898489620, checkpoint 16899707773.
 - Integrar lote de precisão temporal 28a214b e revisão CodeRabbit c2697c8: código e três regressões C# aguardam novo CI. Preserva relógio absoluto, orçamento e limites de confiança. Não declara ganho acústico.

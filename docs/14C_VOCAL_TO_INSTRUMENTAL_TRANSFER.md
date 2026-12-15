@@ -153,3 +153,9 @@ Referência oficial: https://github.com/spotify/basic-pitch (Apache-2.0); format
 - Corrige arredondamento na quantidade de frames e índices de sobreposição usando limites multiplicados reais, preservando intervalos positivos, orçamento e cancelamento. Oráculo independente JS: 49.500 verificações (4.500 contagens, 45.000 intervalos), 97 divergências na contagem antiga, nenhuma divergência na variante corrigida. Não é execução C# nem benchmark acústico. Três regressões C# adicionadas.
 - Sem alterar limiares, projeção, UI/Ajuda/Remoto, trust ou escopo protegido; sem dependências pagas. 5/9 mantido. Inferência neural e corpus autorizado pendentes.
 
+
+## Candidato de comparação de mapas durante #4126 — 15/12/2026
+- Base b6ede90e6f46c112eba867edf6dcb09840c5e92e, #4126 run 49583272094 em execução; candidato isolado candidate/basic-pitch-map-agreement-4126.
+- CompareDiagnosticMaps reutiliza mapas do motor atual para quantificar divergência entre cromagrama FFT e evidência de notas: compara somente ocorrências com identidade igual e intervalo comum, não compara frames por índice, não extrapola ou cria cues. Registra cobertura parcial e diferença assinada/max em ms. Exige dois anchors por ocorrência; não certifica identidade do áudio, precisão ou aceitação. Cinco regressões sintéticas adicionadas, C# pendente.
+- Sem reativar BenchmarkRunner, sem novo motor ou mudança de UI, Ajuda, Remoto, trust/projeção, limiares, main/Equipe/Android/APK/DeX. Sem serviço pago. Marco 5/9; corpus autorizado e inferência neural real pendentes.
+

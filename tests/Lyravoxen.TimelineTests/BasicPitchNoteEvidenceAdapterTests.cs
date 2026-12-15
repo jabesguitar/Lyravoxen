@@ -104,6 +104,53 @@ public static class BasicPitchNoteEvidenceAdapterTests
             "Basic Pitch sections refuse insufficient section count before parsing");
         Reject<OperationCanceledException>(() => BasicPitchNoteEvidenceAdapter.AlignSections(
             fullReference, 140, fullPlayback, 10, sections, cancellationToken: cancelled.Token));
+
+        // A second source can have a different analysis grid. Compare identical
+        // source times only, rather than treating its first frame as the same time.
+        var baselineMap = PlaybackReferenceMapper.Build(new[]
+        {
+            new PlaybackReferenceAnchor(1, 2, "verse", "verse-1"),
+            new PlaybackReferenceAnchor(3, 4, "verse", "verse-1"),
+            new PlaybackReferenceAnchor(5, 6, "chorus", "chorus-1"),
+            new PlaybackReferenceAnchor(7, 8, "chorus", "chorus-1")
+        });
+        var alternativeMap = PlaybackReferenceMapper.Build(new[]
+        {
+            new PlaybackReferenceAnchor(1.25, 2.25, "verse", "verse-1"),
+            new PlaybackReferenceAnchor(2.75, 3.75, "verse", "verse-1"),
+            new PlaybackReferenceAnchor(5.25, 6.5, "chorus", "chorus-1"),
+            new PlaybackReferenceAnchor(6.75, 8, "chorus", "chorus-1")
+        });
+        var agreement = PlaybackReferenceMapper.CompareDiagnosticMaps(baselineMap, alternativeMap);
+        Check(agreement.IsComparable && agreement.AllOccurrencesCompared &&
+              agreement.NeedsReview && !agreement.CanApplyAutomatically && !agreement.IsAcousticAcceptanceEvidence &&
+              agreement.ComparedOccurrences.Count == 2 &&
+              agreement.ComparedOccurrences[0].CommonReferenceStartSeconds == 1.25 &&
+              agreement.ComparedOccurrences[0].MaximumAbsoluteDisagreementMilliseconds == 0 &&
+              agreement.ComparedOccurrences[1].AlternativeMinusBaselineStartMilliseconds == 250 &&
+              agreement.MaximumAbsoluteDisagreementMilliseconds == 250,
+            "Note versus chroma map comparison uses shared source times and reports disagreement, never accuracy");
+        var unmatchedMap = alternativeMap with { Anchors = alternativeMap.Anchors.Select(x =>
+            x.OccurrenceId == "chorus-1" ? x with { OccurrenceId = "chorus-2" } : x).ToArray() };
+        var partialAgreement = PlaybackReferenceMapper.CompareDiagnosticMaps(baselineMap, unmatchedMap);
+        Check(partialAgreement.IsComparable && !partialAgreement.AllOccurrencesCompared &&
+              partialAgreement.ComparedOccurrences.Count == 1 &&
+              partialAgreement.MissingOrNonOverlappingOccurrenceCount == 2,
+            "Map comparison never conflates repeated choruses");
+        var disjointMap = PlaybackReferenceMapper.Build(new[]
+        {
+            new PlaybackReferenceAnchor(3, 4, "verse", "verse-1"),
+            new PlaybackReferenceAnchor(4, 5, "verse", "verse-1")
+        }, minimumAnchors: 2);
+        var disjointAgreement = PlaybackReferenceMapper.CompareDiagnosticMaps(baselineMap, disjointMap);
+        Check(!disjointAgreement.IsComparable && disjointAgreement.ComparedOccurrences.Count == 0 &&
+              disjointAgreement.MaximumAbsoluteDisagreementMilliseconds is null,
+            "Map comparison refuses zero-width overlap and extrapolation");
+        var malformedMap = alternativeMap with { Anchors = alternativeMap.Anchors.Take(3).ToArray() };
+        Check(!PlaybackReferenceMapper.CompareDiagnosticMaps(baselineMap, malformedMap).IsComparable,
+            "Map comparison rejects malformed anchor pairs");
+        Reject<OperationCanceledException>(() => PlaybackReferenceMapper.CompareDiagnosticMaps(
+            baselineMap, alternativeMap, cancelled.Token));
     }
 
     private static void Reject<T>(Action action) where T : Exception
