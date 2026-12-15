@@ -7,6 +7,7 @@ Sync Toolbox installation checks live in separate diagnostic scripts.
 """
 import json
 import math
+import random
 import sys
 import tempfile
 import unittest
@@ -322,6 +323,38 @@ class AcousticBenchmarkTests(unittest.TestCase):
         self.assertEqual(report["onset_error_sample_count"], 1)
         self.assertEqual(report["offset_error_sample_count"], 1)
         self.assertEqual(report["onset_absolute_error_ms"]["max"], 0.0)
+        self.assertEqual(report["offset_absolute_error_ms"]["max"], 0.0)
+
+    def test_indexed_note_candidates_equal_exhaustive_oracle(self):
+        rng = random.Random(417)
+        events = [{"start": rng.randrange(0, 400) / 100,
+                   "end": 5.0, "pitch": rng.randrange(0, 128), "velocity": 100}
+                  for _ in range(300)]
+        # Exact floating boundaries, duplicate times, same pitch class in octaves.
+        for time in (0.5, 0.75, 1.0, 1.25, 1.5, math.nextafter(1.25, math.inf),
+                     math.nextafter(0.75, -math.inf)):
+            for pitch in (0, 12, 60):
+                events.append({"start": time, "end": 5.0, "pitch": pitch, "velocity": 100})
+        rng.shuffle(events)
+        buckets = bench._index_notes_by_pitch_class(events)
+        for start in (0.0, 0.25, 0.75, 1.0, 1.25, 2.13, 3.99, 4.5):
+            for tolerance in (0.0, 0.1, 0.25, 1.0):
+                for pitch_class in range(12):
+                    expected = [(i, event, float(event["start"]) - start)
+                                for i, event in enumerate(events)
+                                if event["pitch"] % 12 == pitch_class
+                                and abs(float(event["start"]) - start) <= tolerance]
+                    actual = sorted(bench._matching_note_entries(
+                        buckets[pitch_class], start, tolerance), key=lambda entry: entry[0])
+                    self.assertEqual(actual, expected)
+
+    def test_indexed_matching_preserves_original_tie_break_order(self):
+        alignment = {"x_times": [0.0, 2.0], "y_times": [0.0, 2.0]}
+        vocal = [{"start": 1.0, "end": 1.5, "pitch": 60, "velocity": 100}]
+        inst = [{"start": 1.25, "end": 1.5, "pitch": 72, "velocity": 100},
+                {"start": 0.75, "end": 1.0, "pitch": 60, "velocity": 100}]
+        report = bench.note_metrics(vocal, inst, 0, alignment)
+        self.assertEqual(report["matched_notes"], 1)
         self.assertEqual(report["offset_absolute_error_ms"]["max"], 0.0)
 
     def test_key_estimator_transposition_pair(self):

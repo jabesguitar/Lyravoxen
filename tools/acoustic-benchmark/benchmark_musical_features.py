@@ -16,6 +16,7 @@ import math
 import sys
 import time
 import wave
+from bisect import bisect_left, bisect_right
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -344,6 +345,30 @@ def _percentile(values: list[float], fraction: float) -> float | None:
     return ordered[index]
 
 
+def _index_notes_by_pitch_class(events: list[dict]) -> list[list[tuple[float, int, dict]]]:
+    buckets: list[list[tuple[float, int, dict]]] = [[] for _ in range(12)]
+    for index, event in enumerate(events):
+        buckets[int(event["pitch"]) % 12].append((float(event["start"]), index, event))
+    for bucket in buckets:
+        bucket.sort(key=lambda entry: (entry[0], entry[1]))
+    return buckets
+
+
+def _matching_note_entries(bucket: list[tuple[float, int, dict]],
+                           start: float, tolerance: float):
+    # Bisect on the same subtraction used by the exhaustive predicate:
+    # avoids rounding differences from computing start +/- tolerance.
+    def delta(entry):
+        return entry[0] - start
+    lo = bisect_left(bucket, -tolerance, key=delta)
+    hi = bisect_right(bucket, tolerance, key=delta)
+    for pos in range(lo, hi):
+        entry = bucket[pos]
+        error = delta(entry)
+        if abs(error) <= tolerance:
+            yield entry[1], entry[2], error
+
+
 def note_metrics(vocal_events: list[dict], instrumental_events: list[dict], shift: int,
                  alignment: dict, tolerance_seconds: float = NOTE_TOLERANCE_SECONDS) -> dict:
     vocal_active = [event for event in vocal_events if int(event["velocity"]) > 0]
@@ -354,14 +379,15 @@ def note_metrics(vocal_events: list[dict], instrumental_events: list[dict], shif
             "vocal_note_count": len(vocal_active),
             "instrumental_note_count": len(inst_active),
         }
-    # The current exhaustive comparison stores matching candidates. Fail
-    # closed before a dense note-event pair can exhaust CPU or memory.
+    # Preserve the conservative worst-case candidate allocation budget,
+    # independently of the faster pitch/time index.
     require(len(vocal_active) * len(inst_active) <= MAX_NOTE_COMPARISONS,
             "note_matching_budget_exceeded")
     x_times = alignment["x_times"]
     y_times = alignment["y_times"]
     candidates = []
     mapped_vocal = []
+    inst_index_by_class = _index_notes_by_pitch_class(inst_active)
     for index, event in enumerate(vocal_active):
         start_time = float(event["start"])
         end_time = float(event["end"])
@@ -383,13 +409,9 @@ def note_metrics(vocal_events: list[dict], instrumental_events: list[dict], shif
             "clipped_end": clipped_end,
         }
         mapped_vocal.append((index, mapped))
-        for inst_index, inst_event in enumerate(inst_active):
-            inst_pitch_class = int(inst_event["pitch"]) % 12
-            if inst_pitch_class != mapped["pitch_class"]:
-                continue
-            delta = float(inst_event["start"]) - start
-            if abs(delta) <= tolerance_seconds:
-                candidates.append((abs(delta), index, inst_index, delta, mapped, inst_event))
+        for inst_index, inst_event, delta in _matching_note_entries(
+                inst_index_by_class[mapped["pitch_class"]], start, tolerance_seconds):
+            candidates.append((abs(delta), index, inst_index, delta, mapped, inst_event))
     candidates.sort(key=lambda item: (item[0], item[1], item[2]))
     used_vocal: set[int] = set()
     used_inst: set[int] = set()

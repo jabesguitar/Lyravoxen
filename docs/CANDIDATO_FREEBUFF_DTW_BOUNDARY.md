@@ -1,3 +1,8 @@
+## V7 — indexação de notas sem alterar política
+- Candidato 42ae8cfe0fac0fba8149f8cdc22ae3bef645f7c3, run 49677340486/job 153017122005: SUCCESS 16/16 em 4.170s; ambas as regressões novas verdes.
+- Substitui varredura de todas as notas por 12 buckets de classe de altura ordenados por onset e busca binária sobre a mesma diferença temporal do predicado original (evita erro de arredondamento no limite). Mantém ordenação global de candidatos, desempate pelo índice original, transposição, tolerância, métricas e teto conservador de pares. Testes: oráculo exaustivo com entradas embaralhadas, duplicadas, limites float e 384 combinações; desempate com erros de onset idênticos e offsets distintos. Não é ganho cronometrado nem aceitação humana; CI pendente.
+- Principal B3 independente 6982944f39c146faa7598b2b0791f2bc232a1d2f, Windows #4141 run 49677589067 iniciado; não repetir build. Estúdio IA e corpus PT-BR autorizado permanecem prioridades. Sem produção, trust/cues ou despesa.
+
 ## V7 — fronteiras de notas e retomada direta
 - Run 49619665263/job 152811190504 no SHA d7966711933e33118634690570682d4b2ad35444: SUCCESS, 14 testes em 4.689s (log conferido).
 - Falha encontrada: nota completamente anterior à primeira âncora era artificialmente colapsada na borda e podia virar match falso. Excluir intervalos disjuntos (inclusive contato sem duração); recortar apenas os que realmente atravessam a fronteira; não contar endpoints recortados como erros observados. Contagens de amostras de erro explícitas, regressões de prefixo/sufixo e recorte. Denominador de recall preservado, orçamento anterior preservado. CI ainda não conferida. Diagnóstico isolado, não promove trust/cues nem marco 6/9.
