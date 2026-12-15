@@ -7,6 +7,7 @@ if (args.Length == 2 && args[0] == "--public-pair")
     return;
 }
 
+PublicPairDiagnostic.SelfTest();
 ChromaTests.Run();
 MapperTests.Run();
 AudioExtractionTests.Run();
