@@ -20,3 +20,6 @@ O conversor de anotações rejeita nomes de colunas CSV duplicados, linhas com v
 
 ## Exportação de revisão sem sobrescrita — candidato
 O conversor lexical passa a rejeitar sintaxe CSV malformada pelo parser estrito e retorna código 2 no CLI. O argumento `--output` exige um caminho novo (criação exclusiva); para repetir uma avaliação, escolher outro nome. Entradas e relatórios anteriores não são substituídos. Dois testes de regressão cobrem colisões com entradas/relatório, exportação válida e aspas malformadas. CI pendente; não constitui prova de canto humano nem promoção do gate.
+
+## ELAN EAF — seleção inequívoca de anotações
+O conversor rejeita TIER_ID duplicado (inclusive quando uma das camadas não possui anotação alinhável) e exige exatamente um ANNOTATION_VALUE por anotação selecionada. Valores explicitamente vazios continuam ignorados. Teste com fixture válida e três entradas ambíguas. CI pendente; proteção de evidência, não demonstra sincronismo real.

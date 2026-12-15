@@ -1,3 +1,8 @@
+## Checkpoint #4116 e integridade ELAN — 15/12/2026
+- #4116 terminal SUCCESS 7/7, SHA b9002622917483e7b3f9143d6adafa02dc0ee9e2, run 49466791413. Artefatos ativos: portátil 16845675192; instalador 16845117671; x64 16844433646; checkpoint 16843989953. Sem prova acústica humana.
+- Candidato: conversor EAF rejeita TIER_ID duplicado e valores de anotação ausentes/múltiplos; mantém valores explicitamente vazios ignorados. Teste de regressão com fixture válida e três casos negativos. Revisão estática; execução pendente de CI. Sem alteração de critérios de aceitação, trust, UI, Ajuda ou Remoto.
+- PRs #170/#171 permanecem draft sem novos SHAs observados. Marco 5/9, corpus humano autorizado e avaliação real pendentes. Sem custos, merge automático ou alterações protegidas. Operação noturna: preservar cadência suportada, trabalhar em candidatos independentes durante CI, não promover progresso sem prova.
+
 ## Checkpoint #4115 e proteção da exportação lexical — 15/12/2026
 - #4115 terminal SUCCESS 7/7, SHA ca347721539380b2bac81da6c58dae1a46b577cc, run 49465437631, concluído 01:51 BRT. Artefatos ativos: instalador 16845445605; portátil 16844837573; x64 16844737776; checkpoint 16843389456. Onze builds consecutivos verdes após #4104. Integridade de entrada de revisão validada pelo CI geral; logs individuais dos novos testes não identificados nesta consulta. Sem prova acústica humana.
 - Próximo candidato: conversor lexical usa CSV estrito, captura csv.Error no CLI e exige destino novo para JSON via criação exclusiva, preservando entradas e relatórios anteriores. Dois testes e documentação incluídos. Revisão estática; execução dos novos testes pendente. Sem alteração de trust, critérios, projeção, UI, Ajuda ou Controle Remoto.

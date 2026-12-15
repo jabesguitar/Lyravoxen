@@ -119,6 +119,33 @@ class CorpusIntakeTests(unittest.TestCase):
     def write_manifest(self, **metadata):
         self.manifest.write_text(json.dumps({"schema_version": 1, "cases": self.cases, **metadata}), encoding="utf-8")
 
+    def test_converter_eaf_rejects_ambiguous_tiers_and_values(self):
+        path = self.root / "words.eaf"
+        valid = (
+            '<ANNOTATION_DOCUMENT><TIME_ORDER>'
+            '<TIME_SLOT TIME_SLOT_ID="t1" TIME_VALUE="100"/>'
+            '<TIME_SLOT TIME_SLOT_ID="t2" TIME_VALUE="500"/>'
+            '</TIME_ORDER><TIER TIER_ID="words"><ANNOTATION>'
+            '<ALIGNABLE_ANNOTATION ANNOTATION_ID="a1" TIME_SLOT_REF1="t1" TIME_SLOT_REF2="t2">'
+            '<ANNOTATION_VALUE>santo</ANNOTATION_VALUE>'
+            '</ALIGNABLE_ANNOTATION></ANNOTATION></TIER></ANNOTATION_DOCUMENT>'
+        )
+        path.write_text(valid, encoding="utf-8")
+        self.assertEqual(converter.read_words(path, "reference", "words"),
+                         [{"word": "santo", "start": 0.1, "end": 0.5}])
+        for raw, reason in (
+            (valid.replace("</ANNOTATION_DOCUMENT>", '<TIER TIER_ID="words"/></ANNOTATION_DOCUMENT>'),
+             "duplicate TIER_ID"),
+            (valid.replace("</ANNOTATION_VALUE>", "</ANNOTATION_VALUE><ANNOTATION_VALUE>gloria</ANNOTATION_VALUE>"),
+             "exactly one ANNOTATION_VALUE"),
+            (valid.replace("<ANNOTATION_VALUE>santo</ANNOTATION_VALUE>", ""),
+             "exactly one ANNOTATION_VALUE"),
+        ):
+            with self.subTest(reason=reason):
+                path.write_text(raw, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, reason):
+                    converter.read_words(path, "reference", "words")
+
     def test_converter_rejects_malformed_csv_quoting(self):
         path = self.root / "malformed-words.csv"
         path.write_text('word,start,end\n"santo"x,0.1,0.5\n', encoding="utf-8")

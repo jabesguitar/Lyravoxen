@@ -67,10 +67,15 @@ def read_eaf_words(path, label, tier=None):
         time_slots[slot_id] = milliseconds / 1000.0
 
     alignable_tiers = []
+    tier_ids = set()
     for tier_element in root.iter():
         if _local_name(tier_element.tag) != "TIER":
             continue
         tier_id = tier_element.attrib.get("TIER_ID", "").strip()
+        if tier_id:
+            if tier_id in tier_ids:
+                raise ValueError(f"{label} EAF: duplicate TIER_ID")
+            tier_ids.add(tier_id)
         alignable = [
             element for element in tier_element.iter()
             if _local_name(element.tag) == "ALIGNABLE_ANNOTATION"
@@ -107,11 +112,11 @@ def read_eaf_words(path, label, tier=None):
         start, end = time_slots[start_ref], time_slots[end_ref]
         if start is None or end is None:
             raise ValueError(f"{label} EAF tier {selected_tier}: annotation {index} has an unresolved time slot")
-        value_element = next(
-            (element for element in annotation if _local_name(element.tag) == "ANNOTATION_VALUE"),
-            None
-        )
-        word = "".join(value_element.itertext()).strip() if value_element is not None else ""
+        values = [element for element in annotation
+                  if _local_name(element.tag) == "ANNOTATION_VALUE"]
+        if len(values) != 1:
+            raise ValueError(f"{label} EAF tier {selected_tier}: annotation {index} requires exactly one ANNOTATION_VALUE")
+        word = "".join(values[0].itertext()).strip()
         if not word:
             continue
         if not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start:
