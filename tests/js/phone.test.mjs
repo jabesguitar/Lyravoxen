@@ -77,8 +77,11 @@ function handle(c,a){
    case 'qadd':{const [kind,...v]=a.split('|');const val=v.join('|');if(kind==='url'&&!/youtu/.test(val))return 'Esse link não é de um vídeo do YouTube.';
      if(!S.next){S.next=mkNext('Q'+Math.random().toString(36).slice(2,12),kind+':'+val,'notfound');return 'Próxima preparada: '+val+'.';}
      S.queue.push({id:'Q'+S.queue.length,title:kind+':'+val});if(kind==='req')S.requests=S.requests.filter(r=>r.id!==val);return 'Na fila, posição '+S.queue.length+': '+val+'.';}
-   case 'qremove':S.queue.splice(parseInt(a),1);return 'Tirada da fila.';
-   case 'qclear':S.queue=[];return 'Fila limpa.';
+   case 'qremove':{const i=S.queue.findIndex(x=>x.id===a);if(i<0)return 'Essa música não está mais na fila.';(S.recovery??=[]).unshift(S.queue.splice(i,1)[0]);return 'Tirada da fila.';}
+   case 'qmove':{const [id,d]=a.split('|'),i=S.queue.findIndex(x=>x.id===id),j=i+Number(d);if(i>=0&&j>=0&&j<S.queue.length)[S.queue[i],S.queue[j]]=[S.queue[j],S.queue[i]];return 'Ordem atualizada.';}
+   case 'qfirst':{const i=S.queue.findIndex(x=>x.id===a);if(i>=0){const item=S.queue.splice(i,1)[0];if(S.next)S.queue.unshift({id:S.next.videoId,title:S.next.title});S.next=mkNext(item.id,item.title,'notfound');}return 'Próxima preparada.';}
+   case 'qclear':S.recovery=[...S.queue,...(S.recovery||[])];S.queue=[];return 'Fila limpa.';
+   case 'qrecover':{const item=S.recovery?.shift();if(item)S.queue.push(item);return 'Música recuperada.';}
    case 'autoadvance':S.autoAdvance=!S.autoAdvance;return S.autoAdvance?'Ligado: a próxima música toca sozinha quando a atual terminar.':'Desligado.';
    case 'lyricsfetch':S.lastFetch=a;return '📝 Texto encontrado no Vagalume: Santo — Fernandinho. ✅ Letra salva (8 linhas).';
    default:return 'Comando desconhecido.';
@@ -328,9 +331,21 @@ await page.waitForFunction(()=>document.getElementById('queuehead').textContent.
 await page.click('#liblist button:has-text("Fila")').catch(()=>{});
 await page.fill('#lq','santo'); await page.click('text=🔍 Buscar'); await page.waitForSelector('#liblist .item');
 await page.locator('#liblist button:has-text("Fila")').first().click(); await page.waitForTimeout(400); ok(lastCall('qadd')[1]==='LIB00000001'.replace(/^/,'lib|'),'biblioteca ➕ Fila');
-await page.locator('#queuelist button:has-text("✖")').first().click(); await page.waitForTimeout(500); ok(lastCall('qremove')[1]==='0','✖ tira da fila');
+// Verify controls remain clickable at a narrow mobile width, with a long title.
+await page.setViewportSize({width:320,height:760});
+const queueFirstId=S.queue[0].id;
+await page.locator('#queuelist button[aria-label^="Descer "]').first().click();
+await page.waitForTimeout(500);
+ok(lastCall('qmove')[1]===queueFirstId+'|1'&&S.queue[1].id===queueFirstId,'ordena por identidade estável');
+await page.locator('#queuelist button[aria-label^="Subir "]').nth(1).click();
+await page.waitForTimeout(500);
+ok(S.queue[0].id===queueFirstId,'restaura ordem');
+await page.locator('#queuelist button:has-text("✖")').first().click(); await page.waitForTimeout(500); ok(lastCall('qremove')[1]===queueFirstId,'✖ tira da fila por ID');
+await page.locator('button:has-text("Recuperar música retirada")').click();
+await page.waitForTimeout(500);ok(lastCall('qrecover')!==undefined&&S.queue.some(x=>x.id===queueFirstId),'recupera item removido');
 dialogs.length=0; await page.click('text=🗑 Limpar fila'); await page.waitForTimeout(500); ok(dialogs.some(d=>d.includes('Limpar a fila'))&&lastCall('qclear')!==undefined,'limpar fila pede confirmação');
-await page.waitForFunction(()=>document.getElementById('queuecard').style.display==='none',null,{timeout:6000}); ok(true,'fila vazia some');
+await page.waitForFunction(()=>document.getElementById('queuehead').textContent.includes('(0)'),null,{timeout:6000});
+ok(await page.locator('button:has-text("Recuperar música retirada")').isVisible(),'fila vazia mantém recuperação acessível');
 // tocar a próxima sozinha
 ok((await text('advbtn')).includes('DESLIGADO'),'tocar sozinha começa desligado'); await page.click('#advbtn'); await page.waitForFunction(()=>document.getElementById('advbtn').textContent.includes('LIGADO')&&!document.getElementById('advbtn').textContent.includes('DESLIGADO'),null,{timeout:6000}); ok(true,'ligar tocar sozinha');
 // buscar texto automático (só com chave)

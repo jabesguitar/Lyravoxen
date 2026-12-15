@@ -313,6 +313,11 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 .item:first-child{border-top:0}
 .item .t{flex:1;font-size:15px}
 .item .t small{display:block;color:var(--muted);font-size:12px}
+#queuelist .queue-item{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-items:stretch}
+#queuelist .queue-item .t{min-width:0;overflow-wrap:anywhere}
+#queuelist .queue-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#queuelist .queue-actions button{min-width:0;width:100%;padding:7px 2px;min-height:36px}
+@media(min-width:480px){#queuelist .queue-item{grid-template-columns:minmax(0,1fr) minmax(152px,auto);align-items:center}}
 .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 0 8px}
 #lyricslist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}
 .lyric-block{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:118px;width:100%;margin:0;padding:15px;border:1px solid rgba(49,113,164,.55);border-radius:13px;background:#091e3e;color:var(--text);font-size:15px;line-height:1.32;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1004,14 +1009,17 @@ function render(s){
  $('queuecard').style.display='block';
  $('queuehead').textContent='📋 Fila ('+q.length+')';
  fillRows($('queuelist'),'queue',q,'',function(m){
-  var row=el('div','item'),t=el('div','t',(m.i+1)+'. '+m.title);
+  var row=el('div','item queue-item'),t=el('div','t',(m.i+1)+'. '+m.title);
   t.appendChild(el('small','',m.lyrics||''));
   var b=el('button','small warn','✖');b.onclick=function(){act('qremove',m.id);};
   var up=el('button','small','↑'),down=el('button','small','↓'),first=el('button','small','1º');
   up.disabled=m.i===0;down.disabled=m.i===q.length-1;
   up.onclick=function(){act('qmove',m.id+'|-1');};down.onclick=function(){act('qmove',m.id+'|1');};
   first.onclick=function(){act('qfirst',m.id);};
-  row.appendChild(t);row.appendChild(up);row.appendChild(down);row.appendChild(first);row.appendChild(b);return row;
+  up.setAttribute('aria-label','Subir '+m.title);down.setAttribute('aria-label','Descer '+m.title);
+  first.setAttribute('aria-label','Mover para primeira '+m.title);b.setAttribute('aria-label','Retirar '+m.title);
+  var actions=el('div','queue-actions');actions.appendChild(up);actions.appendChild(down);actions.appendChild(first);actions.appendChild(b);
+  row.appendChild(t);row.appendChild(actions);return row;
  });
  $('advbtn').textContent='⏩ Tocar a próxima sozinha ao terminar: '+(s.autoAdvance?'LIGADO':'DESLIGADO');
  $('advbtn').className=s.autoAdvance?'main gap':'gap';

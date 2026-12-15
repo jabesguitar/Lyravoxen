@@ -1,3 +1,11 @@
+## Checkpoint #4136 — correção responsiva e protocolo de design/continuidade V5 — 15/12/2026
+- #4136 FAILURE, SHA 49d4f12835ee1d3cf86cfee1c03811061dbe1110, run 49608086992. Job Playwright 152769520865 falhou em #queuelist botão ✖: 1º interceptava cliques. Sync engine Windows/Ubuntu, cloud-worker (inclui contratos fila) e checkpoint success; build e UI smoke skipped. Último verde #4135 SHA 1dbd841bdae80e38ade53c6866303782d72afd3a run 49606086104. Runtime neural Mistral 17/17 aprovado. Não repetir CI sem correção.
+- Correção: fila remota com grade de ações de quatro colunas, texto quebra em largura estreita, botões acessíveis; layout a partir de 480 px usa duas colunas. Preserva comandos por ID. Atualiza mock Playwright para qmove/qremove/qrecover/qfirst, verifica largura 320px, reordenação/retirada/recuperação e recuperação disponível com fila vazia. Pendente CI.
+- Aprovação explícita do operador: mock da fila inteligente com botão principal Tocar próxima + seta/contador de músicas; popup compacto numerado, destaque da primeira, título e estado por linha, alça de arrastar, setas subir/descer, rodapé Recuperar última música retirada. Registrar como referência visual permanente, não anunciar equivalência até teste visual Windows. Cores e espaçamentos devem acompanhar tema atual, sem sacrificar área útil. O primeiro candidato ainda usa menu hierárquico, portanto próxima tarefa visual: popup equivalente ao mock e drag/drop estável por ID, com acessibilidade, UI smoke e paridade remota. Preservar fluxo existente. 
+- Protocolo permanente de design/proatividade V5: elegância, coesão, coerência, eficiência de espaço, agrupamento de funções, acessibilidade e recuperação; toda função nova deve respeitar padrões visuais aprovados, Ajuda/Remoto e teste de uso. Converter relato físico em hipótese, medir causa, preservar funções; procurar projetos e tecnologias abertas legítimas, estudar interfaces e padrões permitidos; não burlar franquias, licenças, credenciais ou acesso. Melhorar procedimentos do projeto, não afirmar alteração do próprio modelo. Registrar decisões, hipóteses, agentes, SHA, CI, provas, bloqueios e próximo passo em cada compilação. Prioridade permanece sincronismo musical + Estúdio IA; fila complementar. Não gerar builds vazios.
+- Prospecção custo zero/continuidade: repositório público confirmado; standard runners públicos gratuitos segundo https://docs.github.com/en/actions/concepts/billing-and-usage, com limites de execução/uso, não computação 24/7 irrestrita. Não encontrei garantia de nuvem gratuita ilimitada. Rota principal: reaproveitar OpenCode com modelo local Ollama (https://opencode.ai/docs/providers/ ; https://opencode.ai/docs/cli ; https://ollama.com/download/windows), teste primeiro com hardware existente; execução local sem cota de provedor, limitada por RAM/VRAM, contexto e energia. Goose (https://block.github.io/goose/) Windows/local; OpenHands Agent Canvas (https://github.com/OpenHands/OpenHands) coordenação self-hosted com Automation Server, investigar instalação e recursos sem cobrança. Não ativados, sem agendamento ou gasto. Não reativar BenchmarkRunner. CodeLazr parou segundo operador; docs https://www.codelazr.com/limits indicam modelos gratuitos podem falhar; OpenRouter https://openrouter.ai/pricing limita gratuito a 50 req/dia, portanto não resolve ilimitado. Testar nova sessão curta em modo leitura e modelo :free somente se útil, caso não funcione suspender. Não alterar main, não comprar créditos nem criar chaves múltiplas para contornar cota.
+- Próximo lote acústico: cliente Mistral opt-in com JSON camelCase, hash do áudio real, limites stdout/stderr, validação CSV pelo adaptador, testes de contrato e falhas; Freebuff auditoria pendente. P0 corpus PT-BR autorizado + anotação/holdout/trust. Marco 5/9. Sem main/Equipe/Android/APK/DeX, sem despesas.
+
 ## Checkpoint #4135 — fila inteligente complementar e prioridade IA — 15/12/2026
 - Windows #4135 SUCCESS 7/7, SHA 1dbd841bdae80e38ade53c6866303782d72afd3a, run 49606086104. Artefatos ativos: portátil 16911442920, x64 16909999185, instalador 16911868923, checkpoint 16911643453. Runtime Mistral run 49606086185/job 152762290720 SUCCESS; 17 testes Python, OK, perfil ONNX CPU obrigatório. Não equivale a validação humana; cliente C# e fixtures humanas Mistral continuam isolados.
 - Novo relato físico do operador: preparar Pedido para próxima e depois Carregar pode fazer perder a seleção; desejar sequência numerada de 1 a 10, recuperação, alteração individual de ordem, botão Tocar próxima com seta, entradas Pedidos/Próxima música/Ao vivo (link YouTube). Prioridade permanente: sincronismo musical e Estúdio IA, fila é melhoria complementar.
@@ -53,39 +61,29 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "1dbd841bdae80e38ade53c6866303782d72afd3a",
+  "source_sha": "49d4f12835ee1d3cf86cfee1c03811061dbe1110",
   "run": {
-    "id": 49606086104,
-    "number": 4135,
+    "id": 49608086992,
+    "number": 4136,
     "status": "completed",
-    "conclusion": "success"
+    "conclusion": "failure"
   },
   "last_green": {
     "sha": "1dbd841bdae80e38ade53c6866303782d72afd3a",
     "run_id": 49606086104,
     "number": 4135
   },
-  "objective": "Impedir perda da próxima música e compartilhar sequência recuperável entre Pedidos, Próxima e Ao vivo",
-  "cause": "Relato físico de perda após carregar; auditoria encontrou substituição direta e fila remota não persistida",
+  "objective": "Corrigir sobreposição de controles da fila remota e preservar referência de design aprovada",
+  "cause": "Playwright 152769520865: botão 1º interceptava clique de retirada em viewport móvel",
   "existing_assets": [
-    "MainWindow.RemoteQueue",
-    "PrepareNextForRemote",
-    "ConsumeConfirmedNext",
-    "ProjectionPreferences",
-    "RemoteControlServer"
+    "RemoteControlServer queue",
+    "tests/js/phone.test.mjs",
+    "fila persistente #4136",
+    "referência visual aprovada"
   ],
   "planned_paths": [
-    "src/Lyravoxen.Desktop/MainWindow.RemoteQueue.cs",
-    "src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
-    "src/Lyravoxen.Desktop/MainWindow.xaml.cs",
-    "src/Lyravoxen.Desktop/MainWindow.Requests.cs",
-    "src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
-    "src/Lyravoxen.Desktop/MainWindow.xaml",
-    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
-    "src/Lyravoxen.Desktop/MainWindow.Remote.cs",
     "src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
-    "tests/next_queue_contract_tests.py",
-    ".github/workflows/windows-build.yml",
+    "tests/js/phone.test.mjs",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -95,16 +93,16 @@
   ],
   "tests": [
     {
-      "name": "Next queue source contracts",
+      "name": "Playwright responsive queue",
       "action": "targeted",
-      "reason": "Proteger cabeça, persistência, recuperação e paridade remota",
-      "evidence": "Novo tests/next_queue_contract_tests.py, CI pendente"
+      "reason": "Exercitar ações por ID a 320px e recuperar item",
+      "evidence": "Falha real #4136, regressão ampliada; pendente CI"
     },
     {
-      "name": "Windows build and UI smoke",
+      "name": "Windows build and smoke",
       "action": "ci-integration",
-      "reason": "Alterações WPF e RemoteControlServer",
-      "evidence": "#4135 7/7, nova execução pendente"
+      "reason": "Build anterior skipped por falha remota",
+      "evidence": "#4135 last green; nova execução pendente"
     }
   ]
 }
