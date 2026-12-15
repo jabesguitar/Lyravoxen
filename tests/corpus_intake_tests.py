@@ -743,6 +743,33 @@ class CorpusIntakeTests(unittest.TestCase):
                     if entry["role"] != "adjudicated"}
         self.assertEqual(report["cases"][0]["agreement"]["source_sha256"], expected)
 
+    def test_intake_report_never_overwrites_private_inputs_or_previous_report(self):
+        report_path = self.root / "previous-report.json"
+        report_path.write_bytes(b"previous report")
+        assets = [self.manifest, report_path]
+        for field in ("vocal_audio", "instrumental_audio", "lyrics"):
+            assets.append(self.root / self.cases[0][field]["path"])
+        assets.extend(self.root / annotation["path"] for annotation in self.cases[0]["annotations"])
+        for output in assets:
+            with self.subTest(output=output.name):
+                previous = output.read_bytes()
+                with redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()) as stdout:
+                    code = VALIDATOR.main(["--manifest", str(self.manifest), "--output", str(output)])
+                self.assertEqual(code, 2)
+                self.assertEqual(stdout.getvalue(), "")
+                self.assertEqual(output.read_bytes(), previous)
+
+    def test_intake_report_creates_new_file_without_replacing_it_on_retry(self):
+        output = self.root / "fresh-report.json"
+        args = ["--manifest", str(self.manifest), "--output", str(output)]
+        with redirect_stdout(io.StringIO()) as stdout:
+            self.assertEqual(VALIDATOR.main(args), 0)
+        first = output.read_bytes()
+        self.assertEqual(json.loads(first), json.loads(stdout.getvalue()))
+        with redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
+            self.assertEqual(VALIDATOR.main(args), 2)
+        self.assertEqual(output.read_bytes(), first)
+
     def test_agreement_rejects_an_annotator_reused_with_padding(self):
         for alias in ("  PERSON-A-1 ", " judge-1 "):
             with self.subTest(alias=alias):

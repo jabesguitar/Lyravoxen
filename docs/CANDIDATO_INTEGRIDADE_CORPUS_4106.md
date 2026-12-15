@@ -1,0 +1,3 @@
+# Candidato de integridade do corpus — #4106
+
+Base 8d6c082b0ab8859226c9925eb2c8ec53b17cbc02. CI #4106 ainda não terminal na revisão inicial. Defeito encontrado: validate_corpus_intake.py usa Path.write_text em --output após validar as entradas, podendo sobrescrever o próprio manifest, WAV, letra, CSV humano ou relatório anterior. Correção mínima: criação exclusiva com open("x"), documentação e dois testes com cenários de colisão e repetição. Não altera critérios acústicos ou arquivos privados. Testes completos pendentes; nenhuma evidência de canto humano criada. Integrar só após #4106 verde e revisão de paths/preflight/lease. Copilot #170 cuida de Pedidos; sem sobreposição de código. Marco 5/9 preservado.

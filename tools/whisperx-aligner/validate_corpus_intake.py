@@ -322,7 +322,7 @@ def main(argv=None):
                         help="Require schema 2, pt-BR and hashed rights/consent documents for gate 6 preparation")
     parser.add_argument("--agreement-tolerance-ms", type=float,
                         help="Compare independent A/B annotations with this boundary tolerance in ms")
-    parser.add_argument("--output", help="Optional redacted JSON report path")
+    parser.add_argument("--output", help="Optional new redacted JSON report path (must not exist)")
     args = parser.parse_args(argv)
     try:
         report = validate_manifest(args.manifest, agreement_tolerance_ms=args.agreement_tolerance_ms,
@@ -332,7 +332,10 @@ def main(argv=None):
         if args.output:
             output = Path(args.output)
             output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(rendered, encoding="utf-8")
+            # Exclusive creation prevents accidental replacement of private
+            # inputs or an earlier report, including existing symlink aliases.
+            with output.open("x", encoding="utf-8") as stream:
+                stream.write(rendered)
         print(rendered, end="")
         return 0
     except (OSError, ValueError, TypeError) as exc:

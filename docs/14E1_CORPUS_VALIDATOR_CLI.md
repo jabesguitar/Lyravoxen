@@ -35,7 +35,7 @@ Check `songs_by_split` in both reports. It counts distinct declared songs, with 
 
 ## Compare the original annotations before model evaluation
 
-Predefine the boundary tolerance in milliseconds for the project. Keep annotations and identifiers private. Supply a fresh report path outside the input files.
+Predefine the boundary tolerance in milliseconds for the project. Keep annotations and identifiers private. Supply a fresh report path outside the input files. The intake CLI creates `--output` exclusively; an existing destination (including a private input or earlier report) is rejected with exit code 2 and is not overwritten. Choose a different filename for a new run. Treat any output from a nonzero exit as incomplete.
 
 ```sh
 python tools/whisperx-aligner/validate_corpus_intake.py \
