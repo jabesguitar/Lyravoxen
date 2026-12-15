@@ -5,6 +5,7 @@
 - Marco continua 5/9 até evidência acústica real autorizada. Nenhum merge, alteração protegida, compra ou alteração de UI/Controle Remoto neste lote.
 - Build #4110 terminou SUCCESS 7/7 no SHA `23073cab2385cbdc8f3bcb53a384bf687afbedd3`; é a validação da referência e não do candidato 14M.4. PR #171 não reporta checks próprios.
 - Próxima melhoria no mesmo PR isolado: 14M.5 adiciona orçamento preflight de trabalho, conta apenas inícios admitidos pela janela e reutiliza cromas normalizados. Testes cobrem abstention antes do score, busca estreita e match exato. 14M.5 localmente aprovado em `PlaybackReferenceMapper.Tests`; CI de PR ainda pendente.
+- Entrega local elegível 14M.6: o matcher legado reduz picos sobrepostos por buckets locais, preservando o limiar exato e ocorrências distintas para o gate de margem sem varredura quadrática. Teste regressivo exige abstenção em dois refrões sintéticos iguais separados. Ainda não publicado e não comprova o marco 6/9.
 
 ## Pré-voo anti-erro de permissões — aplicado
 - Antes de cada operação, conferir branch/escopo e efeitos; escolher a forma mínima e separar níveis de permissão.

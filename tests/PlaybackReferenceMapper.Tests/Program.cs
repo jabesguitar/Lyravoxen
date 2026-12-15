@@ -110,6 +110,17 @@ internal static class ChromaTests
         Check(!candidateBudget.IsComparable &&
               candidateBudget.ReasonCode == "subsequence_candidate_budget_exceeded",
             "14M.5 legacy chroma matcher enforces its candidate allocation budget before scoring");
+
+        var separatePeaksPlayback = Enumerable.Range(0, 100)
+            .Select(i => Frame(i, i >= 12 && i < 24 ? Pattern(i - 12) : Distractor(i)))
+            .Concat(Enumerable.Range(100, 100)
+                .Select(i => Frame(i, i >= 112 && i < 124 ? Pattern(i - 112) : Distractor(i))))
+            .ToArray();
+        var separatePeaks = ChromaSubsequenceAligner.Align(
+            reference, separatePeaksPlayback, 0.75, 0.05, 6);
+        Check(!separatePeaks.IsComparable &&
+              separatePeaks.ReasonCode == "subsequence_candidates_too_close",
+            "14M.6 legacy chroma matcher buckets occurrence peaks without collapsing separate repeats");
     }
 
     private static TemporalChromaFrame Frame(int i, double[] v) => new(i * 0.25, i * 0.25 + 0.20, v);

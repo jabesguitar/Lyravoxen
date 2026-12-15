@@ -119,6 +119,17 @@ nas rotações, reduzindo trabalho repetido sem mudar o score ou os critérios d
 Testes cobrem limites, janela estreita e correspondência exata. Sem evidência acústica
 humana, o marco permanece 5/9.
 
+## 15/12/2026 — redução de pico de ocorrências (14M.6)
+
+O matcher legado agrupa janelas sobrepostas por buckets locais antes da comparação
+exata de duração. Isso preserva o limiar de 74% de sobreposição e mantém a posição
+de ocorrências distintas disponíveis para o gate de margem. A execução evita varredura
+quadrática entre todos os candidatos próximos. Testes cobrem dois refrões sintéticos
+iguais separados em posições distintas e exigem abstenção por ambiguidade.
+
+Como melhoria de implementação, 14M.6 não altera limiares acústicos nem demonstra
+reconhecimento humano real; o marco continua 5/9.
+
 
 ## 15/12/2026 — Reprodutibilidade de evidência entre culturas
 IDs de eventos candidatos usam formatação numérica invariante para tempos fracionários, evitando que configurações regionais pt-BR/en-US alterem o hash de um mesmo artefato. Regressão compara IDs, JSON e SHA-256 do mesmo fixture nas duas culturas. Não altera correspondência, limiares, cues, aprovação de trust nem artefatos históricos já assinados. Teste do novo SHA pendente no CI; não comprova canto humano.

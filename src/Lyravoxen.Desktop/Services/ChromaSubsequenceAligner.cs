@@ -122,12 +122,39 @@ public static class ChromaSubsequenceAligner
         // neighboring windows before computing ambiguity; repeated phrases at
         // separate playback locations remain independent candidates.
         var occurrencePeaks = new List<SubsequenceMatchCandidate>();
+        const int occurrenceBucketSize = 16;
+        var occurrenceBuckets = new Dictionary<int, List<SubsequenceMatchCandidate>>();
         foreach (var candidate in ranked)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (occurrencePeaks.Any(peak => TemporalOverlapRatio(candidate, peak) >= SameOccurrenceOverlapThreshold))
-                continue;
+            var candidateStartBucket = candidate.PlaybackStartIndex / occurrenceBucketSize;
+            var searchRadius = (reference.Count + occurrenceBucketSize - 1) / occurrenceBucketSize + 1;
+            var sameOccurrence = false;
+            for (var bucketOffset = -searchRadius;
+                 bucketOffset <= searchRadius && !sameOccurrence;
+                 bucketOffset++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!occurrenceBuckets.TryGetValue(candidateStartBucket + bucketOffset, out var nearby))
+                    continue;
+                foreach (var peak in nearby)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (TemporalOverlapRatio(candidate, peak) >= SameOccurrenceOverlapThreshold)
+                    {
+                        sameOccurrence = true;
+                        break;
+                    }
+                }
+            }
+            if (sameOccurrence) continue;
             occurrencePeaks.Add(candidate);
+            if (!occurrenceBuckets.TryGetValue(candidateStartBucket, out var bucketCandidates))
+            {
+                bucketCandidates = new List<SubsequenceMatchCandidate>();
+                occurrenceBuckets.Add(candidateStartBucket, bucketCandidates);
+            }
+            bucketCandidates.Add(candidate);
         }
 
         var best = occurrencePeaks[0];
