@@ -4,6 +4,10 @@ from pathlib import Path
 import re
 root = Path(__file__).resolve().parents[1]
 source = (root / "src/Lyravoxen.Desktop/MainWindow.Requests.cs").read_text(encoding="utf-8")
+remote_queue = (root / "src/Lyravoxen.Desktop/MainWindow.RemoteQueue.cs").read_text(encoding="utf-8")
+store = (root / "src/Lyravoxen.Desktop/Services/SongRequestStore.cs").read_text(encoding="utf-8")
+main_window = (root / "src/Lyravoxen.Desktop/MainWindow.xaml.cs").read_text(encoding="utf-8")
+help_source = (root / "src/Lyravoxen.Desktop/MainWindow.Help.cs").read_text(encoding="utf-8")
 workflow_path = root / ".github/workflows/windows-build.yml"
 workflow = workflow_path.read_text(encoding="utf-8")
 
@@ -53,4 +57,51 @@ require("LyricsState = RequestLyricsLine(request, queueIfMissing: false)" in sou
         "lyric status must invalidate both render caches")
 require("RequestText(RequestPreparationStateLabel(request)" in source,
         "each request card must display its own preparation state")
-print("requests_card_reuse_tests: PASS — per-ID cache, content fingerprints, stale cleanup and CI wiring verified.")
+require(source.count("if (!RemoveRequest(request))") == 2,
+        "online and offline preparation must retain the request when removal is not persisted")
+require("TryRemoveAndSave(_requests, request.Id, SongRequestStore.Save)" in source,
+        "discarding a request must persist before treating it as removed")
+require("TryPersistOfflineAssociations" in source and
+        "if (!SaveLibrary())" in source and
+        "Save(_requests)" in source,
+        "offline import must persist both library and request association with rollback")
+require("if (!RemoveRequest(request))" in remote_queue and
+        "_queue.RemoveAt(_queue.Count - 1);" in remote_queue,
+        "remote request transfer must undo queue insertion if request removal is not persisted")
+require("TryPersistOfflineAssociations" in store and
+        "requests.AddRange(previousRequests);" in store and
+        "ApplyOfflineAssociation(update.Request, update.Association);" in store,
+        "store helpers must roll back request removals and offline associations on persistence failure")
+cleanup = main_window[main_window.index("private void CleanupExpiredOfflineCopies()"):
+                     main_window.index("private bool SaveLibrary()", main_window.index("private void CleanupExpiredOfflineCopies()"))]
+require(cleanup.index("_offlineCleanupJournal.TryRemember(expiredPaths)") <
+        cleanup.index("video.LocalPath = null;") <
+        cleanup.index("!SaveLibrary()") <
+        cleanup.index("TryPersistOfflineAssociations") <
+        cleanup.index("_offlineCleanupJournal.ProcessPending"),
+        "cleanup paths must be journaled before mutations and deletion must follow both durable snapshots")
+request_save_failure = cleanup.index("!SongRequestStore.TryPersistOfflineAssociations")
+require(cleanup.index("return;", request_save_failure) <
+        cleanup.index("_offlineCleanupJournal.ProcessPending"),
+        "request-save failure must leave journaled files untouched until a later retry")
+require("!SongRequestStore.TryPersistOfflineAssociations" in cleanup and
+        "_offlineCleanupJournal.TryRemember(expiredPaths)" in cleanup and
+        "caminhos foram preservados para nova tentativa" in cleanup,
+        "partial persistence or deletion failure must retain durable retry paths")
+cleanup_journal = (root / "src/Lyravoxen.Desktop/Services/OfflineCleanupJournal.cs").read_text(encoding="utf-8")
+require("class OfflineCleanupJournal" in cleanup_journal and
+        "ProcessPending" in cleanup_journal and
+        "TryRemember" in cleanup_journal,
+        "offline cleanup journal implementation is missing")
+require(cleanup.index("if (!_librarySnapshotAvailableForCleanup || !SongRequestStore.SnapshotAvailable)") <
+        cleanup.index("_offlineCleanupJournal.TryRemember(expiredPaths)"),
+        "cleanup must fail closed when either persisted reference snapshot could not be loaded")
+require("TryLoadFromPath" in store and "SnapshotAvailable = loaded;" in store,
+        "request load failures must be distinguishable from a valid empty queue")
+require("_offlineCleanupTimer.Tick += (_, _) => CleanupExpiredOfflineCopies();" in main_window and
+        "CleanupExpiredOfflineCopies();" in main_window,
+        "persisted cleanup paths must be retried during normal/startup cleanup")
+require("ela continuará na lista de Pedidos" in help_source and
+        "o áudio é preservado e o pedido continua na fila" in help_source,
+        "Help must explain queue retention and offline-import partial failure")
+print("requests_card_reuse_tests: PASS — request persistence, retry, cleanup ordering, card reuse and CI wiring verified.")

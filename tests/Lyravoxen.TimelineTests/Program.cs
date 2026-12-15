@@ -903,6 +903,150 @@ Check(SongRequestStore.LooksLikeRequest(web) && SongRequestStore.LooksLikeReques
 Check(!SongRequestStore.LooksLikeRequest("https://youtu.be/abcdefghijk") && !SongRequestStore.LooksLikeRequest("bom dia"), "área de transferência: link solto é ignorado");
 var token = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("{\"grupo\":\"\",\"itens\":[{\"nome\":\"A\",\"link\":\"https://youtu.be/abcdefghijk\"}]}"));
 Check(SongRequestStore.MessagesToJson("[19/11/2026 20:15:10] Rui: 🎵 Pedido\n#LYRA:" + token)[0].Contains("Rui"), "formulário: remetente preenche o grupo vazio");
+var requestStoreRoot = Path.Combine(Path.GetTempPath(), "lyravoxen-request-store-" + Guid.NewGuid().ToString("N"));
+var requestStorePath = Path.Combine(requestStoreRoot, "pedidos.json");
+try
+{
+    var firstRequest = new SongRequest { Id = "first", Url = "https://youtu.be/abcdefghijk" };
+    var nextRequest = new SongRequest { Id = "next", Url = "https://youtu.be/12345678901" };
+    Check(SongRequestStore.SaveToPath(requestStorePath, new List<SongRequest> { firstRequest }) &&
+        System.Text.Json.JsonSerializer.Deserialize<List<SongRequest>>(File.ReadAllText(requestStorePath))?.Single().Id == "first",
+        "pedidos: primeira gravação cria um snapshot JSON completo");
+    Check(SongRequestStore.TryLoadFromPath(requestStorePath, out var loadedRequests) &&
+        loadedRequests.Single().Id == "first",
+        "pedidos: confirma que um snapshot válido pode ser usado para proteger referências offline");
+    var invalidRequestsPath = Path.Combine(requestStoreRoot, "invalid-pedidos.json");
+    File.WriteAllText(invalidRequestsPath, "{ invalid");
+    Check(!SongRequestStore.TryLoadFromPath(invalidRequestsPath, out var invalidRequests) &&
+        invalidRequests.Count == 0,
+        "pedidos: snapshot ilegível é sinalizado para bloquear exclusões offline");
+    Check(SongRequestStore.SaveToPath(requestStorePath, new List<SongRequest> { nextRequest }) &&
+        System.Text.Json.JsonSerializer.Deserialize<List<SongRequest>>(File.ReadAllText(requestStorePath))?.Single().Id == "next" &&
+        !Directory.GetFiles(requestStoreRoot).Any(path => path.EndsWith(".tmp", StringComparison.Ordinal)),
+        "pedidos: substituição publica snapshot completo e limpa temporário");
+    var blockedPath = Path.Combine(requestStoreRoot, "blocked.json");
+    Directory.CreateDirectory(blockedPath);
+    Check(!SongRequestStore.SaveToPath(blockedPath, new List<SongRequest> { firstRequest }) &&
+        Directory.Exists(blockedPath) &&
+        !Directory.GetFiles(requestStoreRoot).Any(path => path.EndsWith(".tmp", StringComparison.Ordinal)),
+        "pedidos: falha de publicação é informada sem deixar temporário");
+
+    var pendingRequest = new SongRequest { Id = "pending", Url = "https://youtu.be/abcdefghijk" };
+    var queuedRequests = new List<SongRequest> { pendingRequest };
+    Check(!SongRequestStore.TryRemoveAndSave(queuedRequests, pendingRequest.Id, _ => false) &&
+        queuedRequests.Count == 1 && ReferenceEquals(queuedRequests[0], pendingRequest),
+        "pedidos: falha ao remover preserva a fila original");
+    Check(SongRequestStore.TryRemoveAndSave(queuedRequests, pendingRequest.Id, _ => true) &&
+        queuedRequests.Count == 0,
+        "pedidos: retry bem-sucedido remove o item persistido");
+    queuedRequests.Add(pendingRequest);
+    var removalPersistenceThrew = false;
+    try
+    {
+        SongRequestStore.TryRemoveAndSave(
+            queuedRequests, pendingRequest.Id,
+            _ => throw new IOException("fixture: storage unavailable"));
+    }
+    catch (IOException) { removalPersistenceThrew = true; }
+    Check(removalPersistenceThrew && queuedRequests.Count == 1 &&
+        ReferenceEquals(queuedRequests[0], pendingRequest),
+        "pedidos: exceção ao salvar remoção restaura a fila antes de propagar");
+
+    var offlineRequest = new SongRequest
+    {
+        Id = "offline", OfflineLocalPath = "old.wav", OfflineVideoId = "old-id",
+        OfflineExpiresAt = DateTime.Now.AddDays(1), OfflineFormat = "WAV"
+    };
+    var newAssociation = new OfflineRequestAssociation(
+        "new.wav", "new-id", DateTime.Now.AddDays(7), "M4A");
+    var originalAssociation = SongRequestStore.GetOfflineAssociation(offlineRequest);
+    Check(!SongRequestStore.TryPersistOfflineAssociations(
+            new[] { (offlineRequest, newAssociation) }, () => false) &&
+        SongRequestStore.GetOfflineAssociation(offlineRequest) == originalAssociation,
+        "pedidos: falha ao salvar vínculo offline restaura a associação anterior");
+    Check(SongRequestStore.TryPersistOfflineAssociations(
+            new[] { (offlineRequest, newAssociation) }, () => true) &&
+        SongRequestStore.GetOfflineAssociation(offlineRequest) == newAssociation,
+        "pedidos: retry persiste vínculo offline sem perder a fila");
+    var persistenceThrew = false;
+    try
+    {
+        SongRequestStore.TryPersistOfflineAssociations(
+            new[] { (offlineRequest, originalAssociation) },
+            () => throw new IOException("fixture: storage unavailable"));
+    }
+    catch (IOException) { persistenceThrew = true; }
+    Check(persistenceThrew && SongRequestStore.GetOfflineAssociation(offlineRequest) == newAssociation,
+        "pedidos: exceção de persistência restaura vínculo offline antes de propagar");
+}
+finally
+{
+    if (Directory.Exists(requestStoreRoot)) Directory.Delete(requestStoreRoot, recursive: true);
+}
+var offlineCleanupRoot = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-cleanup-" + Guid.NewGuid().ToString("N"));
+var libraryOnlyAudio = Path.Combine(offlineCleanupRoot, "library-only.wav");
+var requestAudio = Path.Combine(offlineCleanupRoot, "request.wav");
+var referencedAudio = Path.Combine(offlineCleanupRoot, "still-referenced.wav");
+var cleanupJournalPath = Path.Combine(offlineCleanupRoot, "offline-cleanup.json");
+try
+{
+    Directory.CreateDirectory(offlineCleanupRoot);
+    File.WriteAllText(libraryOnlyAudio, "expired library audio");
+    File.WriteAllText(requestAudio, "expired request audio");
+    File.WriteAllText(referencedAudio, "active audio");
+
+    var cleanupJournal = new OfflineCleanupJournal(cleanupJournalPath);
+    Check(cleanupJournal.TryRemember(new[] { libraryOnlyAudio, requestAudio }) &&
+        cleanupJournal.PendingPaths.Count == 2,
+        "limpeza offline: registra os dois caminhos antes das gravações");
+
+    var libraryReferenceRemains = false;
+    var requestReferenceRemains = true;
+    var requestSaveSucceeded = false;
+    Check(!requestSaveSucceeded && File.Exists(libraryOnlyAudio) && File.Exists(requestAudio),
+        "limpeza offline: falha parcial do segundo save preserva ambos os áudios");
+
+    cleanupJournal = new OfflineCleanupJournal(cleanupJournalPath);
+    Check(cleanupJournal.PendingPaths.Count == 2 &&
+        cleanupJournal.PendingPaths.Contains(libraryOnlyAudio, StringComparer.OrdinalIgnoreCase) &&
+        cleanupJournal.PendingPaths.Contains(requestAudio, StringComparer.OrdinalIgnoreCase),
+        "limpeza offline: caminhos sobrevivem ao reinício após falha parcial");
+
+    requestSaveSucceeded = true;
+    if (requestSaveSucceeded) requestReferenceRemains = false;
+    var firstRetry = cleanupJournal.ProcessPending(
+        path => path == libraryOnlyAudio ? !libraryReferenceRemains :
+            path == requestAudio && !requestReferenceRemains,
+        path =>
+        {
+            if (path == requestAudio) return false;
+            return OfflineCleanupJournal.DeleteFileIfExists(path);
+        });
+    Check(firstRetry.DeletedCount == 1 && firstRetry.FailedCount == 1 &&
+        !File.Exists(libraryOnlyAudio) && File.Exists(requestAudio),
+        "limpeza offline: retry remove somente o candidato liberado e conserva falha de exclusão");
+
+    cleanupJournal = new OfflineCleanupJournal(cleanupJournalPath);
+    Check(cleanupJournal.PendingPaths.SequenceEqual(new[] { requestAudio }, StringComparer.OrdinalIgnoreCase),
+        "limpeza offline: exclusão pendente persiste para nova tentativa após reinício");
+    var finalRetry = cleanupJournal.ProcessPending(
+        path => path == requestAudio && !requestReferenceRemains,
+        OfflineCleanupJournal.DeleteFileIfExists);
+    Check(finalRetry.DeletedCount == 1 && cleanupJournal.PendingPaths.Count == 0 &&
+        !File.Exists(requestAudio) && File.Exists(referencedAudio),
+        "limpeza offline: retry posterior encerra apenas a exclusão pendente");
+
+    var protectedJournal = new OfflineCleanupJournal(Path.Combine(offlineCleanupRoot, "referenced-cleanup.json"));
+    Check(protectedJournal.TryRemember(new[] { referencedAudio }), "limpeza offline: registra a cópia ainda referenciada");
+    var protectedRetry = protectedJournal.ProcessPending(_ => false, OfflineCleanupJournal.DeleteFileIfExists);
+    Check(protectedRetry.RetainedCount == 1 && protectedJournal.PendingPaths.Contains(referencedAudio) &&
+        File.Exists(referencedAudio),
+        "limpeza offline: conserva a referência ativa e não exclui seu áudio");
+}
+finally
+{
+    if (Directory.Exists(offlineCleanupRoot)) Directory.Delete(offlineCleanupRoot, recursive: true);
+}
 Check(WhatsAppSettings.NormalizeGroupLink("veja https://chat.whatsapp.com/AbCdEfGhIjKlMn?x=1") == "https://chat.whatsapp.com/AbCdEfGhIjKlMn" && WhatsAppSettings.NormalizeGroupLink("https://exemplo.com/x") == "", "link de convite do grupo");
 
 // Prévia de letra da próxima música.

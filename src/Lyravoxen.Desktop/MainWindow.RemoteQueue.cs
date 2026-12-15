@@ -73,8 +73,9 @@ public partial class MainWindow
             var prepared = PrepareNextForRemote(videoId, label, replace: false);
             if (prepared.Ok && request is not null)
             {
+                if (!RemoveRequest(request))
+                    return "Próxima faixa preparada, mas o pedido continua na lista porque não foi possível salvar sua remoção.";
                 ApplySavedRequestLyricsPreviewForRemote(request, videoId);
-                RemoveRequest(request);
             }
             return prepared.Message;
         }
@@ -82,7 +83,11 @@ public partial class MainWindow
             return "Essa música já é a próxima ou já está na fila.";
         if (_queue.Count >= 20) return "A fila está cheia (20 músicas).";
         _queue.Add((videoId, label));
-        if (request is not null) RemoveRequest(request);
+        if (request is not null && !RemoveRequest(request))
+        {
+            _queue.RemoveAt(_queue.Count - 1);
+            return "A música não entrou na fila de reprodução porque não foi possível remover o pedido com segurança; o pedido continua na lista.";
+        }
         QueueLyricsCheckIfNeeded(videoId);
         return "Na fila, posição " + _queue.Count + ": " + (label.Length > 0 ? label : "vídeo " + videoId) + ".";
     }

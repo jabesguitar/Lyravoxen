@@ -26,35 +26,153 @@ internal sealed class SongRequest
     public string OfflineFormat { get; set; } = "";
 }
 
+internal readonly record struct OfflineRequestAssociation(
+    string LocalPath,
+    string VideoId,
+    DateTime? ExpiresAt,
+    string Format);
+
 /// <summary>Lista de espera dos pedidos de música enviados pela página de pedidos.</summary>
 internal static class SongRequestStore
 {
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "pedidos.json");
+    internal static bool SnapshotAvailable { get; private set; }
 
     public static List<SongRequest> Load()
     {
+        TryLoad(out var requests);
+        return requests;
+    }
+
+    internal static bool TryLoad(out List<SongRequest> requests)
+    {
+        var loaded = TryLoadFromPath(FilePath, out requests);
+        SnapshotAvailable = loaded;
+        return loaded;
+    }
+
+    internal static bool TryLoadFromPath(string filePath, out List<SongRequest> requests)
+    {
         try
         {
-            if (!File.Exists(FilePath)) return new List<SongRequest>();
-            return JsonSerializer.Deserialize<List<SongRequest>>(File.ReadAllText(FilePath)) ?? new List<SongRequest>();
+            requests = JsonSerializer.Deserialize<List<SongRequest>>(File.ReadAllText(filePath))
+                ?? throw new InvalidDataException("A fila de pedidos está vazia ou inválida.");
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            requests = new List<SongRequest>();
+            return true;
+        }
+        catch (DirectoryNotFoundException)
+        {
+            requests = new List<SongRequest>();
+            return true;
         }
         catch (Exception ex)
         {
             AppLog.Error("Não foi possível ler os pedidos", ex);
-            return new List<SongRequest>();
+            requests = new List<SongRequest>();
+            return false;
         }
     }
 
-    public static void Save(List<SongRequest> requests)
+    public static bool Save(List<SongRequest> requests)
     {
+        if (!SaveToPath(FilePath, requests)) return false;
+        SnapshotAvailable = true;
+        Remember(requests.Select(r => r.Url));
+        return true;
+    }
+
+    internal static bool SaveToPath(string filePath, List<SongRequest> requests)
+    {
+        var temporaryPath = filePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(requests, new JsonSerializerOptions { WriteIndented = true }));
-            Remember(requests.Select(r => r.Url));
+            var directory = Path.GetDirectoryName(filePath);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, requests, new JsonSerializerOptions { WriteIndented = true });
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temporaryPath, filePath, overwrite: true);
+            return true;
         }
-        catch (Exception ex) { AppLog.Error("Não foi possível salvar os pedidos", ex); }
+        catch (Exception ex)
+        {
+            AppLog.Error("Não foi possível salvar os pedidos", ex);
+            try
+            {
+                if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+            }
+            catch (Exception cleanupException)
+            {
+                AppLog.Error("Não foi possível limpar o arquivo temporário dos pedidos", cleanupException);
+            }
+            return false;
+        }
+    }
+
+    internal static bool TryRemoveAndSave(
+        List<SongRequest> requests,
+        string requestId,
+        Func<List<SongRequest>, bool> persist)
+    {
+        var previousRequests = requests.ToList();
+        if (requests.RemoveAll(request => request.Id == requestId) == 0) return true;
+
+        var persisted = false;
+        try
+        {
+            persisted = persist(requests);
+            return persisted;
+        }
+        finally
+        {
+            if (!persisted)
+            {
+                requests.Clear();
+                requests.AddRange(previousRequests);
+            }
+        }
+    }
+
+    internal static bool TryPersistOfflineAssociations(
+        IEnumerable<(SongRequest Request, OfflineRequestAssociation Association)> updates,
+        Func<bool> persist)
+    {
+        var pending = updates.ToList();
+        var previous = pending
+            .Select(update => (update.Request, Association: GetOfflineAssociation(update.Request)))
+            .ToList();
+        var persisted = false;
+        try
+        {
+            foreach (var update in pending)
+                ApplyOfflineAssociation(update.Request, update.Association);
+            persisted = persist();
+            return persisted;
+        }
+        finally
+        {
+            if (!persisted)
+                foreach (var update in previous)
+                    ApplyOfflineAssociation(update.Request, update.Association);
+        }
+    }
+
+    internal static OfflineRequestAssociation GetOfflineAssociation(SongRequest request) =>
+        new(request.OfflineLocalPath, request.OfflineVideoId, request.OfflineExpiresAt, request.OfflineFormat);
+
+    internal static void ApplyOfflineAssociation(SongRequest request, OfflineRequestAssociation association)
+    {
+        request.OfflineLocalPath = association.LocalPath;
+        request.OfflineVideoId = association.VideoId;
+        request.OfflineExpiresAt = association.ExpiresAt;
+        request.OfflineFormat = association.Format;
     }
 
     /// <summary>Valida o envio da página de pedidos. Links repetidos e inválidos são ignorados.</summary>
