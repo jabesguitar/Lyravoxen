@@ -467,19 +467,26 @@ public partial class MainWindow
             _pendingOnlineResume || DateTime.UtcNow < _retryOnlineAfterUtc) return;
         var videoId = YouTubeLink.TryGetVideoId(_currentVideo.Url) ?? _currentVideo.VideoId;
         if (string.IsNullOrWhiteSpace(videoId)) return;
+        var source = _currentVideo;
+        var resumeSession = Guid.NewGuid().ToString("N");
+        string? temporaryPage = null;
+        bool StillCurrent() => _pendingOnlineResume && _isLocalAudioPlaying &&
+            ReferenceEquals(_currentVideo, source) &&
+            string.Equals(_playerSessionId, resumeSession, StringComparison.Ordinal);
         try
         {
             CaptureLyricsEditorDraftBeforeMediaTransition();
             _pendingOnlineResume = true;
             _onlineResumeCompleting = false;
-            _pendingOnlineResumeVideo = CreateOnlinePlaybackCopy(_currentVideo);
+            _pendingOnlineResumeVideo = CreateOnlinePlaybackCopy(source);
             var position = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds);
-            _playerSessionId = Guid.NewGuid().ToString("N");
+            _playerSessionId = resumeSession;
             _playerReady = false;
             _lastPlayerState = -1;
             _playerDurationSeconds = 0;
             _lastKnownPlaybackSeconds = position;
             await YoutubePlayer.EnsureCoreWebView2Async();
+            if (!StillCurrent()) return;
             Directory.CreateDirectory(_playerFolder);
             if (!_virtualHostMapped)
             {
@@ -487,8 +494,13 @@ public partial class MainWindow
                 _virtualHostMapped = true;
             }
             var resumeVolume = Math.Clamp(LocalAudioPlayer.Volume, 0d, 1d);
-            var html = YouTubePlayerPage.Build(videoId, _playerSessionId, position, autoplay: true, startVolume: resumeVolume);
-            await File.WriteAllTextAsync(Path.Combine(_playerFolder, "index.html"), html);
+            var html = YouTubePlayerPage.Build(videoId, resumeSession, position, autoplay: true, startVolume: resumeVolume);
+            // Write to a session-specific temporary file. A cancelled probe must
+            // never overwrite the index belonging to a newer selected recording.
+            temporaryPage = Path.Combine(_playerFolder, "resume-" + resumeSession + ".tmp");
+            await File.WriteAllTextAsync(temporaryPage, html);
+            if (!StillCurrent()) return;
+            File.Move(temporaryPage, Path.Combine(_playerFolder, "index.html"), overwrite: true);
             YoutubePlayer.Visibility = Visibility.Visible;
             LocalAudioPlayer.Visibility = Visibility.Visible;
             LocalAudioPlayer.Opacity = 0;
@@ -497,20 +509,35 @@ public partial class MainWindow
             _onlineResumeTimeout?.Cancel();
             _onlineResumeTimeout?.Dispose();
             _onlineResumeTimeout = new CancellationTokenSource();
-            _ = ObserveOnlineResumeTimeoutAsync(_onlineResumeTimeout.Token);
+            _ = ObserveOnlineResumeTimeoutAsync(resumeSession, _onlineResumeTimeout.Token);
             StatusText.Text = $"Internet disponível. Preparando vídeo online em {TimeSpan.FromSeconds(position).ToString(@"mm\:ss")}; o áudio local continua até a confirmação.";
         }
-        catch (Exception ex) { HandleOnlineResumeFailure("Não foi possível preparar o player online: " + ex.Message, permanent: false); }
+        catch (Exception ex)
+        {
+            if (StillCurrent())
+                HandleOnlineResumeFailure("Não foi possível preparar o player online: " + ex.Message, permanent: false);
+            else
+                AppLog.Error("Preparação online encerrada sem afetar a faixa atual.", ex);
+        }
+        finally
+        {
+            if (temporaryPage is not null)
+            {
+                try { File.Delete(temporaryPage); }
+                catch (Exception ex) { AppLog.Error("Não foi possível limpar o arquivo temporário da retomada.", ex); }
+            }
+        }
     }
 
-    private async Task ObserveOnlineResumeTimeoutAsync(CancellationToken token)
+    private async Task ObserveOnlineResumeTimeoutAsync(string resumeSession, CancellationToken token)
     {
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(12), token);
             await Dispatcher.InvokeAsync(() =>
             {
-                if (_pendingOnlineResume)
+                if (!token.IsCancellationRequested && _pendingOnlineResume &&
+                    string.Equals(_playerSessionId, resumeSession, StringComparison.Ordinal))
                     HandleOnlineResumeFailure("O YouTube não confirmou a retomada em 12 segundos.", permanent: false);
             });
         }

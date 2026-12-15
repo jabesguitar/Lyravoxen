@@ -249,3 +249,18 @@ assert 'CompleteOnlineResumeAsync()' in probe_body and 'HandleOnlineResumeFailur
 assert 'PersistCurrentPlaybackPosition' not in probe_body and 'PublishCueBlock' not in probe_body and '_lastKnownPlaybackSeconds =' not in probe_body
 assert resume_main.index('if (type.GetString() is "state" or "time")') < probe_start < resume_main.index('PersistCurrentPlaybackPosition(seconds);', probe_end)
 require("src/Lyravoxen.Desktop/MainWindow.Remote.cs", "Áudio offline ativo; confirmando retorno ao YouTube.")
+
+
+# Online-resume preparation may outlive a media transition: isolate its file and timer.
+resume_source = read("src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs")
+resume_prepare = resume_source.split("private async Task BeginOnlineResumeAsync()", 1)[1].split("private async Task ObserveOnlineResumeTimeoutAsync(", 1)[0]
+assert 'ReferenceEquals(_currentVideo, source)' in resume_prepare
+assert 'string.Equals(_playerSessionId, resumeSession, StringComparison.Ordinal)' in resume_prepare
+assert resume_prepare.count('if (!StillCurrent()) return;') == 2
+assert resume_prepare.index('await YoutubePlayer.EnsureCoreWebView2Async();') < resume_prepare.index('if (!StillCurrent()) return;')
+assert resume_prepare.index('await File.WriteAllTextAsync(temporaryPage, html);') < resume_prepare.rindex('if (!StillCurrent()) return;') < resume_prepare.index('File.Move(temporaryPage,') < resume_prepare.index('YoutubePlayer.CoreWebView2.Navigate(')
+assert '"resume-" + resumeSession + ".tmp"' in resume_prepare
+assert 'if (StillCurrent())' in resume_prepare and 'File.Delete(temporaryPage)' in resume_prepare
+resume_timeout = resume_source.split("private async Task ObserveOnlineResumeTimeoutAsync(", 1)[1].split("private async Task CompleteOnlineResumeAsync()", 1)[0]
+assert '!token.IsCancellationRequested && _pendingOnlineResume' in resume_timeout
+assert 'string.Equals(_playerSessionId, resumeSession, StringComparison.Ordinal)' in resume_timeout

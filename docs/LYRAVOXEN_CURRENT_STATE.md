@@ -1,3 +1,9 @@
+## Checkpoint #4100 e incidente de produtividade da automação — 14/12/2026
+- #4100 SUCCESS terminal, produto 391d06300ef9412d1342e383f63633d142af480e, run 49414434859; instalador 16819906652, portátil 16817734982, x64 16817854729, checkpoint 16819458063, não expirados. Detecção estática CS1597 passou no fluxo; não é prova de canto real.
+- Auditoria ChatGPT às 22h41: rodadas 20h30, 21h30, 22h30 registradas como completed, durações aproximadas 18, 13 e 19 segundos. Último resultado admitiu nenhum commit, novo teste ou registro na issue #168. HEAD sem avanço desde antes das 20h30. Causa interna do agendador desconhecida; falha observada de produtividade, não ausência de disparo. V4 salvo no agendador, próximo horário 23h30 só fechamento; exige recibos início/fim e classificação explícita de entrega, bloqueio ou improdutividade. Não garante execução. 
+- Ação de recuperação real: proteger retomada online contra corrida durante awaits da inicialização WebView e escrita do HTML. Identidade da gravação e sessão rechecadas, arquivo temporário exclusivo e troca apenas após validação, callback de timeout antigo não interfere com sessão nova. Ajuda atualizada; Remoto sem alteração de protocolo ou controles (status existente continua válido). Regressões estáticas adicionadas, execução C#/WPF ainda pendente no CI. Sem alteração de limiares ou promoção de cue.
+- Prioridade 6/9: corpus autorizado PT-BR, anotações, trust e execução real. Sem despesas, main/Equipe/Android/APK/DeX ou novos workflows. Não inventar progresso.
+
 ## Checkpoint #4099 e protocolo de urgência V3 — 14/12/2026
 - #4099 terminal SUCCESS: produto 14aaeb298bbf9c2a9e627d65df45a6b145588b32, run https://github.com/jabesguitar/Lyravoxen/actions/runs/49412552733; FlaUI 152094966205: NoAVX português, PCM sintético publicado 4 âncoras / 0 ms e WPF PASS. Artefatos ativos: instalador 16818148651, portátil 16817863775, x64 16818777816, checkpoint 16818788414. Não é prova de canto real.
 - Operador autorizou engenharia noturna ChatGPT das 20h30 às 23h30 America/Maceio, 14/12/2026, uma rodada por hora, fechamento às 23h30. Tarefa confirmada habilitada; não é workflow GitHub. Sem novas agendas, despesas ou agentes pagos. Retomar da fonte GitHub mesmo em nova conversa.
@@ -16,28 +22,30 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "14aaeb298bbf9c2a9e627d65df45a6b145588b32",
+  "source_sha": "391d06300ef9412d1342e383f63633d142af480e",
   "run": {
-    "id": 49412552733,
-    "number": 4099,
+    "id": 49414434859,
+    "number": 4100,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "14aaeb298bbf9c2a9e627d65df45a6b145588b32",
-    "run_id": 49412552733,
-    "number": 4099
+    "sha": "391d06300ef9412d1342e383f63633d142af480e",
+    "run_id": 49414434859,
+    "number": 4100
   },
-  "objective": "Prevenir reincidência CS1597 e tornar protocolo de urgência/anti-erro auditável",
-  "cause": "Logs históricos #4090 CS1597 em LibraryFolder.cs; auditoria de 11 runs falhos, descrita em docs/PROTOCOLO_ANTI_ERRO_NOTURNO_2026-12-14.md",
+  "objective": "Proteger retorno YouTube contra operação assíncrona obsoleta e registrar incidente noturno",
+  "cause": "Auditoria de BeginOnlineResumeAsync mostrou awaits sem revalidar sessão, escrita compartilhada de index.html e timeout antigo sem identidade; automação completed não entregou engenharia.",
   "existing_assets": [
-    "tests/csharp_lint.py",
-    "tests/continuity_guard.py",
-    "GitHub Actions padrão",
-    "logs de CI"
+    "MainWindow.MediaFailover.cs",
+    "MainWindow.Help.cs",
+    "tests/ai_layout_parity.py",
+    "CI Windows padrão"
   ],
   "planned_paths": [
-    "tests/csharp_lint.py",
+    "src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
+    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
+    "tests/ai_layout_parity.py",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -46,22 +54,16 @@
   ],
   "tests": [
     {
-      "name": "Detector CS1597 oito fixtures",
-      "action": "targeted",
-      "reason": "Reproduzir declaração histórica e distinguir inicializadores válidos",
-      "evidence": "Sonda Python isolada 8/8, sem compilador .NET"
-    },
-    {
-      "name": "Lint e CI Windows",
+      "name": "Contrato de retomada e paridade",
       "action": "ci-integration",
-      "reason": "Executar lint completo no checkout e regressões existentes",
-      "evidence": ".github/workflows/windows-build.yml; pendente"
+      "reason": "Validar guardas de sessão, arquivo temporário e timeout no checkout",
+      "evidence": "tests/ai_layout_parity.py; CI pendente"
     },
     {
-      "name": "Base publicada PCM WPF",
-      "action": "reuse",
-      "reason": "Sem alterações no produto",
-      "evidence": "4099 job 152094966205, PASS sintético"
+      "name": "Windows WPF e regressões existentes",
+      "action": "ci-integration",
+      "reason": "Compilar e verificar app, sem alegar teste físico",
+      "evidence": ".github/workflows/windows-build.yml; pendente"
     }
   ]
 }
