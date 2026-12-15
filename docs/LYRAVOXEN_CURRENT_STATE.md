@@ -1,3 +1,76 @@
+## PROTOCOLO ANTI-ESTAGNAÇÃO V3 — caminho crítico e entrega funcional (15/12/2026)
+
+Determinação do operador: atraso de mais de uma semana no marco 5/9; migração Go→Plus e multiplicação de agentes não produziram aceite 6/9. Corrigir a condução, não maquiar progresso. Este upgrade complementa os protocolos existentes e não reduz critérios de segurança/aceite.
+- P0: fechar o próximo gate, não maximizar quantidade de builds, agentes, commits ou horas. Cada rodada começa com o bloqueio concreto, prova disponível, menor experimento que o resolve, responsável e critério de saída. Se não fechar, registrar causa e nova hipótese, nunca repetir uma abordagem fracassada sem alteração verificável.
+- Antiestagnação: após duas tentativas sem eliminar o mesmo bloqueio, auditar a premissa e mudar de método, executor ou dados legítimos; quando dependência externa for indispensável, explicitar o insumo exato e oferecer caminho mínimo de obtenção. Não adiar corpus/aceite por polimento de matcher, UI ou relatórios.
+- Agentes: uma missão independente por branch, critério de entrega e preflight. Auditar SHA e teste real; sessão aberta ou relatório não conta como entrega. Reaproveitar resultados válidos, não reimplementar trabalho existente; não contornar quotas ou permissões.
+- Antierro/aceleração: reproduzir falha com menor teste possível antes do CI; corrigir causa, testar controle negativo e executar novamente o cenário que falhou. Preferir testes direcionados, sem repetir build verde sem mudança. Não forçar refs nem interromper CI válido.
+- Escada de evidência do 6/9: (A) inferência humana CPU com CSV íntegro no adaptador; (B) pelo menos um par humano vocal/instrumental autorizado, medido no motor existente, diagnóstico; (C) três pares PT-BR autorizados, letras e duas anotações independentes com adjudicação/holdout e avaliação; (D) trust/signer legítimo e validação exigida pelo gate. Não declarar 6/9 enquanto os critérios vigentes estiverem abertos. Não criar percentual intermediário arbitrário.
+- Prioridade imediata: corrigir CSV Windows e obter prova A. Em paralelo, buscar pares realmente licenciados para a finalidade pretendida e organizar captura própria com consentimento e anotadores independentes. Não confundir voz isolada, stems derivados por IA, dados sintéticos ou licença não comercial com corpus elegível. Não publicar áudio/letras privadas.
+- Custo adicional zero, escopo autorizado, sem prometer execução autônoma permanente, sem aprovação fictícia, sem alterar main/Equipe/Android/APK/DeX, trust, cues, projeção, UI/Ajuda/Remoto fora do escopo.
+
+## Checkpoint #4128 e correção dirigida — 15/12/2026
+- #4128 SUCCESS 7/7, SHA 163266154224a6302c34232ac63bdcabf2158bc1, run 49587733320, artefatos ativos: x64 16901824803, portátil 16901849738, instalador 16902618361, checkpoint 16903542586.
+- Diagnóstico neural #1 (49587733539): ONNX CPU carregado e predict retornou na primeira gravação; falha subsequente em linha CSV vazia. Integrar candidato 986a5ac7a9e2d80456c35859cfbf3b0c744e9e2f, que mantém bytes originais e ignora somente registros vazios. Verificação isolada Python da lógica equivalente em três formatos de newline passou; o script completo, segunda gravação e C# aguardam novo CI.
+- OpenCode HEAD 8fda0bd em revisão; Mistral/Kilo/Freebuff sem entrega remota confirmada. Marco 5/9, sem nova compra.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "163266154224a6302c34232ac63bdcabf2158bc1",
+  "run": {
+    "id": 49587733320,
+    "number": 4128,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "163266154224a6302c34232ac63bdcabf2158bc1",
+    "run_id": 49587733320,
+    "number": 4128
+  },
+  "objective": "Fechar falha de CSV Windows do diagnóstico neural humano e mudar prioridade ao gate 6",
+  "cause": "Run 49587733539 falhou após predict por registro vazio; upstream CSV sem newline explícito",
+  "existing_assets": [
+    "BasicPitchNoteEvidenceAdapter",
+    "Basic Pitch human vocal diagnostic",
+    "candidato 986a5ac",
+    "TimelineTests"
+  ],
+  "planned_paths": [
+    "tests/basic_pitch_human_smoke.py",
+    ".github/workflows/basic-pitch-human-smoke.yml",
+    "AGENTS.md",
+    "MEMORIA_CONTINUA.md",
+    "RETOMADA_ATUAL.md",
+    "docs/LYRAVOXEN_CURRENT_STATE.md"
+  ],
+  "tests": [
+    {
+      "name": "CSV newline regression",
+      "action": "targeted",
+      "reason": "Reproduzir registros vazios Windows",
+      "evidence": "Teste isolado Python com LF CRLF CRCRLF aprovado; script completo pendente"
+    },
+    {
+      "name": "Human vocal diagnostic",
+      "action": "targeted",
+      "reason": "Confirmar inferência e ingestão C# nas duas gravações",
+      "evidence": "Run 49587733539 falhou; novo push dispara cenário corrigido"
+    },
+    {
+      "name": "Windows build",
+      "action": "ci-integration",
+      "reason": "Workflow existente dispara por alteração de teste",
+      "evidence": "#4128 7/7"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## Diagnóstico neural #1 e correção CSV Windows — 15/12/2026
 - Run 49587733539 falhou na leitura CSV, linha 101, ValueError not enough values to unpack (expected 2, got 0). Log confirma instalação das dependências, verificação/carregamento ONNX CPU e retorno de predict da primeira gravação vocadito_10; não confirma as duas gravações nem o adaptador C#.
 - Basic Pitch 0.4.0 escreve CSV com open(...,"w") sem newline=""; no Windows pode produzir CRCRLF. Corrigir leitor para ignorar somente registros vazios, manter bytes e tempos originais, rejeitar linhas incompletas e limitar contagem. Adicionar autoteste LF/CRLF/CRCRLF e negativos antes da inferência.
