@@ -22,6 +22,32 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
                   playback[match.Path[0].PlaybackIndex].TimeSeconds) < 1e-9,
             "14B.2-H preserva cobertura, monotonicidade e timestamp do caminho reconstruído");
 
+        var exactStart = match.PlaybackStartSeconds!.Value;
+        var explicitWindow = options with { MinimumPlaybackStartSeconds = exactStart,
+            MaximumPlaybackStartSeconds = exactStart, MinimumMargin = 0 };
+        var exactUnpadded = TempoWarpedChromaSubsequenceMatcher.Match(reference, playback, explicitWindow);
+        const int paddingFrames = 80;
+        const double timeOffset = 100;
+        var paddedPlayback = Enumerable.Range(0, paddingFrames)
+            .Select(index => new TempoWarpedChromaSubsequenceMatcher.ChromaFrame(index, new double[12]))
+            .Concat(playback.Select(frame => frame with { TimeSeconds = frame.TimeSeconds + timeOffset }))
+            .Concat(Enumerable.Range(0, 100).Select(index =>
+                new TempoWarpedChromaSubsequenceMatcher.ChromaFrame(
+                    playback[^1].TimeSeconds + timeOffset + 1 + index, new double[12])))
+            .ToArray();
+        var exactPadded = TempoWarpedChromaSubsequenceMatcher.Match(reference, paddedPlayback,
+            explicitWindow with { MinimumPlaybackStartSeconds = exactStart + timeOffset,
+                MaximumPlaybackStartSeconds = exactStart + timeOffset });
+        Check(exactUnpadded.IsCandidate && exactPadded.IsCandidate &&
+              Math.Abs(exactUnpadded.Score - exactPadded.Score) < 1e-12 &&
+              Math.Abs(exactUnpadded.Margin - exactPadded.Margin) < 1e-12 &&
+              exactUnpadded.GlobalPitchShift == exactPadded.GlobalPitchShift &&
+              exactUnpadded.Path.Count == exactPadded.Path.Count &&
+              exactUnpadded.Path.Zip(exactPadded.Path, (left, right) =>
+                  left.ReferenceIndex == right.ReferenceIndex &&
+                  left.PlaybackIndex + paddingFrames == right.PlaybackIndex).All(equal => equal),
+            "DTW skips unreachable padding while preserving absolute path and confidence");
+
         // Direct frame input must obey the same nonnegative clock as temporal input.
         var negativeReference = reference.Select(frame =>
             frame with { TimeSeconds = frame.TimeSeconds - 1d }).ToArray();

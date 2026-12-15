@@ -272,22 +272,37 @@ public static class TempoWarpedChromaSubsequenceMatcher
         // Constrain starts before optimizing. Post-filtering only the winning path
         // per endpoint can discard a valid in-window path dominated by an earlier repeat.
         // Row zero uses the diagonal predecessor j-1 for a start at playback frame j-1.
+        var firstStart = m;
+        var lastStart = -1;
         for (var start = 0; start < m; start++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var seconds = playbackFrames[start].TimeSeconds;
             if (playbackUsable[start] && seconds >= options.MinimumPlaybackStartSeconds &&
                 (!options.MaximumPlaybackStartSeconds.HasValue ||
                  seconds <= options.MaximumPlaybackStartSeconds.Value))
+            {
                 previousCost[start] = 0d;
+                firstStart = Math.Min(firstStart, start);
+                lastStart = start;
+            }
         }
+        if (lastStart < 0)
+            return Array.Empty<Candidate>();
 
+        // Every path starts at an allowed frame and advances at most one column
+        // per step. No cell before the first start or beyond lastStart + maxPathLength
+        // can participate in a valid path. Keep absolute indices and the existing
+        // matrix budget; only skip unreachable work, never narrow the caller's window.
+        var firstColumn = firstStart + 1;
+        var lastColumn = Math.Min(m, lastStart + maxPathLength);
         for (var i = 1; i <= n; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            currentCost[0] = double.PositiveInfinity;
-            currentLength[0] = 0;
+            currentCost[firstColumn - 1] = double.PositiveInfinity;
+            currentLength[firstColumn - 1] = 0;
 
-            for (var j = 1; j <= m; j++)
+            for (var j = firstColumn; j <= lastColumn; j++)
             {
                 // Bound cancellation latency even in the widest DP rows.
                 if ((j & 63) == 0) cancellationToken.ThrowIfCancellationRequested();
@@ -299,8 +314,6 @@ public static class TempoWarpedChromaSubsequenceMatcher
                     currentLength[j] = 0;
                     continue;
                 }
-                var local = CosineDistance(reference[i - 1], playback[j - 1], shift);
-
                 // Diagonal consumes one frame from each recording.
                 var bestCost = previousCost[j - 1];
                 var bestLength = previousLength[j - 1];
@@ -329,6 +342,8 @@ public static class TempoWarpedChromaSubsequenceMatcher
                     continue;
                 }
 
+                // No cosine work is necessary for an unreachable predecessor.
+                var local = CosineDistance(reference[i - 1], playback[j - 1], shift);
                 currentCost[j] = bestCost + local;
                 currentLength[j] = bestLength + 1;
                 predecessors[i, j] = direction;
@@ -339,7 +354,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
         }
 
         var candidateMetadata = new List<CandidateMetadata>();
-        for (var end = 1; end <= m; end++)
+        for (var end = firstColumn; end <= lastColumn; end++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!double.IsFinite(previousCost[end])) continue;

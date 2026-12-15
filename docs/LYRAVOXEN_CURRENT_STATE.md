@@ -1,3 +1,9 @@
+## Candidato de poda exata DTW durante #4121 — 15/12/2026
+- Base 93a26bcccad3bf184d983bea5ed81b26b4796e11; #4121 run 49562567576 em execução na última consulta. Candidato independente sem disparar CI Principal concorrente.
+- Poda exata de prefixo/sufixo inalcançáveis e cálculo de cosine só em predecessores válidos. Oráculo JS 9537 casos, custos/caminhos idênticos, score calls modeladas 2543207 -> 917511; não é medição real de latência. Regressão C# com padding e índices absolutos, execução pendente.
+- Sem alterar limiares, janela do operador, UI/Ajuda/Remoto, trust, cues ou áreas protegidas. Não usar heurística que esconda refrões. Marco 5/9 até evidência humana.
+- Candidato candidate/chatgpt-dtw-exact-4121. Revalidar CI/HEAD antes de integração, sem forçar nem mesclar drafts.
+
 ## Retomada pós-operação noturna e ferramentas de corpus — 15/12/2026
 - #4120 SUCCESS 7/7, SHA 01b29b8fb0774c8bebf063ba7660a64a2104af98, run 49480970298, artefatos ativos portátil 16851162992, x64 16851412765, instalador 16851348884, checkpoint 16850859428. Sem aceite acústico.
 - Auditoria da automação: 9 disparos, zero commits novos atribuíveis, ~124 segundos acumulados; meta 18 ciclos não demonstrada; janela encerrada. Não repetir agendamento improdutivo como substituto de engenharia.

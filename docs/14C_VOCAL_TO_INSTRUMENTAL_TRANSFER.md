@@ -128,3 +128,6 @@ O matcher DTW direto verifica cancelamento antes do preflight, durante normaliza
 
 ## 15/12/2026 — Pré-voo de janela e seleção de dois picos DTW (candidato isolado)
 Sem início não silencioso dentro da janela, o matcher retorna o mesmo motivo de abstenção sem alocar matrizes DP. Na seleção global, o primeiro pico e o primeiro candidato fora do raio do melhor bastam para reproduzir a margem gulosa, evitando materialização dos picos posteriores. A comparação algorítmica externa em JavaScript passou 12.000 casos sintéticos; não equivale à execução C#. Três regressões C# adicionadas; CI pendente. Sem alteração de limiares ou aceitação acústica.
+
+## 15/12/2026 — poda exata de células inalcançáveis DTW
+A busca ignora colunas anteriores ao primeiro início permitido e posteriores ao último início + limite de passos. O score local só é calculado após verificar predecessor alcançável. Não altera janela, orçamento de matriz, índices, pontuação ou confiança. Oráculo independente de recorrência em JS: 9537 casos sintéticos equivalentes de custos e caminhos; chamadas de score modeladas 2543207 → 917511. Não é benchmark de tempo nem teste do C#. Regressão com padding e índices absolutos adicionada; CI pendente.
