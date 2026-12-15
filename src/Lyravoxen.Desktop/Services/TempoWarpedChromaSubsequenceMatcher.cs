@@ -121,13 +121,8 @@ public static class TempoWarpedChromaSubsequenceMatcher
         if (!hasEligibleStart)
             return Result.Abstain("no_valid_subsequence_path");
 
-        var candidates = new List<Candidate>(PitchClassCount * 4);
-        for (var shift = 0; shift < PitchClassCount; shift++)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            candidates.AddRange(AlignForShift(
-                normalizedReference, normalizedPlayback, playbackUsable, playback, shift, options, cancellationToken));
-        }
+        var candidates = AlignAllShifts(
+            normalizedReference, normalizedPlayback, playbackUsable, playback, options, cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
         if (candidates.Count == 0)
@@ -245,12 +240,11 @@ public static class TempoWarpedChromaSubsequenceMatcher
         return true;
     }
 
-    private static IReadOnlyList<Candidate> AlignForShift(
+    private static IReadOnlyList<Candidate> AlignAllShifts(
         double[][] reference,
         double[][] playback,
         bool[] playbackUsable,
         IReadOnlyList<ChromaFrame> playbackFrames,
-        int shift,
         Options options,
         CancellationToken cancellationToken)
     {
@@ -261,17 +255,9 @@ public static class TempoWarpedChromaSubsequenceMatcher
         var maxPathLength = requestedMaxPathLength >= maximumPossiblePathLength
             ? maximumPossiblePathLength
             : (int)Math.Ceiling(requestedMaxPathLength);
-        var previousCost = Enumerable.Repeat(double.PositiveInfinity, m + 1).ToArray();
-        var currentCost = new double[m + 1];
-        var previousLength = new int[m + 1];
-        var currentLength = new int[m + 1];
-        // A byte per cell is enough for the predecessor: 1 diagonal, 2 vertical,
-        // 3 horizontal, 0 unreachable. The caller has already bounded the matrix size.
-        var predecessors = new byte[n + 1, m + 1];
 
         // Constrain starts before optimizing. Post-filtering only the winning path
         // per endpoint can discard a valid in-window path dominated by an earlier repeat.
-        // Row zero uses the diagonal predecessor j-1 for a start at playback frame j-1.
         var firstStart = m;
         var lastStart = -1;
         for (var start = 0; start < m; start++)
@@ -282,7 +268,6 @@ public static class TempoWarpedChromaSubsequenceMatcher
                 (!options.MaximumPlaybackStartSeconds.HasValue ||
                  seconds <= options.MaximumPlaybackStartSeconds.Value))
             {
-                previousCost[start] = 0d;
                 firstStart = Math.Min(firstStart, start);
                 lastStart = start;
             }
@@ -290,63 +275,119 @@ public static class TempoWarpedChromaSubsequenceMatcher
         if (lastStart < 0)
             return Array.Empty<Candidate>();
 
-        // Every path starts at an allowed frame and advances at most one column
-        // per step. No cell before the first start or beyond lastStart + maxPathLength
-        // can participate in a valid path. Keep absolute indices and the existing
-        // matrix budget; only skip unreachable work, never narrow the caller's window.
         var firstColumn = firstStart + 1;
         var lastColumn = Math.Min(m, lastStart + maxPathLength);
+
+        // Per-shift DP state. All 12 tonal shifts share one DP pass; cosine distance
+        // is computed once per (reference, playback) cell for every shift, then reused.
+        var previousCost = new double[PitchClassCount, m + 1];
+        var currentCost = new double[PitchClassCount, m + 1];
+        var previousLength = new int[PitchClassCount, m + 1];
+        var currentLength = new int[PitchClassCount, m + 1];
+        var predecessors = new byte[PitchClassCount, n + 1, m + 1];
+
+        // Row zero: every eligible playback start is a zero-cost entry point for all shifts.
+        for (var s = 0; s < PitchClassCount; s++)
+        {
+            for (var j = 0; j <= m; j++)
+            {
+                previousCost[s, j] = double.PositiveInfinity;
+                previousLength[s, j] = 0;
+            }
+        }
+        for (var start = 0; start < m; start++)
+        {
+            if (playbackUsable[start] && playbackFrames[start].TimeSeconds >= options.MinimumPlaybackStartSeconds &&
+                (!options.MaximumPlaybackStartSeconds.HasValue ||
+                 playbackFrames[start].TimeSeconds <= options.MaximumPlaybackStartSeconds.Value))
+            {
+                for (var s = 0; s < PitchClassCount; s++)
+                    previousCost[s, start] = 0d;
+            }
+        }
+
+        // Cosine distances for all 12 shifts, computed once per (reference frame, playback frame) cell.
+        var cosineRow = new double[m, PitchClassCount];
+
         for (var i = 1; i <= n; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            currentCost[firstColumn - 1] = double.PositiveInfinity;
-            currentLength[firstColumn - 1] = 0;
+
+            // Compute all 12 shifted cosine distances for reference frame i-1 against every playback frame.
+            for (var j = 1; j <= m; j++)
+            {
+                if (!playbackUsable[j - 1])
+                {
+                    for (var s = 0; s < PitchClassCount; s++)
+                        cosineRow[j - 1, s] = double.PositiveInfinity;
+                    continue;
+                }
+                var refVec = reference[i - 1];
+                var playVec = playback[j - 1];
+                for (var s = 0; s < PitchClassCount; s++)
+                {
+                    var dot = 0d;
+                    for (var p = 0; p < PitchClassCount; p++)
+                        dot += refVec[p] * playVec[(p + s) % PitchClassCount];
+                    cosineRow[j - 1, s] = 1d - Math.Clamp(dot, 0d, 1d);
+                }
+            }
+
+            for (var s = 0; s < PitchClassCount; s++)
+            {
+                currentCost[s, firstColumn - 1] = double.PositiveInfinity;
+                currentLength[s, firstColumn - 1] = 0;
+            }
 
             for (var j = firstColumn; j <= lastColumn; j++)
             {
                 // Bound cancellation latency even in the widest DP rows.
                 if ((j & 63) == 0) cancellationToken.ThrowIfCancellationRequested();
-                // A silent playback frame is not acoustic evidence. It blocks paths
-                // through that column, but unrelated occurrences remain searchable.
-                if (!playbackUsable[j - 1])
-                {
-                    currentCost[j] = double.PositiveInfinity;
-                    currentLength[j] = 0;
-                    continue;
-                }
-                // Diagonal consumes one frame from each recording.
-                var bestCost = previousCost[j - 1];
-                var bestLength = previousLength[j - 1];
-                byte direction = 1;
 
-                // Vertical and horizontal paths allow moderate tempo differences.
-                // Repeated same-axis steps are bounded by a global path-length ratio.
-                if (i > 1 && previousCost[j] < bestCost)
+                for (var s = 0; s < PitchClassCount; s++)
                 {
-                    bestCost = previousCost[j];
-                    bestLength = previousLength[j];
-                    direction = 2;
-                }
-                if (currentCost[j - 1] < bestCost)
-                {
-                    bestCost = currentCost[j - 1];
-                    bestLength = currentLength[j - 1];
-                    direction = 3;
-                }
+                    // A silent playback frame is not acoustic evidence. It blocks paths
+                    // through that column, but unrelated occurrences remain searchable.
+                    if (!playbackUsable[j - 1])
+                    {
+                        currentCost[s, j] = double.PositiveInfinity;
+                        currentLength[s, j] = 0;
+                        continue;
+                    }
+                    // Diagonal consumes one frame from each recording.
+                    var bestCost = previousCost[s, j - 1];
+                    var bestLength = previousLength[s, j - 1];
+                    byte direction = 1;
 
-                if (!double.IsFinite(bestCost) || bestLength >=
-                    maxPathLength)
-                {
-                    currentCost[j] = double.PositiveInfinity;
-                    currentLength[j] = 0;
-                    continue;
-                }
+                    // Vertical and horizontal paths allow moderate tempo differences.
+                    // Repeated same-axis steps are bounded by a global path-length ratio.
+                    if (i > 1 && previousCost[s, j] < bestCost)
+                    {
+                        bestCost = previousCost[s, j];
+                        bestLength = previousLength[s, j];
+                        direction = 2;
+                    }
+                    if (currentCost[s, j - 1] < bestCost)
+                    {
+                        bestCost = currentCost[s, j - 1];
+                        bestLength = currentLength[s, j - 1];
+                        direction = 3;
+                    }
 
-                // No cosine work is necessary for an unreachable predecessor.
-                var local = CosineDistance(reference[i - 1], playback[j - 1], shift);
-                currentCost[j] = bestCost + local;
-                currentLength[j] = bestLength + 1;
-                predecessors[i, j] = direction;
+                    if (!double.IsFinite(bestCost) || bestLength >=
+                        maxPathLength)
+                    {
+                        currentCost[s, j] = double.PositiveInfinity;
+                        currentLength[s, j] = 0;
+                        continue;
+                    }
+
+                    // No cosine work is necessary for an unreachable predecessor.
+                    var local = cosineRow[j - 1, s];
+                    currentCost[s, j] = bestCost + local;
+                    currentLength[s, j] = bestLength + 1;
+                    predecessors[s, i, j] = direction;
+                }
             }
 
             (previousCost, currentCost) = (currentCost, previousCost);
@@ -354,27 +395,30 @@ public static class TempoWarpedChromaSubsequenceMatcher
         }
 
         var candidateMetadata = new List<CandidateMetadata>();
-        for (var end = firstColumn; end <= lastColumn; end++)
+        for (var s = 0; s < PitchClassCount; s++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!double.IsFinite(previousCost[end])) continue;
-            if (!TryGetPathMetadata(predecessors, n, end, cancellationToken,
-                    out var candidateStart, out var pathLength) ||
-                pathLength < options.MinimumPathFrames)
-                continue;
+            for (var end = firstColumn; end <= lastColumn; end++)
+            {
+                if (!double.IsFinite(previousCost[s, end])) continue;
+                if (!TryGetPathMetadata(predecessors, s, n, end, cancellationToken,
+                        out var candidateStart, out var pathLength) ||
+                    pathLength < options.MinimumPathFrames)
+                    continue;
 
-            var candidateStartSeconds = playbackFrames[candidateStart].TimeSeconds;
-            if (candidateStartSeconds < options.MinimumPlaybackStartSeconds ||
-                (options.MaximumPlaybackStartSeconds.HasValue &&
-                 candidateStartSeconds > options.MaximumPlaybackStartSeconds.Value))
-                continue;
+                var candidateStartSeconds = playbackFrames[candidateStart].TimeSeconds;
+                if (candidateStartSeconds < options.MinimumPlaybackStartSeconds ||
+                    (options.MaximumPlaybackStartSeconds.HasValue &&
+                     candidateStartSeconds > options.MaximumPlaybackStartSeconds.Value))
+                    continue;
 
-            // Normalize by the full reference sequence. Keep every endpoint as metadata
-            // for the ambiguity gate, but defer PathPoint allocation until local peaks survive.
-            var score = 1d - previousCost[end] / n;
-            if (score < 0) continue;
-            candidateMetadata.Add(new CandidateMetadata(
-                Math.Clamp(score, 0, 1), shift, candidateStart, end - 1, pathLength));
+                // Normalize by the full reference sequence. Keep every endpoint as metadata
+                // for the ambiguity gate, but defer PathPoint allocation until local peaks survive.
+                var score = 1d - previousCost[s, end] / n;
+                if (score < 0) continue;
+                candidateMetadata.Add(new CandidateMetadata(
+                    Math.Clamp(score, 0, 1), s, candidateStart, end - 1, pathLength));
+            }
         }
 
         // Keep local maxima only. Use bounded start-index buckets instead of a quadratic
@@ -424,7 +468,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
         foreach (var candidate in peakMetadata)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var path = Reconstruct(predecessors, n, candidate.End + 1, cancellationToken);
+            var path = Reconstruct(predecessors, candidate.Shift, n, candidate.End + 1, cancellationToken);
             peaks.Add(new Candidate(candidate.Score, candidate.Shift, candidate.Start,
                 candidate.End, candidate.Length, path));
         }
@@ -432,7 +476,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
     }
 
     private static bool TryGetPathMetadata(
-        byte[,] predecessors, int referenceCount, int playbackEnd,
+        byte[,,] predecessors, int shift, int referenceCount, int playbackEnd,
         CancellationToken cancellationToken, out int playbackStart, out int pathLength)
     {
         playbackStart = -1;
@@ -444,7 +488,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
             cancellationToken.ThrowIfCancellationRequested();
             playbackStart = j - 1;
             pathLength++;
-            var direction = predecessors[i, j];
+            var direction = predecessors[shift, i, j];
             if (direction == 1) { i--; j--; }
             else if (direction == 2) i--;
             else if (direction == 3) j--;
@@ -454,7 +498,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
     }
 
     private static IReadOnlyList<PathPoint> Reconstruct(
-        byte[,] predecessors, int referenceCount, int playbackEnd, CancellationToken cancellationToken)
+        byte[,,] predecessors, int shift, int referenceCount, int playbackEnd, CancellationToken cancellationToken)
     {
         var path = new List<PathPoint>(referenceCount);
         var i = referenceCount;
@@ -463,7 +507,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
         {
             cancellationToken.ThrowIfCancellationRequested();
             path.Add(new PathPoint(i - 1, j - 1));
-            var direction = predecessors[i, j];
+            var direction = predecessors[shift, i, j];
             if (direction == 1) { i--; j--; }
             else if (direction == 2) i--;
             else if (direction == 3) j--;
