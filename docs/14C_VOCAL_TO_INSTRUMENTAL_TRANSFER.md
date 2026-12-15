@@ -125,3 +125,6 @@ Portagem seletiva do PR #171 bff13570b443c9bec4f2286399b3707be656cc7d. Após ord
 
 ## 15/12/2026 — Cancelamento cooperativo e relógio do matcher direto
 O matcher DTW direto verifica cancelamento antes do preflight, durante normalização dos frames e a cada 64 colunas da matriz. Timestamps negativos são recusados, como já ocorre no adaptador temporal. Regressões cobrem cancelamento disparado ao ler o segundo frame de cada sequência e timestamps negativos nos dois lados. Sem alteração de limiares ou autorização de cues; CI pendente.
+
+## 15/12/2026 — Pré-voo de janela e seleção de dois picos DTW (candidato isolado)
+Sem início não silencioso dentro da janela, o matcher retorna o mesmo motivo de abstenção sem alocar matrizes DP. Na seleção global, o primeiro pico e o primeiro candidato fora do raio do melhor bastam para reproduzir a margem gulosa, evitando materialização dos picos posteriores. A comparação algorítmica externa em JavaScript passou 12.000 casos sintéticos; não equivale à execução C#. Três regressões C# adicionadas; CI pendente. Sem alteração de limiares ou aceitação acústica.

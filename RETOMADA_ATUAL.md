@@ -1,3 +1,9 @@
+## Candidato independente durante #4119 — 15/12/2026
+- Base c43816539920f869d51312204a0757479919e546, #4119 in_progress na consulta, quatro jobs verdes, build em curso. Não sobrepor CI Principal.
+- Dois ciclos de código: pré-voo de janela DTW sem início acústico válido (preserva reason code) e seleção linear dos dois picos globais relevantes (preserva ranking e margem). Oráculo algorítmico em JS: 12.000 casos determinísticos equivalentes ao redutor guloso; não executa código C#. Três regressões C# incluídas; .NET não disponível localmente, CI pendente.
+- Candidato isolado candidate/chatgpt-night-dtw-4119, sem merge automático. Workflow de push Principal não inclui branches candidate. Revalidar HEAD e CI antes de eventual integração. Marco 5/9, sem novos custos, alteração de UI/Ajuda/Remoto ou áreas protegidas.
+- Disparos automáticos 02:07 e 03:10 improdutivos; próxima execução registrada 04:10. Não confundir agendamento com execução contínua.
+
 ## Checkpoint #4118 e cancelamento do matcher acústico — 15/12/2026
 - #4118 terminal SUCCESS 7/7, SHA 725900b605aefc707c6b3dfbfbf1d8c4de8385c2, run 49476065119; artefatos ativos checkpoint 16849693400, instalador 16849017453, x64 16848882704, portátil 16848712906.
 - Rodada automática 03:10 consultou estado mas declarou zero novos commits/testes/recibo. Falha operacional registrada; retomada manual com duas mudanças no matcher DTW: cancelamento cooperativo antes e durante normalização e a cada 64 colunas DP; recusa de relógios negativos no caminho direto em paridade com MatchTemporal. Três regressões direcionadas no harness TimelineTests. Revisão estática, execução pendente CI; sem mudança de critérios, UI, Ajuda, Remoto, trust ou cues.

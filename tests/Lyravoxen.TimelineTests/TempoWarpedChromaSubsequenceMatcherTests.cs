@@ -153,6 +153,21 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
         Check(TempoWarpedChromaSubsequenceMatcher.Match(silentReference, playback, options).ReasonCode == "reference_low_energy_frame",
             "Gospel stress: silent reference evidence remains blocked");
 
+        var unavailableStart = TempoWarpedChromaSubsequenceMatcher.Match(
+            reference, playback, options with { MinimumPlaybackStartSeconds = 999, MaximumPlaybackStartSeconds = 1000 });
+        Check(unavailableStart.ReasonCode == "no_valid_subsequence_path" && unavailableStart.Path.Count == 0,
+            "DTW skips impossible search windows without changing abstention");
+        var zeroOnly = TempoWarpedChromaSubsequenceMatcher.Match(
+            reference, silentIntro, options with { MinimumPlaybackStartSeconds = 0, MaximumPlaybackStartSeconds = 0 });
+        Check(zeroOnly.ReasonCode == "no_valid_subsequence_path" && zeroOnly.Path.Count == 0,
+            "DTW skips windows containing only a silent start");
+        var repeatedWindowStart = repeated[40].TimeSeconds;
+        var oneOccurrence = TempoWarpedChromaSubsequenceMatcher.Match(
+            reference, repeated, options with { MinimumPlaybackStartSeconds = repeatedWindowStart,
+                MaximumPlaybackStartSeconds = repeatedWindowStart, MinimumMargin = 0 });
+        Check(oneOccurrence.IsCandidate && oneOccurrence.PlaybackStartSeconds == repeatedWindowStart,
+            "DTW preserves a permitted repeated occurrence with the exact start window");
+
         var temporalReference = reference.Select(frame =>
             new TemporalChromaFrame(frame.TimeSeconds, frame.TimeSeconds + 0.25, frame.Values)).ToArray();
         var temporalPlayback = playback.Select(frame =>

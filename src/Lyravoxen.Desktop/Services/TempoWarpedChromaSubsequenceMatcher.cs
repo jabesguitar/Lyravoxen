@@ -103,6 +103,24 @@ public static class TempoWarpedChromaSubsequenceMatcher
         if (!playbackUsable.Any(value => value))
             return Result.Abstain("playback_low_energy_frame");
 
+        // No allowed non-silent start means every DP path is unreachable.
+        // Preserve the existing abstention reason without allocating twelve matrices.
+        var hasEligibleStart = false;
+        for (var index = 0; index < playback.Count; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var seconds = playback[index].TimeSeconds;
+            if (playbackUsable[index] && seconds >= options.MinimumPlaybackStartSeconds &&
+                (!options.MaximumPlaybackStartSeconds.HasValue ||
+                 seconds <= options.MaximumPlaybackStartSeconds.Value))
+            {
+                hasEligibleStart = true;
+                break;
+            }
+        }
+        if (!hasEligibleStart)
+            return Result.Abstain("no_valid_subsequence_path");
+
         var candidates = new List<Candidate>(PitchClassCount * 4);
         for (var shift = 0; shift < PitchClassCount; shift++)
         {
@@ -121,51 +139,22 @@ public static class TempoWarpedChromaSubsequenceMatcher
             .OrderByDescending(x => x.Score)
             .ThenBy(x => x.Start)
             .ToArray();
-        var locationPeaks = new List<Candidate>();
-        // Candidate starts are playback-frame indices (0..MaxPlaybackFrames-1).
-        // A 52-frame bucket bounds the search while retaining the exact pairwise
-        // tolerance used by the previous linear scan.
-        const int locationBucketSize = 52;
-        var locationBuckets = new Dictionary<int, List<Candidate>>();
-        foreach (var candidate in ordered)
+        // Only the first two greedy location peaks affect the result. Before
+        // accepting the second peak, every candidate is compared solely to best.
+        // Ordered scores guarantee no later peak can improve the competitor.
+        var best = ordered[0];
+        var competitor = 0d;
+        for (var index = 1; index < ordered.Length; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var bucket = candidate.Start / locationBucketSize;
-            var candidateTolerance = Math.Max(2, candidate.Length / 10);
-            var bucketRadius = (candidateTolerance + locationBucketSize - 1) / locationBucketSize;
-            var sameLocation = false;
-
-            for (var bucketOffset = -bucketRadius; bucketOffset <= bucketRadius && !sameLocation; bucketOffset++)
+            var candidate = ordered[index];
+            var tolerance = Math.Max(2, Math.Min(best.Length, candidate.Length) / 10);
+            if (Math.Abs(best.Start - candidate.Start) > tolerance)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (!locationBuckets.TryGetValue(bucket + bucketOffset, out var nearby))
-                    continue;
-
-                foreach (var existing in nearby)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var tolerance = Math.Max(2, Math.Min(existing.Length, candidate.Length) / 10);
-                    if (Math.Abs(existing.Start - candidate.Start) <= tolerance)
-                    {
-                        sameLocation = true;
-                        break;
-                    }
-                }
+                competitor = candidate.Score;
+                break;
             }
-
-            if (sameLocation)
-                continue;
-
-            locationPeaks.Add(candidate);
-            if (!locationBuckets.TryGetValue(bucket, out var bucketCandidates))
-            {
-                bucketCandidates = new List<Candidate>();
-                locationBuckets.Add(bucket, bucketCandidates);
-            }
-            bucketCandidates.Add(candidate);
         }
-        var best = locationPeaks[0];
-        var competitor = locationPeaks.Skip(1).Select(x => x.Score).DefaultIfEmpty(0).Max();
         var margin = Math.Clamp(best.Score - competitor, 0, 1);
 
         if (best.Path.Count < options.MinimumPathFrames)
