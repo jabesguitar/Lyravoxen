@@ -29,8 +29,8 @@ jobs:
           python -m pip install "basic-pitch[onnx]==0.4.0" "onnxruntime==1.20.1" "numpy==1.26.4" "librosa==0.10.2.post1" "scipy==1.11.4" "numba==0.60.0"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m pip check
-      - name: Retrieve one bounded licensed pair and infer notes
-        run: python tests/basic_pitch_public_pair.py "${{ runner.temp }}/basic-pitch-pair"
+      - name: Retrieve a different bounded licensed pair and infer notes
+        run: python tests/basic_pitch_public_pair.py "${{ runner.temp }}/basic-pitch-pair" --exclude-pair lsxp-Guo_liao_yi-Wen_zhao_guan-upf
       - uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: 8.0.x
