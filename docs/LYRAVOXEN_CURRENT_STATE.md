@@ -1,3 +1,8 @@
+## Checkpoint #4112 e consistência JSON do corpus — 15/12/2026
+- #4112 terminal SUCCESS 7/7, SHA d98bb487bdbfe167ac7746e627a709ea982429b9, run 49460941490. Logs dos jobs Ubuntu 152257543032 e Windows 152257543271 confirmaram as três regressões 14M.5. Artefatos: checkpoint 16843520266; x64 16843176343; installer 16842661574; portátil 16842189660. Sem prova acústica humana.
+- Candidato 8b827b383545a0b0d9344be6bdeec1457d695a36: os codecs C# de manifesto e ground truth reutilizam rejeição recursiva de membros JSON duplicados antes da desserialização. Testes de round-trip, raiz, nomes escapados e duplicatas aninhadas. Revisão estática; teste .NET do candidato pendente no CI. Não altera trust, direitos, limiares, projeção, Ajuda ou Controle Remoto. Quatro paths de implementação/teste/docs e quatro de continuidade.
+- Copilot #171 16075dae segue isolado; revisão 7723151326 propôs seleção linear exata dos dois picos, evitando buckets por índice em tempos irregulares. Operador informou aviso de 79% dos créditos utilizados; nenhuma contratação. OpenCode recebeu missão de propostas textuais e matriz de evidências; execução atual não confirmada. Protocolo de permissões mantido. Marco 5/9; corpus PT-BR autorizado, anotações e avaliação real pendentes. Sem agendamento, escopo protegido ou teste físico solicitado.
+
 ## Checkpoint #4111 e portagem seletiva Copilot 14M.5 — 15/12/2026
 - #4111 terminal SUCCESS 7/7, SHA ae9b4c6d6459e80e1116f78fe8bcb13840fcbe83, run 49459450214. Artefatos: checkpoint 16842023397; x64 16840984012; installer 16840718749; portátil 16840689544. Sem prova acústica humana.
 - Copilot PR #171 500269f8ecac2852bb51386a8fa3ba39d13c8de9: dois arquivos de código/teste idênticos na Principal e no candidato anterior 7f4dd2a; portagem seletiva mantém documentação/PCM/JSON e pré-voo. 14M.5 conta inícios dentro da janela, limita 40.000 candidatos e 100 milhões de operações estimadas, pré-normaliza cromas e adiciona três regressões. Testes locais relatados pelo agente, CI integrado pendente. Não foi medida aceleração real nem equivalência numérica para todos os valores; sem alteração de projeção ou critérios do gate. Matcher legado, não novo motor de canto.
@@ -79,46 +84,48 @@ Antes de emitir comandos a agentes, conferir escopo, branch, efeitos e permissõ
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "ae9b4c6d6459e80e1116f78fe8bcb13840fcbe83",
+  "source_sha": "d98bb487bdbfe167ac7746e627a709ea982429b9",
   "run": {
-    "id": 49459450214,
-    "number": 4111,
+    "id": 49460941490,
+    "number": 4112,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "ae9b4c6d6459e80e1116f78fe8bcb13840fcbe83",
-    "run_id": 49459450214,
-    "number": 4111
+    "sha": "d98bb487bdbfe167ac7746e627a709ea982429b9",
+    "run_id": 49460941490,
+    "number": 4112
   },
-  "objective": "Portar 14M.5 do Copilot para limitar trabalho do matcher legado antes da pontuação e reutilizar cromas normalizados",
-  "cause": "14M.4 limitava dimensões mas não estimava trabalho por janela antes da busca; normalização era repetida por par/rotação",
+  "objective": "Uniformizar rejeição de JSON ambíguo nos leitores C# de corpus e anotações humanas",
+  "cause": "Intake Python e evidência acústica rejeitam membros duplicados, mas os codecs C# aceitavam o último valor",
   "existing_assets": [
-    "ChromaSubsequenceAligner",
-    "PlaybackReferenceMapper.Tests",
-    "PR #171 500269f8 (teste local relatado)",
-    "CI #4111"
+    "AuthorizedSingingCorpusManifestJson",
+    "VocalInstrumentalGroundTruthContract",
+    "ContainsDuplicateJsonMembers integrado em #4110",
+    "VocalInstrumentalTransferEvaluatorTests",
+    "CI #4112"
   ],
   "planned_paths": [
-    "src/Lyravoxen.Desktop/Services/ChromaSubsequenceAligner.cs",
-    "tests/PlaybackReferenceMapper.Tests/Program.cs",
+    "docs/14E_PTBR_AUTHORIZED_CORPUS.md",
+    "src/Lyravoxen.Desktop/Services/AuthorizedSingingCorpusManifestJson.cs",
+    "src/Lyravoxen.Desktop/Services/VocalInstrumentalGroundTruthContract.cs",
+    "tests/Lyravoxen.OfflineTests/VocalInstrumentalTransferEvaluatorTests.cs",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
-    "docs/LYRAVOXEN_CURRENT_STATE.md",
-    "docs/14C_VOCAL_TO_INSTRUMENTAL_TRANSFER.md"
+    "docs/LYRAVOXEN_CURRENT_STATE.md"
   ],
   "tests": [
     {
-      "name": "Orçamento de operações e janela estreita",
+      "name": "JSON estrito do corpus e anotações",
       "action": "ci-integration",
-      "reason": "Verificar abstention e preservação do match exato",
-      "evidence": "Três regressões 14M.5; agente relata PASS; CI integrado pendente"
+      "reason": "Rejeitar membros duplicados na raiz/aninhados e nomes escapados, preservando round-trip",
+      "evidence": "Novos testes de regressão, revisão estática; CI pendente"
     },
     {
-      "name": "Regressões Windows e Linux",
+      "name": "Regressões e continuidade",
       "action": "ci-integration",
-      "reason": "Validar alteração numérica e compatibilidade com base vigente",
+      "reason": "Preservar 14M.5 e funcionalidades aprovadas",
       "evidence": "Workflow existente; pendente"
     }
   ]
