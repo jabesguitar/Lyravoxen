@@ -33,6 +33,39 @@ def verify(data, size, blob):
     return hashlib.sha256(data).hexdigest()
 
 
+def read_note_rows(handle):
+    reader = csv.reader(handle)
+    require(next(reader, None) == ["start_time_s", "end_time_s", "pitch_midi", "velocity", "pitch_bend"], "unexpected CSV header")
+    # Basic Pitch 0.4.0 opens its CSV with default newline translation.
+    # On Windows this produces CR CR LF, seen by csv.reader as blank rows.
+    # Preserve bytes and timestamps; skip only physically blank records.
+    rows = []
+    for row in reader:
+        if not row:
+            continue
+        require(len(row) >= 4, "malformed note row")
+        rows.append(row)
+        require(len(rows) <= 50000, "note budget exceeded")
+    return rows
+
+
+def self_test():
+    import io
+    header = "start_time_s,end_time_s,pitch_midi,velocity,pitch_bend"
+    for newline in ("\n", "\r\n", "\r\r\n"):
+        fixture = newline.join((header, "0.1,0.5,60,100", "0.5,1.0,64,90", ""))
+        rows = read_note_rows(io.StringIO(fixture, newline=""))
+        require(rows == [["0.1", "0.5", "60", "100"], ["0.5", "1.0", "64", "90"]],
+                "CSV newline regression")
+    for malformed in (header + "\n,,,\n,\n", header + "\n60,90\n", "bad_header\n"):
+        try:
+            read_note_rows(io.StringIO(malformed, newline=""))
+        except RuntimeError:
+            continue
+        raise AssertionError("malformed CSV accepted")
+    print("PASS: LF, CRLF, Windows CRCRLF and malformed note rows")
+
+
 def main(folder):
     folder.mkdir(parents=True, exist_ok=False)
     report = {
@@ -91,9 +124,7 @@ def main(folder):
             save_note_events(events, csv_path)
             item["csv_sha256"] = hashlib.sha256(csv_path.read_bytes()).hexdigest()
             with csv_path.open(newline="", encoding="utf-8") as handle:
-                reader = csv.reader(handle)
-                require(next(reader) == ["start_time_s", "end_time_s", "pitch_midi", "velocity", "pitch_bend"], "unexpected CSV header")
-                rows = list(reader)
+                rows = read_note_rows(handle)
             item["notes"] = len(rows)
             require(0 < len(rows) <= 50000, "no notes or note budget exceeded")
             # Preserve raw output; do not clip/pad timestamps to make the adapter pass.
@@ -113,4 +144,7 @@ def main(folder):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+    else:
+        main(Path(sys.argv[1]))

@@ -31,6 +31,8 @@ jobs:
           python -m pip install "basic-pitch[onnx]==0.4.0" "onnxruntime==1.20.1" "numpy==1.26.4" "librosa==0.10.2.post1" "scipy==1.11.4" "numba==0.60.0"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m pip check
+      - name: Verify CSV newline handling before inference
+        run: python tests/basic_pitch_human_smoke.py --self-test
       - name: Run actual ONNX inference on licensed human singing
         run: python tests/basic_pitch_human_smoke.py "${{ runner.temp }}/basic-pitch-human"
       - uses: actions/setup-dotnet@v6.1.0
