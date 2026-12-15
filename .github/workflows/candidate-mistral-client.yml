@@ -1,0 +1,20 @@
+name: Candidate Mistral runtime client contracts
+on:
+  push:
+    branches: [candidate/mistral-runtime-client-verified]
+    paths:
+      - 'src/Lyravoxen.Desktop/Services/BasicPitchNoteRuntimeClient.cs'
+      - 'tests/Lyravoxen.TimelineTests/**'
+      - '.github/workflows/candidate-mistral-client.yml'
+permissions:
+  contents: read
+jobs:
+  timeline-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release
