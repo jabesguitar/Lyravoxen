@@ -1,3 +1,8 @@
+## Checkpoint #4103 e equipe colaborativa — 14/12/2026
+- #4103 terminal SUCCESS, SHA 3316125db8325b369082f94a3eaf12e9ba836344, run 49444038632; instalador 16834253138, portátil 16834223748, x64 16834604416, checkpoint 16834659784, todos ativos. Jobs de testes Windows/Ubuntu, build, FlaUI, remoto e checkpoint aprovados; não prova canto humano.
+- Candidato 924279e9859f4b44051fa5208333eb8e08ba17d4: impede associação automática e gravação cruzada quando IDs explícitos de YouTube divergem, preserva fallback único sem ID; quatro regressões e Ajuda, Remoto usa lógica compartilhada. Diff revisado, testes C# do candidato ainda pendentes do CI. Integração somente fast-forward com lease da base verde.
+- Memória permanente dos colaboradores, limites e divisão de trabalho: docs/REGISTRO_EQUIPE_ENGENHARIA_2026-12-14.md. Copilot PR #170 draft, commit 7e596d052cc41af534aaf44414e7c4724a7240c4, candidato de persistência de Pedidos recebido e revisado; comentário de revisão 7721546004, pendências de tratamento de falhas nos call sites e regressões. Não mergear automaticamente. Antigravity instalado e repo local clonado, Starter Quota esgotada até 21/12/2026 23h30:32 conforme tela do operador. Codex Cloud recebeu instrução preparada; execução/entrega ainda não confirmada. Não afirmar onze agentes ativos sem evidência. ChatGPT integrador único, GitHub fonte de verdade, Actions validação. Nenhuma compra, credencial publicada, tarefa Railway paga ou alteração main/Equipe/Android/APK/DeX. Marco 5/9 permanece.
+
 ## Checkpoint #4102 e persistência transacional — 14/12/2026
 - #4102 terminal SUCCESS, SHA ec6c42ea0d3cf4e5d02c68cae8608a2808a31425, run 49442754955, todos os jobs aprovados. Solution Scout 19 testes reais passaram em job 152196086071, incluindo falso verde e FinalizeArtifact. Artefatos: instalador 16835265907, portátil 16834557059, x64 16834852506, checkpoint 16834387577. Sem prova de canto real.
 - Próximo lote: corrige falsa confirmação de salvamento do ponto de reprodução. Antes, posição de objeto compartilhado era alterada antes de SaveLibrary e erro ainda avançava throttle; agora transação restaura posições antigas em falha/exceção, só atualiza snapshot separado após sucesso, novo throttle isolado por referência, reinício em zero preservado. Mantém critérios de associação existentes. Ajuda atualizada; Remoto mantém mesmos controles e usa método corrigido. Não muda cues, motor, player ou layout. Oito casos C# de regressão e verificações de integração adicionados; NÃO EXECUTADOS localmente (sem .NET/checkout), CI pendente. Proatividade: continuar tarefas independentes durante CI, não disparar builds vazios. Marco 5/9, corpus humano e aceite físico pendentes.
@@ -31,49 +36,50 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "ec6c42ea0d3cf4e5d02c68cae8608a2808a31425",
+  "source_sha": "3316125db8325b369082f94a3eaf12e9ba836344",
   "run": {
-    "id": 49442754955,
-    "number": 4102,
+    "id": 49444038632,
+    "number": 4103,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "ec6c42ea0d3cf4e5d02c68cae8608a2808a31425",
-    "run_id": 49442754955,
-    "number": 4102
+    "sha": "3316125db8325b369082f94a3eaf12e9ba836344",
+    "run_id": 49444038632,
+    "number": 4103
   },
-  "objective": "Persistência transacional da posição de reprodução",
-  "cause": "Inspeção de PersistCurrentPlaybackPosition e SaveLibrary: objeto compartilhado alterado antes da gravação; falha avança throttle, que não distingue faixa",
+  "objective": "Impedir transferência de tempos entre IDs explícitos conflitantes e registrar equipe colaborativa",
+  "cause": "Matcher fazia fallback por metadados mesmo com IDs distintos; candidato isolado revisado após #4103 verde",
   "existing_assets": [
     "OfflineLibraryMatcher",
-    "SaveLibrary",
     "TimelineTests",
-    "ai_layout_parity"
+    "Ajuda",
+    "GitHub Actions",
+    "PR #170 Copilot"
   ],
   "planned_paths": [
     "src/Lyravoxen.Desktop/Models/OfflineLibraryMatcher.cs",
-    "src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
     "src/Lyravoxen.Desktop/MainWindow.Help.cs",
     "tests/Lyravoxen.TimelineTests/Program.cs",
-    "tests/ai_layout_parity.py",
+    "docs/CANDIDATO_IDENTIDADE_GRAVACAO_4103.md",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
-    "docs/LYRAVOXEN_CURRENT_STATE.md"
+    "docs/LYRAVOXEN_CURRENT_STATE.md",
+    "docs/REGISTRO_EQUIPE_ENGENHARIA_2026-12-14.md"
   ],
   "tests": [
     {
-      "name": "Regressões TimelineTests",
+      "name": "TimelineTests regressões de identidade",
       "action": "ci-integration",
-      "reason": "Testar rollback, retry, snapshot compartilhado/separado e zero com callback simulado",
-      "evidence": "tests/Lyravoxen.TimelineTests/Program.cs; execução pendente"
+      "reason": "IDs conflitantes, fallback sem ID, persistência isolada",
+      "evidence": "Quatro regressões no candidato, C# pendente CI"
     },
     {
-      "name": "Paridade e build",
+      "name": "CI Windows e Ubuntu",
       "action": "ci-integration",
-      "reason": "Verificar ligação de método e Ajuda no produto",
-      "evidence": "tests/ai_layout_parity.py e Windows build; pendente"
+      "reason": "Validar integração e Ajuda",
+      "evidence": "CI existente; pendente"
     }
   ]
 }
