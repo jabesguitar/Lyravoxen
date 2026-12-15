@@ -1,0 +1,5 @@
+# Candidato de identidade de gravação — após #4103
+
+Base 3316125db8325b369082f94a3eaf12e9ba836344; #4103 run 49444038632 estava em andamento quando este candidato foi preparado. Não promover antes de CI terminal verde e revisão de diff/lease. Nenhum teste C# executado localmente. Alterações restritas a matcher, testes Timeline e Ajuda; Remoto conserva seus controles e usa a mesma lógica. 
+
+Defeito observado: FindMatchingBackup aceitava título/intérprete de cópia com ID explicitamente distinto depois de busca exata; AreSameRecording também podia retornar true para IDs diferentes. Isso afeta failover, seleção, rascunho e persistência da posição. Corrigir conflito de IDs conhecidos, preservar fallback único sem ID, evitar gravação cruzada mesmo com caminho igual. IDs case-sensitive. Quatro regressões novas; não é prova de canto. Não mudar critérios de reconhecimento por áudio, projeção ou motor; marco 5/9. Na integração, atualizar AGENTS.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md e preflight V2 com o resultado real de #4103. Se falhar, investigar causa e manter candidato isolado.

@@ -1245,6 +1245,32 @@ try
     Check(OfflineLibraryMatcher.FindMatchingBackup(new[] { offlineByName, exactId }, onlineCurrent, DateTime.Now)?.MatchedByVideoId == true,
         "failover: ID exato tem prioridade sobre correspondência de título");
 
+    var differentRecording = new LibraryVideo
+    {
+        VideoId = "VIDEO-te-ver", IsOffline = true, LocalPath = offlineTestPath,
+        TrackName = onlineCurrent.TrackName, Title = onlineCurrent.Title,
+        Artist = onlineCurrent.Artist, LastPlaybackPositionSeconds = 77
+    };
+    Check(!OfflineLibraryMatcher.AreSameRecording(onlineCurrent, differentRecording),
+        "identidade: mesmo título e intérprete não substituem IDs explícitos distintos");
+    Check(OfflineLibraryMatcher.FindMatchingBackup(new[] { differentRecording }, onlineCurrent, DateTime.Now) is null,
+        "failover: recusa gravação com ID conflitante mesmo com metadados iguais");
+    Check(ReferenceEquals(OfflineLibraryMatcher.FindMatchingBackup(new[] { differentRecording, offlineByName },
+        onlineCurrent, DateTime.Now)?.Video, offlineByName),
+        "failover: ainda permite cópia única sem ID quando o ID conflitante é excluído");
+    var identitySource = new LibraryVideo
+    {
+        VideoId = onlineCurrent.VideoId, IsOffline = true, LocalPath = offlineTestPath,
+        TrackName = onlineCurrent.TrackName, Artist = onlineCurrent.Artist,
+        LastPlaybackPositionSeconds = 15
+    };
+    var identitySaveCount = 0;
+    Check(OfflineLibraryMatcher.TryPersistPlaybackPosition(new[] { identitySource, differentRecording },
+        identitySource, 22, DateTime.Now, () => { identitySaveCount++; return true; }) &&
+        identitySource.LastPlaybackPositionSeconds == 22 &&
+        differentRecording.LastPlaybackPositionSeconds == 77 && identitySaveCount == 1,
+        "posição: caminhos iguais não autorizam escrever em outro ID explícito");
+
     // Use the same object for the player and library to reproduce lost writes.
     var positionCurrent = new LibraryVideo { VideoId = "position-test", LastPlaybackPositionSeconds = 12 };
     var positionDuplicate = new LibraryVideo { VideoId = "position-test", LastPlaybackPositionSeconds = 14 };

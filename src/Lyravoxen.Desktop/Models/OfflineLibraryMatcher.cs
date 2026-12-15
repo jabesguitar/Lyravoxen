@@ -29,6 +29,8 @@ public static class OfflineLibraryMatcher
                 .FirstOrDefault();
             if (exactId is not null)
                 return new OfflineLibraryMatch(exactId, MatchedByVideoId: true);
+            // A title/artist match cannot override a different explicit recording ID.
+            available = available.Where(item => NormalizeVideoId(item.VideoId).Length == 0).ToList();
         }
 
         var sourceIdentity = GetIdentity(source);
@@ -66,7 +68,8 @@ public static class OfflineLibraryMatcher
         if (left is null || right is null) return false;
         var leftId = NormalizeVideoId(left.VideoId);
         var rightId = NormalizeVideoId(right.VideoId);
-        if (leftId.Length > 0 && rightId.Length > 0 && leftId == rightId) return true;
+        if (leftId.Length > 0 && rightId.Length > 0)
+            return string.Equals(leftId, rightId, StringComparison.Ordinal);
 
         var leftIdentity = GetIdentity(left);
         var rightIdentity = GetIdentity(right);
@@ -88,6 +91,14 @@ public static class OfflineLibraryMatcher
 
     private static string NormalizeVideoId(string? value) => (value ?? "").Trim();
 
+    private static bool HasConflictingVideoIds(LibraryVideo left, LibraryVideo right)
+    {
+        var leftId = NormalizeVideoId(left.VideoId);
+        var rightId = NormalizeVideoId(right.VideoId);
+        return leftId.Length > 0 && rightId.Length > 0 &&
+            !string.Equals(leftId, rightId, StringComparison.Ordinal);
+    }
+
     // Keep the persisted library snapshot transactional, even when the current
     // player references the very same LibraryVideo object as a library entry.
     public static bool TryPersistPlaybackPosition(IEnumerable<LibraryVideo> libraryItems,
@@ -95,11 +106,11 @@ public static class OfflineLibraryMatcher
     {
         if (!double.IsFinite(seconds) || seconds < 0) return false;
         var items = libraryItems.ToList();
-        var targets = items.Where(item => ReferenceEquals(item, source) ||
+        var targets = items.Where(item => !HasConflictingVideoIds(item, source) && (ReferenceEquals(item, source) ||
             (source.IsOffline && item.IsOffline && !string.IsNullOrWhiteSpace(source.LocalPath) &&
              string.Equals(item.LocalPath, source.LocalPath, StringComparison.OrdinalIgnoreCase)) ||
             (!string.IsNullOrWhiteSpace(source.VideoId) &&
-             string.Equals(item.VideoId, source.VideoId, StringComparison.Ordinal))).ToList();
+             string.Equals(item.VideoId, source.VideoId, StringComparison.Ordinal)))).ToList();
         var backup = FindMatchingBackup(items, source, now);
         if (backup is not null) targets.Add(backup.Video);
         var previous = targets.Distinct()
