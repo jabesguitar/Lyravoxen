@@ -134,7 +134,11 @@ def read_words(path, label, tier=None):
             reader = csv.DictReader(stream)
             if reader.fieldnames is None or not set(FIELDS).issubset(reader.fieldnames):
                 raise ValueError(f"{label} CSV must contain columns: {', '.join(FIELDS)}")
+            if len(set(reader.fieldnames)) != len(reader.fieldnames):
+                raise ValueError(f"{label} CSV contains duplicate column names")
             for line, row in enumerate(reader, start=2):
+                if None in row or any(value is None for value in row.values()):
+                    raise ValueError(f"{label} line {line}: invalid CSV column count")
                 word = (row.get("word") or "").strip()
                 try:
                     start, end = float(row.get("start", "")), float(row.get("end", ""))
@@ -246,11 +250,12 @@ def checked_runs(summary):
 
 def check_review(summary_path, case_id, run, reference_path, reviewed):
     """Allow human identity labels while retaining the exact intake run's evidence."""
-    from validate_corpus_intake import resolve_private_file, sha256_file
+    from validate_corpus_intake import resolve_private_file, sha256_file, unique_json_object
 
     if not case_id or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", case_id) or type(run) is not int or run < 1:
         raise ValueError("batch review requires a case ID and positive run number")
-    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    summary = json.loads(summary_path.read_text(encoding="utf-8"),
+                         object_pairs_hook=unique_json_object)
     if not isinstance(summary, dict) or summary.get("status") != "completed":
         raise ValueError("completed batch summary required")
     result = checked_runs(summary).get(case_id, {}).get(run)

@@ -13,3 +13,7 @@ Validação do manifesto: objetos JSON com campos repetidos são rejeitados, inc
 
 ## Candidato — consistência entre intake e leitores C#
 Os codecs de manifesto e ground truth verificam membros JSON duplicados recursivamente antes de desserializar, reutilizando o validador já integrado em #4110. Os testes cobrem manifesto/annotation válidos, duplicatas de raiz, nomes escapados e objetos aninhados. Não valida direitos por si só, não cria anotações e não promove o gate. CI pendente.
+
+
+## Revisão lexical — rejeição de ambiguidades de entrada
+O conversor de anotações rejeita nomes de colunas CSV duplicados, linhas com valores faltantes ou excedentes e membros JSON duplicados no resumo de batch antes de vincular a revisão humana. Campos opcionais vazios continuam aceitos. Regressões no harness corpus_intake_tests.py; não cria anotações, não comprova direitos ou aceite acústico. CI pendente.

@@ -119,6 +119,38 @@ class CorpusIntakeTests(unittest.TestCase):
     def write_manifest(self, **metadata):
         self.manifest.write_text(json.dumps({"schema_version": 1, "cases": self.cases, **metadata}), encoding="utf-8")
 
+    def test_converter_rejects_ambiguous_csv_columns_and_rows(self):
+        path = self.root / "converter-words.csv"
+        for contents, reason in (
+            ("word,start,end,start\nsanto,0.1,0.5,0.2\n", "duplicate column"),
+            ("word,start,end,layer\nsanto,0.1,0.5\n", "column count"),
+            ("word,start,end\nsanto,0.1,0.5,extra\n", "column count"),
+        ):
+            with self.subTest(reason=reason, contents=contents):
+                path.write_text(contents, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, reason):
+                    converter.read_words(path, "reference")
+        path.write_text("word,start,end,score,layer\nsanto,0.1,0.5,,lead\n",
+                        encoding="utf-8")
+        self.assertEqual(converter.read_words(path, "reference"),
+                         [{"word": "santo", "start": 0.1, "end": 0.5, "layer": "lead"}])
+
+    def test_review_rejects_duplicate_summary_members_before_binding(self):
+        args = self.evaluation_inputs()
+        path = self.root / "results/batch_summary.json"
+        original = path.read_text(encoding="utf-8")
+        predicted = converter.read_words(self.root / "reviewed.csv", "predicted")
+        for raw in (
+            original.replace("{", '{"status":"failed",', 1),
+            original.replace('"case_id":', '"case_id":"wrong", "case_id":', 1),
+        ):
+            self.assertNotEqual(raw, original)
+            path.write_text(raw, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate JSON members"):
+                converter.check_review(path, "case-1", 1, args[0], predicted)
+        path.write_text(original, encoding="utf-8")
+        self.assertEqual(converter.check_review(path, "case-1", 1, args[0], predicted)["split"], "train")
+
     def test_manifest_rejects_duplicate_json_members_at_any_depth(self):
         raw = self.manifest.read_text(encoding="utf-8")
         for ambiguous in (raw.replace('"schema_version": 1', '"schema_version": 1, "schema_version": 1', 1),
