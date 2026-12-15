@@ -102,3 +102,7 @@ O mapper é a fonte única dos limites `MinimumAnchorCount`, `MinimumAnchorsPerO
 
 ## 15/12/2026 — Reprodutibilidade de evidência entre culturas
 IDs de eventos candidatos usam formatação numérica invariante para tempos fracionários, evitando que configurações regionais pt-BR/en-US alterem o hash de um mesmo artefato. Regressão compara IDs, JSON e SHA-256 do mesmo fixture nas duas culturas. Não altera correspondência, limiares, cues, aprovação de trust nem artefatos históricos já assinados. Teste do novo SHA pendente no CI; não comprova canto humano.
+
+
+## Candidato — formato PCM extensível
+O produtor de âncoras verificava somente os 16 bits iniciais do GUID SubFormat. O candidato exige o GUID PCM completo (KSDATAFORMAT_SUBTYPE_PCM), extensão declarada de pelo menos 22 bytes contida no chunk e bits válidos não superiores ao contêiner. Seis fixtures verificam PCM válido, GUID impostor, float, extensão curta/longa e bits incompatíveis. Referência: https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatextensible e https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-rdpeai/84835e47-1f12-470f-aacb-80775c854b04. Teste estrutural, não validação acústica humana; CI pendente.

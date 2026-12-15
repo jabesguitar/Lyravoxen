@@ -289,8 +289,16 @@ public static class AcousticAnchorCandidateProducer
                     if (tag == 0xFFFE)
                     {
                         if (size < 40) return "wav_invalid";
-                        reader.ReadUInt16(); reader.ReadUInt16(); reader.ReadUInt32();
-                        tag = reader.ReadUInt16();
+                        var extensionSize = reader.ReadUInt16();
+                        if (extensionSize < 22 || 18u + extensionSize > size) return "wav_invalid";
+                        var validBits = reader.ReadUInt16();
+                        if (validBits > bits) return "wav_invalid";
+                        reader.ReadUInt32(); // channel mask
+                        // SubFormat is a full GUID, not merely the low 16 bits of a format tag.
+                        var subFormat = new Guid(reader.ReadBytes(16));
+                        if (subFormat != new Guid("00000001-0000-0010-8000-00aa00389b71"))
+                            return "not_pcm";
+                        tag = 1;
                     }
                     if (tag != 1) return "not_pcm";
                     if (channels is < 1 or > 8 || sampleRate is < 8000 or > 384000 ||

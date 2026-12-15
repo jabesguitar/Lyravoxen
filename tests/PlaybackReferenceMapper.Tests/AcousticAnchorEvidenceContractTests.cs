@@ -10,6 +10,7 @@ internal static class AcousticAnchorEvidenceContractTests
 {
     public static void Run()
     {
+        CheckExtensiblePcmHeader();
         var fixture = BuildCandidateArtifact();
         Check(fixture.Result.IsComparable && fixture.Result.NeedsReview &&
               fixture.Result.ReasonCode == "candidate_artifact_requires_external_signature_and_human_review" &&
@@ -455,6 +456,58 @@ internal static class AcousticAnchorEvidenceContractTests
         Check(legacyOnly.Status == VocalToInstrumentalTransferStatus.Blocked &&
               legacyOnly.Issues.Contains("anchor_lacks_independent_acoustic_provenance"),
             "14C.1 ignores legacy IndependentlyExtracted boolean without signed provenance");
+    }
+
+    private static void CheckExtensiblePcmHeader()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "lyravoxen-pcm-header-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var pcm = new Guid("00000001-0000-0010-8000-00aa00389b71");
+            var fakePcm = new Guid("12340001-0000-0010-8000-00aa00389b71");
+            var floating = new Guid("00000003-0000-0010-8000-00aa00389b71");
+            var cases = new (Guid SubFormat, ushort ExtensionSize, ushort ValidBits, string? Expected)[]
+            {
+                (pcm, 22, 16, null),
+                (fakePcm, 22, 16, "not_pcm"),
+                (floating, 22, 16, "not_pcm"),
+                (pcm, 21, 16, "wav_invalid"),
+                (pcm, 23, 16, "wav_invalid"),
+                (pcm, 22, 17, "wav_invalid")
+            };
+            for (var index = 0; index < cases.Length; index++)
+            {
+                var item = cases[index];
+                var path = Path.Combine(root, $"case-{index}.wav");
+                using (var writer = new BinaryWriter(File.Create(path)))
+                {
+                    writer.Write(Encoding.ASCII.GetBytes("RIFF"));
+                    writer.Write(64u);
+                    writer.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
+                    writer.Write(40u);
+                    writer.Write((ushort)0xFFFE);
+                    writer.Write((ushort)1);
+                    writer.Write(8000u);
+                    writer.Write(16000u);
+                    writer.Write((ushort)2);
+                    writer.Write((ushort)16);
+                    writer.Write(item.ExtensionSize);
+                    writer.Write(item.ValidBits);
+                    writer.Write(4u);
+                    writer.Write(item.SubFormat.ToByteArray());
+                    writer.Write(Encoding.ASCII.GetBytes("data"));
+                    writer.Write(4u);
+                    writer.Write(new byte[4]);
+                }
+                Check(AcousticAnchorCandidateProducer.ValidateWavPcm(path, CancellationToken.None) == item.Expected,
+                    $"14C extensible PCM validates complete subformat and declared extension, case {index}");
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     private static (AcousticAnchorCandidateProductionResult Result, TemporalChromaFrame[] Source,
