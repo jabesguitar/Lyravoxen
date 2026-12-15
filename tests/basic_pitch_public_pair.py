@@ -1,6 +1,7 @@
 """Bounded public JaCRC vocal/live jinghu diagnostic. Chinese, not PT-BR.
 No ground truth, no accuracy claim, no gate 6, no audio upload.
 """
+import argparse
 import hashlib
 import io
 import json
@@ -86,12 +87,12 @@ class RangeFile(io.RawIOBase):
         return data
 
 
-def select_pair(index, archive):
+def select_pair(index, archive, exclude_pair=None):
     names = archive.namelist()
     require(len(names) == len(set(names)), "duplicate archive names")
     candidates = []
     for pair in index["pairs"]:
-        if pair["rights_status"] != "CC_BY_4_0_newly_created_recording":
+        if pair["pair_id"] == exclude_pair or pair["rights_status"] != "CC_BY_4_0_newly_created_recording":
             continue
         found = []
         for field in ("vocal_file", "accompaniment_file"):
@@ -118,8 +119,9 @@ def self_test():
         path = Path(tmp) / "test.zip"
         a = {"pair_id":"a","rights_status":"CC_BY_4_0_newly_created_recording","vocal_file":"root/a.wav","accompaniment_file":"root/a-jh.wav"}
         b = dict(a, pair_id="b", vocal_file="root/b.wav", accompaniment_file="root/b-jh.wav", rights_status="source_specific_license_review_required")
+        c = dict(a, pair_id="c", vocal_file="root/c.wav", accompaniment_file="root/c-jh.wav")
         with zipfile.ZipFile(path,"w") as z:
-            for pair in (a,b):
+            for pair in (a,b,c):
                 z.writestr(pair["vocal_file"],b"abc")
                 z.writestr(pair["accompaniment_file"],b"def")
         raw = path.read_bytes()
@@ -137,8 +139,12 @@ def self_test():
             with zipfile.ZipFile(remote) as z:
                 pair, members = select_pair({"pairs":[b,a]},z)
                 require(pair["pair_id"]=="a" and z.read(members[0])==b"abc", "pair/range test failed")
+                second, second_members = select_pair({"pairs":[c,b,a]},z,exclude_pair="a")
+                require(second["pair_id"]=="c" and second_members[0].filename=="root/c.wav", "excluded pair reused or license ignored")
+                first, _ = select_pair({"pairs":[c,a,b]},z)
+                require(first["pair_id"]=="a", "size/id ordering changed")
                 try:
-                    select_pair({"pairs":[b]},z)
+                    select_pair({"pairs":[a,b]},z,exclude_pair="a")
                 except RuntimeError:
                     pass
                 else:
@@ -146,19 +152,21 @@ def self_test():
     print("PASS: bounded ZIP reader and licensed pair selection")
 
 
-def main(folder):
+def main(folder, exclude_pair=None):
     folder.mkdir(parents=True,exist_ok=False)
     report = {"scope":"jacrc_human_vocal_live_jinghu_diagnostic","status":"failed",
         "source":"https://zenodo.org/records/6536490","attribution":"JaCRC authors, credits at source",
         "license":"CC BY 4.0 newly created recording subset","language":"Chinese Jingju, not PT-BR",
-        "gate_6_eligible":False,"accuracy_measured":False,"automatic_projection":False,"recordings":[]}
+        "gate_6_eligible":False,"accuracy_measured":False,"automatic_projection":False,"recordings":[],
+        "selection_policy":"minimum_combined_uncompressed_bytes_then_pair_id",
+        "excluded_pair_id":exclude_pair}
     try:
         metadata = folder / "metadata.csv"
         metadata.write_bytes(bounded_get(METADATA,2*1024*1024))
         report["metadata_sha256"] = hashlib.sha256(metadata.read_bytes()).hexdigest()
         remote = RangeFile(AUDIO)
         with zipfile.ZipFile(remote) as archive:
-            pair,members = select_pair(build_index(metadata),archive)
+            pair,members = select_pair(build_index(metadata),archive,exclude_pair)
             report["pair_id"],report["recording_source"] = pair["pair_id"],pair["source"]
             for role,member in zip(("vocal","instrumental"),members):
                 data = archive.read(member)
@@ -212,4 +220,8 @@ if __name__=="__main__":
     if sys.argv[1:]==["--self-test"]:
         self_test()
     else:
-        main(Path(sys.argv[1]))
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("folder", type=Path)
+        parser.add_argument("--exclude-pair", help="Previously measured pair ID; never select it again in this run")
+        args = parser.parse_args()
+        main(args.folder, args.exclude_pair)

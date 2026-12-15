@@ -1,3 +1,10 @@
+## Checkpoint #4132 e segundo par humano — 15/12/2026
+- Windows #4132 SUCCESS 7/7, SHA 77402da906b9f9479ffe96b8adb628868e92d411, run 49599150107. Artefatos ativos: checkpoint 16909256172, x64 16907509284, instalador 16907404662, portátil 16907314547.
+- Diagnóstico #3 SUCCESS run 49599150215, job 152737311032, artefato 16907848447. Autocontroles vocais FFT e neural, busca livre e início conhecido: score 1, desvio início/fim 0 ms, transposição 0, revisão ainda necessária. FFT intervalo real 14–17.842879818594103 s; neural 14–18 s. Não prova transferência entre gravações. O par original continua abstendo.
+- Integrar candidato da1d1857dc0056431000b7d8e86faa87c1d6e1ce: excluir par já medido lsxp-Guo_liao_yi-Wen_zhao_guan-upf, escolher outro por menor tamanho combinado e ID, nunca pelo score. Mantém licença CC BY 4.0 e limites de transferência/membros. Registra exclusão/política no JSON. Testes de ordenação, exclusão e recusa de candidato inelegível acrescentados; execução CI pendente. Não pressupor obra diferente nem generalização. Sem mexer no matcher, cues, trust ou produto.
+- Kilo Auto Free relata commit local d02dc9b1 na candidate/kilo-acoustic-validation, AlignAllShifts e ~400 testes; branch remota não localizada, ganho de desempenho não comprovado. Solicitar Push da candidata e auditar equivalência/custo antes da integração. Mistral relata testes estáticos verdes, C# pendente e push bloqueado; recuperar patch local sem segredos se necessário. ClineFree: erro 429 INFERENCE_CAP_ERROR, reset em 11h24 conforme captura de 14h18; não comprar créditos. Freebuff ativo segundo operador, sem entrega remota verificada. Não confundir status relatado com teste remoto.
+- Protocolo V4: após autocontrole positivo, variar par independente do score; se persistir abstenção, parar repetição de JaCRC sem nova hipótese e concentrar esforço em corpus PT-BR autorizado, dupla anotação, adjudicação, holdout e trust legítimo. Marco 5/9. Sem main/Equipe/Android/APK/DeX, UI/Ajuda/Remoto, novas despesas ou reativação do BenchmarkRunner pausado.
+
 ## Checkpoint #4131 e controle real — 15/12/2026
 - Windows #4131 SUCCESS 7/7, SHA d94f05156a9864200de0b73846f9176bcfb9d1ec, run 49597159306. Artefatos: Lyravoxen-Principal-CI-Checkpoint 16908692070 ativo; Lyravoxen-Principal-Windows-x64-portable 16908141936 ativo; Lyravoxen-Principal-Windows-x64 16907083030 ativo; Lyravoxen-Principal-Installer-Windows-x64 16906453985 ativo.
 - Diagnóstico #2 run 49597159041 SUCCESS, job 152730156426, artefato 16908501499. Quatro janelas abstiveram em ambos métodos: neural 35/40 (8–18 s), 6/16 (0–4), 16/16 (14–18), 3/16 (28–32); alvo 116/129. Mesmo janela central sem lacunas rejeitou por similaridade (FFT e neural). Não repetir janelas/baixar limiares.
@@ -25,28 +32,30 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "d94f05156a9864200de0b73846f9176bcfb9d1ec",
+  "source_sha": "77402da906b9f9479ffe96b8adb628868e92d411",
   "run": {
-    "id": 49597159306,
-    "number": 4131,
+    "id": 49599150107,
+    "number": 4132,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "d94f05156a9864200de0b73846f9176bcfb9d1ec",
-    "run_id": 49597159306,
-    "number": 4131
+    "sha": "77402da906b9f9479ffe96b8adb628868e92d411",
+    "run_id": 49599150107,
+    "number": 4132
   },
-  "objective": "Separar falha de localização de diferenças reais entre gravações por controle de intervalo conhecido",
-  "cause": "Diagnóstico #2: ambos métodos abstiveram mesmo com cobertura neural de 100% no trecho central",
+  "objective": "Testar segundo par humano licenciado para avaliar se a abstenção depende do primeiro par",
+  "cause": "Autocontroles FFT/neural exatos no diagnóstico #3; comparação entre gravações ainda abstém",
   "existing_assets": [
+    "JaCRC indexador",
+    "basic_pitch_public_pair.py",
     "PublicPairDiagnostic",
-    "ChromaSubsequenceAligner",
     "BasicPitchNoteEvidenceAdapter",
-    "JaCRC real diagnostic #2"
+    "ChromaSubsequenceAligner"
   ],
   "planned_paths": [
-    "tests/PlaybackReferenceMapper.Tests/PublicPairDiagnostic.cs",
+    "tests/basic_pitch_public_pair.py",
+    ".github/workflows/basic-pitch-public-pair.yml",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -56,22 +65,22 @@
   ],
   "tests": [
     {
-      "name": "Known interval control regression",
+      "name": "Bounded pair selection regression",
       "action": "targeted",
-      "reason": "Classificar acerto, desvio temporal/tonal e abstenção",
-      "evidence": "SelfTest C# ampliado; pendente CI"
+      "reason": "Exclusão explícita, ordenação e licença",
+      "evidence": "Self-test Python ampliado, execução pendente"
     },
     {
-      "name": "JaCRC same-recording control",
+      "name": "JaCRC second pair diagnostic",
       "action": "targeted",
-      "reason": "Medir busca livre e início conhecido em gravação real sem alterar limiares",
-      "evidence": "Run #2 SUCCESS 49597159041; novo workflow por mudança do harness"
+      "reason": "Novo par escolhido sem score, preserva autocontroles",
+      "evidence": "#3 success 49599150215, novo workflow por mudança real"
     },
     {
       "name": "Windows build",
       "action": "ci-integration",
-      "reason": "Harness C# alterado",
-      "evidence": "#4131 7/7, novo CI pendente"
+      "reason": "Script e workflow de diagnóstico alterados",
+      "evidence": "#4132 7/7, novo CI pendente"
     }
   ]
 }
