@@ -3,6 +3,13 @@
 - Implementado: o matcher cromático legado agora falha antes de enumerar sequências maiores que 512 frames de referência ou 4096 frames de playback, limita a lista de candidatos e propaga cancelamento em validação, busca e ranking.
 - Testes locais direcionados passaram: `PlaybackReferenceMapper.Tests` incluiu três regressões novas; `Lyravoxen.TimelineTests` e `Lyravoxen.OfflineTests` passaram. A melhoria é candidate-only/NeedsReview e não substitui anotações humanas, trust ou corpus PT-BR real.
 - Marco continua 5/9 até evidência acústica real autorizada. Nenhum merge, alteração protegida, compra ou alteração de UI/Controle Remoto neste lote.
+- Build #4110 terminou SUCCESS 7/7 no SHA `23073cab2385cbdc8f3bcb53a384bf687afbedd3`; é a validação da referência e não do candidato 14M.4. PR #171 não reporta checks próprios.
+- Próxima melhoria no mesmo PR isolado: 14M.5 adiciona orçamento preflight de trabalho, conta apenas inícios admitidos pela janela e reutiliza cromas normalizados. Testes cobrem abstention antes do score, busca estreita e match exato. 14M.5 localmente aprovado em `PlaybackReferenceMapper.Tests`; CI de PR ainda pendente.
+
+## Pré-voo anti-erro de permissões — aplicado
+- Antes de cada operação, conferir branch/escopo e efeitos; escolher a forma mínima e separar níveis de permissão.
+- Executar sem pergunta operações já permitidas; não repetir comando recusado nem contornar barreiras. Registrar bloqueios e seguir com outra tarefa independente autorizada.
+- Preservar dados/worktrees, limites gratuitos e branches protegidas; não declarar aprovação ou validação ausente.
 
 ## Checkpoint #4108 e identidade acústica invariante — 15/12/2026
 - #4108 terminal SUCCESS 7/7, SHA dcc9e2c86c7c00caf92fce99eeb60290279a31a7, run 49455715085. Artefatos: Lyravoxen-Principal-CI-Checkpoint 16841495162; Lyravoxen-Principal-Installer-Windows-x64 16840253083; Lyravoxen-Principal-Windows-x64-portable 16839969430; Lyravoxen-Principal-Windows-x64 16839719716. Sem prova acústica humana.

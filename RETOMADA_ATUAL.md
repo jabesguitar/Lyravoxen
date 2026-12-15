@@ -1,3 +1,9 @@
+## Pré-voo anti-erro de permissões
+- Antes de enviar cada comando, conferir branch, escopo, permissão concedida e efeitos colaterais; usar a operação mínima, sem opções amplas desnecessárias.
+- Separar operações por nível de permissão. Não repetir comando recusado, contornar aprovação ou afirmar aprovação inexistente.
+- Prosseguir sem perguntas redundantes em tarefas já autorizadas. Se uma operação depender de autorização, registrar a pendência e executar outra tarefa independente permitida.
+- Preservar worktrees, dados, limites gratuitos e branches protegidas; nunca fazer merge automático.
+
 ## Checkpoint #4108 e identidade acústica invariante — 15/12/2026
 - #4108 terminal SUCCESS 7/7, SHA dcc9e2c86c7c00caf92fce99eeb60290279a31a7, run 49455715085. Artefatos: Lyravoxen-Principal-CI-Checkpoint 16841495162; Lyravoxen-Principal-Installer-Windows-x64 16840253083; Lyravoxen-Principal-Windows-x64-portable 16839969430; Lyravoxen-Principal-Windows-x64 16839719716. Sem prova acústica humana.
 - Candidato a45292f53bc0598049ebc7c5c408c260b9870253: corrige formatação de tempos fracionários na identidade dos eventos acústicos por FormattableString.Invariant. Teste pt-BR/en-US exige mesmos IDs, JSON e hash com tempos fracionários. Sem alteração de critérios, cues, layout, Ajuda ou Remoto; artefatos antigos não reescritos. Revisão estática efetuada; .NET ausente no executor ChatGPT, teste novo pendente CI.

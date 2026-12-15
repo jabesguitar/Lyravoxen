@@ -108,6 +108,17 @@ durante validação, cálculos e ranking. Os testes direcionados cobrem referên
 playback excessivo e cancelamento. Essa melhoria preserva a análise como candidato
 diagnóstico e não cria cues, não aplica timeline e não promove o marco funcional 6/9.
 
+## 15/12/2026 — orçamento de busca e pré-normalização (14M.5)
+
+Antes do score loop, o matcher conta as posições permitidas pela janela e estima
+`12 rotações × 12 classes de pitch × frames vocais × posições`. Casos acima de 100
+milhões de operações de similaridade ou 40 mil candidatos abstêm sem iniciar a busca.
+Quando a janela é estreita, ela é respeitada para estimar trabalho e o alinhamento exato
+continua disponível. Normas cromáticas são calculadas uma vez por frame e reutilizadas
+nas rotações, reduzindo trabalho repetido sem mudar o score ou os critérios de revisão.
+Testes cobrem limites, janela estreita e correspondência exata. Sem evidência acústica
+humana, o marco permanece 5/9.
+
 
 ## 15/12/2026 — Reprodutibilidade de evidência entre culturas
 IDs de eventos candidatos usam formatação numérica invariante para tempos fracionários, evitando que configurações regionais pt-BR/en-US alterem o hash de um mesmo artefato. Regressão compara IDs, JSON e SHA-256 do mesmo fixture nas duas culturas. Não altera correspondência, limiares, cues, aprovação de trust nem artefatos históricos já assinados. Teste do novo SHA pendente no CI; não comprova canto humano.

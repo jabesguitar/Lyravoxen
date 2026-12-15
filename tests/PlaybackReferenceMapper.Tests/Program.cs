@@ -80,6 +80,36 @@ internal static class ChromaTests
         }
         Check(cancellationObserved,
             "14M.4 legacy chroma matcher propagates caller cancellation");
+
+        var budgetReference = Enumerable.Range(0, ChromaSubsequenceAligner.MaximumReferenceFrames)
+            .Select(i => Frame(i, Pattern(i))).ToArray();
+        var broadPlayback = Enumerable.Range(0, 2000)
+            .Select(i => Frame(i, Distractor(i))).ToArray();
+        var broadWindow = ChromaSubsequenceAligner.Align(
+            budgetReference, broadPlayback, 0.75, 0.05, 6);
+        Check(!broadWindow.IsComparable &&
+              broadWindow.ReasonCode == "similarity_operation_budget_exceeded",
+            "14M.5 legacy chroma matcher abstains before scoring beyond its feature-operation budget");
+
+        const int knownStart = 700;
+        var boundedPlayback = Enumerable.Range(0, 2000)
+            .Select(i => Frame(i, i >= knownStart && i < knownStart + budgetReference.Length
+                ? Pattern(i - knownStart)
+                : Distractor(i))).ToArray();
+        var boundedWindow = ChromaSubsequenceAligner.Align(
+            budgetReference, boundedPlayback, 0.75, 0.05, 6,
+            knownStart * 0.25, knownStart * 0.25);
+        Check(boundedWindow.IsComparable && boundedWindow.Best?.PlaybackStartIndex == knownStart,
+            "14M.5 a narrow explicit search window stays within budget and preserves the exact match");
+
+        var shortReference = Enumerable.Range(0, 6).Select(i => Frame(i, Pattern(i))).ToArray();
+        var longPlayback = Enumerable.Range(0, ChromaSubsequenceAligner.MaximumPlaybackFrames)
+            .Select(i => Frame(i, Distractor(i))).ToArray();
+        var candidateBudget = ChromaSubsequenceAligner.Align(
+            shortReference, longPlayback, 0.75, 0.05, 6);
+        Check(!candidateBudget.IsComparable &&
+              candidateBudget.ReasonCode == "subsequence_candidate_budget_exceeded",
+            "14M.5 legacy chroma matcher enforces its candidate allocation budget before scoring");
     }
 
     private static TemporalChromaFrame Frame(int i, double[] v) => new(i * 0.25, i * 0.25 + 0.20, v);
