@@ -1,3 +1,4 @@
+
 # 14C — Transferência de referência vocal para playback instrumental
 
 **Estado:** especificação pronta; sem transferência acústica real validada.
@@ -109,3 +110,7 @@ O produtor de âncoras verificava somente os 16 bits iniciais do GUID SubFormat.
 
 ## Candidato — JSON canônico sem ambiguidade
 Validador de artefato e avaliador diagnóstico rejeitam membros duplicados na raiz ou em objetos aninhados, mesmo com hash recalculado e último valor correto. Regressão no harness OfflineTests. Não confere trust, não cria cues e não substitui corpus humano. Candidato independente b06af065a24d936e58eedeca67fc5b1dc6dc80e7 incorporado por conteúdo exato, sem sobreposição com PCM; CI pendente.
+
+
+## 14M.4 — Portagem seletiva do matcher legado
+Limites de 512 frames de referência e 4096 de playback, limite de candidatos e cancelamento propagado; três regressões do PR #171. Revisão estática e testes locais relatados pelo agente; CI integrado pendente. Saída permanece diagnóstica/NeedsReview.

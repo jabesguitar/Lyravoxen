@@ -1,3 +1,11 @@
+## Checkpoint #4110 e integração seletiva do Copilot 14M.4 — 15/12/2026
+- #4110 terminal SUCCESS 7/7, SHA 23073cab2385cbdc8f3bcb53a384bf687afbedd3, run 49458016327. Artefatos: Lyravoxen-Principal-CI-Checkpoint 16842196305; Lyravoxen-Principal-Installer-Windows-x64 16841916014; Lyravoxen-Principal-Windows-x64 16841915896; Lyravoxen-Principal-Windows-x64-portable 16841716370. PCM/JSON integrados, sem prova acústica humana.
+- Copilot PR #171 7f4dd2a99a44158489452c6afd5f1859423ef401 divergiu 1 ahead/3 behind da base; os dois arquivos de código/testes foram comparados integralmente com ancestral comum e estavam intactos na base atual. Portagem seletiva preserva PCM/JSON e documentação nova. Limites 512/4096 frames e cancelamento do matcher legado; três regressões; testes locais relatados pelo Copilot, CI integrado pendente. Não altera timeline, critérios de aceitação, Ajuda ou Remoto. PR #170 permanece separado.
+- OpenCode concluiu auditoria e propôs gerador de manifesto, ponte JaCRC e documentação; orientado a entregar diffs como texto, sem alterações locais/privadas. Não confirmar atividade instantânea. Marco 5/9; três pares autorizados, anotações humanas, adjudicação e validação real continuam pendentes. Sem custos/agendas/áreas protegidas.
+
+### Protocolo anti-erro — pré-voo de permissões (ordem do operador, 15/12/2026)
+Antes de emitir comandos a agentes, conferir escopo, branch, efeitos e permissões reais. Usar operações mínimas e separadas por nível de autorização; não usar --prune, force ou limpeza ampla desnecessários. Não repetir operação negada, não declarar aprovação inexistente nem contornar proteções. Operações já permitidas seguem sem confirmação redundante; se houver aprovação técnica obrigatória, identificar a pendência e executar outra tarefa independente permitida. Agrupar somente aprovações compatíveis quando a plataforma permitir. Preservar dados privados, worktrees, áreas protegidas e limites gratuitos. Instruções de tarefa não equivalem a aprovação técnica. Referência: issue #168, comentário 7722778754.
+
 ## Checkpoint #4109 e lote acústico PCM/JSON — 15/12/2026
 - #4109 terminal SUCCESS 7/7, SHA 1b8ebcf727693a937690a07a73b731dca0804630, run 49457041573. Logs Ubuntu 152244547953 e Windows 152244548089 confirmaram invariância pt-BR/en-US com tempos fracionários. Artefatos: Lyravoxen-Principal-Windows-x64-portable 16841865178; Lyravoxen-Principal-Installer-Windows-x64 16841576410; Lyravoxen-Principal-Windows-x64 16841460647; Lyravoxen-Principal-CI-Checkpoint 16841136534. Sem prova acústica humana.
 - Lote combinado 0187b44ae5e30ac03061372d44b078ce3eedcf40: valida GUID PCM extensível e tamanho da extensão/bits; rejeita membros JSON duplicados nos dois consumidores de evidência. Seis paths de implementação/teste/documentação e quatro de continuidade; fixtures novas ainda pendentes no CI, sem alteração de cues, limiares, UI, Ajuda ou Remoto. Não reescreve evidências históricas.
@@ -66,57 +74,47 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "1b8ebcf727693a937690a07a73b731dca0804630",
+  "source_sha": "23073cab2385cbdc8f3bcb53a384bf687afbedd3",
   "run": {
-    "id": 49457041573,
-    "number": 4109,
+    "id": 49458016327,
+    "number": 4110,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "1b8ebcf727693a937690a07a73b731dca0804630",
-    "run_id": 49457041573,
-    "number": 4109
+    "sha": "23073cab2385cbdc8f3bcb53a384bf687afbedd3",
+    "run_id": 49458016327,
+    "number": 4110
   },
-  "objective": "Consolidar validação PCM extensível e JSON de evidência acústica sem ambiguidade",
-  "cause": "Produtor comparava apenas 16 bits iniciais do GUID SubFormat; avaliador e mapper aceitavam membros JSON repetidos com último valor válido",
+  "objective": "Portar seletivamente limites e cancelamento do matcher cromático legado do Copilot 14M.4",
+  "cause": "Matcher legado sem limites explícitos de frames/candidatos ou token de cancelamento; candidato PR #171 divergiu da Principal por três commits",
   "existing_assets": [
-    "AcousticAnchorCandidateProducer",
-    "AcousticAnchorEvidenceContractTests",
-    "VocalInstrumentalTransferEvaluator",
-    "VocalToInstrumentalAnchorMapper",
-    "VocalInstrumentalTransferEvaluatorTests",
-    "CI #4109"
+    "ChromaSubsequenceAligner",
+    "TempoWarpedChromaSubsequenceMatcher",
+    "PlaybackReferenceMapper.Tests",
+    "PR #171 7f4dd2a, testes locais relatados pelo Copilot",
+    "CI #4110"
   ],
   "planned_paths": [
-    "docs/14C_VOCAL_TO_INSTRUMENTAL_TRANSFER.md",
-    "src/Lyravoxen.Desktop/Services/AcousticAnchorCandidateProducer.cs",
-    "src/Lyravoxen.Desktop/Services/VocalInstrumentalTransferEvaluator.cs",
-    "src/Lyravoxen.Desktop/Services/VocalToInstrumentalAnchorMapper.cs",
-    "tests/Lyravoxen.OfflineTests/VocalInstrumentalTransferEvaluatorTests.cs",
-    "tests/PlaybackReferenceMapper.Tests/AcousticAnchorEvidenceContractTests.cs",
+    "src/Lyravoxen.Desktop/Services/ChromaSubsequenceAligner.cs",
+    "tests/PlaybackReferenceMapper.Tests/Program.cs",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
-    "docs/LYRAVOXEN_CURRENT_STATE.md"
+    "docs/LYRAVOXEN_CURRENT_STATE.md",
+    "docs/14C_VOCAL_TO_INSTRUMENTAL_TRANSFER.md"
   ],
   "tests": [
     {
-      "name": "PCM extensível",
+      "name": "Limites de referência e playback e cancelamento",
       "action": "ci-integration",
-      "reason": "Rejeitar subformatos e extensões inválidas",
-      "evidence": "Seis fixtures novas; pendentes no CI"
-    },
-    {
-      "name": "JSON de evidência",
-      "action": "ci-integration",
-      "reason": "Rejeitar membros repetidos mesmo com SHA recalculado",
-      "evidence": "Fixtures raiz e evento, mapper e avaliador; pendentes no CI"
+      "reason": "Validar três regressões do candidato na base atual",
+      "evidence": "Copilot relatou PASS no candidato; execução integrada pendente"
     },
     {
       "name": "Regressões e continuidade",
       "action": "ci-integration",
-      "reason": "Validar lote consolidado sem builds redundantes",
+      "reason": "Preservar PCM/JSON e funcionalidades existentes",
       "evidence": "Workflow existente; pendente"
     }
   ]
