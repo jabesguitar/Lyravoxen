@@ -119,13 +119,14 @@ nas rotações, reduzindo trabalho repetido sem mudar o score ou os critérios d
 Testes cobrem limites, janela estreita e correspondência exata. Sem evidência acústica
 humana, o marco permanece 5/9.
 
-## 15/12/2026 — redução de pico de ocorrências (14M.6)
+## 15/12/2026 — seleção linear de picos (14M.6)
 
-O matcher legado agrupa janelas sobrepostas por buckets locais antes da comparação
-exata de duração. Isso preserva o limiar de 74% de sobreposição e mantém a posição
-de ocorrências distintas disponíveis para o gate de margem. A execução evita varredura
-quadrática entre todos os candidatos próximos. Testes cobrem dois refrões sintéticos
-iguais separados em posições distintas e exigem abstenção por ambiguidade.
+Após ordenar os candidatos, o primeiro é o melhor pico. Para obter o runner-up guloso,
+basta percorrer uma vez até o primeiro candidato cuja sobreposição temporal real com o
+melhor seja inferior a 74%; antes dele, o redutor guloso anterior só teria o melhor
+pico na lista. Isso preserva o critério temporal com durações irregulares e sobreposição
+prolongada, sem materializar todos os picos nem realizar varredura quadrática. Regressões
+comparam best, runner-up e margem ao oráculo do algoritmo guloso anterior.
 
 Como melhoria de implementação, 14M.6 não altera limiares acústicos nem demonstra
 reconhecimento humano real; o marco continua 5/9.
