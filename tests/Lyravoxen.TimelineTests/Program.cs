@@ -1,6 +1,12 @@
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
+if (args.Length == 2 && args[0] == "--basic-pitch-human-smoke")
+{
+    BasicPitchHumanSmoke.Run(args[1]);
+    return;
+}
+
 static void Check(bool condition, string name)
 {
     if (!condition) throw new Exception("Falha: " + name);

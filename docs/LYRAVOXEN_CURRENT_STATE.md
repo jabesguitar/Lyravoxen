@@ -1,3 +1,61 @@
+## Checkpoint #4127 e prova neural humana direcionada — 15/12/2026
+- #4127 SUCCESS 7/7, SHA 1cb41e2c2c70f17be639b6127097247c085d3736, run 49584950893; artefatos ativos x64 16902034117, portátil 16902721560, instalador 16902198861, checkpoint 16901354187.
+- Prioridade do operador: reduzir trabalho lateral e obter evidência real de áudio, sem percentual fictício. Novo workflow direcionado Basic Pitch human vocal diagnostic: Windows CPU, versão Basic Pitch 0.4.0 e ONNX 1.20.1, valida modelo por blob upstream c30e5f9; duas gravações humanas vocadito_10 e vocadito_14 (CC BY 4.0 conforme NOTICE oficial), commit Spotify 9991303bba609a3b93089d13ec80d1d495083596. Download limitado, hashes e tempos de inferência, CSV real validado no adaptador C# existente. Sem áudio em artefatos ou instalador; sem métricas inventadas, sem ground truth, sem par instrumental, sem gate 6. Execução CI pendente.
+- O workflow não reativa BenchmarkRunner pausado, não instala dependências no produto, não cria agenda, não toca em main/Equipe/Android/APK/DeX, trust, cues, UI/Ajuda/Remoto. Standard Windows runner de repositório público; nenhuma compra. OpenCode 7626c16 candidato em revisão, demais agentes sem entregas verificadas. Marco 5/9 até corpus PT-BR autorizado, pares independentes, anotações/adjudicação e comprovação real.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "1cb41e2c2c70f17be639b6127097247c085d3736",
+  "run": {
+    "id": 49584950893,
+    "number": 4127,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "1cb41e2c2c70f17be639b6127097247c085d3736",
+    "run_id": 49584950893,
+    "number": 4127
+  },
+  "objective": "Executar inferência neural em canto humano e passar notas ao adaptador existente",
+  "cause": "#4127 valida contratos, não inferência; ambiente local sem ONNX e rede",
+  "existing_assets": [
+    "BasicPitchNoteEvidenceAdapter",
+    "TimelineTests",
+    "Windows build",
+    "Spotify Basic Pitch fixtures CC BY 4.0"
+  ],
+  "planned_paths": [
+    "tests/basic_pitch_human_smoke.py",
+    "tests/Lyravoxen.TimelineTests/BasicPitchHumanSmoke.cs",
+    "tests/Lyravoxen.TimelineTests/Program.cs",
+    ".github/workflows/basic-pitch-human-smoke.yml",
+    "AGENTS.md",
+    "MEMORIA_CONTINUA.md",
+    "RETOMADA_ATUAL.md",
+    "docs/LYRAVOXEN_CURRENT_STATE.md"
+  ],
+  "tests": [
+    {
+      "name": "Human vocal neural inference and C# parse",
+      "action": "targeted",
+      "reason": "Primeira prova neural humana; sem usar corpus privado",
+      "evidence": "Novo workflow direcionado, relatório com hashes e duração; pendente"
+    },
+    {
+      "name": "Windows build",
+      "action": "ci-integration",
+      "reason": "Alteração no harness C# existente",
+      "evidence": "#4127 7/7; novo CI acionado pelo push"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## Checkpoint #4126 e integração comparativa — 15/12/2026
 - #4126 SUCCESS 7/7, SHA b6ede90e6f46c112eba867edf6dcb09840c5e92e, run 49583272094. Artefatos ativos: x64 16902012494, instalador 16900852998, portátil 16899903142, checkpoint 16900172933.
 - Integrar candidato 13f182a6144205c5e3a5b9dcd0ab5da7e45ab909: comparação por ocorrência e intervalo de referência comum; cinco regressões C# aguardam novo CI. Diagnóstico de divergência, sem inferência neural nem aceite acústico.
