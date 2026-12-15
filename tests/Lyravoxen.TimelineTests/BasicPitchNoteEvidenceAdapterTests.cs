@@ -36,6 +36,37 @@ public static class BasicPitchNoteEvidenceAdapterTests
         cancelled.Cancel();
         Reject<OperationCanceledException>(() => BasicPitchNoteEvidenceAdapter.Parse(
             Header + "0,1,60,100", 1, cancellationToken: cancelled.Token));
+
+        // Full reference exceeds 512 frames, but each identified section is short.
+        var fullReference = Notes(0, 1) + "\n" + Notes(0, 5).Substring(Header.Length);
+        var fullPlayback = Notes(5, 2) + "\n" + Notes(5, 6).Substring(Header.Length);
+        var sections = new[]
+        {
+            new VocalReferenceSegment("verse", "verse-1", 1, 3, 2, 2),
+            new VocalReferenceSegment("chorus", "chorus-1", 5, 7, 6, 6)
+        };
+        Reject<ArgumentException>(() => BasicPitchNoteEvidenceAdapter.Align(
+            fullReference, 140, fullPlayback, 10));
+        var sectionResult = BasicPitchNoteEvidenceAdapter.AlignSections(
+            fullReference, 140, fullPlayback, 10, sections);
+        Check(sectionResult.IsComparable && sectionResult.NeedsReview &&
+            sectionResult.Map is { NeedsReview: true } map && map.Anchors.Count == 4 &&
+            map.Anchors[0].ReferenceSeconds == 1 && map.Anchors[0].PlaybackSeconds == 2 &&
+            map.Anchors[2].ReferenceSeconds == 5 && map.Anchors[2].PlaybackSeconds == 6 &&
+            map.Anchors[2].OccurrenceId == "chorus-1",
+            "Basic Pitch full-reference sections preserve absolute times and occurrence identities");
+        var outside = new[] { sections[0], sections[1] with { EndSeconds = 141 } };
+        var rejected = BasicPitchNoteEvidenceAdapter.AlignSections(
+            fullReference, 140, fullPlayback, 10, outside);
+        Check(!rejected.IsComparable && rejected.NeedsReview && rejected.Map is null &&
+            rejected.ReasonCode == "note_evidence_section_outside_reference",
+            "Basic Pitch sections refuse truncated reference intervals");
+        var insufficient = BasicPitchNoteEvidenceAdapter.AlignSections(
+            "", 140, "", 10, sections.Take(1).ToArray());
+        Check(!insufficient.IsComparable && insufficient.NeedsReview && insufficient.Map is null,
+            "Basic Pitch sections refuse insufficient section count before parsing");
+        Reject<OperationCanceledException>(() => BasicPitchNoteEvidenceAdapter.AlignSections(
+            fullReference, 140, fullPlayback, 10, sections, cancellationToken: cancelled.Token));
     }
 
     private static void Reject<T>(Action action) where T : Exception

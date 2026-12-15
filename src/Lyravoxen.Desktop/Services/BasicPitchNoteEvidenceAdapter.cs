@@ -103,4 +103,40 @@ public static class BasicPitchNoteEvidenceAdapter
         return ChromaSubsequenceAligner.AlignTempoWarped(reference, playback,
             cancellationToken: cancellationToken);
     }
+
+    /// <summary>
+    /// Aligns independently identified sections of a full reference recording using
+    /// the existing section-level matcher. The reference timeline may exceed the
+    /// single-section budget; each individual section still obeys that budget.
+    /// All results remain diagnostic and require human review.
+    /// </summary>
+    public static PlaybackReferenceAlignmentResult AlignSections(
+        string referenceCsv, double referenceDuration, string playbackCsv, double playbackDuration,
+        IReadOnlyList<VocalReferenceSegment> segments, double hopSeconds = 0.25,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (segments is null || segments.Count < 2 ||
+            segments.Count > PlaybackReferenceAlignmentService.MaxReferenceSegments)
+            return new PlaybackReferenceAlignmentResult(false, true, null,
+                Array.Empty<PlaybackReferenceSegmentDiagnostic>(), "reference_segment_count_out_of_range");
+        // Reject sections outside the measured reference duration instead of
+        // allowing the section service to silently match a truncated slice.
+        foreach (var segment in segments)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (segment is null || !double.IsFinite(segment.StartSeconds) ||
+                !double.IsFinite(segment.EndSeconds) || segment.StartSeconds < 0 ||
+                segment.EndSeconds <= segment.StartSeconds || segment.EndSeconds > referenceDuration)
+                return new PlaybackReferenceAlignmentResult(false, true, null,
+                    Array.Empty<PlaybackReferenceSegmentDiagnostic>(), "note_evidence_section_outside_reference");
+        }
+
+        var reference = Parse(referenceCsv, referenceDuration, hopSeconds,
+            TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames, cancellationToken);
+        var playback = Parse(playbackCsv, playbackDuration, hopSeconds,
+            TempoWarpedChromaSubsequenceMatcher.MaxPlaybackFrames, cancellationToken);
+        return PlaybackReferenceAlignmentService.AlignSegments(reference, playback, segments,
+            cancellationToken: cancellationToken);
+    }
 }
