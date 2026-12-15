@@ -1,0 +1,25 @@
+name: Candidate approved queue popup
+on:
+  push:
+    branches: [candidate/next-queue-approved-popup]
+    paths:
+      - 'src/Lyravoxen.Desktop/**'
+      - 'tests/next_queue_contract_tests.py'
+      - '.github/workflows/candidate-queue-popup.yml'
+permissions:
+  contents: read
+jobs:
+  queue-contract-build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.x'
+      - run: python tests/next_queue_contract_tests.py
+      - run: python tests/help_coverage.py
+      - run: dotnet build src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release

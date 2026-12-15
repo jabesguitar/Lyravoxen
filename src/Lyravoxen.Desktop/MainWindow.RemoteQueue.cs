@@ -89,46 +89,10 @@ public partial class MainWindow
     {
         if (NextQueueButton is not null)
             NextQueueButton.Content = "▾ " + (_queue.Count + (HasPreparedNext ? 1 : 0));
+        ScheduleOpenNextQueueRefresh();
     }
 
-    private void OpenNextQueue_Click(object sender, RoutedEventArgs e)
-    {
-        var menu = new System.Windows.Controls.ContextMenu
-        {
-            PlacementTarget = NextQueueButton,
-            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom
-        };
-        System.Windows.Controls.MenuItem ActionItem(string title, Action action, bool enabled = true)
-        {
-            var item = new System.Windows.Controls.MenuItem { Header = title, IsEnabled = enabled };
-            item.Click += (_, _) => { action(); };
-            return item;
-        }
-        if (HasPreparedNext)
-        {
-            var id = YouTubeLink.TryGetVideoId(_nextVideoUrl);
-            var title = _nextOfflineVideo is { } offline ? LibraryLabel(offline) :
-                id is not null ? QueueLabel((id, _nextHint is { } hint && hint.VideoId == id ? hint.Label : "")) : "Próxima";
-            menu.Items.Add(ActionItem("1. " + title + " — tocar", () => PlayNextPrepared_Click(this, new RoutedEventArgs()), !NextSelectionBusy));
-        }
-        foreach (var (entry, index) in _queue.Select((entry, index) => (entry, index)).ToArray())
-        {
-            var item = new System.Windows.Controls.MenuItem { Header = (index + (HasPreparedNext ? 2 : 1)) + ". " + QueueLabel(entry) };
-            item.Items.Add(ActionItem("Mover para primeira", () => StatusText.Text = SelectQueuedForRemote(entry.VideoId), !NextSelectionBusy && _nextOfflineVideo is null));
-            item.Items.Add(ActionItem("Subir", () => StatusText.Text = MoveQueuedForRemote(entry.VideoId + "|-1"), index > 0));
-            item.Items.Add(ActionItem("Descer", () => StatusText.Text = MoveQueuedForRemote(entry.VideoId + "|1"), index < _queue.Count - 1));
-            item.Items.Add(ActionItem("Retirar da fila", () => StatusText.Text = QueueRemoveForRemote(entry.VideoId)));
-            menu.Items.Add(item);
-        }
-        menu.Items.Add(new System.Windows.Controls.Separator());
-        menu.Items.Add(ActionItem("Adicionar link à fila", () =>
-        {
-            var id = YouTubeLink.TryGetVideoId(YoutubeUrlBox.Text);
-            StatusText.Text = id is null ? "Cole um link válido do YouTube no campo Música." : EnqueueNextOnline(id, "").Message;
-        }));
-        menu.Items.Add(ActionItem("Recuperar música retirada", () => StatusText.Text = RecoverNextForRemote(), _queueRecovery.Any(x => !IsQueuedVideo(x.VideoId))));
-        menu.IsOpen = true;
-    }
+    private void OpenNextQueue_Click(object sender, RoutedEventArgs e) => ToggleNextQueuePopup();
     private bool _autoAdvance;
     private int _autoAdvanceToken;
     private LyricsSourceSettings _lyricSources = LyricsSourceSettings.Load();
@@ -235,8 +199,9 @@ public partial class MainWindow
     {
         if (_queue.Count == 0 || HasPreparedNext) return;
         var first = _queue[0];
-        _queue.RemoveAt(0);
-        PrepareNextForRemote(first.VideoId, first.Label, replace: false);
+        // The preparer removes the existing entry only as part of its durable transaction.
+        var result = PrepareNextForRemote(first.VideoId, first.Label, replace: false);
+        if (!result.Ok) StatusText.Text = result.Message;
     }
 
     private void QueueLyricsCheckIfNeeded(string videoId)

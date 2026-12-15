@@ -490,7 +490,7 @@ public partial class MainWindow
     }
 
     /// <summary>Deixa uma música (pedido ou biblioteca) como próxima, sem janelas no computador.</summary>
-    private (bool Ok, string Message) PrepareNextForRemote(string videoId, string label, bool replace)
+    private (bool Ok, string Message) PrepareNextForRemote(string videoId, string label, bool replace, int previousPosition = 0)
     {
         label = (label ?? "").Trim();
         var previousId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
@@ -503,15 +503,30 @@ public partial class MainWindow
         var existing = _queue.FindIndex(item => item.VideoId == videoId);
         if (previousId is not null && existing < 0 && _queue.Count >= NextQueueCapacity)
             return (false, "Fila cheia; a próxima faixa foi preservada.");
+        var priorQueue = _queue.ToArray();
+        var priorUrl = _nextVideoUrl;
+        var priorOffline = _nextOfflineVideo;
+        var priorHint = _nextHint;
         if (existing >= 0) _queue.RemoveAt(existing);
         if (previousId is not null)
         {
             var previousLabel = _nextHint is { } hint && hint.VideoId == previousId ? hint.Label : "";
-            _queue.Insert(0, (previousId, previousLabel));
+            _queue.Insert(Math.Clamp(previousPosition, 0, _queue.Count), (previousId, previousLabel));
         }
         _nextVideoUrl = "https://www.youtube.com/watch?v=" + videoId;
         _nextOfflineVideo = null;
         _nextHint = (videoId, label);
+        // Keep the prior head, queue and lyric preview intact if disk persistence fails.
+        if (!SaveNextVideoPreference())
+        {
+            _queue.Clear();
+            _queue.AddRange(priorQueue);
+            _nextVideoUrl = priorUrl;
+            _nextOfflineVideo = priorOffline;
+            _nextHint = priorHint;
+            RefreshNextQueueButton();
+            return (false, "Não foi possível salvar a nova ordem; a seleção anterior foi preservada.");
+        }
         _nextTyped = null;
         _nextRejectedVideoId = null;
         ++_nextLyricsToken;
@@ -519,7 +534,6 @@ public partial class MainWindow
         _nextLyricsVideoId = null;
         _nextLyricsLookupTask = null;
         _nextLyricsLookupVideoId = null;
-        var persisted = SaveNextVideoPreference();
         NextTrackText.Text = "Próxima faixa preparada (" + videoId + ")" + (label.Length > 0 ? ": " + label : "") +
                              ". A música atual continua tocando até você selecionar Tocar próxima.";
         PlayNextButton.IsEnabled = true;
@@ -554,7 +568,7 @@ public partial class MainWindow
                     ? ". Cadastro com tempos pendentes de revisão."
                     : ". Letra sincronizada salva preservada."
                 : ".");
-        return persisted ? (true, preparedStatus) : (false, "Próxima preparada apenas nesta sessão; não foi possível gravar a fila.");
+        return (true, preparedStatus);
     }
 
     private string LibraryLabel(LibraryVideo video)
