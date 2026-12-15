@@ -34,6 +34,13 @@ internal static class PublicPairDiagnostic
         if (shortWindows.Length != 3 || shortWindows.Distinct().Count() != 3 ||
             shortWindows.Any(w => w.Start < 0 || w.End > 5 || w.End <= w.Start))
             throw new InvalidDataException("Short window/dedup regression.");
+        var accepted = new SubsequenceAlignmentResult(true, true,
+            new SubsequenceMatchCandidate(0, 15, 56, 71, 1, 1, 0, 14, 18), 0, 1, "test");
+        if (ControlErrors(accepted, 14, 18) != (0d, 0d, "within_one_frame") ||
+            ControlErrors(accepted, 12, 16).Outcome != "outside_known_interval_or_pitch" ||
+            ControlErrors(accepted with { Best = accepted.Best! with { TranspositionSemitones = 1 } }, 14, 18).Outcome != "outside_known_interval_or_pitch" ||
+            ControlErrors(accepted with { IsComparable = false, Best = null }, 14, 18) != (null, null, "abstained"))
+            throw new InvalidDataException("Known interval control regression.");
         try { PlanWindows(double.NaN, 0, 4); }
         catch (InvalidDataException) { return; }
         throw new InvalidDataException("Non-finite duration accepted.");
@@ -54,6 +61,47 @@ internal static class PublicPairDiagnostic
         }
         return new { total_frames = total, active_frames = active,
             zero_frames = total - active, longest_active_run_frames = longest };
+    }
+
+    // Real same-recording control: known interval, no claim of cross-recording accuracy.
+    // Both the unconstrained search and the known-start search retain normal score/margin.
+    private static object SameRecordingControl(
+        IReadOnlyList<TemporalChromaFrame> source, double start, double end)
+    {
+        var excerpt = source.Where(f => f.StartSeconds >= start && f.EndSeconds <= end).ToArray();
+        if (excerpt.Length == 0)
+            throw new InvalidDataException("Missing control excerpt.");
+        var expectedStart = excerpt[0].StartSeconds;
+        var expectedEnd = excerpt[^1].EndSeconds;
+        var unrestricted = ChromaSubsequenceAligner.AlignTempoWarped(excerpt, source);
+        var knownStart = ChromaSubsequenceAligner.AlignTempoWarped(excerpt, source,
+            minimumPlaybackStartSeconds: expectedStart, maximumPlaybackStartSeconds: expectedStart);
+        return new
+        {
+            scope = "same_recording_control_not_cross_recording_accuracy",
+            expected_start_seconds = expectedStart, expected_end_seconds = expectedEnd,
+            frame_coverage = Coverage(excerpt),
+            unrestricted = MeasureControl(unrestricted, expectedStart, expectedEnd),
+            known_start = MeasureControl(knownStart, expectedStart, expectedEnd)
+        };
+    }
+
+    private static (double? StartError, double? EndError, string Outcome) ControlErrors(
+        SubsequenceAlignmentResult match, double expectedStart, double expectedEnd)
+    {
+        if (!match.IsComparable || match.Best is null)
+            return (null, null, "abstained");
+        var startError = (match.Best.PlaybackStartSeconds - expectedStart) * 1000;
+        var endError = (match.Best.PlaybackEndSeconds - expectedEnd) * 1000;
+        return (startError, endError, Math.Abs(startError) <= 250 && Math.Abs(endError) <= 250 &&
+            match.Best.TranspositionSemitones == 0 ? "within_one_frame" : "outside_known_interval_or_pitch");
+    }
+
+    private static object MeasureControl(SubsequenceAlignmentResult match, double expectedStart, double expectedEnd)
+    {
+        var errors = ControlErrors(match, expectedStart, expectedEnd);
+        return new { result = match, start_error_ms = errors.StartError,
+            end_error_ms = errors.EndError, outcome = errors.Outcome };
     }
 
     public static void Run(string folder)
@@ -119,6 +167,15 @@ internal static class PublicPairDiagnostic
                 baseline_match_ms = fftMs, neural_adapter_ms = noteMs,
                 baseline_timing_includes_extraction = original });
         }
+        // Use the predeclared middle window, never a score-selected winner.
+        var fullFrames = (int)Math.Floor(duration * 4);
+        var controlStart = ((fullFrames - 16) / 2) / 4d;
+        var controlEnd = controlStart + 4;
+        var controls = new
+        {
+            vocal_fft = SameRecordingControl(baselineFrames, controlStart, controlEnd),
+            vocal_neural = SameRecordingControl(referenceNotes, controlStart, controlEnd)
+        };
         var result = new
         {
             scope = "jacrc_human_vocal_live_jinghu_diagnostic", status = "comparison_executed",
@@ -129,6 +186,7 @@ internal static class PublicPairDiagnostic
             playback_fft_coverage = Coverage(baselineTarget),
             playback_note_coverage = Coverage(targetNotes),
             window_diagnostics = diagnostics,
+            same_recording_controls = controls,
             accuracy_measured = false, gate_6_eligible = false, automatic_projection = false, needs_review = true
         };
         var json = JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true });
