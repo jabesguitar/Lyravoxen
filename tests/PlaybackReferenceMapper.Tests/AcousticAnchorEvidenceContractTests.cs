@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -15,6 +16,31 @@ internal static class AcousticAnchorEvidenceContractTests
               fixture.Result.Candidates.Count == 4 &&
               fixture.Result.EvidenceArtifactSha256.Length == 64,
             "14C.1 producer emits two-boundary events per segment as unsigned review-only candidates");
+
+        // Fractional frame endpoints must produce identical event IDs and
+        // canonical evidence on pt-BR and en-US installations.
+        Check(fixture.Result.Candidates.Any(candidate =>
+                candidate.SourceTimeSeconds != Math.Truncate(candidate.SourceTimeSeconds) ||
+                candidate.TargetTimeSeconds != Math.Truncate(candidate.TargetTimeSeconds)),
+            "14C reproducibility fixture contains fractional anchor times");
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("pt-BR");
+            var brazilian = BuildCandidateArtifact().Result;
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            var english = BuildCandidateArtifact().Result;
+            Check(brazilian.IsComparable && english.IsComparable &&
+                  brazilian.Candidates.Select(c => (c.SourceEventId, c.TargetEventId))
+                      .SequenceEqual(english.Candidates.Select(c => (c.SourceEventId, c.TargetEventId))) &&
+                  brazilian.EvidenceArtifactJson == english.EvidenceArtifactJson &&
+                  brazilian.EvidenceArtifactSha256 == english.EvidenceArtifactSha256,
+                "14C evidence identity and bytes are invariant across pt-BR and en-US");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
 
         using (var cancelledProducer = new CancellationTokenSource())
         {

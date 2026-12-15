@@ -98,3 +98,7 @@ O contrato de ground truth deve espelhar o mapper: mínimo global de três ânco
 ## 14C.2 — Fonte única dos limites de âncoras (13/12/2026)
 
 O mapper é a fonte única dos limites `MinimumAnchorCount`, `MinimumAnchorsPerOccurrence` e `MaximumAnchorCount`. O contrato de ground truth reutiliza as mesmas constantes; assim, o intake não aprova combinações que o mapper recusará por contagem. CI #3954 / run `49059048607` passou 6/6.
+
+
+## 15/12/2026 — Reprodutibilidade de evidência entre culturas
+IDs de eventos candidatos usam formatação numérica invariante para tempos fracionários, evitando que configurações regionais pt-BR/en-US alterem o hash de um mesmo artefato. Regressão compara IDs, JSON e SHA-256 do mesmo fixture nas duas culturas. Não altera correspondência, limiares, cues, aprovação de trust nem artefatos históricos já assinados. Teste do novo SHA pendente no CI; não comprova canto humano.

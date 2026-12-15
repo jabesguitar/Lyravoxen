@@ -194,7 +194,8 @@ public static class AcousticAnchorCandidateProducer
                 source = new { sourceFrame.StartSeconds, sourceFrame.EndSeconds, sourceFrame.Values },
                 target = new { targetFrame.StartSeconds, targetFrame.EndSeconds, targetFrame.Values }
             }));
-            var identity = $"{sessionId}|{anchor.SectionId}|{anchor.OccurrenceId}|{ordinal}|{anchor.ReferenceSeconds:R}|{anchor.PlaybackSeconds:R}";
+            // The evidence hash must not depend on Windows regional settings.
+            var identity = FormattableString.Invariant($"{sessionId}|{anchor.SectionId}|{anchor.OccurrenceId}|{ordinal}|{anchor.ReferenceSeconds:R}|{anchor.PlaybackSeconds:R}");
             var sourceId = "vocal-" + HashText(identity + "|source")[..24];
             var targetId = "playback-" + HashText(identity + "|target")[..24];
             drafts.Add(new CanonicalCandidateEvent(
