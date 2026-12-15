@@ -191,13 +191,18 @@ public partial class MainWindow
 
     private void ConsumeConfirmedNext()
     {
+        var playedId = YouTubeLink.TryGetVideoId(_nextVideoUrl) ?? YouTubeLink.TryGetVideoId(_nextOfflineVideo?.Url);
+        if (playedId is not null)
+            RememberQueueItem((playedId, _nextOfflineVideo is { } offline ? LibraryLabel(offline) :
+                _nextHint is { } hint && hint.VideoId == playedId ? hint.Label : ""));
         _nextOfflineVideo = null;
         _nextVideoUrl = null;
-        SaveNextVideoPreference();
+        _nextHint = null;
         PlayNextButton.IsEnabled = false;
         NextTrackText.Text = "Pesquise e prepare a próxima música.";
         RefreshNextLyricsPreview();
         PromoteQueue();
+        SaveNextVideoPreference();
     }
 
     private void PersistCurrentPlaybackPosition(double seconds, bool force = false)

@@ -135,6 +135,9 @@ public partial class MainWindow
                     case "qadd": return QueueAddForRemote(argument);
                     case "qremove": return QueueRemoveForRemote(argument);
                     case "qclear": return QueueClearForRemote();
+                    case "qrecover": return RecoverNextForRemote();
+                    case "qmove": return MoveQueuedForRemote(argument);
+                    case "qfirst": return SelectQueuedForRemote(argument);
                     case "autoadvance": return ToggleAutoAdvanceForRemote();
                     case "lyricsfetch": return await LyricsFetchForRemoteAsync(argument);
                     case "nextreject": return RejectNextLyricsForRemote();

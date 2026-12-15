@@ -1,3 +1,10 @@
+## Checkpoint #4135 — fila inteligente complementar e prioridade IA — 15/12/2026
+- Windows #4135 SUCCESS 7/7, SHA 1dbd841bdae80e38ade53c6866303782d72afd3a, run 49606086104. Artefatos ativos: portátil 16911442920, x64 16909999185, instalador 16911868923, checkpoint 16911643453. Runtime Mistral run 49606086185/job 152762290720 SUCCESS; 17 testes Python, OK, perfil ONNX CPU obrigatório. Não equivale a validação humana; cliente C# e fixtures humanas Mistral continuam isolados.
+- Novo relato físico do operador: preparar Pedido para próxima e depois Carregar pode fazer perder a seleção; desejar sequência numerada de 1 a 10, recuperação, alteração individual de ordem, botão Tocar próxima com seta, entradas Pedidos/Próxima música/Ao vivo (link YouTube). Prioridade permanente: sincronismo musical e Estúdio IA, fila é melhoria complementar.
+- Auditoria: MainWindow.RemoteQueue.cs já tem _queue online até 20 adicionais, sem persistência; PrepareNext_Click sobrescrevia diretamente a cabeça; PrepareRequestAsNext removia pedido após preparação e substituição; confirmação online/local já usa ConsumeConfirmedNext. Não criar motor paralelo. Candidato 8bc5b44c5ec5e0d0b9242bb3c5938ae6d9e94d8d (candidate/next-queue-recovery) mantém cabeçote existente e fila compartilhada, adiciona snapshot em preferences.json (cabeça, path offline, rótulo, fila e histórico limitado), recuperação de faixa online, ordenação por ID, proteção contra substituição durante abertura/offline, envio à fila pelo botão da aba Próxima e menu do link Ao vivo; não remover pedido online se gravação falhar; pedido offline adicional preservado, link elegível pode entrar online. Carregar YouTube direto não consome a fila por si só; consumo somente via confirmação existente. Ajuda e controle remoto atualizados com mover/subir/descer/recuperar; remoção remota usa ID, mantém legado de índice curto. Capacidade de 20 adicionais mantida para compatibilidade. Sem mudanças no motor de sync/Estúdio IA.
+- Pendente validação CI e teste físico de sequência de 10, link inválido, carregar direto, confirmação de player, falha/retry, reinício, remoção/recuperação, troca de ordem, concorrência remota. Contratos Python adicionados, ainda não executados nesta integração. Arrastar/soltar visual, seleção direta de item e suporte completo de fila/recuperação offline-only ficam no próximo lote; não anunciar como concluídos. Não substituir a UI principal aprovada ou duplicar player.
+- Proatividade: transformar relato de falha em hipótese reproduzível, auditar o caminho já existente, aproveitar estruturas e antecipar prevenção/recuperação; manter prioridade acústica/Estúdio IA e tratar melhorias secundárias em lotes independentes. Registrar origem, objetivo, decisão, escopo, testes, bloqueios e continuidade a cada publicação. Próxima frente de sincronismo: cliente Basic Pitch Mistral com verificação de hash efetivo, limites de saída, contrato CSV; Freebuff cc30261073cdedaa1173ab97fab96127c73f270d aguarda auditoria; corpus PT-BR autorizado, dupla anotação, adjudicação e holdout/trust legítimo. Sem cobrança, main/Equipe/Android/APK/DeX. Marco 5/9.
+
 ## Checkpoint #4134 e recuperação Mistral — 15/12/2026
 - Windows #4134 SUCCESS 7/7, SHA d4a8daf3590abd2056a602d3895961ff8eba5f75, run 49603492756. Artefatos ativos: portátil 16910806947, x64 16910746845, instalador 16910598402, checkpoint 16911826932.
 - Operador enviou patch Mistral 201343 bytes e guia 3179 bytes; patch SHA-256 427fd62867ee4b1ce2c37048b53f00d0525af93015976bf81bd4bc17eaf59b22, 24 arquivos/2766 inserções, base d94f05156a9864200de0b73846f9176bcfb9d1ec, commit local relatado e9e2cc60999d94c67b2621db8ff38627e5161e56. Recuperação parcial de 13 arquivos novos com hashes de blobs conferidos em candidate/mistral-basic-pitch-runtime, SHA ccb00fe24d6974c4a3139c82be445b2918b3963a. Não é o commit integral nem integração de produto.
@@ -46,33 +53,39 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "d4a8daf3590abd2056a602d3895961ff8eba5f75",
+  "source_sha": "1dbd841bdae80e38ade53c6866303782d72afd3a",
   "run": {
-    "id": 49603492756,
-    "number": 4134,
+    "id": 49606086104,
+    "number": 4135,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "d4a8daf3590abd2056a602d3895961ff8eba5f75",
-    "run_id": 49603492756,
-    "number": 4134
+    "sha": "1dbd841bdae80e38ade53c6866303782d72afd3a",
+    "run_id": 49606086104,
+    "number": 4135
   },
-  "objective": "Recuperar e validar runtime Mistral local com ONNX CPU fixado",
-  "cause": "Patch recebido, auditoria encontrou modelo padrão não vinculado ao hash; C# e fixtures humanas requerem revisão",
+  "objective": "Impedir perda da próxima música e compartilhar sequência recuperável entre Pedidos, Próxima e Ao vivo",
+  "cause": "Relato físico de perda após carregar; auditoria encontrou substituição direta e fila remota não persistida",
   "existing_assets": [
-    "candidate/mistral-basic-pitch-runtime",
-    "Basic Pitch human diagnostic",
-    "BasicPitchNoteEvidenceAdapter",
-    "candidate/freebuff-acoustic"
+    "MainWindow.RemoteQueue",
+    "PrepareNextForRemote",
+    "ConsumeConfirmedNext",
+    "ProjectionPreferences",
+    "RemoteControlServer"
   ],
   "planned_paths": [
-    "tools/basic-pitch-runtime/infer_notes.py",
-    "tools/basic-pitch-runtime/test_basic_pitch_runtime.py",
-    "tools/basic-pitch-runtime/verify_model.py",
-    "tools/basic-pitch-runtime/README.md",
-    "tools/basic-pitch-runtime/requirements-bootstrap.txt",
-    ".github/workflows/basic-pitch-runtime-diagnostic.yml",
+    "src/Lyravoxen.Desktop/MainWindow.RemoteQueue.cs",
+    "src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
+    "src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+    "src/Lyravoxen.Desktop/MainWindow.Requests.cs",
+    "src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
+    "src/Lyravoxen.Desktop/MainWindow.xaml",
+    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
+    "src/Lyravoxen.Desktop/MainWindow.Remote.cs",
+    "src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
+    "tests/next_queue_contract_tests.py",
+    ".github/workflows/windows-build.yml",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -82,16 +95,16 @@
   ],
   "tests": [
     {
-      "name": "Worker protocol and mandatory inference",
+      "name": "Next queue source contracts",
       "action": "targeted",
-      "reason": "Executar worker corrigido e controle de inferência CPU",
-      "evidence": "Original: 15 Python pass, 2 skip; corrigido pendente CI"
+      "reason": "Proteger cabeça, persistência, recuperação e paridade remota",
+      "evidence": "Novo tests/next_queue_contract_tests.py, CI pendente"
     },
     {
-      "name": "Windows build",
+      "name": "Windows build and UI smoke",
       "action": "ci-integration",
-      "reason": "Novo runtime de diagnóstico e workflow",
-      "evidence": "#4134 7/7; novo CI pendente"
+      "reason": "Alterações WPF e RemoteControlServer",
+      "evidence": "#4135 7/7, nova execução pendente"
     }
   ]
 }

@@ -1596,21 +1596,28 @@ private string ComputeRequestsRenderFingerprint()
         // A request without its own offline file must never be matched to another recording by title alone.
         if (offlineMatch is not null)
         {
-            if ((!string.IsNullOrWhiteSpace(_nextVideoUrl) || _nextOfflineVideo is not null) &&
-                System.Windows.MessageBox.Show(_requestsWindow ?? this,
-                    "Já existe uma música preparada como próxima. Substituir por esta cópia offline?",
-                    "Lyravoxen", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (HasPreparedNext || _queue.Count > 0 || NextSelectionBusy)
+            {
+                // Do not lose the exact offline selection. The original request stays available.
+                if (requestedVideoId.Length > 0)
+                {
+                    var queued = EnqueueNextOnline(requestedVideoId, request.Name);
+                    StatusText.Text = queued.Ok ? queued.Message + " Pedido offline preservado." : queued.Message;
+                }
+                else StatusText.Text = "Pedido offline preservado. Aguarde a próxima faixa antes de preparar esta cópia.";
                 return;
+            }
             _nextVideoUrl = null;
             _nextOfflineVideo = offlineMatch;
-            SaveNextVideoPreference();
+            var savedOfflineNext = SaveNextVideoPreference();
             NextLyricsText.Text = "";
             NextLyricsText.Visibility = Visibility.Collapsed;
             NextTrackText.Text = "Próxima faixa offline preparada: " + (offlineMatch.TrackName.Length > 0 ? offlineMatch.TrackName : offlineMatch.Title) +
                                  ". Será reproduzida localmente, sem internet, quando você tocar em Tocar próxima.";
             PlayNextButton.IsEnabled = true;
             StatusText.Text = "Pedido associado a uma cópia offline válida. A música atual continua tocando.";
-            RemoveRequest(request);
+            if (savedOfflineNext) RemoveRequest(request);
+            else StatusText.Text = "Próxima offline preparada nesta sessão; pedido preservado porque não foi possível salvar.";
             return;
         }
 
@@ -1623,13 +1630,15 @@ private string ComputeRequestsRenderFingerprint()
             return;
         }
 
-        if ((!string.IsNullOrWhiteSpace(_nextVideoUrl) || _nextOfflineVideo is not null) &&
-            System.Windows.MessageBox.Show(_requestsWindow ?? this,
-                "Já existe uma música preparada como próxima. Substituir por esta?",
-                "Lyravoxen", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (HasPreparedNext || _queue.Count > 0 || NextSelectionBusy)
+        {
+            var queued = EnqueueNextOnline(videoId, request.Name);
+            StatusText.Text = queued.Message;
+            if (queued.Ok) RemoveRequest(request);
             return;
+        }
 
-        var (prepared, message) = PrepareNextForRemote(videoId, request.Name, replace: true);
+        var (prepared, message) = EnqueueNextOnline(videoId, request.Name);
         if (!prepared)
         {
             StatusText.Text = message;
