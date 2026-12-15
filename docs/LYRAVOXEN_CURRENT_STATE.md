@@ -1,3 +1,11 @@
+> Protocolo obrigatório: consultar `AGENTS.md` antes de qualquer continuidade.
+
+## Candidato diagnóstico de reconhecimento musical — 15/12/2026 (candidate/opencode-night)
+- Base isolada `candidate/opencode-night`, sem merge e sem alteração de `main`, Principal, Equipe, Android/APK/DeX, trust, cues, projeção, UI, Ajuda ou Remoto.
+- Documento de referências/candidatos publicado em `9a0623c` (`docs/MUSIC_RECOGNITION_RESEARCH.md`). Implementação aditiva em `MusicRecognitionCandidateAnalyzer.cs`: CENS-like, novelty de onset, histograma rítmico normalizado pela mediana, intervalos melódicos mod 12 e self-similarity de segmentos como proxy diagnóstico de refrão.
+- Regressões sintéticas adicionadas ao harness existente `PlaybackReferenceMapper.Tests` (transposição, tempo, ganho, repetição, rejeição, fronteiras, cancelamento, limite). Nenhum corpus, anotação ou medição acústica criado.
+- Revisão estática realizada. Neste executor `dotnet build` e a suíte C# **não foram executados**; nenhum resultado de compilação, CI ou acústica é afirmado. Marco funcional permanece 5/9; 6/9 exige corpus PT-BR autorizado, anotação independente/adjudicação, execução acústica medida, trust/signer e revisão humana.
+
 ## Checkpoint #4116 e integridade ELAN — 15/12/2026
 - #4116 terminal SUCCESS 7/7, SHA b9002622917483e7b3f9143d6adafa02dc0ee9e2, run 49466791413. Artefatos ativos: portátil 16845675192; instalador 16845117671; x64 16844433646; checkpoint 16843989953. Sem prova acústica humana.
 - Candidato: conversor EAF rejeita TIER_ID duplicado e valores de anotação ausentes/múltiplos; mantém valores explicitamente vazios ignorados. Teste de regressão com fixture válida e três casos negativos. Revisão estática; execução pendente de CI. Sem alteração de critérios de aceitação, trust, UI, Ajuda ou Remoto.

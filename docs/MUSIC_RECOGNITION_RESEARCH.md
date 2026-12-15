@@ -1,3 +1,5 @@
+> Protocolo obrigatório: consultar `AGENTS.md` antes de qualquer continuidade.
+
 # Reconhecimento musical estrutural: referências gratuitas e candidatos locais
 
 > Documento de engenharia. Descreve **candidatos** e referências técnicas publicamente

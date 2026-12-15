@@ -2,6 +2,7 @@ using System.Text;
 using Lyravoxen.Services;
 
 ChromaTests.Run();
+MusicRecognitionCandidateTests.Run();
 MapperTests.Run();
 AudioExtractionTests.Run();
 PlaybackReferenceAlignmentTests.Run();
