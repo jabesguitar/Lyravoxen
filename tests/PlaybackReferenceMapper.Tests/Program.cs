@@ -1,6 +1,12 @@
 using System.Text;
 using Lyravoxen.Services;
 
+if (args.Length == 2 && args[0] == "--public-pair")
+{
+    PublicPairDiagnostic.Run(args[1]);
+    return;
+}
+
 ChromaTests.Run();
 MapperTests.Run();
 AudioExtractionTests.Run();

@@ -1,3 +1,66 @@
+## Checkpoint #4129 e caminho crítico B — 15/12/2026
+- #4129 SUCCESS 7/7, SHA b02a2a71f11c1675ddec0398e34147a4392729fc, run 49589925549. Artefatos ativos: x64 16903354700, portátil 16903632997, instalador 16905178153, checkpoint 16903428394.
+- Prova A concluída: Basic Pitch human vocal diagnostic #2 run 49589925343, job 152704192732 SUCCESS. Log confirma regressão de newline, predict vocadito_10 e vocadito_14 e PASS de duas gravações humanas → CSV neural → adaptador C# existente. Artefato 16903173889 ativo; métricas internas não extraídas. Não comprova precisão de letra ou par instrumental.
+- Próximo experimento B: novo workflow Basic Pitch public vocal instrumental diagnostic reutiliza indexador JaCRC (somente novas gravações CC BY 4.0), HTTP Range com orçamento 64 MiB e seleção determinística de um par por tamanho, recusa download integral/arquivos sem licença verificada. Reutiliza modelo ONNX validado e matcher FFT/Basic Pitch existente; compara mesmo trecho, registra abstenção, score e tempo, não presume relógio comum. CI pendente; suporte HTTP Range e acesso aos WAVs não confirmados. Chinês e jinghu, não PT-BR nem playback integral; sem ground truth, não promove 6/9.
+- Protocolo V3: priorizar prova B em vez de novo polimento do matcher. Marco 5/9 até corpus PT-BR, anotação/adjudicação e trust legítimo. Sem custo adicional, sem reativar BenchmarkRunner nem alterar UI/Ajuda/Remoto, trust/cues, main/Equipe/Android/APK/DeX.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "b02a2a71f11c1675ddec0398e34147a4392729fc",
+  "run": {
+    "id": 49589925549,
+    "number": 4129,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "b02a2a71f11c1675ddec0398e34147a4392729fc",
+    "run_id": 49589925549,
+    "number": 4129
+  },
+  "objective": "Executar diagnóstico real vocal e instrumental com as duas fontes existentes",
+  "cause": "Prova neural humana aprovada; falta execução pareada real; arquivo JaCRC completo 7 GB inviável",
+  "existing_assets": [
+    "JaCRC indexador",
+    "BasicPitchNoteEvidenceAdapter",
+    "LocalAudioFingerprintService",
+    "PlaybackReferenceMapper.Tests",
+    "diagnóstico neural #2"
+  ],
+  "planned_paths": [
+    "tests/basic_pitch_public_pair.py",
+    "tests/PlaybackReferenceMapper.Tests/PublicPairDiagnostic.cs",
+    ".github/workflows/basic-pitch-public-pair.yml",
+    "tests/PlaybackReferenceMapper.Tests/Program.cs",
+    "tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj",
+    "AGENTS.md",
+    "MEMORIA_CONTINUA.md",
+    "RETOMADA_ATUAL.md",
+    "docs/LYRAVOXEN_CURRENT_STATE.md",
+    "docs/REGISTRO_OPERACIONAL_PERMANENTE_AGENTES_E_TECNOLOGIAS_2026-12-11.md",
+    "docs/ROTA_AGENTES_SEM_CUSTO_2026-12-14.md"
+  ],
+  "tests": [
+    {
+      "name": "JaCRC bounded pair selection and CPU diagnosis",
+      "action": "targeted",
+      "reason": "Selecionar par licenciado e comparar as duas fontes sem download integral",
+      "evidence": "Novo workflow e self-test, pendentes de execução"
+    },
+    {
+      "name": "Windows build",
+      "action": "ci-integration",
+      "reason": "Harness C# alterado",
+      "evidence": "#4129 7/7, novo CI por push"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## PROTOCOLO ANTI-ESTAGNAÇÃO V3 — caminho crítico e entrega funcional (15/12/2026)
 
 Determinação do operador: atraso de mais de uma semana no marco 5/9; migração Go→Plus e multiplicação de agentes não produziram aceite 6/9. Corrigir a condução, não maquiar progresso. Este upgrade complementa os protocolos existentes e não reduz critérios de segurança/aceite.

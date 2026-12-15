@@ -1,3 +1,9 @@
+## Checkpoint #4129 e caminho crítico B — 15/12/2026
+- #4129 SUCCESS 7/7, SHA b02a2a71f11c1675ddec0398e34147a4392729fc, run 49589925549. Artefatos ativos: x64 16903354700, portátil 16903632997, instalador 16905178153, checkpoint 16903428394.
+- Prova A concluída: Basic Pitch human vocal diagnostic #2 run 49589925343, job 152704192732 SUCCESS. Log confirma regressão de newline, predict vocadito_10 e vocadito_14 e PASS de duas gravações humanas → CSV neural → adaptador C# existente. Artefato 16903173889 ativo; métricas internas não extraídas. Não comprova precisão de letra ou par instrumental.
+- Próximo experimento B: novo workflow Basic Pitch public vocal instrumental diagnostic reutiliza indexador JaCRC (somente novas gravações CC BY 4.0), HTTP Range com orçamento 64 MiB e seleção determinística de um par por tamanho, recusa download integral/arquivos sem licença verificada. Reutiliza modelo ONNX validado e matcher FFT/Basic Pitch existente; compara mesmo trecho, registra abstenção, score e tempo, não presume relógio comum. CI pendente; suporte HTTP Range e acesso aos WAVs não confirmados. Chinês e jinghu, não PT-BR nem playback integral; sem ground truth, não promove 6/9.
+- Protocolo V3: priorizar prova B em vez de novo polimento do matcher. Marco 5/9 até corpus PT-BR, anotação/adjudicação e trust legítimo. Sem custo adicional, sem reativar BenchmarkRunner nem alterar UI/Ajuda/Remoto, trust/cues, main/Equipe/Android/APK/DeX.
+
 ## PROTOCOLO ANTI-ESTAGNAÇÃO V3 — caminho crítico e entrega funcional (15/12/2026)
 
 Determinação do operador: atraso de mais de uma semana no marco 5/9; migração Go→Plus e multiplicação de agentes não produziram aceite 6/9. Corrigir a condução, não maquiar progresso. Este upgrade complementa os protocolos existentes e não reduz critérios de segurança/aceite.

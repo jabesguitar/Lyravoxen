@@ -1,0 +1,47 @@
+name: Basic Pitch public vocal instrumental diagnostic
+on:
+  push:
+    branches: [feature/ai-sync-original-left]
+    paths:
+      - '.github/workflows/basic-pitch-public-pair.yml'
+      - 'tests/basic_pitch_public_pair.py'
+      - 'tests/PlaybackReferenceMapper.Tests/PublicPairDiagnostic.cs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: basic-pitch-public-pair-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  pair-cpu:
+    if: github.ref == 'refs/heads/feature/ai-sync-original-left'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.10'
+      - name: Validate bounded ZIP and licensed pair selection
+        run: python tests/basic_pitch_public_pair.py --self-test
+      - name: Install CPU inference runtime
+        run: |
+          python -m pip install "basic-pitch[onnx]==0.4.0" "onnxruntime==1.20.1" "numpy==1.26.4" "librosa==0.10.2.post1" "scipy==1.11.4" "numba==0.60.0"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip check
+      - name: Retrieve one bounded licensed pair and infer notes
+        run: python tests/basic_pitch_public_pair.py "${{ runner.temp }}/basic-pitch-pair"
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Compare existing FFT and Basic Pitch matchers
+        run: dotnet run --project tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj -c Release -- --public-pair "${{ runner.temp }}/basic-pitch-pair"
+      - name: Publish only diagnostic JSON
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Basic-Pitch-Public-Pair-Diagnostic
+          path: |
+            ${{ runner.temp }}/basic-pitch-pair/pair-inference.json
+            ${{ runner.temp }}/basic-pitch-pair/pair-comparison.json
+          if-no-files-found: warn
