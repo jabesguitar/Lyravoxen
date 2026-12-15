@@ -93,7 +93,9 @@ public sealed class HolyricsClient
             {
                 references = reference.Trim(),
                 version = version.Trim(),
-                quick_presentation = true
+                // Bible workspace uses the normal presentation, not a temporary
+                // popup that must be closed before the next verse.
+                quick_presentation = false
             });
             using var response = await SendJsonAsync(BuildUrl(settings, "ShowVerse"), body);
             var responseBody = await response.Content.ReadAsStringAsync();

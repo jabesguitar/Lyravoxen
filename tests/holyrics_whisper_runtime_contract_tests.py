@@ -34,4 +34,21 @@ require("EnsureApiSuccess(body);" in holyrics and "EnsureApiSuccess(responseBody
         "do not treat an empty status ok as validated read data")
 require("EnsureApiSuccess(responseBody, allowCommandOk: true);" in holyrics,
         "command call sites must handle the observed acknowledgement")
+# Bible uses standard ShowVerse; music retains its existing quick presentation.
+bible_send = holyrics.split("public async Task ShowBibleVerseAsync(", 1)[1].split(
+    "private sealed record QuickPresentationCleanupResult", 1)[0]
+require("quick_presentation = false" in bible_send and "quick_presentation = true" not in bible_send,
+        "Bible must not recreate a quick popup for each verse")
+require('BuildUrl(settings, "ShowVerse")' in bible_send and
+        "CloseAllQuickPresentationsAsync(settings)" in bible_send and
+        "QuickPresentationGate.Release()" in bible_send,
+        "preserve Bible acknowledgement, residual cleanup and serialization")
+require('new[] { "CloseCurrentQuickPresentation", "CloseCurrentPresentation" }' in holyrics,
+        "explicit projection clear must retain both presentation modes")
+require('BuildUrl(settings, "ShowQuickPresentation")' in holyrics,
+        "music quick presentation path must remain available")
+main = (root / "src/Lyravoxen.Desktop/MainWindow.xaml.cs").read_text(encoding="utf-8")
+after_send = main.split("await _holyrics.ShowBibleVerseAsync(referenceText, source.Id);", 1)[1].split("catch (Exception", 1)[0]
+require("BringToFrontAsync" not in after_send and "Activate()" not in after_send,
+        "Bible projection must not steal operator focus")
 print("holyrics_whisper_runtime_contract_tests: PASS")
