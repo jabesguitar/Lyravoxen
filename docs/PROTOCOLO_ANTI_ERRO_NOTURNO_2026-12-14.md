@@ -1,3 +1,8 @@
+## Checkpoint #4101 e anti-erro aplicado ao solucionador — 14/12/2026
+- #4101 terminal SUCCESS, SHA 34a4385af2e776d32450896f2b6b4efb39361193, run 49440695941, todos os jobs aprovados. FlaUI 152191367922: Whisper NoAVX/PT, PCM sintético publicado 4 âncoras erro 0 ms, WPF PASS. Artefatos ativos: instalador 16834010535, portátil 16833750842, x64 16834270045, checkpoint 16833890822. Não prova canto humano.
+- Anti-erro aplicado ao código real do Solution Scout: upstream completed com skipped/neutral/conclusão ausente não pode ser verde; action_required/startup_failure/stale são falha; classificação distinta para falha FinalizeArtifact/CreateArtifact observada na #4056; erro de compilação concreto mantém prioridade. Regressões adicionadas ao CI existente, sem alterar workflow. Diagnóstico independente em Python isolado: reproduz falso verde anterior e verifica 12 cenários de estados; download do checkout falhou DNS raw.githubusercontent.com, não foi executada suíte completa local. CI pendente para a nova integração; não afirmar aceite.
+- Proatividade: recuperar auditoria Railway fdc98134-6453-409e-8fc1-5a2d065cfba7 sem despertar VM e sem custo. Corrigir lacuna ainda presente no código atual, não repetir correções antigas. Manter máximo de ações úteis por rodada, recibos na issue #168, nenhuma contagem artificial. Agendamento existente continua limitado a uma vez por hora; 23h30 fechamento. Marco funcional 5/9, dependências corpus humano, trust e testes físicos preservadas. Sem mudanças de produto/UI/Remoto, gastos, novos agentes pagos, main/Equipe/Android/APK/DeX ou workflow.
+
 # Protocolo anti-erro V3 + urgência — engenharia noturna de 14/12/2026
 
 ## Checkpoint #4099 e protocolo de urgência V3 — 14/12/2026

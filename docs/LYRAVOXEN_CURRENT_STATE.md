@@ -1,3 +1,8 @@
+## Checkpoint #4101 e anti-erro aplicado ao solucionador — 14/12/2026
+- #4101 terminal SUCCESS, SHA 34a4385af2e776d32450896f2b6b4efb39361193, run 49440695941, todos os jobs aprovados. FlaUI 152191367922: Whisper NoAVX/PT, PCM sintético publicado 4 âncoras erro 0 ms, WPF PASS. Artefatos ativos: instalador 16834010535, portátil 16833750842, x64 16834270045, checkpoint 16833890822. Não prova canto humano.
+- Anti-erro aplicado ao código real do Solution Scout: upstream completed com skipped/neutral/conclusão ausente não pode ser verde; action_required/startup_failure/stale são falha; classificação distinta para falha FinalizeArtifact/CreateArtifact observada na #4056; erro de compilação concreto mantém prioridade. Regressões adicionadas ao CI existente, sem alterar workflow. Diagnóstico independente em Python isolado: reproduz falso verde anterior e verifica 12 cenários de estados; download do checkout falhou DNS raw.githubusercontent.com, não foi executada suíte completa local. CI pendente para a nova integração; não afirmar aceite.
+- Proatividade: recuperar auditoria Railway fdc98134-6453-409e-8fc1-5a2d065cfba7 sem despertar VM e sem custo. Corrigir lacuna ainda presente no código atual, não repetir correções antigas. Manter máximo de ações úteis por rodada, recibos na issue #168, nenhuma contagem artificial. Agendamento existente continua limitado a uma vez por hora; 23h30 fechamento. Marco funcional 5/9, dependências corpus humano, trust e testes físicos preservadas. Sem mudanças de produto/UI/Remoto, gastos, novos agentes pagos, main/Equipe/Android/APK/DeX ou workflow.
+
 ## Checkpoint #4100 e incidente de produtividade da automação — 14/12/2026
 - #4100 SUCCESS terminal, produto 391d06300ef9412d1342e383f63633d142af480e, run 49414434859; instalador 16819906652, portátil 16817734982, x64 16817854729, checkpoint 16819458063, não expirados. Detecção estática CS1597 passou no fluxo; não é prova de canto real.
 - Auditoria ChatGPT às 22h41: rodadas 20h30, 21h30, 22h30 registradas como completed, durações aproximadas 18, 13 e 19 segundos. Último resultado admitiu nenhum commit, novo teste ou registro na issue #168. HEAD sem avanço desde antes das 20h30. Causa interna do agendador desconhecida; falha observada de produtividade, não ausência de disparo. V4 salvo no agendador, próximo horário 23h30 só fechamento; exige recibos início/fim e classificação explícita de entrega, bloqueio ou improdutividade. Não garante execução. 
@@ -22,30 +27,30 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "391d06300ef9412d1342e383f63633d142af480e",
+  "source_sha": "34a4385af2e776d32450896f2b6b4efb39361193",
   "run": {
-    "id": 49414434859,
-    "number": 4100,
+    "id": 49440695941,
+    "number": 4101,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "391d06300ef9412d1342e383f63633d142af480e",
-    "run_id": 49414434859,
-    "number": 4100
+    "sha": "34a4385af2e776d32450896f2b6b4efb39361193",
+    "run_id": 49440695941,
+    "number": 4101
   },
-  "objective": "Proteger retorno YouTube contra operação assíncrona obsoleta e registrar incidente noturno",
-  "cause": "Auditoria de BeginOnlineResumeAsync mostrou awaits sem revalidar sessão, escrita compartilhada de index.html e timeout antigo sem identidade; automação completed não entregou engenharia.",
+  "objective": "Aplicar anti-erro na prática: impedir falso verde e classificar falhas de upload",
+  "cause": "Auditoria Railway recuperada e inspeção do código em SHA atual: build_report aceitava completed sem verificar success; #4056 falhou em FinalizeArtifact após cinco tentativas",
   "existing_assets": [
-    "MainWindow.MediaFailover.cs",
-    "MainWindow.Help.cs",
-    "tests/ai_layout_parity.py",
-    "CI Windows padrão"
+    "Solution Scout",
+    "tests/solution_scout_tests.py",
+    "CI padrão",
+    "logs #4056",
+    "auditoria Railway fdc98134"
   ],
   "planned_paths": [
-    "src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
-    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
-    "tests/ai_layout_parity.py",
+    "tools/solution-scout/record_ci_checkpoint.py",
+    "tests/solution_scout_tests.py",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -54,16 +59,22 @@
   ],
   "tests": [
     {
-      "name": "Contrato de retomada e paridade",
-      "action": "ci-integration",
-      "reason": "Validar guardas de sessão, arquivo temporário e timeout no checkout",
-      "evidence": "tests/ai_layout_parity.py; CI pendente"
+      "name": "Estados upstream em Python isolado",
+      "action": "targeted",
+      "reason": "Reproduzir falso verde e verificar 12 cenários",
+      "evidence": "python /tmp/lyra-anti-error/check.py OK; função copiada para sonda; checkout não obtido por DNS"
     },
     {
-      "name": "Windows WPF e regressões existentes",
+      "name": "Solution Scout e integração",
       "action": "ci-integration",
-      "reason": "Compilar e verificar app, sem alegar teste físico",
+      "reason": "Executar testes completos incluindo report e FinalizeArtifact",
       "evidence": ".github/workflows/windows-build.yml; pendente"
+    },
+    {
+      "name": "Base Windows PCM",
+      "action": "reuse",
+      "reason": "Sem alteração do produto",
+      "evidence": "run 49440695941 job 152191367922 PASS sintético"
     }
   ]
 }

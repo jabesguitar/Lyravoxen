@@ -80,6 +80,9 @@ def classify_failure(lines, failures):
     if re.search(r"\bNU\d{4}\b", text, re.I):
         return "network_or_dependency_resolution", ["Identify the failing package feed and distinguish DNS, TLS, rate-limit and package errors; preserve pinned hashes."], "high"
 
+    if "failed to finalizeartifact" in text or "failed to createartifact" in text:
+        return "artifact_service_failure", ["Inspect artifact service availability and the upload response; if transient, retry only the failed jobs on the same SHA, once, within the authorized budget."], "high"
+
     if "log_fetch_http_401" in text or "log_fetch_http_403" in text:
         return "permission_or_authentication", ["Verify Actions log read permission and GitHub App/token scope; never bypass branch protection."], "high"
     if "log_fetch_http_429" in text:
@@ -113,6 +116,18 @@ def classify_failure(lines, failures):
     return "unclassified_failure", ["Read the full failed job log and reproduce the exact step; classify code, runner, network, permission, dependency or test data."], "low"
 
 
+def classify_upstream(jobs):
+    upstream = [job for job in jobs if not (job.get('name') or '').casefold().startswith('problem-solver checkpoint')]
+    conclusions = [job.get('conclusion') for job in upstream]
+    if any(value in ('failure', 'timed_out', 'action_required', 'startup_failure', 'stale') for value in conclusions):
+        return 'failure'
+    if 'cancelled' in conclusions:
+        return 'cancelled'
+    if not upstream or any(job.get('status') != 'completed' for job in upstream):
+        return 'in_progress_at_report_time'
+    return 'success' if all(value == 'success' for value in conclusions) else 'incomplete_validation'
+
+
 def build_report(run, jobs, artifacts, diagnostics=None, related=None):
     diagnostics = diagnostics or {}
     summaries, failures, all_lines = [], [], []
@@ -124,18 +139,14 @@ def build_report(run, jobs, artifacts, diagnostics=None, related=None):
         all_lines.extend(lines)
         summaries.append({"id": job.get("id"), "name": job.get("name"), "status": job.get("status"),
                           "conclusion": job.get("conclusion"), "failed_steps": failed, "diagnostic_lines": lines})
-    bad = [x for x in summaries if x["conclusion"] in ("failure", "cancelled", "timed_out")]
+    bad = [x for x in summaries if x["conclusion"] in ("failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale")]
+    upstream_result = classify_upstream(summaries)
+    incomplete = upstream_result == "incomplete_validation"
     problem_class, actions, confidence = classify_failure(all_lines, failures) if bad else ("none", [], "none")
-    upstream = [x for x in summaries if not (x.get("name") or "").casefold().startswith("problem-solver checkpoint")]
-    conclusions = [x.get("conclusion") for x in upstream]
-    if any(x in ("failure", "timed_out") for x in conclusions):
-        upstream_result = "failure"
-    elif "cancelled" in conclusions:
-        upstream_result = "cancelled"
-    elif upstream and all(x.get("status") == "completed" for x in upstream):
-        upstream_result = "success"
-    else:
-        upstream_result = "in_progress_at_report_time"
+    if incomplete and not bad:
+        problem_class = "validation_incomplete"
+        actions = ["Inspect skipped, neutral or missing job conclusions; do not promote this SHA as green."]
+        confidence = "high"
     attempt = int(run.get("run_attempt") or 1)
     sha = str(run.get("head_sha") or "")
     return {
@@ -145,9 +156,9 @@ def build_report(run, jobs, artifacts, diagnostics=None, related=None):
         "workflow_status_at_report_time": run.get("status"), "workflow_conclusion_at_report_time": run.get("conclusion"),
         "upstream_validation_result": upstream_result,
         "failure_fingerprint": fingerprint(run.get("id"), attempt, sha, failures),
-        "failure_signature": failure_signature(problem_class, failures, all_lines) if bad else None,
+        "failure_signature": failure_signature(problem_class, failures, all_lines) if bad or incomplete else None,
         "classification_confidence": confidence,
-        "problem_detected": bool(bad), "problem_class": problem_class, "failed_steps": failures,
+        "problem_detected": bool(bad or incomplete), "problem_class": problem_class, "failed_steps": failures,
         "next_actions": actions, "jobs": summaries,
         "artifacts": [{"id": a.get("id"), "name": a.get("name"), "size_in_bytes": a.get("size_in_bytes"),
                        "expired": a.get("expired"), "created_at": a.get("created_at")} for a in artifacts],
@@ -288,7 +299,7 @@ def main(argv=None):
         jobs = api.get(f"/repos/{args.repo}/actions/runs/{args.run_id}/jobs?per_page=100").get("jobs", [])
         artifacts = api.get(f"/repos/{args.repo}/actions/runs/{args.run_id}/artifacts?per_page=100").get("artifacts", [])
         diagnostics = {}
-        failed = [j for j in jobs if j.get("conclusion") in ("failure", "cancelled", "timed_out")][:10]
+        failed = [j for j in jobs if j.get("conclusion") in ("failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale")][:10]
         for job in failed: diagnostics[str(job["id"])] = api.logs(int(job["id"]))
         log_lines = [line for group in diagnostics.values() for line in group]
         related = api.search_issues(log_lines) if failed else []

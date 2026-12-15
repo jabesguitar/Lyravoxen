@@ -187,6 +187,40 @@ class SolutionScoutTests(unittest.TestCase):
         self.assertEqual(len(report["failure_signature"]), 20)
         self.assertTrue(report["next_actions"])
 
+    def test_terminal_jobs_without_success_do_not_produce_green_checkpoint(self):
+        for conclusion, expected in (
+            ("success", "success"), ("skipped", "incomplete_validation"),
+            ("neutral", "incomplete_validation"), (None, "incomplete_validation"),
+            ("action_required", "failure"), ("startup_failure", "failure"),
+            ("stale", "failure"), ("failure", "failure"), ("timed_out", "failure"),
+            ("cancelled", "cancelled"),
+        ):
+            with self.subTest(conclusion=conclusion):
+                jobs = [
+                    {"id": 1, "name": "Sync", "status": "completed", "conclusion": "success"},
+                    {"id": 2, "name": "Build", "status": "completed", "conclusion": conclusion},
+                    {"id": 3, "name": "Problem-solver checkpoint", "status": "in_progress", "conclusion": None},
+                ]
+                report = SCOUT.build_report({"id": 7, "run_attempt": 1}, jobs, [])
+                self.assertEqual(report["upstream_validation_result"], expected)
+                self.assertEqual(report["problem_detected"], expected != "success")
+                if expected == "incomplete_validation":
+                    self.assertEqual(report["problem_class"], "validation_incomplete")
+                    self.assertTrue(report["next_actions"])
+        self.assertEqual(SCOUT.classify_upstream([]), "in_progress_at_report_time")
+        self.assertEqual(SCOUT.classify_upstream([{"name": "Build", "status": "in_progress"}]),
+                         "in_progress_at_report_time")
+
+    def test_artifact_finalization_failure_is_not_compiler_or_generic_timeout(self):
+        failure = [{"job": "build", "step": "Upload Windows build"}]
+        lines = ["Attempt 4 of 5 failed", "##[error]Failed to FinalizeArtifact: Failed to make request after 5 attempts: Unexpected token '<', <!DOCTYPE"]
+        kind, actions, confidence = SCOUT.classify_failure(lines + ["operation timed out"], failure)
+        self.assertEqual(kind, "artifact_service_failure")
+        self.assertEqual(confidence, "high")
+        self.assertIn("same SHA", actions[0])
+        self.assertEqual(SCOUT.classify_failure(lines + ["error CS1597"], failure)[0],
+                         "compilation_or_dependency")
+
     def test_issue_marker_is_attempt_specific(self):
         self.assertNotEqual(SCOUT.marker(7, 1), SCOUT.marker(7, 2))
         self.assertIn("lyravoxen-ci-checkpoint:7:2", SCOUT.marker(7, 2))
