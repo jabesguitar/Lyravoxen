@@ -1,3 +1,8 @@
+## Checkpoint #4124 e diagnóstico por trecho — 15/12/2026
+- #4124 terminal SUCCESS 7/7, SHA fa8c1b6199ea8195968d30d5015b7d0c83a9f578, run 49573622715. Artefatos ativos: x64 16897610861, portátil 16896687447, instalador 16897082344, checkpoint 16898040700.
+- Portagem seletiva do candidato 3ad30101e2238a6318738f3a23102c52f6eec566: AlignExcerpt permite localizar trechos depois do limite de 512 frames da referência completa, sem reduzir busca do playback, remover silêncio ou alterar índices absolutos. Valida duração finita e mantém apenas frames completos do intervalo. Cinco regressões sintéticas, execução C# pendente CI.
+- CodeRabbit acionado no PR #171, nenhuma revisão ainda observada; OpenCode 256a4c2 em auditoria, Mistral/Hoplite sem branch nova confirmada. Não repetir tarefa delegada de inferência nem reativar BenchmarkRunner pausado. Sem despesas adicionais, sem alteração de trust, cues, UI/Ajuda/Remoto ou áreas protegidas. Marco 5/9: corpus humano autorizado e inferência real pendentes.
+
 ## Checkpoint #4123 e alinhamento de notas por seções — 15/12/2026
 - #4123 terminal SUCCESS 7/7; SHA 8774a7dbccfdec40dabbab2d1701ce7831ccf690; run 49568125790. Artefatos ativos: x64 16895411272, portátil 16895880893, instalador 16895950810, checkpoint 16895881254.
 - BasicPitchNoteEvidenceAdapter ganhou AlignSections: referência completa até 24.000 quadros, playback até 4.096, seção individual até 512 via serviço existente; preserva tempos absolutos e identidades de ocorrência. Rejeita intervalos fora da duração e quantidade inválida de seções antes de parsing. Sem duplicar motor, sem alteração de limiares/trust/cues/projeção. Regressões sintéticas novas pendentes de CI; não é inferência neural nem benchmark acústico.

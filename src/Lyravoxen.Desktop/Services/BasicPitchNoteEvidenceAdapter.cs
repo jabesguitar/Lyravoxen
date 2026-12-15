@@ -91,6 +91,62 @@ public static class BasicPitchNoteEvidenceAdapter
         return Array.AsReadOnly(result);
     }
 
+    /// <summary>
+    /// Match a caller-selected musical excerpt on its original clock, even when
+    /// the full reference exceeds the per-match frame budget. Only complete
+    /// frames inside the explicit interval are eligible; the whole playback
+    /// remains searchable. No internal silence is removed or time-compressed.
+    /// </summary>
+    public static SubsequenceAlignmentResult AlignExcerpt(
+        string referenceCsv, double referenceDuration,
+        string playbackCsv, double playbackDuration,
+        double referenceStartSeconds, double referenceEndSeconds,
+        double hopSeconds = 0.25, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!double.IsFinite(referenceDuration) || !double.IsFinite(referenceStartSeconds) || !double.IsFinite(referenceEndSeconds) ||
+            referenceStartSeconds < 0 || referenceEndSeconds <= referenceStartSeconds ||
+            referenceEndSeconds > referenceDuration)
+            throw new ArgumentException("note_evidence_excerpt_invalid");
+
+        var reference = Parse(referenceCsv, referenceDuration, hopSeconds,
+            TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames, cancellationToken);
+        var excerpt = new List<TemporalChromaFrame>();
+        var offset = -1;
+        for (var index = 0; index < reference.Count; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var frame = reference[index];
+            if (frame.StartSeconds < referenceStartSeconds) continue;
+            if (frame.EndSeconds > referenceEndSeconds) break;
+            if (excerpt.Count == TempoWarpedChromaSubsequenceMatcher.MaxReferenceFrames)
+                return new SubsequenceAlignmentResult(false, true, null, null, 0,
+                    "note_evidence_excerpt_frame_limit_exceeded");
+            if (offset < 0) offset = index;
+            excerpt.Add(frame);
+        }
+        if (excerpt.Count < 6)
+            return new SubsequenceAlignmentResult(false, true, null, null, 0,
+                "note_evidence_excerpt_too_short");
+
+        var playback = Parse(playbackCsv, playbackDuration, hopSeconds,
+            TempoWarpedChromaSubsequenceMatcher.MaxPlaybackFrames, cancellationToken);
+        var result = ChromaSubsequenceAligner.AlignTempoWarped(excerpt, playback,
+            cancellationToken: cancellationToken);
+        // The matcher's reference indices are excerpt-relative. Translate them
+        // back to the full reference grid so downstream diagnostics cannot
+        // mistake an excerpt at minute three for a cue at time zero.
+        if (result.Best is not null)
+        {
+            result = result with { Best = result.Best with
+                {
+                    ReferenceStartIndex = result.Best.ReferenceStartIndex + offset,
+                    ReferenceEndIndex = result.Best.ReferenceEndIndex + offset
+                } };
+        }
+        return result;
+    }
+
     /// <summary>One candidate source, same diagnostic matcher, same trust boundary.</summary>
     public static SubsequenceAlignmentResult Align(
         string referenceCsv, double referenceDuration, string playbackCsv, double playbackDuration,
