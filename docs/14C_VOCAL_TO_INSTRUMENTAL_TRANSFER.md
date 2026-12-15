@@ -122,3 +122,6 @@ Portagem seletiva de 500269f8ecac2852bb51386a8fa3ba39d13c8de9. Conta apenas star
 
 ## Candidato 14M.6 — seleção linear revisada
 Portagem seletiva do PR #171 bff13570b443c9bec4f2286399b3707be656cc7d. Após ordenar, o primeiro candidato é o melhor; o primeiro candidato com sobreposição temporal inferior a 74% com o melhor é exatamente o segundo pico do redutor guloso. A varredura de picos termina nesse ponto, sem buckets, preservando o critério temporal inclusive em durações irregulares. Testes do agente relatados como aprovados, incluindo comparação com oráculo guloso; CI integrado pendente. Não representa medição de latência real nem aceite acústico 6/9.
+
+## 15/12/2026 — Cancelamento cooperativo e relógio do matcher direto
+O matcher DTW direto verifica cancelamento antes do preflight, durante normalização dos frames e a cada 64 colunas da matriz. Timestamps negativos são recusados, como já ocorre no adaptador temporal. Regressões cobrem cancelamento disparado ao ler o segundo frame de cada sequência e timestamps negativos nos dois lados. Sem alteração de limiares ou autorização de cues; CI pendente.

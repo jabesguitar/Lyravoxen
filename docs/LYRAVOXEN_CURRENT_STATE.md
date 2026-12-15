@@ -1,3 +1,8 @@
+## Checkpoint #4118 e cancelamento do matcher acústico — 15/12/2026
+- #4118 terminal SUCCESS 7/7, SHA 725900b605aefc707c6b3dfbfbf1d8c4de8385c2, run 49476065119; artefatos ativos checkpoint 16849693400, instalador 16849017453, x64 16848882704, portátil 16848712906.
+- Rodada automática 03:10 consultou estado mas declarou zero novos commits/testes/recibo. Falha operacional registrada; retomada manual com duas mudanças no matcher DTW: cancelamento cooperativo antes e durante normalização e a cada 64 colunas DP; recusa de relógios negativos no caminho direto em paridade com MatchTemporal. Três regressões direcionadas no harness TimelineTests. Revisão estática, execução pendente CI; sem mudança de critérios, UI, Ajuda, Remoto, trust ou cues.
+- PR #171 revisado: melhorias 14M.4–14M.6 já presentes na Principal; não duplicar nem mesclar draft. Marco 5/9; corpus autorizado e evidência real pendentes. Sem despesa ou áreas protegidas. Meta noturna é de ciclos comprovados, não relatórios ou builds vazios.
+
 ## Checkpoint #4117 e limites do avaliador lexical — 15/12/2026
 - #4117 terminal SUCCESS 7/7, SHA 23c3a705b1eae8daff3ad885ec5464fbd9dee22b, run 49468210322. Artefatos ativos: portátil 16846605401; x64 16846420489; checkpoint 16845586929; instalador 16845571989. Sem prova acústica humana.
 - Candidato: avaliador JSON legado aplica rejeição de membros duplicados, limite LCS de 2 milhões de células também fora do modo direto e criação exclusiva de relatório. Regressão CLI cobre entrada válida, duplicata, matriz excessiva e colisões. Revisão estática; execução pendente CI. Sem mudança de métricas, trust, UI, Ajuda ou Remoto.

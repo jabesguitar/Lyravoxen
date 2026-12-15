@@ -22,6 +22,44 @@ public static class TempoWarpedChromaSubsequenceMatcherTests
                   playback[match.Path[0].PlaybackIndex].TimeSeconds) < 1e-9,
             "14B.2-H preserva cobertura, monotonicidade e timestamp do caminho reconstruído");
 
+        // Direct frame input must obey the same nonnegative clock as temporal input.
+        var negativeReference = reference.Select(frame =>
+            frame with { TimeSeconds = frame.TimeSeconds - 1d }).ToArray();
+        var negativePlayback = playback.Select(frame =>
+            frame with { TimeSeconds = frame.TimeSeconds - 1d }).ToArray();
+        Check(TempoWarpedChromaSubsequenceMatcher.Match(negativeReference, playback, options).ReasonCode
+                  == "reference_timestamps_invalid_or_not_strict" &&
+              TempoWarpedChromaSubsequenceMatcher.Match(reference, negativePlayback, options).ReasonCode
+                  == "playback_timestamps_invalid_or_not_strict",
+            "Direct chroma matcher rejects negative reference and playback clocks");
+
+        // A cancellation raised during normalization must stop reading frames immediately.
+        using var referenceNormalizationCancellation = new CancellationTokenSource();
+        var referenceCancels = new CancellingReadOnlyList<TempoWarpedChromaSubsequenceMatcher.ChromaFrame>(
+            reference, referenceNormalizationCancellation, cancelAtIndex: 1);
+        var referenceCancelled = false;
+        try
+        {
+            TempoWarpedChromaSubsequenceMatcher.Match(referenceCancels, playback, options,
+                referenceNormalizationCancellation.Token);
+        }
+        catch (OperationCanceledException) { referenceCancelled = true; }
+        Check(referenceCancelled && referenceCancels.ReadCount == 2,
+            "Direct chroma matcher stops reference normalization on cancellation");
+
+        using var playbackNormalizationCancellation = new CancellationTokenSource();
+        var playbackCancels = new CancellingReadOnlyList<TempoWarpedChromaSubsequenceMatcher.ChromaFrame>(
+            playback, playbackNormalizationCancellation, cancelAtIndex: 1);
+        var playbackCancelled = false;
+        try
+        {
+            TempoWarpedChromaSubsequenceMatcher.Match(reference, playbackCancels, options,
+                playbackNormalizationCancellation.Token);
+        }
+        catch (OperationCanceledException) { playbackCancelled = true; }
+        Check(playbackCancelled && playbackCancels.ReadCount == 2,
+            "Direct chroma matcher stops playback normalization on cancellation");
+
         var budgetReference = Encode(new[] { 1,4,7,2 }, 1);
         var budgetPlayback = Encode(new[] { 0,1,4,7,2,9,5,11,3 }, 1);
         var belowAllocatedMatrixBudget = TempoWarpedChromaSubsequenceMatcher.Match(

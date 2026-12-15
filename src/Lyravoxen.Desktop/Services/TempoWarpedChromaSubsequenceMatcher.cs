@@ -73,6 +73,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
         Options? options = null,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         options ??= new Options();
 
         if (reference is null || playback is null)
@@ -94,9 +95,9 @@ public static class TempoWarpedChromaSubsequenceMatcher
               options.MaximumPlaybackStartSeconds.Value < options.MinimumPlaybackStartSeconds)))
             return Result.Abstain("options_invalid");
 
-        if (!TryNormalize(reference, out var normalizedReference, out var reason))
+        if (!TryNormalize(reference, out var normalizedReference, out var reason, cancellationToken))
             return Result.Abstain("reference_" + reason);
-        if (!TryNormalize(playback, out var normalizedPlayback, out reason, allowSilentFrames: true))
+        if (!TryNormalize(playback, out var normalizedPlayback, out reason, cancellationToken, allowSilentFrames: true))
             return Result.Abstain("playback_" + reason);
         var playbackUsable = normalizedPlayback.Select(frame => frame.Any(value => value > 0d)).ToArray();
         if (!playbackUsable.Any(value => value))
@@ -110,6 +111,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
                 normalizedReference, normalizedPlayback, playbackUsable, playback, shift, options, cancellationToken));
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         if (candidates.Count == 0)
             return Result.Abstain("no_valid_subsequence_path");
 
@@ -298,6 +300,8 @@ public static class TempoWarpedChromaSubsequenceMatcher
 
             for (var j = 1; j <= m; j++)
             {
+                // Bound cancellation latency even in the widest DP rows.
+                if ((j & 63) == 0) cancellationToken.ThrowIfCancellationRequested();
                 // A silent playback frame is not acoustic evidence. It blocks paths
                 // through that column, but unrelated occurrences remain searchable.
                 if (!playbackUsable[j - 1])
@@ -469,6 +473,7 @@ public static class TempoWarpedChromaSubsequenceMatcher
         IReadOnlyList<ChromaFrame> frames,
         out double[][] normalized,
         out string reason,
+        CancellationToken cancellationToken,
         bool allowSilentFrames = false)
     {
         normalized = new double[frames.Count][];
@@ -476,8 +481,10 @@ public static class TempoWarpedChromaSubsequenceMatcher
         var priorTime = double.NegativeInfinity;
         for (var i = 0; i < frames.Count; i++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var frame = frames[i];
-            if (frame is null || !double.IsFinite(frame.TimeSeconds) || frame.TimeSeconds <= priorTime)
+            cancellationToken.ThrowIfCancellationRequested();
+            if (frame is null || !double.IsFinite(frame.TimeSeconds) || frame.TimeSeconds < 0 || frame.TimeSeconds <= priorTime)
             {
                 reason = "timestamps_invalid_or_not_strict";
                 return false;
