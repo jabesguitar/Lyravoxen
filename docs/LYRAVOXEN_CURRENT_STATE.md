@@ -1,3 +1,8 @@
+## Checkpoint #4108 e identidade acústica invariante — 15/12/2026
+- #4108 terminal SUCCESS 7/7, SHA dcc9e2c86c7c00caf92fce99eeb60290279a31a7, run 49455715085. Artefatos: Lyravoxen-Principal-CI-Checkpoint 16841495162; Lyravoxen-Principal-Installer-Windows-x64 16840253083; Lyravoxen-Principal-Windows-x64-portable 16839969430; Lyravoxen-Principal-Windows-x64 16839719716. Sem prova acústica humana.
+- Candidato a45292f53bc0598049ebc7c5c408c260b9870253: corrige formatação de tempos fracionários na identidade dos eventos acústicos por FormattableString.Invariant. Teste pt-BR/en-US exige mesmos IDs, JSON e hash com tempos fracionários. Sem alteração de critérios, cues, layout, Ajuda ou Remoto; artefatos antigos não reescritos. Revisão estática efetuada; .NET ausente no executor ChatGPT, teste novo pendente CI.
+- Copilot #170 publicou f33c1bc, revisão 7722552915 solicita impedir exclusão de arquivo substituído após reinício e proteger referências equivalentes por caminho. Manter draft, sem duplicação. OpenCode local identificado no clone Antigravity; não confirmar atividade atual nem expor dados privados. Marco 5/9; pares humanos autorizados e anotações/avaliação real continuam bloqueios. Sem gastos, agendamentos ou áreas protegidas.
+
 ## Checkpoint #4107 e integridade do manifesto WhisperX — 15/12/2026
 - #4107 terminal SUCCESS 7/7, SHA 8a19a18ae9e188763464d5cee36bd00e4b410e29, run 49454206979. Artefatos: Lyravoxen-Principal-Windows-x64-portable 16840270908; Lyravoxen-Principal-Windows-x64 16840066357; Lyravoxen-Principal-Installer-Windows-x64 16840036747; Lyravoxen-Principal-CI-Checkpoint 16838498883. Proteção do intake aprovada no CI, não comprova canto humano.
 - Candidato 3d7ed0eaa1dfc0e56849b3278fd0bce32fa2608d: rejeita destino de manifesto dentro do cache WhisperX antes de carregar modelo ou criar diretórios; preserva atualização de manifesto externo exigida pelo PowerShell/app. Dois testes direcionados incluídos e documentação. Diff revisado; testes novos ainda NÃO executados localmente, CI pendente. A proteção é de contenção por caminho resolvido, não garantia contra hardlinks ou mutações concorrentes. Nenhuma mudança de UI, Ajuda, Remoto ou contrato do app neste lote de diagnóstico.
@@ -56,30 +61,30 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "8a19a18ae9e188763464d5cee36bd00e4b410e29",
+  "source_sha": "dcc9e2c86c7c00caf92fce99eeb60290279a31a7",
   "run": {
-    "id": 49454206979,
-    "number": 4107,
+    "id": 49455715085,
+    "number": 4108,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "8a19a18ae9e188763464d5cee36bd00e4b410e29",
-    "run_id": 49454206979,
-    "number": 4107
+    "sha": "dcc9e2c86c7c00caf92fce99eeb60290279a31a7",
+    "run_id": 49455715085,
+    "number": 4108
   },
-  "objective": "Impedir manifesto de ambiente WhisperX de alterar o próprio fingerprint do modelo",
-  "cause": "verify_model.py grava manifesto após calcular hash do diretório; destino dentro do cache invalida evidência",
+  "objective": "Reproduzir identidade e hash de evidência acústica em Windows pt-BR e en-US",
+  "cause": "AcousticAnchorCandidateProducer usa interpolação :R sensível a CurrentCulture para IDs de eventos; fixture usa tempos fracionários",
   "existing_assets": [
-    "verify_model.py",
-    "corpus_intake_tests.py",
-    "prepare_whisperx_pt.ps1 (destino externo fixo)",
-    "CI #4107"
+    "AcousticAnchorCandidateProducer",
+    "AcousticAnchorEvidenceContractTests",
+    "CI #4108 verde",
+    "Contrato de evidência unsigned NeedsReview"
   ],
   "planned_paths": [
-    "docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md",
-    "tests/corpus_intake_tests.py",
-    "tools/whisperx-aligner/verify_model.py",
+    "docs/14C_VOCAL_TO_INSTRUMENTAL_TRANSFER.md",
+    "src/Lyravoxen.Desktop/Services/AcousticAnchorCandidateProducer.cs",
+    "tests/PlaybackReferenceMapper.Tests/AcousticAnchorEvidenceContractTests.cs",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -87,22 +92,16 @@
   ],
   "tests": [
     {
-      "name": "Rejeição de manifesto interno antes de carregar modelo",
+      "name": "Reprodutibilidade pt-BR/en-US",
       "action": "ci-integration",
-      "reason": "Garantir integridade e ausência de efeitos colaterais",
-      "evidence": "test_verify_model_rejects_manifest_inside_model_cache_before_loading; pendente"
+      "reason": "Comparar IDs, JSON e hash do mesmo fixture",
+      "evidence": "AcousticAnchorEvidenceContractTests.Run; novo teste pendente; .NET indisponível no executor ChatGPT"
     },
     {
-      "name": "Compatibilidade de atualização externa",
+      "name": "Regressões acústicas e build existente",
       "action": "ci-integration",
-      "reason": "Manter fluxo atual do aplicativo",
-      "evidence": "test_verify_model_manifest_destination_allows_external_refresh; pendente"
-    },
-    {
-      "name": "Regressões e continuidade",
-      "action": "ci-integration",
-      "reason": "Validar integração na Principal",
-      "evidence": "CI existente; pendente"
+      "reason": "Preservar contrato e funcionalidade",
+      "evidence": "CI Windows e Ubuntu; pendente"
     }
   ]
 }
