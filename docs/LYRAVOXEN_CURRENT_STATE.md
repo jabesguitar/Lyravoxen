@@ -1,3 +1,8 @@
+## Checkpoint #4107 e integridade do manifesto WhisperX — 15/12/2026
+- #4107 terminal SUCCESS 7/7, SHA 8a19a18ae9e188763464d5cee36bd00e4b410e29, run 49454206979. Artefatos: Lyravoxen-Principal-Windows-x64-portable 16840270908; Lyravoxen-Principal-Windows-x64 16840066357; Lyravoxen-Principal-Installer-Windows-x64 16840036747; Lyravoxen-Principal-CI-Checkpoint 16838498883. Proteção do intake aprovada no CI, não comprova canto humano.
+- Candidato 3d7ed0eaa1dfc0e56849b3278fd0bce32fa2608d: rejeita destino de manifesto dentro do cache WhisperX antes de carregar modelo ou criar diretórios; preserva atualização de manifesto externo exigida pelo PowerShell/app. Dois testes direcionados incluídos e documentação. Diff revisado; testes novos ainda NÃO executados localmente, CI pendente. A proteção é de contenção por caminho resolvido, não garantia contra hardlinks ou mutações concorrentes. Nenhuma mudança de UI, Ajuda, Remoto ou contrato do app neste lote de diagnóstico.
+- OpenCode instalado, captura mostrou 4 chamadas Shell e execução ativa; diretório exibido jabes/modo Build não confirma isolamento. Repositório público, orientar pesquisa isolada sem dados locais privados; agente não confirmado ativo neste instante. Copilot PR #170 segue draft, último SHA 3c2e78d, sem integrar. Marco 5/9; corpus autorizado, anotações humanas e avaliação real permanecem bloqueios. Sem custos, agendas ou escopos protegidos.
+
 ## Checkpoint #4106 e candidato de integridade do corpus — 15/12/2026
 - #4106 terminal SUCCESS 7/7, SHA 8d6c082b0ab8859226c9925eb2c8ec53b17cbc02, run 49451499408. FlaUI 152228593706: Whisper NoAVX/PT, PCM sintético 4 âncoras, max_error_ms=0, sem promoção de timeline, WPF PASS. Artefatos ativos: instalador 16838451381, portátil 16838208201, x64 16839105605, checkpoint 16838745913.
 - Candidato bb3c550d37581febc5e013a6c28b18ccab185d61: CLI de intake cria relatório exclusivamente com open('x'), sem substituir entradas privadas ou relatórios anteriores. Dois testes novos, documentação e pré-voo. Teste local isolado da primitiva aprovou criação e cinco colisões/aliases (arquivo, hardlink, symlink, symlink pendente, relatório); suíte completa ainda pendente no CI. Sem alteração de critérios acústicos, interface, Ajuda ou contrato remoto neste lote exclusivamente CLI.
@@ -51,31 +56,30 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "8d6c082b0ab8859226c9925eb2c8ec53b17cbc02",
+  "source_sha": "8a19a18ae9e188763464d5cee36bd00e4b410e29",
   "run": {
-    "id": 49451499408,
-    "number": 4106,
+    "id": 49454206979,
+    "number": 4107,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "8d6c082b0ab8859226c9925eb2c8ec53b17cbc02",
-    "run_id": 49451499408,
-    "number": 4106
+    "sha": "8a19a18ae9e188763464d5cee36bd00e4b410e29",
+    "run_id": 49454206979,
+    "number": 4107
   },
-  "objective": "Proteger entradas privadas do corpus e relatórios existentes contra sobrescrita pelo CLI",
-  "cause": "Path.write_text substitui destino existente, inclusive manifest, áudio, letras, CSV e relatórios; revisão do candidato bb3c550",
+  "objective": "Impedir manifesto de ambiente WhisperX de alterar o próprio fingerprint do modelo",
+  "cause": "verify_model.py grava manifesto após calcular hash do diretório; destino dentro do cache invalida evidência",
   "existing_assets": [
-    "validate_corpus_intake.py",
+    "verify_model.py",
     "corpus_intake_tests.py",
-    "14E1_CORPUS_VALIDATOR_CLI.md",
-    "CI #4106 verde 7/7"
+    "prepare_whisperx_pt.ps1 (destino externo fixo)",
+    "CI #4107"
   ],
   "planned_paths": [
-    "docs/14E1_CORPUS_VALIDATOR_CLI.md",
-    "docs/CANDIDATO_INTEGRIDADE_CORPUS_4106.md",
+    "docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md",
     "tests/corpus_intake_tests.py",
-    "tools/whisperx-aligner/validate_corpus_intake.py",
+    "tools/whisperx-aligner/verify_model.py",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -83,22 +87,22 @@
   ],
   "tests": [
     {
-      "name": "Criação exclusiva e rejeição de destinos existentes",
-      "action": "targeted",
-      "reason": "Confirmar primitiva de I/O sem sobrescrita",
-      "evidence": "Python local: criação e cinco colisões/aliases aprovadas; teste isolado, não suíte completa"
+      "name": "Rejeição de manifesto interno antes de carregar modelo",
+      "action": "ci-integration",
+      "reason": "Garantir integridade e ausência de efeitos colaterais",
+      "evidence": "test_verify_model_rejects_manifest_inside_model_cache_before_loading; pendente"
     },
     {
-      "name": "Suíte corpus intake e regressões existentes",
+      "name": "Compatibilidade de atualização externa",
       "action": "ci-integration",
-      "reason": "Verificar CLI real e compatibilidade da integração",
-      "evidence": "tests/corpus_intake_tests.py no workflow existente; pendente"
+      "reason": "Manter fluxo atual do aplicativo",
+      "evidence": "test_verify_model_manifest_destination_allows_external_refresh; pendente"
     },
     {
-      "name": "Build Principal e continuidade",
+      "name": "Regressões e continuidade",
       "action": "ci-integration",
-      "reason": "Preservar produto e gates",
-      "evidence": "Windows build existente; pendente"
+      "reason": "Validar integração na Principal",
+      "evidence": "CI existente; pendente"
     }
   ]
 }
