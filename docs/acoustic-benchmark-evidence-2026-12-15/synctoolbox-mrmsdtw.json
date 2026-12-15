@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "tool": "sync-toolbox",
+  "local_cpu_only": true,
+  "scope": "local_diagnostic_run",
+  "diagnostic_only": true,
+  "rights_verified": false,
+  "human_review_required": true,
+  "is_acoustic_acceptance_evidence": false,
+  "automatic_projection": false,
+  "method": "mrmsdtw",
+  "features": {
+    "sample_rate_hz": 22050,
+    "hop_length_samples": 441,
+    "feature_rate_hz": 50,
+    "chroma": "librosa.feature.chroma_cqt",
+    "onset": "librosa.onset.onset_strength",
+    "transposition_estimated_by": "synctoolbox.dtw.utils.compute_optimal_chroma_shift",
+    "transposition_vocal_to_instrumental_semitones": 5,
+    "synctoolbox_chroma_shift_instrumental_to_vocal": 7,
+    "chroma_l2_normalized": true,
+    "onset_max_normalized": true,
+    "cost_weights": [
+      1.0,
+      0.18
+    ]
+  },
+  "audio": {
+    "vocal": {
+      "path_name": "synthetic-vocal.wav",
+      "sha256": "08efe10f151f85e3298acd11ffae914f19321aa62586c296b4d52a8140797a32",
+      "duration_seconds": 5.250022675736961,
+      "sample_rate_hz": 22050,
+      "frames": 263
+    },
+    "instrumental": {
+      "path_name": "synthetic-instrumental.wav",
+      "sha256": "eca952f2a1d1344e1ad9714e069f3186b3488cb2df6fdcc18ca645dd6e9ea093",
+      "duration_seconds": 5.250022675736961,
+      "sample_rate_hz": 22050,
+      "frames": 263
+    }
+  },
+  "alignment": {
+    "path_length": 263,
+    "normalized_cost": null,
+    "cost_matrix_shape": null,
+    "vocal_frames_covered": 263,
+    "instrumental_frames_covered": 263,
+    "vocal_coverage_fraction": 1.0,
+    "instrumental_coverage_fraction": 1.0,
+    "path_int64_sha256": "3fc242231fb7dc2d803bdd5e629132d944caa799d6b3ab815277c553f937a2c7",
+    "note": "Path is a diagnostic correspondence; not proof of identity or human accuracy."
+  },
+  "elapsed_seconds": 24.949393899994902,
+  "dependency_versions": {
+    "synctoolbox": "1.4.2",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "librosa": "0.11.0",
+    "numba": "0.65.1",
+    "soundfile": "0.14.0",
+    "pretty_midi": "0.2.11.post0",
+    "music21": "9.9.2",
+    "matplotlib": "3.11.2",
+    "pandas": "2.3.3",
+    "libfmp": "1.3.0"
+  },
+  "license": {
+    "package": "synctoolbox",
+    "spdx": "MIT",
+    "data_notice": "Example datasets in the project are not covered by the code MIT license; no dataset is bundled or used here."
+  },
+  "limitations": [
+    "Local software alignment on the named audio only; not human ground truth or rights verification.",
+    "Feature extraction uses librosa; Sync Toolbox performs transposition, cost and DTW.",
+    "This report cannot promote timeline cues, projection or trust evidence and cannot close milestone 6/9."
+  ]
+}

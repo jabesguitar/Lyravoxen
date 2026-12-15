@@ -1,0 +1,1177 @@
+{
+  "schema_version": 1,
+  "policy_reference": "docs/AI_ENGINE_LICENSE_REGISTRY.md",
+  "verified_on": "2026-12-15",
+  "scope_note": "Local diagnostic verification of exact versions used in temporary environments. This is technical license registration, not a legal opinion and not approval to redistribute a product bundle. Model/data licenses are recorded separately from code licenses.",
+  "components": {
+    "basic-pitch": {
+      "component_type": "code_and_bundled_models",
+      "version": "0.4.0",
+      "verified_version": "0.4.0",
+      "source_url": "https://github.com/spotify/basic-pitch",
+      "spdx": "Apache-2.0",
+      "weights_license": "Apache-2.0 (bundled in official Apache-2.0 wheel; LICENSE and NOTICE retained)",
+      "dataset_license": "No dataset bundled in the wheel; package tests reference Vocadito CC BY 4.0, not packaged.",
+      "artifact_sha256": "738adb503aae7fdfc7d1e1511aa0ce35052315f260a19531ef4c356708425db0",
+      "model_sha256": {
+        "nmp.onnx": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+        "saved_model.pb": "eaa25c91c431c91100c416a2c018663f4c635f28fa19529c4ff5e14c18aa29c4"
+      },
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "obligations": "Preserve LICENSE and NOTICE; state changes if modified.",
+      "metadata_aliases": [
+        "Apache",
+        "Apache-2.0"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "runtime_requirements": "CPU ONNX runtime tested on Windows x64 Python 3.11; TensorFlow alternative not installed locally.",
+      "offline_capable": true,
+      "online_dependency": "None for inference; model bundled in wheel."
+    },
+    "audioread": {
+      "component_type": "dependency",
+      "version": "3.1.0",
+      "verified_version": "3.1.0",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/beetbox/audioread",
+      "verified_versions": [
+        "3.1.0"
+      ]
+    },
+    "certifi": {
+      "component_type": "dependency",
+      "version": "2026.11.20",
+      "verified_version": "2026.11.20",
+      "spdx": "MPL-2.0",
+      "metadata_aliases": [
+        "MPL-2.0"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/certifi/python-certifi",
+      "verified_versions": [
+        "2026.11.20"
+      ]
+    },
+    "cffi": {
+      "component_type": "dependency",
+      "version": "2.1.1",
+      "verified_version": "2.1.1",
+      "spdx": "MIT-0",
+      "metadata_aliases": [
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/python-cffi/cffi",
+      "verified_versions": [
+        "2.1.1"
+      ]
+    },
+    "charset-normalizer": {
+      "component_type": "dependency",
+      "version": "3.5.3",
+      "verified_version": "3.5.3",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/jawah/charset_normalizer",
+      "verified_versions": [
+        "3.5.3"
+      ]
+    },
+    "cloudpickle": {
+      "component_type": "dependency",
+      "version": "3.1.3",
+      "verified_version": "3.1.3",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/cloudpipe/cloudpickle",
+      "verified_versions": [
+        "3.1.3"
+      ]
+    },
+    "coloredlogs": {
+      "component_type": "dependency",
+      "version": "15.0.1",
+      "verified_version": "15.0.1",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/xolox/python-coloredlogs"
+    },
+    "decorator": {
+      "component_type": "dependency",
+      "version": "5.3.2",
+      "verified_version": "5.3.2",
+      "spdx": "BSD-2-Clause",
+      "metadata_aliases": [
+        "BSD-2-Clause",
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/micheles/decorator",
+      "verified_versions": [
+        "5.3.2"
+      ]
+    },
+    "flatbuffers": {
+      "component_type": "dependency",
+      "version": "26.12.11",
+      "verified_version": "26.12.11",
+      "spdx": "Apache-2.0",
+      "metadata_aliases": [
+        "Apache"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/google/flatbuffers"
+    },
+    "humanfriendly": {
+      "component_type": "dependency",
+      "version": "10.1",
+      "verified_version": "10.1",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/xolox/python-humanfriendly"
+    },
+    "idna": {
+      "component_type": "dependency",
+      "version": "3.22",
+      "verified_version": "3.22",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/kjd/idna",
+      "verified_versions": [
+        "3.22"
+      ]
+    },
+    "importlib-resources": {
+      "component_type": "dependency",
+      "version": "7.1.0",
+      "verified_version": "7.1.0",
+      "spdx": "Apache-2.0",
+      "metadata_aliases": [
+        "Apache-2.0",
+        "Apache"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/python/importlib_resources",
+      "verified_versions": [
+        "7.1.0"
+      ]
+    },
+    "joblib": {
+      "component_type": "dependency",
+      "version": "1.6.0",
+      "verified_version": "1.6.0",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/joblib/joblib",
+      "verified_versions": [
+        "1.6.0"
+      ]
+    },
+    "lazy-loader": {
+      "component_type": "dependency",
+      "version": "0.6",
+      "verified_version": "0.6",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/scientific-python/lazy_loader",
+      "verified_versions": [
+        "0.6"
+      ]
+    },
+    "librosa": {
+      "component_type": "dependency",
+      "version": "0.10.2.post1",
+      "verified_version": "0.11.0",
+      "spdx": "ISC",
+      "metadata_aliases": [
+        "ISC"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/librosa/librosa",
+      "verified_versions": [
+        "0.10.2.post1",
+        "0.11.0"
+      ]
+    },
+    "llvmlite": {
+      "component_type": "dependency",
+      "version": "0.50.0",
+      "verified_version": "0.47.0",
+      "spdx": "BSD-2-Clause",
+      "metadata_aliases": [
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/numba/llvmlite",
+      "verified_versions": [
+        "0.47.0",
+        "0.50.0"
+      ]
+    },
+    "mido": {
+      "component_type": "dependency",
+      "version": "1.3.3",
+      "verified_version": "1.3.3",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/mido/mido",
+      "verified_versions": [
+        "1.3.3"
+      ]
+    },
+    "mir-eval": {
+      "component_type": "dependency",
+      "version": "0.8.2",
+      "verified_version": "0.8.2",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/craffel/mir_eval"
+    },
+    "mpmath": {
+      "component_type": "dependency",
+      "version": "1.3.0",
+      "verified_version": "1.3.0",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/mpmath/mpmath"
+    },
+    "msgpack": {
+      "component_type": "dependency",
+      "version": "1.2.4",
+      "verified_version": "1.2.4",
+      "spdx": "Apache-2.0",
+      "metadata_aliases": [
+        "Apache-2.0",
+        "Apache"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/msgpack/msgpack-python",
+      "verified_versions": [
+        "1.2.4"
+      ]
+    },
+    "narwhals": {
+      "component_type": "dependency",
+      "version": "2.31.0",
+      "verified_version": "2.31.0",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/narwhals-dev/narwhals",
+      "verified_versions": [
+        "2.31.0"
+      ]
+    },
+    "numba": {
+      "component_type": "dependency",
+      "version": "0.68.1",
+      "verified_version": "0.65.1",
+      "spdx": "BSD-2-Clause",
+      "metadata_aliases": [
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/numba/numba",
+      "verified_versions": [
+        "0.65.1",
+        "0.68.1"
+      ]
+    },
+    "numpy": {
+      "component_type": "dependency",
+      "version": "1.26.4",
+      "verified_version": "2.4.6",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/numpy/numpy",
+      "verified_versions": [
+        "1.26.4",
+        "2.4.6"
+      ]
+    },
+    "onnxruntime": {
+      "component_type": "runtime",
+      "version": "1.19.2",
+      "verified_version": "1.19.2",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/microsoft/onnxruntime"
+    },
+    "packaging": {
+      "component_type": "dependency",
+      "version": "26.4",
+      "verified_version": "26.4",
+      "spdx": "Apache-2.0 OR BSD-2-Clause",
+      "metadata_aliases": [
+        "Apache-2.0 OR BSD-2-Clause",
+        "Apache"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/pypa/packaging",
+      "verified_versions": [
+        "26.4"
+      ]
+    },
+    "platformdirs": {
+      "component_type": "dependency",
+      "version": "4.15.1",
+      "verified_version": "4.15.1",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/platformdirs/platformdirs",
+      "verified_versions": [
+        "4.15.1"
+      ]
+    },
+    "pooch": {
+      "component_type": "dependency",
+      "version": "1.9.0",
+      "verified_version": "1.9.0",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/fatiando/pooch",
+      "verified_versions": [
+        "1.9.0"
+      ]
+    },
+    "pretty-midi": {
+      "component_type": "dependency",
+      "version": "0.2.11.post0",
+      "verified_version": "0.2.11.post0",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/craffel/pretty-midi",
+      "verified_versions": [
+        "0.2.11.post0"
+      ]
+    },
+    "protobuf": {
+      "component_type": "dependency",
+      "version": "7.37.0",
+      "verified_version": "7.37.0",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/protocolbuffers/protobuf"
+    },
+    "pycparser": {
+      "component_type": "dependency",
+      "version": "3.12",
+      "verified_version": "3.12",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/eliben/pycparser",
+      "verified_versions": [
+        "3.12"
+      ]
+    },
+    "pyreadline3": {
+      "component_type": "dependency",
+      "version": "3.5.6",
+      "verified_version": "3.5.6",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/pyreadline3/pyreadline3"
+    },
+    "requests": {
+      "component_type": "dependency",
+      "version": "2.34.2",
+      "verified_version": "2.34.2",
+      "spdx": "Apache-2.0",
+      "metadata_aliases": [
+        "Apache-2.0",
+        "Apache"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/psf/requests",
+      "verified_versions": [
+        "2.34.2"
+      ]
+    },
+    "resampy": {
+      "component_type": "dependency",
+      "version": "0.4.2",
+      "verified_version": "0.4.2",
+      "spdx": "ISC",
+      "metadata_aliases": [
+        "ISC"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/bmcfee/resampy"
+    },
+    "scikit-learn": {
+      "component_type": "dependency",
+      "version": "1.9.1",
+      "verified_version": "1.9.1",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/scikit-learn/scikit-learn",
+      "verified_versions": [
+        "1.9.1"
+      ]
+    },
+    "scipy": {
+      "component_type": "dependency",
+      "version": "1.13.1",
+      "verified_version": "1.17.1",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/scipy/scipy",
+      "verified_versions": [
+        "1.13.1",
+        "1.17.1"
+      ]
+    },
+    "six": {
+      "component_type": "dependency",
+      "version": "1.17.0",
+      "verified_version": "1.17.0",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/benjaminp/six",
+      "verified_versions": [
+        "1.17.0"
+      ]
+    },
+    "soundfile": {
+      "component_type": "dependency",
+      "version": "0.14.0",
+      "verified_version": "0.14.0",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/bastibe/python-soundfile",
+      "verified_versions": [
+        "0.14.0"
+      ]
+    },
+    "soxr": {
+      "component_type": "dependency",
+      "version": "1.2.0",
+      "verified_version": "1.2.0",
+      "spdx": "LGPL-2.1-or-later",
+      "metadata_aliases": [
+        "LGPL"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/dofuuz/python-soxr",
+      "obligations": "LGPL dynamic library; keep license notice and relinking terms under review before product redistribution.",
+      "verified_versions": [
+        "1.2.0"
+      ]
+    },
+    "sympy": {
+      "component_type": "dependency",
+      "version": "1.14.0",
+      "verified_version": "1.14.0",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/sympy/sympy"
+    },
+    "threadpoolctl": {
+      "component_type": "dependency",
+      "version": "3.8.0",
+      "verified_version": "3.8.0",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/joblib/threadpoolctl",
+      "verified_versions": [
+        "3.8.0"
+      ]
+    },
+    "typing-extensions": {
+      "component_type": "dependency",
+      "version": "4.16.0",
+      "verified_version": "4.16.0",
+      "spdx": "PSF-2.0",
+      "metadata_aliases": [
+        "PSF-2.0",
+        "PSF",
+        "Python Software Foundation"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/python/typing_extensions",
+      "verified_versions": [
+        "4.16.0"
+      ]
+    },
+    "urllib3": {
+      "component_type": "dependency",
+      "version": "2.8.1",
+      "verified_version": "2.8.1",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "source_url": "https://github.com/urllib3/urllib3",
+      "verified_versions": [
+        "2.8.1"
+      ]
+    },
+    "synctoolbox": {
+      "component_type": "code",
+      "version": "1.4.2",
+      "verified_version": "1.4.2",
+      "source_url": "https://github.com/groupmm/synctoolbox",
+      "spdx": "MIT",
+      "weights_license": "Not applicable (no neural weights bundled).",
+      "dataset_license": "Example datasets (e.g. Schubert Winterreise/FMP) are not covered by the code MIT license and are not used here.",
+      "artifact_sha256": "af5948492a7741c5b00ab0abf4c4a0114dce328f6279eb81410106e8b6eb39d1",
+      "metadata_aliases": [
+        "MIT"
+      ],
+      "review_status": "verified_local_diagnostic",
+      "runtime_requirements": "Separate environment: numpy>=2.0,<2.5, librosa>=0.11, scipy>=1.15, numba>=0.63, libfmp>=1.3; Python 3.10-3.14.",
+      "offline_capable": true,
+      "online_dependency": "None for inference; installation uses PyPI.",
+      "verified_versions": [
+        "1.4.2"
+      ]
+    },
+    "madmom": {
+      "component_type": "code_and_models",
+      "version": "0.16.1",
+      "spdx": "BSD-2-Clause",
+      "weights_license": "CC-BY-NC-SA-4.0",
+      "dataset_license": "Model training data terms include non-commercial restrictions.",
+      "redistribution": "weights_noncommercial",
+      "commercial_use": "prohibited_for_weights",
+      "review_status": "rejected_for_product_redistribution",
+      "source_url": "https://github.com/CPJKU/madmom",
+      "reason": "Pretrained models are CC BY-NC-SA 4.0; cannot bundle in product."
+    },
+    "essentia": {
+      "component_type": "code_and_models",
+      "version": "2.1-beta5",
+      "spdx": "AGPL-3.0-only",
+      "weights_license": "Some pretrained models have separate licenses; AGPL code applies.",
+      "redistribution": "conditional_agpl",
+      "commercial_use": "conditional",
+      "review_status": "rejected_for_product_redistribution",
+      "source_url": "https://github.com/MTG/essentia",
+      "reason": "AGPL-3.0 requires legal review before any product integration or distribution."
+    },
+    "omnizart": {
+      "component_type": "code_and_models",
+      "version": "0.5.1",
+      "spdx": "MIT",
+      "weights_license": "Not clearly separated in repository metadata; pretrained weights require separate review.",
+      "redistribution": "unconfirmed_weights",
+      "commercial_use": "unconfirmed_weights",
+      "review_status": "pending",
+      "source_url": "https://github.com/Music-and-Culture-Technology-Lab/omnizart",
+      "reason": "Do not redistribute until model weight provenance and license are confirmed."
+    },
+    "torchcrepe": {
+      "component_type": "code",
+      "version": "0.0.23",
+      "spdx": "MIT",
+      "weights_license": "Inference weights are downloaded at runtime from upstream; check separate terms before bundling.",
+      "review_status": "pending",
+      "source_url": "https://github.com/marl/crepe",
+      "reason": "Local diagnostic evaluation only until weight redistribution is confirmed."
+    },
+    "transcpybe": {
+      "component_type": "code_and_models",
+      "version": "unpinned",
+      "spdx": "MIT",
+      "weights_license": "CC-BY-NC-SA-4.0",
+      "redistribution": "weights_noncommercial",
+      "commercial_use": "prohibited_for_weights",
+      "review_status": "rejected_for_product_redistribution",
+      "source_url": "https://github.com/tiagoft/transcription",
+      "reason": "Model weights are non-commercial; code alone is MIT."
+    },
+    "sheet-sage": {
+      "component_type": "code_and_models",
+      "version": "unpinned",
+      "spdx": "MIT",
+      "weights_license": "Not bundled in SheetSage-Infer; SheetSage2 redistribution terms unresolved.",
+      "redistribution": "unconfirmed_weights",
+      "commercial_use": "unconfirmed_weights",
+      "review_status": "pending",
+      "source_url": "https://github.com/chrisdonahue/sheetsage",
+      "reason": "Do not bundle or redistribute until checklist weights and SheetSage2 terms are resolved."
+    },
+    "crepe": {
+      "component_type": "code",
+      "version": "unpinned",
+      "spdx": "MIT",
+      "weights_license": "Check downloaded model weights separately.",
+      "review_status": "pending",
+      "source_url": "https://github.com/marl/crepe",
+      "reason": "Upstream code is MIT; verify weight terms before bundling."
+    },
+    "asttokens": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/asttokens/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "Apache-2.0",
+      "metadata_aliases": [
+        "Apache-2.0",
+        "Apache"
+      ],
+      "verified_versions": [
+        "3.0.2"
+      ],
+      "verified_version": "3.0.2"
+    },
+    "chardet": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/chardet/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "0BSD",
+      "metadata_aliases": [
+        "0BSD",
+        "BSD"
+      ],
+      "verified_versions": [
+        "7.7.0"
+      ],
+      "verified_version": "7.7.0"
+    },
+    "colorama": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/colorama/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD"
+      ],
+      "verified_versions": [
+        "0.4.6"
+      ],
+      "verified_version": "0.4.6"
+    },
+    "contourpy": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/contourpy/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "verified_versions": [
+        "1.3.3"
+      ],
+      "verified_version": "1.3.3"
+    },
+    "cycler": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/cycler/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD"
+      ],
+      "verified_versions": [
+        "0.12.1"
+      ],
+      "verified_version": "0.12.1"
+    },
+    "executing": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/executing/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "verified_versions": [
+        "2.3.0"
+      ],
+      "verified_version": "2.3.0"
+    },
+    "fonttools": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/fonttools/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "verified_versions": [
+        "4.69.1"
+      ],
+      "verified_version": "4.69.1"
+    },
+    "ipython": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/ipython/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "verified_versions": [
+        "8.39.0"
+      ],
+      "verified_version": "8.39.0"
+    },
+    "jedi": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/jedi/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "verified_versions": [
+        "0.20.2"
+      ],
+      "verified_version": "0.20.2"
+    },
+    "jsonpickle": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/jsonpickle/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "verified_versions": [
+        "4.1.4"
+      ],
+      "verified_version": "4.1.4"
+    },
+    "kiwisolver": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/kiwisolver/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD"
+      ],
+      "verified_versions": [
+        "1.5.1"
+      ],
+      "verified_version": "1.5.1"
+    },
+    "libfmp": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/libfmp/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "verified_versions": [
+        "1.3.0"
+      ],
+      "verified_version": "1.3.0"
+    },
+    "matplotlib": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/matplotlib/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "PSF-2.0",
+      "metadata_aliases": [
+        "PSF",
+        "Python Software Foundation"
+      ],
+      "verified_versions": [
+        "3.11.2"
+      ],
+      "verified_version": "3.11.2"
+    },
+    "matplotlib-inline": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/matplotlib-inline/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "verified_versions": [
+        "0.2.2"
+      ],
+      "verified_version": "0.2.2"
+    },
+    "more-itertools": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/more-itertools/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "verified_versions": [
+        "11.2.1"
+      ],
+      "verified_version": "11.2.1"
+    },
+    "music21": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/music21/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "verified_versions": [
+        "9.9.2"
+      ],
+      "verified_version": "9.9.2"
+    },
+    "pandas": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/pandas/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "verified_versions": [
+        "2.3.3"
+      ],
+      "verified_version": "2.3.3"
+    },
+    "parso": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/parso/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "verified_versions": [
+        "0.8.8"
+      ],
+      "verified_version": "0.8.8"
+    },
+    "pillow": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/pillow/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "MIT-CMU",
+      "metadata_aliases": [
+        "MIT-CMU",
+        "MIT",
+        "HPND"
+      ],
+      "verified_versions": [
+        "13.0.0"
+      ],
+      "verified_version": "13.0.0"
+    },
+    "prompt-toolkit": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/prompt-toolkit/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD"
+      ],
+      "verified_versions": [
+        "3.0.53"
+      ],
+      "verified_version": "3.0.53"
+    },
+    "pure-eval": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/pure-eval/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "verified_versions": [
+        "0.2.4"
+      ],
+      "verified_version": "0.2.4"
+    },
+    "pygments": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/pygments/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-2-Clause",
+      "metadata_aliases": [
+        "BSD-2-Clause",
+        "BSD"
+      ],
+      "verified_versions": [
+        "2.21.0"
+      ],
+      "verified_version": "2.21.0"
+    },
+    "pyparsing": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/pyparsing/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "verified_versions": [
+        "3.3.3"
+      ],
+      "verified_version": "3.3.3"
+    },
+    "python-dateutil": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/python-dateutil/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "verified_versions": [
+        "4.0.0"
+      ],
+      "verified_version": "4.0.0"
+    },
+    "pytz": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/pytz/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "verified_versions": [
+        "2026.6"
+      ],
+      "verified_version": "2026.6"
+    },
+    "stack-data": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/stack-data/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT",
+        "MIT"
+      ],
+      "verified_versions": [
+        "0.6.3"
+      ],
+      "verified_version": "0.6.3"
+    },
+    "traitlets": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/traitlets/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "verified_versions": [
+        "5.16.1"
+      ],
+      "verified_version": "5.16.1"
+    },
+    "tzdata": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/tzdata/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "Apache-2.0",
+      "metadata_aliases": [
+        "Apache-2.0",
+        "Apache"
+      ],
+      "verified_versions": [
+        "2026.6"
+      ],
+      "verified_version": "2026.6"
+    },
+    "wcwidth": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/wcwidth/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "MIT",
+      "metadata_aliases": [
+        "MIT"
+      ],
+      "verified_versions": [
+        "0.9.6"
+      ],
+      "verified_version": "0.9.6"
+    },
+    "webcolors": {
+      "component_type": "dependency",
+      "source_url": "https://pypi.org/project/webcolors/",
+      "redistribution": "allowed_with_notice",
+      "commercial_use": "allowed",
+      "review_status": "verified_local_diagnostic",
+      "spdx": "BSD-3-Clause",
+      "metadata_aliases": [
+        "BSD-3-Clause",
+        "BSD"
+      ],
+      "verified_versions": [
+        "25.10.0"
+      ],
+      "verified_version": "25.10.0"
+    }
+  }
+}

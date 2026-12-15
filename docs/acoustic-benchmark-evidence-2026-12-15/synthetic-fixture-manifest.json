@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "scope": "synthetic",
+  "original_deterministic_fixture": true,
+  "human_performance": false,
+  "rights_note": "Generated locally from arithmetic; no third-party audio or annotations.",
+  "sample_rate_hz": 16000,
+  "notes_midi_vocal": [
+    60,
+    64,
+    67,
+    60,
+    64,
+    67,
+    72,
+    67,
+    64,
+    60
+  ],
+  "note_duration_seconds": 0.5,
+  "instrumental_shift_semitones": 5,
+  "files": {
+    "vocal_wav": "synthetic-vocal.wav",
+    "instrumental_wav": "synthetic-instrumental.wav",
+    "vocal_expected_notes_csv": "synthetic-vocal-expected-notes.csv",
+    "instrumental_expected_notes_csv": "synthetic-instrumental-expected-notes.csv"
+  },
+  "limits": "Too short and synthetic for accuracy claims; use only for deterministic smoke tests."
+}

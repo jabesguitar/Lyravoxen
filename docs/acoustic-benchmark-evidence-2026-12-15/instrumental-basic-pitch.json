@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "tool": "spotify-basic-pitch",
+  "local_cpu_only": true,
+  "scope": "local_diagnostic_run",
+  "diagnostic_only": true,
+  "rights_verified": false,
+  "human_review_required": true,
+  "is_acoustic_acceptance_evidence": false,
+  "automatic_projection": false,
+  "audio": {
+    "path_name": "synthetic-instrumental.wav",
+    "sha256": "eca952f2a1d1344e1ad9714e069f3186b3488cb2df6fdcc18ca645dd6e9ea093",
+    "duration_seconds": 5.25,
+    "sample_rate_hz": 16000,
+    "bytes": 168044
+  },
+  "model": {
+    "path_name": "nmp.onnx",
+    "kind": "file",
+    "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+    "backend": "ONNX",
+    "providers": [
+      "CPUExecutionProvider"
+    ]
+  },
+  "parameters": {
+    "onset_threshold": 0.5,
+    "frame_threshold": 0.3,
+    "minimum_note_length_ms": 127.7,
+    "maximum_frequency_hz": null,
+    "minimum_frequency_hz": null,
+    "melodia_trick": true
+  },
+  "output": {
+    "csv_name": "instrumental-basic-pitch.csv",
+    "csv_sha256": "48e55527059797a8b9c55fcbb4f5914cf80cf562504ec17c1c1ad90c4dc3a2f7",
+    "note_count": 11,
+    "model_output_frames": 451
+  },
+  "elapsed_seconds": 2.2705005000170786,
+  "dependency_versions": {
+    "basic-pitch": "0.4.0",
+    "numpy": "1.26.4",
+    "scipy": "1.13.1",
+    "librosa": "0.10.2.post1",
+    "onnxruntime": "1.19.2",
+    "pretty_midi": "0.2.11.post0",
+    "mir_eval": "0.8.2",
+    "resampy": "0.4.2",
+    "scikit-learn": "1.9.1",
+    "soundfile": "0.14.0",
+    "tensorflow": null,
+    "tflite-runtime": null,
+    "coremltools": null
+  },
+  "license": {
+    "package": "basic-pitch",
+    "spdx": "Apache-2.0",
+    "notice": "Model weights are bundled in the official wheel; retain LICENSE and NOTICE."
+  },
+  "limitations": [
+    "Local software inference on the named audio only; not a human annotation or rights verification.",
+    "Automatic transcription accuracy depends on source material and has not been validated on an authorized human corpus.",
+    "This report cannot promote timeline cues, projection or trust evidence and cannot close milestone 6/9."
+  ]
+}

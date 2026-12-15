@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "profile": "synctoolbox",
+  "catalog_sha256": "aee9c39b3ef6e15a217d2dd1621d92bb7d333137f6cd2ae3fa15f30c9815c416",
+  "status": "verified",
+  "required": [
+    "synctoolbox",
+    "numpy",
+    "scipy",
+    "librosa",
+    "numba",
+    "soundfile",
+    "pretty-midi",
+    "music21",
+    "matplotlib",
+    "pandas",
+    "libfmp"
+  ],
+  "missing": [],
+  "installed_verified": {
+    "synctoolbox": {
+      "version": "1.4.2",
+      "license_metadata": "",
+      "license_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ]
+    },
+    "numpy": {
+      "version": "2.4.6",
+      "license_metadata": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "license_classifiers": []
+    },
+    "scipy": {
+      "version": "1.17.1",
+      "license_metadata": "Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Developers.",
+      "license_classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ]
+    },
+    "librosa": {
+      "version": "0.11.0",
+      "license_metadata": "ISC",
+      "license_classifiers": [
+        "License :: OSI Approved :: ISC License (ISCL)"
+      ]
+    },
+    "numba": {
+      "version": "0.65.1",
+      "license_metadata": "BSD",
+      "license_classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ]
+    },
+    "soundfile": {
+      "version": "0.14.0",
+      "license_metadata": "BSD 3-Clause License",
+      "license_classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ]
+    },
+    "pretty-midi": {
+      "version": "0.2.11.post0",
+      "license_metadata": "MIT",
+      "license_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ]
+    },
+    "music21": {
+      "version": "9.9.2",
+      "license_metadata": "BSD-3-Clause",
+      "license_classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ]
+    },
+    "matplotlib": {
+      "version": "3.11.2",
+      "license_metadata": "License agreement for matplotlib versions 1.3.0 and later",
+      "license_classifiers": [
+        "License :: OSI Approved :: Python Software Foundation License"
+      ]
+    },
+    "pandas": {
+      "version": "2.3.3",
+      "license_metadata": "BSD 3-Clause License",
+      "license_classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ]
+    },
+    "libfmp": {
+      "version": "1.3.0",
+      "license_metadata": "MIT",
+      "license_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ]
+    }
+  },
+  "failures": [],
+  "license_notice": "Local diagnostic verification only; not a legal opinion and not redistribution approval."
+}
