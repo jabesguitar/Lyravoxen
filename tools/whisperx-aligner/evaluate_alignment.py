@@ -304,7 +304,9 @@ def main():
                 raise ValueError("unexpected batch arguments")
             payload, source = read_review(args)
         else:
-            payload = json.loads(args.input.read_text(encoding="utf-8"))
+            from validate_corpus_intake import unique_json_object
+            payload = json.loads(args.input.read_text(encoding="utf-8"),
+                                 object_pairs_hook=unique_json_object)
         if not isinstance(payload, dict):
             raise ValueError("input root must be a JSON object")
         ref = valid(payload.get("reference"), "reference")
@@ -327,8 +329,8 @@ def main():
             raise ValueError("tolerance_ms must be a finite non-negative number")
         resources = validate_resources(payload.get("resources", {}))
 
-        if direct:
-            check_comparison_size(ref, pred)
+        # All input modes use the same quadratic matcher and must be bounded.
+        check_comparison_size(ref, pred)
         pairs, groups = grouped_pairs(ref, pred)
         if direct:
             groups = []  # Detailed identities are only used for private diagnostics.
@@ -437,7 +439,7 @@ def main():
             }
         output = json.dumps(report, ensure_ascii=False, indent=2)
         if args.output:
-            with args.output.open("x" if direct else "w", encoding="utf-8") as stream:
+            with args.output.open("x", encoding="utf-8") as stream:
                 stream.write(output + "\n")
         print(output)
         return 0

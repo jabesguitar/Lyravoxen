@@ -119,6 +119,34 @@ class CorpusIntakeTests(unittest.TestCase):
     def write_manifest(self, **metadata):
         self.manifest.write_text(json.dumps({"schema_version": 1, "cases": self.cases, **metadata}), encoding="utf-8")
 
+    def test_legacy_evaluator_rejects_ambiguous_json_and_large_lcs(self):
+        path = self.root / "legacy.json"
+        cli = ROOT / "tools" / "whisperx-aligner" / "evaluate_alignment.py"
+        row = {"word": "santo", "start": 0.1, "end": 0.5}
+        valid = {"reference": [row], "predicted": [row]}
+        def run(raw, *extra):
+            path.write_text(raw, encoding="utf-8")
+            return subprocess.run([sys.executable, "-B", str(cli), str(path), *extra],
+                                  capture_output=True, text=True)
+        raw = json.dumps(valid)
+        result = run(raw)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["counts"]["matched_words"], 1)
+        result = run(raw.replace('"word": "santo"', '"word":"gloria", "word":"santo"', 1))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("duplicate JSON members", result.stderr)
+        result = run(json.dumps({"reference": [row] * 1500, "predicted": [row] * 1500}))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("LCS cell limit", result.stderr)
+        report = self.root / "legacy-report.json"
+        result = run(raw, "--output", str(report))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        previous = report.read_bytes()
+        self.assertEqual(run(raw, "--output", str(report)).returncode, 2)
+        self.assertEqual(report.read_bytes(), previous)
+        self.assertEqual(run(raw, "--output", str(path)).returncode, 2)
+        self.assertEqual(path.read_text(encoding="utf-8"), raw)
+
     def test_converter_eaf_rejects_ambiguous_tiers_and_values(self):
         path = self.root / "words.eaf"
         valid = (

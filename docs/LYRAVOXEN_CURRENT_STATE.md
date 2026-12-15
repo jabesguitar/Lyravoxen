@@ -1,3 +1,8 @@
+## Checkpoint #4117 e limites do avaliador lexical — 15/12/2026
+- #4117 terminal SUCCESS 7/7, SHA 23c3a705b1eae8daff3ad885ec5464fbd9dee22b, run 49468210322. Artefatos ativos: portátil 16846605401; x64 16846420489; checkpoint 16845586929; instalador 16845571989. Sem prova acústica humana.
+- Candidato: avaliador JSON legado aplica rejeição de membros duplicados, limite LCS de 2 milhões de células também fora do modo direto e criação exclusiva de relatório. Regressão CLI cobre entrada válida, duplicata, matriz excessiva e colisões. Revisão estática; execução pendente CI. Sem mudança de métricas, trust, UI, Ajuda ou Remoto.
+- Operação noturna: primeiro disparo antecipado às 02:07 encerrou sem trabalho; não repetir. Cline atingiu quota gratuita, Freebuff e OpenCode sem candidatos novos observados na primeira página de branches; não contar propostas como código validado. Marco 5/9, corpus autorizado pendente. Sem despesas ou alterações protegidas.
+
 ## Checkpoint #4116 e integridade ELAN — 15/12/2026
 - #4116 terminal SUCCESS 7/7, SHA b9002622917483e7b3f9143d6adafa02dc0ee9e2, run 49466791413. Artefatos ativos: portátil 16845675192; instalador 16845117671; x64 16844433646; checkpoint 16843989953. Sem prova acústica humana.
 - Candidato: conversor EAF rejeita TIER_ID duplicado e valores de anotação ausentes/múltiplos; mantém valores explicitamente vazios ignorados. Teste de regressão com fixture válida e três casos negativos. Revisão estática; execução pendente de CI. Sem alteração de critérios de aceitação, trust, UI, Ajuda ou Remoto.

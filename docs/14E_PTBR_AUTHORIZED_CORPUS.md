@@ -23,3 +23,6 @@ O conversor lexical passa a rejeitar sintaxe CSV malformada pelo parser estrito 
 
 ## ELAN EAF — seleção inequívoca de anotações
 O conversor rejeita TIER_ID duplicado (inclusive quando uma das camadas não possui anotação alinhável) e exige exatamente um ANNOTATION_VALUE por anotação selecionada. Valores explicitamente vazios continuam ignorados. Teste com fixture válida e três entradas ambíguas. CI pendente; proteção de evidência, não demonstra sincronismo real.
+
+## Avaliador lexical — limites uniformes
+O modo JSON legado também rejeita membros duplicados, aplica o limite existente de 2 milhões de células LCS antes da alocação e exige um destino novo para relatórios. Preserva a avaliação de entradas válidas sem alterar métricas ou critérios de aceite. Para repetir, use outro caminho de saída. Regressão CLI positiva e negativa incluída; CI pendente.
