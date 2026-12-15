@@ -1,3 +1,8 @@
+## Checkpoint #4111 e portagem seletiva Copilot 14M.5 — 15/12/2026
+- #4111 terminal SUCCESS 7/7, SHA ae9b4c6d6459e80e1116f78fe8bcb13840fcbe83, run 49459450214. Artefatos: checkpoint 16842023397; x64 16840984012; installer 16840718749; portátil 16840689544. Sem prova acústica humana.
+- Copilot PR #171 500269f8ecac2852bb51386a8fa3ba39d13c8de9: dois arquivos de código/teste idênticos na Principal e no candidato anterior 7f4dd2a; portagem seletiva mantém documentação/PCM/JSON e pré-voo. 14M.5 conta inícios dentro da janela, limita 40.000 candidatos e 100 milhões de operações estimadas, pré-normaliza cromas e adiciona três regressões. Testes locais relatados pelo agente, CI integrado pendente. Não foi medida aceleração real nem equivalência numérica para todos os valores; sem alteração de projeção ou critérios do gate. Matcher legado, não novo motor de canto.
+- Pré-voo de permissões segue vigente. PRs #170/#171 não mesclados automaticamente; OpenCode em missão de propostas textuais. Marco 5/9; corpus autorizado, anotações e avaliação humana ainda bloqueiam 6/9. Nenhum custo, agenda ou escopo protegido; Ajuda/Remoto sem alteração funcional neste lote diagnóstico.
+
 ## Checkpoint #4110 e integração seletiva do Copilot 14M.4 — 15/12/2026
 - #4110 terminal SUCCESS 7/7, SHA 23073cab2385cbdc8f3bcb53a384bf687afbedd3, run 49458016327. Artefatos: Lyravoxen-Principal-CI-Checkpoint 16842196305; Lyravoxen-Principal-Installer-Windows-x64 16841916014; Lyravoxen-Principal-Windows-x64 16841915896; Lyravoxen-Principal-Windows-x64-portable 16841716370. PCM/JSON integrados, sem prova acústica humana.
 - Copilot PR #171 7f4dd2a99a44158489452c6afd5f1859423ef401 divergiu 1 ahead/3 behind da base; os dois arquivos de código/testes foram comparados integralmente com ancestral comum e estavam intactos na base atual. Portagem seletiva preserva PCM/JSON e documentação nova. Limites 512/4096 frames e cancelamento do matcher legado; três regressões; testes locais relatados pelo Copilot, CI integrado pendente. Não altera timeline, critérios de aceitação, Ajuda ou Remoto. PR #170 permanece separado.
@@ -74,26 +79,25 @@ Antes de emitir comandos a agentes, conferir escopo, branch, efeitos e permissõ
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "23073cab2385cbdc8f3bcb53a384bf687afbedd3",
+  "source_sha": "ae9b4c6d6459e80e1116f78fe8bcb13840fcbe83",
   "run": {
-    "id": 49458016327,
-    "number": 4110,
+    "id": 49459450214,
+    "number": 4111,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "23073cab2385cbdc8f3bcb53a384bf687afbedd3",
-    "run_id": 49458016327,
-    "number": 4110
+    "sha": "ae9b4c6d6459e80e1116f78fe8bcb13840fcbe83",
+    "run_id": 49459450214,
+    "number": 4111
   },
-  "objective": "Portar seletivamente limites e cancelamento do matcher cromático legado do Copilot 14M.4",
-  "cause": "Matcher legado sem limites explícitos de frames/candidatos ou token de cancelamento; candidato PR #171 divergiu da Principal por três commits",
+  "objective": "Portar 14M.5 do Copilot para limitar trabalho do matcher legado antes da pontuação e reutilizar cromas normalizados",
+  "cause": "14M.4 limitava dimensões mas não estimava trabalho por janela antes da busca; normalização era repetida por par/rotação",
   "existing_assets": [
     "ChromaSubsequenceAligner",
-    "TempoWarpedChromaSubsequenceMatcher",
     "PlaybackReferenceMapper.Tests",
-    "PR #171 7f4dd2a, testes locais relatados pelo Copilot",
-    "CI #4110"
+    "PR #171 500269f8 (teste local relatado)",
+    "CI #4111"
   ],
   "planned_paths": [
     "src/Lyravoxen.Desktop/Services/ChromaSubsequenceAligner.cs",
@@ -106,15 +110,15 @@ Antes de emitir comandos a agentes, conferir escopo, branch, efeitos e permissõ
   ],
   "tests": [
     {
-      "name": "Limites de referência e playback e cancelamento",
+      "name": "Orçamento de operações e janela estreita",
       "action": "ci-integration",
-      "reason": "Validar três regressões do candidato na base atual",
-      "evidence": "Copilot relatou PASS no candidato; execução integrada pendente"
+      "reason": "Verificar abstention e preservação do match exato",
+      "evidence": "Três regressões 14M.5; agente relata PASS; CI integrado pendente"
     },
     {
-      "name": "Regressões e continuidade",
+      "name": "Regressões Windows e Linux",
       "action": "ci-integration",
-      "reason": "Preservar PCM/JSON e funcionalidades existentes",
+      "reason": "Validar alteração numérica e compatibilidade com base vigente",
       "evidence": "Workflow existente; pendente"
     }
   ]

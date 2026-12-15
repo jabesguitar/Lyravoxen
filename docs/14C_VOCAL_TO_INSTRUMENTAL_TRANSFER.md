@@ -114,3 +114,7 @@ Validador de artefato e avaliador diagnóstico rejeitam membros duplicados na ra
 
 ## 14M.4 — Portagem seletiva do matcher legado
 Limites de 512 frames de referência e 4096 de playback, limite de candidatos e cancelamento propagado; três regressões do PR #171. Revisão estática e testes locais relatados pelo agente; CI integrado pendente. Saída permanece diagnóstica/NeedsReview.
+
+
+## 14M.5 — Orçamento antecipado do matcher legado
+Portagem seletiva de 500269f8ecac2852bb51386a8fa3ba39d13c8de9. Conta apenas starts elegíveis, limita candidatos e operações antes de pontuar, reutiliza cromas normalizados. Três regressões; validação integrada pendente. Não implica ganho medido de latência, aceitação acústica ou alteração da timeline.

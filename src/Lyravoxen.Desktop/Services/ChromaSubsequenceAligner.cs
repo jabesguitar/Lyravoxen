@@ -31,7 +31,8 @@ public static class ChromaSubsequenceAligner
     private const double SameOccurrenceOverlapThreshold = 0.74;
     public const int MaximumReferenceFrames = TempoWarpedChromaSubsequenceMatcher.MaxReferenceFrames;
     public const int MaximumPlaybackFrames = TempoWarpedChromaSubsequenceMatcher.MaxPlaybackFrames;
-    private const int MaximumCandidateCount = 50000;
+    private const int MaximumCandidateCount = 40000;
+    private const long MaximumSimilarityOperations = 100_000_000;
     public static SubsequenceAlignmentResult Align(
         IReadOnlyList<TemporalChromaFrame> reference,
         IReadOnlyList<TemporalChromaFrame> playback,
@@ -66,22 +67,36 @@ public static class ChromaSubsequenceAligner
             Math.Abs(referenceHop - playbackHop) > Math.Max(0.02, referenceHop * 0.10))
             return Empty("incompatible_frame_hop");
 
-        var candidates = new List<SubsequenceMatchCandidate>();
-        for (var shift = 0; shift < 12; shift++)
+        var eligibleStarts = new List<int>(playback.Count - reference.Count + 1);
         for (var start = 0; start <= playback.Count - reference.Count; start++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var candidateStartSeconds = playback[start].StartSeconds;
-            if (candidateStartSeconds < minimumPlaybackStartSeconds ||
-                (maximumPlaybackStartSeconds.HasValue && candidateStartSeconds > maximumPlaybackStartSeconds.Value))
-                continue;
+            if (candidateStartSeconds >= minimumPlaybackStartSeconds &&
+                (!maximumPlaybackStartSeconds.HasValue ||
+                 candidateStartSeconds <= maximumPlaybackStartSeconds.Value))
+                eligibleStarts.Add(start);
+        }
 
+        if ((long)eligibleStarts.Count * 12 > MaximumCandidateCount)
+            return Empty("subsequence_candidate_budget_exceeded");
+        var similarityOperations = (long)eligibleStarts.Count * reference.Count * 12 * 12;
+        if (similarityOperations > MaximumSimilarityOperations)
+            return Empty("similarity_operation_budget_exceeded");
+
+        var normalizedReference = NormalizeFrames(reference, cancellationToken);
+        var normalizedPlayback = NormalizeFrames(playback, cancellationToken);
+        var candidates = new List<SubsequenceMatchCandidate>(eligibleStarts.Count * 12);
+        for (var shift = 0; shift < 12; shift++)
+        foreach (var start in eligibleStarts)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
             var total = 0d;
             var matched = 0;
             for (var i = 0; i < reference.Count; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var score = Cosine(reference[i].Values, playback[start + i].Values, shift);
+                var score = Cosine(normalizedReference[i], normalizedPlayback[start + i], shift);
                 if (!double.IsFinite(score)) continue;
                 total += score;
                 matched++;
@@ -95,8 +110,6 @@ public static class ChromaSubsequenceAligner
             candidates.Add(new SubsequenceMatchCandidate(
                 0, reference.Count - 1, start, start + reference.Count - 1,
                 Math.Clamp(similarity, 0, 1), coverage, shift, startSeconds, endSeconds));
-            if (candidates.Count > MaximumCandidateCount)
-                return Empty("subsequence_candidate_budget_exceeded");
         }
         if (candidates.Count == 0) return Empty("no_valid_subsequence_candidate");
         cancellationToken.ThrowIfCancellationRequested();
@@ -217,21 +230,45 @@ public static class ChromaSubsequenceAligner
         return true;
     }
 
+    private static double[][] NormalizeFrames(
+        IReadOnlyList<TemporalChromaFrame> frames,
+        CancellationToken cancellationToken)
+    {
+        var normalized = new double[frames.Count][];
+        for (var i = 0; i < frames.Count; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var values = frames[i].Values;
+            var norm = 0d;
+            for (var pitch = 0; pitch < 12; pitch++)
+                norm += values[pitch] * values[pitch];
+
+            var vector = new double[12];
+            if (!double.IsFinite(norm))
+            {
+                Array.Fill(vector, double.NaN);
+            }
+            else if (norm > 1e-12)
+            {
+                var inverseNorm = 1d / Math.Sqrt(norm);
+                for (var pitch = 0; pitch < 12; pitch++)
+                    vector[pitch] = values[pitch] * inverseNorm;
+            }
+            normalized[i] = vector;
+        }
+        return normalized;
+    }
+
     private static double Cosine(IReadOnlyList<double> a, IReadOnlyList<double> b, int shift)
     {
         var dot = 0d;
-        var na = 0d;
-        var nb = 0d;
         for (var p = 0; p < 12; p++)
         {
             var av = a[p];
             var bv = b[(p + shift) % 12];
             dot += av * bv;
-            na += av * av;
-            nb += bv * bv;
         }
-        if (na <= 1e-12 || nb <= 1e-12) return 0d;
-        return Math.Clamp(dot / Math.Sqrt(na * nb), 0d, 1d);
+        return Math.Clamp(dot, 0d, 1d);
     }
 
     private static SubsequenceAlignmentResult Empty(string reason) =>
