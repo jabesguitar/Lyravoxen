@@ -9,6 +9,126 @@ namespace Lyravoxen;
 public partial class MainWindow
 {
     private readonly List<(string VideoId, string Label)> _queue = new();
+    private readonly List<(string VideoId, string Label)> _queueRecovery = new();
+    private const int NextQueueCapacity = 20; // preserve existing remote capacity
+    private sealed record SavedNextQueueEntry(string VideoId, string Label);
+    private bool HasPreparedNext => _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);
+    private bool NextSelectionBusy => _isLoadingVideo || _pendingQueueVideoId is not null ||
+        (_pendingLocalSeek && _pendingPreparedLocalNext is not null);
+
+    private bool IsQueuedVideo(string videoId) =>
+        string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), videoId, StringComparison.Ordinal) ||
+        string.Equals(_nextOfflineVideo?.VideoId, videoId, StringComparison.Ordinal) ||
+        _queue.Any(item => item.VideoId == videoId);
+
+    private (bool Ok, string Message) EnqueueNextOnline(string videoId, string label)
+    {
+        if (IsQueuedVideo(videoId)) return (false, "Essa música já é a próxima ou já está na fila.");
+        if (!HasPreparedNext && _queue.Count == 0)
+            return PrepareNextForRemote(videoId, label, replace: false);
+        if (_queue.Count >= NextQueueCapacity) return (false, "A fila está cheia. A seleção anterior foi preservada.");
+        _queue.Add((videoId, label ?? ""));
+        if (!SaveNextVideoPreference())
+        {
+            _queue.RemoveAt(_queue.Count - 1);
+            RefreshNextQueueButton();
+            return (false, "Não foi possível salvar a fila; o pedido ou link de origem foi preservado.");
+        }
+        QueueLyricsCheckIfNeeded(videoId);
+        return (true, "Na fila, posição " + (_queue.Count + (HasPreparedNext ? 1 : 0)) + ": " + QueueLabel((videoId, label ?? "")) + ".");
+    }
+
+    private void RememberQueueItem((string VideoId, string Label) item)
+    {
+        _queueRecovery.RemoveAll(x => x.VideoId == item.VideoId);
+        _queueRecovery.Insert(0, item);
+        if (_queueRecovery.Count > NextQueueCapacity)
+            _queueRecovery.RemoveRange(NextQueueCapacity, _queueRecovery.Count - NextQueueCapacity);
+    }
+
+    private string RecoverNextForRemote()
+    {
+        var index = _queueRecovery.FindIndex(item => !IsQueuedVideo(item.VideoId));
+        if (index < 0) return "Nenhuma música retirada disponível para recuperar.";
+        var item = _queueRecovery[index];
+        var result = EnqueueNextOnline(item.VideoId, item.Label);
+        if (result.Ok)
+        {
+            _queueRecovery.RemoveAt(index);
+            SaveNextVideoPreference();
+        }
+        return result.Message;
+    }
+
+    private string MoveQueuedForRemote(string argument)
+    {
+        var parts = (argument ?? "").Split('|');
+        if (parts.Length != 2 || !int.TryParse(parts[1], out var direction) ||
+            (direction != -1 && direction != 1)) return "Comando de ordem inválido.";
+        var index = _queue.FindIndex(x => x.VideoId == parts[0]);
+        var target = index + direction;
+        if (index < 0 || target < 0 || target >= _queue.Count) return "A música já está no limite da fila.";
+        (_queue[index], _queue[target]) = (_queue[target], _queue[index]);
+        if (!SaveNextVideoPreference())
+        {
+            (_queue[index], _queue[target]) = (_queue[target], _queue[index]);
+            return "Não foi possível salvar a nova ordem.";
+        }
+        return "Ordem atualizada.";
+    }
+
+    private string SelectQueuedForRemote(string videoId)
+    {
+        var index = _queue.FindIndex(x => x.VideoId == videoId);
+        if (index < 0) return "Essa música não está mais na fila.";
+        var item = _queue[index];
+        return PrepareNextForRemote(item.VideoId, item.Label, replace: true).Message;
+    }
+
+    private void RefreshNextQueueButton()
+    {
+        if (NextQueueButton is not null)
+            NextQueueButton.Content = "▾ " + (_queue.Count + (HasPreparedNext ? 1 : 0));
+    }
+
+    private void OpenNextQueue_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new System.Windows.Controls.ContextMenu
+        {
+            PlacementTarget = NextQueueButton,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom
+        };
+        System.Windows.Controls.MenuItem ActionItem(string title, Action action, bool enabled = true)
+        {
+            var item = new System.Windows.Controls.MenuItem { Header = title, IsEnabled = enabled };
+            item.Click += (_, _) => { action(); };
+            return item;
+        }
+        if (HasPreparedNext)
+        {
+            var id = YouTubeLink.TryGetVideoId(_nextVideoUrl);
+            var title = _nextOfflineVideo is { } offline ? LibraryLabel(offline) :
+                id is not null ? QueueLabel((id, _nextHint is { } hint && hint.VideoId == id ? hint.Label : "")) : "Próxima";
+            menu.Items.Add(ActionItem("1. " + title + " — tocar", () => PlayNextPrepared_Click(this, new RoutedEventArgs()), !NextSelectionBusy));
+        }
+        foreach (var (entry, index) in _queue.Select((entry, index) => (entry, index)).ToArray())
+        {
+            var item = new System.Windows.Controls.MenuItem { Header = (index + (HasPreparedNext ? 2 : 1)) + ". " + QueueLabel(entry) };
+            item.Items.Add(ActionItem("Mover para primeira", () => StatusText.Text = SelectQueuedForRemote(entry.VideoId), !NextSelectionBusy && _nextOfflineVideo is null));
+            item.Items.Add(ActionItem("Subir", () => StatusText.Text = MoveQueuedForRemote(entry.VideoId + "|-1"), index > 0));
+            item.Items.Add(ActionItem("Descer", () => StatusText.Text = MoveQueuedForRemote(entry.VideoId + "|1"), index < _queue.Count - 1));
+            item.Items.Add(ActionItem("Retirar da fila", () => StatusText.Text = QueueRemoveForRemote(entry.VideoId)));
+            menu.Items.Add(item);
+        }
+        menu.Items.Add(new System.Windows.Controls.Separator());
+        menu.Items.Add(ActionItem("Adicionar link à fila", () =>
+        {
+            var id = YouTubeLink.TryGetVideoId(YoutubeUrlBox.Text);
+            StatusText.Text = id is null ? "Cole um link válido do YouTube no campo Música." : EnqueueNextOnline(id, "").Message;
+        }));
+        menu.Items.Add(ActionItem("Recuperar música retirada", () => StatusText.Text = RecoverNextForRemote(), _queueRecovery.Any(x => !IsQueuedVideo(x.VideoId))));
+        menu.IsOpen = true;
+    }
     private bool _autoAdvance;
     private int _autoAdvanceToken;
     private LyricsSourceSettings _lyricSources = LyricsSourceSettings.Load();
@@ -67,48 +187,56 @@ public partial class MainWindow
         }
         if (videoId is null) return "Esse link não é de um vídeo do YouTube.";
 
-        // Sem próxima preparada: a música já vira a próxima.
-        if (string.IsNullOrWhiteSpace(_nextVideoUrl))
+        var prepared = EnqueueNextOnline(videoId, label);
+        if (prepared.Ok && request is not null)
         {
-            var prepared = PrepareNextForRemote(videoId, label, replace: false);
-            if (prepared.Ok && request is not null)
-            {
+            if (YouTubeLink.TryGetVideoId(_nextVideoUrl) == videoId)
                 ApplySavedRequestLyricsPreviewForRemote(request, videoId);
-                RemoveRequest(request);
-            }
-            return prepared.Message;
+            RemoveRequest(request);
         }
-        if (YouTubeLink.TryGetVideoId(_nextVideoUrl) == videoId || _queue.Any(item => item.VideoId == videoId))
-            return "Essa música já é a próxima ou já está na fila.";
-        if (_queue.Count >= 20) return "A fila está cheia (20 músicas).";
-        _queue.Add((videoId, label));
-        if (request is not null) RemoveRequest(request);
-        QueueLyricsCheckIfNeeded(videoId);
-        return "Na fila, posição " + _queue.Count + ": " + (label.Length > 0 ? label : "vídeo " + videoId) + ".";
+        return prepared.Message;
     }
 
     private string QueueRemoveForRemote(string argument)
     {
-        if (!int.TryParse(argument, out var index) || index < 0 || index >= _queue.Count) return "Essa música não está mais na fila.";
+        var index = _queue.FindIndex(item => item.VideoId == argument);
+        if (index < 0 && argument.Length <= 2 && int.TryParse(argument, out var legacyIndex)) index = legacyIndex;
+        if (index < 0 || index >= _queue.Count) return "Essa música não está mais na fila.";
         var removed = _queue[index];
+        var priorRecovery = _queueRecovery.ToArray();
         _queue.RemoveAt(index);
-        return "Tirada da fila: " + QueueLabel(removed) + ".";
+        RememberQueueItem(removed);
+        if (SaveNextVideoPreference()) return "Tirada da fila: " + QueueLabel(removed) + ". Pode recuperar.";
+        _queue.Insert(index, removed);
+        _queueRecovery.Clear();
+        _queueRecovery.AddRange(priorRecovery);
+        return "Não foi possível salvar a retirada; a fila foi preservada.";
     }
 
     private string QueueClearForRemote()
     {
         var count = _queue.Count;
+        var priorQueue = _queue.ToArray();
+        var priorRecovery = _queueRecovery.ToArray();
+        foreach (var item in priorQueue.Reverse()) RememberQueueItem(item);
         _queue.Clear();
-        return count == 0 ? "A fila já está vazia." : "Fila limpa (" + count + (count == 1 ? " música)." : " músicas).");
+        if (!SaveNextVideoPreference())
+        {
+            _queue.AddRange(priorQueue);
+            _queueRecovery.Clear();
+            _queueRecovery.AddRange(priorRecovery);
+            return "Não foi possível salvar a limpeza; a fila foi preservada.";
+        }
+        return count == 0 ? "A fila já está vazia." : "Fila limpa. As músicas retiradas podem ser recuperadas.";
     }
 
-    /// <summary>Quando a próxima vira a música atual, a primeira da fila assume o lugar de próxima.</summary>
+    /// <summary>Promove uma faixa somente quando não existe seleção online ou offline.</summary>
     private void PromoteQueue()
     {
-        if (_queue.Count == 0 || !string.IsNullOrWhiteSpace(_nextVideoUrl)) return;
+        if (_queue.Count == 0 || HasPreparedNext) return;
         var first = _queue[0];
         _queue.RemoveAt(0);
-        PrepareNextForRemote(first.VideoId, first.Label, replace: true);
+        PrepareNextForRemote(first.VideoId, first.Label, replace: false);
     }
 
     private void QueueLyricsCheckIfNeeded(string videoId)

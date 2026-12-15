@@ -415,7 +415,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
    <button id="advbtn" class="gap" onclick="act('autoadvance')">⏩ Tocar a próxima sozinha ao terminar: DESLIGADO</button>
   </div>
  </div><div class="card" id="queuecard" style="display:none"><h2 id="queuehead">📋 Fila</h2><div id="queuelist"></div>
-  <button class="gap" onclick="ask('qclear','Limpar a fila inteira?')">🗑 Limpar fila</button>
+  <button class="gap" onclick="ask('qclear','Limpar a fila inteira?')">🗑 Limpar fila</button><button class="gap" onclick="act('qrecover','')">Recuperar música retirada</button>
  </div>
 <div class="card" id="pastepanel" style="display:none"><h2>✎ Colar a letra</h2>
   <div class="dim" id="pastehint"></div>
@@ -1001,13 +1001,17 @@ function render(s){
  });
  fillRows($('recentlist'),'recent',s.recent,'Nenhuma música salva ainda.',libRow);
  var q=s.queue||[];
- $('queuecard').style.display=q.length?'block':'none';
+ $('queuecard').style.display='block';
  $('queuehead').textContent='📋 Fila ('+q.length+')';
  fillRows($('queuelist'),'queue',q,'',function(m){
   var row=el('div','item'),t=el('div','t',(m.i+1)+'. '+m.title);
   t.appendChild(el('small','',m.lyrics||''));
-  var b=el('button','small warn','✖');b.onclick=function(){act('qremove',String(m.i));};
-  row.appendChild(t);row.appendChild(b);return row;
+  var b=el('button','small warn','✖');b.onclick=function(){act('qremove',m.id);};
+  var up=el('button','small','↑'),down=el('button','small','↓'),first=el('button','small','1º');
+  up.disabled=m.i===0;down.disabled=m.i===q.length-1;
+  up.onclick=function(){act('qmove',m.id+'|-1');};down.onclick=function(){act('qmove',m.id+'|1');};
+  first.onclick=function(){act('qfirst',m.id);};
+  row.appendChild(t);row.appendChild(up);row.appendChild(down);row.appendChild(first);row.appendChild(b);return row;
  });
  $('advbtn').textContent='⏩ Tocar a próxima sozinha ao terminar: '+(s.autoAdvance?'LIGADO':'DESLIGADO');
  $('advbtn').className=s.autoAdvance?'main gap':'gap';

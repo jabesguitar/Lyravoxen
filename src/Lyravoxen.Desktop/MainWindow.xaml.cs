@@ -1353,13 +1353,7 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Abra o vídeo desejado na aba Próxima música (não apenas a página de resultados) e tente preparar novamente.", "Lyravoxen", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        _nextVideoUrl = "https://www.youtube.com/watch?v=" + videoId;
-        _nextOfflineVideo = null;
-        SaveNextVideoPreference();
-        NextTrackText.Text = "Próxima faixa preparada (" + videoId + "). A música atual continua tocando até você selecionar Tocar próxima.";
-        PlayNextButton.IsEnabled = true;
-        StatusText.Text = "Próxima música preparada sem interromper a reprodução atual.";
-        RefreshNextLyricsPreview();
+        StatusText.Text = EnqueueNextOnline(videoId, "").Message;
     }
 
     private async Task<bool> CanReachYoutubeAsync()
@@ -1461,6 +1455,10 @@ public partial class MainWindow : Window
 
     private async void LoadYoutube_Click(object sender, RoutedEventArgs e)
     {
+        if (_isLoadingVideo) return;
+        // Manual loading is not a request to consume the prepared queue.
+        ClearPendingOnlineNext();
+        ClearPendingPreparedLocalNext();
         await LoadVideoAsync(YoutubeUrlBox.Text, true);
     }
 
@@ -3921,11 +3919,33 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             SelectComboItem(LineCountBox, _maxProjectionLines.ToString(CultureInfo.InvariantCulture));
             _nextVideoUrl = YouTubeLink.TryGetVideoId(preferences.NextVideoUrl) is { } queuedId
                 ? "https://www.youtube.com/watch?v=" + queuedId : null;
-            _nextOfflineVideo = null;
-            PlayNextButton.IsEnabled = !string.IsNullOrWhiteSpace(_nextVideoUrl);
-            NextTrackText.Text = _nextVideoUrl is null
-                ? "Pesquise e prepare a próxima música."
-                : "Próxima faixa recuperada da sessão anterior.";
+            _nextOfflineVideo = !string.IsNullOrWhiteSpace(preferences.NextOfflinePath)
+                ? _library.SelectMany(folder => folder.Videos).FirstOrDefault(video => video.IsOffline &&
+                    string.Equals(video.LocalPath, preferences.NextOfflinePath, StringComparison.OrdinalIgnoreCase))
+                : null;
+            if (_nextOfflineVideo is not null) _nextVideoUrl = null;
+            if (YouTubeLink.TryGetVideoId(_nextVideoUrl) is { } restoredId)
+                _nextHint = (restoredId, preferences.NextLabel ?? "");
+            _queue.Clear();
+            _queueRecovery.Clear();
+            void RestoreEntries(IEnumerable<SavedNextQueueEntry>? entries, List<(string VideoId, string Label)> target, bool excludePrepared)
+            {
+                foreach (var entry in entries ?? Array.Empty<SavedNextQueueEntry>())
+                {
+                    if (entry is null || string.IsNullOrWhiteSpace(entry.VideoId) ||
+                        YouTubeLink.TryGetVideoId("https://www.youtube.com/watch?v=" + entry.VideoId) != entry.VideoId ||
+                        target.Any(item => item.VideoId == entry.VideoId) ||
+                        (excludePrepared && (entry.VideoId == YouTubeLink.TryGetVideoId(_nextVideoUrl) || entry.VideoId == _nextOfflineVideo?.VideoId))) continue;
+                    if (target.Count >= NextQueueCapacity) break;
+                    target.Add((entry.VideoId, entry.Label ?? ""));
+                }
+            }
+            RestoreEntries(preferences.NextQueue, _queue, true);
+            RestoreEntries(preferences.NextRecovery, _queueRecovery, false);
+            if (!HasPreparedNext && _queue.Count > 0) PromoteQueue();
+            PlayNextButton.IsEnabled = HasPreparedNext;
+            NextTrackText.Text = HasPreparedNext ? "Próxima faixa recuperada da sessão anterior." : "Pesquise e prepare a próxima música.";
+            RefreshNextQueueButton();
             _loadingPreferences = false;
         }
         catch
@@ -3984,27 +4004,38 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         public bool? HolyricsEnabled { get; set; } = true;
         public string? ProjectionBackgroundPath { get; set; }
         public string? NextVideoUrl { get; set; }
+        public string? NextOfflinePath { get; set; }
+        public string? NextLabel { get; set; }
+        public List<SavedNextQueueEntry>? NextQueue { get; set; }
+        public List<SavedNextQueueEntry>? NextRecovery { get; set; }
         public bool? AutoAdvance { get; set; }
         public bool? GeminiAutoSyncEnabled { get; set; } = true;
     }
 
-    private void SaveNextVideoPreference()
+    private bool SaveNextVideoPreference()
     {
         try
         {
             var current = File.Exists(_preferencesFile)
                 ? JsonSerializer.Deserialize<ProjectionPreferences>(File.ReadAllText(_preferencesFile)) ?? new()
                 : new ProjectionPreferences();
-            current.NextVideoUrl = _nextVideoUrl;
+            current.NextVideoUrl = _nextVideoUrl ?? (_nextOfflineVideo is { } offline && YouTubeLink.TryGetVideoId(offline.Url) is { } onlineId ? "https://www.youtube.com/watch?v=" + onlineId : null);
+            current.NextOfflinePath = _nextOfflineVideo?.LocalPath;
+            current.NextLabel = _nextHint is { } hint && hint.VideoId == YouTubeLink.TryGetVideoId(_nextVideoUrl) ? hint.Label : null;
+            current.NextQueue = _queue.Select(item => new SavedNextQueueEntry(item.VideoId, item.Label)).ToList();
+            current.NextRecovery = _queueRecovery.Select(item => new SavedNextQueueEntry(item.VideoId, item.Label)).ToList();
             var directory = Path.GetDirectoryName(_preferencesFile)!;
             Directory.CreateDirectory(directory);
             var temp = _preferencesFile + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(current, new JsonSerializerOptions { WriteIndented = true }));
             File.Move(temp, _preferencesFile, true);
+            RefreshNextQueueButton();
+            return true;
         }
         catch (Exception ex)
         {
             StatusText.Text = "A próxima música não pôde ser salva: " + ex.Message;
+            return false;
         }
     }
 
