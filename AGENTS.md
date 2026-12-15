@@ -1,3 +1,7 @@
+## Checkpoint #4140 — 15/12/2026
+- Leia [checkpoint #4140 e autonomia local V6](docs/CHECKPOINT_4140_AUTONOMIA_LOCAL_V6.md) antes de retomar. Windows #4140 7/7, neural #3 17 testes/inferência real sintética, Freebuff #2 14 testes candidato, evidências verificadas no GitHub. Marco 5/9. Base executável 8a8c018c1c1adb2dda2aa14f2cfaf10f991cc2ed.
+- Terminal Windows indisponível nesta sessão; instalação e agentes locais não comprovados. Codex Local com acesso restrito é próximo passo; sem cobrança, exposição de portas, agendamento ou builds redundantes. Não alterar main/Equipe/Android/APK/DeX, trust/cues.
+
 ## Checkpoint #4139 e endurecimento de evidência neural — 15/12/2026
 - Windows #4139 SUCCESS 7/7, SHA 721c94ff8a1a36cef2fc4fe1d3f2518c9e6d036b, run 49615098548. Artefatos ativos: portátil 16916395825, checkpoint 16915988621, instalador 16915697375, x64 16914669373. Popup integrado, interação física ainda pendente.
 - Basic Pitch diagnóstico #2 SUCCESS run 49615098538/job 152794745415: 17 testes Python OK e PASS C# -> Python -> ONNX CPU fixado -> CSV -> chroma. Nova regressão rejeita resposta cujo CSV só possui notas de velocidade zero, preserva resposta com evidência ativa; CI pendente. Não habilita runtime no produto.

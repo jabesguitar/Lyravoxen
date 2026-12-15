@@ -1,3 +1,5 @@
+> Atualização #4140: consultar [checkpoint e fila de missões](CHECKPOINT_4140_AUTONOMIA_LOCAL_V6.md). Terminal físico ainda não conectado.
+
 # Rota de autonomia V6 — 15/12/2026
 Prioridade permanente: agentes gratuitos em nuvem capazes de executar missões sem comandos repetitivos; aceitar instalação local se nenhuma opção legítima adequada. Buscar alternativas a cada retomada, sem evasão de cotas, cobrança, acesso não autorizado ou alegação de execução sem prova. Gratuidade de agente não implica inferência/infraestrutura ilimitadas.
 - OpenHands Agent Canvas: https://github.com/OpenHands/OpenHands e https://github.com/OpenHands/OpenHands/blob/main/docs/SELF_HOSTING.md . Agent Server e Automation Server coordenam execução própria/VM. Cloud anterior suspenso por quota; não presumir gratuidade ilimitada. Self-host exige máquina e modelo; não expor servidor público.
