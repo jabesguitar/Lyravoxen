@@ -362,6 +362,35 @@ def test_repeatability_flags_unequal_repetitions_without_changing_jitter():
             "identical sequences must skip punctuation and preserve both indices")
 
 
+def test_pairing_ambiguity_and_work_limit():
+    from itertools import combinations, product
+
+    # Enumerate all distinct index pairings, including ties with equal word counts.
+    sequences = [seq for n in range(4) for seq in product(("luz", "vem", "!"), repeat=n)]
+    for a, b in product(sequences, repeat=2):
+        left = [{"word": w, "start": i, "end": i + .2} for i, w in enumerate(a)]
+        right = [{"word": w, "start": i, "end": i + .2} for i, w in enumerate(b)]
+        pairs = batch.lcs_pairs(left, right)
+        require(pairs == evaluator.lcs_pairs(evaluator.valid(left, "a"), evaluator.valid(right, "b")),
+                f"changed lexical tie-break for {a}, {b}")
+        candidates = sum(
+            all(a[i] != "!" and a[i] == b[j] for i, j in zip(ix, iy))
+            for ix in combinations(range(len(a)), len(pairs))
+            for iy in combinations(range(len(b)), len(pairs))
+        )
+        result = batch.compare_repeated_runs(left, right)
+        require(result["ambiguous_pairing"] == (candidates > 1), f"wrong ambiguity for {a}, {b}")
+
+    long_run = [{"word": "luz"}] * 1500
+    require(len(batch.lcs_pairs(long_run, long_run)) == 1500, "linear path must remain available")
+    try:
+        batch.lcs_pairs(long_run, long_run[:-1])
+    except ValueError as exc:
+        require("LCS cell limit" in str(exc), "expected explicit comparison limit")
+    else:
+        raise AssertionError("unbounded comparison accepted")
+
+
 def test_explicit_paired_events_for_principal():
     import wave
     import hashlib
@@ -423,6 +452,7 @@ def test_explicit_paired_events_for_principal():
 
 
 def main():
+    test_pairing_ambiguity_and_work_limit()
     test_explicit_paired_events_for_principal()
     test_repeatability_flags_unequal_repetitions_without_changing_jitter()
     test_punctuation_cannot_match_or_displace_lexical_words()

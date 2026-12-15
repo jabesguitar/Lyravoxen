@@ -22,30 +22,65 @@ def normalize_word(value):
 
 
 def lcs_pairs(left, right):
+    return lexical_alignment(left, right)[0]
+
+
+def lexical_alignment(left, right):
+    """Return deterministic index pairs and whether another optimal pairing exists."""
     a = [normalize_word(item.get("word", "")) for item in left]
     b = [normalize_word(item.get("word", "")) for item in right]
     # Equal lexical sequences have a complete ordered pairing. Never match empty keys.
     if a == b:
-        return [(i, i) for i, word in enumerate(a) if word]
+        return [(i, i) for i, word in enumerate(a) if word], False
     rows, cols = len(a), len(b)
-    dp = [[0] * (cols + 1) for _ in range(rows + 1)]
+    if not rows or not cols:
+        return [], False
+    if (rows + 1) * (cols + 1) > 2_000_000:
+        raise ValueError("repeatability comparison exceeds the LCS cell limit")
+
+    # Keep only two score rows and one traceback byte per cell.
+    match, skip_left, skip_right = 1, 2, 3
+    trace = [bytearray(cols) for _ in range(rows)]
+    below = [0] * (cols + 1)
+    below_multiple = bytearray(cols + 1)
     for i in range(rows - 1, -1, -1):
+        current = [0] * (cols + 1)
+        multiple = bytearray(cols + 1)
         for j in range(cols - 1, -1, -1):
-            dp[i][j] = (
-                1 + dp[i + 1][j + 1] if a[i] and a[i] == b[j]
-                else max(dp[i + 1][j], dp[i][j + 1])
-            )
+            down, rightward = below[j], current[j + 1]
+            if a[i] and a[i] == b[j]:
+                trace[i][j] = match
+                current[j] = below[j + 1] + 1
+                multiple[j] = (below_multiple[j + 1] or down == current[j]
+                               or rightward == current[j])
+            elif down == rightward:
+                # Both skips may lead to exactly the same index pairs. Their
+                # intersection consists of pairings skipping both words.
+                trace[i][j] = skip_left
+                current[j] = down
+                multiple[j] = (below_multiple[j] or multiple[j + 1]
+                               or below[j + 1] < down)
+            elif down > rightward:
+                trace[i][j] = skip_left
+                current[j] = down
+                multiple[j] = below_multiple[j]
+            else:
+                trace[i][j] = skip_right
+                current[j] = rightward
+                multiple[j] = multiple[j + 1]
+        below, below_multiple = current, multiple
+
     pairs, i, j = [], 0, 0
     while i < rows and j < cols:
-        if a[i] and a[i] == b[j]:
+        if trace[i][j] == match:
             pairs.append((i, j))
             i += 1
             j += 1
-        elif dp[i + 1][j] >= dp[i][j + 1]:
+        elif trace[i][j] == skip_left:
             i += 1
         else:
             j += 1
-    return pairs
+    return pairs, bool(below_multiple[0])
 
 
 def resolve_manifest_file(base_directory, relative_value, label):
@@ -202,7 +237,7 @@ def summarize_jitter(values):
 
 
 def compare_repeated_runs(reference_words, candidate_words):
-    pairs = lcs_pairs(reference_words, candidate_words)
+    pairs, multiple = lexical_alignment(reference_words, candidate_words)
     stable = len(pairs) == len(reference_words) == len(candidate_words)
     ambiguous = False
     if not stable:
@@ -226,6 +261,7 @@ def compare_repeated_runs(reference_words, candidate_words):
         "unmatched_comparison_words": len(candidate_words) - len(pairs),
         "stable_word_sequence": stable,
         "ambiguous_repetition": ambiguous,
+        "ambiguous_pairing": multiple,
         "start_jitter": summarize_jitter(start_jitter),
         "end_jitter": summarize_jitter(end_jitter),
         "midpoint_jitter": summarize_jitter(midpoint_jitter)
