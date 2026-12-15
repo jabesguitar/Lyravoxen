@@ -273,3 +273,12 @@ assert 'if (!OfflineLibraryMatcher.TryPersistPlaybackPosition(' in position_save
 assert position_save.index('if (!OfflineLibraryMatcher.TryPersistPlaybackPosition(') < position_save.index('_lastPersistedPlaybackVideo = video;')
 assert 'return; // keep previous durable position' in position_save
 assert 'LastPlaybackPositionSeconds = seconds' not in position_save
+
+# A stale network probe or pause completion must not switch a different track offline.
+failover_source = read("src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs")
+probe_timer = failover_source.split("private async void MediaConnectivityTimer_Tick", 1)[1].split("private async Task<bool> IsYoutubeReachableAsync", 1)[0]
+assert probe_timer.index("var probedSession = _playerSessionId;") < probe_timer.index("var online = await IsYoutubeReachableAsync();") < probe_timer.index("!ReferenceEquals(_currentVideo, probedVideo)") < probe_timer.index("_consecutiveNetworkFailures++;")
+assert "string.Equals(_playerSessionId, probedSession, StringComparison.Ordinal)" in probe_timer
+switch_offline = failover_source.split("private async Task SwitchToOfflineAtCurrentPositionAsync()", 1)[1].split("private async Task BeginOnlineResumeAsync()", 1)[0]
+assert switch_offline.index("var switchingSession = _playerSessionId;") < switch_offline.index("await YoutubePlayer.CoreWebView2.ExecuteScriptAsync(") < switch_offline.index("!ReferenceEquals(_currentVideo, switchingVideo)") < switch_offline.index("_wasAutomaticallySwitchedToOffline = true;") < switch_offline.index("PlayLocalAudio(localVersion, position, preserveProjection: true)")
+assert "string.Equals(_playerSessionId, switchingSession, StringComparison.Ordinal)" in switch_offline

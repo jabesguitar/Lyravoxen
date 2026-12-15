@@ -344,6 +344,8 @@ public partial class MainWindow
             var checkReturn = _wasAutomaticallySwitchedToOffline && _isLocalAudioPlaying;
             if (!checkOnline && !checkReturn) { _consecutiveNetworkFailures = 0; return; }
             if (checkOnline && DateTime.UtcNow < _retryOnlineAfterUtc) return;
+            var probedVideo = _currentVideo;
+            var probedSession = _playerSessionId;
 
             if (checkOnline && _youtubePlaybackHealth.IsStalled(DateTime.UtcNow))
             {
@@ -356,6 +358,13 @@ public partial class MainWindow
             // A sonda converte timeout/HTTP exceptions em false; perda de rede conta como falha,
             // em vez de cair silenciosamente no catch externo.
             var online = await IsYoutubeReachableAsync();
+            // The probe may finish after a manual song change or player handoff.
+            // A connectivity result is not permission to act on a newer session.
+            if (!ReferenceEquals(_currentVideo, probedVideo) ||
+                !string.Equals(_playerSessionId, probedSession, StringComparison.Ordinal) ||
+                (checkOnline && (!_youtubePlaybackIntended || _isLocalAudioPlaying || _pendingOnlineResume)) ||
+                (checkReturn && (!_wasAutomaticallySwitchedToOffline || !_isLocalAudioPlaying)))
+                return;
             if (checkOnline)
             {
                 if (online)
@@ -424,9 +433,10 @@ public partial class MainWindow
         }
 
         var backup = match.Video;
-        BindOfflineBackupToCurrentRecording(backup, _currentVideo);
-        var localVersion = CreateOfflinePlaybackCopy(_currentVideo, backup);
-        _wasAutomaticallySwitchedToOffline = true;
+        var switchingVideo = _currentVideo;
+        var switchingSession = _playerSessionId;
+        BindOfflineBackupToCurrentRecording(backup, switchingVideo);
+        var localVersion = CreateOfflinePlaybackCopy(switchingVideo, backup);
         try
         {
             if (YoutubePlayer.CoreWebView2 is not null)
@@ -434,6 +444,14 @@ public partial class MainWindow
         }
         catch (Exception ex) { AppLog.Info("Player online já estava sem resposta ao pausar para failover: " + ex.Message); }
 
+        // pauseVideo itself can clear playback intent, so validate the source and
+        // session instead of treating the expected pause as a cancellation.
+        if (!ReferenceEquals(_currentVideo, switchingVideo) ||
+            !string.Equals(_playerSessionId, switchingSession, StringComparison.Ordinal) ||
+            _isLocalAudioPlaying || _playbackEnded || _pendingOnlineResume)
+            return;
+
+        _wasAutomaticallySwitchedToOffline = true;
         AppLog.Info($"Failover YouTube -> offline: correspondência={(match.MatchedByVideoId ? "ID" : "título/intérprete único")}; faixa={localVersion.TrackName} — {localVersion.Artist}; ponto={TimeSpan.FromSeconds(position):mm\\:ss}; frases={localVersion.Cues.Count}; arquivo={localVersion.LocalPath}.");
         PlayLocalAudio(localVersion, position, preserveProjection: true);
         StatusText.Text = $"Conexão interrompida. Retomando música e letra em {TimeSpan.FromSeconds(position):mm\\:ss}.";
