@@ -1,3 +1,7 @@
+## PRIORIDADE DE RETOMADA — incidente Desktop e recuperação — 15/12/2026 20:41 BRT
+- Operador relata aproximadamente 4h08 de intervalo sem progresso percebido; GitHub confirma nenhum avanço de código/CI posterior a #4140. Suspender dependência do Desktop/Codex local não comprovado. Priorizar execução via GitHub e frentes independentes disponíveis.
+- Protocolos anti-erro, aceleração, proatividade, anti-estagnação, coordenação, autonomia V6 e continuidade: aplicar regras e fila de recuperação em [incidente operacional](docs/INCIDENTE_DESKTOP_RECUPERACAO_V7.md). Marco 5/9; preservar escopo, custo zero, sem CI redundante.
+
 ## Checkpoint #4139 e endurecimento de evidência neural — 15/12/2026
 - Windows #4139 SUCCESS 7/7, SHA 721c94ff8a1a36cef2fc4fe1d3f2518c9e6d036b, run 49615098548. Artefatos ativos: portátil 16916395825, checkpoint 16915988621, instalador 16915697375, x64 16914669373. Popup integrado, interação física ainda pendente.
 - Basic Pitch diagnóstico #2 SUCCESS run 49615098538/job 152794745415: 17 testes Python OK e PASS C# -> Python -> ONNX CPU fixado -> CSV -> chroma. Nova regressão rejeita resposta cujo CSV só possui notas de velocidade zero, preserva resposta com evidência ativa; CI pendente. Não habilita runtime no produto.

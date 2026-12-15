@@ -1,3 +1,7 @@
+## PRIORIDADE DE RETOMADA — incidente Desktop e recuperação — 15/12/2026 20:41 BRT
+- Operador relata aproximadamente 4h08 de intervalo sem progresso percebido; GitHub confirma nenhum avanço de código/CI posterior a #4140. Suspender dependência do Desktop/Codex local não comprovado. Priorizar execução via GitHub e frentes independentes disponíveis.
+- Protocolos anti-erro, aceleração, proatividade, anti-estagnação, coordenação, autonomia V6 e continuidade: aplicar regras e fila de recuperação em [incidente operacional](docs/INCIDENTE_DESKTOP_RECUPERACAO_V7.md). Marco 5/9; preservar escopo, custo zero, sem CI redundante.
+
 ## Checkpoint #4140 — 15/12/2026
 - Leia [checkpoint #4140 e autonomia local V6](docs/CHECKPOINT_4140_AUTONOMIA_LOCAL_V6.md) antes de retomar. Windows #4140 7/7, neural #3 17 testes/inferência real sintética, Freebuff #2 14 testes candidato, evidências verificadas no GitHub. Marco 5/9. Base executável 8a8c018c1c1adb2dda2aa14f2cfaf10f991cc2ed.
 - Terminal Windows indisponível nesta sessão; instalação e agentes locais não comprovados. Codex Local com acesso restrito é próximo passo; sem cobrança, exposição de portas, agendamento ou builds redundantes. Não alterar main/Equipe/Android/APK/DeX, trust/cues.

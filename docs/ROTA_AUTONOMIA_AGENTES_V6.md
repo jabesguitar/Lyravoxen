@@ -1,3 +1,7 @@
+## PRIORIDADE DE RETOMADA — incidente Desktop e recuperação — 15/12/2026 20:41 BRT
+- Operador relata aproximadamente 4h08 de intervalo sem progresso percebido; GitHub confirma nenhum avanço de código/CI posterior a #4140. Suspender dependência do Desktop/Codex local não comprovado. Priorizar execução via GitHub e frentes independentes disponíveis.
+- Protocolos anti-erro, aceleração, proatividade, anti-estagnação, coordenação, autonomia V6 e continuidade: aplicar regras e fila de recuperação em [incidente operacional](INCIDENTE_DESKTOP_RECUPERACAO_V7.md). Marco 5/9; preservar escopo, custo zero, sem CI redundante.
+
 > Atualização #4140: consultar [checkpoint e fila de missões](CHECKPOINT_4140_AUTONOMIA_LOCAL_V6.md). Terminal físico ainda não conectado.
 
 # Rota de autonomia V6 — 15/12/2026
