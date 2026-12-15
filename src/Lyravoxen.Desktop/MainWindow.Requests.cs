@@ -208,17 +208,28 @@ public partial class MainWindow
             // Não apaga nada do serviço: assim vários computadores (casa, igreja) recebem os mesmos pedidos.
             // O serviço descarta sozinho depois de algumas horas; cada computador lembra o que já importou.
             var total = 0;
+            var originalRequests = _requests.ToList();
+            var pendingSeenIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var item in result.Items)
-                if (_cloudSeenIds.Add(item.Id) && !IsRequestSenderBlocked(item.SenderIp)) total += ImportMessageText(item.Text, item.SenderIp, deferUiRefresh: true).Added;
-            _cloudVersion = result.Version;
+                if (!_cloudSeenIds.Contains(item.Id) && pendingSeenIds.Add(item.Id) &&
+                    !IsRequestSenderBlocked(item.SenderIp))
+                    total += ImportMessageText(item.Text, item.SenderIp, deferUiRefresh: true).Added;
             if (total > 0)
             {
-                SongRequestStore.Save(_requests);
+                if (!SongRequestStore.Save(_requests))
+                {
+                    _requests = originalRequests;
+                    _cloudVersion = "";
+                    StatusText.Text = "Os pedidos chegaram, mas não puderam ser salvos neste computador. A sincronização tentará novamente.";
+                    return;
+                }
                 UpdateRequestsButton();
                 ScheduleRequestsRefreshAndPrecheck();
                 StatusText.Text = "📥 Pedido recebido pela internet: " + total + (total == 1 ? " música." : " músicas.");
                 AppLog.Info("Pedidos pela internet: " + total + " música(s) de " + result.Items.Count + " mensagem(ns).");
             }
+            _cloudSeenIds.UnionWith(pendingSeenIds);
+            _cloudVersion = result.Version;
         }
         catch (Exception ex) { AppLog.Error("Pedidos pela internet falharam", ex); }
         finally { _cloudBusy = false; }
@@ -239,7 +250,11 @@ public partial class MainWindow
         }
         if (total > 0 && !deferUiRefresh)
         {
-            SongRequestStore.Save(_requests);
+            if (!SongRequestStore.Save(_requests))
+            {
+                _requests.RemoveRange(_requests.Count - total, total);
+                return (0, "Os pedidos foram recebidos, mas não puderam ser salvos neste computador. Tente novamente.");
+            }
             UpdateRequestsButton();
             ScheduleRequestsRefreshAndPrecheck();
         }
@@ -270,7 +285,11 @@ public partial class MainWindow
             {
                 foreach (var request in added) request.SenderIp = ip;
                 _requests.AddRange(added);
-                SongRequestStore.Save(_requests);
+                if (!SongRequestStore.Save(_requests))
+                {
+                    _requests.RemoveRange(_requests.Count - added.Count, added.Count);
+                    return (false, "Não foi possível salvar o pedido neste computador. Verifique o espaço e as permissões e tente novamente.");
+                }
                 UpdateRequestsButton();
                 var who = string.IsNullOrWhiteSpace(added[0].Group) ? "alguém" : added[0].Group;
                 StatusText.Text = "📥 Novo pedido de " + who + ": " + added.Count + (added.Count == 1 ? " música." : " músicas.");
@@ -1563,7 +1582,8 @@ private string ComputeRequestsRenderFingerprint()
             request.OfflineExpiresAt = expires;
             request.OfflineFormat = result.Format;
             if (!SaveLibrary()) throw new IOException("A Biblioteca não confirmou a gravação no disco. O arquivo de áudio foi preservado na pasta de mídia; tente salvar novamente.");
-            SongRequestStore.Save(_requests);
+            if (!SongRequestStore.Save(_requests))
+                throw new IOException("O pedido foi baixado, mas não foi possível salvar sua associação offline. O arquivo foi preservado; tente novamente.");
             RefreshFolders(folder.Id);
             StatusText.Text = "Cópia offline validada e associada ao pedido. Validade até " + expires.ToString("dd/MM/yyyy HH:mm") + ".";
             RefreshRequestsWindow();
@@ -1575,13 +1595,22 @@ private string ComputeRequestsRenderFingerprint()
         }
     }
 
-    private void RemoveRequest(SongRequest request)
+    private bool RemoveRequest(SongRequest request)
     {
-        _requestLyricsWorkspaces.Remove(request.Id);
+        var previousRequests = _requests.ToList();
+        var removed = _requests.Where(r => r.Id == request.Id).ToList();
+        if (removed.Count == 0) return true;
         _requests.RemoveAll(r => r.Id == request.Id);
-        SongRequestStore.Save(_requests);
+        if (!SongRequestStore.Save(_requests))
+        {
+            _requests = previousRequests;
+            StatusText.Text = "Não foi possível salvar a alteração dos pedidos. A música continua na lista.";
+            return false;
+        }
+        _requestLyricsWorkspaces.Remove(request.Id);
         UpdateRequestsButton();
         RefreshRequestsWindow();
+        return true;
     }
 
     private void PrepareRequestAsNext(SongRequest request)

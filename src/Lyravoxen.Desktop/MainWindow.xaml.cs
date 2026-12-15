@@ -4791,7 +4791,8 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
         if (changed)
         {
             SaveLibrary();
-            SongRequestStore.Save(_requests);
+            if (!SongRequestStore.Save(_requests))
+                StatusText.Text = "A biblioteca foi atualizada, mas não foi possível salvar as alterações dos pedidos.";
             RefreshRequestsWindow();
         }
     }

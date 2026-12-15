@@ -46,15 +46,41 @@ internal static class SongRequestStore
         }
     }
 
-    public static void Save(List<SongRequest> requests)
+    public static bool Save(List<SongRequest> requests)
     {
+        if (!SaveToPath(FilePath, requests)) return false;
+        Remember(requests.Select(r => r.Url));
+        return true;
+    }
+
+    internal static bool SaveToPath(string filePath, List<SongRequest> requests)
+    {
+        var temporaryPath = filePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(requests, new JsonSerializerOptions { WriteIndented = true }));
-            Remember(requests.Select(r => r.Url));
+            var directory = Path.GetDirectoryName(filePath);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, requests, new JsonSerializerOptions { WriteIndented = true });
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temporaryPath, filePath, overwrite: true);
+            return true;
         }
-        catch (Exception ex) { AppLog.Error("Não foi possível salvar os pedidos", ex); }
+        catch (Exception ex)
+        {
+            AppLog.Error("Não foi possível salvar os pedidos", ex);
+            try
+            {
+                if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+            }
+            catch (Exception cleanupException)
+            {
+                AppLog.Error("Não foi possível limpar o arquivo temporário dos pedidos", cleanupException);
+            }
+            return false;
+        }
     }
 
     /// <summary>Valida o envio da página de pedidos. Links repetidos e inválidos são ignorados.</summary>

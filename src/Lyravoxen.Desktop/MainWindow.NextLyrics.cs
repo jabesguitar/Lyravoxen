@@ -250,6 +250,15 @@ public partial class MainWindow
                 if (request is null || YouTubeLink.TryGetVideoId(request.Url) != videoId)
                     return;
 
+                var previousMetadataChecked = request.MetadataChecked;
+                var previousMetadataVideoTitle = request.MetadataVideoTitle;
+                var previousMetadataResolved = request.MetadataResolved;
+                var previousSubmittedName = request.SubmittedName;
+                var previousName = request.Name;
+                var previousArtist = request.Artist;
+                _requestLyricsWorkspaces.TryGetValue(request.Id, out var workspace);
+                var previousWorkspaceTrack = workspace?.Track;
+                var previousWorkspaceArtist = workspace?.Artist;
                 request.MetadataChecked = true;
                 request.MetadataVideoTitle = metadata.VideoTitle;
                 request.MetadataResolved = metadata.Confident &&
@@ -262,12 +271,27 @@ public partial class MainWindow
                     request.Name = metadata.Track.Trim();
                     request.Artist = metadata.Artist.Trim();
 
-                    if (_requestLyricsWorkspaces.TryGetValue(request.Id, out var workspace))
+                    if (workspace is not null)
                     {
                         if (!workspace.IsTrackManuallyEdited) workspace.Track = request.Name;
                         if (!workspace.IsArtistManuallyEdited) workspace.Artist = request.Artist;
                     }
-                    SongRequestStore.Save(_requests);
+                    if (!SongRequestStore.Save(_requests))
+                    {
+                        request.MetadataChecked = previousMetadataChecked;
+                        request.MetadataVideoTitle = previousMetadataVideoTitle;
+                        request.MetadataResolved = previousMetadataResolved;
+                        request.SubmittedName = previousSubmittedName;
+                        request.Name = previousName;
+                        request.Artist = previousArtist;
+                        if (workspace is not null)
+                        {
+                            if (previousWorkspaceTrack is not null) workspace.Track = previousWorkspaceTrack;
+                            if (previousWorkspaceArtist is not null) workspace.Artist = previousWorkspaceArtist;
+                        }
+                        StatusText.Text = "Não foi possível salvar os metadados do pedido; eles serão tentados novamente.";
+                        return;
+                    }
                     AppLog.Info("Metadados de pedido identificados pelo link: " + request.Name +
                         (request.Artist.Length > 0 ? " — " + request.Artist : "") + " (pedido " + request.Id + ").");
                 }
@@ -600,8 +624,9 @@ public partial class MainWindow
         var (ok, message) = PrepareNextForRemote(videoId, request.Name, replace: parts.Length > 1 && parts[1] == "1");
         if (ok)
         {
+            if (!RemoveRequest(request))
+                return "A música foi preparada como próxima, mas o pedido permanece na lista porque não foi possível salvar a alteração.";
             ApplySavedRequestLyricsPreviewForRemote(request, videoId);
-            RemoveRequest(request);
         }
         return message + (ok && !string.IsNullOrWhiteSpace(request.Group) ? " (pedido de " + request.Group + ")" : "");
     }

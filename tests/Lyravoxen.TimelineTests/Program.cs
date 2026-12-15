@@ -903,6 +903,30 @@ Check(SongRequestStore.LooksLikeRequest(web) && SongRequestStore.LooksLikeReques
 Check(!SongRequestStore.LooksLikeRequest("https://youtu.be/abcdefghijk") && !SongRequestStore.LooksLikeRequest("bom dia"), "área de transferência: link solto é ignorado");
 var token = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("{\"grupo\":\"\",\"itens\":[{\"nome\":\"A\",\"link\":\"https://youtu.be/abcdefghijk\"}]}"));
 Check(SongRequestStore.MessagesToJson("[19/11/2026 20:15:10] Rui: 🎵 Pedido\n#LYRA:" + token)[0].Contains("Rui"), "formulário: remetente preenche o grupo vazio");
+var requestStoreRoot = Path.Combine(Path.GetTempPath(), "lyravoxen-request-store-" + Guid.NewGuid().ToString("N"));
+var requestStorePath = Path.Combine(requestStoreRoot, "pedidos.json");
+try
+{
+    var firstRequest = new SongRequest { Id = "first", Url = "https://youtu.be/abcdefghijk" };
+    var nextRequest = new SongRequest { Id = "next", Url = "https://youtu.be/12345678901" };
+    Check(SongRequestStore.SaveToPath(requestStorePath, new List<SongRequest> { firstRequest }) &&
+        System.Text.Json.JsonSerializer.Deserialize<List<SongRequest>>(File.ReadAllText(requestStorePath))?.Single().Id == "first",
+        "pedidos: primeira gravação cria um snapshot JSON completo");
+    Check(SongRequestStore.SaveToPath(requestStorePath, new List<SongRequest> { nextRequest }) &&
+        System.Text.Json.JsonSerializer.Deserialize<List<SongRequest>>(File.ReadAllText(requestStorePath))?.Single().Id == "next" &&
+        !Directory.GetFiles(requestStoreRoot).Any(path => path.EndsWith(".tmp", StringComparison.Ordinal)),
+        "pedidos: substituição publica snapshot completo e limpa temporário");
+    var blockedPath = Path.Combine(requestStoreRoot, "blocked.json");
+    Directory.CreateDirectory(blockedPath);
+    Check(!SongRequestStore.SaveToPath(blockedPath, new List<SongRequest> { firstRequest }) &&
+        Directory.Exists(blockedPath) &&
+        !Directory.GetFiles(requestStoreRoot).Any(path => path.EndsWith(".tmp", StringComparison.Ordinal)),
+        "pedidos: falha de publicação é informada sem deixar temporário");
+}
+finally
+{
+    if (Directory.Exists(requestStoreRoot)) Directory.Delete(requestStoreRoot, recursive: true);
+}
 Check(WhatsAppSettings.NormalizeGroupLink("veja https://chat.whatsapp.com/AbCdEfGhIjKlMn?x=1") == "https://chat.whatsapp.com/AbCdEfGhIjKlMn" && WhatsAppSettings.NormalizeGroupLink("https://exemplo.com/x") == "", "link de convite do grupo");
 
 // Prévia de letra da próxima música.
