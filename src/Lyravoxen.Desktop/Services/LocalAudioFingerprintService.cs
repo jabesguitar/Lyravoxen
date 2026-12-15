@@ -1,6 +1,9 @@
 using System.IO;
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
+using System.Linq;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using NAudio.Wave;
 using NAudio.Dsp;
 using Lyravoxen.Models;

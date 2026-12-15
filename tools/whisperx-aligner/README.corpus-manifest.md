@@ -16,3 +16,4 @@ Este diretório contém dois fluxos **diferentes** (não misturar):
 - Falha fechada (fail-closed). Não sobrescreve sem `--force`. Sem rede. Não copia áudio.
 - Saída estrutural/hash/partição apenas: **não é precisão musical, não é trust, não é aceitação 6/9**.
 - 6/9 só pode ser avaliado com corpus PT-BR real autorizado + 2 anotações independentes + 1 adjudicação + execução acústica real medida + trust anchor/signer provisionado.
+- Nota: `python`/`.NET SDK` podem não estar presentes neste ambiente; neste caso validar em máquina com runtimes (sem instalar nada aqui).
