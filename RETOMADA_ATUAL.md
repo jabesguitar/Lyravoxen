@@ -1,3 +1,8 @@
+## Frente complementar de notas musicais — 15/12/2026
+- #4121 SUCCESS 7/7, SHA 93a26bcccad3bf184d983bea5ed81b26b4796e11, run 49562567576; artefatos ativos 16892976377 (x64), 16892176794 (portátil), 16891042997 (instalador), 16891008195 (checkpoint). Candidato de poda DTW b06f443 integrado com lease; #4122 run 49566174382 em execução.
+- Pesquisa motivada pelo Songscription: Basic Pitch (Apache-2.0) e Sync Toolbox (MIT) verificados na documentação upstream; não contratar serviço. Nova fonte candidata BasicPitchNoteEvidenceAdapter converte CSV numérico real do upstream em chroma temporal e chama matcher existente. Preserva silêncio, polifonia, tempo e transposição; bounds e cancelamento. Testes integrados TimelineTests, execução C# pendente.
+- Candidato isolado candidate/basic-pitch-note-evidence-4122. Não confundir adaptação CSV com inferência neural executada, não declarar ganho acústico ou 6/9. Próximo: benchmark local com modelo/licenças fixados, pares reais autorizados, comparação com motor atual; não alterar limiar ou projeção sem prova. Sem custo adicional, sem alteração de áreas protegidas.
+
 ## Candidato de poda exata DTW durante #4121 — 15/12/2026
 - Base 93a26bcccad3bf184d983bea5ed81b26b4796e11; #4121 run 49562567576 em execução na última consulta. Candidato independente sem disparar CI Principal concorrente.
 - Poda exata de prefixo/sufixo inalcançáveis e cálculo de cosine só em predecessores válidos. Oráculo JS 9537 casos, custos/caminhos idênticos, score calls modeladas 2543207 -> 917511; não é medição real de latência. Regressão C# com padding e índices absolutos, execução pendente.

@@ -1825,6 +1825,7 @@ Check(!LyricsCloudSyncService.IsNewer(syncOlder, syncLocal) &&
 ArrangementCandidateRankerTests.Run();
 ArrangementSubsequenceMatcherTests.Run();
 TempoWarpedChromaSubsequenceMatcherTests.Run();
+BasicPitchNoteEvidenceAdapterTests.Run();
 AiSyncIncrementalSessionContractTests.Run();
 VocalPlaybackIncrementalSessionOrchestratorTests.Run();
 VocalAlignmentComparisonTests.Run();
