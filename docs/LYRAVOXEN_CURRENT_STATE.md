@@ -5,6 +5,7 @@
 - Documento de referências/candidatos publicado em `9a0623c` (`docs/MUSIC_RECOGNITION_RESEARCH.md`). Implementação aditiva em `MusicRecognitionCandidateAnalyzer.cs`: CENS-like, novelty de onset, histograma rítmico normalizado pela mediana, intervalos melódicos mod 12 e self-similarity de segmentos como proxy diagnóstico de refrão.
 - Regressões sintéticas adicionadas ao harness existente `PlaybackReferenceMapper.Tests` (transposição, tempo, ganho, repetição, rejeição, fronteiras, cancelamento, limite). Nenhum corpus, anotação ou medição acústica criado.
 - Revisão estática realizada. Neste executor `dotnet build` e a suíte C# **não foram executados**; nenhum resultado de compilação, CI ou acústica é afirmado. Marco funcional permanece 5/9; 6/9 exige corpus PT-BR autorizado, anotação independente/adjudicação, execução acústica medida, trust/signer e revisão humana.
+- Publicado em `9d999cd` (`feat(diag): adiciona analisador musical estrutural e regressoes sinteticas`), push confirmado para `candidate/opencode-night`; documentação de referência em `9a0623c`. Sem merge, sem CI próprio disparado neste executor e sem alteração de áreas protegidas.
 
 ## Checkpoint #4116 e integridade ELAN — 15/12/2026
 - #4116 terminal SUCCESS 7/7, SHA b9002622917483e7b3f9143d6adafa02dc0ee9e2, run 49466791413. Artefatos ativos: portátil 16845675192; instalador 16845117671; x64 16844433646; checkpoint 16843989953. Sem prova acústica humana.
