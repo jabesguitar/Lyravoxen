@@ -15,6 +15,7 @@
 - Chamadas e fixtures legadas da suíte foram preservadas; as novas regressões foram adicionadas. O resultado é evidência de engenharia com código sintético e unsigned; não é medição acústica, corpus autorizado, anotação humana, assinatura de confiança nem aceite. Marco funcional permanece `5/9`.
 - Commit publicado: `0c23bab1e482aa013e90970f3cbe8211bcba7165` (`fix(diag): robustece analisador musical e corrige cache cromático`); saída local: `4 files changed, 322 insertions(+), 47 deletions(-)`.
 - Publicação confirmada após interrupção da ferramenta de shell: `git ls-remote origin refs/heads/candidate/opencode-night` retornou `0c23bab1e482aa013e90970f3cbe8211bcba7165	refs/heads/candidate/opencode-night`; `git status --short --branch` mostrou apenas `## candidate/opencode-night`, sem alterações locais ou divergência. Nenhum merge, push forçado ou toque em branch protegida.
+- Consulta pública à API de Actions da branch (`.../actions/runs?branch=candidate/opencode-night&per_page=5`) retornou `{"total_count":0,"workflow_runs":[]}`: não há run de CI consultável para esta branch no momento. A evidência executada neste lote é local (SDK `8.0.428`); não foi inferido status de CI remota.
 
 ## Candidato diagnóstico de reconhecimento musical — 15/12/2026 (candidate/opencode-night)
 - Base isolada `candidate/opencode-night`, sem merge e sem alteração de `main`, Principal, Equipe, Android/APK/DeX, trust, cues, projeção, UI, Ajuda ou Remoto.
