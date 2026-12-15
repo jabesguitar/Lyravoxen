@@ -135,10 +135,10 @@ def validate_manifest(manifest: dict[str, Any], root: Path) -> dict[str, Any]:
             ash = ann.get("sha256")
             if not isinstance(aid, str) or not aid.strip() or not isinstance(rev, str) or not rev.strip() or not is_sha256(ash):
                 fail("annotation_identity_or_hash_invalid")
-            key = aid.casefold()
-            if key in ann_ids:
+            # C# uses StringComparer.Ordinal for annotator identity uniqueness.
+            if aid in ann_ids:
                 fail("annotation_identity_or_hash_invalid")
-            ann_ids.add(key)
+            ann_ids.add(aid)
             if ann.get("isAdjudicated") is True:
                 adjud += 1
             else:

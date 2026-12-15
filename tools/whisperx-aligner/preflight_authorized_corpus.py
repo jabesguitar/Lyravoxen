@@ -102,8 +102,9 @@ def preflight(cases_path: Path, root: Path):
         flags = [bool(a.get("is_adjudicated")) for a in anns if isinstance(a, dict)]
         if flags.count(True) != 1 or flags.count(False) != 2:
             errs.append(f"{cid}:annotation_roles_invalid")
-        ids = [str(a.get("annotator_id", "")).casefold() for a in anns if isinstance(a, dict)]
-        if len(set(ids)) != 3 or any(not i for i in ids):
+        # C# compares annotator IDs with Ordinal (case-sensitive).
+        ids = [str(a.get('annotator_id', '')) for a in anns if isinstance(a, dict)]
+        if len(set(ids)) != 3 or any(not str(i).strip() for i in ids):
             errs.append(f"{cid}:annotator_ids_not_distinct")
         for ann in anns:
             if not isinstance(ann, dict):

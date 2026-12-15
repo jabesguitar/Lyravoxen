@@ -1,4 +1,4 @@
-﻿import csv, json, tempfile, wave, sys
+import csv, json, tempfile, wave, sys
 from pathlib import Path
 
 # Local import (run from repo root): python tests/validate_authorized_corpus_manifest_tests.py
@@ -60,12 +60,21 @@ def expect_error(fn, needle):
 
 def test_build_and_validate_ok():
     root = base_root(); cases = cases_for(root)
-    rep = p.preflight(root/'cases.json' if False else _write_cases(root,cases), root)
-    assert rep['status'] == 'preflight_ok'
+    rep = p.preflight(_write_cases(root,cases), root)
+    assert rep['status'] == 'preflight_ok', rep
     manifest = m.build_manifest(root, cases, owner='local-owner', schema_version=2)
     vr = v.validate_manifest(manifest, root)
     assert vr['status'] == 'authorized_manifest_validated'
     assert vr['recordingCount'] == 3
+
+
+def test_annotator_ids_are_case_sensitive_like_csharp():
+    # C# AuthorizedSingingCorpusManifestValidator uses Ordinal comparison.
+    root = base_root(); cases = cases_for(root)
+    cases[0]['annotations'][1]['annotator_id'] = 'Ann-A'  # differs only by case from ann-a; Ordinal => distinct
+    manifest = m.build_manifest(root, cases, owner='local-owner', schema_version=2)
+    vr = v.validate_manifest(manifest, root)
+    assert vr['status'] == 'authorized_manifest_validated', vr
 
 def _write_cases(root,cases):
     pth = root/'cases.json'; pth.write_text(json.dumps(cases,ensure_ascii=False,indent=2),encoding='utf-8'); return pth
@@ -106,7 +115,7 @@ def test_reject_duplicate_audio_hash():
     expect_error(lambda: m.build_manifest(root,cases,owner='o'), 'duplicate_content_hash')
 
 def main():
-    tests = [test_build_and_validate_ok, test_reject_split_leakage, test_reject_dev_split_for_csharp_manifest, test_reject_unknown_field, test_reject_missing_rights_evidence_schema2, test_reject_path_escape, test_reject_duplicate_audio_hash]
+    tests = [test_build_and_validate_ok, test_annotator_ids_are_case_sensitive_like_csharp, test_reject_split_leakage, test_reject_dev_split_for_csharp_manifest, test_reject_unknown_field, test_reject_missing_rights_evidence_schema2, test_reject_path_escape, test_reject_duplicate_audio_hash]
     failed = 0
     for t in tests:
         try:
