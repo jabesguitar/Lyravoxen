@@ -1,3 +1,8 @@
+## Checkpoint #4113 e 14M.6 linear — 15/12/2026
+- #4113 terminal SUCCESS 7/7, SHA c9667a1b4bacc5d1da87306ff20a0b989f2b18a8, run 49461999254. Artefatos: Lyravoxen-Principal-CI-Checkpoint 16843731565; Lyravoxen-Principal-Windows-x64-portable 16843366103; Lyravoxen-Principal-Installer-Windows-x64 16842518547; Lyravoxen-Principal-Windows-x64 16841929385. JSON estrito do corpus validado pelo CI, sem prova acústica humana.
+- Candidato 21baa70ccff83c453d5a37202ae6fa11d463f1dc: portagem seletiva do Copilot bff13570, seleção linear do segundo pico usando sobreposição temporal real, sem buckets. Testes de refrões repetidos, duração irregular e sobreposição prolongada; comparação com oráculo guloso. Revisão estática; testes locais relatados pelo Copilot; CI integrado pendente. Sem alteração de critérios, projeção, Ajuda ou Remoto. Não implica medição de latência real.
+- Expansão multiagente solicitada pelo operador: Freebuff Cloud e Cline Cloud oferecem execução em navegador e modelos gratuitos conforme documentação oficial; Kilo Cloud pode cobrar compute; OpenHands Cloud gratuidade de execução não confirmada. Nenhuma sessão externa iniciada, conta criada, conexão concedida ou despesa realizada. GitHub conectado; Copilot em reserva, OpenCode local em auditoria. Preservar dados privados, usar branches isoladas, escopo explícito, quotas e pré-voo de permissões. Marco 5/9; corpus humano autorizado e avaliação real pendentes.
+
 ## Checkpoint #4112 e consistência JSON do corpus — 15/12/2026
 - #4112 terminal SUCCESS 7/7, SHA d98bb487bdbfe167ac7746e627a709ea982429b9, run 49460941490. Logs dos jobs Ubuntu 152257543032 e Windows 152257543271 confirmaram as três regressões 14M.5. Artefatos: checkpoint 16843520266; x64 16843176343; installer 16842661574; portátil 16842189660. Sem prova acústica humana.
 - Candidato 8b827b383545a0b0d9344be6bdeec1457d695a36: os codecs C# de manifesto e ground truth reutilizam rejeição recursiva de membros JSON duplicados antes da desserialização. Testes de round-trip, raiz, nomes escapados e duplicatas aninhadas. Revisão estática; teste .NET do candidato pendente no CI. Não altera trust, direitos, limiares, projeção, Ajuda ou Controle Remoto. Quatro paths de implementação/teste/docs e quatro de continuidade.
@@ -84,32 +89,30 @@ Antes de emitir comandos a agentes, conferir escopo, branch, efeitos e permissõ
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "d98bb487bdbfe167ac7746e627a709ea982429b9",
+  "source_sha": "c9667a1b4bacc5d1da87306ff20a0b989f2b18a8",
   "run": {
-    "id": 49460941490,
-    "number": 4112,
+    "id": 49461999254,
+    "number": 4113,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "d98bb487bdbfe167ac7746e627a709ea982429b9",
-    "run_id": 49460941490,
-    "number": 4112
+    "sha": "c9667a1b4bacc5d1da87306ff20a0b989f2b18a8",
+    "run_id": 49461999254,
+    "number": 4113
   },
-  "objective": "Uniformizar rejeição de JSON ambíguo nos leitores C# de corpus e anotações humanas",
-  "cause": "Intake Python e evidência acústica rejeitam membros duplicados, mas os codecs C# aceitavam o último valor",
+  "objective": "Integrar seleção linear revisada de picos acústicos 14M.6 sem aproximação por buckets",
+  "cause": "A redução gulosa anterior calcula todos os picos embora consuma apenas os dois primeiros; buckets por índice não garantem equivalência temporal",
   "existing_assets": [
-    "AuthorizedSingingCorpusManifestJson",
-    "VocalInstrumentalGroundTruthContract",
-    "ContainsDuplicateJsonMembers integrado em #4110",
-    "VocalInstrumentalTransferEvaluatorTests",
-    "CI #4112"
+    "ChromaSubsequenceAligner",
+    "PlaybackReferenceMapper.Tests",
+    "PR #171 bff13570 (testes locais relatados)",
+    "CI #4113"
   ],
   "planned_paths": [
-    "docs/14E_PTBR_AUTHORIZED_CORPUS.md",
-    "src/Lyravoxen.Desktop/Services/AuthorizedSingingCorpusManifestJson.cs",
-    "src/Lyravoxen.Desktop/Services/VocalInstrumentalGroundTruthContract.cs",
-    "tests/Lyravoxen.OfflineTests/VocalInstrumentalTransferEvaluatorTests.cs",
+    "docs/14C_VOCAL_TO_INSTRUMENTAL_TRANSFER.md",
+    "src/Lyravoxen.Desktop/Services/ChromaSubsequenceAligner.cs",
+    "tests/PlaybackReferenceMapper.Tests/Program.cs",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -117,15 +120,15 @@ Antes de emitir comandos a agentes, conferir escopo, branch, efeitos e permissõ
   ],
   "tests": [
     {
-      "name": "JSON estrito do corpus e anotações",
+      "name": "Equivalência do redutor linear com oráculo guloso",
       "action": "ci-integration",
-      "reason": "Rejeitar membros duplicados na raiz/aninhados e nomes escapados, preservando round-trip",
-      "evidence": "Novos testes de regressão, revisão estática; CI pendente"
+      "reason": "Preservar best, runner-up e margem em durações irregulares e refrões repetidos",
+      "evidence": "Testes locais relatados pelo Copilot; CI integrado pendente"
     },
     {
       "name": "Regressões e continuidade",
       "action": "ci-integration",
-      "reason": "Preservar 14M.5 e funcionalidades aprovadas",
+      "reason": "Preservar 14M.5 e corpus JSON estrito",
       "evidence": "Workflow existente; pendente"
     }
   ]
