@@ -274,8 +274,16 @@ internal static class Program
                         vocalPath,
                         instrumentalPath,
                         segments,
-                        (path, extractionToken) => LocalAudioFingerprintService.ExtractTemporalChromaFrames(
-                            path, cancellationToken: extractionToken),
+                        (path, extractionToken) =>
+                        {
+                            var contentSha256 = string.Equals(path, vocalPath, StringComparison.OrdinalIgnoreCase)
+                                ? vocalSha256
+                                : string.Equals(path, instrumentalPath, StringComparison.OrdinalIgnoreCase)
+                                    ? instrumentalSha256
+                                    : null;
+                            return LocalAudioFingerprintService.ExtractTemporalChromaFrames(
+                                path, contentSha256: contentSha256, cancellationToken: extractionToken);
+                        },
                         cancellationToken: token),
                     token),
                 cancellationToken).ConfigureAwait(false);

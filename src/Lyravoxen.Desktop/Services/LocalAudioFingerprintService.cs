@@ -26,12 +26,31 @@ public static class LocalAudioFingerprintService
     private const string FingerprintPrefix = "sha256:v2:";
     private const int TemporalFeatureMinFrames = 4;
 
+    private const int MaxTemporalChromaCacheEntries = 8;
+    private const int MaxTemporalChromaCacheFrames = 96000;
+    private static readonly System.Text.RegularExpressions.Regex Sha256HexRegex = new("^[0-9a-fA-F]{64}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, TemporalChromaCacheEntry> TemporalChromaCache = new();
+    private static readonly object TemporalChromaCacheGate = new();
+
+    private sealed record TemporalChromaCacheEntry(IReadOnlyList<TemporalChromaFrame> Frames, long LastAccessTicks);
+
     /// <summary>
     /// Extracts normalized chroma frames with real timestamps. This sequence is
     /// candidate evidence only and never creates cues or authorizes projection.
     /// </summary>
     public static IReadOnlyList<TemporalChromaFrame> ExtractTemporalChromaFrames(
         string audioPath, double hopSeconds = 0.25, int maximumFrames = TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames,
+        CancellationToken cancellationToken = default) =>
+        ExtractTemporalChromaFrames(audioPath, contentSha256: null, hopSeconds, maximumFrames, cancellationToken);
+
+    /// <summary>
+    /// Same as the path-only overload, but optionally reuses a bounded in-memory
+    /// chroma sequence when a valid content SHA-256 is supplied. Cache entries are
+    /// diagnostic-only decoded frames keyed by content hash + extraction settings.
+    /// </summary>
+    public static IReadOnlyList<TemporalChromaFrame> ExtractTemporalChromaFrames(
+        string audioPath, string? contentSha256, double hopSeconds = 0.25,
+        int maximumFrames = TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -42,6 +61,63 @@ public static class LocalAudioFingerprintService
         if (maximumFrames is < TemporalFeatureMinFrames or > TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames)
             throw new ArgumentOutOfRangeException(nameof(maximumFrames));
 
+        var cacheKey = BuildTemporalChromaCacheKey(contentSha256, hopSeconds, maximumFrames);
+        if (cacheKey is not null && TryGetTemporalChromaCache(cacheKey, out var cached))
+            return cached;
+
+        var frames = ExtractTemporalChromaFramesCore(audioPath, hopSeconds, maximumFrames, cancellationToken);
+        if (cacheKey is not null)
+            StoreTemporalChromaCache(cacheKey, frames);
+        return frames;
+    }
+
+    internal static void ClearTemporalChromaCacheForTests() => TemporalChromaCache.Clear();
+
+    private static string? BuildTemporalChromaCacheKey(string? contentSha256, double hopSeconds, int maximumFrames)
+    {
+        if (string.IsNullOrWhiteSpace(contentSha256) || !Sha256HexRegex.IsMatch(contentSha256))
+            return null;
+        return "temporal-chroma-v1|" + contentSha256.ToLowerInvariant() + "|" +
+               hopSeconds.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "|" +
+               maximumFrames.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static bool TryGetTemporalChromaCache(string cacheKey, out IReadOnlyList<TemporalChromaFrame> frames)
+    {
+        if (TemporalChromaCache.TryGetValue(cacheKey, out var entry))
+        {
+            TemporalChromaCache[cacheKey] = entry with { LastAccessTicks = DateTime.UtcNow.Ticks };
+            frames = entry.Frames;
+            return true;
+        }
+
+        frames = Array.Empty<TemporalChromaFrame>();
+        return false;
+    }
+
+    private static void StoreTemporalChromaCache(string cacheKey, IReadOnlyList<TemporalChromaFrame> frames)
+    {
+        var copy = frames.Select(frame => new TemporalChromaFrame(frame.StartSeconds, frame.EndSeconds, frame.Chroma.ToArray())).ToArray();
+        var entry = new TemporalChromaCacheEntry(copy, DateTime.UtcNow.Ticks);
+        lock (TemporalChromaCacheGate)
+        {
+            TemporalChromaCache[cacheKey] = entry;
+            while (TemporalChromaCache.Count > MaxTemporalChromaCacheEntries ||
+                   TemporalChromaCache.Values.Sum(value => value.Frames.Count) > MaxTemporalChromaCacheFrames)
+            {
+                var oldestKey = TemporalChromaCache
+                    .OrderBy(pair => pair.Value.LastAccessTicks)
+                    .Select(pair => pair.Key)
+                    .FirstOrDefault();
+                if (oldestKey is null || !TemporalChromaCache.TryRemove(oldestKey, out _))
+                    break;
+            }
+        }
+    }
+
+    private static IReadOnlyList<TemporalChromaFrame> ExtractTemporalChromaFramesCore(
+        string audioPath, double hopSeconds, int maximumFrames, CancellationToken cancellationToken)
+    {
         using var reader = new AudioFileReader(audioPath);
         var format = reader.WaveFormat;
         if (format.Channels is < 1 or > 8 || format.SampleRate is < 8000 or > 384000)

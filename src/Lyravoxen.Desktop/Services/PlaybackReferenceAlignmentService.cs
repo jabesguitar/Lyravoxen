@@ -121,8 +121,10 @@ public static class PlaybackReferenceAlignmentService
                 previousPlaybackEndSeconds.HasValue
                     ? previousPlaybackEndSeconds.Value + minimumPlaybackGapSeconds
                     : 0);
-            if (segment.MaximumPlaybackStartSeconds.HasValue &&
-                segment.MaximumPlaybackStartSeconds.Value < minimumPlaybackStart)
+            var effectiveMaximumPlaybackStart = ResolveEffectiveMaximumPlaybackStartSeconds(
+                referenceFrames, playbackFrames, segment, minimumPlaybackStart);
+            if (effectiveMaximumPlaybackStart.HasValue &&
+                effectiveMaximumPlaybackStart.Value < minimumPlaybackStart)
             {
                 diagnostics.Add(new PlaybackReferenceSegmentDiagnostic(
                     segment.SectionId, segment.OccurrenceId, false, null, null, null, null,
@@ -137,8 +139,24 @@ public static class PlaybackReferenceAlignmentService
                 minimumMargin,
                 minimumReferenceFrames,
                 minimumPlaybackStart,
-                segment.MaximumPlaybackStartSeconds,
+                effectiveMaximumPlaybackStart,
                 cancellationToken);
+            if ((!match.IsComparable || match.Best is null) &&
+                effectiveMaximumPlaybackStart.HasValue &&
+                (!segment.MaximumPlaybackStartSeconds.HasValue || effectiveMaximumPlaybackStart.Value < segment.MaximumPlaybackStartSeconds.Value))
+            {
+                var fallback = ChromaSubsequenceAligner.AlignTempoWarped(
+                    referenceSlice,
+                    playbackFrames,
+                    minimumSimilarity,
+                    minimumMargin,
+                    minimumReferenceFrames,
+                    minimumPlaybackStart,
+                    segment.MaximumPlaybackStartSeconds,
+                    cancellationToken);
+                if (fallback.IsComparable && fallback.Best is not null)
+                    match = fallback;
+            }
 
             if (!match.IsComparable || match.Best is null)
             {
@@ -186,6 +204,32 @@ public static class PlaybackReferenceAlignmentService
             "segment_map_requires_acoustic_validation");
     }
 
+    private static double? ResolveEffectiveMaximumPlaybackStartSeconds(
+        IReadOnlyList<TemporalChromaFrame> referenceFrames,
+        IReadOnlyList<TemporalChromaFrame> playbackFrames,
+        VocalReferenceSegment segment,
+        double minimumPlaybackStartSeconds)
+    {
+        var explicitMax = segment.MaximumPlaybackStartSeconds;
+        if (referenceFrames.Count == 0 || playbackFrames.Count == 0)
+            return explicitMax;
+
+        var referenceStart = Math.Max(0d, referenceFrames[0].StartSeconds);
+        var referenceEnd = Math.Max(referenceStart + 0.001d, referenceFrames[^1].EndSeconds);
+        var referenceDuration = referenceEnd - referenceStart;
+        var playbackEnd = Math.Max(0d, playbackFrames[^1].EndSeconds);
+        var relativePosition = Math.Clamp((segment.StartSeconds - referenceStart) / referenceDuration, 0d, 1d);
+        var estimated = relativePosition * playbackEnd;
+        var marginSeconds = Math.Max(45d, playbackEnd * 0.35d);
+        var heuristicMax = Math.Clamp(estimated + marginSeconds, 0d, playbackEnd);
+        var minimumUsefulWindow = Math.Max(120d, playbackEnd * 0.20d);
+
+        if (heuristicMax < minimumPlaybackStartSeconds + minimumUsefulWindow)
+            return explicitMax;
+        if (explicitMax.HasValue)
+            return Math.Min(explicitMax.Value, heuristicMax);
+        return heuristicMax;
+    }
     private static bool HasValidReferenceTimeline(
         IReadOnlyList<TemporalChromaFrame> frames,
         CancellationToken cancellationToken)
