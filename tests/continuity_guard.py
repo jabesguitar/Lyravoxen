@@ -72,10 +72,17 @@ def validate_preflight(record):
     if not isinstance(assets, list) or not assets or not all(present(a) for a in assets):
         issues.append("preflight: existing asset inventory required")
     paths = record.get("planned_paths")
-    if not isinstance(paths, list) or not paths or any(protected_path(p) for p in paths):
+    if not isinstance(paths, list) or not paths:
         issues.append("preflight: missing, invalid or protected planned paths")
-    elif len(paths) != len(set(paths)):
-        issues.append("preflight: duplicate planned paths")
+    else:
+        invalid = [p for p in paths if protected_path(p)]
+        if invalid:
+            issues.append("preflight: missing, invalid or protected planned paths")
+            for path in invalid[:10]:
+                # repr prevents multiline paths from forging diagnostic lines.
+                issues.append(f"preflight: rejected planned path: {path!r}"[:300])
+        elif len(paths) != len(set(paths)):
+            issues.append("preflight: duplicate planned paths")
     tests = record.get("tests")
     if not isinstance(tests, list) or not tests:
         return issues + ["preflight: test plan required"]
@@ -104,6 +111,8 @@ def self_check(record):
         ("active CI", lambda r: r["run"].update(status="in_progress")),
         ("missing cause", lambda r: r.update(cause="")),
         ("protected path", lambda r: r["planned_paths"].append("src/Android/file.cs")),
+        ("protected path name collision", lambda r: r["planned_paths"].append("docs/REGISTRO_EQUIPE_TEST.md")),
+        ("invalid path object", lambda r: r["planned_paths"].append({"path": "src/test.cs"})),
         ("duplicate path", lambda r: r["planned_paths"].append(r["planned_paths"][0])),
         ("duplicate test", lambda r: r["tests"].append(deepcopy(r["tests"][0]))),
         ("missing justification", lambda r: r["tests"][0].update(reason="")),
@@ -183,4 +192,4 @@ if errors:
         print(f" - {error}")
     sys.exit(1)
 
-print(f"OK: continuity protocol V2 validated ({len(REQUIRED)} mandatory files + CI wiring + preflight record + 8 negative checks)")
+print(f"OK: continuity protocol V2 validated ({len(REQUIRED)} mandatory files + CI wiring + preflight record + 10 negative checks)")

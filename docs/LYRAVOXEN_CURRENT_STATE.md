@@ -1,3 +1,8 @@
+## Checkpoint #4104 e correção de pré-voo — 14/12/2026
+- #4104 terminal FAILURE SHA 784ba12f0ca1c80009b835ce822a4f12666a62f2, run 49449852075. Jobs Windows/Ubuntu sync e remoto PASS; cloud-worker-tests 152220315418 falhou na etapa Check project continuity protocol com "preflight: missing, invalid or protected planned paths". Build/FlaUI skipped. Último verde #4103 SHA 3316125db8325b369082f94a3eaf12e9ba836344, instalador 16834253138. Não promover #4104.
+- Causa confirmada por leitura de tests/continuity_guard.py e record: regex de proteção rejeitou docs/REGISTRO_EQUIPE_ENGENHARIA_2026-12-14.md pelo segmento EQUIPE no nome. Documento de colaboração, não a área protegida, já publicado no SHA falho. Não editar esse arquivo nem relaxar regex. Record novo descreve apenas o diff corretivo sobre #4104; histórico de identidade de gravação preservado. Guard agora informa caminhos rejeitados com repr e limite, adiciona casos negativos de colisão e tipo inválido. Revisão estática realizada; suíte completa Python no checkout e CI ainda não executadas para novo SHA. Antes de publicar, conferir nomes com mesma regra; não voltar a criar nomes com segmentos protegidos. 
+- Copilot PR #170 continua draft; revisão solicitada, aguardar novo SHA e verificar. Antigravity cota esgotada, Codex sem entrega confirmada. Marco 5/9 sem falsa promoção. Sem despesas ou mudanças em escopos protegidos.
+
 ## Checkpoint #4103 e equipe colaborativa — 14/12/2026
 - #4103 terminal SUCCESS, SHA 3316125db8325b369082f94a3eaf12e9ba836344, run 49444038632; instalador 16834253138, portátil 16834223748, x64 16834604416, checkpoint 16834659784, todos ativos. Jobs de testes Windows/Ubuntu, build, FlaUI, remoto e checkpoint aprovados; não prova canto humano.
 - Candidato 924279e9859f4b44051fa5208333eb8e08ba17d4: impede associação automática e gravação cruzada quando IDs explícitos de YouTube divergem, preserva fallback único sem ID; quatro regressões e Ajuda, Remoto usa lógica compartilhada. Diff revisado, testes C# do candidato ainda pendentes do CI. Integração somente fast-forward com lease da base verde.
@@ -36,50 +41,45 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "3316125db8325b369082f94a3eaf12e9ba836344",
+  "source_sha": "784ba12f0ca1c80009b835ce822a4f12666a62f2",
   "run": {
-    "id": 49444038632,
-    "number": 4103,
+    "id": 49449852075,
+    "number": 4104,
     "status": "completed",
-    "conclusion": "success"
+    "conclusion": "failure"
   },
   "last_green": {
     "sha": "3316125db8325b369082f94a3eaf12e9ba836344",
     "run_id": 49444038632,
     "number": 4103
   },
-  "objective": "Impedir transferência de tempos entre IDs explícitos conflitantes e registrar equipe colaborativa",
-  "cause": "Matcher fazia fallback por metadados mesmo com IDs distintos; candidato isolado revisado após #4103 verde",
+  "objective": "Corrigir record de pré-voo e diagnóstico de caminho protegido sem relaxar política",
+  "cause": "Job 152220315418: regex protected_path rejeita segmento EQUIPE no nome do documento de colaboração incluído em planned_paths; diff corretivo não toca esse arquivo.",
   "existing_assets": [
-    "OfflineLibraryMatcher",
-    "TimelineTests",
-    "Ajuda",
-    "GitHub Actions",
-    "PR #170 Copilot"
+    "tests/continuity_guard.py",
+    "record preflight V2",
+    "#4104 logs",
+    "regressões identidade já publicadas"
   ],
   "planned_paths": [
-    "src/Lyravoxen.Desktop/Models/OfflineLibraryMatcher.cs",
-    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
-    "tests/Lyravoxen.TimelineTests/Program.cs",
-    "docs/CANDIDATO_IDENTIDADE_GRAVACAO_4103.md",
+    "tests/continuity_guard.py",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
-    "docs/LYRAVOXEN_CURRENT_STATE.md",
-    "docs/REGISTRO_EQUIPE_ENGENHARIA_2026-12-14.md"
+    "docs/LYRAVOXEN_CURRENT_STATE.md"
   ],
   "tests": [
     {
-      "name": "TimelineTests regressões de identidade",
+      "name": "Validação de paths e casos negativos",
       "action": "ci-integration",
-      "reason": "IDs conflitantes, fallback sem ID, persistência isolada",
-      "evidence": "Quatro regressões no candidato, C# pendente CI"
+      "reason": "Confirmar record válido e rejeitar colisão/tipo inválido sem enfraquecer política",
+      "evidence": "Guard original + 2 cenários negativos, CI pendente"
     },
     {
-      "name": "CI Windows e Ubuntu",
+      "name": "CI completo após falha de preflight",
       "action": "ci-integration",
-      "reason": "Validar integração e Ajuda",
-      "evidence": "CI existente; pendente"
+      "reason": "Build e FlaUI não executados na #4104",
+      "evidence": "run 49449852075, build/FlaUI skipped"
     }
   ]
 }
