@@ -17,3 +17,6 @@ Os codecs de manifesto e ground truth verificam membros JSON duplicados recursiv
 
 ## Revisão lexical — rejeição de ambiguidades de entrada
 O conversor de anotações rejeita nomes de colunas CSV duplicados, linhas com valores faltantes ou excedentes e membros JSON duplicados no resumo de batch antes de vincular a revisão humana. Campos opcionais vazios continuam aceitos. Regressões no harness corpus_intake_tests.py; não cria anotações, não comprova direitos ou aceite acústico. CI pendente.
+
+## Exportação de revisão sem sobrescrita — candidato
+O conversor lexical passa a rejeitar sintaxe CSV malformada pelo parser estrito e retorna código 2 no CLI. O argumento `--output` exige um caminho novo (criação exclusiva); para repetir uma avaliação, escolher outro nome. Entradas e relatórios anteriores não são substituídos. Dois testes de regressão cobrem colisões com entradas/relatório, exportação válida e aspas malformadas. CI pendente; não constitui prova de canto humano nem promoção do gate.

@@ -131,7 +131,7 @@ def read_words(path, label, tier=None):
             raise ValueError(f"{label} tier selection is supported only for ELAN .eaf files")
         words = []
         with path.open("r", encoding="utf-8-sig", newline="") as stream:
-            reader = csv.DictReader(stream)
+            reader = csv.DictReader(stream, strict=True)
             if reader.fieldnames is None or not set(FIELDS).issubset(reader.fieldnames):
                 raise ValueError(f"{label} CSV must contain columns: {', '.join(FIELDS)}")
             if len(set(reader.fieldnames)) != len(reader.fieldnames):
@@ -423,10 +423,12 @@ def main(argv=None):
             payload["resources"] = metrics
         output = json.dumps(payload, ensure_ascii=False, indent=2)
         if args.output:
-            args.output.write_text(output + "\n", encoding="utf-8")
+            # Preserve original annotations, batch evidence and prior exports.
+            with args.output.open("x", encoding="utf-8") as stream:
+                stream.write(output + "\n")
         print(output)
         return 0
-    except (OSError, ValueError, TypeError) as exc:
+    except (OSError, ValueError, TypeError, csv.Error) as exc:
         print(json.dumps({"status": "invalid_input", "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 2
 

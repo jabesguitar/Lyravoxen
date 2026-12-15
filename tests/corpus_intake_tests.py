@@ -119,6 +119,45 @@ class CorpusIntakeTests(unittest.TestCase):
     def write_manifest(self, **metadata):
         self.manifest.write_text(json.dumps({"schema_version": 1, "cases": self.cases, **metadata}), encoding="utf-8")
 
+    def test_converter_rejects_malformed_csv_quoting(self):
+        path = self.root / "malformed-words.csv"
+        path.write_text('word,start,end\n"santo"x,0.1,0.5\n', encoding="utf-8")
+        with self.assertRaises(csv.Error):
+            converter.read_words(path, "reference")
+        good = self.root / "good-words.csv"
+        write_csv(good)
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = converter.main([str(path), str(good)])
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(err.getvalue())["status"], "invalid_input")
+
+    def test_converter_export_preserves_inputs_and_previous_report(self):
+        reference = self.root / "reference-words.csv"
+        predicted = self.root / "predicted-words.csv"
+        write_csv(reference)
+        write_csv(predicted)
+        original = {p: p.read_bytes() for p in (reference, predicted)}
+        report = self.root / "evaluation-input.json"
+
+        def run(destination):
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = converter.main([str(reference), str(predicted),
+                                       "--output", str(destination)])
+            return code, json.loads(err.getvalue() if code else out.getvalue())
+
+        for destination in (reference, predicted):
+            with self.subTest(destination=destination.name):
+                self.assertEqual(run(destination)[0], 2)
+                self.assertEqual(destination.read_bytes(), original[destination])
+        code, payload = run(report)
+        self.assertEqual(code, 0, payload)
+        self.assertEqual(json.loads(report.read_text(encoding="utf-8")), payload)
+        previous = report.read_bytes()
+        self.assertEqual(run(report)[0], 2)
+        self.assertEqual(report.read_bytes(), previous)
+
     def test_converter_rejects_ambiguous_csv_columns_and_rows(self):
         path = self.root / "converter-words.csv"
         for contents, reason in (
