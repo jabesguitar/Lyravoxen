@@ -81,4 +81,15 @@ require("AcousticAnchorCandidateProducer.ValidateWavPcm(vocalPath, token)" in wo
 require("var lyricRevisionId = currentLyricsHash;" in workspace and
         workspace.count("string.Equals(ComputeLyricsSha256(mvtLyrics.Text.Trim()), lyricRevisionId, StringComparison.OrdinalIgnoreCase)") == 2,
         "UI checks the captured lyric revision after extraction and before presenting diagnostic")
+# Shared CTC operation ownership: no handler can replace an active cancellation source.
+for control in ("turboChooseStem", "turboPrepare", "turboAlign", "turboChoosePlayback", "turboAlignPlayback"):
+    handler = workspace.split(control + ".Click += async", 1)[1].split("\n            };", 1)[0]
+    require("if (turboOperationBusy) return;" in handler and "TryBeginTurboOperation(" in handler
+            and "finally { EndTurboOperation(); }" in handler,
+            control + " participates in the exclusive CTC operation guard")
+require("AlignReferenceAsync(turboJobAudioPath, capturedLyrics," in workspace and
+        "A letra mudou durante o CTC; a prévia obsoleta não será exibida." in workspace,
+        "CTC uses a captured lyric revision and rejects stale preview")
+require("mvtLyrics.TextChanged +=" in workspace and "Prévia anterior obsoleta" in workspace,
+        "editing the lyrics invalidates the CTC preview")
 print("OK: AI sync UI trust boundary remains fail-closed pending external host trust.")
