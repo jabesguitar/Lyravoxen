@@ -32,6 +32,7 @@ public partial class MainWindow
     private double _pendingLocalPlaybackStartSeconds;
     private DateTime _lastPlaybackPositionSaveUtc = DateTime.MinValue;
     private double _lastPersistedPlaybackPositionSeconds = double.NaN;
+    private LibraryVideo? _lastPersistedPlaybackVideo;
     private bool? _lastYoutubeProbeSucceeded;
     private DateTime _lastYoutubeProbeUtc = DateTime.MinValue;
     private double _lastYoutubeVolume = 1d;
@@ -201,45 +202,22 @@ public partial class MainWindow
 
     private void PersistCurrentPlaybackPosition(double seconds, bool force = false)
     {
-        if (_currentVideo is null || !double.IsFinite(seconds) || seconds < 0) return;
-        _currentVideo.LastPlaybackPositionSeconds = seconds;
-
+        var video = _currentVideo;
+        if (video is null || !double.IsFinite(seconds) || seconds < 0) return;
         var now = DateTime.UtcNow;
-        if (!force &&
+        if (!force && ReferenceEquals(_lastPersistedPlaybackVideo, video) &&
             now - _lastPlaybackPositionSaveUtc < TimeSpan.FromSeconds(4) &&
             double.IsFinite(_lastPersistedPlaybackPositionSeconds) &&
             Math.Abs(seconds - _lastPersistedPlaybackPositionSeconds) < 2.0)
             return;
 
-        var changed = false;
-        foreach (var item in _library.SelectMany(folder => folder.Videos))
+        if (!OfflineLibraryMatcher.TryPersistPlaybackPosition(
+                _library.SelectMany(folder => folder.Videos), video, seconds, DateTime.Now, SaveLibrary))
         {
-            var sameLocalFile = _currentVideo.IsOffline && item.IsOffline &&
-                !string.IsNullOrWhiteSpace(_currentVideo.LocalPath) &&
-                string.Equals(item.LocalPath, _currentVideo.LocalPath, StringComparison.OrdinalIgnoreCase);
-            var sameYoutubeId = !string.IsNullOrWhiteSpace(_currentVideo.VideoId) &&
-                string.Equals(item.VideoId, _currentVideo.VideoId, StringComparison.Ordinal);
-            if (!sameLocalFile && !sameYoutubeId) continue;
-            if (Math.Abs(item.LastPlaybackPositionSeconds - seconds) > 0.1)
-            {
-                item.LastPlaybackPositionSeconds = seconds;
-                changed = true;
-            }
+            AppLog.Error("Não foi possível persistir o ponto de reprodução da biblioteca.");
+            return; // keep previous durable position and retry on a later tick
         }
-
-        var match = OfflineLibraryMatcher.FindMatchingBackup(
-            _library.SelectMany(folder => folder.Videos), _currentVideo, DateTime.Now);
-        if (match is not null && Math.Abs(match.Video.LastPlaybackPositionSeconds - seconds) > 0.1)
-        {
-            match.Video.LastPlaybackPositionSeconds = seconds;
-            changed = true;
-        }
-
-        if (changed)
-        {
-            if (!SaveLibrary())
-                AppLog.Error("Não foi possível persistir o ponto de reprodução da biblioteca.");
-        }
+        _lastPersistedPlaybackVideo = video;
         _lastPlaybackPositionSaveUtc = now;
         _lastPersistedPlaybackPositionSeconds = seconds;
     }

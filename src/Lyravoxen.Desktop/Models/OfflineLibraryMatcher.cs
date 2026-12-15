@@ -88,6 +88,47 @@ public static class OfflineLibraryMatcher
 
     private static string NormalizeVideoId(string? value) => (value ?? "").Trim();
 
+    // Keep the persisted library snapshot transactional, even when the current
+    // player references the very same LibraryVideo object as a library entry.
+    public static bool TryPersistPlaybackPosition(IEnumerable<LibraryVideo> libraryItems,
+        LibraryVideo source, double seconds, DateTime now, Func<bool> saveLibrary)
+    {
+        if (!double.IsFinite(seconds) || seconds < 0) return false;
+        var items = libraryItems.ToList();
+        var targets = items.Where(item => ReferenceEquals(item, source) ||
+            (source.IsOffline && item.IsOffline && !string.IsNullOrWhiteSpace(source.LocalPath) &&
+             string.Equals(item.LocalPath, source.LocalPath, StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrWhiteSpace(source.VideoId) &&
+             string.Equals(item.VideoId, source.VideoId, StringComparison.Ordinal))).ToList();
+        var backup = FindMatchingBackup(items, source, now);
+        if (backup is not null) targets.Add(backup.Video);
+        var previous = targets.Distinct()
+            .Where(item => !double.IsFinite(item.LastPlaybackPositionSeconds) ||
+                Math.Abs(item.LastPlaybackPositionSeconds - seconds) > 0.1 ||
+                (seconds == 0 && item.LastPlaybackPositionSeconds != 0))
+            .ToDictionary(item => item, item => item.LastPlaybackPositionSeconds);
+        if (previous.Count > 0)
+        {
+            var saved = false;
+            try
+            {
+                foreach (var item in previous.Keys) item.LastPlaybackPositionSeconds = seconds;
+                saved = saveLibrary();
+            }
+            finally
+            {
+                if (!saved)
+                    foreach (var entry in previous) entry.Key.LastPlaybackPositionSeconds = entry.Value;
+            }
+            if (!saved) return false;
+        }
+        // A detached player snapshot can follow the clock without mutating a
+        // shared library entry after the disk transaction (or its no-op).
+        if (!items.Any(item => ReferenceEquals(item, source)))
+            source.LastPlaybackPositionSeconds = seconds;
+        return true;
+    }
+
     public static double ResolveResumePosition(double? requestedSeconds, double savedSeconds)
     {
         var value = requestedSeconds ?? savedSeconds;

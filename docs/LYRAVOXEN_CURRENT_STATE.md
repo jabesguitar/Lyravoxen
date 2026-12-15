@@ -1,3 +1,7 @@
+## Checkpoint #4102 e persistência transacional — 14/12/2026
+- #4102 terminal SUCCESS, SHA ec6c42ea0d3cf4e5d02c68cae8608a2808a31425, run 49442754955, todos os jobs aprovados. Solution Scout 19 testes reais passaram em job 152196086071, incluindo falso verde e FinalizeArtifact. Artefatos: instalador 16835265907, portátil 16834557059, x64 16834852506, checkpoint 16834387577. Sem prova de canto real.
+- Próximo lote: corrige falsa confirmação de salvamento do ponto de reprodução. Antes, posição de objeto compartilhado era alterada antes de SaveLibrary e erro ainda avançava throttle; agora transação restaura posições antigas em falha/exceção, só atualiza snapshot separado após sucesso, novo throttle isolado por referência, reinício em zero preservado. Mantém critérios de associação existentes. Ajuda atualizada; Remoto mantém mesmos controles e usa método corrigido. Não muda cues, motor, player ou layout. Oito casos C# de regressão e verificações de integração adicionados; NÃO EXECUTADOS localmente (sem .NET/checkout), CI pendente. Proatividade: continuar tarefas independentes durante CI, não disparar builds vazios. Marco 5/9, corpus humano e aceite físico pendentes.
+
 ## Checkpoint #4101 e anti-erro aplicado ao solucionador — 14/12/2026
 - #4101 terminal SUCCESS, SHA 34a4385af2e776d32450896f2b6b4efb39361193, run 49440695941, todos os jobs aprovados. FlaUI 152191367922: Whisper NoAVX/PT, PCM sintético publicado 4 âncoras erro 0 ms, WPF PASS. Artefatos ativos: instalador 16834010535, portátil 16833750842, x64 16834270045, checkpoint 16833890822. Não prova canto humano.
 - Anti-erro aplicado ao código real do Solution Scout: upstream completed com skipped/neutral/conclusão ausente não pode ser verde; action_required/startup_failure/stale são falha; classificação distinta para falha FinalizeArtifact/CreateArtifact observada na #4056; erro de compilação concreto mantém prioridade. Regressões adicionadas ao CI existente, sem alterar workflow. Diagnóstico independente em Python isolado: reproduz falso verde anterior e verifica 12 cenários de estados; download do checkout falhou DNS raw.githubusercontent.com, não foi executada suíte completa local. CI pendente para a nova integração; não afirmar aceite.
@@ -27,54 +31,49 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "34a4385af2e776d32450896f2b6b4efb39361193",
+  "source_sha": "ec6c42ea0d3cf4e5d02c68cae8608a2808a31425",
   "run": {
-    "id": 49440695941,
-    "number": 4101,
+    "id": 49442754955,
+    "number": 4102,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "34a4385af2e776d32450896f2b6b4efb39361193",
-    "run_id": 49440695941,
-    "number": 4101
+    "sha": "ec6c42ea0d3cf4e5d02c68cae8608a2808a31425",
+    "run_id": 49442754955,
+    "number": 4102
   },
-  "objective": "Aplicar anti-erro na prática: impedir falso verde e classificar falhas de upload",
-  "cause": "Auditoria Railway recuperada e inspeção do código em SHA atual: build_report aceitava completed sem verificar success; #4056 falhou em FinalizeArtifact após cinco tentativas",
+  "objective": "Persistência transacional da posição de reprodução",
+  "cause": "Inspeção de PersistCurrentPlaybackPosition e SaveLibrary: objeto compartilhado alterado antes da gravação; falha avança throttle, que não distingue faixa",
   "existing_assets": [
-    "Solution Scout",
-    "tests/solution_scout_tests.py",
-    "CI padrão",
-    "logs #4056",
-    "auditoria Railway fdc98134"
+    "OfflineLibraryMatcher",
+    "SaveLibrary",
+    "TimelineTests",
+    "ai_layout_parity"
   ],
   "planned_paths": [
-    "tools/solution-scout/record_ci_checkpoint.py",
-    "tests/solution_scout_tests.py",
+    "src/Lyravoxen.Desktop/Models/OfflineLibraryMatcher.cs",
+    "src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
+    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
+    "tests/Lyravoxen.TimelineTests/Program.cs",
+    "tests/ai_layout_parity.py",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
-    "docs/LYRAVOXEN_CURRENT_STATE.md",
-    "docs/PROTOCOLO_ANTI_ERRO_NOTURNO_2026-12-14.md"
+    "docs/LYRAVOXEN_CURRENT_STATE.md"
   ],
   "tests": [
     {
-      "name": "Estados upstream em Python isolado",
-      "action": "targeted",
-      "reason": "Reproduzir falso verde e verificar 12 cenários",
-      "evidence": "python /tmp/lyra-anti-error/check.py OK; função copiada para sonda; checkout não obtido por DNS"
-    },
-    {
-      "name": "Solution Scout e integração",
+      "name": "Regressões TimelineTests",
       "action": "ci-integration",
-      "reason": "Executar testes completos incluindo report e FinalizeArtifact",
-      "evidence": ".github/workflows/windows-build.yml; pendente"
+      "reason": "Testar rollback, retry, snapshot compartilhado/separado e zero com callback simulado",
+      "evidence": "tests/Lyravoxen.TimelineTests/Program.cs; execução pendente"
     },
     {
-      "name": "Base Windows PCM",
-      "action": "reuse",
-      "reason": "Sem alteração do produto",
-      "evidence": "run 49440695941 job 152191367922 PASS sintético"
+      "name": "Paridade e build",
+      "action": "ci-integration",
+      "reason": "Verificar ligação de método e Ajuda no produto",
+      "evidence": "tests/ai_layout_parity.py e Windows build; pendente"
     }
   ]
 }

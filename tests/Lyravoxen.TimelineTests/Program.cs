@@ -1244,6 +1244,54 @@ try
     };
     Check(OfflineLibraryMatcher.FindMatchingBackup(new[] { offlineByName, exactId }, onlineCurrent, DateTime.Now)?.MatchedByVideoId == true,
         "failover: ID exato tem prioridade sobre correspondência de título");
+
+    // Use the same object for the player and library to reproduce lost writes.
+    var positionCurrent = new LibraryVideo { VideoId = "position-test", LastPlaybackPositionSeconds = 12 };
+    var positionDuplicate = new LibraryVideo { VideoId = "position-test", LastPlaybackPositionSeconds = 14 };
+    var positionOther = new LibraryVideo { VideoId = "position-other", LastPlaybackPositionSeconds = 99 };
+    var positionItems = new[] { positionCurrent, positionDuplicate, positionOther };
+    var positionSaveCalls = 0;
+    Check(!OfflineLibraryMatcher.TryPersistPlaybackPosition(positionItems, positionCurrent, 25, DateTime.Now, () =>
+    {
+        positionSaveCalls++;
+        Check(positionCurrent.LastPlaybackPositionSeconds == 25 && positionDuplicate.LastPlaybackPositionSeconds == 25,
+            "posição: tentativa de gravação contém todos os registros correspondentes");
+        return false;
+    }) && positionCurrent.LastPlaybackPositionSeconds == 12 && positionDuplicate.LastPlaybackPositionSeconds == 14 &&
+        positionOther.LastPlaybackPositionSeconds == 99 && positionSaveCalls == 1,
+        "posição: falha de gravação restaura os mesmos objetos e preserva outra música");
+    Check(OfflineLibraryMatcher.TryPersistPlaybackPosition(positionItems, positionCurrent, 25, DateTime.Now, () =>
+    { positionSaveCalls++; return true; }) && positionCurrent.LastPlaybackPositionSeconds == 25 &&
+        positionDuplicate.LastPlaybackPositionSeconds == 25 && positionSaveCalls == 2,
+        "posição: retry do mesmo segundo grava de verdade depois da falha");
+    Check(OfflineLibraryMatcher.TryPersistPlaybackPosition(positionItems, positionCurrent, 25, DateTime.Now, () =>
+    { positionSaveCalls++; return true; }) && positionSaveCalls == 2,
+        "posição: ponto já persistido não exige gravação redundante");
+    var positionDetached = new LibraryVideo { VideoId = "position-test", LastPlaybackPositionSeconds = 25 };
+    Check(!OfflineLibraryMatcher.TryPersistPlaybackPosition(positionItems, positionDetached, 42, DateTime.Now, () => false) &&
+        positionDetached.LastPlaybackPositionSeconds == 25 && positionCurrent.LastPlaybackPositionSeconds == 25,
+        "posição: snapshot separado também não avança em falha");
+    Check(OfflineLibraryMatcher.TryPersistPlaybackPosition(positionItems, positionDetached, 42, DateTime.Now, () => true) &&
+        positionDetached.LastPlaybackPositionSeconds == 42 && positionCurrent.LastPlaybackPositionSeconds == 42 &&
+        positionDuplicate.LastPlaybackPositionSeconds == 42 && positionOther.LastPlaybackPositionSeconds == 99,
+        "posição: snapshot separado só avança após sucesso");
+    positionCurrent.LastPlaybackPositionSeconds = 0.05;
+    positionDuplicate.LastPlaybackPositionSeconds = 0.05;
+    Check(OfflineLibraryMatcher.TryPersistPlaybackPosition(positionItems, positionCurrent, 0, DateTime.Now, () => true) &&
+        positionCurrent.LastPlaybackPositionSeconds == 0 && positionDuplicate.LastPlaybackPositionSeconds == 0,
+        "posição: reinício em zero não perde persistência pela tolerância");
+    var positionThrew = false;
+    try
+    {
+        OfflineLibraryMatcher.TryPersistPlaybackPosition(positionItems, positionCurrent, 10, DateTime.Now,
+            () => throw new InvalidOperationException("fixture: disk failure"));
+    }
+    catch (InvalidOperationException) { positionThrew = true; }
+    Check(positionThrew && positionCurrent.LastPlaybackPositionSeconds == 0 && positionDuplicate.LastPlaybackPositionSeconds == 0,
+        "posição: exceção do callback também restaura o snapshot");
+    Check(!OfflineLibraryMatcher.TryPersistPlaybackPosition(positionItems, positionCurrent, double.NaN, DateTime.Now,
+        () => throw new Exception("invalid input must not save")),
+        "posição: tempo inválido não toca o disco");
 }
 finally { if (File.Exists(offlineTestPath)) File.Delete(offlineTestPath); }
 

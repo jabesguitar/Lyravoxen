@@ -264,3 +264,12 @@ assert 'if (StillCurrent())' in resume_prepare and 'File.Delete(temporaryPage)' 
 resume_timeout = resume_source.split("private async Task ObserveOnlineResumeTimeoutAsync(", 1)[1].split("private async Task CompleteOnlineResumeAsync()", 1)[0]
 assert '!token.IsCancellationRequested && _pendingOnlineResume' in resume_timeout
 assert 'string.Equals(_playerSessionId, resumeSession, StringComparison.Ordinal)' in resume_timeout
+
+# Position save throttle is recording-specific and advances only after a successful transaction.
+position_source = read("src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs")
+position_save = position_source.split("private void PersistCurrentPlaybackPosition(", 1)[1].split("private OfflineLibraryMatch?", 1)[0]
+assert 'ReferenceEquals(_lastPersistedPlaybackVideo, video)' in position_save
+assert 'if (!OfflineLibraryMatcher.TryPersistPlaybackPosition(' in position_save
+assert position_save.index('if (!OfflineLibraryMatcher.TryPersistPlaybackPosition(') < position_save.index('_lastPersistedPlaybackVideo = video;')
+assert 'return; // keep previous durable position' in position_save
+assert 'LastPlaybackPositionSeconds = seconds' not in position_save
