@@ -24,6 +24,9 @@ if str(Path(__file__).resolve().parent) not in sys.path:
 from note_events import load_basic_pitch_csv  # noqa: E402
 
 MAX_SECONDS = 600.0
+# Bound decoded Python sample allocations independently of WAV duration.
+MAX_PCM_SAMPLES = 12_000_000
+MAX_NOTE_COMPARISONS = 2_000_000
 MAX_CELLS = 8_000_000
 MAX_FRAMES = 12_000
 ONSET_WEIGHT = 0.18
@@ -55,16 +58,18 @@ def read_pcm_wav(path: Path, max_seconds: float = MAX_SECONDS) -> tuple[list[flo
             sample_rate = stream.getframerate()
             frame_count = stream.getnframes()
             compression = stream.getcomptype()
+            # Reject oversized headers before reading or allocating PCM.
+            require(compression == "NONE", "audio_wav_requires_pcm")
+            require(channels in (1, 2), "audio_channel_count_unsupported")
+            require(8_000 <= sample_rate <= 192_000, "audio_sample_rate_unsupported")
+            require(width in (1, 2, 3, 4), "audio_sample_width_unsupported")
+            require(frame_count > 0, "audio_empty")
+            duration = frame_count / sample_rate
+            require(0 < duration <= max_seconds, "audio_duration_outside_budget")
+            require(frame_count * channels <= MAX_PCM_SAMPLES, "audio_sample_budget_exceeded")
             raw = stream.readframes(frame_count)
     except (wave.Error, EOFError, OSError) as exc:
         raise ValueError("audio_wav_unreadable") from exc
-    require(compression == "NONE", "audio_wav_requires_pcm")
-    require(channels in (1, 2), "audio_channel_count_unsupported")
-    require(8_000 <= sample_rate <= 192_000, "audio_sample_rate_unsupported")
-    require(width in (1, 2, 3, 4), "audio_sample_width_unsupported")
-    require(frame_count > 0, "audio_empty")
-    duration = frame_count / sample_rate
-    require(0 < duration <= max_seconds, "audio_duration_outside_budget")
     require(len(raw) == frame_count * channels * width, "audio_wav_truncated")
     total = frame_count * channels
     if width == 1:
@@ -349,6 +354,10 @@ def note_metrics(vocal_events: list[dict], instrumental_events: list[dict], shif
             "vocal_note_count": len(vocal_active),
             "instrumental_note_count": len(inst_active),
         }
+    # The current exhaustive comparison stores matching candidates. Fail
+    # closed before a dense note-event pair can exhaust CPU or memory.
+    require(len(vocal_active) * len(inst_active) <= MAX_NOTE_COMPARISONS,
+            "note_matching_budget_exceeded")
     x_times = alignment["x_times"]
     y_times = alignment["y_times"]
     candidates = []

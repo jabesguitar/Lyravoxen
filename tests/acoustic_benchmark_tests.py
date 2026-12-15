@@ -284,6 +284,22 @@ class AcousticBenchmarkTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "alignment_empty"):
             bench.align_dtw(empty, one, 0)
 
+    def test_wav_budget_is_checked_before_readframes(self):
+        with mock.patch.object(bench, "MAX_PCM_SAMPLES", 1):
+            with mock.patch.object(wave.Wave_read, "readframes",
+                                   side_effect=AssertionError("must not read oversized audio")):
+                with self.assertRaisesRegex(ValueError, "audio_sample_budget_exceeded"):
+                    bench.read_pcm_wav(self.vocal)
+        with mock.patch.object(wave.Wave_read, "readframes",
+                               side_effect=AssertionError("must not read excessive duration")):
+            with self.assertRaisesRegex(ValueError, "audio_duration_outside_budget"):
+                bench.read_pcm_wav(self.vocal, max_seconds=1.0)
+
+    def test_note_matching_budget_rejected_before_alignment(self):
+        with mock.patch.object(bench, "MAX_NOTE_COMPARISONS", 1):
+            with self.assertRaisesRegex(ValueError, "note_matching_budget_exceeded"):
+                bench.note_metrics(self.vocal_events, self.inst_events, 5, {})
+
     def test_key_estimator_transposition_pair(self):
         vocal = bench.extract_features(bench.read_pcm_wav(self.vocal)[0], SR)
         instrumental = bench.extract_features(bench.read_pcm_wav(self.instrumental)[0], SR)
