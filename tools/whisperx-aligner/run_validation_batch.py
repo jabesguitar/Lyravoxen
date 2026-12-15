@@ -176,9 +176,9 @@ def validate_worker_response(response, case_id, run_index):
         raise ValueError(f"{prefix}: worker returned an unexpected Portuguese alignment model")
     try:
         duration = float(response.get("duration_seconds"))
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise ValueError(f"{prefix}: duration_seconds must be numeric") from exc
-    if not math.isfinite(duration) or duration <= 0:
+    if isinstance(response["duration_seconds"], bool) or not math.isfinite(duration) or duration <= 0:
         raise ValueError(f"{prefix}: duration_seconds must be finite and positive")
     words = response.get("words")
     if not isinstance(words, list) or len(words) < 2:
@@ -189,9 +189,11 @@ def validate_worker_response(response, case_id, run_index):
             raise ValueError(f"{prefix}: words[{index}] must contain a non-empty word")
         try:
             start, end = float(item.get("start")), float(item.get("end"))
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, OverflowError) as exc:
             raise ValueError(f"{prefix}: words[{index}] has non-numeric timing") from exc
-        if not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start or end > duration + 0.05:
+        if (isinstance(item["start"], bool) or isinstance(item["end"], bool)
+                or not math.isfinite(start) or not math.isfinite(end)
+                or start < 0 or start >= duration or end <= start or end > duration + 0.05):
             raise ValueError(f"{prefix}: words[{index}] has an invalid interval")
         if start < previous_start:
             raise ValueError(f"{prefix}: worker words are not ordered by start time")
@@ -199,9 +201,9 @@ def validate_worker_response(response, case_id, run_index):
         if item.get("score") is not None:
             try:
                 score = float(item["score"])
-            except (TypeError, ValueError) as exc:
+            except (TypeError, ValueError, OverflowError) as exc:
                 raise ValueError(f"{prefix}: words[{index}].score must be numeric") from exc
-            if not math.isfinite(score) or score < 0 or score > 1:
+            if isinstance(item["score"], bool) or not math.isfinite(score) or score < 0 or score > 1:
                 raise ValueError(f"{prefix}: words[{index}].score must be between zero and one")
     validate_timings(response.get("timings", {}), prefix)
     resources = response.get("resources", {})

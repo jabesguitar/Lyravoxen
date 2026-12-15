@@ -2,6 +2,7 @@
 """Local-only WhisperX forced alignment worker. Protocol v1: one JSON request on stdin, one JSON response on stdout."""
 import contextlib
 import json
+import math
 import os
 import sys
 import time
@@ -20,6 +21,18 @@ def write_response(payload, exit_code=0):
     sys.stdout.write(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
     sys.stdout.flush()
     raise SystemExit(exit_code)
+
+
+def finite_number(value, field):
+    if isinstance(value, bool):
+        raise ValueError(f"Invalid WhisperX {field}")
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"Invalid WhisperX {field}") from None
+    if not math.isfinite(number):
+        raise ValueError(f"Non-finite WhisperX {field}")
+    return number
 
 
 def main():
@@ -104,16 +117,26 @@ def main():
         for item in raw_words:
             start = item.get("start")
             end = item.get("end")
-            word = str(item.get("word", "")).strip()
-            score = item.get("score")
-            if start is None or end is None or not word:
+            if start is None or end is None:
                 continue
-            entry = {"start": float(start), "end": float(end), "word": word}
-            if score is not None:
-                try:
-                    entry["score"] = float(score)
-                except (TypeError, ValueError):
-                    pass
+            word = item.get("word", "")
+            if not isinstance(word, str):
+                raise ValueError("Invalid WhisperX word")
+            if not word.strip():
+                continue
+            start = finite_number(start, "start")
+            end = finite_number(end, "end")
+            # Same 50 ms end tolerance as run_validation_batch.validate_worker_response.
+            if start < 0 or start >= duration or end <= start or end > duration + 0.05:
+                raise ValueError("Invalid WhisperX word interval")
+            if words and start < words[-1]["start"]:
+                raise ValueError("WhisperX words are not ordered by start time")
+            entry = {"start": start, "end": end, "word": word.strip()}
+            if item.get("score") is not None:
+                score = finite_number(item["score"], "score")
+                if not 0 <= score <= 1:
+                    raise ValueError("Invalid WhisperX score")
+                entry["score"] = score
             words.append(entry)
         timings["postprocess_seconds"] = round(time.perf_counter() - phase_started, 3)
 

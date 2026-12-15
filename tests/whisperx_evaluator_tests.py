@@ -451,7 +451,53 @@ def test_explicit_paired_events_for_principal():
             require(not rejected.exists(), "invalid input cannot publish an annotation")
 
 
+def test_worker_rejects_invalid_word_evidence():
+    import json
+    import os
+    import subprocess
+
+    worker = ROOT / "tools" / "whisperx-aligner" / "align.py"
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "torch.py").write_text(
+            "def set_num_threads(n): pass\ndef set_num_interop_threads(n): pass\n")
+        (root / "whisperx.py").write_text(
+            "import json, os\n"
+            "def load_audio(path): return range(16000)\n"
+            "def load_align_model(**kwargs): return None, {}\n"
+            "def align(*args, **kwargs): return {'word_segments': json.loads(os.environ['ROWS'])}\n")
+        request = json.dumps({"protocolVersion": 1, "audioPath": str(root / "torch.py"),
+                              "modelDirectory": tmp, "lyricsText": "eu canto", "languageCode": "pt"})
+        first = {"word": "eu", "start": .3, "end": .5}
+        second = {"word": "canto", "start": .5, "end": 1, "score": .9}
+        for change in ({}, {"start": .2}, {"end": 1.2}, {"start": -.1}, {"end": .5},
+                       {"score": float("nan")}, {"start": float("inf")}, {"score": 1.1},
+                       {"word": None}, {"start": False}, {"score": "unknown"},
+                       {"score": True}, {"start": 1.01, "end": 1.02}):
+            rows = [first, {"word": "..."}, {**second, **change}]
+            result = subprocess.run(
+                [sys.executable, "-S", str(worker)], input=request, text=True,
+                capture_output=True, timeout=10,
+                env=dict(os.environ, PYTHONPATH=tmp, ROWS=json.dumps(rows)))
+            response = json.loads(result.stdout)
+            if change:
+                try:
+                    batch.validate_worker_response(dict(valid_response, words=[first, rows[-1]]), "pt", 1)
+                except ValueError:
+                    pass
+                else:
+                    raise AssertionError(f"batch accepted invalid evidence {change}")
+                require(result.returncode == 2 and response["status"] == "error"
+                        and "words" not in response, f"accepted invalid evidence {change}")
+            else:
+                valid_response = response
+                batch.validate_worker_response(valid_response, "pt", 1)
+                require(result.returncode == 0 and response["words"] == [first, second],
+                        "preserve valid words and skip untimed tokens")
+
+
 def main():
+    test_worker_rejects_invalid_word_evidence()
     test_pairing_ambiguity_and_work_limit()
     test_explicit_paired_events_for_principal()
     test_repeatability_flags_unequal_repetitions_without_changing_jitter()
