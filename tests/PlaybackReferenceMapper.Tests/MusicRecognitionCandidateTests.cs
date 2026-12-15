@@ -19,6 +19,10 @@ internal static class MusicRecognitionCandidateTests
         TempoScaleInvariance();
         GainInvariance();
         RepeatedSegmentDetection();
+        OffGridRepeatedSegmentDetection();
+        TranspositionConvention();
+        SilenceDoesNotCreateOnsets();
+        ExtremeWeightsStayFinite();
         NonMatchRejection();
         InvalidAndBoundaryInputs();
         CancellationAndBudget();
@@ -85,6 +89,67 @@ internal static class MusicRecognitionCandidateTests
               best.SecondStartSeconds < best.SecondEndSeconds &&
               best.FirstEndSeconds < best.SecondStartSeconds,
             "repeated segment boundaries stay ordered and non-overlapping");
+    }
+
+    private static void OffGridRepeatedSegmentDetection()
+    {
+        // With only eight structure starts on 64 frames, the uniform grid misses
+        // the second occurrence at index 36. Onset-seeded sampling must keep it.
+        var sparseOptions = new MusicRecognitionCandidateAnalyzer.Options(MaximumStructureStarts: 8);
+        var features = MusicRecognitionCandidateAnalyzer.ExtractFeatures(
+            BuildSong(secondOccurrenceTranspose: 3, chorusGain: 4.0d), sparseOptions);
+        Check(features.Structure.IsComparable,
+            "off-grid chorus is detected when onset-aligned starts seed the structure scan");
+        var pairs = features.Structure.RepeatedSegments
+            .Where(segment => segment.Similarity >= 0.72d)
+            .ToArray();
+        Check(pairs.Any(segment => segment.FirstStartIndex >= 8 && segment.FirstStartIndex <= 10 &&
+                                   segment.SecondStartIndex >= 36 && segment.SecondStartIndex <= 38),
+            "repeated segment survives a sampling phase that misses the second occurrence");
+    }
+
+    private static void TranspositionConvention()
+    {
+        Check(MusicRecognitionCandidateAnalyzer.NormalizeTranspositionSemitones(-3) == 9 &&
+              MusicRecognitionCandidateAnalyzer.NormalizeTranspositionSemitones(15) == 3 &&
+              MusicRecognitionCandidateAnalyzer.NormalizeTranspositionSemitones(3) == 3,
+            "transposition convention is modulo 12 for negative and oversized shifts");
+
+        var features = MusicRecognitionCandidateAnalyzer.ExtractFeatures(
+            BuildSong(secondOccurrenceTranspose: -3));
+        Check(features.Structure.IsComparable &&
+              features.Structure.RepeatedSegments[0].TranspositionSemitones == 9,
+            "downward chorus transposition is reported with the same documented convention");
+    }
+
+    private static void SilenceDoesNotCreateOnsets()
+    {
+        var frames = BuildSongWithSilentBlock();
+        var onsets = MusicRecognitionCandidateAnalyzer.ExtractChromaOnsets(frames);
+        var silentStart = frames[20].StartSeconds;
+        var silentEnd = frames[39].EndSeconds;
+        Check(onsets.IsComparable && !onsets.OnsetSeconds.Any(second => second >= silentStart && second <= silentEnd),
+            "silence block does not produce false onsets");
+        Check(onsets.Novelty.Skip(20).Take(21).All(value => value == 0d),
+            "novelty is gated to zero while adjacent frames are silent");
+    }
+
+    private static void ExtremeWeightsStayFinite()
+    {
+        var extreme = new MusicRecognitionCandidateAnalyzer.Options(
+            RhythmWeight: double.MaxValue,
+            MelodyWeight: double.MaxValue,
+            StructureWeight: double.MaxValue);
+        var comparison = MusicRecognitionCandidateAnalyzer.Compare(BuildSong(), BuildSong(), extreme);
+        Check(comparison.IsComparable && double.IsFinite(comparison.CombinedSimilarity) &&
+              comparison.CombinedSimilarity >= 0d && comparison.CombinedSimilarity <= 1d,
+            "overflowing weight sum is normalized instead of producing NaN");
+
+        var invalid = new MusicRecognitionCandidateAnalyzer.Options(
+            RhythmWeight: 0d, MelodyWeight: 0d, StructureWeight: 0d);
+        var rejected = MusicRecognitionCandidateAnalyzer.Compare(BuildSong(), BuildSong(), invalid);
+        Check(!rejected.IsComparable && rejected.ReasonCode == "options_invalid",
+            "zero total weight fails closed");
     }
 
     private static void NonMatchRejection()
@@ -158,7 +223,8 @@ internal static class MusicRecognitionCandidateTests
         int secondOccurrenceTranspose = 0,
         double tempoScale = 1.0d,
         double gain = 1.0d,
-        bool alternateChorus = false)
+        bool alternateChorus = false,
+        double chorusGain = 1.0d)
     {
         const int frameCount = 64;
         var chorus = alternateChorus ? AlternateChorusPitches : ChorusPitches;
@@ -166,22 +232,40 @@ internal static class MusicRecognitionCandidateTests
         for (var index = 0; index < frameCount; index++)
         {
             int pitch;
+            var inChorus = false;
             if (index >= 8 && index < 8 + chorus.Length)
+            {
                 pitch = chorus[index - 8];
+                inChorus = true;
+            }
             else if (index >= 36 && index < 36 + chorus.Length)
-                pitch = (chorus[index - 36] + secondOccurrenceTranspose) % 12;
+            {
+                pitch = NormalizedPitch(chorus[index - 36] + secondOccurrenceTranspose);
+                inChorus = true;
+            }
             else
                 pitch = DistractorPitch(index, alternateChorus);
 
             var values = ChromaVector(pitch);
-            if (gain != 1.0d)
-                values = values.Select(value => value * gain).ToArray();
+            var frameGain = gain * (inChorus ? chorusGain : 1.0d);
+            if (frameGain != 1.0d)
+                values = values.Select(value => value * frameGain).ToArray();
             var start = index * 0.25d * tempoScale;
             var end = start + 0.20d * tempoScale;
             frames[index] = new TemporalChromaFrame(start, end, values);
         }
         return frames;
     }
+
+    private static TemporalChromaFrame[] BuildSongWithSilentBlock()
+    {
+        var frames = BuildSong();
+        for (var index = 20; index < 40; index++)
+            frames[index] = frames[index] with { Values = new double[12] };
+        return frames;
+    }
+
+    private static int NormalizedPitch(int pitch) => ((pitch % 12) + 12) % 12;
 
     private static int DistractorPitch(int index, bool alternate)
     {

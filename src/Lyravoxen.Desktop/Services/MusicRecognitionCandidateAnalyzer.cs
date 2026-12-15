@@ -51,6 +51,11 @@ public sealed record MelodicIntervalFeature(
         IntervalHistogram.Count == MusicRecognitionCandidateAnalyzer.MelodicBinCount;
 }
 
+/// <summary>
+/// Repeated-segment proxy. TranspositionSemitones is in [0, 11] and follows
+/// NormalizeTranspositionSemitones: bin (p + N) mod 12 of the second segment
+/// matches bin p of the first, so -3 is reported as 9.
+/// </summary>
 public sealed record RepeatedSegmentCandidate(
     int FirstStartIndex,
     int FirstEndIndex,
@@ -126,10 +131,14 @@ public static class MusicRecognitionCandidateAnalyzer
     public const int MelodicBinCount = 12;
     public const int StructureProfileBinCount = 8;
     public const int MaximumFeatureFrames = 6000;
-    public const int MaximumStructureStarts = 160;
+    public const int DefaultMaximumStructureStarts = 160;
     public const long MaximumStructureComparisonCells = 20_000_000;
 
     private const double EnergyFloor = 1e-9;
+    private const double BinBoundaryEpsilon = 1e-9;
+    private const double SilentEnergyFraction = 0.02d;
+    private const int MaximumStructureRefinementCandidates = 32;
+    private const int MaximumStructureRefinementWindow = 4;
     private static readonly double[] CensQuantizationSteps = { 0.40d, 0.20d, 0.10d, 0.05d };
 
     public sealed record Options(
@@ -137,6 +146,7 @@ public static class MusicRecognitionCandidateAnalyzer
         int MinimumDominantFrames = 6,
         int RepeatedSegmentFrames = 8,
         int MaximumRepeatedSegments = 8,
+        int MaximumStructureStarts = DefaultMaximumStructureStarts,
         double DominantRelativeMargin = 0.10,
         double MinimumOnsetNovelty = 0.10,
         double OnsetNoveltyFraction = 0.18,
@@ -149,7 +159,11 @@ public static class MusicRecognitionCandidateAnalyzer
         double MelodyWeight = 0.35,
         double StructureWeight = 0.30);
 
-    private sealed record OnsetExtraction(double[] OnsetSeconds, double[] Novelty, double Threshold);
+    private sealed record OnsetExtraction(
+        double[] OnsetSeconds,
+        double[] Novelty,
+        int[] OnsetIndices,
+        double Threshold);
 
     private sealed record ScoredRepeat(int First, int Second, double Score, int Shift);
 
@@ -177,7 +191,7 @@ public static class MusicRecognitionCandidateAnalyzer
 
         var dominantPitches = DominantPitches(frames, 0, frames.Count, options, cancellationToken);
         var melody = BuildMelody(dominantPitches, options);
-        var structure = BuildStructure(frames, censFrames, dominantPitches, options, cancellationToken);
+        var structure = BuildStructure(frames, censFrames, dominantPitches, onsets, options, cancellationToken);
 
         var reason = !rhythm.IsComparable ? rhythm.ReasonCode
             : !melody.IsComparable ? melody.ReasonCode
@@ -203,10 +217,14 @@ public static class MusicRecognitionCandidateAnalyzer
         var signature = BestSignatureSimilarity(left.Structure.Signatures, right.Structure.Signatures);
         var structure = Math.Clamp(0.35d * repetition + 0.65d * signature, 0d, 1d);
 
-        var totalWeight = options.RhythmWeight + options.MelodyWeight + options.StructureWeight;
-        var combined = (options.RhythmWeight * rhythm +
-                        options.MelodyWeight * melody +
-                        options.StructureWeight * structure) / totalWeight;
+        // Normalize by the largest weight before summing: raw weights may be large
+        // finite doubles whose sum overflows to infinity and poisons the ratio.
+        if (!TryNormalizedWeights(options, out var rhythmWeight, out var melodyWeight, out var structureWeight))
+            return EmptyComparison("options_invalid");
+        var combined = (rhythmWeight * rhythm +
+                        melodyWeight * melody +
+                        structureWeight * structure) /
+                       (rhythmWeight + melodyWeight + structureWeight);
 
         var candidate = rhythm >= options.MinimumRhythmSimilarity &&
                         melody >= options.MinimumMelodicSimilarity &&
@@ -236,12 +254,67 @@ public static class MusicRecognitionCandidateAnalyzer
         return Compare(leftFeatures, rightFeatures, options);
     }
 
+    /// <summary>
+    /// Transposition convention: a reported value of N in [0, 11] means that the
+    /// second segment's pitch class at bin (p + N) mod 12 matches the first
+    /// segment's pitch class at bin p. Negative and oversized inputs are reduced
+    /// modulo 12 so the same convention holds for downward transpositions.
+    /// </summary>
+    public static int NormalizeTranspositionSemitones(int semitones) =>
+        ((semitones % PitchClassCount) + PitchClassCount) % PitchClassCount;
+
+    /// <summary>
+    /// Diagnostic onset view over timestamped chroma. Frames at or below 2% of
+    /// the peak energy are treated as silence and cannot create onsets.
+    /// </summary>
+    public static ChromaOnsetFeature ExtractChromaOnsets(
+        IReadOnlyList<TemporalChromaFrame>? frames,
+        Options? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        options ??= new Options();
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!ValidOptions(options)) return EmptyOnsets("options_invalid");
+        if (frames is null) return EmptyOnsets("frames_missing");
+        if (frames.Count == 0) return EmptyOnsets("frames_empty");
+        if (frames.Count > MaximumFeatureFrames) return EmptyOnsets("frames_frame_limit_exceeded");
+        if (!ValidFrames(frames, cancellationToken)) return EmptyOnsets("frames_invalid");
+
+        var censFrames = ToCensFrames(frames, cancellationToken);
+        var extracted = ExtractOnsets(frames, censFrames, options);
+        return new ChromaOnsetFeature(extracted.OnsetSeconds, extracted.Novelty, extracted.Threshold,
+            extracted.OnsetIndices.Length > 0 ? "onsets_extracted_diagnostic_only" : "onsets_insufficient");
+    }
+
+    private static ChromaOnsetFeature EmptyOnsets(string reason) =>
+        new(Array.Empty<double>(), Array.Empty<double>(), 0d, reason);
+
+    private static bool TryNormalizedWeights(
+        Options options,
+        out double rhythmWeight,
+        out double melodyWeight,
+        out double structureWeight)
+    {
+        var scale = Math.Max(options.RhythmWeight,
+            Math.Max(options.MelodyWeight, options.StructureWeight));
+        rhythmWeight = 0d;
+        melodyWeight = 0d;
+        structureWeight = 0d;
+        if (!double.IsFinite(scale) || scale <= 0d) return false;
+        rhythmWeight = options.RhythmWeight / scale;
+        melodyWeight = options.MelodyWeight / scale;
+        structureWeight = options.StructureWeight / scale;
+        var sum = rhythmWeight + melodyWeight + structureWeight;
+        return double.IsFinite(sum) && sum > 0d;
+    }
+
     private static bool ValidOptions(Options options)
     {
         return options.MinimumOnsetCount >= 3 && options.MinimumOnsetCount <= 512 &&
                options.MinimumDominantFrames >= 3 && options.MinimumDominantFrames <= MaximumFeatureFrames &&
                options.RepeatedSegmentFrames >= 3 && options.RepeatedSegmentFrames <= 128 &&
                options.MaximumRepeatedSegments >= 1 && options.MaximumRepeatedSegments <= 32 &&
+               options.MaximumStructureStarts >= 2 && options.MaximumStructureStarts <= DefaultMaximumStructureStarts &&
                IsUnit(options.DominantRelativeMargin) && options.DominantRelativeMargin <= 0.5d &&
                IsUnit(options.MinimumOnsetNovelty) &&
                IsUnit(options.OnsetNoveltyFraction) &&
@@ -253,7 +326,7 @@ public static class MusicRecognitionCandidateAnalyzer
                double.IsFinite(options.RhythmWeight) && options.RhythmWeight >= 0 &&
                double.IsFinite(options.MelodyWeight) && options.MelodyWeight >= 0 &&
                double.IsFinite(options.StructureWeight) && options.StructureWeight >= 0 &&
-               options.RhythmWeight + options.MelodyWeight + options.StructureWeight > 0;
+               TryNormalizedWeights(options, out _, out _, out _);
     }
 
     private static bool IsUnit(double value) => double.IsFinite(value) && value is >= 0 and <= 1;
@@ -355,27 +428,41 @@ public static class MusicRecognitionCandidateAnalyzer
             energies[i] = L2Norm(rawFrames[i].Values);
             maxEnergy = Math.Max(maxEnergy, energies[i]);
         }
-        if (maxEnergy <= EnergyFloor) return new OnsetExtraction(Array.Empty<double>(), novelty, 0);
+        if (maxEnergy <= EnergyFloor)
+            return new OnsetExtraction(Array.Empty<double>(), novelty, Array.Empty<int>(), 0);
+        var silentFloor = maxEnergy * SilentEnergyFraction;
 
         for (var i = 1; i < censFrames.Count; i++)
         {
+            // Gating on both sides prevents CENS quantization of near-silence
+            // from being counted as a musical attack during silent stretches.
+            if (energies[i - 1] <= silentFloor || energies[i] <= silentFloor)
+            {
+                novelty[i] = 0d;
+                continue;
+            }
             var spectralChange = 1d - Dot(censFrames[i - 1].Values, censFrames[i].Values);
             var energyRise = Math.Max(0d, energies[i] - energies[i - 1]) / maxEnergy;
             novelty[i] = Math.Clamp(0.75d * spectralChange + 0.25d * energyRise, 0d, 1d);
         }
         var peakNovelty = novelty.Max();
-        if (peakNovelty <= EnergyFloor) return new OnsetExtraction(Array.Empty<double>(), novelty, 0);
+        if (peakNovelty <= EnergyFloor)
+            return new OnsetExtraction(Array.Empty<double>(), novelty, Array.Empty<int>(), 0);
 
         var threshold = Math.Max(options.MinimumOnsetNovelty, peakNovelty * options.OnsetNoveltyFraction);
         var onsets = new List<double>();
+        var onsetIndices = new List<int>();
         for (var i = 1; i < novelty.Length - 1; i++)
         {
             // Equal-height neighboring changes are kept as separate onsets. Requiring
             // a strict fall on one side would silently drop consecutive note changes.
             if (novelty[i] >= threshold && novelty[i] >= novelty[i - 1] && novelty[i] >= novelty[i + 1])
+            {
                 onsets.Add(censFrames[i].StartSeconds);
+                onsetIndices.Add(i);
+            }
         }
-        return new OnsetExtraction(onsets.ToArray(), novelty, threshold);
+        return new OnsetExtraction(onsets.ToArray(), novelty, onsetIndices.ToArray(), threshold);
     }
 
     private static RhythmicFeature BuildRhythm(double[] onsetSeconds, Options options)
@@ -401,7 +488,10 @@ public static class MusicRecognitionCandidateAnalyzer
         foreach (var interval in intervals)
         {
             var logRatio = Math.Clamp(Math.Log2(interval / median), -1d, 1d);
-            var bin = (int)Math.Floor((logRatio + 1d) / 2d * RhythmBinCount);
+            // A globally scaled tempo can put an exact bin boundary a few ULPs
+            // below its integer value; snap it before flooring so the same
+            // ratio never lands in a neighbouring bin because of rounding.
+            var bin = (int)Math.Floor((logRatio + 1d) / 2d * RhythmBinCount + BinBoundaryEpsilon);
             histogram[Math.Clamp(bin, 0, RhythmBinCount - 1)] += 1d;
         }
         NormalizeL2(histogram);
@@ -465,6 +555,7 @@ public static class MusicRecognitionCandidateAnalyzer
         IReadOnlyList<TemporalChromaFrame> rawFrames,
         IReadOnlyList<TemporalChromaFrame> censFrames,
         int[] dominantPitches,
+        OnsetExtraction onsets,
         Options options,
         CancellationToken cancellationToken)
     {
@@ -472,17 +563,19 @@ public static class MusicRecognitionCandidateAnalyzer
         var totalStarts = censFrames.Count - segment + 1;
         if (totalStarts < 2) return EmptyStructure("structure_insufficient_frames", options);
 
-        var stride = Math.Max(1, (int)Math.Ceiling(totalStarts / (double)MaximumStructureStarts));
-        var starts = new List<int>();
-        for (var start = 0; start < totalStarts; start += stride)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            starts.Add(start);
-        }
+        // Onset-aligned starts are seeded before the uniform grid: a chorus that
+        // begins off the grid must not disappear because of the sampling phase.
+        var starts = BuildStructureStarts(totalStarts, onsets, options.MaximumStructureStarts);
         if (starts.Count < 2) return EmptyStructure("structure_insufficient_starts", options);
 
         var pairCount = (long)starts.Count * (starts.Count - 1) / 2;
-        var comparisonCells = pairCount * PitchClassCount * segment * PitchClassCount;
+        var cellsPerPair = (long)PitchClassCount * segment * PitchClassCount;
+        var refinementCandidates = Math.Min(MaximumStructureRefinementCandidates,
+            options.MaximumRepeatedSegments * 4);
+        var refinementWindow = Math.Min(MaximumStructureRefinementWindow, Math.Max(1, segment / 2));
+        var refinementPairs = (long)refinementCandidates *
+            (2 * refinementWindow + 1) * (2 * refinementWindow + 1);
+        var comparisonCells = (pairCount + refinementPairs) * cellsPerPair;
         if (comparisonCells > MaximumStructureComparisonCells)
             return EmptyStructure("structure_budget_exceeded", options);
 
@@ -493,30 +586,14 @@ public static class MusicRecognitionCandidateAnalyzer
             for (var secondIndex = firstIndex + 1; secondIndex < starts.Count; secondIndex++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var second = starts[secondIndex];
-                if (second < first + segment) continue;
-                if (!UsableSegment(censFrames, first, segment) ||
-                    !UsableSegment(censFrames, second, segment))
-                    continue;
-
-                var bestScore = -1d;
-                var bestShift = 0;
-                for (var shift = 0; shift < PitchClassCount; shift++)
-                {
-                    var total = 0d;
-                    for (var offset = 0; offset < segment; offset++)
-                        total += Dot(censFrames[first + offset].Values,
-                            censFrames[second + offset].Values, shift);
-                    var score = total / segment;
-                    if (score <= bestScore) continue;
-                    bestScore = score;
-                    bestShift = shift;
-                }
-                if (bestScore >= options.MinimumRepetitionSimilarity)
-                    repeats.Add(new ScoredRepeat(first, second, bestScore, bestShift));
+                var scored = ScoreSegmentPair(censFrames, first, starts[secondIndex], segment, options);
+                if (scored is not null) repeats.Add(scored);
             }
         }
         if (repeats.Count == 0) return EmptyStructure("no_repeated_segment_candidate", options);
+
+        repeats = RefineRepeats(repeats, censFrames, segment, options,
+            refinementCandidates, refinementWindow, cancellationToken);
 
         var suppression = Math.Max(1, segment / 4);
         var selected = new List<ScoredRepeat>();
@@ -559,6 +636,105 @@ public static class MusicRecognitionCandidateAnalyzer
             selected[0].Score,
             segment,
             "repeated_segment_candidate_diagnostic_only");
+    }
+
+    private static List<int> BuildStructureStarts(
+        int totalStarts,
+        OnsetExtraction onsets,
+        int capacity)
+    {
+        var seeds = new HashSet<int> { 0, totalStarts - 1 };
+        foreach (var index in onsets.OnsetIndices
+                     .Where(index => index >= 0 && index < totalStarts)
+                     .OrderByDescending(index => onsets.Novelty[index])
+                     .ThenBy(index => index))
+        {
+            if (seeds.Count >= capacity) break;
+            seeds.Add(index);
+        }
+
+        var remaining = capacity - seeds.Count;
+        if (remaining > 0)
+        {
+            var stride = Math.Max(1, (int)Math.Ceiling(totalStarts / (double)remaining));
+            for (var start = 0; start < totalStarts && remaining > 0; start += stride)
+            {
+                if (seeds.Add(start)) remaining--;
+            }
+        }
+        return seeds.OrderBy(index => index).ToList();
+    }
+
+    private static ScoredRepeat? ScoreSegmentPair(
+        IReadOnlyList<TemporalChromaFrame> censFrames,
+        int first,
+        int second,
+        int segment,
+        Options options)
+    {
+        if (second < first + segment) return null;
+        if (!UsableSegment(censFrames, first, segment) ||
+            !UsableSegment(censFrames, second, segment))
+            return null;
+
+        var bestScore = -1d;
+        var bestShift = 0;
+        for (var shift = 0; shift < PitchClassCount; shift++)
+        {
+            var total = 0d;
+            for (var offset = 0; offset < segment; offset++)
+                total += Dot(censFrames[first + offset].Values,
+                    censFrames[second + offset].Values, shift);
+            var score = total / segment;
+            if (score <= bestScore) continue;
+            bestScore = score;
+            bestShift = shift;
+        }
+        return bestScore >= options.MinimumRepetitionSimilarity
+            ? new ScoredRepeat(first, second, bestScore, bestShift)
+            : null;
+    }
+
+    private static List<ScoredRepeat> RefineRepeats(
+        List<ScoredRepeat> repeats,
+        IReadOnlyList<TemporalChromaFrame> censFrames,
+        int segment,
+        Options options,
+        int limit,
+        int window,
+        CancellationToken cancellationToken)
+    {
+        var totalStarts = censFrames.Count - segment + 1;
+        var refined = new List<ScoredRepeat>();
+        foreach (var candidate in repeats
+                     .OrderByDescending(x => x.Score)
+                     .ThenBy(x => x.First)
+                     .ThenBy(x => x.Second)
+                     .Take(limit))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var best = candidate;
+            var firstFrom = Math.Max(0, candidate.First - window);
+            var firstTo = Math.Min(totalStarts - 1, candidate.First + window);
+            var secondFrom = Math.Max(candidate.First + segment, candidate.Second - window);
+            var secondTo = Math.Min(totalStarts - 1, candidate.Second + window);
+            for (var first = firstFrom; first <= firstTo; first++)
+            {
+                for (var second = Math.Max(secondFrom, first + segment); second <= secondTo; second++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var scored = ScoreSegmentPair(censFrames, first, second, segment, options);
+                    if (scored is null) continue;
+                    if (scored.Score > best.Score ||
+                        (scored.Score == best.Score && (scored.First < best.First ||
+                                                    (scored.First == best.First && scored.Second < best.Second))))
+                        best = scored;
+                }
+            }
+            if (!refined.Any(existing => existing.First == best.First && existing.Second == best.Second))
+                refined.Add(best);
+        }
+        return refined;
     }
 
     private static bool UsableSegment(IReadOnlyList<TemporalChromaFrame> frames, int start, int length)
@@ -625,9 +801,10 @@ public static class MusicRecognitionCandidateAnalyzer
 
     private static double Dot(IReadOnlyList<double> a, IReadOnlyList<double> b, int shift)
     {
+        var normalizedShift = NormalizeTranspositionSemitones(shift);
         var total = 0d;
         for (var pitch = 0; pitch < PitchClassCount; pitch++)
-            total += a[pitch] * b[(pitch + shift) % PitchClassCount];
+            total += a[pitch] * b[(pitch + normalizedShift) % PitchClassCount];
         return Math.Clamp(total, 0d, 1d);
     }
 

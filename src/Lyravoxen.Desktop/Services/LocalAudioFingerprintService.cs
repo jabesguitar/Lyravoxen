@@ -100,7 +100,7 @@ public static class LocalAudioFingerprintService
 
     private static void StoreTemporalChromaCache(string cacheKey, IReadOnlyList<TemporalChromaFrame> frames)
     {
-        var copy = frames.Select(frame => new TemporalChromaFrame(frame.StartSeconds, frame.EndSeconds, frame.Chroma.ToArray())).ToArray();
+        var copy = frames.Select(frame => new TemporalChromaFrame(frame.StartSeconds, frame.EndSeconds, frame.Values.ToArray())).ToArray();
         var entry = new TemporalChromaCacheEntry(copy, DateTime.UtcNow.Ticks);
         lock (TemporalChromaCacheGate)
         {

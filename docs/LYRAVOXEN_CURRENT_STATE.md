@@ -1,5 +1,19 @@
 > Protocolo obrigatório: consultar `AGENTS.md` antes de qualquer continuidade.
 
+## Pré-voo V2 — aperfeiçoamento do analisador diagnóstico — 15/12/2026
+- Base confirmada: `candidate/opencode-night` @ `256a4c2`; checkout limpo. SDK .NET detectado neste executor: `8.0.428` (`C:\Program Files\dotnet\sdk`), portanto testes C# podem ser executados nesta rodada.
+- Objet autorizado: corrigir quatro lacunas de `MusicRecognitionCandidateAnalyzer.cs`: (a) novelty de onset em silêncio, (b) perda de refrão por amostragem estrita de starts, (c) overflow da soma de pesos, (d) convenção explícita de transposição modulo 12.
+- Comportamento preservado: nenhuma alteração de trust, cues, projeção, UI, Ajuda, Remoto, motor chroma/DTW existente, limiares de aceitação ou marco 5/9. Saída continua diagnóstica/unsigned e `NeedsReview=true`.
+- Arquivos planejados: `src/Lyravoxen.Desktop/Services/MusicRecognitionCandidateAnalyzer.cs`, `tests/PlaybackReferenceMapper.Tests/MusicRecognitionCandidateTests.cs`, documentação de estado/pesquisa. Regressões: silêncio sem falsos onsets, refrão fora da fase de amostragem, pesos extremos finitos, transposição positiva/negativa mod 12.
+- Risco controlado: nova passagem de shingle é aditiva à amostragem conservadora existente; orçamento de comparação permanece explícito e falha fechada se excedido. Sem merge, custo, instalação, automação ou áreas protegidas.
+
+## Execução V2 — resultado real — 15/12/2026
+- Bloqueio de compilação encontrado e corrigido neste candidato: `LocalAudioFingerprintService.StoreTemporalChromaCache` ainda usava `frame.Chroma`, mas o contrato `TemporalChromaFrame` expõe `Values`. A correção é mínima, preserva o motor chroma/DTW legado e não cria segundo extrator.
+- Comando executado no checkout isolado: `dotnet build tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj -c Release --no-restore --nologo`. Resultado literal: `Compilação com êxito.`, `0 Aviso(s)`, `0 Erro(s)`, `Tempo Decorrido 00:00:03.52`.
+- Comando executado em `tests/PlaybackReferenceMapper.Tests`: `dotnet bin/Release/net8.0/PlaybackReferenceMapper.Tests.dll`. Exit code `0`; linha final: `OK: suíte de alinhamento cromático, mapa vocal→instrumental e extração WAV concluída.` Nenhuma exceção ou asserção falhada.
+- Regressões V2 observadas na saída: `off-grid chorus is detected when onset-aligned starts seed the structure scan`, `repeated segment survives a sampling phase that misses the second occurrence`, `transposition convention is modulo 12 for negative and oversized shifts`, `downward chorus transposition is reported with the same documented convention`, `silence block does not produce false onsets`, `novelty is gated to zero while adjacent frames are silent`, `overflowing weight sum is normalized instead of producing NaN` e `zero total weight fails closed`. A correção de arredondamento do bin rítmico também restaurou `rhythm descriptor keeps tempo-ratio equality under a 1.30x time scale` sem enfraquecer a asserção.
+- Chamadas e fixtures legadas da suíte foram preservadas; as novas regressões foram adicionadas. O resultado é evidência de engenharia com código sintético e unsigned; não é medição acústica, corpus autorizado, anotação humana, assinatura de confiança nem aceite. Marco funcional permanece `5/9`.
+
 ## Candidato diagnóstico de reconhecimento musical — 15/12/2026 (candidate/opencode-night)
 - Base isolada `candidate/opencode-night`, sem merge e sem alteração de `main`, Principal, Equipe, Android/APK/DeX, trust, cues, projeção, UI, Ajuda ou Remoto.
 - Documento de referências/candidatos publicado em `9a0623c` (`docs/MUSIC_RECOGNITION_RESEARCH.md`). Implementação aditiva em `MusicRecognitionCandidateAnalyzer.cs`: CENS-like, novelty de onset, histograma rítmico normalizado pela mediana, intervalos melódicos mod 12 e self-similarity de segmentos como proxy diagnóstico de refrão.
