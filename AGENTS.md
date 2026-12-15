@@ -1,3 +1,6 @@
+## PROATIVIDADE V8 — ordem permanente do operador
+- Leia [Protocolo de proatividade V8](docs/PROTOCOLO_PROATIVIDADE_V8.md) junto da recuperação V7. Antecipar riscos e oportunidades, pesquisar e implementar soluções verificáveis sem cobrança; superar barreiras por alternativas legítimas e gratuitas, preservando qualidade e escopo. Meta definitiva: independência de Holyrics; compatibilidade opcional preservada. Prioridade motor de sincronismo e Estúdio IA, sem promoção artificial de marcos.
+
 ## PRIORIDADE DE RETOMADA — incidente Desktop e recuperação — 15/12/2026 20:41 BRT
 - Operador relata aproximadamente 4h08 de intervalo sem progresso percebido; GitHub confirma nenhum avanço de código/CI posterior a #4140. Suspender dependência do Desktop/Codex local não comprovado. Priorizar execução via GitHub e frentes independentes disponíveis.
 - Protocolos anti-erro, aceleração, proatividade, anti-estagnação, coordenação, autonomia V6 e continuidade: aplicar regras e fila de recuperação em [incidente operacional](docs/INCIDENTE_DESKTOP_RECUPERACAO_V7.md). Marco 5/9; preservar escopo, custo zero, sem CI redundante.

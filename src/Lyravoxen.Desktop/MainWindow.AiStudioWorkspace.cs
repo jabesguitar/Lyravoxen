@@ -343,6 +343,43 @@ public partial class MainWindow
             MVocalToolkitAlignmentPreview? latestMvtPreview = null;
             TurboLyricsAlignmentPreview? latestTurboPreview = null;
             CancellationTokenSource? turboOperationCancellation = null;
+            bool turboOperationBusy = false;
+
+            void RefreshTurboControls()
+            {
+                var idle = !turboOperationBusy;
+                turboPrepare.IsEnabled = idle;
+                turboChooseStem.IsEnabled = idle;
+                turboChoosePlayback.IsEnabled = idle;
+                turboLayerBox.IsEnabled = idle;
+                turboAlign.IsEnabled = idle && TurboLyricsLocalService.IsPrepared &&
+                    !string.IsNullOrWhiteSpace(turboAudioPath);
+                var selectedLayer = (turboLayerBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "lead";
+                turboAlignPlayback.IsEnabled = idle &&
+                    latestTurboPreview is { CanApply: true, NeedsReview: true } &&
+                    !string.IsNullOrWhiteSpace(turboPlaybackAudioPath) &&
+                    string.Equals(selectedLayer, latestTurboPreview.OccurrenceCues.FirstOrDefault()?.Layer ?? "lead", StringComparison.Ordinal) &&
+                    string.Equals(turboJobLyricsSha256, ComputeLyricsSha256(mvtLyrics.Text.Trim()), StringComparison.OrdinalIgnoreCase);
+                turboCancel.IsEnabled = turboOperationBusy && turboOperationCancellation is not null;
+            }
+
+            bool TryBeginTurboOperation(bool cancellable)
+            {
+                if (turboOperationBusy) return false;
+                turboOperationBusy = true;
+                turboOperationCancellation = cancellable ? new CancellationTokenSource() : null;
+                RefreshTurboControls();
+                return true;
+            }
+
+            void EndTurboOperation()
+            {
+                turboOperationCancellation?.Dispose();
+                turboOperationCancellation = null;
+                turboOperationBusy = false;
+                RefreshTurboControls();
+            }
+
             turboLayerBox.SelectionChanged += (_, _) =>
             {
                 var selectedLayer = (turboLayerBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "lead";
@@ -354,9 +391,21 @@ public partial class MainWindow
                 }
                 else
                 {
-                    turboAlignPlayback.IsEnabled = latestTurboPreview is { CanApply: true, NeedsReview: true } &&
-                        !string.IsNullOrWhiteSpace(turboPlaybackAudioPath);
+                    RefreshTurboControls();
                 }
+            };
+            mvtLyrics.TextChanged += (_, _) =>
+            {
+                if (latestTurboPreview is not null &&
+                    !string.Equals(turboJobLyricsSha256, ComputeLyricsSha256(mvtLyrics.Text.Trim()), StringComparison.OrdinalIgnoreCase))
+                {
+                    latestTurboPreview = null;
+                    turboPlaybackPreview.Clear();
+                    turboPlaybackStatus.Text = "A letra mudou; execute novamente o alinhamento vocal.";
+                    turboPreview.Text = "Prévia anterior obsoleta; execute novamente o CTC.";
+                    turboStatus.Text = "Prévia anterior obsoleta; execute novamente o CTC.";
+                }
+                RefreshTurboControls();
             };
 
             static async Task<string> ComputeAudioSha256Async(
@@ -584,20 +633,23 @@ public partial class MainWindow
             };
             turboChooseStem.Click += async (_, _) =>
             {
+                if (turboOperationBusy) return;
                 var dialog = new OpenFileDialog
                 {
                     Title = "Selecione a voz isolada (vocal stem) em WAV PCM",
                     Filter = "Vocal stem WAV|*.wav", CheckFileExists = true, Multiselect = false
                 };
-                if (dialog.ShowDialog() != true) return;
+                if (dialog.ShowDialog() != true || !TryBeginTurboOperation(cancellable: false)) return;
                 try
                 {
                     var imported = await AiStudioAttachmentStore.ImportAsync(
                         dialog.FileName, Path.Combine(WhisperXSetupService.DataRoot, "AIStudio", "Attachments"));
                     if (imported.MediaType != "audio/wav")
                         throw new InvalidDataException("O vocal stem precisa ser WAV PCM válido.");
+                    _ = WaveAudioMetadataReader.Read(imported.FilePath);
                     turboAudioPath = imported.FilePath;
                     latestTurboPreview = null;
+                    turboPreview.Text = "Novo vocal stem selecionado. Execute o alinhamento CTC.";
                     turboAlignPlayback.IsEnabled = false;
                     turboPlaybackPreview.Clear();
                     turboPlaybackStatus.Text = "Selecione/alinha novamente o vocal stem antes de comparar com o instrumental.";
@@ -606,16 +658,18 @@ public partial class MainWindow
                     turboAudioLabel.Text = imported.OriginalFileName + " | " +
                         (imported.SizeBytes / 1024) + " KiB | SHA-256 " + imported.Sha256[..12];
                     turboStatus.Text = "Vocal stem importado e validado no armazenamento comum. O resultado continuará NeedsReview.";
-                    turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared;
                 }
                 catch (Exception ex)
                 {
-                    turboStatus.Text = "Não foi possível importar o vocal stem: " + ex.Message;
+                    turboStatus.Text = "Não foi possível importar o vocal stem: " + ex.Message +
+                        " A seleção anterior, se existente, foi preservada.";
                 }
+                finally { EndTurboOperation(); }
             };
             turboCancel.Click += (_, _) => turboOperationCancellation?.Cancel();
             turboPrepare.Click += async (_, _) =>
             {
+                if (turboOperationBusy) return;
                 if (!WhisperXSetupService.IsPrepared)
                 {
                     turboStatus.Text = "Prepare primeiro a IA de canto WhisperX pt-BR. O motor CTC reutiliza o modelo já instalado."; return;
@@ -623,45 +677,43 @@ public partial class MainWindow
                 if (System.Windows.MessageBox.Show(
                     "Preparar turbo-lyrics v0.1.0 em ambiente Python separado? Instala PyTorch CPU e dependências, reutiliza o checkpoint português já baixado pelo WhisperX e não altera o ambiente WhisperX. O checkpoint é de fala, não foi treinado em canto. Continuar?",
                     "Preparar alinhador CTC experimental", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
-                turboOperationCancellation?.Dispose(); turboOperationCancellation = new CancellationTokenSource();
-                turboPrepare.IsEnabled = false; turboChooseStem.IsEnabled = false; turboAlign.IsEnabled = false; turboCancel.IsEnabled = true;
+                if (!TryBeginTurboOperation(cancellable: true)) return;
                 turboPreview.Text = "Preparando ambiente CPU isolado...";
                 try
                 {
-                    await TurboLyricsLocalService.PrepareAsync(new Progress<string>(message => turboStatus.Text = message), turboOperationCancellation.Token);
+                    await TurboLyricsLocalService.PrepareAsync(new Progress<string>(message => turboStatus.Text = message), turboOperationCancellation!.Token);
                     turboStatus.Text = "Motor CTC preparado. Selecione um vocal stem WAV para executar em modo sombra.";
                     turboPrepare.Content = "Verificar/Reparar motor CTC";
                 }
                 catch (OperationCanceledException) { turboStatus.Text = "Preparação cancelada. Nenhuma versão ativa foi substituída."; }
                 catch (Exception ex) { turboStatus.Text = "Falha ao preparar turbo-lyrics: " + ex.Message; }
-                finally
-                {
-                    turboPrepare.IsEnabled = true; turboChooseStem.IsEnabled = true; turboLayerBox.IsEnabled = true;
-                    turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
-                    turboCancel.IsEnabled = false; turboOperationCancellation?.Dispose(); turboOperationCancellation = null;
-                }
+                finally { EndTurboOperation(); }
             };
             turboAlign.Click += async (_, _) =>
             {
+                if (turboOperationBusy) return;
                 if (!TurboLyricsLocalService.IsPrepared || string.IsNullOrWhiteSpace(turboAudioPath)) { turboStatus.Text = "Prepare o motor e selecione um vocal stem WAV."; return; }
                 if (string.IsNullOrWhiteSpace(mvtLyrics.Text)) { turboStatus.Text = "Cole a letra exata da gravação no campo de letra acima."; return; }
                 if (System.Windows.MessageBox.Show(
                     "Confirma que o arquivo selecionado contém voz isolada (vocal stem), e não a mixagem completa? O resultado será somente uma prévia para revisão; nada será enviado à projeção.",
                     "Confirmar vocal stem", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
-                turboOperationCancellation?.Dispose(); turboOperationCancellation = new CancellationTokenSource();
+                if (!TryBeginTurboOperation(cancellable: true)) return;
                 var expectedLayer = (turboLayerBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "lead";
-                turboPrepare.IsEnabled = false; turboChooseStem.IsEnabled = false; turboLayerBox.IsEnabled = false; turboAlign.IsEnabled = false; turboCancel.IsEnabled = true;
+                var capturedLyrics = mvtLyrics.Text;
+                turboPlaybackPreview.Clear();
                 turboPreview.Text = "Executando CTC em CPU para a camada " + expectedLayer + ". A timeline original permanece intacta...";
                 try
                 {
                     turboJobAudioPath = Path.GetFullPath(turboAudioPath);
                     latestTurboPreview = null;
-                    turboJobAudioSha256 = await ComputeAudioSha256Async(turboJobAudioPath, turboOperationCancellation.Token);
-                    turboJobLyricsSha256 = ComputeLyricsSha256(mvtLyrics.Text.Trim());
-                    var preview = await TurboLyricsLocalService.AlignReferenceAsync(turboJobAudioPath, mvtLyrics.Text,
-                        new Progress<string>(message => turboStatus.Text = message), turboOperationCancellation.Token, expectedLayer);
+                    turboJobAudioSha256 = await ComputeAudioSha256Async(turboJobAudioPath, turboOperationCancellation!.Token);
+                    turboJobLyricsSha256 = ComputeLyricsSha256(capturedLyrics.Trim());
+                    var preview = await TurboLyricsLocalService.AlignReferenceAsync(turboJobAudioPath, capturedLyrics,
+                        new Progress<string>(message => turboStatus.Text = message), turboOperationCancellation!.Token, expectedLayer);
+                    turboOperationCancellation!.Token.ThrowIfCancellationRequested();
+                    if (!string.Equals(turboJobLyricsSha256, ComputeLyricsSha256(mvtLyrics.Text.Trim()), StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("A letra mudou durante o CTC; a prévia obsoleta não será exibida.");
                     latestTurboPreview = preview;
-                    RenderPairedShadowComparison();
                     var lines = new List<string>
                     {
                         "Gate: " + (preview.GatePassed ? "APROVADO" : "REPROVADO"),
@@ -682,29 +734,24 @@ public partial class MainWindow
                             $"{word.StartSeconds:0.000}–{word.EndSeconds:0.000}  {word.Text}  CTC={word.AlignmentScore?.ToString("0.000") ?? "n/d"}"));
                     if (preview.Issues.Count > 0) { lines.Add(""); lines.Add("Pendências:"); lines.AddRange(preview.Issues); }
                     turboPreview.Text = string.Join(Environment.NewLine, lines);
+                    RenderPairedShadowComparison();
                     turboStatus.Text = preview.CanApply
                         ? "Gate aprovado. Resultado disponível somente para revisão humana; não foi aplicado à timeline."
                         : "Resultado bloqueado pelo gate ou pelas validações. A timeline do palco não foi alterada.";
                 }
                 catch (OperationCanceledException) { turboStatus.Text = "Alinhamento cancelado. A timeline original foi preservada."; }
                 catch (Exception ex) { turboStatus.Text = "Falha no alinhamento CTC: " + ex.Message; }
-                finally
-                {
-                    turboPrepare.IsEnabled = true; turboChooseStem.IsEnabled = true; turboLayerBox.IsEnabled = true;
-                    turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
-                    turboAlignPlayback.IsEnabled = latestTurboPreview is { CanApply: true, NeedsReview: true } &&
-                        !string.IsNullOrWhiteSpace(turboPlaybackAudioPath);
-                    turboCancel.IsEnabled = false; turboOperationCancellation?.Dispose(); turboOperationCancellation = null;
-                }
+                finally { EndTurboOperation(); }
             };
             turboChoosePlayback.Click += async (_, _) =>
             {
+                if (turboOperationBusy) return;
                 var dialog = new OpenFileDialog
                 {
                     Title = "Selecione o áudio instrumental de playback em WAV PCM",
                     Filter = "Playback WAV|*.wav", CheckFileExists = true, Multiselect = false
                 };
-                if (dialog.ShowDialog() != true) return;
+                if (dialog.ShowDialog() != true || !TryBeginTurboOperation(cancellable: false)) return;
                 try
                 {
                     var imported = await AiStudioAttachmentStore.ImportAsync(
@@ -717,16 +764,17 @@ public partial class MainWindow
                         (imported.SizeBytes / 1024) + " KiB | SHA-256 " + imported.Sha256[..12];
                     turboPlaybackPreview.Clear();
                     turboPlaybackStatus.Text = "Instrumental importado. A comparação só será liberada após um vocal stem alinhado e elegível para revisão.";
-                    turboAlignPlayback.IsEnabled = latestTurboPreview is { CanApply: true, NeedsReview: true };
                 }
                 catch (Exception ex)
                 {
-                    turboPlaybackStatus.Text = "Não foi possível importar o instrumental: " + ex.Message;
-                    turboAlignPlayback.IsEnabled = false;
+                    turboPlaybackStatus.Text = "Não foi possível importar o instrumental: " + ex.Message +
+                        " A seleção anterior, se existente, foi preservada.";
                 }
+                finally { EndTurboOperation(); }
             };
             turboAlignPlayback.Click += async (_, _) =>
             {
+                if (turboOperationBusy) return;
                 if (latestTurboPreview is not { CanApply: true, NeedsReview: true } preview ||
                     string.IsNullOrWhiteSpace(turboJobAudioPath) ||
                     string.IsNullOrWhiteSpace(turboPlaybackAudioPath) ||
@@ -773,16 +821,8 @@ public partial class MainWindow
                     return;
                 }
 
-                turboOperationCancellation?.Dispose();
-                turboOperationCancellation = new CancellationTokenSource();
-                var token = turboOperationCancellation.Token;
-                turboPrepare.IsEnabled = false;
-                turboChooseStem.IsEnabled = false;
-                turboAlign.IsEnabled = false;
-                turboChoosePlayback.IsEnabled = false;
-                turboAlignPlayback.IsEnabled = false;
-                turboLayerBox.IsEnabled = false;
-                turboCancel.IsEnabled = true;
+                if (!TryBeginTurboOperation(cancellable: true)) return;
+                var token = turboOperationCancellation!.Token;
                 turboPlaybackPreview.Text = "Extraindo características temporais do vocal e do instrumental. Nenhuma timeline será alterada...";
                 try
                 {
@@ -939,19 +979,7 @@ public partial class MainWindow
                     turboPlaybackStatus.Text = "Falha na comparação vocal → instrumental: " + ex.Message;
                     turboPlaybackPreview.Text = ex.ToString();
                 }
-                finally
-                {
-                    turboPrepare.IsEnabled = true;
-                    turboChooseStem.IsEnabled = true;
-                    turboAlign.IsEnabled = TurboLyricsLocalService.IsPrepared && !string.IsNullOrWhiteSpace(turboAudioPath);
-                    turboChoosePlayback.IsEnabled = true;
-                    turboLayerBox.IsEnabled = true;
-                    turboAlignPlayback.IsEnabled = latestTurboPreview is { CanApply: true, NeedsReview: true } &&
-                        !string.IsNullOrWhiteSpace(turboPlaybackAudioPath);
-                    turboCancel.IsEnabled = false;
-                    turboOperationCancellation?.Dispose();
-                    turboOperationCancellation = null;
-                }
+                finally { EndTurboOperation(); }
             };
             var note = new TextBlock { Text = "Regra de palco: o caminho do arquivo não equivale a fingerprint acústico. Sem validação real da gravação e revisão humana, não projetar letra. mVocalToolkit e Turbo-Lyrics permanecem em modo sombra.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
             Grid.SetRow(note, 5);
