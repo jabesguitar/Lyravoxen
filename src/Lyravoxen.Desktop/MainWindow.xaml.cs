@@ -4752,28 +4752,56 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
     private void CleanupExpiredOfflineCopies()
     {
         var now = DateTime.Now;
-        var changed = false;
         var expiredPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var video in _library.SelectMany(folder => folder.Videos)
-                     .Where(video => video.IsOffline && video.OfflineExpiresAt.HasValue && video.OfflineExpiresAt.Value <= now))
+        var expiredLibraryVideos = _library.SelectMany(folder => folder.Videos)
+            .Where(video => video.IsOffline && video.OfflineExpiresAt.HasValue && video.OfflineExpiresAt.Value <= now)
+            .ToList();
+        var previousLibraryState = expiredLibraryVideos
+            .Select(video => (Video: video, video.LocalPath, video.OfflineExpiresAt))
+            .ToList();
+        var expiredRequestUpdates = _requests
+            .Where(request => !string.IsNullOrWhiteSpace(request.OfflineLocalPath) &&
+                request.OfflineExpiresAt.HasValue && request.OfflineExpiresAt.Value <= now)
+            .Select(request => (Request: request, Association: new OfflineRequestAssociation(
+                "", request.OfflineVideoId, null, "")))
+            .ToList();
+
+        foreach (var video in expiredLibraryVideos)
         {
             if (!string.IsNullOrWhiteSpace(video.LocalPath)) expiredPaths.Add(video.LocalPath);
             video.LocalPath = null;
             video.OfflineExpiresAt = null;
-            changed = true;
         }
 
-        foreach (var request in _requests.Where(item => !string.IsNullOrWhiteSpace(item.OfflineLocalPath) &&
-                     item.OfflineExpiresAt.HasValue && item.OfflineExpiresAt.Value <= now))
+        foreach (var update in expiredRequestUpdates)
         {
-            expiredPaths.Add(request.OfflineLocalPath);
-            request.OfflineLocalPath = "";
-            request.OfflineExpiresAt = null;
-            request.OfflineFormat = "";
-            changed = true;
+            if (!string.IsNullOrWhiteSpace(update.Request.OfflineLocalPath))
+                expiredPaths.Add(update.Request.OfflineLocalPath);
         }
 
-        // Só remove os bytes quando nenhum item da biblioteca ou pedido ainda referencia o mesmo arquivo.
+        if (expiredLibraryVideos.Count > 0 && !SaveLibrary())
+        {
+            foreach (var previous in previousLibraryState)
+            {
+                previous.Video.LocalPath = previous.LocalPath;
+                previous.Video.OfflineExpiresAt = previous.OfflineExpiresAt;
+            }
+            StatusText.Text = "Não foi possível salvar a limpeza da biblioteca. Os pedidos e arquivos foram preservados; a limpeza tentará novamente.";
+            RefreshFolders();
+            return;
+        }
+
+        if (expiredRequestUpdates.Count > 0 &&
+            !SongRequestStore.TryPersistOfflineAssociations(
+                expiredRequestUpdates, () => SongRequestStore.Save(_requests)))
+        {
+            StatusText.Text = "A biblioteca expirou cópias offline, mas a fila de pedidos não pôde ser atualizada. Os pedidos foram preservados em memória e os arquivos não foram excluídos; a limpeza tentará novamente.";
+            RefreshFolders();
+            RefreshRequestsWindow();
+            return;
+        }
+
+        // Remove bytes only after both durable snapshots were updated successfully.
         foreach (var path in expiredPaths)
         {
             var libraryReferences = _library.SelectMany(folder => folder.Videos)
@@ -4788,13 +4816,9 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             }
         }
 
-        if (changed)
-        {
-            SaveLibrary();
-            if (!SongRequestStore.Save(_requests))
-                StatusText.Text = "A biblioteca foi atualizada, mas não foi possível salvar as alterações dos pedidos.";
+        if (expiredLibraryVideos.Count > 0) RefreshFolders();
+        if (expiredRequestUpdates.Count > 0)
             RefreshRequestsWindow();
-        }
     }
 
     private bool SaveLibrary()

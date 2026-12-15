@@ -26,6 +26,12 @@ internal sealed class SongRequest
     public string OfflineFormat { get; set; } = "";
 }
 
+internal readonly record struct OfflineRequestAssociation(
+    string LocalPath,
+    string VideoId,
+    DateTime? ExpiresAt,
+    string Format);
+
 /// <summary>Lista de espera dos pedidos de música enviados pela página de pedidos.</summary>
 internal static class SongRequestStore
 {
@@ -81,6 +87,65 @@ internal static class SongRequestStore
             }
             return false;
         }
+    }
+
+    internal static bool TryRemoveAndSave(
+        List<SongRequest> requests,
+        string requestId,
+        Func<List<SongRequest>, bool> persist)
+    {
+        var previousRequests = requests.ToList();
+        if (requests.RemoveAll(request => request.Id == requestId) == 0) return true;
+
+        var persisted = false;
+        try
+        {
+            persisted = persist(requests);
+            return persisted;
+        }
+        finally
+        {
+            if (!persisted)
+            {
+                requests.Clear();
+                requests.AddRange(previousRequests);
+            }
+        }
+    }
+
+    internal static bool TryPersistOfflineAssociations(
+        IEnumerable<(SongRequest Request, OfflineRequestAssociation Association)> updates,
+        Func<bool> persist)
+    {
+        var pending = updates.ToList();
+        var previous = pending
+            .Select(update => (update.Request, Association: GetOfflineAssociation(update.Request)))
+            .ToList();
+        var persisted = false;
+        try
+        {
+            foreach (var update in pending)
+                ApplyOfflineAssociation(update.Request, update.Association);
+            persisted = persist();
+            return persisted;
+        }
+        finally
+        {
+            if (!persisted)
+                foreach (var update in previous)
+                    ApplyOfflineAssociation(update.Request, update.Association);
+        }
+    }
+
+    internal static OfflineRequestAssociation GetOfflineAssociation(SongRequest request) =>
+        new(request.OfflineLocalPath, request.OfflineVideoId, request.OfflineExpiresAt, request.OfflineFormat);
+
+    internal static void ApplyOfflineAssociation(SongRequest request, OfflineRequestAssociation association)
+    {
+        request.OfflineLocalPath = association.LocalPath;
+        request.OfflineVideoId = association.VideoId;
+        request.OfflineExpiresAt = association.ExpiresAt;
+        request.OfflineFormat = association.Format;
     }
 
     /// <summary>Valida o envio da página de pedidos. Links repetidos e inválidos são ignorados.</summary>

@@ -922,6 +922,54 @@ try
         Directory.Exists(blockedPath) &&
         !Directory.GetFiles(requestStoreRoot).Any(path => path.EndsWith(".tmp", StringComparison.Ordinal)),
         "pedidos: falha de publicação é informada sem deixar temporário");
+
+    var pendingRequest = new SongRequest { Id = "pending", Url = "https://youtu.be/abcdefghijk" };
+    var queuedRequests = new List<SongRequest> { pendingRequest };
+    Check(!SongRequestStore.TryRemoveAndSave(queuedRequests, pendingRequest.Id, _ => false) &&
+        queuedRequests.Count == 1 && ReferenceEquals(queuedRequests[0], pendingRequest),
+        "pedidos: falha ao remover preserva a fila original");
+    Check(SongRequestStore.TryRemoveAndSave(queuedRequests, pendingRequest.Id, _ => true) &&
+        queuedRequests.Count == 0,
+        "pedidos: retry bem-sucedido remove o item persistido");
+    queuedRequests.Add(pendingRequest);
+    var removalPersistenceThrew = false;
+    try
+    {
+        SongRequestStore.TryRemoveAndSave(
+            queuedRequests, pendingRequest.Id,
+            _ => throw new IOException("fixture: storage unavailable"));
+    }
+    catch (IOException) { removalPersistenceThrew = true; }
+    Check(removalPersistenceThrew && queuedRequests.Count == 1 &&
+        ReferenceEquals(queuedRequests[0], pendingRequest),
+        "pedidos: exceção ao salvar remoção restaura a fila antes de propagar");
+
+    var offlineRequest = new SongRequest
+    {
+        Id = "offline", OfflineLocalPath = "old.wav", OfflineVideoId = "old-id",
+        OfflineExpiresAt = DateTime.Now.AddDays(1), OfflineFormat = "WAV"
+    };
+    var newAssociation = new OfflineRequestAssociation(
+        "new.wav", "new-id", DateTime.Now.AddDays(7), "M4A");
+    var originalAssociation = SongRequestStore.GetOfflineAssociation(offlineRequest);
+    Check(!SongRequestStore.TryPersistOfflineAssociations(
+            new[] { (offlineRequest, newAssociation) }, () => false) &&
+        SongRequestStore.GetOfflineAssociation(offlineRequest) == originalAssociation,
+        "pedidos: falha ao salvar vínculo offline restaura a associação anterior");
+    Check(SongRequestStore.TryPersistOfflineAssociations(
+            new[] { (offlineRequest, newAssociation) }, () => true) &&
+        SongRequestStore.GetOfflineAssociation(offlineRequest) == newAssociation,
+        "pedidos: retry persiste vínculo offline sem perder a fila");
+    var persistenceThrew = false;
+    try
+    {
+        SongRequestStore.TryPersistOfflineAssociations(
+            new[] { (offlineRequest, originalAssociation) },
+            () => throw new IOException("fixture: storage unavailable"));
+    }
+    catch (IOException) { persistenceThrew = true; }
+    Check(persistenceThrew && SongRequestStore.GetOfflineAssociation(offlineRequest) == newAssociation,
+        "pedidos: exceção de persistência restaura vínculo offline antes de propagar");
 }
 finally
 {

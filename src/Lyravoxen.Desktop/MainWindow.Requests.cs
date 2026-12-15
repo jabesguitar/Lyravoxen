@@ -1555,6 +1555,9 @@ private string ComputeRequestsRenderFingerprint()
                 .FirstOrDefault(v => v.IsOffline && string.Equals(v.LocalPath, result.FilePath, StringComparison.OrdinalIgnoreCase));
             var inFolder = folder.Videos.FirstOrDefault(v => v.IsOffline &&
                 string.Equals(v.LocalPath, result.FilePath, StringComparison.OrdinalIgnoreCase));
+            var createdOfflineEntry = false;
+            DateTime? previousExpiry = null;
+            string? previousUrl = null;
             if (inFolder is null)
             {
                 inFolder = new LibraryVideo
@@ -1571,19 +1574,34 @@ private string ComputeRequestsRenderFingerprint()
                     SavedAt = DateTime.Now, OfflineExpiresAt = expires
                 };
                 folder.Videos.Add(inFolder);
+                createdOfflineEntry = true;
             }
             else
             {
+                previousExpiry = inFolder.OfflineExpiresAt;
+                previousUrl = inFolder.Url;
                 inFolder.OfflineExpiresAt = expires;
                 if (string.IsNullOrWhiteSpace(inFolder.Url)) inFolder.Url = request.Url;
             }
-            request.OfflineLocalPath = result.FilePath;
-            request.OfflineVideoId = videoId;
-            request.OfflineExpiresAt = expires;
-            request.OfflineFormat = result.Format;
-            if (!SaveLibrary()) throw new IOException("A Biblioteca não confirmou a gravação no disco. O arquivo de áudio foi preservado na pasta de mídia; tente salvar novamente.");
-            if (!SongRequestStore.Save(_requests))
-                throw new IOException("O pedido foi baixado, mas não foi possível salvar sua associação offline. O arquivo foi preservado; tente novamente.");
+            if (!SaveLibrary())
+            {
+                if (createdOfflineEntry) folder.Videos.Remove(inFolder);
+                else
+                {
+                    inFolder.OfflineExpiresAt = previousExpiry;
+                    inFolder.Url = previousUrl ?? "";
+                }
+                RefreshFolders(folder.Id);
+                throw new IOException("A Biblioteca não confirmou a gravação. O pedido foi preservado e o áudio continua na pasta de mídia; tente novamente.");
+            }
+            var association = new OfflineRequestAssociation(result.FilePath, videoId, expires, result.Format);
+            if (!SongRequestStore.TryPersistOfflineAssociations(
+                    new[] { (request, association) }, () => SongRequestStore.Save(_requests)))
+            {
+                RefreshFolders(folder.Id);
+                RefreshRequestsWindow();
+                throw new IOException("O áudio foi salvo na Biblioteca, mas o vínculo com o pedido não pôde ser salvo. O pedido continua na fila e o arquivo foi preservado; tente associá-lo novamente.");
+            }
             RefreshFolders(folder.Id);
             StatusText.Text = "Cópia offline validada e associada ao pedido. Validade até " + expires.ToString("dd/MM/yyyy HH:mm") + ".";
             RefreshRequestsWindow();
@@ -1597,13 +1615,8 @@ private string ComputeRequestsRenderFingerprint()
 
     private bool RemoveRequest(SongRequest request)
     {
-        var previousRequests = _requests.ToList();
-        var removed = _requests.Where(r => r.Id == request.Id).ToList();
-        if (removed.Count == 0) return true;
-        _requests.RemoveAll(r => r.Id == request.Id);
-        if (!SongRequestStore.Save(_requests))
+        if (!SongRequestStore.TryRemoveAndSave(_requests, request.Id, SongRequestStore.Save))
         {
-            _requests = previousRequests;
             StatusText.Text = "Não foi possível salvar a alteração dos pedidos. A música continua na lista.";
             return false;
         }
@@ -1639,7 +1652,8 @@ private string ComputeRequestsRenderFingerprint()
                                  ". Será reproduzida localmente, sem internet, quando você tocar em Tocar próxima.";
             PlayNextButton.IsEnabled = true;
             StatusText.Text = "Pedido associado a uma cópia offline válida. A música atual continua tocando.";
-            RemoveRequest(request);
+            if (!RemoveRequest(request))
+                StatusText.Text = "Próxima faixa offline preparada; o pedido continua na lista porque não foi possível salvar sua remoção.";
             return;
         }
 
@@ -1719,7 +1733,8 @@ private string ComputeRequestsRenderFingerprint()
                               : message.Contains("sincronizada salva reconhecida", StringComparison.OrdinalIgnoreCase)
                                   ? " A letra sincronizada já está pronta para tocar."
                                   : "");
-        RemoveRequest(request);
+        if (!RemoveRequest(request))
+            StatusText.Text = "Próxima faixa preparada; o pedido continua na lista porque não foi possível salvar sua remoção.";
     }
 
     private void OpenRequest(SongRequest request)
