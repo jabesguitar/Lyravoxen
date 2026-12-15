@@ -1,3 +1,8 @@
+## Checkpoint #4109 e lote acústico PCM/JSON — 15/12/2026
+- #4109 terminal SUCCESS 7/7, SHA 1b8ebcf727693a937690a07a73b731dca0804630, run 49457041573. Logs Ubuntu 152244547953 e Windows 152244548089 confirmaram invariância pt-BR/en-US com tempos fracionários. Artefatos: Lyravoxen-Principal-Windows-x64-portable 16841865178; Lyravoxen-Principal-Installer-Windows-x64 16841576410; Lyravoxen-Principal-Windows-x64 16841460647; Lyravoxen-Principal-CI-Checkpoint 16841136534. Sem prova acústica humana.
+- Lote combinado 0187b44ae5e30ac03061372d44b078ce3eedcf40: valida GUID PCM extensível e tamanho da extensão/bits; rejeita membros JSON duplicados nos dois consumidores de evidência. Seis paths de implementação/teste/documentação e quatro de continuidade; fixtures novas ainda pendentes no CI, sem alteração de cues, limiares, UI, Ajuda ou Remoto. Não reescreve evidências históricas.
+- Copilot #170 f33c1bc permanece em revisão; sessão nova tentou fetch --prune novamente após negação; preservar aprovações e usar fetch específico sem prune. Não repetir operação negada. OpenCode não confirmado em execução atual. Marco 5/9, corpus humano autorizado e avaliação real pendentes. Sem custos, agendamentos ou alterações protegidas.
+
 ## Checkpoint #4108 e identidade acústica invariante — 15/12/2026
 - #4108 terminal SUCCESS 7/7, SHA dcc9e2c86c7c00caf92fce99eeb60290279a31a7, run 49455715085. Artefatos: Lyravoxen-Principal-CI-Checkpoint 16841495162; Lyravoxen-Principal-Installer-Windows-x64 16840253083; Lyravoxen-Principal-Windows-x64-portable 16839969430; Lyravoxen-Principal-Windows-x64 16839719716. Sem prova acústica humana.
 - Candidato a45292f53bc0598049ebc7c5c408c260b9870253: corrige formatação de tempos fracionários na identidade dos eventos acústicos por FormattableString.Invariant. Teste pt-BR/en-US exige mesmos IDs, JSON e hash com tempos fracionários. Sem alteração de critérios, cues, layout, Ajuda ou Remoto; artefatos antigos não reescritos. Revisão estática efetuada; .NET ausente no executor ChatGPT, teste novo pendente CI.
@@ -61,29 +66,34 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "dcc9e2c86c7c00caf92fce99eeb60290279a31a7",
+  "source_sha": "1b8ebcf727693a937690a07a73b731dca0804630",
   "run": {
-    "id": 49455715085,
-    "number": 4108,
+    "id": 49457041573,
+    "number": 4109,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "dcc9e2c86c7c00caf92fce99eeb60290279a31a7",
-    "run_id": 49455715085,
-    "number": 4108
+    "sha": "1b8ebcf727693a937690a07a73b731dca0804630",
+    "run_id": 49457041573,
+    "number": 4109
   },
-  "objective": "Reproduzir identidade e hash de evidência acústica em Windows pt-BR e en-US",
-  "cause": "AcousticAnchorCandidateProducer usa interpolação :R sensível a CurrentCulture para IDs de eventos; fixture usa tempos fracionários",
+  "objective": "Consolidar validação PCM extensível e JSON de evidência acústica sem ambiguidade",
+  "cause": "Produtor comparava apenas 16 bits iniciais do GUID SubFormat; avaliador e mapper aceitavam membros JSON repetidos com último valor válido",
   "existing_assets": [
     "AcousticAnchorCandidateProducer",
     "AcousticAnchorEvidenceContractTests",
-    "CI #4108 verde",
-    "Contrato de evidência unsigned NeedsReview"
+    "VocalInstrumentalTransferEvaluator",
+    "VocalToInstrumentalAnchorMapper",
+    "VocalInstrumentalTransferEvaluatorTests",
+    "CI #4109"
   ],
   "planned_paths": [
     "docs/14C_VOCAL_TO_INSTRUMENTAL_TRANSFER.md",
     "src/Lyravoxen.Desktop/Services/AcousticAnchorCandidateProducer.cs",
+    "src/Lyravoxen.Desktop/Services/VocalInstrumentalTransferEvaluator.cs",
+    "src/Lyravoxen.Desktop/Services/VocalToInstrumentalAnchorMapper.cs",
+    "tests/Lyravoxen.OfflineTests/VocalInstrumentalTransferEvaluatorTests.cs",
     "tests/PlaybackReferenceMapper.Tests/AcousticAnchorEvidenceContractTests.cs",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
@@ -92,16 +102,22 @@
   ],
   "tests": [
     {
-      "name": "Reprodutibilidade pt-BR/en-US",
+      "name": "PCM extensível",
       "action": "ci-integration",
-      "reason": "Comparar IDs, JSON e hash do mesmo fixture",
-      "evidence": "AcousticAnchorEvidenceContractTests.Run; novo teste pendente; .NET indisponível no executor ChatGPT"
+      "reason": "Rejeitar subformatos e extensões inválidas",
+      "evidence": "Seis fixtures novas; pendentes no CI"
     },
     {
-      "name": "Regressões acústicas e build existente",
+      "name": "JSON de evidência",
       "action": "ci-integration",
-      "reason": "Preservar contrato e funcionalidade",
-      "evidence": "CI Windows e Ubuntu; pendente"
+      "reason": "Rejeitar membros repetidos mesmo com SHA recalculado",
+      "evidence": "Fixtures raiz e evento, mapper e avaliador; pendentes no CI"
+    },
+    {
+      "name": "Regressões e continuidade",
+      "action": "ci-integration",
+      "reason": "Validar lote consolidado sem builds redundantes",
+      "evidence": "Workflow existente; pendente"
     }
   ]
 }
