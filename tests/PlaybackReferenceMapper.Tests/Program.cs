@@ -110,9 +110,115 @@ internal static class ChromaTests
         Check(!candidateBudget.IsComparable &&
               candidateBudget.ReasonCode == "subsequence_candidate_budget_exceeded",
             "14M.5 legacy chroma matcher enforces its candidate allocation budget before scoring");
+
+        var separatePeaksPlayback = Enumerable.Range(0, 100)
+            .Select(i => Frame(i, i >= 12 && i < 24 ? Pattern(i - 12) : Distractor(i)))
+            .Concat(Enumerable.Range(100, 100)
+                .Select(i => Frame(i, i >= 112 && i < 124 ? Pattern(i - 112) : Distractor(i))))
+            .ToArray();
+        var separatePeaks = ChromaSubsequenceAligner.Align(
+            reference, separatePeaksPlayback, 0.75, 0.05, 6);
+        Check(!separatePeaks.IsComparable &&
+              separatePeaks.ReasonCode == "subsequence_candidates_too_close",
+            "14M.6 legacy chroma matcher preserves ambiguity for separate repeated occurrences");
+
+        var irregularDurationPlayback = Enumerable.Range(0, 90)
+            .Select(i => new TemporalChromaFrame(
+                i * 0.25,
+                i * 0.25 + 0.2 + i * 0.02 + (i % 3) * 0.005,
+                i >= 8 && i < 20 ? Pattern(i - 8) : Distractor(i)))
+            .ToArray();
+        AssertMatchesGreedyOracle(reference, irregularDurationPlayback,
+            "14M.6 irregular frame durations");
+
+        var prolongedOverlapPlayback = Enumerable.Range(0, 180)
+            .Select(i => new TemporalChromaFrame(
+                i * 0.25,
+                i * 0.25 + 0.2 + i * 0.18,
+                (i >= 12 && i < 24 ? Pattern(i - 12) :
+                 i >= 96 && i < 108 ? Pattern(i - 96) : Distractor(i))))
+            .ToArray();
+        AssertMatchesGreedyOracle(reference, prolongedOverlapPlayback,
+            "14M.6 prolonged temporal overlap");
     }
 
     private static TemporalChromaFrame Frame(int i, double[] v) => new(i * 0.25, i * 0.25 + 0.20, v);
+
+    private static void AssertMatchesGreedyOracle(
+        IReadOnlyList<TemporalChromaFrame> reference,
+        IReadOnlyList<TemporalChromaFrame> playback,
+        string scenario)
+    {
+        var ranked = new List<SubsequenceMatchCandidate>();
+        var normalizedReference = reference.Select(NormalizeForOracle).ToArray();
+        var normalizedPlayback = playback.Select(NormalizeForOracle).ToArray();
+        for (var shift = 0; shift < 12; shift++)
+        for (var start = 0; start <= playback.Count - reference.Count; start++)
+        {
+            var total = 0d;
+            for (var i = 0; i < reference.Count; i++)
+            {
+                var left = normalizedReference[i];
+                var right = normalizedPlayback[start + i];
+                var dot = 0d;
+                for (var pitch = 0; pitch < 12; pitch++)
+                    dot += left[pitch] * right[(pitch + shift) % 12];
+                total += Math.Clamp(dot, 0d, 1d);
+            }
+
+            ranked.Add(new SubsequenceMatchCandidate(
+                0, reference.Count - 1, start, start + reference.Count - 1,
+                total / reference.Count, 1d, shift,
+                playback[start].StartSeconds,
+                playback[start + reference.Count - 1].EndSeconds));
+        }
+
+        ranked = ranked.OrderByDescending(candidate => candidate.Similarity)
+            .ThenByDescending(candidate => candidate.Coverage)
+            .ThenBy(candidate => candidate.PlaybackStartIndex)
+            .ThenBy(candidate => candidate.TranspositionSemitones)
+            .ToList();
+        var greedyPeaks = new List<SubsequenceMatchCandidate>();
+        foreach (var candidate in ranked)
+        {
+            if (greedyPeaks.All(peak => OverlapRatio(candidate, peak) < 0.74))
+                greedyPeaks.Add(candidate);
+        }
+
+        var expectedBest = greedyPeaks[0];
+        var expectedRunnerUp = greedyPeaks.Skip(1).FirstOrDefault()?.Similarity ?? 0d;
+        var expectedMargin = Math.Max(0d, expectedBest.Similarity - expectedRunnerUp);
+        var actual = ChromaSubsequenceAligner.Align(reference, playback, 0, 0, 6);
+        Check(actual.IsComparable &&
+              actual.Best?.PlaybackStartIndex == expectedBest.PlaybackStartIndex &&
+              actual.Best.TranspositionSemitones == expectedBest.TranspositionSemitones &&
+              Math.Abs(actual.Best.Similarity - expectedBest.Similarity) < 1e-12 &&
+              Math.Abs((actual.RunnerUpSimilarity ?? 0d) - expectedRunnerUp) < 1e-12 &&
+              Math.Abs(actual.Margin - expectedMargin) < 1e-12,
+            scenario + " matches the previous greedy best/runner-up/margin oracle");
+    }
+
+    private static double[] NormalizeForOracle(TemporalChromaFrame frame)
+    {
+        var norm = 0d;
+        for (var pitch = 0; pitch < 12; pitch++)
+            norm += frame.Values[pitch] * frame.Values[pitch];
+        var inverseNorm = 1d / Math.Sqrt(norm);
+        return frame.Values.Select(value => value * inverseNorm).ToArray();
+    }
+
+    private static double OverlapRatio(
+        SubsequenceMatchCandidate left, SubsequenceMatchCandidate right)
+    {
+        var intersection = Math.Max(0d,
+            Math.Min(left.PlaybackEndSeconds, right.PlaybackEndSeconds) -
+            Math.Max(left.PlaybackStartSeconds, right.PlaybackStartSeconds));
+        var shorterDuration = Math.Min(
+            left.PlaybackEndSeconds - left.PlaybackStartSeconds,
+            right.PlaybackEndSeconds - right.PlaybackStartSeconds);
+        return shorterDuration <= 0 ? 0d : intersection / shorterDuration;
+    }
+
     private static double[] Pattern(int i)
     {
         var values = new double[12]; values[i % 12] = 0.9; values[(i * 5 + 3) % 12] = 0.3; return Normalize(values);

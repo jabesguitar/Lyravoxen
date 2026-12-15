@@ -118,3 +118,7 @@ Limites de 512 frames de referência e 4096 de playback, limite de candidatos e 
 
 ## 14M.5 — Orçamento antecipado do matcher legado
 Portagem seletiva de 500269f8ecac2852bb51386a8fa3ba39d13c8de9. Conta apenas starts elegíveis, limita candidatos e operações antes de pontuar, reutiliza cromas normalizados. Três regressões; validação integrada pendente. Não implica ganho medido de latência, aceitação acústica ou alteração da timeline.
+
+
+## Candidato 14M.6 — seleção linear revisada
+Portagem seletiva do PR #171 bff13570b443c9bec4f2286399b3707be656cc7d. Após ordenar, o primeiro candidato é o melhor; o primeiro candidato com sobreposição temporal inferior a 74% com o melhor é exatamente o segundo pico do redutor guloso. A varredura de picos termina nesse ponto, sem buckets, preservando o critério temporal inclusive em durações irregulares. Testes do agente relatados como aprovados, incluindo comparação com oráculo guloso; CI integrado pendente. Não representa medição de latência real nem aceite acústico 6/9.

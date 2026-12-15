@@ -118,20 +118,23 @@ public static class ChromaSubsequenceAligner
             .ThenBy(x => x.PlaybackStartIndex)
             .ThenBy(x => x.TranspositionSemitones).ToArray();
 
-        // Sliding windows around one physical occurrence overlap heavily. Suppress
-        // neighboring windows before computing ambiguity; repeated phrases at
-        // separate playback locations remain independent candidates.
-        var occurrencePeaks = new List<SubsequenceMatchCandidate>();
-        foreach (var candidate in ranked)
+        // The greedy reducer's first peak is the top-ranked candidate. Before the
+        // second peak is accepted, every intervening candidate is compared only
+        // with that first peak, so the first non-overlapping candidate is exactly
+        // the prior reducer's runner-up. No later peaks affect the returned result.
+        var best = ranked[0];
+        SubsequenceMatchCandidate? runnerUpCandidate = null;
+        for (var i = 1; i < ranked.Length; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (occurrencePeaks.Any(peak => TemporalOverlapRatio(candidate, peak) >= SameOccurrenceOverlapThreshold))
-                continue;
-            occurrencePeaks.Add(candidate);
+            if (TemporalOverlapRatio(ranked[i], best) < SameOccurrenceOverlapThreshold)
+            {
+                runnerUpCandidate = ranked[i];
+                break;
+            }
         }
 
-        var best = occurrencePeaks[0];
-        var runnerUp = occurrencePeaks.Skip(1).FirstOrDefault()?.Similarity ?? 0d;
+        var runnerUp = runnerUpCandidate?.Similarity ?? 0d;
         var margin = Math.Max(0d, best.Similarity - runnerUp);
         if (best.Similarity < minimumSimilarity)
             return new SubsequenceAlignmentResult(false, true, null, runnerUp, margin,
