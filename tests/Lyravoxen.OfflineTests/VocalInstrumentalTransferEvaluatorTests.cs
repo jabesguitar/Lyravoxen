@@ -126,6 +126,51 @@ internal static class VocalInstrumentalTransferEvaluatorTests
                changedCandidateReport.ReasonCode == "candidate_artifact_json_mismatch",
             "14B.3 rejects candidate objects that no longer match their canonical JSON artifact");
 
+        // Rehash the ambiguous JSON and bind its digest to all candidates. A mere
+        // hash check cannot detect conflicting duplicate members.
+        foreach (var ambiguousJson in new[]
+        {
+            production.EvidenceArtifactJson.Insert(1, "\"SchemaVersion\":99,"),
+            production.EvidenceArtifactJson.Replace("\"SourceEventId\":\"c-v1\"",
+                "\"SourceEventId\":\"wrong-first-value\",\"SourceEventId\":\"c-v1\"",
+                StringComparison.Ordinal)
+        })
+        {
+            assert(ambiguousJson != production.EvidenceArtifactJson,
+                "14B.3 duplicate-member fixture actually changes canonical JSON");
+            var ambiguousHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ambiguousJson))).ToLowerInvariant();
+            var ambiguousProduction = production with
+            {
+                EvidenceArtifactJson = ambiguousJson,
+                EvidenceArtifactSha256 = ambiguousHash,
+                Candidates = production.Candidates.Select(item => item with { FingerprintSha256 = ambiguousHash }).ToArray()
+            };
+            var ambiguousReport = VocalInstrumentalTransferEvaluator.Evaluate(ambiguousProduction, groundTruth);
+            assert(!ambiguousReport.IsComparable && ambiguousReport.ReasonCode == "candidate_artifact_duplicate_json_member",
+                "14B.3 rejects duplicate JSON members even when final values and recomputed hashes match");
+
+            var anchorsForArtifact = ambiguousProduction.Candidates.Select(item =>
+            {
+                var evidence = new AcousticAnchorPairEvidence(
+                    ambiguousProduction.SessionId, ambiguousProduction.ProducerId, ambiguousProduction.ProducerVersion,
+                    ambiguousProduction.MethodId, ambiguousProduction.SourceAudioSha256, ambiguousProduction.TargetAudioSha256,
+                    ambiguousHash, SourceEventId: item.SourceEventId, TargetEventId: item.TargetEventId,
+                    SourceTimeSeconds: item.SourceTimeSeconds, TargetTimeSeconds: item.TargetTimeSeconds,
+                    FeatureSimilarity: item.FeatureSimilarity, AmbiguityMargin: item.AmbiguityMargin,
+                    FingerprintSha256: item.FeatureFingerprintSha256, SectionId: item.SectionId, OccurrenceId: item.OccurrenceId);
+                return new AcousticAnchorPair(item.SourceEventId, item.TargetEventId, item.SourceTimeSeconds,
+                    item.TargetTimeSeconds, item.FeatureSimilarity, item.AmbiguityMargin,
+                    item.FeatureFingerprintSha256, false, evidence, item.SectionId, item.OccurrenceId);
+            }).ToArray();
+            assert(!AcousticAnchorEvidenceArtifactValidator.TryValidate(
+                    ambiguousJson, ambiguousHash, ambiguousProduction.SessionId, ambiguousProduction.ProducerId,
+                    ambiguousProduction.ProducerVersion, ambiguousProduction.MethodId,
+                    ambiguousProduction.SourceAudioSha256, ambiguousProduction.TargetAudioSha256,
+                    anchorsForArtifact, out var duplicateReason) &&
+                   duplicateReason == "acoustic_artifact_duplicate_json_member",
+                "14C mapper artifact validator rejects the same ambiguous JSON before trust evaluation");
+        }
+
         var wrongAudioProduction = CreateProductionResult(
             perfect, new string('f', 64), groundTruth.Recording.InstrumentalAudioSha256);
         var wrongAudioReport = VocalInstrumentalTransferEvaluator.Evaluate(wrongAudioProduction, groundTruth);
