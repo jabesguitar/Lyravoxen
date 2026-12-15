@@ -27,10 +27,18 @@ public static class BasicPitchNoteEvidenceAdapter
             maximumFrames < 1 || maximumFrames > TempoWarpedChromaSubsequenceMatcher.MaxTemporalFeatureFrames)
             throw new ArgumentException("invalid_note_evidence_input");
         var requiredFrames = Math.Ceiling(durationSeconds / hopSeconds);
+        if (!double.IsFinite(requiredFrames) || requiredFrames > maximumFrames + 1d)
+            throw new ArgumentException("note_evidence_frame_budget_exceeded");
+        if (requiredFrames < 1) throw new ArgumentException("invalid_note_evidence_duration");
+        // Division can round across an integer grid boundary. Use the same
+        // multiplication as frame timestamps before enforcing the frame budget.
+        if (requiredFrames > 1 && (requiredFrames - 1) * hopSeconds >= durationSeconds)
+            requiredFrames--;
+        if (requiredFrames * hopSeconds < durationSeconds)
+            requiredFrames++;
         if (requiredFrames > maximumFrames)
             throw new ArgumentException("note_evidence_frame_budget_exceeded");
         var count = (int)requiredFrames;
-        if (count < 1) throw new ArgumentException("invalid_note_evidence_duration");
         var values = new double[count][];
         for (var i = 0; i < count; i++) values[i] = new double[12];
         using var reader = new StringReader(csv);
@@ -65,6 +73,12 @@ public static class BasicPitchNoteEvidenceAdapter
             if (velocity == 0) continue;
             var first = Math.Min(count - 1, (int)Math.Floor(start / hopSeconds));
             var last = Math.Min(count - 1, (int)Math.Ceiling(end / hopSeconds) - 1);
+            // Correct one-cell division rounding using actual grid boundaries.
+            // Keep every strictly positive overlap, however small.
+            if (first > 0 && first * hopSeconds > start) first--;
+            else if (first + 1 < count && (first + 1) * hopSeconds <= start) first++;
+            if (last > 0 && last * hopSeconds >= end) last--;
+            else if (last + 1 < count && (last + 1) * hopSeconds < end) last++;
             operations += last - first + 1;
             if (operations > MaxOverlapOperations)
                 throw new ArgumentException("note_evidence_overlap_budget_exceeded");

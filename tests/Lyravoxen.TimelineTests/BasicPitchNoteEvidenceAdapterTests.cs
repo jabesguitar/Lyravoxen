@@ -14,6 +14,24 @@ public static class BasicPitchNoteEvidenceAdapterTests
               Math.Abs(frames[1].Values[4] - 1 / Math.Sqrt(2)) < 1e-12 &&
               frames[1].StartSeconds == 0.25 && frames[1].EndSeconds == 0.5,
             "Basic Pitch note evidence preserves silence, polyphony and clock");
+        var exactGridDuration = 7 * 0.3;
+        var exactGrid = BasicPitchNoteEvidenceAdapter.Parse(Header +
+            FormattableString.Invariant($"0,{exactGridDuration:R},60,100"), exactGridDuration,
+            hopSeconds: 0.3, maximumFrames: 7);
+        Check(exactGrid.Count == 7 && exactGrid.All(f => f.EndSeconds > f.StartSeconds) &&
+              exactGrid[^1].EndSeconds == exactGridDuration,
+            "Basic Pitch grid does not create an empty terminal frame or falsely exhaust its budget");
+        var partialDuration = Math.BitIncrement(exactGridDuration);
+        var partialGrid = BasicPitchNoteEvidenceAdapter.Parse(Header +
+            FormattableString.Invariant($"0,{partialDuration:R},60,100"), partialDuration,
+            hopSeconds: 0.3, maximumFrames: 8);
+        Check(partialGrid.Count == 8 && partialGrid[^1].EndSeconds > partialGrid[^1].StartSeconds &&
+              partialGrid[^1].Values[0] > 0 && partialGrid[^1].EndSeconds == partialDuration,
+            "Basic Pitch grid retains a real positive terminal interval");
+        var boundary = BasicPitchNoteEvidenceAdapter.Parse(Header + "1.26,1.316,60,100",
+            1.4, hopSeconds: 0.07);
+        Check(boundary[17].Values[0] > 0 && boundary[18].Values[0] > 0,
+            "Basic Pitch grid retains positive overlap near a rounded start boundary");
         var sequence = new[] { 60, 64, 67, 62, 69, 65, 71, 63 };
         string Notes(int shift, double offset) => Header + string.Join("\n",
             sequence.Select((pitch, i) => FormattableString.Invariant(

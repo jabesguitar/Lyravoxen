@@ -146,3 +146,9 @@ Referência oficial: https://github.com/spotify/basic-pitch (Apache-2.0); format
 - Portagem seletiva do candidato 3ad30101e2238a6318738f3a23102c52f6eec566: AlignExcerpt permite localizar trechos depois do limite de 512 frames da referência completa, sem reduzir busca do playback, remover silêncio ou alterar índices absolutos. Valida duração finita e mantém apenas frames completos do intervalo. Cinco regressões sintéticas, execução C# pendente CI.
 - CodeRabbit acionado no PR #171, nenhuma revisão ainda observada; OpenCode 256a4c2 em auditoria, Mistral/Hoplite sem branch nova confirmada. Não repetir tarefa delegada de inferência nem reativar BenchmarkRunner pausado. Sem despesas adicionais, sem alteração de trust, cues, UI/Ajuda/Remoto ou áreas protegidas. Marco 5/9: corpus humano autorizado e inferência real pendentes.
 
+
+## Candidato de precisão do relógio Basic Pitch durante #4125 — 15/12/2026
+- Base cb4b05120d66f01ab7a7fcf2f6aba8bcb76e9e4a; #4125 run 49578801881 em execução na consulta. Branch isolada candidate/basic-pitch-clock-grid-4125; não integrar até confirmar CI/HEAD.
+- Corrige arredondamento na quantidade de frames e índices de sobreposição usando limites multiplicados reais, preservando intervalos positivos, orçamento e cancelamento. Oráculo independente JS: 49.500 verificações (4.500 contagens, 45.000 intervalos), 97 divergências na contagem antiga, nenhuma divergência na variante corrigida. Não é execução C# nem benchmark acústico. Três regressões C# adicionadas.
+- Sem alterar limiares, projeção, UI/Ajuda/Remoto, trust ou escopo protegido; sem dependências pagas. 5/9 mantido. Inferência neural e corpus autorizado pendentes.
+
