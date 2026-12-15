@@ -1,3 +1,9 @@
+## Retomada pós-operação noturna e ferramentas de corpus — 15/12/2026
+- #4120 SUCCESS 7/7, SHA 01b29b8fb0774c8bebf063ba7660a64a2104af98, run 49480970298, artefatos ativos portátil 16851162992, x64 16851412765, instalador 16851348884, checkpoint 16850859428. Sem aceite acústico.
+- Auditoria da automação: 9 disparos, zero commits novos atribuíveis, ~124 segundos acumulados; meta 18 ciclos não demonstrada; janela encerrada. Não repetir agendamento improdutivo como substituto de engenharia.
+- Portagem seletiva de candidate/opencode-night 3229a727489c15ec7c28774d50ea6c67ec2b750b: ferramentas locais Python para manifesto C#, preflight, exemplo, checklist, rascunho de consentimento e regressões. Corrigida divergência de identidade dos anotadores (C# OrdinalIgnoreCase), flags booleanas, CSV finito/estrito, fixtures duplicadas e saída exclusiva. Teste conectado ao harness existente. Revisão estática; testes novos pendentes CI.
+- Não portar cache cromático ainda (propriedade Chroma inexistente e mutabilidade/identidade não validadas) nem janela heurística (pode mascarar repetição fora da janela e alterar margem). Revisar em candidato independente. Marco 5/9; corpus humano real permanece pendente. Sem custos novos, merge de draft, UI/Remoto ou escopo protegido.
+
 ## Candidato independente durante #4119 — 15/12/2026
 - Base c43816539920f869d51312204a0757479919e546, #4119 in_progress na consulta, quatro jobs verdes, build em curso. Não sobrepor CI Principal.
 - Dois ciclos de código: pré-voo de janela DTW sem início acústico válido (preserva reason code) e seleção linear dos dois picos globais relevantes (preserva ranking e margem). Oráculo algorítmico em JS: 12.000 casos determinísticos equivalentes ao redutor guloso; não executa código C#. Três regressões C# incluídas; .NET não disponível localmente, CI pendente.

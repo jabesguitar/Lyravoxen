@@ -43,6 +43,10 @@ def write_csv(path, words=("gloria", "santo"), layer="lead", start_offset=0.0):
 
 
 class CorpusIntakeTests(unittest.TestCase):
+    def test_csharp_manifest_tools_regressions(self):
+        result = subprocess.run([sys.executable, "-B", str(ROOT / "tests" / "validate_authorized_corpus_manifest_tests.py")], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_verify_model_rejects_manifest_inside_model_cache_before_loading(self):
         model = self.root / "models"
         output = model / "nested" / "environment.json"

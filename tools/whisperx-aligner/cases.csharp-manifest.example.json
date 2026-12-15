@@ -1,0 +1,56 @@
+[
+  {
+    "recording_id": "rec-louvor-001-take-a",
+    "song_identity": "louvor-001",
+    "arrangement_identity": "arranjo-original-ensaio",
+    "split": "train",
+    "vocal_audio_path": "audio/louvor-001-take-a-vocal.wav",
+    "instrumental_audio_path": "audio/louvor-001-take-a-instrumental.wav",
+    "lyrics_path": "lyrics/louvor-001.txt",
+    "rights_reference": "PERMISSAO-INTERNA-001",
+    "consent_reference": "CONSENTIMENTO-LOUVOR-001",
+    "rights_evidence_path": "evidence/louvor-001-direitos.txt",
+    "consent_evidence_path": "evidence/louvor-001-consentimento.txt",
+    "annotations": [
+      { "annotator_id": "annotator-a", "annotation_revision": "r1", "is_adjudicated": false, "path": "annotations/louvor-001-take-a.a.csv" },
+      { "annotator_id": "annotator-b", "annotation_revision": "r1", "is_adjudicated": false, "path": "annotations/louvor-001-take-a.b.csv" },
+      { "annotator_id": "adjudicator-1", "annotation_revision": "r1", "is_adjudicated": true, "path": "annotations/louvor-001-take-a.adjudicated.csv" }
+    ]
+  },
+  {
+    "recording_id": "rec-louvor-002-take-a",
+    "song_identity": "louvor-002",
+    "arrangement_identity": "arranjo-original-ensaio",
+    "split": "calibration",
+    "vocal_audio_path": "audio/louvor-002-take-a-vocal.wav",
+    "instrumental_audio_path": "audio/louvor-002-take-a-instrumental.wav",
+    "lyrics_path": "lyrics/louvor-002.txt",
+    "rights_reference": "PERMISSAO-INTERNA-002",
+    "consent_reference": "CONSENTIMENTO-LOUVOR-002",
+    "rights_evidence_path": "evidence/louvor-002-direitos.txt",
+    "consent_evidence_path": "evidence/louvor-002-consentimento.txt",
+    "annotations": [
+      { "annotator_id": "annotator-a", "annotation_revision": "r1", "is_adjudicated": false, "path": "annotations/louvor-002-take-a.a.csv" },
+      { "annotator_id": "annotator-b", "annotation_revision": "r1", "is_adjudicated": false, "path": "annotations/louvor-002-take-a.b.csv" },
+      { "annotator_id": "adjudicator-1", "annotation_revision": "r1", "is_adjudicated": true, "path": "annotations/louvor-002-take-a.adjudicated.csv" }
+    ]
+  },
+  {
+    "recording_id": "rec-louvor-003-take-a",
+    "song_identity": "louvor-003",
+    "arrangement_identity": "arranjo-original-ensaio",
+    "split": "holdout",
+    "vocal_audio_path": "audio/louvor-003-take-a-vocal.wav",
+    "instrumental_audio_path": "audio/louvor-003-take-a-instrumental.wav",
+    "lyrics_path": "lyrics/louvor-003.txt",
+    "rights_reference": "PERMISSAO-INTERNA-003",
+    "consent_reference": "CONSENTIMENTO-LOUVOR-003",
+    "rights_evidence_path": "evidence/louvor-003-direitos.txt",
+    "consent_evidence_path": "evidence/louvor-003-consentimento.txt",
+    "annotations": [
+      { "annotator_id": "annotator-a", "annotation_revision": "r1", "is_adjudicated": false, "path": "annotations/louvor-003-take-a.a.csv" },
+      { "annotator_id": "annotator-b", "annotation_revision": "r1", "is_adjudicated": false, "path": "annotations/louvor-003-take-a.b.csv" },
+      { "annotator_id": "adjudicator-1", "annotation_revision": "r1", "is_adjudicated": true, "path": "annotations/louvor-003-take-a.adjudicated.csv" }
+    ]
+  }
+]
