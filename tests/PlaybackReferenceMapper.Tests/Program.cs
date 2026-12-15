@@ -8,6 +8,7 @@ if (args.Length == 2 && args[0] == "--public-pair")
 }
 
 PublicPairDiagnostic.SelfTest();
+ChromaRotationArithmeticRegression.Run();
 ChromaTests.Run();
 MapperTests.Run();
 AudioExtractionTests.Run();
@@ -896,5 +897,42 @@ internal static class VocalReferenceSegmentBuilderTests
     {
         if (!condition) throw new Exception("Falha: " + message);
         Console.WriteLine("OK: " + message);
+    }
+}
+
+internal static class ChromaRotationArithmeticRegression
+{
+    public static void Run()
+    {
+        // Include zero, sparse, dense, and near-clamp-boundary vectors. Compare
+        // exact IEEE bits, not a tolerance that could hide score/margin changes.
+        var random = new Random(4133);
+        for (var sample = 0; sample < 256; sample++)
+        {
+            var reference = new double[12];
+            var playback = new double[12];
+            for (var pitch = 0; pitch < 12; pitch++)
+            {
+                reference[pitch] = sample % 4 == 0 ? (pitch == sample % 12 ? 1d : 0d) : random.NextDouble();
+                playback[pitch] = sample % 4 == 1 ? 0d : random.NextDouble();
+            }
+            foreach (var vector in new[] { reference, playback })
+            {
+                var norm = Math.Sqrt(vector.Sum(x => x * x));
+                if (norm > 0)
+                    for (var pitch = 0; pitch < 12; pitch++) vector[pitch] /= norm;
+            }
+            for (var shift = 0; shift < 12; shift++)
+            {
+                var dot = 0d;
+                for (var pitch = 0; pitch < 12; pitch++)
+                    dot += reference[pitch] * playback[(pitch + shift) % 12];
+                var expected = 1d - Math.Clamp(dot, 0d, 1d);
+                var actual = TempoWarpedChromaSubsequenceMatcher.CosineDistance(reference, playback, shift);
+                if (BitConverter.DoubleToInt64Bits(expected) != BitConverter.DoubleToInt64Bits(actual))
+                    throw new InvalidOperationException("Chroma rotation arithmetic changed.");
+            }
+        }
+        Console.WriteLine("PASS: 3072 exact chroma rotation comparisons.");
     }
 }

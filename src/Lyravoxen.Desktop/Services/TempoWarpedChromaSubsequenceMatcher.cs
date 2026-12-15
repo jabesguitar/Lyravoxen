@@ -538,11 +538,17 @@ public static class TempoWarpedChromaSubsequenceMatcher
         return true;
     }
 
-    private static double CosineDistance(double[] reference, double[] playback, int shift)
+    // A fixed rotation has exactly one wrap. Split there instead of evaluating
+    // modulo for every multiplication. Preserve the summation order, reachable-cell
+    // pruning, per-shift predecessor budget and cancellation checks in AlignForShift.
+    internal static double CosineDistance(double[] reference, double[] playback, int shift)
     {
         var dot = 0d;
-        for (var pitch = 0; pitch < PitchClassCount; pitch++)
-            dot += reference[pitch] * playback[(pitch + shift) % PitchClassCount];
+        var wrap = PitchClassCount - shift;
+        for (var pitch = 0; pitch < wrap; pitch++)
+            dot += reference[pitch] * playback[pitch + shift];
+        for (var pitch = wrap; pitch < PitchClassCount; pitch++)
+            dot += reference[pitch] * playback[pitch - wrap];
         return 1d - Math.Clamp(dot, 0d, 1d);
     }
 }
