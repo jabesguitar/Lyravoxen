@@ -99,6 +99,15 @@ O contrato de ground truth deve espelhar o mapper: mínimo global de três ânco
 
 O mapper é a fonte única dos limites `MinimumAnchorCount`, `MinimumAnchorsPerOccurrence` e `MaximumAnchorCount`. O contrato de ground truth reutiliza as mesmas constantes; assim, o intake não aprova combinações que o mapper recusará por contagem. CI #3954 / run `49059048607` passou 6/6.
 
+## 15/12/2026 — Hardening do matcher cromático legado (candidate-only)
+
+O caminho legado de subsequência cromática agora usa os limites do matcher tempo-warped:
+até 512 frames vocais, 4096 frames de playback e orçamento limitado de candidatos.
+Sequências maiores são recusadas antes da busca; cancelamento do chamador é propagado
+durante validação, cálculos e ranking. Os testes direcionados cobrem referência excessiva,
+playback excessivo e cancelamento. Essa melhoria preserva a análise como candidato
+diagnóstico e não cria cues, não aplica timeline e não promove o marco funcional 6/9.
+
 
 ## 15/12/2026 — Reprodutibilidade de evidência entre culturas
 IDs de eventos candidatos usam formatação numérica invariante para tempos fracionários, evitando que configurações regionais pt-BR/en-US alterem o hash de um mesmo artefato. Regressão compara IDs, JSON e SHA-256 do mesmo fixture nas duas culturas. Não altera correspondência, limiares, cues, aprovação de trust nem artefatos históricos já assinados. Teste do novo SHA pendente no CI; não comprova canto humano.

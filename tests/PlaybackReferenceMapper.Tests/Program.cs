@@ -50,6 +50,36 @@ internal static class ChromaTests
         var malformed = new[] { new TemporalChromaFrame(0, 0.2, new double[11]) };
         Check(!ChromaSubsequenceAligner.Align(malformed, playback).IsComparable,
             "14.3B rejeita dimensão inválida");
+        var oversizedReference = Enumerable.Range(0,
+            ChromaSubsequenceAligner.MaximumReferenceFrames + 1)
+            .Select(i => Frame(i, Pattern(i))).ToArray();
+        var oversizedReferenceResult = ChromaSubsequenceAligner.Align(
+            oversizedReference, playback, 0.75, 0.05, 6);
+        Check(!oversizedReferenceResult.IsComparable &&
+              oversizedReferenceResult.ReasonCode == "reference_sequence_frame_limit_exceeded",
+            "14M.4 legacy chroma matcher rejects oversized reference sequences before frame allocation");
+        var oversizedPlayback = Enumerable.Range(0,
+            ChromaSubsequenceAligner.MaximumPlaybackFrames + 1)
+            .Select(i => Frame(i, Distractor(i))).ToArray();
+        var oversizedPlaybackResult = ChromaSubsequenceAligner.Align(
+            reference, oversizedPlayback, 0.75, 0.05, 6);
+        Check(!oversizedPlaybackResult.IsComparable &&
+              oversizedPlaybackResult.ReasonCode == "sequence_frame_limit_exceeded",
+            "14M.4 legacy chroma matcher rejects oversized playback before enumeration");
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        var cancellationObserved = false;
+        try
+        {
+            ChromaSubsequenceAligner.Align(
+                reference, playback, 0.75, 0.05, 6, 0, null, cancelled.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            cancellationObserved = true;
+        }
+        Check(cancellationObserved,
+            "14M.4 legacy chroma matcher propagates caller cancellation");
     }
 
     private static TemporalChromaFrame Frame(int i, double[] v) => new(i * 0.25, i * 0.25 + 0.20, v);

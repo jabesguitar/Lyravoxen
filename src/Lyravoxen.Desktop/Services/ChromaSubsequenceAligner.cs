@@ -29,6 +29,9 @@ public sealed record SubsequenceAlignmentResult(
 public static class ChromaSubsequenceAligner
 {
     private const double SameOccurrenceOverlapThreshold = 0.74;
+    public const int MaximumReferenceFrames = TempoWarpedChromaSubsequenceMatcher.MaxReferenceFrames;
+    public const int MaximumPlaybackFrames = TempoWarpedChromaSubsequenceMatcher.MaxPlaybackFrames;
+    private const int MaximumCandidateCount = 50000;
     public static SubsequenceAlignmentResult Align(
         IReadOnlyList<TemporalChromaFrame> reference,
         IReadOnlyList<TemporalChromaFrame> playback,
@@ -36,8 +39,10 @@ public static class ChromaSubsequenceAligner
         double minimumMargin = 0.06,
         int minimumReferenceFrames = 6,
         double minimumPlaybackStartSeconds = 0,
-        double? maximumPlaybackStartSeconds = null)
+        double? maximumPlaybackStartSeconds = null,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (reference is null || playback is null ||
             !double.IsFinite(minimumSimilarity) || minimumSimilarity is < 0 or > 1 ||
             !double.IsFinite(minimumMargin) || minimumMargin is < 0 or > 1 ||
@@ -47,9 +52,13 @@ public static class ChromaSubsequenceAligner
              (!double.IsFinite(maximumPlaybackStartSeconds.Value) ||
               maximumPlaybackStartSeconds.Value < minimumPlaybackStartSeconds)))
             return Empty("invalid_subsequence_input");
+        if (reference.Count > MaximumReferenceFrames)
+            return Empty("reference_sequence_frame_limit_exceeded");
+        if (playback.Count > MaximumPlaybackFrames)
+            return Empty("sequence_frame_limit_exceeded");
         if (reference.Count < minimumReferenceFrames || playback.Count < reference.Count)
             return Empty("insufficient_frame_coverage");
-        if (!ValidFrames(reference) || !ValidFrames(playback))
+        if (!ValidFrames(reference, cancellationToken) || !ValidFrames(playback, cancellationToken))
             return Empty("invalid_temporal_frames");
         var referenceHop = MedianHop(reference);
         var playbackHop = MedianHop(playback);
@@ -61,6 +70,7 @@ public static class ChromaSubsequenceAligner
         for (var shift = 0; shift < 12; shift++)
         for (var start = 0; start <= playback.Count - reference.Count; start++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var candidateStartSeconds = playback[start].StartSeconds;
             if (candidateStartSeconds < minimumPlaybackStartSeconds ||
                 (maximumPlaybackStartSeconds.HasValue && candidateStartSeconds > maximumPlaybackStartSeconds.Value))
@@ -70,6 +80,7 @@ public static class ChromaSubsequenceAligner
             var matched = 0;
             for (var i = 0; i < reference.Count; i++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var score = Cosine(reference[i].Values, playback[start + i].Values, shift);
                 if (!double.IsFinite(score)) continue;
                 total += score;
@@ -84,8 +95,11 @@ public static class ChromaSubsequenceAligner
             candidates.Add(new SubsequenceMatchCandidate(
                 0, reference.Count - 1, start, start + reference.Count - 1,
                 Math.Clamp(similarity, 0, 1), coverage, shift, startSeconds, endSeconds));
+            if (candidates.Count > MaximumCandidateCount)
+                return Empty("subsequence_candidate_budget_exceeded");
         }
         if (candidates.Count == 0) return Empty("no_valid_subsequence_candidate");
+        cancellationToken.ThrowIfCancellationRequested();
         var ranked = candidates.OrderByDescending(x => x.Similarity)
             .ThenByDescending(x => x.Coverage)
             .ThenBy(x => x.PlaybackStartIndex)
@@ -97,6 +111,7 @@ public static class ChromaSubsequenceAligner
         var occurrencePeaks = new List<SubsequenceMatchCandidate>();
         foreach (var candidate in ranked)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (occurrencePeaks.Any(peak => TemporalOverlapRatio(candidate, peak) >= SameOccurrenceOverlapThreshold))
                 continue;
             occurrencePeaks.Add(candidate);
@@ -186,10 +201,11 @@ public static class ChromaSubsequenceAligner
         return deltas.Length % 2 == 0 ? (deltas[i - 1] + deltas[i]) / 2d : deltas[i];
     }
 
-    private static bool ValidFrames(IReadOnlyList<TemporalChromaFrame> frames)
+    private static bool ValidFrames(IReadOnlyList<TemporalChromaFrame> frames, CancellationToken cancellationToken)
     {
         for (var i = 0; i < frames.Count; i++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var f = frames[i];
             if (f is null || !double.IsFinite(f.StartSeconds) || !double.IsFinite(f.EndSeconds) ||
                 f.StartSeconds < 0 || f.EndSeconds <= f.StartSeconds || f.Values is null ||

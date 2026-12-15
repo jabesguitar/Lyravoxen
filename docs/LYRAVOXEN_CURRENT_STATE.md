@@ -1,3 +1,9 @@
+## Candidato acústico 14M.4 — limites do matcher cromático — 15/12/2026
+- Branch candidata isolada `candidate/copilot-acoustic-6of9`, a partir de `feature/ai-sync-original-left` no HEAD `1b8ebcf727693a937690a07a73b731dca0804630`.
+- Implementado: o matcher cromático legado agora falha antes de enumerar sequências maiores que 512 frames de referência ou 4096 frames de playback, limita a lista de candidatos e propaga cancelamento em validação, busca e ranking.
+- Testes locais direcionados passaram: `PlaybackReferenceMapper.Tests` incluiu três regressões novas; `Lyravoxen.TimelineTests` e `Lyravoxen.OfflineTests` passaram. A melhoria é candidate-only/NeedsReview e não substitui anotações humanas, trust ou corpus PT-BR real.
+- Marco continua 5/9 até evidência acústica real autorizada. Nenhum merge, alteração protegida, compra ou alteração de UI/Controle Remoto neste lote.
+
 ## Checkpoint #4108 e identidade acústica invariante — 15/12/2026
 - #4108 terminal SUCCESS 7/7, SHA dcc9e2c86c7c00caf92fce99eeb60290279a31a7, run 49455715085. Artefatos: Lyravoxen-Principal-CI-Checkpoint 16841495162; Lyravoxen-Principal-Installer-Windows-x64 16840253083; Lyravoxen-Principal-Windows-x64-portable 16839969430; Lyravoxen-Principal-Windows-x64 16839719716. Sem prova acústica humana.
 - Candidato a45292f53bc0598049ebc7c5c408c260b9870253: corrige formatação de tempos fracionários na identidade dos eventos acústicos por FormattableString.Invariant. Teste pt-BR/en-US exige mesmos IDs, JSON e hash com tempos fracionários. Sem alteração de critérios, cues, layout, Ajuda ou Remoto; artefatos antigos não reescritos. Revisão estática efetuada; .NET ausente no executor ChatGPT, teste novo pendente CI.
