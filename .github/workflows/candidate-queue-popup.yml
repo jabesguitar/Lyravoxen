@@ -22,4 +22,10 @@ jobs:
           python-version: '3.x'
       - run: python tests/next_queue_contract_tests.py
       - run: python tests/help_coverage.py
+      - name: Generate application icon
+        shell: pwsh
+        run: ./tools/New-AppIcon.ps1
+      - name: Generate compact Windows splash
+        shell: pwsh
+        run: ./tools/New-Splash.ps1
       - run: dotnet build src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release
