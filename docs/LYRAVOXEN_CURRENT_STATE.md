@@ -1,3 +1,8 @@
+## Checkpoint #4106 e candidato de integridade do corpus — 15/12/2026
+- #4106 terminal SUCCESS 7/7, SHA 8d6c082b0ab8859226c9925eb2c8ec53b17cbc02, run 49451499408. FlaUI 152228593706: Whisper NoAVX/PT, PCM sintético 4 âncoras, max_error_ms=0, sem promoção de timeline, WPF PASS. Artefatos ativos: instalador 16838451381, portátil 16838208201, x64 16839105605, checkpoint 16838745913.
+- Candidato bb3c550d37581febc5e013a6c28b18ccab185d61: CLI de intake cria relatório exclusivamente com open('x'), sem substituir entradas privadas ou relatórios anteriores. Dois testes novos, documentação e pré-voo. Teste local isolado da primitiva aprovou criação e cinco colisões/aliases (arquivo, hardlink, symlink, symlink pendente, relatório); suíte completa ainda pendente no CI. Sem alteração de critérios acústicos, interface, Ajuda ou contrato remoto neste lote exclusivamente CLI.
+- Copilot #170 permanece isolado; operador rejeitou staging que poderia incluir alterações não autorizadas da Bíblia. Não duplicar nem integrar. Proatividade: OpenCode Desktop em instalação pelo operador, não confirmar agente ativo sem evidência; demais ferramentas em avaliação. Marco 5/9, corpus humano autorizado e avaliação real pendentes. Sem custos, novos agendamentos, main/Equipe/Android/APK/DeX.
+
 ## Checkpoint #4105 e proteção contra sonda obsoleta — 14/12/2026
 - #4105 terminal SUCCESS, SHA 56970593e8a477a6f5cc97e516310f02990e7b72, run 49450513219; todos os sete jobs aprovados, incluindo continuity_guard, build e FlaUI. Artefatos ativos: instalador 16838111655, portátil 16838256311, x64 16838246329, checkpoint 16837679700. Corrigida falha de pré-voo #4104; não prova canto humano.
 - Integração candidata c979de5066909bf82c3a9e3d12a36e63da22a768: captura identidade e sessão antes de sondas assíncronas e revalida antes de efetivar troca offline; após pauseVideo descarta transição antiga se faixa/sessão mudou. Ajuda e verificações estruturais incluídas. Diff revisado; testes desta alteração ainda pendentes CI; interleaving WPF físico não comprovado. Remoto preservado.
@@ -46,31 +51,31 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "56970593e8a477a6f5cc97e516310f02990e7b72",
+  "source_sha": "8d6c082b0ab8859226c9925eb2c8ec53b17cbc02",
   "run": {
-    "id": 49450513219,
-    "number": 4105,
+    "id": 49451499408,
+    "number": 4106,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "56970593e8a477a6f5cc97e516310f02990e7b72",
-    "run_id": 49450513219,
-    "number": 4105
+    "sha": "8d6c082b0ab8859226c9925eb2c8ec53b17cbc02",
+    "run_id": 49451499408,
+    "number": 4106
   },
-  "objective": "Descartar sonda de rede e troca offline obsoletas",
-  "cause": "Inspeção de MediaConnectivityTimer_Tick e SwitchToOfflineAtCurrentPositionAsync confirma await sem revalidação da sessão",
+  "objective": "Proteger entradas privadas do corpus e relatórios existentes contra sobrescrita pelo CLI",
+  "cause": "Path.write_text substitui destino existente, inclusive manifest, áudio, letras, CSV e relatórios; revisão do candidato bb3c550",
   "existing_assets": [
-    "MediaFailover",
-    "ai_layout_parity",
-    "Ajuda",
-    "CI #4105"
+    "validate_corpus_intake.py",
+    "corpus_intake_tests.py",
+    "14E1_CORPUS_VALIDATOR_CLI.md",
+    "CI #4106 verde 7/7"
   ],
   "planned_paths": [
-    "docs/CANDIDATO_SONDA_OBSOLETA_4105.md",
-    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
-    "src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
-    "tests/ai_layout_parity.py",
+    "docs/14E1_CORPUS_VALIDATOR_CLI.md",
+    "docs/CANDIDATO_INTEGRIDADE_CORPUS_4106.md",
+    "tests/corpus_intake_tests.py",
+    "tools/whisperx-aligner/validate_corpus_intake.py",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
@@ -78,16 +83,22 @@
   ],
   "tests": [
     {
-      "name": "Paridade estrutural de sonda e pausa",
-      "action": "ci-integration",
-      "reason": "Verificar revalidação antes da transição",
-      "evidence": "tests/ai_layout_parity.py; pendente"
+      "name": "Criação exclusiva e rejeição de destinos existentes",
+      "action": "targeted",
+      "reason": "Confirmar primitiva de I/O sem sobrescrita",
+      "evidence": "Python local: criação e cinco colisões/aliases aprovadas; teste isolado, não suíte completa"
     },
     {
-      "name": "Build Windows e regressões",
+      "name": "Suíte corpus intake e regressões existentes",
       "action": "ci-integration",
-      "reason": "Validar candidato no produto",
-      "evidence": "CI existente; pendente"
+      "reason": "Verificar CLI real e compatibilidade da integração",
+      "evidence": "tests/corpus_intake_tests.py no workflow existente; pendente"
+    },
+    {
+      "name": "Build Principal e continuidade",
+      "action": "ci-integration",
+      "reason": "Preservar produto e gates",
+      "evidence": "Windows build existente; pendente"
     }
   ]
 }
