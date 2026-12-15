@@ -23,6 +23,18 @@ public static class BasicPitchNoteEvidenceAdapterTests
               match.Best.TranspositionSemitones == 5 &&
               Math.Abs(match.Best.PlaybackStartSeconds - 1) < 1e-9,
             "Basic Pitch evidence reaches existing matcher with transposition and offset");
+        var excerpt = BasicPitchNoteEvidenceAdapter.AlignExcerpt(
+            Notes(0, 150), 155, Notes(5, 1), 4, 150, 152);
+        Check(excerpt.IsComparable && excerpt.NeedsReview && excerpt.Best is not null &&
+              excerpt.Best.ReferenceStartIndex == 600 && excerpt.Best.ReferenceEndIndex == 607 &&
+              excerpt.Best.PlaybackStartSeconds == 1 && excerpt.Best.TranspositionSemitones == 5,
+            "Note evidence locates an excerpt beyond the full-reference DTW frame budget");
+        var shortExcerpt = BasicPitchNoteEvidenceAdapter.AlignExcerpt(
+            Notes(0, 150), 155, Notes(5, 1), 4, 150, 150.5);
+        Check(!shortExcerpt.IsComparable && shortExcerpt.ReasonCode == "note_evidence_excerpt_too_short",
+            "Note evidence refuses too-short excerpts");
+        Reject<ArgumentException>(() => BasicPitchNoteEvidenceAdapter.AlignExcerpt(
+            Notes(0, 150), 155, Notes(5, 1), 4, 150, 156));
         var repeated = Notes(5, 1) + "\n" + Notes(5, 4).Substring(Header.Length);
         var ambiguous = BasicPitchNoteEvidenceAdapter.Align(Notes(0, 0), 2, repeated, 7);
         Check(!ambiguous.IsComparable && ambiguous.NeedsReview,
