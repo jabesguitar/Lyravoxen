@@ -4,6 +4,8 @@ on:
     branches: [feature/ai-sync-original-left]
     paths:
       - 'tools/basic-pitch-runtime/**'
+      - 'tests/Lyravoxen.TimelineTests/**'
+      - 'src/Lyravoxen.Desktop/Services/BasicPitchNote*.cs'
       - '.github/workflows/basic-pitch-runtime-diagnostic.yml'
   workflow_dispatch:
 permissions:
@@ -18,6 +20,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.10'
@@ -30,3 +35,12 @@ jobs:
         run: python tools/basic-pitch-runtime/verify_model.py
       - name: Run worker protocol tests and mandatory real inference
         run: python tools/basic-pitch-runtime/test_basic_pitch_runtime.py --require-inference
+      - name: Run actual C# client and Python worker
+        shell: pwsh
+        run: |
+          $python = (Get-Command python).Source
+          $worker = (Resolve-Path tools/basic-pitch-runtime/infer_notes.py).Path
+          $audio = Join-Path $env:RUNNER_TEMP 'audio de teste.wav'
+          python -c "import sys; sys.path.insert(0, 'tools/basic-pitch-runtime'); from test_basic_pitch_runtime import write_wav; write_wav(sys.argv[1])" "$audio"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release -- --basic-pitch-client-smoke "$python" "$worker" "$audio"

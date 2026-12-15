@@ -1,6 +1,12 @@
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
+if (args.Length == 4 && args[0] == "--basic-pitch-client-smoke")
+{
+    await BasicPitchClientProcessSmoke.RunAsync(args[1], args[2], args[3]);
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--basic-pitch-human-smoke")
 {
     BasicPitchHumanSmoke.Run(args[1]);

@@ -1,3 +1,9 @@
+## Checkpoint #4138 e integração de candidatos — 15/12/2026
+- Windows #4138 SUCCESS 7/7, SHA a80e4051078b31a7177f23586b5a5658e10a68b4, run 49611692450. Artefatos ativos: instalador 16915545380, portátil 16915315219, x64 16913969568, checkpoint 16914239597. Cliente Mistral integrado anteriormente, opt-in e sem chamada de produto.
+- Prova neural cbccd5524c612f79b7830f46cb8c9037393bb810, run 49611955607/job 152783397446 SUCCESS; log PASS C# -> Python -> ONNX CPU fixado -> CSV -> cromagrama, fixture sintética 1s, hash independente, caminho com espaços. Incorpora harness e prova no workflow diagnóstico existente, sem workflow candidato. CI de integração ainda pendente.
+- Popup c8632fd010eea99a83ed402d4dada6b1c466ef93, run 49610955654 SUCCESS. Quatro arquivos existentes conferidos por blob com base comum bfd6be0, sem conflito com #4138. Integra popup, transação de persistência, contratos e Ajuda, preserva remoto e fluxo existente. Não comprova drag/drop físico, offline-only completo permanece pendente.
+- Autonomia V6: CodeLazr respondeu sem relatório, branch visível principal; não autorizar escrita, suspender se nova auditoria curta falhar. OpenCode + Ollama local como alternativa sem cota de API, OpenHands Agent Canvas self-host para futuras missões; instalação/credenciais/execução não confirmadas, nenhum agente externo acionado nesta sessão. Gratuidade ilimitada na nuvem não verificada. Freebuff contribuição ainda exige auditoria independente, não mesclar integralmente. Kilo/Mistral contribuições reaproveitadas. Prioridade sincronismo/Estúdio IA; corpus PT-BR autorizado, dupla anotação/holdout/trust legítimo permanece P0. Sem main/Equipe/Android/APK/DeX, sem alteração trust/cues, sem despesa, sem novo agendamento. Marco 5/9. Próximo: verificar os dois runs de integração e registrar resultados; auditar Freebuff e buscar corpus autorizado.
+
 ## Checkpoint #4137 e autonomia V6 — 15/12/2026
 - Windows #4137 SUCCESS 7/7, SHA bfd6be035f6c85e4e93223bfc3c0e7f75f27f8ea, run 49609069730. Artefatos ativos: checkpoint 16914690509, x64 16913627260, instalador 16913106969, portátil 16912887370. Playwright responsivo verde.
 - Candidato painel 6c55899764293512840c14c7635cd336d9a92a74 run 49610168696 falhou BG1002 por splash gerado ausente. Correção candidata c8632fd010eea99a83ed402d4dada6b1c466ef93 reutiliza New-AppIcon.ps1 e New-Splash.ps1; nova execução pendente de verificação. Não integrar antes de aprovação; teste físico drag/drop e offline-only pendentes.
@@ -67,51 +73,56 @@
 {
   "version": 2,
   "branch": "feature/ai-sync-original-left",
-  "source_sha": "bfd6be035f6c85e4e93223bfc3c0e7f75f27f8ea",
+  "source_sha": "a80e4051078b31a7177f23586b5a5658e10a68b4",
   "run": {
-    "id": 49609069730,
-    "number": 4137,
+    "id": 49611692450,
+    "number": 4138,
     "status": "completed",
     "conclusion": "success"
   },
   "last_green": {
-    "sha": "bfd6be035f6c85e4e93223bfc3c0e7f75f27f8ea",
-    "run_id": 49609069730,
-    "number": 4137
+    "sha": "a80e4051078b31a7177f23586b5a5658e10a68b4",
+    "run_id": 49611692450,
+    "number": 4138
   },
-  "objective": "Integrar cliente neural verificado e preservar rota de agentes autônomos",
-  "cause": "Candidato Mistral contratos aprovados; falha assets do popup corrigida isoladamente",
+  "objective": "Integrar popup aprovado e tornar a prova C# -> Python -> ONNX CPU uma regressão permanente",
+  "cause": "Windows #4138 verde 7/7; popup c8632fd aprovado e arquivos de destino idênticos à base comum; subprocesso cbccd55 aprovado com log PASS",
   "existing_assets": [
-    "Basic Pitch CPU worker",
-    "candidate/mistral-runtime-client-verified",
-    "candidate/next-queue-approved-popup",
-    "protocolos V5"
+    "16915545380 installer",
+    "16915315219 portable",
+    "16913969568 x64",
+    "16914239597 checkpoint",
+    "49610955654 popup verde",
+    "49611955607 neural verde"
   ],
   "planned_paths": [
-    "src/Lyravoxen.Desktop/Services/BasicPitchNoteRuntimeClient.cs",
-    "tests/Lyravoxen.TimelineTests/BasicPitchNoteRuntimeClientTests.cs",
+    "src/Lyravoxen.Desktop/MainWindow.Help.cs",
+    "src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
+    "src/Lyravoxen.Desktop/MainWindow.NextQueuePopup.cs",
+    "src/Lyravoxen.Desktop/MainWindow.RemoteQueue.cs",
+    "tests/next_queue_contract_tests.py",
+    "docs/CANDIDATO_POPUP_FILA_APROVADA.md",
+    "tests/Lyravoxen.TimelineTests/BasicPitchClientProcessSmoke.cs",
     "tests/Lyravoxen.TimelineTests/Program.cs",
-    "tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj",
+    "docs/CANDIDATO_PROVA_SUBPROCESSO_BASIC_PITCH.md",
     "AGENTS.md",
     "MEMORIA_CONTINUA.md",
     "RETOMADA_ATUAL.md",
     "docs/LYRAVOXEN_CURRENT_STATE.md",
-    "docs/REGISTRO_OPERACIONAL_PERMANENTE_AGENTES_E_TECNOLOGIAS_2026-12-11.md",
-    "docs/ROTA_AGENTES_SEM_CUSTO_2026-12-14.md",
-    "docs/ROTA_AUTONOMIA_AGENTES_V6.md"
+    ".github/workflows/basic-pitch-runtime-diagnostic.yml"
   ],
   "tests": [
     {
-      "name": "Basic Pitch client contracts Windows and Ubuntu",
-      "action": "targeted",
-      "reason": "Validar integração na branch autorizada",
-      "evidence": "Candidato 49609442741 success; CI pendente"
+      "name": "Windows integração Principal",
+      "action": "ci-integration",
+      "reason": "Alterações WPF e harness",
+      "evidence": "49611692450; 49610955654"
     },
     {
-      "name": "Windows build",
+      "name": "Basic Pitch subprocesso e worker",
       "action": "ci-integration",
-      "reason": "Cliente C# e harness novos",
-      "evidence": "#4137 7/7; novo CI pendente"
+      "reason": "Preservar prova de inferência real e contratos em workflow existente",
+      "evidence": "49611955607 PASS"
     }
   ]
 }
