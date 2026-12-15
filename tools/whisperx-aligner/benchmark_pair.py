@@ -40,6 +40,25 @@ def read_audio(path, expected):
     return c, o, duration
 
 
+def path_profile(path):
+    """Summarize one forward DTW path with the default unit steps."""
+    # Equal source indices form contiguous runs. The target advances by one
+    # within a run, so its median is exactly the midpoint of the endpoints.
+    source, target = path.T
+    starts = np.r_[0, np.flatnonzero(np.diff(source)) + 1]
+    ends = np.r_[starts[1:] - 1, len(path) - 1]
+    medians = (target[starts] + target[ends]) / 2
+    target_spans = ends - starts
+    source_spans = np.diff(np.r_[0, np.flatnonzero(np.diff(target)) + 1, len(path)]) - 1
+    diagnostics = dict(
+        source_frames_with_multiple_targets=int(np.count_nonzero(target_spans)),
+        target_frames_with_multiple_sources=int(np.count_nonzero(source_spans)),
+        max_target_span_ms=int(target_spans.max()) * HOP * 1000 / SR,
+        max_source_span_ms=int(source_spans.max()) * HOP * 1000 / SR,
+    )
+    return source[starts] * HOP / SR, medians * HOP / SR, diagnostics
+
+
 def align(a, b, onset_weight):
     c, o, _ = a
     d, p, _ = b
@@ -57,9 +76,9 @@ def align(a, b, onset_weight):
         if best is None or score < best[0]:
             best = (score, shift, path[::-1].copy())
     score, shift, path = best
-    x = np.unique(path[:, 0]); y = np.array([np.median(path[path[:, 0] == k, 1]) for k in x])
+    x, y, diagnostics = path_profile(path)
     ranked = sorted(choices)
-    return score, shift, ranked[1][0] - score, x * HOP / SR, y * HOP / SR
+    return score, shift, ranked[1][0] - score, x, y, diagnostics
 
 
 def benchmark(manifest, root):
@@ -80,11 +99,11 @@ def benchmark(manifest, root):
     results = []
     for name, weight in (('chroma', 0), ('chroma_onset', .18)):
         start = time.perf_counter()
-        score, shift, margin, x, y = align(a, b, weight)
+        score, shift, margin, x, y, diagnostics = align(a, b, weight)
         require(s[0] >= x[0] and s[-1] <= x[-1], 'annotation outside aligned frame span')
         errors = (np.interp(s, x, y) - t) * 1000
         results.append(dict(method=name, normalized_cost=score, competing_shift_margin=margin,
-            shift_mod12=shift, median_absolute_ms=float(np.median(abs(errors))),
+            shift_mod12=shift, path_diagnostics=diagnostics, median_absolute_ms=float(np.median(abs(errors))),
             p95_absolute_ms=float(np.percentile(abs(errors), 95)), max_absolute_ms=float(max(abs(errors))),
             elapsed_seconds=time.perf_counter()-start))
     return dict(scope=manifest['scope'], frame_ms=HOP/SR*1000, event_count=len(events),

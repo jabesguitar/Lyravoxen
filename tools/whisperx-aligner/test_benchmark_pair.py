@@ -20,6 +20,30 @@ def render(path, durations, shift, extra):
     write(path,SR,(np.clip(np.concatenate(chunks),-1,1)*32767).astype(np.int16))
 
 class TestPair(unittest.TestCase):
+    def test_path_spans_and_collapses(self):
+        from benchmark_pair import path_profile
+        path = np.array([[0, 0], [1, 1], [1, 2], [1, 3], [2, 4], [3, 4],
+                         [4, 4], [5, 5], [5, 6]])
+        x, y, stats = path_profile(path)
+        np.testing.assert_allclose(x, np.arange(6) * .064)
+        np.testing.assert_allclose(y, np.array([0, 2, 4, 4, 4, 5.5]) * .064)
+        self.assertEqual(stats, dict(source_frames_with_multiple_targets=2,
+                                     target_frames_with_multiple_sources=1,
+                                     max_target_span_ms=128, max_source_span_ms=128))
+
+    def test_path_matches_original_medians(self):
+        from benchmark_pair import path_profile
+        rng = np.random.default_rng(168)
+        steps = np.array([[1, 0], [0, 1], [1, 1]])
+        for n in (0, 1, 10, 100, 500):
+            path = np.vstack(([0, 0], steps[rng.integers(3, size=n)])).cumsum(axis=0)
+            x, y, stats = path_profile(path)
+            expected = [np.median(path[path[:, 0] == k, 1]) for k in np.unique(path[:, 0])]
+            np.testing.assert_array_equal(y, np.array(expected) * 1024 / SR)
+            self.assertEqual(len(x), len(expected))
+            self.assertEqual(stats['max_source_span_ms'],
+                             64 * (np.bincount(path[:, 1]).max() - 1))
+
     def test_pair(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d); a=root/'a.wav';b=root/'b.wav'
@@ -31,6 +55,7 @@ class TestPair(unittest.TestCase):
             self.assertEqual(r['event_count'],5)
             self.assertEqual(len(r['results']),2)
             for x in r['results']:
+                self.assertIn('max_target_span_ms', x['path_diagnostics'])
                 self.assertEqual(x['shift_mod12'],9)
                 self.assertLess(x['p95_absolute_ms'],250)
             bad=copy.deepcopy(m);bad['target']['sha256']='0'*64
