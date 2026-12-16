@@ -491,21 +491,8 @@ internal sealed class AiPreparationCoordinator
         library.Select(folder => new LibraryFolder
         {
             Id = folder.Id, Name = folder.Name,
-            Videos = (folder.Videos ?? new List<LibraryVideo>()).Select(video => new LibraryVideo
-            {
-                VideoId = video.VideoId, Title = video.Title, TrackName = video.TrackName,
-                Artist = video.Artist, Composer = video.Composer, Url = video.Url,
-                IsOffline = video.IsOffline, LocalPath = video.LocalPath, Format = video.Format,
-                AudioContentHash = video.AudioContentHash,
-                ArrangementHash = video.ArrangementHash,
-                ArrangementFeatures = video.ArrangementFeatures,
-                AudioContentHashFileLength = video.AudioContentHashFileLength,
-                AudioContentHashLastWriteUtcTicks = video.AudioContentHashLastWriteUtcTicks,
-                FullLyrics = video.FullLyrics,
-                Cues = (video.Cues ?? new List<LyricCue>())
-                    .Select(LyricsPreviewService.CopyCue).ToList(),
-                SavedAt = video.SavedAt
-            }).ToList()
+            Videos = (folder.Videos ?? new List<LibraryVideo>())
+                .Select(LyricsEditorDraft.CreatePreparationSnapshot).ToList()
         }).ToArray();
 
     public void Forget(string videoId)

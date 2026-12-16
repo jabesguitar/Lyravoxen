@@ -335,6 +335,33 @@ static void Check(bool condition, string name)
 }
 
 {
+    var snapshotSource = new LibraryVideo
+    {
+        VideoId = "test", TrackName = "Luz", Composer = "Autor", Artist = "Voz",
+        FullLyrics = "Luz vem", LyricsRevision = "revision-before", CopyrightNotice = "notice",
+        Cues = new() { new LyricCue { Text = "Luz vem", Seconds = 2, SectionId = "s", OccurrenceIndex = 2, SourceLineIndex = 0 } },
+        Sections = new() { new LyricsSectionBlock { SectionId = "s", Lines = new() { "Luz vem" } } },
+        ExecutionOrder = new() { new LyricsExecutionOccurrence { SectionId = "s", OccurrenceIndex = 2, LineOrder = new() { 0 } } },
+        TimelineAdjustments = new() { new LyricsTimelineAdjustment { SectionId = "s", OccurrenceIndex = 2, DeltaSeconds = .2 } }
+    };
+    var preparationSnapshot = LyricsEditorDraft.CreatePreparationSnapshot(snapshotSource);
+    Check(SavedTimelineAuditCoalescer<string>.RevisionKey(preparationSnapshot) ==
+        SavedTimelineAuditCoalescer<string>.RevisionKey(snapshotSource) &&
+        preparationSnapshot.CopyrightNotice == "notice" && preparationSnapshot.Cues[0].OccurrenceIndex == 2 &&
+        preparationSnapshot.ExecutionOrder[0].OccurrenceIndex == 2 && preparationSnapshot.TimelineAdjustments[0].DeltaSeconds == .2,
+        "preparation snapshot preserves original revision and structured occurrence identity");
+    snapshotSource.LyricsRevision = "revision-after";
+    snapshotSource.Cues[0].Seconds = 9;
+    snapshotSource.Sections[0].Lines[0] = "Outra";
+    snapshotSource.ExecutionOrder[0].LineOrder[0] = 1;
+    preparationSnapshot.TimelineAdjustments[0].DeltaSeconds = .5;
+    Check(preparationSnapshot.LyricsRevision == "revision-before" && preparationSnapshot.Cues[0].Seconds == 2 &&
+        preparationSnapshot.Sections[0].Lines[0] == "Luz vem" && preparationSnapshot.ExecutionOrder[0].LineOrder[0] == 0 &&
+        snapshotSource.TimelineAdjustments[0].DeltaSeconds == .2,
+        "preparation snapshot deep copies cards, sections, ordering and timing adjustments");
+}
+
+{
     var gate = new SavedTimelineAuditCoalescer<string>();
     Check(gate.TryBegin("A", "rev1") && !gate.TryBegin("A", "rev2") &&
         !gate.TryBegin("A", "rev3") && gate.TryBegin("B", "rev1") &&
