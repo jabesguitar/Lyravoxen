@@ -1,0 +1,77 @@
+name: JABESENGINE TPU client request audit without accelerator consumption
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-tpu-client-request-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - label: upstream-fix
+            revision: 42f85b6db020f915e32eb35131975537785a8cf3
+          - label: current-main
+            revision: f411c226afcb8864fbf9a813b21f011ffffb0d4d
+    steps:
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install exact official public CLI revision
+        env:
+          REVISION: ${{ matrix.revision }}
+        run: python -m pip install "kaggle @ git+https://github.com/Kaggle/kaggle-cli.git@${REVISION}" 'six==1.17.0'
+      - name: Capture actual request object before network transmission
+        env:
+          REVISION: ${{ matrix.revision }}
+        run: |
+          python - <<'PY'
+          import json,os,tempfile,pathlib
+          from unittest.mock import patch,MagicMock
+          from kaggle.api.kaggle_api_extended import KaggleApi
+          api=KaggleApi.__new__(KaggleApi)
+          api.config_values={"username":"testuser"}
+          api.valid_push_kernel_types=["script","notebook"]
+          api.valid_push_pinning_types=["original","latest"]
+          api.KERNEL_METADATA_FILE="kernel-metadata.json"
+          rows=[]
+          for case,pinning,stale in [("clean-previous-request","latest",False),("clean-no-pinning",None,False),("stale-pin-control","latest",True)]:
+              with tempfile.TemporaryDirectory() as d:
+                  p=pathlib.Path(d)
+                  m={"id":"testuser/tpu-audit-fixture","title":"TPU audit fixture","code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":True,"machine_shape":"TpuV5E8","enable_internet":False,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}
+                  if pinning:m["docker_image_pinning_type"]=pinning
+                  nb={"cells":[{"cell_type":"code","source":"print('fixture')","outputs":[],"metadata":{},"execution_count":None}],"metadata":{"kernelspec":{"name":"python3","language":"python","display_name":"Python 3"}},"nbformat":4,"nbformat_minor":4}
+                  if stale:
+                      m["docker_image"]="gcr.io/kaggle-images/python@sha256:synthetic"
+                      nb["metadata"]["kaggle"]={"dockerImageVersionId":123}
+                  (p/"kernel-metadata.json").write_text(json.dumps(m))
+                  (p/"probe.ipynb").write_text(json.dumps(nb))
+                  with patch.object(KaggleApi,"build_kaggle_client") as client:
+                      fake=MagicMock()
+                      client.return_value.__enter__.return_value=fake
+                      client.return_value.__exit__.return_value=False
+                      api.kernels_push(d,timeout="300",acc="TpuV5E8")
+                      save=fake.kernels.kernels_api_client.save_kernel
+                      save.assert_called_once()
+                      req=save.call_args.args[0]
+                      sent=json.loads(req.text)
+                      row={"case":case,"enableTpu":req.enable_tpu,"enableGpu":req.enable_gpu,"shape":req.machine_shape,"dockerImagePresent":bool(req.docker_image),"pinningType":req.docker_image_pinning_type,"notebookImagePinPresent":"dockerImageVersionId" in sent.get("metadata",{}).get("kaggle",{}),"networkCall":False}
+                      rows.append(row)
+          report={"revision":os.environ["REVISION"],"cases":rows,"mockedTransport":True,"actualClientRequestBuilder":True,"newNotebookSubmitted":False,"acceleratorConsumed":False}
+          pathlib.Path("tpu-client-request-audit.json").write_text(json.dumps(report))
+          print("JABESENGINE_TPU_CLIENT_REQUEST_AUDIT",json.dumps(report))
+          assert all(r["enableTpu"] and not r["enableGpu"] and r["shape"]=="TpuV5E8" and not r["dockerImagePresent"] and not r["notebookImagePinPresent"] for r in rows)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: tpu-client-request-${{ matrix.label }}
+          path: tpu-client-request-audit.json
+          if-no-files-found: warn
