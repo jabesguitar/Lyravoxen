@@ -1,0 +1,124 @@
+name: JABESENGINE Portuguese variable tempo clock diagnosis
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-ptbr-tempo-clock.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arrangement:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [published-pair, reversed-negative]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy imageio-ffmpeg==0.6.0
+      - name: Prepare the existing licensed real recording and an independently defined arrangement change
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/arrangement"
+          python - <<'PY'
+          import os,wave,numpy as np,json
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"arrangement"
+          with wave.open(str(p/"instrumental.wav"),"rb") as f:
+              rate=f.getframerate();samples=np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").copy()
+          variant=os.environ["VARIANT"]
+          negative=variant=="reversed-negative"
+          with wave.open(str(p/"target.wav"),"wb") as f:
+              f.setnchannels(1);f.setsampwidth(2);f.setframerate(rate);f.writeframes((samples[::-1] if negative else np.zeros_like(samples) if variant=="silence-negative" else samples).tobytes())
+          with wave.open(str(p/"vocal.wav"),"rb") as f: vocal_duration=f.getnframes()/f.getframerate()
+          (p/"variant.json").write_text(json.dumps({"variant":os.environ["VARIANT"],"vocal_duration":vocal_duration,"instrumental_duration":len(samples)/rate}))
+          PY
+      - name: Scan fixed windows independently of edit boundaries and verify consistency
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("tests/PlaybackReferenceMapper.Tests")
+          project=(p/"PlaybackReferenceMapper.Tests.csproj").read_text()
+          project=project.replace("<OutputType>Exe</OutputType>","<OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems>")
+          project=project.replace("</Project>",'<ItemGroup><Compile Include="ArrangementLab.cs;LibraryVideoTestShim.cs" /></ItemGroup></Project>')
+          (p/"ArrangementLab.csproj").write_text(project)
+          PY
+          cat > tests/PlaybackReferenceMapper.Tests/ArrangementLab.cs <<'CS'
+          using System.Text.Json;
+          using Lyravoxen.Services;
+          var folder=args[0];
+          using var definition=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"variant.json")));
+          var variant=definition.RootElement.GetProperty("variant").GetString();
+          var reference=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"vocal.wav"));
+          var target=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"target.wav"));
+          using var timing=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"timing.json")));
+          var rows=new List<object>();
+          double duration=reference[^1].EndSeconds;
+          double hop=reference[1].StartSeconds-reference[0].StartSeconds;
+          // Compare fixed 60-second windows, including the region where the original
+          // constant-offset clock abstained. The negative uses exactly the same search.
+          foreach(double start in new[]{0d,60d,120d,180d,Math.Max(0,duration-60)}.Distinct()){
+              var candidates=new List<(double Scale,GlobalChromaClockCandidate.Result Clock,double Held)>();
+              foreach(double scale in new[]{.97,.985,.99,.995,1d,1.005,1.01,1.015,1.03}){
+                  var n=(int)Math.Floor(52*scale/hop);
+                  var training=Enumerable.Range(0,n).Select(i=>{
+                      double sourceTime=start+i*hop/scale;
+                      int ix=(int)Math.Round((sourceTime-reference[0].StartSeconds)/hop);
+                      return new TemporalChromaFrame(start+i*hop,start+(i+1)*hop,reference[Math.Clamp(ix,0,reference.Count-1)].Values);
+                  }).ToArray();
+                  foreach(double bias in new[]{-12d,0d,12d}){
+                      double t=Math.Max(0,start+bias);
+                      var tile=target.Where(f=>f.StartSeconds>=t&&f.EndSeconds<=t+76).ToArray();
+                      if(training.Length<80||tile.Length<80)continue;
+                      var clock=GlobalChromaClockCandidate.Find(training,tile);
+                      if(!clock.Comparable)continue;
+                      double sum=0;int count=0;
+                      var held=reference.Where(f=>f.StartSeconds>=start+52&&f.EndSeconds<=start+60).ToArray();
+                      foreach(var frame in held){
+                          double mapped=start+(frame.StartSeconds-start)*scale+clock.OffsetSeconds;
+                          int j=(int)Math.Round((mapped-target[0].StartSeconds)/hop);
+                          if(j<0||j>=target.Count)continue;
+                          var v=frame.Values;var w=target[j].Values;
+                          double norm=Math.Sqrt(v.Sum(x=>x*x)*w.Sum(x=>x*x));if(norm<=1e-12)continue;
+                          double dot=0;for(int k=0;k<12;k++)dot+=v[k]*w[(k+clock.Shift)%12];
+                          sum+=dot/norm;count++;
+                      }
+                      if(count>=Math.Max(6,held.Length*.75))candidates.Add((scale,clock,sum/count));
+                  }
+              }
+              // Rank on training only; withheld audio is not used to choose the winner.
+              var ranked=candidates.OrderByDescending(c=>c.Clock.Score).ToArray();
+              if(ranked.Length==0){rows.Add(new{start,confirmed=false,reason="no_candidate"});continue;}
+              var best=ranked[0];
+              var rivals=ranked.Where(c=>Math.Abs(c.Clock.OffsetSeconds-best.Clock.OffsetSeconds)>=1||Math.Abs((c.Scale-best.Scale)*52)>=1||c.Clock.Shift!=best.Clock.Shift).ToArray();
+              bool unique=rivals.Length==0||best.Clock.Score-rivals[0].Clock.Score>=.025;
+              bool confirmed=unique&&best.Held>=.78;
+              rows.Add(new{start,confirmed,unique,scale=best.Scale,offset=best.Clock.OffsetSeconds,score=best.Clock.Score,held=best.Held,reason=confirmed?"diagnostic_candidate":"confirmation_failed",candidateCount=candidates.Count});
+          }
+          var report=new{variant,sourceSha="dbaf3c720b12401095ee6baee5300f50f59551df",source="published Portuguese vocal and accompaniment pair",vocalDuration=definition.RootElement.GetProperty("vocal_duration").GetDouble(),instrumentalDuration=definition.RootElement.GetProperty("instrumental_duration").GetDouble(),duration,rows,independentTargetLyricGroundTruth=false,automaticProjection=false};
+          var json=JsonSerializer.Serialize(report);
+          File.WriteAllText(Path.Combine(folder,"ptbr-tempo-clock-report.json"),json);
+          Console.WriteLine("JABESENGINE_PTBR_TEMPO_CLOCK "+json);
+          CS
+          dotnet run --project tests/PlaybackReferenceMapper.Tests/ArrangementLab.csproj -c Release -- "$RUNNER_TEMP/arrangement"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ptbr-tempo-${{ matrix.variant }}
+          path: |
+            ${{ runner.temp }}/arrangement/provenance.json
+            ${{ runner.temp }}/arrangement/variant.json
+            ${{ runner.temp }}/arrangement/ptbr-tempo-clock-report.json
+          if-no-files-found: warn
