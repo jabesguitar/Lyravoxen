@@ -1,4 +1,4 @@
-name: Kaggle account preflight and independent audio research
+name: Kaggle quota and existing notebook recovery
 on:
   push:
     branches: [lab/kaggle-bootstrap-v1]
@@ -53,17 +53,36 @@ jobs:
           listing=safe_probe("authenticated_notebook_listing",lambda: api.kernels_list(mine=True))
           if listing is not None:
               print("KAGGLE_AUTHENTICATED_LIST_OK: account read access confirmed")
-              # No usernames, notebook names, tokens, or private content in CI logs.
+              # Only inspect the exact prior project notebook, never unrelated private notebooks.
               print("NOTEBOOK_COUNT_FIRST_PAGE",len(listing))
+              matches=[item for item in listing if item is not None and
+                  (str(getattr(item,"ref","")).split("/")[-1]=="lyravoxen-audio-lab-49843042264" or
+                   str(getattr(item,"title","")).lower()=="lyravoxen audio lab 49843042264")]
+              print("PROJECT_NOTEBOOK_MATCHES",len(matches))
+              if len(matches)==1:
+                  ref=str(getattr(matches[0],"ref",""))
+                  if re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+",ref):
+                      result=safe_probe("existing_project_notebook_status",lambda: api.kernels_status(ref))
+                      if result is not None:
+                          status=getattr(result,"status",None)
+                          name=str(getattr(status,"name",status)).lower()
+                          known=next((x for x in ("complete","completed","running","queued","error","failed","cancelled","canceled") if name.endswith(x)),"unknown")
+                          print("PROJECT_NOTEBOOK_STATUS",known)
+                      else:
+                          print("PROJECT_NOTEBOOK_STATUS_UNCONFIRMED")
+              else:
+                  print("NO_EXACT_PROJECT_NOTEBOOK: no duplicate submitted")
           quota=safe_probe("accelerator_quota",lambda: api.quota_view())
           if quota is not None:
               def summarize(obj):
                   if obj is None:return None
-                  out={}
-                  for attr in ("quota_seconds","used_seconds","remaining_seconds","limit_seconds","total_seconds","available_seconds"):
-                      val=getattr(obj,attr,None)
-                      if isinstance(val,(int,float)):out[attr]=val
-                  return out
+                  used=getattr(obj,"time_used",None)
+                  total=getattr(obj,"total_time_allowed",None)
+                  if hasattr(used,"total_seconds") and hasattr(total,"total_seconds"):
+                      u=used.total_seconds()/3600
+                      t=total.total_seconds()/3600
+                      return {"used_hours":round(u,2),"total_hours":round(t,2),"remaining_hours":round(max(0,t-u),2)}
+                  return {"status":"unknown_fields"}
               report["gpu_quota"]=summarize(getattr(quota,"gpu_quota",None))
               report["tpu_quota"]=summarize(getattr(quota,"tpu_quota",None))
           print("KAGGLE_ACCOUNT_PREFLIGHT",json.dumps(report,sort_keys=True))
@@ -71,73 +90,3 @@ jobs:
               sys.exit("ACCOUNT_READ_NOT_CONFIRMED")
           print("READ_ONLY: previous push rejected; no submission or quota consumed")
           PY
-  alignment-research:
-    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/setup-python@v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Install bounded reference-analysis dependencies
-        run: python -m pip install 'librosa==0.11.0' 'numpy==2.2.6' 'soundfile==0.13.1'
-      - name: Independent real-recording method comparison
-        shell: bash
-        run: |
-          python -u - <<'PY'
-          import json, platform, os, time, pathlib, importlib.metadata as md
-          import numpy as np
-          import librosa
-          sr = 16000
-          hop = 320
-          report = {"schema": "lyravoxen-kaggle-audio-v1", "kind": "real-recording-controlled-transforms", "python": platform.python_version(), "cpu_count": os.cpu_count(), "librosa": md.version("librosa"), "numpy": md.version("numpy"), "results": []}
-          # Public example recordings distributed by librosa; no user media or credentials.
-          for name in ("trumpet", "fishin", "vibeace"):
-              y, _ = librosa.load(librosa.example(name), sr=sr, duration=12)
-              if len(y) < sr * 4:
-                  raise RuntimeError("Reference too short")
-              ref = librosa.feature.chroma_stft(y=y, sr=sr, hop_length=hop, n_fft=2048)
-              report.setdefault("sources", []).append({"example":name,"duration_seconds":len(y)/sr,"pcm_sha256":__import__("hashlib").sha256(y.tobytes()).hexdigest()})
-              for semitones in (0, 2, -2):
-                  started = time.monotonic()
-                  changed = librosa.effects.pitch_shift(y, sr=sr, n_steps=semitones) if semitones else y.copy()
-                  target = np.pad(changed, (2*sr, sr))
-                  chroma = librosa.feature.chroma_stft(y=target, sr=sr, hop_length=hop, n_fft=2048)
-                  for method in ("fixed_chroma", "key_invariant_chroma"):
-                      shifts = (0,) if method == "fixed_chroma" else range(12)
-                      candidates = []
-                      for shift in shifts:
-                          for offset in range(0, min(201, chroma.shape[1]-ref.shape[1]+1)):
-                              a = np.roll(ref, shift, axis=0)
-                              b = chroma[:, offset:offset+ref.shape[1]]
-                              score = float(np.mean(np.sum(a*b, axis=0)/(np.linalg.norm(a,axis=0)*np.linalg.norm(b,axis=0)+1e-8)))
-                              candidates.append((score, offset, shift))
-                      score, offset, shift = max(candidates)
-                      report["results"].append({"example": name, "shift_semitones": semitones, "method": method, "estimated_offset_ms": int(offset*hop*1000/sr), "error_ms": abs(int(offset*hop*1000/sr)-2000), "score": round(score,6), "runtime_seconds": round(time.monotonic()-started,3)})
-          report["count"] = len(report["results"])
-          report["acceptance"] = "controlled alignment only; no lyrics, independent covers or YouTube acceptance"
-          pathlib.Path("lyravoxen_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-          print("LYRAVOXEN_REPORT_WRITTEN", report["count"])
-          PY
-      - name: Validate report and show measurements
-        shell: bash
-        run: |
-          python - <<'PY'
-          import json, math, statistics
-          d=json.load(open("lyravoxen_report.json"))
-          expected={(n,s,m) for n in ("trumpet","fishin","vibeace") for s in (0,2,-2) for m in ("fixed_chroma","key_invariant_chroma")}
-          rows=d["results"]
-          assert len(rows)==18 and {(r["example"],r["shift_semitones"],r["method"]) for r in rows}==expected
-          assert len(d["sources"])==3
-          assert all(math.isfinite(r["score"]) and 0<=r["error_ms"]<=4000 for r in rows)
-          for m in ("fixed_chroma","key_invariant_chroma"):
-              e=[r["error_ms"] for r in rows if r["method"]==m]
-              print("MEASUREMENT",m,"n",len(e),"median_error_ms",statistics.median(e),"max_error_ms",max(e),"mean_error_ms",round(statistics.mean(e),2))
-          print("CONTROLLED_REFERENCE_RESEARCH_ONLY: no independent cover or lyric acceptance")
-          PY
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: alignment-real-reference-research
-          path: lyravoxen_report.json
-          if-no-files-found: warn
