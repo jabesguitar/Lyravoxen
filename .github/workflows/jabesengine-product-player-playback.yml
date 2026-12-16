@@ -178,11 +178,21 @@ jobs:
           (root/"kernel-metadata.json").write_text(json.dumps({"id":ref,"title":"lyravoxen product playback v7","code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":True,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}))
           # Operator completed phone verification; bounded retry after changed prerequisite.
           # Use authenticated complete short listing and exact slug, not CLI text matching.
-          if listing is None or len(listing)>=20:
-              sys.exit("LIST_INCOMPLETE: no submission")
-          existing=[item for item in listing if item is not None and str(getattr(item,"ref","")).split("/")[-1]==slug]
-          if existing:
-              ref=str(getattr(existing[0],"ref",""))
+          if listing is None:
+              sys.exit("LIST_UNAVAILABLE: no submission")
+          # The authenticated list is paginated. Query the exact canonical notebook
+          # identifier; submit only after an explicit not-found response.
+          try:
+              with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                  existing=api.kernels_status(ref)
+          except Exception as exc:
+              http=getattr(getattr(exc,"response",None),"status_code",None)
+              if http!=404:
+                  print("EXACT_NOTEBOOK_LOOKUP_FAILED",type(exc).__name__,http)
+                  sys.exit("NOTEBOOK_IDENTITY_UNCONFIRMED")
+              existing=None
+              print("EXACT_NOTEBOOK_NOT_FOUND")
+          if existing is not None:
               print("OFFLINE_PROBE_EXISTS")
           else:
               try:
