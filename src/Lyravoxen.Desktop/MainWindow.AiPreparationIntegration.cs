@@ -432,6 +432,22 @@ public partial class MainWindow
             return false;
 
         var hadSavedCues = _cues.Count > 0;
+        var initialCanonical = false;
+        if (!hadSavedCues && targetVideo.Cues.Count == 0)
+        {
+            // Derive exact source-line boundaries when complete coverage exists.
+            // Keep the existing legacy recovery route for older profiles.
+            var initialSource = LyricsEditorDraft.CreatePreparationSnapshot(targetVideo);
+            initialSource.TrackName = MusicTrackBox.Text.Trim();
+            initialSource.Artist = MusicArtistBox.Text.Trim();
+            initialSource.FullLyrics = lyricsText;
+            if (SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(initialSource, profile,
+                    expectedDuration, out var canonicalCues))
+            {
+                exactCues = canonicalCues;
+                initialCanonical = true;
+            }
+        }
         if (hadSavedCues)
         {
             if (!AuditSavedTimelineAgainstValidatedProfile(targetVideo, profile, expectedDuration))
@@ -473,7 +489,9 @@ public partial class MainWindow
 
         var applied = hadSavedCues
             ? "Perfil IA Validated exato conferido; tempos salvos preservados e realce por palavra habilitado."
-            : "Perfil IA Validated exato recuperado pelo mesmo vídeo, duração e revisão da letra. Sincronização preservada.";
+            : initialCanonical
+                ? "Perfil IA Validated exato recuperado com cobertura integral e limites das frases da letra."
+                : "Perfil IA Validated exato recuperado pelo mesmo vídeo, duração e revisão da letra. Sincronização preservada.";
         LinkLyricsStatusText.Text = applied;
         UrlLyricsHintText.Text = applied;
         StatusText.Text = applied;

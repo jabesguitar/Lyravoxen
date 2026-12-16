@@ -218,12 +218,28 @@ internal static class SavedTimelineSelectiveRepair
         return true;
     }
 
+    // Recover a complete initial timeline from an already validated exact
+    // profile, without the arbitrary word-count chunks of the legacy adapter.
+    // Existing saved cues are never replaced by this initialization route.
+    internal static bool TryBuildExactValidatedInitialTimeline(LibraryVideo video, SyncProfile profile,
+        double measuredDurationSeconds, out IReadOnlyList<LyricCue> initial)
+    {
+        initial = Array.Empty<LyricCue>();
+        if (video.Cues.Count != 0 || !TryBuildExactValidatedMissingTimingCandidate(video, profile,
+                measuredDurationSeconds, out var candidate)) return false;
+        var result = candidate.Select(LyricsPreviewService.CopyCue).ToArray();
+        foreach (var cue in result) cue.NeedsReview = false;
+        if (!result.All(CueTimeline.IsAutomaticProjectionEligible)) return false;
+        initial = Array.AsReadOnly(result);
+        return true;
+    }
+
     internal static SavedTimelineRepairPlan Plan(IReadOnlyList<LyricCue>? saved,
         IReadOnlyList<WordCue>? reference, double durationSeconds)
     {
         static SavedTimelineRepairPlan Abstain(string reason) =>
             new(false, reason, Array.Empty<LyricCue>(), Array.Empty<SavedTimelineRepairChange>(), 0, 0);
-        if (saved is null || reference is null || saved.Count is < 1 or > MaximumItems ||
+        if (saved is null || reference is null || saved.Count > MaximumItems ||
             reference.Count is < 1 or > MaximumItems || !double.IsFinite(durationSeconds) || durationSeconds <= 0)
             return Abstain("invalid_input");
         double last = -1;
@@ -243,6 +259,8 @@ internal static class SavedTimelineSelectiveRepair
                 return Abstain("reference_timeline_invalid");
             last = word.StartSeconds;
         }
+        if (saved.Count == 0) return Abstain("saved_occurrences_missing");
+
         // Detect a strict ordered subset of complete saved phrases first.
         // An omitted phrase is not evidence of a different composition.
         // Use earliest and latest feasible non-overlapping phrase positions;

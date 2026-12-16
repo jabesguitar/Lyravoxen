@@ -331,6 +331,29 @@ static void Check(bool condition, string name)
         coverageFixtureDraft[1].Seconds == 5.4 && coverageFixtureDraft[2].Seconds == 8.2 &&
         coverageFixtureDraft[2].OccurrenceIndex == 2 && coverageFixtureDraft[2].IsManual && coverageFixtureVideo.Cues.Count == 1,
         "structured coverage resolves repeated text only by explicit occurrence and preserves manual timing");
+    var emptyCoverageVideo = LyricsEditorDraft.CreatePreparationSnapshot(coverageFixtureVideo);
+    emptyCoverageVideo.Cues.Clear();
+    Check(SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(emptyCoverageVideo,
+        coverageFixtureProfile, 12, out var emptyCoverageTimeline) && emptyCoverageTimeline.Count == 3 &&
+        emptyCoverageTimeline[0].Seconds == 2 && emptyCoverageTimeline[0].OccurrenceIndex == 1 &&
+        emptyCoverageTimeline[2].Seconds == 8 && emptyCoverageTimeline[2].OccurrenceIndex == 2 &&
+        emptyCoverageTimeline.All(CueTimeline.IsAutomaticProjectionEligible) && emptyCoverageVideo.Cues.Count == 0,
+        "exact initial timeline preserves structured repeated occurrences when no saved timing exists");
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(coverageFixtureVideo,
+        coverageFixtureProfile, 12, out _), "initial timeline never replaces existing saved cues");
+    var emptyCoveragePlain = LyricsEditorDraft.CreatePreparationSnapshot(verifiedVideo);
+    emptyCoveragePlain.Cues.Clear();
+    Check(SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(emptyCoveragePlain,
+        verifiedProfile, 12, out var emptyPlainTimeline) && emptyPlainTimeline.Count == 3 &&
+        emptyPlainTimeline[1].Text == "Canto aqui" && emptyPlainTimeline[1].Seconds == 5.4,
+        "exact initial timeline follows canonical source lines instead of arbitrary word chunks");
+    var initialWordCount = verifiedProfile.ExpectedWordCount;
+    verifiedProfile.ExpectedWordCount++;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(emptyCoveragePlain, verifiedProfile, 12, out _),
+        "exact initial timeline refuses incomplete expected word coverage");
+    verifiedProfile.ExpectedWordCount = initialWordCount;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(emptyCoveragePlain, verifiedProfile, 13, out _),
+        "exact initial timeline rejects mismatched recording duration");
     coverageFixtureVideo.Cues[0].OccurrenceIndex = 1;
     Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(coverageFixtureVideo, coverageFixtureProfile, 12, out _),
         "structured coverage rejects identity that conflicts with measured timing");
