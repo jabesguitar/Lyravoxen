@@ -1,4 +1,4 @@
-name: Kaggle private audio laboratory
+name: Kaggle account preflight and independent audio research
 on:
   push:
     branches: [lab/kaggle-bootstrap-v1]
@@ -10,132 +10,134 @@ concurrency:
   group: kaggle-private-audio-lab
   cancel-in-progress: false
 jobs:
-  private-kaggle:
+  account-preflight:
     if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 5
     steps:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
-      - name: Install official Kaggle client
-        run: |
-          python -m pip install 'kaggle==2.2.5' 'six==1.17.0'
-          python -m pip check
-          kaggle --version
-      - name: Authenticate, submit private CPU job, and retrieve evidence
+      - run: python -m pip install 'kaggle==2.2.5' 'six==1.17.0'
+      - name: Read-only account and accelerator quota checks
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         shell: bash
         run: |
           python -u - <<'PY'
-          import json, os, pathlib, re, sys, tempfile, time, math, subprocess
-          if not os.environ.get("KAGGLE_API_TOKEN", "").strip():
-              sys.exit("AUTH_MISSING: repository secret KAGGLE_API_TOKEN not available")
-          raw=os.environ["KAGGLE_API_TOKEN"].strip()
-          wrapped=re.fullmatch(r"(?:export\s+)?KAGGLE_API_TOKEN\s*=\s*(.*)",raw)
-          token=(wrapped.group(1).strip() if wrapped else raw)
+          import contextlib, io, json, os, re, sys
+          raw=os.environ.get("KAGGLE_API_TOKEN","").strip()
+          m=re.fullmatch(r"(?:export\s+)?KAGGLE_API_TOKEN\s*=\s*(.*)",raw)
+          token=m.group(1).strip() if m else raw
           if len(token)>=2 and token[0]==token[-1] and token[0] in ("'",'"'):
               token=token[1:-1]
           if not re.fullmatch(r"KGAT_[0-9a-fA-F]{32}",token):
-              sys.exit("TOKEN_FORMAT_INVALID: expected raw KGAT token; no credential printed")
+              sys.exit("TOKEN_FORMAT_INVALID")
           os.environ["KAGGLE_API_TOKEN"]=token
-          print("TOKEN_FORMAT_OK: raw access-token format verified")
-          phase = "authentication"
-          def cli(*args):
-              p = subprocess.run(["kaggle", *args],capture_output=True,text=True,timeout=150)
-              output=p.stdout+"\n"+p.stderr
-              if p.returncode:
-                  missing=re.search(r"ModuleNotFoundError: No module named ['\"]([A-Za-z0-9_.]+)['\"]",output)
-                  http=re.search(r"\b(400|401|403|404|409|429)\b",output)
-                  error_types=re.findall(r"(?m)^([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception)):",output)
-                  markers=[x for x in ("invalid token","invalid access token","unauthorized","forbidden","expired","authentication failed","invalid credentials","could not find","no credentials","not authenticated","no module named","cannot import name","phone verification","verify your account","invalid choice","unrecognized arguments","permission denied","connection refused","name resolution","certificate verify failed","timed out","rate limit","quota","not found") if x in output.lower()]
-                  imports=re.search(r"cannot import name ['\"]([A-Za-z0-9_.]+)['\"]",output)
-                  print("KAGGLE_CLI_FAILURE",phase,"exit=",p.returncode,"missing_module=",missing.group(1) if missing else "none","http_status=",http.group(1) if http else "unknown","exception_types=",error_types[-3:],"import_symbol=",imports.group(1) if imports else "none","markers=",markers)
-                  sys.exit(1)
-              return output
-          try:
-              root = pathlib.Path(tempfile.mkdtemp(prefix="lyravoxen-kaggle-"))
-              cli("kernels","init","-p",str(root))
-              template=json.loads((root/"kernel-metadata.json").read_text(encoding="utf-8"))
-              owner=template["id"].split("/")[0]
-              if not isinstance(owner,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",owner) or owner.lower() in ("none","insert_username_here","username"):
-                  sys.exit("AUTH_UNCONFIRMED: unable to resolve account")
-              print("KAGGLE_AUTH_OK: account resolved without printing credentials")
-              phase = "private submission"
-              slug = "lyravoxen-audio-lab-49843042264"
-              ref = owner + "/" + slug
-              code = "import json, platform, os, time, pathlib, importlib.metadata as md\nimport numpy as np\nimport librosa\nsr = 16000\nhop = 320\nreport = {\"schema\": \"lyravoxen-kaggle-audio-v1\", \"kind\": \"real-recording-controlled-transforms\", \"python\": platform.python_version(), \"cpu_count\": os.cpu_count(), \"librosa\": md.version(\"librosa\"), \"numpy\": md.version(\"numpy\"), \"results\": []}\n# Public example recordings distributed by librosa; no user media or credentials.\nfor name in (\"trumpet\", \"fishin\", \"vibeace\"):\n    y, _ = librosa.load(librosa.example(name), sr=sr, duration=12)\n    if len(y) < sr * 4:\n        raise RuntimeError(\"Reference too short\")\n    ref = librosa.feature.chroma_stft(y=y, sr=sr, hop_length=hop, n_fft=2048)\n    for semitones in (0, 2, -2):\n        started = time.monotonic()\n        changed = librosa.effects.pitch_shift(y, sr=sr, n_steps=semitones) if semitones else y.copy()\n        target = np.pad(changed, (2*sr, sr))\n        chroma = librosa.feature.chroma_stft(y=target, sr=sr, hop_length=hop, n_fft=2048)\n        for method in (\"fixed_chroma\", \"key_invariant_chroma\"):\n            shifts = (0,) if method == \"fixed_chroma\" else range(12)\n            candidates = []\n            for shift in shifts:\n                for offset in range(0, min(201, chroma.shape[1]-ref.shape[1]+1)):\n                    a = np.roll(ref, shift, axis=0)\n                    b = chroma[:, offset:offset+ref.shape[1]]\n                    score = float(np.mean(np.sum(a*b, axis=0)/(np.linalg.norm(a,axis=0)*np.linalg.norm(b,axis=0)+1e-8)))\n                    candidates.append((score, offset, shift))\n            score, offset, shift = max(candidates)\n            report[\"results\"].append({\"example\": name, \"shift_semitones\": semitones, \"method\": method, \"estimated_offset_ms\": int(offset*hop*1000/sr), \"error_ms\": abs(int(offset*hop*1000/sr)-2000), \"score\": round(score,6), \"runtime_seconds\": round(time.monotonic()-started,3)})\nreport[\"count\"] = len(report[\"results\"])\nreport[\"acceptance\"] = \"controlled alignment only; no lyrics, independent covers or YouTube acceptance\"\npathlib.Path(\"/kaggle/working/lyravoxen_report.json\").write_text(json.dumps(report, indent=2), encoding=\"utf-8\")\nprint(\"LYRAVOXEN_REPORT_WRITTEN\", report[\"count\"])\n"
-              compile(code,"audio_lab.py","exec")
-              notebook = {"cells":[{"cell_type":"code","execution_count":None,"metadata":{},"outputs":[],"source":code.splitlines(keepends=True)}],"metadata":{"kernelspec":{"display_name":"Python 3","language":"python","name":"python3"}},"nbformat":4,"nbformat_minor":4}
-              (root/"audio_lab.ipynb").write_text(json.dumps(notebook),encoding="utf-8")
-              meta = {"id":ref,"title":slug.replace("-"," "),"code_file":"audio_lab.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":True,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}
-              (root/"kernel-metadata.json").write_text(json.dumps(meta),encoding="utf-8")
-              # Previous status query returned 404. Re-check before a single bounded submission.
-              existing=subprocess.run(["kaggle","kernels","status",ref],capture_output=True,text=True,timeout=90)
-              if existing.returncode==0:
-                  print("KAGGLE_EXISTING: reusing existing notebook")
-              elif re.search(r"\b404\b",existing.stdout+existing.stderr):
-                  # Use structured response instead of guessing CLI success from text.
-                  phase="structured push"
-                  import contextlib, io
+          from kaggle.api.kaggle_api_extended import KaggleApi
+          api=KaggleApi()
+          with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+              api.authenticate()
+          print("KAGGLE_AUTH_INITIALIZED")
+          report={}
+          def safe_probe(name,fn):
+              try:
                   with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
-                      from kaggle.api.kaggle_api_extended import KaggleApi
-                      api=KaggleApi()
-                      api.authenticate()
-                      response=api.kernels_push(str(root),timeout="1800")
-                  if response is None:
-                      sys.exit("PUSH_RESPONSE_MISSING: no submission proved")
-                  error=str(getattr(response,"error","") or "").lower()
-                  if error:
-                      markers=[x for x in ("phone","verification","verify","quota","internet","permission","not allowed","invalid","account","not found","too many","limit","disabled","terms","accelerator","private","title") if x in error]
-                      print("KAGGLE_PUSH_REJECTED",markers)
-                      sys.exit(1)
-                  version=getattr(response,"versionNumber",None) or getattr(response,"version_number",None)
-                  if not version:
-                      sys.exit("PUSH_NO_VERSION: no submission proved")
-                  print("KAGGLE_SUBMITTED: version",int(version))
-              else:
-                  sys.exit("STATUS_UNCERTAIN: refusing duplicate submission")
-              phase = "remote status"
-              deadline = time.monotonic()+960
-              while time.monotonic()<deadline:
-                  status=cli("kernels","status",ref)
-                  match=re.search(r'has status "([A-Za-z0-9_.-]+)"',status)
-                  if not match:
-                      sys.exit("STATUS_UNRECOGNIZED")
-                  state=match.group(1).lower()
-                  print("KAGGLE_REMOTE_STATUS:", re.sub(r"[^a-z0-9_.-]","",state)[:80])
-                  if state.endswith("complete") or state.endswith("completed"):
-                      break
-                  if any(state.endswith(x) for x in ("error","failed","cancelled","canceled")):
-                      sys.exit("REMOTE_FAILED: inspect private Kaggle notebook for diagnostics")
-                  time.sleep(30)
-              else:
-                  sys.exit("REMOTE_PENDING: notebook accepted; result not yet verified")
-              phase = "report retrieval"
-              out = root/"output"
-              out.mkdir()
-              cli("kernels","output",ref,"-p",str(out),"--file-pattern",r"(^|/)lyravoxen_report\.json$")
-              files=list(out.rglob("lyravoxen_report.json"))
-              if len(files)!=1:
-                  sys.exit("REPORT_MISSING")
-              report=json.loads(files[0].read_text(encoding="utf-8"))
-              rows=report.get("results",[])
-              expected={(n,s,m) for n in ("trumpet","fishin","vibeace") for s in (0,2,-2) for m in ("fixed_chroma","key_invariant_chroma")}
-              actual={(r.get("example"),r.get("shift_semitones"),r.get("method")) for r in rows}
-              if report.get("schema")!="lyravoxen-kaggle-audio-v1" or len(rows)!=18 or actual!=expected:
-                  sys.exit("REPORT_INVALID")
-              for r in rows:
-                  if not all(isinstance(r.get(k),(int,float)) and math.isfinite(r[k]) for k in ("estimated_offset_ms","error_ms","score","runtime_seconds")):
-                      sys.exit("REPORT_NONFINITE")
-              for m in ("fixed_chroma","key_invariant_chroma"):
-                  e=[r["error_ms"] for r in rows if r["method"]==m]
-                  print("REMOTE_MEASUREMENT",m,"n=",len(e),"mean_error_ms=",round(sum(e)/len(e),2),"max_error_ms=",max(e))
-              print("KAGGLE_REMOTE_REPORT_OK: 18 controlled scenarios; NOT functional stage acceptance")
-          except Exception as e:
-              # Never echo arbitrary API responses, identity, URLs or credentials in public logs.
-              status=getattr(getattr(e,"response",None),"status_code",None)
-              print("KAGGLE_FAILURE",phase,type(e).__name__,"http_status=",status if isinstance(status,int) else "unknown")
-              sys.exit(1)
+                      value=fn()
+                  report[name]="ok"
+                  return value
+              except Exception as e:
+                  http=getattr(getattr(e,"response",None),"status_code",None)
+                  report[name]={"error_type":type(e).__name__,"http_status":http if isinstance(http,int) else None}
+                  return None
+          listing=safe_probe("authenticated_notebook_listing",lambda: api.kernels_list(mine=True))
+          if listing is not None:
+              print("KAGGLE_AUTHENTICATED_LIST_OK: account read access confirmed")
+              # No usernames, notebook names, tokens, or private content in CI logs.
+              print("NOTEBOOK_COUNT_FIRST_PAGE",len(listing))
+          quota=safe_probe("accelerator_quota",lambda: api.quota_view())
+          if quota is not None:
+              def summarize(obj):
+                  if obj is None:return None
+                  out={}
+                  for attr in ("quota_seconds","used_seconds","remaining_seconds","limit_seconds","total_seconds","available_seconds"):
+                      val=getattr(obj,attr,None)
+                      if isinstance(val,(int,float)):out[attr]=val
+                  return out
+              report["gpu_quota"]=summarize(getattr(quota,"gpu_quota",None))
+              report["tpu_quota"]=summarize(getattr(quota,"tpu_quota",None))
+          print("KAGGLE_ACCOUNT_PREFLIGHT",json.dumps(report,sort_keys=True))
+          if report.get("authenticated_notebook_listing")!="ok":
+              sys.exit("ACCOUNT_READ_NOT_CONFIRMED")
+          print("READ_ONLY: previous push rejected; no submission or quota consumed")
           PY
+  alignment-research:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install bounded reference-analysis dependencies
+        run: python -m pip install 'librosa==0.11.0' 'numpy==2.2.6' 'soundfile==0.13.1'
+      - name: Independent real-recording method comparison
+        shell: bash
+        run: |
+          python -u - <<'PY'
+          import json, platform, os, time, pathlib, importlib.metadata as md
+          import numpy as np
+          import librosa
+          sr = 16000
+          hop = 320
+          report = {"schema": "lyravoxen-kaggle-audio-v1", "kind": "real-recording-controlled-transforms", "python": platform.python_version(), "cpu_count": os.cpu_count(), "librosa": md.version("librosa"), "numpy": md.version("numpy"), "results": []}
+          # Public example recordings distributed by librosa; no user media or credentials.
+          for name in ("trumpet", "fishin", "vibeace"):
+              y, _ = librosa.load(librosa.example(name), sr=sr, duration=12)
+              if len(y) < sr * 4:
+                  raise RuntimeError("Reference too short")
+              ref = librosa.feature.chroma_stft(y=y, sr=sr, hop_length=hop, n_fft=2048)
+              report.setdefault("sources", []).append({"example":name,"duration_seconds":len(y)/sr,"pcm_sha256":__import__("hashlib").sha256(y.tobytes()).hexdigest()})
+              for semitones in (0, 2, -2):
+                  started = time.monotonic()
+                  changed = librosa.effects.pitch_shift(y, sr=sr, n_steps=semitones) if semitones else y.copy()
+                  target = np.pad(changed, (2*sr, sr))
+                  chroma = librosa.feature.chroma_stft(y=target, sr=sr, hop_length=hop, n_fft=2048)
+                  for method in ("fixed_chroma", "key_invariant_chroma"):
+                      shifts = (0,) if method == "fixed_chroma" else range(12)
+                      candidates = []
+                      for shift in shifts:
+                          for offset in range(0, min(201, chroma.shape[1]-ref.shape[1]+1)):
+                              a = np.roll(ref, shift, axis=0)
+                              b = chroma[:, offset:offset+ref.shape[1]]
+                              score = float(np.mean(np.sum(a*b, axis=0)/(np.linalg.norm(a,axis=0)*np.linalg.norm(b,axis=0)+1e-8)))
+                              candidates.append((score, offset, shift))
+                      score, offset, shift = max(candidates)
+                      report["results"].append({"example": name, "shift_semitones": semitones, "method": method, "estimated_offset_ms": int(offset*hop*1000/sr), "error_ms": abs(int(offset*hop*1000/sr)-2000), "score": round(score,6), "runtime_seconds": round(time.monotonic()-started,3)})
+          report["count"] = len(report["results"])
+          report["acceptance"] = "controlled alignment only; no lyrics, independent covers or YouTube acceptance"
+          pathlib.Path("lyravoxen_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+          print("LYRAVOXEN_REPORT_WRITTEN", report["count"])
+          PY
+      - name: Validate report and show measurements
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, math, statistics
+          d=json.load(open("lyravoxen_report.json"))
+          expected={(n,s,m) for n in ("trumpet","fishin","vibeace") for s in (0,2,-2) for m in ("fixed_chroma","key_invariant_chroma")}
+          rows=d["results"]
+          assert len(rows)==18 and {(r["example"],r["shift_semitones"],r["method"]) for r in rows}==expected
+          assert len(d["sources"])==3
+          assert all(math.isfinite(r["score"]) and 0<=r["error_ms"]<=4000 for r in rows)
+          for m in ("fixed_chroma","key_invariant_chroma"):
+              e=[r["error_ms"] for r in rows if r["method"]==m]
+              print("MEASUREMENT",m,"n",len(e),"median_error_ms",statistics.median(e),"max_error_ms",max(e),"mean_error_ms",round(statistics.mean(e),2))
+          print("CONTROLLED_REFERENCE_RESEARCH_ONLY: no independent cover or lyric acceptance")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: alignment-real-reference-research
+          path: lyravoxen_report.json
+          if-no-files-found: warn
