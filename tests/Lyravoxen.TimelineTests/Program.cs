@@ -307,6 +307,41 @@ static void Check(bool condition, string name)
         verifiedVideo, verifiedProfile, 12, out _),
         "missing coverage refuses wrong source video identity");
     verifiedProfile.SourceVideoId = verifiedVideo.VideoId;
+    // Persisted occurrence identity resolves repeated lexical text without
+    // inventing a new section or moving the already correct second refrain.
+    var structuredLyrics = "[Refrão]\nLuz vem\n\n[Verso 1]\nCanto aqui\n\n[Refrão]\nLuz vem";
+    var structure = LyricsStructureAnalyzer.Analyze(structuredLyrics);
+    var lastOccurrence = structure.ExecutionOrder[2];
+    var structured = new LibraryVideo { VideoId = verifiedVideo.VideoId, TrackName = verifiedVideo.TrackName,
+        Artist = verifiedVideo.Artist, FullLyrics = structuredLyrics, Sections = structure.Sections,
+        ExecutionOrder = structure.ExecutionOrder, Cues = new()
+        {
+            new LyricCue { Text = "Luz vem", Seconds = 8.2, IsManual = true,
+                SectionId = lastOccurrence.SectionId, OccurrenceIndex = lastOccurrence.OccurrenceIndex,
+                SourceLineIndex = 0 }
+        } };
+    var structuredProfile = new SyncProfile { SourceVideoId = structured.VideoId, SourceDurationSeconds = 12,
+        CompositionKey = SyncProfileStore.BuildCompositionKey(structured.TrackName, structured.Artist),
+        LyricsRevision = SyncProfileStore.ComputeLyricsRevision(structured.FullLyrics),
+        ExpectedWordCount = reference.Count, Words = reference, Confidence = .99, Status = SyncProfileStatus.Validated };
+    Check(SavedTimelineSelectiveRepair.Plan(structured.Cues, reference, 12).ReasonCode == "saved_occurrences_ambiguous" &&
+        SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(structured, structuredProfile, 12, out var structuredDraft) &&
+        structuredDraft.Count == 3 && structuredDraft[0].Seconds == 2 && structuredDraft[0].NeedsReview &&
+        structuredDraft[0].SectionId == lastOccurrence.SectionId && structuredDraft[0].OccurrenceIndex == 1 &&
+        structuredDraft[1].Seconds == 5.4 && structuredDraft[2].Seconds == 8.2 &&
+        structuredDraft[2].OccurrenceIndex == 2 && structuredDraft[2].IsManual && structured.Cues.Count == 1,
+        "structured coverage resolves repeated text only by explicit occurrence and preserves manual timing");
+    structured.Cues[0].OccurrenceIndex = 1;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(structured, structuredProfile, 12, out _),
+        "structured coverage rejects identity that conflicts with measured timing");
+    structured.Cues[0].OccurrenceIndex = 2;
+    structured.ExecutionOrder.Add(lastOccurrence);
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(structured, structuredProfile, 12, out _),
+        "structured coverage rejects duplicate occurrence identity");
+    structured.ExecutionOrder.RemoveAt(structured.ExecutionOrder.Count - 1);
+    structured.Sections[0].Lines[0] = "Outra letra";
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(structured, structuredProfile, 12, out _),
+        "structured coverage rejects changed section text");
     saved[1].Seconds = 5.4;
     var correct = SavedTimelineSelectiveRepair.Plan(saved, reference, 12);
     Check(correct.IsComparable && !correct.RequiresReview && correct.Changes.Count == 0 && correct.Disposition == SavedTimelineAuditDisposition.Preserve,

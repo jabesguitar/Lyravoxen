@@ -81,8 +81,7 @@ public partial class MainWindow
                 : plan.UncertainCount > 0
                     ? "IA: alguns tempos salvos exigem conferência; nenhum tempo foi alterado."
                     : "IA: tempos salvos conferem com o perfil exato; nenhuma alteração.";
-        if (plan.Disposition == SavedTimelineAuditDisposition.CompleteMissingTiming &&
-            SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(video, profile,
+        if (SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(video, profile,
                 durationSeconds, out var completion))
         {
             try
@@ -91,7 +90,7 @@ public partial class MainWindow
                     "Lyravoxen", "SyncRepairCandidates");
                 var path = SavedTimelineRepairJournal.PreserveCompletion(directory, video, profile, durationSeconds);
                 _savedRepairOffer = (video, profile, path);
-                message += $" Proposta de {completion.Count - video.Cues.Count} frase(s) faltante(s) preservada para conferência; cadastro intacto. Menu IA: Revisar correções de tempo.";
+                message = $"IA: {completion.Count - video.Cues.Count} frase(s) faltante(s) preservada(s) para conferência pela referência exata; cadastro intacto. Menu IA: Revisar correções de tempo.";
                 AppLog.Info("[IA auditoria de cobertura] diário: " + Path.GetFileName(path));
             }
             catch (Exception ex)

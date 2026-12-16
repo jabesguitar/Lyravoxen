@@ -1,0 +1,32 @@
+name: Structured occurrence coverage candidate
+on:
+  push:
+    branches: [candidate/structured-coverage-20261216]
+    paths: ['src/Lyravoxen.Desktop/Services/SavedTimelineSelectiveRepair.cs', 'src/Lyravoxen.Desktop/MainWindow.SavedTimelineAudit.cs', 'src/Lyravoxen.Desktop/MainWindow.Help.cs', 'tests/Lyravoxen.TimelineTests/**', '.github/workflows/structured-coverage-candidate.yml']
+permissions:
+  contents: read
+concurrency:
+  group: structured-coverage-candidate-20261216
+  cancel-in-progress: false
+jobs:
+  isolated-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Generate application icon using Principal build recipe
+        shell: pwsh
+        run: ./tools/New-AppIcon.ps1
+      - name: Generate compact splash using Principal build recipe
+        shell: pwsh
+        run: ./tools/New-Splash.ps1
+      - name: Compile candidate WPF integration
+        run: dotnet build src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -p:EnableWindowsTargeting=true
+      - name: Regression isolated review and immutable draft
+        if: always()
+        run: dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release
