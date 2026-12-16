@@ -1,0 +1,20 @@
+name: Kaggle optional research extension contract
+on:
+  push:
+    branches: [lab/kaggle-extension-contract-v1]
+    paths: ['src/Lyravoxen.Desktop/Services/KaggleResearchJobContract.cs','tests/Lyravoxen.KaggleResearchContractTests/**','.github/workflows/kaggle-research-extension-contract.yml']
+permissions:
+  contents: read
+jobs:
+  contract:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet run --project tests/Lyravoxen.KaggleResearchContractTests/Lyravoxen.KaggleResearchContractTests.csproj -c Release
