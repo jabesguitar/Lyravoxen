@@ -1,0 +1,181 @@
+name: JABESENGINE Kaggle original Lyravoxen engine portability
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-kaggle-original-engine.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kaggle-private-audio-lab
+  cancel-in-progress: false
+jobs:
+  account-preflight:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'kaggle==2.2.5' 'six==1.17.0'
+      - name: Execute original pinned product source tests on Kaggle Linux
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          python -u - <<'PY'
+          import contextlib, io, json, os, re, sys
+          raw=os.environ.get("KAGGLE_API_TOKEN","").strip()
+          m=re.fullmatch(r"(?:export\s+)?KAGGLE_API_TOKEN\s*=\s*(.*)",raw)
+          token=m.group(1).strip() if m else raw
+          if len(token)>=2 and token[0]==token[-1] and token[0] in ("'",'"'):
+              token=token[1:-1]
+          if not re.fullmatch(r"KGAT_[0-9a-fA-F]{32}",token):
+              sys.exit("TOKEN_FORMAT_INVALID")
+          os.environ["KAGGLE_API_TOKEN"]=token
+          from kaggle.api.kaggle_api_extended import KaggleApi
+          api=KaggleApi()
+          with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+              api.authenticate()
+          print("KAGGLE_AUTH_INITIALIZED")
+          report={}
+          def safe_probe(name,fn):
+              try:
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      value=fn()
+                  report[name]="ok"
+                  return value
+              except Exception as e:
+                  http=getattr(getattr(e,"response",None),"status_code",None)
+                  report[name]={"error_type":type(e).__name__,"http_status":http if isinstance(http,int) else None}
+                  return None
+          listing=safe_probe("authenticated_notebook_listing",lambda: api.kernels_list(mine=True))
+          if listing is not None:
+              print("KAGGLE_AUTHENTICATED_LIST_OK: account read access confirmed")
+              # Only inspect the exact prior project notebook, never unrelated private notebooks.
+              print("NOTEBOOK_COUNT_FIRST_PAGE",len(listing))
+              matches=[item for item in listing if item is not None and
+                  (str(getattr(item,"ref","")).split("/")[-1]=="lyravoxen-audio-lab-49843042264" or
+                   str(getattr(item,"title","")).lower()=="lyravoxen audio lab 49843042264")]
+              print("PROJECT_NOTEBOOK_MATCHES",len(matches))
+              if len(matches)==1:
+                  ref=str(getattr(matches[0],"ref",""))
+                  if re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+",ref):
+                      result=safe_probe("existing_project_notebook_status",lambda: api.kernels_status(ref))
+                      if result is not None:
+                          status=getattr(result,"status",None)
+                          name=str(getattr(status,"name",status)).lower()
+                          known=next((x for x in ("complete","completed","running","queued","error","failed","cancelled","canceled") if name.endswith(x)),"unknown")
+                          print("PROJECT_NOTEBOOK_STATUS",known)
+                      else:
+                          print("PROJECT_NOTEBOOK_STATUS_UNCONFIRMED")
+              else:
+                  print("NO_EXACT_PROJECT_NOTEBOOK: no duplicate submitted")
+          quota=safe_probe("accelerator_quota",lambda: api.quota_view())
+          if quota is not None:
+              def summarize(obj):
+                  if obj is None:return None
+                  used=getattr(obj,"time_used",None)
+                  total=getattr(obj,"total_time_allowed",None)
+                  if hasattr(used,"total_seconds") and hasattr(total,"total_seconds"):
+                      u=used.total_seconds()/3600
+                      t=total.total_seconds()/3600
+                      return {"used_hours":round(u,2),"total_hours":round(t,2),"remaining_hours":round(max(0,t-u),2)}
+                  return {"status":"unknown_fields"}
+              report["gpu_quota"]=summarize(getattr(quota,"gpu_quota",None))
+              report["tpu_quota"]=summarize(getattr(quota,"tpu_quota",None))
+          print("KAGGLE_ACCOUNT_PREFLIGHT",json.dumps(report,sort_keys=True))
+          if report.get("authenticated_notebook_listing")!="ok":
+              sys.exit("ACCOUNT_READ_NOT_CONFIRMED")
+          # Isolate the prior online-audio account rejection with one private offline CPU experiment.
+          # If the account again refuses, stop: do not try additional submission variants.
+          import pathlib,tempfile,time,subprocess
+          slug="lyravoxen-original-engine-4184"
+          owner=api.get_config_value("username")
+          if not isinstance(owner,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",owner):
+              sys.exit("OWNER_UNCONFIRMED")
+          ref=owner+"/"+slug
+          root=pathlib.Path(tempfile.mkdtemp(prefix="lyravoxen-offline-"))
+          out=root/"out"
+          out.mkdir()
+          code='''import json, pathlib, subprocess, os, time, sys
+          root=pathlib.Path("/kaggle/working/jabesengine-original-source")
+          sha="dbaf3c720b12401095ee6baee5300f50f59551df"
+          report={"schema":"jabesengine-original-engine-v1","source_sha":sha,"wpf_executed":False,"stages":[]}
+          def run(stage,args,cwd=None,timeout=240):
+              start=time.perf_counter()
+              try:
+                  p=subprocess.run(args,cwd=cwd,timeout=timeout,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env={**os.environ,"DOTNET_CLI_TELEMETRY_OPTOUT":"1","DOTNET_NOLOGO":"1"})
+                  report["stages"].append({"stage":stage,"exit":p.returncode,"seconds":round(time.perf_counter()-start,2),"tail":p.stdout[-1500:]})
+                  return p.returncode==0
+              except Exception as e:
+                  report["stages"].append({"stage":stage,"error":type(e).__name__})
+                  return False
+          try:
+              root.mkdir()
+              ok=run("git-init",["git","init","-q",str(root)]) and run("fetch-exact-public-source",["git","-C",str(root),"fetch","--depth","1","https://github.com/jabesguitar/Lyravoxen.git",sha]) and run("checkout",["git","-C",str(root),"checkout","--detach","FETCH_HEAD"])
+              if ok:
+                  actual=subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip()
+                  report["source_verified"]=actual==sha
+                  if actual!=sha:raise RuntimeError("source mismatch")
+                  sdk=pathlib.Path("/kaggle/working/dotnet8")
+                  installer=pathlib.Path("/kaggle/working/dotnet-install.sh")
+                  if run("download-official-sdk-installer",["curl","--fail","--silent","--show-error","--location","https://dot.net/v1/dotnet-install.sh","-o",str(installer)]) and run("install-dotnet8",["bash",str(installer),"--channel","8.0","--install-dir",str(sdk)],timeout=300):
+                      dotnet=str(sdk/"dotnet")
+                      for name,project in [("original-reference-mapper","tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj"),("original-timeline","tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj")]:
+                          run(name,[dotnet,"run","--project",project,"-c","Release"],cwd=root,timeout=240)
+          finally:
+              report["original_engine_proven"]=sum(x.get("stage") in ("original-reference-mapper","original-timeline") and x.get("exit")==0 for x in report["stages"])==2
+              pathlib.Path("/kaggle/working/jabesengine_original_engine.json").write_text(json.dumps(report))
+              print("ORIGINAL_ENGINE_DIAGNOSTIC_COMPLETE")
+          '''
+          compile(code,"probe.py","exec")
+          (root/"probe.ipynb").write_text(json.dumps({"cells":[{"cell_type":"code","execution_count":None,"metadata":{},"outputs":[],"source":code}],"metadata":{"kernelspec":{"name":"python3","language":"python","display_name":"Python 3"}},"nbformat":4,"nbformat_minor":4}))
+          (root/"kernel-metadata.json").write_text(json.dumps({"id":ref,"title":"lyravoxen original engine 4184","code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":True,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}))
+          # Operator completed phone verification; bounded retry after changed prerequisite.
+          # Use authenticated complete short listing and exact slug, not CLI text matching.
+          if listing is None or len(listing)>=20:
+              sys.exit("LIST_INCOMPLETE: no submission")
+          existing=[item for item in listing if item is not None and str(getattr(item,"ref","")).split("/")[-1]==slug]
+          if existing:
+              ref=str(getattr(existing[0],"ref",""))
+              print("OFFLINE_PROBE_EXISTS")
+          else:
+              try:
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      reply=api.kernels_push(str(root),timeout="300")
+              except Exception as exc:
+                  http=getattr(getattr(exc,"response",None),"status_code",None)
+                  print("OFFLINE_PUSH_EXCEPTION",type(exc).__name__,http if isinstance(http,int) else "unknown")
+                  sys.exit(1)
+              if reply is None:sys.exit("OFFLINE_PUSH_NO_RESPONSE")
+              error=str(getattr(reply,"error","") or "")
+              if error:
+                  allowed=set("your account is not eligible to create run notebook notebooks via the api please verify verification phone number email identity first complete completed onboarding profile registration required before using use can cannot must has have been disabled new age restriction restricted activation activate accept accepted terms of service policy consent web website browser interface editor start save version successfully open visit log sign in login internet access gpu cpu tpu quota maximum limit reached enabled permission denied authorization failed error request invalid too many requests try later unavailable currently blocked for creation from through at with on an a this it allowed available only manually settings review support contact pending status".split())
+                  print("OFFLINE_PUSH_REJECTED_SAFE"," ".join(w if w in allowed else "[redacted]" for w in re.findall(r"[a-z]+",error.lower())[:60]))
+                  sys.exit("ACCOUNT_OR_POLICY_BLOCK: stop further submissions")
+              version=getattr(reply,"versionNumber",None) or getattr(reply,"version_number",None)
+              if not version:sys.exit("OFFLINE_PUSH_NO_VERSION")
+              print("OFFLINE_PROBE_SUBMITTED",int(version))
+          deadline=time.monotonic()+900
+          while time.monotonic()<deadline:
+              with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                  status=api.kernels_status(ref)
+              raw=str(getattr(getattr(status,"status",None),"name",getattr(status,"status",None))).lower()
+              state=next((v for v in ("complete","completed","running","queued","error","failed","cancelled","canceled") if raw.endswith(v)),"unknown")
+              print("OFFLINE_PROBE_STATUS",state)
+              if state in ("complete","completed"):
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      api.kernels_output(ref,str(out),file_pattern=r"(^|/)jabesengine_original_engine\.json$")
+                  paths=list(out.rglob("jabesengine_original_engine.json"))
+                  if len(paths)!=1:sys.exit("OFFLINE_REPORT_MISSING")
+                  doc=json.loads(paths[0].read_text())
+                  assert doc["schema"]=="jabesengine-original-engine-v1" and doc["source_sha"]=="dbaf3c720b12401095ee6baee5300f50f59551df" and doc["wpf_executed"] is False
+                  print("JABESENGINE_ORIGINAL_ENGINE",json.dumps(doc,sort_keys=True))
+                  if not doc["original_engine_proven"]:sys.exit("ORIGINAL_ENGINE_NOT_PROVEN")
+                  break
+              if state in ("error","failed","cancelled","canceled"):sys.exit("OFFLINE_REMOTE_FAILED")
+              time.sleep(15)
+          else:sys.exit("OFFLINE_PROBE_PENDING: accepted, result not yet verified")
+          PY
