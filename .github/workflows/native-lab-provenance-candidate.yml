@@ -1,0 +1,53 @@
+name: Native lab package provenance candidate
+on:
+  push:
+    branches: [candidate/native-lab-provenance-20261216]
+    paths: ['tools/windows-lab/**', 'tests/native_lab_manifest_tests.ps1', '.github/workflows/native-lab-provenance-candidate.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: native-lab-provenance-20261216
+  cancel-in-progress: false
+jobs:
+  package-proof:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Manifest contract on Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/native_lab_manifest_tests.ps1
+      - name: Manifest contract on PowerShell 7
+        shell: pwsh
+        run: ./tests/native_lab_manifest_tests.ps1
+      - name: Compare actual published artifact with portable package from #4174
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $root=Join-Path $env:RUNNER_TEMP 'native-manifest-proof'
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+          gh run download 49802416441 --repo $env:GITHUB_REPOSITORY --name Lyravoxen-Principal-Windows-x64 --dir "$root/app"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh run download 49802416441 --repo $env:GITHUB_REPOSITORY --name Lyravoxen-Principal-Windows-x64-portable --dir "$root/zip"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $zip=@(Get-ChildItem -LiteralPath "$root/zip" -Filter '*.zip' -File)
+          if ($zip.Count -ne 1) { throw 'Expected exactly one portable zip' }
+          Expand-Archive -LiteralPath $zip[0].FullName -DestinationPath "$root/extracted"
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $sha='d2e8f03b4ce9eb012fcd8f27abca69a78443c8ee'
+          New-NativeLabManifest "$root/app" $sha '49802416441' "$root/app-manifest.json"
+          Test-NativeLabManifest "$root/extracted" "$root/app-manifest.json" $sha |
+            ConvertTo-Json | Set-Content "$root/verified.json"
+          Write-Host 'PASS: published folder and portable zip contents match; no YouTube playback attempted.'
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: native-lab-package-provenance
+          path: |
+            ${{ runner.temp }}/native-manifest-proof/app-manifest.json
+            ${{ runner.temp }}/native-manifest-proof/verified.json
+          if-no-files-found: warn
