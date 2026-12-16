@@ -1089,6 +1089,35 @@ Check(LyricsPreviewService.IsSafeAutomaticMatch(exactCatalogCandidate, "target-v
     }
 }
 
+{
+    // All paths use synthetic lyrics; no catalog or YouTube request is needed.
+    var localCacheId = "cache-regression-" + Guid.NewGuid().ToString("N");
+    var localCacheRecord = new LibraryVideo { VideoId = localCacheId, TrackName = "Faixa de teste",
+        FullLyrics = "Primeira frase", Cues = new() { new LyricCue { Text = "Primeira frase", Seconds = 1 } } };
+    var localCacheFolder = new LibraryFolder { Videos = new() { localCacheRecord } };
+    var localCacheLibrary = new[] { localCacheFolder };
+    Check(LyricsPreviewService.CheckLocal(localCacheId, localCacheLibrary).Cues[0].Seconds == 1,
+        "local preview cache fixture is populated");
+    localCacheRecord.FullLyrics = "Frase revisada";
+    localCacheRecord.Cues[0].Text = "Frase revisada";
+    localCacheRecord.Cues[0].Seconds = 3;
+    localCacheRecord.Cues[0].NeedsReview = true;
+    var latestLocal = LyricsPreviewService.CheckLocal(localCacheId, localCacheLibrary);
+    Check(latestLocal.PlainText == "Frase revisada" && latestLocal.Cues[0].Seconds == 3 &&
+        latestLocal.Cues[0].NeedsReview, "local library revision overrides stale cache and retains review flags");
+    localCacheRecord.Cues[0].Seconds = 4;
+    var latestHybrid = await LyricsPreviewService.CheckAsync(localCacheId, localCacheLibrary);
+    Check(latestHybrid.Cues[0].Seconds == 4 && latestHybrid.Cues[0].NeedsReview,
+        "hybrid lookup reads current saved record before stale cache without network");
+    localCacheFolder.Videos.Clear();
+    var removedLocal = LyricsPreviewService.CheckLocal(localCacheId, localCacheLibrary);
+    Check(removedLocal.Availability == LyricsAvailability.OfflineNotFound && removedLocal.Cues.Count == 0,
+        "removed saved record is not resurrected by stale library cache");
+    localCacheFolder.Videos.Add(localCacheRecord);
+    Check(LyricsPreviewService.CheckLocal(localCacheId, localCacheLibrary).Cues[0].Seconds == 4,
+        "newly saved record takes precedence over negative offline cache");
+}
+
 var identityReviewMessage = LyricsPreviewService.BuildSyncReviewMessage(sourcePreview, "target-video-002");
 Check(identityReviewMessage.Contains("NEEDS REVIEW", StringComparison.Ordinal) &&
       identityReviewMessage.Contains("saved-video-001", StringComparison.Ordinal) &&
