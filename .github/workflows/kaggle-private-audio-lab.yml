@@ -32,6 +32,15 @@ jobs:
           import json, os, pathlib, re, sys, tempfile, time, math, subprocess
           if not os.environ.get("KAGGLE_API_TOKEN", "").strip():
               sys.exit("AUTH_MISSING: repository secret KAGGLE_API_TOKEN not available")
+          raw=os.environ["KAGGLE_API_TOKEN"].strip()
+          wrapped=re.fullmatch(r"(?:export\s+)?KAGGLE_API_TOKEN\s*=\s*(.*)",raw)
+          token=(wrapped.group(1).strip() if wrapped else raw)
+          if len(token)>=2 and token[0]==token[-1] and token[0] in ("'",'"'):
+              token=token[1:-1]
+          if not re.fullmatch(r"KGAT_[0-9a-fA-F]{32}",token):
+              sys.exit("TOKEN_FORMAT_INVALID: expected raw KGAT token; no credential printed")
+          os.environ["KAGGLE_API_TOKEN"]=token
+          print("TOKEN_FORMAT_OK: raw access-token format verified")
           phase = "authentication"
           def cli(*args):
               p = subprocess.run(["kaggle", *args],capture_output=True,text=True,timeout=150)
