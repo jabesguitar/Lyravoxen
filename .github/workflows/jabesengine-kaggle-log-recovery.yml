@@ -1,0 +1,50 @@
+name: JABESENGINE recover failed Kaggle notebook diagnostics
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-kaggle-log-recovery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kaggle-private-audio-lab
+  cancel-in-progress: false
+jobs:
+  diagnostics:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'kaggle==2.2.5' 'six==1.17.0'
+      - name: Retrieve existing failed notebook logs without resubmission
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          python -u - <<'PY'
+          import os,re,io,contextlib,subprocess,json,time
+          raw=os.environ.get("KAGGLE_API_TOKEN","").strip()
+          m=re.fullmatch(r"(?:export\s+)?KAGGLE_API_TOKEN\s*=\s*(.*)",raw)
+          token=(m.group(1).strip() if m else raw).strip("'\"")
+          if not re.fullmatch(r"KGAT_[0-9a-fA-F]{32}",token):raise SystemExit("TOKEN_FORMAT_INVALID")
+          os.environ["KAGGLE_API_TOKEN"]=token
+          from kaggle.api.kaggle_api_extended import KaggleApi
+          api=KaggleApi()
+          with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):api.authenticate()
+          owner=api.get_config_value("username")
+          if not isinstance(owner,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",owner):raise SystemExit("OWNER_UNCONFIRMED")
+          terms=["ModuleNotFoundError","ImportError","RuntimeError","AssertionError","CalledProcessError","TimeoutExpired","BrowserType.launch","Host system is missing dependencies","libnss3","libatk","libgbm","libX11","libtpu","TPU unavailable","Unknown backend","Unable to initialize backend","CUDA unavailable","HTTP 429","Too Many Requests","No module named","SyntaxError","ValueError","PermissionError","No such file or directory","Failed to download","not found","No TPU devices","jaxlib","PJRT","playwright","chromium","tpu"]
+          for slug in ("jabesengine-tpu-compute-v1","lyravoxen-youtube-iframe-v2"):
+              try:
+                  p=subprocess.run(["kaggle","kernels","logs",owner+"/"+slug],capture_output=True,text=True,timeout=90)
+                  data=p.stdout+"\n"+p.stderr
+                  hits=[v for v in terms if v.lower() in data.lower()]
+                  print("JABESENGINE_RECOVERED_LOG_MARKERS",json.dumps({"slug":slug,"cli_exit":p.returncode,"markers":hits,"log_bytes":len(data),"resubmitted":False}))
+                  if "Too Many Requests" in data or "429 Client Error" in data:
+                      print("RATE_LIMIT_STOP");break
+              except Exception as e:print("LOG_RECOVERY_ERROR",slug,type(e).__name__)
+              time.sleep(15)
+          PY
