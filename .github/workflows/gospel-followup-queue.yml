@@ -1,0 +1,146 @@
+name: Gospel follow-up finite queue
+on:
+  push:
+    branches: [feature/ai-sync-original-left]
+    paths:
+      - '.github/workflows/gospel-followup-queue.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gospel-followup-finite-queue
+  cancel-in-progress: false
+jobs:
+  prior-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    steps:
+      - name: Wait for Windows 4156 once, require success
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          for i in $(seq 1 36); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49699553150" --jq '.status + ":" + (.conclusion // "")')
+            echo "$state"
+            case "$state" in
+              completed:success) exit 0 ;;
+              completed:*) exit 1 ;;
+            esac
+            sleep 20
+          done
+          echo "Prior build did not complete within bounded wait"; exit 1
+  controlled-variants:
+    needs: prior-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy imageio-ffmpeg==0.6.0
+      - run: python tests/gospel_real_pair.py "$RUNNER_TEMP/gospel-variants"
+      - run: dotnet build tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj -c Release
+      - name: Sequential distinct variants of real audio
+        run: |
+          python - <<'PY'
+          import json,os,subprocess,wave
+          from pathlib import Path
+          import numpy as np
+          import imageio_ffmpeg
+          root=Path(os.environ["RUNNER_TEMP"])/"gospel-variants"
+          with wave.open(str(root/"guitar.wav"),"rb") as f:
+              rate=f.getframerate()
+              guitar=np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").copy()
+          def write(arr):
+              with wave.open(str(root/"target.wav"),"wb") as f:
+                  f.setnchannels(1);f.setsampwidth(2);f.setframerate(rate);f.writeframes(arr.astype("<i2").tobytes())
+          ratio=2**(2/12)
+          subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(root/"guitar.wav"),"-af",f"asetrate={round(rate*ratio)},aresample={rate},atempo={1/ratio}","-ac","1","-ar",str(rate),"-c:a","pcm_s16le",str(root/"pitch.wav")],check=True)
+          with wave.open(str(root/"pitch.wav"),"rb") as f:
+              pitched=np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").copy()
+          summary=[]
+          for label,delay,shift,samples in [
+              ("delay_075",.75,0,guitar),
+              ("delay_500",5,0,guitar),
+              ("pitch_plus_two",2,2,pitched),
+              ("negative_reversed",0,None,guitar[::-1])]:
+              write(np.concatenate([np.zeros(round(delay*rate),dtype="<i2"),samples]))
+              subprocess.run(["dotnet","run","--no-build","--project","tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj","-c","Release","--","--gospel-real-pair",str(root)],check=True,stdout=subprocess.DEVNULL)
+              report=json.loads((root/"report.json").read_text())
+              # The original harness assumes +2s; recompute errors against each actual transform.
+              row={"case":label,"expected_delay":delay,"expected_shift":shift,"approximate_pitch_transform":shift==2,"results":[]}
+              for item in report["global"]:
+                  c=item["clock"]
+                  error=1000*(c["OffsetSeconds"]-delay)
+                  supported=sum(x["supported"] for x in item["checks"])
+                  valid=(not c["Comparable"]) if shift is None else (c["Comparable"] and abs(error)<=250 and c["Shift"]==shift)
+                  row["results"].append({"source":item["source"],"clock":c,"offset_error_ms":None if shift is None else error,"supported_windows":supported,"expected_clock_result":valid})
+              summary.append(row)
+              (root/"variants-summary.json").write_text(json.dumps(summary,indent=2))
+              print(json.dumps(row))
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Gospel-controlled-variants
+          path: |
+            ${{ runner.temp }}/gospel-variants/provenance.json
+            ${{ runner.temp }}/gospel-variants/variants-summary.json
+          if-no-files-found: warn
+  ptbr-independent-onsets:
+    needs: controlled-variants
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy scipy imageio-ffmpeg==0.6.0
+      - run: python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/ptbr-onsets"
+      - name: Independent spectral-flux agreement with candidate minus four seconds
+        run: |
+          python - <<'PY'
+          import json,os,wave
+          from pathlib import Path
+          import numpy as np
+          from scipy.signal import stft,correlate,correlation_lags
+          root=Path(os.environ["RUNNER_TEMP"])/"ptbr-onsets"
+          def flux(path):
+              with wave.open(str(path),"rb") as f:
+                  rate=f.getframerate(); x=np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").astype(float)
+              assert rate==22050
+              hop=441
+              _,_,z=stft(x,fs=rate,nperseg=2048,noverlap=2048-hop,boundary=None,padded=False)
+              s=np.log1p(np.abs(z)); return np.maximum(0,np.diff(s,axis=1)).mean(axis=0)
+          a,b=flux(root/"vocal.wav"),flux(root/"instrumental.wav")
+          def score(x,y):
+              x=x-x.mean();y=y-y.mean();norm=np.linalg.norm(x)*np.linalg.norm(y)
+              return float(np.dot(x,y)/norm) if norm>0 else 0.0
+          def search(start,end):
+              lags=np.arange(-500,501)
+              values=[]
+              for lag in lags:
+                  lo=max(start,-int(lag));hi=min(end,len(b)-int(lag),len(a))
+                  values.append(score(a[lo:hi],b[lo+lag:hi+lag]) if hi-lo>=500 else -1.0)
+              i=int(np.argmax(values))
+              rival=max(v for j,v in enumerate(values) if abs(j-i)>=25)
+              return {"offset_seconds":float(lags[i]*.02),"score":values[i],"margin":values[i]-rival,"score_at_minus_four":values[300]}
+          n=min(len(a),len(b)); rows=[search(0,n)]
+          for start in range(0,n-1499,1500): rows.append(search(start,start+1500))
+          report={"method":"independent spectral flux, 20ms hop, search plus/minus 10s","candidate_seconds":-4,"whole_and_30s_blocks":rows,"ground_truth":False,"automatic_projection":False,"gate_6_eligible":False}
+          (root/"onsets-report.json").write_text(json.dumps(report,indent=2));print(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Gospel-PTBR-independent-onsets
+          path: |
+            ${{ runner.temp }}/ptbr-onsets/provenance.json
+            ${{ runner.temp }}/ptbr-onsets/onsets-report.json
+          if-no-files-found: warn
