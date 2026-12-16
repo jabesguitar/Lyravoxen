@@ -52,10 +52,35 @@ def measure_controlled_delay(samples, rate, source, delay_seconds):
             "unaligned_baseline_absolute_error_ms": exact_delay * 1000.0,
             "normalized_dtw_cost": aligned["normalized_cost"]}
 
+def self_test():
+    # Synthetic sanity check only; no network and no corpus acceptance.
+    rate = 8000
+    samples = [0.2 * math.sin(2 * math.pi * (220 if i < rate // 2 else 330) * i / rate)
+               for i in range(rate)]
+    source = bench.extract_features(samples, rate, hop_seconds=0.1)
+    identity = measure_controlled_delay(samples, rate, source, 0.0)
+    bench.require(identity["max_absolute_error_ms"] < 1e-6, "identity timing mismatch")
+    for delay in (0.6, 1.2):
+        case = measure_controlled_delay(samples, rate, source, delay)
+        bench.require(case["evaluated_active_frames"] > 0 and
+                      math.isfinite(case["p95_absolute_error_ms"]) and
+                      0 <= case["fraction_within_100ms"] <= 1 and
+                      abs(case["injected_delay_ms"] - delay * 1000) < 1e-6,
+                      "controlled timing report invalid")
+    print("PASS: offline controlled-delay measurement contract (synthetic only)")
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--output", type=Path)
+    p.add_argument("--input-dir", type=Path, help="Previously authorized public example WAVs, named pata.wav, pitapa.wav, tapu.wav")
+    p.add_argument("--allow-public-download", action="store_true", help="Explicitly allow the documented public source when access is available")
+    p.add_argument("--self-test", action="store_true")
     args = p.parse_args()
+    if args.self_test:
+        self_test()
+        return
+    if args.output is None or bool(args.input_dir) == bool(args.allow_public_download):
+        p.error("require --output and exactly one of --input-dir or --allow-public-download")
     report = {"source": "https://doi.org/10.18710/3PKATY", "license": "CC0-1.0",
               "attribution": "Andrade Santos, Cassio (2018), DataverseNO",
               "language": "pt-BR", "scope": "public_example_stanzas",
@@ -66,7 +91,13 @@ def main():
                   "production_accuracy_measured": False, "scoring": "active reference chroma frames, representative DTW mapping; no pass threshold"}}
     with tempfile.TemporaryDirectory() as tmp:
         for name, suffix, checksum in FILES:
-            raw = retrieve(suffix, checksum)
+            if args.input_dir is not None:
+                with (args.input_dir / (name + ".wav")).open("rb") as handle:
+                    raw = handle.read(MAX_BYTES + 1)
+                bench.require(0 < len(raw) <= MAX_BYTES, "public_audio_budget_exceeded")
+                bench.require(hashlib.md5(raw).hexdigest() == checksum, "public_audio_md5_mismatch")
+            else:
+                raw = retrieve(suffix, checksum)
             path = Path(tmp) / (name + ".wav")
             path.write_bytes(raw)
             samples, rate = bench.read_pcm_wav(path, max_seconds=60)
