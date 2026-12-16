@@ -1,3 +1,6 @@
+## CATÁLOGO REUTILIZÁVEL DE ENGENHARIA V8.2
+- Leia [catálogo de ferramentas e agentes](docs/CATALOGO_ENGENHARIA_JABESGUITAR.md). Registrar cada nova conexão, papel, orçamento zero, evidência e bloqueio; reutilizar nos projetos Jabesguitar. Não comprar, recarregar, contornar limites ou assumir que agente conectado está ativo.
+
 ## PROATIVIDADE V8 — ordem permanente do operador
 - Leia [Protocolo de proatividade V8](docs/PROTOCOLO_PROATIVIDADE_V8.md) junto da recuperação V7. Antecipar riscos e oportunidades, pesquisar e implementar soluções verificáveis sem cobrança; superar barreiras por alternativas legítimas e gratuitas, preservando qualidade e escopo. Meta definitiva: independência de Holyrics; compatibilidade opcional preservada. Prioridade motor de sincronismo e Estúdio IA, sem promoção artificial de marcos.
 

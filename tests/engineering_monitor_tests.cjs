@@ -25,6 +25,18 @@ function runTests(audit){
   for(const snapshot of [{expected:[slot,slot],receipts:[]},{expected:[slot],receipts:[{...start,slot_id:"other"}]},{expected:[{...slot,scheduled_at:"2026-12-15T05:10:00"}],receipts:[]}]){
     let rejected=false;try{audit(snapshot,now)}catch{rejected=true}if(!rejected)throw Error("invalid input accepted");count++;
   }
+  const lateStart={...start,at:"2026-12-15T05:31:00Z"};
+  const lateFinish={...finish,at:"2026-12-15T05:55:00Z"};
+  for(const [receipts,wanted] of [
+    [[lateStart],["late_start"]],
+    [[lateStart,lateFinish],["late_start","late_finish"]],
+    [[start,{...finish,at:"2026-12-15T05:31:00Z"}],["late_finish"]],
+    [[start,{...finish,at:"2026-12-15T05:30:00Z"}],[]],
+  ]){
+    const r=audit({expected:[slot],receipts},now);
+    if(JSON.stringify(r.rows[0].timing_violations)!==JSON.stringify(wanted)||r.alert_count!==(wanted.length?1:0)||r.verified_deliveries!==0)throw Error("unexpected timing "+JSON.stringify(r));
+    count++;
+  }
   return count;
 }
 console.log("Receipt auditor cases passed: "+runTests(auditReceipts));

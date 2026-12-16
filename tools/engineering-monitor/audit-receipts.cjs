@@ -30,10 +30,13 @@ function auditReceipts(snapshot, now, graceMinutes=20) {
       else status="evidence_declared_review_required";
     }else if(starts.length)status=now>Math.max(due,starts[0].time)+grace?"overdue_finish":"in_progress";
     else status=now>due+grace?"missing_start":now>=due?"awaiting_start":"pending";
-    rows.push({slot_id:id,status});
+    const timing_violations=[];
+    if(starts.length===1&&starts[0].time>due+grace)timing_violations.push("late_start");
+    if(finishes.length===1&&starts.length===1&&finishes[0].time>Math.max(due,starts[0].time)+grace)timing_violations.push("late_finish");
+    rows.push({slot_id:id,status,timing_violations});
   }
   const nonAlarm=new Set(["pending","awaiting_start","in_progress","evidence_declared_review_required"]);
-  return {rows,alert_count:rows.filter(r=>!nonAlarm.has(r.status)).length,verified_deliveries:0,note:"Evidence URLs are declarations, not verified deliveries; validate SHA, run, and logs independently."};
+  return {rows,alert_count:rows.filter(r=>!nonAlarm.has(r.status)||r.timing_violations.length>0).length,verified_deliveries:0,note:"Evidence URLs are declarations, not verified deliveries; validate SHA, run, and logs independently."};
 }
 module.exports={auditReceipts};
 if(require.main===module){try{const fs=require("node:fs");const file=process.argv[2];const now=process.argv[3];if(!file||!now||!/(Z|[+-]\d\d:\d\d)$/.test(now))throw Error("usage: node audit-receipts.cjs snapshot.json now-ISO-with-zone [grace-minutes]");const result=auditReceipts(JSON.parse(fs.readFileSync(file,"utf8")),Date.parse(now),process.argv[4]===undefined?20:Number(process.argv[4]));console.log(JSON.stringify(result,null,2));process.exitCode=result.alert_count?2:0;}catch(e){console.error(e.message);process.exitCode=1;}}

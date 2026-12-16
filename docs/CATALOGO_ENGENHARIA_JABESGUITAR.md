@@ -1,0 +1,41 @@
+# Catálogo permanente de engenharia Jabesguitar — V8.2
+Atualização 15/12/2026 (Maceió). Reutilizável em outros projetos. Inventário inicial ampliável, não lista exaustiva de toda a internet. Registrar novos conectores/agents quando entrarem: nome, URL, papel, status, escopo, licença/franquia, custo, confirmação autenticada, tarefa, recibo e resultado. Nunca registrar tokens, dados de pagamento ou material privado. Ativação não significa execução. Não depender de um só fornecedor. Custo adicional ao operador = zero; sem cartão, PIX, compra, recarga, upgrade, renovação paga ou contorno de quotas/licenças. Créditos existentes/promocionais apenas quando comprovados gratuitos e com limites claros; na dúvida não consumir. ChatGPT não possui carteira própria para pagar terceiros.
+## Conectores disponíveis e candidatos
+| Ferramenta | Papel | Estado / custo |
+| --- | --- | --- |
+| [GitHub](https://github.com/) | Fonte de verdade, branches isoladas, CI/testes/artefatos, issues, memória | Conectado e usado; respeitar plano, limites e escopo |
+| [Firecrawl](https://www.firecrawl.dev/) | Pesquisa científica, documentação, modelos, busca/extracao | Conectado; consulta autenticada 1.025 créditos iniciais; 1.000 por período; artigos já pesquisados |
+| [TinyFish](https://www.tinyfish.ai/) | Navegação e extração web; reduzir operações manuais | Conectado; saldo US$13 observado, recarga automática não configurada; Hobby search/fetch tarifa 0, Agent US$0,016/passo, monitor US$0,005/run; origem do saldo não confirmada, não consumir tarifados sem certeza de franquia promocional |
+| [Lovable](https://lovable.dev/) | Protótipos web isolados, painel de recibos, UX remoto | Conectado, workspace free confirmado; protótipo iniciado, scaffold criado, agente em execução na consulta; não publicar/ativar serviços pagos |
+| [Replit](https://replit.com/) | Protótipos de lógica/experimentos web independentes | Conectado; busca autenticada sem projeto Lyravoxen; limite e privacidade do agente ainda não comprovados, sem tarefa paga |
+| [Context7](https://context7.com/) | APIs e docs atuais, verificação de bibliotecas | Instalado; usar recursos disponíveis sem extras |
+| [Superpowers](https://github.com/obra/superpowers) | Disciplina TDD, revisão, depuração, planejamento | Instalado; metodologia, não executor contínuo |
+| [PostHog](https://posthog.com/) | Logs, falhas, métricas, observabilidade opcional | Sugerido, conexão não confirmada; franquia gratuita, sem telemetria real antes de consentimento/configuração |
+| [Figma](https://www.figma.com/pricing/) | Prototipar visual Principal/controle remoto, preservar UX | Sugerido; Starter gratuito, créditos limitados; não usar assentos pagos |
+| [Supabase](https://supabase.com/pricing) | Protótipos de persistência, filas e recibos para remoto | Sugerido; Free limitado; não criar banco/deploy/upgrade automaticamente; priorizar estrutura existente e SQLite local |
+| [Google Drive](https://drive.google.com/) / [Dropbox](https://www.dropbox.com/) | Arquivos autorizados, documentação, acervo | Ferramentas disponíveis; conexão/arquivos não revalidados, não compartilhar automaticamente |
+| [Railway](https://railway.com/) | Infraestrutura eventual | Instalado, uso suspenso por limite/custo; não reativar |
+| [Scite](https://scite.ai/) | Pesquisa de citações | Rejeitado: cartão exigido no trial |
+## Agentes externos e motores locais (não são todos conectores ChatGPT)
+| Ferramenta | Papel sugerido | Condição |
+| --- | --- | --- |
+| [Cline](https://cline.bot/) | C# motor, testes, investigação de falhas | Sessões anteriores; limite de inferência observado; estado atual não verificado |
+| [Freebuff](https://freebuff.com/) | Pesquisa acústica, diagnóstico DTW/chroma, notas | Candidato #5 20/20 verificado; sessão externa não verificada |
+| [OpenCode](https://opencode.ai/) | Corpus, otimização, código e testes locais | Uso anterior; runtime/atividade não confirmados; cliente aberto, modelo pode custar |
+| [Kilo Code](https://kilo.ai/) | Revisão/implementação isolada | Uso histórico, quota/atividade não confirmadas |
+| [Mistral](https://mistral.ai/) | Pesquisa/modelos e análise de código | Uso histórico, franquia/atividade não confirmadas |
+| Carbon Free / CodeLazr | Agentes citados pelo operador | Identidade, URLs e estado não revalidados; não inventar |
+| [GitHub Copilot](https://github.com/features/copilot) | Candidatos e revisão | Quota anteriormente baixa; somente franquia, não comprar |
+| [Codex](https://chatgpt.com/codex) | Implementação/revisão | Plano e autorização reais; Desktop local não comprovado, não depender |
+| [OpenHands](https://github.com/All-Hands-AI/OpenHands) | Agente open source local | Railway removido; local somente após runtime e licença confirmados |
+| [Aider](https://aider.chat/) | Edição Git com modelo local | Candidato open source, precisa runtime/modelo; não instalado |
+| [Goose](https://github.com/block/goose) | Agente local e ferramentas | Candidato open source; não instalado |
+| [Continue](https://continue.dev/) | Assistência de código em IDE | Candidato; modelo e licença a verificar |
+| [Ollama](https://ollama.com/) / [Docker](https://www.docker.com/) | Modelos locais e isolamento de execução | Instaladores informados baixados; instalação/execução não confirmadas |
+## Pesquisa e tecnologia pública
+- [arXiv](https://arxiv.org/), [OpenAlex](https://openalex.org/), [Semantic Scholar](https://www.semanticscholar.org/), [Crossref](https://www.crossref.org/), [Hugging Face](https://huggingface.co/), [Papers with Code](https://paperswithcode.com/) (disponibilidade atual não verificada): artigos, referências, pesos e datasets. Verificar licença/idioma/CPU, não baixar música protegida.
+- [Sync Toolbox](https://groupmm.github.io/synctoolbox/build/html/index.html), [Basic Pitch](https://github.com/spotify/basic-pitch), [librosa](https://librosa.org/), [FFmpeg](https://ffmpeg.org/), [ONNX Runtime](https://onnxruntime.ai/), [Demucs](https://github.com/facebookresearch/demucs), [Whisper](https://github.com/openai/whisper), [whisper.cpp](https://github.com/ggml-org/whisper.cpp): candidatos de sincronismo, pitch, chroma, áudio, separação, transcrição e inferência local. Não afirmar integração ou direito de redistribuição antes de revisar licenças de código/pesos/dados.
+- [Holyrics API](https://github.com/holyrics/API-Server): compatibilidade secundária; objetivo independência nativa.
+- [GitHub Actions docs](https://docs.github.com/en/actions), [Microsoft .NET](https://learn.microsoft.com/dotnet/), [Playwright](https://playwright.dev/), [FlaUI](https://github.com/FlaUI/FlaUI): engenharia e testes. CI não é agente, nem prova de aceite físico.
+## Coordenação
+GitHub mantém fila e evidências; pesquisa gera hipótese; candidatos isolados geram diff e regressão; integração somente sobre base verificada. Reaproveitar agentes conforme competência, evitar duplicação; nenhuma promessa de execução entre sessões. Registrar cada novo conector aqui e em AGENTS.md via link permanente. Marco 5/9 até corpus PT-BR autorizado, anotação independente, calibração, teste físico e aceite. #4143 7/7 confirmado; Freebuff #5 20/20; Lovable não validado.
