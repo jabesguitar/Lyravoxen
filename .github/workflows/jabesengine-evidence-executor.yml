@@ -1,0 +1,141 @@
+name: JABESENGINE bounded autonomous evidence executor
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-evidence-executor.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: jabesengine-evidence-executor
+  queue: max
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Create immutable finite task manifest
+        run: |
+          mkdir -p queue
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          tasks=[
+            {"id":"youtube-runtime","shard":0,"run":49890422249,"marker":"NATIVE_EVERGREEN_RECEIPT"},
+            {"id":"offline-media","shard":0,"run":49893787237,"marker":"ORIGINAL_WPF_OFFLINE_PROJECTION"},
+            {"id":"tpu-provision","shard":1,"run":49879362751,"marker":"JABESENGINE_TPU_TENSORFLOW"},
+            {"id":"composition","shard":1,"run":49893873983,"marker":"JABESENGINE_CROSS_COMPOSITION"}]
+          assert len({x["id"] for x in tasks})==len(tasks)==4
+          p=Path("queue/manifest.json")
+          p.write_text(json.dumps({"schema":1,"tasks":tasks,"maxWorkers":2,"maxAttempts":1},sort_keys=True))
+          Path("queue/manifest.sha256").write_text(hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: executor-manifest
+          path: queue/
+  workers:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0,1]
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: executor-manifest
+          path: queue
+      - name: Execute only allowlisted evidence tasks and persist receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p receipts
+          python - <<'PY'
+          import json,hashlib,os,subprocess,pathlib,re
+          p=pathlib.Path("queue/manifest.json")
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest==pathlib.Path("queue/manifest.sha256").read_text()
+          manifest=json.loads(p.read_text())
+          assert manifest["maxWorkers"]==2 and manifest["maxAttempts"]==1
+          allowed={49890422249:"NATIVE_EVERGREEN_RECEIPT",49893787237:"ORIGINAL_WPF_OFFLINE_PROJECTION",49879362751:"JABESENGINE_TPU_TENSORFLOW",49893873983:"JABESENGINE_CROSS_COMPOSITION"}
+          assert os.environ["REPO"]=="jabesguitar/Lyravoxen"
+          for task in manifest["tasks"]:
+              if task["shard"]!=int(os.environ["SHARD"]):continue
+              assert re.fullmatch(r"[a-z-]+",task["id"]) and allowed[task["run"]]==task["marker"]
+              dest=pathlib.Path("receipts")/(task["id"]+".json")
+              assert not dest.exists()
+              receipt={"id":task["id"],"run":task["run"],"manifest":digest,"state":"failed","attempts":1}
+              try:
+                  raw=subprocess.check_output(["gh","run","view",str(task["run"]),"--repo",os.environ["REPO"],"--json","status,conclusion"],text=True,timeout=30)
+                  status=json.loads(raw)
+                  assert status["status"]=="completed"
+                  logs=subprocess.check_output(["gh","run","view",str(task["run"]),"--repo",os.environ["REPO"],"--log"],text=True,timeout=60)
+                  matches=[]
+                  for line in logs.splitlines():
+                      marker=task["marker"]+" "
+                      if marker not in line:continue
+                      try:
+                          v=json.loads(line.split(marker,1)[1]);matches.append(v)
+                      except ValueError:pass
+                  assert len(matches)==1
+                  result=matches[0]
+                  # Only structured expected receipt fields; no raw logs or secrets exported.
+                  if task["id"]=="youtube-runtime": outcome={"clockVerified":result["clockVerified"],"cases":result["cases"]}
+                  elif task["id"]=="offline-media":outcome={"verified":result["verified"],"clockSpanSeconds":result["clockSpanSeconds"]}
+                  elif task["id"]=="tpu-provision":outcome={"compute_proven":result["compute_proven"],"accelerator_device_nodes":result["accelerator_device_nodes"],"stage":result["stage"]}
+                  else:outcome={"zeroWrongAcceptedGate":result["zeroWrongAcceptedGate"],"cases":len(result["results"])}
+                  receipt.update(state="done",conclusion=status["conclusion"],outcome=outcome)
+              except Exception as e:receipt["errorType"]=type(e).__name__
+              dest.write_text(json.dumps(receipt,sort_keys=True))
+              print("EXECUTOR_RECEIPT",json.dumps(receipt))
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: executor-receipts-${{ matrix.shard }}
+          path: receipts/
+  resume:
+    needs: [plan,workers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: executor-manifest
+          path: queue
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: executor-receipts-*
+          path: receipts
+      - name: Resume from persisted receipts on separate runner without replay
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          p=pathlib.Path("queue/manifest.json")
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest==pathlib.Path("queue/manifest.sha256").read_text()
+          tasks=json.loads(p.read_text())["tasks"]
+          receipts=[json.loads(x.read_text()) for x in pathlib.Path("receipts").rglob("*.json")]
+          ids=[x["id"] for x in receipts]
+          assert len(ids)==len(set(ids))==len(tasks)
+          assert set(ids)=={x["id"] for x in tasks}
+          for t in tasks:
+              r=next(x for x in receipts if x["id"]==t["id"])
+              assert r["manifest"]==digest and r["run"]==t["run"] and r["attempts"]==1
+          report={"tasks":len(tasks),"done":sum(x["state"]=="done" for x in receipts),"duplicateReceipts":0,"replayedTasks":0,"crossRunnerResume":True,"scheduled":False,"continuousAgent":False,"receipts":receipts}
+          pathlib.Path("executor-report.json").write_text(json.dumps(report))
+          print("JABESENGINE_EXECUTOR_REPORT",json.dumps(report))
+          assert report["done"]==len(tasks)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: executor-resume-report
+          path: executor-report.json
+          if-no-files-found: warn
