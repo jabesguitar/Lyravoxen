@@ -1,0 +1,23 @@
+name: JABESENGINE independent player receipt verifier
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-player-receipt-verifier.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verifier:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 10b4c9f24c1998733c99691f666198313802cfc3
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Qualify independent receipt acceptance rules
+        run: python tools/jabesengine/player-lab/review_receipt.py --selftest
