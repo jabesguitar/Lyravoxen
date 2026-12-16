@@ -12,6 +12,7 @@ internal static class GospelPtbrPairDiagnostic
         using var timing=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"timing.json")));
         var rows=new List<object>();
         var clock=GlobalChromaClockCandidate.Find(source,target);
+        var drift=DriftClockDiagnostic.Find(source,target);
         var globalMapped=0;
         double? globalLastEnd=null;
         var accepted=0;
@@ -60,7 +61,7 @@ internal static class GospelPtbrPairDiagnostic
         }
         var report=new {status="real_ptbr_transfer_attempt_executed",song="A Balada Da Cruz",
             source="ChurchApps/WorshipCommonsContent",year=2001,lines=rows.Count,mapped=accepted,
-            global_clock=clock,global_mapped=globalMapped,elapsed_ms=sw.Elapsed.TotalMilliseconds,accuracy_measured=false,needs_review=true,
+            global_clock=clock,drift_clock=drift,global_mapped=globalMapped,elapsed_ms=sw.Elapsed.TotalMilliseconds,accuracy_measured=false,needs_review=true,
             gate_6_eligible=false,automatic_projection=false,results=rows};
         var json=JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true});
         File.WriteAllText(Path.Combine(folder,"report.json"),json);Console.WriteLine(json);
