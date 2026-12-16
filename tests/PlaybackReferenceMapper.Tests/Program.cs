@@ -13,6 +13,12 @@ if (args.Length == 2 && args[0] == "--gospel-real-pair")
     return;
 }
 
+if (args.Length == 2 && args[0] == "--gospel-ptbr-pair")
+{
+    GospelPtbrPairDiagnostic.Run(args[1]);
+    return;
+}
+
 PublicPairDiagnostic.SelfTest();
 ChromaRotationArithmeticRegression.Run();
 ChromaTests.Run();

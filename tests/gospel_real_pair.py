@@ -2,6 +2,7 @@
 import hashlib,json,subprocess,sys,wave
 from pathlib import Path
 import numpy as np
+import imageio_ffmpeg
 root=Path(sys.argv[1]);root.mkdir(parents=True,exist_ok=True)
 source="https://ccmixter.org/files/admiralbob77/34685"
 base="https://ccmixter.org/content/admiralbob77/"
@@ -10,7 +11,7 @@ def fetch(name,url,expected):
     subprocess.run(["curl","--fail","--location","--max-time","45","--max-filesize","10000000","--referer",source,"--output",str(dest),url],check=True)
     if dest.stat().st_size!=expected: raise ValueError("publisher size mismatch")
     if dest.open("rb").read(4)!=b"fLaC": raise ValueError("not FLAC")
-    subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(dest),"-ac","1","-ar","22050","-c:a","pcm_s16le",str(root/(name+".wav"))],check=True)
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(dest),"-ac","1","-ar","22050","-c:a","pcm_s16le",str(root/(name+".wav"))],check=True)
     return {"role":name,"url":url,"sha256":hashlib.sha256(dest.read_bytes()).hexdigest(),"bytes":expected}
 items=[fetch("vocal",base+"admiralbob77_-_What_Child_is_This_.flac",6577754),fetch("guitar",base+"admiralbob77_-_What_Child_is_This_2.flac",7292464)]
 def read(name):
