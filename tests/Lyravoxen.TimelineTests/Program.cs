@@ -742,6 +742,44 @@ var exactCatalogCandidate = new LyricsPreview
 Check(LyricsPreviewService.IsSafeAutomaticMatch(exactCatalogCandidate, "target-video-002"),
     "catálogo só pode autoaplicar quando declara o VideoId exato e passa os gates de qualidade");
 {
+    // Actual operator-provided recording IDs; the text and timing below are synthetic.
+    var ids = new[] { "M0phH2a8iFw", "FQMVePi6vjw", "4VhaVaBa__s" };
+    foreach(var id in ids)
+    {
+        var same = exactCatalogCandidate with { SourceVideoId=id, VideoTitle="Faixa sintética",
+            GuessTrack="Faixa sintética", FoundTrack="Faixa sintética", PlainText="Texto original de teste para regressão." };
+        Check(LyricsPreviewService.IsSafeAutomaticMatch(same,id), "operator ID positive control " + id);
+        Check(!LyricsPreviewService.IsSafeAutomaticMatch(same with { FoundTrack="Outra composição" },id),
+            "operator ID rejects conflicting composition even when source ID matches " + id);
+        Check(!LyricsPreviewService.IsSafeAutomaticMatch(same with { SourceVideoId=ids.First(x=>x!=id) },id),
+            "operator ID rejects cross-video identity " + id);
+        Check(!LyricsPreviewService.IsSafeAutomaticMatch(same with { MatchScore=5 },id),
+            "operator ID rejects weak catalog score " + id);
+        Check(!LyricsPreviewService.IsSafeAutomaticMatch(same with { CandidateCount=2,MatchMargin=.1 },id),
+            "operator ID rejects ambiguous catalog score " + id);
+    }
+    var medley=exactCatalogCandidate with { SourceVideoId=ids[2],VideoTitle="Medley de teste",
+        GuessTrack="Faixa sintética",FoundTrack="Faixa sintética" };
+    Check(!LyricsPreviewService.IsSafeAutomaticMatch(medley,ids[2]),"operator medley cannot autoplay single-track catalog result");
+    var root=Path.Combine(Path.GetTempPath(),"operator-rejected-record-"+Guid.NewGuid().ToString("N"));
+    try
+    {
+        var store=new RecordingLyricsHoldStore(Path.Combine(root,"holds.json"));
+        var wrong=new LibraryVideo { VideoId=ids[0],TrackName="Composição incorreta de teste",
+            FullLyrics="Texto incorreto sintético",Cues=new List<LyricCue>{new(){Seconds=3,Text="Texto incorreto sintético"}} };
+        Check(store.SetHeld(ids[0],true,wrong),"operator incident: hold wrong timeline without deletion");
+        var reopened=new RecordingLyricsHoldStore(Path.Combine(root,"holds.json"));
+        Check(reopened.IsRecordBlocked(wrong)&&!reopened.IsHeld(ids[1])&&!reopened.IsHeld(ids[2]),
+            "operator incident: hold persists and does not affect other supplied videos");
+        var corrected=new LibraryVideo { VideoId=ids[0],TrackName="Composição corrigida de teste",
+            FullLyrics="Texto correto sintético",Cues=new List<LyricCue>{new(){Seconds=4,Text="Texto correto sintético"}} };
+        Check(reopened.SetHeld(ids[0],false,corrected)&&!reopened.IsRecordBlocked(corrected)&&reopened.IsRecordBlocked(wrong),
+            "operator incident: verified correction cannot revive rejected old copy");
+    }
+    finally { if(Directory.Exists(root))Directory.Delete(root,true); }
+}
+
+{
     var provisionalCue = new LyricCue
     {
         Seconds = 3, Text = "Estamos de pé", SectionId = "refrao",

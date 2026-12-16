@@ -1,0 +1,42 @@
+name: Operator YouTube exact regression
+on:
+  push:
+    branches: [feature/ai-sync-original-left]
+    paths:
+      - '.github/workflows/operator-youtube-regression.yml'
+      - 'tests/js/operator_youtube_watch.mjs'
+      - 'src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs'
+      - 'src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs'
+permissions:
+  contents: read
+jobs:
+  identity-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release
+  public-watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - run: |
+          npm install --prefix /tmp/lyravoxen-playwright playwright
+          node /tmp/lyravoxen-playwright/node_modules/playwright/cli.js install chromium
+      - name: Official public watch page and oEmbed for the exact supplied IDs
+        env:
+          PW_MODULES: /tmp/lyravoxen-playwright/node_modules
+        run: node tests/js/operator_youtube_watch.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: operator-youtube-evidence
+          path: operator-youtube-evidence.json
+          if-no-files-found: warn

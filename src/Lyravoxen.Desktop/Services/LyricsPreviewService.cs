@@ -617,6 +617,8 @@ internal static class LyricsPreviewService
         preview.Availability == LyricsAvailability.Synced &&
         HasExactSourceIdentityForVideo(preview, targetVideoId) &&
         preview.ArtistMatches &&
+        !IsMedleyCatalogCandidate(preview) &&
+        (string.IsNullOrWhiteSpace(preview.GuessTrack) || NameMatch(preview.GuessTrack, preview.FoundTrack) == 4) &&
         double.IsFinite(preview.MatchScore) && preview.MatchScore >= 6.0 &&
         preview.CandidateCount > 0 &&
         (preview.CandidateCount == 1 ||
@@ -624,6 +626,11 @@ internal static class LyricsPreviewService
         preview.Cues.Count >= 2 &&
         preview.Cues.All(cue => !cue.NeedsReview || cue.IsManual) &&
         preview.PlainText.Trim().Length >= 10;
+
+    // Single-track catalog results cannot attest to every component of a medley.
+    private static bool IsMedleyCatalogCandidate(LyricsPreview preview) =>
+        Regex.IsMatch(preview.VideoTitle + " " + preview.GuessTrack + " " + preview.FoundTrack,
+            @"\b(medley|pot[ -]?pourri|mash[ -]?up)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     public static int NameMatch(string typed, string found) => NameScore(Normalize(CleanTitle(typed)), Normalize(found));
 
