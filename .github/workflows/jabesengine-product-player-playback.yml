@@ -180,21 +180,31 @@ jobs:
           # Use authenticated complete short listing and exact slug, not CLI text matching.
           if listing is None:
               sys.exit("LIST_UNAVAILABLE: no submission")
-          # The authenticated list is paginated. Query the exact canonical notebook
-          # identifier; submit only after an explicit not-found response.
-          try:
+          # Follow the official cursor pagination; never infer absence from page one.
+          existing=False
+          seen_tokens=set()
+          cursor=None
+          for page_no in range(1,6):
               with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
-                  existing=api.kernels_status(ref)
-          except Exception as exc:
-              http=getattr(getattr(exc,"response",None),"status_code",None)
-              if http!=404:
-                  print("EXACT_NOTEBOOK_LOOKUP_FAILED",type(exc).__name__,http)
-                  sys.exit("NOTEBOOK_IDENTITY_UNCONFIRMED")
-              existing=None
-              print("EXACT_NOTEBOOK_NOT_FOUND")
-          if existing is not None:
+                  response=api.kernels_list_with_response(mine=True,page_size=100,page_token=cursor)
+              if response is None or not isinstance(response.kernels,list):
+                  sys.exit("NOTEBOOK_LIST_UNCONFIRMED")
+              entries=response.kernels
+              if any(item is None or not isinstance(getattr(item,"ref",None),str) for item in entries):
+                  sys.exit("NOTEBOOK_LIST_INCOMPLETE")
+              print("NOTEBOOK_PAGE",page_no,"count",len(entries))
+              if any(item.ref==ref for item in entries):
+                  existing=True
+                  break
+              cursor=response.next_page_token
+              if not cursor:break
+              if cursor in seen_tokens:sys.exit("NOTEBOOK_PAGE_TOKEN_REPEATED")
+              seen_tokens.add(cursor)
+          else:sys.exit("NOTEBOOK_PAGE_LIMIT")
+          if existing:
               print("OFFLINE_PROBE_EXISTS")
           else:
+              print("NOTEBOOK_ABSENT_IN_COMPLETE_LIST")
               try:
                   with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
                       reply=api.kernels_push(str(root),timeout="900")
