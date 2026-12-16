@@ -370,6 +370,29 @@ static void Check(bool condition, string name)
         verifiedProfile, 12, out var emptyPlainTimeline) && emptyPlainTimeline.Count == 3 &&
         emptyPlainTimeline[1].Text == "Canto aqui" && emptyPlainTimeline[1].Seconds == 5.4,
         "exact initial timeline follows canonical source lines instead of arbitrary word chunks");
+    // A partial persisted structure is not a legacy plain lyric. Do not
+    // silently drop the available occurrence/card identity in either route.
+    var partialStructure = LyricsEditorDraft.CreatePreparationSnapshot(emptyCoveragePlain);
+    partialStructure.Sections = coverageFixtureStructure.Sections;
+    partialStructure.ExecutionOrder.Clear();
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(partialStructure,
+        verifiedProfile, 12, out var partialInitial) && partialInitial.Count == 0 &&
+        partialStructure.Cues.Count == 0 && partialStructure.Sections.Count > 0,
+        "initial timeline refuses sections without execution order instead of losing identity");
+    partialStructure.Sections = new();
+    partialStructure.ExecutionOrder = coverageFixtureStructure.ExecutionOrder;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(partialStructure,
+        verifiedProfile, 12, out partialInitial) && partialInitial.Count == 0 &&
+        partialStructure.Cues.Count == 0 && partialStructure.ExecutionOrder.Count > 0,
+        "initial timeline refuses execution order without sections");
+    var partialRepair = LyricsEditorDraft.CreatePreparationSnapshot(verifiedVideo);
+    partialRepair.Sections = coverageFixtureStructure.Sections;
+    partialRepair.ExecutionOrder.Clear();
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(partialRepair,
+        verifiedProfile, 12, out var partialDraft) && partialDraft.Count == 0 &&
+        partialRepair.Cues.Count == 2 && partialRepair.Cues[0].Seconds == 2.1 &&
+        partialRepair.Cues[0].IsManual && partialRepair.Cues[1].Seconds == 8.2,
+        "partial coverage refuses incomplete persisted structure and preserves manual cues");
     var initialWordCount = verifiedProfile.ExpectedWordCount;
     verifiedProfile.ExpectedWordCount++;
     Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(emptyCoveragePlain, verifiedProfile, 12, out _),

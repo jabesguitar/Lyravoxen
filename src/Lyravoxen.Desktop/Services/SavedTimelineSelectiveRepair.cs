@@ -85,6 +85,10 @@ internal static class SavedTimelineSelectiveRepair
         var plan = Plan(video.Cues, words, measuredDurationSeconds);
         // Explicit persisted card identities can resolve lexical ambiguity, but
         // a guessed identity or an incomplete reference can never do so.
+        // Partial persisted structure cannot safely fall back to plain-line
+        // recovery: missing occurrence/card identity must be repaired explicitly.
+        if ((video.Sections.Count > 0) != (video.ExecutionOrder.Count > 0))
+            return false;
         if (video.Sections.Count > 0 && video.ExecutionOrder.Count > 0)
         {
             if (plan.Disposition != SavedTimelineAuditDisposition.CompleteMissingTiming &&
