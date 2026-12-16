@@ -19,7 +19,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install official Kaggle client
-        run: python -m pip install 'kaggle==2.2.5'
+        run: |
+          python -m pip install 'kaggle==2.2.5' 'six==1.17.0'
+          python -m pip check
       - name: Authenticate, submit private CPU job, and retrieve evidence
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
