@@ -1,0 +1,64 @@
+name: JABESENGINE free router contract and live public catalog
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/free_router.py', '.github/workflows/jabesengine-free-router.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jabesengine-free-router
+  cancel-in-progress: false
+jobs:
+  contract:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python tools/jabesengine/free_router.py
+  catalog:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read live OpenRouter public catalog without credentials or inference
+        shell: bash
+        run: |
+          python -u - <<'PY'
+          import json, urllib.request
+          from decimal import Decimal, InvalidOperation
+          req=urllib.request.Request("https://openrouter.ai/api/v1/models",headers={"User-Agent":"JABESENGINE-catalog-check"})
+          with urllib.request.urlopen(req,timeout=30) as res:
+              data=json.load(res)["data"]
+          free=[]
+          for m in data:
+              if not m.get("id","").endswith(":free"):continue
+              p=m.get("pricing",{})
+              try:
+                  if not all(Decimal(p[k]).is_finite() and Decimal(p[k])==0 for k in ("prompt","completion")):continue
+              except (KeyError,InvalidOperation,ValueError,TypeError):continue
+              free.append({"model":m["id"],"context":m.get("context_length")})
+          print("JABESENGINE_PUBLIC_FREE_CATALOG",json.dumps({"catalog_entries":len(data),"zero_price_named_free_models":len(free),"models":free,"inference_tested":False,"credentials_used":False}))
+          PY
+      - name: Check additional public source identities, without installation
+        shell: bash
+        run: |
+          python -u - <<'PY'
+          import json, urllib.request
+          results=[]
+          for repo in ["shihabshahrier/freelm","kaiser-data/free-llm-proxy-router","SidSharma010/free-llm-api-hub","pacocartones/free-llm-api-hub","Aider-AI/aider","All-Hands-AI/OpenHands","anomalyco/opencode"]:
+              try:
+                  req=urllib.request.Request("https://api.github.com/repos/"+repo,headers={"User-Agent":"JABESENGINE-source-check"})
+                  with urllib.request.urlopen(req,timeout=15) as res:d=json.load(res)
+                  results.append({"repo":d["full_name"],"license":(d.get("license") or {}).get("spdx_id"),"archived":d.get("archived")})
+              except Exception as e:
+                  results.append({"repo":repo,"error":type(e).__name__})
+          print("JABESENGINE_ADDITIONAL_SOURCES",json.dumps(results))
+          PY
