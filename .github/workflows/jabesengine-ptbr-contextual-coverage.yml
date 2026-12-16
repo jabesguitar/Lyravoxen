@@ -1,0 +1,141 @@
+name: JABESENGINE Portuguese lyric context coverage recovery
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-ptbr-contextual-coverage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arrangement:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [published-pair, reversed-negative, silence-negative]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy imageio-ffmpeg==0.6.0
+      - name: Prepare the existing licensed real recording and an independently defined arrangement change
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/arrangement"
+          python - <<'PY'
+          import os,wave,numpy as np,json
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"arrangement"
+          with wave.open(str(p/"instrumental.wav"),"rb") as f:
+              rate=f.getframerate();samples=np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").copy()
+          variant=os.environ["VARIANT"]
+          negative=variant=="reversed-negative"
+          with wave.open(str(p/"target.wav"),"wb") as f:
+              f.setnchannels(1);f.setsampwidth(2);f.setframerate(rate);f.writeframes((samples[::-1] if negative else np.zeros_like(samples) if variant=="silence-negative" else samples).tobytes())
+          (p/"variant.json").write_text(json.dumps({"variant":os.environ["VARIANT"]}))
+          PY
+      - name: Scan fixed windows independently of edit boundaries and verify consistency
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("tests/PlaybackReferenceMapper.Tests")
+          project=(p/"PlaybackReferenceMapper.Tests.csproj").read_text()
+          project=project.replace("<OutputType>Exe</OutputType>","<OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems>")
+          project=project.replace("</Project>",'<ItemGroup><Compile Include="ArrangementLab.cs;LibraryVideoTestShim.cs" /></ItemGroup></Project>')
+          (p/"ArrangementLab.csproj").write_text(project)
+          PY
+          cat > tests/PlaybackReferenceMapper.Tests/ArrangementLab.cs <<'CS'
+          using System.Text.Json;
+          using Lyravoxen.Services;
+          var folder=args[0];
+          using var definition=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"variant.json")));
+          var variant=definition.RootElement.GetProperty("variant").GetString();
+          var reference=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"vocal.wav"));
+          var target=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"target.wav"));
+          using var timing=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"timing.json")));
+          var rows=new List<object>();
+          var proposals=new List<(double Start,double End,GlobalChromaClockCandidate.Result Clock)>();
+          double duration=reference[^1].EndSeconds;
+          double hop=target[1].StartSeconds-target[0].StartSeconds;
+          double? Score(double start,double end,double offset,int shift){
+              var frames=reference.Where(f=>f.StartSeconds>=start&&f.EndSeconds<=end).ToArray();
+              if(frames.Length<6)return null;
+              int count=0;double total=0;
+              foreach(var f in frames){
+                  int j=(int)Math.Round((f.StartSeconds+offset-target[0].StartSeconds)/hop);
+                  if(j<0||j>=target.Count)continue;
+                  var v=f.Values;var w=target[j].Values;
+                  double norm=Math.Sqrt(v.Sum(x=>x*x)*w.Sum(x=>x*x));
+                  if(norm<=1e-12)continue;
+                  double dot=0;for(int k=0;k<12;k++)dot+=v[k]*w[(k+shift)%12];
+                  total+=dot/norm;count++;
+              }
+              return count>=Math.Max(6,frames.Length*.75)?total/count:null;
+          }
+          // Preserve the old thresholds; add tail-aligned and overlapping contexts.
+          var starts=Enumerable.Range(0,Math.Max(0,(int)Math.Floor((duration-60)/7.5)+1)).Select(i=>i*7.5)
+              .Append(Math.Max(0,duration-60)).Distinct().OrderBy(t=>t).ToArray();
+          var contextDiagnostics=new List<object>();
+          foreach(double start in starts){
+              var training=reference.Where(f=>f.StartSeconds>=start&&f.EndSeconds<=start+52).ToArray();
+              var candidates=new List<GlobalChromaClockCandidate.Result>();
+              foreach(double bias in new[]{-24d,-12d,0d,12d,24d}){
+                  double t=Math.Max(0,start+bias);
+                  var tile=target.Where(f=>f.StartSeconds>=t&&f.EndSeconds<=t+76).ToArray();
+                  if(training.Length>=80&&tile.Length>=80)candidates.Add(GlobalChromaClockCandidate.Find(training,tile));
+              }
+              var ranked=candidates.Where(c=>c.Comparable).OrderByDescending(c=>c.Score).ToArray();
+              if(ranked.Length==0){contextDiagnostics.Add(new{start,reason="no_comparable_context",score=candidates.Count>0?candidates.Max(c=>c.Score):0});continue;}
+              var best=ranked[0];
+              var rival=ranked.FirstOrDefault(c=>Math.Abs(c.OffsetSeconds-best.OffsetSeconds)>=1||c.Shift!=best.Shift);
+              if(rival is not null&&best.Score-rival.Score<.025){contextDiagnostics.Add(new{start,reason="rival_context",score=best.Score});continue;}
+              var held=Score(start+52,start+60,best.OffsetSeconds,best.Shift);
+              if(held>=.78)proposals.Add((start,start+60,best));
+              contextDiagnostics.Add(new{start,reason=held>=.78?"confirmed":"heldout_failed",score=best.Score,held,offset=best.OffsetSeconds});
+          }
+          int ordinal=0,mapped=0,conflict=0;double previousEnd=-1;
+          foreach(var stanza in timing.RootElement.GetProperty("stanzas").EnumerateArray())
+          foreach(var line in stanza.GetProperty("lines").EnumerateArray()){
+              var words=line.EnumerateArray().ToArray();if(words.Length==0)continue;
+              ordinal++;
+              double start=words.Min(w=>w.GetProperty("t").GetDouble());
+              double end=words.Max(w=>w.GetProperty("t").GetDouble()+w.GetProperty("d").GetDouble());
+              var eligible=proposals.Where(p=>start>=p.Start&&end<=p.End).Select(p=>p.Clock).ToArray();
+              double? ts=null,te=null,display=null;
+              string reason="no_context";
+              if(eligible.Length>0){
+                  var best=eligible.OrderByDescending(c=>c.Score).First();
+                  if(eligible.Any(c=>Math.Abs(c.OffsetSeconds-best.OffsetSeconds)>.5||c.Shift!=best.Shift)){conflict++;reason="context_conflict";}
+                  else if(Score(Math.Max(0,start-2),Math.Min(duration,end+2),best.OffsetSeconds,best.Shift)>=.78){
+                      var x=start+best.OffsetSeconds;var y=end+best.OffsetSeconds;
+                      if(x>=0&&y>x&&x>=previousEnd&&y<=target[^1].EndSeconds){ts=x;te=y;display=Math.Max(0,x-1);previousEnd=y;mapped++;reason="diagnostic_candidate";}
+                      else reason="invalid_or_nonmonotonic";
+                  }else reason="local_support_insufficient";
+              }
+              rows.Add(new{line=ordinal,sourceStart=start,sourceEnd=end,targetStart=ts,targetEnd=te,displayStart=display,leadSeconds=ts-display,reason});
+          }
+          var report=new{variant,sourceSha="dbaf3c720b12401095ee6baee5300f50f59551df",source="published Portuguese vocal and accompaniment pair",lines=ordinal,mapped,conflict,contexts=proposals.Count,duration,contextDiagnostics,rows,independentTargetLyricGroundTruth=false,automaticProjection=false};
+          var json=JsonSerializer.Serialize(report);
+          File.WriteAllText(Path.Combine(folder,"ptbr-coverage-report.json"),json);
+          Console.WriteLine("JABESENGINE_PTBR_COVERAGE "+json);
+          CS
+          dotnet run --project tests/PlaybackReferenceMapper.Tests/ArrangementLab.csproj -c Release -- "$RUNNER_TEMP/arrangement"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ptbr-coverage-${{ matrix.variant }}
+          path: |
+            ${{ runner.temp }}/arrangement/provenance.json
+            ${{ runner.temp }}/arrangement/variant.json
+            ${{ runner.temp }}/arrangement/ptbr-coverage-report.json
+          if-no-files-found: warn
