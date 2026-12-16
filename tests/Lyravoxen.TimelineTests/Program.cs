@@ -266,6 +266,10 @@ static void Check(bool condition, string name)
             draft.Count == 3 && draft[1].Seconds == 5.4 && draft[1].NeedsReview &&
             draft[0].IsManual && verifiedVideo.Cues.Count == 2,
             "coverage journal is immutable and idempotent; draft never saves original");
+        draft[0].Seconds = 1;
+        Check(verifiedVideo.Cues[0].Seconds == 2.1 &&
+            SavedTimelineRepairJournal.BuildCompletionDraft(journal, verifiedVideo, verifiedProfile, 12)[0].Seconds == 2.1,
+            "coverage draft edits do not mutate original or immutable evidence");
         var composerBefore = verifiedVideo.Composer;
         verifiedVideo.Composer = "Outro compositor";
         var refused = false;

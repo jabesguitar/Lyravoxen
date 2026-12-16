@@ -90,7 +90,8 @@ public partial class MainWindow
                 var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "Lyravoxen", "SyncRepairCandidates");
                 var path = SavedTimelineRepairJournal.PreserveCompletion(directory, video, profile, durationSeconds);
-                message += $" Proposta de {completion.Count - video.Cues.Count} frase(s) faltante(s) preservada para conferência; cadastro intacto.";
+                _savedRepairOffer = (video, profile, path);
+                message += $" Proposta de {completion.Count - video.Cues.Count} frase(s) faltante(s) preservada para conferência; cadastro intacto. Menu IA: Revisar correções de tempo.";
                 AppLog.Info("[IA auditoria de cobertura] diário: " + Path.GetFileName(path));
             }
             catch (Exception ex)
@@ -202,10 +203,14 @@ public partial class MainWindow
         }
         try
         {
-            var evidence = SavedTimelineRepairJournal.OpenVerified(offer.Path);
+            var coverage = Path.GetFileName(offer.Path).StartsWith("coverage-v1-", StringComparison.Ordinal);
+            var coverageDraft = coverage ? SavedTimelineRepairJournal.BuildCompletionDraft(offer.Path, offer.Video,
+                offer.Profile, Duration()) : null;
+            var evidence = coverage ? null : SavedTimelineRepairJournal.OpenVerified(offer.Path);
             // Verify before presenting text; never display a previous recording's proposal.
-            _ = SavedTimelineRepairJournal.BuildReviewDraft(offer.Path, offer.Video, offer.Profile,
-                Duration(), evidence.Changes.Select(change => change.CueIndex).ToArray());
+            if (evidence is not null)
+                _ = SavedTimelineRepairJournal.BuildReviewDraft(offer.Path, offer.Video, offer.Profile,
+                    Duration(), evidence.Changes.Select(change => change.CueIndex).ToArray());
             var dialog = new System.Windows.Window
             {
                 Owner = this, Title = "Revisar correções de tempo", Width = 670, Height = 430,
@@ -215,7 +220,9 @@ public partial class MainWindow
             var panel = new WpfControls.DockPanel { Margin = new System.Windows.Thickness(14) };
             var summary = new WpfControls.TextBlock
             {
-                Text = $"{evidence.PreservedCount} frases preservadas; {evidence.Changes.Length} propostas. Selecione apenas as correções que deseja conferir. A letra e o telão não serão alterados neste passo.",
+                Text = coverageDraft is not null
+                    ? $"{coverageDraft.Count - offer.Video.Cues.Count} frases faltantes propostas. Confira a sequência completa, com os tempos originais preservados. Preparar rascunho não altera o cadastro nem o telão."
+                    : $"{evidence!.PreservedCount} frases preservadas; {evidence.Changes.Length} propostas. Selecione apenas as correções que deseja conferir. A letra e o telão não serão alterados neste passo.",
                 TextWrapping = System.Windows.TextWrapping.Wrap, Margin = new System.Windows.Thickness(0, 0, 0, 12)
             };
             WpfControls.DockPanel.SetDock(summary, WpfControls.Dock.Top);
@@ -225,7 +232,20 @@ public partial class MainWindow
             WpfControls.DockPanel.SetDock(actions, WpfControls.Dock.Bottom);
             panel.Children.Add(actions);
             var list = new WpfControls.ListBox { SelectionMode = WpfControls.SelectionMode.Multiple };
-            foreach (var change in evidence.Changes)
+            if (coverageDraft is not null)
+            {
+                // Full ordered candidate; partial acceptance may lose coverage or change occurrence identity.
+                foreach (var cue in coverageDraft)
+                    list.Items.Add(new WpfControls.ListBoxItem
+                    {
+                        Content = new WpfControls.TextBlock
+                        {
+                            Text = $"{cue.Seconds:0.00}s | {cue.Text}" + (cue.NeedsReview ? " (conferir)" : ""),
+                            TextWrapping = System.Windows.TextWrapping.Wrap
+                        }
+                    });
+            }
+            else foreach (var change in evidence!.Changes)
             {
                 var item = new WpfControls.ListBoxItem
                 {
@@ -239,18 +259,20 @@ public partial class MainWindow
                 list.Items.Add(item);
             }
             var cancel = new WpfControls.Button { Content = "Cancelar", IsCancel = true, Padding = new System.Windows.Thickness(12, 5, 12, 5) };
-            var stage = new WpfControls.Button { Content = "Preparar rascunho", IsEnabled = false, Padding = new System.Windows.Thickness(12, 5, 12, 5), Margin = new System.Windows.Thickness(8, 0, 0, 0) };
+            var stage = new WpfControls.Button { Content = "Preparar rascunho", IsEnabled = coverage, Padding = new System.Windows.Thickness(12, 5, 12, 5), Margin = new System.Windows.Thickness(8, 0, 0, 0) };
             actions.Children.Add(cancel);
             actions.Children.Add(stage);
-            list.SelectionChanged += (_, _) => stage.IsEnabled = list.SelectedItems.Count > 0;
+            list.SelectionChanged += (_, _) => stage.IsEnabled = coverage || list.SelectedItems.Count > 0;
             stage.Click += (_, _) => dialog.DialogResult = true;
             panel.Children.Add(list);
             dialog.Content = panel;
             if (dialog.ShowDialog() != true) return;
             if (!CanReview()) throw new InvalidDataException("A gravação ou o estado de edição mudou durante a revisão.");
-            var selected = list.SelectedItems.Cast<WpfControls.ListBoxItem>().Select(item => (int)item.Tag).ToArray();
-            var draftCues = SavedTimelineRepairJournal.BuildReviewDraft(offer.Path, offer.Video, offer.Profile,
-                Duration(), selected);
+            var selected = coverage ? Array.Empty<int>() :
+                list.SelectedItems.Cast<WpfControls.ListBoxItem>().Select(item => (int)item.Tag).ToArray();
+            var draftCues = coverage
+                ? SavedTimelineRepairJournal.BuildCompletionDraft(offer.Path, offer.Video, offer.Profile, Duration())
+                : SavedTimelineRepairJournal.BuildReviewDraft(offer.Path, offer.Video, offer.Profile, Duration(), selected);
             // Preserve the complete source snapshot and use the existing isolated draft.
             // Do not touch _cues, the player, Holyrics, or the saved archive.
             _lyricsEditorDraft = LyricsEditorDraft.From(offer.Video);
@@ -271,10 +293,12 @@ public partial class MainWindow
             _manualDraftCues.AddRange(draftCues.Select(CloneLyricCue));
             _manualDraftCuesPendingSave = true;
             ApplyDraftCueTimesToCards(draftCues);
-            SetLyricsEditorDirty("Proposta seletiva preparada no rascunho; confira antes de salvar. Nenhum tempo foi aplicado ao Ao Vivo.");
+            SetLyricsEditorDirty("Proposta de sincronismo preparada no rascunho; confira antes de salvar. Nenhum tempo foi aplicado ao Ao Vivo.");
             _legacyCueDraftPendingSave = true;
             UpdateLyricsEditorAvailability();
-            LyricsEditorStatus.Text = $"{selected.Length} correções propostas em rascunho. Revise ou cancele; a sincronização salva permanece intacta.";
+            LyricsEditorStatus.Text = coverage
+                ? $"{draftCues.Count - offer.Video.Cues.Count} frases faltantes propostas em rascunho. Confira tempos e ocorrências; a sincronização salva permanece intacta."
+                : $"{selected.Length} correções propostas em rascunho. Revise ou cancele; a sincronização salva permanece intacta.";
             WorkspaceTabs.SelectedItem = ManualSyncTab;
             StatusText.Text = LyricsEditorStatus.Text;
         }
