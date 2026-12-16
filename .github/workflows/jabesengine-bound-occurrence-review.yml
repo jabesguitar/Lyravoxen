@@ -1,0 +1,116 @@
+name: JABESENGINE bound occurrence review coverage
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-bound-occurrence-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    name: windows (${{ matrix.lane }})
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        lane: [identity, preservation, coverage, conflicts]
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: e14425931672c72df3cfc04bd9b9c27bc45461b1
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Exercise recording-bound review coverage and preservation
+        env:
+          LANE: ${{ matrix.lane }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path lab | Out-Null
+          foreach($f in @('Services/PlaybackReferenceMapper.cs','Models/LyricCue.cs','Models/CueTimeline.cs')){
+            Copy-Item "src/Lyravoxen.Desktop/$f" lab/
+          }
+          foreach($f in @('DiscontinuousOccurrenceTransfer.cs','OccurrencePhraseDraft.cs','BoundOccurrenceReview.cs')){
+            Copy-Item "candidate-tooling/tools/jabesengine/candidates/$f" lab/
+          }
+          @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+          </Project>
+          '@ | Set-Content lab/lab.csproj
+          @'
+          using System.Text.Json;
+          using Lyravoxen.Models;
+          using Lyravoxen.Services;
+          using Line=Lyravoxen.Services.OccurrencePhraseDraft.Line;
+          using Identity=Lyravoxen.Services.BoundOccurrenceReview.Identity;
+          var lane=Environment.GetEnvironmentVariable("LANE")??"";
+          var checks=new Dictionary<string,bool>();
+          var id=new Identity("Yd1QaMhz6ac","reference-fixture","revision-1");
+          var anchors=new PlaybackReferenceAnchor[]{
+              new(0,2,"verse","v1"),new(6,8,"verse","v1"),
+              new(7,11,"chorus","c1"),new(12,17,"chorus","c1"),
+              new(40,35,"verse","v2"),new(46,41,"verse","v2")};
+          Line[] lines={new("verse","v1",1,0,"V",1,2),new("chorus","c1",1,0,"C",8,9),
+              new("verse","v2",2,0,"V",41,42),new("chorus","c1",1,1,"gap",11,13),
+              new("verse","missing",3,0,"absent",22,23)};
+          LyricCue Cue(double seconds=3.123,string text="V")=>new(){SectionId="verse",OccurrenceIndex=1,SourceLineIndex=0,Seconds=seconds,Text=text,NeedsReview=false};
+          var approved=Cue();
+          BoundOccurrenceReview.Report Run(Identity actual,params LyricCue[] cues)=>BoundOccurrenceReview.Build(id,actual,anchors,lines,cues);
+          var r=Run(id,approved);
+          switch(lane){
+            case "identity":
+              checks["valid"]=r.Comparable;
+              checks["different_recording"]=!Run(id with {RecordingId="NSeFBGOv_X8"},approved).Comparable;
+              checks["different_reference"]=!Run(id with {ReferenceId="other"},approved).Comparable;
+              checks["stale_revision"]=!Run(id with {LyricRevision="revision-2"},approved).Comparable;
+              checks["blank_identity"]=!BoundOccurrenceReview.Build(id with {RecordingId=""},id with {RecordingId=""},anchors,lines,new[]{approved}).Comparable;
+              break;
+            case "preservation":
+              checks["preserved_count"]=r.Comparable&&r.Preserved==1;
+              checks["untouched"]=approved.Seconds==3.123&&approved.Text=="V"&&!approved.NeedsReview;
+              checks["no_overwrite"]=r.Drafts.All(x=>x.OccurrenceIndex!=1||x.SectionId!="verse");
+              checks["wrong_text"]=!Run(id,Cue(text:"wrong composition")).Comparable;
+              checks["duplicate"]=!Run(id,approved,Cue()).Comparable;
+              checks["manual_preserved"]=Run(id,new LyricCue{SectionId="verse",OccurrenceIndex=1,SourceLineIndex=0,Seconds=3.123,Text="V",IsManual=true,NeedsReview=true}).Preserved==1;
+              break;
+            case "coverage":
+              checks["partition"]=r.Comparable&&r.Total==5&&r.Preserved==1&&r.Drafts.Count==2&&r.Missing.Count==2;
+              checks["unmapped_not_filled"]=r.Missing.Any(x=>x.OccurrenceId=="missing")&&r.Missing.Any(x=>x.Text=="gap");
+              checks["review_only"]=!r.CanApplyAutomatically&&r.Drafts.All(x=>x.NeedsReview&&!x.IsManual);
+              checks["no_projection"]=Enumerable.Range(0,r.Drafts.Count).All(i=>CueTimeline.BuildAutomaticProjectionBlock(r.Drafts,i,10)=="");
+              checks["all_new"]=Run(id).Drafts.Count==3;
+              break;
+            case "conflicts":
+              checks["crossing"]=!Run(id,Cue(seconds:13)).Comparable;
+              checks["nan"]=!Run(id,Cue(seconds:double.NaN)).Comparable;
+              checks["unknown_protected"]=!Run(id,new LyricCue{SectionId="other",OccurrenceIndex=1,SourceLineIndex=0,Seconds=2,Text="X"}).Comparable;
+              checks["legacy"]=!Run(id,new LyricCue{Seconds=2,Text="V"}).Comparable;
+              checks["equal_clock"]=!Run(id,Cue(seconds:12.2)).Comparable;
+              break;
+            default:throw new Exception("unknown lane");
+          }
+          var ok=checks.Values.All(x=>x);
+          var json=JsonSerializer.Serialize(new{lane,checks,passed=checks.Values.Count(x=>x),total=checks.Count,verified=ok,synthetic=true,acousticVerified=false,productIntegrated=false});
+          File.WriteAllText("lane-result.json",json);
+          Console.WriteLine("JABESENGINE_BOUND_REVIEW "+json);
+          return ok?0:1;
+          '@ | Set-Content lab/Program.cs
+          dotnet run --project lab/lab.csproj -c Release
+          if($LASTEXITCODE -ne 0){throw 'Lane regression failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: bound-review-${{ matrix.lane }}
+          path: lane-result.json
+          if-no-files-found: warn
