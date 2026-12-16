@@ -5,6 +5,9 @@ on:
     paths:
       - 'tests/gospel_real_pair.py'
       - 'tests/PlaybackReferenceMapper.Tests/GospelRealPairDiagnostic.cs'
+      - 'tests/PlaybackReferenceMapper.Tests/GospelPtbrPairDiagnostic.cs'
+      - 'tests/gospel_ptbr_pair.py'
+      - 'src/Lyravoxen.Desktop/Services/GlobalChromaClockCandidate.cs'
       - '.github/workflows/gospel-real-audio-proof.yml'
 permissions:
   contents: read
@@ -56,4 +59,54 @@ jobs:
           path: |
             ${{ runner.temp }}/ptbr-pair/provenance.json
             ${{ runner.temp }}/ptbr-pair/report.json
+          if-no-files-found: warn
+
+  waveform-tempo-variants:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy imageio-ffmpeg==0.6.0
+      - run: python tests/gospel_real_pair.py "$RUNNER_TEMP/tempo-variants"
+      - run: dotnet build tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj -c Release
+      - name: Measure drift on actual tempo-modified waveform, not just feature resampling
+        run: |
+          python - <<'PY'
+          import json,os,subprocess,wave
+          from pathlib import Path
+          import numpy as np
+          import imageio_ffmpeg
+          root=Path(os.environ["RUNNER_TEMP"])/"tempo-variants"
+          reports=[]
+          for speed in [.96,1.04]:
+              changed=root/"tempo.wav"
+              subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-y","-nostdin","-v","error","-i",str(root/"guitar.wav"),"-af",f"atempo={speed}","-ac","1","-ar","22050","-c:a","pcm_s16le",str(changed)],check=True)
+              with wave.open(str(changed),"rb") as f:
+                  rate=f.getframerate()
+                  pcm=np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").copy()
+              with wave.open(str(root/"target.wav"),"wb") as f:
+                  f.setnchannels(1);f.setsampwidth(2);f.setframerate(rate)
+                  f.writeframes(np.concatenate([np.zeros(2*rate,dtype="<i2"),pcm]).tobytes())
+              subprocess.run(["dotnet","run","--no-build","--project","tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj","-c","Release","--","--gospel-real-pair",str(root)],check=True,stdout=subprocess.DEVNULL)
+              report=json.loads((root/"report.json").read_text())
+              fit=report["drift"]["same_session"]
+              expected_scale=1/speed
+              errors=[abs(fit["Offset"]+fit["Scale"]*t-(2+expected_scale*t))*1000 for t in [24,48,72,96,120,144]] if fit["Comparable"] else []
+              row={"speed":speed,"expected_scale_approx":expected_scale,"expected_offset_seconds":2,"fit":fit,"grid_error_ms_approx":errors,"within_500ms_all_grid":bool(errors) and max(errors)<=500 and fit["Shift"]==0,"note":"atempo is approximate; not independent lyric ground truth"}
+              reports.append(row);print(json.dumps(row))
+              (root/"tempo-report.json").write_text(json.dumps(reports,indent=2))
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Gospel-waveform-tempo-variants
+          path: |
+            ${{ runner.temp }}/tempo-variants/provenance.json
+            ${{ runner.temp }}/tempo-variants/tempo-report.json
           if-no-files-found: warn
