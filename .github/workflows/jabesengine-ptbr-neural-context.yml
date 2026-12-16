@@ -1,0 +1,121 @@
+name: JABESENGINE Portuguese neural note context comparison
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-ptbr-neural-context.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  neural-context:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.10'
+      - run: python -m pip install "basic-pitch[onnx]==0.4.0" "onnxruntime==1.20.1" "numpy==1.26.4" "librosa==0.10.2.post1" "scipy==1.11.4" "numba==0.60.0" "imageio-ffmpeg==0.6.0"
+      - name: Infer notes from both published Portuguese recordings using the verified model
+        run: |
+          python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/ptbr-neural"
+          PYTHONPATH=tests python - <<'PY'
+          import os,json,time,hashlib,wave
+          from pathlib import Path
+          import basic_pitch,numpy as np
+          from basic_pitch.inference import Model,predict,save_note_events
+          from basic_pitch_human_smoke import MODEL,verify,read_note_rows,require
+          root=Path(os.environ["RUNNER_TEMP"])/"ptbr-neural"
+          model_path=Path(basic_pitch.__file__).parent/"saved_models/icassp_2022/nmp.onnx"
+          sha=verify(model_path.read_bytes(),*MODEL)
+          model=Model(model_path)
+          require(model.model.get_providers()==["CPUExecutionProvider"],"not CPU ONNX")
+          report={"model_sha256":sha,"recordings":[]}
+          for role in ("vocal","instrumental"):
+              wav=root/(role+".wav")
+              with wave.open(str(wav),"rb") as f: duration=f.getnframes()/f.getframerate()
+              require(0<duration<=310,"duration budget")
+              start=time.perf_counter()
+              outputs,_,events=predict(wav,model)
+              require(bool(outputs) and all(np.isfinite(v).all() for v in outputs.values()),"invalid output")
+              csv=root/(role+".csv")
+              save_note_events(events,csv)
+              with csv.open(newline="",encoding="utf-8") as f: rows=read_note_rows(f)
+              require(bool(rows),"no notes")
+              report["recordings"].append({"role":role,"duration":duration,"notes":len(rows),"elapsed_seconds":time.perf_counter()-start,"csv_sha256":hashlib.sha256(csv.read_bytes()).hexdigest()})
+          (root/"neural-inference.json").write_text(json.dumps(report))
+          print("PTBR_NEURAL_INFERENCE",json.dumps(report))
+          PY
+      - name: Compare note-derived contextual clocks and FFT baseline
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("tests/PlaybackReferenceMapper.Tests")
+          project=(p/"PlaybackReferenceMapper.Tests.csproj").read_text()
+          project=project.replace("<OutputType>Exe</OutputType>","<OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems>")
+          project=project.replace("</Project>",'<ItemGroup><Compile Include="NeuralContextLab.cs;LibraryVideoTestShim.cs" /></ItemGroup></Project>')
+          (p/"NeuralContextLab.csproj").write_text(project)
+          PY
+          cat > tests/PlaybackReferenceMapper.Tests/NeuralContextLab.cs <<'CS'
+          using System.Text.Json;
+          using Lyravoxen.Services;
+          var folder=args[0];
+          using var doc=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"neural-inference.json")));
+          var items=doc.RootElement.GetProperty("recordings").EnumerateArray().ToArray();
+          var reference=BasicPitchNoteEvidenceAdapter.Parse(File.ReadAllText(Path.Combine(folder,"vocal.csv")),items[0].GetProperty("duration").GetDouble());
+          var target=BasicPitchNoteEvidenceAdapter.Parse(File.ReadAllText(Path.Combine(folder,"instrumental.csv")),items[1].GetProperty("duration").GetDouble());
+          var fftRef=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"vocal.wav"));
+          var fftTarget=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"instrumental.wav"));
+          var reversed=target.Select((f,i)=>f with{Values=target[target.Count-1-i].Values}).ToArray();
+          var rows=new List<object>();
+          foreach(var (name,source,playback) in new (string,IReadOnlyList<TemporalChromaFrame>,IReadOnlyList<TemporalChromaFrame>)[]{("fft",fftRef,fftTarget),("neural",reference,target),("neural_reversed_features",reference,reversed)}){
+              foreach(double start in new[]{0d,45d,90d,135d,180d,225d}){
+                  var training=source.Where(f=>f.StartSeconds>=start&&f.EndSeconds<=start+52).ToArray();
+                  var candidates=new List<GlobalChromaClockCandidate.Result>();
+                  foreach(double bias in new[]{-24d,-12d,0d,12d,24d}){
+                      double t=Math.Max(0,start+bias);
+                      var tile=playback.Where(f=>f.StartSeconds>=t&&f.EndSeconds<=t+76).ToArray();
+                      if(training.Length>=80&&tile.Length>=80)candidates.Add(GlobalChromaClockCandidate.Find(training,tile));
+                  }
+                  var ranked=candidates.Where(c=>c.Comparable).OrderByDescending(c=>c.Score).ToArray();
+                  if(ranked.Length==0){rows.Add(new{name,start,confirmed=false,reason="no_candidate"});continue;}
+                  var best=ranked[0];
+                  var rival=ranked.FirstOrDefault(c=>Math.Abs(c.OffsetSeconds-best.OffsetSeconds)>=1||c.Shift!=best.Shift);
+                  bool unique=rival is null||best.Score-rival.Score>=.025;
+                  var held=source.Where(f=>f.StartSeconds>=start+52&&f.EndSeconds<=start+60).ToArray();
+                  double total=0;int count=0;
+                  double hop=playback[1].StartSeconds-playback[0].StartSeconds;
+                  foreach(var f in held){
+                      int j=(int)Math.Round((f.StartSeconds+best.OffsetSeconds-playback[0].StartSeconds)/hop);
+                      if(j<0||j>=playback.Count)continue;
+                      var x=f.Values;var y=playback[j].Values;
+                      double norm=Math.Sqrt(x.Sum(v=>v*v)*y.Sum(v=>v*v));
+                      if(norm<=1e-12)continue;
+                      double dot=0;for(int k=0;k<12;k++)dot+=x[k]*y[(k+best.Shift)%12];
+                      total+=dot/norm;count++;
+                  }
+                  double? heldScore=count>=Math.Max(6,held.Length*.75)?total/count:null;
+                  rows.Add(new{name,start,confirmed=unique&&heldScore>=.78,unique,offset=best.OffsetSeconds,score=best.Score,heldScore,shift=best.Shift});
+              }
+          }
+          var json=JsonSerializer.Serialize(new{rows,independentTargetLyricGroundTruth=false,automaticProjection=false,negativeIsReversedNoteFeatures=true});
+          File.WriteAllText(Path.Combine(folder,"neural-context.json"),json);
+          Console.WriteLine("JABESENGINE_PTBR_NEURAL_CONTEXT "+json);
+          CS
+          dotnet run --project tests/PlaybackReferenceMapper.Tests/NeuralContextLab.csproj -c Release -- "$RUNNER_TEMP/ptbr-neural"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ptbr-neural-context-evidence
+          path: |
+            ${{ runner.temp }}/ptbr-neural/provenance.json
+            ${{ runner.temp }}/ptbr-neural/neural-inference.json
+            ${{ runner.temp }}/ptbr-neural/neural-context.json
+          if-no-files-found: warn
