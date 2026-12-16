@@ -1708,6 +1708,15 @@ public partial class MainWindow : Window
             ManualSyncProgressText.Text = string.IsNullOrWhiteSpace(_currentVideo.FullLyrics)
                 ? "Esta música ainda não tem letra completa salva."
                 : "Letra completa carregada da biblioteca. Edite se necessário e salve para atualizar.";
+            // Persist the original rejected association only once; do not
+            // erase the saved record or block the audio. A previously reviewed
+            // replacement must not be invalidated by an older conflicting copy.
+            if (RecordingLyricsHoldStore.MatchesKnownRejectedComposition(_currentVideo, videoId) &&
+                !RecordingLyricsHoldStore.Shared.WasHeld(videoId))
+            {
+                try { RecordingLyricsHoldStore.Shared.SetHeld(videoId, true, _currentVideo); }
+                catch (Exception ex) { AppLog.Error("Não foi possível preservar a ocorrência conhecida; projeção incorreta permanece bloqueada nesta ficha.", ex); }
+            }
             _cues.Clear();
             if (!ignoreSavedLyricsForVideo && !CurrentRecordingLyricsHeld)
                 _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));

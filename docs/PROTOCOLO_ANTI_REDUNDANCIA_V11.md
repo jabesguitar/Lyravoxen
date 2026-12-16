@@ -11,3 +11,6 @@ Ordem do operador: interpretar pedidos em conjunto com a finalidade do Lyravoxen
 
 ### Resultado do primeiro teste corrigido
 #4168 confirmou que o falso negativo anterior não era toda a causa: com autoplay solicitado, os quatro casos receberam código 150. Próxima execução precisa trocar host (Windows real/VM isolada/AppVeyor) ou hipótese verificável. Pacote de teste portátil publicado 16960896043; não compilar novamente para usar a mesma versão. Perguntar ao operador antes de assumir restrições de engenharia novas que mudem o objetivo; não repetir justificativa de uso da igreja. Manter restrições de custo, segurança, escopo e acesso legítimo. Sem promoção fictícia.
+
+### Incidente de repetição — evidência de 07/12 recuperada
+Operador relata ter sido solicitado quatro vezes a mesma captura de Chuva de Verão; captura antiga comprova letra errada com 34 frases, título correto e artista incorreto; prévia e projeção concordam. Não pedir nova captura idêntica sem mudança efetiva e objetivo de validação explícito. Preservar player, projeção e layout já funcionais; auditar aplicativo aberto em VM Windows real, mesmo binário/kit, e registrar resultados por ambiente. #4169 aprovado, nova proteção da associação comprovada não equivale a geração da letra correta. Ver V9.

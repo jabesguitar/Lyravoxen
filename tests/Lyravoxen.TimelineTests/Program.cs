@@ -807,7 +807,18 @@ Check(LyricsPreviewService.IsSafeAutomaticMatch(exactCatalogCandidate, "target-v
         var store=new RecordingLyricsHoldStore(Path.Combine(root,"holds.json"));
         var wrong=new LibraryVideo { VideoId=ids[0],TrackName="Composição incorreta de teste",
             FullLyrics="Texto incorreto sintético",Cues=new List<LyricCue>{new(){Seconds=3,Text="Texto incorreto sintético"}} };
+        var incident = new LibraryVideo { VideoId=ids[0],TrackName="Chuva de Verão",Artist="Abdias Guilherme",
+            FullLyrics="Texto sintético de outra composição", Cues=new List<LyricCue>{new(){Seconds=3,Text="Texto sintético"}} };
+        Check(RecordingLyricsHoldStore.MatchesKnownRejectedComposition(incident) && store.IsRecordBlocked(incident),
+            "operator screenshot: known wrong association never becomes ready even before persistent hold");
+        var goodIdentity = new LibraryVideo { VideoId=ids[0],TrackName="Chuva de Verão",Artist="Cícero Nogueira",
+            FullLyrics="Texto sintético de controle",Cues=new List<LyricCue>{new(){Seconds=4,Text="Texto sintético de controle"}} };
+        Check(!RecordingLyricsHoldStore.MatchesKnownRejectedComposition(goodIdentity) && !store.IsRecordBlocked(goodIdentity),
+            "operator screenshot: corrected artist is not a video blacklist");
+        var another = new LibraryVideo { VideoId=ids[1],TrackName=incident.TrackName,Artist=incident.Artist,FullLyrics=incident.FullLyrics };
+        Check(!store.IsRecordBlocked(another),"operator screenshot: other recording unaffected");
         Check(store.SetHeld(ids[0],true,wrong),"operator incident: hold wrong timeline without deletion");
+        Check(!store.SetHeld(ids[0],false,incident),"operator screenshot: cannot release demonstrated wrong association");
         var reopened=new RecordingLyricsHoldStore(Path.Combine(root,"holds.json"));
         Check(reopened.IsRecordBlocked(wrong)&&!reopened.IsHeld(ids[1])&&!reopened.IsHeld(ids[2]),
             "operator incident: hold persists and does not affect other supplied videos");

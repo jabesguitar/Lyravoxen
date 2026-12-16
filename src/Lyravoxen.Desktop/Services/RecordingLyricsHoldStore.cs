@@ -66,9 +66,21 @@ internal sealed class RecordingLyricsHoldStore
             }).ToArray()
         })));
 
+    // A specific rejected association was demonstrated by the operator's
+    // 07/12/2026 capture: the title is correct but the saved performer/lyrics
+    // are from a different composition. This is NOT a video blacklist.
+    // A corrected record or a different recording does not match this rule.
+    internal static bool MatchesKnownRejectedComposition(LibraryVideo? video, string? identity = null) =>
+        video is not null &&
+        string.Equals(identity ?? video.VideoId, "M0phH2a8iFw", StringComparison.Ordinal) &&
+        LyricsPreviewService.Normalize(video.TrackName) == "chuva de verao" &&
+        LyricsPreviewService.Normalize(video.Artist) == "abdias guilherme" &&
+        (video.Cues.Count > 0 || !string.IsNullOrWhiteSpace(video.FullLyrics));
+
     internal bool IsRecordBlocked(LibraryVideo? video, string? identity = null)
     {
         if (video is null) return false;
+        if (MatchesKnownRejectedComposition(video, identity)) return true;
         var key = identity ?? video.VideoId;
         if (string.IsNullOrWhiteSpace(key)) return false;
         lock (_gate)
@@ -94,7 +106,7 @@ internal sealed class RecordingLyricsHoldStore
         lock (_gate)
         {
             if (_readFailed) throw new InvalidOperationException("Arquivo de suspensão precisa ser recuperado; não será sobrescrito.");
-            if (!held && (!_entries.ContainsKey(id) || original is null)) return false;
+            if (!held && (!_entries.ContainsKey(id) || original is null || MatchesKnownRejectedComposition(original, id))) return false;
             var previous = _entries.TryGetValue(id, out var existing) ? existing : null;
             var snapshot = previous?.OriginalSnapshot ?? (original is null ? "" : JsonSerializer.Serialize(original));
             var next = new Dictionary<string, Entry>(_entries, StringComparer.Ordinal)

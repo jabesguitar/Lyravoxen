@@ -12,3 +12,6 @@ Priorizar prova real em diferentes hosts com mesmo executável/runner de diagnó
 
 ## Complemento V11
 Consultar docs/PROTOCOLO_ANTI_REDUNDANCIA_V11.md antes de propor novo trabalho. Não perder exigências nem duplicar execução. Incluir na auditoria final registro de hipóteses, deduplicações, conflitos resolvidos, evidências reaproveitadas e alterações efetivas.
+
+### Recuperação de fonte histórica
+Se o operador fornecer exportação ChatGPT Go, extrair localmente decisões, ideias e requisitos do Lyravoxen; comparar com código e protocolos existentes e registrar apenas conteúdo de projeto necessário, data e fonte. Nunca publicar exportação inteira nem dados pessoais/chaves. A importação de arquivo não implica transferência automática da memória de conta. Registrar a estratégia de auditoria integral do aplicativo em ambientes Windows com GUI e áudio como proposta do operador, não como descoberta inédita do agente.
