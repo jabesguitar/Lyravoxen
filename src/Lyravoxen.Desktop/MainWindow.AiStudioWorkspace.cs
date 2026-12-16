@@ -1028,7 +1028,8 @@ public partial class MainWindow
                     // Local rehearsal only: transfer the start/end of each lyric line
                     // strictly within its own occurrence's two diagnostic anchors.
                     // No WordCue, active timeline, Holyrics, remote or projection call.
-                    if (result.IsComparable && result.Map is { IsComparable: true, NeedsReview: true } candidateMap)
+                    if (result.IsComparable && result.Map is { IsComparable: true, NeedsReview: true } candidateMap &&
+                        PlaybackReferenceMapper.TryCreateOccurrenceIntervalMapper(candidateMap, out var transfer, token))
                     {
                         var rehearsalLines = new List<(double Start, double End, string Text)>();
                         var culture = System.Globalization.CultureInfo.InvariantCulture;
@@ -1040,7 +1041,7 @@ public partial class MainWindow
                             var occurrenceId = sectionId + "-stanza-" + group.Key.StanzaIndex.ToString("D3", culture);
                             var start = group.Min(cue => cue.StartSeconds);
                             var end = group.Max(cue => cue.EndSeconds);
-                            if (!PlaybackReferenceMapper.TryMapOccurrenceInterval(candidateMap, sectionId, occurrenceId,
+                            if (!transfer!(sectionId, occurrenceId,
                                 start, end, out var mappedStart, out var mappedEnd)) continue;
                             rehearsalLines.Add((mappedStart, mappedEnd,
                                 string.Join(" ", group.OrderBy(cue => cue.WordIndex).Select(cue => cue.Text))));

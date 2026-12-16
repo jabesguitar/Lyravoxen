@@ -108,7 +108,8 @@ require('turboPreview.Text = "Prévia anterior obsoleta;' in workspace,
         "obsolete CTC text is removed visibly")
 require("ShowLocalPlaybackRehearsal(playbackPath, capturedLines, expectedLines)" in workspace and
         "var displayTime = seconds + 1.0;" in workspace and
-        "PlaybackReferenceMapper.TryMapOccurrenceInterval(candidateMap, sectionId, occurrenceId," in workspace,
+        "PlaybackReferenceMapper.TryCreateOccurrenceIntervalMapper(candidateMap, out var transfer, token)" in workspace and
+        "transfer!(sectionId, occurrenceId," in workspace,
         "local rehearsal uses actual media clock, one-second lead and occurrence-bounded diagnostic mapping")
 require("ClearRehearsal();" in workspace and "var hash = await ComputeAudioSha256Async(playbackPath, reviewToken);" in workspace,
         "local rehearsal invalidates stale inputs and rechecks playback identity")

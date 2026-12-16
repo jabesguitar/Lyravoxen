@@ -145,17 +145,40 @@ public static class PlaybackReferenceMapper
         double startSeconds, double endSeconds, out double mappedStart, out double mappedEnd)
     {
         mappedStart = mappedEnd = 0;
-        if (string.IsNullOrWhiteSpace(sectionId) || string.IsNullOrWhiteSpace(occurrenceId) ||
-            !double.IsFinite(startSeconds) || !double.IsFinite(endSeconds) || endSeconds <= startSeconds ||
-            !TryGetOccurrencePairs(map, CancellationToken.None, out var pairs) ||
-            !pairs.TryGetValue((sectionId, occurrenceId), out var pair) ||
-            startSeconds < pair.Start.ReferenceSeconds || endSeconds > pair.End.ReferenceSeconds)
-            return false;
-        var start = MapWithinPair(pair, startSeconds);
-        var end = MapWithinPair(pair, endSeconds);
-        if (!double.IsFinite(start) || !double.IsFinite(end) || start < 0 || end <= start) return false;
-        mappedStart = start;
-        mappedEnd = end;
+        return TryCreateOccurrenceIntervalMapper(map, out var transfer) &&
+            transfer!(sectionId, occurrenceId, startSeconds, endSeconds, out mappedStart, out mappedEnd);
+    }
+
+    public delegate bool OccurrenceIntervalMapper(string sectionId, string occurrenceId,
+        double startSeconds, double endSeconds, out double mappedStart, out double mappedEnd);
+
+    /// <summary>
+    /// Validates and snapshots the candidate map once for repeated line/word lookups.
+    /// The captured occurrence pairs are independent of later changes to the caller's list.
+    /// Diagnostic only: this does not grant cue or projection authority.
+    /// </summary>
+    public static bool TryCreateOccurrenceIntervalMapper(PlaybackReferenceMapResult? map,
+        out OccurrenceIntervalMapper? transfer, CancellationToken cancellationToken = default)
+    {
+        transfer = null;
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!TryGetOccurrencePairs(map, cancellationToken, out var pairs)) return false;
+        transfer = (string sectionId, string occurrenceId, double startSeconds, double endSeconds,
+            out double mappedStart, out double mappedEnd) =>
+        {
+            mappedStart = mappedEnd = 0;
+            if (string.IsNullOrWhiteSpace(sectionId) || string.IsNullOrWhiteSpace(occurrenceId) ||
+                !double.IsFinite(startSeconds) || !double.IsFinite(endSeconds) || endSeconds <= startSeconds ||
+                !pairs.TryGetValue((sectionId, occurrenceId), out var pair) ||
+                startSeconds < pair.Start.ReferenceSeconds || endSeconds > pair.End.ReferenceSeconds)
+                return false;
+            var start = MapWithinPair(pair, startSeconds);
+            var end = MapWithinPair(pair, endSeconds);
+            if (!double.IsFinite(start) || !double.IsFinite(end) || start < 0 || end <= start) return false;
+            mappedStart = start;
+            mappedEnd = end;
+            return true;
+        };
         return true;
     }
 
