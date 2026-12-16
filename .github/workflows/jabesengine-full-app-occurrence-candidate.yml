@@ -1,0 +1,132 @@
+name: JABESENGINE full WPF occurrence candidate binary qualification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-full-app-occurrence-candidate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-offline:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    name: full-app (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: artifacts/original-app
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: artifacts/original-kit
+      - name: Verify original published package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if(!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509'){throw 'Wrong published package'}
+          $identity | ConvertTo-Json -Compress | Set-Content original-identity.json
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 218ae0d2f136050b97b588a8560fa8dda7c46f23
+          path: candidate-tooling
+          persist-credentials: false
+      - name: Compile full application with diagnostic occurrence component only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $src='src/Lyravoxen.Desktop'
+          $candidate="$src/Services/DiscontinuousOccurrenceTransfer.cs"
+          if(Test-Path $candidate){throw 'Unexpected existing component'}
+          Copy-Item candidate-tooling/tools/jabesengine/candidates/DiscontinuousOccurrenceTransfer.cs $candidate
+          if(@(git diff --name-only).Count -ne 0){throw 'Tracked product source changed'}
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+          dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
+          if($LASTEXITCODE -ne 0){throw 'Full candidate build failed'}
+          Copy-Item artifacts/original-app artifacts/candidate-app -Recurse
+          Copy-Item artifacts/candidate-assembly/Lyravoxen.dll artifacts/candidate-app/Lyravoxen.dll -Force
+          $old=(Get-FileHash artifacts/original-app/Lyravoxen.dll).Hash
+          $new=(Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash
+          if($old -eq $new){throw 'Candidate DLL unchanged'}
+          @{original=$old;candidate=$new;productPublished=$false;playerChanged=$false;diagnosticOnly=$true} | ConvertTo-Json | Set-Content candidate-identity.json
+      - name: Check occurrence method from actual full candidate DLL and open application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $path='tests/Lyravoxen.DesktopUiSmokeTests/Program.cs'
+          $c=Get-Content $path -Raw
+          $anchor='PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);'
+          if(!$c.Contains($anchor)){throw 'Harness anchor missing'}
+          [IO.File]::WriteAllText((Join-Path $PWD $path),$c.Replace($anchor,$anchor+[Environment]::NewLine+'    CandidateOccurrenceBinary.Verify(Path.GetDirectoryName(executable)!);'))
+          @'
+          using System.Reflection;
+          using System.Text.Json;
+          internal static class CandidateOccurrenceBinary
+          {
+              internal static void Verify(string dir)
+              {
+                  var assembly=Assembly.LoadFrom(Path.Combine(dir,"Lyravoxen.dll"));
+                  var a=assembly.GetType("Lyravoxen.Services.PlaybackReferenceAnchor",true)!;
+                  var t=assembly.GetType("Lyravoxen.Services.DiscontinuousOccurrenceTransfer",true)!;
+                  var m=t.GetMethod("TryCreate",BindingFlags.Public|BindingFlags.Static)!;
+                  var anchors=Array.CreateInstance(a,6);
+                  object Make(double r,double p,string s,string o)=>Activator.CreateInstance(a,r,p,s,o)!;
+                  anchors.SetValue(Make(0,2,"verse","1"),0);
+                  anchors.SetValue(Make(6,8,"verse","1"),1);
+                  anchors.SetValue(Make(6,8,"chorus","2"),2);
+                  anchors.SetValue(Make(12,14,"chorus","2"),3);
+                  anchors.SetValue(Make(40,35,"verse","3"),4);
+                  anchors.SetValue(Make(46,41,"verse","3"),5);
+                  object?[] parameters={anchors,null};
+                  if(!(bool)m.Invoke(null,parameters)!||parameters[1] is not Delegate map)throw new Exception("candidate factory rejected valid intervals");
+                  bool Match(string s,string o,double x,double y,double expectedA,double expectedB){
+                      object?[] args={s,o,x,y,0d,0d};
+                      return (bool)map.DynamicInvoke(args)!&&(double)args[4]! == expectedA&&(double)args[5]! == expectedB;
+                  }
+                  bool Reject(string s,string o,double x,double y){
+                      object?[] args={s,o,x,y,0d,0d};return !(bool)map.DynamicInvoke(args)!;
+                  }
+                  var checks=new Dictionary<string,bool>{
+                      ["adjacent"]=Match("chorus","2",7,8,9,10),
+                      ["after_cut"]=Match("verse","3",41,42,36,37),
+                      ["gap"]=Reject("chorus","2",11,13),
+                      ["wrong_identity"]=Reject("verse","2",7,8)};
+                  string json=JsonSerializer.Serialize(new{checks,verified=checks.Values.All(x=>x),fullCandidateAssembly=true,automaticProjection=false,productionIntegrated=false});
+                  File.WriteAllText("candidate-binary-report.json",json);
+                  Console.WriteLine("JABESENGINE_CANDIDATE_BINARY "+json);
+                  if(!checks.Values.All(x=>x))throw new Exception("binary checks failed");
+              }
+          }
+          '@ | Set-Content tests/Lyravoxen.DesktopUiSmokeTests/CandidateOccurrenceBinary.cs
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- artifacts/candidate-app/Lyravoxen.exe
+          if($LASTEXITCODE -ne 0){throw 'Full candidate app validation failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: occurrence-full-app-${{ matrix.os }}
+          path: |
+            original-identity.json
+            candidate-identity.json
+            candidate-binary-report.json
+          if-no-files-found: warn
