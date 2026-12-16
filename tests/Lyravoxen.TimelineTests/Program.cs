@@ -331,6 +331,31 @@ static void Check(bool condition, string name)
         coverageFixtureDraft[1].Seconds == 5.4 && coverageFixtureDraft[2].Seconds == 8.2 &&
         coverageFixtureDraft[2].OccurrenceIndex == 2 && coverageFixtureDraft[2].IsManual && coverageFixtureVideo.Cues.Count == 1,
         "structured coverage resolves repeated text only by explicit occurrence and preserves manual timing");
+    Check(SavedTimelineAuditCoalescer<string>.CountPreliminaryMissingCards(coverageFixtureVideo, coverageFixtureProfile) == 2,
+        "preliminary audit detects missing structured refrain using stored duration only");
+    var emptyCoverageVideo = LyricsEditorDraft.CreatePreparationSnapshot(coverageFixtureVideo);
+    emptyCoverageVideo.Cues.Clear();
+    Check(SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(emptyCoverageVideo,
+        coverageFixtureProfile, 12, out var emptyCoverageTimeline) && emptyCoverageTimeline.Count == 3 &&
+        emptyCoverageTimeline[0].Seconds == 2 && emptyCoverageTimeline[0].OccurrenceIndex == 1 &&
+        emptyCoverageTimeline[2].Seconds == 8 && emptyCoverageTimeline[2].OccurrenceIndex == 2 &&
+        emptyCoverageTimeline.All(CueTimeline.IsAutomaticProjectionEligible) && emptyCoverageVideo.Cues.Count == 0,
+        "exact initial timeline preserves structured repeated occurrences when no saved timing exists");
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(coverageFixtureVideo,
+        coverageFixtureProfile, 12, out _), "initial timeline never replaces existing saved cues");
+    var emptyCoveragePlain = LyricsEditorDraft.CreatePreparationSnapshot(verifiedVideo);
+    emptyCoveragePlain.Cues.Clear();
+    Check(SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(emptyCoveragePlain,
+        verifiedProfile, 12, out var emptyPlainTimeline) && emptyPlainTimeline.Count == 3 &&
+        emptyPlainTimeline[1].Text == "Canto aqui" && emptyPlainTimeline[1].Seconds == 5.4,
+        "exact initial timeline follows canonical source lines instead of arbitrary word chunks");
+    var initialWordCount = verifiedProfile.ExpectedWordCount;
+    verifiedProfile.ExpectedWordCount++;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(emptyCoveragePlain, verifiedProfile, 12, out _),
+        "exact initial timeline refuses incomplete expected word coverage");
+    verifiedProfile.ExpectedWordCount = initialWordCount;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(emptyCoveragePlain, verifiedProfile, 13, out _),
+        "exact initial timeline rejects mismatched recording duration");
     coverageFixtureVideo.Cues[0].OccurrenceIndex = 1;
     Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(coverageFixtureVideo, coverageFixtureProfile, 12, out _),
         "structured coverage rejects identity that conflicts with measured timing");
@@ -432,6 +457,22 @@ static void Check(bool condition, string name)
         gate.TryBegin("A", next) && !gate.Finish("A", out _),
         "saved audit coalesces in-flight revisions and preserves independent recordings");
     var recording = new LibraryVideo { VideoId = "A", TrackName = "Luz", Artist = "Voz", Composer = "Autor", LyricsRevision = "rev1" };
+    var structureRevision = SavedTimelineAuditCoalescer<string>.RevisionKey(recording);
+    recording.Sections.Add(new LyricsSectionBlock { SectionId = "verse", Lines = new() { "Luz" } });
+    Check(structureRevision != SavedTimelineAuditCoalescer<string>.RevisionKey(recording),
+        "saved audit revision invalidates asynchronous result after section edit");
+    structureRevision = SavedTimelineAuditCoalescer<string>.RevisionKey(recording);
+    recording.ExecutionOrder.Add(new LyricsExecutionOccurrence { SectionId = "verse", OccurrenceIndex = 2 });
+    Check(structureRevision != SavedTimelineAuditCoalescer<string>.RevisionKey(recording),
+        "saved audit revision invalidates asynchronous result after occurrence edit");
+    structureRevision = SavedTimelineAuditCoalescer<string>.RevisionKey(recording);
+    recording.TimelineAdjustments.Add(new LyricsTimelineAdjustment { SectionId = "verse", DeltaSeconds = .3 });
+    Check(structureRevision != SavedTimelineAuditCoalescer<string>.RevisionKey(recording),
+        "saved audit revision invalidates asynchronous result after timing adjustment");
+    structureRevision = SavedTimelineAuditCoalescer<string>.RevisionKey(recording);
+    recording.LastPlaybackPositionSeconds = 15;
+    Check(structureRevision == SavedTimelineAuditCoalescer<string>.RevisionKey(recording),
+        "saved audit revision is stable across ordinary playback position changes");
     var firstRevision = SavedTimelineAuditCoalescer<string>.RevisionKey(recording);
     recording.LyricsRevision = "rev2";
     Check(firstRevision != SavedTimelineAuditCoalescer<string>.RevisionKey(recording),

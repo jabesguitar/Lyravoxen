@@ -5,6 +5,12 @@ using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
 using FlaUI.UIA3;
 
+if (args.Length == 1 && args[0] == "--projection-evidence-selftest")
+{
+    YouTubeNativeLab.VerifyProjectionDiagnostic();
+    return 0;
+}
+
 var lab = args.Length == 3 && args[1] == "--youtube-lab" ? Path.GetFullPath(args[2]) : null;
 if (args.Length != 1 && lab is null)
 {
