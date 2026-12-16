@@ -1,0 +1,97 @@
+name: JABESENGINE operator repertoire identity and cache isolation
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-operator-repertoire-isolation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 36a72bd5f9e41f3b089db3118c193eba26481c2d
+          path: roster
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Compile original identity and cache classes with isolated evidence harness
+        shell: bash
+        run: |
+          cd tests/Lyravoxen.TimelineTests
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("Lyravoxen.TimelineTests.csproj")
+          c=p.read_text().replace("<OutputType>Exe</OutputType>","<OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems>")
+          c=c.replace("</Project>",'<ItemGroup><Compile Include="OperatorRosterLab.cs" /><Compile Include="../../src/Lyravoxen.Desktop/YouTubeLink.cs" /></ItemGroup></Project>')
+          Path("OperatorRosterLab.csproj").write_text(c)
+          PY
+          cat > OperatorRosterLab.cs <<'CS'
+          using System.Text.Json;
+          using Lyravoxen;
+          using Lyravoxen.Models;
+          using Lyravoxen.Services;
+          using var doc=JsonDocument.Parse(File.ReadAllText(args[0]));
+          var artists=doc.RootElement.GetProperty("periods").EnumerateObject()
+              .SelectMany(p=>p.Value.EnumerateArray().Select(x=>x.GetString()!)).Distinct().ToArray();
+          var ids=doc.RootElement.GetProperty("newCandidates").EnumerateArray().Select(x=>x.GetProperty("id").GetString()!).ToArray();
+          var failures=new List<string>();
+          int total=0;
+          void Check(bool condition,string label){total++;if(!condition)failures.Add(label);}
+          foreach(var artist in artists){
+              // Synthetic title deliberately disjoint from actual songs: verify
+              // operator roster identity without claiming metadata was fetched.
+              var p=TrackTitleParser.Parse(artist+" - Faixa Laboratorial", "Canal de Playbacks", artists);
+              Check(p.Confident&&LyricsPreviewService.Normalize(p.Artist)==LyricsPreviewService.Normalize(artist)
+                  &&p.Track=="Faixa Laboratorial","artist:"+artist);
+          }
+          var folder=Path.Combine(Path.GetTempPath(),"lyravoxen-roster-"+Guid.NewGuid().ToString("N"));
+          try{
+              var cache=new PreparationResultCache(folder,"roster-lab-v1");
+              foreach(var id in ids){
+                  Check(YouTubeLink.TryGetVideoId("https://www.youtube.com/watch?v="+id)==id,"watch:"+id);
+                  Check(YouTubeLink.TryGetVideoId("https://youtu.be/"+id)==id,"short:"+id);
+                  Check(YouTubeLink.TryGetVideoId("https://example.org/watch?v="+id)==null,"foreign:"+id);
+                  Check(await cache.TryGetAsync(id,AiPreparationMode.Offline)==null,"cold:"+id);
+                  var cue=new LyricCue{Text="fixture only",Seconds=9,NeedsReview=true,SourceLineIndex=0};
+                  var preview=new LyricsPreview{Availability=LyricsAvailability.Synced,SourceVideoId=id,CueCount=1,Cues=new(){cue}};
+                  await cache.SaveAsync(id,AiPreparationMode.Offline,preview,"synthetic lab cache");
+                  var hit=await cache.TryGetAsync(id,AiPreparationMode.Offline);
+                  Check(hit is not null&&hit.SourceVideoId==id&&hit.CueCount==1&&hit.Cues[0].NeedsReview,"warm provenance:"+id);
+                  Check(await cache.TryGetAsync(id,AiPreparationMode.Online)==null,"different mode:"+id);
+                  Check(await new PreparationResultCache(folder,"roster-lab-v2").TryGetAsync(id,AiPreparationMode.Offline)==null,"version isolation:"+id);
+                  Check(hit is not null&&CueTimeline.BuildAutomaticProjectionBlock(hit.Cues,9,3)=="","review guard:"+id);
+              }
+              Check(ids.Select(x=>PreparationResultCache.BuildKey(x,AiPreparationMode.Offline,"roster-lab-v1")).Distinct().Count()==ids.Length,"distinct recording keys");
+              var expired=new PreparationResultCache(folder,"roster-expired",TimeSpan.FromSeconds(-1));
+              await expired.SaveAsync(ids[0],AiPreparationMode.Offline,new LyricsPreview{SourceVideoId=ids[0]},"expired test");
+              Check(await expired.TryGetAsync(ids[0],AiPreparationMode.Offline)==null,"expired rejected");
+          }finally{if(Directory.Exists(folder))Directory.Delete(folder,true);}
+          var report=new{verified=failures.Count==0,artists=artists.Length,recordingIds=ids.Length,passed=total-failures.Count,total,failures,
+              originalProductClasses=true,syntheticMetadataAndCues=true,realAudioVerified=false,newSyncVerified=false,automaticProjection=false};
+          var json=JsonSerializer.Serialize(report);
+          File.WriteAllText("../../operator-roster-isolation.json",json);
+          Console.WriteLine("JABESENGINE_OPERATOR_ISOLATION "+json);
+          return failures.Count==0?0:1;
+          CS
+          dotnet run --project OperatorRosterLab.csproj -c Release -- ../../roster/tests/js/jabesengine_operator_artist_roster.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: roster-isolation-${{ matrix.os }}
+          path: operator-roster-isolation.json
+          if-no-files-found: warn
