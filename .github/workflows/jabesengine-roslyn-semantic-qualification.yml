@@ -1,0 +1,74 @@
+name: JABESENGINE Roslyn semantic graph qualification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-roslyn-semantic-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  semantic:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Resolve overloads and same-named methods using SDK Roslyn
+        run: |
+          mkdir -p lab
+          cat > lab/lab.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+            <ItemGroup>
+              <Reference Include="Microsoft.CodeAnalysis"><HintPath>$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.dll</HintPath></Reference>
+              <Reference Include="Microsoft.CodeAnalysis.CSharp"><HintPath>$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll</HintPath></Reference>
+            </ItemGroup>
+          </Project>
+          EOF
+          cat > lab/Program.cs <<'EOF'
+          using Microsoft.CodeAnalysis;
+          using Microsoft.CodeAnalysis.CSharp;
+          using Microsoft.CodeAnalysis.CSharp.Syntax;
+          using System.Text.Json;
+          var text="""
+          namespace Fixture;
+          class Clock {
+              public int Position(int n) => n;
+              public int Position(string n) => 0;
+          }
+          class OtherClock { public int Position(int n) => n; }
+          class Projection {
+              public int Evaluate(Clock c, OtherClock o) {
+                  return c.Position(1)+c.Position("x")+o.Position(1);
+              }
+          }
+          """;
+          var tree=CSharpSyntaxTree.ParseText(text);
+          var reference=MetadataReference.CreateFromFile(typeof(object).Assembly.Location);
+          var compilation=CSharpCompilation.Create("fixture",new[]{tree},new[]{reference},new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+          var errors=compilation.GetDiagnostics().Where(d=>d.Severity==DiagnosticSeverity.Error).ToArray();
+          if(errors.Length>0)throw new InvalidOperationException("Fixture compilation failed");
+          var model=compilation.GetSemanticModel(tree);
+          var edges=tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>().Select(call=>{
+              var caller=model.GetEnclosingSymbol(call.SpanStart) as IMethodSymbol;
+              var target=model.GetSymbolInfo(call).Symbol as IMethodSymbol;
+              return new{caller=caller?.ToDisplayString(),target=target?.ToDisplayString()};
+          }).ToArray();
+          var targets=edges.Select(x=>x.target).ToArray();
+          var expected=new[]{"Fixture.Clock.Position(int)","Fixture.Clock.Position(string)","Fixture.OtherClock.Position(int)"};
+          bool verified=edges.Length==3&&targets.SequenceEqual(expected)&&edges.All(e=>e.caller=="Fixture.Projection.Evaluate(Fixture.Clock, Fixture.OtherClock)");
+          var result=new{compilerAssembly=typeof(CSharpCompilation).Assembly.GetName().Version?.ToString(),syntheticOnly=true,externalModel=false,semanticEdges=edges,distinctTargets=targets.Distinct().Count(),verified};
+          var json=JsonSerializer.Serialize(result);
+          File.WriteAllText("roslyn-semantic-report.json",json);
+          Console.WriteLine("JABESENGINE_ROSLYN_SEMANTIC "+json);
+          return verified?0:1;
+          EOF
+          dotnet run --project lab/lab.csproj -c Release
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: roslyn-semantic-qualification
+          path: roslyn-semantic-report.json
+          if-no-files-found: warn
