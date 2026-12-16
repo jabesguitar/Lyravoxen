@@ -32,6 +32,11 @@ jobs:
               echo GATEWAY_RUNTIME_PING_OK
               break
             fi
+            if [ "$(docker inspect -f '{{.State.Running}}' jabesengine-gateway)" != true ]; then
+              docker inspect -f 'GATEWAY_EXIT code={{.State.ExitCode}} oom={{.State.OOMKilled}}' jabesengine-gateway
+              docker logs jabesengine-gateway 2>&1 | python -c 'import sys,re; s=sys.stdin.read(); terms=["EACCES","EPERM","chown","permission denied","SQLITE_CANTOPEN","SQLITE_READONLY","ENCRYPTION_KEY","EADDRINUSE","ENOTFOUND","network","migration","Cannot find module","SyntaxError","TypeError","Error"]; print("GATEWAY_STARTUP_MARKERS", [t for t in terms if t.lower() in s.lower()])'
+              exit 1
+            fi
             if [ "$attempt" = 30 ]; then exit 1; fi
             sleep 2
           done
