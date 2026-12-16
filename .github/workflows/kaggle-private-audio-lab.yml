@@ -1,4 +1,4 @@
-name: Kaggle private offline CPU capability probe
+name: Kaggle post-verification private CPU probe
 on:
   push:
     branches: [lab/kaggle-bootstrap-v1]
@@ -113,47 +113,31 @@ jobs:
           compile(code,"probe.py","exec")
           (root/"probe.ipynb").write_text(json.dumps({"cells":[{"cell_type":"code","execution_count":None,"metadata":{},"outputs":[],"source":code}],"metadata":{"kernelspec":{"name":"python3","language":"python","display_name":"Python 3"}},"nbformat":4,"nbformat_minor":4}))
           (root/"kernel-metadata.json").write_text(json.dumps({"id":ref,"title":"lyravoxen offline cpu capability v1","code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":False,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}))
-          existing=[item for item in (listing or []) if item is not None and str(getattr(item,"ref",""))==ref]
-          if not existing:
-              # Exact status check avoids duplicating a prior job not in first page.
-              p=subprocess.run(["kaggle","kernels","status",ref],capture_output=True,text=True,timeout=60)
-              if p.returncode==0:
-                  print("OFFLINE_PROBE_EXISTS")
-              elif re.search(r"\b404\b",p.stdout+p.stderr):
-                  try:
-                      with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
-                          reply=api.kernels_push(str(root),timeout="300")
-                  except Exception as exc:
-                      print("OFFLINE_PUSH_EXCEPTION",type(exc).__name__)
-                      sys.exit(1)
-                  if reply is None:sys.exit("OFFLINE_PUSH_NO_RESPONSE")
-                  error=str(getattr(reply,"error","") or "")
-                  if error:
-                      # Allowlisted common diagnostic words only. Never print raw API errors, names or credentials.
-                      words=set(("your account is not eligible to create run notebook notebooks via the api "
-                          "please verify verification phone number email identity first complete completed "
-                          "onboarding profile registration required before using use can cannot must "
-                          "has have been disabled new age restriction restricted activation activate "
-                          "accept accepted terms of service policy consent web website browser interface "
-                          "editor start save version successfully open visit log sign in login "
-                          "internet access gpu cpu tpu quota maximum limit reached enabled "
-                          "permission denied authorization authorization failed error request invalid "
-                          "too many requests try later unavailable currently blocked for creation "
-                          "from through at with on an a this it allowed available only manually "
-                          "account-level notebook-creation batch API access must be granted "
-                          "settings review support contact pending verification status").lower().split())
-                      tokens=re.findall(r"[a-z]+",error.lower())
-                      # All tokens excluded except common diagnostic vocabulary; no numerical codes or identities.
-                      filtered=" ".join(w if w in words else "[redacted]" for w in tokens[:60])
-                      print("OFFLINE_PUSH_REJECTED_SAFE:",filtered)
-                      sys.exit("ACCOUNT_OR_POLICY_BLOCK: stop further submissions")
-                  version=getattr(reply,"versionNumber",None) or getattr(reply,"version_number",None)
-                  if not version:sys.exit("OFFLINE_PUSH_NO_VERSION")
-                  print("OFFLINE_PROBE_SUBMITTED",int(version))
-              else:
-                  sys.exit("OFFLINE_STATUS_UNCERTAIN: no submission")
-          else:
+          # Operator completed phone verification; bounded retry after changed prerequisite.
+          # Use authenticated complete short listing and exact slug, not CLI text matching.
+          if listing is None or len(listing)>=20:
+              sys.exit("LIST_INCOMPLETE: no submission")
+          existing=[item for item in listing if item is not None and str(getattr(item,"ref","")).split("/")[-1]==slug]
+          if existing:
+              ref=str(getattr(existing[0],"ref",""))
               print("OFFLINE_PROBE_EXISTS")
+          else:
+              try:
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      reply=api.kernels_push(str(root),timeout="300")
+              except Exception as exc:
+                  http=getattr(getattr(exc,"response",None),"status_code",None)
+                  print("OFFLINE_PUSH_EXCEPTION",type(exc).__name__,http if isinstance(http,int) else "unknown")
+                  sys.exit(1)
+              if reply is None:sys.exit("OFFLINE_PUSH_NO_RESPONSE")
+              error=str(getattr(reply,"error","") or "")
+              if error:
+                  allowed=set("your account is not eligible to create run notebook notebooks via the api please verify verification phone number email identity first complete completed onboarding profile registration required before using use can cannot must has have been disabled new age restriction restricted activation activate accept accepted terms of service policy consent web website browser interface editor start save version successfully open visit log sign in login internet access gpu cpu tpu quota maximum limit reached enabled permission denied authorization failed error request invalid too many requests try later unavailable currently blocked for creation from through at with on an a this it allowed available only manually settings review support contact pending status".split())
+                  print("OFFLINE_PUSH_REJECTED_SAFE"," ".join(w if w in allowed else "[redacted]" for w in re.findall(r"[a-z]+",error.lower())[:60]))
+                  sys.exit("ACCOUNT_OR_POLICY_BLOCK: stop further submissions")
+              version=getattr(reply,"versionNumber",None) or getattr(reply,"version_number",None)
+              if not version:sys.exit("OFFLINE_PUSH_NO_VERSION")
+              print("OFFLINE_PROBE_SUBMITTED",int(version))
           deadline=time.monotonic()+210
           while time.monotonic()<deadline:
               with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
