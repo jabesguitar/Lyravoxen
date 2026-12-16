@@ -309,6 +309,10 @@ internal sealed class AiPreparationCoordinator
                             var comparison = record is null ? null : PlanFromStoredProfile(record, localProfiles);
                             var auditMessage = comparison is null
                                 ? "Letra salva preservada; não há perfil exato para conferência antecipada."
+                                : comparison.Disposition == SavedTimelineAuditDisposition.CompleteMissingTiming
+                                    ? "Conferência antecipada: há ocorrências ausentes. Preparar complementação e confirmar duração real; cadastro preservado."
+                                : comparison.Disposition == SavedTimelineAuditDisposition.ReidentifyComposition
+                                    ? "Conferência antecipada: texto/ordem divergente da referência; reidentificar antes de substituir."
                                 : !comparison.IsComparable
                                     ? "Conferência antecipada inconclusiva; cadastro preservado."
                                     : comparison.RequiresReview

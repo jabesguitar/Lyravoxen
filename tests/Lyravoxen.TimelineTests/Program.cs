@@ -258,6 +258,14 @@ static void Check(bool condition, string name)
     Check(SavedTimelineSelectiveRepair.Plan(saved, reference, 12).Disposition == SavedTimelineAuditDisposition.ReidentifyComposition,
         "selective repair abstains for wrong song or different lexical occurrence sequence");
     saved[1].Text = "Canto aqui";
+    var missingMiddle = SavedTimelineSelectiveRepair.Plan(new[] { saved[0], saved[2] }, reference, 12);
+    Check(missingMiddle.Disposition == SavedTimelineAuditDisposition.CompleteMissingTiming &&
+        !missingMiddle.CanApplyAutomatically && !missingMiddle.IsComparable,
+        "partial coverage: missing middle phrase is not another composition");
+    var ambiguousRefrain = SavedTimelineSelectiveRepair.Plan(new[] { saved[0] }, reference, 12);
+    Check(ambiguousRefrain.Disposition == SavedTimelineAuditDisposition.Uncertain &&
+        ambiguousRefrain.ReasonCode == "saved_occurrences_ambiguous" && !ambiguousRefrain.CanApplyAutomatically,
+        "partial coverage: repeated refrain remains ambiguous without unique occurrence");
     Check(!SavedTimelineSelectiveRepair.Plan(saved, reference.Take(5).ToArray(), 12).IsComparable,
         "selective repair abstains for incomplete reference");
     saved[1].Seconds = double.NaN;

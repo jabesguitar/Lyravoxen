@@ -15,3 +15,6 @@ Consultar docs/PROTOCOLO_ANTI_REDUNDANCIA_V11.md antes de propor novo trabalho. 
 
 ### Recuperação de fonte histórica
 Se o operador fornecer exportação ChatGPT Go, extrair localmente decisões, ideias e requisitos do Lyravoxen; comparar com código e protocolos existentes e registrar apenas conteúdo de projeto necessário, data e fonte. Nunca publicar exportação inteira nem dados pessoais/chaves. A importação de arquivo não implica transferência automática da memória de conta. Registrar a estratégia de auditoria integral do aplicativo em ambientes Windows com GUI e áudio como proposta do operador, não como descoberta inédita do agente.
+
+### Requisito original das quatro situações
+Preservar como referência obrigatória docs/REQUISITO_MOTOR_QUATRO_SITUACOES.md. Não confundir a reafirmação do operador com requisito novo ou reduzir o motor a uma correção pontual de Chuva de Verão.

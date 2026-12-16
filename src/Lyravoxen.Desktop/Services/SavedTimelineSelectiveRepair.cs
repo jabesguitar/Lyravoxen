@@ -7,7 +7,7 @@ namespace Lyravoxen.Services;
 
 // A reference must have passed the existing exact validated profile gate before
 // entering this planner. This pure method never claims acoustic validation.
-internal enum SavedTimelineAuditDisposition { Preserve, RepairSelective, RebuildTiming, ReidentifyComposition, Uncertain }
+internal enum SavedTimelineAuditDisposition { Preserve, RepairSelective, RebuildTiming, ReidentifyComposition, Uncertain, CompleteMissingTiming }
 internal sealed record SavedTimelineRepairChange(int CueIndex, double OriginalSeconds, double ProposedSeconds);
 internal sealed record SavedTimelineRepairPlan(bool IsComparable, string ReasonCode,
     IReadOnlyList<LyricCue> Candidate, IReadOnlyList<SavedTimelineRepairChange> Changes,
@@ -17,7 +17,12 @@ internal sealed record SavedTimelineRepairPlan(bool IsComparable, string ReasonC
     public bool CanApplyAutomatically => false;
     // This is a route recommendation, not a validation or permission to save.
     public SavedTimelineAuditDisposition Disposition => !IsComparable
-        ? ReasonCode == "lyrics_occurrence_mismatch" ? SavedTimelineAuditDisposition.ReidentifyComposition : SavedTimelineAuditDisposition.Uncertain
+        ? ReasonCode switch
+        {
+            "lyrics_occurrence_mismatch" => SavedTimelineAuditDisposition.ReidentifyComposition,
+            "saved_occurrences_missing" => SavedTimelineAuditDisposition.CompleteMissingTiming,
+            _ => SavedTimelineAuditDisposition.Uncertain
+        }
         : UncertainCount > 0 ? SavedTimelineAuditDisposition.Uncertain
         : Changes.Count == 0 ? SavedTimelineAuditDisposition.Preserve
         : PreservedCount == 0 ? SavedTimelineAuditDisposition.RebuildTiming
@@ -86,6 +91,53 @@ internal static class SavedTimelineSelectiveRepair
                 return Abstain("reference_timeline_invalid");
             last = word.StartSeconds;
         }
+        // Detect a strict ordered subset of complete saved phrases first.
+        // An omitted phrase is not evidence of a different composition.
+        // Use earliest and latest feasible non-overlapping phrase positions;
+        // ambiguity in repeated refrains must not authorize a repair.
+        var tokensByCue = saved.Select(cue => LyricsPreviewService.Normalize(cue.Text)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToArray();
+        var referenceTokens = reference.Select(word => LyricsPreviewService.Normalize(word.Text)).ToArray();
+        var savedTokenCount = tokensByCue.Sum(tokens => tokens.Length);
+        if (savedTokenCount < referenceTokens.Length && tokensByCue.All(tokens => tokens.Length > 0))
+        {
+            bool MatchesAt(string[] tokens, int start)
+            {
+                for (var k = 0; k < tokens.Length; k++)
+                    if (!string.Equals(tokens[k], referenceTokens[start + k], StringComparison.Ordinal)) return false;
+                return true;
+            }
+            var earliest = new int[tokensByCue.Length];
+            var latest = new int[tokensByCue.Length];
+            var cursor = 0;
+            var subset = true;
+            for (var i = 0; i < tokensByCue.Length; i++)
+            {
+                var tokens = tokensByCue[i];
+                while (cursor <= referenceTokens.Length - tokens.Length && !MatchesAt(tokens, cursor)) cursor++;
+                if (cursor > referenceTokens.Length - tokens.Length) { subset = false; break; }
+                earliest[i] = cursor;
+                cursor += tokens.Length;
+            }
+            if (subset)
+            {
+                cursor = referenceTokens.Length;
+                for (var i = tokensByCue.Length - 1; i >= 0; i--)
+                {
+                    var tokens = tokensByCue[i];
+                    var start = cursor - tokens.Length;
+                    while (start >= 0 && !MatchesAt(tokens, start)) start--;
+                    if (start < 0) { subset = false; break; }
+                    latest[i] = start;
+                    cursor = start;
+                }
+                if (subset)
+                    return Abstain(earliest.SequenceEqual(latest)
+                        ? "saved_occurrences_missing"
+                        : "saved_occurrences_ambiguous");
+            }
+        }
+
         // Full ordered token sequence must match exactly. No fuzzy text match,
         // partial matching or repeated chorus reassignment is permitted.
         var starts = new double[saved.Count];

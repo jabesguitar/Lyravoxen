@@ -68,7 +68,9 @@ public partial class MainWindow
                 return false;
         var plan = SavedTimelineSelectiveRepair.Plan(video.Cues,
             profile.Words.OrderBy(word => word.StartSeconds).ToArray(), durationSeconds);
-        var message = plan.Disposition == SavedTimelineAuditDisposition.ReidentifyComposition
+        var message = plan.Disposition == SavedTimelineAuditDisposition.CompleteMissingTiming
+            ? "IA: há ocorrências ausentes na sincronização salva. Completar os trechos faltantes pela referência exata; cadastro preservado até a validação."
+            : plan.Disposition == SavedTimelineAuditDisposition.ReidentifyComposition
             ? "IA: letra salva diverge da referência; reidentificar composição e ocorrências antes de reconstruir. Cadastro preservado."
             : plan.Disposition == SavedTimelineAuditDisposition.RebuildTiming
                 ? "IA: todos os tempos divergem; proposta de reconstrução integral. Cadastro original preservado."
