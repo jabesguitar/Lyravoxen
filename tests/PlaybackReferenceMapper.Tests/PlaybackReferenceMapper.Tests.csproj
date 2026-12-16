@@ -9,6 +9,7 @@
     <PackageReference Include="NAudio" Version="2.2.1" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/GlobalChromaClockCandidate.cs" Link="GlobalChromaClockCandidate.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/ChromaSubsequenceAligner.cs" Link="ChromaSubsequenceAligner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/BasicPitchNoteEvidenceAdapter.cs" Link="BasicPitchNoteEvidenceAdapter.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TempoWarpedChromaSubsequenceMatcher.cs" Link="TempoWarpedChromaSubsequenceMatcher.cs" />

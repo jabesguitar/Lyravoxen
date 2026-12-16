@@ -14,6 +14,15 @@ internal static class GospelRealPairDiagnostic
         var target = LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"target.wav"));
         // Fixed windows chosen before inference. Target is guitar with exactly 2s digital prefix.
         var results = new List<object>();
+        var global = new List<object>();
+        foreach (var (label, frames) in new[] { ("vocal_only",vocal), ("vocal_plus_guitar",mix), ("guitar_control",guitar) })
+        {
+            var clock=GlobalChromaClockCandidate.Find(frames,target);
+            var checks=new List<object>();
+            foreach(var t in new[]{8d,24d,40d,56d,72d,88d,104d,120d,136d,152d})
+                checks.Add(new {start=t,supported=GlobalChromaClockCandidate.SupportsInterval(clock,frames,target,t,t+8)});
+            global.Add(new {source=label,clock,offset_error_ms=clock.Comparable?(double?)((clock.OffsetSeconds-2)*1000):null,checks});
+        }
         var accepted = 0;
         var within = 0;
         foreach (var (name,frames) in new[] { ("vocal_only",vocal), ("vocal_plus_guitar",mix), ("guitar_control",guitar) })
@@ -42,7 +51,7 @@ internal static class GospelRealPairDiagnostic
             license="CC BY 3.0", scope="same_session_stems_with_controlled_two_second_delay",
             delay_seconds=2, elapsed_ms=watch.Elapsed.TotalMilliseconds, trials=results.Count,
             accepted, within_one_frame=within, gate_6_eligible=false, automatic_projection=false,
-            lyric_alignment_measured=false, results };
+            lyric_alignment_measured=false, global, results };
         var json=JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true});
         File.WriteAllText(Path.Combine(folder,"report.json"),json);
         Console.WriteLine(json);

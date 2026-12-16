@@ -11,6 +11,9 @@ internal static class GospelPtbrPairDiagnostic
         var target=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"instrumental.wav"));
         using var timing=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"timing.json")));
         var rows=new List<object>();
+        var clock=GlobalChromaClockCandidate.Find(source,target);
+        var globalMapped=0;
+        double? globalLastEnd=null;
         var accepted=0;
         var ordinal=0;
         double? lastEnd=null;
@@ -46,13 +49,18 @@ internal static class GospelPtbrPairDiagnostic
                 }
                 else reason="reference_interval_not_covered";
             }
-            rows.Add(new {line=ordinal,source_start=start,source_end=end,target_start=mappedStart,
+            var ga=start+clock.OffsetSeconds;var gz=end+clock.OffsetSeconds;
+            var globalSupported=GlobalChromaClockCandidate.SupportsInterval(clock,source,target,start,end) &&
+                (!globalLastEnd.HasValue || ga>=globalLastEnd.Value);
+            if(globalSupported){globalMapped++;globalLastEnd=gz;}
+            rows.Add(new {global_target_start=globalSupported?(double?)ga:null,global_target_end=globalSupported?(double?)gz:null,
+                global_display_start=globalSupported?(double?)Math.Max(0,ga-1):null,line=ordinal,source_start=start,source_end=end,target_start=mappedStart,
                 target_end=mappedEnd,display_start=mappedStart.HasValue?Math.Max(0,mappedStart.Value-1):(double?)null,
                 reason,match.Margin,match.Best});
         }
         var report=new {status="real_ptbr_transfer_attempt_executed",song="A Balada Da Cruz",
             source="ChurchApps/WorshipCommonsContent",year=2001,lines=rows.Count,mapped=accepted,
-            elapsed_ms=sw.Elapsed.TotalMilliseconds,accuracy_measured=false,needs_review=true,
+            global_clock=clock,global_mapped=globalMapped,elapsed_ms=sw.Elapsed.TotalMilliseconds,accuracy_measured=false,needs_review=true,
             gate_6_eligible=false,automatic_projection=false,results=rows};
         var json=JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true});
         File.WriteAllText(Path.Combine(folder,"report.json"),json);Console.WriteLine(json);
