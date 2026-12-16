@@ -1,0 +1,26 @@
+name: YouTube rotating repertoire V9
+on:
+  push:
+    branches: [feature/ai-sync-original-left]
+    paths:
+      - 'tests/fixtures/youtube_rotation_v9.json'
+      - 'tests/js/youtube_rotation_v9.mjs'
+      - '.github/workflows/youtube-rotation-v9.yml'
+permissions:
+  contents: read
+jobs:
+  fresh-identities:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - run: node tests/js/youtube_rotation_v9.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: YouTube-rotation-evidence
+          path: youtube-rotation-evidence.json
+          if-no-files-found: error

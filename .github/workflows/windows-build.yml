@@ -355,3 +355,13 @@ jobs:
           name: Lyravoxen-Principal-CI-Checkpoint
           path: ${{ runner.temp }}/lyravoxen-ci-checkpoint.json
           if-no-files-found: ignore
+      - name: Package versioned project continuity
+        if: always()
+        run: python tools/solution-scout/package_continuity.py --output "$RUNNER_TEMP/Lyravoxen-Continuity.zip"
+      - name: Upload versioned project continuity
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Lyravoxen-Continuity-${{ github.run_number }}
+          path: ${{ runner.temp }}/Lyravoxen-Continuity.zip
+          if-no-files-found: error

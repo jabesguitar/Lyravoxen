@@ -159,6 +159,18 @@ for relative, snippets in REQUIRED.items():
         if snippet.casefold() not in content.casefold():
             errors.append(f"{relative}: missing required continuity marker: {snippet}")
 
+# Common pointer prevents divergent continuation headers.
+common_marker = "LYRAVOXEN_CONTINUITY_V9_YOUTUBE_ONLY"
+ledger = ROOT / "docs/CONTINUIDADE_INTEGRADA_V9.md"
+if ledger.is_file():
+    for name in ("AGENTS.md", "MEMORIA_CONTINUA.md", "RETOMADA_ATUAL.md", STATE):
+        if common_marker not in (ROOT / name).read_text(encoding="utf-8")[:4000]:
+            errors.append(f"{name}: V9 continuity pointer missing near start")
+else:
+    if any(common_marker in (ROOT / name).read_text(encoding="utf-8")[:4000]
+           for name in ("AGENTS.md", "MEMORIA_CONTINUA.md", "RETOMADA_ATUAL.md", STATE)):
+        errors.append("V9 continuity ledger missing")
+
 workflow = ROOT / ".github/workflows/windows-build.yml"
 if not workflow.is_file() or "tests/continuity_guard.py" not in workflow.read_text(encoding="utf-8"):
     errors.append(".github/workflows/windows-build.yml: continuity guard is not wired into CI")

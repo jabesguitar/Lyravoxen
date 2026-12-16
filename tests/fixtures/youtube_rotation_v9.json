@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "source": "YouTube only",
+  "scope": "new rotation; metadata assertions only, not acoustic acceptance",
+  "cases": [
+    {
+      "id": "idjErFc6aEM",
+      "title": "A Cristo Seja a Glória",
+      "artist": "Julliany Souza / Gabriela Rocha",
+      "kind": "contemporary_playback",
+      "year": 2026
+    },
+    {
+      "id": "YMyZUcDafn0",
+      "title": "Descanso em Deus",
+      "artist": "Diante do Trono",
+      "kind": "playback_with_backing_declared",
+      "year": 2024
+    },
+    {
+      "id": "WCfYHVDS-Sk",
+      "title": "Não Abro Mão",
+      "artist": "Cassiane",
+      "kind": "playback_with_backing_declared",
+      "year": 2021
+    },
+    {
+      "id": "bv-FEq5ggeY",
+      "title": "Não Abro Mão",
+      "artist": "Cassiane",
+      "kind": "instrumental_without_backing_declared",
+      "year": 2021
+    },
+    {
+      "id": "5y2nkWgrrdc",
+      "title": "Não Abro Mão",
+      "artist": "Cassiane",
+      "kind": "vocal_reference",
+      "year": 2021
+    },
+    {
+      "id": "4C54wU_WcYg",
+      "title": "Hinos da Harpa Cristã Instrumental",
+      "kind": "harpa_instrumental_collection",
+      "year": 2025
+    },
+    {
+      "id": "zurtZiCTKqU",
+      "title": "Harpa Cristã Instrumental",
+      "kind": "harpa_no_voice_declared",
+      "year": 2025
+    }
+  ],
+  "note": "Vocal class based on publisher descriptions, not measured. Cassiane links need oEmbed verification. Same composition forms one group, not independent samples."
+}
