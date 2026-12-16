@@ -1,0 +1,87 @@
+name: JABESENGINE reusable occurrence transfer cross-platform qualification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-reusable-occurrence-transfer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        os: [windows-2022, windows-2025, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 218ae0d2f136050b97b588a8560fa8dda7c46f23
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Test reusable candidate against original mapper without product changes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path mapper-lab | Out-Null
+          Copy-Item src/Lyravoxen.Desktop/Services/PlaybackReferenceMapper.cs mapper-lab/
+          Copy-Item candidate-tooling/tools/jabesengine/candidates/DiscontinuousOccurrenceTransfer.cs mapper-lab/
+          @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+          </Project>
+          '@ | Set-Content mapper-lab/mapper-lab.csproj
+          @'
+          using System.Text.Json;
+          using Lyravoxen.Services;
+          var checks=new Dictionary<string,bool>();
+          PlaybackReferenceAnchor A(double r,double p,string s,string o)=>new(r,p,s,o);
+          var input=new[]{A(8,10,"a","1"),A(14,16,"a","1"),A(40,42,"a","2"),A(46,48,"a","2"),
+              A(84,89,"b","3"),A(90,95,"b","3"),A(90,95,"a","4"),A(96,101,"a","4"),A(112,107,"b","5"),A(118,113,"b","5")};
+          bool ready=DiscontinuousOccurrenceTransfer.TryCreate(input,out var t);
+          checks["construct"]=ready;
+          bool Match(string s,string o,double x,double y,double a,double b)=>t is not null&&t(s,o,x,y,out var p,out var q)&&Math.Abs(p-a)<1e-8&&Math.Abs(q-b)<1e-8;
+          bool Reject(string s,string o,double x,double y)=>t is not null&&!t(s,o,x,y,out _,out _);
+          bool Invalid(params PlaybackReferenceAnchor[] x)=>!DiscontinuousOccurrenceTransfer.TryCreate(x,out _);
+          checks["original_offset"]=Match("a","1",9,10,11,12);
+          checks["inserted_offset"]=Match("b","3",85,86,90,91);
+          checks["removed_offset"]=Match("b","5",113,114,108,109);
+          checks["adjacent_occurrence"]=Match("a","4",90,91,95,96);
+          checks["repeat_identity"]=Match("a","2",41,42,43,44);
+          checks["wrong_section"]=Reject("b","2",41,42);
+          checks["unknown_occurrence"]=Reject("a","99",41,42);
+          checks["gap_not_interpolated"]=Reject("a","1",13,15);
+          checks["deleted_region"]=Reject("a","4",98,101);
+          checks["reverse_interval"]=Reject("a","1",11,10);
+          checks["nonfinite_interval"]=Reject("a","1",double.NaN,10);
+          checks["nonfinite_anchor"]=Invalid(A(double.NaN,2,"a","1"),A(6,8,"a","1"));
+          checks["duplicate_occurrence"]=Invalid(A(0,2,"a","1"),A(6,8,"a","1"),A(7,9,"a","1"),A(13,15,"a","1"));
+          checks["contradictory_boundary"]=Invalid(A(0,2,"a","1"),A(6,8,"a","1"),A(6,9,"b","2"),A(12,15,"b","2"));
+          checks["overlap"]=Invalid(A(0,2,"a","1"),A(6,8,"a","1"),A(5,7,"b","2"),A(12,14,"b","2"));
+          checks["mismatched_pair_identity"]=Invalid(A(0,2,"a","1"),A(6,8,"b","1"));
+          checks["odd_anchor_count"]=Invalid(A(0,2,"a","1"));
+          input[0]=A(100,102,"a","1");
+          checks["immutable_snapshot"]=Match("a","1",9,10,11,12);
+          var report=new{verified=checks.Values.All(x=>x),passed=checks.Values.Count(x=>x),total=checks.Count,checks,
+              originalMapperSource=true,reusableCandidate=true,productIntegrated=false,automaticProjection=false,acousticAcceptance=false};
+          string json=JsonSerializer.Serialize(report);File.WriteAllText("candidate-regressions.json",json);
+          Console.WriteLine("JABESENGINE_REUSABLE_OCCURRENCE "+json);return report.verified?0:1;
+          '@ | Set-Content mapper-lab/Program.cs
+          dotnet run --project mapper-lab/mapper-lab.csproj -c Release
+          if($LASTEXITCODE -ne 0){throw 'Occurrence candidate regression failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: occurrence-regression-${{ matrix.os }}
+          path: candidate-regressions.json
+          if-no-files-found: warn
