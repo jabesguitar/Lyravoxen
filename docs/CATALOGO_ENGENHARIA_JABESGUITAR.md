@@ -12,7 +12,7 @@ Atualização 15/12/2026 (Maceió). Reutilizável em outros projetos. Inventári
 | [Superpowers](https://github.com/obra/superpowers) | Disciplina TDD, revisão, depuração, planejamento | Instalado; metodologia, não executor contínuo |
 | [PostHog](https://posthog.com/) | Logs, falhas, métricas, observabilidade opcional | Sugerido, conexão não confirmada; franquia gratuita, sem telemetria real antes de consentimento/configuração |
 | [Figma](https://www.figma.com/pricing/) | Prototipar visual Principal/controle remoto, preservar UX | Conectado; consulta autenticada confirmou Starter, assento View, papel admin; escrita ainda não comprovada. Sem upgrade, assento pago ou geração que consuma créditos. |
-| [Supabase](https://supabase.com/pricing) | Protótipos de persistência, filas e recibos para remoto | Sugerido; Free limitado; não criar banco/deploy/upgrade automaticamente; priorizar estrutura existente e SQLite local |
+| [Supabase](https://supabase.com/pricing) | Protótipos de persistência, filas e recibos para remoto | Conectado; consulta autenticada confirmou organização Lyravoxen sem projetos. Plano informado: free. Não criar banco/deploy/upgrade automaticamente; priorizar estrutura existente e SQLite local. |
 | [Google Drive](https://drive.google.com/) / [Dropbox](https://www.dropbox.com/) | Arquivos autorizados, documentação, acervo | Ferramentas disponíveis; conexão/arquivos não revalidados, não compartilhar automaticamente |
 | [Railway](https://railway.com/) | Infraestrutura eventual | Instalado, uso suspenso por limite/custo; não reativar |
 | [Scite](https://scite.ai/) | Pesquisa de citações | Rejeitado: cartão exigido no trial |
