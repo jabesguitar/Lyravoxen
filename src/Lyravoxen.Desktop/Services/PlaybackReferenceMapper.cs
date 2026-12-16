@@ -143,6 +143,25 @@ public static class PlaybackReferenceMapper
     /// crosses an occurrence boundary. Agreement is not accuracy or approval.
     /// Requires exactly two anchors per occurrence, as emitted for one segment.
     /// </summary>
+    public static bool TryMapOccurrenceInterval(
+        PlaybackReferenceMapResult? map, string sectionId, string occurrenceId,
+        double startSeconds, double endSeconds, out double mappedStart, out double mappedEnd)
+    {
+        mappedStart = mappedEnd = 0;
+        if (string.IsNullOrWhiteSpace(sectionId) || string.IsNullOrWhiteSpace(occurrenceId) ||
+            !double.IsFinite(startSeconds) || !double.IsFinite(endSeconds) || endSeconds <= startSeconds ||
+            !TryGetOccurrencePairs(map, CancellationToken.None, out var pairs) ||
+            !pairs.TryGetValue((sectionId, occurrenceId), out var pair) ||
+            startSeconds < pair.Start.ReferenceSeconds || endSeconds > pair.End.ReferenceSeconds)
+            return false;
+        var start = MapWithinPair(pair, startSeconds);
+        var end = MapWithinPair(pair, endSeconds);
+        if (!double.IsFinite(start) || !double.IsFinite(end) || start < 0 || end <= start) return false;
+        mappedStart = start;
+        mappedEnd = end;
+        return true;
+    }
+
     public static PlaybackReferenceMapAgreement CompareDiagnosticMaps(
         PlaybackReferenceMapResult? baseline, PlaybackReferenceMapResult? alternative,
         CancellationToken cancellationToken = default)

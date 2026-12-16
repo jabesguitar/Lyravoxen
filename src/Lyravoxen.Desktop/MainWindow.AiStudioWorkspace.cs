@@ -1038,15 +1038,10 @@ public partial class MainWindow
                             var sectionId = "section-" + group.Key.SectionIndex.ToString("D3", culture) +
                                 (previewLayer == "lead" ? "" : "-layer-" + previewLayer);
                             var occurrenceId = sectionId + "-stanza-" + group.Key.StanzaIndex.ToString("D3", culture);
-                            var pair = candidateMap.Anchors.Where(anchor => anchor.SectionId == sectionId &&
-                                anchor.OccurrenceId == occurrenceId).ToArray();
                             var start = group.Min(cue => cue.StartSeconds);
                             var end = group.Max(cue => cue.EndSeconds);
-                            if (pair.Length != 2 || start < pair[0].ReferenceSeconds || end > pair[1].ReferenceSeconds ||
-                                pair[1].ReferenceSeconds <= pair[0].ReferenceSeconds ||
-                                !PlaybackReferenceMapper.TryMapPlaybackSeconds(candidateMap, start, out var mappedStart) ||
-                                !PlaybackReferenceMapper.TryMapPlaybackSeconds(candidateMap, end, out var mappedEnd) ||
-                                mappedEnd <= mappedStart) continue;
+                            if (!PlaybackReferenceMapper.TryMapOccurrenceInterval(candidateMap, sectionId, occurrenceId,
+                                start, end, out var mappedStart, out var mappedEnd)) continue;
                             rehearsalLines.Add((mappedStart, mappedEnd,
                                 string.Join(" ", group.OrderBy(cue => cue.WordIndex).Select(cue => cue.Text))));
                         }

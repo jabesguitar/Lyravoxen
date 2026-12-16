@@ -1,3 +1,8 @@
+## Arquitetura obrigatória — motor de sincronismo independente (15/12/2026)
+- Ordem do operador: tecnologia de sincronismo IA e Estúdio IA são independentes. Estúdio é consumidor opcional do motor; serviço compartilhado não depende de WPF, janela, controles ou estado do Estúdio. Principal e outros consumidores usam contratos de serviço; sem duplicar o motor ou acoplar o palco ao Estúdio. Ensaio local permanece isolado e candidato.
+- Protocolos de proatividade, aceleração, anti-erro, anti-estagnação, coordenação e continuidade são diretrizes aplicadas automaticamente em cada tarefa, não exigem nova ativação verbal. Priorizar progresso funcional mensurável, CI útil sem redundância, orçamento zero, escopo preservado.
+- #4147 bloqueada no teste help_coverage (rótulo Reproduzir ausente); correção na Ajuda e extração de mapeamento por ocorrência para PlaybackReferenceMapper compartilhado, com regressões independentes de UI. Novo CI a verificar; não promove 6/9.
+
 ## Checkpoint de execução real PT-BR — 15/12/2026
 - Principal #4146 SUCCESS 7/7 (run 49686363198, código 2f319b386040aabb40903316577fbf2d64c2983c). Preflight #4145 também 7/7.
 - Candidato acústico #7 SUCCESS (run 49687104889): 23 regressões/3,320s + extração cromática de 3 exemplos humanos PT-BR CC0 DataverseNO, artefato 16949267404. Sem pares instrumentais/ground truth de letra; não comprova sincronismo de produção. Novo candidato 9ad575c9d28283db4c48a91f9d81ef632be814c1 mede P50/P95/máximo e fração até 100 ms em cópias com atrasos controlados; CI a conferir.

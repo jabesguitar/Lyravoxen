@@ -28,6 +28,16 @@ internal static class PlaybackReferenceMapperBoundaryContractRegressionTests
               !PlaybackReferenceMapper.TryMapPlaybackSeconds(map, double.PositiveInfinity, out _),
             "14F.5 rejects non-finite reference timestamps");
 
+        Check(PlaybackReferenceMapper.TryMapOccurrenceInterval(map, "verse", "verse-1", 0, 5,
+                  out var intervalStart, out var intervalEnd) &&
+              Math.Abs(intervalStart - 0.5) < 0.000001 && Math.Abs(intervalEnd - 5.7) < 0.000001,
+            "shared engine maps exact occurrence endpoints without a UI");
+        Check(!PlaybackReferenceMapper.TryMapOccurrenceInterval(map, "verse", "verse-1", 4, 11, out _, out _) &&
+              !PlaybackReferenceMapper.TryMapOccurrenceInterval(map, "chorus", "verse-1", 0, 5, out _, out _) &&
+              !PlaybackReferenceMapper.TryMapOccurrenceInterval(map, "verse", "verse-1", double.NaN, 5, out _, out _) &&
+              !PlaybackReferenceMapper.TryMapOccurrenceInterval(map with { NeedsReview = false }, "verse", "verse-1", 0, 5, out _, out _),
+            "shared engine rejects cross-occurrence, wrong identity, invalid interval and invalid diagnostic state");
+
         var insufficient = PlaybackReferenceMapper.Build(new[]
         {
             new PlaybackReferenceAnchor(0, 0.5, "verse", "verse-1"),
