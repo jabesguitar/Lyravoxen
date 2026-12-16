@@ -1,0 +1,57 @@
+name: JABESENGINE Graphify offline CSharp qualification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-graphify-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Build disposable public-tool image
+        run: |
+          mkdir -p image fixture output
+          cat > image/Dockerfile <<'EOF'
+          FROM python:3.12-slim
+          RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+          RUN pip install --no-cache-dir 'graphifyy @ git+https://github.com/Graphify-Labs/graphify.git@08d047a1e1e3f6fb7369e866bc8e335aeb48feb3'
+          EOF
+          docker build -t jabes-graphify-fixture image
+      - name: Qualify structural extraction on synthetic CSharp only
+        run: |
+          cat > fixture/Playback.cs <<'EOF'
+          namespace Fixture;
+          public class PlaybackClock {
+              public double Position() => 2.0;
+          }
+          EOF
+          cat > fixture/Projection.cs <<'EOF'
+          namespace Fixture;
+          public class ProjectionEngine {
+              public double Calculate(PlaybackClock clock) => clock.Position() + 1.0;
+          }
+          EOF
+          chmod 777 output
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --memory 2g --cpus 2 --pids-limit 128 --user 1000:1000 -e HOME=/tmp -e GRAPHIFY_BACKEND=none -e GRAPHIFY_QUERY_LOG_DISABLE=1 -v "$PWD/fixture:/fixture:ro" -v "$PWD/output:/work" -w /work jabes-graphify-fixture sh -ec 'cp /fixture/*.cs .; graphify extract . --code-only'
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("output/graphify-out/graph.json")
+          d=json.loads(p.read_text())
+          nodes=d.get("nodes",[])
+          edges=d.get("links",d.get("edges",[]))
+          strings=json.dumps(nodes)
+          result={"revision":"08d047a1e1e3f6fb7369e866bc8e335aeb48feb3","syntheticOnly":True,"networkDisabled":True,"externalModel":False,"nodeCount":len(nodes),"edgeCount":len(edges),"clockFound":"PlaybackClock" in strings,"projectionFound":"ProjectionEngine" in strings}
+          pathlib.Path("qualification.json").write_text(json.dumps(result))
+          print("JABESENGINE_GRAPHIFY_QUALIFICATION",json.dumps(result))
+          assert result["clockFound"] and result["projectionFound"] and result["edgeCount"]>0
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: graphify-synthetic-qualification
+          path: qualification.json
+          if-no-files-found: warn
