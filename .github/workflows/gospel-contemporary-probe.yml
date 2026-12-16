@@ -1,0 +1,29 @@
+name: Contemporary gospel official player diagnostic
+on:
+  push:
+    branches: [feature/ai-sync-original-left]
+    paths:
+      - 'tests/js/gospel_contemporary_candidates.json'
+      - 'tests/js/gospel_player_probe.mjs'
+      - 'tests/js/gospel_clock_contract.test.mjs'
+      - '.github/workflows/gospel-contemporary-probe.yml'
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - run: node tests/js/gospel_player_probe.mjs --validate-only
+      - run: node tests/js/gospel_clock_contract.test.mjs
+      - run: |
+          npm install --prefix /tmp/lyravoxen-playwright playwright
+          node /tmp/lyravoxen-playwright/node_modules/playwright/cli.js install chromium
+      - name: Probe official YouTube player (no audio capture)
+        env:
+          PW_MODULES: /tmp/lyravoxen-playwright/node_modules
+        run: node tests/js/gospel_player_probe.mjs --contemporary

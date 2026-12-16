@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 const cases = JSON.parse(fs.readFileSync(new URL('./gospel_repertoire.json', import.meta.url), 'utf8')).cases;
 const evaluationCases=JSON.parse(fs.readFileSync(new URL('./gospel_evaluation_candidates.json',import.meta.url),'utf8')).cases;
+const contemporaryCases=JSON.parse(fs.readFileSync(new URL('./gospel_contemporary_candidates.json',import.meta.url),'utf8')).cases;
 export function validateCases(items) {
   if (!Array.isArray(items) || items.length !== 23) throw Error('expected 23 repertoire videos');
   const ids = new Set();
@@ -29,6 +30,11 @@ export function validateEvaluationCases(items, regression) {
   for(const x of items)if(x.reference&&!items.some(y=>y.id===x.reference&&y.kind==='vocal'&&y.group===x.group))throw Error('evaluation reference outside composition group');
   return items;
 }
+export function verifyClockSamples(first,second,expectedId) {
+  return [first,second].every(x=>x&&x.playing===true&&x.error===null&&x.videoId===expectedId&&
+    Number.isFinite(x.seconds)&&x.seconds>=0&&Number.isFinite(x.duration)&&x.duration>0&&x.seconds<=x.duration+.25)&&
+    Math.abs(second.duration-first.duration)<=.25&&second.seconds-first.seconds>.3&&second.seconds-first.seconds<=4;
+}
 const pageHtml = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0}#player{width:100vw;height:100vh}</style>
 <div id="player"></div><script>
 window.result={ready:false,playing:false,autoplayBlocked:false,error:null};
@@ -48,7 +54,8 @@ window.sample=()=>({ ...result,seconds:player&&typeof player.getCurrentTime==='f
 export async function probeRepertoire(chromium, options={}) {
   const regression=validateCases(cases);
   const evaluation=validateEvaluationCases(evaluationCases,regression);
-  const items=options.cohort==='evaluation'?evaluation:regression;
+  const contemporary=validateEvaluationCases(contemporaryCases,regression.concat(evaluation.filter(x=>x.kind!=='control')));
+  const items=options.cohort==='contemporary'?contemporary:options.cohort==='evaluation'?evaluation:regression;
   const server=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'strict-origin-when-cross-origin'});res.end(pageHtml)});
   let browser;
   try {
@@ -69,7 +76,7 @@ export async function probeRepertoire(chromium, options={}) {
           if(first.playing && first.error===null && first.videoId===x.id && first.duration>0){
             await p.waitForTimeout(1800);
             const second=await p.evaluate(()=>window.sample());
-            if(second.playing && second.error===null && second.videoId===x.id && second.seconds>first.seconds+.3){
+            if(verifyClockSamples(first,second,x.id)){
               result.status='playing_clock_verified';result.duration=second.duration;
               result.deltaSeconds=second.seconds-first.seconds;
               // Optional screenshots for a later human visual review; no auto-classification.
@@ -100,11 +107,16 @@ export async function probeRepertoire(chromium, options={}) {
   }
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===process.argv[1]){
-  if(process.argv.includes('--validate-only')){validateEvaluationCases(evaluationCases,validateCases(cases));console.log('23 regression identities and '+evaluationCases.length+' evaluation/control identities validated; no playback or acoustic test');}
+  if(process.argv.includes('--validate-only')){
+    const regression=validateCases(cases);
+    const evaluation=validateEvaluationCases(evaluationCases,regression);
+    validateEvaluationCases(contemporaryCases,regression.concat(evaluation.filter(x=>x.kind!=='control')));
+    console.log('23 regression identities, '+evaluation.length+' evaluation and '+contemporaryCases.length+' contemporary/control identities validated; no playback or acoustic test');
+  }
   else{
     const require=createRequire(import.meta.url);
     const playwright=process.env.PW_MODULES?require(process.env.PW_MODULES+'/playwright'):require('playwright');
     const ix=process.argv.indexOf('--screenshots');
-    await probeRepertoire(playwright.chromium,{screenshots:ix>=0?process.argv[ix+1]:null,cohort:process.argv.includes('--evaluation')?'evaluation':'regression'});
+    await probeRepertoire(playwright.chromium,{screenshots:ix>=0?process.argv[ix+1]:null,cohort:process.argv.includes('--contemporary')?'contemporary':process.argv.includes('--evaluation')?'evaluation':'regression'});
   }
 }
