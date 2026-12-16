@@ -12,15 +12,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Build disposable public-tool image
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Prepare isolated synthetic-only Python environment
         run: |
-          mkdir -p image fixture output
-          cat > image/Dockerfile <<'EOF'
-          FROM python:3.12-slim
-          RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
-          RUN pip install --no-cache-dir 'graphifyy @ git+https://github.com/Graphify-Labs/graphify.git@08d047a1e1e3f6fb7369e866bc8e335aeb48feb3'
-          EOF
-          docker build -t jabes-graphify-fixture image
+          mkdir -p fixture output
+          python -m venv "$RUNNER_TEMP/graphify-venv"
+          "$RUNNER_TEMP/graphify-venv/bin/python" -m pip install --no-cache-dir 'graphifyy @ git+https://github.com/Graphify-Labs/graphify.git@08d047a1e1e3f6fb7369e866bc8e335aeb48feb3'
       - name: Qualify structural extraction on synthetic CSharp only
         run: |
           cat > fixture/Playback.cs <<'EOF'
@@ -36,7 +35,13 @@ jobs:
           }
           EOF
           chmod 777 output
-          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --memory 2g --cpus 2 --pids-limit 128 --user 1000:1000 -e HOME=/tmp -e GRAPHIFY_BACKEND=none -e GRAPHIFY_QUERY_LOG_DISABLE=1 -v "$PWD/fixture:/fixture:ro" -v "$PWD/output:/work" -w /work jabes-graphify-fixture sh -ec 'cp /fixture/*.cs .; graphify extract . --code-only'
+          mkdir -p "$RUNNER_TEMP/graphify-home"
+          cp fixture/*.cs output/
+          cd output
+          # No checkout or project source in this job. Run without inherited
+          # environment, without root privileges and in a fresh network namespace.
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs env -i HOME="$RUNNER_TEMP/graphify-home" PATH="$RUNNER_TEMP/graphify-venv/bin:/usr/bin:/bin" GRAPHIFY_BACKEND=none GRAPHIFY_QUERY_LOG_DISABLE=1 "$RUNNER_TEMP/graphify-venv/bin/graphify" extract . --code-only
+          cd ..
           python - <<'PY'
           import json,pathlib
           p=pathlib.Path("output/graphify-out/graph.json")
