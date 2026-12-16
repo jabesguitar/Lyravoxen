@@ -60,3 +60,6 @@ Workspace Lyravoxen e equipe LYR confirmados. Projeto P-LYR-1 criado: https://li
 | FlaUI + WebView2 native lab | teste publicado WPF | #4166 executado, janela abriu; nenhum relógio válido nos 4 casos; artefato 16958832425 |
 | Basic Pitch CPU | motor/teste | #7 success, não prova sincronismo musical completo |
 Obrigatório: classificar agente, motor, skill, conector, repositório, laboratório, protocolo/comando; atualizar prova e estado sem confundir disponibilidade com execução. Ver docs/PROTOCOLO_PRESERVACAO_CONHECIMENTO_V10.md. Auditoria final e Equipe sob solicitação após conclusão do Principal.
+
+## Evidência de capacidade — #4168
+FlaUI/WebView2: 4/4 player ready e autoplay_requested, erro 150 nos quatro incluindo controle. Native report 16960007211, kit Windows isolado 16960896043 (publicação confirmada, execução externa pendente). AppVeyor plano aberto documentado, ainda não conectado. TinyFish: consulta de wallet sem gasto, automação cobrada por uso; saldo de 13 USD de origem não verificada, sem autorizar consumo. Não tratar como agente ativo. 
