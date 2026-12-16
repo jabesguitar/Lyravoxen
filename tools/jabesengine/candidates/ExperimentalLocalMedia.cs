@@ -14,6 +14,7 @@ public sealed class ExperimentalLocalMedia : Grid
 {
     private readonly MediaElement native = new() { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
     private WebView2? web;
+    private Window? owner;
     private Uri? source;
     private string? tempDirectory;
     private long generation;
@@ -31,7 +32,13 @@ public sealed class ExperimentalLocalMedia : Grid
         native.MediaOpened += (_, e) => { if (!experimental) MediaOpened?.Invoke(this, e); };
         native.MediaEnded += (_, e) => { if (!experimental) MediaEnded?.Invoke(this, e); };
         native.MediaFailed += (_, e) => { if (!experimental) MediaFailed?.Invoke(this, e); };
-        Unloaded += (_, _) => Close();
+        Loaded += (_, _) =>
+        {
+            var window = Window.GetWindow(this);
+            if (window is null || window == owner) return;
+            owner = window;
+            window.Closed += (_, _) => { if (experimental) Close(); };
+        };
     }
     public Uri? Source
     {
