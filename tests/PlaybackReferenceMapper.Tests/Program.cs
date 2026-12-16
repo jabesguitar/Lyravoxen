@@ -404,6 +404,40 @@ internal static class PlaybackReferenceAlignmentTests
               Math.Abs(mapped - 8.0) < 0.01,
             "14.3D transfere tempo de referência para playback por âncoras segmentadas");
 
+        // A vocal phrase can have a short breath while the accompaniment continues.
+        // This controlled test uses generated chroma, not human recordings.
+        var restReference = Enumerable.Range(0, 12).Select(i =>
+            new TempoWarpedChromaSubsequenceMatcher.ChromaFrame(i * .25,
+                i == 5 ? new double[12] : PatternA(i))).ToArray();
+        var restPlayback = Enumerable.Range(0, 12).Select(i =>
+            new TempoWarpedChromaSubsequenceMatcher.ChromaFrame(i * .25, PatternA(i))).ToArray();
+        var restOptions = new TempoWarpedChromaSubsequenceMatcher.Options(
+            MinimumScore: .8, MinimumMargin: 0, MinimumPathFrames: 6,
+            MinimumPlaybackStartSeconds: 0, MaximumPlaybackStartSeconds: 0,
+            AllowBoundedReferenceRests: true);
+        var withRest = TempoWarpedChromaSubsequenceMatcher.Match(restReference, restPlayback, restOptions);
+        Check(withRest.IsCandidate && withRest.Score <= 11d / 12d + 1e-9 &&
+              withRest.Path.Any(point => point.ReferenceIndex == 5),
+            "bounded vocal breath retains clock and full cost, instead of abandoning entire phrase");
+        Check(TempoWarpedChromaSubsequenceMatcher.Match(restReference, restPlayback,
+                  restOptions with { AllowBoundedReferenceRests = false }).ReasonCode == "reference_low_energy_frame",
+            "strict caller keeps previous no-silence behavior");
+        var silentBoundary = restReference.Select((frame, i) =>
+            i == 0 ? frame with { Values = new double[12] } : frame).ToArray();
+        var sparseReference = restReference.Select((frame, i) =>
+            i is >= 3 and <= 6 ? frame with { Values = new double[12] } : frame).ToArray();
+        Check(!TempoWarpedChromaSubsequenceMatcher.Match(silentBoundary, restPlayback, restOptions).IsCandidate &&
+              !TempoWarpedChromaSubsequenceMatcher.Match(sparseReference, restPlayback, restOptions).IsCandidate &&
+              !TempoWarpedChromaSubsequenceMatcher.Match(restReference, restPlayback,
+                  restOptions with { MinimumScore = .98 }).IsCandidate,
+            "silent boundaries, sparse vocal evidence and strict score remain blocked");
+        var wrappedRest = ChromaSubsequenceAligner.AlignTempoWarped(
+            restReference.Select(f => new TemporalChromaFrame(f.TimeSeconds, f.TimeSeconds + .2, f.Values)).ToArray(),
+            restPlayback.Select(f => new TemporalChromaFrame(f.TimeSeconds, f.TimeSeconds + .2, f.Values)).ToArray(),
+            .8, 0, 6, 0, 0);
+        Check(wrappedRest.IsComparable && wrappedRest.NeedsReview,
+            "shared playback matcher enables bounded breath handling without production approval");
+
         var repeatedPlayback = BuildPlayback(duplicateVerse: true);
         var ambiguous = PlaybackReferenceAlignmentService.AlignSegments(
             reference, repeatedPlayback, segments, minimumSimilarity: 0.78, minimumMargin: 0.10,

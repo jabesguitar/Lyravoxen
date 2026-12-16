@@ -28,7 +28,8 @@ public static class TempoWarpedChromaSubsequenceMatcher
         double MaximumLocalWarpRatio = 2.5,
         long MaximumCostCells = MaxCostCells,
         double MinimumPlaybackStartSeconds = 0,
-        double? MaximumPlaybackStartSeconds = null);
+        double? MaximumPlaybackStartSeconds = null,
+        bool AllowBoundedReferenceRests = false);
 
     public sealed record PathPoint(int ReferenceIndex, int PlaybackIndex);
 
@@ -95,8 +96,20 @@ public static class TempoWarpedChromaSubsequenceMatcher
               options.MaximumPlaybackStartSeconds.Value < options.MinimumPlaybackStartSeconds)))
             return Result.Abstain("options_invalid");
 
-        if (!TryNormalize(reference, out var normalizedReference, out var reason, cancellationToken))
+        if (!TryNormalize(reference, out var normalizedReference, out var reason, cancellationToken,
+                allowSilentFrames: options.AllowBoundedReferenceRests))
             return Result.Abstain("reference_" + reason);
+        if (options.AllowBoundedReferenceRests)
+        {
+            // A short breath inside a vocal phrase is not matching evidence.
+            // Keep its original timestamp and charge full cosine distance (1);
+            // do not delete the frame, inflate the score, or infer silent anchors.
+            var active = normalizedReference.Select(frame => frame.Any(value => value > 0d)).ToArray();
+            var activeCount = active.Count(value => value);
+            if (!active[0] || !active[^1] || activeCount < options.MinimumPathFrames ||
+                (long)activeCount * 5 < (long)active.Length * 4)
+                return Result.Abstain("reference_low_energy_frame");
+        }
         if (!TryNormalize(playback, out var normalizedPlayback, out reason, cancellationToken, allowSilentFrames: true))
             return Result.Abstain("playback_" + reason);
         var playbackUsable = normalizedPlayback.Select(frame => frame.Any(value => value > 0d)).ToArray();

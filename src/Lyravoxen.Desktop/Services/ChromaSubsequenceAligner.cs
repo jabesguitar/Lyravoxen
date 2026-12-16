@@ -171,7 +171,8 @@ public static class ChromaSubsequenceAligner
             MaximumLocalWarpRatio: 2.5,
             MaximumCostCells: TempoWarpedChromaSubsequenceMatcher.MaxCostCells,
             MinimumPlaybackStartSeconds: minimumPlaybackStartSeconds,
-            MaximumPlaybackStartSeconds: maximumPlaybackStartSeconds);
+            MaximumPlaybackStartSeconds: maximumPlaybackStartSeconds,
+            AllowBoundedReferenceRests: true);
         var result = TempoWarpedChromaSubsequenceMatcher.MatchTemporal(
             reference, playback, options, cancellationToken);
         var runnerUp = Math.Max(0d, result.Score - result.Margin);
