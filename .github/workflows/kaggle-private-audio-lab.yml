@@ -1,4 +1,4 @@
-name: Kaggle post-verification private CPU probe
+name: Kaggle private CPU alignment research matrix
 on:
   push:
     branches: [lab/kaggle-bootstrap-v1]
@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'kaggle==2.2.5' 'six==1.17.0'
-      - name: Verify account and attempt one offline private research probe
+      - name: Run private offline alignment matrix and inventory packages
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         shell: bash
@@ -91,7 +91,7 @@ jobs:
           # Isolate the prior online-audio account rejection with one private offline CPU experiment.
           # If the account again refuses, stop: do not try additional submission variants.
           import pathlib,tempfile,time,subprocess
-          slug="lyravoxen-offline-cpu-capability-v1"
+          slug="lyravoxen-offline-alignment-v2"
           owner=api.get_config_value("username")
           if not isinstance(owner,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",owner):
               sys.exit("OWNER_UNCONFIRMED")
@@ -99,20 +99,47 @@ jobs:
           root=pathlib.Path(tempfile.mkdtemp(prefix="lyravoxen-offline-"))
           out=root/"out"
           out.mkdir()
-          code='''import json, os, platform, time, pathlib
+          code='''import json, os, platform, pathlib, time, importlib.metadata as md
           import numpy as np
           sr=16000
-          t=np.arange(sr*2,dtype=np.float64)/sr
-          x=np.sin(2*np.pi*440*t)
-          freq=float(np.fft.rfftfreq(len(x),1/sr)[np.argmax(np.abs(np.fft.rfft(x)))])
-          report={"schema":"lyravoxen-offline-cpu-probe-v1","python":platform.python_version(),"cpu_count":os.cpu_count(),"numpy":np.__version__,"tone_peak_hz":freq,"synthetic":True}
-          assert abs(freq-440)<0.6
-          pathlib.Path("/kaggle/working/lyravoxen_cpu_probe.json").write_text(json.dumps(report))
-          print("OFFLINE_CPU_COMPUTE_OK")
+          anchors=np.array([.4,1.1,2.3,3.0,4.7,6.1,7.2,9.0])
+          def synth(times, semitones):
+              y=np.zeros(int((max(times)+.5)*sr),dtype=np.float32)
+              for i,t in enumerate(times):
+                  n=int(.12*sr)
+                  x=np.arange(n)/sr
+                  f=(220+31*i)*2**(semitones/12)
+                  k=round(t*sr)
+                  y[k:k+n]=.6*np.sin(2*np.pi*f*x)*np.hanning(n)
+              return y
+          def onsets(y):
+              hop=80
+              z=y[:len(y)//hop*hop].reshape(-1,hop)
+              active=np.sqrt(np.mean(z*z,axis=1))>.035
+              starts=np.flatnonzero(active & ~np.r_[False,active[:-1]])
+              return starts*hop/sr
+          ref=onsets(synth(anchors,0))
+          cases=[]
+          for shift,stretch,pitch in [(0,1,0),(.75,1,0),(5,1,0),(.25,.96,0),(.5,1.04,0),(.75,1,2),(.75,1,-2),(.3,1.04,-1)]:
+              start=time.perf_counter()
+              observed=onsets(synth(anchors*stretch+shift,pitch))
+              assert len(observed)==len(ref)==len(anchors)
+              slope,offset=np.polyfit(ref,observed,1)
+              err=float(np.max(np.abs(observed-(ref*slope+offset))))
+              accepted=abs(offset-shift)<.04 and abs(slope-stretch)<.005 and err<.04
+              cases.append(dict(offset_expected=shift,offset_estimated=float(offset),scale_expected=stretch,scale_estimated=float(slope),pitch_semitones=pitch,max_residual_ms=err*1000,passed=bool(accepted),runtime_ms=(time.perf_counter()-start)*1000))
+          packages={}
+          for name in ["numpy","scipy","librosa","torch","torchaudio","tensorflow","jax","onnxruntime","transformers","faster-whisper","whisperx","openai-whisper","basic-pitch","demucs","soundfile","essentia","sentence-transformers"]:
+              try: packages[name]=md.version(name)
+              except md.PackageNotFoundError: packages[name]=None
+          report={"schema":"lyravoxen-offline-alignment-v2","python":platform.python_version(),"cpu_count":os.cpu_count(),"cases":cases,"packages":packages,"synthetic":True,"method":"ordered onset affine fit; not a composition matcher or real lyric alignment"}
+          assert all(c["passed"] for c in cases)
+          pathlib.Path("/kaggle/working/lyravoxen_alignment_v2.json").write_text(json.dumps(report))
+          print("OFFLINE_ALIGNMENT_MATRIX_OK")
           '''
           compile(code,"probe.py","exec")
           (root/"probe.ipynb").write_text(json.dumps({"cells":[{"cell_type":"code","execution_count":None,"metadata":{},"outputs":[],"source":code}],"metadata":{"kernelspec":{"name":"python3","language":"python","display_name":"Python 3"}},"nbformat":4,"nbformat_minor":4}))
-          (root/"kernel-metadata.json").write_text(json.dumps({"id":ref,"title":"lyravoxen offline cpu capability v1","code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":False,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}))
+          (root/"kernel-metadata.json").write_text(json.dumps({"id":ref,"title":"lyravoxen offline alignment v2","code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":False,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}))
           # Operator completed phone verification; bounded retry after changed prerequisite.
           # Use authenticated complete short listing and exact slug, not CLI text matching.
           if listing is None or len(listing)>=20:
@@ -138,7 +165,7 @@ jobs:
               version=getattr(reply,"versionNumber",None) or getattr(reply,"version_number",None)
               if not version:sys.exit("OFFLINE_PUSH_NO_VERSION")
               print("OFFLINE_PROBE_SUBMITTED",int(version))
-          deadline=time.monotonic()+210
+          deadline=time.monotonic()+360
           while time.monotonic()<deadline:
               with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
                   status=api.kernels_status(ref)
@@ -147,12 +174,12 @@ jobs:
               print("OFFLINE_PROBE_STATUS",state)
               if state in ("complete","completed"):
                   with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
-                      api.kernels_output(ref,str(out),file_pattern=r"(^|/)lyravoxen_cpu_probe\.json$")
-                  paths=list(out.rglob("lyravoxen_cpu_probe.json"))
+                      api.kernels_output(ref,str(out),file_pattern=r"(^|/)lyravoxen_alignment_v2\.json$")
+                  paths=list(out.rglob("lyravoxen_alignment_v2.json"))
                   if len(paths)!=1:sys.exit("OFFLINE_REPORT_MISSING")
                   doc=json.loads(paths[0].read_text())
-                  assert doc["schema"]=="lyravoxen-offline-cpu-probe-v1" and abs(doc["tone_peak_hz"]-440)<.6
-                  print("KAGGLE_REMOTE_CPU_PROVEN",json.dumps({k:doc[k] for k in ("cpu_count","python","numpy","tone_peak_hz","synthetic")}))
+                  assert doc["schema"]=="lyravoxen-offline-alignment-v2" and doc["synthetic"] is True and len(doc["cases"])==8 and all(c["passed"] for c in doc["cases"])
+                  print("KAGGLE_REMOTE_ALIGNMENT_MATRIX",json.dumps(doc,sort_keys=True))
                   break
               if state in ("error","failed","cancelled","canceled"):sys.exit("OFFLINE_REMOTE_FAILED")
               time.sleep(15)
