@@ -63,3 +63,6 @@ Obrigatório: classificar agente, motor, skill, conector, repositório, laborat�
 
 ## Evidência de capacidade — #4168
 FlaUI/WebView2: 4/4 player ready e autoplay_requested, erro 150 nos quatro incluindo controle. Native report 16960007211, kit Windows isolado 16960896043 (publicação confirmada, execução externa pendente). AppVeyor plano aberto documentado, ainda não conectado. TinyFish: consulta de wallet sem gasto, automação cobrada por uso; saldo de 13 USD de origem não verificada, sem autorizar consumo. Não tratar como agente ativo. 
+
+## Recuperação Go recebida e delta #4171 — 16/12/2026
+Leia [recuperação seletiva da exportação Go](RECUPERACAO_HISTORICO_GO_2026-12-16.md). 13 JSON recebidos; 207 conversas indexadas, 175 candidatas, origem 14/11 e laboratórios BrowserStack/Sauce Labs/Azure/AWS recuperados, nome único anterior não confirmado. Não pedir novamente exportação ou captura de 07/12. Novo delta de código: construir candidato de frases ausentes a partir de letra canônica simples e perfil exato já validado, preservar cues corretos, recusar ambiguidade, não salvar automaticamente. CI a verificar. Marco 5/9. Sem main/Equipe/Android, sem alteração de player/layout, sem gasto. Próximo: diário/transação de cobertura, composição errada/ausente, segundo host Windows com reprodução, aceite real.

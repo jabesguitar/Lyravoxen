@@ -81,6 +81,14 @@ public partial class MainWindow
                 : plan.UncertainCount > 0
                     ? "IA: alguns tempos salvos exigem conferência; nenhum tempo foi alterado."
                     : "IA: tempos salvos conferem com o perfil exato; nenhuma alteração.";
+        if (plan.Disposition == SavedTimelineAuditDisposition.CompleteMissingTiming &&
+            SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(video, profile,
+                durationSeconds, out var completion))
+        {
+            message += $" Proposta de {completion.Count - video.Cues.Count} frase(s) faltante(s) preparada para conferência; nenhum tempo foi gravado.";
+            AppLog.Info("[IA auditoria de cobertura] candidato de preenchimento: " +
+                (completion.Count - video.Cues.Count) + "; somente diagnóstico.");
+        }
         if (plan.IsComparable && plan.Changes.Count > 0)
         {
             var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

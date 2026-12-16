@@ -246,6 +246,30 @@ static void Check(bool condition, string name)
     verifiedVideo.Cues[1].Seconds = 5.4;
     Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedYouTubeRepair(verifiedVideo, verifiedProfile, 12, out _),
         "validated repair is idempotent and never rewrites correct times");
+    // Missing coverage can now produce a bounded candidate from exact validated
+    // words and canonical line boundaries without touching the saved record.
+    verifiedVideo.Cues.RemoveAt(1);
+    Check(SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(
+        verifiedVideo, verifiedProfile, 12, out var completed) &&
+        completed.Count == 3 && completed[1].Text == "Canto aqui" &&
+        completed[1].Seconds == 5.4 && completed[1].NeedsReview &&
+        completed[0].Seconds == 2.1 && completed[0].IsManual &&
+        completed[2].OccurrenceIndex == 2 && verifiedVideo.Cues.Count == 2,
+        "missing coverage builds exact review candidate without mutating or reassigning saved cues");
+    verifiedVideo.Cues[1].Seconds = 7;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(
+        verifiedVideo, verifiedProfile, 12, out _),
+        "missing coverage refuses a simultaneous conflicting saved timing");
+    verifiedVideo.Cues[1].Seconds = 8.2;
+    verifiedProfile.Status = SyncProfileStatus.NeedsReview;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(
+        verifiedVideo, verifiedProfile, 12, out _),
+        "missing coverage refuses a nonvalidated reference");
+    verifiedProfile.Status = SyncProfileStatus.Validated;
+    verifiedVideo.Cues.RemoveAt(1);
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(
+        verifiedVideo, verifiedProfile, 12, out _),
+        "missing coverage refuses ambiguous repeated occurrence");
     saved[1].Seconds = 5.4;
     var correct = SavedTimelineSelectiveRepair.Plan(saved, reference, 12);
     Check(correct.IsComparable && !correct.RequiresReview && correct.Changes.Count == 0 && correct.Disposition == SavedTimelineAuditDisposition.Preserve,

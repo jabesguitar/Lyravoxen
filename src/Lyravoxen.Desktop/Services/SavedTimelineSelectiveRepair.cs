@@ -66,6 +66,67 @@ internal static class SavedTimelineSelectiveRepair
         return true;
     }
 
+    // Build a review-only completion from the complete canonical plain lyric and
+    // an already validated exact profile. No newly inferred timestamps, no save.
+    // Structured section headers and conflicting or ambiguous saved cues abstain.
+    internal static bool TryBuildExactValidatedMissingTimingCandidate(LibraryVideo video, SyncProfile profile,
+        double measuredDurationSeconds, out IReadOnlyList<LyricCue> completed)
+    {
+        completed = Array.Empty<LyricCue>();
+        if (video.IsOffline || string.IsNullOrWhiteSpace(video.VideoId) ||
+            string.IsNullOrWhiteSpace(video.FullLyrics) || video.TimelineAdjustments.Count != 0 ||
+            profile.ExpectedWordCount <= 0 || profile.Words.Count != profile.ExpectedWordCount ||
+            !SyncProfileStore.IsExactValidatedSourceVideoProfile(profile,
+                SyncProfileStore.BuildCompositionKey(video.TrackName, video.Artist, video.Composer),
+                video.VideoId, measuredDurationSeconds, SyncProfileStore.ComputeLyricsRevision(video.FullLyrics)))
+            return false;
+        var words = profile.Words.OrderBy(word => word.StartSeconds).ToArray();
+        if (Plan(video.Cues, words, measuredDurationSeconds).Disposition !=
+            SavedTimelineAuditDisposition.CompleteMissingTiming) return false;
+
+        var lines = video.FullLyrics.Replace("\r", "").Split('\n')
+            .Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
+        if (lines.Length <= video.Cues.Count || lines.Length > MaximumItems ||
+            lines.Any(line => line.StartsWith("[", StringComparison.Ordinal) &&
+                line.EndsWith("]", StringComparison.Ordinal))) return false;
+
+        var result = new List<LyricCue>(lines.Length);
+        var position = 0;
+        var savedIndex = 0;
+        foreach (var line in lines)
+        {
+            var normalized = LyricsPreviewService.Normalize(line);
+            var tokens = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Length == 0 || tokens.Length > words.Length - position) return false;
+            var start = words[position].StartSeconds;
+            foreach (var token in tokens)
+                if (!string.Equals(token, LyricsPreviewService.Normalize(words[position++].Text),
+                    StringComparison.Ordinal)) return false;
+
+            if (savedIndex < video.Cues.Count &&
+                string.Equals(normalized, LyricsPreviewService.Normalize(video.Cues[savedIndex].Text),
+                    StringComparison.Ordinal))
+            {
+                var old = video.Cues[savedIndex++];
+                if (Math.Abs(old.Seconds - start) > PreserveToleranceSeconds ||
+                    old.NeedsReview && !old.IsManual) return false;
+                result.Add(LyricsPreviewService.CopyCue(old));
+            }
+            else
+            {
+                // No guessed section/occurrence metadata; review must resolve it
+                // before the existing transactional persistence path can be used.
+                result.Add(new LyricCue { Text = line, Seconds = start, NeedsReview = true });
+            }
+        }
+        if (position != words.Length || savedIndex != video.Cues.Count ||
+            result.Count <= video.Cues.Count) return false;
+        for (var i = 1; i < result.Count; i++)
+            if (result[i].Seconds <= result[i - 1].Seconds) return false;
+        completed = result.AsReadOnly();
+        return true;
+    }
+
     internal static SavedTimelineRepairPlan Plan(IReadOnlyList<LyricCue>? saved,
         IReadOnlyList<WordCue>? reference, double durationSeconds)
     {
