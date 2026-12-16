@@ -133,31 +133,12 @@ jobs:
           compile(code,"probe.py","exec")
           (root/"probe.ipynb").write_text(json.dumps({"cells":[{"cell_type":"code","execution_count":None,"metadata":{},"outputs":[],"source":code}],"metadata":{"kernelspec":{"name":"python3","language":"python","display_name":"Python 3"}},"nbformat":4,"nbformat_minor":4}))
           (root/"kernel-metadata.json").write_text(json.dumps({"id":ref,"title":"lyravoxen original engine 4184","code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":True,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}))
-          # Operator completed phone verification; bounded retry after changed prerequisite.
-          # Use authenticated complete short listing and exact slug, not CLI text matching.
-          if listing is None or len(listing)>=20:
-              sys.exit("LIST_INCOMPLETE: no submission")
+          # Recovery only: notebook completed previously; never submit again.
+          if listing is None or len(listing)>=20:sys.exit("LIST_INCOMPLETE")
           existing=[item for item in listing if item is not None and str(getattr(item,"ref","")).split("/")[-1]==slug]
-          if existing:
-              ref=str(getattr(existing[0],"ref",""))
-              print("OFFLINE_PROBE_EXISTS")
-          else:
-              try:
-                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
-                      reply=api.kernels_push(str(root),timeout="300")
-              except Exception as exc:
-                  http=getattr(getattr(exc,"response",None),"status_code",None)
-                  print("OFFLINE_PUSH_EXCEPTION",type(exc).__name__,http if isinstance(http,int) else "unknown")
-                  sys.exit(1)
-              if reply is None:sys.exit("OFFLINE_PUSH_NO_RESPONSE")
-              error=str(getattr(reply,"error","") or "")
-              if error:
-                  allowed=set("your account is not eligible to create run notebook notebooks via the api please verify verification phone number email identity first complete completed onboarding profile registration required before using use can cannot must has have been disabled new age restriction restricted activation activate accept accepted terms of service policy consent web website browser interface editor start save version successfully open visit log sign in login internet access gpu cpu tpu quota maximum limit reached enabled permission denied authorization failed error request invalid too many requests try later unavailable currently blocked for creation from through at with on an a this it allowed available only manually settings review support contact pending status".split())
-                  print("OFFLINE_PUSH_REJECTED_SAFE"," ".join(w if w in allowed else "[redacted]" for w in re.findall(r"[a-z]+",error.lower())[:60]))
-                  sys.exit("ACCOUNT_OR_POLICY_BLOCK: stop further submissions")
-              version=getattr(reply,"versionNumber",None) or getattr(reply,"version_number",None)
-              if not version:sys.exit("OFFLINE_PUSH_NO_VERSION")
-              print("OFFLINE_PROBE_SUBMITTED",int(version))
+          if len(existing)!=1:sys.exit("EXISTING_NOTEBOOK_NOT_FOUND")
+          ref=str(getattr(existing[0],"ref",""))
+          print("ORIGINAL_ENGINE_RECOVER_EXISTING_NO_RESUBMISSION")
           deadline=time.monotonic()+900
           while time.monotonic()<deadline:
               with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
@@ -166,8 +147,19 @@ jobs:
               state=next((v for v in ("complete","completed","running","queued","error","failed","cancelled","canceled") if raw.endswith(v)),"unknown")
               print("OFFLINE_PROBE_STATUS",state)
               if state in ("complete","completed"):
-                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
-                      api.kernels_output(ref,str(out),file_pattern=r"(^|/)jabesengine_original_engine\.json$")
+                  for delay in (0,60,120):
+                      if delay:time.sleep(delay)
+                      try:
+                          with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                              api.kernels_output(ref,str(out),file_pattern=r"(^|/)jabesengine_original_engine\.json$")
+                          break
+                      except Exception as exc:
+                          http=getattr(getattr(exc,"response",None),"status_code",None)
+                          print("OUTPUT_RECOVERY_HTTP",http)
+                          if http!=429 or delay==120:raise
+                          retry=getattr(getattr(exc,"response",None),"headers",{}).get("Retry-After")
+                          if retry and retry.isdigit() and int(retry)>120:sys.exit("RATE_LIMIT_RETRY_LATER")
+
                   paths=list(out.rglob("jabesengine_original_engine.json"))
                   if len(paths)!=1:sys.exit("OFFLINE_REPORT_MISSING")
                   doc=json.loads(paths[0].read_text())
