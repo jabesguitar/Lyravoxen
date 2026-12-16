@@ -18,3 +18,11 @@ Ordem do operador: agir antecipadamente, assumir responsabilidade técnica, dete
 
 ## Checkpoint
 Windows #4141 run 49677589067 SUCCESS 7/7 no SHA 6982944f39c146faa7598b2b0791f2bc232a1d2f; artefatos instalador 16944037908, portátil 16943363714, x64 16942964687, checkpoint 16943603325. Teste físico Holyrics pendente. Freebuff #4 18/18 previamente conferido. Estúdio IA guarda CTC integrada com revisão de preview; CI a conferir. Marco 5/9. Sem main, Equipe, Android/APK/DeX ou despesas.
+
+## Firecrawl conectado — pesquisa inicial e orçamento
+- Conexão confirmada por consulta autenticada: 1.025 créditos disponíveis, plano de 1.000 créditos no período informado pelo serviço 16/12/2026–16/01/2027 (UTC). Usar pesquisa externa direcionada quando adequada, dentro da franquia; não adquirir créditos, não agendar monitores nem enviar dados privados. Scite/Replit seguem não confirmados.
+- https://arxiv.org/abs/2306.07744 — alinhamento contrastivo áudio/texto multilíngue; erro absoluto médio abaixo de 0,2 s no Jamendo segundo autores, não prova PT-BR. Avaliar licença, código, pesos, custo CPU e generalização antes de adotar.
+- https://arxiv.org/abs/2202.01646 — pitch conjunto e detecção de fronteiras: evidência de melhoria de alinhamento lírico; hipótese de comparar âncoras melódicas/fonéticas já existentes, sem adicionar outro motor de produção.
+- https://arxiv.org/abs/2102.09202 — alinhamento por palavras-âncora em duas passagens e segmentos para limitar memória em músicas longas. Código compartilhado segundo autores; avaliar licença e equivalência no pipeline incremental existente.
+- Próximo experimento: comparar baseline integral com segmentação por âncoras confiáveis e fusão pitch/fonética; medir erro mediano/P95, memória, tempo de processamento, erros de fronteira/repetição, abstenções; corpus PT-BR autorizado e revisão humana. Não promover etapa por métricas de artigos.
+- #4142 run 49678862585: 5 jobs SUCCESS (motor Windows/Ubuntu, worker, remoto, build); smoke desktop ainda rodando na consulta. Não repetir build. Registro documental não deve disparar CI.
