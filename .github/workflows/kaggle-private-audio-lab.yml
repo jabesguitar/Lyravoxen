@@ -1,4 +1,4 @@
-name: Kaggle quota and existing notebook recovery
+name: Kaggle private offline CPU capability probe
 on:
   push:
     branches: [lab/kaggle-bootstrap-v1]
@@ -13,13 +13,13 @@ jobs:
   account-preflight:
     if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 9
     steps:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
       - run: python -m pip install 'kaggle==2.2.5' 'six==1.17.0'
-      - name: Read-only account and accelerator quota checks
+      - name: Verify account and attempt one offline private research probe
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         shell: bash
@@ -88,5 +88,89 @@ jobs:
           print("KAGGLE_ACCOUNT_PREFLIGHT",json.dumps(report,sort_keys=True))
           if report.get("authenticated_notebook_listing")!="ok":
               sys.exit("ACCOUNT_READ_NOT_CONFIRMED")
-          print("READ_ONLY: previous push rejected; no submission or quota consumed")
+          # Isolate the prior online-audio account rejection with one private offline CPU experiment.
+          # If the account again refuses, stop: do not try additional submission variants.
+          import pathlib,tempfile,time,subprocess
+          slug="lyravoxen-offline-cpu-capability-v1"
+          owner=api.get_config_value("username")
+          if not isinstance(owner,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",owner):
+              sys.exit("OWNER_UNCONFIRMED")
+          ref=owner+"/"+slug
+          root=pathlib.Path(tempfile.mkdtemp(prefix="lyravoxen-offline-"))
+          out=root/"out"
+          out.mkdir()
+          code='''import json, os, platform, time, pathlib
+          import numpy as np
+          sr=16000
+          t=np.arange(sr*2,dtype=np.float64)/sr
+          x=np.sin(2*np.pi*440*t)
+          freq=float(np.fft.rfftfreq(len(x),1/sr)[np.argmax(np.abs(np.fft.rfft(x)))])
+          report={"schema":"lyravoxen-offline-cpu-probe-v1","python":platform.python_version(),"cpu_count":os.cpu_count(),"numpy":np.__version__,"tone_peak_hz":freq,"synthetic":True}
+          assert abs(freq-440)<0.6
+          pathlib.Path("/kaggle/working/lyravoxen_cpu_probe.json").write_text(json.dumps(report))
+          print("OFFLINE_CPU_COMPUTE_OK")
+          '''
+          compile(code,"probe.py","exec")
+          (root/"probe.ipynb").write_text(json.dumps({"cells":[{"cell_type":"code","execution_count":None,"metadata":{},"outputs":[],"source":code}],"metadata":{"kernelspec":{"name":"python3","language":"python","display_name":"Python 3"}},"nbformat":4,"nbformat_minor":4}))
+          (root/"kernel-metadata.json").write_text(json.dumps({"id":ref,"title":"lyravoxen offline cpu capability v1","code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":False,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}))
+          existing=[item for item in (listing or []) if item is not None and str(getattr(item,"ref",""))==ref]
+          if not existing:
+              # Exact status check avoids duplicating a prior job not in first page.
+              p=subprocess.run(["kaggle","kernels","status",ref],capture_output=True,text=True,timeout=60)
+              if p.returncode==0:
+                  print("OFFLINE_PROBE_EXISTS")
+              elif re.search(r"\b404\b",p.stdout+p.stderr):
+                  try:
+                      with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                          reply=api.kernels_push(str(root),timeout="300")
+                  except Exception as exc:
+                      print("OFFLINE_PUSH_EXCEPTION",type(exc).__name__)
+                      sys.exit(1)
+                  if reply is None:sys.exit("OFFLINE_PUSH_NO_RESPONSE")
+                  error=str(getattr(reply,"error","") or "")
+                  if error:
+                      # Allowlisted common diagnostic words only. Never print raw API errors, names or credentials.
+                      words=set(("your account is not eligible to create run notebook notebooks via the api "
+                          "please verify verification phone number email identity first complete completed "
+                          "onboarding profile registration required before using use can cannot must "
+                          "has have been disabled new age restriction restricted activation activate "
+                          "accept accepted terms of service policy consent web website browser interface "
+                          "editor start save version successfully open visit log sign in login "
+                          "internet access gpu cpu tpu quota maximum limit reached enabled "
+                          "permission denied authorization authorization failed error request invalid "
+                          "too many requests try later unavailable currently blocked for creation "
+                          "from through at with on an a this it allowed available only manually "
+                          "account-level notebook-creation batch API access must be granted "
+                          "settings review support contact pending verification status").lower().split())
+                      tokens=re.findall(r"[a-z]+",error.lower())
+                      # All tokens excluded except common diagnostic vocabulary; no numerical codes or identities.
+                      filtered=" ".join(w if w in words else "[redacted]" for w in tokens[:60])
+                      print("OFFLINE_PUSH_REJECTED_SAFE:",filtered)
+                      sys.exit("ACCOUNT_OR_POLICY_BLOCK: stop further submissions")
+                  version=getattr(reply,"versionNumber",None) or getattr(reply,"version_number",None)
+                  if not version:sys.exit("OFFLINE_PUSH_NO_VERSION")
+                  print("OFFLINE_PROBE_SUBMITTED",int(version))
+              else:
+                  sys.exit("OFFLINE_STATUS_UNCERTAIN: no submission")
+          else:
+              print("OFFLINE_PROBE_EXISTS")
+          deadline=time.monotonic()+210
+          while time.monotonic()<deadline:
+              with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                  status=api.kernels_status(ref)
+              raw=str(getattr(getattr(status,"status",None),"name",getattr(status,"status",None))).lower()
+              state=next((v for v in ("complete","completed","running","queued","error","failed","cancelled","canceled") if raw.endswith(v)),"unknown")
+              print("OFFLINE_PROBE_STATUS",state)
+              if state in ("complete","completed"):
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      api.kernels_output(ref,str(out),file_pattern=r"(^|/)lyravoxen_cpu_probe\.json$")
+                  paths=list(out.rglob("lyravoxen_cpu_probe.json"))
+                  if len(paths)!=1:sys.exit("OFFLINE_REPORT_MISSING")
+                  doc=json.loads(paths[0].read_text())
+                  assert doc["schema"]=="lyravoxen-offline-cpu-probe-v1" and abs(doc["tone_peak_hz"]-440)<.6
+                  print("KAGGLE_REMOTE_CPU_PROVEN",json.dumps({k:doc[k] for k in ("cpu_count","python","numpy","tone_peak_hz","synthetic")}))
+                  break
+              if state in ("error","failed","cancelled","canceled"):sys.exit("OFFLINE_REMOTE_FAILED")
+              time.sleep(15)
+          else:sys.exit("OFFLINE_PROBE_PENDING: accepted, result not yet verified")
           PY
