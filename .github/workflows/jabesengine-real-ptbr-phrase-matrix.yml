@@ -1,0 +1,120 @@
+name: JABESENGINE four Windows real Portuguese phrase transfer lanes
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-real-ptbr-phrase-matrix.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  phrase:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    name: real-ptbr (${{ matrix.lane }})
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        lane: [baseline, delay, cut, negative]
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 3e2f19a48bb929cb4003051db99c41371fbc435c
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Prepare real published Portuguese recording and timing
+        shell: pwsh
+        run: |
+          python tests/gospel_ptbr_pair.py "$env:RUNNER_TEMP/ptbr"
+          if($LASTEXITCODE -ne 0){throw 'Public fixture unavailable'}
+      - name: Recover acoustic windows from real vocal and instrumental recordings
+        env:
+          LANE: ${{ matrix.lane }}
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        shell: pwsh
+        run: |
+          python candidate-tooling/tools/jabesengine/candidates/real_ptbr_phrase_transfer.py "$env:RUNNER_TEMP/ptbr" $env:LANE
+          if($LASTEXITCODE -ne 0){throw 'Acoustic experiment failed'}
+      - name: Evaluate phrase drafts with the reusable CSharp candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path lab | Out-Null
+          foreach($f in @('Services/PlaybackReferenceMapper.cs','Models/LyricCue.cs','Models/CueTimeline.cs')){
+            Copy-Item "src/Lyravoxen.Desktop/$f" lab/
+          }
+          foreach($f in @('DiscontinuousOccurrenceTransfer.cs','OccurrencePhraseDraft.cs')){
+            Copy-Item "candidate-tooling/tools/jabesengine/candidates/$f" lab/
+          }
+          @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+          </Project>
+          '@ | Set-Content lab/lab.csproj
+          @'
+          using System.Text.Json;
+          using Lyravoxen.Models;
+          using Lyravoxen.Services;
+          using var doc=JsonDocument.Parse(File.ReadAllText("real-phrase-evidence.json"));
+          var root=doc.RootElement;
+          string lane=root.GetProperty("lane").GetString()!;
+          var counts=new Dictionary<string,int>();
+          var residuals=new List<double>();
+          int mapped=0,unsafeCount=0,removedAccepted=0,eligible=0,baselineResolved=0;
+          foreach(var row in root.GetProperty("rows").EnumerateArray()){
+              string status=row.GetProperty("status").GetString()!;
+              counts[status]=counts.GetValueOrDefault(status)+1;
+              if(status!="outside_window")eligible++;
+              if(status=="negative_accepted")unsafeCount++;
+              if(status=="removed_or_crossing"&&row.GetProperty("unexpected").GetBoolean())removedAccepted++;
+              if(status is "mapped" or "target_unresolved")baselineResolved++;
+              if(status!="mapped")continue;
+              var m=row.GetProperty("target");
+              double r=m.GetProperty("referenceStart").GetDouble(),z=m.GetProperty("referenceEnd").GetDouble();
+              double p=m.GetProperty("playbackStart").GetDouble(),q=m.GetProperty("playbackEnd").GetDouble();
+              int id=row.GetProperty("id").GetInt32();
+              string occ="line-"+id;
+              var anchors=new[]{new PlaybackReferenceAnchor(r,p,"published",occ),new PlaybackReferenceAnchor(z,q,"published",occ)};
+              var line=new OccurrencePhraseDraft.Line("published",occ,id,0,"fixture-"+id,
+                  row.GetProperty("start").GetDouble(),row.GetProperty("end").GetDouble());
+              var result=OccurrencePhraseDraft.Build(anchors,new[]{line},Array.Empty<LyricCue>());
+              if(!result.IsComparable||result.Drafts.Count!=1){unsafeCount++;continue;}
+              var cue=result.Drafts[0];
+              if(!cue.NeedsReview||cue.IsManual||result.CanApplyAutomatically||
+                  CueTimeline.BuildAutomaticProjectionBlock(result.Drafts,0,3)!=""||
+                  Math.Abs(cue.Seconds-(p+line.ReferenceStart-r))>.00001)unsafeCount++;
+              mapped++;residuals.Add(row.GetProperty("relative_error_ms").GetDouble());
+          }
+          bool verified=lane=="negative"?eligible>=3&&unsafeCount==0:
+              eligible>=3&&baselineResolved>=3&&mapped>=3&&mapped>=Math.Ceiling(eligible*.5)&&
+              unsafeCount==0&&removedAccepted==0&&residuals.Max()<=25;
+          var report=new{lane,verified,lines=root.GetProperty("lines").GetInt32(),eligible,baselineResolved,mapped,
+              unsafeCount,removedAccepted,relativeMaxMs=residuals.Count>0?(double?)residuals.Max():null,
+              counts,independentHumanGroundTruth=false,phraseTextNotTransferred=true,
+              wholeSongSequenceVerified=false,automaticProjection=false};
+          var json=JsonSerializer.Serialize(report);File.WriteAllText("real-phrase-report.json",json);
+          Console.WriteLine("JABESENGINE_REAL_PTBR_PHRASE "+json);return verified?0:1;
+          '@ | Set-Content lab/Program.cs
+          dotnet run --project lab/lab.csproj -c Release
+          if($LASTEXITCODE -ne 0){throw 'Phrase coverage or correctness gate not met'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: real-ptbr-phrase-${{ matrix.lane }}
+          path: |
+            real-phrase-evidence.json
+            real-phrase-report.json
+          if-no-files-found: warn
