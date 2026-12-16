@@ -45,3 +45,6 @@
 - Prioridade 6/9: corpus autorizado PT-BR, anotações, trust e execução real. Sem despesas, main/Equipe/Android/APK/DeX ou novos workflows. Não inventar progresso.
 
 Recibos obrigatórios: início (hora, HEAD, run, objetivo), final (HEAD inicial/final, commit/diff/teste ou diagnóstico novo verificável, links, bloqueio). Classificações ENTREGA_VERIFICADA, TRABALHO_PENDENTE_COM_EVIDÊNCIA, BLOQUEADA, IMPRODUTIVA. Agendamento completed não prova entrega. Não disparar build vazio para fabricar atividade. Se acesso GitHub write não existir, registrar bloqueio e produzir patch verificável quando possível. Fechamento 23h30 consolida sem iniciar novo lote.
+
+## Incidente V10 — perda de registro de sugestão de laboratório
+Operador informa sugestão feita cerca de duas semanas antes de 16/12, não em 14/12. Nome/data originais não recuperados. Não inventar nem atribuir a primeira sugestão à data de registro tardio. Prevenir: inventário permanente por categoria/estado/URL/evidência, referência obrigatória ao V10, pacote SHA e auditoria final. Reapresentar tecnologia existente como nova é retrabalho; consultar histórico e código antes de propor. Registrar correção em V9 e catálogo. Ver docs/PROTOCOLO_PRESERVACAO_CONHECIMENTO_V10.md.

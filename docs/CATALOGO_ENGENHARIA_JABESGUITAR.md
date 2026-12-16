@@ -47,3 +47,16 @@ Usar créditos gratuitos/promocionais existentes em tarefas úteis até o limite
 
 ## Linear conectado — 15/12/2026
 Workspace Lyravoxen e equipe LYR confirmados. Projeto P-LYR-1 criado: https://linear.app/lyravoxen/project/lyravoxen-sincronismo-69-0b786e287457. Tarefas LYR-2 corpus autorizado, LYR-3 anotação independente, LYR-4 validação acústica, LYR-5 CI #4145. Backlog cadastrado, não delegado a agentes; franquia de agentes não verificada. GitHub permanece fonte de verdade. Sem contratação ou upgrade.
+
+## V10 — laboratórios e agentes de validação, 16/12/2026
+| Recurso | Categoria e papel | Estado verificável |
+|---|---|---|
+| [AppVeyor](https://www.appveyor.com/) | laboratório Windows externo | configuração candidata appveyor.yml; sem conta/conexão/execução confirmada |
+| [Windows Sandbox](https://github.com/microsoft/Windows-Sandbox) | laboratório local isolado | candidato; verificar edição Windows e virtualização |
+| [AppSandbox](https://github.com/GageSorrell/AppSandbox) | VM com GUI/áudio | candidato, runtime/licença não verificados |
+| [Dockur Windows](https://github.com/dockur/windows) | VM Windows via contêiner/KVM | candidato, host/licença não verificados |
+| [GADS](https://github.com/shamanec/GADS) | dispositivo/TV/celular | candidato complementar, não executa WPF |
+| [winappCli](https://github.com/microsoft/winappCli) | automação Windows/skills | candidato, instalação e execução não confirmadas |
+| FlaUI + WebView2 native lab | teste publicado WPF | #4166 executado, janela abriu; nenhum relógio válido nos 4 casos; artefato 16958832425 |
+| Basic Pitch CPU | motor/teste | #7 success, não prova sincronismo musical completo |
+Obrigatório: classificar agente, motor, skill, conector, repositório, laboratório, protocolo/comando; atualizar prova e estado sem confundir disponibilidade com execução. Ver docs/PROTOCOLO_PRESERVACAO_CONHECIMENTO_V10.md. Auditoria final e Equipe sob solicitação após conclusão do Principal.

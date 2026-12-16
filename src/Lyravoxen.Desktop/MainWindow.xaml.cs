@@ -1757,6 +1757,7 @@ public partial class MainWindow : Window
                         : $"Letra preparada: {_cues.Count} frases carregadas. Inicializando o vídeo..."
                 : "Vídeo identificado. Nenhuma sincronização salva ou versão sincronizada confiável foi confirmada; o vídeo será reproduzido sem associar uma letra incerta.";
 
+            ObserveYouTubeLab("before_webview", 0, -1);
             loadStage = "inicializando o player do YouTube";
             await YoutubePlayer.EnsureCoreWebView2Async();
             Directory.CreateDirectory(_playerFolder);
@@ -1769,6 +1770,7 @@ public partial class MainWindow : Window
             var html = YouTubePlayerPage.Build(videoId, loadingPlayerSession, autoplay: autoplay);
             await File.WriteAllTextAsync(Path.Combine(_playerFolder, "index.html"), html);
             YoutubePlayer.CoreWebView2.Navigate("https://lyravoxen.local/index.html");
+            ObserveYouTubeLab("navigate_requested", 0, -1);
             YoutubeUrlBox.Text = url;
             loadStage = "atualizando o histórico da música";
             try { await AddVideoToHistoryAsync(videoId, url, addToHistory); }
@@ -3595,6 +3597,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             if (!root.TryGetProperty("type", out type)) return;
             if (type.GetString() == "autoplayBlocked")
             {
+                ObserveYouTubeLab("autoplay_blocked", 0, -1);
                 Dispatcher.Invoke(() =>
                 {
                     if (_pendingOnlineResume)
@@ -3613,6 +3616,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             if (type.GetString() == "ready")
             {
                 _playerReady = true;
+                ObserveYouTubeLab("ready", 0, -1);
                 Dispatcher.Invoke(() => StatusText.Text = "Player do YouTube pronto. Aguardando reprodução.");
                 return;
             }
@@ -3623,9 +3627,14 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                 var reportedId = root.TryGetProperty("videoUrl", out var videoUrl) && videoUrl.ValueKind == JsonValueKind.String
                     ? YouTubeLink.TryGetVideoId(videoUrl.GetString()) : null;
                 // The session alone is insufficient: the iframe can load another video.
-                if (string.IsNullOrWhiteSpace(expectedId) || string.IsNullOrWhiteSpace(reportedId)) return;
+                if (string.IsNullOrWhiteSpace(expectedId) || string.IsNullOrWhiteSpace(reportedId))
+                {
+                    ObserveYouTubeLab("identity_missing", 0, -1);
+                    return;
+                }
                 if (!string.Equals(expectedId, reportedId, StringComparison.Ordinal))
                 {
+                    ObserveYouTubeLab("identity_mismatch", 0, -1);
                     Dispatcher.Invoke(() =>
                     {
                         if (_pendingOnlineResume)

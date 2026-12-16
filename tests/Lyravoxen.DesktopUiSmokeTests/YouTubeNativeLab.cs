@@ -16,11 +16,12 @@ internal static class YouTubeNativeLab
                     ?? throw new InvalidOperationException("YouTube URL field missing");
                 var load = window.FindFirstDescendant(cf => cf.ByAutomationId("LoadYoutubeButton"))?.AsButton()
                     ?? throw new InvalidOperationException("Load YouTube button missing");
+                var started = DateTime.UtcNow;
                 url.Text = "https://www.youtube.com/watch?v=" + id;
                 load.Invoke();
                 var deadline = DateTime.UtcNow.AddSeconds(35);
                 var path = Path.Combine(output, "player-samples.jsonl");
-                var started = DateTime.UtcNow;
+                var stages = new HashSet<string>(StringComparer.Ordinal);
                 var samples = new List<(double Time, double Duration)>();
                 int? error = null;
                 while (DateTime.UtcNow < deadline)
@@ -35,9 +36,11 @@ internal static class YouTubeNativeLab
                             using var json = JsonDocument.Parse(line);
                             var r=json.RootElement;
                             if (r.GetProperty("videoId").GetString()!=id || r.GetProperty("utc").GetDateTime()<started) continue;
-                            if (r.GetProperty("kind").GetString()=="error")
+                            var kind = r.GetProperty("kind").GetString() ?? "";
+                            stages.Add(kind);
+                            if (kind=="error")
                             { if(r.GetProperty("error").TryGetInt32(out var code)) error=code; continue; }
-                            if (r.GetProperty("state").GetInt32()==1 && r.GetProperty("ready").GetBoolean())
+                            if (kind=="time" && r.GetProperty("state").GetInt32()==1 && r.GetProperty("ready").GetBoolean())
                             {
                                 var seconds=r.GetProperty("seconds").GetDouble();
                                 var duration=r.GetProperty("duration").GetDouble();
@@ -50,7 +53,7 @@ internal static class YouTubeNativeLab
                         Math.Abs(samples[^1].Duration-samples[0].Duration)<.25))break;
                 }
                 var verified=error is null&&samples.Count>=3&&samples[^1].Time-samples[0].Time>2&&Math.Abs(samples[^1].Duration-samples[0].Duration)<.25;
-                rows.Add(new {id, clockVerified=verified, error, samples=samples.Count, acousticVerified=false, lyricsVerified=false});
+                rows.Add(new {id, clockVerified=verified, error, samples=samples.Count, stages=stages.OrderBy(x=>x).ToArray(), acousticVerified=false, lyricsVerified=false});
             }
             catch(Exception ex){rows.Add(new {id,clockVerified=false,errorType=ex.GetType().Name,acousticVerified=false,lyricsVerified=false});}
             File.WriteAllText(Path.Combine(output,"native-youtube-summary.json"),JsonSerializer.Serialize(rows,new JsonSerializerOptions{WriteIndented=true}));

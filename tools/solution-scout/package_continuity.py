@@ -15,7 +15,7 @@ def make_bundle(output):
         mode,kind,oid=info.decode().split()
         name=path.decode("utf-8")
         entries.append({"path":name,"mode":mode,"type":kind,"blob":oid})
-    required={"AGENTS.md","MEMORIA_CONTINUA.md","RETOMADA_ATUAL.md","docs/LYRAVOXEN_CURRENT_STATE.md","docs/CONTINUIDADE_INTEGRADA_V9.md"}
+    required={"AGENTS.md","MEMORIA_CONTINUA.md","RETOMADA_ATUAL.md","docs/LYRAVOXEN_CURRENT_STATE.md","docs/CONTINUIDADE_INTEGRADA_V9.md","docs/PROTOCOLO_PRESERVACAO_CONHECIMENTO_V10.md"}
     selected=[]
     total=0
     with zipfile.ZipFile(output,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
