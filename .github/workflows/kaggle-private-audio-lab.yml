@@ -1,4 +1,4 @@
-name: JABESENGINE Kaggle local coder inference
+name: JABESENGINE Kaggle official YouTube iframe playback diagnostic
 on:
   push:
     branches: [lab/kaggle-bootstrap-v1]
@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'kaggle==2.2.5' 'six==1.17.0'
-      - name: Run bounded open-weight local coder inference without API keys
+      - name: Test official iframe playback clock and error codes from independent Linux host
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         shell: bash
@@ -91,7 +91,7 @@ jobs:
           # Isolate the prior online-audio account rejection with one private offline CPU experiment.
           # If the account again refuses, stop: do not try additional submission variants.
           import pathlib,tempfile,time,subprocess
-          slug="jabesengine-local-coder-v1"
+          slug="lyravoxen-youtube-iframe-v2"
           owner=api.get_config_value("username")
           if not isinstance(owner,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",owner):
               sys.exit("OWNER_UNCONFIRMED")
@@ -99,38 +99,62 @@ jobs:
           root=pathlib.Path(tempfile.mkdtemp(prefix="lyravoxen-offline-"))
           out=root/"out"
           out.mkdir()
-          code='''import json, pathlib, time, os, re
-          os.environ["HF_HUB_DISABLE_TELEMETRY"]="1"
-          import torch
-          from transformers import AutoTokenizer, AutoModelForCausalLM
-          model_id="Qwen/Qwen2.5-Coder-0.5B-Instruct"
-          revision="ea99d3edbfc6669b8b24cbaa6a98ec0e857f0155"
-          torch.set_num_threads(min(4,os.cpu_count() or 1))
-          start=time.perf_counter()
-          tokenizer=AutoTokenizer.from_pretrained(model_id,revision=revision,trust_remote_code=False,token=False)
-          model=AutoModelForCausalLM.from_pretrained(model_id,revision=revision,trust_remote_code=False,use_safetensors=True,token=False,dtype=torch.float32)
-          model.eval()
-          load_seconds=time.perf_counter()-start
-          cases=[("Return only the integer result of 7+5.","12"),("In Python, what is len([1,2,3,4])? Return just the integer.","4"),("What is the value of 3*9? Return only the integer.","27")]
-          out=[]
-          for prompt,expected in cases:
-              messages=[{"role":"user","content":prompt}]
-              text=tokenizer.apply_chat_template(messages,tokenize=False,add_generation_prompt=True)
-              inputs=tokenizer(text,return_tensors="pt")
-              started=time.perf_counter()
-              with torch.inference_mode():
-                  y=model.generate(**inputs,max_new_tokens=24,do_sample=False,pad_token_id=tokenizer.eos_token_id)
-              new=y[0,inputs["input_ids"].shape[1]:]
-              answer=tokenizer.decode(new,skip_special_tokens=True).strip()
-              out.append({"expected":expected,"answer":answer[:200],"exact_match":answer==expected,"generated_tokens":len(new),"seconds":time.perf_counter()-started})
-          report={"schema":"jabesengine-local-coder-v1","model":model_id,"revision":revision,"load_seconds":load_seconds,"cpu_count":os.cpu_count(),"cases":out,"correct":sum(r["exact_match"] for r in out),"inference_proven":True,"synthetic":True}
-          assert all(r["generated_tokens"]>0 for r in out)
-          pathlib.Path("/kaggle/working/jabesengine_local_coder.json").write_text(json.dumps(report))
-          print("LOCAL_CODER_INFERENCE_COMPLETE")
+          code='''import json, pathlib, sys, subprocess, threading, time, http.server
+          subprocess.run([sys.executable,"-m","pip","install","--disable-pip-version-check","playwright==1.52.0"],check=True,timeout=180)
+          subprocess.run([sys.executable,"-m","playwright","install","chromium"],check=True,timeout=240)
+          from playwright.sync_api import sync_playwright
+          ids=["M7lc1UVf-VE","M0phH2a8iFw","FQMVePi6vjw","4VhaVaBa__s"]
+          html="""<!doctype html><meta charset=utf-8><button id=start>Play</button><div id=player></div>
+          <script>
+          window.obs={ready:false,errors:[],states:[],autoplayBlocked:false};
+          let player;
+          function onYouTubeIframeAPIReady(){
+           player=new YT.Player('player',{width:640,height:360,videoId:new URLSearchParams(location.search).get('v'),playerVars:{origin:location.origin},events:{
+           onReady:()=>{obs.ready=true;document.getElementById('start').onclick=()=>player.playVideo()},
+           onError:e=>obs.errors.push(e.data),onStateChange:e=>obs.states.push(e.data),onAutoplayBlocked:()=>obs.autoplayBlocked=true}});
+          }
+          window.clock=()=>{try{return player.getCurrentTime()}catch(e){return 0}};
+          </script><script src="https://www.youtube.com/iframe_api"></script>"""
+          class Handler(http.server.BaseHTTPRequestHandler):
+              def do_GET(self):
+                  body=html.encode()
+                  self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8")
+                  self.send_header("Referrer-Policy","strict-origin-when-cross-origin")
+                  self.end_headers();self.wfile.write(body)
+              def log_message(self,*args):pass
+          server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          results=[]
+          with sync_playwright() as p:
+              browser=p.chromium.launch(headless=True)
+              for vid in ids:
+                  ctx=browser.new_context()
+                  page=ctx.new_page()
+                  row={"video_id":vid}
+                  try:
+                      page.goto(f"http://127.0.0.1:{server.server_port}/?v={vid}",wait_until="domcontentloaded",timeout=30000)
+                      page.wait_for_function("window.obs && (obs.ready || obs.errors.length)",timeout=20000)
+                      if page.evaluate("obs.ready"):
+                          page.locator("#start").click()
+                      try:page.wait_for_function("obs.errors.length || obs.autoplayBlocked || window.clock()>1",timeout=20000)
+                      except Exception:pass
+                      row.update(page.evaluate("({ready:obs.ready,errors:obs.errors,states:obs.states,autoplayBlocked:obs.autoplayBlocked,clock:window.clock()})"))
+                  except Exception as exc:
+                      row["exception"]=type(exc).__name__
+                      try:row.update(page.evaluate("window.obs || {}"))
+                      except Exception:pass
+                  finally:ctx.close()
+                  row["playback_clock_proven"]=bool(row.get("clock",0)>1 and 1 in row.get("states",[]))
+                  results.append(row)
+              browser.close()
+          server.shutdown()
+          report={"schema":"lyravoxen-youtube-iframe-kaggle-v2","results":results,"playback_clock_count":sum(r["playback_clock_proven"] for r in results),"audio_captured":False,"environment":"Kaggle Linux headless Chromium","official_iframe":True}
+          pathlib.Path("/kaggle/working/lyravoxen_youtube_iframe.json").write_text(json.dumps(report))
+          print("YOUTUBE_IFRAME_DIAGNOSTIC_COMPLETE")
           '''
           compile(code,"probe.py","exec")
           (root/"probe.ipynb").write_text(json.dumps({"cells":[{"cell_type":"code","execution_count":None,"metadata":{},"outputs":[],"source":code}],"metadata":{"kernelspec":{"name":"python3","language":"python","display_name":"Python 3"}},"nbformat":4,"nbformat_minor":4}))
-          (root/"kernel-metadata.json").write_text(json.dumps({"id":ref,"title":"jabesengine local coder v1","code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":True,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}))
+          (root/"kernel-metadata.json").write_text(json.dumps({"id":ref,"title":"lyravoxen youtube iframe v2","code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":True,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}))
           # Operator completed phone verification; bounded retry after changed prerequisite.
           # Use authenticated complete short listing and exact slug, not CLI text matching.
           if listing is None or len(listing)>=20:
@@ -165,12 +189,12 @@ jobs:
               print("OFFLINE_PROBE_STATUS",state)
               if state in ("complete","completed"):
                   with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
-                      api.kernels_output(ref,str(out),file_pattern=r"(^|/)jabesengine_local_coder\.json$")
-                  paths=list(out.rglob("jabesengine_local_coder.json"))
+                      api.kernels_output(ref,str(out),file_pattern=r"(^|/)lyravoxen_youtube_iframe\.json$")
+                  paths=list(out.rglob("lyravoxen_youtube_iframe.json"))
                   if len(paths)!=1:sys.exit("OFFLINE_REPORT_MISSING")
                   doc=json.loads(paths[0].read_text())
-                  assert doc["schema"]=="jabesengine-local-coder-v1" and len(doc["cases"])==3 and doc["inference_proven"] is True and doc["synthetic"] is True
-                  print("JABESENGINE_LOCAL_CODER_INFERENCE",json.dumps(doc,sort_keys=True))
+                  assert doc["schema"]=="lyravoxen-youtube-iframe-kaggle-v2" and len(doc["results"])==4 and doc["audio_captured"] is False
+                  print("KAGGLE_YOUTUBE_IFRAME_DIAGNOSTIC",json.dumps(doc,sort_keys=True))
                   break
               if state in ("error","failed","cancelled","canceled"):sys.exit("OFFLINE_REMOTE_FAILED")
               time.sleep(15)
