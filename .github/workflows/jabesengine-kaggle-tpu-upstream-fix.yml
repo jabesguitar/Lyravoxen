@@ -1,0 +1,200 @@
+name: JABESENGINE Kaggle TPU upstream image-selection fix
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-kaggle-tpu-upstream-fix.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kaggle-private-audio-lab
+  cancel-in-progress: false
+  queue: max
+jobs:
+  account-preflight:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        accelerator: [tpu]
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'kaggle @ git+https://github.com/Kaggle/kaggle-cli.git@42f85b6db020f915e32eb35131975537785a8cf3' 'six==1.17.0'
+      - name: Test upstream fix #1219 with clean unpinned notebook metadata
+        env:
+          JABES_ACCELERATOR: ${{ matrix.accelerator }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          python -u - <<'PY'
+          import contextlib, io, json, os, re, sys
+          raw=os.environ.get("KAGGLE_API_TOKEN","").strip()
+          m=re.fullmatch(r"(?:export\s+)?KAGGLE_API_TOKEN\s*=\s*(.*)",raw)
+          token=m.group(1).strip() if m else raw
+          if len(token)>=2 and token[0]==token[-1] and token[0] in ("'",'"'):
+              token=token[1:-1]
+          if not re.fullmatch(r"KGAT_[0-9a-fA-F]{32}",token):
+              sys.exit("TOKEN_FORMAT_INVALID")
+          os.environ["KAGGLE_API_TOKEN"]=token
+          from kaggle.api.kaggle_api_extended import KaggleApi
+          api=KaggleApi()
+          with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+              api.authenticate()
+          print("KAGGLE_AUTH_INITIALIZED")
+          report={}
+          def safe_probe(name,fn):
+              try:
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      value=fn()
+                  report[name]="ok"
+                  return value
+              except Exception as e:
+                  http=getattr(getattr(e,"response",None),"status_code",None)
+                  report[name]={"error_type":type(e).__name__,"http_status":http if isinstance(http,int) else None}
+                  return None
+          listing=safe_probe("authenticated_notebook_listing",lambda: api.kernels_list(mine=True))
+          if listing is not None:
+              print("KAGGLE_AUTHENTICATED_LIST_OK: account read access confirmed")
+              # Only inspect the exact prior project notebook, never unrelated private notebooks.
+              print("NOTEBOOK_COUNT_FIRST_PAGE",len(listing))
+              matches=[item for item in listing if item is not None and
+                  (str(getattr(item,"ref","")).split("/")[-1]=="lyravoxen-audio-lab-49843042264" or
+                   str(getattr(item,"title","")).lower()=="lyravoxen audio lab 49843042264")]
+              print("PROJECT_NOTEBOOK_MATCHES",len(matches))
+              if len(matches)==1:
+                  ref=str(getattr(matches[0],"ref",""))
+                  if re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+",ref):
+                      result=safe_probe("existing_project_notebook_status",lambda: api.kernels_status(ref))
+                      if result is not None:
+                          status=getattr(result,"status",None)
+                          name=str(getattr(status,"name",status)).lower()
+                          known=next((x for x in ("complete","completed","running","queued","error","failed","cancelled","canceled") if name.endswith(x)),"unknown")
+                          print("PROJECT_NOTEBOOK_STATUS",known)
+                      else:
+                          print("PROJECT_NOTEBOOK_STATUS_UNCONFIRMED")
+              else:
+                  print("NO_EXACT_PROJECT_NOTEBOOK: no duplicate submitted")
+          quota=safe_probe("accelerator_quota",lambda: api.quota_view())
+          if quota is not None:
+              def summarize(obj):
+                  if obj is None:return None
+                  used=getattr(obj,"time_used",None)
+                  total=getattr(obj,"total_time_allowed",None)
+                  if hasattr(used,"total_seconds") and hasattr(total,"total_seconds"):
+                      u=used.total_seconds()/3600
+                      t=total.total_seconds()/3600
+                      return {"used_hours":round(u,2),"total_hours":round(t,2),"remaining_hours":round(max(0,t-u),2)}
+                  return {"status":"unknown_fields"}
+              report["gpu_quota"]=summarize(getattr(quota,"gpu_quota",None))
+              report["tpu_quota"]=summarize(getattr(quota,"tpu_quota",None))
+          print("KAGGLE_ACCOUNT_PREFLIGHT",json.dumps(report,sort_keys=True))
+          if report.get("authenticated_notebook_listing")!="ok":
+              sys.exit("ACCOUNT_READ_NOT_CONFIRMED")
+          # Isolate the prior online-audio account rejection with one private offline CPU experiment.
+          # If the account again refuses, stop: do not try additional submission variants.
+          import pathlib,tempfile,time,subprocess
+          kind=os.environ["JABES_ACCELERATOR"]
+          assert kind in ("gpu","tpu")
+          quota_info=report.get(kind+"_quota") or {}
+          if quota_info.get("remaining_hours",0)<1:sys.exit("ACCELERATOR_QUOTA_NOT_CONFIRMED")
+          slug="jabesengine-tpu-image-fix-v4"
+          owner=api.get_config_value("username")
+          if not isinstance(owner,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",owner):
+              sys.exit("OWNER_UNCONFIRMED")
+          ref=owner+"/"+slug
+          root=pathlib.Path(tempfile.mkdtemp(prefix="lyravoxen-offline-"))
+          out=root/"out"
+          out.mkdir()
+          code='''import json, pathlib, time, os, importlib.metadata
+          report={"schema":"jabesengine-tpu-tensorflow-v2","accelerator":"tpu","compute_proven":False,"finite":False,"stage":"metadata","packages":{}}
+          for name in ("tensorflow","jax","jaxlib","libtpu","cloud-tpu-client"):
+              try:report["packages"][name]=importlib.metadata.version(name)
+              except importlib.metadata.PackageNotFoundError:report["packages"][name]=None
+          try:
+              report["accelerator_device_nodes"]=len(list(pathlib.Path("/dev").glob("accel*")))
+              report["stage"]="tensorflow_import"
+              import tensorflow as tf
+              report["stage"]="resolver"
+              resolver=tf.distribute.cluster_resolver.TPUClusterResolver()
+              report["stage"]="connect"
+              tf.config.experimental_connect_to_cluster(resolver)
+              report["stage"]="initialize"
+              tf.tpu.experimental.initialize_tpu_system(resolver)
+              report["stage"]="strategy"
+              strategy=tf.distribute.TPUStrategy(resolver)
+              report["replicas"]=strategy.num_replicas_in_sync
+              @tf.function
+              def calculate():
+                  x=tf.reshape(tf.range(256*256,dtype=tf.float32),(256,256))/65536.0
+                  return tf.reduce_sum(tf.matmul(x,x,transpose_b=True))
+              report["stage"]="compute"
+              t=time.perf_counter()
+              result=strategy.run(calculate)
+              vals=[float(v.numpy()) for v in strategy.experimental_local_results(result)]
+              report.update(seconds=time.perf_counter()-t,values=vals,finite=bool(vals and all(0<v<float("inf") for v in vals)),compute_proven=bool(vals and all(0<v<float("inf") for v in vals)),stage="complete")
+          except Exception as exc:
+              report["error_type"]=type(exc).__name__
+              message=str(exc).lower()
+              report["error_markers"]=[x for x in ("libtpu","no such file","not found","tpu","grpc","unavailable","permission","deadline","failed to connect") if x in message]
+          finally:
+              pathlib.Path("/kaggle/working/jabesengine_accelerator.json").write_text(json.dumps(report))
+              print("TPU_TENSORFLOW_DIAGNOSTIC_SAVED")
+          '''
+          code="import os\nos.environ['JABES_ACCELERATOR']="+repr(kind)+"\n"+code
+          compile(code,"probe.py","exec")
+          (root/"probe.ipynb").write_text(json.dumps({"cells":[{"cell_type":"code","execution_count":None,"metadata":{},"outputs":[],"source":code}],"metadata":{"kernelspec":{"name":"python3","language":"python","display_name":"Python 3"}},"nbformat":4,"nbformat_minor":4}))
+          (root/"kernel-metadata.json").write_text(json.dumps({"id":ref,"title":"jabesengine tpu image fix v4","code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":kind=="gpu","enable_tpu":True,"machine_shape":"TpuV5E8","docker_image_pinning_type":"latest","enable_internet":False,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}))
+          # Operator completed phone verification; bounded retry after changed prerequisite.
+          # Use authenticated complete short listing and exact slug, not CLI text matching.
+          if listing is None or len(listing)>=20:
+              sys.exit("LIST_INCOMPLETE: no submission")
+          existing=[item for item in listing if item is not None and str(getattr(item,"ref","")).split("/")[-1]==slug]
+          if existing:
+              ref=str(getattr(existing[0],"ref",""))
+              print("OFFLINE_PROBE_EXISTS")
+          else:
+              try:
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      import inspect
+                      params=inspect.signature(api.kernels_push).parameters
+                      if "acc" not in params:sys.exit("EXPLICIT_ACCELERATOR_NOT_SUPPORTED")
+                      reply=api.kernels_push(str(root),timeout="300",acc="TpuV5E8")
+              except Exception as exc:
+                  http=getattr(getattr(exc,"response",None),"status_code",None)
+                  print("OFFLINE_PUSH_EXCEPTION",type(exc).__name__,http if isinstance(http,int) else "unknown")
+                  sys.exit(1)
+              if reply is None:sys.exit("OFFLINE_PUSH_NO_RESPONSE")
+              error=str(getattr(reply,"error","") or "")
+              if error:
+                  allowed=set("your account is not eligible to create run notebook notebooks via the api please verify verification phone number email identity first complete completed onboarding profile registration required before using use can cannot must has have been disabled new age restriction restricted activation activate accept accepted terms of service policy consent web website browser interface editor start save version successfully open visit log sign in login internet access gpu cpu tpu quota maximum limit reached enabled permission denied authorization failed error request invalid too many requests try later unavailable currently blocked for creation from through at with on an a this it allowed available only manually settings review support contact pending status".split())
+                  print("OFFLINE_PUSH_REJECTED_SAFE"," ".join(w if w in allowed else "[redacted]" for w in re.findall(r"[a-z]+",error.lower())[:60]))
+                  sys.exit("ACCOUNT_OR_POLICY_BLOCK: stop further submissions")
+              version=getattr(reply,"versionNumber",None) or getattr(reply,"version_number",None)
+              if not version:sys.exit("OFFLINE_PUSH_NO_VERSION")
+              print("OFFLINE_PROBE_SUBMITTED",int(version))
+          deadline=time.monotonic()+900
+          while time.monotonic()<deadline:
+              with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                  status=api.kernels_status(ref)
+              raw=str(getattr(getattr(status,"status",None),"name",getattr(status,"status",None))).lower()
+              state=next((v for v in ("complete","completed","running","queued","error","failed","cancelled","canceled") if raw.endswith(v)),"unknown")
+              print("OFFLINE_PROBE_STATUS",state)
+              if state in ("complete","completed"):
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      api.kernels_output(ref,str(out),file_pattern=r"(^|/)jabesengine_accelerator\.json$")
+                  paths=list(out.rglob("jabesengine_accelerator.json"))
+                  if len(paths)!=1:sys.exit("OFFLINE_REPORT_MISSING")
+                  doc=json.loads(paths[0].read_text())
+                  assert doc["schema"]=="jabesengine-tpu-tensorflow-v2" and doc["accelerator"]==kind
+                  print("JABESENGINE_TPU_TENSORFLOW",json.dumps(doc,sort_keys=True))
+                  if not doc["compute_proven"]:sys.exit("TPU_COMPUTE_NOT_PROVEN")
+                  break
+              if state in ("error","failed","cancelled","canceled"):sys.exit("OFFLINE_REMOTE_FAILED")
+              time.sleep(15)
+          else:sys.exit("OFFLINE_PROBE_PENDING: accepted, result not yet verified")
+          PY
