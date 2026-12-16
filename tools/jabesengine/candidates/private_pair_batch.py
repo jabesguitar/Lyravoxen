@@ -32,7 +32,7 @@ def lines(root,entry,duration):
     out={}; previous=-1
     for row in d["lines"]:
         key=row["line_id"]; a=float(row["start"]);b=float(row["end"])
-        if not isinstance(key,str) or not key or key in out or not math.isfinite(a+b) or not previous<a<b<=duration+.025:raise ValueError("invalid phrase annotation")
+        if not isinstance(key,str) or not key or key in out or not math.isfinite(a+b) or not (0<=a<b<=duration+.025 and previous<a):raise ValueError("invalid phrase annotation")
         out[key]=(a,b);previous=a
     return d,out
 def run_pair(task):
