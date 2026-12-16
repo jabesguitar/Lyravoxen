@@ -1,0 +1,40 @@
+name: JABESMEMORY continuity contract
+on:
+  push:
+    branches: [feature/ai-sync-original-left]
+    paths:
+      - '.github/workflows/jabesmemory-continuity-contract.yml'
+      - 'AGENTS.md'
+      - 'docs/CONTINUIDADE_INTEGRADA_V9.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  continuity-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate private memory handoff contract
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          a = Path("AGENTS.md").read_text(encoding="utf-8")
+          d = Path("docs/CONTINUIDADE_INTEGRADA_V9.md").read_text(encoding="utf-8")
+          checks = {
+              "legacy continuity marker retained": "LYRAVOXEN_CONTINUITY_V9_YOUTUBE_ONLY" in a[:4000],
+              "agent entrypoint memory trigger": "Gatilho obrigatório JABESMEMORY (V7)" in a[:4000],
+              "consult without keyword": "mesmo sem comando MEMÓRIA" in a[:4000],
+              "Box and Notion discovery": all(t in a[:4000] for t in ("Box:", "Notion:", "MEMORIA.md")),
+              "media and conversation preservation": all(t in a[:4000] for t in ("conversas", "vídeos", "áudios", "imagens")),
+              "explicit verification and gap reporting": "verificar gravação, integridade e informar lacunas" in a[:4000],
+              "app-only repository boundary": "GitHub somente aplicativo" in a[:4000] and "Regra vigente V7" in d[:4000],
+              "no claim of automatic capture": "não presumir captura integral automática" in a[:4000],
+          }
+          for name, ok in checks.items():
+              print(f"{'PASS' if ok else 'FAIL'}: {name}")
+          if not all(checks.values()):
+              raise SystemExit(1)
+          print("PASS: repository handoff contract. External Box/Notion access and actual uploads are not tested by this CI.")
+          PY
