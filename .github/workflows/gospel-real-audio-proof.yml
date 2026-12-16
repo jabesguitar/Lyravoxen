@@ -1,0 +1,35 @@
+name: Gospel real audio proof
+on:
+  push:
+    branches: [feature/ai-sync-original-left]
+    paths:
+      - 'tests/gospel_real_pair.py'
+      - 'tests/PlaybackReferenceMapper.Tests/GospelRealPairDiagnostic.cs'
+      - '.github/workflows/gospel-real-audio-proof.yml'
+permissions:
+  contents: read
+jobs:
+  real-audio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy
+      - name: Fetch the musician's original vocal and guitar stems
+        run: python tests/gospel_real_pair.py "$RUNNER_TEMP/gospel-pair"
+      - name: Execute the actual Lyravoxen chroma engine
+        run: dotnet run --project tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj -c Release -- --gospel-real-pair "$RUNNER_TEMP/gospel-pair"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Gospel-real-pair-evidence
+          path: |
+            ${{ runner.temp }}/gospel-pair/provenance.json
+            ${{ runner.temp }}/gospel-pair/report.json
+          if-no-files-found: warn

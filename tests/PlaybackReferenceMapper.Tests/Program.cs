@@ -7,6 +7,12 @@ if (args.Length == 2 && args[0] == "--public-pair")
     return;
 }
 
+if (args.Length == 2 && args[0] == "--gospel-real-pair")
+{
+    GospelRealPairDiagnostic.Run(args[1]);
+    return;
+}
+
 PublicPairDiagnostic.SelfTest();
 ChromaRotationArithmeticRegression.Run();
 ChromaTests.Run();
