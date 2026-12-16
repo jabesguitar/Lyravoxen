@@ -18,6 +18,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCuePlaybackClock.cs" Link="WordCuePlaybackClock.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueTimelineValidator.cs" Link="WordCueTimelineValidator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/SyncProfile.cs" Link="SyncProfile.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/SyncProfileStore.cs" Link="SyncProfileStore.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/CueTimeline.cs" Link="CueTimeline.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LiveLyricsMatcher.cs" Link="LiveLyricsMatcher.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/AutoSyncPlanner.cs" Link="AutoSyncPlanner.cs" />

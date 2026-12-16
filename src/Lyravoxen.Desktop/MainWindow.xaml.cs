@@ -3546,6 +3546,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                     153 => "O YouTube recusou o player por falta de identificação válida do cliente/referenciador. Atualize o WebView2 e tente novamente.",
                     _ => "O YouTube informou erro " + code + ". Confira a disponibilidade e as permissões de incorporação do vídeo."
                 };
+                ObserveYouTubeLab("error", 0, -1, code);
                 Dispatcher.Invoke(() =>
                 {
                     // The failing session is terminal. Ignore subsequent stale state/time messages.
@@ -3760,6 +3761,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
                     if (firstEnd) MaybeAutoAdvance();
                 });
             }
+            ObserveYouTubeLab("time", seconds, state);
             if (state != 1 || _manualProjectionMode || _automaticLyricsActive) return;
             UpdateHolyricsWordSlide(seconds);
             if (_cues.Count == 0) return;

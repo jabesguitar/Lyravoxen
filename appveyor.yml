@@ -1,0 +1,15 @@
+# Opt-in: connect AppVeyor to this public project only after free plan confirmation.
+# Separate Windows host; no credentials or automatic deployment.
+version: '{build}'
+image: Visual Studio 2022
+branches:
+  only:
+    - feature/ai-sync-original-left
+skip_tags: true
+build_script:
+  - ps: dotnet publish src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/windows-x64
+test_script:
+  - ps: dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- artifacts/windows-x64/Lyravoxen.exe --youtube-lab artifacts/native-youtube
+artifacts:
+  - path: artifacts/native-youtube
+    name: native-youtube-diagnostic

@@ -5,7 +5,8 @@ using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
 using FlaUI.UIA3;
 
-if (args.Length != 1)
+var lab = args.Length == 3 && args[1] == "--youtube-lab" ? Path.GetFullPath(args[2]) : null;
+if (args.Length != 1 && lab is null)
 {
     Console.Error.WriteLine("Usage: Lyravoxen.DesktopUiSmokeTests <path-to-published-exe>");
     return 2;
@@ -23,11 +24,17 @@ try
 {
     WhisperNoAvxPublishedSmoke.Verify(Path.GetDirectoryName(executable)!);
     PublishedAcousticSmoke.Verify(Path.GetDirectoryName(executable)!);
-    app = Application.Launch(new ProcessStartInfo
+    var launch = new ProcessStartInfo
     {
         FileName = executable,
         WorkingDirectory = Path.GetDirectoryName(executable)!
-    });
+    };
+    if (lab is not null)
+    {
+        Directory.CreateDirectory(lab);
+        launch.Environment["LYRAVOXEN_YOUTUBE_LAB_DIR"] = lab;
+    }
+    app = Application.Launch(launch);
     using var automation = new UIA3Automation();
     var deadline = DateTime.UtcNow.AddSeconds(90);
     IReadOnlyList<string> observedTitles = Array.Empty<string>();
@@ -151,6 +158,7 @@ try
         exitBounds.Left < aiBounds.Right || tabsBounds.Right - exitBounds.Right > tabsBounds.Width * 0.20)
         throw new InvalidOperationException("O controle IA deve ser compacto/quadrado e a saída deve permanecer à direita.");
 
+    if (lab is not null) YouTubeNativeLab.Run(mainWindow, lab);
     var title = mainWindow.Title ?? string.Empty;
     var version = FileVersionInfo.GetVersionInfo(executable).FileVersion ?? "unknown";
     Console.WriteLine($"PASS: WPF main window launched through FlaUI. Title='{title}'; FileVersion={version}.");

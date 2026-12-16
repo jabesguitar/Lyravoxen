@@ -1,0 +1,37 @@
+using System.IO;
+using System.Text.Json;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Lyravoxen;
+
+public partial class MainWindow
+{
+    private readonly string? _youTubeLabDirectory = Environment.GetEnvironmentVariable("LYRAVOXEN_YOUTUBE_LAB_DIR");
+    private DateTime _youTubeLabLastSample = DateTime.MinValue;
+    private int _youTubeLabSampleCount;
+    // Explicit diagnostic only. No media capture, text export or extra network request.
+    // Time samples are collected only after the existing session/video ID checks.
+    private void ObserveYouTubeLab(string kind, double seconds, int state, int? error = null)
+    {
+        if (string.IsNullOrWhiteSpace(_youTubeLabDirectory) || _youTubeLabSampleCount >= 1200 ||
+            _currentVideo is null || _currentVideo.IsOffline || _pendingOnlineResume) return;
+        var id = _currentVideo.VideoId;
+        if (id is not ("M0phH2a8iFw" or "FQMVePi6vjw" or "4VhaVaBa__s" or "M7lc1UVf-VE")) return;
+        var now = DateTime.UtcNow;
+        if (kind == "time" && now - _youTubeLabLastSample < TimeSpan.FromSeconds(1)) return;
+        try
+        {
+            _youTubeLabLastSample = now;
+            var preview = ProjectionPreviewText?.Text ?? "";
+            var row = new { utc = now, videoId = id, kind, seconds, state, error,
+                duration = double.IsFinite(_playerDurationSeconds) ? _playerDurationSeconds : 0,
+                ready = _playerReady, cueCount = _cues.Count, activeCue = _lastAutomaticCue,
+                previewLength = preview.Length, previewHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(preview))) };
+            Directory.CreateDirectory(_youTubeLabDirectory);
+            File.AppendAllText(Path.Combine(_youTubeLabDirectory, "player-samples.jsonl"), JsonSerializer.Serialize(row) + Environment.NewLine);
+            _youTubeLabSampleCount++;
+        }
+        catch { /* Diagnostics must not interrupt playback. */ }
+    }
+}

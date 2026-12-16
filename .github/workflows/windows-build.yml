@@ -325,7 +325,14 @@ jobs:
           name: Lyravoxen-Principal-Windows-x64
           path: artifacts/windows-x64
       - name: Verify published Principal WPF window with FlaUI
-        run: dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- artifacts/windows-x64/Lyravoxen.exe
+        run: dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- artifacts/windows-x64/Lyravoxen.exe --youtube-lab "$env:RUNNER_TEMP\lyravoxen-native-youtube"
+      - name: Upload native player diagnostic (not acoustic acceptance)
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Lyravoxen-Native-YouTube-Lab
+          path: ${{ runner.temp }}/lyravoxen-native-youtube/
+          if-no-files-found: warn
   problem-solver-checkpoint:
     name: Problem-solver checkpoint and failure triage (Principal)
     if: always() && github.ref == 'refs/heads/feature/ai-sync-original-left'
