@@ -1,0 +1,47 @@
+name: Coverage journal stability and full preflight
+on:
+  push:
+    branches: [candidate/coverage-journal-stability-20261216]
+    paths: ['src/**', 'tests/**', '.github/workflows/coverage-journal-stability.yml']
+permissions:
+  contents: read
+concurrency:
+  group: coverage-journal-stability
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.x"
+      - name: Verify continuity, Help and all static boundaries
+        run: |
+          python tests/continuity_guard.py
+          python tests/help_coverage.py
+          python tests/csharp_lint.py
+          python tests/ai_sync_ui_trust_boundary.py
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Generate assets
+        shell: pwsh
+        run: |
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+      - name: Compile WPF
+        run: dotnet build src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -p:EnableWindowsTargeting=true
+      - name: Run timeline regressions
+        if: always()
+        run: dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release
