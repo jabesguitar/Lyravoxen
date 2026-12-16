@@ -11,6 +11,12 @@ if (args.Length == 1 && args[0] == "--projection-evidence-selftest")
     return 0;
 }
 
+if (args.Length == 2 && args[0] == "--published-projection-contract")
+{
+    PublishedProjectionContract.Verify(args[1]);
+    return 0;
+}
+
 var lab = args.Length == 3 && args[1] == "--youtube-lab" ? Path.GetFullPath(args[2]) : null;
 if (args.Length != 1 && lab is null)
 {
@@ -30,6 +36,7 @@ try
 {
     WhisperNoAvxPublishedSmoke.Verify(Path.GetDirectoryName(executable)!);
     PublishedAcousticSmoke.Verify(Path.GetDirectoryName(executable)!);
+    PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);
     var launch = new ProcessStartInfo
     {
         FileName = executable,

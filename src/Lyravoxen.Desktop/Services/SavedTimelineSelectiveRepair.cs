@@ -448,11 +448,21 @@ internal static class SavedTimelineRepairJournal
     private static string Hash<T>(T value) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value)));
 
+    // Playback position is transient navigation state, not a lyric revision.
+    // Keep all other persisted fields bound to the evidence; verify old journal
+    // bytes with their original hash before comparing the normalized identity.
+    private static LibraryVideo CoverageSnapshot(LibraryVideo video)
+    {
+        var snapshot = JsonSerializer.Deserialize<LibraryVideo>(JsonSerializer.SerializeToUtf8Bytes(video))
+            ?? throw new InvalidDataException("Ficha original indisponível.");
+        snapshot.LastPlaybackPositionSeconds = 0;
+        return snapshot;
+    }
+
     internal static string PreserveCompletion(string directory, LibraryVideo video, SyncProfile profile,
         double measuredDurationSeconds)
     {
-        var original = JsonSerializer.Deserialize<LibraryVideo>(JsonSerializer.SerializeToUtf8Bytes(video))
-            ?? throw new InvalidDataException("Ficha original indisponível.");
+        var original = CoverageSnapshot(video);
         if (!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(original, profile,
                 measuredDurationSeconds, out var candidate))
             throw new InvalidDataException("Cobertura não comparável com perfil exato.");
@@ -468,7 +478,8 @@ internal static class SavedTimelineRepairJournal
         var evidence = JsonSerializer.Deserialize<CoverageEvidence>(bytes)
             ?? throw new InvalidDataException("Proposta de cobertura vazia.");
         if (evidence.SchemaVersion != 1 || evidence.Original is null || evidence.Candidate is null ||
-            evidence.OriginalHash != Hash(evidence.Original) || evidence.OriginalHash != Hash(current) ||
+            evidence.OriginalHash != Hash(evidence.Original) ||
+            Hash(CoverageSnapshot(evidence.Original)) != Hash(CoverageSnapshot(current)) ||
             evidence.ReferenceHash != Hash(profile) || !double.IsFinite(measuredDurationSeconds) ||
             !double.IsFinite(evidence.MeasuredDurationSeconds) ||
             Math.Abs(evidence.MeasuredDurationSeconds - measuredDurationSeconds) > 0.05 ||

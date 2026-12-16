@@ -160,14 +160,13 @@ internal static class LyricsPreviewService
     public static LyricsPreview CheckLocal(string videoId, IEnumerable<LibraryFolder> library)
     {
         if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return Suspended(videoId);
-        if (Cached(videoId) is { Availability: LyricsAvailability.Library or LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.NotFound or LyricsAvailability.OfflineNotFound } cached)
-            return cached;
+        var current = LibraryMatch(videoId, library);
+        if (current is not null) return Store(videoId, current);
 
-        var videos = library.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
-            .Where(video => !video.IsOffline)
-            .ToList();
-        var byId = videos.FirstOrDefault(video => video.VideoId == videoId && HasLyrics(video));
-        if (byId is not null) return Store(videoId, FromLibrary(byId, byId.Title));
+        // A cached library preview is not a substitute for a current saved record.
+        // Retain offline access to the existing catalog cache.
+        if (Cached(videoId) is { Availability: LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.NotFound or LyricsAvailability.OfflineNotFound } cached)
+            return cached;
 
         return Store(videoId, new LyricsPreview { Availability = LyricsAvailability.OfflineNotFound });
     }
@@ -228,11 +227,12 @@ internal static class LyricsPreviewService
     public static async Task<LyricsPreview> CheckAsync(string videoId, IEnumerable<LibraryFolder> library, bool force = false)
     {
         if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return Suspended(videoId);
-        if (!force && Cached(videoId) is { } hit && hit.Availability != LyricsAvailability.OfflineNotFound) return hit;
-
         var videos = library.SelectMany(folder => folder.Videos).Where(video => !video.IsOffline).ToList();
         var byId = videos.FirstOrDefault(video => video.VideoId == videoId && HasLyrics(video));
         if (byId is not null) return Store(videoId, FromLibrary(byId, byId.Title));
+
+        if (!force && Cached(videoId) is { } hit &&
+            hit.Availability is not (LyricsAvailability.OfflineNotFound or LyricsAvailability.Library)) return hit;
 
         var metadata = await ResolveVideoMetadataAsync(videoId, videos.Select(video => video.Artist), resolveAmbiguousOrder: false);
         if (metadata is null)
