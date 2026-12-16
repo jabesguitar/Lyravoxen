@@ -1,0 +1,63 @@
+name: JABESENGINE four Windows rhythm harmony phrase recovery lanes
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-rhythm-harmony-matrix.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        lane: [original, delay-control, reverse-control, reverse-vocal]
+    runs-on: windows-2025
+    timeout-minutes: 15
+    name: rhythm-harmony (${{ matrix.lane }})
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 3b73bfd76c2e2ea030fe721e2b48a239d7ed651d
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49883512048
+          artifact-ids: 17039266689
+          path: prior
+      - uses: actions/setup-python@v7.0.1
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Prepare exact published pair and previous proposals
+        shell: pwsh
+        run: |
+          python tests/gospel_ptbr_pair.py "$env:RUNNER_TEMP/ptbr"
+          if($LASTEXITCODE -ne 0){throw 'Fixture unavailable'}
+          $prior=Get-ChildItem prior -Recurse -Filter ptbr-coverage-report.json
+          if(@($prior).Count -ne 1){throw 'Expected exact prior artifact'}
+          Copy-Item $prior.FullName prior-context.json
+      - name: Search complementary features and validate withheld phrase
+        env:
+          LANE: ${{ matrix.lane }}
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        shell: pwsh
+        run: |
+          python candidate-tooling/tools/jabesengine/candidates/rhythm_harmony_phrase_recovery.py "$env:RUNNER_TEMP/ptbr" prior-context.json $env:LANE
+          if($LASTEXITCODE -ne 0){throw 'Recovery or negative-control gate failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: rhythm-harmony-${{ matrix.lane }}
+          path: rhythm-harmony-report.json
+          if-no-files-found: warn
