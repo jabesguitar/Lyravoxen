@@ -4,3 +4,6 @@
 - [New composition candidate](https://github.com/jabesguitar/Lyravoxen/commit/a4a9b7d332e6263417409fdd6a7c7e1b2d2a6a89) applies backing-to-backing transfer only to existing candidate intervals. Overlapping six-second windows cover long intervals; offsets must agree within 25ms. No interpolation across discontinuities or creation of missing source times.
 - [Four Windows lanes](https://github.com/jabesguitar/Lyravoxen/actions/runs/49919524477), commit 8864ff5343153145010cf613b9b29cda02ca542d, baseline/delay/cut/reversed negative, all running at checkpoint. Metrics pending. Prior unresolved 19 lines remain unresolved; relative edit accuracy is not lyric accuracy.
 - Production player, canonical times and layout unchanged; no release, no additional contracted cost. 6/9 not established.
+
+## Completed results
+Run 49919524477 completed successfully, 4/4 Windows jobs. Baseline 20/20, delay 20/20, cut 17/17 (three overlapping removed segment rejected), reverse 0/20; zero wrong accepts, zero order errors, maximum relative error <= 1.5e-11 ms in these controlled backing edits. The 19 initially unresolved lines remain unresolved. Relative transfer quality is not independent validation of phrase timings. No automatic projection or production integration.
