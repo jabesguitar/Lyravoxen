@@ -3790,6 +3790,7 @@ private async void GeminiSettings_Click(object sender, RoutedEventArgs e)
             if (cueIndex == _lastAutomaticCue) return;
             _lastAutomaticCue = cueIndex;
             PublishCueBlock(cueIndex);
+            ObserveYouTubeLab("projection", seconds, state);
         }
         catch (JsonException) { }
         catch (InvalidOperationException) { }

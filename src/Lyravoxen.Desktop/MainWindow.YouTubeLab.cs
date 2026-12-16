@@ -27,11 +27,19 @@ public partial class MainWindow
         if (kind == "time" && now - _youTubeLabLastSample < TimeSpan.FromSeconds(1)) return;
         try
         {
-            _youTubeLabLastSample = now;
+            if (kind == "time") _youTubeLabLastSample = now;
             var preview = ProjectionPreviewText?.Text ?? "";
+            var cue = _lastAutomaticCue >= 0 && _lastAutomaticCue < _cues.Count
+                ? _cues[_lastAutomaticCue] : null;
+            var projectionObserved = kind == "projection" && state == 1 && _playerReady &&
+                !_manualProjectionMode && !_automaticLyricsActive && !CurrentRecordingLyricsHeld &&
+                cue is not null && Lyravoxen.Models.CueTimeline.IsAutomaticProjectionEligible(cue) &&
+                !string.IsNullOrWhiteSpace(_currentProjectedLyric) && double.IsFinite(seconds);
             var row = new { utc = now, videoId = id, kind, seconds, state, error,
                 duration = double.IsFinite(_playerDurationSeconds) ? _playerDurationSeconds : 0,
                 ready = _playerReady, cueCount = _cues.Count, activeCue = _lastAutomaticCue,
+                projectionObserved, cueStartSeconds = projectionObserved ? (double?)cue!.Seconds : null,
+                configuredLeadSeconds = ProjectionLeadSeconds,
                 previewLength = preview.Length, previewHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(preview))) };
             Directory.CreateDirectory(_youTubeLabDirectory);
             File.AppendAllText(Path.Combine(_youTubeLabDirectory, "player-samples.jsonl"), JsonSerializer.Serialize(row) + Environment.NewLine);

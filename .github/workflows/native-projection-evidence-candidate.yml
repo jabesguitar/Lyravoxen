@@ -1,0 +1,37 @@
+name: Native projection clock evidence candidate
+on:
+  push:
+    branches: [candidate/native-projection-evidence-20261216]
+    paths: ['src/Lyravoxen.Desktop/MainWindow.xaml.cs', 'src/Lyravoxen.Desktop/MainWindow.YouTubeLab.cs', 'tests/Lyravoxen.DesktopUiSmokeTests/**', '.github/workflows/native-projection-evidence-candidate.yml']
+permissions:
+  contents: read
+concurrency:
+  group: native-projection-evidence-candidate-20261216
+  cancel-in-progress: false
+jobs:
+  isolated-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Generate application icon using Principal build recipe
+        shell: pwsh
+        run: ./tools/New-AppIcon.ps1
+      - name: Generate compact splash using Principal build recipe
+        shell: pwsh
+        run: ./tools/New-Splash.ps1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.x"
+      - name: Check delegated preparation trust boundary
+        run: python tests/ai_sync_ui_trust_boundary.py
+      - name: Compile candidate WPF integration
+        run: dotnet build src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -p:EnableWindowsTargeting=true
+      - name: Compile native harness and validate projection diagnostic parser
+        if: always()
+        run: dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- --projection-evidence-selftest
