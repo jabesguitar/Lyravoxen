@@ -1,0 +1,132 @@
+name: JABESENGINE Graphify real code and controlled CLI integration
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-graphify-cli-integration.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  graphify:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned Graphify in isolated Python environment
+        run: |
+          mkdir -p fixture output
+          python -m venv "$RUNNER_TEMP/graphify-venv"
+          "$RUNNER_TEMP/graphify-venv/bin/python" -m pip install --no-cache-dir 'graphifyy @ git+https://github.com/Graphify-Labs/graphify.git@08d047a1e1e3f6fb7369e866bc8e335aeb48feb3'
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          path: source
+          persist-credentials: false
+      - name: Map bounded real CSharp source without external model
+        run: |
+          python - <<'PY'
+          import pathlib,shutil
+          source=pathlib.Path("source/src/Lyravoxen.Desktop")
+          files=["MainWindow.xaml.cs","MainWindow.MediaFailover.cs","MainWindow.YouTubeLab.cs","YouTubePlayerPage.cs","Models/CueTimeline.cs","Models/LyricCue.cs","Services/ChromaSubsequenceAligner.cs","Services/GlobalChromaClockCandidate.cs","Services/LocalAudioFingerprintService.cs","Services/PlaybackReferenceAlignmentService.cs","Services/PlaybackReferenceMapper.cs"]
+          for name in files:
+              dst=pathlib.Path("output")/name
+              dst.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(source/name,dst)
+          PY
+          mkdir -p "$RUNNER_TEMP/graphify-home"
+          cd output
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs env -i HOME="$RUNNER_TEMP/graphify-home" PATH="$RUNNER_TEMP/graphify-venv/bin:/usr/bin:/bin" GRAPHIFY_BACKEND=none GRAPHIFY_QUERY_LOG_DISABLE=1 "$RUNNER_TEMP/graphify-venv/bin/graphify" extract . --code-only
+          cd ..
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("output/graphify-out/graph.json")
+          d=json.loads(p.read_text())
+          nodes=d.get("nodes",[]);edges=d.get("links",d.get("edges",[]))
+          strings=json.dumps(nodes)
+          names=["YouTubePlayerPage","CueTimeline","PlaybackReferenceMapper","LocalAudioFingerprintService"]
+          found={name:name in strings for name in names}
+          report={"source":"dbaf3c720b12401095ee6baee5300f50f59551df","toolRevision":"08d047a1e1e3f6fb7369e866bc8e335aeb48feb3","selectedFiles":11,"networkDisabled":True,"externalModel":False,"nodeCount":len(nodes),"edgeCount":len(edges),"symbolsFound":found,"semanticAccuracyVerified":False}
+          pathlib.Path("qualification.json").write_text(json.dumps(report))
+          print("JABESENGINE_GRAPHIFY_REAL_SOURCE",json.dumps(report))
+          assert all(found.values()) and len(edges)>0
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: graphify-real-source-summary
+          path: qualification.json
+          if-no-files-found: warn
+  cli:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 5fd7d5f2a81313a82681bf1cdbc313ac6d4af0ae
+          path: agent-tooling
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: source/artifacts/original-app
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: source/artifacts/original-kit
+      - name: Verify exact published package
+        working-directory: source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if(!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509'){throw 'Wrong published package'}
+      - name: Exercise agent-facing CLI and reject unauthorized commands
+        working-directory: source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $cli='../agent-tooling/tools/jabesengine/lyravoxen_cli.py'
+          $cap=python $cli capabilities | ConvertFrom-Json
+          if($LASTEXITCODE -ne 0 -or !$cap.ok -or $cap.arbitraryShell -or $cap.writesProduct){throw 'Invalid command capabilities'}
+          $rejected=0
+          foreach($cmd in @('shell','delete','https://example.com')){
+            $out=python $cli $cmd | ConvertFrom-Json
+            if($LASTEXITCODE -ne 2 -or $out.ok){throw 'Unauthorized command accepted'}
+            $rejected++
+          }
+          $extra=python $cli projection-contract --unknown | ConvertFrom-Json
+          if($LASTEXITCODE -ne 2 -or $extra.ok){throw 'Unexpected arguments accepted'}
+          $rejected++
+          $contract=python $cli projection-contract | ConvertFrom-Json
+          $exit=$LASTEXITCODE
+          $report=@{realCli=$true;cliAnythingInspired=$true;upstreamInstalled=$false;capabilities=$cap;rejectedUnauthorized=$rejected;publishedProjectionContract=$contract;verified=($exit -eq 0 -and $contract.ok -and $contract.publishedContract -and $rejected -eq 4)}
+          $report | ConvertTo-Json -Depth 8 -Compress | Set-Content "$env:RUNNER_TEMP/cli-integration.json"
+          Write-Host ("JABESENGINE_CLI_INTEGRATION "+($report|ConvertTo-Json -Depth 8 -Compress))
+          if(!$report.verified){throw 'CLI integration not proven'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: agent-cli-qualification
+          path: ${{ runner.temp }}/cli-integration.json
+          if-no-files-found: warn
