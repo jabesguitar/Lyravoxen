@@ -279,6 +279,30 @@ class AcousticBenchmarkTests(unittest.TestCase):
         self.assertAlmostEqual(result["normalized_cost"], 1.0 / 3.0)
         self.assertEqual(result["y_times"], sorted(result["y_times"]))
 
+    def test_global_dtw_distinguishes_full_path_and_representative_coverage(self):
+        def features(pitches):
+            return {"chroma": [[float(j == p) for j in range(12)] for p in pitches],
+                    "onset": [0.0] * len(pitches),
+                    "frame_times": [0.25 * i for i in range(len(pitches))]}
+        result = bench.align_dtw(features([0, 2]), features([0, 0, 2, 2]), 0)
+        self.assertEqual(result["x_full_path_coverage_fraction"], 1.0)
+        self.assertEqual(result["y_full_path_coverage_fraction"], 1.0)
+        self.assertEqual(result["y_coverage_fraction"], 0.5)
+        self.assertEqual(result["diagonal_steps"], 1)
+        self.assertEqual(result["vocal_only_steps"], 0)
+        self.assertEqual(result["instrumental_only_steps"], 2)
+        self.assertEqual(result["normalized_cost"], 0.0)
+
+    def test_global_dtw_full_coverage_does_not_imply_acoustic_match(self):
+        def features(pitch):
+            return {"chroma": [[float(j == pitch) for j in range(12)]] * 3,
+                    "onset": [0.0] * 3, "frame_times": [0.0, 0.25, 0.5]}
+        result = bench.align_dtw(features(0), features(6), 0)
+        self.assertEqual(result["x_full_path_coverage_fraction"], 1.0)
+        self.assertEqual(result["y_full_path_coverage_fraction"], 1.0)
+        self.assertEqual(result["normalized_cost"], 1.0)
+        self.assertEqual(result["diagonal_steps"], 2)
+
     def test_dtw_rejects_empty_input(self):
         empty = {"chroma": [], "onset": [], "frame_times": []}
         one = {"chroma": [[1.0] + [0.0] * 11], "onset": [0.0], "frame_times": [0.0]}

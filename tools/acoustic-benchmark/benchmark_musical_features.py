@@ -304,6 +304,9 @@ def align_dtw(vocal: dict, instrumental: dict, shift: int, onset_weight: float =
     require(len(x_frames) >= 2, "alignment_path_too_short")
     x_times = [vocal["frame_times"][index] for index in x_frames]
     y_times = [instrumental["frame_times"][index] for index in y_medians]
+    diagonal_steps = sum(1 for (a, b), (c, d) in zip(path, path[1:]) if c > a and d > b)
+    vocal_only_steps = sum(1 for (a, b), (c, d) in zip(path, path[1:]) if c > a and d == b)
+    instrumental_only_steps = len(path) - 1 - diagonal_steps - vocal_only_steps
     return {
         "normalized_cost": total_cost / len(path),
         "path_length": len(path),
@@ -313,6 +316,13 @@ def align_dtw(vocal: dict, instrumental: dict, shift: int, onset_weight: float =
         "y_times": y_times,
         "x_coverage_fraction": len(x_frames) / n,
         "y_coverage_fraction": len(set(y_medians)) / m,
+        # Global DTW necessarily visits both complete axes. Representative
+        # mapping coverage and path step composition are structural, not trust.
+        "x_full_path_coverage_fraction": len({i for i, _ in path}) / n,
+        "y_full_path_coverage_fraction": len({j for _, j in path}) / m,
+        "diagonal_steps": diagonal_steps,
+        "vocal_only_steps": vocal_only_steps,
+        "instrumental_only_steps": instrumental_only_steps,
     }
 
 
@@ -748,7 +758,13 @@ def benchmark(vocal_path: Path, instrumental_path: Path, *, scope: str, rights_e
             "vocal_path_coverage_fraction": alignment["x_coverage_fraction"],
             "instrumental_path_coverage_fraction": alignment["y_coverage_fraction"],
             "onset_weight": ONSET_WEIGHT,
-            "note": "DTW alignment is a diagnostic correspondence, not proof of identity.",
+            "vocal_full_path_coverage_fraction": alignment["x_full_path_coverage_fraction"],
+            "instrumental_full_path_coverage_fraction": alignment["y_full_path_coverage_fraction"],
+            "instrumental_representative_mapping_coverage_fraction": alignment["y_coverage_fraction"],
+            "diagonal_steps": alignment["diagonal_steps"],
+            "vocal_only_steps": alignment["vocal_only_steps"],
+            "instrumental_only_steps": alignment["instrumental_only_steps"],
+            "note": "Global DTW covers both complete axes by construction; legacy path coverage fields describe the representative mapping. Step counts and coverage are structural diagnostics, not acoustic confidence or proof of identity.",
         },
         "metrics": {
             "notes": notes,
