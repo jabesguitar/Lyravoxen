@@ -1,0 +1,235 @@
+{
+  "schema": 1,
+  "source": "operator roster 2026-12-16",
+  "periods": {
+    "1980": [
+      "Shirley Carvalhaes",
+      "Mara Lima",
+      "Álvaro Tito",
+      "Sérgio Lopes",
+      "Mattos Nascimento",
+      "Armando Filho",
+      "Cristina Mel",
+      "Marina de Oliveira",
+      "J. Neto",
+      "Carlinhos Felix",
+      "Ozeias de Paula",
+      "Victorino Silva",
+      "Luiz de Carvalho",
+      "Asaph Borba",
+      "Adhemar de Campos",
+      "João Alexandre",
+      "Guilherme Kerr",
+      "Nelson Bomilcar",
+      "Jorge Camargo",
+      "Janires",
+      "Josué Rodrigues",
+      "Sonete",
+      "Denise"
+    ],
+    "1990": [
+      "Cassiane",
+      "Aline Barros",
+      "Fernanda Brum",
+      "Rose Nascimento",
+      "Lauriete",
+      "Ludmila Ferber",
+      "Alda Célia",
+      "Denise Cerqueira",
+      "Eyshila",
+      "Liz Lanne",
+      "Jozyanne",
+      "Soraya Moraes",
+      "Kleber Lucas",
+      "Marquinhos Gomes",
+      "David Quinlan",
+      "Marcos Góes",
+      "Brother Simion",
+      "Ana Paula Valadão",
+      "Elaine de Jesus",
+      "Marcelo Aguiar"
+    ],
+    "2000": [
+      "Aline Barros"
+    ],
+    "2001": [
+      "Cassiane"
+    ],
+    "2002": [
+      "Ana Paula Valadão"
+    ],
+    "2003": [
+      "Fernanda Brum"
+    ],
+    "2004": [
+      "Kleber Lucas"
+    ],
+    "2005": [
+      "Lauriete"
+    ],
+    "2006": [
+      "André Valadão"
+    ],
+    "2007": [
+      "Davi Sacer"
+    ],
+    "2008": [
+      "Regis Danese"
+    ],
+    "2009": [
+      "Damares"
+    ],
+    "2010": [
+      "Thalles Roberto"
+    ],
+    "2011": [
+      "Anderson Freire"
+    ],
+    "2012": [
+      "Bruna Karla"
+    ],
+    "2013": [
+      "Fernandinho"
+    ],
+    "2014": [
+      "Leonardo Gonçalves"
+    ],
+    "2015": [
+      "Gabriela Rocha"
+    ],
+    "2016": [
+      "Preto no Branco"
+    ],
+    "2017": [
+      "Isaías Saad"
+    ],
+    "2018": [
+      "Eli Soares"
+    ],
+    "2019": [
+      "Midian Lima"
+    ],
+    "2020": [
+      "Sarah Farias"
+    ],
+    "2021": [
+      "Isadora Pompeo"
+    ],
+    "2022": [
+      "Maria Marçal"
+    ],
+    "2023": [
+      "Theo Rubia"
+    ],
+    "2024": [
+      "Julliany Souza"
+    ],
+    "2025": [
+      "Valesca Mayssa"
+    ],
+    "2026": [
+      "Julliany Souza",
+      "Gabriela Rocha",
+      "Isadora Pompeo",
+      "Maria Marçal",
+      "Fernandinho",
+      "Isaías Saad",
+      "Anderson Freire",
+      "Kailane Frauches"
+    ],
+    "1920-1930": [
+      "Paulo Leivas Macalão",
+      "Emílio Conde"
+    ]
+  },
+  "rules": {
+    "periods": "operator selection cohorts, not biographical claims or release dates",
+    "sourcePriority": "YouTube direct video links loaded inside native Lyravoxen",
+    "priority": [
+      "instrumental without voice",
+      "playback without voice",
+      "playback with backing vocal",
+      "sung reference"
+    ],
+    "sampling": "mix hits and lesser-known album tracks; classify relative to artist catalogue, not just views of individual upload; no assumed absence of synchronized lyrics",
+    "holdout": "measure cache/known cue status independently; never delete existing approved library; use isolated lab profile",
+    "date": "separate original release, arrangement and upload",
+    "test": "manual visible Play after ready; respect terminal player errors; no alternative identity or stream capture",
+    "excludedFocus": "generic foreign songs; A Balada da Cruz remains historical control only"
+  },
+  "newCandidates": [
+    {
+      "id": "zv9_FyyrTDs",
+      "artist": "Shirley Carvalhaes",
+      "title": "Passar pela Moenda",
+      "type": "official lyric playback",
+      "upload": "2024-10-18",
+      "viewsAtResearch": 17070,
+      "voiceVerified": false
+    },
+    {
+      "id": "q7aXxZZ-jQQ",
+      "artist": "Maria Marçal",
+      "title": "Deixa",
+      "type": "official playback",
+      "upload": "2023-04-12",
+      "viewsAtResearch": 173375,
+      "voiceVerified": false
+    },
+    {
+      "id": "r6Jzg7OKCe0",
+      "artist": "Anderson Freire",
+      "title": "Canção do Céu",
+      "type": "playback labelled",
+      "upload": "2018-03-30",
+      "viewsAtResearch": 2474242,
+      "voiceVerified": false
+    },
+    {
+      "id": "Gx_Qslh7q1U",
+      "artist": "Valesca Mayssa, Stella Laura, Kellen Byanca e Nathália Braga",
+      "title": "Adorarei",
+      "type": "playback linked by publisher description",
+      "voiceVerified": false
+    },
+    {
+      "id": "987U-mJB2N4",
+      "artist": "Paulo Leivas Macalão (versões/traduções) / GROOVE SMG",
+      "title": "Harpa Cristã no Groove Acústico Vol. 3",
+      "type": "instrumental collection; segment boundaries required; not single track",
+      "upload": "2026-08-27",
+      "voiceVerified": false
+    }
+  ],
+  "discoveryQueue": [
+    {
+      "artist": "Shirley Carvalhaes",
+      "title": "Asas do Vento",
+      "year": 1988,
+      "playbackYoutubeId": null
+    },
+    {
+      "artist": "Mara Lima",
+      "title": "Palavra Verdadeira",
+      "year": 1994,
+      "playbackYoutubeId": null
+    },
+    {
+      "artist": "Anderson Freire",
+      "title": "Imperfeito",
+      "year": 2011,
+      "playbackYoutubeId": null
+    },
+    {
+      "artist": "Anderson Freire",
+      "title": "Imensidão",
+      "year": 2011,
+      "playbackYoutubeId": null
+    },
+    {
+      "artist": "Cassiane",
+      "title": "Caminho Certo",
+      "playbackYoutubeId": null
+    }
+  ]
+}
