@@ -1,0 +1,121 @@
+name: JABESENGINE four Windows phrase and official recovery lanes
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-phrase-recovery-matrix.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    name: windows (${{ matrix.lane }})
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        lane: [phrase-cuts, preservation, projection-contract, official-recovery]
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ef1c379b7f754bda75ea6fa1822465789e0fd96a
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Exercise distinct phrase and playback recovery cases against original source
+        env:
+          LANE: ${{ matrix.lane }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path lab | Out-Null
+          foreach($f in @('Services/PlaybackReferenceMapper.cs','Models/LyricCue.cs','Models/CueTimeline.cs')){
+            Copy-Item "src/Lyravoxen.Desktop/$f" lab/
+          }
+          foreach($f in @('DiscontinuousOccurrenceTransfer.cs','OccurrencePhraseDraft.cs','YouTubeOfficialRecovery.cs')){
+            Copy-Item "candidate-tooling/tools/jabesengine/candidates/$f" lab/
+          }
+          @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+          </Project>
+          '@ | Set-Content lab/lab.csproj
+          @'
+          using System.Text.Json;
+          using Lyravoxen;
+          using Lyravoxen.Models;
+          using Lyravoxen.Services;
+          using Line=Lyravoxen.Services.OccurrencePhraseDraft.Line;
+          var lane=Environment.GetEnvironmentVariable("LANE")??"";
+          var checks=new Dictionary<string,bool>();
+          var anchors=new PlaybackReferenceAnchor[]{
+              new(0,2,"verse","v1"),new(6,8,"verse","v1"),
+              new(6,11,"chorus","c1"),new(12,17,"chorus","c1"),
+              new(40,35,"verse","v2"),new(46,41,"verse","v2")};
+          // An insertion at a shared reference boundary is intentionally not
+          // admissible; put a real reference gap before the next occurrence.
+          anchors[2]=new(7,11,"chorus","c1");
+          Line[] lines={new("verse","v1",1,0,"V",1,2),new("chorus","c1",1,0,"C",8,9),
+              new("verse","v2",2,0,"V",41,42),new("chorus","c1",1,1,"gap",11,13),
+              new("verse","missing",3,0,"absent",22,23)};
+          var approved=new LyricCue{SectionId="verse",OccurrenceIndex=1,SourceLineIndex=0,Seconds=3.123,Text="approved",NeedsReview=false};
+          var draft=OccurrencePhraseDraft.Build(anchors,lines,Array.Empty<LyricCue>());
+          switch(lane){
+              case "phrase-cuts":
+                  checks["three_phrases"]=draft.IsComparable&&draft.Drafts.Count==3;
+                  checks["offsets"]=draft.Drafts.Count==3&&draft.Drafts.Select(x=>x.Seconds).Zip(new[]{3d,12.2d,36d}).All(p=>Math.Abs(p.First-p.Second)<1e-8);
+                  // Exact interpolation: 8 within [7,12] maps to 12.2.
+                  checks["two_missing"]=draft.Unmapped.Count==2;
+                  checks["repeat_not_merged"]=draft.Drafts.Count(x=>x.Text=="V")==2;
+                  break;
+              case "preservation":
+                  var p=OccurrencePhraseDraft.Build(anchors,lines,new[]{approved});
+                  checks["approved_untouched"]=approved.Seconds==3.123&&approved.Text=="approved"&&!approved.NeedsReview;
+                  checks["no_overwrite"]=p.Drafts.All(x=>!(x.SectionId=="verse"&&x.OccurrenceIndex==1));
+                  checks["two_drafts"]=p.IsComparable&&p.Drafts.Count==2;
+                  checks["duplicate_rejected"]=!OccurrencePhraseDraft.Build(anchors,lines.Append(lines[0]).ToArray(),Array.Empty<LyricCue>()).IsComparable;
+                  checks["ambiguous_binding"]=!OccurrencePhraseDraft.Build(anchors,lines.Append(lines[0] with {SourceLineIndex=2,OccurrenceId="different"}).ToArray(),Array.Empty<LyricCue>()).IsComparable;
+                  checks["legacy_protected"]=!OccurrencePhraseDraft.Build(anchors,lines,new[]{new LyricCue{Text="legacy",Seconds=1}}).IsComparable;
+                  break;
+              case "projection-contract":
+                  checks["drafts_review_only"]=draft.Drafts.Count==3&&draft.Drafts.All(x=>x.NeedsReview&&!x.IsManual)&&!draft.CanApplyAutomatically;
+                  checks["no_draft_projection"]=Enumerable.Range(0,draft.Drafts.Count).All(i=>CueTimeline.BuildAutomaticProjectionBlock(draft.Drafts,i,10)=="");
+                  var cues=new[]{approved,new LyricCue{Seconds=7,Text="next",SectionId="verse",OccurrenceIndex=2,SourceLineIndex=0}};
+                  checks["one_second_lead"]=CueTimeline.FindActiveIndex(cues,6,1)==1&&CueTimeline.FindActiveIndex(cues,5.999,1)==0;
+                  checks["backward_seek"]=CueTimeline.FindActiveIndex(cues,3,1)==0;
+                  checks["approved_still_eligible"]=CueTimeline.IsAutomaticProjectionEligible(approved);
+                  break;
+              case "official-recovery":
+                  const string id="M7lc1UVf-VE";
+                  checks["150_watch"]=YouTubeOfficialRecovery.WatchPage(150,id)?.AbsoluteUri=="https://www.youtube.com/watch?v="+id;
+                  checks["101_watch"]=YouTubeOfficialRecovery.WatchPage(101,id)?.Host=="www.youtube.com";
+                  checks["153_distinct"]=YouTubeOfficialRecovery.WatchPage(153,id)==null;
+                  checks["100_distinct"]=YouTubeOfficialRecovery.WatchPage(100,id)==null;
+                  checks["reject_injection"]=YouTubeOfficialRecovery.WatchPage(150,"https://evil.example")==null;
+                  checks["reject_empty"]=YouTubeOfficialRecovery.WatchPage(150,null)==null;
+                  break;
+              default:throw new Exception("unknown lane");
+          }
+          bool ok=checks.Values.All(x=>x);
+          var report=new{lane,checks,passed=checks.Values.Count(x=>x),total=checks.Count,verified=ok,
+              realYouTubePlayback=false,automaticProjection=false,productIntegrated=false,syntheticPhraseFixture=true};
+          var json=JsonSerializer.Serialize(report);
+          File.WriteAllText("lane-result.json",json);Console.WriteLine("JABESENGINE_PHRASE_RECOVERY "+json);
+          return ok?0:1;
+          '@ | Set-Content lab/Program.cs
+          dotnet run --project lab/lab.csproj -c Release
+          if($LASTEXITCODE -ne 0){throw 'Lane regression failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: phrase-recovery-${{ matrix.lane }}
+          path: lane-result.json
+          if-no-files-found: warn
