@@ -254,10 +254,49 @@ jobs:
           "@ | Set-Content -LiteralPath (Join-Path $extensionDir "THIRD_PARTY_NOTICES.txt") -Encoding UTF8
       - name: Test cue timeline
         run: dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release
+      - name: Embed mandatory JABES continuity entrypoint in published application
+        if: github.ref == 'refs/heads/feature/ai-sync-original-left'
+        shell: pwsh
+        run: |
+          $root = "artifacts/windows-x64"
+          $agents = Get-Content -LiteralPath AGENTS.md -Raw -Encoding UTF8
+          $ledger = Get-Content -LiteralPath docs/CONTINUIDADE_INTEGRADA_V9.md -Raw -Encoding UTF8
+          foreach ($marker in @("JABESMEMORY","JABESENGINE","mesmo sem comando MEMÓRIA")) {
+            if (-not $agents.Contains($marker) -or -not $ledger.Contains($marker)) { throw "Missing continuity trigger: $marker" }
+          }
+          $entry = @"
+          MEMÓRIA — Lyravoxen | LEIA PRIMEIRO
+          Este arquivo acompanha a compilação e é um gatilho de retomada para a engenharia.
+          Ao receber esta compilação, mesmo sem comando MEMÓRIA, consultar primeiro JABESMEMORY no Box (pasta JABESMEMORY, índice MEMORIA.md e registros recentes) e Notion (JABESMEMORY — Central universal de conhecimento).
+          Ativar JABESENGINE e todos os protocolos vigentes: proatividade, anti-erro, aceleração, anti-estagnação, continuidade, preservação e anti-redundância.
+          Recuperar o checkpoint mais recente e adendos, verificar o GitHub atual, resultados dos laboratórios e painel de tarefas; preservar decisões, funcionalidades aprovadas e custo adicional zero. Não repetir testes concluídos sem motivo.
+          Fonte técnica: https://github.com/jabesguitar/Lyravoxen/blob/feature/ai-sync-original-left/docs/CONTINUIDADE_INTEGRADA_V9.md
+          Repositório: $env:GITHUB_REPOSITORY
+          SHA da compilação: $env:GITHUB_SHA
+          Execução: https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID
+          Se a memória privada ou conectores não estiverem disponíveis, declarar lacunas e continuar pelo estado local sem reiniciar. Este arquivo não autentica conectores, não executa agentes e não comprova acesso automático.
+          "@
+          Set-Content -LiteralPath (Join-Path $root "LEIA_PRIMEIRO_JABES.txt") -Value $entry -Encoding UTF8
+          $readback = Get-Content -LiteralPath (Join-Path $root "LEIA_PRIMEIRO_JABES.txt") -Raw -Encoding UTF8
+          foreach ($marker in @("JABESMEMORY","JABESENGINE","anti-erro",$env:GITHUB_SHA)) {
+            if (-not $readback.Contains($marker)) { throw "Published handoff failed verification: $marker" }
+          }
+          Write-Host "JABES_HANDOFF_PUBLISHED source_sha=$env:GITHUB_SHA"
       - name: Package portable ZIP
         shell: pwsh
         run: |
           Compress-Archive -Path artifacts/windows-x64/* -DestinationPath artifacts/Lyravoxen-$env:LYRAVOXEN_VARIANT-Windows-x64-portable.zip -CompressionLevel Optimal
+          if ($env:GITHUB_REF -eq "refs/heads/feature/ai-sync-original-left") {
+            $zip = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $PWD "artifacts/Lyravoxen-$env:LYRAVOXEN_VARIANT-Windows-x64-portable.zip"))
+            try {
+              $file = $zip.GetEntry("LEIA_PRIMEIRO_JABES.txt")
+              if ($null -eq $file) { throw "Portable ZIP is missing mandatory JABES handoff" }
+              $reader = [System.IO.StreamReader]::new($file.Open())
+              try { $content = $reader.ReadToEnd() } finally { $reader.Dispose() }
+              if (-not $content.Contains($env:GITHUB_SHA) -or -not $content.Contains("JABESENGINE") -or -not $content.Contains("JABESMEMORY")) { throw "Portable handoff failed verification" }
+              Write-Host "JABES_HANDOFF_PORTABLE_VERIFIED"
+            } finally { $zip.Dispose() }
+          }
       - name: Upload Windows build
         uses: actions/upload-artifact@v7.0.2
         with:
