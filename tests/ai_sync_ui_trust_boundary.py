@@ -96,4 +96,10 @@ require("turboPreview.Text = string.Join(Environment.NewLine, lines);\n         
         "paired CTC diagnostic is rendered after the main preview, not overwritten")
 require('turboPreview.Text = "Prévia anterior obsoleta;' in workspace,
         "obsolete CTC text is removed visibly")
+require("ShowLocalPlaybackRehearsal(playbackPath, capturedLines, expectedLines)" in workspace and
+        "var displayTime = seconds + 1.0;" in workspace and
+        "pair.Length != 2 || start < pair[0].ReferenceSeconds || end > pair[1].ReferenceSeconds" in workspace,
+        "local rehearsal uses actual media clock, one-second lead and occurrence-bounded diagnostic mapping")
+require("ClearRehearsal();" in workspace and "var hash = await ComputeAudioSha256Async(playbackPath, reviewToken);" in workspace,
+        "local rehearsal invalidates stale inputs and rechecks playback identity")
 print("OK: AI sync UI trust boundary remains fail-closed pending external host trust.")

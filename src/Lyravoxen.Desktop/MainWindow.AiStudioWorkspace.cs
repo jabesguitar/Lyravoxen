@@ -26,6 +26,49 @@ public partial class MainWindow
 
     private Action<string>? _showAiStudioPanel;
 
+    private void ShowLocalPlaybackRehearsal(string playbackPath,
+        IReadOnlyList<(double Start, double End, string Text)> lines, int expectedLines)
+    {
+        // This player is deliberately isolated from all stage/remote players.
+        var player = new System.Windows.Media.MediaPlayer();
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+        var window = new Window { Owner = this, Title = "Ensaio local — NÃO É PROJEÇÃO",
+            Width = 640, Height = 330, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var panel = new StackPanel { Margin = new Thickness(16) };
+        var status = new TextBlock { Text = $"Candidato não validado — {lines.Count}/{expectedLines} linhas. Antecipação de 1 s.",
+            TextWrapping = TextWrapping.Wrap };
+        var text = new TextBlock { Text = "Aguardando reprodução…", FontSize = 30,
+            TextWrapping = TextWrapping.Wrap, MinHeight = 115, Margin = new Thickness(0, 16, 0, 12) };
+        var position = new TextBlock();
+        var controls = new StackPanel { Orientation = Orientation.Horizontal };
+        var play = new Button { Content = "Reproduzir", IsEnabled = false, Padding = new Thickness(10) };
+        var pause = new Button { Content = "Pausar", IsEnabled = false, Padding = new Thickness(10) };
+        var restart = new Button { Content = "Reiniciar", IsEnabled = false, Padding = new Thickness(10) };
+        controls.Children.Add(play); controls.Children.Add(pause); controls.Children.Add(restart);
+        panel.Children.Add(status); panel.Children.Add(text); panel.Children.Add(position); panel.Children.Add(controls);
+        window.Content = panel;
+        bool playing = false;
+        player.MediaOpened += (_, _) => { play.IsEnabled = true; restart.IsEnabled = true; };
+        player.MediaFailed += (_, e) => { timer.Stop(); playing = false; play.IsEnabled = false; pause.IsEnabled = false;
+            restart.IsEnabled = false; status.Text = "Não foi possível reproduzir o WAV: " + e.ErrorException.Message; };
+        player.MediaEnded += (_, _) => { playing = false; timer.Stop(); text.Text = "Fim do ensaio."; play.IsEnabled = false; pause.IsEnabled = false; };
+        timer.Tick += (_, _) =>
+        {
+            if (!playing) return;
+            var seconds = player.Position.TotalSeconds;
+            position.Text = $"Posição: {seconds:0.00} s";
+            var displayTime = seconds + 1.0;
+            var line = lines.LastOrDefault(item => item.Start <= displayTime && item.End > displayTime);
+            text.Text = string.IsNullOrEmpty(line.Text) ? "…" : line.Text;
+        };
+        play.Click += (_, _) => { player.Play(); playing = true; play.IsEnabled = false; pause.IsEnabled = true; timer.Start(); };
+        pause.Click += (_, _) => { player.Pause(); playing = false; timer.Stop(); play.IsEnabled = true; pause.IsEnabled = false; };
+        restart.Click += (_, _) => { player.Pause(); player.Position = TimeSpan.Zero; playing = false;
+            timer.Stop(); text.Text = "Aguardando reprodução…"; position.Text = "Posição: 0,00 s"; play.IsEnabled = true; pause.IsEnabled = false; };
+        try { player.Open(new Uri(playbackPath, UriKind.Absolute)); window.ShowDialog(); }
+        finally { timer.Stop(); player.Close(); }
+    }
+
     private void OpenAiStudioWorkspace(string initialPanel = "music")
     {
         if (_aiWorkspaceInitialized)
@@ -285,6 +328,7 @@ public partial class MainWindow
             turboActions.Children.Add(turboChoosePlayback);
             turboActions.Children.Add(turboAlignPlayback);
             turboActions.Children.Add(turboCancel);
+            var turboRehearse = new Button { Content = "Ensaiar letra com playback (local)", IsEnabled = false, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 4, 0, 4) };
             var turboAudioLabel = new TextBlock
             {
                 Text = "Nenhum vocal stem WAV selecionado.", Foreground = muted,
@@ -324,6 +368,7 @@ public partial class MainWindow
             turboStack.Children.Add(turboPlaybackLabel);
             turboStack.Children.Add(turboPlaybackStatus);
             turboStack.Children.Add(turboPlaybackPreview);
+            turboStack.Children.Add(turboRehearse);
             turboPanel.Child = turboStack;
             mvtPanel.Children.Add(turboPanel);
             Grid.SetRow(mvtPanel, 4);
@@ -344,6 +389,8 @@ public partial class MainWindow
             TurboLyricsAlignmentPreview? latestTurboPreview = null;
             CancellationTokenSource? turboOperationCancellation = null;
             bool turboOperationBusy = false;
+            Func<Task>? rehearseAction = null;
+            void ClearRehearsal() { rehearseAction = null; turboRehearse.IsEnabled = false; }
 
             void RefreshTurboControls()
             {
@@ -361,11 +408,13 @@ public partial class MainWindow
                     string.Equals(selectedLayer, latestTurboPreview.OccurrenceCues.FirstOrDefault()?.Layer ?? "lead", StringComparison.Ordinal) &&
                     string.Equals(turboJobLyricsSha256, ComputeLyricsSha256(mvtLyrics.Text.Trim()), StringComparison.OrdinalIgnoreCase);
                 turboCancel.IsEnabled = turboOperationBusy && turboOperationCancellation is not null;
+                turboRehearse.IsEnabled = idle && rehearseAction is not null;
             }
 
             bool TryBeginTurboOperation(bool cancellable)
             {
                 if (turboOperationBusy) return false;
+                ClearRehearsal();
                 turboOperationBusy = true;
                 turboOperationCancellation = cancellable ? new CancellationTokenSource() : null;
                 RefreshTurboControls();
@@ -382,6 +431,7 @@ public partial class MainWindow
 
             turboLayerBox.SelectionChanged += (_, _) =>
             {
+                ClearRehearsal();
                 var selectedLayer = (turboLayerBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "lead";
                 var previewLayer = latestTurboPreview?.OccurrenceCues.FirstOrDefault()?.Layer ?? "lead";
                 if (!string.Equals(selectedLayer, previewLayer, StringComparison.Ordinal))
@@ -396,6 +446,7 @@ public partial class MainWindow
             };
             mvtLyrics.TextChanged += (_, _) =>
             {
+                ClearRehearsal();
                 if (latestTurboPreview is not null &&
                     !string.Equals(turboJobLyricsSha256, ComputeLyricsSha256(mvtLyrics.Text.Trim()), StringComparison.OrdinalIgnoreCase))
                 {
@@ -772,6 +823,15 @@ public partial class MainWindow
                 }
                 finally { EndTurboOperation(); }
             };
+            turboRehearse.Click += async (_, _) =>
+            {
+                var action = rehearseAction;
+                if (turboOperationBusy || action is null) return;
+                turboRehearse.IsEnabled = false;
+                try { await action(); }
+                catch (Exception ex) { ClearRehearsal(); turboPlaybackStatus.Text = "Ensaio indisponível: " + ex.Message; }
+                finally { RefreshTurboControls(); }
+            };
             turboAlignPlayback.Click += async (_, _) =>
             {
                 if (turboOperationBusy) return;
@@ -965,6 +1025,59 @@ public partial class MainWindow
                     token.ThrowIfCancellationRequested();
                     if (!string.Equals(ComputeLyricsSha256(mvtLyrics.Text.Trim()), lyricRevisionId, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("A letra foi alterada durante a comparação; o diagnóstico obsoleto não será exibido.");
+                    // Local rehearsal only: transfer the start/end of each lyric line
+                    // strictly within its own occurrence's two diagnostic anchors.
+                    // No WordCue, active timeline, Holyrics, remote or projection call.
+                    if (result.IsComparable && result.Map is { IsComparable: true, NeedsReview: true } candidateMap)
+                    {
+                        var rehearsalLines = new List<(double Start, double End, string Text)>();
+                        var culture = System.Globalization.CultureInfo.InvariantCulture;
+                        foreach (var group in preview.OccurrenceCues.GroupBy(cue =>
+                            (cue.SectionIndex, cue.StanzaIndex, cue.LineIndex)))
+                        {
+                            var sectionId = "section-" + group.Key.SectionIndex.ToString("D3", culture) +
+                                (previewLayer == "lead" ? "" : "-layer-" + previewLayer);
+                            var occurrenceId = sectionId + "-stanza-" + group.Key.StanzaIndex.ToString("D3", culture);
+                            var pair = candidateMap.Anchors.Where(anchor => anchor.SectionId == sectionId &&
+                                anchor.OccurrenceId == occurrenceId).ToArray();
+                            var start = group.Min(cue => cue.StartSeconds);
+                            var end = group.Max(cue => cue.EndSeconds);
+                            if (pair.Length != 2 || start < pair[0].ReferenceSeconds || end > pair[1].ReferenceSeconds ||
+                                pair[1].ReferenceSeconds <= pair[0].ReferenceSeconds ||
+                                !PlaybackReferenceMapper.TryMapPlaybackSeconds(candidateMap, start, out var mappedStart) ||
+                                !PlaybackReferenceMapper.TryMapPlaybackSeconds(candidateMap, end, out var mappedEnd) ||
+                                mappedEnd <= mappedStart) continue;
+                            rehearsalLines.Add((mappedStart, mappedEnd,
+                                string.Join(" ", group.OrderBy(cue => cue.WordIndex).Select(cue => cue.Text))));
+                        }
+                        var expectedLines = preview.OccurrenceCues.Select(cue =>
+                            (cue.SectionIndex, cue.StanzaIndex, cue.LineIndex)).Distinct().Count();
+                        lines.Add($"Ensaio local: {rehearsalLines.Count}/{expectedLines} linhas mapeadas, sem extrapolação.");
+                        if (rehearsalLines.Count > 0)
+                        {
+                            var capturedLines = rehearsalLines.OrderBy(line => line.Start).ToArray();
+                            rehearseAction = async () =>
+                            {
+                                if (!ReferenceEquals(latestTurboPreview, preview) ||
+                                    !string.Equals(ComputeLyricsSha256(mvtLyrics.Text.Trim()), lyricRevisionId, StringComparison.OrdinalIgnoreCase) ||
+                                    !string.Equals(turboPlaybackAudioPath, playbackPath, StringComparison.OrdinalIgnoreCase))
+                                    throw new InvalidDataException("A referência mudou; execute a comparação novamente.");
+                                if (!TryBeginTurboOperation(cancellable: true)) return;
+                                try
+                                {
+                                    var reviewToken = turboOperationCancellation!.Token;
+                                    var hash = await ComputeAudioSha256Async(playbackPath, reviewToken);
+                                    if (!string.Equals(hash, playbackHashBefore, StringComparison.OrdinalIgnoreCase) ||
+                                        !string.Equals(ComputeLyricsSha256(mvtLyrics.Text.Trim()), lyricRevisionId, StringComparison.OrdinalIgnoreCase) ||
+                                        !ReferenceEquals(latestTurboPreview, preview))
+                                        throw new InvalidDataException("Áudio ou letra mudou; refaça a comparação.");
+                                    reviewToken.ThrowIfCancellationRequested();
+                                    ShowLocalPlaybackRehearsal(playbackPath, capturedLines, expectedLines);
+                                }
+                                finally { EndTurboOperation(); }
+                            };
+                        }
+                    }
                     turboPlaybackPreview.Text = string.Join(Environment.NewLine, lines);
                     turboPlaybackStatus.Text = result.IsComparable
                         ? "Mapa vocal → instrumental produzido somente como candidato. Revisão humana obrigatória; nada foi aplicado ao palco."
