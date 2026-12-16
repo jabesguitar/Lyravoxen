@@ -1,0 +1,105 @@
+name: JABESENGINE four-lane shared backing robustness and CPU scaling
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-four-lane-backing.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jabesengine-four-lane-backing
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: b0f157aa93a1eb5725487d2ad3274b680da81144
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Prepare existing real stems
+        run: |
+          python tests/gospel_real_pair.py "$RUNNER_TEMP/shared"
+          python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/other"
+      - name: Compare sequential and four bounded CPU lanes on new robustness cases
+        run: |
+          PYTHONPATH="$PWD/candidate-tooling/tools/jabesengine/candidates" python - <<'PY'
+          import json, os, pathlib, time, wave
+          from concurrent.futures import ThreadPoolExecutor
+          import numpy as np
+          from scipy import signal
+          from shared_backing_matcher import prepare, SharedBackingMatcher
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          def read(path):
+              with wave.open(str(path),"rb") as f:
+                  assert f.getnchannels()==1 and f.getsampwidth()==2
+                  return prepare(np.frombuffer(f.readframes(f.getnframes()),dtype="<i2"),f.getframerate())
+          mix=read(root/"shared/mix.wav")
+          target=read(root/"shared/target.wav")
+          other=read(root/"other/instrumental.wav")
+          rng=np.random.default_rng(20261216)
+          rms=np.sqrt(np.mean(target**2))
+          eq=signal.sosfiltfilt(signal.butter(2,[180,1600],fs=4410,btype="bandpass",output="sos"),target)
+          # Same recording under new gain, noise, and EQ; one unrelated negative.
+          cases=[("gain",target*.3,2),("noise_12db",target+rng.normal(0,rms*10**(-12/20),len(target)),2),
+                 ("eq",eq,2),("unrelated",other,None)]
+          starts=list(range(8,137,8))
+          def run_case(c):
+              name,dest,expected=c
+              matcher=SharedBackingMatcher(dest)
+              matches=[matcher.match(mix,s) for s in starts]
+              accepted=[m for m in matches if m is not None]
+              wrong=sum(expected is None or abs(m["playbackStart"]-m["referenceStart"]-expected)>.025 for m in accepted)
+              return dict(name=name,attempted=len(starts),accepted=len(accepted),wrong=wrong,
+                          matches=accepted,positive=expected is not None)
+          def run(workers):
+              t=time.perf_counter()
+              if workers==1: out=list(map(run_case,cases))
+              else:
+                  with ThreadPoolExecutor(max_workers=workers) as pool:
+                      out=list(pool.map(run_case,cases))
+              return time.perf_counter()-t,out
+          cpus=len(os.sched_getaffinity(0)) if hasattr(os,"sched_getaffinity") else (os.cpu_count() or 1)
+          workers=min(4,cpus)
+          timings={1:[],workers:[]}
+          outputs=[]
+          # Alternate order to reduce systematic warm-cache bias.
+          for order in ([1,workers],[workers,1]):
+              for count in order:
+                  elapsed,out=run(count)
+                  timings[count].append(elapsed)
+                  outputs.append(out)
+          identical=all(x==outputs[0] for x in outputs)
+          rows=outputs[0]
+          passed=identical and all(r["wrong"]==0 and (r["accepted"]>=.75*r["attempted"] if r["positive"] else r["accepted"]==0) for r in rows)
+          serial=float(np.median(timings[1]))
+          parallel=float(np.median(timings[workers]))
+          report=dict(available_cpus=cpus,parallel_workers=workers,serial_seconds=serial,
+                      parallel_seconds=parallel,speedup=serial/parallel,identical_results=identical,
+                      four_lanes_available=workers==4,verified=passed,automatic_projection=False,
+                      independent_lyric_accuracy=False,cases=rows)
+          pathlib.Path("four-lane-backing.json").write_text(json.dumps(report,indent=2))
+          print("JABESENGINE_FOUR_LANES",json.dumps({**report,"cases":[{k:v for k,v in r.items() if k!="matches"} for r in rows]}))
+          raise SystemExit(0 if passed else 1)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: four-lane-backing-evidence
+          path: four-lane-backing.json
+          if-no-files-found: warn
