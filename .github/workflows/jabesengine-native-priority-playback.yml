@@ -1,0 +1,73 @@
+name: JABESENGINE original Windows executable priority playback
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-native-priority-playback.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native-priority:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Download exact published #4184 executable (not a rebuild)
+        uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: artifacts/original-app
+      - name: Download matching #4184 identity manifest and harness kit
+        uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: artifacts/original-kit
+      - name: Verify original published binary identity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/native-priority" -Force | Out-Null
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if (!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509') {throw 'Wrong published package'}
+          $identity | ConvertTo-Json -Compress | Set-Content "$env:RUNNER_TEMP/native-priority/app-integrity.json"
+          Write-Host ("NATIVE_PRIORITY_IDENTITY " + ($identity | ConvertTo-Json -Compress))
+          $os=Get-CimInstance Win32_OperatingSystem
+          Write-Host ("NATIVE_PRIORITY_HOST " + (@{caption=$os.Caption;version=$os.Version;build=$os.BuildNumber} | ConvertTo-Json -Compress))
+      - name: Run the actual application and load priority URLs through its UI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          # Only the isolated test harness list changes; published app remains untouched.
+          $path='tests/Lyravoxen.DesktopUiSmokeTests/YouTubeNativeLab.cs'
+          $code=Get-Content -LiteralPath $path -Raw
+          $old='new[] {"M7lc1UVf-VE","M0phH2a8iFw","FQMVePi6vjw","4VhaVaBa__s"}'
+          $new='new[] {"M7lc1UVf-VE","Yd1QaMhz6ac","kHw2OYpimE4"}'
+          if (!$code.Contains($old)) {throw 'Harness anchor not found'}
+          [IO.File]::WriteAllText((Join-Path $PWD $path),$code.Replace($old,$new))
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- artifacts/original-app/Lyravoxen.exe --youtube-lab "$env:RUNNER_TEMP/native-priority"
+          if ($LASTEXITCODE -ne 0) {throw 'Native harness failed'}
+          $summary=Get-Content "$env:RUNNER_TEMP/native-priority/native-youtube-summary.json" -Raw | ConvertFrom-Json
+          $verified=@($summary | Where-Object {$_.clockVerified -eq $true -and $null -eq $_.error})
+          $receipt=@{sourceSha='dbaf3c720b12401095ee6baee5300f50f59551df';sourceRunId=49870025509;originalExe=true;nativeUI=true;cases=@($summary).Count;clockVerified=$verified.Count;acousticVerified=$false;lyricsVerified=$false}
+          $receipt | ConvertTo-Json -Compress | Set-Content "$env:RUNNER_TEMP/native-priority/receipt.json"
+          Write-Host ("NATIVE_PRIORITY_RECEIPT " + ($receipt | ConvertTo-Json -Compress))
+          if (@($summary).Count -ne 3 -or $verified.Count -ne 3) {throw 'Native playback not yet proven for all priority URLs'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: original-native-priority-evidence
+          path: ${{ runner.temp }}/native-priority/
+          if-no-files-found: warn
