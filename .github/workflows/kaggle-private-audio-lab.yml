@@ -26,21 +26,28 @@ jobs:
         shell: bash
         run: |
           python -u - <<'PY'
-          import contextlib, io, json, os, pathlib, re, sys, tempfile, time, math
+          import json, os, pathlib, re, sys, tempfile, time, math, subprocess
           if not os.environ.get("KAGGLE_API_TOKEN", "").strip():
               sys.exit("AUTH_MISSING: repository secret KAGGLE_API_TOKEN not available")
           phase = "authentication"
+          def cli(*args):
+              p = subprocess.run(["kaggle", *args],capture_output=True,text=True,timeout=150)
+              output=p.stdout+"\n"+p.stderr
+              if p.returncode:
+                  missing=re.search(r"ModuleNotFoundError: No module named ['\"]([A-Za-z0-9_.]+)['\"]",output)
+                  http=re.search(r"\b(401|403|429)\b",output)
+                  print("KAGGLE_CLI_FAILURE",phase,"exit=",p.returncode,"missing_module=",missing.group(1) if missing else "none","http_status=",http.group(1) if http else "unknown")
+                  sys.exit(1)
+              return output
           try:
-              with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                  from kaggle.api.kaggle_api_extended import KaggleApi
-                  api = KaggleApi()
-                  api.authenticate()
-                  owner = api.get_config_value("username")
-              if not isinstance(owner,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",owner):
+              root = pathlib.Path(tempfile.mkdtemp(prefix="lyravoxen-kaggle-"))
+              cli("kernels","init","-p",str(root))
+              template=json.loads((root/"kernel-metadata.json").read_text(encoding="utf-8"))
+              owner=template["id"].split("/")[0]
+              if not isinstance(owner,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",owner) or owner.lower() in ("none","insert_username_here","username"):
                   sys.exit("AUTH_UNCONFIRMED: unable to resolve account")
               print("KAGGLE_AUTH_OK: account resolved without printing credentials")
               phase = "private submission"
-              root = pathlib.Path(tempfile.mkdtemp(prefix="lyravoxen-kaggle-"))
               slug = "lyravoxen-audio-lab-" + os.environ["GITHUB_RUN_ID"]
               ref = owner + "/" + slug
               code = "import json, platform, os, time, pathlib, importlib.metadata as md\nimport numpy as np\nimport librosa\nsr = 16000\nhop = 320\nreport = {\"schema\": \"lyravoxen-kaggle-audio-v1\", \"kind\": \"real-recording-controlled-transforms\", \"python\": platform.python_version(), \"cpu_count\": os.cpu_count(), \"librosa\": md.version(\"librosa\"), \"numpy\": md.version(\"numpy\"), \"results\": []}\n# Public example recordings distributed by librosa; no user media or credentials.\nfor name in (\"trumpet\", \"fishin\", \"vibeace\"):\n    y, _ = librosa.load(librosa.example(name), sr=sr, duration=12)\n    if len(y) < sr * 4:\n        raise RuntimeError(\"Reference too short\")\n    ref = librosa.feature.chroma_stft(y=y, sr=sr, hop_length=hop, n_fft=2048)\n    for semitones in (0, 2, -2):\n        started = time.monotonic()\n        changed = librosa.effects.pitch_shift(y, sr=sr, n_steps=semitones) if semitones else y.copy()\n        target = np.pad(changed, (2*sr, sr))\n        chroma = librosa.feature.chroma_stft(y=target, sr=sr, hop_length=hop, n_fft=2048)\n        for method in (\"fixed_chroma\", \"key_invariant_chroma\"):\n            shifts = (0,) if method == \"fixed_chroma\" else range(12)\n            candidates = []\n            for shift in shifts:\n                for offset in range(0, min(201, chroma.shape[1]-ref.shape[1]+1)):\n                    a = np.roll(ref, shift, axis=0)\n                    b = chroma[:, offset:offset+ref.shape[1]]\n                    score = float(np.mean(np.sum(a*b, axis=0)/(np.linalg.norm(a,axis=0)*np.linalg.norm(b,axis=0)+1e-8)))\n                    candidates.append((score, offset, shift))\n            score, offset, shift = max(candidates)\n            report[\"results\"].append({\"example\": name, \"shift_semitones\": semitones, \"method\": method, \"estimated_offset_ms\": int(offset*hop*1000/sr), \"error_ms\": abs(int(offset*hop*1000/sr)-2000), \"score\": round(score,6), \"runtime_seconds\": round(time.monotonic()-started,3)})\nreport[\"count\"] = len(report[\"results\"])\nreport[\"acceptance\"] = \"controlled alignment only; no lyrics, independent covers or YouTube acceptance\"\npathlib.Path(\"/kaggle/working/lyravoxen_report.json\").write_text(json.dumps(report, indent=2), encoding=\"utf-8\")\nprint(\"LYRAVOXEN_REPORT_WRITTEN\", report[\"count\"])\n"
@@ -49,17 +56,18 @@ jobs:
               (root/"audio_lab.ipynb").write_text(json.dumps(notebook),encoding="utf-8")
               meta = {"id":ref,"title":slug.replace("-"," "),"code_file":"audio_lab.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":True,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}
               (root/"kernel-metadata.json").write_text(json.dumps(meta),encoding="utf-8")
-              with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                  response = api.kernels_push(str(root), timeout="1800")
-              if response is None or getattr(response,"error",None):
-                  sys.exit("SUBMISSION_FAILED: Kaggle declined notebook; inspect account quotas or verification")
-              print("KAGGLE_SUBMITTED: private CPU notebook accepted; version=" + str(getattr(response,"versionNumber","unknown")))
+              pushed=cli("kernels","push","-p",str(root),"-t","1800")
+              if "successfully pushed" not in pushed.lower():
+                  sys.exit("SUBMISSION_UNCONFIRMED: inspect Kaggle account")
+              print("KAGGLE_SUBMITTED: private CPU notebook accepted")
               phase = "remote status"
               deadline = time.monotonic()+960
               while time.monotonic()<deadline:
-                  with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                      status = api.kernels_status(ref).status
-                  state = str(getattr(status,"name",status)).lower()
+                  status=cli("kernels","status",ref)
+                  match=re.search(r'has status "([A-Za-z0-9_.-]+)"',status)
+                  if not match:
+                      sys.exit("STATUS_UNRECOGNIZED")
+                  state=match.group(1).lower()
                   print("KAGGLE_REMOTE_STATUS:", re.sub(r"[^a-z0-9_.-]","",state)[:80])
                   if state.endswith("complete") or state.endswith("completed"):
                       break
@@ -71,8 +79,7 @@ jobs:
               phase = "report retrieval"
               out = root/"output"
               out.mkdir()
-              with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                  api.kernels_output(ref,str(out),file_pattern=r"(^|/)lyravoxen_report\.json$")
+              cli("kernels","output",ref,"-p",str(out),"--file-pattern",r"(^|/)lyravoxen_report\.json$")
               files=list(out.rglob("lyravoxen_report.json"))
               if len(files)!=1:
                   sys.exit("REPORT_MISSING")
