@@ -1,3 +1,6 @@
+## Diretriz operacional — referências públicas do YouTube, 15/12/2026
+YouTube é fonte prioritária do repertório de uso (~90% segundo operador). Separar teste funcional de player, relógio, identificação e comparação de referências públicas (não requer que operador seja titular da obra nem apresente autorização individual para cada link) de processamento de mídia fora do player e corpus formal de aceitação acústica. Não bloquear toda engenharia por ausência do corpus formal. Buscar referências autonomamente, usar metadados e reprodução oficial quando disponível, não baixar/redistribuir mídia por meios não permitidos nem contornar restrições. Não presumir precisão acústica pela identidade editorial ou pela reprodução. Aceite 6/9 mantém requisitos empíricos; não usar gate formal como pré-requisito para toda demonstração diagnóstica. Sem pedir ao operador que baixe arquivos do YouTube. Motor independente do Estúdio. Principal #4149 7/7 verificado, run 49689980197, código 07a01b12b8188769d1f35c2331ee355f024a20e1; validação física e acústica ainda pendentes.
+
 # YouTube prioritário — anti-erro de sessão e corpus de avaliação
 
 ## 14/12/2026 — #4094 verde; YouTube como plataforma prioritária e correção de sessões
