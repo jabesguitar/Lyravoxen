@@ -54,7 +54,7 @@ jobs:
           p=Path("tests/PlaybackReferenceMapper.Tests")
           project=(p/"PlaybackReferenceMapper.Tests.csproj").read_text()
           project=project.replace("<OutputType>Exe</OutputType>","<OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems>")
-          project=project.replace("</Project>",'<ItemGroup><Compile Include="ArrangementLab.cs" /></ItemGroup></Project>')
+          project=project.replace("</Project>",'<ItemGroup><Compile Include="*.cs" Exclude="Program.cs" /></ItemGroup></Project>')
           (p/"ArrangementLab.csproj").write_text(project)
           PY
           cat > tests/PlaybackReferenceMapper.Tests/ArrangementLab.cs <<'CS'
