@@ -18,6 +18,11 @@ jobs:
       - name: Resolve overloads and same-named methods using SDK Roslyn
         run: |
           mkdir -p lab
+          sdk="$(dotnet --list-sdks | awk '$1 ~ /^8\.0\.[0-9]+$/ {print $1}' | sort -V | tail -1)"
+          test -n "$sdk"
+          printf '{"sdk":{"version":"%s","rollForward":"disable"}}\n' "$sdk" > global.json
+          test "$(dotnet --version)" = "$sdk"
+          echo "ROSLYN_SDK_PINNED $sdk"
           cat > lab/lab.csproj <<'EOF'
           <Project Sdk="Microsoft.NET.Sdk">
             <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
