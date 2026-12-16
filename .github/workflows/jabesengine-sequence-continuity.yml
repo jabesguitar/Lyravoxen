@@ -1,0 +1,194 @@
+name: JABESENGINE sequence continuity and independent edit controls
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-sequence-continuity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sequential:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: windows-2022
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: artifacts/original-app
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: artifacts/original-kit
+      - name: Verify exact package and prepare recorded audio fixtures
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if (!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509') {throw 'Incorrect package'}
+          python -m pip install numpy==1.26.4 imageio-ffmpeg==0.6.0
+          if ($LASTEXITCODE -ne 0) {throw 'Dependencies failed'}
+          python tests/gospel_ptbr_pair.py "$env:RUNNER_TEMP/seq"
+          if ($LASTEXITCODE -ne 0) {throw 'Audio preparation failed'}
+          @'
+          import os,wave,numpy as np
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"seq"
+          with wave.open(str(p/"instrumental.wav"),"rb") as f:
+              rate=f.getframerate();v=np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").copy()
+          cut=80*rate
+          edits={"edit":np.concatenate([np.zeros(2*rate,dtype="<i2"),v[:cut],v[64*rate:76*rate],v[cut:]]),"reverse":v[::-1].copy(),"silent":np.zeros_like(v)}
+          # Two new edits are defined independently of the earlier repeat at 80s.
+          edits["pause"]=np.concatenate([v[:45*rate],np.zeros(5*rate,dtype="<i2"),v[45*rate:]])
+          edits["remove"]=np.concatenate([v[:105*rate],v[113*rate:]])
+          for name,signal in edits.items():
+              with wave.open(str(p/(name+".wav")),"wb") as f:
+                  f.setnchannels(1);f.setsampwidth(2);f.setframerate(rate);f.writeframes(signal.tobytes())
+          '@ | Set-Content "$env:RUNNER_TEMP/seq/prepare.py" -Encoding utf8
+          python "$env:RUNNER_TEMP/seq/prepare.py"
+          if ($LASTEXITCODE -ne 0) {throw 'Fixture preparation failed'}
+      - name: Extract features from the verified published Lyravoxen DLL
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $path='tests/Lyravoxen.DesktopUiSmokeTests/Program.cs'
+          $source=Get-Content -LiteralPath $path -Raw
+          $anchor='if (args.Length == 1 && args[0] == "--projection-evidence-selftest")'
+          if (!$source.Contains($anchor)) {throw 'Harness anchor missing'}
+          $entry='if (args.Length == 3 && args[0] == "--export-published-features") { PublishedFeatureExport.Run(args[1],args[2]); return 0; }'
+          [IO.File]::WriteAllText((Join-Path $PWD $path),$source.Replace($anchor,$entry+[Environment]::NewLine+$anchor))
+          @'
+          using System.Collections;
+          using System.Reflection;
+          using System.Runtime.Loader;
+          using System.Text.Json;
+          internal static class PublishedFeatureExport {
+              public static void Run(string appDirectory,string folder) {
+                  appDirectory=Path.GetFullPath(appDirectory);
+                  Assembly? Resolve(AssemblyLoadContext c,AssemblyName n) {
+                      if(n.Name is null || !(n.Name.StartsWith("NAudio",StringComparison.Ordinal)||n.Name=="Lyravoxen.Offline"))return null;
+                      var p=Path.Combine(appDirectory,n.Name+".dll");return File.Exists(p)?c.LoadFromAssemblyPath(p):null;
+                  }
+                  AssemblyLoadContext.Default.Resolving+=Resolve;
+                  try {
+                      var path=Path.Combine(appDirectory,"Lyravoxen.dll");
+                      var app=Assembly.LoadFrom(path);
+                      if(!string.Equals(app.Location,path,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("wrong DLL");
+                      var extract=app.GetType("Lyravoxen.Services.LocalAudioFingerprintService",true)!.GetMethod("ExtractTemporalChromaFrames",BindingFlags.Public|BindingFlags.Static)!;
+                      foreach(var role in new[]{"vocal","instrumental","edit","reverse","silent","pause","remove"}) {
+                          var data=((IEnumerable)extract.Invoke(null,new object[]{Path.Combine(folder,role+".wav"),.25d,24000,CancellationToken.None})!).Cast<object>();
+                          var frames=data.Select(f=>new{t=(double)f.GetType().GetProperty("StartSeconds")!.GetValue(f)!,v=((IEnumerable)f.GetType().GetProperty("Values")!.GetValue(f)!).Cast<double>().ToArray()}).ToArray();
+                          if(frames.Length<100||frames.Length>2000||frames.Any(f=>f.v.Length!=12||f.v.Any(v=>!double.IsFinite(v))))throw new InvalidOperationException("feature bounds");
+                          File.WriteAllText(Path.Combine(folder,role+".features.json"),JsonSerializer.Serialize(frames));
+                          Console.WriteLine("PUBLISHED_FEATURE_EXPORT "+role+" "+frames.Length);
+                      }
+                  } finally {AssemblyLoadContext.Default.Resolving-=Resolve;}
+              }
+          }
+          '@ | Set-Content tests/Lyravoxen.DesktopUiSmokeTests/PublishedFeatureExport.cs -Encoding utf8
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- --export-published-features artifacts/original-app "$env:RUNNER_TEMP/seq"
+          if ($LASTEXITCODE -ne 0) {throw 'Published feature export failed'}
+      - name: Evaluate bounded sequence path on held-out frames and known edits
+        shell: pwsh
+        run: |
+          @'
+          import os,json,math,numpy as np
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"seq"
+          def load(role):
+              d=json.loads((p/(role+".features.json")).read_text())
+              t=np.array([x["t"] for x in d]);v=np.array([x["v"] for x in d],dtype=np.float32)
+              norms=np.linalg.norm(v,axis=1)
+              v=np.divide(v,norms[:,None],out=np.zeros_like(v),where=norms[:,None]>1e-9)
+              return t,v
+          def align(source,target,known_edit=False,negative=False):
+              st,s=load(source);tt,t=load(target)
+              # Fit only on even frames. Odd frames are excluded from path scoring.
+              sim=s[::2]@t[::2].T
+              n,m=sim.shape
+              dp=np.zeros((n+1,m+1),dtype=np.float32)
+              trace=np.zeros((n+1,m+1),dtype=np.uint8)
+              gap=.06
+              dp[:,0]=-gap*np.arange(n+1);dp[0,:]=-gap*np.arange(m+1)
+              trace[1:,0]=1;trace[0,1:]=2
+              for i in range(1,n+1):
+                  for j in range(1,m+1):
+                      a=dp[i-1,j-1]+float(sim[i-1,j-1])-.78
+                      b=dp[i-1,j]-gap;c=dp[i,j-1]-gap
+                      if a>=b and a>=c:dp[i,j]=a;trace[i,j]=0
+                      elif b>=c:dp[i,j]=b;trace[i,j]=1
+                      else:dp[i,j]=c;trace[i,j]=2
+              mapping={}
+              i,j=n,m
+              while i or j:
+                  d=int(trace[i,j])
+                  if i and j and d==0:
+                      if sim[i-1,j-1]>=.78:mapping[2*(i-1)]=2*(j-1)
+                      i-=1;j-=1
+                  elif i and (not j or d==1):i-=1
+                  else:j-=1
+              blocks=[]
+              for start in np.arange(0,max(0,st[-1]-8),8):
+                  ix=np.flatnonzero((st>=start)&(st<start+8)&(np.arange(len(st))%2==1))
+                  checks=[]
+                  for k in ix:
+                      l=mapping.get(int(k-1));r=mapping.get(int(k+1))
+                      # No interpolation across gaps or repeats.
+                      if l is None or r is None or r-l!=2:continue
+                      j=l+1
+                      if j>=len(t) or not np.linalg.norm(s[k]) or not np.linalg.norm(t[j]):continue
+                      checks.append((float(st[k]),float(tt[j]),float(s[k]@t[j])))
+                  coverage=len(checks)/max(1,len(ix))
+                  score=float(np.mean([x[2] for x in checks])) if checks else None
+                  accepted=coverage>=.75 and score is not None and score>=.78
+                  # Known offset is used only here, not to build the path.
+                  def expected(a):
+                      if target=="edit":return a+(2 if a<80 else 14)
+                      if target=="pause":return a+(0 if a<45 else 5)
+                      if target=="remove":return None if 105<=a<113 else a+(0 if a<105 else -8)
+                      return None
+                  errors=[abs(b-expected(a))*1000 if expected(a) is not None else 1e9 for a,b,_ in checks] if known_edit else []
+                  wrong=bool(accepted and (negative or (known_edit and any(x>500 for x in errors))))
+                  blocks.append({"start":float(start),"coverage":coverage,"heldScore":score,"accepted":bool(accepted),"wrongAccepted":wrong,"maxKnownErrorMs":max(errors) if errors else None})
+              # Require corroboration in at least three consecutive 8-second
+              # blocks before any candidate can be used as a continuous segment.
+              # A lone locally convincing fragment does not establish identity.
+              for k,block in enumerate(blocks):
+                  block["rawAccepted"]=block["accepted"]
+                  block["rawWrongAccepted"]=block["wrongAccepted"]
+              for k,block in enumerate(blocks):
+                  supported=any(all(blocks[j]["rawAccepted"] for j in range(a,a+3)) for a in range(max(0,k-2),min(k+1,len(blocks)-2)))
+                  block["accepted"]=bool(block["rawAccepted"] and supported)
+                  block["wrongAccepted"]=bool(block["rawWrongAccepted"] and block["accepted"])
+              return {"source":source,"target":target,"knownEdit":known_edit,"negative":negative,"blocks":len(blocks),"rawAccepted":sum(x["rawAccepted"] for x in blocks),"rawWrongAccepted":sum(x["rawWrongAccepted"] for x in blocks),"accepted":sum(x["accepted"] for x in blocks),"wrongAccepted":sum(x["wrongAccepted"] for x in blocks),"rows":blocks}
+          results=[align("instrumental","edit",known_edit=True),align("instrumental","pause",known_edit=True),align("instrumental","remove",known_edit=True),align("vocal","instrumental"),align("instrumental","reverse",negative=True),align("instrumental","silent",negative=True)]
+          report={"sourceSha":"dbaf3c720b12401095ee6baee5300f50f59551df","originalPublishedExtractor":True,"algorithm":"experimental_sequence_path_with_heldout_odd_frames_and_three_adjacent_block_guard","sameRecordingEditedControl":True,"independentTargetLyricGroundTruth":False,"automaticProjection":False,"results":results}
+          (p/"sequence-continuity-report.json").write_text(json.dumps(report,allow_nan=False))
+          print("JABESENGINE_SEQUENCE_CONTINUITY "+json.dumps({**report,"results":[{k:v for k,v in x.items() if k!="rows"} for x in results]}))
+          '@ | Set-Content "$env:RUNNER_TEMP/seq/evaluate.py" -Encoding utf8
+          python "$env:RUNNER_TEMP/seq/evaluate.py"
+          if ($LASTEXITCODE -ne 0) {throw 'Sequential evaluation failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: published-sequence-continuity-report
+          path: |
+            ${{ runner.temp }}/seq/provenance.json
+            ${{ runner.temp }}/seq/sequence-continuity-report.json
+          if-no-files-found: warn
