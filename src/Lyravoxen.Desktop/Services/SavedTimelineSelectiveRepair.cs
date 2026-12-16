@@ -7,6 +7,7 @@ namespace Lyravoxen.Services;
 
 // A reference must have passed the existing exact validated profile gate before
 // entering this planner. This pure method never claims acoustic validation.
+internal enum SavedTimelineAuditDisposition { Preserve, RepairSelective, RebuildTiming, ReidentifyComposition, Uncertain }
 internal sealed record SavedTimelineRepairChange(int CueIndex, double OriginalSeconds, double ProposedSeconds);
 internal sealed record SavedTimelineRepairPlan(bool IsComparable, string ReasonCode,
     IReadOnlyList<LyricCue> Candidate, IReadOnlyList<SavedTimelineRepairChange> Changes,
@@ -14,6 +15,13 @@ internal sealed record SavedTimelineRepairPlan(bool IsComparable, string ReasonC
 {
     public bool RequiresReview => !IsComparable || Changes.Count > 0 || UncertainCount > 0;
     public bool CanApplyAutomatically => false;
+    // This is a route recommendation, not a validation or permission to save.
+    public SavedTimelineAuditDisposition Disposition => !IsComparable
+        ? ReasonCode == "lyrics_occurrence_mismatch" ? SavedTimelineAuditDisposition.ReidentifyComposition : SavedTimelineAuditDisposition.Uncertain
+        : UncertainCount > 0 ? SavedTimelineAuditDisposition.Uncertain
+        : Changes.Count == 0 ? SavedTimelineAuditDisposition.Preserve
+        : PreservedCount == 0 ? SavedTimelineAuditDisposition.RebuildTiming
+        : SavedTimelineAuditDisposition.RepairSelective;
 }
 
 internal static class SavedTimelineSelectiveRepair

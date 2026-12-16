@@ -68,7 +68,11 @@ public partial class MainWindow
                 return false;
         var plan = SavedTimelineSelectiveRepair.Plan(video.Cues,
             profile.Words.OrderBy(word => word.StartSeconds).ToArray(), durationSeconds);
-        var message = !plan.IsComparable
+        var message = plan.Disposition == SavedTimelineAuditDisposition.ReidentifyComposition
+            ? "IA: letra salva diverge da referência; reidentificar composição e ocorrências antes de reconstruir. Cadastro preservado."
+            : plan.Disposition == SavedTimelineAuditDisposition.RebuildTiming
+                ? "IA: todos os tempos divergem; proposta de reconstrução integral. Cadastro original preservado."
+                : !plan.IsComparable
             ? "IA: não foi possível comparar integralmente a letra salva com a referência exata; cadastro preservado."
             : plan.Changes.Count > 0
                 ? $"IA: {plan.PreservedCount} frases preservadas; {plan.Changes.Count} propostas de correção; {plan.UncertainCount} incertas. Cadastro original preservado."
@@ -91,7 +95,7 @@ public partial class MainWindow
                 message = "IA: divergências detectadas, mas a proposta não pôde ser gravada. Cadastro preservado.";
             }
         }
-        AppLog.Info("[IA auditoria de tempos] " + plan.ReasonCode + "; preservadas=" +
+        AppLog.Info("[IA auditoria de tempos] " + plan.ReasonCode + "; rota=" + plan.Disposition + "; preservadas=" +
             plan.PreservedCount + "; correções candidatas=" + plan.Changes.Count + "; incertas=" + plan.UncertainCount);
         PublishAiPreparationMessage(message);
         LinkLyricsStatusText.Text = UrlLyricsHintText.Text = message;

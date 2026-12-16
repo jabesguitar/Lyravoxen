@@ -315,6 +315,8 @@ public partial class MainWindow
             _currentVideo.Cues.Count > 0 || _cues.Count > 0 ||
             _lyricsEditorHasUnsavedChanges ||
             preview.Availability != LyricsAvailability.Synced ||
+            !LyricsPreviewService.HasExactSourceIdentityForVideo(preview, videoId) ||
+            !preview.ArtistMatches ||
             !LyricsPreviewService.IsSafeAutomaticMatch(preview, videoId) ||
             string.IsNullOrWhiteSpace(preview.FoundTrack) ||
             preview.Cues.Count < 2 ||

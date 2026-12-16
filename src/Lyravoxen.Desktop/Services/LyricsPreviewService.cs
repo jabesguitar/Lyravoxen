@@ -630,7 +630,7 @@ internal static class LyricsPreviewService
     // Single-track catalog results cannot attest to every component of a medley.
     private static bool IsMedleyCatalogCandidate(LyricsPreview preview) =>
         Regex.IsMatch(preview.VideoTitle + " " + preview.GuessTrack + " " + preview.FoundTrack,
-            @"\b(medley|pot[ -]?pourri|mash[ -]?up)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            @"\b(medley|pot[ -]?pourri|mash[ -]?up)\b|\s/\s", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     public static int NameMatch(string typed, string found) => NameScore(Normalize(CleanTitle(typed)), Normalize(found));
 

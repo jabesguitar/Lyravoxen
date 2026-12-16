@@ -208,16 +208,25 @@ static void Check(bool condition, string name)
             "selective journal never overwrites damaged evidence");
     }
     finally { if (Directory.Exists(journalRoot)) Directory.Delete(journalRoot, true); }
+    Check(plan.Disposition == SavedTimelineAuditDisposition.RepairSelective,
+        "audit routes partially wrong timing to selective repair");
+    var allWrong = saved.Select(LyricsPreviewService.CopyCue).ToArray();
+    allWrong[0].Seconds = .5; allWrong[1].Seconds = 3; allWrong[2].Seconds = 6;
+    var rebuild = SavedTimelineSelectiveRepair.Plan(allWrong, reference, 12);
+    Check(rebuild.IsComparable && rebuild.Changes.Count == 3 &&
+        rebuild.Disposition == SavedTimelineAuditDisposition.RebuildTiming &&
+        allWrong[1].Seconds == 3 && !rebuild.CanApplyAutomatically,
+        "audit routes all wrong times to complete reconstruction candidate without mutation");
     saved[1].Seconds = 5.4;
     var correct = SavedTimelineSelectiveRepair.Plan(saved, reference, 12);
-    Check(correct.IsComparable && !correct.RequiresReview && correct.Changes.Count == 0,
+    Check(correct.IsComparable && !correct.RequiresReview && correct.Changes.Count == 0 && correct.Disposition == SavedTimelineAuditDisposition.Preserve,
         "selective repair does not rewrite already correct synchronization");
     saved[1].Seconds = 4.9;
     var uncertain = SavedTimelineSelectiveRepair.Plan(saved, reference, 12);
     Check(uncertain.IsComparable && uncertain.UncertainCount == 1 && uncertain.Changes.Count == 0,
         "selective repair does not guess at ambiguous timing");
     saved[1].Text = "Outra composição";
-    Check(!SavedTimelineSelectiveRepair.Plan(saved, reference, 12).IsComparable,
+    Check(SavedTimelineSelectiveRepair.Plan(saved, reference, 12).Disposition == SavedTimelineAuditDisposition.ReidentifyComposition,
         "selective repair abstains for wrong song or different lexical occurrence sequence");
     saved[1].Text = "Canto aqui";
     Check(!SavedTimelineSelectiveRepair.Plan(saved, reference.Take(5).ToArray(), 12).IsComparable,
@@ -761,6 +770,8 @@ Check(LyricsPreviewService.IsSafeAutomaticMatch(exactCatalogCandidate, "target-v
     var medley=exactCatalogCandidate with { SourceVideoId=ids[2],VideoTitle="Medley de teste",
         GuessTrack="Faixa sintética",FoundTrack="Faixa sintética" };
     Check(!LyricsPreviewService.IsSafeAutomaticMatch(medley,ids[2]),"operator medley cannot autoplay single-track catalog result");
+    var slashMedley=medley with { SourceVideoId=ids[1], VideoTitle="A Alegria Está no Coração / Celebrai / Solta o Cabo da Nau (Playback)" };
+    Check(!LyricsPreviewService.IsSafeAutomaticMatch(slashMedley,ids[1]),"actual operator medley title with slash separators rejects single-track catalog");
     var root=Path.Combine(Path.GetTempPath(),"operator-rejected-record-"+Guid.NewGuid().ToString("N"));
     try
     {
