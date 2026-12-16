@@ -22,6 +22,7 @@ jobs:
         run: |
           python -m pip install 'kaggle==2.2.5' 'six==1.17.0'
           python -m pip check
+          kaggle --version
       - name: Authenticate, submit private CPU job, and retrieve evidence
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
@@ -38,7 +39,10 @@ jobs:
               if p.returncode:
                   missing=re.search(r"ModuleNotFoundError: No module named ['\"]([A-Za-z0-9_.]+)['\"]",output)
                   http=re.search(r"\b(401|403|429)\b",output)
-                  print("KAGGLE_CLI_FAILURE",phase,"exit=",p.returncode,"missing_module=",missing.group(1) if missing else "none","http_status=",http.group(1) if http else "unknown")
+                  error_types=re.findall(r"(?m)^([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception)):",output)
+                  markers=[x for x in ("invalid token","invalid access token","unauthorized","forbidden","expired","authentication failed","invalid credentials","could not find","no credentials","not authenticated","no module named","cannot import name","phone verification","verify your account","invalid choice","unrecognized arguments","permission denied","connection refused","name resolution","certificate verify failed","timed out","rate limit","quota","not found") if x in output.lower()]
+                  imports=re.search(r"cannot import name ['\"]([A-Za-z0-9_.]+)['\"]",output)
+                  print("KAGGLE_CLI_FAILURE",phase,"exit=",p.returncode,"missing_module=",missing.group(1) if missing else "none","http_status=",http.group(1) if http else "unknown","exception_types=",error_types[-3:],"import_symbol=",imports.group(1) if imports else "none","markers=",markers)
                   sys.exit(1)
               return output
           try:
