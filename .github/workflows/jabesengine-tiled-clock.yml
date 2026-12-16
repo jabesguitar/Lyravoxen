@@ -1,0 +1,127 @@
+name: JABESENGINE tiled clock search coverage diagnostic
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-tiled-clock.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arrangement:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [insert-silence, repeat-section, reversed-negative]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy imageio-ffmpeg==0.6.0
+      - name: Prepare the existing licensed real recording and an independently defined arrangement change
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          python tests/gospel_real_pair.py "$RUNNER_TEMP/arrangement"
+          python - <<'PY'
+          import os,wave,numpy as np,json
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"arrangement"
+          with wave.open(str(p/"guitar.wav"),"rb") as f:
+              rate=f.getframerate()
+              samples=np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").copy()
+          at=80*rate
+          variant=os.environ["VARIANT"]
+          inserted=np.zeros(3*rate,dtype="<i2") if variant=="insert-silence" else samples[64*rate:76*rate]
+          target=np.concatenate([np.zeros(2*rate,dtype="<i2"),samples[:at],inserted,samples[at:]]) if variant!="reversed-negative" else samples[::-1].copy()
+          with wave.open(str(p/"target.wav"),"wb") as f:
+              f.setnchannels(1);f.setsampwidth(2);f.setframerate(rate);f.writeframes(target.tobytes())
+          (p/"variant.json").write_text(json.dumps({"variant":variant,"cut_reference_seconds":80,"prefix_seconds":2,"insert_seconds":len(inserted)/rate}))
+          PY
+      - name: Scan fixed windows independently of edit boundaries and verify consistency
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("tests/PlaybackReferenceMapper.Tests")
+          project=(p/"PlaybackReferenceMapper.Tests.csproj").read_text()
+          project=project.replace("<OutputType>Exe</OutputType>","<OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems>")
+          project=project.replace("</Project>",'<ItemGroup><Compile Include="ArrangementLab.cs;LibraryVideoTestShim.cs" /></ItemGroup></Project>')
+          (p/"ArrangementLab.csproj").write_text(project)
+          PY
+          cat > tests/PlaybackReferenceMapper.Tests/ArrangementLab.cs <<'CS'
+          using System.Text.Json;
+          using Lyravoxen.Services;
+          var folder=args[0];
+          using var definition=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"variant.json")));
+          var variant=definition.RootElement.GetProperty("variant").GetString();
+          double inserted=definition.RootElement.GetProperty("insert_seconds").GetDouble();
+          var target=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"target.wav"));
+          var reference=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"mix.wav"));
+          var rows=new List<object>();
+          var hop=target[1].StartSeconds-target[0].StartSeconds;
+          double? Confirm(TemporalChromaFrame[] frames, double offset,int shift){
+              double total=0;int count=0;
+              foreach(var frame in frames){
+                  int j=(int)Math.Round((frame.StartSeconds+offset-target[0].StartSeconds)/hop);
+                  if(j<0||j>=target.Count)continue;
+                  var left=frame.Values;var right=target[j].Values;
+                  double n1=Math.Sqrt(left.Sum(v=>v*v)),n2=Math.Sqrt(right.Sum(v=>v*v));
+                  if(n1<=1e-12||n2<=1e-12)continue;
+                  double dot=0;for(int k=0;k<12;k++)dot+=left[k]*right[(k+shift)%12];
+                  total+=dot/(n1*n2);count++;
+              }
+              return count>=Math.Max(6,frames.Length*.75)?total/count:null;
+          }
+          // The scan positions, target bounds and thresholds do not consult the edit location.
+          foreach(double start in Enumerable.Range(0,12).Select(i=>i*10d)){
+              var training=reference.Where(f=>f.StartSeconds>=start&&f.EndSeconds<=start+52).ToArray();
+              if(training.Length<80)throw new InvalidOperationException("insufficient training context");
+              // Search independent bounded tiles; the matcher limits relative lag,
+              // not absolute offset. A single early tile misses longer positive edits.
+              var proposals=new List<GlobalChromaClockCandidate.Result>();
+              foreach(double shiftStart in new[]{-24d,-12d,0d,12d,24d}){
+                  double tileStart=Math.Max(0,start+shiftStart);
+                  var tile=target.Where(f=>f.StartSeconds>=tileStart&&f.EndSeconds<=tileStart+76).ToArray();
+                  if(tile.Length>=80)proposals.Add(GlobalChromaClockCandidate.Find(training,tile));
+              }
+              if(proposals.Count==0)throw new InvalidOperationException("no eligible search tiles");
+              var ranked=proposals.Where(p=>p.Comparable).OrderByDescending(p=>p.Score).ThenByDescending(p=>p.Coverage).ToArray();
+              var clock=ranked.FirstOrDefault()??proposals.OrderByDescending(p=>p.Score).First();
+              var rival=ranked.FirstOrDefault(p=>Math.Abs(p.OffsetSeconds-clock.OffsetSeconds)>=1||p.Shift!=clock.Shift);
+              bool unique=clock.Comparable&&(rival is null||clock.Score-rival.Score>=.025);
+              var checkStarts=new[]{0d,12d,24d,36d,44d,52d};
+              var checks=checkStarts.Select(x=>clock.Comparable?Confirm(reference.Where(f=>f.StartSeconds>=start+x&&f.EndSeconds<=start+x+8).ToArray(),clock.OffsetSeconds,clock.Shift):null).ToArray();
+              bool confirmed=unique&&checks.All(x=>x.HasValue&&x.Value>=.78);
+              // Ground truth is used only after the proposal and confirmations.
+              double cut=definition.RootElement.GetProperty("cut_reference_seconds").GetDouble();
+              bool negative=variant=="reversed-negative";
+              bool crossing=start<cut&&start+60>cut;
+              double expected=start<cut?2:2+inserted;
+              double error=1000*Math.Abs(clock.OffsetSeconds-expected);
+              bool wrong=confirmed&&(negative||crossing||error>500);
+              rows.Add(new{start,clock,unique,proposalCount=proposals.Count,checks,confirmed,negative,crossing,errorMs=negative||crossing?(double?)null:error,correct=confirmed&&!wrong,wrongAccepted=wrong});
+          }
+          var report=new{variant,sourceSha="dbaf3c720b12401095ee6baee5300f50f59551df",realRecording=true,controlledEdit=true,method="bounded_tile_search_and_distinct_rival_guard",rows,lyricGroundTruth=false,automaticProjection=false};
+          var json=JsonSerializer.Serialize(report);
+          File.WriteAllText(Path.Combine(folder,"tiled-clock-report.json"),json);
+          Console.WriteLine("JABESENGINE_TILED_CLOCK "+json);
+          CS
+          dotnet run --project tests/PlaybackReferenceMapper.Tests/ArrangementLab.csproj -c Release -- "$RUNNER_TEMP/arrangement"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: tiled-clock-${{ matrix.variant }}
+          path: |
+            ${{ runner.temp }}/arrangement/provenance.json
+            ${{ runner.temp }}/arrangement/variant.json
+            ${{ runner.temp }}/arrangement/tiled-clock-report.json
+          if-no-files-found: warn
