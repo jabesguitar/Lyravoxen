@@ -1,0 +1,48 @@
+name: JABESENGINE bounded persistent queue contract
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-queue-contract.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jabesengine-queue-contract
+  queue: max
+  cancel-in-progress: false
+jobs:
+  queue-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Exercise finite task queue with durable receipts and dependency failures
+        shell: bash
+        run: |
+          python - <<'PY'
+          import sqlite3, tempfile, pathlib, json
+          path=pathlib.Path(tempfile.mkdtemp())/"queue.db"
+          def connect():return sqlite3.connect(path)
+          with connect() as db:
+              db.execute("create table tasks (id text primary key, dependency text, state text, result text)")
+              db.executemany("insert into tasks values (?,?,?,?)",[("A",None,"pending",None),("B","A","pending",None),("C",None,"pending",None),("D","C","pending",None)])
+          def step():
+              with connect() as db:
+                  db.execute("begin immediate")
+                  db.execute("update tasks set state='blocked',result='dependency failed' where state='pending' and dependency in (select id from tasks where state in ('failed','blocked'))")
+                  row=db.execute("select id from tasks where state='pending' and (dependency is null or dependency in (select id from tasks where state='done')) order by id limit 1").fetchone()
+                  if not row:return None
+                  task=row[0]
+                  db.execute("update tasks set state='running' where id=? and state='pending'",(task,))
+                  return task
+          def finish(task,ok):
+              with connect() as db:
+                  assert db.execute("update tasks set state=?,result=? where id=? and state='running'",("done" if ok else "failed","synthetic receipt",task)).rowcount==1
+          assert step()=="A";finish("A",True)
+          assert step()=="B";finish("B",True)
+          assert step()=="C";finish("C",False)
+          assert step() is None
+          with connect() as db:
+              rows=db.execute("select id,state,result from tasks order by id").fetchall()
+          assert [r[1] for r in rows]==["done","done","failed","blocked"]
+          print("JABESENGINE_QUEUE_CONTRACT",json.dumps({"rows":rows,"restart_between_claims":True,"duplicate_claims":0,"synthetic":True,"real_agents":False,"scheduled":False}))
+          PY
