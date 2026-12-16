@@ -1,0 +1,40 @@
+name: JABESENGINE classic repertoire link validation
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-classic-repertoire.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate newly discovered 1980s repertoire link via official oEmbed
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.parse, urllib.error, pathlib
+          cases=[{"id":"b2J_R3rIarY","artist":"Shirley Carvalhaes","song":"Mar Bravio","repertoireYear":1989,"variant":"labelled playback","audioClassVerified":False}]
+          for c in cases:
+              url="https://www.youtube.com/watch?v="+c["id"]
+              endpoint="https://www.youtube.com/oembed?"+urllib.parse.urlencode({"url":url,"format":"json"})
+              try:
+                  with urllib.request.urlopen(endpoint,timeout=20) as r:
+                      data=json.load(r)
+                      c.update(http=r.status,title=data.get("title"),author=data.get("author_name"),metadataVerified=True)
+              except urllib.error.HTTPError as e:
+                  c.update(http=e.code,metadataVerified=False)
+              except Exception as e:
+                  c.update(errorType=type(e).__name__,metadataVerified=False)
+          report={"source":"official oEmbed","metadataOnly":True,"playbackVerified":False,"lyricsVerified":False,"cases":cases}
+          pathlib.Path("classic-repertoire-report.json").write_text(json.dumps(report,ensure_ascii=False))
+          print("JABESENGINE_CLASSIC_REPERTOIRE",json.dumps(report,ensure_ascii=False))
+          assert all(x["metadataVerified"] for x in cases)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: classic-repertoire-report
+          path: classic-repertoire-report.json
+          if-no-files-found: warn
