@@ -396,7 +396,18 @@ internal sealed class SavedTimelineAuditCoalescer<T>
     }
     internal static string RevisionKey(LibraryVideo video) =>
         RecordingLyricsHoldStore.Fingerprint(video) + ":" +
-        System.Text.Json.JsonSerializer.Serialize(new { video.LyricsRevision, video.TrackName, video.Artist, video.Composer });
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            video.VideoId, video.IsOffline, video.Url, video.AudioContentHash,
+            video.LyricsRevision, video.TrackName, video.Artist, video.Composer,
+            video.Sections, video.ExecutionOrder, video.TimelineAdjustments
+        })));
+
+    // A stored duration is preliminary, never an observed player clock.
+    // Return a count only for an exact, complete, review-only candidate.
+    internal static int CountPreliminaryMissingCards(LibraryVideo video, SyncProfile profile) =>
+        SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(video, profile,
+            profile.SourceDurationSeconds, out var draft) ? draft.Count - video.Cues.Count : 0;
 }
 
 

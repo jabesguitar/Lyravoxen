@@ -415,7 +415,7 @@ public partial class MainWindow
         var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(lyricsText);
         if (compositionKey.Length == 0 || lyricsRevision.Length == 0) return false;
 
-        var savedFingerprint = RecordingLyricsHoldStore.Fingerprint(targetVideo);
+        var savedRevision = SavedTimelineAuditCoalescer<string>.RevisionKey(targetVideo);
         var expectedDuration = _playerDurationSeconds;
         var profile = await SyncProfileStore.FindBestExactSourceVideoAsync(
             SyncProfileStore.DefaultDirectory, compositionKey, sourceVideoId,
@@ -423,8 +423,11 @@ public partial class MainWindow
         if (requestToken != _linkCheckToken || !ReferenceEquals(_currentVideo, targetVideo) ||
             targetVideo.VideoId != videoId || SavedLyricsOptOutActiveForCurrentVideo || profile is null ||
             _lyricsEditorHasUnsavedChanges || _manualDraftProjectionActive ||
-            !string.Equals(savedFingerprint, RecordingLyricsHoldStore.Fingerprint(targetVideo), StringComparison.Ordinal) ||
-            Math.Abs(_playerDurationSeconds - expectedDuration) > 0.05)
+            CurrentRecordingLyricsHeld ||
+            !string.Equals(savedRevision, SavedTimelineAuditCoalescer<string>.RevisionKey(targetVideo), StringComparison.Ordinal) ||
+            !string.Equals(compositionKey, SyncProfileStore.BuildCompositionKey(MusicTrackBox.Text,
+                MusicArtistBox.Text, targetVideo.Composer), StringComparison.Ordinal) ||
+            !double.IsFinite(_playerDurationSeconds) || Math.Abs(_playerDurationSeconds - expectedDuration) > 0.05)
             return false;
         if (!ValidatedSyncProfileApplicator.TryCreatePhraseCuesForSourceVideo(
                 profile, compositionKey, sourceVideoId, _playerDurationSeconds,
@@ -496,7 +499,9 @@ public partial class MainWindow
         if (sourceVideoId is null || !string.Equals(sourceVideoId, videoId, StringComparison.Ordinal)) return;
         var revision = SyncProfileStore.ComputeLyricsRevision(lyrics);
         var probeKey = _linkCheckToken.ToString(CultureInfo.InvariantCulture) + "|" + sourceVideoId + "|" +
-            Math.Round(_playerDurationSeconds, 1).ToString("0.0", CultureInfo.InvariantCulture) + "|" + revision;
+            Math.Round(_playerDurationSeconds, 1).ToString("0.0", CultureInfo.InvariantCulture) + "|" + revision + "|" +
+            SavedTimelineAuditCoalescer<string>.RevisionKey(video) + "|" +
+            SyncProfileStore.BuildCompositionKey(MusicTrackBox.Text, MusicArtistBox.Text, video.Composer);
         if (string.Equals(probeKey, _lastValidatedSourceProbeKey, StringComparison.Ordinal)) return;
         _lastValidatedSourceProbeKey = probeKey;
         try { await TryApplyValidatedYouTubeProfileAsync(videoId, lyrics, _linkCheckToken); }

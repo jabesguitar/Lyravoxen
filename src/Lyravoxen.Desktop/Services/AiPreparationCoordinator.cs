@@ -306,8 +306,11 @@ internal sealed class AiPreparationCoordinator
                             var record = job.LibrarySnapshot.SelectMany(folder => folder.Videos)
                                 .FirstOrDefault(video => string.Equals(video.VideoId, job.VideoId, StringComparison.Ordinal) &&
                                     !video.IsOffline && !RecordingLyricsHoldStore.Shared.IsRecordBlocked(video));
-                            var comparison = record is null ? null : PlanFromStoredProfile(record, localProfiles);
-                            var auditMessage = comparison is null
+                            var missingCards = 0;
+                            var comparison = record is null ? null : PlanFromStoredProfile(record, localProfiles, out missingCards);
+                            var auditMessage = missingCards > 0
+                                ? $"Conferência antecipada: {missingCards} cartão(ões) ausente(s) identificado(s); confirmar duração real e revisar. Cadastro preservado."
+                                : comparison is null
                                 ? "Letra salva preservada; não há perfil exato para conferência antecipada."
                                 : comparison.Disposition == SavedTimelineAuditDisposition.CompleteMissingTiming
                                     ? "Conferência antecipada: há ocorrências ausentes. Preparar complementação e confirmar duração real; cadastro preservado."
@@ -435,8 +438,9 @@ internal sealed class AiPreparationCoordinator
 
     // Early audit only: actual playback must recheck the measured duration.
     private static SavedTimelineRepairPlan? PlanFromStoredProfile(
-        LibraryVideo video, IEnumerable<SyncProfile> profiles)
+        LibraryVideo video, IEnumerable<SyncProfile> profiles, out int missingCards)
     {
+        missingCards = 0;
         if (video.IsOffline || string.IsNullOrWhiteSpace(video.VideoId) ||
             string.IsNullOrWhiteSpace(video.FullLyrics) || video.Cues.Count == 0)
             return null;
@@ -446,9 +450,10 @@ internal sealed class AiPreparationCoordinator
                 profile, composition, video.VideoId, profile.SourceDurationSeconds, revision))
             .OrderByDescending(profile => profile.Confidence)
             .ThenByDescending(profile => profile.UpdatedAtUtc).FirstOrDefault();
-        return profile is null ? null :
-            SavedTimelineSelectiveRepair.Plan(video.Cues,
-                profile.Words.OrderBy(word => word.StartSeconds).ToArray(), profile.SourceDurationSeconds);
+        if (profile is null) return null;
+        missingCards = SavedTimelineAuditCoalescer<string>.CountPreliminaryMissingCards(video, profile);
+        return SavedTimelineSelectiveRepair.Plan(video.Cues,
+            profile.Words.OrderBy(word => word.StartSeconds).ToArray(), profile.SourceDurationSeconds);
     }
 
     private static LyricsPreview? FindLocalLibraryLyrics(Job job)
