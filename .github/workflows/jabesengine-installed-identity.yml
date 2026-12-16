@@ -92,8 +92,18 @@ jobs:
           $sameDll=(Get-FileHash $dll).Hash -eq (Get-FileHash artifacts/original-app/Lyravoxen.dll).Hash
           if(!$sameExe -or !$sameDll){throw 'Installer binaries differ from original'}
           $uninstall=@(Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall -ErrorAction SilentlyContinue | ForEach-Object {Get-ItemProperty $_.PSPath} | Where-Object {$_.DisplayName -eq 'Lyravoxen'})
-          $packaged=@(Get-AppxPackage -ErrorAction SilentlyContinue | Where-Object {$_.Name -match 'Lyravoxen'})
-          $r=@{installed=$true;sourceRun=49870025509;exeHashMatches=$sameExe;dllHashMatches=$sameDll;uninstallEntryCount=$uninstall.Count;innoAppIdMatches=@($uninstall | Where-Object {$_.PSChildName -like '*A65D1E0C-4C2A-4D79-9D73-9F3B7D26A8C1*'}).Count -eq 1;appxPackageCount=$packaged.Count;appxPackageNames=@($packaged.Name);originalRefererUnchanged=$true}
+          # Appx is a Windows PowerShell module; PowerShell 7 compatibility is not guaranteed.
+          $packaged=@()
+          $appxQueryVerified=$false
+          try {
+            $script=' $ErrorActionPreference="Stop"; $items=@(Get-AppxPackage | Where-Object {$_.Name -match "Lyravoxen"} | Select-Object Name); ConvertTo-Json -InputObject $items -Compress '
+            $raw=& "$env:WINDIR/System32/WindowsPowerShell/v1.0/powershell.exe" -NoProfile -NonInteractive -Command $script
+            if($LASTEXITCODE -eq 0){
+              $packaged=@($raw | Out-String | ConvertFrom-Json -ErrorAction Stop | Where-Object {$_ -ne $null})
+              $appxQueryVerified=$true
+            }
+          } catch { Write-Host ("APPX_QUERY_UNAVAILABLE "+$_.Exception.GetType().Name) }
+          $r=@{installed=$true;sourceRun=49870025509;exeHashMatches=$sameExe;dllHashMatches=$sameDll;uninstallEntryCount=$uninstall.Count;innoAppIdMatches=@($uninstall | Where-Object {$_.PSChildName -like '*A65D1E0C-4C2A-4D79-9D73-9F3B7D26A8C1*'}).Count -eq 1;appxQueryVerified=$appxQueryVerified;appxPackageCount=$(if($appxQueryVerified){$packaged.Count}else{$null});appxPackageNames=@($packaged.Name);originalRefererUnchanged=$true}
           $r|ConvertTo-Json -Compress | Set-Content "$env:RUNNER_TEMP/native-priority/installed-identity.json"
           Write-Host ("LYRAVOXEN_INSTALLED_IDENTITY "+($r|ConvertTo-Json -Compress))
       - name: Use actual installed executable with unchanged official control
