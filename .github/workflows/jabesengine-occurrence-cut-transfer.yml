@@ -81,24 +81,38 @@ jobs:
               if(Math.Abs(ps-rs-row.GetProperty("expected").GetDouble())>.025)wrong++;
               anchors.Add(new(rs,ps,section,occ));anchors.Add(new(re,pe,section,occ));
           }
-          var map=PlaybackReferenceMapper.Build(anchors);
-          var mapped=new List<double>();var baseline=new List<double>();int rejected=0,unsafeAccepted=0;
-          bool ready=PlaybackReferenceMapper.TryCreateOccurrenceIntervalMapper(map,out var transfer);
-          if(ready){
-              foreach(var row in rows){
-                  string section=row.GetProperty("section").GetString()!,occ=row.GetProperty("occurrence").GetString()!;
-                  double s=row.GetProperty("start").GetDouble(),expected=row.GetProperty("expected").GetDouble();
-                  if(transfer!(section,occ,s+1,s+2,out var a,out var b)){
-                      mapped.Add(Math.Max(Math.Abs(a-s-1-expected),Math.Abs(b-s-2-expected))*1000);
-                      baseline.Add(Math.Abs(2-expected)*1000);
-                  }else rejected++;
-                  if(transfer!(section,occ,s+5,s+7,out _,out _))unsafeAccepted++;
-                  if(transfer!(section,"nonexistent",s+1,s+2,out _,out _))unsafeAccepted++;
+          // A discontinuity must not invalidate distant, independently verified
+          // occurrences, nor allow interpolation across a deleted segment.
+          var transfers=new Dictionary<(string,string),PlaybackReferenceMapper.OccurrenceIntervalMapper>();
+          bool ordered=true;
+          for(int i=1;i<anchors.Count;i++)
+              if(anchors[i].ReferenceSeconds<=anchors[i-1].ReferenceSeconds||anchors[i].PlaybackSeconds<=anchors[i-1].PlaybackSeconds)ordered=false;
+          if(ordered)
+              for(int i=0;i+1<anchors.Count;i+=2){
+                  var pair=new[]{anchors[i],anchors[i+1]};
+                  var local=PlaybackReferenceMapper.Build(pair,minimumAnchors:2);
+                  if(local.NeedsReview&&PlaybackReferenceMapper.TryCreateOccurrenceIntervalMapper(local,out var t))
+                      transfers.Add((pair[0].SectionId,pair[0].OccurrenceId),t!);
               }
+          bool ready=ordered&&transfers.Count>0;
+          bool Transfer(string section,string occ,double start,double end,out double a,out double b){
+              a=b=0;
+              return ready&&transfers.TryGetValue((section,occ),out var t)&&t(section,occ,start,end,out a,out b);
+          }
+          var mapped=new List<double>();var baseline=new List<double>();int rejected=0,unsafeAccepted=0;
+          foreach(var row in rows){
+              string section=row.GetProperty("section").GetString()!,occ=row.GetProperty("occurrence").GetString()!;
+              double s=row.GetProperty("start").GetDouble(),expected=row.GetProperty("expected").GetDouble();
+              if(Transfer(section,occ,s+1,s+2,out var x,out var y)){
+                  mapped.Add(Math.Max(Math.Abs(x-s-1-expected),Math.Abs(y-s-2-expected))*1000);
+                  baseline.Add(Math.Abs(2-expected)*1000);
+              }else rejected++;
+              if(Transfer(section,occ,s+5,s+7,out _,out _))unsafeAccepted++;
+              if(Transfer(section,"nonexistent",s+1,s+2,out _,out _))unsafeAccepted++;
           }
           int deletedAccepted=doc.RootElement.GetProperty("deleted").EnumerateArray().Count(x=>x.GetProperty("match").ValueKind!=JsonValueKind.Null);
-          bool verified=ready&&map.NeedsReview&&wrong==0&&mapped.Count>=rows.Length*.70&&mapped.Max()<=25&&unsafeAccepted==0&&deletedAccepted==0;
-          var report=new{verified,ready,attempted=rows.Length,mapped=mapped.Count,rejected,wrong,deletedAccepted,unsafeAccepted,
+          bool verified=ready&&wrong==0&&mapped.Count>=rows.Length*.70&&mapped.Max()<=25&&unsafeAccepted==0&&deletedAccepted==0;
+          var report=new{verified,ready,ordered,anchorCount=anchors.Count,occurrenceTransfers=transfers.Count,attempted=rows.Length,mapped=mapped.Count,rejected,wrong,deletedAccepted,unsafeAccepted,
               candidateMeanMs=mapped.Count>0?(double?)mapped.Average():null,baselineMeanMs=baseline.Count>0?(double?)baseline.Average():null,
               candidateMaxMs=mapped.Count>0?(double?)mapped.Max():null,syntheticEditOfRealBacking=true,independentLyricAccuracy=false,automaticProjection=false};
           var json=JsonSerializer.Serialize(report);File.WriteAllText("occurrence-transfer-report.json",json);
