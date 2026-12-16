@@ -47,7 +47,7 @@ jobs:
               output=p.stdout+"\n"+p.stderr
               if p.returncode:
                   missing=re.search(r"ModuleNotFoundError: No module named ['\"]([A-Za-z0-9_.]+)['\"]",output)
-                  http=re.search(r"\b(401|403|429)\b",output)
+                  http=re.search(r"\b(400|401|403|404|409|429)\b",output)
                   error_types=re.findall(r"(?m)^([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception)):",output)
                   markers=[x for x in ("invalid token","invalid access token","unauthorized","forbidden","expired","authentication failed","invalid credentials","could not find","no credentials","not authenticated","no module named","cannot import name","phone verification","verify your account","invalid choice","unrecognized arguments","permission denied","connection refused","name resolution","certificate verify failed","timed out","rate limit","quota","not found") if x in output.lower()]
                   imports=re.search(r"cannot import name ['\"]([A-Za-z0-9_.]+)['\"]",output)
@@ -63,7 +63,7 @@ jobs:
                   sys.exit("AUTH_UNCONFIRMED: unable to resolve account")
               print("KAGGLE_AUTH_OK: account resolved without printing credentials")
               phase = "private submission"
-              slug = "lyravoxen-audio-lab-" + os.environ["GITHUB_RUN_ID"]
+              slug = "lyravoxen-audio-lab-49843042264"
               ref = owner + "/" + slug
               code = "import json, platform, os, time, pathlib, importlib.metadata as md\nimport numpy as np\nimport librosa\nsr = 16000\nhop = 320\nreport = {\"schema\": \"lyravoxen-kaggle-audio-v1\", \"kind\": \"real-recording-controlled-transforms\", \"python\": platform.python_version(), \"cpu_count\": os.cpu_count(), \"librosa\": md.version(\"librosa\"), \"numpy\": md.version(\"numpy\"), \"results\": []}\n# Public example recordings distributed by librosa; no user media or credentials.\nfor name in (\"trumpet\", \"fishin\", \"vibeace\"):\n    y, _ = librosa.load(librosa.example(name), sr=sr, duration=12)\n    if len(y) < sr * 4:\n        raise RuntimeError(\"Reference too short\")\n    ref = librosa.feature.chroma_stft(y=y, sr=sr, hop_length=hop, n_fft=2048)\n    for semitones in (0, 2, -2):\n        started = time.monotonic()\n        changed = librosa.effects.pitch_shift(y, sr=sr, n_steps=semitones) if semitones else y.copy()\n        target = np.pad(changed, (2*sr, sr))\n        chroma = librosa.feature.chroma_stft(y=target, sr=sr, hop_length=hop, n_fft=2048)\n        for method in (\"fixed_chroma\", \"key_invariant_chroma\"):\n            shifts = (0,) if method == \"fixed_chroma\" else range(12)\n            candidates = []\n            for shift in shifts:\n                for offset in range(0, min(201, chroma.shape[1]-ref.shape[1]+1)):\n                    a = np.roll(ref, shift, axis=0)\n                    b = chroma[:, offset:offset+ref.shape[1]]\n                    score = float(np.mean(np.sum(a*b, axis=0)/(np.linalg.norm(a,axis=0)*np.linalg.norm(b,axis=0)+1e-8)))\n                    candidates.append((score, offset, shift))\n            score, offset, shift = max(candidates)\n            report[\"results\"].append({\"example\": name, \"shift_semitones\": semitones, \"method\": method, \"estimated_offset_ms\": int(offset*hop*1000/sr), \"error_ms\": abs(int(offset*hop*1000/sr)-2000), \"score\": round(score,6), \"runtime_seconds\": round(time.monotonic()-started,3)})\nreport[\"count\"] = len(report[\"results\"])\nreport[\"acceptance\"] = \"controlled alignment only; no lyrics, independent covers or YouTube acceptance\"\npathlib.Path(\"/kaggle/working/lyravoxen_report.json\").write_text(json.dumps(report, indent=2), encoding=\"utf-8\")\nprint(\"LYRAVOXEN_REPORT_WRITTEN\", report[\"count\"])\n"
               compile(code,"audio_lab.py","exec")
@@ -71,10 +71,7 @@ jobs:
               (root/"audio_lab.ipynb").write_text(json.dumps(notebook),encoding="utf-8")
               meta = {"id":ref,"title":slug.replace("-"," "),"code_file":"audio_lab.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":True,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}
               (root/"kernel-metadata.json").write_text(json.dumps(meta),encoding="utf-8")
-              pushed=cli("kernels","push","-p",str(root),"-t","1800")
-              if "successfully pushed" not in pushed.lower():
-                  sys.exit("SUBMISSION_UNCONFIRMED: inspect Kaggle account")
-              print("KAGGLE_SUBMITTED: private CPU notebook accepted")
+              print("KAGGLE_RECOVERY_QUERY: check prior submission without pushing a duplicate")
               phase = "remote status"
               deadline = time.monotonic()+960
               while time.monotonic()<deadline:
