@@ -6,6 +6,12 @@ $app=(Resolve-Path -LiteralPath $AppPath).Path
 $kit=$PSScriptRoot
 if (-not (Test-Path -LiteralPath (Join-Path $app 'Lyravoxen.exe') -PathType Leaf)) {throw 'Informe a pasta extraída do aplicativo, não o ZIP.'}
 if (-not (Test-Path -LiteralPath (Join-Path $kit 'Lyravoxen.DesktopUiSmokeTests.exe') -PathType Leaf)) {throw 'Kit de testes incompleto.'}
+$manifest=Join-Path $kit 'app-manifest.json'
+if (Test-Path -LiteralPath $manifest) {
+  . (Join-Path $kit 'NativeLabManifest.ps1')
+  $sha=(Get-Content -LiteralPath (Join-Path $kit 'source-sha.txt') -Raw).Trim()
+  Test-NativeLabManifest $app $manifest $sha | Out-Null
+} else { Write-Warning 'Kit antigo sem manifesto; execução apenas diagnóstica, sem identidade binária confirmada.' }
 $sandbox=Join-Path $env:WINDIR 'System32\WindowsSandbox.exe'
 if (-not (Test-Path -LiteralPath $sandbox)) {throw 'Windows Sandbox não está disponível/ativado. Não será instalado automaticamente.'}
 $evidence=Join-Path $EvidenceRoot ([guid]::NewGuid().ToString('N'))

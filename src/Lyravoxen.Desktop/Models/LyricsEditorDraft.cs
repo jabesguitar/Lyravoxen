@@ -34,6 +34,28 @@ public sealed class LyricsEditorDraft
         };
     }
 
+    // Background preparation must not lose section/occurrence identity,
+    // timeline adjustments or lyric revision, nor share mutable editor objects.
+    internal static LibraryVideo CreatePreparationSnapshot(LibraryVideo source) => new()
+    {
+        VideoId = source.VideoId, Title = source.Title, TrackName = source.TrackName,
+        Artist = source.Artist, Composer = source.Composer, Url = source.Url,
+        IsOffline = source.IsOffline, LocalPath = source.LocalPath, Format = source.Format,
+        AudioContentHash = source.AudioContentHash, ArrangementHash = source.ArrangementHash,
+        ArrangementFeatures = source.ArrangementFeatures,
+        AudioContentHashFileLength = source.AudioContentHashFileLength,
+        AudioContentHashLastWriteUtcTicks = source.AudioContentHashLastWriteUtcTicks,
+        CopyrightNotice = source.CopyrightNotice, CcliSongNumber = source.CcliSongNumber,
+        FullLyrics = source.FullLyrics, LyricsRevision = source.LyricsRevision,
+        LyricsModifiedAtUtc = source.LyricsModifiedAtUtc, LyricsModifiedByDevice = source.LyricsModifiedByDevice,
+        Cues = (source.Cues ?? new List<LyricCue>()).Select(CloneCue).ToList(),
+        Sections = (source.Sections ?? new List<LyricsSectionBlock>()).Select(CloneSection).ToList(),
+        ExecutionOrder = (source.ExecutionOrder ?? new List<LyricsExecutionOccurrence>()).Select(CloneOccurrence).ToList(),
+        TimelineAdjustments = (source.TimelineAdjustments ?? new List<LyricsTimelineAdjustment>()).Select(CloneAdjustment).ToList(),
+        SavedAt = source.SavedAt, OfflineExpiresAt = source.OfflineExpiresAt,
+        LastPlaybackPositionSeconds = source.LastPlaybackPositionSeconds
+    };
+
     /// <summary>Commits a complete snapshot to the target. Call only from the explicit Save action.</summary>
     public void CommitTo(LibraryVideo target)
     {

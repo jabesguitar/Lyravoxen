@@ -68,7 +68,8 @@ internal static class SavedTimelineSelectiveRepair
 
     // Build a review-only completion from the complete canonical plain lyric and
     // an already validated exact profile. No newly inferred timestamps, no save.
-    // Structured section headers and conflicting or ambiguous saved cues abstain.
+    // Structured records require explicit persisted occurrence/card identity;
+    // legacy records keep the unique plain-line route.
     internal static bool TryBuildExactValidatedMissingTimingCandidate(LibraryVideo video, SyncProfile profile,
         double measuredDurationSeconds, out IReadOnlyList<LyricCue> completed)
     {
@@ -81,8 +82,16 @@ internal static class SavedTimelineSelectiveRepair
                 video.VideoId, measuredDurationSeconds, SyncProfileStore.ComputeLyricsRevision(video.FullLyrics)))
             return false;
         var words = profile.Words.OrderBy(word => word.StartSeconds).ToArray();
-        if (Plan(video.Cues, words, measuredDurationSeconds).Disposition !=
-            SavedTimelineAuditDisposition.CompleteMissingTiming) return false;
+        var plan = Plan(video.Cues, words, measuredDurationSeconds);
+        // Explicit persisted card identities can resolve lexical ambiguity, but
+        // a guessed identity or an incomplete reference can never do so.
+        if (video.Sections.Count > 0 && video.ExecutionOrder.Count > 0)
+        {
+            if (plan.Disposition != SavedTimelineAuditDisposition.CompleteMissingTiming &&
+                plan.ReasonCode != "saved_occurrences_ambiguous") return false;
+            return TryBuildStructuredCompletion(video, words, out completed);
+        }
+        if (plan.Disposition != SavedTimelineAuditDisposition.CompleteMissingTiming) return false;
 
         var lines = video.FullLyrics.Replace("\r", "").Split('\n')
             .Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
@@ -120,6 +129,88 @@ internal static class SavedTimelineSelectiveRepair
             }
         }
         if (position != words.Length || savedIndex != video.Cues.Count ||
+            result.Count <= video.Cues.Count) return false;
+        for (var i = 1; i < result.Count; i++)
+            if (result[i].Seconds <= result[i - 1].Seconds) return false;
+        completed = result.AsReadOnly();
+        return true;
+    }
+
+    // Expand only the existing persisted structure, preserving its exact
+    // section/occurrence/card identities. No section or repetition is inferred.
+    private static bool TryBuildStructuredCompletion(LibraryVideo video, IReadOnlyList<WordCue> words,
+        out IReadOnlyList<LyricCue> completed)
+    {
+        completed = Array.Empty<LyricCue>();
+        if (video.Sections.Count > MaximumItems || video.ExecutionOrder.Count > MaximumItems)
+            return false;
+        var source = LyricsStructureAnalyzer.Analyze(video.FullLyrics);
+        if (source.Sections.Count != video.Sections.Count) return false;
+        var sections = new Dictionary<string, LyricsSectionBlock>(StringComparer.Ordinal);
+        foreach (var section in video.Sections)
+        {
+            if (section is null || string.IsNullOrWhiteSpace(section.SectionId) ||
+                section.Lines.Count == 0 || section.Lines.Count > MaximumItems ||
+                !sections.TryAdd(section.SectionId, section)) return false;
+            var canonical = source.Sections.FirstOrDefault(item => item.SectionId == section.SectionId);
+            if (canonical is null || !canonical.Lines.Select(LyricsPreviewService.Normalize)
+                    .SequenceEqual(section.Lines.Select(LyricsPreviewService.Normalize), StringComparer.Ordinal))
+                return false;
+        }
+        var keys = new HashSet<(string SectionId, int Occurrence)>();
+        var usedSections = new HashSet<string>(StringComparer.Ordinal);
+        var result = new List<LyricCue>();
+        var position = 0;
+        var savedIndex = 0;
+        foreach (var occurrence in video.ExecutionOrder)
+        {
+            if (occurrence is null || occurrence.OccurrenceIndex <= 0 ||
+                !sections.TryGetValue(occurrence.SectionId, out var section) ||
+                !keys.Add((occurrence.SectionId, occurrence.OccurrenceIndex))) return false;
+            usedSections.Add(section.SectionId);
+            var starts = occurrence.LineOrder.Count == 0
+                ? Enumerable.Range(0, section.Lines.Count).ToArray()
+                : occurrence.LineOrder.ToArray();
+            if (starts.Length > section.Lines.Count ||
+                starts.Any(start => start < 0 || start >= section.Lines.Count) ||
+                starts.Distinct().Count() != starts.Length) return false;
+            var sorted = starts.OrderBy(start => start).ToArray();
+            if (sorted[0] != 0) return false;
+            var width = sorted.Length > 1 ? sorted[1] : section.Lines.Count;
+            if (width is < 1 or > 10 ||
+                sorted.Where((start, i) => start != i * width).Any() ||
+                section.Lines.Count - sorted[^1] > width) return false;
+
+            foreach (var start in starts)
+            {
+                var text = string.Join(Environment.NewLine, section.Lines.Skip(start).Take(width));
+                var normalized = LyricsPreviewService.Normalize(text);
+                var tokens = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (tokens.Length == 0 || tokens.Length > words.Count - position || result.Count >= MaximumItems)
+                    return false;
+                var seconds = words[position].StartSeconds;
+                foreach (var token in tokens)
+                    if (!string.Equals(token, LyricsPreviewService.Normalize(words[position++].Text),
+                            StringComparison.Ordinal)) return false;
+
+                if (savedIndex < video.Cues.Count &&
+                    video.Cues[savedIndex].SectionId == section.SectionId &&
+                    video.Cues[savedIndex].OccurrenceIndex == occurrence.OccurrenceIndex &&
+                    video.Cues[savedIndex].SourceLineIndex == start)
+                {
+                    var old = video.Cues[savedIndex++];
+                    if (LyricsPreviewService.Normalize(old.Text) != normalized ||
+                        Math.Abs(old.Seconds - seconds) > PreserveToleranceSeconds ||
+                        old.NeedsReview && !old.IsManual) return false;
+                    result.Add(LyricsPreviewService.CopyCue(old));
+                }
+                else
+                    result.Add(new LyricCue { Text = text, Seconds = seconds, NeedsReview = true,
+                        SectionId = section.SectionId, OccurrenceIndex = occurrence.OccurrenceIndex,
+                        SourceLineIndex = start });
+            }
+        }
+        if (usedSections.Count != sections.Count || position != words.Count || savedIndex != video.Cues.Count ||
             result.Count <= video.Cues.Count) return false;
         for (var i = 1; i < result.Count; i++)
             if (result[i].Seconds <= result[i - 1].Seconds) return false;
