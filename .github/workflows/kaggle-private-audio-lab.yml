@@ -71,7 +71,32 @@ jobs:
               (root/"audio_lab.ipynb").write_text(json.dumps(notebook),encoding="utf-8")
               meta = {"id":ref,"title":slug.replace("-"," "),"code_file":"audio_lab.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":True,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}
               (root/"kernel-metadata.json").write_text(json.dumps(meta),encoding="utf-8")
-              print("KAGGLE_RECOVERY_QUERY: check prior submission without pushing a duplicate")
+              # Previous status query returned 404. Re-check before a single bounded submission.
+              existing=subprocess.run(["kaggle","kernels","status",ref],capture_output=True,text=True,timeout=90)
+              if existing.returncode==0:
+                  print("KAGGLE_EXISTING: reusing existing notebook")
+              elif re.search(r"\b404\b",existing.stdout+existing.stderr):
+                  # Use structured response instead of guessing CLI success from text.
+                  phase="structured push"
+                  import contextlib, io
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      from kaggle.api.kaggle_api_extended import KaggleApi
+                      api=KaggleApi()
+                      api.authenticate()
+                      response=api.kernels_push(str(root),timeout="1800")
+                  if response is None:
+                      sys.exit("PUSH_RESPONSE_MISSING: no submission proved")
+                  error=str(getattr(response,"error","") or "").lower()
+                  if error:
+                      markers=[x for x in ("phone","verification","verify","quota","internet","permission","not allowed","invalid","account","not found","too many","limit","disabled","terms","accelerator","private","title") if x in error]
+                      print("KAGGLE_PUSH_REJECTED",markers)
+                      sys.exit(1)
+                  version=getattr(response,"versionNumber",None) or getattr(response,"version_number",None)
+                  if not version:
+                      sys.exit("PUSH_NO_VERSION: no submission proved")
+                  print("KAGGLE_SUBMITTED: version",int(version))
+              else:
+                  sys.exit("STATUS_UNCERTAIN: refusing duplicate submission")
               phase = "remote status"
               deadline = time.monotonic()+960
               while time.monotonic()<deadline:
