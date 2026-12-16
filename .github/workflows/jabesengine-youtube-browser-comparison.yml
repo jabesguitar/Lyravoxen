@@ -1,0 +1,82 @@
+name: JABESENGINE official browser watch versus embed diagnosis
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-youtube-browser-comparison.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/youtube-lab" playwright@1.52.0
+          node "$RUNNER_TEMP/youtube-lab/node_modules/playwright/cli.js" install chromium
+      - name: Compare public watch and official iframe in same browser environment
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/youtube-lab"
+          cat > compare.mjs <<'JS'
+          import { chromium } from 'playwright';
+          import http from 'node:http';
+          import fs from 'node:fs';
+          const ids=['M7lc1UVf-VE','M0phH2a8iFw'];
+          const server=http.createServer((req,res)=>{
+            const id=new URL(req.url,'http://localhost').searchParams.get('v');
+            if(!ids.includes(id)){res.writeHead(400);res.end();return;}
+            res.writeHead(200,{'Content-Type':'text/html','Referrer-Policy':'strict-origin-when-cross-origin'});
+            res.end(`<!doctype html><button id="play">Play</button><div id="player"></div><script>
+            window.obs={ready:false,errors:[],states:[],blocked:false};let player;
+            function onYouTubeIframeAPIReady(){player=new YT.Player('player',{width:640,height:360,videoId:${JSON.stringify(id)},playerVars:{origin:location.origin},events:{onReady:e=>{obs.ready=true;document.querySelector('#play').onclick=()=>e.target.playVideo()},onError:e=>obs.errors.push(e.data),onStateChange:e=>obs.states.push(e.data),onAutoplayBlocked:()=>obs.blocked=true}})}
+            window.clock=()=>{try{return player.getCurrentTime()}catch{return 0}};
+            </script><script src="https://www.youtube.com/iframe_api"></script>`);
+          });
+          await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+          const base='http://127.0.0.1:'+server.address().port;
+          let browser;const rows=[];
+          try{
+            browser=await chromium.launch({headless:true});
+            for(const id of ids){
+              const ctx=await browser.newContext();
+              const row={id,watchClock:false,embedClock:false,acousticVerified:false};
+              try{
+                const p=await ctx.newPage();
+                await p.goto('https://www.youtube.com/watch?v='+id,{waitUntil:'domcontentloaded',timeout:30000});
+                const v=p.locator('video').first();
+                await v.waitFor({timeout:12000});
+                await v.click({timeout:3000}).catch(()=>{});
+                const sample=()=>v.evaluate(x=>({t:x.currentTime,d:x.duration,paused:x.paused,error:x.error?.code??null}));
+                const a=await sample();await p.waitForTimeout(2000);const b=await sample();
+                const ad=await p.locator('.ad-showing,.ad-interrupting').count();
+                row.watchClock=new URL(p.url()).searchParams.get('v')===id&&!ad&&!a.paused&&!b.paused&&a.error===null&&b.error===null&&Number.isFinite(b.d)&&b.d>0&&b.t-a.t>0.5&&Math.abs(a.d-b.d)<0.25;
+                row.watch={first:a,second:b,adIndicator:ad>0};
+              }catch(e){row.watchError=e.name;}
+              await ctx.close();
+              const ectx=await browser.newContext();
+              try{
+                const p=await ectx.newPage();
+                await p.goto(base+'/?v='+id,{waitUntil:'domcontentloaded',timeout:25000});
+                await p.waitForFunction('window.obs && (obs.ready || obs.errors.length)',{},{timeout:15000}).catch(()=>{});
+                if(await p.evaluate('obs.ready'))await p.locator('#play').click();
+                await p.waitForFunction('obs.errors.length || obs.blocked || window.clock()>1',{},{timeout:18000}).catch(()=>{});
+                row.embed=await p.evaluate('({ready:obs.ready,errors:obs.errors,states:obs.states,blocked:obs.blocked,clock:window.clock()})');
+                row.embedClock=row.embed.clock>1&&row.embed.states.includes(1);
+              }catch(e){row.embedError=e.name;}
+              await ectx.close();
+              rows.push(row);console.log('JABESENGINE_BROWSER_COMPARISON '+JSON.stringify(row));
+            }
+          }finally{if(browser)await browser.close();server.close();fs.writeFileSync('browser-comparison.json',JSON.stringify({rows,officialInterfaces:true,mediaCaptured:false,lyricVerified:false},null,2));}
+          JS
+          node compare.mjs
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: official-browser-comparison
+          path: ${{ runner.temp }}/youtube-lab/browser-comparison.json
+          if-no-files-found: warn
