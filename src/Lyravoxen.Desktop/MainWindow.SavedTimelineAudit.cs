@@ -87,6 +87,15 @@ public partial class MainWindow
             {
                 var evidencePath = SavedTimelineRepairJournal.Preserve(directory, video, profile, durationSeconds, plan);
                 _savedRepairOffer = (video, profile, evidencePath);
+                if (TryPersistExactValidatedYouTubeRepair(video, profile, durationSeconds))
+                {
+                    message = $"IA: {plan.PreservedCount} frases preservadas; {plan.Changes.Count} corrigidas e salvas a partir do perfil exato já validado.";
+                    _savedRepairOffer = null;
+                    AppLog.Info("[IA reparo seletivo] " + message);
+                    PublishAiPreparationMessage(message);
+                    LinkLyricsStatusText.Text = UrlLyricsHintText.Text = message;
+                    return true;
+                }
                 message += " Menu IA: Revisar correções de tempo.";
             }
             catch (Exception ex)
@@ -101,6 +110,49 @@ public partial class MainWindow
         LinkLyricsStatusText.Text = UrlLyricsHintText.Text = message;
         // Only matching, non-provisional saved cues may enrich word projection.
         return plan.IsComparable && !plan.RequiresReview;
+    }
+
+    // Safe automatic reuse of a previously validated profile, never a new model candidate.
+    // Keep manual corrections, divergent copies and active playback out of this transaction.
+    private bool TryPersistExactValidatedYouTubeRepair(LibraryVideo video, SyncProfile profile, double durationSeconds)
+    {
+        if (!ReferenceEquals(_currentVideo, video) || CurrentRecordingLyricsHeld ||
+            SavedLyricsOptOutActiveForCurrentVideo || _lyricsEditorHasUnsavedChanges ||
+            _manualDraftProjectionActive || _manualProjectionMode || _manualDraftActive ||
+            _liveRecognition is not null || _isLocalAudioPlaying || _lastPlayerState == 1 ||
+            !string.Equals(YouTubeLink.TryGetVideoId(video.Url), video.VideoId, StringComparison.Ordinal) ||
+            !string.Equals(video.TrackName, MusicTrackBox.Text.Trim(), StringComparison.Ordinal) ||
+            !string.Equals(video.Artist, MusicArtistBox.Text.Trim(), StringComparison.Ordinal) ||
+            !string.Equals(video.Composer, MusicComposerBox.Text.Trim(), StringComparison.Ordinal) ||
+            !SavedTimelineSelectiveRepair.TryBuildExactValidatedYouTubeRepair(video, profile, durationSeconds, out var corrected))
+            return false;
+        // Existing save propagates to copies of the same VideoId; never overwrite divergent copies.
+        var revision = SavedTimelineAuditCoalescer<string>.RevisionKey(video);
+        bool SameCopy(LibraryVideo item) =>
+            string.Equals(revision, SavedTimelineAuditCoalescer<string>.RevisionKey(item), StringComparison.Ordinal) &&
+            System.Text.Json.JsonSerializer.Serialize(item.Sections) == System.Text.Json.JsonSerializer.Serialize(video.Sections) &&
+            System.Text.Json.JsonSerializer.Serialize(item.ExecutionOrder) == System.Text.Json.JsonSerializer.Serialize(video.ExecutionOrder) &&
+            System.Text.Json.JsonSerializer.Serialize(item.TimelineAdjustments) == System.Text.Json.JsonSerializer.Serialize(video.TimelineAdjustments);
+        if (_library.SelectMany(folder => folder.Videos).Any(item => !item.IsOffline &&
+                item.VideoId == video.VideoId && !SameCopy(item)))
+            return false;
+        var archive = _permanentLyrics?.Find(video.VideoId, video.Url);
+        if (archive is not null && !SameCopy(archive)) return false;
+        var previous = _cues.Select(CloneLyricCue).ToArray();
+        _cues.Clear();
+        _cues.AddRange(corrected.Select(CloneLyricCue));
+        if (!TryPersistCurrentCues())
+        {
+            _cues.Clear();
+            _cues.AddRange(previous);
+            RefreshCueList();
+            return false;
+        }
+        ResetLyricsEditorDraftFromCurrentVideo();
+        ApplyDraftCueTimesToCards(_cues);
+        RefreshCueList();
+        _lastAutomaticCue = -1;
+        return true;
     }
 
     // Explicit local operator action. Never changes the live cue list or saves

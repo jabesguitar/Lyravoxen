@@ -31,6 +31,36 @@ internal static class SavedTimelineSelectiveRepair
     internal const double RepairThresholdSeconds = 0.75;
     internal const int MaximumItems = 5000;
 
+    // Promote only a correction derived from an already validated, exact YouTube profile.
+    // A new model output or a conflicting manual cue never qualifies here.
+    internal static bool TryBuildExactValidatedYouTubeRepair(LibraryVideo video, SyncProfile profile,
+        double measuredDurationSeconds, out IReadOnlyList<LyricCue> corrected)
+    {
+        corrected = Array.Empty<LyricCue>();
+        if (video.IsOffline || string.IsNullOrWhiteSpace(video.VideoId) ||
+            string.IsNullOrWhiteSpace(video.FullLyrics) || video.TimelineAdjustments.Count != 0 ||
+            profile.ExpectedWordCount <= 0 || profile.Words.Count != profile.ExpectedWordCount ||
+            !SyncProfileStore.IsExactValidatedSourceVideoProfile(profile,
+                SyncProfileStore.BuildCompositionKey(video.TrackName, video.Artist, video.Composer),
+                video.VideoId, measuredDurationSeconds, SyncProfileStore.ComputeLyricsRevision(video.FullLyrics)))
+            return false;
+        var plan = Plan(video.Cues, profile.Words.OrderBy(word => word.StartSeconds).ToArray(), measuredDurationSeconds);
+        if (!plan.IsComparable || plan.UncertainCount != 0 || plan.Changes.Count == 0 ||
+            plan.Changes.Any(change => video.Cues[change.CueIndex].IsManual))
+            return false;
+        var result = plan.Candidate.Select(LyricsPreviewService.CopyCue).ToArray();
+        foreach (var change in plan.Changes)
+        {
+            var cue = result[change.CueIndex];
+            // Derivation from a previously validated profile, not new acoustic confidence.
+            cue.NeedsReview = false;
+            cue.IsManual = false;
+        }
+        if (!result.All(CueTimeline.IsAutomaticProjectionEligible)) return false;
+        corrected = Array.AsReadOnly(result);
+        return true;
+    }
+
     internal static SavedTimelineRepairPlan Plan(IReadOnlyList<LyricCue>? saved,
         IReadOnlyList<WordCue>? reference, double durationSeconds)
     {

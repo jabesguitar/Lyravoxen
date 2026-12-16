@@ -217,6 +217,35 @@ static void Check(bool condition, string name)
         rebuild.Disposition == SavedTimelineAuditDisposition.RebuildTiming &&
         allWrong[1].Seconds == 3 && !rebuild.CanApplyAutomatically,
         "audit routes all wrong times to complete reconstruction candidate without mutation");
+    // Existing approved exact profile may repair only nonmanual divergent cues.
+    var verifiedVideo = new LibraryVideo { VideoId = "M0phH2a8iFw", TrackName = "Faixa de teste",
+        Artist = "Intérprete de teste", FullLyrics = "Luz vem\nCanto aqui\nLuz vem",
+        Cues = saved.Select(LyricsPreviewService.CopyCue).ToList() };
+    var verifiedProfile = new SyncProfile { SourceVideoId = verifiedVideo.VideoId, SourceDurationSeconds = 12,
+        CompositionKey = SyncProfileStore.BuildCompositionKey(verifiedVideo.TrackName, verifiedVideo.Artist),
+        LyricsRevision = SyncProfileStore.ComputeLyricsRevision(verifiedVideo.FullLyrics),
+        ExpectedWordCount = reference.Count, Words = reference, Confidence = .99, Status = SyncProfileStatus.Validated };
+    Check(SavedTimelineSelectiveRepair.TryBuildExactValidatedYouTubeRepair(verifiedVideo, verifiedProfile, 12, out var repaired) &&
+        repaired[1].Seconds == 5.4 && !repaired[1].NeedsReview && repaired[0].Seconds == 2.1 &&
+        repaired[0].IsManual && repaired[2].OccurrenceIndex == 2 && verifiedVideo.Cues[1].Seconds == 4,
+        "validated profile repair changes only divergent nonmanual cue");
+    verifiedVideo.Cues[1].IsManual = true;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedYouTubeRepair(verifiedVideo, verifiedProfile, 12, out _),
+        "validated repair refuses conflicting manual timing");
+    verifiedVideo.Cues[1].IsManual = false;
+    verifiedProfile.Status = SyncProfileStatus.NeedsReview;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedYouTubeRepair(verifiedVideo, verifiedProfile, 12, out _),
+        "validated repair refuses unapproved model output");
+    verifiedProfile.Status = SyncProfileStatus.Validated;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedYouTubeRepair(verifiedVideo, verifiedProfile, 13, out _),
+        "validated repair refuses mismatched duration");
+    verifiedProfile.SourceVideoId = "FQMVePi6vjw";
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedYouTubeRepair(verifiedVideo, verifiedProfile, 12, out _),
+        "validated repair refuses other recording");
+    verifiedProfile.SourceVideoId = verifiedVideo.VideoId;
+    verifiedVideo.Cues[1].Seconds = 5.4;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedYouTubeRepair(verifiedVideo, verifiedProfile, 12, out _),
+        "validated repair is idempotent and never rewrites correct times");
     saved[1].Seconds = 5.4;
     var correct = SavedTimelineSelectiveRepair.Plan(saved, reference, 12);
     Check(correct.IsComparable && !correct.RequiresReview && correct.Changes.Count == 0 && correct.Disposition == SavedTimelineAuditDisposition.Preserve,
