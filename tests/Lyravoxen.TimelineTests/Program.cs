@@ -229,6 +229,39 @@ static void Check(bool condition, string name)
         repaired[1].Seconds == 5.4 && !repaired[1].NeedsReview && repaired[0].Seconds == 2.1 &&
         repaired[0].IsManual && repaired[2].OccurrenceIndex == 2 && verifiedVideo.Cues[1].Seconds == 4,
         "validated profile repair changes only divergent nonmanual cue");
+    // Explicit null is possible in an imported JSON record despite default
+    // non-null collection initializers. Fail closed without altering the record.
+    var validWords = verifiedProfile.Words;
+    verifiedProfile.Words = null!;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedYouTubeRepair(
+        verifiedVideo, verifiedProfile, 12, out var malformedRepair) &&
+        malformedRepair.Count == 0 && verifiedVideo.Cues[1].Seconds == 4,
+        "exact repair rejects null reference words and preserves saved timing");
+    verifiedProfile.Words = validWords;
+    var malformedVideo = LyricsEditorDraft.CreatePreparationSnapshot(verifiedVideo);
+    malformedVideo.TimelineAdjustments = null!;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedYouTubeRepair(
+        malformedVideo, verifiedProfile, 12, out malformedRepair) &&
+        malformedRepair.Count == 0 && malformedVideo.Cues[1].Seconds == 4,
+        "exact repair rejects null adjustment collection without rewriting");
+    malformedVideo.TimelineAdjustments = new();
+    malformedVideo.Cues = null!;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(
+        malformedVideo, verifiedProfile, 12, out var malformedInitial) &&
+        malformedInitial.Count == 0,
+        "exact initialization rejects a null cue collection");
+    malformedVideo.Cues = new();
+    malformedVideo.Sections = null!;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedInitialTimeline(
+        malformedVideo, verifiedProfile, 12, out malformedInitial) &&
+        malformedInitial.Count == 0,
+        "exact initialization rejects null sections");
+    malformedVideo.Sections = new();
+    malformedVideo.ExecutionOrder = null!;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(
+        malformedVideo, verifiedProfile, 12, out malformedInitial) &&
+        malformedInitial.Count == 0,
+        "exact coverage rejects null execution order");
     verifiedVideo.Cues[1].IsManual = true;
     Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedYouTubeRepair(verifiedVideo, verifiedProfile, 12, out _),
         "validated repair refuses conflicting manual timing");

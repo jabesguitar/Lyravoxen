@@ -42,7 +42,12 @@ internal static class SavedTimelineSelectiveRepair
         double measuredDurationSeconds, out IReadOnlyList<LyricCue> corrected)
     {
         corrected = Array.Empty<LyricCue>();
-        if (video.IsOffline || string.IsNullOrWhiteSpace(video.VideoId) ||
+        // Explicit null collections from damaged/legacy JSON are not empty
+        // validated data. Reject before dereferencing or creating any draft.
+        if (video is null || profile is null || video.Cues is null ||
+            video.Sections is null || video.ExecutionOrder is null ||
+            video.TimelineAdjustments is null || profile.Words is null ||
+            video.IsOffline || string.IsNullOrWhiteSpace(video.VideoId) ||
             string.IsNullOrWhiteSpace(video.FullLyrics) || video.TimelineAdjustments.Count != 0 ||
             profile.ExpectedWordCount <= 0 || profile.Words.Count != profile.ExpectedWordCount ||
             !SyncProfileStore.IsExactValidatedSourceVideoProfile(profile,
@@ -74,7 +79,12 @@ internal static class SavedTimelineSelectiveRepair
         double measuredDurationSeconds, out IReadOnlyList<LyricCue> completed)
     {
         completed = Array.Empty<LyricCue>();
-        if (video.IsOffline || string.IsNullOrWhiteSpace(video.VideoId) ||
+        // Explicit null collections from damaged/legacy JSON are not empty
+        // validated data. Reject before dereferencing or creating any draft.
+        if (video is null || profile is null || video.Cues is null ||
+            video.Sections is null || video.ExecutionOrder is null ||
+            video.TimelineAdjustments is null || profile.Words is null ||
+            video.IsOffline || string.IsNullOrWhiteSpace(video.VideoId) ||
             string.IsNullOrWhiteSpace(video.FullLyrics) || video.TimelineAdjustments.Count != 0 ||
             profile.ExpectedWordCount <= 0 || profile.Words.Count != profile.ExpectedWordCount ||
             !SyncProfileStore.IsExactValidatedSourceVideoProfile(profile,
@@ -229,7 +239,8 @@ internal static class SavedTimelineSelectiveRepair
         double measuredDurationSeconds, out IReadOnlyList<LyricCue> initial)
     {
         initial = Array.Empty<LyricCue>();
-        if (video.Cues.Count != 0 || !TryBuildExactValidatedMissingTimingCandidate(video, profile,
+        if (video is null || video.Cues is null || video.Cues.Count != 0 ||
+            !TryBuildExactValidatedMissingTimingCandidate(video, profile,
                 measuredDurationSeconds, out var candidate)) return false;
         var result = candidate.Select(LyricsPreviewService.CopyCue).ToArray();
         foreach (var cue in result) cue.NeedsReview = false;
