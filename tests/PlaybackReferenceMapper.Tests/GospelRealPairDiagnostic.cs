@@ -97,18 +97,23 @@ internal static class DriftClockDiagnostic
             var center=start+block/2;
             var peaks=new List<(int Target,int Shift,double Score)>();
             int range=(int)Math.Ceiling(30/hop+.12*center);
-            for(int j=Math.Max(block/2,center-range);j<Math.Min(y.Length-block/2,center+range+1);j++)
+            for(int j=Math.Max(0,center-range);j<Math.Min(y.Length,center+range+1);j++)
             for(int shift=0;shift<12;shift++)
             {
-                double sum=0;int n=0;
-                for(int k=0;k<block;k+=2)
+                double bestLocal=0;
+                foreach(var localScale in new[]{.92,.96,1d,1.04,1.08})
                 {
-                    int u=start+k,v=j-block/2+k;
-                    if(!activeX[u]||!activeY[v])continue;
-                    double dot=0;for(int p=0;p<12;p++)dot+=x[u][p]*y[v][(p+shift)%12];
-                    sum+=dot;n++;
+                    double sum=0;int n=0;
+                    for(int k=0;k<block;k+=2)
+                    {
+                        int u=start+k,v=j+(int)Math.Round((k-block/2)*localScale);
+                        if(v<0||v>=y.Length||!activeX[u]||!activeY[v])continue;
+                        double dot=0;for(int p=0;p<12;p++)dot+=x[u][p]*y[v][(p+shift)%12];
+                        sum+=dot;n++;
+                    }
+                    if(n>=Math.Ceiling(block*.375))bestLocal=Math.Max(bestLocal,sum/n);
                 }
-                if(n>=Math.Ceiling(block*.375))peaks.Add((j,shift,sum/n));
+                if(bestLocal>0)peaks.Add((j,shift,bestLocal));
             }
             if(peaks.Count==0)continue;
             var ranked=peaks.OrderByDescending(p=>p.Score).ToArray();
@@ -130,12 +135,12 @@ internal static class DriftClockDiagnostic
             var error=set.Sum(p=>Math.Abs(p.Target-(offset+scale*p.Reference)));
             if(set.Length>bestSet.Length||(set.Length==bestSet.Length&&error<bestError)){bestSet=set;bestError=error;}
         }
-        if(bestSet.Length<Math.Max(3,(int)Math.Ceiling(blocks*.6)))return Empty(evidence,blocks);
+        if(bestSet.Length<3)return new(false,0,0,0,blocks,bestSet.Length,0,evidence);
         var meanX=bestSet.Average(p=>p.Reference);var meanY=bestSet.Average(p=>p.Target);
         var slope=bestSet.Sum(p=>(p.Reference-meanX)*(p.Target-meanY))/bestSet.Sum(p=>Math.Pow(p.Reference-meanX,2));
         var intercept=meanY-slope*meanX;
         var residual=bestSet.Max(p=>Math.Abs(p.Target-(intercept+slope*p.Reference)));
-        bool ok=slope>=.88&&slope<=1.12&&Math.Abs(intercept)<=30&&residual<=.5&&
+        bool ok=bestSet.Length>=Math.Max(3,(int)Math.Ceiling(blocks*.6))&&slope>=.88&&slope<=1.12&&Math.Abs(intercept)<=30&&residual<=.5&&
             bestSet[^1].Reference-bestSet[0].Reference>=.4*(a[^1].StartSeconds-a[0].StartSeconds);
         return new(ok,slope,intercept,bestSet[0].Shift,blocks,bestSet.Length,residual,evidence);
     }
