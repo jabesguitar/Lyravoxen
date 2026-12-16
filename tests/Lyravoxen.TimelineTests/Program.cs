@@ -401,7 +401,7 @@ static void Check(bool condition, string name)
     {
         VideoId = "test", TrackName = "Luz", Composer = "Autor", Artist = "Voz",
         FullLyrics = "Luz vem", LyricsRevision = "revision-before", CopyrightNotice = "notice",
-        Cues = new() { new LyricCue { Text = "Luz vem", Seconds = 2, SectionId = "s", OccurrenceIndex = 2, SourceLineIndex = 0 } },
+        Cues = new() { new LyricCue { Text = "Luz vem", Seconds = 2, SectionId = "s", OccurrenceIndex = 2, SourceLineIndex = 0, NeedsReview = true, Confidence = .42 } },
         Sections = new() { new LyricsSectionBlock { SectionId = "s", Lines = new() { "Luz vem" } } },
         ExecutionOrder = new() { new LyricsExecutionOccurrence { SectionId = "s", OccurrenceIndex = 2, LineOrder = new() { 0 } } },
         TimelineAdjustments = new() { new LyricsTimelineAdjustment { SectionId = "s", OccurrenceIndex = 2, DeltaSeconds = .2 } }
@@ -410,6 +410,7 @@ static void Check(bool condition, string name)
     Check(SavedTimelineAuditCoalescer<string>.RevisionKey(preparationSnapshot) ==
         SavedTimelineAuditCoalescer<string>.RevisionKey(snapshotSource) &&
         preparationSnapshot.CopyrightNotice == "notice" && preparationSnapshot.Cues[0].OccurrenceIndex == 2 &&
+        preparationSnapshot.Cues[0].NeedsReview && !preparationSnapshot.Cues[0].IsManual && preparationSnapshot.Cues[0].Confidence == .42 &&
         preparationSnapshot.ExecutionOrder[0].OccurrenceIndex == 2 && preparationSnapshot.TimelineAdjustments[0].DeltaSeconds == .2,
         "preparation snapshot preserves original revision and structured occurrence identity");
     snapshotSource.LyricsRevision = "revision-after";

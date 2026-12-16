@@ -52,9 +52,15 @@ require(
 # Preparation copies must not turn provisional cues into implicitly approved cues.
 coordinator = (ROOT / "src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs").read_text(encoding="utf-8")
 cache = (ROOT / "src/Lyravoxen.Desktop/Services/PreparationResultCache.cs").read_text(encoding="utf-8")
+draft = (ROOT / "src/Lyravoxen.Desktop/Models/LyricsEditorDraft.cs").read_text(encoding="utf-8")
 require("LyricsPreviewService.FromSavedVideo(video) with" in coordinator and
-        "Select(LyricsPreviewService.CopyCue)" in coordinator,
-        "R5 preparation reuses canonical metadata-preserving copies")
+        ".Select(LyricsEditorDraft.CreatePreparationSnapshot)" in coordinator and
+        "Cues = (source.Cues ?? new List<LyricCue>()).Select(CloneCue).ToList()" in draft and
+        "CloneCue(LyricCue cue) => Lyravoxen.Services.LyricsPreviewService.CopyCue(cue)" in draft and
+        "Sections = (source.Sections ?? new List<LyricsSectionBlock>()).Select(CloneSection).ToList()" in draft and
+        "ExecutionOrder = (source.ExecutionOrder ?? new List<LyricsExecutionOccurrence>()).Select(CloneOccurrence).ToList()" in draft and
+        "TimelineAdjustments = (source.TimelineAdjustments ?? new List<LyricsTimelineAdjustment>()).Select(CloneAdjustment).ToList()" in draft,
+        "R5 preparation reuses canonical metadata-preserving copies through the full isolated snapshot")
 require("SourceVideoId = result.SourceVideoId" in cache and
         "SourceVideoId = entry.SourceVideoId" in cache and
         "Select(LyricsPreviewService.CopyCue)" in cache,

@@ -72,17 +72,7 @@ public sealed class LyricsEditorDraft
         target.TimelineAdjustments = TimelineAdjustments.Select(CloneAdjustment).ToList();
     }
 
-    private static LyricCue CloneCue(LyricCue cue) => new()
-    {
-        Seconds = cue.Seconds,
-        Text = cue.Text,
-        SectionId = cue.SectionId,
-        OccurrenceIndex = cue.OccurrenceIndex,
-        SourceLineIndex = cue.SourceLineIndex,
-        Confidence = cue.Confidence,
-        NeedsReview = cue.NeedsReview,
-        IsManual = cue.IsManual
-    };
+    private static LyricCue CloneCue(LyricCue cue) => Lyravoxen.Services.LyricsPreviewService.CopyCue(cue);
 
     private static LyricsSectionBlock CloneSection(LyricsSectionBlock section) => new()
     {
