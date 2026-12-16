@@ -106,8 +106,22 @@ jobs:
           (root/"kernel-metadata.json").write_text(json.dumps({"id":ref,"title":"jabesengine operator pair triage v1","code_file":"probe.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":False,"enable_tpu":False,"enable_internet":True,"dataset_sources":[],"competition_sources":[],"kernel_sources":[],"model_sources":[]}))
           # Operator completed phone verification; bounded retry after changed prerequisite.
           # Use authenticated complete short listing and exact slug, not CLI text matching.
-          if listing is None or len(listing)>=20:
-              sys.exit("LIST_INCOMPLETE: no submission")
+          if listing is None:sys.exit("LIST_UNAVAILABLE: no submission")
+          # Paginate only to detect the exact notebook slug and prevent duplicates.
+          # Do not print names or access unrelated notebook content.
+          all_items=list(listing)
+          seen={str(getattr(x,"ref","")) for x in all_items}
+          if len(listing)>=20:
+              for page in range(2,11):
+                  chunk=safe_probe("listing_page_"+str(page),lambda:api.kernels_list(mine=True,page=page,page_size=20))
+                  if chunk is None:sys.exit("LIST_PAGE_FAILED: no submission")
+                  refs={str(getattr(x,"ref","")) for x in chunk}
+                  if refs & seen:sys.exit("LIST_PAGINATION_REPEATED: no submission")
+                  all_items.extend(chunk);seen.update(refs)
+                  if len(chunk)<20:break
+              else:sys.exit("LIST_LIMIT: no submission")
+          listing=all_items
+          print("PROJECT_LIST_COMPLETE",len(listing))
           existing=[item for item in listing if item is not None and str(getattr(item,"ref","")).split("/")[-1]==slug]
           if existing:
               ref=str(getattr(existing[0],"ref",""))
