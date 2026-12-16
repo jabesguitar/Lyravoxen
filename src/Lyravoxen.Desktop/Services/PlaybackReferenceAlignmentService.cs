@@ -77,6 +77,17 @@ public static class PlaybackReferenceAlignmentService
               segment.MaximumPlaybackStartSeconds.Value < 0))))
             return Empty("invalid_reference_segment");
 
+        // Each actual pass through a section needs its own identity. Reject
+        // duplicates before expensive acoustic searches, including when the
+        // duplicated ID is hidden in an otherwise chronological segment list.
+        var occurrenceIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var segment in segments)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!occurrenceIds.Add(segment.OccurrenceId))
+                return Empty("duplicate_reference_occurrence_identity");
+        }
+
         for (var i = 1; i < segments.Count; i++)
         {
             if (segments[i].StartSeconds < segments[i - 1].EndSeconds ||

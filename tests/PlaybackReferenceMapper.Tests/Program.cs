@@ -424,6 +424,13 @@ internal static class PlaybackReferenceAlignmentTests
               Math.Abs(constrained.Segments[0].PlaybackStartSeconds.GetValueOrDefault() - 4.0) < 0.001,
             "14.3D janela explícita desambigua repetição e preserva sequência monotônica");
 
+        var repeatedIdentity = PlaybackReferenceAlignmentService.AlignSegments(reference,
+            new CountOnlyReadOnlyList<TemporalChromaFrame>(playback.Length),
+            new[] { segments[0], segments[1] with { OccurrenceId = segments[0].OccurrenceId } });
+        Check(!repeatedIdentity.IsComparable && repeatedIdentity.Segments.Count == 0 &&
+              repeatedIdentity.ReasonCode == "duplicate_reference_occurrence_identity",
+            "duplicate occurrence identities abstain before touching playback features");
+
         var unordered = PlaybackReferenceAlignmentService.AlignSegments(reference, playback,
             new[] { segments[1], segments[0] });
         Check(!unordered.IsComparable && unordered.ReasonCode == "non_monotonic_reference_segments",
