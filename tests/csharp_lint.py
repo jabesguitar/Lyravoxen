@@ -458,9 +458,16 @@ if ('QueueSavedTimelineAudit(videoId, preview, priority);' not in integration_so
     'QueueSavedTimelineAudit(videoId, immediate, AiPreparationPriority.NextTrack);' not in next_lyrics_text or
     'auditExistingOnly: true' not in saved_audit_source or
     'if (job.AuditExistingOnly)' not in coordinator_source or
-    'PlanFromStoredProfile(record, localProfiles)' not in coordinator_source):
+    'PlanFromStoredProfile(record, localProfiles, out missingCards)' not in coordinator_source or
+    'CountPreliminaryMissingCards(video, profile)' not in coordinator_source):
     problems.append('IA: conferência de tempos existentes deve começar em Pedidos e Próxima, usar fila única e não iniciar busca externa')
 audit_branch = coordinator_source.split('if (job.AuditExistingOnly)', 1)[1].split('var localNeedsReview', 1)[0]
+if ('missingCards > 0' not in audit_branch or
+    'confirmar duração real e revisar' not in audit_branch or
+    'await _lookup(' in audit_branch or 'await _onlineLookup(' in audit_branch or
+    'TryPersistCurrentCues(' in audit_branch):
+    problems.append('IA: cobertura preliminar deve permanecer local, somente diagnóstico e dependente da duração real')
+
 if ('AiPreparationStage.Ready' in audit_branch or
     'Publish(CreateStatus(job, AiPreparationStage.NeedsReview, auditMessage));' not in audit_branch or
     '_savedTimelineAuditKeys.TryStart(auditKey, key)' not in saved_audit_source or
