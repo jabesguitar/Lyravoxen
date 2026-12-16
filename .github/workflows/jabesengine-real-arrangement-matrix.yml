@@ -1,0 +1,96 @@
+name: JABESENGINE real audio arrangement-change matrix
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-real-arrangement-matrix.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arrangement:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [insert-silence, repeat-section]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy imageio-ffmpeg==0.6.0
+      - name: Prepare the existing licensed real recording and an independently defined arrangement change
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          python tests/gospel_real_pair.py "$RUNNER_TEMP/arrangement"
+          python - <<'PY'
+          import os,wave,numpy as np,json
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"arrangement"
+          with wave.open(str(p/"guitar.wav"),"rb") as f:
+              rate=f.getframerate()
+              samples=np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").copy()
+          at=80*rate
+          variant=os.environ["VARIANT"]
+          inserted=np.zeros(3*rate,dtype="<i2") if variant=="insert-silence" else samples[64*rate:76*rate]
+          target=np.concatenate([np.zeros(2*rate,dtype="<i2"),samples[:at],inserted,samples[at:]])
+          with wave.open(str(p/"target.wav"),"wb") as f:
+              f.setnchannels(1);f.setsampwidth(2);f.setframerate(rate);f.writeframes(target.tobytes())
+          (p/"variant.json").write_text(json.dumps({"variant":variant,"cut_reference_seconds":80,"prefix_seconds":2,"insert_seconds":len(inserted)/rate}))
+          PY
+      - name: Compare original global and local alignment with fixed pre/post-edit windows
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("tests/PlaybackReferenceMapper.Tests")
+          project=(p/"PlaybackReferenceMapper.Tests.csproj").read_text()
+          project=project.replace("<OutputType>Exe</OutputType>","<OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems>")
+          project=project.replace("</Project>",'<ItemGroup><Compile Include="ArrangementLab.cs" /></ItemGroup></Project>')
+          (p/"ArrangementLab.csproj").write_text(project)
+          PY
+          cat > tests/PlaybackReferenceMapper.Tests/ArrangementLab.cs <<'CS'
+          using System.Text.Json;
+          using Lyravoxen.Services;
+          var folder=args[0];
+          using var definition=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"variant.json")));
+          var variant=definition.RootElement.GetProperty("variant").GetString();
+          double inserted=definition.RootElement.GetProperty("insert_seconds").GetDouble();
+          var reference=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"mix.wav"));
+          var target=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"target.wav"));
+          var global=GlobalChromaClockCandidate.Find(reference,target);
+          var rows=new List<object>();
+          foreach(double start in new[]{24d,48d,64d,88d,112d,136d}){
+              var clip=reference.Where(f=>f.StartSeconds>=start && f.EndSeconds<=start+8).ToArray();
+              if(clip.Length<6)throw new InvalidOperationException("missing reference frames");
+              double offset=start<80?2:2+inserted;
+              var match=ChromaSubsequenceAligner.AlignTempoWarped(clip,target);
+              double? error=match.Best is null?null:1000*(match.Best.PlaybackStartSeconds-(clip[0].StartSeconds+offset));
+              bool correct=match.IsComparable&&error.HasValue&&Math.Abs(error.Value)<=500;
+              bool globalSupport=GlobalChromaClockCandidate.SupportsInterval(global,reference,target,start,start+8);
+              double globalError=1000*Math.Abs(global.OffsetSeconds-offset);
+              rows.Add(new{start,expectedOffset=offset,localAccepted=match.IsComparable,localErrorMs=error,localCorrect=correct,reason=match.ReasonCode,globalSupport,globalErrorMs=globalError,globalFalseSupport=globalSupport&&globalError>500});
+          }
+          var report=new{variant,sourceSha="dbaf3c720b12401095ee6baee5300f50f59551df",realRecording=true,controlledEdit=true,global,rows,lyricGroundTruth=false,automaticProjection=false};
+          var json=JsonSerializer.Serialize(report);
+          File.WriteAllText(Path.Combine(folder,"arrangement-report.json"),json);
+          Console.WriteLine("JABESENGINE_ARRANGEMENT_MATRIX "+json);
+          CS
+          dotnet run --project tests/PlaybackReferenceMapper.Tests/ArrangementLab.csproj -c Release -- "$RUNNER_TEMP/arrangement"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: arrangement-${{ matrix.variant }}
+          path: |
+            ${{ runner.temp }}/arrangement/provenance.json
+            ${{ runner.temp }}/arrangement/variant.json
+            ${{ runner.temp }}/arrangement/arrangement-report.json
+          if-no-files-found: warn
