@@ -23,8 +23,8 @@ def write_csv(path: Path, offset=0.0):
 def base_root():
     root = Path(tempfile.mkdtemp(prefix='lyra-manifest-'))
     for i, split in enumerate(['train','calibration','holdout'], start=1):
-        write_wav(root/f'audio/louvor-00{i}-vocal.wav', frames=1600+i)
-        write_wav(root/f'audio/louvor-00{i}-inst.wav', frames=1700+i)
+        write_wav(root/f'audio/louvor-00{i}-vocal.wav', frames=16000+i)
+        write_wav(root/f'audio/louvor-00{i}-inst.wav', frames=17000+i)
         (root/'lyrics').mkdir(exist_ok=True); (root/'evidence').mkdir(exist_ok=True)
         (root/f'lyrics/louvor-00{i}.txt').write_text(f'letra {i}\n', encoding='utf-8')
         (root/f'evidence/louvor-00{i}-rights.txt').write_text('ok\n', encoding='utf-8')
@@ -124,8 +124,35 @@ def test_reject_nonfinite_csv():
     path.write_text('word,start,end,section_id,occurrence_id,layer\nola,0,inf,s1,1,lead\nmundo,1,2,s1,1,lead\n',encoding='utf-8')
     assert p.preflight(_write_cases(root,cases),root)['status'] == 'preflight_failed'
 
+def test_preflight_rejects_truncated_pcm():
+    root = base_root(); cases = cases_for(root)
+    path = root / cases[0]['vocal_audio_path']
+    path.write_bytes(path.read_bytes()[:-1])
+    report = p.preflight(_write_cases(root,cases),root)
+    assert report['status'] == 'preflight_failed', report
+    assert any('truncated PCM' in e for e in report['errors']), report
+
+def test_preflight_rejects_out_of_duration_annotation():
+    root = base_root(); cases = cases_for(root)
+    write_csv(root / cases[0]['annotations'][0]['path'], offset=1.0)
+    report = p.preflight(_write_cases(root,cases),root)
+    assert report['status'] == 'preflight_failed', report
+    assert any('annotation_outside_vocal_duration' in e for e in report['errors']), report
+
+def test_preflight_rejects_missing_identity_and_cross_section_occurrence():
+    root = base_root(); cases = cases_for(root)
+    path = root / cases[0]['annotations'][0]['path']
+    for row, reason in [
+        ('mundo,0.3,0.6,s1,1,', 'empty_lexical_or_identity_field'),
+        ('mundo,0.3,0.6,s2,1,lead', 'occurrence_multiple_sections'),
+    ]:
+        path.write_text('word,start,end,section_id,occurrence_id,layer\nola,0,0.2,s1,1,lead\n'+row+'\n',encoding='utf-8')
+        report = p.preflight(_write_cases(root,cases),root)
+        assert report['status'] == 'preflight_failed', report
+        assert any(reason in e for e in report['errors']), report
+
 def main():
-    tests = [test_reject_nonboolean_annotation_role, test_reject_nonfinite_csv, test_build_and_validate_ok, test_annotator_case_alias_rejected, test_reject_split_leakage, test_reject_dev_split_for_csharp_manifest, test_reject_unknown_field, test_reject_missing_rights_evidence_schema2, test_reject_path_escape, test_reject_duplicate_audio_hash]
+    tests = [test_preflight_rejects_truncated_pcm, test_preflight_rejects_out_of_duration_annotation, test_preflight_rejects_missing_identity_and_cross_section_occurrence, test_reject_nonboolean_annotation_role, test_reject_nonfinite_csv, test_build_and_validate_ok, test_annotator_case_alias_rejected, test_reject_split_leakage, test_reject_dev_split_for_csharp_manifest, test_reject_unknown_field, test_reject_missing_rights_evidence_schema2, test_reject_path_escape, test_reject_duplicate_audio_hash]
     failed = 0
     for t in tests:
         try:

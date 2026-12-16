@@ -5,21 +5,24 @@ import argparse, csv, json, math, wave
 from pathlib import Path
 import validate_authorized_corpus_manifest as v
 import make_authorized_corpus_manifest as generator
+import validate_corpus_intake as intake
 
 CSV_FIELDS = ("word", "start", "end", "section_id", "occurrence_id", "layer")
 
 
-def check_wav(path: Path, label: str, errs: list[str]):
+def check_wav(path: Path, label: str, errs: list[str], seen_pcm: set):
     try:
-        with wave.open(str(path), "rb") as a:
-            if a.getnframes() <= 0 or a.getframerate() <= 0 or a.getnchannels() <= 0 or a.getsampwidth() not in (1, 2, 3, 4) or a.getcomptype() != "NONE":
-                errs.append(f"{label}:invalid_pcm_wav")
-    except Exception:
-        errs.append(f"{label}:unreadable_wav")
+        return intake.wav_duration(path, label, seen_pcm=seen_pcm)
+    except (ValueError, OSError, EOFError) as exc:
+        errs.append(f"{label}:invalid_pcm_wav:{exc}")
+        return None
 
 
-def check_csv(path: Path, label: str, errs: list[str]):
+def check_csv(path: Path, label: str, errs: list[str], duration: float | None = None):
     try:
+        if path.stat().st_size > intake.MAX_ANNOTATION_BYTES:
+            errs.append(f"{label}:annotation_size_limit")
+            return
         with path.open("r", encoding="utf-8-sig", newline="") as s:
             r = csv.DictReader(s, strict=True)
             if tuple(r.fieldnames or ()) != CSV_FIELDS:
@@ -27,13 +30,22 @@ def check_csv(path: Path, label: str, errs: list[str]):
                 return
             n = 0
             prev = -1.0
+            occurrence_sections = {}
             for row in r:
                 n += 1
+                if n > intake.MAX_ROWS:
+                    errs.append(f"{label}:annotation_row_limit")
+                    break
                 if None in row or any(value is None for value in row.values()):
                     errs.append(f"{label}:invalid_column_count")
                     break
-                if not row.get("word", " ").strip():
-                    errs.append(f"{label}:empty_word")
+                if any(not row[field].strip() for field in ("word", "section_id", "occurrence_id", "layer")):
+                    errs.append(f"{label}:empty_lexical_or_identity_field")
+                    break
+                occurrence = row["occurrence_id"].strip()
+                section = row["section_id"].strip()
+                if occurrence_sections.setdefault(occurrence, section) != section:
+                    errs.append(f"{label}:occurrence_multiple_sections")
                     break
                 try:
                     st = float(row["start"]); en = float(row["end"])
@@ -42,6 +54,9 @@ def check_csv(path: Path, label: str, errs: list[str]):
                         break
                 except Exception:
                     errs.append(f"{label}:bad_timestamps")
+                    break
+                if duration is not None and en > duration + 0.05:
+                    errs.append(f"{label}:annotation_outside_vocal_duration")
                     break
                 if st < prev:
                     errs.append(f"{label}:non_monotonic_start")
@@ -62,10 +77,15 @@ def preflight(cases_path: Path, root: Path):
         v.fail("cases must be a non-empty JSON array")
     errs = []
     seen_hashes = set()
+    seen_pcm = set()
     splits = set()
     songs = set()
     for case in cases:
+        if not isinstance(case, dict):
+            errs.append("case_not_object")
+            continue
         cid = str(case.get("recording_id", "<missing>"))
+        vocal_duration = None
         split = case.get("split")
         if split in v.SPLITS:
             splits.add(split)
@@ -91,11 +111,13 @@ def preflight(cases_path: Path, root: Path):
                 if digest in seen_hashes:
                     errs.append(f"{cid}:{field}_duplicate_hash")
                 seen_hashes.add(digest)
-                check_wav(path, f"{cid}:{field}", errs)
+                duration = check_wav(path, f"{cid}:{field}", errs, seen_pcm)
+                if field == "vocal_audio_path":
+                    vocal_duration = duration
             if kind == "txt":
                 try:
                     text = path.read_text(encoding="utf-8")
-                    if not text.strip():
+                    if not text.strip() or "\x00" in text:
                         errs.append(f"{cid}:lyrics_empty")
                 except Exception:
                     errs.append(f"{cid}:lyrics_not_utf8")
@@ -124,7 +146,7 @@ def preflight(cases_path: Path, root: Path):
             except Exception:
                 errs.append(f"{cid}:annotation_path_invalid")
                 continue
-            check_csv(ap, f"{cid}:annotation:{ann.get('annotator_id','?')}", errs)
+            check_csv(ap, f"{cid}:annotation:{ann.get('annotator_id','?')}", errs, vocal_duration)
     for needed in ("train", "calibration", "holdout"):
         if needed not in splits:
             errs.append(f"split_missing:{needed}")
