@@ -1,0 +1,36 @@
+name: Published DLL projection contract
+on:
+  push:
+    branches: [candidate/published-projection-contract-20261216]
+    paths: ['tests/Lyravoxen.DesktopUiSmokeTests/**', '.github/workflows/published-projection-contract.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: published-projection-contract
+  cancel-in-progress: false
+jobs:
+  actual-published-windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Download approved #4177 publication, not source-built substitute
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49807591785 --repo $env:GITHUB_REPOSITORY --name Lyravoxen-Principal-Windows-x64 --dir "$env:RUNNER_TEMP/app"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh run download 49807591785 --repo $env:GITHUB_REPOSITORY --name Lyravoxen-Native-Lab-Kit --dir "$env:RUNNER_TEMP/kit"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          Test-NativeLabManifest "$env:RUNNER_TEMP/app" "$env:RUNNER_TEMP/kit/app-manifest.json" '5c9aee2fc03056d690c3f769447ee7ae0f1a2388' | ConvertTo-Json
+      - name: Exercise actual DLL projection methods without YouTube access
+        shell: pwsh
+        run: dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- --published-projection-contract "$env:RUNNER_TEMP/app"
