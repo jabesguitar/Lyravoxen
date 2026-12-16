@@ -1,0 +1,81 @@
+name: JABESENGINE isolated native player reference comparison
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-isolated-player-comparison.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: a2caa4c015354f8ba84844118dc4e7fe1f65a25a
+          path: player-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Compile isolated player using actual original source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory isolated-player -Force | Out-Null
+          Copy-Item player-tooling/tools/jabesengine/player-lab/Program.cs isolated-player/
+          Copy-Item src/Lyravoxen.Desktop/YouTubePlayerPage.cs isolated-player/
+          Copy-Item src/Lyravoxen.Desktop/YouTubeLink.cs isolated-player/
+          @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>WinExe</OutputType><TargetFramework>net8.0-windows</TargetFramework>
+              <UseWPF>true</UseWPF><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+              <AssemblyName>Lyravoxen.PlayerLab</AssemblyName>
+            </PropertyGroup>
+            <ItemGroup><PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" /></ItemGroup>
+          </Project>
+          '@ | Set-Content isolated-player/PlayerLab.csproj
+          dotnet publish isolated-player/PlayerLab.csproj -c Release -r win-x64 --self-contained true -o portable-player
+          if($LASTEXITCODE -ne 0){throw 'Isolated build failed'}
+          if(!(Test-Path portable-player/Lyravoxen.PlayerLab.exe)){throw 'Missing executable'}
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: isolated-player-portable-${{ matrix.os }}
+          path: portable-player/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Compare original extracted player and minimal reference on same native WebView
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $report=Join-Path $PWD 'player-comparison.jsonl'
+          $exe=Join-Path $PWD 'portable-player/Lyravoxen.PlayerLab.exe'
+          $p=Start-Process -FilePath $exe -ArgumentList @('--probe',('"' + $report + '"')) -PassThru
+          if(!$p.WaitForExit(240000)){Stop-Process -Id $p.Id -Force;throw 'Probe timeout'}
+          if(!(Test-Path $report)){throw 'No report'}
+          $rows=@(Get-Content $report | ForEach-Object {$_ | ConvertFrom-Json})
+          $cases=@($rows | Where-Object {$_.kind -eq 'case_result'})
+          foreach($r in $rows){Write-Host ('PLAYER_LAB '+($r | ConvertTo-Json -Depth 8 -Compress))}
+          $summary=@{cases=$cases.Count;verified=@($cases|Where-Object {$_.detail.clockVerified -eq $true}).Count;error150=@($cases|Where-Object {$_.detail.error -eq 150}).Count;referenceAndOriginalSameHost=$true;productionChanged=$false;acousticVerified=$false}
+          $summary | ConvertTo-Json -Compress | Set-Content player-summary.json
+          Write-Host ('PLAYER_LAB_SUMMARY '+($summary | ConvertTo-Json -Compress))
+          if($cases.Count -ne 4){throw 'Incomplete paired comparison'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: isolated-player-evidence-${{ matrix.os }}
+          path: |
+            player-comparison.jsonl
+            player-summary.json
+          if-no-files-found: warn
