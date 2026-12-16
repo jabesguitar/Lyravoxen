@@ -82,7 +82,7 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $src='src/Lyravoxen.Desktop'
-          $xaml=Join-Path $src 'MainWindow.xaml'
+          $xaml='src/Lyravoxen.Desktop/MainWindow.xaml'
           $original=Get-Content -LiteralPath $xaml -Raw
           $old='<MediaElement x:Name="LocalAudioPlayer" Grid.Row="1" LoadedBehavior="Manual" UnloadedBehavior="Manual" Visibility="Collapsed" MediaOpened="LocalAudioPlayer_MediaOpened" MediaEnded="LocalAudioPlayer_MediaEnded" MediaFailed="LocalAudioPlayer_MediaFailed"/>'
           $new='<local:ExperimentalLocalMedia x:Name="LocalAudioPlayer" Grid.Row="1" Visibility="Collapsed" MediaOpened="LocalAudioPlayer_MediaOpened" MediaEnded="LocalAudioPlayer_MediaEnded" MediaFailed="LocalAudioPlayer_MediaFailed" ExperimentalFailed="LocalExperimentalMediaFailed"/>'
@@ -90,7 +90,7 @@ jobs:
           $updated=$original.Replace($old,$new).Replace(' xmlns:wv2=', ' xmlns:local="clr-namespace:Lyravoxen" xmlns:wv2=')
           [IO.File]::WriteAllText((Join-Path $PWD $xaml),$updated)
           Copy-Item candidate-tooling/tools/jabesengine/candidates/ExperimentalLocalMedia.cs "$src/ExperimentalLocalMedia.cs"
-          $main=Join-Path $src 'MainWindow.xaml.cs'
+          $main='src/Lyravoxen.Desktop/MainWindow.xaml.cs'
           $code=Get-Content -LiteralPath $main -Raw
           $anchor='    private void LocalAudioPlayer_MediaFailed(object sender, ExceptionRoutedEventArgs e)'
           if(!$code.Contains($anchor)){throw 'Failure callback anchor missing'}
