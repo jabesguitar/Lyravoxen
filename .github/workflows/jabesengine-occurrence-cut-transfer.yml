@@ -84,9 +84,25 @@ jobs:
           // A discontinuity must not invalidate distant, independently verified
           // occurrences, nor allow interpolation across a deleted segment.
           var transfers=new Dictionary<(string,string),PlaybackReferenceMapper.OccurrenceIntervalMapper>();
-          bool ordered=true;
-          for(int i=1;i<anchors.Count;i++)
-              if(anchors[i].ReferenceSeconds<=anchors[i-1].ReferenceSeconds||anchors[i].PlaybackSeconds<=anchors[i-1].PlaybackSeconds)ordered=false;
+          // Adjacent six-second windows may share their exact boundary. Reject
+          // overlapping ranges or inconsistent shared boundaries; keep local pairs.
+          bool Ordered(IReadOnlyList<PlaybackReferenceAnchor> list){
+              for(int i=1;i<list.Count;i++){
+                  var p=list[i-1];var q=list[i];
+                  double dr=q.ReferenceSeconds-p.ReferenceSeconds,dp=q.PlaybackSeconds-p.PlaybackSeconds;
+                  if(i%2==1){if(dr<=0||dp<=0)return false;continue;}
+                  if(dr<0||dp<0)return false;
+                  if(dr==0&&dp>.025)return false;
+                  if(dr>0&&dp<=0)return false;
+              }
+              return true;
+          }
+          var guard=new[]{new PlaybackReferenceAnchor(0,2,"a","1"),new PlaybackReferenceAnchor(6,8,"a","1"),
+              new PlaybackReferenceAnchor(6,8,"b","2"),new PlaybackReferenceAnchor(12,14,"b","2")};
+          bool boundaryGuard=Ordered(guard)&&!Ordered(new[]{guard[0],guard[1],guard[2] with {PlaybackSeconds=9},guard[3]})
+              &&!Ordered(new[]{guard[0],guard[1],guard[2] with {ReferenceSeconds=5},guard[3]});
+          bool ordered=Ordered(anchors);
+          Console.WriteLine("ANCHOR_BOUNDARY_DIAGNOSTIC "+JsonSerializer.Serialize(anchors));
           if(ordered)
               for(int i=0;i+1<anchors.Count;i+=2){
                   var pair=new[]{anchors[i],anchors[i+1]};
@@ -111,8 +127,8 @@ jobs:
               if(Transfer(section,"nonexistent",s+1,s+2,out _,out _))unsafeAccepted++;
           }
           int deletedAccepted=doc.RootElement.GetProperty("deleted").EnumerateArray().Count(x=>x.GetProperty("match").ValueKind!=JsonValueKind.Null);
-          bool verified=ready&&wrong==0&&mapped.Count>=rows.Length*.70&&mapped.Max()<=25&&unsafeAccepted==0&&deletedAccepted==0;
-          var report=new{verified,ready,ordered,anchorCount=anchors.Count,occurrenceTransfers=transfers.Count,attempted=rows.Length,mapped=mapped.Count,rejected,wrong,deletedAccepted,unsafeAccepted,
+          bool verified=ready&&boundaryGuard&&wrong==0&&mapped.Count>=rows.Length*.70&&mapped.Max()<=25&&unsafeAccepted==0&&deletedAccepted==0;
+          var report=new{verified,ready,ordered,boundaryGuard,anchorCount=anchors.Count,occurrenceTransfers=transfers.Count,attempted=rows.Length,mapped=mapped.Count,rejected,wrong,deletedAccepted,unsafeAccepted,
               candidateMeanMs=mapped.Count>0?(double?)mapped.Average():null,baselineMeanMs=baseline.Count>0?(double?)baseline.Average():null,
               candidateMaxMs=mapped.Count>0?(double?)mapped.Max():null,syntheticEditOfRealBacking=true,independentLyricAccuracy=false,automaticProjection=false};
           var json=JsonSerializer.Serialize(report);File.WriteAllText("occurrence-transfer-report.json",json);
