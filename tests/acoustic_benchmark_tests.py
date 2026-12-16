@@ -381,6 +381,39 @@ class AcousticBenchmarkTests(unittest.TestCase):
         self.assertEqual(report["matched_notes"], 1)
         self.assertEqual(report["offset_absolute_error_ms"]["max"], 0.0)
 
+    def test_onset_index_matches_exhaustive_greedy_oracle(self):
+        rng = random.Random(4146)
+        for _ in range(240):
+            a = sorted(rng.choice(range(31)) / 10.0 for _ in range(rng.randrange(15)))
+            b = sorted(rng.choice(range(31)) / 10.0 for _ in range(rng.randrange(15)))
+            tolerance = rng.choice((0.0, 0.1, 0.15, 0.25, 0.5))
+            pairs = sorted((abs(vt-it), vi, ii) for vi, vt in enumerate(a)
+                           for ii, it in enumerate(b) if abs(vt-it) <= tolerance)
+            used_v, used_i = set(), set()
+            for _, vi, ii in pairs:
+                if vi not in used_v and ii not in used_i:
+                    used_v.add(vi)
+                    used_i.add(ii)
+            self.assertEqual(bench._match_onset_peaks(a, b, tolerance), len(used_v))
+
+    def test_onset_candidate_budget_fails_closed(self):
+        with mock.patch.object(bench, "MAX_ONSET_CANDIDATES", 3):
+            with self.assertRaisesRegex(ValueError, "onset_candidate_budget_exceeded"):
+                bench._match_onset_peaks([0.0, 0.0], [0.0, 0.0], 0.1)
+        self.assertEqual(bench._match_onset_peaks([0.0, 2.0], [1.0, 3.0], 0.25), 0)
+
+    def test_disjoint_rhythm_peaks_report_zero_not_missing(self):
+        frames = [[1.0] + [0.0] * 11 for _ in range(8)]
+        times = [float(i) for i in range(8)]
+        a = {"chroma": frames, "frame_times": times, "frame_seconds": 1.0,
+             "onset": [0., 1., 0., 0., 0., 0., 0., 0.]}
+        b = {**a, "onset": [0., 0., 0., 0., 0., 1., 0., 0.]}
+        alignment = {"x_frames": list(range(8)), "y_frames": list(range(8)),
+                     "x_times": times, "y_times": times}
+        result = bench.rhythm_metrics(a, b, alignment)
+        self.assertEqual(result["onset_peak_matched"], 0)
+        self.assertEqual(result["onset_peak_f1"], 0.0)
+
     def test_key_estimator_transposition_pair(self):
         vocal = bench.extract_features(bench.read_pcm_wav(self.vocal)[0], SR)
         instrumental = bench.extract_features(bench.read_pcm_wav(self.instrumental)[0], SR)

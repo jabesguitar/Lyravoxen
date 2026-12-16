@@ -16,3 +16,6 @@ Base cc30261073cdedaa1173ab97fab96127c73f270d. Em align_dtw, current[0]=0 permit
 
 ## V8 — cobertura estrutural versus correspondência acústica
 DTW global percorre os dois eixos completos por construção, mas a métrica instrumental histórica descreve apenas os índices medianos do mapeamento representativo. Acrescentadas métricas explicitamente nomeadas de cobertura do caminho completo e cobertura representativa, contagem de passos diagonal/vocal/instrumental, mantendo campos legados e sem gate novo. Testes: expansão temporal 2→4 e sinais cromáticos incompatíveis com cobertura integral. CI pendente. Diagnóstico isolado; não promove marco 6/9.
+
+## Lote seguinte — busca temporal de onsets
+Substitui enumeração cartesiana dos picos por busca binária no eixo instrumental ordenado e janela temporal, preservando diferença de ponto flutuante, ordenação greedy (delta, índice vocal, índice instrumental) e seleção um-para-um. Limite de 2 milhões de candidatos antes de alocação adicional. F1 zero quando ambas as listas têm picos mas nenhuma correspondência, não confundido com dado ausente. 240 comparações determinísticas com oráculo cartesiano, limite e controle negativo adicionados. Sem medição de aceleração real, sem integração Principal, sem promoção do 6/9. CI candidato a confirmar.

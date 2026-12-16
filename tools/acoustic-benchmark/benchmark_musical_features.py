@@ -28,6 +28,7 @@ MAX_SECONDS = 600.0
 # Bound decoded Python sample allocations independently of WAV duration.
 MAX_PCM_SAMPLES = 12_000_000
 MAX_NOTE_COMPARISONS = 2_000_000
+MAX_ONSET_CANDIDATES = 2_000_000
 MAX_CELLS = 8_000_000
 MAX_FRAMES = 12_000
 ONSET_WEIGHT = 0.18
@@ -583,6 +584,37 @@ def _tempo_from_onset(onset: list[float], frame_seconds: float) -> dict:
     return {"bpm": bpm, "lag_frames": best_lag, "confidence": confidence}
 
 
+def _match_onset_peaks(vocal_peaks: list[float], inst_peaks: list[float], tolerance: float) -> int:
+    """Preserve greedy nearest-first ordering; enumerate only in-window pairs."""
+    candidates = []
+    for vi, vt in enumerate(vocal_peaks):
+        # Search using the exact subtraction used by the acceptance predicate.
+        # vt +/- tolerance can round differently at the floating-point boundary.
+        lo, hi = 0, len(inst_peaks)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if vt - inst_peaks[mid] > tolerance:
+                lo = mid + 1
+            else:
+                hi = mid
+        for ii in range(lo, len(inst_peaks)):
+            it = inst_peaks[ii]
+            if it - vt > tolerance:
+                break
+            delta = abs(vt - it)
+            if delta <= tolerance:
+                require(len(candidates) < MAX_ONSET_CANDIDATES, "onset_candidate_budget_exceeded")
+                candidates.append((delta, vi, ii))
+    candidates.sort()
+    used_v, used_i = set(), set()
+    for _, vi, ii in candidates:
+        if vi in used_v or ii in used_i:
+            continue
+        used_v.add(vi)
+        used_i.add(ii)
+    return len(used_v)
+
+
 def rhythm_metrics(vocal: dict, instrumental: dict, alignment: dict) -> dict:
     vocal_frames = vocal["chroma"]
     inst_frames = instrumental["chroma"]
@@ -625,25 +657,13 @@ def rhythm_metrics(vocal: dict, instrumental: dict, alignment: dict) -> dict:
         if value >= threshold and value >= instrumental["onset"][index - 1] and value > instrumental["onset"][index + 1]:
             inst_peaks.append(instrumental["frame_times"][index])
     tolerance = max(0.15, max(vocal["frame_seconds"], instrumental["frame_seconds"]) * 1.5)
-    candidates = []
-    for vi, vt in enumerate(vocal_peaks):
-        for ii, it in enumerate(inst_peaks):
-            delta = abs(vt - it)
-            if delta <= tolerance:
-                candidates.append((delta, vi, ii))
-    candidates.sort()
-    used_v, used_i = set(), set()
-    for _, vi, ii in candidates:
-        if vi in used_v or ii in used_i:
-            continue
-        used_v.add(vi)
-        used_i.add(ii)
-    matched = len(used_v)
+    matched = _match_onset_peaks(vocal_peaks, inst_peaks, tolerance)
     precision = matched / len(inst_peaks) if inst_peaks else None
     recall = matched / len(vocal_peaks) if vocal_peaks else None
     f1 = None
-    if precision is not None and recall is not None and precision + recall > 0:
-        f1 = 2.0 * precision * recall / (precision + recall)
+    if precision is not None and recall is not None:
+        f1 = (2.0 * precision * recall / (precision + recall)
+              if precision + recall > 0 else 0.0)
     return {
         "tempo_bpm_vocal": tempo_vocal["bpm"],
         "tempo_bpm_instrumental": tempo_inst["bpm"],
