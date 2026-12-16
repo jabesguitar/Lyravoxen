@@ -1,0 +1,157 @@
+name: JABESENGINE WebView2 controlled local hosting comparison
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-webview2-hosting-comparison.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jabesengine-webview2-hosting-comparison
+  cancel-in-progress: false
+jobs:
+  isolated-player:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Run exact product player page in standalone fresh WebView2 profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $lab = Join-Path $PWD "isolated-player-diagnostic"
+          New-Item -ItemType Directory -Force $lab | Out-Null
+          Copy-Item src/Lyravoxen.Desktop/YouTubePlayerPage.cs $lab
+          @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net8.0-windows</TargetFramework>
+              <UseWPF>true</UseWPF>
+              <ImplicitUsings>enable</ImplicitUsings>
+              <Nullable>enable</Nullable>
+            </PropertyGroup>
+            <ItemGroup><PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" /></ItemGroup>
+          </Project>
+          '@ | Set-Content -LiteralPath "$lab/lab.csproj" -Encoding utf8
+          @'
+          using System.IO;
+          using System.Net;
+          using System.Net.Sockets;
+          using System.Text;
+          using System.Text.Json;
+          using System.Windows;
+          using Microsoft.Web.WebView2.Core;
+          using Microsoft.Web.WebView2.Wpf;
+          using Lyravoxen;
+          internal static class Program
+          {
+              [STAThread]
+              public static int Main()
+              {
+                  var app = new Application();
+                  var view = new WebView2();
+                  var window = new Window { Width=860, Height=620, Title="Lyravoxen isolated official player diagnostic", Content=view };
+                  var report = new List<object>();
+                  string folder = Path.Combine(Path.GetTempPath(), "lyravoxen-diagnostic-" + Guid.NewGuid().ToString("N"));
+                  Directory.CreateDirectory(folder);
+                  int exit=0;
+                  window.Loaded += async (_,_) =>
+                  {
+                      try
+                      {
+                          var env=await CoreWebView2Environment.CreateAsync(null, Path.Combine(folder,"profile"));
+                          await view.EnsureCoreWebView2Async(env);
+                          var core=view.CoreWebView2;
+                          var htmlFolder=Path.Combine(folder,"page");
+                          Directory.CreateDirectory(htmlFolder);
+                          core.SetVirtualHostNameToFolderMapping("lyravoxen.local",htmlFolder,CoreWebView2HostResourceAccessKind.Allow);
+                          core.AddWebResourceRequestedFilter("https://www.youtube.com/embed/*",CoreWebView2WebResourceContext.All);
+                          var refs=new List<object>();
+                          string expectedOrigin="";
+                          core.WebResourceRequested += (_,e) =>
+                          {
+                              var h=e.Request.Headers;
+                              bool has=h.Contains("Referer");
+                              string value=has?h.GetHeader("Referer"):"";
+                              refs.Add(new { refererPresent=has, refersToActualOrigin=value.StartsWith(expectedOrigin+"/",StringComparison.OrdinalIgnoreCase), originHeaderPresent=h.Contains("Origin") });
+                          };
+                          var events=new List<JsonElement>();
+                          core.WebMessageReceived += (_,e) =>
+                          {
+                              try { using var d=JsonDocument.Parse(e.WebMessageAsJson);events.Add(d.RootElement.Clone()); } catch(JsonException) {}
+                          };
+                          using var listener=new TcpListener(IPAddress.Loopback,0);
+                          listener.Start();
+                          var localOrigin="http://127.0.0.1:"+((IPEndPoint)listener.LocalEndpoint).Port;
+                          using var stop=new CancellationTokenSource(TimeSpan.FromMinutes(3));
+                          string localPage="";
+                          var service=Task.Run(async () =>
+                          {
+                              while(!stop.IsCancellationRequested)
+                              {
+                                  using var client=await listener.AcceptTcpClientAsync(stop.Token);
+                                  try
+                                  {
+                                      using var deadline=CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
+                                      deadline.CancelAfter(TimeSpan.FromSeconds(3));
+                                      using var stream=client.GetStream();
+                                      using var reader=new StreamReader(stream,Encoding.ASCII,leaveOpen:true);
+                                      string? first=await reader.ReadLineAsync(deadline.Token);
+                                      for(int i=0;i<64;i++){var line=await reader.ReadLineAsync(deadline.Token);if(string.IsNullOrEmpty(line))break;}
+                                      bool ok=first?.StartsWith("GET /index.html HTTP/",StringComparison.Ordinal)==true;
+                                      var body=Encoding.UTF8.GetBytes(ok?localPage:"Not found");
+                                      var headers=Encoding.ASCII.GetBytes((ok?"HTTP/1.1 200 OK":"HTTP/1.1 404 Not Found")+"\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: "+body.Length+"\r\nReferrer-Policy: strict-origin-when-cross-origin\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n");
+                                      await stream.WriteAsync(headers,deadline.Token);await stream.WriteAsync(body,deadline.Token);
+                                  }catch(IOException){}catch(OperationCanceledException){}
+                              }
+                          },stop.Token);
+                          // Predetermined comparison uses only the official control that
+                          // played normally on Kaggle. No proxy, header rewriting, or fallback
+                          // for a video restricted by its owner.
+                          const string id="M7lc1UVf-VE";
+                          foreach(var mode in new[]{"virtual-host","actual-loopback"})
+                          {
+                              events.Clear();refs.Clear();
+                              var session=Guid.NewGuid().ToString("N");
+                              expectedOrigin=mode=="virtual-host"?"https://lyravoxen.local":localOrigin;
+                              var html=YouTubePlayerPage.Build(id,session,autoplay:true);
+                              if(mode=="virtual-host")File.WriteAllText(Path.Combine(htmlFolder,"index.html"),html);
+                              else localPage=html.Replace("origin:'https://lyravoxen.local'","origin:location.origin",StringComparison.Ordinal);
+                              core.Navigate(expectedOrigin+"/index.html");
+                              await Task.Delay(18000);
+                              var actualOrigin=await core.ExecuteScriptAsync("location.origin");
+                              var own=events.Where(e=>e.TryGetProperty("session",out var v)&&v.GetString()==session).ToArray();
+                              var errors=own.Where(e=>e.TryGetProperty("type",out var t)&&t.GetString()=="playerError").Select(e=>e.TryGetProperty("code",out var c)?c.ToString():"unknown").ToArray();
+                              var times=own.Where(e=>e.TryGetProperty("type",out var t)&&t.GetString()=="time"&&e.TryGetProperty("state",out var st)&&st.ValueKind==JsonValueKind.Number&&st.GetInt32()==1&&e.TryGetProperty("seconds",out var tm)&&tm.ValueKind==JsonValueKind.Number).Select(e=>e.GetProperty("seconds").GetDouble()).ToArray();
+                              bool clock=times.Length>=3&&times.Max()-times.Min()>2&&errors.Length==0;
+                              var row=new { id,mode,runtime=env.BrowserVersionString,originMatches=JsonSerializer.Deserialize<string>(actualOrigin)==expectedOrigin,ready=own.Any(e=>e.TryGetProperty("type",out var t)&&t.GetString()=="ready"), errors, playingSamples=times.Length, clockVerified=clock, embedRequestObservations=refs.ToArray(), noExtensions=true, acousticVerified=false };
+                              report.Add(row);
+                              Console.WriteLine("WEBVIEW2_HOSTING_CASE "+JsonSerializer.Serialize(row));
+                          }
+                          stop.Cancel();listener.Stop();
+                          try{await service;}catch(OperationCanceledException){}catch(SocketException){}
+                      }
+                      catch(Exception e){exit=1; Console.WriteLine("ISOLATED_WEBVIEW2_EXCEPTION "+e.GetType().Name);report.Add(new{error=e.GetType().Name});}
+                      finally{File.WriteAllText(Path.Combine(Environment.CurrentDirectory,"webview2-hosting-report.json"),JsonSerializer.Serialize(report));window.Close();}
+                  };
+                  app.Run(window);
+                  return exit;
+              }
+          }
+          '@ | Set-Content -LiteralPath "$lab/Program.cs" -Encoding utf8
+          dotnet run --project "$lab/lab.csproj" -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: webview2-hosting-comparison-evidence
+          path: webview2-hosting-report.json
+          if-no-files-found: warn
