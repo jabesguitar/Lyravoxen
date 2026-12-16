@@ -1,0 +1,142 @@
+name: JABESENGINE original WPF offline projection clock acceptance
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-original-offline-projection.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-offline:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: artifacts/original-app
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: artifacts/original-kit
+      - name: Verify original package and create isolated fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if(!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509'){throw 'Wrong published package'}
+          $root=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Lyravoxen'
+          if(Test-Path $root){throw 'Expected a clean disposable test profile; refusing to replace existing data'}
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $out=Join-Path $env:RUNNER_TEMP 'offline-projection'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          $identity | ConvertTo-Json -Compress | Set-Content "$out/app-integrity.json"
+          $wav=Join-Path $out 'fixture.wav'
+          $rate=16000
+          $length=24*$rate
+          $stream=[IO.File]::Create($wav)
+          $writer=[IO.BinaryWriter]::new($stream)
+          try {
+            $writer.Write([Text.Encoding]::ASCII.GetBytes('RIFF'));$writer.Write([int](36+2*$length))
+            $writer.Write([Text.Encoding]::ASCII.GetBytes('WAVEfmt '));$writer.Write([int]16)
+            $writer.Write([uint16]1);$writer.Write([uint16]1);$writer.Write([int]$rate);$writer.Write([int](2*$rate))
+            $writer.Write([uint16]2);$writer.Write([uint16]16)
+            $writer.Write([Text.Encoding]::ASCII.GetBytes('data'));$writer.Write([int](2*$length))
+            for($i=0;$i -lt $length;$i++){
+              $t=$i/[double]$rate
+              $value=0
+              foreach($onset in @(3,7,11,15,19)){
+                if($t -ge $onset -and $t -lt ($onset+.4)){
+                  $value=[Math]::Round(6000*[Math]::Sin(2*[Math]::PI*440*($t-$onset)))
+                  break
+                }
+              }
+              $writer.Write([int16]$value)
+            }
+          } finally {$writer.Dispose();$stream.Dispose()}
+          $cues=@(0..4 | ForEach-Object {@{Seconds=3+4*$_;Text=('JABES-FIXTURE-'+($_+1));NeedsReview=$false;IsManual=$true}})
+          $video=@{VideoId='';Url='';Title='JABES Fixture Offline';TrackName='JABES Fixture Offline';IsOffline=$true;LocalPath=$wav;Format='wav';FullLyrics=($cues.Text -join "`n");Cues=$cues;SavedAt=[DateTime]::Now;OfflineExpiresAt=[DateTime]::Now.AddDays(1);LastPlaybackPositionSeconds=0}
+          ConvertTo-Json -InputObject @(@{Id='jabes-test-fixture';Name='JABES TEST ONLY';Videos=@($video)}) -Depth 10 | Set-Content "$root/library.json"
+          @{HolyricsEnabled=$false;GeminiAutoSyncEnabled=$false;AutoAdvance=$false;MaxLines=1} | ConvertTo-Json | Set-Content "$root/preferences.json"
+      - name: Observe the real offline player and preview using original WPF executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $path='tests/Lyravoxen.DesktopUiSmokeTests/Program.cs'
+          $code=Get-Content -LiteralPath $path -Raw
+          $old='if (lab is not null) YouTubeNativeLab.Run(mainWindow, lab);'
+          $new='if (lab is not null) OfflineProjectionLab.Run(mainWindow, lab);'
+          if(!$code.Contains($old)){throw 'Harness anchor missing'}
+          [IO.File]::WriteAllText((Join-Path $PWD $path),$code.Replace($old,$new))
+          @'
+          using System.Text.Json;
+          using FlaUI.Core.AutomationElements;
+          internal static class OfflineProjectionLab
+          {
+              internal static void Run(Window window,string output)
+              {
+                  AutomationElement Find(string id) => window.FindFirstDescendant(cf=>cf.ByAutomationId(id))
+                      ?? throw new InvalidOperationException("UI control absent: "+id);
+                  Find("OfflineLibraryTab").AsTabItem().Select();
+                  var deadline=DateTime.UtcNow.AddSeconds(12);
+                  ListBox? songs=null;
+                  while(DateTime.UtcNow<deadline){
+                      var element=window.FindFirstDescendant(cf=>cf.ByAutomationId("LibrarySongList"));
+                      if(element is not null){songs=element.AsListBox();if(songs.Items.Length==1)break;}
+                      Thread.Sleep(250);
+                  }
+                  if(songs is null || songs.Items.Length!=1)throw new InvalidOperationException("Fixture library not loaded");
+                  songs.Items[0].Select();
+                  var rows=new List<object>();
+                  var seen=new HashSet<int>();
+                  var positions=new List<double>();
+                  deadline=DateTime.UtcNow.AddSeconds(32);
+                  while(DateTime.UtcNow<deadline){
+                      Thread.Sleep(100);
+                      var slider=window.FindFirstDescendant(cf=>cf.ByAutomationId("OfflinePositionSlider"));
+                      var preview=window.FindFirstDescendant(cf=>cf.ByAutomationId("ProjectionPreviewText"));
+                      if(slider is null||preview is null)continue;
+                      double position=slider.AsSlider().Value*24d/100d;
+                      if(!double.IsFinite(position)||position<0||position>24.1)continue;
+                      positions.Add(position);
+                      var first=(preview.Name??"").Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim()??"";
+                      for(int k=1;k<=5;k++){
+                          if(first!="JABES-FIXTURE-"+k||!seen.Add(k))continue;
+                          double cue=3+4*(k-1),lead=cue-position;
+                          rows.Add(new{cue=k,expectedCueSeconds=cue,observedClockSeconds=position,leadSeconds=lead,withinTolerance=lead>=.55&&lead<=1.30});
+                      }
+                      if(seen.Count==5)break;
+                  }
+                  var verified=rows.Count==5&&positions.Count>=3&&positions.Max()-positions.Min()>15&&rows.All(x=>(bool)x.GetType().GetProperty("withinTolerance")!.GetValue(x)!);
+                  var report=new{originalExe=true,clockFromNativeSlider=true,knownSyntheticFixture=true,actualPreviewObserved=true,acousticCapture=false,automaticLyricAlignment=false,transitions=rows.Count,clockSpanSeconds=positions.Count>0?positions.Max()-positions.Min():0,verified,rows};
+                  var json=JsonSerializer.Serialize(report);
+                  File.WriteAllText(Path.Combine(output,"offline-projection-report.json"),json);
+                  Console.WriteLine("ORIGINAL_WPF_OFFLINE_PROJECTION "+json);
+                  if(!verified)throw new InvalidOperationException("Offline projection timing not established");
+              }
+          }
+          '@ | Set-Content tests/Lyravoxen.DesktopUiSmokeTests/OfflineProjectionLab.cs -Encoding utf8
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- artifacts/original-app/Lyravoxen.exe --youtube-lab "$env:RUNNER_TEMP/offline-projection"
+          if($LASTEXITCODE -ne 0){throw 'Original native offline test failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: original-offline-projection-evidence
+          path: |
+            ${{ runner.temp }}/offline-projection/app-integrity.json
+            ${{ runner.temp }}/offline-projection/offline-projection-report.json
+          if-no-files-found: warn
