@@ -1,0 +1,3 @@
+# Integridade RIFF do produtor acústico
+
+Base #4145: 7/7 jobs aprovados (run 49684308645). Auditoria encontrou retorno prematuro ao primeiro chunk data: pad obrigatório ausente e chunks duplicados ou truncados posteriores podiam escapar da verificação. O produtor agora valida toda a sequência RIFF, um fmt e um data, alinhamento de chunks e término exato no limite declarado. Preserva chunks auxiliares válidos após data e PCM extensível. Sete casos de regressão adicionados ao contrato existente. Não altera algoritmo de alinhamento, trust, cues ou projeção. CI pendente; nenhuma declaração de aceite acústico. Marco 5/9 até corpus real autorizado e anotação independente.

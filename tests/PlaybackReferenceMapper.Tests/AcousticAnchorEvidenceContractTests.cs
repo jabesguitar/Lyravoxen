@@ -11,6 +11,7 @@ internal static class AcousticAnchorEvidenceContractTests
     public static void Run()
     {
         CheckExtensiblePcmHeader();
+        CheckRiffChunkBoundaries();
         var fixture = BuildCandidateArtifact();
         Check(fixture.Result.IsComparable && fixture.Result.NeedsReview &&
               fixture.Result.ReasonCode == "candidate_artifact_requires_external_signature_and_human_review" &&
@@ -456,6 +457,62 @@ internal static class AcousticAnchorEvidenceContractTests
         Check(legacyOnly.Status == VocalToInstrumentalTransferStatus.Blocked &&
               legacyOnly.Issues.Contains("anchor_lacks_independent_acoustic_provenance"),
             "14C.1 ignores legacy IndependentlyExtracted boolean without signed provenance");
+    }
+
+    private static void CheckRiffChunkBoundaries()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "lyravoxen-riff-boundary-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            byte[] Chunk(string id, byte[] data, bool pad = true)
+            {
+                using var memory = new MemoryStream();
+                using var writer = new BinaryWriter(memory);
+                writer.Write(Encoding.ASCII.GetBytes(id));
+                writer.Write((uint)data.Length);
+                writer.Write(data);
+                if (pad && data.Length % 2 != 0) writer.Write((byte)0);
+                return memory.ToArray();
+            }
+            using var format = new MemoryStream();
+            using (var writer = new BinaryWriter(format, Encoding.ASCII, leaveOpen: true))
+            {
+                writer.Write((ushort)1);
+                writer.Write((ushort)1);
+                writer.Write(8000u);
+                writer.Write(8000u);
+                writer.Write((ushort)1);
+                writer.Write((ushort)8);
+            }
+            var fmt = Chunk("fmt ", format.ToArray());
+            var data = Chunk("data", new byte[] { 128, 129, 130 });
+            var junk = Chunk("JUNK", new byte[] { 1 });
+            var cases = new (byte[] Body, string? Expected)[]
+            {
+                (fmt.Concat(data).ToArray(), null),
+                (fmt.Concat(data).Concat(junk).ToArray(), null),
+                (fmt.Concat(Chunk("data", new byte[] { 128, 129, 130 }, false)).ToArray(), "wav_truncated"),
+                (fmt.Concat(data).Concat(data).ToArray(), "wav_invalid"),
+                (fmt.Concat(fmt).Concat(data).ToArray(), "wav_invalid"),
+                (fmt.Concat(data).Concat(new byte[] { 1, 2 }).ToArray(), "wav_invalid"),
+                (fmt.Concat(data).Concat(Chunk("JUNK", new byte[] { 1 }, false)).ToArray(), "wav_truncated")
+            };
+            for (var i = 0; i < cases.Length; i++)
+            {
+                var path = Path.Combine(root, $"case-{i}.wav");
+                using (var writer = new BinaryWriter(File.Create(path)))
+                {
+                    writer.Write(Encoding.ASCII.GetBytes("RIFF"));
+                    writer.Write((uint)(4 + cases[i].Body.Length));
+                    writer.Write(Encoding.ASCII.GetBytes("WAVE"));
+                    writer.Write(cases[i].Body);
+                }
+                Check(AcousticAnchorCandidateProducer.ValidateWavPcm(path, CancellationToken.None) == cases[i].Expected,
+                    $"14C RIFF validates complete chunk sequence and padding, case {i}");
+            }
+        }
+        finally { Directory.Delete(root, recursive: true); }
     }
 
     private static void CheckExtensiblePcmHeader()

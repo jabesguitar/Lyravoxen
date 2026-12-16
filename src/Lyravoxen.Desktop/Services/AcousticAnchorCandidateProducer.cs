@@ -269,6 +269,7 @@ public static class AcousticAnchorCandidateProducer
             if (new string(reader.ReadChars(4)) != "WAVE") return "wav_invalid";
 
             var fmtSeen = false;
+            var dataSeen = false;
             var bytesPerFrame = 0;
             while (stream.Position + 8 <= riffEnd)
             {
@@ -278,7 +279,7 @@ public static class AcousticAnchorCandidateProducer
                 var body = stream.Position;
                 if (id == "fmt ")
                 {
-                    if (size < 16) return "wav_invalid";
+                    if (fmtSeen || dataSeen || size < 16) return "wav_invalid";
                     if (body + size > riffEnd) return "wav_truncated";
                     var tag = reader.ReadUInt16();
                     var channels = reader.ReadUInt16();
@@ -310,18 +311,18 @@ public static class AcousticAnchorCandidateProducer
                 }
                 else if (id == "data")
                 {
-                    if (!fmtSeen) return "wav_invalid";
+                    if (!fmtSeen || dataSeen) return "wav_invalid";
                     var available = riffEnd - body;
                     if (size == 0 || available <= 0) return "pcm_empty";
                     if (size > available) return "wav_truncated";
                     if (size % (uint)bytesPerFrame != 0) return "wav_invalid";
-                    return null;
+                    dataSeen = true;
                 }
                 var next = body + size + (size & 1);
                 if (next > riffEnd) return "wav_truncated";
                 stream.Position = next;
             }
-            return "wav_invalid";
+            return fmtSeen && dataSeen && stream.Position == riffEnd ? null : "wav_invalid";
         }
         catch (Exception ex) when (ex is IOException or EndOfStreamException or ArgumentException or UnauthorizedAccessException)
         {
