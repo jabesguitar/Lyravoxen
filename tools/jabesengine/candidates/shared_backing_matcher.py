@@ -41,7 +41,7 @@ class SharedBackingMatcher:
         index=int(np.argmax(score)); best=float(score[index])
         if index+2*n>len(self.target):return None
         exclusion=self.rate//2
-        rival=max(float(np.max(score[:index-exclusion],initial=-1)),
+        rival=max(float(np.max(score[:max(0,index-exclusion)],initial=-1)),
                   float(np.max(score[index+exclusion:],initial=-1)))
         segment=self.target[index+n:index+2*n]
         norm=np.linalg.norm(held)*np.linalg.norm(segment)
