@@ -1,0 +1,71 @@
+name: JABESENGINE independent native player reconstruction package
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-independent-player-package.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 6d6888bb35682872ab1c1620616d0b0d56f15bdd
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Reconstruct isolated player using exact original product source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path player-lab -Force | Out-Null
+          Copy-Item candidate-tooling/tools/jabesengine/player-lab/PlayerLab.cs player-lab/
+          Copy-Item src/Lyravoxen.Desktop/YouTubePlayerPage.cs,src/Lyravoxen.Desktop/YouTubeLink.cs player-lab/
+          @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>WinExe</OutputType>
+              <TargetFramework>net8.0-windows</TargetFramework>
+              <UseWPF>true</UseWPF>
+              <Nullable>enable</Nullable>
+              <ImplicitUsings>enable</ImplicitUsings>
+              <AssemblyName>Lyravoxen.PlayerLab</AssemblyName>
+            </PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+            </ItemGroup>
+          </Project>
+          '@ | Set-Content player-lab/PlayerLab.csproj
+          dotnet publish player-lab/PlayerLab.csproj -c Release -r win-x64 --self-contained true -o player-lab-package
+          if($LASTEXITCODE -ne 0){throw 'Player reconstruction did not compile'}
+          $p=Start-Process -FilePath (Resolve-Path player-lab-package/Lyravoxen.PlayerLab.exe) -ArgumentList '--selftest' -Wait -PassThru
+          if($p.ExitCode -ne 0){throw ('Parser/page contract failed: '+$p.ExitCode)}
+          $info=@{compiled=$true;exactProductPlayerSource=$true;linkNormalizationSelfTest=$true;selfTestExit=$p.ExitCode;sourceSha='dbaf3c720b12401095ee6baee5300f50f59551df';labSha='6d6888bb35682872ab1c1620616d0b0d56f15bdd';actualPlaybackVerified=$false;productionModified=$false}
+          $info | ConvertTo-Json | Set-Content player-lab-package/build-evidence.json
+          Write-Host ("JABESENGINE_INDEPENDENT_PLAYER_PACKAGE "+($info | ConvertTo-Json -Compress))
+          @'
+          LABORATORIO INDEPENDENTE DO LYRAVOXEN
+          Nao instalar nem substituir o Lyravoxen existente.
+          Abra Lyravoxen.PlayerLab.exe dentro desta pasta extraida.
+          Cole o link, clique Carregar link e depois clique no Play visivel do video.
+          O painel informa se o relogio realmente avanca ou qual erro o YouTube retornou.
+          O arquivo player-evidence.jsonl fica no caminho temporario informado no painel.
+          Nenhuma biblioteca, credencial, letra ou midia do Lyravoxen e copiada.
+          O runtime oficial WebView2 deve estar instalado. Nenhum download de video.
+          O teste de compilacao nao comprova reproducao.
+          '@ | Set-Content player-lab-package/LEIA_PRIMEIRO.txt
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Lyravoxen-PlayerLab-Windows-x64
+          path: player-lab-package/
+          if-no-files-found: error
