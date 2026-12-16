@@ -1,0 +1,116 @@
+name: JABESENGINE Portuguese piecewise acoustic anchor diagnosis
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-ptbr-piecewise-anchor.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arrangement:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [published-pair, reversed-negative]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy imageio-ffmpeg==0.6.0
+      - name: Prepare the existing licensed real recording and an independently defined arrangement change
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/arrangement"
+          python - <<'PY'
+          import os,wave,numpy as np,json
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"arrangement"
+          with wave.open(str(p/"instrumental.wav"),"rb") as f:
+              rate=f.getframerate();samples=np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").copy()
+          variant=os.environ["VARIANT"]
+          negative=variant=="reversed-negative"
+          with wave.open(str(p/"target.wav"),"wb") as f:
+              f.setnchannels(1);f.setsampwidth(2);f.setframerate(rate);f.writeframes((samples[::-1] if negative else np.zeros_like(samples) if variant=="silence-negative" else samples).tobytes())
+          with wave.open(str(p/"vocal.wav"),"rb") as f: vocal_duration=f.getnframes()/f.getframerate()
+          (p/"variant.json").write_text(json.dumps({"variant":os.environ["VARIANT"],"vocal_duration":vocal_duration,"instrumental_duration":len(samples)/rate}))
+          PY
+      - name: Scan fixed windows independently of edit boundaries and verify consistency
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("tests/PlaybackReferenceMapper.Tests")
+          project=(p/"PlaybackReferenceMapper.Tests.csproj").read_text()
+          project=project.replace("<OutputType>Exe</OutputType>","<OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems>")
+          project=project.replace("</Project>",'<ItemGroup><Compile Include="ArrangementLab.cs;LibraryVideoTestShim.cs" /></ItemGroup></Project>')
+          (p/"ArrangementLab.csproj").write_text(project)
+          PY
+          cat > tests/PlaybackReferenceMapper.Tests/ArrangementLab.cs <<'CS'
+          using System.Text.Json;
+          using Lyravoxen.Services;
+          var folder=args[0];
+          using var definition=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"variant.json")));
+          var variant=definition.RootElement.GetProperty("variant").GetString();
+          var reference=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"vocal.wav"));
+          var target=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"target.wav"));
+          using var timing=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"timing.json")));
+          var rows=new List<object>();
+          double hop=reference[1].StartSeconds-reference[0].StartSeconds;
+          var anchors=new List<(double Source,double Target,int Shift,double Score,double Margin)>();
+          // Use short, bounded acoustic blocks and search the entire target; no
+          // target position inferred from published lyric timing or expected delay.
+          for(double start=0;start+12<=reference[^1].EndSeconds;start+=12){
+              var clip=reference.Where(f=>f.StartSeconds>=start&&f.EndSeconds<=start+12).ToArray();
+              if(clip.Length<8)continue;
+              var match=ChromaSubsequenceAligner.AlignTempoWarped(clip,target);
+              if(match.IsComparable&&match.Best is {} best){
+                  anchors.Add((clip[0].StartSeconds,best.PlaybackStartSeconds,best.TranspositionSemitones,best.Similarity,match.Margin));
+                  rows.Add(new{start,accepted=true,targetStart=best.PlaybackStartSeconds,targetEnd=best.PlaybackEndSeconds,score=best.Similarity,shift=best.TranspositionSemitones,margin=match.Margin,reason=match.ReasonCode});
+              }else rows.Add(new{start,accepted=false,margin=match.Margin,reason=match.ReasonCode});
+          }
+          // Only adjacent confirmed anchors may define a bounded local segment.
+          var segments=new List<object>();
+          for(int i=1;i<anchors.Count;i++){
+              var left=anchors[i-1];var right=anchors[i];
+              double gap=right.Source-left.Source;
+              double scale=(right.Target-left.Target)/gap;
+              if(gap>13||scale<.85||scale>1.15||left.Shift!=right.Shift)continue;
+              var held=reference.Where(f=>f.StartSeconds>=left.Source+4&&f.EndSeconds<=right.Source-2).ToArray();
+              double total=0;int n=0;
+              foreach(var frame in held){
+                  double mapped=left.Target+(frame.StartSeconds-left.Source)*scale;
+                  int j=(int)Math.Round((mapped-target[0].StartSeconds)/hop);
+                  if(j<0||j>=target.Count)continue;
+                  var v=frame.Values;var w=target[j].Values;
+                  double norm=Math.Sqrt(v.Sum(x=>x*x)*w.Sum(x=>x*x));if(norm<=1e-12)continue;
+                  double dot=0;for(int k=0;k<12;k++)dot+=v[k]*w[(k+left.Shift)%12];
+                  total+=dot/norm;n++;
+              }
+              double? check=n>=Math.Max(6,held.Length*.75)?total/n:null;
+              segments.Add(new{sourceStart=left.Source,sourceEnd=right.Source,targetStart=left.Target,targetEnd=right.Target,scale,localConsistency=check,confirmed=check>=.78});
+          }
+          var report=new{variant,sourceSha="dbaf3c720b12401095ee6baee5300f50f59551df",source="published Portuguese vocal and accompaniment pair",vocalDuration=definition.RootElement.GetProperty("vocal_duration").GetDouble(),instrumentalDuration=definition.RootElement.GetProperty("instrumental_duration").GetDouble(),blocks=rows.Count,acceptedAnchors=anchors.Count,rows,segments,independentTargetLyricGroundTruth=false,automaticProjection=false};
+          var json=JsonSerializer.Serialize(report);
+          File.WriteAllText(Path.Combine(folder,"ptbr-piecewise-report.json"),json);
+          Console.WriteLine("JABESENGINE_PTBR_PIECEWISE "+json);
+          CS
+          dotnet run --project tests/PlaybackReferenceMapper.Tests/ArrangementLab.csproj -c Release -- "$RUNNER_TEMP/arrangement"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ptbr-piecewise-${{ matrix.variant }}
+          path: |
+            ${{ runner.temp }}/arrangement/provenance.json
+            ${{ runner.temp }}/arrangement/variant.json
+            ${{ runner.temp }}/arrangement/ptbr-piecewise-report.json
+          if-no-files-found: warn
