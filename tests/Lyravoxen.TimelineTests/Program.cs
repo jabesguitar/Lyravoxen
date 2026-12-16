@@ -309,39 +309,66 @@ static void Check(bool condition, string name)
     verifiedProfile.SourceVideoId = verifiedVideo.VideoId;
     // Persisted occurrence identity resolves repeated lexical text without
     // inventing a new section or moving the already correct second refrain.
-    var structuredLyrics = "[Refrão]\nLuz vem\n\n[Verso 1]\nCanto aqui\n\n[Refrão]\nLuz vem";
-    var structure = LyricsStructureAnalyzer.Analyze(structuredLyrics);
-    var lastOccurrence = structure.ExecutionOrder[2];
-    var structured = new LibraryVideo { VideoId = verifiedVideo.VideoId, TrackName = verifiedVideo.TrackName,
-        Artist = verifiedVideo.Artist, FullLyrics = structuredLyrics, Sections = structure.Sections,
-        ExecutionOrder = structure.ExecutionOrder, Cues = new()
+    var coverageFixtureText = "[Refrão]\nLuz vem\n\n[Verso 1]\nCanto aqui\n\n[Refrão]\nLuz vem";
+    var coverageFixtureStructure = LyricsStructureAnalyzer.Analyze(coverageFixtureText);
+    var coverageFixtureLastOccurrence = coverageFixtureStructure.ExecutionOrder[2];
+    var coverageFixtureVideo = new LibraryVideo { VideoId = verifiedVideo.VideoId, TrackName = verifiedVideo.TrackName,
+        Artist = verifiedVideo.Artist, FullLyrics = coverageFixtureText, Sections = coverageFixtureStructure.Sections,
+        ExecutionOrder = coverageFixtureStructure.ExecutionOrder, Cues = new()
         {
             new LyricCue { Text = "Luz vem", Seconds = 8.2, IsManual = true,
-                SectionId = lastOccurrence.SectionId, OccurrenceIndex = lastOccurrence.OccurrenceIndex,
+                SectionId = coverageFixtureLastOccurrence.SectionId, OccurrenceIndex = coverageFixtureLastOccurrence.OccurrenceIndex,
                 SourceLineIndex = 0 }
         } };
-    var structuredProfile = new SyncProfile { SourceVideoId = structured.VideoId, SourceDurationSeconds = 12,
-        CompositionKey = SyncProfileStore.BuildCompositionKey(structured.TrackName, structured.Artist),
-        LyricsRevision = SyncProfileStore.ComputeLyricsRevision(structured.FullLyrics),
+    var coverageFixtureProfile = new SyncProfile { SourceVideoId = coverageFixtureVideo.VideoId, SourceDurationSeconds = 12,
+        CompositionKey = SyncProfileStore.BuildCompositionKey(coverageFixtureVideo.TrackName, coverageFixtureVideo.Artist),
+        LyricsRevision = SyncProfileStore.ComputeLyricsRevision(coverageFixtureVideo.FullLyrics),
         ExpectedWordCount = reference.Count, Words = reference, Confidence = .99, Status = SyncProfileStatus.Validated };
-    Check(SavedTimelineSelectiveRepair.Plan(structured.Cues, reference, 12).ReasonCode == "saved_occurrences_ambiguous" &&
-        SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(structured, structuredProfile, 12, out var structuredDraft) &&
-        structuredDraft.Count == 3 && structuredDraft[0].Seconds == 2 && structuredDraft[0].NeedsReview &&
-        structuredDraft[0].SectionId == lastOccurrence.SectionId && structuredDraft[0].OccurrenceIndex == 1 &&
-        structuredDraft[1].Seconds == 5.4 && structuredDraft[2].Seconds == 8.2 &&
-        structuredDraft[2].OccurrenceIndex == 2 && structuredDraft[2].IsManual && structured.Cues.Count == 1,
+    Check(SavedTimelineSelectiveRepair.Plan(coverageFixtureVideo.Cues, reference, 12).ReasonCode == "saved_occurrences_ambiguous" &&
+        SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(coverageFixtureVideo, coverageFixtureProfile, 12, out var coverageFixtureDraft) &&
+        coverageFixtureDraft.Count == 3 && coverageFixtureDraft[0].Seconds == 2 && coverageFixtureDraft[0].NeedsReview &&
+        coverageFixtureDraft[0].SectionId == coverageFixtureLastOccurrence.SectionId && coverageFixtureDraft[0].OccurrenceIndex == 1 &&
+        coverageFixtureDraft[1].Seconds == 5.4 && coverageFixtureDraft[2].Seconds == 8.2 &&
+        coverageFixtureDraft[2].OccurrenceIndex == 2 && coverageFixtureDraft[2].IsManual && coverageFixtureVideo.Cues.Count == 1,
         "structured coverage resolves repeated text only by explicit occurrence and preserves manual timing");
-    structured.Cues[0].OccurrenceIndex = 1;
-    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(structured, structuredProfile, 12, out _),
+    coverageFixtureVideo.Cues[0].OccurrenceIndex = 1;
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(coverageFixtureVideo, coverageFixtureProfile, 12, out _),
         "structured coverage rejects identity that conflicts with measured timing");
-    structured.Cues[0].OccurrenceIndex = 2;
-    structured.ExecutionOrder.Add(lastOccurrence);
-    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(structured, structuredProfile, 12, out _),
+    coverageFixtureVideo.Cues[0].OccurrenceIndex = 2;
+    coverageFixtureVideo.ExecutionOrder.Add(coverageFixtureLastOccurrence);
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(coverageFixtureVideo, coverageFixtureProfile, 12, out _),
         "structured coverage rejects duplicate occurrence identity");
-    structured.ExecutionOrder.RemoveAt(structured.ExecutionOrder.Count - 1);
-    structured.Sections[0].Lines[0] = "Outra letra";
-    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(structured, structuredProfile, 12, out _),
+    coverageFixtureVideo.ExecutionOrder.RemoveAt(coverageFixtureVideo.ExecutionOrder.Count - 1);
+    coverageFixtureVideo.Sections[0].Lines[0] = "Outra letra";
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(coverageFixtureVideo, coverageFixtureProfile, 12, out _),
         "structured coverage rejects changed section text");
+    var groupedCoverageText = "[Refrão]\nLuz vem\nCanto aqui\n\n[Refrão]\nLuz vem\nCanto aqui";
+    var groupedCoverageStructure = LyricsStructureAnalyzer.Analyze(groupedCoverageText);
+    foreach (var groupedCoverageOccurrence in groupedCoverageStructure.ExecutionOrder)
+        groupedCoverageOccurrence.LineOrder.Add(0);
+    var groupedCoverageLast = groupedCoverageStructure.ExecutionOrder[1];
+    var groupedCoverageWords = reference.Take(4).Concat(reference.Take(4).Select(word => new WordCue
+        { Text = word.Text, StartSeconds = word.StartSeconds + 5.5, EndSeconds = word.EndSeconds + 5.5 })).ToList();
+    var groupedCoverageVideo = new LibraryVideo { VideoId = verifiedVideo.VideoId, TrackName = verifiedVideo.TrackName,
+        Artist = verifiedVideo.Artist, FullLyrics = groupedCoverageText, Sections = groupedCoverageStructure.Sections,
+        ExecutionOrder = groupedCoverageStructure.ExecutionOrder, Cues = new()
+        {
+            new LyricCue { Text = "Luz vem\nCanto aqui", Seconds = 7.6, IsManual = true,
+                SectionId = groupedCoverageLast.SectionId, OccurrenceIndex = 2, SourceLineIndex = 0 }
+        } };
+    var groupedCoverageProfile = new SyncProfile { SourceVideoId = groupedCoverageVideo.VideoId, SourceDurationSeconds = 12,
+        CompositionKey = SyncProfileStore.BuildCompositionKey(groupedCoverageVideo.TrackName, groupedCoverageVideo.Artist),
+        LyricsRevision = SyncProfileStore.ComputeLyricsRevision(groupedCoverageText), ExpectedWordCount = groupedCoverageWords.Count,
+        Words = groupedCoverageWords, Confidence = .99, Status = SyncProfileStatus.Validated };
+    Check(SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(groupedCoverageVideo,
+        groupedCoverageProfile, 12, out var groupedCoverageDraft) && groupedCoverageDraft.Count == 2 &&
+        groupedCoverageDraft[0].Seconds == 2 && groupedCoverageDraft[0].OccurrenceIndex == 1 &&
+        LyricsPreviewService.Normalize(groupedCoverageDraft[0].Text) == "luz vem canto aqui" &&
+        groupedCoverageDraft[1].Seconds == 7.6 && groupedCoverageDraft[1].IsManual,
+        "structured coverage preserves grouped cards and repeated occurrence identity");
+    groupedCoverageLast.LineOrder.Add(0);
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(groupedCoverageVideo,
+        groupedCoverageProfile, 12, out _), "structured coverage rejects duplicate slide start");
     saved[1].Seconds = 5.4;
     var correct = SavedTimelineSelectiveRepair.Plan(saved, reference, 12);
     Check(correct.IsComparable && !correct.RequiresReview && correct.Changes.Count == 0 && correct.Disposition == SavedTimelineAuditDisposition.Preserve,
