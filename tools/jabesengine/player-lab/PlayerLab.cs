@@ -57,7 +57,7 @@ internal sealed class LabWindow : Window
         DockPanel.SetDock(status,Dock.Top);dock.Children.Add(status);
         DockPanel.SetDock(output,Dock.Bottom);dock.Children.Add(output);
         dock.Children.Add(player);Content=dock;
-        Directory.CreateDirectory(root);
+        Directory.CreateDirectory(Path.Combine(root,"page"));
         output.Text="Relatório local: "+Path.Combine(root,"player-evidence.jsonl")+Environment.NewLine;
         load.Click+=async (_,_)=>await LoadAsync();
         Closed+=(_,_)=>player.Dispose();
@@ -79,11 +79,11 @@ internal sealed class LabWindow : Window
             if(player.CoreWebView2 is null){
                 var env=await CoreWebView2Environment.CreateAsync(userDataFolder:Path.Combine(root,"webview"));
                 await player.EnsureCoreWebView2Async(env);
-                player.CoreWebView2.SetVirtualHostNameToFolderMapping("lyravoxen.local",root,CoreWebView2HostResourceAccessKind.Allow);
+                player.CoreWebView2.SetVirtualHostNameToFolderMapping("lyravoxen.local",Path.Combine(root,"page"),CoreWebView2HostResourceAccessKind.Allow);
                 player.CoreWebView2.WebMessageReceived+=OnMessage;
             }
             session=Guid.NewGuid().ToString("N");expected=id;terminal=false;ready=false;last=null;advances=0;lastSample=DateTime.MinValue;
-            File.WriteAllText(Path.Combine(root,"index.html"),YouTubePlayerPage.Build(id,session,autoplay:false));
+            File.WriteAllText(Path.Combine(root,"page","index.html"),YouTubePlayerPage.Build(id,session,autoplay:false));
             status.Text="Aguardando o player. Clique no Play dentro do vídeo quando aparecer.";
             Log("load");player.CoreWebView2.Navigate("https://lyravoxen.local/index.html");
         }catch(Exception ex){status.Text="Falha de inicialização: "+ex.GetType().Name;Log("initialization_failed");}
@@ -112,6 +112,6 @@ internal sealed class LabWindow : Window
             last=state==1?time:null;
             Log("time",time,state);
             status.Text=advances>=3?"Relógio real avançando: "+time.ToString("F1")+" s":"Estado "+state+" — "+time.ToString("F1")+" s";
-        }catch(JsonException){}catch(InvalidOperationException){}
+        }catch(JsonException){}catch(InvalidOperationException){}catch(IOException){}catch(UnauthorizedAccessException){}
     }
 }
