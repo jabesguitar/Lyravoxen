@@ -1,0 +1,115 @@
+name: JABESENGINE real audio contextual clock recovery
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-contextual-clock.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arrangement:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [insert-silence, repeat-section]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy imageio-ffmpeg==0.6.0
+      - name: Prepare the existing licensed real recording and an independently defined arrangement change
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          python tests/gospel_real_pair.py "$RUNNER_TEMP/arrangement"
+          python - <<'PY'
+          import os,wave,numpy as np,json
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"arrangement"
+          with wave.open(str(p/"guitar.wav"),"rb") as f:
+              rate=f.getframerate()
+              samples=np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").copy()
+          at=80*rate
+          variant=os.environ["VARIANT"]
+          inserted=np.zeros(3*rate,dtype="<i2") if variant=="insert-silence" else samples[64*rate:76*rate]
+          target=np.concatenate([np.zeros(2*rate,dtype="<i2"),samples[:at],inserted,samples[at:]])
+          with wave.open(str(p/"target.wav"),"wb") as f:
+              f.setnchannels(1);f.setsampwidth(2);f.setframerate(rate);f.writeframes(target.tobytes())
+          (p/"variant.json").write_text(json.dumps({"variant":variant,"cut_reference_seconds":80,"prefix_seconds":2,"insert_seconds":len(inserted)/rate}))
+          PY
+      - name: Compare long-context clock proposals with held-out local confirmation
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("tests/PlaybackReferenceMapper.Tests")
+          project=(p/"PlaybackReferenceMapper.Tests.csproj").read_text()
+          project=project.replace("<OutputType>Exe</OutputType>","<OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems>")
+          project=project.replace("</Project>",'<ItemGroup><Compile Include="ArrangementLab.cs;LibraryVideoTestShim.cs" /></ItemGroup></Project>')
+          (p/"ArrangementLab.csproj").write_text(project)
+          PY
+          cat > tests/PlaybackReferenceMapper.Tests/ArrangementLab.cs <<'CS'
+          using System.Text.Json;
+          using Lyravoxen.Services;
+          var folder=args[0];
+          using var definition=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"variant.json")));
+          var variant=definition.RootElement.GetProperty("variant").GetString();
+          double inserted=definition.RootElement.GetProperty("insert_seconds").GetDouble();
+          var target=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,"target.wav"));
+          var rows=new List<object>();
+          // Fixed context windows determined without using the expected delay.
+          // Hold out the final eight seconds of each block from the proposal.
+          foreach(var source in new[]{"mix","guitar"}){
+              var reference=LocalAudioFingerprintService.ExtractTemporalChromaFrames(Path.Combine(folder,source+".wav"));
+              foreach(double start in new[]{0d,20d,84d,104d}){
+                  var training=reference.Where(f=>f.StartSeconds>=start&&f.EndSeconds<=start+52).ToArray();
+                  var candidateTarget=target.Where(f=>f.StartSeconds>=Math.Max(0,start-12)&&f.EndSeconds<=start+82).ToArray();
+                  if(training.Length<80||candidateTarget.Length<80)throw new InvalidOperationException("insufficient training context");
+                  var clock=GlobalChromaClockCandidate.Find(training,candidateTarget);
+                  // Confirm independently against withheld frames, not the fitted interval.
+                  var held=reference.Where(f=>f.StartSeconds>=start+52&&f.EndSeconds<=start+60).ToArray();
+                  double? heldScore=null;
+                  if(clock.Comparable&&held.Length>=6){
+                      double total=0;int count=0;
+                      var hop=target[1].StartSeconds-target[0].StartSeconds;
+                      foreach(var frame in held){
+                          int j=(int)Math.Round((frame.StartSeconds+clock.OffsetSeconds-target[0].StartSeconds)/hop);
+                          if(j<0||j>=target.Count)continue;
+                          var left=frame.Values;var right=target[j].Values;
+                          double n1=Math.Sqrt(left.Sum(v=>v*v)),n2=Math.Sqrt(right.Sum(v=>v*v));
+                          if(n1<=1e-12||n2<=1e-12)continue;
+                          double dot=0;for(int k=0;k<12;k++)dot+=left[k]*right[(k+clock.Shift)%12];
+                          total+=dot/(n1*n2);count++;
+                      }
+                      if(count>=Math.Max(6,held.Length*.75))heldScore=total/count;
+                  }
+                  bool confirmed=clock.Comparable&&heldScore>=.78;
+                  double expected=start<80?2:2+inserted;
+                  double error=1000*Math.Abs(clock.OffsetSeconds-expected);
+                  rows.Add(new{source,start,trainingSeconds=52,heldOutSeconds=8,clock,heldScore,confirmed,errorMs=error,correct=confirmed&&error<=500,wrongAccepted=confirmed&&error>500});
+              }
+          }
+          var report=new{variant,sourceSha="dbaf3c720b12401095ee6baee5300f50f59551df",realRecording=true,controlledEdit=true,method="long_context_with_heldout_confirmation",rows,lyricGroundTruth=false,automaticProjection=false};
+          var json=JsonSerializer.Serialize(report);
+          File.WriteAllText(Path.Combine(folder,"contextual-clock-report.json"),json);
+          Console.WriteLine("JABESENGINE_CONTEXTUAL_CLOCK "+json);
+          CS
+          dotnet run --project tests/PlaybackReferenceMapper.Tests/ArrangementLab.csproj -c Release -- "$RUNNER_TEMP/arrangement"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: contextual-clock-${{ matrix.variant }}
+          path: |
+            ${{ runner.temp }}/arrangement/provenance.json
+            ${{ runner.temp }}/arrangement/variant.json
+            ${{ runner.temp }}/arrangement/contextual-clock-report.json
+          if-no-files-found: warn
