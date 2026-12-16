@@ -1,3 +1,8 @@
+## Checkpoint de execução real PT-BR — 15/12/2026
+- Principal #4146 SUCCESS 7/7 (run 49686363198, código 2f319b386040aabb40903316577fbf2d64c2983c). Preflight #4145 também 7/7.
+- Candidato acústico #7 SUCCESS (run 49687104889): 23 regressões/3,320s + extração cromática de 3 exemplos humanos PT-BR CC0 DataverseNO, artefato 16949267404. Sem pares instrumentais/ground truth de letra; não comprova sincronismo de produção. Novo candidato 9ad575c9d28283db4c48a91f9d81ef632be814c1 mede P50/P95/máximo e fração até 100 ms em cópias com atrasos controlados; CI a conferir.
+- Priorizar resultados acústicos mensuráveis, não builds artificiais. Catálogo e gestão de franquias V8.3 em docs/CATALOGO_ENGENHARIA_JABESGUITAR.md. Linear conectado (P-LYR-1, LYR-2–5); Lovable painel auxiliar entregue pelo agente, importação de arquivo não validada. Nenhuma despesa nova, nenhum agendamento novo. 5/9; sem promoção artificial, preservar trust/cues. Próxima ação: conferir diagnóstico temporal e buscar pares independentes autorizados; integrar seletivamente ferramentas após revisão de escopo.
+
 ## Checkpoint #4139 e endurecimento de evidência neural — 15/12/2026
 - Windows #4139 SUCCESS 7/7, SHA 721c94ff8a1a36cef2fc4fe1d3f2518c9e6d036b, run 49615098548. Artefatos ativos: portátil 16916395825, checkpoint 16915988621, instalador 16915697375, x64 16914669373. Popup integrado, interação física ainda pendente.
 - Basic Pitch diagnóstico #2 SUCCESS run 49615098538/job 152794745415: 17 testes Python OK e PASS C# -> Python -> ONNX CPU fixado -> CSV -> chroma. Nova regressão rejeita resposta cujo CSV só possui notas de velocidade zero, preserva resposta com evidência ativa; CI pendente. Não habilita runtime no produto.

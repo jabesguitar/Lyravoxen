@@ -1,3 +1,8 @@
+## Checkpoint de execução real PT-BR — 15/12/2026
+- Principal #4146 SUCCESS 7/7 (run 49686363198, código 2f319b386040aabb40903316577fbf2d64c2983c). Preflight #4145 também 7/7.
+- Candidato acústico #7 SUCCESS (run 49687104889): 23 regressões/3,320s + extração cromática de 3 exemplos humanos PT-BR CC0 DataverseNO, artefato 16949267404. Sem pares instrumentais/ground truth de letra; não comprova sincronismo de produção. Novo candidato 9ad575c9d28283db4c48a91f9d81ef632be814c1 mede P50/P95/máximo e fração até 100 ms em cópias com atrasos controlados; CI a conferir.
+- Priorizar resultados acústicos mensuráveis, não builds artificiais. Catálogo e gestão de franquias V8.3 em docs/CATALOGO_ENGENHARIA_JABESGUITAR.md. Linear conectado (P-LYR-1, LYR-2–5); Lovable painel auxiliar entregue pelo agente, importação de arquivo não validada. Nenhuma despesa nova, nenhum agendamento novo. 5/9; sem promoção artificial, preservar trust/cues. Próxima ação: conferir diagnóstico temporal e buscar pares independentes autorizados; integrar seletivamente ferramentas após revisão de escopo.
+
 ## PRIORIDADE DE RETOMADA — incidente Desktop e recuperação — 15/12/2026 20:41 BRT
 - Operador relata aproximadamente 4h08 de intervalo sem progresso percebido; GitHub confirma nenhum avanço de código/CI posterior a #4140. Suspender dependência do Desktop/Codex local não comprovado. Priorizar execução via GitHub e frentes independentes disponíveis.
 - Protocolos anti-erro, aceleração, proatividade, anti-estagnação, coordenação, autonomia V6 e continuidade: aplicar regras e fila de recuperação em [incidente operacional](docs/INCIDENTE_DESKTOP_RECUPERACAO_V7.md). Marco 5/9; preservar escopo, custo zero, sem CI redundante.
