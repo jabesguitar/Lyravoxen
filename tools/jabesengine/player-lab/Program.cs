@@ -47,10 +47,10 @@ internal sealed class PlayerLab : Window
         play.Click+=async (_,_)=>await Play();
         Loaded+=async (_,_)=>{
             try{
-                Directory.CreateDirectory(root);
+                Directory.CreateDirectory(Path.Combine(root,"pages"));
                 var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(root,"profile"));
                 await view.EnsureCoreWebView2Async(env);
-                view.CoreWebView2.SetVirtualHostNameToFolderMapping("lyravoxen.local",root,CoreWebView2HostResourceAccessKind.Allow);
+                view.CoreWebView2.SetVirtualHostNameToFolderMapping("lyravoxen.local",Path.Combine(root,"pages"),CoreWebView2HostResourceAccessKind.Allow);
                 view.CoreWebView2.WebMessageReceived+=OnMessage;
                 Log("environment",new{webview=env.BrowserVersionString,os=Environment.OSVersion.VersionString});
                 if(probe)await Probe();
@@ -70,7 +70,7 @@ internal sealed class PlayerLab : Window
         try{
             string html=mode=="original"?YouTubePlayerPage.Build(id,session,autoplay:false):ReferencePage(id,session);
             var file=session+".html";
-            await File.WriteAllTextAsync(Path.Combine(root,file),html);
+            await File.WriteAllTextAsync(Path.Combine(root,"pages",file),html);
             view.CoreWebView2.Navigate("https://lyravoxen.local/"+file);
             status.Text="Carregando "+mode+" — "+id;
             Log("load",new{origin="https://lyravoxen.local",autoplay=false});
@@ -94,12 +94,12 @@ internal sealed class PlayerLab : Window
             if(kind=="ready"){ready=true;play.IsEnabled=!requested&&!error.HasValue;status.Text="Player pronto. Clique em Play.";Log("ready",new{});}
             if(kind=="playerError"){error=r.GetProperty("code").GetInt32();play.IsEnabled=false;status.Text="YouTube recusou a reprodução: "+error;Log("player_error",new{code=error});}
             if(kind=="autoplayBlocked"){blocked=true;Log("autoplay_blocked",new{});}
-            if(kind=="time"&&requested&&!error.HasValue&&r.GetProperty("state").GetInt32()==1&&
+            if(kind=="time"&&ready&&!error.HasValue&&r.GetProperty("state").GetInt32()==1&&
                YouTubeLink.TryGetVideoId(r.GetProperty("videoUrl").GetString())==id){
                 var t=r.GetProperty("seconds").GetDouble();var d=r.GetProperty("duration").GetDouble();
-                if(double.IsFinite(t)&&double.IsFinite(d)&&d>0&&t>=0&&t<=d+.25){samples.Add(t);status.Text="Reproduzindo: "+t.ToString("F1")+" s";}
+                if(double.IsFinite(t)&&double.IsFinite(d)&&d>0&&t>=0&&t<=d+.25){if(samples.Count<15000)samples.Add(t);status.Text="Reproduzindo: "+t.ToString("F1")+" s";}
             }
-        }catch(JsonException){}
+        }catch(Exception ex) when(ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException){}
     }
     bool ClockVerified=>!error.HasValue&&samples.Count>=3&&samples[^1]-samples[0]>=3;
     async Task Probe(){
