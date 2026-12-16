@@ -68,7 +68,7 @@ jobs:
               $writer.Write([int16]$value)
             }
           } finally {$writer.Dispose();$stream.Dispose()}
-          $cues=@(0..4 | ForEach-Object {@{Seconds=3+4*$_;Text=('JABES-FIXTURE-'+($_+1));NeedsReview=$false;IsManual=$true}})
+          $cues=@(0..4 | ForEach-Object {@{Seconds=3+4*$_;Text=('JABES-FIXTURE-'+($_+1));SectionId=('fixture-section-'+($_+1));OccurrenceIndex=0;NeedsReview=$false;IsManual=$true}})
           $video=@{VideoId='';Url='';Title='JABES Fixture Offline';TrackName='JABES Fixture Offline';IsOffline=$true;LocalPath=$wav;Format='wav';FullLyrics=($cues.Text -join "`n");Cues=$cues;SavedAt=[DateTime]::Now;OfflineExpiresAt=[DateTime]::Now.AddDays(1);LastPlaybackPositionSeconds=0}
           ConvertTo-Json -InputObject @(@{Id='jabes-test-fixture';Name='JABES TEST ONLY';Videos=@($video)}) -Depth 10 | Set-Content "$root/library.json"
           @{HolyricsEnabled=$false;GeminiAutoSyncEnabled=$false;AutoAdvance=$false;MaxLines=1} | ConvertTo-Json | Set-Content "$root/preferences.json"
@@ -166,10 +166,20 @@ jobs:
                       Thread.Sleep(250);
                   }
                   if(songs is null || songs.Items.Length!=1)throw new InvalidOperationException("Fixture library not loaded");
+                  // The candidate must show each separately identified section, even if
+                  // a startup preference chose a multi-line projection page.
                   songs.Items[0].Select();
+                  var settingsPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Lyravoxen","preferences.json");
+                  if(File.Exists(settingsPath)){
+                      using var prefs=JsonDocument.Parse(File.ReadAllText(settingsPath));
+                      if(prefs.RootElement.TryGetProperty("MaxLines",out var count))
+                          Console.WriteLine("FULL_APP_FIXTURE_PAGE_SIZE "+count.GetRawText());
+                  }
                   var rows=new List<object>();
                   var seen=new HashSet<int>();
                   var positions=new List<double>();
+                  var previewChanges=new List<object>();
+                  string? lastPreview=null;
                   deadline=DateTime.UtcNow.AddSeconds(32);
                   while(DateTime.UtcNow<deadline){
                       Thread.Sleep(100);
@@ -180,6 +190,10 @@ jobs:
                       if(!double.IsFinite(position)||position<0||position>24.1)continue;
                       positions.Add(position);
                       var first=(preview.Name??"").Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim()??"";
+                      if(first!=lastPreview){
+                          previewChanges.Add(new{position,first});
+                          lastPreview=first;
+                      }
                       for(int k=1;k<=5;k++){
                           if(first!="JABES-FIXTURE-"+k||!seen.Add(k))continue;
                           double cue=3+4*(k-1),lead=cue-position;
@@ -188,7 +202,7 @@ jobs:
                       if(seen.Count==5)break;
                   }
                   var verified=rows.Count==5&&positions.Count>=3&&positions.Max()-positions.Min()>15&&rows.All(x=>(bool)x.GetType().GetProperty("withinTolerance")!.GetValue(x)!);
-                  var report=new{originalExe=false,fullApplicationCandidate=true,experimentalOptIn=true,clockFromNativeSlider=true,knownSyntheticFixture=true,actualPreviewObserved=rows.Count>0,acousticCapture=false,automaticLyricAlignment=false,transitions=rows.Count,clockSpanSeconds=positions.Count>0?positions.Max()-positions.Min():0,verified,rows};
+                  var report=new{originalExe=false,fullApplicationCandidate=true,experimentalOptIn=true,clockFromNativeSlider=true,knownSyntheticFixture=true,actualPreviewObserved=rows.Count>0,acousticCapture=false,automaticLyricAlignment=false,transitions=rows.Count,clockSpanSeconds=positions.Count>0?positions.Max()-positions.Min():0,verified,rows,previewChanges};
                   var json=JsonSerializer.Serialize(report);
                   File.WriteAllText(Path.Combine(output,"offline-projection-report.json"),json);
                   Console.WriteLine("FULL_APP_LOCAL_WEBVIEW_PROJECTION "+json);
