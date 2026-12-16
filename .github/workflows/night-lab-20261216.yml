@@ -1,0 +1,90 @@
+name: Lyravoxen bounded overnight compatibility lab
+on:
+  push:
+    branches: [candidate/night-lab-20261216]
+    paths: ['.github/workflows/night-lab-20261216.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: night-lab-20261216
+  cancel-in-progress: false
+jobs:
+  timeline-linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Test timeline and missing occurrence candidate on distinct Linux image
+        run: dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release
+  timeline-windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Test timeline on alternate Windows Server image
+        run: dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release
+      - name: Offline media regression on alternate image
+        if: always()
+        run: dotnet run --project tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj -c Release
+  published-windows:
+    # After earlier tests terminate; diagnostic remains independent even if a test fails.
+    needs: [timeline-windows]
+    if: always() && !cancelled()
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - name: Fetch previously successful exact published executable and lab kit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh run download 49717128932 --repo $env:GITHUB_REPOSITORY --name Lyravoxen-Principal-Windows-x64 --dir "$env:RUNNER_TEMP/app"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh run download 49717128932 --repo $env:GITHUB_REPOSITORY --name Lyravoxen-Native-Lab-Kit --dir "$env:RUNNER_TEMP/kit"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Native WPF diagnostic on distinct Windows image
+        shell: pwsh
+        run: |
+          $app = Join-Path $env:RUNNER_TEMP 'app/Lyravoxen.exe'
+          $kit = Join-Path $env:RUNNER_TEMP 'kit'
+          $harness = Join-Path $kit 'Lyravoxen.DesktopUiSmokeTests.exe'
+          $out = Join-Path $env:RUNNER_TEMP 'night-lab'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $expected = 'd2b32bef8948f1f7412a17d67a4b35feba64f001'
+          if ((Get-Content (Join-Path $kit 'source-sha.txt') -Raw).Trim() -ne $expected) { throw 'Unexpected kit SHA' }
+          if (!(Test-Path $app) -or !(Test-Path $harness)) { throw 'Published application or harness missing' }
+          @{sourceSha=$expected;sourceRun=49717128932;runnerImage=$env:ImageOS;note='Clock diagnostics, not independent acoustic acceptance'} | ConvertTo-Json | Set-Content (Join-Path $out 'environment.json')
+          & $harness $app --youtube-lab $out
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: night-lab-windows-2022-native
+          path: ${{ runner.temp }}/night-lab/
+          if-no-files-found: warn
+  result:
+    needs: [timeline-linux, timeline-windows, published-windows]
+    if: always() && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Summarize real job outcomes
+        env:
+          LINUX_RESULT: ${{ needs.timeline-linux.result }}
+          WINDOWS_RESULT: ${{ needs.timeline-windows.result }}
+          NATIVE_RESULT: ${{ needs.published-windows.result }}
+        run: |
+          printf 'Linux timeline: %s\nWindows timeline: %s\nNative diagnostic: %s\n' "$LINUX_RESULT" "$WINDOWS_RESULT" "$NATIVE_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          echo 'Native job success is not a pass for acoustic sync. No gate promotion.' >> "$GITHUB_STEP_SUMMARY"
+          test "$LINUX_RESULT" = success && test "$WINDOWS_RESULT" = success && test "$NATIVE_RESULT" = success
