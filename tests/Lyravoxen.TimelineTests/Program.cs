@@ -270,6 +270,15 @@ static void Check(bool condition, string name)
     Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(
         verifiedVideo, verifiedProfile, 12, out _),
         "missing coverage refuses ambiguous repeated occurrence");
+    verifiedVideo.Cues.Add(LyricsPreviewService.CopyCue(saved[2]));
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(
+        verifiedVideo, verifiedProfile, 13, out _),
+        "missing coverage refuses mismatched measured duration");
+    verifiedProfile.SourceVideoId = "FQMVePi6vjw";
+    Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(
+        verifiedVideo, verifiedProfile, 12, out _),
+        "missing coverage refuses wrong source video identity");
+    verifiedProfile.SourceVideoId = verifiedVideo.VideoId;
     saved[1].Seconds = 5.4;
     var correct = SavedTimelineSelectiveRepair.Plan(saved, reference, 12);
     Check(correct.IsComparable && !correct.RequiresReview && correct.Changes.Count == 0 && correct.Disposition == SavedTimelineAuditDisposition.Preserve,

@@ -1,3 +1,72 @@
+## LYRAVOXEN_CONTINUITY_V9_YOUTUBE_ONLY — ponte de retomada (16/12/2026)
+Fonte de verdade: https://github.com/jabesguitar/Lyravoxen/blob/feature/ai-sync-original-left/docs/CONTINUIDADE_INTEGRADA_V9.md
+Recuperação Go recebida: https://github.com/jabesguitar/Lyravoxen/blob/feature/ai-sync-original-left/docs/RECUPERACAO_HISTORICO_GO_2026-12-16.md
+#4171 7/7, 5/9 funcional. #4172 SHA e638e354: sync-engine Windows/Ubuntu verdes; cloud-worker falhou no continuity_guard porque os cabeçalhos históricos deslocaram o marcador V9 para além dos 4000 caracteres (já ocorria no HEAD documental anterior). Correção: manter ponte V9 no topo dos quatro arquivos; preservar histórico e guardas, não contar CI como prova acústica. Candidato de preenchimento simples implementado, não persistido. Novo CI deve validar candidato e guardas; sem reexecutar o player bloqueado como nova prova funcional. Não pedir novamente arquivos Go/captura 07/12; sem custos e sem mudanças em main/Equipe/Android.
+
+<!-- LYRAVOXEN_PREFLIGHT_V2 -->
+```json
+{
+  "version": 2,
+  "branch": "feature/ai-sync-original-left",
+  "source_sha": "d2b32bef8948f1f7412a17d67a4b35feba64f001",
+  "run": {
+    "id": 49717128932,
+    "number": 4171,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "last_green": {
+    "sha": "d2b32bef8948f1f7412a17d67a4b35feba64f001",
+    "run_id": 49717128932,
+    "number": 4171
+  },
+  "objective": "Recuperar continuidade Go e verificar candidato de preenchimento sem mutação; restaurar ponte V9",
+  "cause": "#4172 job 153158535118 falhou no continuity_guard por marcador fora de 4000 caracteres; #4171 diagnosticava cobertura sem criar candidato",
+  "existing_assets": [
+    "#4171 run 49717128932",
+    "portable 16961248718",
+    "Native-Lab-Kit 16962347815",
+    "SavedTimelineSelectiveRepair",
+    "continuity_guard.py",
+    "RECUPERACAO_HISTORICO_GO_2026-12-16.md"
+  ],
+  "planned_paths": [
+    "src/Lyravoxen.Desktop/Services/SavedTimelineSelectiveRepair.cs",
+    "src/Lyravoxen.Desktop/MainWindow.SavedTimelineAudit.cs",
+    "tests/Lyravoxen.TimelineTests/Program.cs",
+    "tests/continuity_guard.py",
+    "AGENTS.md",
+    "MEMORIA_CONTINUA.md",
+    "RETOMADA_ATUAL.md",
+    "docs/LYRAVOXEN_CURRENT_STATE.md",
+    "docs/CONTINUIDADE_INTEGRADA_V9.md",
+    "docs/RECUPERACAO_HISTORICO_GO_2026-12-16.md",
+    "docs/CATALOGO_ENGENHARIA_JABESGUITAR.md"
+  ],
+  "tests": [
+    {
+      "name": "V9 and Go continuity pointers",
+      "action": "targeted",
+      "reason": "Restore existing guard and verify the newly recovered summary is permanently linked",
+      "evidence": "#4172 job 153158535118 failure"
+    },
+    {
+      "name": "Exact missing timing candidate",
+      "action": "ci-integration",
+      "reason": "Verify missing line, preservation, ambiguity, conflicting timing, wrong recording and duration",
+      "evidence": "New timeline tests after #4171"
+    },
+    {
+      "name": "Windows integration",
+      "action": "ci-integration",
+      "reason": "Previous build could not run because cloud-worker failed",
+      "evidence": "#4171 last green; #4172 source change pending full compile"
+    }
+  ]
+}
+```
+<!-- /LYRAVOXEN_PREFLIGHT_V2 -->
+
 ## Handoff final #4171 — 16/12/2026
 Incidente anti-erro/proatividade: o assistente sugeriu receber exportação Go de ~500 MB nesta conversa extensa antes de planejar sua transferência; operador identificou risco de interrupção e retrabalho. Prevenir: antes de solicitar arquivos volumosos, avaliar escopo/contexto, separar fontes essenciais e anexos sob demanda, preparar checkpoint e nova conversa. Não afirmar conhecimento da capacidade restante exata de tokens. Operador já extraiu exportação. Arquivos relatados: conversations 000/001/002 e demais partes, conversation summaries, export manifest, asset file names, numerosos file_000..., index/library/shared conversations, user/settings, sites/ads/notices. Priorizar partes de conversas, resumos e manifesto; anexos apenas quando relevantes e solicitados, não exigir dados pessoais/settings nem centenas de arquivos. Nomes/extensões exatos a verificar nos anexos efetivamente recebidos. Ainda não recebidos. Não publicar exportação integral nem dados pessoais/segredos. Recuperar cronologia, requisitos, tecnologias, plataforma virtual antiga, protocolos, agentes e decisões; distinguir ideia de implementação/prova; deduplicar e preservar registros anteriores; continuar engenharia sem reiniciar. 
 #4171 run 49717128932 concluído 7/7; job 153152671537 confirma duas regressões de cobertura parcial e refrão ambíguo. Job 153154715317 confirma erro 150 nos quatro IDs, incluindo controle; nenhuma prova acústica nova. Basic Pitch #10 aprovado. Código compilado d2b32bef8948f1f7412a17d67a4b35feba64f001. Artefatos: Continuity-4171 16962657018, portable 16961248718, installer 16962824021, Native-Lab-Kit 16962347815, Native-YouTube-Lab 16962419062. Pacote de continuidade corresponde ao SHA compilado, não contém commits documentais posteriores; ler HEAD da branch para atualização. Marco 5/9; não promover por CI. Próxima conversa: operador enviará compilação #4171, comando e arquivos Go selecionados. Não gerar build só por atualização documental. Preservar os quatro cenários, fluxo Pedidos/Próxima/Ao Vivo, áudio/player/layout funcional, antecipação 1s, salvamento validado, custos zero, auditoria final e variante Equipe somente após aceite e pedido. Não pedir novamente captura de 07/12.

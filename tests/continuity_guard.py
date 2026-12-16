@@ -164,8 +164,13 @@ common_marker = "LYRAVOXEN_CONTINUITY_V9_YOUTUBE_ONLY"
 ledger = ROOT / "docs/CONTINUIDADE_INTEGRADA_V9.md"
 if ledger.is_file():
     for name in ("AGENTS.md", "MEMORIA_CONTINUA.md", "RETOMADA_ATUAL.md", STATE):
-        if common_marker not in (ROOT / name).read_text(encoding="utf-8")[:4000]:
+        header = (ROOT / name).read_text(encoding="utf-8")[:4000]
+        if common_marker not in header:
             errors.append(f"{name}: V9 continuity pointer missing near start")
+        if "RECUPERACAO_HISTORICO_GO_2026-12-16.md" not in header:
+            errors.append(f"{name}: recovered Go history pointer missing near start")
+    if not (ROOT / "docs/RECUPERACAO_HISTORICO_GO_2026-12-16.md").is_file():
+        errors.append("Recovered Go engineering history missing")
 else:
     if any(common_marker in (ROOT / name).read_text(encoding="utf-8")[:4000]
            for name in ("AGENTS.md", "MEMORIA_CONTINUA.md", "RETOMADA_ATUAL.md", STATE)):
