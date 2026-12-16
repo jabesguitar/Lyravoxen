@@ -137,11 +137,8 @@ public static class PlaybackReferenceMapper
 
 
     /// <summary>
-    /// Compares two diagnostic maps for the same caller-identified recording pair
-    /// (e.g. FFT chroma versus Basic Pitch notes). Only matching occurrence IDs
-    /// with overlapping source intervals are compared; never extrapolates or
-    /// crosses an occurrence boundary. Agreement is not accuracy or approval.
-    /// Requires exactly two anchors per occurrence, as emitted for one segment.
+    /// Maps an interval only within its own diagnostic occurrence pair.
+    /// No extrapolation, trust promotion, or UI dependency.
     /// </summary>
     public static bool TryMapOccurrenceInterval(
         PlaybackReferenceMapResult? map, string sectionId, string occurrenceId,
@@ -162,6 +159,13 @@ public static class PlaybackReferenceMapper
         return true;
     }
 
+    /// <summary>
+    /// Compares two diagnostic maps for the same caller-identified recording pair
+    /// (e.g. FFT chroma versus Basic Pitch notes). Only matching occurrence IDs
+    /// with overlapping source intervals are compared; never extrapolates or
+    /// crosses an occurrence boundary. Agreement is not accuracy or approval.
+    /// Requires exactly two anchors per occurrence, as emitted for one segment.
+    /// </summary>
     public static PlaybackReferenceMapAgreement CompareDiagnosticMaps(
         PlaybackReferenceMapResult? baseline, PlaybackReferenceMapResult? alternative,
         CancellationToken cancellationToken = default)

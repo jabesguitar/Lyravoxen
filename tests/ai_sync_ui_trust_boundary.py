@@ -78,9 +78,19 @@ require("string.Equals(vocalHashBefore, playbackHashBefore, StringComparison.Ord
 require("AcousticAnchorCandidateProducer.ValidateWavPcm(vocalPath, token)" in workspace and
         "AcousticAnchorCandidateProducer.ValidateWavPcm(playbackPath, token)" in workspace,
         "UI reuses structural PCM validation for both independent inputs")
-require("var lyricRevisionId = currentLyricsHash;" in workspace and
-        workspace.count("string.Equals(ComputeLyricsSha256(mvtLyrics.Text.Trim()), lyricRevisionId, StringComparison.OrdinalIgnoreCase)") == 2,
+comparison = workspace.split("turboAlignPlayback.Click += async", 1)[1].split("\n            };", 1)[0]
+revision_check = "string.Equals(ComputeLyricsSha256(mvtLyrics.Text.Trim()), lyricRevisionId, StringComparison.OrdinalIgnoreCase)"
+before_alignment = comparison.split("var result = await orchestrator.AlignAsync(", 1)[0]
+after_alignment = comparison.split("var result = await orchestrator.AlignAsync(", 1)[1]
+before_rehearsal = after_alignment.split("// Local rehearsal only:", 1)[0]
+require("var lyricRevisionId = currentLyricsHash;" in before_alignment and
+        revision_check in before_alignment.split("var lyricRevisionId = currentLyricsHash;", 1)[1] and
+        revision_check in before_rehearsal,
         "UI checks the captured lyric revision after extraction and before presenting diagnostic")
+rehearsal = comparison.split("rehearseAction = async () =>", 1)[1]
+require(revision_check in rehearsal.split("var hash = await ComputeAudioSha256Async", 1)[0] and
+        revision_check in rehearsal.split("var hash = await ComputeAudioSha256Async", 1)[1].split("ShowLocalPlaybackRehearsal(", 1)[0],
+        "local rehearsal checks lyric revision before and after async file verification")
 # Shared CTC operation ownership: no handler can replace an active cancellation source.
 for control in ("turboChooseStem", "turboPrepare", "turboAlign", "turboChoosePlayback", "turboAlignPlayback"):
     handler = workspace.split(control + ".Click += async", 1)[1].split("\n            };", 1)[0]
