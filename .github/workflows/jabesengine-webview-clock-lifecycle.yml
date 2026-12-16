@@ -1,0 +1,200 @@
+name: JABESENGINE WebView2 transport and projection lifecycle
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-webview-clock-lifecycle.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  media:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: artifacts/original-app
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: artifacts/original-kit
+      - name: Verify exact published DLL and package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if(!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509'){throw 'Wrong published package'}
+          $identity | ConvertTo-Json -Compress | Set-Content projection-package-identity.json
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install imageio-ffmpeg==0.6.0
+      - name: Generate local audio and video test fixtures
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path media -Force | Out-Null
+          @'
+          import subprocess,imageio_ffmpeg
+          from pathlib import Path
+          exe=imageio_ffmpeg.get_ffmpeg_exe()
+          def run(args):subprocess.run([exe,"-nostdin","-v","error","-y"]+args,check=True,timeout=30)
+          run(["-f","lavfi","-i","sine=frequency=440:sample_rate=48000","-t","24","-c:a","pcm_s16le","media/audio.wav"])
+          run(["-f","lavfi","-i","testsrc2=size=320x180:rate=15","-t","8","-c:v","libx264","-pix_fmt","yuv420p","-an","media/silent-video.mp4"])
+          run(["-i","media/silent-video.mp4","-i","media/audio.wav","-c:v","copy","-c:a","aac","-shortest","media/av.mp4"])
+          assert all(Path("media",x).stat().st_size>1000 for x in ["audio.wav","silent-video.mp4","av.mp4"])
+          '@ | python -
+          if($LASTEXITCODE -ne 0){throw 'Fixture generation failed'}
+      - name: Test media output with official Windows audio services and WebView2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $before=@(Get-Service AudioEndpointBuilder,Audiosrv | Select-Object Name,@{n='Status';e={$_.Status.ToString()}})
+          foreach($name in @('AudioEndpointBuilder','Audiosrv')){
+            if((Get-Service $name).Status -ne 'Running'){try{Start-Service $name -ErrorAction Stop}catch{Write-Host ("SERVICE_START_FAILED "+$name)}}
+          }
+          $after=@(Get-Service AudioEndpointBuilder,Audiosrv | Select-Object Name,@{n='Status';e={$_.Status.ToString()}})
+          $devices=@(Get-CimInstance Win32_SoundDevice)
+          $system=@{before=$before;after=$after;soundDeviceCount=$devices.Count}
+          Write-Host ("WEBVIEW_LOCAL_SYSTEM "+($system|ConvertTo-Json -Depth 4 -Compress))
+          $installer=Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $installer
+          $sig=Get-AuthenticodeSignature $installer
+          if($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft Corporation'){throw 'Invalid Microsoft installer signature'}
+          $proc=Start-Process $installer -ArgumentList '/silent','/install' -PassThru
+          if(!$proc.WaitForExit(300000) -or $proc.ExitCode -ne 0){throw 'Runtime installation failed'}
+          New-Item -ItemType Directory -Path lab -Force | Out-Null
+          @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0-windows</TargetFramework><UseWPF>true</UseWPF><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+            <ItemGroup><PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" /></ItemGroup>
+          </Project>
+          '@ | Set-Content lab/lab.csproj -Encoding utf8
+          @'
+          using System.IO;
+          using System.Reflection;
+          using System.Text.Json;
+          using System.Windows.Controls;
+          using System.Windows;
+          using Microsoft.Web.WebView2.Core;
+          using Microsoft.Web.WebView2.Wpf;
+          internal static class Program{
+              [STAThread] static int Main(string[] args){
+                  var app=new Application();var view=new WebView2();
+                  var preview=new TextBlock{FontSize=24,Text="Waiting"};
+                  var panel=new DockPanel();DockPanel.SetDock(preview,Dock.Bottom);panel.Children.Add(preview);panel.Children.Add(view);
+                  var win=new Window{Width=700,Height=420,Content=panel,Title="Published projection clock lab (not full application)"};
+                  var results=new List<object>();int exit=0;
+                  win.Loaded+=async (_,_)=>{
+                      try{
+                          var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Path.GetTempPath(),"jabes-media-"+Guid.NewGuid().ToString("N")));
+                          await view.EnsureCoreWebView2Async(env);
+                          var core=view.CoreWebView2;
+                          core.SetVirtualHostNameToFolderMapping("lyravoxen.local",Path.GetFullPath(args[0]),CoreWebView2HostResourceAccessKind.Allow);
+                          // Local synthetic files only; no request to YouTube or another media service.
+                          core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
+                          core.WebResourceRequested+=(_,e)=>{
+                              if(!e.Request.Uri.StartsWith("https://lyravoxen.local/",StringComparison.OrdinalIgnoreCase))
+                                  e.Response=env.CreateWebResourceResponse(null,403,"Local diagnostic only","");
+                          };
+                          var path=Path.GetFullPath(args[1]);
+                          var assembly=Assembly.LoadFrom(path);
+                          if(!string.Equals(assembly.Location,path,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Incorrect published assembly");
+                          var cueType=assembly.GetType("Lyravoxen.Models.LyricCue",true)!;
+                          var timeline=assembly.GetType("Lyravoxen.Models.CueTimeline",true)!;
+                          var find=timeline.GetMethod("FindActiveIndex",BindingFlags.Public|BindingFlags.Static)!;
+                          var block=timeline.GetMethod("BuildAutomaticProjectionBlock",BindingFlags.Public|BindingFlags.Static)!;
+                          var times=new[]{3d,7d,11d,15d,19d};
+                          var cues=Array.CreateInstance(cueType,times.Length);
+                          for(int i=0;i<times.Length;i++){
+                              var cue=Activator.CreateInstance(cueType)!;
+                              cueType.GetProperty("Seconds")!.SetValue(cue,times[i]);
+                              cueType.GetProperty("Text")!.SetValue(cue,"FIXTURE-"+(i+1));
+                              cues.SetValue(cue,i);
+                          }
+                          File.WriteAllText(Path.Combine(args[0],"index.html"),"<html><body><audio id='m' src='audio.wav' controls></audio><script>window.playResult=null</script></body></html>");
+                          var ready=new TaskCompletionSource<bool>();
+                          core.NavigationCompleted+=(_,e)=>ready.TrySetResult(e.IsSuccess);
+                          core.Navigate("https://lyravoxen.local/index.html");
+                          if(!await ready.Task.WaitAsync(TimeSpan.FromSeconds(15)))throw new InvalidOperationException("Local page failed");
+                          await core.ExecuteScriptAsync("m.play().then(()=>window.playResult='ok').catch(e=>window.playResult=e.name); true");
+                          async Task<(double Time,bool Paused,bool Ended,bool Seeking)> ReadClock(){
+                              using var d=JsonDocument.Parse(await core.ExecuteScriptAsync("({time:m.currentTime,paused:m.paused,ended:m.ended,seeking:m.seeking,error:m.error?.code??null})"));
+                              var v=d.RootElement;
+                              if(v.GetProperty("error").ValueKind!=JsonValueKind.Null)throw new InvalidOperationException("Local media error");
+                              return(v.GetProperty("time").GetDouble(),v.GetProperty("paused").GetBoolean(),v.GetProperty("ended").GetBoolean(),v.GetProperty("seeking").GetBoolean());
+                          }
+                          string Project(double t){
+                              int ix=(int)find.Invoke(null,new object[]{cues,t,1d})!;
+                              return preview.Text=ix<0?"":(string)block.Invoke(null,new object[]{cues,ix,1})!;
+                          }
+                          async Task Wait(Func<(double Time,bool Paused,bool Ended,bool Seeking),bool> predicate){
+                              var deadline=DateTime.UtcNow.AddSeconds(8);
+                              while(DateTime.UtcNow<deadline){var c=await ReadClock();if(predicate(c))return;await Task.Delay(80);}
+                              throw new TimeoutException("Media state did not settle");
+                          }
+                          await Wait(c=>!c.Paused&&c.Time>=2.2);
+                          var first=await ReadClock();
+                          bool initial=Project(first.Time)=="FIXTURE-1";
+                          await core.ExecuteScriptAsync("m.pause(); true");
+                          await Wait(c=>c.Paused);
+                          var p1=await ReadClock();await Task.Delay(800);var p2=await ReadClock();
+                          bool pause=p1.Paused&&p2.Paused&&Math.Abs(p2.Time-p1.Time)<=.05&&Project(p2.Time)=="FIXTURE-1";
+                          await core.ExecuteScriptAsync("m.currentTime=14.2; true");
+                          await Wait(c=>!c.Seeking&&Math.Abs(c.Time-14.2)<.15);
+                          var forward=await ReadClock();
+                          bool seekForward=forward.Paused&&Project(forward.Time)=="FIXTURE-4";
+                          await core.ExecuteScriptAsync("m.currentTime=6.2; true");
+                          await Wait(c=>!c.Seeking&&Math.Abs(c.Time-6.2)<.15);
+                          var backward=await ReadClock();
+                          bool seekBackward=backward.Paused&&Project(backward.Time)=="FIXTURE-2";
+                          await core.ExecuteScriptAsync("m.play().catch(()=>{}); true");
+                          await Wait(c=>!c.Paused&&c.Time>=7.0);
+                          var resumed=await ReadClock();
+                          bool resume=resumed.Time-backward.Time>=.7&&Project(resumed.Time)=="FIXTURE-2";
+                          await core.ExecuteScriptAsync("m.pause();m.currentTime=0; true");
+                          await Wait(c=>c.Paused&&!c.Seeking&&c.Time<.05);
+                          var stopped=await ReadClock();
+                          bool stop=Project(stopped.Time)=="";
+                          await core.ExecuteScriptAsync("m.currentTime=23; m.play().catch(()=>{}); true");
+                          await Wait(c=>c.Ended);
+                          var ended=await ReadClock();
+                          // Explicit terminal event clears the display; never advance via a synthetic timer.
+                          preview.Text="";
+                          bool end=ended.Paused&&ended.Time>=23.9&&preview.Text=="";
+                          bool immutable=Enumerable.Range(0,times.Length).All(i=>(double)cueType.GetProperty("Seconds")!.GetValue(cues.GetValue(i))! ==times[i]);
+                          bool verified=initial&&pause&&seekForward&&seekBackward&&resume&&stop&&end&&immutable;
+                          var result=new{publishedDll=true,fullApplication=false,realLocalMediaClock=true,acousticCapture=false,initial,pause,seekForward,seekBackward,resume,stop,end,immutable,pausedClockDrift=Math.Abs(p2.Time-p1.Time),forwardSeconds=forward.Time,backwardSeconds=backward.Time,verified};
+                          results.Add(result);Console.WriteLine("JABESENGINE_WEBVIEW_CLOCK_LIFECYCLE "+JsonSerializer.Serialize(result));
+                          if(!verified)exit=1;
+                      }catch(Exception e){exit=1;results.Add(new{errorType=e.GetType().Name,hresult=e.HResult});}
+                      finally{File.WriteAllText("webview-clock-lifecycle.json",JsonSerializer.Serialize(results));win.Close();}
+                  };
+                  app.Run(win);return exit;
+              }
+          }
+          '@ | Set-Content lab/Program.cs -Encoding utf8
+          dotnet run --project lab/lab.csproj -c Release -- media artifacts/original-app/Lyravoxen.dll
+          if($LASTEXITCODE -ne 0){throw 'Local media capability diagnostic failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: webview-clock-lifecycle-report
+          path: |
+            webview-clock-lifecycle.json
+            projection-package-identity.json
+          if-no-files-found: warn
