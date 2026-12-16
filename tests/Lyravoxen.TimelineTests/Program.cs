@@ -270,6 +270,27 @@ static void Check(bool condition, string name)
         Check(verifiedVideo.Cues[0].Seconds == 2.1 &&
             SavedTimelineRepairJournal.BuildCompletionDraft(journal, verifiedVideo, verifiedProfile, 12)[0].Seconds == 2.1,
             "coverage draft edits do not mutate original or immutable evidence");
+        var playbackBefore = verifiedVideo.LastPlaybackPositionSeconds;
+        verifiedVideo.LastPlaybackPositionSeconds = 9.25;
+        Check(SavedTimelineRepairJournal.PreserveCompletion(coverageDirectory, verifiedVideo, verifiedProfile, 12) == journal &&
+            SavedTimelineRepairJournal.BuildCompletionDraft(journal, verifiedVideo, verifiedProfile, 12).Count == 3 &&
+            Directory.GetFiles(coverageDirectory).Length == 1 && verifiedVideo.LastPlaybackPositionSeconds == 9.25,
+            "coverage journal remains usable and idempotent after playback position changes");
+        // A previous v1 file can legitimately contain a nonzero playback position.
+        var oldCoverageEvidence = System.Text.Json.JsonSerializer.Deserialize<SavedTimelineRepairJournal.CoverageEvidence>(
+            File.ReadAllBytes(journal))!;
+        oldCoverageEvidence.Original.LastPlaybackPositionSeconds = 2.5;
+        var oldCoverageHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(oldCoverageEvidence.Original)));
+        var oldCoverageBytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(
+            oldCoverageEvidence with { OriginalHash = oldCoverageHash });
+        var oldCoveragePath = Path.Combine(coverageDirectory, "coverage-v1-" +
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(oldCoverageBytes)) + ".json");
+        File.WriteAllBytes(oldCoveragePath, oldCoverageBytes);
+        Check(SavedTimelineRepairJournal.BuildCompletionDraft(oldCoveragePath, verifiedVideo, verifiedProfile, 12).Count == 3 &&
+            File.ReadAllBytes(oldCoveragePath).SequenceEqual(oldCoverageBytes),
+            "legacy coverage evidence still verifies original bytes after seeking");
+        verifiedVideo.LastPlaybackPositionSeconds = playbackBefore;
         var composerBefore = verifiedVideo.Composer;
         verifiedVideo.Composer = "Outro compositor";
         var refused = false;
@@ -1087,6 +1108,35 @@ Check(LyricsPreviewService.IsSafeAutomaticMatch(exactCatalogCandidate, "target-v
     {
         if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
     }
+}
+
+{
+    // All paths use synthetic lyrics; no catalog or YouTube request is needed.
+    var localCacheId = "cache-regression-" + Guid.NewGuid().ToString("N");
+    var localCacheRecord = new LibraryVideo { VideoId = localCacheId, TrackName = "Faixa de teste",
+        FullLyrics = "Primeira frase", Cues = new() { new LyricCue { Text = "Primeira frase", Seconds = 1 } } };
+    var localCacheFolder = new LibraryFolder { Videos = new() { localCacheRecord } };
+    var localCacheLibrary = new[] { localCacheFolder };
+    Check(LyricsPreviewService.CheckLocal(localCacheId, localCacheLibrary).Cues[0].Seconds == 1,
+        "local preview cache fixture is populated");
+    localCacheRecord.FullLyrics = "Frase revisada";
+    localCacheRecord.Cues[0].Text = "Frase revisada";
+    localCacheRecord.Cues[0].Seconds = 3;
+    localCacheRecord.Cues[0].NeedsReview = true;
+    var latestLocal = LyricsPreviewService.CheckLocal(localCacheId, localCacheLibrary);
+    Check(latestLocal.PlainText == "Frase revisada" && latestLocal.Cues[0].Seconds == 3 &&
+        latestLocal.Cues[0].NeedsReview, "local library revision overrides stale cache and retains review flags");
+    localCacheRecord.Cues[0].Seconds = 4;
+    var latestHybrid = await LyricsPreviewService.CheckAsync(localCacheId, localCacheLibrary);
+    Check(latestHybrid.Cues[0].Seconds == 4 && latestHybrid.Cues[0].NeedsReview,
+        "hybrid lookup reads current saved record before stale cache without network");
+    localCacheFolder.Videos.Clear();
+    var removedLocal = LyricsPreviewService.CheckLocal(localCacheId, localCacheLibrary);
+    Check(removedLocal.Availability == LyricsAvailability.OfflineNotFound && removedLocal.Cues.Count == 0,
+        "removed saved record is not resurrected by stale library cache");
+    localCacheFolder.Videos.Add(localCacheRecord);
+    Check(LyricsPreviewService.CheckLocal(localCacheId, localCacheLibrary).Cues[0].Seconds == 4,
+        "newly saved record takes precedence over negative offline cache");
 }
 
 var identityReviewMessage = LyricsPreviewService.BuildSyncReviewMessage(sourcePreview, "target-video-002");
