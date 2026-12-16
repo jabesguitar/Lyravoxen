@@ -201,7 +201,7 @@ internal static class LyricsPreviewService
 
         try
         {
-            var items = await SearchCatalogAsync(BuildQueries(title));
+            var items = await SearchCatalogAsync(BuildQueries(title, author));
             var guess = TrackTitleParser.Parse(title, author, videos.Select(video => video.Artist));
             if (!guess.Confident)
             {
@@ -251,7 +251,7 @@ internal static class LyricsPreviewService
 
         try
         {
-            var items = await SearchCatalogAsync(BuildQueries(title));
+            var items = await SearchCatalogAsync(BuildQueries(title, author));
             var guess = TrackTitleParser.Parse(title, author, videos.Select(video => video.Artist));
             if (!guess.Confident)
             {
@@ -843,13 +843,20 @@ internal static class LyricsPreviewService
     }
 
     /// <summary>Consultas ao catálogo: título limpo inteiro e, se houver "A - B", cada parte (a ordem artista/música varia).</summary>
-    public static List<string> BuildQueries(string? title)
+    public static List<string> BuildQueries(string? title, string? author = null)
     {
         var cleaned = CleanTitle(title);
         var queries = new List<string>();
         if (cleaned.Length > 0) queries.Add(cleaned);
         var parts = Regex.Split(cleaned, @"\s+[-–—|]\s+").Select(part => part.Trim()).Where(part => part.Length > 0).ToList();
         if (parts.Count >= 2) queries.AddRange(parts.Take(2));
+        else if (!string.IsNullOrWhiteSpace(author))
+        {
+            var parsed = TrackTitleParser.Parse(title, author);
+            if (parsed.Confident && !string.IsNullOrWhiteSpace(parsed.Track) &&
+                Normalize(parsed.Track) != Normalize(cleaned))
+                queries.Add(parsed.Track);
+        }
         return queries.Distinct(StringComparer.OrdinalIgnoreCase).Take(3).ToList();
     }
 
@@ -872,6 +879,8 @@ internal static class LyricsPreviewService
         var normalizedAuthor = Normalize(Regex.Replace(author ?? "", @"\s*-\s*topic$|vevo$|\s+oficial$|\s+official$", "", RegexOptions.IgnoreCase));
         var titleParts = Regex.Split(cleanedTitle, @"\s+[-–—|]\s+").Select(Normalize).Where(part => part.Length > 0).ToList();
 
+        var parsedIdentity = TrackTitleParser.Parse(title, author);
+        var parsedTrack = parsedIdentity.Confident ? Normalize(parsedIdentity.Track) : "";
         var best = new List<(double Score, bool Synced, bool ArtistOk, string Track, string Artist, string Text, List<LyricCue> Cues)>();
         foreach (var item in items)
         {
@@ -879,7 +888,8 @@ internal static class LyricsPreviewService
             var foundTrack = Str("trackName");
             var foundArtist = Str("artistName");
             var normalizedTrack = Normalize(foundTrack);
-            var exact = titleParts.Contains(normalizedTrack) || normalizedTitle == normalizedTrack;
+            var exact = titleParts.Contains(normalizedTrack) || normalizedTitle == normalizedTrack ||
+                (parsedTrack.Length > 0 && parsedTrack == normalizedTrack);
             // Nome curto demais ("Deus") aparece em qualquer título: só vale se for a parte inteira do título.
             if (normalizedTrack.Length < 3 || !ContainsPhrase(normalizedTitle, normalizedTrack) || (normalizedTrack.Length < 6 && !exact)) continue;
 
@@ -898,8 +908,9 @@ internal static class LyricsPreviewService
         }
 
         if (best.Count == 0) return new LyricsPreview { Availability = LyricsAvailability.NotFound, VideoTitle = title };
-        // Prefere letra sincronizada; entre iguais, a que mais combina com o título/canal.
-        var pick = best.OrderByDescending(candidate => candidate.Synced).ThenByDescending(candidate => candidate.Score).First();
+        // Identity comes before timing. A timed homonym or substring must not
+        // displace a better composition/artist match that has only plain text.
+        var pick = best.OrderByDescending(candidate => candidate.Score).ThenByDescending(candidate => candidate.Synced).First();
         var lines = pick.Synced ? LrcTextLines(pick.Text) : pick.Text.Replace("\r", "").Split('\n');
         return new LyricsPreview
         {

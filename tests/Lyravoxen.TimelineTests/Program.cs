@@ -1010,6 +1010,20 @@ Check(picked.Availability == LyricsAvailability.Synced && picked.ArtistMatches &
 Check(LyricsPreviewService.Pick(catalog, "Deus é fiel - Banda", "Canal").Availability == LyricsAvailability.NotFound, "prévia: nome curto dentro de outro título não conta");
 Check(LyricsPreviewService.Pick(new System.Text.Json.JsonElement[0], "Qualquer", "x").Availability == LyricsAvailability.NotFound, "prévia: sem resultados = não encontrada");
 
+var operatorMetadata = TrackTitleParser.Parse("Playback Legendado-  Chuva de Verão   Cicero Nogueira.", " Cícero Nogueira Oficial");
+Check(operatorMetadata.Confident && operatorMetadata.Track == "Chuva de Verão" && operatorMetadata.Artist == "Cícero Nogueira",
+    "operator metadata: separate official artist suffix without a dash");
+Check(LyricsPreviewService.BuildQueries("Playback Legendado-  Chuva de Verão   Cicero Nogueira.", " Cícero Nogueira Oficial").Contains("Chuva de Verão"),
+    "operator metadata: query the composition without the artist suffix");
+Check(TrackTitleParser.Parse("Uma Canção Cícero Nogueira", "Som Gospel Playback").Track == "Uma Canção Cícero Nogueira",
+    "operator metadata: generic playback channel cannot strip an unverified artist");
+var identityFirstCatalog = System.Text.Json.JsonDocument.Parse("""
+[{"trackName":"Chuva de Verão","artistName":"Outro cantor","syncedLyrics":"[00:10.00] Linha sintética A\n[00:15.00] Linha sintética B"},
+ {"trackName":"Chuva de Verão","artistName":"Cícero Nogueira","plainLyrics":"Texto sintético correto\nSegunda linha de teste"}]
+""").RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
+var identityFirst = LyricsPreviewService.Pick(identityFirstCatalog, "Playback Legendado-  Chuva de Verão   Cicero Nogueira.", " Cícero Nogueira Oficial");
+Check(identityFirst.Availability == LyricsAvailability.PlainOnly && identityFirst.ArtistMatches &&
+    identityFirst.FoundArtist == "Cícero Nogueira", "operator catalog: correct identity before timed homonym");
 var lrcCues = LyricsPreviewService.ParseLrc("[ti:x]\n[00:12.30] A\n[01:05.5][02:00.0] B\n[03:00.00]");
 Check(lrcCues.Count == 3 && lrcCues[0].Text == "A" && Math.Abs(lrcCues[1].Seconds - 65.5) < 0.001 && lrcCues[2].Seconds == 120, "prévia: .lrc vira frases com tempo (várias marcas por linha)");
 Check(picked.Cues.Count == 2 && picked.PlainText == "Nada mais\nResta", "prévia: escolha guarda frases e texto completo para confirmar");

@@ -44,7 +44,26 @@ internal static class TrackTitleParser
         if (parts.Count >= 2 && Regex.IsMatch(parts[0], @"^\d{1,3}$")) parts.RemoveAt(0);
 
         if (parts.Count == 0) return new ParsedTrack("", channelName, channelName.Length > 0);
-        if (parts.Count == 1) return new ParsedTrack(parts[0], channelName, true);
+        if (parts.Count == 1)
+        {
+            // Some official playback titles append the artist without a dash.
+            // Strip only a complete, multiword channel name at the end, not a
+            // guessed artist or a substring inside the composition.
+            var channelTokens = LyricsPreviewService.Normalize(channelName).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var words = Regex.Matches(parts[0], @"[\p{L}\p{M}\p{N}]+").Cast<Match>().ToArray();
+            if (channelTokens.Length >= 2 && words.Length > channelTokens.Length)
+            {
+                var suffix = words.Skip(words.Length - channelTokens.Length)
+                    .Select(word => LyricsPreviewService.Normalize(word.Value));
+                if (suffix.SequenceEqual(channelTokens, StringComparer.Ordinal))
+                {
+                    var track = parts[0][..words[words.Length - channelTokens.Length].Index].TrimEnd(' ', '-', '–', '—', '|', ':', '.', ',');
+                    if (LyricsPreviewService.Normalize(track).Length >= 3)
+                        return new ParsedTrack(track, channelName, true);
+                }
+            }
+            return new ParsedTrack(parts[0], channelName, true);
+        }
 
         var a = parts[0];
         var b = parts[1];

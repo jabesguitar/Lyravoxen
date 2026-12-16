@@ -295,7 +295,7 @@ public partial class MainWindow
 
         var exactLocal = preview.Availability == LyricsAvailability.Library &&
             LyricsPreviewService.HasExactSourceIdentityForVideo(preview, videoId);
-        if (exactLocal && preview.Cues.Count > 0) return;
+        if (exactLocal && LyricsPreviewService.IsExactSavedTimelineForVideo(preview, videoId)) return;
         var track = string.IsNullOrWhiteSpace(preview.FoundTrack) ? preview.GuessTrack : preview.FoundTrack;
         var artist = string.IsNullOrWhiteSpace(preview.FoundArtist) ? preview.GuessArtist : preview.FoundArtist;
         if (string.IsNullOrWhiteSpace(track) || string.IsNullOrWhiteSpace(artist)) return;
@@ -306,7 +306,7 @@ public partial class MainWindow
             NormalizeMusicText(artist) != NormalizeMusicText(preview.GuessArtist))) return;
         if (_library.SelectMany(folder => folder.Videos).Any(video =>
             string.Equals(video.VideoId, videoId, StringComparison.Ordinal) &&
-            GeminiCandidateProjectionPolicy.HasApprovedCues(video.Cues))) return;
+            video.Cues.Count > 0 && video.Cues.All(CueTimeline.IsAutomaticProjectionEligible))) return;
 
         var lines = GeminiLyricLines(preview.PlainText);
         if (lines.Count is < 2 or > 120) return;
