@@ -59,6 +59,10 @@ jobs:
           $changed=@(git diff --name-only)
           if ($changed.Count -ne 1 -or $changed[0] -ne $path) {throw 'Unexpected candidate source changes'}
           git diff -- $path
+          # Match the approved Windows release pipeline: splash and icon are generated.
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+          if (!(Test-Path 'src/Lyravoxen.Desktop/Assets/LyravoxenSplash_Compact.png')) {throw 'Splash generation failed'}
           dotnet build src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64 --self-contained true
           if ($LASTEXITCODE -ne 0) {throw 'Candidate build failed'}
           $assembly='src/Lyravoxen.Desktop/bin/Release/net8.0-windows/win-x64/Lyravoxen.dll'
