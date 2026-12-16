@@ -51,3 +51,7 @@ Operador informa sugestão feita cerca de duas semanas antes de 16/12, não em 1
 
 ## V11 — anti-redundância e falso negativo de teste
 Ordem do operador: consolidar pedidos redundantes em vez de reimplementar; conciliar conflitos pelo objetivo e restrições. Não repetir testes sem hipótese nova. #4166: harness acionou Carregar YouTube sem pedir autoplay, enquanto LoadVideoAsync tem autoplay=false. Não concluir bloqueio do player apenas por relógio ausente. Corrigir diagnóstico explicitamente opt-in; fluxo normal inalterado. Ver docs/PROTOCOLO_ANTI_REDUNDANCIA_V11.md.
+
+
+## Retomada 16/12/2026 — incidente noturno e delta de cobertura
+[Incidente confirmado às 09h56](https://github.com/jabesguitar/Lyravoxen/issues/168#issuecomment-7771402938): automação durou 16,7s, último CI #4173 7/7 às 01h43, sem novos runs após 01h40, sem prova de agentes externos. Não repetir disparo único + fila finita como autonomia contínua. Exigir executor persistente comprovado, sem custo. Delta: persistir proposta de frases faltantes do perfil exato em diário coverage-v1 content-addressed, revalidar ficha/perfil e bytes antes de construir rascunho, sem gravar cadastro nem alterar player; testes de idempotência, composição alterada e adulteração. Próximo: integrar revisão e salvamento existente com metadados de ocorrência; prova acústica real. 5/9 até evidência. #4173 SHA 5d31a683, laboratório 49719887645 4/4. CI novo pendente.

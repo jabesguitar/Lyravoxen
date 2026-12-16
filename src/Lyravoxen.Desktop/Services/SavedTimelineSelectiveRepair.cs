@@ -320,6 +320,45 @@ internal static class SavedTimelineRepairJournal
         SavedTimelineRepairChange[] Changes, LyricCue[] Candidate, int PreservedCount, int UncertainCount,
         bool CanApplyAutomatically);
 
+    // Missing coverage has a different shape from same-length time repair.
+    // Store it separately and rederive it from the exact source before reuse.
+    internal sealed record CoverageEvidence(int SchemaVersion, string OriginalHash,
+        string ReferenceHash, double MeasuredDurationSeconds, LibraryVideo Original, LyricCue[] Candidate);
+
+    private static string Hash<T>(T value) =>
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value)));
+
+    internal static string PreserveCompletion(string directory, LibraryVideo video, SyncProfile profile,
+        double measuredDurationSeconds)
+    {
+        var original = JsonSerializer.Deserialize<LibraryVideo>(JsonSerializer.SerializeToUtf8Bytes(video))
+            ?? throw new InvalidDataException("Ficha original indisponível.");
+        if (!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(original, profile,
+                measuredDurationSeconds, out var candidate))
+            throw new InvalidDataException("Cobertura não comparável com perfil exato.");
+        var evidence = new CoverageEvidence(1, Hash(original), Hash(profile),
+            measuredDurationSeconds, original, candidate.Select(LyricsPreviewService.CopyCue).ToArray());
+        return WriteImmutable(directory, "coverage-v1-", JsonSerializer.SerializeToUtf8Bytes(evidence));
+    }
+
+    internal static IReadOnlyList<LyricCue> BuildCompletionDraft(string path, LibraryVideo current,
+        SyncProfile profile, double measuredDurationSeconds)
+    {
+        var bytes = ReadVerifiedBytes(path, "coverage-v1-");
+        var evidence = JsonSerializer.Deserialize<CoverageEvidence>(bytes)
+            ?? throw new InvalidDataException("Proposta de cobertura vazia.");
+        if (evidence.SchemaVersion != 1 || evidence.Original is null || evidence.Candidate is null ||
+            evidence.OriginalHash != Hash(evidence.Original) || evidence.OriginalHash != Hash(current) ||
+            evidence.ReferenceHash != Hash(profile) || !double.IsFinite(measuredDurationSeconds) ||
+            !double.IsFinite(evidence.MeasuredDurationSeconds) ||
+            Math.Abs(evidence.MeasuredDurationSeconds - measuredDurationSeconds) > 0.05 ||
+            !SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(current, profile,
+                measuredDurationSeconds, out var candidate) ||
+            Hash(evidence.Candidate) != Hash(candidate.ToArray()))
+            throw new InvalidDataException("Ficha ou referência mudou; proposta de cobertura preservada para auditoria.");
+        return Array.AsReadOnly(candidate.Select(LyricsPreviewService.CopyCue).ToArray());
+    }
+
     internal static string Preserve(string directory, LibraryVideo video, SyncProfile profile,
         double measuredDurationSeconds, SavedTimelineRepairPlan plan)
     {
@@ -363,20 +402,24 @@ internal static class SavedTimelineRepairJournal
             }))), measuredDurationSeconds, original, recalculated.Changes.ToArray(),
             recalculated.Candidate.Select(LyricsPreviewService.CopyCue).ToArray(),
             recalculated.PreservedCount, recalculated.UncertainCount, false);
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(evidence);
+        return WriteImmutable(directory, "v2-", JsonSerializer.SerializeToUtf8Bytes(evidence));
+    }
+
+    private static string WriteImmutable(string directory, string prefix, byte[] bytes)
+    {
         if (bytes.Length > MaxDocumentBytes)
             throw new InvalidDataException("Proposta excede o limite do diário.");
         // Content-addressed: recording ID, revision, all original metadata and
         // evidence are included; different recordings cannot replace one another.
         var digest = Convert.ToHexString(SHA256.HashData(bytes));
         Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, "v2-" + digest + ".json");
+        var path = Path.Combine(directory, prefix + digest + ".json");
         if (File.Exists(path))
         {
             VerifyExisting(path, bytes);
             return path;
         }
-        if (Directory.EnumerateFiles(directory, "v2-*.json").Take(2000).Count() >= 2000)
+        if (Directory.EnumerateFiles(directory, prefix + "*.json").Take(2000).Count() >= 2000)
             throw new InvalidDataException("Diário de revisões cheio; exporte evidências sem apagar automaticamente.");
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
@@ -394,7 +437,7 @@ internal static class SavedTimelineRepairJournal
         finally { try { if (File.Exists(temporary)) File.Delete(temporary); } catch { } }
     }
 
-    internal static Evidence OpenVerified(string path)
+    private static byte[] ReadVerifiedBytes(string path, string prefix)
     {
         var info = new FileInfo(path);
         if (!info.Exists || (info.Attributes & FileAttributes.ReparsePoint) != 0 ||
@@ -406,8 +449,14 @@ internal static class SavedTimelineRepairJournal
         var bytes = new byte[checked((int)input.Length)];
         input.ReadExactly(bytes);
         if (input.ReadByte() != -1 || !string.Equals(info.Name,
-            "v2-" + Convert.ToHexString(SHA256.HashData(bytes)) + ".json", StringComparison.Ordinal))
+            prefix + Convert.ToHexString(SHA256.HashData(bytes)) + ".json", StringComparison.Ordinal))
             throw new InvalidDataException("Diário não corresponde ao conteúdo original.");
+        return bytes;
+    }
+
+    internal static Evidence OpenVerified(string path)
+    {
+        var bytes = ReadVerifiedBytes(path, "v2-");
         var result = JsonSerializer.Deserialize<Evidence>(bytes)
             ?? throw new InvalidDataException("Diário vazio.");
         if (result.SchemaVersion != 2 || result.CanApplyAutomatically || result.Original is null ||

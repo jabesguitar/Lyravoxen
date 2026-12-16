@@ -256,6 +256,30 @@ static void Check(bool condition, string name)
         completed[0].Seconds == 2.1 && completed[0].IsManual &&
         completed[2].OccurrenceIndex == 2 && verifiedVideo.Cues.Count == 2,
         "missing coverage builds exact review candidate without mutating or reassigning saved cues");
+    var coverageDirectory = Path.Combine(Path.GetTempPath(), "lyravoxen-coverage-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        var journal = SavedTimelineRepairJournal.PreserveCompletion(coverageDirectory, verifiedVideo, verifiedProfile, 12);
+        var sameJournal = SavedTimelineRepairJournal.PreserveCompletion(coverageDirectory, verifiedVideo, verifiedProfile, 12);
+        var draft = SavedTimelineRepairJournal.BuildCompletionDraft(journal, verifiedVideo, verifiedProfile, 12);
+        Check(journal == sameJournal && Directory.GetFiles(coverageDirectory).Length == 1 &&
+            draft.Count == 3 && draft[1].Seconds == 5.4 && draft[1].NeedsReview &&
+            draft[0].IsManual && verifiedVideo.Cues.Count == 2,
+            "coverage journal is immutable and idempotent; draft never saves original");
+        var composerBefore = verifiedVideo.Composer;
+        verifiedVideo.Composer = "Outro compositor";
+        var refused = false;
+        try { _ = SavedTimelineRepairJournal.BuildCompletionDraft(journal, verifiedVideo, verifiedProfile, 12); }
+        catch (InvalidDataException) { refused = true; }
+        Check(refused, "coverage journal rejects changed composition");
+        verifiedVideo.Composer = composerBefore;
+        File.AppendAllText(journal, " ");
+        refused = false;
+        try { _ = SavedTimelineRepairJournal.BuildCompletionDraft(journal, verifiedVideo, verifiedProfile, 12); }
+        catch (InvalidDataException) { refused = true; }
+        Check(refused, "coverage journal rejects modified bytes");
+    }
+    finally { if (Directory.Exists(coverageDirectory)) Directory.Delete(coverageDirectory, true); }
     verifiedVideo.Cues[1].Seconds = 7;
     Check(!SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(
         verifiedVideo, verifiedProfile, 12, out _),

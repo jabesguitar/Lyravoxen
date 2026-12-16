@@ -85,9 +85,19 @@ public partial class MainWindow
             SavedTimelineSelectiveRepair.TryBuildExactValidatedMissingTimingCandidate(video, profile,
                 durationSeconds, out var completion))
         {
-            message += $" Proposta de {completion.Count - video.Cues.Count} frase(s) faltante(s) preparada para conferência; nenhum tempo foi gravado.";
-            AppLog.Info("[IA auditoria de cobertura] candidato de preenchimento: " +
-                (completion.Count - video.Cues.Count) + "; somente diagnóstico.");
+            try
+            {
+                var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Lyravoxen", "SyncRepairCandidates");
+                var path = SavedTimelineRepairJournal.PreserveCompletion(directory, video, profile, durationSeconds);
+                message += $" Proposta de {completion.Count - video.Cues.Count} frase(s) faltante(s) preservada para conferência; cadastro intacto.";
+                AppLog.Info("[IA auditoria de cobertura] diário: " + Path.GetFileName(path));
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("Não foi possível preservar proposta de cobertura.", ex);
+                message += " Proposta não gravada; cadastro intacto.";
+            }
         }
         if (plan.IsComparable && plan.Changes.Count > 0)
         {
