@@ -1,0 +1,115 @@
+name: JABESENGINE discontinuous backing occurrence transfer
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-occurrence-cut-transfer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recovery:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: b0f157aa93a1eb5725487d2ad3274b680da81144
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Prepare real published stems and independent composition
+        run: |
+          python tests/gospel_real_pair.py "$RUNNER_TEMP/shared"
+          python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/other"
+      - name: Recover occurrence windows across a real backing with inserted and removed sections
+        run: |
+          PYTHONPATH="$PWD/candidate-tooling/tools/jabesengine/candidates" python - <<'PY'
+          import json,os,wave,pathlib,numpy as np
+          from shared_backing_matcher import prepare,SharedBackingMatcher
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          def read(path):
+              with wave.open(str(path),"rb") as f:
+                  assert f.getnchannels()==1 and f.getsampwidth()==2
+                  return prepare(np.frombuffer(f.readframes(f.getnframes()),dtype="<i2"),f.getframerate())
+          mix=read(root/"shared/mix.wav")
+          target=read(root/"shared/target.wav")
+          rate=4410
+          # Known target fixture is delayed by 2s. Insert 3s at target 55s
+          # and delete original target 100..110s. No expected offset passed to matcher.
+          edited=np.concatenate([target[:55*rate],np.zeros(3*rate),target[55*rate:100*rate],target[110*rate:]])
+          matcher=SharedBackingMatcher(edited)
+          windows=[(s,2) for s in [8,16,24,32,40]]+[(s,5) for s in [60,68,76,84,90]]+[(s,-5) for s in [112,120,128,136]]
+          rows=[]
+          for i,(start,expected) in enumerate(windows):
+              match=matcher.match(mix,start)
+              rows.append(dict(section="section-"+str(i%4),occurrence="occ-"+str(i),start=start,expected=expected,match=match))
+          deleted=[dict(start=s,match=matcher.match(mix,s)) for s in [98,100,102]]
+          pathlib.Path("occurrence-evidence.json").write_text(json.dumps(dict(rows=rows,deleted=deleted)))
+          PY
+      - name: Map only within identified occurrence using original product source
+        run: |
+          mkdir -p mapper-lab
+          cp src/Lyravoxen.Desktop/Services/PlaybackReferenceMapper.cs mapper-lab/
+          cat > mapper-lab/mapper-lab.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+          </Project>
+          EOF
+          cat > mapper-lab/Program.cs <<'EOF'
+          using System.Text.Json;
+          using Lyravoxen.Services;
+          using var doc=JsonDocument.Parse(File.ReadAllText(args[0]));
+          var rows=doc.RootElement.GetProperty("rows").EnumerateArray().ToArray();
+          var anchors=new List<PlaybackReferenceAnchor>();
+          int wrong=0;
+          foreach(var row in rows){
+              var m=row.GetProperty("match");if(m.ValueKind==JsonValueKind.Null)continue;
+              string section=row.GetProperty("section").GetString()!,occ=row.GetProperty("occurrence").GetString()!;
+              double rs=m.GetProperty("referenceStart").GetDouble(),re=m.GetProperty("referenceEnd").GetDouble();
+              double ps=m.GetProperty("playbackStart").GetDouble(),pe=m.GetProperty("playbackEnd").GetDouble();
+              if(Math.Abs(ps-rs-row.GetProperty("expected").GetDouble())>.025)wrong++;
+              anchors.Add(new(rs,ps,section,occ));anchors.Add(new(re,pe,section,occ));
+          }
+          var map=PlaybackReferenceMapper.Build(anchors);
+          var mapped=new List<double>();var baseline=new List<double>();int rejected=0,unsafeAccepted=0;
+          bool ready=PlaybackReferenceMapper.TryCreateOccurrenceIntervalMapper(map,out var transfer);
+          if(ready){
+              foreach(var row in rows){
+                  string section=row.GetProperty("section").GetString()!,occ=row.GetProperty("occurrence").GetString()!;
+                  double s=row.GetProperty("start").GetDouble(),expected=row.GetProperty("expected").GetDouble();
+                  if(transfer!(section,occ,s+1,s+2,out var a,out var b)){
+                      mapped.Add(Math.Max(Math.Abs(a-s-1-expected),Math.Abs(b-s-2-expected))*1000);
+                      baseline.Add(Math.Abs(2-expected)*1000);
+                  }else rejected++;
+                  if(transfer!(section,occ,s+5,s+7,out _,out _))unsafeAccepted++;
+                  if(transfer!(section,"nonexistent",s+1,s+2,out _,out _))unsafeAccepted++;
+              }
+          }
+          int deletedAccepted=doc.RootElement.GetProperty("deleted").EnumerateArray().Count(x=>x.GetProperty("match").ValueKind!=JsonValueKind.Null);
+          bool verified=ready&&map.NeedsReview&&wrong==0&&mapped.Count>=rows.Length*.70&&mapped.Max()<=25&&unsafeAccepted==0&&deletedAccepted==0;
+          var report=new{verified,ready,attempted=rows.Length,mapped=mapped.Count,rejected,wrong,deletedAccepted,unsafeAccepted,
+              candidateMeanMs=mapped.Count>0?(double?)mapped.Average():null,baselineMeanMs=baseline.Count>0?(double?)baseline.Average():null,
+              candidateMaxMs=mapped.Count>0?(double?)mapped.Max():null,syntheticEditOfRealBacking=true,independentLyricAccuracy=false,automaticProjection=false};
+          var json=JsonSerializer.Serialize(report);File.WriteAllText("occurrence-transfer-report.json",json);
+          Console.WriteLine("JABESENGINE_CUT_TRANSFER "+json);return verified?0:1;
+          EOF
+          dotnet run --project mapper-lab/mapper-lab.csproj -c Release -- "$PWD/occurrence-evidence.json"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: occurrence-cut-transfer-evidence
+          path: |
+            occurrence-evidence.json
+            occurrence-transfer-report.json
+          if-no-files-found: warn
