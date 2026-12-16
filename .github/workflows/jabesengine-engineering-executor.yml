@@ -1,0 +1,145 @@
+name: JABESENGINE autonomous finite engineering regression batch
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-engineering-executor.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jabesengine-engineering-executor
+  queue: max
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Freeze authorized regression manifest
+        run: |
+          mkdir -p plan
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          tasks=[{"id":"offline","project":"tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj","dependency":None},{"id":"mapper","project":"tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj","dependency":None},{"id":"published-projection","project":"tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj","dependency":["offline","mapper"]}]
+          manifest={"source":"dbaf3c720b12401095ee6baee5300f50f59551df","sourceRun":49870025509,"tasks":tasks,"maxWorkers":2,"maxAttempts":1,"scheduled":False}
+          p=Path("plan/manifest.json");p.write_text(json.dumps(manifest,sort_keys=True))
+          Path("plan/manifest.sha256").write_text(hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: engineering-plan
+          path: plan
+  workers:
+    needs: plan
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        id: [offline,mapper]
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: engineering-plan
+          path: queue-plan
+      - name: Execute one authorized real regression task
+        shell: pwsh
+        env:
+          TASK_ID: ${{ matrix.id }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $hash=(Get-FileHash queue-plan/manifest.json).Hash.ToLowerInvariant()
+          if($hash -ne (Get-Content queue-plan/manifest.sha256 -Raw)){throw 'Manifest mismatch'}
+          $m=Get-Content queue-plan/manifest.json -Raw | ConvertFrom-Json
+          if((git rev-parse HEAD) -ne $m.source){throw 'Wrong source'}
+          $allowed=@{offline='tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj';mapper='tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj'}
+          $task=@($m.tasks | Where-Object {$_.id -eq $env:TASK_ID})
+          if($task.Count -ne 1 -or $task[0].project -ne $allowed[$env:TASK_ID]){throw 'Task not authorized'}
+          $project=$allowed[$env:TASK_ID]
+          $timer=[Diagnostics.Stopwatch]::StartNew()
+          dotnet run --project $project -c Release
+          $exit=$LASTEXITCODE
+          $timer.Stop()
+          New-Item -ItemType Directory -Path receipt -Force | Out-Null
+          $r=@{id=$env:TASK_ID;source=$m.source;manifest=$hash;attempts=1;exitCode=$exit;done=($exit -eq 0);seconds=$timer.Elapsed.TotalSeconds}
+          $r | ConvertTo-Json -Compress | Set-Content ("receipt/"+$env:TASK_ID+".json")
+          Write-Host ("ENGINEERING_TASK_RECEIPT "+($r | ConvertTo-Json -Compress))
+          if($exit -ne 0){throw 'Authorized regression failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: engineering-receipt-${{ matrix.id }}
+          path: receipt/
+          if-no-files-found: warn
+  dependent:
+    needs: [plan,workers]
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: engineering-plan
+          path: queue-plan
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: engineering-receipt-*
+          path: receipts
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: artifacts/original-app
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: artifacts/original-kit
+      - name: Resume persisted dependencies and execute original published DLL contract
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $hash=(Get-FileHash queue-plan/manifest.json).Hash.ToLowerInvariant()
+          if($hash -ne (Get-Content queue-plan/manifest.sha256 -Raw)){throw 'Manifest mismatch'}
+          $m=Get-Content queue-plan/manifest.json -Raw | ConvertFrom-Json
+          if((git rev-parse HEAD) -ne $m.source){throw 'Wrong source'}
+          $r=@(Get-ChildItem receipts -Recurse -Filter '*.json' | ForEach-Object {Get-Content $_.FullName -Raw | ConvertFrom-Json})
+          if($r.Count -ne 2 -or @($r.id|Sort-Object -Unique).Count -ne 2){throw 'Missing or duplicate receipts'}
+          foreach($id in @('offline','mapper')){
+            $p=@($r | Where-Object {$_.id -eq $id})
+            if($p.Count -ne 1 -or !$p[0].done -or $p[0].attempts -ne 1 -or $p[0].manifest -ne $hash -or $p[0].source -ne $m.source){throw 'Dependency gate failed'}
+          }
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if(!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509'){throw 'Original package invalid'}
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- --published-projection-contract artifacts/original-app
+          $exit=$LASTEXITCODE
+          $report=@{source=$m.source;manifest=$hash;tasks=3;completed=(2+[int]($exit -eq 0));dependencyReceipts=2;duplicateReceipts=0;replayedTasks=0;crossRunnerResume=$true;publishedPackageVerified=$true;projectionContractPassed=($exit -eq 0);scheduled=$false;continuousAgent=$false}
+          $report | ConvertTo-Json -Compress | Set-Content engineering-executor-report.json
+          Write-Host ("JABESENGINE_ENGINEERING_EXECUTOR "+($report | ConvertTo-Json -Compress))
+          if($exit -ne 0){throw 'Published contract failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: engineering-executor-final-report
+          path: engineering-executor-report.json
+          if-no-files-found: warn
