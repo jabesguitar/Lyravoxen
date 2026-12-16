@@ -1,0 +1,7 @@
+# Laboratório Windows portátil — uso do mesmo executável
+Apenas VM limpa/Windows Sandbox ou ambiente de teste isolado. Não use a biblioteca de culto ativa. O kit inclui o harness FlaUI publicado self-contained e dois scripts. Baixe o artefato do mesmo run do aplicativo (Principal Windows-x64 portable), extraia ambos em pastas separadas. Em Windows Pro/Enterprise/Education com Sandbox já habilitado, abra PowerShell na pasta do kit e execute:
+```powershell
+.\Start-LyravoxenSandbox.ps1 -AppPath "C:\caminho\Lyravoxen-extraido"
+```
+O host mapeia apenas pastas de teste em leitura, e pasta nova de evidências em escrita. Internet para reprodução oficial; microfone, câmera, clipboard e impressora desabilitados. Não instala nada no host, não usa credenciais nem conecta runner permanente. WebView2 pode exigir runtime oficial no guest; ausência será diagnosticada. Não há bypass de bloqueios do YouTube. O mesmo runner é utilizável em outro Windows isolado com os artefatos do mesmo SHA. Artefatos: player-samples.jsonl, native-youtube-summary.json, lab.stdout/stderr, lab-exit.json. Não contêm letras/mídias; revisão de logs antes de compartilhar. O resultado do clock não mede áudio nem sincronismo; não promover 6/9. 
+Referências: https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file ; https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-install/ .

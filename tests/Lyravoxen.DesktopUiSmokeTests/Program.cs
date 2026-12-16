@@ -8,7 +8,7 @@ using FlaUI.UIA3;
 var lab = args.Length == 3 && args[1] == "--youtube-lab" ? Path.GetFullPath(args[2]) : null;
 if (args.Length != 1 && lab is null)
 {
-    Console.Error.WriteLine("Usage: Lyravoxen.DesktopUiSmokeTests <path-to-published-exe>");
+    Console.Error.WriteLine("Usage: Lyravoxen.DesktopUiSmokeTests <path-to-published-exe> [--youtube-lab <output-directory>]");
     return 2;
 }
 var executable = Path.GetFullPath(args[0]);
@@ -33,6 +33,7 @@ try
     {
         Directory.CreateDirectory(lab);
         launch.Environment["LYRAVOXEN_YOUTUBE_LAB_DIR"] = lab;
+        launch.Environment["LYRAVOXEN_YOUTUBE_LAB_AUTOPLAY"] = "1";
     }
     app = Application.Launch(launch);
     using var automation = new UIA3Automation();

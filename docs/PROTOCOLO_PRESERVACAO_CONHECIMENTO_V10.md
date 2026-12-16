@@ -9,3 +9,6 @@ Quando o operador declarar o Principal bom/concluído e solicitar encerramento: 
 Variante Equipe: somente depois de Principal aprovado e nova solicitação do operador; aproveitar o mesmo código funcional e alterar exclusivamente o lado das abas conforme layout solicitado anteriormente. Confirmar layout existente antes de modificar; não modificar main, Equipe, Android/APK/DeX agora. Validar paridade funcional, projeção, Ajuda, Controle Remoto e regressões.
 ## Aceleração de evidência
 Priorizar prova real em diferentes hosts com mesmo executável/runner de diagnóstico, sem despesa. GitHub CI é prova de software, não de acurácia musical. Não repetir sondas idênticas bloqueadas; registrar causa e mudar ambiente ou hipótese. Ambientes externos/locais somente após disponibilidade/autorização real, sem prometer agentes ativos fictícios. Nunca abrir runner persistente público no computador pessoal. YouTube exclusivo para novos testes de repertório musical. Preservar testes sintéticos de regressão.
+
+## Complemento V11
+Consultar docs/PROTOCOLO_ANTI_REDUNDANCIA_V11.md antes de propor novo trabalho. Não perder exigências nem duplicar execução. Incluir na auditoria final registro de hipóteses, deduplicações, conflitos resolvidos, evidências reaproveitadas e alterações efetivas.

@@ -1459,7 +1459,7 @@ public partial class MainWindow : Window
         // Manual loading is not a request to consume the prepared queue.
         ClearPendingOnlineNext();
         ClearPendingPreparedLocalNext();
-        await LoadVideoAsync(YoutubeUrlBox.Text, true);
+        await LoadVideoAsync(YoutubeUrlBox.Text, true, autoplay: IsYouTubeLabAutoplayRequested(YoutubeUrlBox.Text));
     }
 
     private async Task<bool> LoadVideoAsync(string url, bool addToHistory, bool autoplay = false)
@@ -1757,6 +1757,7 @@ public partial class MainWindow : Window
                         : $"Letra preparada: {_cues.Count} frases carregadas. Inicializando o vídeo..."
                 : "Vídeo identificado. Nenhuma sincronização salva ou versão sincronizada confiável foi confirmada; o vídeo será reproduzido sem associar uma letra incerta.";
 
+            ObserveYouTubeLab(autoplay ? "autoplay_requested" : "manual_load", 0, -1);
             ObserveYouTubeLab("before_webview", 0, -1);
             loadStage = "inicializando o player do YouTube";
             await YoutubePlayer.EnsureCoreWebView2Async();
@@ -1819,6 +1820,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             _playerReady = false;
+            ObserveYouTubeLab("load_failed", 0, -1);
             AppLog.Error("Erro ao carregar o player na etapa '" + loadStage + "'.", ex);
             StatusText.Text = "Erro ao carregar o player (" + loadStage + "): " + ex.Message;
             return false;
@@ -1826,6 +1828,7 @@ public partial class MainWindow : Window
         finally
         {
             _isLoadingVideo = false;
+            ObserveYouTubeLab("load_finished", 0, -1);
             UpdatePreparationIndicator();
             LoadYoutubeButton.IsEnabled = true;
             PlayNextButton.IsEnabled = _nextOfflineVideo is not null || !string.IsNullOrWhiteSpace(_nextVideoUrl);

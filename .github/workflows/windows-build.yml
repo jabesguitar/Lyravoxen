@@ -333,6 +333,17 @@ jobs:
           name: Lyravoxen-Native-YouTube-Lab
           path: ${{ runner.temp }}/lyravoxen-native-youtube/
           if-no-files-found: warn
+      - name: Publish portable lab harness for isolated Windows environments
+        run: |
+          dotnet publish tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o artifacts/native-lab-kit
+          Copy-Item tools/windows-lab/* artifacts/native-lab-kit/
+          Set-Content artifacts/native-lab-kit/source-sha.txt $env:GITHUB_SHA
+      - name: Upload portable Windows lab kit
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Lyravoxen-Native-Lab-Kit
+          path: artifacts/native-lab-kit/
+          if-no-files-found: error
   problem-solver-checkpoint:
     name: Problem-solver checkpoint and failure triage (Principal)
     if: always() && github.ref == 'refs/heads/feature/ai-sync-original-left'

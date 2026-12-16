@@ -48,3 +48,6 @@ Recibos obrigatórios: início (hora, HEAD, run, objetivo), final (HEAD inicial/
 
 ## Incidente V10 — perda de registro de sugestão de laboratório
 Operador informa sugestão feita cerca de duas semanas antes de 16/12, não em 14/12. Nome/data originais não recuperados. Não inventar nem atribuir a primeira sugestão à data de registro tardio. Prevenir: inventário permanente por categoria/estado/URL/evidência, referência obrigatória ao V10, pacote SHA e auditoria final. Reapresentar tecnologia existente como nova é retrabalho; consultar histórico e código antes de propor. Registrar correção em V9 e catálogo. Ver docs/PROTOCOLO_PRESERVACAO_CONHECIMENTO_V10.md.
+
+## V11 — anti-redundância e falso negativo de teste
+Ordem do operador: consolidar pedidos redundantes em vez de reimplementar; conciliar conflitos pelo objetivo e restrições. Não repetir testes sem hipótese nova. #4166: harness acionou Carregar YouTube sem pedir autoplay, enquanto LoadVideoAsync tem autoplay=false. Não concluir bloqueio do player apenas por relógio ausente. Corrigir diagnóstico explicitamente opt-in; fluxo normal inalterado. Ver docs/PROTOCOLO_ANTI_REDUNDANCIA_V11.md.

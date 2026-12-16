@@ -16,6 +16,9 @@ internal static class YouTubeNativeLab
                     ?? throw new InvalidOperationException("YouTube URL field missing");
                 var load = window.FindFirstDescendant(cf => cf.ByAutomationId("LoadYoutubeButton"))?.AsButton()
                     ?? throw new InvalidOperationException("Load YouTube button missing");
+                var loadDeadline = DateTime.UtcNow.AddSeconds(30);
+                while (!load.IsEnabled && DateTime.UtcNow < loadDeadline) Thread.Sleep(500);
+                if (!load.IsEnabled) throw new TimeoutException("Previous media load has not completed");
                 var started = DateTime.UtcNow;
                 url.Text = "https://www.youtube.com/watch?v=" + id;
                 load.Invoke();
@@ -23,13 +26,20 @@ internal static class YouTubeNativeLab
                 var path = Path.Combine(output, "player-samples.jsonl");
                 var stages = new HashSet<string>(StringComparer.Ordinal);
                 var samples = new List<(double Time, double Duration)>();
+                var states = new HashSet<int>();
+                var timeSamples = 0;
+                var totalSamples = 0;
                 int? error = null;
                 while (DateTime.UtcNow < deadline)
                 {
                     Thread.Sleep(1000);
                     samples.Clear();
                     if (!File.Exists(path)) continue;
-                    foreach (var line in File.ReadAllLines(path))
+                    string[] lines;
+                    try { lines = File.ReadAllLines(path); } catch (IOException) { continue; }
+                    timeSamples = 0;
+                    totalSamples = 0;
+                    foreach (var line in lines)
                     {
                         try
                         {
@@ -38,6 +48,8 @@ internal static class YouTubeNativeLab
                             if (r.GetProperty("videoId").GetString()!=id || r.GetProperty("utc").GetDateTime()<started) continue;
                             var kind = r.GetProperty("kind").GetString() ?? "";
                             stages.Add(kind);
+                            totalSamples++;
+                            if (kind=="time") { timeSamples++; states.Add(r.GetProperty("state").GetInt32()); }
                             if (kind=="error")
                             { if(r.GetProperty("error").TryGetInt32(out var code)) error=code; continue; }
                             if (kind=="time" && r.GetProperty("state").GetInt32()==1 && r.GetProperty("ready").GetBoolean())
@@ -53,7 +65,11 @@ internal static class YouTubeNativeLab
                         Math.Abs(samples[^1].Duration-samples[0].Duration)<.25))break;
                 }
                 var verified=error is null&&samples.Count>=3&&samples[^1].Time-samples[0].Time>2&&Math.Abs(samples[^1].Duration-samples[0].Duration)<.25;
-                rows.Add(new {id, clockVerified=verified, error, samples=samples.Count, stages=stages.OrderBy(x=>x).ToArray(), acousticVerified=false, lyricsVerified=false});
+                rows.Add(new {id, clockVerified=verified, error, samples=samples.Count, timeSamples, totalSamples,
+                    observedStates=states.OrderBy(x=>x).ToArray(), stages=stages.OrderBy(x=>x).ToArray(),
+                    firstPlayingSeconds=samples.Count>0 ? (double?)samples[0].Time : null,
+                    lastPlayingSeconds=samples.Count>0 ? (double?)samples[^1].Time : null,
+                    acousticVerified=false, lyricsVerified=false});
             }
             catch(Exception ex){rows.Add(new {id,clockVerified=false,errorType=ex.GetType().Name,acousticVerified=false,lyricsVerified=false});}
             File.WriteAllText(Path.Combine(output,"native-youtube-summary.json"),JsonSerializer.Serialize(rows,new JsonSerializerOptions{WriteIndented=true}));

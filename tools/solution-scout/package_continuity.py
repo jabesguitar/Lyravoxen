@@ -15,7 +15,7 @@ def make_bundle(output):
         mode,kind,oid=info.decode().split()
         name=path.decode("utf-8")
         entries.append({"path":name,"mode":mode,"type":kind,"blob":oid})
-    required={"AGENTS.md","MEMORIA_CONTINUA.md","RETOMADA_ATUAL.md","docs/LYRAVOXEN_CURRENT_STATE.md","docs/CONTINUIDADE_INTEGRADA_V9.md","docs/PROTOCOLO_PRESERVACAO_CONHECIMENTO_V10.md"}
+    required={"AGENTS.md","MEMORIA_CONTINUA.md","RETOMADA_ATUAL.md","docs/LYRAVOXEN_CURRENT_STATE.md","docs/CONTINUIDADE_INTEGRADA_V9.md","docs/PROTOCOLO_PRESERVACAO_CONHECIMENTO_V10.md","docs/PROTOCOLO_ANTI_REDUNDANCIA_V11.md"}
     selected=[]
     total=0
     with zipfile.ZipFile(output,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
@@ -25,7 +25,7 @@ def make_bundle(output):
             if not (name in required or (name.startswith("docs/") and p.suffix.lower()==".md") or
                 (name.startswith((".agents/",".github/")) and p.suffix.lower() in (".md",".yml",".yaml")) or
                 (name.startswith("tests/js/") and "gospel" in p.name and p.suffix==".json") or
-                name=="tests/js/operator_youtube_watch.mjs" or name=="tests/fixtures/youtube_rotation_v9.json"):
+                name.startswith("tools/windows-lab/") or name=="tests/js/operator_youtube_watch.mjs" or name=="tests/fixtures/youtube_rotation_v9.json"):
                 continue
             data=git("cat-file","blob",e["blob"])
             total+=len(data)

@@ -10,6 +10,11 @@ public partial class MainWindow
     private readonly string? _youTubeLabDirectory = Environment.GetEnvironmentVariable("LYRAVOXEN_YOUTUBE_LAB_DIR");
     private DateTime _youTubeLabLastSample = DateTime.MinValue;
     private int _youTubeLabSampleCount;
+    private static bool IsYouTubeLabVideo(string? id) => id is "M0phH2a8iFw" or "FQMVePi6vjw" or "4VhaVaBa__s" or "M7lc1UVf-VE";
+    private bool IsYouTubeLabAutoplayRequested(string url) =>
+        !string.IsNullOrWhiteSpace(_youTubeLabDirectory) &&
+        Environment.GetEnvironmentVariable("LYRAVOXEN_YOUTUBE_LAB_AUTOPLAY") == "1" &&
+        IsYouTubeLabVideo(YouTubeLink.TryGetVideoId(url));
     // Explicit diagnostic only. No media capture, text export or extra network request.
     // Time samples are collected only after the existing session/video ID checks.
     private void ObserveYouTubeLab(string kind, double seconds, int state, int? error = null)
@@ -17,7 +22,7 @@ public partial class MainWindow
         if (string.IsNullOrWhiteSpace(_youTubeLabDirectory) || _youTubeLabSampleCount >= 1200 ||
             _currentVideo is null || _currentVideo.IsOffline || _pendingOnlineResume) return;
         var id = _currentVideo.VideoId;
-        if (id is not ("M0phH2a8iFw" or "FQMVePi6vjw" or "4VhaVaBa__s" or "M7lc1UVf-VE")) return;
+        if (!IsYouTubeLabVideo(id)) return;
         var now = DateTime.UtcNow;
         if (kind == "time" && now - _youTubeLabLastSample < TimeSpan.FromSeconds(1)) return;
         try
