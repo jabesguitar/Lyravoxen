@@ -1,0 +1,190 @@
+name: JABESENGINE isolated four original application lanes
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-four-original-app-lanes.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-offline:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    name: original-app (${{ matrix.lane }})
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        lane: [live-controls, next-search, catalog-edit, offline-clock]
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: artifacts/original-app
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: artifacts/original-kit
+      - name: Verify original package and create isolated fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if(!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509'){throw 'Wrong published package'}
+          $root=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Lyravoxen'
+          if(Test-Path $root){throw 'Expected a clean disposable test profile; refusing to replace existing data'}
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $out=Join-Path $env:RUNNER_TEMP 'offline-projection'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          $identity | ConvertTo-Json -Compress | Set-Content "$out/app-integrity.json"
+          $wav=Join-Path $out 'fixture.wav'
+          $rate=16000
+          $length=24*$rate
+          $stream=[IO.File]::Create($wav)
+          $writer=[IO.BinaryWriter]::new($stream)
+          try {
+            $writer.Write([Text.Encoding]::ASCII.GetBytes('RIFF'));$writer.Write([int](36+2*$length))
+            $writer.Write([Text.Encoding]::ASCII.GetBytes('WAVEfmt '));$writer.Write([int]16)
+            $writer.Write([uint16]1);$writer.Write([uint16]1);$writer.Write([int]$rate);$writer.Write([int](2*$rate))
+            $writer.Write([uint16]2);$writer.Write([uint16]16)
+            $writer.Write([Text.Encoding]::ASCII.GetBytes('data'));$writer.Write([int](2*$length))
+            for($i=0;$i -lt $length;$i++){
+              $t=$i/[double]$rate
+              $value=0
+              foreach($onset in @(3,7,11,15,19)){
+                if($t -ge $onset -and $t -lt ($onset+.4)){
+                  $value=[Math]::Round(6000*[Math]::Sin(2*[Math]::PI*440*($t-$onset)))
+                  break
+                }
+              }
+              $writer.Write([int16]$value)
+            }
+          } finally {$writer.Dispose();$stream.Dispose()}
+          $cues=@(0..4 | ForEach-Object {@{Seconds=3+4*$_;Text=('JABES-FIXTURE-'+($_+1));SectionId=('fixture-section-'+($_+1));OccurrenceIndex=0;NeedsReview=$false;IsManual=$true}})
+          $video=@{VideoId='';Url='';Title='JABES Fixture Offline';TrackName='JABES Fixture Offline';IsOffline=$true;LocalPath=$wav;Format='wav';FullLyrics=($cues.Text -join "`n");Cues=$cues;SavedAt=[DateTime]::Now;OfflineExpiresAt=[DateTime]::Now.AddDays(1);LastPlaybackPositionSeconds=0}
+          ConvertTo-Json -InputObject @(@{Id='jabes-test-fixture';Name='JABES TEST ONLY';Videos=@($video)}) -Depth 10 | Set-Content "$root/library.json"
+          @{HolyricsEnabled=$false;GeminiAutoSyncEnabled=$false;AutoAdvance=$false;MaxLines=1} | ConvertTo-Json | Set-Content "$root/preferences.json"
+      - name: Observe independent original WPF workflow
+        env:
+          JABES_LANE: ${{ matrix.lane }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $path='tests/Lyravoxen.DesktopUiSmokeTests/Program.cs'
+          $code=Get-Content -LiteralPath $path -Raw
+          $old='if (lab is not null) YouTubeNativeLab.Run(mainWindow, lab);'
+          $new='OriginalLane.Run(mainWindow, Environment.GetEnvironmentVariable("JABES_LANE_OUTPUT")!);'
+          if(!$code.Contains($old)){throw 'Harness anchor missing'}
+          [IO.File]::WriteAllText((Join-Path $PWD $path),$code.Replace($old,$new))
+          @'
+          using System.Text.Json;
+          using FlaUI.Core.AutomationElements;
+          internal static class OriginalLane
+          {
+              internal static void Run(Window w,string output)
+              {
+                  var lane=Environment.GetEnvironmentVariable("JABES_LANE")??"";
+                  AutomationElement Find(string id){
+                      var end=DateTime.UtcNow.AddSeconds(12);
+                      do { var e=w.FindFirstDescendant(cf=>cf.ByAutomationId(id)); if(e is not null) return e; Thread.Sleep(200); } while(DateTime.UtcNow<end);
+                      throw new InvalidOperationException("Missing "+id);
+                  }
+                  void Edit(string id,string value){var box=Find(id).AsTextBox();box.Text=value;if(box.Text!=value)throw new InvalidOperationException("Round trip failed: "+id);}
+                  string[] controls;
+                  switch(lane){
+                      case "live-controls":
+                          Find("LiveWorkspaceTab").AsTabItem().Select();
+                          controls=new[]{"YoutubeUrlBox","LoadYoutubeButton","PlayNextButton","RequestsButton","GeminiLiveSyncButton","ProjectionPreviewText"};
+                          break;
+                      case "next-search":
+                          Find("NextMusicTab").AsTabItem().Select();
+                          Edit("YoutubeSearchBox","JABES isolated search fixture");
+                          controls=new[]{"YoutubeSearchBox","NextTrackText","NextLyricsText","AutoAdvanceBox"};
+                          break;
+                      case "catalog-edit":
+                          Find("ManualSyncTab").AsTabItem().Select();
+                          Edit("LyricsTrackNameBox","JABES isolated catalog fixture");
+                          controls=new[]{"LyricsTrackNameBox","LyricsArtistNameBox","LyricsLineCardsList"};
+                          break;
+                      case "offline-clock":
+                          OfflineProjectionLab.Run(w,output);return;
+                      default: throw new InvalidOperationException("Unknown lane");
+                  }
+                  foreach(var id in controls) _=Find(id);
+                  var report=new{lane,originalExe=true,controls,uiInteractionVerified=true,playbackVerified=false,automaticLyricAlignment=false};
+                  var json=JsonSerializer.Serialize(report);
+                  File.WriteAllText(Path.Combine(output,"lane-report.json"),json);
+                  Console.WriteLine("JABES_ORIGINAL_LANE "+json);
+              }
+          }
+          internal static class OfflineProjectionLab
+          {
+              internal static void Run(Window window,string output)
+              {
+                  AutomationElement Find(string id) => window.FindFirstDescendant(cf=>cf.ByAutomationId(id))
+                      ?? throw new InvalidOperationException("UI control absent: "+id);
+                  Find("OfflineLibraryTab").AsTabItem().Select();
+                  var deadline=DateTime.UtcNow.AddSeconds(12);
+                  ListBox? songs=null;
+                  while(DateTime.UtcNow<deadline){
+                      var element=window.FindFirstDescendant(cf=>cf.ByAutomationId("LibrarySongList"));
+                      if(element is not null){songs=element.AsListBox();if(songs.Items.Length==1)break;}
+                      Thread.Sleep(250);
+                  }
+                  if(songs is null || songs.Items.Length!=1)throw new InvalidOperationException("Fixture library not loaded");
+                  songs.Items[0].Select();
+                  var rows=new List<object>();
+                  var seen=new HashSet<int>();
+                  var positions=new List<double>();
+                  deadline=DateTime.UtcNow.AddSeconds(32);
+                  while(DateTime.UtcNow<deadline){
+                      Thread.Sleep(100);
+                      var slider=window.FindFirstDescendant(cf=>cf.ByAutomationId("OfflinePositionSlider"));
+                      var preview=window.FindFirstDescendant(cf=>cf.ByAutomationId("ProjectionPreviewText"));
+                      if(slider is null||preview is null)continue;
+                      double position=slider.AsSlider().Value*24d/100d;
+                      if(!double.IsFinite(position)||position<0||position>24.1)continue;
+                      positions.Add(position);
+                      var first=(preview.Name??"").Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim()??"";
+                      for(int k=1;k<=5;k++){
+                          if(first!="JABES-FIXTURE-"+k||!seen.Add(k))continue;
+                          double cue=3+4*(k-1),lead=cue-position;
+                          rows.Add(new{cue=k,expectedCueSeconds=cue,observedClockSeconds=position,leadSeconds=lead,withinTolerance=lead>=.55&&lead<=1.30});
+                      }
+                      if(seen.Count==5)break;
+                  }
+                  var verified=rows.Count==5&&positions.Count>=3&&positions.Max()-positions.Min()>15&&rows.All(x=>(bool)x.GetType().GetProperty("withinTolerance")!.GetValue(x)!);
+                  var report=new{originalExe=true,clockFromNativeSlider=true,knownSyntheticFixture=true,actualPreviewObserved=true,acousticCapture=false,automaticLyricAlignment=false,transitions=rows.Count,clockSpanSeconds=positions.Count>0?positions.Max()-positions.Min():0,verified,rows};
+                  var json=JsonSerializer.Serialize(report);
+                  File.WriteAllText(Path.Combine(output,"offline-projection-report.json"),json);
+                  Console.WriteLine("ORIGINAL_WPF_OFFLINE_PROJECTION "+json);
+                  if(!verified)throw new InvalidOperationException("Offline projection timing not established");
+              }
+          }
+          '@ | Set-Content tests/Lyravoxen.DesktopUiSmokeTests/OfflineProjectionLab.cs -Encoding utf8
+          $env:JABES_LANE_OUTPUT="$env:RUNNER_TEMP/offline-projection"
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- artifacts/original-app/Lyravoxen.exe
+          if($LASTEXITCODE -ne 0){throw 'Original native offline test failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: original-app-${{ matrix.lane }}-evidence
+          path: |
+            ${{ runner.temp }}/offline-projection/app-integrity.json
+            ${{ runner.temp }}/offline-projection/offline-projection-report.json
+            ${{ runner.temp }}/offline-projection/lane-report.json
+          if-no-files-found: warn
