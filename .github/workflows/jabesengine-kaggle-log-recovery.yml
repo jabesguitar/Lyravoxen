@@ -1,4 +1,5 @@
 name: JABESENGINE recover failed Kaggle notebook diagnostics
+# Resubmit only the cancelled read-only diagnostic after the shared queue clears.
 on:
   push:
     branches: [lab/kaggle-bootstrap-v1]
