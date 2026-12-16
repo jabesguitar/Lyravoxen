@@ -1,0 +1,44 @@
+name: JABESENGINE FreeLLMAPI isolated gateway integration
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-freellmapi-integration.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jabesengine-freellmapi-integration
+  cancel-in-progress: false
+jobs:
+  gateway:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Pull upstream pinned image and start without provider credentials or external network
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=ghcr.io/tashfeenahmed/freellmapi:sha-a6b9bcc
+          docker pull "$image"
+          digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")
+          echo "GATEWAY_IMAGE_DIGEST=$digest"
+          docker network create --internal jabesengine-isolated
+          key=$(openssl rand -hex 32)
+          echo "::add-mask::$key"
+          docker run -d --name jabesengine-gateway --network jabesengine-isolated --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g --cpus 2 -e NODE_ENV=production -e PORT=3001 -e HOST=0.0.0.0 -e ENCRYPTION_KEY="$key" "$digest"
+          for attempt in $(seq 1 30); do
+            if docker exec jabesengine-gateway node -e "fetch('http://127.0.0.1:3001/api/ping').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then
+              echo GATEWAY_RUNTIME_PING_OK
+              break
+            fi
+            if [ "$attempt" = 30 ]; then exit 1; fi
+            sleep 2
+          done
+          docker exec jabesengine-gateway node -e "fetch('http://127.0.0.1:3001/v1/openapi.json').then(async r=>{if(!r.ok)throw Error('HTTP '+r.status);let j=await r.json();if(!j.paths||!j.paths['/v1/chat/completions']&&!j.paths['/chat/completions'])throw Error('missing chat contract');console.log('GATEWAY_OPENAPI_CHAT_CONTRACT_OK')}).catch(e=>{console.error(e.message);process.exit(1)})"
+          echo 'JABESENGINE_GATEWAY_RESULT: isolated runtime and API schema only; no provider account, model inference, real keys or paid requests'
+      - name: Remove isolated resources
+        if: always()
+        run: |
+          docker rm -f jabesengine-gateway 2>/dev/null || true
+          docker network rm jabesengine-isolated 2>/dev/null || true
