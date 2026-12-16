@@ -1,0 +1,116 @@
+name: JABESENGINE shared accompaniment recovery with original occurrence mapper
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-shared-backing-recovery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recovery:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: b0f157aa93a1eb5725487d2ad3274b680da81144
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Prepare real published stems and independent composition
+        run: |
+          python tests/gospel_real_pair.py "$RUNNER_TEMP/shared"
+          python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/other"
+      - name: Recover candidate anchors using separate audio windows
+        run: |
+          PYTHONPATH="$PWD/candidate-tooling/tools/jabesengine/candidates" python - <<'PY'
+          import json,os,wave,pathlib,numpy as np
+          from shared_backing_matcher import prepare,SharedBackingMatcher
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          def read(path):
+              with wave.open(str(path),"rb") as f:
+                  assert f.getnchannels()==1 and f.getsampwidth()==2
+                  return prepare(np.frombuffer(f.readframes(f.getnframes()),dtype="<i2"),f.getframerate())
+          mix=read(root/"shared/mix.wav")
+          guitar=read(root/"shared/guitar.wav")
+          target=read(root/"shared/target.wav")
+          other=read(root/"other/instrumental.wav")
+          starts=list(range(4,145,8))
+          cases=[]
+          for name,ref,dest,expected in [
+              ("mix-to-shared-backing",mix,target,2),
+              ("instrumental-control",guitar,target,2),
+              ("unrelated-composition",mix,other,None),
+              ("reversed-backing",mix,target[::-1],None)]:
+              matcher=SharedBackingMatcher(dest)
+              matches=[]
+              for start in starts:
+                  m=matcher.match(ref,start)
+                  if m is not None:matches.append(m)
+              wrong=sum(expected is None or abs(m["playbackStart"]-m["referenceStart"]-expected)>.02 for m in matches)
+              cases.append({"name":name,"attempted":len(starts),"accepted":len(matches),"wrongAccepted":wrong,"matches":matches})
+          report={"algorithm":"shared waveform, fixed 3s+3s holdout","sameBackingOnly":True,"automaticProjection":False,"independentLyricAccuracy":False,"cases":cases}
+          pathlib.Path("shared-backing-evidence.json").write_text(json.dumps(report))
+          print("SHARED_BACKING_COUNTS",json.dumps([{k:v for k,v in c.items() if k!="matches"} for c in cases]))
+          PY
+      - name: Validate accepted anchors through exact product source mapper
+        run: |
+          mkdir -p mapper-lab
+          cp src/Lyravoxen.Desktop/Services/PlaybackReferenceMapper.cs mapper-lab/
+          cat > mapper-lab/mapper-lab.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+          </Project>
+          EOF
+          cat > mapper-lab/Program.cs <<'EOF'
+          using System.Text.Json;
+          using Lyravoxen.Services;
+          using var doc=JsonDocument.Parse(File.ReadAllText(args[0]));
+          var results=new List<object>();
+          bool all=true;
+          foreach(var c in doc.RootElement.GetProperty("cases").EnumerateArray()){
+              var name=c.GetProperty("name").GetString();
+              int attempted=c.GetProperty("attempted").GetInt32();
+              int accepted=c.GetProperty("accepted").GetInt32();
+              int wrong=c.GetProperty("wrongAccepted").GetInt32();
+              var anchors=new List<PlaybackReferenceAnchor>();
+              int i=0;
+              foreach(var m in c.GetProperty("matches").EnumerateArray()){
+                  string id="block-"+(++i);
+                  anchors.Add(new(m.GetProperty("referenceStart").GetDouble(),m.GetProperty("playbackStart").GetDouble(),id,id));
+                  anchors.Add(new(m.GetProperty("referenceEnd").GetDouble(),m.GetProperty("playbackEnd").GetDouble(),id,id));
+              }
+              var map=PlaybackReferenceMapper.Build(anchors);
+              bool positive=name is "mix-to-shared-backing" or "instrumental-control";
+              // This is a bounded improvement over the earlier zero-coverage same-session test.
+              // No automatic trust: keep the product mapper's review requirement intact.
+              bool passed=wrong==0&&(positive?accepted>=attempted*.75&&map.IsComparable&&map.NeedsReview:accepted==0);
+              all &= passed;
+              results.Add(new{name,attempted,accepted,wrong,mapComparable=map.IsComparable,needsReview=map.NeedsReview,medianOffsetMs=map.MedianOffsetMilliseconds,passed});
+          }
+          var report=new{originalMapperSource=true,independentAcousticMethod=true,sameSessionOnly=true,automaticProjection=false,verified=all,results};
+          var json=JsonSerializer.Serialize(report);
+          File.WriteAllText("shared-backing-final.json",json);
+          Console.WriteLine("JABESENGINE_SHARED_BACKING "+json);
+          return all?0:1;
+          EOF
+          dotnet run --project mapper-lab/mapper-lab.csproj -c Release -- "$PWD/shared-backing-evidence.json"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: shared-backing-recovery-evidence
+          path: |
+            shared-backing-evidence.json
+            shared-backing-final.json
+          if-no-files-found: warn
