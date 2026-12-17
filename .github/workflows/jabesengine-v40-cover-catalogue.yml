@@ -1,0 +1,90 @@
+name: V40 frozen cover gates on new real hymn catalogue
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v40-cover-catalogue.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v40-cover-catalogue
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 librosa==0.11.0 imageio-ffmpeg==0.6.0 essentia==2.1b6.dev1389 synctoolbox==1.4.2
+      - name: Fetch distinct publisher-offered new hymns (no media uploaded)
+        run: |
+          fetch() { local rc=0; curl --fail --location --max-time 45 --max-filesize 20000000 "$@" || rc=$?; if [ "$rc" = 28 ]; then sleep 2; curl --fail --location --max-time 45 --max-filesize 20000000 "$@"; else return "$rc"; fi; }
+          fetch --output "$RUNNER_TEMP/1-v.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/001..-Chuva-De-Graca.mp3'
+          fetch --output "$RUNNER_TEMP/1-b.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/1.Chuva-De-Graca-playback.mp3'
+          fetch --output "$RUNNER_TEMP/36-v.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/036..-O-Exilado.mp3'
+          fetch --output "$RUNNER_TEMP/36-b.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/36.O-Exilado-playback.mp3'
+          fetch --output "$RUNNER_TEMP/39-v.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/039..-Alvo-Mais-Que-Neve.mp3'
+          fetch --output "$RUNNER_TEMP/39-b.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/39.Alvo-Mais-Que-a-Neve.mp3'
+          fetch --output "$RUNNER_TEMP/unknown.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/305-Campeoes-da-Luz.mp3'
+      - name: Blind catalogue ranking and selected-only alignment on unseen music pairs
+        run: |
+          python - <<'PY'
+          import os,pathlib,hashlib,subprocess,sys,json,time
+          import numpy as np
+          import imageio_ffmpeg
+          from scipy.signal import resample_poly
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from cover_alignment_engine import CoverCatalogue,MAX_DISTANCE,MIN_MARGIN,MIN_PATH_QUALITY
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);sr=22050
+          hashes={}
+          def read(name):
+              p=root/(name+".mp3");hashes[name]=hashlib.sha256(p.read_bytes()).hexdigest()
+              raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(p),"-ac","1","-ar",str(sr),"-t","300","-f","f32le","-"])
+              y=np.frombuffer(raw,dtype="<f4").copy()
+              assert 20*sr<len(y)<=300*sr and np.isfinite(y).all()
+              return y
+          refs={k:read(k+"-v") for k in ("1","36","39")}
+          back={k:read(k+"-b") for k in refs}
+          assert len(set(hashes.values()))==6
+          unknown=read("unknown");assert hashes["unknown"]=="70dc55db6208d5027cea3354671418a2b5c283d22e562e06272c829c71780ed5"
+          started=time.perf_counter();engine=CoverCatalogue(refs);prep=time.perf_counter()-started
+          rows=[];base={}
+          for k,y in back.items():
+              spec=[("original",y,1.,0.),("delay",np.r_[np.zeros(sr*2,np.float32),y],1.,2.),
+                    ("half_step_lower",resample_poly(y,1000,944),1000/944,0.)]
+              for lane,target,scale,offset in spec:
+                  t=time.perf_counter();r=engine.compare(target);elapsed=time.perf_counter()-t
+                  ok=r["candidate"] and r.get("winner")==k
+                  err=None
+                  if lane=="original" and ok:base[k]=r["clock"]["mapped"]
+                  if lane!="original" and ok and k in base:
+                      err=max(abs(v-(u*scale+offset)) for u,v in zip(base[k],r["clock"]["mapped"]))
+                      ok=ok and err<=.35
+                  elif lane!="original":ok=False
+                  row=dict(title=k,lane=lane,expected=k,correct=bool(ok),maxRelativeError=err,seconds=elapsed,**r)
+                  rows.append(row);print("V40_CATALOGUE",json.dumps({a:b for a,b in row.items() if a not in ("clock","rankings")},allow_nan=False))
+          for lane,target in [("unknown_composition",unknown),("reverse",back["39"][::-1].copy()),("silence",np.zeros_like(back["1"]))]:
+              t=time.perf_counter();r=engine.compare(target)
+              row=dict(lane=lane,expected=None,correct=not r["candidate"],seconds=time.perf_counter()-t,**r)
+              rows.append(row);print("V40_CATALOGUE",json.dumps({a:b for a,b in row.items() if a not in ("clock","rankings")},allow_nan=False))
+          count=sum(r["alignmentCalls"] for r in rows)
+          summary=dict(newCompositions=3,unknownComposition=1,tests=len(rows),passed=sum(r["correct"] for r in rows),falseAccepts=sum(r["expected"] is None and r["candidate"] for r in rows),wrongIdentities=sum(r["expected"] is not None and r["candidate"] and r.get("winner")!=r["expected"] for r in rows),alignmentCalls=count,allReferenceAlignmentUpperBound=3*sum(r["lane"]!="silence" for r in rows),referencePreparationSeconds=prep,seconds=time.perf_counter()-started,thresholds=dict(distance=MAX_DISTANCE,margin=MIN_MARGIN,pathQuality=MIN_PATH_QUALITY),independentArrangementVerified=False,automaticProjection=False,independentLyricTruth=False)
+          pathlib.Path("v40-cover-catalogue.json").write_text(json.dumps(dict(summary=summary,hashes=hashes,rows=rows),allow_nan=False))
+          print("V40_SUMMARY",json.dumps(summary))
+          assert all(r["correct"] for r in rows) and count==9
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v40-cover-catalogue
+          path: v40-cover-catalogue.json
+          if-no-files-found: warn

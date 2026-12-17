@@ -23,6 +23,31 @@ def extract(y):
     norms=np.linalg.norm(c,axis=0)
     c=np.divide(c,norms[None,:],out=np.zeros_like(c),where=norms[None,:]>1e-6)
     return h,c
+def cover_distance(reference,target):
+    h1,_=reference;h2,_=target
+    crp=es.ChromaCrossSimilarity(frameStackSize=9,frameStackStride=1,binarizePercentile=.095,oti=True)(h1,h2)
+    _,distance=es.CoverSongSimilarity(disOnset=.5,disExtension=.5,alignmentType="serra09",distanceType="asymmetric")(crp)
+    return float(distance) if np.isfinite(distance) else None
+
+def align(reference,target):
+    _,c1=reference;_,c2=target
+    p=c1.mean(axis=1);q=c2.mean(axis=1)
+    key=int(np.argmax([np.dot(p,np.roll(q,k)) for k in range(12)]))
+    target_chroma=np.roll(c2,key,axis=0)
+    wp=np.asarray(sync_via_mrmsdtw(f_chroma1=c1,f_chroma2=target_chroma,input_feature_rate=50,verbose=False))
+    if wp.shape[0]!=2 or not np.isfinite(wp).all():raise ValueError("invalid path")
+    if np.any(np.diff(wp,axis=1)<0):raise ValueError("nonmonotonic path")
+    u,v=wp.astype(int)
+    if min(u.min(),v.min())<0 or u.max()>=c1.shape[1] or v.max()>=c2.shape[1]:raise ValueError("path bounds")
+    quality=float(np.mean(np.sum(c1[:,u]*target_chroma[:,v],axis=0)))
+    times=[25.,48.,74.,100.,126.]
+    mapped=[]
+    for t in times:
+        values=v[u==round(t*50)]
+        if not len(values):break
+        mapped.append(float(np.median(values)/50))
+    return dict(keyShift=key,pathQuality=quality,clock=dict(source=times,mapped=mapped),automaticProjection=False)
+
 class CoverEngine:
     def __init__(self,reference):
         self.reference=extract(reference)
@@ -30,28 +55,34 @@ class CoverEngine:
     def compare(self,target):
         z=extract(target)
         if z is None:return dict(coverDistance=None,reason="silence",automaticProjection=False)
-        h1,c1=self.reference;h2,c2=z
-        crp=es.ChromaCrossSimilarity(frameStackSize=9,frameStackStride=1,binarizePercentile=.095,oti=True)(h1,h2)
-        _,distance=es.CoverSongSimilarity(disOnset=.5,disExtension=.5,alignmentType="serra09",distanceType="asymmetric")(crp)
-        # Independent global key hypothesis; no evaluation transform enters inference.
-        # Onsets are deliberately not mixed into chroma: first benchmark actual
-        # multiresolution alignment; add DLNCO in a subsequent qualified comparison.
-        p=c1.mean(axis=1);q=c2.mean(axis=1)
-        key=int(np.argmax([np.dot(p,np.roll(q,k)) for k in range(12)]))
-        target_chroma=np.roll(c2,key,axis=0)
-        wp=np.asarray(sync_via_mrmsdtw(f_chroma1=c1,f_chroma2=target_chroma,input_feature_rate=50,verbose=False))
-        if wp.shape[0]!=2 or not np.isfinite(wp).all():raise ValueError("invalid path")
-        if np.any(np.diff(wp,axis=1)<0):raise ValueError("nonmonotonic path")
-        u,v=wp.astype(int)
-        if min(u.min(),v.min())<0 or u.max()>=c1.shape[1] or v.max()>=c2.shape[1]:raise ValueError("path bounds")
-        quality=float(np.mean(np.sum(c1[:,u]*target_chroma[:,v],axis=0)))
-        # Mapping is diagnostic, never a proof that a path is correct.
-        # Sample disjoint positions, not lyrics.
-        times=[25.,48.,74.,100.,126.]
-        mapped=[]
-        for t in times:
-            i=round(t*50)
-            values=v[u==i]
-            if not len(values):break
-            mapped.append(float(np.median(values)/50))
-        return dict(coverDistance=float(distance) if np.isfinite(distance) else None,keyShift=key,pathQuality=quality,clock=dict(source=times,mapped=mapped),automaticProjection=False)
+        return dict(coverDistance=cover_distance(self.reference,z),**align(self.reference,z))
+
+# Frozen from the V38 DEVELOPMENT corpus, not an acceptance certificate.
+MAX_DISTANCE=.09
+MIN_MARGIN=.04
+MIN_PATH_QUALITY=.95
+class CoverCatalogue:
+    """Precompute reference features. Rank all references before expensive DTW.
+    Return diagnostic-only matches; never attach lyrics or authorize projection.
+    """
+    def __init__(self,references):
+        if not 2<=len(references)<=24:raise ValueError("bounded competing reference inventory")
+        self.references={k:extract(v) for k,v in references.items()}
+        if any(v is None for v in self.references.values()):raise ValueError("silent reference")
+    def compare(self,target):
+        z=extract(target)
+        empty=dict(candidate=False,reason="silence",rankings=[],alignmentCalls=0,automaticProjection=False)
+        if z is None:return empty
+        rows=[]
+        for name,ref in self.references.items():
+            d=cover_distance(ref,z)
+            if d is not None:rows.append(dict(id=name,distance=d))
+        rows.sort(key=lambda x:x["distance"])
+        base=dict(empty,reason="distance_or_margin",rankings=rows)
+        if len(rows)<2:return base
+        winner,runner=rows[:2];margin=runner["distance"]-winner["distance"]
+        base.update(winner=winner["id"],distance=winner["distance"],margin=margin)
+        if winner["distance"]>MAX_DISTANCE or margin<MIN_MARGIN:return base
+        result=align(self.references[winner["id"]],z)
+        ok=result["pathQuality"]>=MIN_PATH_QUALITY and len(result["clock"]["mapped"])==5
+        return dict(base,**result,candidate=ok,reason="diagnostic_cover_clock" if ok else "path_quality",alignmentCalls=1)
