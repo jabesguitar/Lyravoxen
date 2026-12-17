@@ -425,7 +425,7 @@ public partial class MainWindow
 
         var urls = _remote.LocalUrls().ToList();
         var url = urls.FirstOrDefault(u => u.Contains("//192.168.", StringComparison.Ordinal)) ?? urls.FirstOrDefault();
-        var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(20) };
+        var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(12) };
 
         System.Windows.Controls.TextBlock Text(string value, double size = 14, bool bold = false, string color = "#EAF4FF") => new()
         {
@@ -466,10 +466,15 @@ public partial class MainWindow
         panel.Children.Add(Text("CONTROLE PELO CELULAR", 21, true, "#35DDF5"));
         panel.Children.Add(Text("Conecte seu celular ao Lyravoxen para controlar a projeção e funções compatíveis pela rede local.", 13, false, "#B8D5EA"));
 
-        var steps = new System.Windows.Controls.StackPanel();
-        steps.Children.Add(Text("1. MESMA REDE WI-FI", 12, true, "#35DDF5"));
-        steps.Children.Add(Text("Conecte o celular ao mesmo Wi-Fi deste computador (ou ao ponto de acesso do celular).", 13));
-        steps.Children.Add(Text("2. LEIA O QR CODE", 12, true, "#35DDF5"));
+        var access = new System.Windows.Controls.Grid();
+        access.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(220) });
+        access.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var steps = new System.Windows.Controls.StackPanel { Margin = new Thickness(0, 0, 10, 0) };
+        steps.Children.Add(Text("1. LEIA O QR CODE", 12, true, "#35DDF5"));
+        access.Children.Add(steps);
+        var pinPanel = new System.Windows.Controls.StackPanel();
+        System.Windows.Controls.Grid.SetColumn(pinPanel, 1);
+        access.Children.Add(pinPanel);
         if (url is not null)
         {
             try
@@ -488,7 +493,7 @@ public partial class MainWindow
                     CornerRadius = new CornerRadius(10),
                     Padding = new Thickness(10),
                     HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                    Child = new System.Windows.Controls.Image { Source = bitmap, Width = 230, Height = 230, Stretch = System.Windows.Media.Stretch.Uniform }
+                    Child = new System.Windows.Controls.Image { Source = bitmap, Width = 176, Height = 176, Stretch = System.Windows.Media.Stretch.Uniform }
                 };
                 steps.Children.Add(qrFrame);
             }
@@ -498,11 +503,12 @@ public partial class MainWindow
         {
             steps.Children.Add(Text("Nenhum endereço de rede local foi encontrado. Confira se o computador e o celular estão conectados à rede.", 13, false, "#FFD27A"));
         }
-        steps.Children.Add(Text("Se preferir, digite o endereço abaixo no navegador do celular:", 12, false, "#B8D5EA"));
+        pinPanel.Children.Add(Text("2. ENDEREÇO DE ACESSO", 12, true, "#35DDF5"));
 
         var addressBox = new System.Windows.Controls.TextBox
         {
-            Text = urls.Count == 0 ? "(sem rede encontrada)" : string.Join("\n", urls),
+            Text = url ?? "(sem rede encontrada)",
+            ToolTip = string.Join("\n", urls),
             IsReadOnly = true,
             FontSize = 14,
             Padding = new Thickness(10),
@@ -512,17 +518,14 @@ public partial class MainWindow
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 8)
         };
-        steps.Children.Add(addressBox);
+        pinPanel.Children.Add(addressBox);
         var copy = ActionButton("Copiar endereço");
         copy.Click += (_, _) =>
         {
             try { System.Windows.Clipboard.SetText(addressBox.Text); }
             catch (Exception ex) { System.Windows.MessageBox.Show(this, "Não foi possível copiar o endereço: " + ex.Message, "Controle pelo celular", MessageBoxButton.OK, MessageBoxImage.Warning); }
         };
-        steps.Children.Add(copy);
-        panel.Children.Add(Card(steps));
-
-        var pinPanel = new System.Windows.Controls.StackPanel();
+        pinPanel.Children.Add(copy);
         pinPanel.Children.Add(Text("3. DIGITE O PIN", 12, true, "#35DDF5"));
         var pinText = Text(_remote.Pin, 30, true, "#FFFFFF");
         pinText.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
@@ -535,21 +538,21 @@ public partial class MainWindow
             pinText.Text = _remote.Pin;
         };
         pinPanel.Children.Add(renew);
-        panel.Children.Add(Card(pinPanel));
+        panel.Children.Add(Card(access));
 
         var help = new System.Windows.Controls.StackPanel();
-        help.Children.Add(Text("O QUE VOCÊ PODE FAZER", 12, true, "#35DDF5"));
+        help.Children.Add(Text("Conecte o celular ao mesmo Wi-Fi deste computador (ou ao ponto de acesso do celular).", 13));
         help.Children.Add(Text("Usar os controles da página móvel: consultar edição bíblica, selecionar versão disponível, projetar referências, navegar, acompanhar a sincronização e controlar reprodução e pedidos. A instalação de edições e operações sensíveis continuam no computador.", 13));
         help.Children.Add(Text("Na primeira conexão, permita o acesso do Lyravoxen no Firewall do Windows em Redes privadas. O controle funciona enquanto o aplicativo estiver aberto.", 12, false, "#B8D5EA"));
-        panel.Children.Add(Card(help));
+        panel.Children.Add(Card(new System.Windows.Controls.Expander { Header = "Instruções e recursos", Content = help, IsExpanded = false, Foreground = Hex("#EAF4FF") }));
 
         var window = new Window
         {
             Title = "Lyravoxen — Controle pelo celular",
             Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Width = 560,
-            MinWidth = 480,
+            Width = 720,
+            MinWidth = 620,
             MaxHeight = SystemParameters.WorkArea.Height * 0.9,
             SizeToContent = SizeToContent.Height,
             Background = Hex("#06172F"),
