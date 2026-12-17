@@ -74,6 +74,13 @@ def compare(score,target):
             combined=sums@np.array([.25,.25,.5])
             i=int(np.argmax(combined))
             rows.append((float(combined[i]),float(sums[i,0]),float(sums[i,1]),float(sums[i,2]),shift,scale,i))
+            # Check another distinct occurrence with the same pitch and tempo.
+            # Keeping only one maximum would hide repeated passages.
+            rival=combined.copy()
+            rival[max(0,i-15):min(len(rival),i+16)]=-np.inf
+            if np.isfinite(rival).any():
+                j=int(np.argmax(rival))
+                rows.append((float(combined[j]),float(sums[j,0]),float(sums[j,1]),float(sums[j,2]),shift,scale,j))
     if not rows:return dict(candidate=False,reason="insufficient_duration",automatic_projection=False)
     rows.sort(reverse=True);best=rows[0]
     # Exclude near-duplicate tempo/start hypotheses for the same shift.

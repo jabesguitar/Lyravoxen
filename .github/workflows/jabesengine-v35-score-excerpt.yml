@@ -1,0 +1,53 @@
+name: V35 score excerpt controlled matching and ambiguity
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v35-score-excerpt.yml','tools/jabesengine/candidates/score_excerpt_harpa3.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v35-score-excerpt
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3
+      - name: Test manually transcribed public-domain score excerpt against controlled audio
+        run: |
+          python - <<'PY'
+          import json,sys,pathlib
+          import numpy as np
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from score_arrangement_matcher import score_features,audio_features,compare
+          from score_excerpt_harpa3 import notes,render,SOURCE
+          ns,d=notes();source=score_features(ns,d)
+          a=render()
+          cases=[("same_score",a,0,1,1),("half_step_lower",render(-1,1.1,2,1),11,1.1,2),("other_timbre_faster",render(2,.8,1,1),2,.8,1),("repeat_ambiguous",render(repeat=True),None,None,None),("silence",np.zeros_like(a),None,None,None)]
+          rows=[]
+          for name,x,shift,scale,start in cases:
+              r=compare(source,audio_features(x))
+              r.update(lane=name,expectedMatch=shift is not None)
+              r["correct"]=bool(r["candidate"] and r["shift"]==shift and abs(r["scale"]-scale)<.001 and abs(r["startSeconds"]-start)<=.25) if shift is not None else not r["candidate"]
+              rows.append(r);print("V35_EXCERPT",json.dumps(r))
+          report=dict(hymn="Plena Paz",source=SOURCE,scoreEvents=len(ns),duration=d,manuallyTranscribedExcerpt=True,controlledSyntheticAudio=True,independentRealRecordings=False,automaticProjection=False,rows=rows)
+          pathlib.Path("v35-excerpt.json").write_text(json.dumps(report,allow_nan=False))
+          assert all(r["correct"] for r in rows)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v35-score-excerpt
+          path: v35-excerpt.json
+          if-no-files-found: warn
