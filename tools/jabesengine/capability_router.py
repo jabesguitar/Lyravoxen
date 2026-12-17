@@ -13,11 +13,18 @@ def route(request,project="",functional_accepted=False):
     sync=bool(re.search(r"\b(sincron\w*|playback\w*|instrumental\w*|melodia|harmonia|letras|acustic\w*)\b",s))
     capabilities=[]
     if sync:capabilities.append("audio-engine")
+    if re.search(r"\b(bug|erro|falha|test\w*|compil\w*|program\w*|codigo|depur\w*)\b",s):capabilities.append("superpowers")
+    if re.search(r"\b(agente\w*|harness|subagente\w*)\b",s):capabilities.extend(["deepseek-harness","gemlatch"])
+    if re.search(r"\b(transcri\w*|reconhecimento de voz|ditado|fonetica)\b",s):capabilities.extend(["handy","whisper-cpp"])
+    if re.search(r"\b(narracao|sintese de voz|text.to.speech|tts)\b",s):capabilities.append("chatterbox")
+    if re.search(r"\b(download|baix\w*|extrair audio|importar audio)\b",s):capabilities.append("yt-dlp")
+    if re.search(r"\b(navegador|browser|web scraping|automacao web)\b",s):capabilities.append("obscura")
+    if re.search(r"\b(servidor|hospedagem|infraestrutura|oracle cloud)\b",s):capabilities.append("oracle-cloud")
     if re.search(r"\b(automacao|noturn\w*|fila|agend\w*)\b",s):capabilities.append("orchestration")
     is_design=design and action and not excluded
     blocked=is_design and "lyravoxen" in p and not functional_accepted
     if is_design and not blocked:capabilities.extend(["hallmark","impeccable","frontend-design"])
-    return {"capabilities":capabilities,"design_deferred":blocked,"execution_requires_runtime":True,"paid_services":False}
+    return {"capabilities":list(dict.fromkeys(capabilities)),"execution_policy":"local_or_verified_free_only","paid_fallback":False,"automatic_registration":False,"auto_schedule":False,"design_deferred":blocked,"execution_requires_runtime":True,"paid_services":False}
 if __name__=="__main__":
     cases=[
       ("Crie um site para minha igreja","novo",False,True),
@@ -35,4 +42,13 @@ if __name__=="__main__":
         r=route(prompt,project,accepted)
         assert ("hallmark" in r["capabilities"])==expected,(prompt,r)
         assert not r["paid_services"]
-    print("JABESENGINE_INTENT_ROUTER 10/10 PASS")
+    extra=[
+       ("Corrija a falha do programa","superpowers"),("Use agentes de automação","deepseek-harness"),
+       ("Transcrição de voz","whisper-cpp"),("Crie uma narração","chatterbox"),
+       ("Importar áudio autorizado","yt-dlp"),("Automação web no navegador","obscura"),
+       ("Crie um servidor","oracle-cloud")]
+    for prompt,expected in extra:
+        r=route(prompt,"novo",False)
+        assert expected in r["capabilities"],(prompt,r)
+        assert not r["paid_fallback"] and not r["automatic_registration"] and not r["auto_schedule"]
+    print("JABESENGINE_INTENT_ROUTER 17/17 PASS")
