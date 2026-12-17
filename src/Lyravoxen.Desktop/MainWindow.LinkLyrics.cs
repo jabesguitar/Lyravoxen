@@ -247,6 +247,8 @@ public partial class MainWindow
             var preview = await PrepareAiLyricsAsync(videoId, AiPreparationPriority.Background);
             if (YouTubeLink.TryGetVideoId(YoutubeUrlBox.Text) != videoId) return;
             UrlLyricsHintText.Text = preview.Headline;
+            // Start the existing alignment preparation at link entry, not after playback starts.
+            QueueGeminiPreparation(videoId, preview, AiPreparationPriority.Background);
         }
         catch (Exception ex) { AppLog.Error("Dica de letra do link falhou", ex); UrlLyricsHintText.Text = ""; }
     }
