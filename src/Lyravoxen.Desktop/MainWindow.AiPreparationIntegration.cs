@@ -146,6 +146,9 @@ public partial class MainWindow
     private void UpdatePreparationIndicator()
     {
         if (GeminiProgressText is null || GeminiProgressBar is null || GeminiLiveSyncButton is null) return;
+        if (ProgressiveOwnerCurrent()) return; // the live clock reports measured validated coverage
+        if (GeminiIndicatorLabel is not null) GeminiIndicatorLabel.Text = "IA";
+        GeminiProgressBar.IsIndeterminate = true;
         var liveId = _isLoadingVideo && !string.IsNullOrWhiteSpace(_geminiPreparationVideoId)
             ? _geminiPreparationVideoId : GetCurrentAiPreparationIdentity();
         var nextId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
