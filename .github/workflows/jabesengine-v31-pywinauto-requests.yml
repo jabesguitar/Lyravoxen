@@ -58,8 +58,20 @@ jobs:
               main.wait("exists visible enabled",timeout=80)
               report["checks"]["mainWindow"]=True
               # Use actual UI controls; no injection into the running app.
-              req=main.child_window(title_re=".*Pedidos.*",control_type="Button")
-              req.wait("exists enabled",timeout=25);req.wrapper_object().invoke()
+              live=main.child_window(auto_id="LiveWorkspaceTab",control_type="TabItem")
+              live.wait("exists enabled",timeout=20);live.wrapper_object().select()
+              report["checks"]["liveSelected"]=True
+              def request_button():
+                  for element in main.descendants(control_type="Button"):
+                      try:
+                          if (element.element_info.automation_id=="RequestsButton" or "Pedidos" in element.window_text()) and element.is_enabled() and element.is_visible():
+                              return element
+                      except Exception:pass
+                  return None
+              req=wait(request_button,25)
+              report["checks"]["requestButtonFound"]=True
+              req.invoke()
+              report["checks"]["requestButtonInvoked"]=True
               win=app.window(title_re=".*Pedidos recebidos.*")
               win.wait("exists visible",timeout=25)
               report["checks"]["requestsWindow"]=True
@@ -87,6 +99,10 @@ jobs:
           except Exception as exc:
               report["errorType"]=type(exc).__name__
               report["error"]=str(exc)[:300]
+              try:
+                  report["candidateControls"]=[dict(id=e.element_info.automation_id,name=e.window_text()[:100],visible=e.is_visible()) for e in main.descendants(control_type="Button") if "pedido" in e.window_text().lower() or "Request" in (e.element_info.automation_id or "")]
+                  main.capture_as_image().save("v31-next-window.png")
+              except Exception:pass
           finally:
               pathlib.Path("v31-pywinauto.json").write_text(json.dumps(report,ensure_ascii=True),encoding="utf-8")
               print("V31_PYWINAUTO",json.dumps(report,ensure_ascii=True))
