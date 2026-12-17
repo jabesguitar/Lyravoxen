@@ -1,16 +1,45 @@
 {
   "schema": 1,
   "module": "JABESENGINE Design Core",
-  "activation": "explicit_design_request_only",
+  "activation": "intent_routed",
   "auto_execute": false,
   "auto_register_agents": false,
   "allow_paid_services": false,
   "production_dependency": false,
   "skills": [
-    {"id":"hallmark","repository":"Nutlope/hallmark","revision":"04977e15f3dfd6ee4b74c887dac3eb52665d6c92","path":"skills/hallmark","license":"MIT","role":"visual direction and redesign"},
-    {"id":"impeccable","repository":"pbakaus/impeccable","revision":"e3f7ad851177ad61d699dfcb036a9337c5ba16f6","path":".agents/skills/impeccable","license":"Apache-2.0","role":"critique and interface refinement"},
-    {"id":"frontend-design","repository":"anthropics/skills","revision":"c82f95bc9d46711013adb11f692bcd915f559ce0","path":"skills/frontend-design","license":"Apache-2.0","role":"distinctive frontend direction"}
+    {
+      "id": "hallmark",
+      "repository": "Nutlope/hallmark",
+      "revision": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+      "path": "skills/hallmark",
+      "license": "MIT",
+      "role": "visual direction and redesign"
+    },
+    {
+      "id": "impeccable",
+      "repository": "pbakaus/impeccable",
+      "revision": "e3f7ad851177ad61d699dfcb036a9337c5ba16f6",
+      "path": ".agents/skills/impeccable",
+      "license": "Apache-2.0",
+      "role": "critique and interface refinement"
+    },
+    {
+      "id": "frontend-design",
+      "repository": "anthropics/skills",
+      "revision": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "path": "skills/frontend-design",
+      "license": "Apache-2.0",
+      "role": "distinctive frontend direction"
+    }
   ],
-  "optional_connected_design_tools":["Figma"],
-  "policy":"Design assets stored outside active agent discovery and product build. Only activate for an explicit design task. Redesign Lyravoxen after functional acceptance and operator request. Never execute third-party hooks or scripts during installation."
+  "optional_connected_design_tools": [
+    "Figma"
+  ],
+  "policy": "Automatically select relevant skills when an ordinary request calls for design, no activation command required. Keep third-party files dormant outside agent discovery until selected. For Lyravoxen, redesign only after functional acceptance and a design request; unrelated projects may use design immediately. No paid calls or unattended third-party scripts.",
+  "intent_routes": [
+    "visual_design",
+    "web_frontend",
+    "interface_redesign",
+    "visual_audit"
+  ]
 }
