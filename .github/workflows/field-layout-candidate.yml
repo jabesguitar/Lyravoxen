@@ -4,11 +4,30 @@ on:
     branches: [fix/field-layout-2026-12-17]
     paths:
       - '.github/workflows/field-layout-candidate.yml'
+      - 'src/Lyravoxen.Desktop/MainWindow*.cs'
       - 'src/Lyravoxen.Desktop/MainWindow.xaml'
+      - 'src/Lyravoxen.Desktop/Services/ProgressiveProjectionBuffer.cs'
+      - 'tests/ProgressiveProjection.Tests/**'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  progressive:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Progressive projection acceptance contract
+        run: dotnet run --project tests/ProgressiveProjection.Tests/ProgressiveProjection.Tests.csproj -c Release
   wpf:
     runs-on: windows-2025
     timeout-minutes: 18
@@ -34,6 +53,9 @@ jobs:
           if ($list.SelectionChanged -ne 'LyricsLineCardsList_SelectionChanged' -or $list.PreviewMouseLeftButtonDown -ne 'LyricsLineCardsList_PreviewMouseLeftButtonDown') { throw 'Existing card event contract changed' }
           $preview = $x.SelectSingleNode("//w:Rectangle[@x:Name='BibleOutputPreview']", $ns)
           if (!$preview -or $preview.Width -ne '224' -or $preview.Height -ne '126') { throw 'Bible preview dimensions missing' }
+          $logo=$x.SelectSingleNode("//w:Image[@x:Name='SidebarBrandLogo']",$ns)
+          $studio=$x.SelectSingleNode("//w:TabItem[@x:Name='AiWorkspaceTab']",$ns)
+          if ($logo.VerticalAlignment -ne 'Top' -or $logo.Width -ne '64' -or $studio.Header -ne 'Estúdio IA') {throw 'Branding or Studio name not restored'}
           Write-Host 'FIELD_LAYOUT_SOURCE_CONTRACT_PASS'
       - name: Generate existing icon and splash
         shell: pwsh
@@ -42,5 +64,10 @@ jobs:
           ./tools/New-Splash.ps1
       - name: Compile actual WPF desktop source
         run: dotnet build src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.x'
+      - name: Request-card cache and reconciliation contract
+        run: python tests/requests_card_reuse_tests.py
       - name: Timeline regression suite
         run: dotnet run --project tests/PlaybackReferenceMapper.Tests/PlaybackReferenceMapper.Tests.csproj -c Release
