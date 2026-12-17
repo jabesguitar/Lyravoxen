@@ -201,27 +201,40 @@ public partial class MainWindow
     /// <summary>Verifica os pedidos ainda sem letra local/permanente, um de cada vez para poupar o catálogo e a internet.</summary>
     private void PrecheckRequestLyrics()
     {
-        foreach (var request in _requests.ToList())
+        foreach (var request in _requests.OrderBy(r => r.ReceivedAt).ToList())
         {
-            if (YouTubeLink.TryGetVideoId(request.Url) is not { } videoId) continue;
+            StartRequestPreparation(request);
+        }
+    }
+
+    private void StartRequestPreparation(SongRequest request)
+    {
+            if (!string.IsNullOrWhiteSpace(request.OfflineLocalPath) && File.Exists(request.OfflineLocalPath) &&
+                (!request.OfflineExpiresAt.HasValue || request.OfflineExpiresAt.Value > DateTime.Now))
+            {
+                var offline = _library.SelectMany(f => f.Videos).FirstOrDefault(v => v.IsOffline &&
+                    string.Equals(v.LocalPath, request.OfflineLocalPath, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(v.VideoId, request.OfflineVideoId, StringComparison.Ordinal));
+                if (offline is not null) QueueOfflineRequestPreparation(request, offline);
+            }
+            if (YouTubeLink.TryGetVideoId(request.Url) is not { } videoId) return;
             QueueRequestMetadataResolution(request);
-            if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) continue;
+            if (RecordingLyricsHoldStore.Shared.IsHeld(videoId)) return;
             var archived = _permanentLyrics?.Find(videoId, request.Url);
             if (archived is not null &&
                 (!string.IsNullOrWhiteSpace(archived.FullLyrics) || archived.Cues.Count > 0))
             {
                 QueueGeminiPreparation(videoId, LyricsPreviewService.FromSavedVideo(archived), AiPreparationPriority.Request);
-                continue;
+                return;
             }
             if (LyricsPreviewService.LibraryMatch(videoId, _library) is { } saved)
             {
                 QueueGeminiPreparation(videoId, saved, AiPreparationPriority.Request);
-                continue;
+                return;
             }
             if (LyricsPreviewService.Cached(videoId) is { } cached)
                 QueueGeminiPreparation(videoId, cached, AiPreparationPriority.Request);
             else QueueLyricsCheck(videoId);
-        }
     }
 
     private readonly HashSet<string> _requestMetadataInFlight = new(StringComparer.Ordinal);
