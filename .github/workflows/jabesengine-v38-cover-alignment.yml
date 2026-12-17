@@ -1,0 +1,95 @@
+name: V38 cover identification and multiresolution alignment benchmark
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v38-cover-alignment.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v38-cover-alignment
+  cancel-in-progress: false
+jobs:
+  harmony:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==1.26.4 scipy==1.15.3 librosa==0.11.0 imageio-ffmpeg==0.6.0 essentia==2.1b6.dev1389 synctoolbox==1.4.2
+      - name: Fetch publicly offered Harpa 3 vocal and playback (no media uploaded)
+        run: |
+          fetch() { local rc=0; curl --fail --location --max-time 45 --max-filesize 20000000 "$@" || rc=$?; if [ "$rc" = 28 ]; then sleep 2; curl --fail --location --max-time 45 --max-filesize 20000000 "$@"; else return "$rc"; fi; }
+          fetch --output "$RUNNER_TEMP/vocal.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/003..-Plena-Paz.mp3'
+          fetch --output "$RUNNER_TEMP/playback.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/3.Plena-Paz-playback.mp3'
+          fetch --output "$RUNNER_TEMP/harpa305.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/305-Campeoes-da-Luz.mp3'
+          fetch --output "$RUNNER_TEMP/harpa547.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/547-O-REI-ESTA-VOLTANDO.mp3'
+      - name: Compare baseline, Essentia cover ranking and Sync Toolbox multiresolution mapping
+        run: |
+          python - <<'PY'
+          import os,pathlib,sys,hashlib,subprocess,time,json
+          import numpy as np
+          import imageio_ffmpeg
+          from scipy.signal import resample_poly
+          from importlib.metadata import version
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from tonal_sequence_consensus import features
+          from global_tonal_affine import match_sequence
+          from cover_alignment_engine import CoverEngine
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);sr=22050
+          expected={"vocal":"5406df5b809dfae09075b5b7c8763d340bb3ab86421c36b13efcd168df06f26c","playback":"0797e48d40374ef91e62b2508d2ac585f355a2c98b287cb181986e18e7c59160","harpa305":"70dc55db6208d5027cea3354671418a2b5c283d22e562e06272c829c71780ed5","harpa547":"aa75fc6585ee77155de535df82a1761f449d4a0494ddb67d28f2c52ff2b600ae"}
+          def read(name):
+              p=root/(name+".mp3")
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==expected[name], "input changed"
+              raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(p),"-ac","1","-ar",str(sr),"-t","300","-f","f32le","-"])
+              y=np.frombuffer(raw,dtype="<f4").copy()
+              assert 20*sr<len(y)<=300*sr and np.isfinite(y).all()
+              return y
+          data={k:read(k) for k in expected}
+          a,b=data["vocal"],data["playback"]
+          rng=np.random.default_rng(38);pieces=[b[i:i+4*sr] for i in range(0,len(b),4*sr)];rng.shuffle(pieces)
+          # Known waveform edits, separate from independent recordings.
+          variants=[("published",b,True,None,None),("delay",np.r_[np.zeros(2*sr,np.float32),b],True,1.,2.),
+                    ("lower",np.r_[np.zeros(2*sr,np.float32),resample_poly(b,1000,944)],True,1000/944,2.),
+                    ("higher",resample_poly(b,1000,1059),True,1000/1059,0.),
+                    ("harpa305",data["harpa305"],False,None,None),("harpa547",data["harpa547"],False,None,None),
+                    ("reverse",b[::-1].copy(),False,None,None),("shuffle",np.concatenate(pieces),False,None,None),("silence",np.zeros_like(b),False,None,None)]
+          engine=CoverEngine(a);baseline=features(a);rows=[];started=time.perf_counter()
+          for name,target,positive,scale,offset in variants:
+              t=time.perf_counter()
+              result=engine.compare(target)
+              old=match_sequence(baseline,features(target))
+              row=dict(lane=name,expectedComposition=positive,essentia=result,baseline=old,seconds=time.perf_counter()-t)
+              rows.append(row)
+              print("V38_COVER",json.dumps(dict(lane=name,positive=positive,coverDistance=result["coverDistance"],keyShift=result.get("keyShift"),pathQuality=result.get("pathQuality"),clock=result.get("clock"),baseline=old["candidate"],seconds=row["seconds"]),allow_nan=False))
+          # Evaluate ranks on real negative compositions and changed structure.
+          positives=[r["essentia"]["coverDistance"] for r in rows if r["expectedComposition"]]
+          negatives=[r["essentia"]["coverDistance"] for r in rows if not r["expectedComposition"] and r["essentia"]["coverDistance"] is not None]
+          rank_pass=all(v is not None for v in positives) and bool(negatives) and max(positives)<min(negatives)
+          # Evaluate timing against known edits only, relative to original path.
+          first=rows[0]["essentia"].get("clock") or {}
+          metrics=[]
+          for row,(_,_,_,scale,offset) in zip(rows,variants):
+              if scale is None:continue
+              clock=row["essentia"].get("clock") or {}
+              if len(first.get("mapped",[]))!=5 or len(clock.get("mapped",[]))!=5:continue
+              errs=[abs(v-(u*scale+offset)) for u,v in zip(first["mapped"],clock["mapped"])]
+              metrics.append(dict(lane=row["lane"],medianError=float(np.median(errs)),maxError=max(errs)))
+          summary=dict(tests=len(rows),actualEssentia=version("essentia"),actualSyncToolbox=version("synctoolbox"),coverRankingPassed=bool(rank_pass),knownEditMetrics=metrics,baselineCorrect=sum(r["baseline"]["candidate"]==r["expectedComposition"] for r in rows),seconds=time.perf_counter()-started,independentArrangementVerified=False,independentLyricTruth=False,automaticProjection=False,realTitles=["Plena Paz","Campeões da Luz","O Rei Está Voltando"])
+          pathlib.Path("v38-cover-alignment.json").write_text(json.dumps(dict(summary=summary,rows=rows,inputHashes=expected),allow_nan=False))
+          print("V38_SUMMARY",json.dumps(summary))
+          assert rank_pass and len(metrics)==3 and all(m["maxError"]<=.35 for m in metrics)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v38-cover-alignment
+          path: v38-cover-alignment.json
+          if-no-files-found: warn
