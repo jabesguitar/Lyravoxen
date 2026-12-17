@@ -25,6 +25,8 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install numpy==2.2.6 scipy==1.15.3 librosa==0.11.0 imageio-ffmpeg==0.6.0 essentia==2.1b6.dev1389 synctoolbox==1.4.2
       - name: Fetch two previously reachable Harpa vocal and playback pairs
+        id: fetch_audio
+        continue-on-error: true
         run: |
           fetch() { local rc=0; curl --fail --location --max-time 45 --max-filesize 20000000 "$@" || rc=$?; if [ "$rc" = 28 ]; then sleep 2; curl --fail --location --max-time 45 --max-filesize 20000000 "$@"; else return "$rc"; fi; }
           fetch --output "$RUNNER_TEMP/1-v.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/001..-Chuva-De-Graca.mp3'
@@ -32,7 +34,12 @@ jobs:
           fetch --output "$RUNNER_TEMP/36-v.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/036..-O-Exilado.mp3'
           fetch --output "$RUNNER_TEMP/36-b.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/36.O-Exilado-playback.mp3'
           fetch --output "$RUNNER_TEMP/unknown.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/305-Campeoes-da-Luz.mp3'
+      - name: Record blocked input without claiming an acoustic test
+        if: steps.fetch_audio.outcome == 'failure'
+        run: |
+          python -c 'import json,pathlib; pathlib.Path("v50-hybrid-throughput.json").write_text(json.dumps(dict(status="blocked_input",tests=0,automaticProjection=False,reason="source acquisition failed")))'
       - name: Compare hybrid and original cover engine on actual recorded audio
+        if: steps.fetch_audio.outcome == 'success'
         run: |
           python - <<'PY'
           import os,pathlib,hashlib,subprocess,sys,json,time
@@ -86,4 +93,7 @@ jobs:
         with:
           name: v50-hybrid-throughput
           path: v50-hybrid-throughput.json
-          if-no-files-found: warn
+          if-no-files-found: error
+      - name: Reject missing input as qualification
+        if: always() && steps.fetch_audio.outcome == 'failure'
+        run: exit 1
