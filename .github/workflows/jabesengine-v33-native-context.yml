@@ -1,0 +1,147 @@
+name: V33 real native longer-context ambiguity resolution
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v33-native-context.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: v33-native-context
+  cancel-in-progress: false
+jobs:
+  context:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 4ca7ab2f4cbdf6a8fcd10d58c31c0e96811031c1
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49977932899
+          artifact-ids: 17082405050
+          path: app
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Prepare actual audio and controlled variants
+        shell: pwsh
+        run: |
+          python -m pip install imageio-ffmpeg==0.6.0
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          python tests/gospel_ptbr_pair.py "$env:RUNNER_TEMP/v33"
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          @'
+          import os,pathlib,wave,array
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v33"
+          def read(name):
+              with wave.open(str(root/name),"rb") as f:
+                  assert f.getnchannels()==1 and f.getsampwidth()==2 and f.getframerate()==22050
+                  return f.readframes(f.getnframes())
+          def write(name,data):
+              with wave.open(str(root/name),"wb") as f:
+                  f.setparams((1,2,22050,0,"NONE","not compressed"));f.writeframes(data)
+          source=read("vocal.wav");target=read("instrumental.wav")
+          write("delay.wav",b"\x00"*(2*2*22050)+target)
+          write("same-delay.wav",b"\x00"*(2*2*22050)+source)
+          a=array.array("h");a.frombytes(target);a.reverse()
+          write("reverse.wav",a.tobytes())
+          write("silence.wav",b"\x00"*len(target))
+          '@ | Set-Content v33-inputs.py -Encoding utf8
+          python v33-inputs.py
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - name: Evaluate frozen native confidence threshold with 2 to 6 phrase contexts and controls
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          $p="$test/Program.cs"
+          $s=Get-Content $p -Raw
+          $anchor='if (args.Length == 1 && args[0] == "--projection-evidence-selftest")'
+          if(!$s.Contains($anchor)){throw 'Harness anchor missing'}
+          $s=$s.Replace($anchor,'if (args.Length == 3 && args[0] == "--v33-context") { return NativeContextLab.Run(args[1],args[2]); }'+[Environment]::NewLine+$anchor)
+          Set-Content $p $s -Encoding utf8
+          @'
+          using System.Collections;
+          using System.Diagnostics;
+          using System.Reflection;
+          using System.Runtime.Loader;
+          using System.Text.Json;
+          internal static class NativeContextLab
+          {
+              internal static int Run(string dir,string root)
+              {
+                  dir=Path.GetFullPath(dir);
+                  Assembly? Resolve(AssemblyLoadContext context,AssemblyName name)
+                  {
+                      if(name.Name is null||!(name.Name.StartsWith("NAudio",StringComparison.Ordinal)||name.Name=="Lyravoxen.Offline"))return null;
+                      var p=Path.Combine(dir,name.Name+".dll");return File.Exists(p)?context.LoadFromAssemblyPath(p):null;
+                  }
+                  AssemblyLoadContext.Default.Resolving+=Resolve;
+                  try{
+                      var dll=Assembly.LoadFrom(Path.Combine(dir,"Lyravoxen.dll"));
+                      var frame=dll.GetType("Lyravoxen.Services.TemporalChromaFrame",true)!;
+                      var extractor=dll.GetType("Lyravoxen.Services.LocalAudioFingerprintService",true)!.GetMethod("ExtractTemporalChromaFrames")!;
+                      var matcher=dll.GetType("Lyravoxen.Services.TempoWarpedChromaSubsequenceMatcher",true)!;
+                      var match=matcher.GetMethod("MatchTemporal")!;
+                      var opt=matcher.GetNestedType("Options")!;
+                      var ctor=opt.GetConstructors().Single(c=>c.GetParameters().Length==8);
+                      var maxCells=(long)matcher.GetField("MaxCostCells",BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static)!.GetRawConstantValue()!;
+                      var options=ctor.Invoke(new object?[]{.78d,.06d,6,2.5d,maxCells,0d,null,true});
+                      T R<T>(object o,string key)=>(T)o.GetType().GetProperty(key)!.GetValue(o)!;
+                      object Extract(string file)=>extractor.Invoke(null,new object?[]{Path.Combine(root,file),.25d,24000,CancellationToken.None})!;
+                      var source=((IEnumerable)Extract("vocal.wav")).Cast<object>().ToArray();
+                      using var timing=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"timing.json")));
+                      var lines=timing.RootElement.GetProperty("stanzas").EnumerateArray().SelectMany(s=>s.GetProperty("lines").EnumerateArray()).Where(l=>l.GetArrayLength()>0).Take(6).Select(l=>new{Start=l.EnumerateArray().Min(w=>w.GetProperty("t").GetDouble()),End=l.EnumerateArray().Max(w=>w.GetProperty("t").GetDouble()+w.GetProperty("d").GetDouble())}).ToArray();
+                      if(lines.Length!=6)throw new Exception("reference inventory");
+                      var variants=new[]{"instrumental","delay","same-delay","reverse","silence"};
+                      var targets=variants.ToDictionary(x=>x,x=>Extract(x+".wav"));
+                      var reports=new List<object>();
+                      var candidates=new Dictionary<(string,int),double>();
+                      var errors=new List<double>();int falsePositives=0;
+                      // No target start restriction or expected delay used during search.
+                      foreach(int count in new[]{2,3,4,6}){
+                          var chosen=source.Where(f=>R<double>(f,"EndSeconds")>lines[0].Start&&R<double>(f,"StartSeconds")<lines[count-1].End).ToArray();
+                          var slice=Array.CreateInstance(frame,chosen.Length);for(int i=0;i<chosen.Length;i++)slice.SetValue(chosen[i],i);
+                          foreach(var lane in variants){
+                              var t=Stopwatch.StartNew();
+                              var result=match.Invoke(null,new object?[]{slice,targets[lane],options,CancellationToken.None})!;
+                              bool ok=R<bool>(result,"IsCandidate");var path=((IEnumerable)R<object>(result,"Path")).Cast<object>().ToArray();
+                              var targetFrames=((IEnumerable)targets[lane]).Cast<object>().ToArray();
+                              double? first=null;
+                              if(ok&&path.Length>0){
+                                  var firstIndex=R<int>(path[0],"PlaybackIndex");
+                                  first=R<double>(targetFrames[firstIndex],"StartSeconds");
+                                  candidates[(lane,count)]=first.Value;
+                                  if(lane=="same-delay")errors.Add(Math.Abs(first.Value-R<double>(chosen[0],"StartSeconds")-2));
+                                  if(lane=="reverse"||lane=="silence")falsePositives++;
+                              }
+                              var row=new{lane,contextPhrases=count,frames=chosen.Length,candidate=ok,reason=R<string>(result,"ReasonCode"),score=R<double>(result,"Score"),margin=R<double>(result,"Margin"),first,elapsedSeconds=t.Elapsed.TotalSeconds};
+                              reports.Add(row);Console.WriteLine("V33_NATIVE_CONTEXT "+JsonSerializer.Serialize(row));
+                          }
+                      }
+                      var relative=new List<double>();
+                      foreach(int count in new[]{2,3,4,6})if(candidates.TryGetValue(("instrumental",count),out var a)&&candidates.TryGetValue(("delay",count),out var b))relative.Add(Math.Abs(b-a-2));
+                      var summary=new{actualDll=true,realRecording=true,tests=reports.Count,relativePairs=relative.Count,maxRelativeError=relative.Count>0?(double?)relative.Max():null,controlCount=errors.Count,maxControlError=errors.Count>0?(double?)errors.Max():null,falsePositives,automaticProjection=false,independentLyricTruth=false};
+                      Console.WriteLine("V33_NATIVE_SUMMARY "+JsonSerializer.Serialize(summary));File.WriteAllText("v33-native.json",JsonSerializer.Serialize(new{summary,reports}));
+                      return relative.Count>0&&relative.Max()<=.25&&errors.Count>0&&errors.Max()<=.25&&falsePositives==0?0:1;
+                  }finally{AssemblyLoadContext.Default.Resolving-=Resolve;}
+              }
+          }
+          '@ | Set-Content "$test/NativeContextLab.cs" -Encoding utf8
+          dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --v33-context app "$env:RUNNER_TEMP/v33"
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v33-native-context
+          path: v33-native.json
+          if-no-files-found: warn
