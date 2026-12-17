@@ -1535,6 +1535,9 @@ public partial class MainWindow : Window
                 preparedLyricsPreview = isPreparedNext
                     ? await GetPreparedLyricsPreviewForPlaybackAsync(videoId)
                     : await PrepareAiLyricsAsync(videoId, AiPreparationPriority.CurrentPlayback);
+                // Start reference work before WebView navigation completes; the existing player is unchanged.
+                if (preparedLyricsPreview is not null)
+                    QueueGeminiPreparation(videoId, preparedLyricsPreview, AiPreparationPriority.NextTrack);
 
                 // Uma sincronização do catálogo só pode alimentar o Ao Vivo quando o próprio
                 // resolvedor encontrou cues associados exatamente a este VideoId.
