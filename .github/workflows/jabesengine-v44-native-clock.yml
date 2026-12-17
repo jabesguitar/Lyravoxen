@@ -1,0 +1,71 @@
+name: V44 native clock with explicit laboratory repertoire
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v44-native-clock.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: v44-native-clock
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: windows-2025
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 9d7ddf5f4e5c1ee16ee450602f3a552eca7af2fd
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish isolated candidate with the exact lab diagnostic IDs
+        shell: pwsh
+        env:
+          LYRAVOXEN_VARIANT: Principal
+        run: |
+          $ErrorActionPreference='Stop'
+          $p='src/Lyravoxen.Desktop/MainWindow.YouTubeLab.cs'
+          $s=Get-Content $p -Raw
+          $old='id is "M0phH2a8iFw" or "FQMVePi6vjw" or "4VhaVaBa__s" or "M7lc1UVf-VE"'
+          if(!$s.Contains($old)){throw 'Diagnostic allowlist anchor missing'}
+          $s=$s.Replace($old,'id is "Yd1QaMhz6ac" or "DnTc_3RiVJw" or "P2hngnAbpbI" or "kHw2OYpimE4" or "wdFYr8oaC8U" or "YuWVBjJnY7k"')
+          Set-Content $p $s -Encoding utf8
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+          dotnet publish src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64 --self-contained true -o app
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          Write-Host "V44_LAB_ONLY diagnostic ids changed in runner; original player source unchanged"
+      - name: Open actual app and use its original YouTube player on selected real links
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if(Test-Path (Join-Path $env:LOCALAPPDATA 'Lyravoxen')){throw 'Existing data'}
+          $h='tests/Lyravoxen.DesktopUiSmokeTests/Program.cs'
+          $hsrc=Get-Content $h -Raw
+          foreach($line in @('    WhisperNoAvxPublishedSmoke.Verify(Path.GetDirectoryName(executable)!);','    PublishedAcousticSmoke.Verify(Path.GetDirectoryName(executable)!);','    PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);')){
+            if(!$hsrc.Contains($line)){throw 'Focused harness anchor missing'}
+            $hsrc=$hsrc.Replace($line,'')
+          }
+          Set-Content $h $hsrc -Encoding utf8
+          $p='tests/Lyravoxen.DesktopUiSmokeTests/YouTubeNativeLab.cs'
+          $s=Get-Content $p -Raw
+          $old='{"M7lc1UVf-VE","M0phH2a8iFw","FQMVePi6vjw","4VhaVaBa__s"}'
+          if(!$s.Contains($old)){throw 'Inventory anchor missing'}
+          $s=$s.Replace($old,'{"Yd1QaMhz6ac","DnTc_3RiVJw","P2hngnAbpbI","kHw2OYpimE4","wdFYr8oaC8U","YuWVBjJnY7k"}')
+          Set-Content $p $s -Encoding utf8
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- app/Lyravoxen.exe --youtube-lab evidence
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          $rows=Get-Content evidence/native-youtube-summary.json -Raw | ConvertFrom-Json
+          $passed=@($rows|Where-Object {$_.clockVerified}).Count
+          Write-Host "V44_NATIVE_CLOCK $passed/$($rows.Count)"
+          if($rows.Count -ne 6 -or $passed -ne 6){exit 1}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v44-native-summary
+          path: evidence/native-youtube-summary.json
+          if-no-files-found: warn
