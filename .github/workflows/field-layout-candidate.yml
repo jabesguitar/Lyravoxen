@@ -64,6 +64,15 @@ jobs:
           ./tools/New-Splash.ps1
       - name: Compile actual WPF desktop source
         run: dotnet build src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64
+      - name: Verify actual Studio workspace geometry without rebuilding the application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if(Test-Path (Join-Path $env:LOCALAPPDATA 'Lyravoxen')){throw 'Existing user data; refusing UI lab'}
+          $exe='src/Lyravoxen.Desktop/bin/Release/net8.0-windows/win-x64/Lyravoxen.exe'
+          if(!(Test-Path $exe)){throw 'Built executable missing'}
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- $exe --layout-only
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.x'

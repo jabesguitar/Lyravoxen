@@ -18,7 +18,8 @@ if (args.Length == 2 && args[0] == "--published-projection-contract")
 }
 
 var lab = args.Length == 3 && args[1] == "--youtube-lab" ? Path.GetFullPath(args[2]) : null;
-if (args.Length != 1 && lab is null)
+var layoutOnly = args.Length == 2 && args[1] == "--layout-only";
+if (args.Length != 1 && lab is null && !layoutOnly)
 {
     Console.Error.WriteLine("Usage: Lyravoxen.DesktopUiSmokeTests <path-to-published-exe> [--youtube-lab <output-directory>]");
     return 2;
@@ -34,9 +35,12 @@ Application? app = null;
 Window? mainWindow = null;
 try
 {
-    WhisperNoAvxPublishedSmoke.Verify(Path.GetDirectoryName(executable)!);
-    PublishedAcousticSmoke.Verify(Path.GetDirectoryName(executable)!);
-    PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);
+    if (!layoutOnly)
+    {
+        WhisperNoAvxPublishedSmoke.Verify(Path.GetDirectoryName(executable)!);
+        PublishedAcousticSmoke.Verify(Path.GetDirectoryName(executable)!);
+        PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);
+    }
     var launch = new ProcessStartInfo
     {
         FileName = executable,
@@ -132,6 +136,38 @@ try
         statusBounds.Bottom <= logoBounds.Top + 2)
         throw new InvalidOperationException("O rodapé lateral invade ou reduz a área útil do workspace.");
 
+    if (layoutOnly)
+    {
+        var music = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiMusicNav"))?.AsButton()
+            ?? throw new InvalidOperationException("Music navigation missing");
+        music.Invoke();
+        var untilMusic = DateTime.UtcNow.AddSeconds(15);
+        AutomationElement? results = null, advanced = null;
+        while (DateTime.UtcNow < untilMusic && (results is null || advanced is null))
+        {
+            Thread.Sleep(250);
+            results = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiMusicResults"));
+            advanced = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiMusicAdvancedEngines"));
+        }
+        if (results is null || advanced is null || !advanced.Patterns.ExpandCollapse.IsSupported)
+            throw new InvalidOperationException("Music results or advanced expander unavailable");
+        var expansion = advanced.Patterns.ExpandCollapse.Pattern;
+        if (expansion.ExpandCollapseState.Value != FlaUI.Core.Definitions.ExpandCollapseState.Collapsed)
+            throw new InvalidOperationException("Experimental controls must start collapsed");
+        var before = results.BoundingRectangle.Height;
+        if (before < 100) throw new InvalidOperationException("Music results area too small: " + before);
+        expansion.Expand();
+        Thread.Sleep(500);
+        var expanded = results.BoundingRectangle.Height;
+        if (expansion.ExpandCollapseState.Value != FlaUI.Core.Definitions.ExpandCollapseState.Expanded)
+            throw new InvalidOperationException("Cannot open complementary engines");
+        expansion.Collapse();
+        Thread.Sleep(500);
+        var restored = results.BoundingRectangle.Height;
+        if (expansion.ExpandCollapseState.Value != FlaUI.Core.Definitions.ExpandCollapseState.Collapsed || Math.Abs(restored-before)>3)
+            throw new InvalidOperationException("Results geometry did not restore");
+        Console.WriteLine($"V45_STUDIO_GEOMETRY collapsed={before} expanded={expanded} restored={restored}");
+    }
     var updatesNav = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiEngineUpdatesNav"));
     if (updatesNav is null) throw new InvalidOperationException("Área de Atualizações ausente.");
     updatesNav.AsButton().Invoke();

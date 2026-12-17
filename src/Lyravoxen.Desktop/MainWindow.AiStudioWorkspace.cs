@@ -193,6 +193,7 @@ public partial class MainWindow
             Grid.SetRow(actions, 1);
             grid.Children.Add(actions);
             var results = new ListBox { Background = preview, Foreground = foreground, BorderBrush = border };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(results, "AiMusicResults");
             Grid.SetRow(results, 2);
             grid.Children.Add(results);
             var setupPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 6) };
@@ -371,8 +372,27 @@ public partial class MainWindow
             turboStack.Children.Add(turboRehearse);
             turboPanel.Child = turboStack;
             mvtPanel.Children.Add(turboPanel);
-            Grid.SetRow(mvtPanel, 4);
-            grid.Children.Add(mvtPanel);
+            // The experimental engines remain available, but must not consume
+            // the music search/results area when their controls are not needed.
+            var advancedScroll = new ScrollViewer
+            {
+                Content = mvtPanel,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                MaxHeight = 260,
+                CanContentScroll = false
+            };
+            var advanced = new Expander
+            {
+                Header = "Motores complementares — alinhamento e diagnóstico local",
+                IsExpanded = false,
+                Content = advancedScroll,
+                Foreground = foreground,
+                Margin = new Thickness(0, 4, 0, 2)
+            };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(advanced, "AiMusicAdvancedEngines");
+            Grid.SetRow(advanced, 4);
+            grid.Children.Add(advanced);
             var mvtClient = new MVocalToolkitClient();
             string? mvtAudioPath = null;
             string? mvtJobId = null;
@@ -2269,6 +2289,8 @@ public partial class MainWindow
                 ToolTip = item.Hint
             };
             button.Click += (_, _) => ShowPanel((string)button.Tag);
+            if (item.Id == "music")
+                System.Windows.Automation.AutomationProperties.SetAutomationId(button, "AiMusicNav");
             if (item.Id == "updates")
                 System.Windows.Automation.AutomationProperties.SetAutomationId(button, "AiEngineUpdatesNav");
             nav[item.Id] = button;
