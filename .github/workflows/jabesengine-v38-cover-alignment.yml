@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.11'
-      - run: python -m pip install numpy==1.26.4 scipy==1.15.3 librosa==0.11.0 imageio-ffmpeg==0.6.0 essentia==2.1b6.dev1389 synctoolbox==1.4.2
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 librosa==0.11.0 imageio-ffmpeg==0.6.0 essentia==2.1b6.dev1389 synctoolbox==1.4.2
       - name: Fetch publicly offered Harpa 3 vocal and playback (no media uploaded)
         run: |
           fetch() { local rc=0; curl --fail --location --max-time 45 --max-filesize 20000000 "$@" || rc=$?; if [ "$rc" = 28 ]; then sleep 2; curl --fail --location --max-time 45 --max-filesize 20000000 "$@"; else return "$rc"; fi; }
