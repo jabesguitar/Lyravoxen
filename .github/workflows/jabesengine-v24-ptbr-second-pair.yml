@@ -1,0 +1,87 @@
+name: JABESENGINE V24 independent Portuguese repertoire qualification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v24-ptbr-second-pair.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jabesengine-v24-ptbr-second-pair
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ba906fb6683e3b1a571f461ef69413f4a91f3e0c
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Evaluate second Portuguese pair for non-profit church-use research, no media publication
+        run: |
+          python - <<'PY'
+          import os,sys,pathlib,hashlib,subprocess,json,wave,time,concurrent.futures
+          import numpy as np
+          import imageio_ffmpeg
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from shared_backing_matcher import prepare,SharedBackingMatcher
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"ptbr2";root.mkdir()
+          base="https://raw.githubusercontent.com/ChurchApps/WorshipCommonsContent/40a93ab6bfc8c6f2e7d5a2a3930804454cad0539/songs/pt/todo-meu-ser-Vc3XWFvZ8Oc/sources/"
+          # Grant checked: non-profit worship use, retain attribution; not a general commercial license.
+          files=[("vocal","master/song.mp3",6316134,"a2bb49ff5bd7cf81da37517135dce22077f334f66ec2d03070706582a5fe6649"),("backing","extra/TodoMeuSer_acc.mp3",6298933,"c1245ee51b8fb9d733b56cbd2a04edc555e38a93c313c2e481ba09ac9b78f0ae")]
+          attribution="Todo Meu Ser — Larry Holder / Elton Smith song grant, Portuguese translation per source credits; non-profit church-use only"
+          def get(item):
+              name,src,size,sha=item
+              mp3=root/(name+".mp3")
+              subprocess.run(["curl","--fail","--location","--max-time","60","--max-filesize","12000000","--output",str(mp3),base+src],check=True)
+              data=mp3.read_bytes()
+              assert len(data)==size and hashlib.sha256(data).hexdigest()==sha,"recording identity mismatch"
+              wav=root/(name+".wav")
+              subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(mp3),"-ac","1","-ar","22050","-c:a","pcm_s16le",str(wav)],check=True)
+              with wave.open(str(wav),"rb") as f:
+                  assert f.getframerate()==22050 and f.getnchannels()==1 and f.getsampwidth()==2 and f.getnframes()<=22050*600
+                  arr=prepare(np.frombuffer(f.readframes(f.getnframes()),dtype="<i2"),22050)
+              return name,arr
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              audio=dict(pool.map(get,files))
+          v=audio["vocal"];b=audio["backing"];rate=4410
+          starts=list(range(0,int(min(len(v),len(b))/rate)-6,6))
+          assert len(starts)>=10
+          def measure(lane,source,target,known=None,negative=False):
+              started=time.perf_counter();matcher=SharedBackingMatcher(target)
+              # Each 6s anchor has separate 3s search and verification windows.
+              rows=[]
+              for a in starts:
+                  m=matcher.match(source,float(a))
+                  wrong=bool(m and (negative or (known is not None and abs(m["playbackStart"]-a-known)>.025)))
+                  rows.append(dict(sourceStart=a,match=m,wrong=wrong))
+              result=dict(lane=lane,attempted=len(rows),mapped=sum(x["match"] is not None for x in rows),wrong=sum(x["wrong"] for x in rows),seconds=time.perf_counter()-started,rows=rows)
+              print("V24_PTBR2",json.dumps({k:v for k,v in result.items() if k!="rows"}))
+              return result
+          variants=[("original",v,b,None,False),("delay",v,np.r_[np.zeros(2*rate),b],None,False),("known_delay",b,np.r_[np.zeros(2*rate),b],2.,False),("reverse",v,b[::-1].copy(),None,True),("silence",v,np.zeros_like(b),None,True)]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              reports=list(pool.map(lambda x:measure(*x),variants))
+          a={r["sourceStart"]:r["match"] for r in reports[0]["rows"] if r["match"] is not None}
+          d={r["sourceStart"]:r["match"] for r in reports[1]["rows"] if r["match"] is not None}
+          errors=[abs(d[k]["playbackStart"]-a[k]["playbackStart"]-2) for k in a.keys()&d.keys()]
+          doc=dict(attribution=attribution,source=base,grant=base+"grants/larry-holder-permissions.txt",hashes={n:sha for n,_,_,sha in files},realRecording=True,independentLyricGroundTruth=False,lyricTimingAvailable=False,automaticProjection=False,relativePairs=len(errors),maxRelativeError=max(errors) if errors else None,reports=reports)
+          pathlib.Path("ptbr-second-pair.json").write_text(json.dumps(doc,allow_nan=False))
+          print("V24_PTBR2_SUMMARY",json.dumps({k:v for k,v in doc.items() if k!="reports"}))
+          # Only an acoustic-anchor qualification, never a lyric approval.
+          assert len(errors)>=3 and max(errors)<=.025 and reports[2]["mapped"]>=3 and all(x["wrong"]==0 for x in reports)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v24-second-ptbr-pair
+          path: ptbr-second-pair.json
+          if-no-files-found: warn
