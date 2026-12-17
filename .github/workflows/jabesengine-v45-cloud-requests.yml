@@ -41,5 +41,6 @@ jobs:
           cd tests/js
           python3 extract.py
           node worker.test.mjs
+          python3 extract_patterns.py
           node parsers.test.mjs
           node names.test.mjs
