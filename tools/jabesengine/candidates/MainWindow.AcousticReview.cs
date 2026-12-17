@@ -64,6 +64,9 @@ public partial class MainWindow
             if(!CanStage())return;
             staged=AcousticReviewJournal.Open(result.JournalPath,video,request);
             if(!staged.Ready||staged.Draft is null)return;
+            var editorCards=_lyricsEditorCards.Select(card=>new AcousticCardIdentityMap.Card(card.SectionId,card.OccurrenceIndex,card.SourceLineIndex,card.Text)).ToArray();
+            if(!AcousticCardIdentityMap.TryMap(editorCards,staged.Draft.Cues,out var exactCards))
+            {StatusText.Text="A estrutura dos cartões mudou. Cadastro preservado; confira a ordem da letra.";return;}
             _lyricsEditorDraft=staged.Draft;
             _lyricsTimelineDraftOwner=video;
             var loading=_lyricsEditorLoadingDraft;
@@ -78,7 +81,11 @@ public partial class MainWindow
             _manualDraftCues.Clear();
             _manualDraftCues.AddRange(_lyricsEditorDraft.Cues.Select(CloneLyricCue));
             _manualDraftCuesPendingSave=true;
-            ApplyDraftCueTimesToCards(_lyricsEditorDraft.Cues);
+            for(int i=0;i<exactCards.Count;i++)
+            {
+                var card=_lyricsEditorCards[i];var cue=exactCards[i];
+                card.Seconds=cue.Seconds;card.Confidence=cue.Confidence;card.NeedsReview=cue.NeedsReview;card.IsManual=cue.IsManual;
+            }
             SetLyricsEditorDirty("Proposta acústica em rascunho; confira os tempos antes de salvar.");
             _legacyCueDraftPendingSave=true;
             UpdateLyricsEditorAvailability();
