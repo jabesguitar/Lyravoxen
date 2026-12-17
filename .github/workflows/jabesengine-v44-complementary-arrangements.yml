@@ -1,0 +1,81 @@
+name: V44 complementary real arrangement routing on fresh hymns
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v44-complementary-arrangements.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v44-complementary-arrangements
+  cancel-in-progress: false
+jobs:
+  hybrid:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 librosa==0.11.0 imageio-ffmpeg==0.6.0 essentia==2.1b6.dev1389 synctoolbox==1.4.2
+      - name: Fetch two new publicly offered Harpa vocal and playback pairs
+        run: |
+          fetch() { local rc=0; curl --fail --location --max-time 45 --max-filesize 20000000 "$@" || rc=$?; if [ "$rc" = 28 ]; then sleep 2; curl --fail --location --max-time 45 --max-filesize 20000000 "$@"; else return "$rc"; fi; }
+          fetch --output "$RUNNER_TEMP/15-v.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/015..-Conversao.mp3'
+          fetch --output "$RUNNER_TEMP/15-b.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/15.Conversao.mp3'
+          fetch --output "$RUNNER_TEMP/107-v.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/107-FIRME-NAS-PROMESSAS.mp3'
+          fetch --output "$RUNNER_TEMP/107-b.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/107.Firme-nas-Promessas-playback.mp3'
+          fetch --output "$RUNNER_TEMP/unknown.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/305-Campeoes-da-Luz.mp3'
+      - name: Compare hybrid and original cover engine on actual recorded audio
+        run: |
+          python - <<'PY'
+          import os,pathlib,hashlib,subprocess,sys,json,time
+          import numpy as np
+          import imageio_ffmpeg
+          from scipy.signal import resample_poly
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from cover_alignment_engine import CoverCatalogue
+          from hybrid_arrangement_engine import HybridArrangementEngine,RATE
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);hashes={}
+          def read(name):
+              p=root/(name+".mp3");hashes[name]=hashlib.sha256(p.read_bytes()).hexdigest()
+              raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(p),"-ac","1","-ar",str(RATE),"-t","300","-f","f32le","-"])
+              y=np.frombuffer(raw,dtype="<f4").copy()
+              assert RATE*54<len(y)<=300*RATE and np.isfinite(y).all()
+              return y
+          refs={k:read(k+"-v") for k in ("15","107")};back={k:read(k+"-b") for k in refs};other=read("unknown")
+          assert len(set(hashes.values()))==5
+          t=time.perf_counter();hybrid=HybridArrangementEngine(refs);hybridPrep=time.perf_counter()-t
+          t=time.perf_counter();baseline=CoverCatalogue(refs);baselinePrep=time.perf_counter()-t
+          cases=[]
+          for k,y in back.items():
+              cases.extend([(k,"original",y),(k,"delay",np.r_[np.zeros(2*RATE,np.float32),y]),(k,"lower",resample_poly(y,1000,944).astype(np.float32))])
+          cases.extend([(None,"cross_song",other),(None,"reverse",back["15"][::-1].copy()),(None,"silence",np.zeros_like(back["15"]))])
+          rows=[]
+          for i,(expected,lane,target) in enumerate(cases):
+              result={}
+              # Alternate benchmark order to reduce systematic warm-up bias.
+              for name,engine in ([("hybrid",hybrid),("baseline",baseline)] if i%2==0 else [("baseline",baseline),("hybrid",hybrid)]):
+                  t=time.perf_counter();r=engine.compare(target);elapsed=time.perf_counter()-t
+                  ok=r["candidate"] and r.get("winner")==expected if expected else not r["candidate"]
+                  result[name]=dict(correct=bool(ok),candidate=r["candidate"],winner=r.get("winner"),route=r.get("route","cover_only"),seconds=elapsed,alignmentCalls=r["alignmentCalls"],offset=r.get("offsetCandidateSeconds"),clock=r.get("clock"),automaticProjection=r["automaticProjection"])
+              row=dict(title=expected,lane=lane,**result);rows.append(row)
+              print("V44_HYBRID",json.dumps(row,allow_nan=False))
+          summary=dict(realNewTitles=2,tests=len(rows),hybridCorrect=sum(r["hybrid"]["correct"] for r in rows),baselineCorrect=sum(r["baseline"]["correct"] for r in rows),hybridSeconds=hybridPrep+sum(r["hybrid"]["seconds"] for r in rows),baselineSeconds=baselinePrep+sum(r["baseline"]["seconds"] for r in rows),fastRoute=sum(r["hybrid"]["route"]=="shared_backing" for r in rows),hybridAlignmentCalls=sum(r["hybrid"]["alignmentCalls"] for r in rows),baselineAlignmentCalls=sum(r["baseline"]["alignmentCalls"] for r in rows),falseAccepts=sum(r["title"] is None and r["hybrid"]["candidate"] for r in rows),automaticProjection=False,independentLyricTruth=False)
+          pathlib.Path("v44-hybrid.json").write_text(json.dumps(dict(summary=summary,hashes=hashes,rows=rows),allow_nan=False))
+          print("V44_SUMMARY",json.dumps(summary))
+          # Candidate admission requires no coverage regression or negative acceptance.
+          assert summary["hybridCorrect"]>=summary["baselineCorrect"] and summary["falseAccepts"]==0 and all(not r[k]["automaticProjection"] for r in rows for k in ("hybrid","baseline"))
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v44-hybrid
+          path: v44-hybrid.json
+          if-no-files-found: warn
