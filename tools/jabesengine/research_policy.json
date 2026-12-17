@@ -120,5 +120,16 @@
     "automaticResearch": "event-triggered, not perpetual",
     "memory": "resolve project identity, private index, last verified checkpoint, then GitHub; if unavailable declare gaps",
     "economy": "no new paid service or unnecessary processing; retain useful free tools"
+  },
+  "approvedStageContinuity": {
+    "active": "FastSync complete integrated flow",
+    "finishBeforeSwitch": true,
+    "conflict": "Only if a new instruction materially conflicts with approved work, communicate concrete impact and ask in uppercase PARAR A ETAPA X PARA EXECUTAR Y? SIM OU NAO. Otherwise proceed without confirmation.",
+    "whileUnresolved": "preserve approved scope; no speculative switch; work only within authorized current execution",
+    "proactivity": "act on concrete blockers, reuse existing services, measure integration rather than accumulating isolated tests",
+    "economy": "no new paid tools or waste; preserve useful free tools",
+    "antiError": "classify baseline vs introduced failure; preserve tests; correct root cause and record evidence; never claim completion from syntax alone",
+    "continuity": "private checkpoint plus GitHub technical history; verify current branch and CI",
+    "completionGate": "construction includes actual authorized media resolution, reference selection, vocal timing, transfer, progressive consumer, approved clock and both Windows variants; functional acceptance follows"
   }
 }

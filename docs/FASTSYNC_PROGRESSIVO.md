@@ -9,3 +9,6 @@ Worker local coordena catálogo autorizado, FFmpeg, FastSync V72, novidade estru
 
 ### V78 — complementos conectados ao worker
 Busca oficial opcional de metadados, limitada por catálogo e dependente de chave já configurada; só resolve mídia local autorizada por video ID. HPSS e Demucs PLUS/MUSDB acionados somente em lacunas, modelos locais com SHA-256, weights_only e strict. Comparação melódica opcional de pistas isoladas com relógio correspondente; não identidade/projeção. Auditoria estrutural após primeira entrega. Nenhuma bateria funcional declarada. Não substituir serviço ou cache de produção; adaptador Windows e aquisição autorizada ainda requerem implementação.
+
+## V79 — Continuidade de etapa aprovada
+Não trocar silenciosamente a etapa aprovada. Se novo comando conflitar materialmente, explicar impacto e perguntar em destaque: **PARAR A ETAPA ATUAL PARA EXECUTAR O NOVO COMANDO? SIM OU NÃO.** Se compatível, executar sem confirmação. Preservar a etapa e os resultados existentes; não alegar trabalho entre turnos. FastSync permanece prioridade de construção integrada; não substituir a engine anterior, não promover candidato sem prova. Protocolos anti-erro, proatividade, anti-barreiras, anti-estagnação, economia, pesquisa, aceleração e memória devem produzir ações verificáveis e registrar bloqueios. Não confundir compilação com teste real.

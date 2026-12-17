@@ -1149,3 +1149,6 @@ Uma etapa só é considerada concluída quando o código está publicado na bran
 
 ## FastSync — requisito permanente V74
 Consultar docs/FASTSYNC_PROGRESSIVO.md e JABESMEMORY na retomada. Preparar antecipadamente; indicador IA mede trabalho, não prontidão; blocos validados podem projetar antes de 100%, sem mudar player original. Candidatos acústicos e fixtures não autorizam projeção. Preservar cache verificado e geração da faixa; sem despesa ou alterações fora do escopo.
+
+## V79 — Continuidade de etapa aprovada
+Não trocar silenciosamente a etapa aprovada. Se novo comando conflitar materialmente, explicar impacto e perguntar em destaque: **PARAR A ETAPA ATUAL PARA EXECUTAR O NOVO COMANDO? SIM OU NÃO.** Se compatível, executar sem confirmação. Preservar a etapa e os resultados existentes; não alegar trabalho entre turnos. FastSync permanece prioridade de construção integrada; não substituir a engine anterior, não promover candidato sem prova. Protocolos anti-erro, proatividade, anti-barreiras, anti-estagnação, economia, pesquisa, aceleração e memória devem produzir ações verificáveis e registrar bloqueios. Não confundir compilação com teste real.
