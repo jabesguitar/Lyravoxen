@@ -946,3 +946,8 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - Ajuda Cadastro atualizada para explicar o bloqueio durante reprodução/pausa e a liberação após encerramento.
 - Commits: implementação `d78ea69`; teste `f704b0e`; Ajuda `9aca7cc`.
 - CI #1592 foi disparada no HEAD de Ajuda e estava em andamento na última consulta; ainda não há build/testes completos confirmados. Aguardar a execução mais recente depois deste registro documental.
+
+
+## FastSync V94 — pré-registro técnico de portagem (17/12/2026)
+> Protocolo: `AGENTS.md`.
+Portar exclusivamente os dois blobs V88/V89 aprovados em laboratório para o bundle FastSync da Equipe, atualizar o inventário Git blob SHA-1 e sourceCommit; demais 17 arquivos do inventário permanecem idênticos. Origem laboratório `cadc13ebc31ea0c692d9952fd8172ff757f68624`, CI `50162992981` (8/8 cache), `50163436225` (4/4 e transferência controlada), `50163436288` (preflight). Base Equipe #4196 `3f8242d32c22c24c8404ad3658b80a4c80748042`. Não alterar C#, XAML, player, sincronismo salvo, modos de projeção, Ajuda/controle remoto ou Principal; nenhuma alteração de fluxo do operador. A portagem preserva revisão obrigatória. Próxima ação: commit isolado, CI Windows Equipe, conferência de inventário e artefatos. V92/V93 diagnósticos ainda ativos; 5/9, sem aprovação acústica ou automática.
