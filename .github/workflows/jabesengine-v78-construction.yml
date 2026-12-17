@@ -2,7 +2,7 @@ name: V78 integrated FastSync construction check
 on:
   push:
     branches: [lab/kaggle-bootstrap-v1]
-    paths: ['tools/jabesengine/candidates/v78_fastsync_integrated.py','tools/jabesengine/candidates/v78_complement.py','.github/workflows/jabesengine-v78-construction.yml']
+    paths: ['tools/jabesengine/candidates/v78_fastsync_integrated.py','tools/jabesengine/candidates/v78_complement.py','tools/jabesengine/candidates/v79_media_resolution.py','.github/workflows/jabesengine-v78-construction.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,4 +17,4 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.11'
-      - run: python -m py_compile tools/jabesengine/candidates/v78_fastsync_integrated.py tools/jabesengine/candidates/v78_complement.py
+      - run: python -m py_compile tools/jabesengine/candidates/v78_fastsync_integrated.py tools/jabesengine/candidates/v78_complement.py tools/jabesengine/candidates/v79_media_resolution.py

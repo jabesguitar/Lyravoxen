@@ -11,6 +11,7 @@ from v73_fastsync_stream import stream
 from v75_musical_evidence import structure,pitch,compare_pitch
 from v61_short_recovery import ShortBackingMatcher,prepare
 from v78_complement import separate,recover,percussion
+from v79_media_resolution import select_catalogue,resolve_candidates
 ROOT=pathlib.Path(__file__).resolve().parents[3]
 def words(s):
     return re.findall(r"[^\W_]+",unicodedata.normalize("NFC",str(s)).casefold(),re.UNICODE)
@@ -102,7 +103,7 @@ def run(manifest,emit):
     if m.get("authorized_local_inputs") is not True:raise ValueError("manifest authorization")
     generation=m["generation"]
     if not isinstance(generation,str) or not 1<=len(generation)<=128:raise ValueError("generation")
-    entries=m["references"];target=m["target"]
+    target,entries,catalogue_count,hosts=select_catalogue(root,m,discover)
     if not 2<=len(entries)<=12 or len({e["id"] for e in entries})!=len(entries) or target["id"] in {e["id"] for e in entries}:raise ValueError("catalogue")
     if any(k in target for k in ("annotations","words","timings","lines")):raise ValueError("target truth not allowed")
     start=time.perf_counter();seq=0
@@ -121,7 +122,10 @@ def run(manifest,emit):
                 if not item.get(field):item[field]=remote_item[field]
         enriched.append(item)
     ordered=discover(enriched,target)
-    send("search_completed",candidateIds=[e["id"] for e in ordered],source="authorized_local_catalogue",onlineStatus=status,onlineCandidateIds=list(remote),onlineResolvable=sum(e.get("video_id") in remote for e in ordered))
+    send("search_completed",candidateIds=[e["id"] for e in ordered],source="authorized_catalogue",onlineStatus=status,onlineCandidateIds=list(remote),onlineResolvable=sum(e.get("video_id") in remote for e in ordered),catalogueCandidates=catalogue_count,shortlistTruncated=catalogue_count>len(ordered))
+    target,ordered,unavailable=resolve_candidates(root,target,ordered,hosts,m.get("allow_direct_media") is True)
+    send("media_resolution",resolved=len(ordered),unavailable=unavailable)
+    if len(ordered)<2:send("needs_review",reason="insufficient_authorized_audio");return
     with ThreadPoolExecutor(max_workers=2) as pool:
         data=list(pool.map(lambda e:decode(root,e),[target]+ordered))
     _,y=data[0];refs={e["id"]:z for e,(_,z) in zip(ordered,data[1:])};paths={e["id"]:p for e,(p,_) in zip(ordered,data[1:])}
