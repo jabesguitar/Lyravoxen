@@ -1,0 +1,244 @@
+name: JABESENGINE V28 medium model lexical coverage comparison
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v28-medium-coverage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jabesengine-v28-medium-coverage
+  cancel-in-progress: false
+jobs:
+  phrase:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: c6681aa070700da8d8a7fd85310226233a222c0d
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50067279922
+          artifact-ids: 17123590436
+          path: anchors
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install faster-whisper==1.2.1 numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Fetch verified model and published vocal, backing and lyrics; no audio or lyrics uploaded
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os,pathlib,hashlib,subprocess,json
+          from huggingface_hub import snapshot_download
+          from concurrent.futures import ThreadPoolExecutor
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"ptbr-phrase";root.mkdir()
+          base="https://raw.githubusercontent.com/ChurchApps/WorshipCommonsContent/40a93ab6bfc8c6f2e7d5a2a3930804454cad0539/songs/pt/todo-meu-ser-Vc3XWFvZ8Oc/sources/"
+          items=[("vocal.mp3","master/song.mp3",6316134,"a2bb49ff5bd7cf81da37517135dce22077f334f66ec2d03070706582a5fe6649"),("backing.mp3","extra/TodoMeuSer_acc.mp3",6298933,"c1245ee51b8fb9d733b56cbd2a04edc555e38a93c313c2e481ba09ac9b78f0ae"),("lyrics.chordpro","lyrics.chordpro",1084,"5f6987f5a2163f53bb22f13b64ad856b0053ef17c6fbc02835ff24db068349dc")]
+          def fetch(x):
+              name,url,size,sha=x;p=root/name
+              subprocess.run(["curl","--silent","--show-error","--fail","--location","--max-time","60","--max-filesize","12000000","--output",str(p),base+url],check=True)
+              raw=p.read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==sha,"source identity mismatch"
+          with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(fetch,items))
+          revision="4d9f76bb96174a5625e9ed85e89be563d98d528c"
+          model=snapshot_download(repo_id="Systran/faster-whisper-medium",revision=revision,local_dir=root/"model",allow_patterns=["model.bin","config.json","tokenizer.json","vocabulary.txt"])
+          with open(pathlib.Path(model)/"model.bin","rb") as f:
+              assert hashlib.file_digest(f,"sha256").hexdigest()=="9b45e1009dcc4ab601eff815b61d80e60ce3fd8c74c1a14f4a282258286b51ae"
+          print("V25_MODEL_VERIFIED",revision)
+          PY
+      - name: Derive lexical phrase times from actual vocal and transfer only acoustically supported intervals
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          python - <<'PY'
+          import os,sys,pathlib,hashlib,json,math,time,re,unicodedata,wave,subprocess
+          import numpy as np
+          import imageio_ffmpeg
+          from faster_whisper import WhisperModel
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from shared_backing_matcher import prepare,SharedBackingMatcher
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"ptbr-phrase"
+          p=list(pathlib.Path("anchors").rglob("ptbr-second-pair.json"));assert len(p)==1
+          old=json.loads(p[0].read_text())
+          assert old["relativePairs"]==42 and old["maxRelativeError"]==0 and old["automaticProjection"] is False
+          def tokens(s):
+              return re.findall(r"[a-z0-9]+",unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower())
+          # Use the supplied published structure without inventing repeated
+          # sections. Repeated text remains distinct by observed occurrence.
+          lines=[]
+          in_song=False
+          for raw in (root/"lyrics.chordpro").read_text().splitlines():
+              line=raw.strip()
+              if line.lower().startswith("{c: verso 1"):in_song=True
+              if not in_song or not line or line.startswith("{"):continue
+              t=tokens(re.sub(r"\[[^\]]*\]","",line))
+              if len(t)>=2:lines.append(tuple(t))
+          assert len(lines)>10
+          distinct=list(dict.fromkeys(lines))
+          clock=time.perf_counter
+          model=WhisperModel(str(root/"model"),device="cpu",compute_type="int8",cpu_threads=4,num_workers=1,local_files_only=True)
+          started=clock()
+          # Feed explicit 16 kHz float PCM to avoid PyAV API incompatibility.
+          decoded=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(root/"vocal.mp3"),"-f","f32le","-ac","1","-ar","16000","-"])
+          vocal_pcm=np.frombuffer(decoded,dtype="<f4").copy()
+          assert 0<len(vocal_pcm)<=600*16000 and np.isfinite(vocal_pcm).all()
+          # Use only the previously observed acoustic clock; no lyric prompt.
+          from scipy import signal
+          offsets=[r["match"]["playbackStart"]-r["match"]["referenceStart"] for r in old["reports"][0]["rows"] if r["match"] is not None]
+          assert len(offsets)>=40
+          coarse=float(np.median(offsets))
+          consensus=sum(abs(x-coarse)<=.025 for x in offsets)
+          assert consensus>=35,"no stable shared recording clock"
+          backing_pcm=np.frombuffer(subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(root/"backing.mp3"),"-f","f32le","-ac","1","-ar","16000","-"]),dtype="<f4")
+          sr=16000; shift=round(coarse*sr)
+          # Refine clock using disjoint 2-second windows of original mix.
+          lags=[]
+          for a0 in range(10*sr,min(len(vocal_pcm)-3*sr,200*sr),15*sr):
+              p=a0+shift; radius=400;n=2*sr
+              if p-radius<0 or p+n+radius>len(backing_pcm):continue
+              q=vocal_pcm[a0:a0+n].astype(np.float64)
+              z=backing_pcm[p-radius:p+n+radius].astype(np.float64)
+              dot=signal.correlate(z,q,mode="valid",method="fft")
+              power=np.r_[0.,np.cumsum(z*z)]
+              score=dot/np.sqrt(np.maximum((power[n:]-power[:-n])*np.dot(q,q),1e-12))
+              k=int(np.argmax(score))
+              if score[k]>.32:lags.append(k-radius)
+          assert len(lags)>=3
+          refined=shift+round(float(np.median(lags)))
+          aligned=np.zeros_like(vocal_pcm)
+          a0=max(0,-refined);a1=min(len(vocal_pcm),len(backing_pcm)-refined)
+          aligned[a0:a1]=backing_pcm[a0+refined:a1+refined]
+          # Estimate complex backing transfer in frequency bins from the whole
+          # recording; cancellation is experimental and not acoustic truth.
+          _,_,mix_stft=signal.stft(vocal_pcm,fs=sr,nperseg=1024,noverlap=768)
+          _,_,back_stft=signal.stft(aligned,fs=sr,nperseg=1024,noverlap=768)
+          gain=np.sum(mix_stft*np.conj(back_stft),axis=1)/np.maximum(np.sum(np.abs(back_stft)**2,axis=1),1e-9)
+          gain=np.where(np.abs(gain)<=3,gain,3*gain/np.maximum(np.abs(gain),1e-9))
+          _,residual=signal.istft(mix_stft-gain[:,None]*back_stft,fs=sr,nperseg=1024,noverlap=768)
+          residual=residual[:len(vocal_pcm)].astype(np.float32)
+          assert len(residual)==len(vocal_pcm) and np.isfinite(residual).all()
+          residual=np.clip(residual/max(float(np.max(np.abs(residual))),1e-5),-1,1)
+          print("V26_CANCELLATION",json.dumps(dict(consensus=consensus,coarseSeconds=coarse,refinedSeconds=refined/sr,refinementWindows=len(lags))))
+          def recognize(beam,audio):
+              start=clock();words=[]
+              segs,info=model.transcribe(audio,language="pt",beam_size=beam,temperature=0.,word_timestamps=True,vad_filter=False,condition_on_previous_text=False)
+              for seg in segs:
+                  for w in seg.words or []:
+                      for token in tokens(w.word):
+                          if math.isfinite(w.start+w.end+w.probability) and 0<=w.start<w.end<=info.duration+.1:
+                              words.append((token,w.start,w.end,w.probability,clock()-start))
+              return words,clock()-start,float(info.duration)
+          a,asr1,dur=recognize(1,residual)
+          b,asr2,dur2=recognize(5,residual)
+          assert abs(dur-dur2)<.05 and a and b
+          c,asr3,dur3=recognize(5,vocal_pcm)
+          assert abs(dur-dur3)<.05 and c
+          def distance(a,b):
+              p=list(range(len(b)+1))
+              for i,x in enumerate(a,1):
+                  q=[i]
+                  for j,y in enumerate(b,1):q.append(min(q[-1]+1,p[j]+1,p[j-1]+(x!=y)))
+                  p=q
+              return p[-1]
+          def match_lines(words,allow_edit):
+              seq=[x[0] for x in words];hits=[]
+              for j in range(len(seq)):
+                  choices=[]
+                  for i,line in enumerate(distinct):
+                      n=len(line)
+                      if seq[j]!=line[0]:continue
+                      for m in sorted(set([n]+([n-1,n+1] if allow_edit and n>=5 else []))):
+                          z=seq[j:j+m]
+                          if len(z)!=m or z[-1]!=line[-1]:continue
+                          d=distance(line,z)
+                          if d>int(allow_edit and n>=5) or (d and len(line)<5):continue
+                          choices.append((d,-n,i,m))
+                  if not choices:continue
+                  choices.sort();d,_,i,m=choices[0]
+                  if any(q[0]==d and q[2]!=i for q in choices[1:]):continue
+                  z=words[j:j+m]
+                  if min(x[3] for x in z)<.55 or z[-1][2]-z[0][1]>18 or any(z[k][1]<z[k-1][1] for k in range(1,len(z))):continue
+                  hits.append(dict(line=i+1,wordIndex=j,start=z[0][1],end=z[-1][2],ready=z[-1][4],confidence=min(x[3] for x in z),wordCount=m,edit=d))
+              out=[];last=-1
+              for row in sorted(hits,key=lambda r:(r["wordIndex"],r["edit"],-r["wordCount"])):
+                  if row["wordIndex"]<last:continue
+                  out.append(row);last=row["wordIndex"]+row["wordCount"]
+              return out
+          def consensus(views):
+              proposals=[]
+              for k,hits in enumerate(views):
+                  for x in hits:
+                      support=[(k,x)]
+                      for q,other in enumerate(views):
+                          if q==k:continue
+                          near=[y for y in other if y["line"]==x["line"] and max(abs(x["start"]-y["start"]),abs(x["end"]-y["end"]))<=.35]
+                          if len(near)==1:support.append((q,near[0]))
+                      if len(support)<2 or not any(y["edit"]==0 for _,y in support):continue
+                      spread=max(max(y[edge] for _,y in support)-min(y[edge] for _,y in support) for edge in ("start","end"))
+                      if spread>.35:continue
+                      # Keep exact observed boundaries, no mean or invented times.
+                      _,best=min(support,key=lambda z:(z[1]["edit"],-z[1]["confidence"],z[0]))
+                      proposals.append(dict(best,agreement=spread,support=len(support),views=[q for q,_ in support]))
+              out=[]
+              for x in sorted(proposals,key=lambda z:(-z["support"],z["edit"],z["agreement"],-z["confidence"],z["start"])):
+                  if any(x["start"]<y["end"] and y["start"]<x["end"] for y in out):continue
+                  out.append(x)
+              out.sort(key=lambda z:z["start"])
+              return [dict(x,wordIndex=i) for i,x in enumerate(out,1)]
+          h1,h2,h3=[match_lines(w,True) for w in (a,b,c)]
+          baseline=consensus([match_lines(w,False) for w in (a,b)])
+          confirmed=consensus([h1,h2,h3])
+          print("V28_MEDIUM_VIEW",json.dumps(dict(baselineExactTwoView=len(baseline),threeViewCandidates=len(confirmed),lexicalMatches=[len(h1),len(h2),len(h3)],firstLineSeen=any(x["line"]==1 for x in confirmed))))
+          def read(role):
+              wav=root/(role+".wav")
+              subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(root/(role+".mp3")),"-ac","1","-ar","22050","-c:a","pcm_s16le",str(wav)],check=True)
+              with wave.open(str(wav),"rb") as f:
+                  assert f.getframerate()==22050 and f.getsampwidth()==2 and f.getnchannels()==1
+                  return prepare(np.frombuffer(f.readframes(f.getnframes()),dtype="<i2"),22050)
+          vocal=read("vocal");back=read("backing");rate=4410
+          specs=[("original",back),("delay",np.r_[np.zeros(2*rate),back]),("reverse",back[::-1].copy()),("silence",np.zeros_like(back))]
+          reports=[]
+          for lane,target in specs:
+              m=SharedBackingMatcher(target);rows=[];last=-1
+              for x in confirmed:
+                  s,e=x["start"],x["end"]
+                  # Complete phrase must be supported by overlapping independent windows.
+                  begin=max(0,min(s,len(vocal)/rate-6))
+                  end=max(0,min(len(vocal)/rate-6,e-6))
+                  starts=sorted(set([begin,end]+list(np.arange(min(begin,end),max(begin,end),3.))))
+                  hits=[m.match(vocal,float(t)) for t in starts]
+                  offsets=[h["playbackStart"]-h["referenceStart"] for h in hits if h]
+                  if not hits or len(offsets)!=len(hits) or max(offsets)-min(offsets)>.025 or starts[0]>s or starts[-1]+6<e:continue
+                  off=float(np.median(offsets));a0=s+off;b0=e+off
+                  if not 0<=a0<b0<=len(target)/rate or a0<last:continue
+                  last=b0
+                  rows.append(dict(ordinal=x["wordIndex"],sourceLine=x["line"],start=a0,end=b0,agreement=x["agreement"],wordCount=x["wordCount"]))
+              report=dict(lane=lane,mapped=len(rows),attempted=len(confirmed),rows=rows)
+              reports.append(report)
+              print("V28_MEDIUM_TRANSFER",json.dumps({k:v for k,v in report.items() if k!="rows"}))
+          x={r["ordinal"]:r for r in reports[0]["rows"]};y={r["ordinal"]:r for r in reports[1]["rows"]}
+          errs=[max(abs(y[i]["start"]-x[i]["start"]-2),abs(y[i]["end"]-x[i]["end"]-2)) for i in x.keys()&y.keys()]
+          # This is lexical occurrence evidence, not full source ordering or
+          # independent ground truth. Never infer missing lines from this result.
+          report=dict(composition="Todo Meu Ser",attribution="Larry Holder / Elton Smith; Portuguese translation Scott Edwards; non-profit church-use grant",sourceLines=len(lines),distinctSourceLines=len(distinct),asrWords=[len(a),len(b),len(c)],lexicalMatches=[len(h1),len(h2),len(h3)],baselineExactTwoView=len(baseline),agreedOccurrences=len(confirmed),firstAgreedSourceLine=confirmed[0]["line"] if confirmed else None,firstSourceLineRecovered=any(r["line"]==1 for r in confirmed),relativePairs=len(errs),maxRelativeErrorSeconds=max(errs) if errs else None,asrSeconds=[asr1,asr2,asr3],elapsedSeconds=clock()-started,modelRevision="4d9f76bb96174a5625e9ed85e89be563d98d528c",independentLyricGroundTruth=False,fullArrangementKnown=False,automaticProjection=False,reports=reports)
+          pathlib.Path("v28-medium-coverage.json").write_text(json.dumps(report,allow_nan=False))
+          print("V28_MEDIUM_SUMMARY",json.dumps({k:v for k,v in report.items() if k!="reports"}))
+          assert len(errs)>5 and any(r['sourceLine']==1 for r in reports[0]['rows']) and any(r['sourceLine']==1 for r in reports[1]['rows']) and max(errs)<=.025 and reports[2]["mapped"]==0 and reports[3]["mapped"]==0
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v28-medium-coverage
+          path: v28-medium-coverage.json
+          if-no-files-found: warn
