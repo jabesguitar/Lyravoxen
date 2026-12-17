@@ -1,0 +1,103 @@
+name: JABESENGINE V18 free capabilities reserve and qualification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-free-capabilities-v18.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: da1c701bc1519a16ddc03841e8ed0bd52a53abec
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Qualify intent routing and stage audited skill sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/jabesengine/capability_router.py
+          python - <<'PY'
+          import json,re
+          d=json.load(open('tools/jabesengine/engine-upgrade/tools.lock.json'))
+          assert not d['policy']['paidServices'] and not d['policy']['paidFallback']
+          assert len(d['tools'])==8
+          assert all(re.fullmatch('[0-9a-f]{40}',t['commit']) for t in d['tools'])
+          PY
+          mkdir -p reserve
+          git init -q superpowers-source
+          git -C superpowers-source remote add origin https://github.com/obra/superpowers.git
+          git -C superpowers-source fetch -q --depth=1 origin 522986dabe61efd8bee711a6ffe30df679cf6195
+          git -C superpowers-source checkout -q --detach FETCH_HEAD
+          test "$(git -C superpowers-source rev-parse HEAD)" = 522986dabe61efd8bee711a6ffe30df679cf6195
+          mkdir -p reserve/superpowers
+          cp -R superpowers-source/skills reserve/superpowers/
+          cp superpowers-source/LICENSE reserve/superpowers/
+          count=$(find reserve/superpowers/skills -name SKILL.md -type f | wc -l)
+          test "$count" -ge 10
+          cp tools/jabesengine/engine-upgrade/tools.lock.json reserve/
+          cp tools/jabesengine/capability_router.py reserve/
+          echo "JABESENGINE_RESERVE skills=$count source_pinned=true paid=false execution=false"
+      - name: Qualify yt-dlp CLI without downloading external media
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q yt-source
+          git -C yt-source remote add origin https://github.com/yt-dlp/yt-dlp.git
+          git -C yt-source fetch -q --depth=1 origin 484e9d210aa1133f5dd59c27276526089cdf71c2
+          git -C yt-source checkout -q --detach FETCH_HEAD
+          test "$(git -C yt-source rev-parse HEAD)" = 484e9d210aa1133f5dd59c27276526089cdf71c2
+          python -m venv yt-venv
+          PYTHONPATH="$PWD/yt-source" yt-venv/bin/python -m yt_dlp --version
+          PYTHONPATH="$PWD/yt-source" yt-venv/bin/python -m yt_dlp --list-extractors > extractor-list.txt
+          grep -qi youtube extractor-list.txt
+          mkdir -p reserve/yt-dlp
+          cp -R yt-source/yt_dlp reserve/yt-dlp/
+          cp yt-source/LICENSE reserve/yt-dlp/
+          echo "JABESENGINE_YTDLP_CLI verified=true media_downloaded=false"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: JABESENGINE-V18-free-reserve
+          path: reserve/
+          retention-days: 7
+  noavx:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: ggml-org/whisper.cpp
+          ref: c331e9ca30b539cb5104150cabd654b6d6cd011c
+          persist-credentials: false
+      - name: Build and qualify CPU portable CLI without AVX family
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          cmake -S . -B build -A x64 -DGGML_NATIVE=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_AVX512=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF -DGGML_BMI2=OFF -DGGML_SSE42=OFF -DGGML_OPENMP=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=ON -DBUILD_SHARED_LIBS=OFF
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          cmake --build build --config Release --target whisper-cli --parallel 2
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          $exe=(Get-ChildItem build -Recurse -Filter whisper-cli.exe | Select-Object -First 1).FullName
+          if(!$exe){throw 'cli missing'}
+          $cache=Get-Content build/CMakeCache.txt -Raw
+          foreach($flag in @('NATIVE','AVX','AVX2','AVX512','FMA','F16C','BMI2','SSE42')){
+            if($cache -notmatch "GGML_$($flag):BOOL=OFF"){throw "CPU flag not disabled: $flag"}
+          }
+          & $exe --help
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          New-Item -ItemType Directory -Force noavx-package | Out-Null
+          Copy-Item $exe noavx-package/
+          Copy-Item LICENSE noavx-package/
+          @{verified=$true;avx=$false;avx2=$false;modelLoaded=$false;physicalNoAvxCpuVerified=$false;songAccuracyVerified=$false} | ConvertTo-Json | Set-Content noavx-package/qualification.json
+          "JABESENGINE_WHISPER_CPU_BUILD " + (Get-Content noavx-package/qualification.json -Raw)
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: JABESENGINE-whisper-cpu-candidate
+          path: noavx-package/
+          retention-days: 7
