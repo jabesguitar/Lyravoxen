@@ -1,0 +1,72 @@
+name: V87 independent vocal window locator
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v87_independent_window.py','.github/workflows/jabesengine-v87-window.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: v85-phonetic-lab
+  cancel-in-progress: false
+jobs:
+  phonetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Prepare isolated CPU runtime
+        run: |
+          python -m pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          printf '%s\n' 'torch==2.6.0+cpu' 'torchaudio==2.6.0+cpu' 'pyannote.audio==3.4.0' 'speechbrain==1.0.3' > "$RUNNER_TEMP/v85-constraints.txt"
+          python -m pip install -c "$RUNNER_TEMP/v85-constraints.txt" -r tools/jabesengine/candidates/fastsync-runtime-base.txt whisperx==3.3.4 transformers==4.51.3 pyannote.audio==3.4.0 psutil
+          python -m pip check
+          python -c "import torch, torchaudio, whisperx; assert torch.__version__=='2.6.0+cpu' and torchaudio.__version__=='2.6.0+cpu' and torch.version.cuda is None; print(torch.__version__, torchaudio.__version__)"
+      - name: Prepare verified recording and evidence
+        id: prepare_model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/v85/models" evidence
+          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 45 --retry 3 --retry-delay 2 --retry-max-time 150 --max-filesize 20000000 --output "$RUNNER_TEMP/v85/3-v.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/003..-Plena-Paz.mp3'
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/jabesguitar/Lyravoxen/actions/artifacts/17143753544/zip -o v56.zip
+          echo '9fa44ca9111d771024e84bf9c052b04e14ac47cc4697506ea72f1806f322b02f  v56.zip' | sha256sum -c -
+          unzip -q v56.zip -d evidence
+      - name: Prepare existing V48 ASR model and instrumental negative
+        id: prepare_asr
+        if: ${{ always() && steps.prepare_model.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 45 --retry 3 --retry-delay 2 --retry-max-time 150 --max-filesize 20000000 --output "$RUNNER_TEMP/v85/3-b.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/3.Plena-Paz-playback.mp3'
+          python - "$RUNNER_TEMP/v85" <<'PY'
+          import hashlib,pathlib,sys
+          from huggingface_hub import snapshot_download
+          root=pathlib.Path(sys.argv[1])
+          p=pathlib.Path(snapshot_download("Systran/faster-whisper-small",revision="536b0662742c02347bc0e980a01041f333bce120",local_dir=root/"small",allow_patterns=["model.bin","config.json","tokenizer.json","vocabulary.txt"]))
+          with (p/"model.bin").open("rb") as f:
+              assert hashlib.file_digest(f,"sha256").hexdigest()=="3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"
+          PY
+      - name: V87 independent original-rate lexical window location
+        if: ${{ always() && steps.prepare_asr.outcome == 'success' }}
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: python -u tools/jabesengine/candidates/v87_independent_window.py "$RUNNER_TEMP/v85" evidence/v56-real-acceptance.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v87-window-diagnostic
+          path: |
+            v87-window.json
+          if-no-files-found: warn
