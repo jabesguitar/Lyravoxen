@@ -1,0 +1,112 @@
+name: JABESENGINE long grouped lyrics through acoustic editor
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-long-grouped-editor.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  client:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: e6cb4277059c3f52d6c97a1c0ebc0284eccd7eb2
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==1.26.4 scipy==1.12.0
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Generate controlled PCM and invoke worker from the CSharp preparation service
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='candidate-tooling/tools/jabesengine/candidates'
+          $test='tests/Lyravoxen.TimelineTests'
+          foreach($file in @('AcousticPreparationWorker.cs','AcousticReviewJournal.cs','AcousticEditorStage.cs','BlindPhraseReviewBridge.cs','AcousticPairManifest.cs','AcousticReferenceIntervals.cs')){
+            Copy-Item "$base/$file" $test/
+          }
+          python "$base/blind_pipeline_fixture.py" lab-audio
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          $p="$test/Program.cs"
+          $c=Get-Content $p -Raw
+          $anchor='if (args.Length == 4 && args[0] == "--basic-pitch-client-smoke")'
+          if(!$c.Contains($anchor)){throw 'anchor missing'}
+          $c=$c.Replace($anchor,'if(args.Length==4 && args[0]=="--acoustic-worker"){await AcousticWorkerTests.Run(args[1],args[2],args[3]);return;}'+[Environment]::NewLine+$anchor)
+          Set-Content $p $c -Encoding utf8
+          @'
+          using System.Text.Json;
+          using System.Text.Json.Nodes;
+          using Lyravoxen.Models;
+          using Lyravoxen.Services;
+          using S=Lyravoxen.Services.AcousticEditorStage;
+          using B=Lyravoxen.Services.BlindPhraseReviewBridge;
+          internal static class AcousticWorkerTests
+          {
+              internal static async Task Run(string python,string script,string dir)
+              {
+                  var all=JsonNode.Parse(File.ReadAllText(Path.Combine(dir,"manifest.json")))!;
+                  var pair=all["pairs"]![0]!.DeepClone();
+                  var target=pair["target"]!;var reference=pair["reference"]!;
+                  var id=target["video_id"]!.GetValue<string>();
+                  var video=new LibraryVideo{VideoId=id,TrackName="Controlled fixture",Artist="Fixture",LyricsRevision="rev1",FullLyrics="A\nB\nC\nD",
+                      Sections=new(){new LyricsSectionBlock{SectionId="verse",Label="Verse",Lines=new(){"A","B","C","D"}}},
+                      ExecutionOrder=new(){new LyricsExecutionOccurrence{SectionId="verse",OccurrenceIndex=1}}};
+                  var vocal=LyricsEditorDraft.CreatePreparationSnapshot(video);
+                  vocal.VideoId=reference["video_id"]!.GetValue<string>();
+                  var profile=new SyncProfile{CompositionKey=SyncProfileStore.BuildCompositionKey(vocal.TrackName,vocal.Artist,vocal.Composer),
+                    SourceVideoId=vocal.VideoId,SourceDurationSeconds=34,LyricsRevision=SyncProfileStore.ComputeLyricsRevision(vocal.FullLyrics),
+                    Status=SyncProfileStatus.Validated,Confidence=1,ExpectedWordCount=4,
+                    Words=new[]{"A","B","C","D"}.Select((word,i)=>new WordCue{Text=word,StartSeconds=1+i*8,EndSeconds=2+i*8,Confidence=1}).ToList()};
+                  var scratch=Path.Combine(dir,"staged");
+                  var sourcePath=Path.Combine(dir,"reference.wav");
+                  var targetPath=Path.Combine(dir,"delay.wav");
+                  int rejected=0;
+                  void Reject(Action action){try{action();throw new Exception("invalid input accepted");}catch(InvalidDataException){rejected++;}}
+                  Reject(()=>AcousticPairManifest.Create(scratch,vocal,video,profile,sourcePath,targetPath,34,36,2,false).Dispose());
+                  Reject(()=>AcousticPairManifest.Create(scratch,vocal,video,profile,sourcePath,targetPath,34,35,2,true).Dispose());
+                  Reject(()=>AcousticPairManifest.Create(scratch,vocal,video,profile,sourcePath,sourcePath,34,34,2,true).Dispose());
+                  profile.Status=SyncProfileStatus.NeedsReview;
+                  Reject(()=>AcousticPairManifest.Create(scratch,vocal,video,profile,sourcePath,targetPath,34,36,2,true).Dispose());
+                  profile.Status=SyncProfileStatus.Validated;
+                  var before=JsonSerializer.Serialize(video);
+                  using var lease=AcousticPairManifest.Create(scratch,vocal,video,profile,sourcePath,targetPath,34,36,2,true);
+                  var req=lease.Request;
+                  var binding=req.Binding;
+                  var input=lease.ManifestPath;
+                  if(!File.Exists(input)||Directory.GetDirectories(scratch).Length!=1)throw new Exception("staging");
+                  var journal=Path.Combine(dir,"journal");
+                  var output=await AcousticPreparationWorker.RunAsync(python,script,input,journal,LyricsEditorDraft.CreatePreparationSnapshot(video),req,CancellationToken.None);
+                  if(!output.Ready||output.JournalPath==null)throw new Exception(output.Reason);
+                  var stage=AcousticReviewJournal.Open(output.JournalPath,video,req);
+                  if(!stage.Ready||stage.Draft==null||stage.Draft.Cues.Count!=2)throw new Exception(stage.Reason);
+                  var expected=new[]{3d,19d};
+                  if(stage.Draft.Cues.Where((c,i)=>Math.Abs(c.Seconds-expected[i])>.002||!c.NeedsReview).Any())throw new Exception("timing");
+                  if(JsonSerializer.Serialize(video)!=before)throw new Exception("unexpected catalogue mutation");
+                  var wrong=await AcousticPreparationWorker.RunAsync(python,script,input,journal,LyricsEditorDraft.CreatePreparationSnapshot(video),req with{Binding=binding with{AudioSha256=new string('0',64)}},CancellationToken.None);
+                  if(wrong.Ready||wrong.Reason!="manifest_binding")throw new Exception("wrong hash");
+                  video.LyricsRevision="rev2";
+                  if(AcousticReviewJournal.Open(output.JournalPath,video,req).Ready)throw new Exception("stale receipt");
+                  lease.Dispose();
+                  if(Directory.GetDirectories(scratch).Length!=0)throw new Exception("cleanup");
+                  Console.WriteLine("JABESENGINE_GROUPED_EDITOR "+JsonSerializer.Serialize(new{verified=true,actualProcess=true,automaticManifest=true,validatedReference=true,targetTimingUsed=false,proposed=2,cardSpanSeconds=9,rejected,cleanup=true,synthetic=true,automaticProjection=false,productionIntegrated=false}));
+              }
+          }
+          '@ | Set-Content "$test/AcousticWorkerTests.cs"
+          $python=(Get-Command python).Source
+          dotnet run --project "$test/Lyravoxen.TimelineTests.csproj" -c Release -- --acoustic-worker $python (Resolve-Path "$base/blind_phrase_draft.py").Path (Resolve-Path lab-audio).Path
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
