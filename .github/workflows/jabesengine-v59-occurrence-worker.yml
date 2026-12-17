@@ -1,0 +1,101 @@
+name: V59 actual occurrence review worker on real audio
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v59_occurrence_core.py','tools/jabesengine/candidates/v59_occurrence_worker.py','.github/workflows/jabesengine-v59-occurrence-worker.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v59-occurrence-worker
+  cancel-in-progress: false
+jobs:
+  real:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Fetch previously available published recordings for three-pair comparison
+        id: fetch
+        continue-on-error: true
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/v56"
+          fetch() { curl --fail --location --max-time 45 --max-filesize 20000000 --output "$RUNNER_TEMP/v56/$1.mp3" "$2"; }
+          base='https://hinos-times.com.br/harpa/wp-content/uploads'
+          fetch 1-v "$base/2016/08/001..-Chuva-De-Graca.mp3"
+          fetch 1-b "$base/2022/11/1.Chuva-De-Graca-playback.mp3"
+          fetch 3-v "$base/2016/08/003..-Plena-Paz.mp3"
+          fetch 3-b "$base/2022/11/3.Plena-Paz-playback.mp3"
+          fetch 36-v "$base/2016/08/036..-O-Exilado.mp3"
+          fetch 36-b "$base/2022/11/36.O-Exilado-playback.mp3"
+          fetch unknown "$base/2016/08/305-Campeoes-da-Luz.mp3"
+          echo "5406df5b809dfae09075b5b7c8763d340bb3ab86421c36b13efcd168df06f26c  $RUNNER_TEMP/v56/3-v.mp3" | sha256sum -c -
+          echo "0797e48d40374ef91e62b2508d2ac585f355a2c98b287cb181986e18e7c59160  $RUNNER_TEMP/v56/3-b.mp3" | sha256sum -c -
+      - name: Execute local manifest worker with independent variable-sized fixture intervals
+        if: steps.fetch.outcome == 'success'
+        run: |
+          python - <<'PY'
+          import os,sys,pathlib,json,hashlib,subprocess
+          import numpy as np
+          import imageio_ffmpeg
+          from scipy.io import wavfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"v56"
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pairs=[]
+          for k in ("1","3","36"):
+              for suffix in ("v","b"):
+                  p=root/(k+"-"+suffix+".wav")
+                  subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(root/(k+"-"+suffix+".mp3")),"-ac","1","-ar","22050","-t","300","-c:a","pcm_s16le",str(p)],check=True)
+              ref=root/(k+"-v.wav");target=root/(k+"-b.wav")
+              sr,x=wavfile.read(ref);_,y=wavfile.read(target)
+              spans=[];t=0.;i=0
+              while t+12<len(x)/sr:
+                  w=(5.,8.,11.)[i%3]
+                  spans.append(dict(line_id="occ-"+str(i),start=t,end=t+w))
+                  t+=w;i+=1
+              rid="REF"+k.zfill(8);ann=root/(k+"-intervals.json")
+              ann.write_text(json.dumps(dict(recording_id=rid,annotator_id="fixture-not-human",lines=spans)))
+              a=dict(video_id=rid,wav=ref.name,sha256=sha(ref),annotations=ann.name,annotations_sha256=sha(ann))
+              for lane,z in (("original",y),("delay",np.r_[np.zeros(2*sr,np.int16),y]),("negative",y[::-1].copy())):
+                  q=root/(k+"-"+lane+".wav");wavfile.write(q,sr,z)
+                  b=dict(video_id={"original":"ORG","delay":"DLY","negative":"NEG"}[lane]+k.zfill(8),wav=q.name,sha256=sha(q))
+                  pairs.append(dict(pair_id=k+"-"+lane,reference=a,target=b))
+          manifest=root/"manifest-v59.json";manifest.write_text(json.dumps(dict(authorized_local_inputs=True,pairs=pairs)))
+          output=pathlib.Path("v59-occurrence-worker.json")
+          subprocess.run([sys.executable,"tools/jabesengine/candidates/v59_occurrence_worker.py",str(manifest),str(output)],check=True)
+          d={r["pair_id"]:r for r in json.loads(output.read_text())}
+          report=[]
+          for k in ("1","3","36"):
+              a,b,n=[d[k+"-"+lane] for lane in ("original","delay","negative")]
+              assert all(r["requires_review"] and not r["automatic_projection"] and not r["target_truth_used"] for r in (a,b,n))
+              errors=[1000*max(abs(x["start"]+2-y["start"]),abs(x["end"]+2-y["end"])) for x,y in zip(a["rows"],b["rows"]) if "start" in x and "start" in y]
+              report.append(dict(title=k,intervals=a["total"],proposed=a["proposed"],relativePairs=len(errors),relativeWithin250Ms=sum(e<=250 for e in errors),falseProposals=n["proposed"]))
+          summary=dict(realPairs=3,intervals=sum(r["intervals"] for r in report),proposed=sum(r["proposed"] for r in report),relativePairs=sum(r["relativePairs"] for r in report),relativeWithin250Ms=sum(r["relativeWithin250Ms"] for r in report),falseProposals=sum(r["falseProposals"] for r in report),actualWorker=True,independentLyricTruth=False,automaticProjection=False)
+          print("V59_OCCURRENCE_SUMMARY",json.dumps(summary),flush=True)
+          pathlib.Path("v59-occurrence-summary.json").write_text(json.dumps(dict(summary=summary,rows=report)))
+          assert summary["relativePairs"]>0 and summary["relativePairs"]==summary["proposed"] and summary["relativeWithin250Ms"]==summary["relativePairs"] and summary["falseProposals"]==0
+          PY
+      - name: Report source blocker
+        if: steps.fetch.outcome == 'failure'
+        run: python -c 'import json,pathlib; pathlib.Path("v59-occurrence-worker.json").write_text(json.dumps(dict(status="blocked_input",realPairs=0,milestoneCertified=False)))'
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v59-occurrence-evidence
+          path: |
+            v59-occurrence-worker.json
+            v59-occurrence-summary.json
+          if-no-files-found: error
+      - name: Fail missing input
+        if: always() && steps.fetch.outcome == 'failure'
+        run: exit 1
