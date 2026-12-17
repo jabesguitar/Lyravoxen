@@ -10,6 +10,7 @@ from v72_fastsync import FastSync,RATE,digest
 from v73_fastsync_stream import stream
 from v75_musical_evidence import structure,pitch
 from v61_short_recovery import ShortBackingMatcher,prepare
+from v78_complement import separate,recover,percussion
 ROOT=pathlib.Path(__file__).resolve().parents[3]
 def words(s):
     return re.findall(r"[^\W_]+",unicodedata.normalize("NFC",str(s)).casefold(),re.UNICODE)
@@ -151,9 +152,35 @@ def run(manifest,emit):
     if [q["id"] for q in cards]!=[q["id"] for q in lines]:raise ValueError("occurrence mismatch")
     send("reference_timing_candidate",referenceId=k,source=source,count=len(cards))
     # The existing selection is cached in FastSync; stream evaluates each occurrence.
+    final=None
     for e in stream(engine,y,generation,{k:cards},metadata(target)):
         e={key:v for key,v in e.items() if key not in ("schema","generation","sequence","stage","elapsedSeconds","targetSha256","automaticProjection")}
-        send("transfer_"+("audit" if "rows" in e else "progress"),**e)
+        if "rows" in e:final=e
+        else:send("transfer_progress",**e)
+    if final is None:send("needs_review",reason="transfer_missing");return
+    rows=final["rows"]
+    # Fast first; only pay the CPU cost of complementary stages if gaps remain.
+    if any("start" not in q for q in rows):
+        send("complement_running",method="hpss")
+        rows=recover(rows,percussion(refs[k]),percussion(y),"hpss_review")
+    weights=m.get("local_neural_checkpoints",{})
+    for method in ("demucs_plus","demucs_musdb"):
+        if not any("start" not in q for q in rows):break
+        if method not in weights:
+            send("complement_unavailable",method=method,reason="verified_local_checkpoint_required");continue
+        send("complement_running",method=method)
+        try:
+            accompaniment,vocal=separate(root,weights[method],refs[k])
+            rows=recover(rows,accompaniment,y,method+"_review")
+            contour=pitch(vocal)
+            send("separated_vocal_evidence",method=method,frames=len(contour),voiced=sum(v is not None for v in contour),diagnosticOnly=True)
+        except (ValueError,RuntimeError,ImportError,OSError):
+            send("complement_unavailable",method=method,reason="local_runtime_or_checkpoint_failed")
+    prefix=0
+    for q in rows:
+        if "start" not in q:break
+        prefix+=1
+    send("audit_finished",referenceId=k,referenceSha256=entry["sha256"],total=len(rows),processed=len(rows),proposed=sum("start" in q for q in rows),contiguousReviewPrefix=prefix,rows=rows,independentLyrics=False,requiresReview=True)
     # No change to playback or approved profile. Consumer must validate the candidates.
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("manifest");args=ap.parse_args()
