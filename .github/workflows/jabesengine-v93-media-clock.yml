@@ -31,6 +31,18 @@ jobs:
       - run: python -m pip install -r tools/jabesengine/candidates/fastsync-runtime-base.txt
       - name: Run actual transfer engine with controlled fixture
         run: python -u tools/jabesengine/candidates/v81_integrated_benchmark.py "$env:RUNNER_TEMP/v90-media" controlled
+      - name: Inspect Windows audio services and prepare compatible PCM
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('AudioEndpointBuilder','Audiosrv')) {
+            Get-Service -Name $name | Select-Object Name,Status,StartType | Format-Table
+            try { Start-Service -Name $name -ErrorAction Stop } catch { Write-Warning $_.Exception.Message }
+          }
+          Get-CimInstance Win32_SoundDevice | Select-Object Name,Status | Format-Table
+          $ffmpeg = python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
+          & $ffmpeg -nostdin -v error -y -i "$env:RUNNER_TEMP/v90-media/target.wav" -ar 44100 -ac 2 -c:a pcm_s16le "$env:RUNNER_TEMP/v90-media/compatible.wav"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compile original Equipe projection sources and verify output
         shell: pwsh
         run: |
@@ -44,7 +56,7 @@ jobs:
             Copy-Item (Join-Path $src $file) $test
           }
           $report = Join-Path $PWD 'v81-controlled.json'
-          dotnet run --project (Join-Path $test 'V90.csproj') -c Release -- $report (Join-Path $env:RUNNER_TEMP 'v90-media/target.wav')
+          dotnet run --project (Join-Path $test 'V90.csproj') -c Release -- $report (Join-Path $env:RUNNER_TEMP 'v90-media/compatible.wav')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v7.0.2
         if: always()

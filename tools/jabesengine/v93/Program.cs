@@ -36,7 +36,7 @@ internal static class Program
         var media=new System.Windows.Media.MediaPlayer();
         bool opened=false; string? failure=null;
         media.MediaOpened+=(_,_)=>opened=true;
-        media.MediaFailed+=(_,e)=>failure=e.ErrorException?.Message??"unknown";
+        media.MediaFailed+=(_,e)=>{failure=e.ErrorException?.Message??"unknown";Console.WriteLine("V93_MEDIA_FAILED HResult="+e.ErrorException?.HResult.ToString("X8")+" "+failure);};
         var observations=new List<(double time,string text)>();
         var tick=new System.Windows.Threading.DispatcherTimer { Interval=TimeSpan.FromMilliseconds(25) };
         tick.Tick+=(_,_)=>{
@@ -49,8 +49,13 @@ internal static class Program
         try
         {
             media.Volume=0;
-            media.Open(new Uri(Path.GetFullPath(file)));
+            var absolute=Path.GetFullPath(file);
+            Check(File.Exists(absolute)&&new FileInfo(absolute).Length>44,"local WAV exists");
+            media.Open(new Uri(absolute));
+            // Some WPF hosts initialize decoding only when playback is requested.
+            media.Play();
             Check(PumpUntil(()=>opened||failure!=null,TimeSpan.FromSeconds(15))&&opened&&failure==null,"local MediaPlayer opened WAV");
+            media.Pause();
             Check(media.NaturalDuration.HasTimeSpan && media.NaturalDuration.TimeSpan.TotalSeconds>=items[^1].End,"actual duration covers cues");
             window.SetMaxLines(1);
             media.Position=TimeSpan.Zero;
