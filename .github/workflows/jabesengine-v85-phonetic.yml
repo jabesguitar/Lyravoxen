@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/v85/models" evidence
-          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 60 --max-filesize 20000000 --output "$RUNNER_TEMP/v85/3-v.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/003..-Plena-Paz.mp3'
+          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 45 --retry 3 --retry-delay 2 --retry-max-time 150 --max-filesize 20000000 --output "$RUNNER_TEMP/v85/3-v.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/003..-Plena-Paz.mp3'
           curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/jabesguitar/Lyravoxen/actions/artifacts/17143753544/zip -o v56.zip
           echo '9fa44ca9111d771024e84bf9c052b04e14ac47cc4697506ea72f1806f322b02f  v56.zip' | sha256sum -c -
           unzip -q v56.zip -d evidence
