@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "researchTrigger": [
+    "unresolved_functional_gap",
+    "failed_qualification",
+    "new_upstream_identity",
+    "operator_request"
+  ],
+  "priorities": [
+    "reuse_qualified_existing",
+    "public_research",
+    "bounded_free_benchmark",
+    "selective_integration",
+    "regression",
+    "measure_real_gain"
+  ],
+  "automaticDiscovery": true,
+  "periodicDiscovery": "requires external scheduler or default-branch workflow",
+  "never": [
+    "paid_fallback",
+    "unreviewed_execution",
+    "automatic_production_promotion",
+    "duplicate_completed_test_without_changed_hypothesis"
+  ],
+  "update": {
+    "engine": "upstream_inventory.py",
+    "application": "existing monitor and staging policy",
+    "requireAcceptance": true,
+    "requireHash": true,
+    "requireRollback": true,
+    "activationAdapterRequired": true
+  },
+  "evidence": [
+    "baseline",
+    "candidate",
+    "cost",
+    "latency",
+    "coverage",
+    "false_accepts",
+    "independent_truth",
+    "real_application"
+  ],
+  "retainApprovedUI": true
+}
