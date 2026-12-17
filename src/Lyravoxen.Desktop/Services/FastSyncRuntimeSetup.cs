@@ -64,6 +64,13 @@ internal static class FastSyncRuntimeSetup
 
     public static async Task PrepareAsync(IProgress<string>? progress, CancellationToken ct)
     {
+        if (!FastSyncReviewClient.TryBeginMaintenance()) throw new InvalidOperationException("FastSync: aguarde a análise atual terminar antes de preparar o ambiente.");
+        try { await PrepareCoreAsync(progress, ct).ConfigureAwait(false); }
+        finally { FastSyncReviewClient.EndMaintenance(); }
+    }
+
+    private static async Task PrepareCoreAsync(IProgress<string>? progress, CancellationToken ct)
+    {
         var bundle = Path.Combine(AppContext.BaseDirectory, "ai", "fastsync");
         var digest = VerifyBundle(bundle);
         var basePython = Path.Combine(WhisperXSetupService.DataRoot, "whisperx-env", "Scripts", "python.exe");
@@ -102,10 +109,13 @@ internal static class FastSyncRuntimeSetup
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
         Directory.CreateDirectory(Path.Combine(root, "catalogue"));
-        progress?.Report("FastSync: base preparada; catálogo de gravações autorizadas e validação musical ainda necessários.");
+        progress?.Report("FastSync: base preparada; preparando complementos neurais experimentais.");
+        try { await FastSyncNeuralSetup.PrepareAsync(basePython, entry, progress, ct).ConfigureAwait(false); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        { progress?.Report("FastSync: base pronta; complementos indisponíveis: " + ex.Message); }
     }
 
-    private static async Task<string> RunAsync(string exe, IEnumerable<string> args, CancellationToken ct)
+    internal static async Task<string> RunAsync(string exe, IEnumerable<string> args, CancellationToken ct)
     {
         var start = new ProcessStartInfo
         {

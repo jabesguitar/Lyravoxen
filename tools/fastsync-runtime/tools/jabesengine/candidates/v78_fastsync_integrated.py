@@ -106,7 +106,7 @@ def hash_value(value):
 def review_cache_key(root,m,target,entries,unavailable):
     # Cache only complete candidate audits of local, annotation-bound references.
     # Do not reuse when network discovery, missing rivals, or model inference may change the outcome.
-    if m.get("enable_review_cache") is False or m.get("online_metadata") is True or m.get("allow_direct_media") is True or m.get("local_neural_checkpoints") or unavailable:
+    if m.get("enable_review_cache") is False or m.get("online_metadata") is True or m.get("allow_direct_media") is True or unavailable:
         return None
     if any(not e.get("reference_annotations") for e in entries):return None
     try:
@@ -311,7 +311,7 @@ def run(manifest,emit):
                 contour=pitch(vocal)
                 send("separated_vocal_evidence",method=method,frames=len(contour),voiced=sum(v is not None for v in contour),diagnosticOnly=True)
             rows=recover(rows,accompaniment,y,method+"_review")
-        except (ValueError,RuntimeError,ImportError,OSError):
+        except (ValueError,RuntimeError,ImportError,OSError,subprocess.SubprocessError):
             send("complement_unavailable",method=method,reason="local_runtime_or_checkpoint_failed")
     prefix=0
     for q in rows:
@@ -319,7 +319,10 @@ def run(manifest,emit):
         prefix+=1
     for q in rows:q["text_sha256"]=text_hashes[q["line_id"]]
     result=dict(bindingVersion=1,referenceId=k,referenceSha256=entry["sha256"],referenceAnnotationSha256=annotation_hash,referenceDuration=len(refs[k])/RATE,targetDuration=len(y)/RATE,total=len(rows),processed=len(rows),proposed=sum("start" in q for q in rows),contiguousReviewPrefix=prefix,rows=rows,independentLyrics=False,requiresReview=True)
-    save_review_cache(root,key,result)
+    # Complete base-path receipts remain reusable even if optional neural engines are installed.
+    # Do not cache model-derived results until model runtime/weight identity is part of the key.
+    if source=="bound_reference_annotations" and not any(str(q.get("status","")).startswith("demucs_") for q in rows):
+        save_review_cache(root,key,result)
     send("audit_finished",**result)
     # No change to playback or approved profile. Consumer must validate the candidates.
 def main():

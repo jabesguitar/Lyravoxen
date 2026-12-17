@@ -19,6 +19,12 @@ internal static class FastSyncReviewClient
         Generations.TryGetValue(id, out var value) && string.Equals(value, generation, StringComparison.Ordinal);
     private static readonly SemaphoreSlim Worker = new(1, 1);
     private static readonly object Admission = new();
+    private static bool Maintenance;
+    internal static bool TryBeginMaintenance()
+    {
+        lock (Admission) { if (Maintenance || Active.Count != 0) return false; Maintenance = true; return true; }
+    }
+    internal static void EndMaintenance() { lock (Admission) Maintenance = false; }
 
     public static void TryQueue(string videoId, bool offline, Action<string> report)
     {
@@ -29,7 +35,7 @@ internal static class FastSyncReviewClient
         if (!File.Exists(settingsPath) || (!File.Exists(manifestPath) && !File.Exists(indexPath))) return;
         lock (Admission)
         {
-            if (Active.Count >= 3 || !Active.TryAdd(videoId, 0)) return;
+            if (Maintenance || Active.Count >= 3 || !Active.TryAdd(videoId, 0)) return;
         }
         _ = Task.Run(async () =>
         {
@@ -135,6 +141,8 @@ internal static class FastSyncReviewClient
                 ["ffmpeg"] = ffmpeg
             };
         }
+        if (manifest["local_neural_checkpoints"] is null && FastSyncNeuralSetup.GetPreparedCheckpoints() is { } models)
+            manifest["local_neural_checkpoints"] = models;
         var generation = Guid.NewGuid().ToString("N");
         manifest["generation"] = generation;
         if (offline)

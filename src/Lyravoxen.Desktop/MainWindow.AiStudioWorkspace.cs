@@ -172,7 +172,7 @@ public partial class MainWindow
             cancelSetup.Click += CancelSetup;
             setupButton.Click += async (_, _) =>
             {
-                if (System.Windows.MessageBox.Show("Preparar ou reparar o ambiente local de IA de canto? A primeira instalação baixa dependências e modelos; prepara também a base local do FastSync, sem serviços pagos.", "Preparar IA de canto", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+                if (System.Windows.MessageBox.Show("Preparar ou reparar o ambiente local de IA de canto? A primeira instalação baixa dependências e modelos; prepara a base FastSync e os complementos neurais de revisão experimental (cerca de 670 MB de pesos, além do ambiente CPU). Sem serviços pagos. Os pesos vêm da fonte oficial e não são redistribuídos.", "Preparar IA de canto", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
                 setupCancellation?.Dispose();
                 setupCancellation = new CancellationTokenSource();
                 setupStatus.Visibility = Visibility.Visible;
