@@ -1,0 +1,51 @@
+name: V81 integrated FastSync catalogue to receipt
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v81_integrated_benchmark.py','.github/workflows/jabesengine-v81-integrated.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lane: [controlled, published]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r tools/jabesengine/candidates/fastsync-runtime-base.txt
+      - if: matrix.lane == 'published'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/v81" evidence
+          base='https://hinos-times.com.br/harpa/wp-content/uploads'
+          fetch() { curl --fail --location --connect-timeout 10 --max-time 40 --max-filesize 20000000 --output "$RUNNER_TEMP/v81/$1.mp3" "$2"; }
+          fetch 1-v "$base/2016/08/001..-Chuva-De-Graca.mp3"
+          fetch 3-v "$base/2016/08/003..-Plena-Paz.mp3"
+          fetch 36-v "$base/2016/08/036..-O-Exilado.mp3"
+          fetch 3-b "$base/2022/11/3.Plena-Paz-playback.mp3"
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/jabesguitar/Lyravoxen/actions/artifacts/17143753544/zip -o v56.zip
+          echo '9fa44ca9111d771024e84bf9c052b04e14ac47cc4697506ea72f1806f322b02f  v56.zip' | sha256sum -c -
+          unzip -q v56.zip -d evidence
+      - run: python -u tools/jabesengine/candidates/v81_integrated_benchmark.py "$RUNNER_TEMP/v81" ${{ matrix.lane }} evidence/v56-real-acceptance.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v81-${{ matrix.lane }}
+          path: v81-${{ matrix.lane }}.json
+          if-no-files-found: warn
