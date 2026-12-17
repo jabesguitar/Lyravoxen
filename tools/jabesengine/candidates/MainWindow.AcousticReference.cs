@@ -50,10 +50,10 @@ public partial class MainWindow
             var records=_library.SelectMany(f=>f.Videos).Where(v=>!v.IsOffline&&v.VideoId!=video.VideoId&&!IsRecordingLyricsHeld(v))
                 .GroupBy(v=>v.VideoId,StringComparer.Ordinal).Where(g=>g.Count()==1).Select(g=>g.Single()).ToArray();
             var options=(from profile in profiles
-                         from source in records
-                         where source.VideoId==profile.SourceVideoId&&
-                           AcousticReferenceIntervals.Build(source,video,profile,profile.SourceDurationSeconds,size).Count>0
-                         select new AcousticReferenceOption(source,profile,source.Title+" | "+source.VideoId+" | "+profile.ProfileId)).Take(101).ToArray();
+                         from candidateRecord in records
+                         where candidateRecord.VideoId==profile.SourceVideoId&&
+                           AcousticReferenceIntervals.Build(candidateRecord,video,profile,profile.SourceDurationSeconds,size).Count>0
+                         select new AcousticReferenceOption(candidateRecord,profile,candidateRecord.Title+" | "+candidateRecord.VideoId+" | "+profile.ProfileId)).Take(101).ToArray();
             if(options.Length==0||options.Length>100)
                 {StatusText.Text="Nenhuma referência vocal exata e inequívoca disponível.";return;}
             var dialog=new Wpf.Window{Owner=this,Title="Referência vocal validada",Width=720,Height=340,WindowStartupLocation=Wpf.WindowStartupLocation.CenterOwner,ShowInTaskbar=false};
@@ -68,7 +68,7 @@ public partial class MainWindow
             dialog.Content=panel;
             if(dialog.ShowDialog()!=true||list.SelectedItem is not AcousticReferenceOption option||!CanStage())return;
             var source=option.Video;var sourceRevision=AcousticEditorStage.Revision(source);
-            bool SourceCurrent()=>!IsRecordingLyricsHeld(source)&&AcousticEditorStage.Revision(source)==sourceRevision;
+            bool SourceCurrent()=>_library.SelectMany(f=>f.Videos).Any(v=>ReferenceEquals(v,source))&&!IsRecordingLyricsHeld(source)&&AcousticEditorStage.Revision(source)==sourceRevision;
             string? Pick(string title)
             {
                 var picker=new Microsoft.Win32.OpenFileDialog{Title=title,Filter="WAV PCM mono 22050 Hz (*.wav)|*.wav",Multiselect=false};
