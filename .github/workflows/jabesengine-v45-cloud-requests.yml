@@ -38,5 +38,8 @@ jobs:
           dotnet run --no-build --project "$p" -c Release -- test "http://127.0.0.1:$(cat "$RUNNER_TEMP/port")"
       - name: Existing public form and worker regressions
         run: |
-          node tests/js/worker.test.mjs
-          node tests/js/parsers.test.mjs
+          cd tests/js
+          python3 extract.py
+          node worker.test.mjs
+          node parsers.test.mjs
+          node names.test.mjs
