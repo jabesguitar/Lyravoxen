@@ -1,0 +1,60 @@
+name: V60 Windows occurrence review adapter contract
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/OccurrenceReviewAdapter.cs','.github/workflows/jabesengine-v60-review-adapter.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dabf777d20d79ce02a277e4976f20943f37af8ac
+          path: equipe
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Compile against actual Equipe LyricCue model and exercise review guard
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path lab | Out-Null
+          Copy-Item tools/jabesengine/candidates/OccurrenceReviewAdapter.cs lab/
+          Copy-Item equipe/src/Lyravoxen.Desktop/Models/LyricCue.cs lab/
+          @'
+          <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>
+          '@ | Set-Content lab/lab.csproj
+          @'
+          using System.Text.Json.Nodes;
+          using Lyravoxen.Models;
+          using Lyravoxen.Services;
+          using static Lyravoxen.Services.OccurrenceReviewAdapter;
+          var b=new Binding("p","ref","target",new string('a',64),new string('b',64),30);
+          var cards=new[]{new Card("0","verse",1,0,"local text",0,5),new Card("1","verse",2,0,"local text",5,10)};
+          var existing=new[]{new LyricCue{Text="local text",SectionId="verse",OccurrenceIndex=1,SourceLineIndex=0,Seconds=2,IsManual=true}};
+          JsonObject Make()=>new(){["schema"]="jabesengine-occurrence-review-v59",["pair_id"]=b.PairId,["reference_id"]=b.ReferenceId,["target_id"]=b.TargetId,["target_sha256"]=b.AudioHash,["reference_annotation_sha256"]=b.AnnotationHash,["requires_review"]=true,["automatic_projection"]=false,["target_truth_used"]=false,["total"]=2,["proposed"]=2,["rows"]=new JsonArray(Row("0",0,5,1),Row("1",5,10,6))};
+          JsonObject Row(string id,double a,double z,double t)=>new(){["line_id"]=id,["reference_start"]=a,["reference_end"]=z,["status"]="edge_review",["start"]=t,["end"]=t+5,["display_at"]=Math.Max(0,t-1),["needs_review"]=true};
+          int pass=0;
+          void Check(bool ok){if(!ok)throw new Exception("gate "+pass);pass++;}
+          var d=Read(Make().ToJsonString(),b,cards,existing);
+          Check(d.Accepted&&d.Drafts.Count==1&&d.Drafts[0].NeedsReview&&!d.CanApplyAutomatically&&d.Preserved==1);
+          Check(existing[0].Seconds==2&&d.Drafts[0].OccurrenceIndex==2&&d.Drafts[0].Text==cards[1].Text);
+          var x=Make();x["automatic_projection"]=true;Check(!Read(x.ToJsonString(),b,cards,existing).Accepted);
+          x=Make();x["target_sha256"]=new string('c',64);Check(!Read(x.ToJsonString(),b,cards,existing).Accepted);
+          x=Make();x["rows"]![1]!["line_id"]="0";Check(!Read(x.ToJsonString(),b,cards,existing).Accepted);
+          x=Make();x["rows"]![1]!["display_at"]=6;Check(!Read(x.ToJsonString(),b,cards,existing).Accepted);
+          x=Make();x["rows"]![1]!["start"]=3;Check(!Read(x.ToJsonString(),b,cards,existing).Accepted);
+          x=Make();x["rows"]![1]=new JsonObject{["line_id"]="1",["reference_start"]=5,["reference_end"]=10,["status"]="unresolved"};x["proposed"]=1;
+          d=Read(x.ToJsonString(),b,cards,existing);Check(d.Accepted&&d.Missing==1&&d.Preserved==1&&!d.CanApplyAutomatically);
+          Console.WriteLine("V60_ADAPTER "+pass+"/8 PASS; review only; product not installed");
+          '@ | Set-Content lab/Program.cs
+          dotnet run --project lab/lab.csproj -c Release
+          if($LASTEXITCODE -ne 0){throw 'adapter qualification failed'}
