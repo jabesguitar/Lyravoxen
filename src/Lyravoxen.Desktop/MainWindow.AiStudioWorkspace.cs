@@ -379,9 +379,12 @@ public partial class MainWindow
                 Content = mvtPanel,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                MaxHeight = 260,
+                MaxHeight = 100,
                 CanContentScroll = false
             };
+            // Size the optional controls from the actual viewport, reserving
+            // room for the main music result list even while expanded.
+            grid.SizeChanged += (_, _) => advancedScroll.MaxHeight = Math.Clamp(grid.ActualHeight * 0.18, 36, 180);
             var advanced = new Expander
             {
                 Header = "Motores complementares — alinhamento e diagnóstico local",

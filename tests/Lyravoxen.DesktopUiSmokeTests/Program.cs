@@ -159,6 +159,7 @@ try
         expansion.Expand();
         Thread.Sleep(500);
         var expanded = results.BoundingRectangle.Height;
+        if (expanded < 100) throw new InvalidOperationException("Expanded engines consumed the music results area: " + expanded);
         if (expansion.ExpandCollapseState.Value != FlaUI.Core.Definitions.ExpandCollapseState.Expanded)
             throw new InvalidOperationException("Cannot open complementary engines");
         expansion.Collapse();
