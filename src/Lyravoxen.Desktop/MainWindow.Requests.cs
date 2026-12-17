@@ -447,7 +447,7 @@ public partial class MainWindow
     private string RequestPreparationStateLabel(SongRequest request)
     {
         var videoId = YouTubeLink.TryGetVideoId(request.Url);
-        return string.IsNullOrWhiteSpace(videoId) ? "IA: link sem identificação de vídeo" : PreparationStateText(videoId);
+        return (string.IsNullOrWhiteSpace(videoId) ? "IA: link sem identificação de vídeo" : PreparationStateText(videoId)) + OfflineRequestPreparationLabel(request);
     }
 
     private string ComputeRequestCardFingerprint(SongRequest request)
@@ -1608,6 +1608,7 @@ private string ComputeRequestsRenderFingerprint()
 
     private void RemoveRequest(SongRequest request)
     {
+        _offlineRequestPreparationStates.Remove(request.Id);
         _requestLyricsWorkspaces.Remove(request.Id);
         _requests.RemoveAll(r => r.Id == request.Id);
         SongRequestStore.Save(_requests);
