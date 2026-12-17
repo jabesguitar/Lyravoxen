@@ -1,0 +1,83 @@
+{
+  "schema": "fastsync-source-inventory-v1",
+  "sourceCommit": "108efb29092b079e9459fb00a5e28a78f2149a66",
+  "entrypoint": "tools/jabesengine/candidates/v78_fastsync_integrated.py",
+  "files": [
+    {
+      "path": "tools/jabesengine/candidates/cover_alignment_engine.py",
+      "gitBlobSha1": "37cbc805cebbbca20a1d213f40301ad390bd0cfb"
+    },
+    {
+      "path": "tools/jabesengine/candidates/fastsync-runtime-base.txt",
+      "gitBlobSha1": "47405b7cfb1872052960c7680ffdbe80e8e10ac1"
+    },
+    {
+      "path": "tools/jabesengine/candidates/fastsync-runtime-optional-cover.txt",
+      "gitBlobSha1": "d95d8920545d39ff65d8cfe02f34e47269d2be94"
+    },
+    {
+      "path": "tools/jabesengine/candidates/harmony_affine_fallback.py",
+      "gitBlobSha1": "36a8db88d0adeb208a2e7a3220627478652a49e1"
+    },
+    {
+      "path": "tools/jabesengine/candidates/hybrid_arrangement_engine.py",
+      "gitBlobSha1": "7c2d08cfaac149847eb5f2795955fe26dab39e1c"
+    },
+    {
+      "path": "tools/jabesengine/candidates/long_card_match.py",
+      "gitBlobSha1": "cb7f979335bb6d850df49c3f37fa8ba8c2d8fb9d"
+    },
+    {
+      "path": "tools/jabesengine/candidates/recording_pair_router.py",
+      "gitBlobSha1": "17e57e6fe5f6f5a5bbd2d2d432ae906cd3b3f913"
+    },
+    {
+      "path": "tools/jabesengine/candidates/shared_backing_matcher.py",
+      "gitBlobSha1": "78f9be949d15e8ed26fbb7cc9a9584ef59b9292d"
+    },
+    {
+      "path": "tools/jabesengine/candidates/v59_occurrence_core.py",
+      "gitBlobSha1": "4638303ba74c16331a4886ca8c32af2baee04a24"
+    },
+    {
+      "path": "tools/jabesengine/candidates/v61_short_recovery.py",
+      "gitBlobSha1": "0b8b6901ae438dbf8d9836a6d167243806619391"
+    },
+    {
+      "path": "tools/jabesengine/candidates/v62_percussion_recovery.py",
+      "gitBlobSha1": "273c5258603ad9de005b42c9237d113f68f3b2db"
+    },
+    {
+      "path": "tools/jabesengine/candidates/v72_fastsync.py",
+      "gitBlobSha1": "a2cda2fc08af38cd0ca11b516fcf6ccd296b3405"
+    },
+    {
+      "path": "tools/jabesengine/candidates/v73_fastsync_stream.py",
+      "gitBlobSha1": "71714e3df2e14a1b75052336433ffe5bc67b1335"
+    },
+    {
+      "path": "tools/jabesengine/candidates/v75_musical_evidence.py",
+      "gitBlobSha1": "91ca85b9348afb975351791151f326fc2055783d"
+    },
+    {
+      "path": "tools/jabesengine/candidates/v78_complement.py",
+      "gitBlobSha1": "b297c2e80d3d4e717c58dd791754698ecc2eddfb"
+    },
+    {
+      "path": "tools/jabesengine/candidates/v78_fastsync_integrated.py",
+      "gitBlobSha1": "5a03892988586eb1ed15c00d1e29abbcd2282e35"
+    },
+    {
+      "path": "tools/jabesengine/candidates/v79_media_resolution.py",
+      "gitBlobSha1": "3343e477d4f79850cd61fc204989f8fe64364214"
+    },
+    {
+      "path": "tools/jabesengine/candidates/v82_phonetic_runtime.py",
+      "gitBlobSha1": "ecfd316dc1166c90b4b03abbc5434a3b79143bca"
+    },
+    {
+      "path": "tools/whisperx-aligner/align.py",
+      "gitBlobSha1": "077a843d524507f77879fbe1abf6582b4b4c39c5"
+    }
+  ]
+}

@@ -172,7 +172,7 @@ public partial class MainWindow
             cancelSetup.Click += CancelSetup;
             setupButton.Click += async (_, _) =>
             {
-                if (System.Windows.MessageBox.Show("Preparar ou reparar o ambiente local de IA de canto? A primeira instalação baixa dependências e modelos.", "Preparar IA de canto", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+                if (System.Windows.MessageBox.Show("Preparar ou reparar o ambiente local de IA de canto? A primeira instalação baixa dependências e modelos; prepara também a base local do FastSync, sem serviços pagos.", "Preparar IA de canto", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
                 setupCancellation?.Dispose();
                 setupCancellation = new CancellationTokenSource();
                 setupStatus.Visibility = Visibility.Visible;
@@ -184,6 +184,14 @@ public partial class MainWindow
                 {
                     await WhisperXSetupService.PrepareAsync(new Progress<string>(message => setupStatus.Text = message), setupCancellation.Token);
                     setupStatus.Text = "IA de canto preparada e verificada.";
+                    try
+                    {
+                        await FastSyncRuntimeSetup.PrepareAsync(new Progress<string>(message => setupStatus.Text = message), setupCancellation.Token);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        setupStatus.Text = "IA de canto preservada; FastSync indisponível: " + ex.Message;
+                    }
                     setupBar.Visibility = Visibility.Collapsed;
                     cancelSetup.Visibility = Visibility.Collapsed;
                 }

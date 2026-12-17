@@ -66,6 +66,15 @@ internal static class FastSyncReviewClient
             !Path.IsPathFullyQualified(script) || !File.Exists(script) || !IsHash(scriptHash) ||
             !string.Equals(Hash(script), scriptHash, StringComparison.Ordinal))
             throw new InvalidDataException("FastSync runtime identity");
+        if (settings.TryGetProperty("bundleRoot", out var bundleRoot) &&
+            settings.TryGetProperty("bundleManifestSha256", out var bundleDigest))
+        {
+            var root = bundleRoot.GetString() ?? "";
+            var expectedEntry = Path.GetFullPath(Path.Combine(root, "tools", "jabesengine", "candidates", "v78_fastsync_integrated.py"));
+            if (!string.Equals(expectedEntry, Path.GetFullPath(script), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("FastSync package entry");
+            FastSyncRuntimeSetup.VerifyBundle(root, bundleDigest.GetString());
+        }
         JsonObject manifest;
         if (File.Exists(manifestPath))
         {
@@ -130,8 +139,10 @@ internal static class FastSyncReviewClient
                 UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardOutput = true, RedirectStandardError = true
             };
+            info.ArgumentList.Add("-B");
             info.ArgumentList.Add(script);
             info.ArgumentList.Add(transient);
+            info.Environment.Remove("PYTHONPATH");
             info.Environment["HF_HUB_OFFLINE"] = "1";
             info.Environment["TRANSFORMERS_OFFLINE"] = "1";
             info.Environment["OMP_NUM_THREADS"] = "2";

@@ -1,0 +1,4 @@
+# V72 qualified Linux cover stack; optional, not a verified Windows distribution.
+librosa==0.11.0
+essentia==2.1b6.dev1389
+synctoolbox==1.4.2

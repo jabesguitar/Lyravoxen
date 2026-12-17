@@ -40,4 +40,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Services/turbo-lyrics-cpu-requirements.lock" LogicalName="Lyravoxen.Services.turbo-lyrics-cpu-requirements.lock" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="../../tools/fastsync-runtime/**/*" Link="ai/fastsync/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
