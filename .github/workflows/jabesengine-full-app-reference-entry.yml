@@ -48,7 +48,7 @@ jobs:
           $identity | ConvertTo-Json -Compress | Set-Content original-identity.json
       - uses: actions/checkout@v7.0.1
         with:
-          ref: 76cace0fa447e816de8921eca7e56f4c60cb3028
+          ref: ca6c68c1ed3ee0e7b2bb437d12c907e8cfbf5463
           path: candidate-tooling
           persist-credentials: false
       - name: Compile full application with local acoustic review entry
