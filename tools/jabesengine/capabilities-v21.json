@@ -1,0 +1,277 @@
+{
+  "schema": "jabesengine-v21",
+  "policy": {
+    "intentRouted": true,
+    "additionalCost": 0,
+    "automaticSelection": true,
+    "executionRequiresVerifiedRuntime": true,
+    "paidFallback": false,
+    "unattendedThirdPartyScripts": false,
+    "designRepairExplicitlyAuthorized": true
+  },
+  "workflow": {
+    "usageOrder": [
+      "requests",
+      "next",
+      "live"
+    ],
+    "runtimeOrder": [
+      "current_deadline",
+      "next_deadline",
+      "request_offline",
+      "background"
+    ],
+    "prepare": [
+      "request_received",
+      "offline_button",
+      "offline_file_ready",
+      "next_selected",
+      "valid_link_pasted",
+      "player_loading"
+    ],
+    "preserveApproved": true
+  },
+  "design": [
+    {
+      "id": "hallmark",
+      "repository": "Nutlope/hallmark",
+      "revision": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+      "path": "skills/hallmark",
+      "license": "MIT",
+      "role": "visual direction and redesign"
+    },
+    {
+      "id": "impeccable",
+      "repository": "pbakaus/impeccable",
+      "revision": "e3f7ad851177ad61d699dfcb036a9337c5ba16f6",
+      "path": ".agents/skills/impeccable",
+      "license": "Apache-2.0",
+      "role": "critique and interface refinement"
+    },
+    {
+      "id": "frontend-design",
+      "repository": "anthropics/skills",
+      "revision": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "path": "skills/frontend-design",
+      "license": "Apache-2.0",
+      "role": "distinctive frontend direction"
+    }
+  ],
+  "engineering": [
+    {
+      "id": "deepseek-harness",
+      "repository": "deepseek-ai/deepseek-harness",
+      "commit": "d87fa15ef2c744cab21b4684eb7bd3d882c36a39",
+      "license": "MIT",
+      "capability": "agent",
+      "gate": "local model endpoint verified first",
+      "stage": "source-reserve"
+    },
+    {
+      "id": "gemlatch",
+      "repository": "DicSeek/gemlatch",
+      "commit": "106f1bb2b1b1b26a49e00682989b3edb8f1af7e8",
+      "license": "GPL-3.0",
+      "capability": "agent",
+      "gate": "official MCP registration and authorized session; no quota evasion",
+      "stage": "source-reserve"
+    },
+    {
+      "id": "chatterbox",
+      "repository": "resemble-ai/chatterbox",
+      "commit": "ab55923c27757c90cfcc407baa57dc25a7d25217",
+      "license": "MIT",
+      "capability": "tts",
+      "gate": "local model and compute; voice rights",
+      "stage": "source-reserve"
+    },
+    {
+      "id": "handy",
+      "repository": "cjpais/Handy",
+      "commit": "da0efb5e43273ce8bd5901362079726b9843d62d",
+      "license": "MIT",
+      "capability": "speech",
+      "gate": "offline ASR; CPU compatible build",
+      "stage": "source-reserve"
+    },
+    {
+      "id": "yt-dlp",
+      "repository": "yt-dlp/yt-dlp",
+      "commit": "484e9d210aa1133f5dd59c27276526089cdf71c2",
+      "license": "Unlicense",
+      "capability": "media",
+      "gate": "authorized downloads only; not iframe fix",
+      "stage": "qualify-cli"
+    },
+    {
+      "id": "superpowers",
+      "repository": "obra/superpowers",
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "license": "MIT",
+      "capability": "engineering",
+      "gate": "review skills, deterministic dispatcher",
+      "stage": "stage-skills"
+    },
+    {
+      "id": "obscura",
+      "repository": "h4ckf0r0day/obscura",
+      "commit": "d72fb83335a206f74f59b50677bbd98b768c837a",
+      "license": "Apache-2.0",
+      "capability": "browser",
+      "gate": "ordinary authorized web tests; no access restriction evasion",
+      "stage": "source-reserve"
+    },
+    {
+      "id": "whisper-cpp",
+      "repository": "ggml-org/whisper.cpp",
+      "commit": "c331e9ca30b539cb5104150cabd654b6d6cd011c",
+      "license": "MIT",
+      "capability": "speech",
+      "gate": "CPU without AVX2 qualification; not singing accuracy",
+      "stage": "qualify-cpu"
+    }
+  ],
+  "musical": [
+    {
+      "id": "basic-pitch",
+      "repository": "spotify/basic-pitch",
+      "capability": "melody",
+      "stage": "lab-qualified",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "essentia",
+      "repository": "MTG/essentia",
+      "capability": "harmony-cover",
+      "stage": "source-reference",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "synctoolbox",
+      "repository": "groupmm/synctoolbox",
+      "capability": "temporal-alignment",
+      "stage": "source-reference",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "chromaprint",
+      "repository": "acoustid/chromaprint",
+      "capability": "recording-identity",
+      "stage": "source-reference",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "whisperx",
+      "repository": "m-bain/whisperX",
+      "capability": "vocal-alignment",
+      "stage": "adapter-present-runtime-pending",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "paddleocr",
+      "repository": "PaddlePaddle/PaddleOCR",
+      "capability": "visual-text",
+      "stage": "source-reference",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "openvino",
+      "repository": "openvinotoolkit/openvino",
+      "capability": "cpu-inference",
+      "stage": "lab-qualified",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "sherpa-onnx",
+      "repository": "k2-fsa/sherpa-onnx",
+      "capability": "vocal-alignment",
+      "stage": "source-reference",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "faster-whisper",
+      "repository": "SYSTRAN/faster-whisper",
+      "capability": "vocal-alignment",
+      "stage": "source-reference",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "librosa",
+      "repository": "librosa/librosa",
+      "capability": "audio-features",
+      "stage": "source-reference",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "demucs",
+      "repository": "facebookresearch/demucs",
+      "capability": "source-separation",
+      "stage": "source-reference",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "ffmpeg",
+      "repository": "FFmpeg/FFmpeg",
+      "capability": "authorized-media",
+      "stage": "source-reference",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "onnxruntime",
+      "repository": "microsoft/onnxruntime",
+      "capability": "cpu-inference",
+      "stage": "source-reference",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "playwright-mcp",
+      "repository": "microsoft/playwright-mcp",
+      "capability": "browser",
+      "stage": "source-reference",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    },
+    {
+      "id": "flaui",
+      "repository": "FlaUI/FlaUI",
+      "capability": "wpf-validation",
+      "stage": "lab-qualified",
+      "commit": null,
+      "activation": "verify pinned version, license, runtime and applicable task before execution"
+    }
+  ],
+  "infrastructure": [
+    {
+      "id": "oracle-cloud",
+      "tier": "Always Free",
+      "url": "https://www.oracle.com/cloud/free/",
+      "stage": "account-and-capacity-not-verified",
+      "paidFallback": false
+    },
+    {
+      "id": "kaggle",
+      "stage": "finite-lab-runs"
+    },
+    {
+      "id": "render",
+      "stage": "connector-only-service-unverified"
+    },
+    {
+      "id": "cloudflare",
+      "stage": "account-reported-worker-route-unverified"
+    }
+  ]
+}
