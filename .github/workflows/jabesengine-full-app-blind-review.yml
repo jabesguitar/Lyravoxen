@@ -1,0 +1,133 @@
+name: JABESENGINE full WPF acoustic review candidate qualification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-full-app-blind-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-offline:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    name: full-app (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: artifacts/original-app
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: artifacts/original-kit
+      - name: Verify original published package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if(!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509'){throw 'Wrong published package'}
+          $identity | ConvertTo-Json -Compress | Set-Content original-identity.json
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 24ed7a4a3104aa82e6861edaccdb90b4055e4f76
+          path: candidate-tooling
+          persist-credentials: false
+      - name: Compile full application with qualified review bridge and optional backend
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $src='src/Lyravoxen.Desktop'
+          $base='candidate-tooling/tools/jabesengine/candidates'
+          Copy-Item "$base/BlindPhraseReviewBridge.cs" "$src/Services/"
+          Copy-Item "$base/openvino-config/BasicPitchNoteRuntimeClient.cs" "$src/Services/" -Force
+          $changed=@(git diff --name-only)
+          if($changed.Count -ne 1 -or $changed[0] -ne "$src/Services/BasicPitchNoteRuntimeClient.cs"){throw 'Unexpected tracked product change'}
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+          dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
+          if($LASTEXITCODE -ne 0){throw 'Full candidate build failed'}
+          Copy-Item artifacts/original-app artifacts/candidate-app -Recurse
+          Copy-Item artifacts/candidate-assembly/Lyravoxen.dll artifacts/candidate-app/Lyravoxen.dll -Force
+          $old=(Get-FileHash artifacts/original-app/Lyravoxen.dll).Hash
+          $new=(Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash
+          if($old -eq $new){throw 'Candidate DLL unchanged'}
+          @{original=$old;candidate=$new;productPublished=$false;playerChanged=$false;diagnosticOnly=$true} | ConvertTo-Json | Set-Content candidate-identity.json
+      - name: Verify new methods from full candidate DLL and open application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $path='tests/Lyravoxen.DesktopUiSmokeTests/Program.cs'
+          $c=Get-Content $path -Raw
+          $anchor='PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);'
+          if(!$c.Contains($anchor)){throw 'Harness anchor missing'}
+          [IO.File]::WriteAllText((Join-Path $PWD $path),$c.Replace($anchor,$anchor+[Environment]::NewLine+'    CandidateBlindBinary.Verify(Path.GetDirectoryName(executable)!);'))
+          @'
+          using System.Reflection;
+          using System.Text.Json;
+          internal static class CandidateBlindBinary
+          {
+              internal static void Verify(string dir)
+              {
+                  var assembly=Assembly.LoadFrom(Path.Combine(dir,"Lyravoxen.dll"));
+                  var settings=assembly.GetType("Lyravoxen.Services.BasicPitchNoteRuntimeSettings",true)!;
+                  var b=assembly.GetType("Lyravoxen.Services.BlindPhraseReviewBridge",true)!;
+                  var cue=assembly.GetType("Lyravoxen.Models.LyricCue",true)!;
+                  var timeline=assembly.GetType("Lyravoxen.Models.CueTimeline",true)!;
+                  var bindingType=b.GetNestedType("Binding")!;var lineType=b.GetNestedType("Line")!;
+                  var h=new string('a',64);var a=new string('b',64);
+                  object binding=Activator.CreateInstance(bindingType,"pair","ref","target",h,a,20d)!;
+                  var lines=Array.CreateInstance(lineType,1);
+                  lines.SetValue(Activator.CreateInstance(lineType,"one","verse",0,0,"Frase canônica"),0);
+                  var existing=Array.CreateInstance(cue,0);
+                  var json=JsonSerializer.Serialize(new{schema="jabesengine-blind-phrase-draft-v1",pair_id="pair",reference_id="ref",target_id="target",target_sha256=h,reference_annotation_sha256=a,target_duration=20d,total=1,proposed=1,requires_review=true,automatic_projection=false,target_truth_used=false,rows=new[]{new{line_id="one",status="review",start=3d,end=4d,display_at=2d,discovery=.8,heldout=.8,margin=.2}}});
+                  var method=b.GetMethod("Build")!;
+                  object result=method.Invoke(null,new object[]{json,binding,lines,existing})!;
+                  var rt=result.GetType();
+                  bool valid=(bool)rt.GetProperty("Accepted")!.GetValue(result)!;
+                  var drafts=rt.GetProperty("Drafts")!.GetValue(result)!;
+                  var values=((System.Collections.IEnumerable)drafts).Cast<object>().ToArray();
+                  var tampered=method.Invoke(null,new object[]{json.Replace("\"target_id\":\"target\"","\"target_id\":\"wrong\""),binding,lines,existing})!;
+                  var checks=new Dictionary<string,bool>{
+                    ["default_onnx"]=(string)settings.GetProperty("Backend")!.GetValue(Activator.CreateInstance(settings))! =="onnx",
+                    ["valid"]=valid,
+                    ["canonical"]=values.Length==1&&(string)cue.GetProperty("Text")!.GetValue(values[0])! =="Frase canônica",
+                    ["requires_review"]=values.Length==1&&(bool)cue.GetProperty("NeedsReview")!.GetValue(values[0])!,
+                    ["no_automatic_projection"]=!(bool)rt.GetProperty("CanApplyAutomatically")!.GetValue(result)!&&(string)timeline.GetMethod("BuildAutomaticProjectionBlock")!.Invoke(null,new object[]{drafts,0,1})! =="",
+                    ["wrong_recording_rejected"]=!(bool)rt.GetProperty("Accepted")!.GetValue(tampered)!};
+                  var report=JsonSerializer.Serialize(new{checks,verified=checks.Values.All(x=>x),fullCandidateAssembly=true,productionIntegrated=false,realPlayback=false});
+                  File.WriteAllText("candidate-binary-report.json",report);
+                  Console.WriteLine("JABESENGINE_FULL_BLIND_BINARY "+report);
+                  if(!checks.Values.All(x=>x))throw new Exception("candidate binary checks");
+              }
+          }
+          '@ | Set-Content tests/Lyravoxen.DesktopUiSmokeTests/CandidateBlindBinary.cs
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- artifacts/candidate-app/Lyravoxen.exe
+          if($LASTEXITCODE -ne 0){throw 'Full candidate app validation failed'}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: blind-full-app-${{ matrix.os }}
+          path: |
+            original-identity.json
+            candidate-identity.json
+            candidate-binary-report.json
+          if-no-files-found: warn
