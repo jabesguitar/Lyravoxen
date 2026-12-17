@@ -1,0 +1,90 @@
+name: JABESENGINE acoustic receipt to lyric review
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-blind-review-bridge.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bridge:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: f586fb026fe3c6f0b5b2006f36c86fbfd7e8658b
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Exercise canonical identity, projection guard and receipt tampering
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path lab | Out-Null
+          Copy-Item src/Lyravoxen.Desktop/Models/LyricCue.cs lab/
+          Copy-Item src/Lyravoxen.Desktop/Models/CueTimeline.cs lab/
+          Copy-Item candidate-tooling/tools/jabesengine/candidates/BlindPhraseReviewBridge.cs lab/
+          @'
+          <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>
+          '@ | Set-Content lab/lab.csproj
+          @'
+          using System.Text.Json;
+          using System.Text.Json.Nodes;
+          using Lyravoxen.Models;
+          using Lyravoxen.Services;
+          using B= Lyravoxen.Services.BlindPhraseReviewBridge;
+          var checks=0;
+          void Check(bool ok,string name){if(!ok)throw new Exception(name);checks++;}
+          var hash=new string('a',64);var ann=new string('b',64);
+          var binding=new B.Binding("pair","ref","target",hash,ann,600);
+          var families=new Dictionary<string,int>();
+          for(int i=0;i<128;i++){
+            double t=2+i*.1;
+            B.Line[] lines={new("one","verse",0,0,"Linha canônica"),new("two","chorus",0,1,"Refrão"),new("three","chorus",1,1,"Refrão")};
+            var keep=new LyricCue{Seconds=t+.2,Text=lines[0].Text,SectionId="verse",OccurrenceIndex=0,SourceLineIndex=0,IsManual=true,NeedsReview=false};
+            var root=new JsonObject{
+              ["schema"]="jabesengine-blind-phrase-draft-v1",["pair_id"]="pair",["reference_id"]="ref",["target_id"]="target",
+              ["target_sha256"]=hash,["reference_annotation_sha256"]=ann,["target_duration"]=600,["total"]=3,["proposed"]=2,
+              ["requires_review"]=true,["automatic_projection"]=false,["target_truth_used"]=false,
+              ["rows"]=new JsonArray(Row("one",t),Row("two",t+5),new JsonObject{["line_id"]="three",["status"]="unresolved"})};
+            JsonObject Row(string id,double s)=>new(){["line_id"]=id,["status"]="review",["start"]=s,["end"]=s+1,["display_at"]=s-1,["discovery"]=.8,["heldout"]=.7,["margin"]=.3};
+            B.Result Build(JsonObject r)=>B.Build(r.ToJsonString(),binding,lines,new[]{keep});
+            var good=Build(root);
+            Check(good.Accepted&&good.Preserved==1&&good.Missing==1&&good.Drafts.Count==1&&good.Drafts[0].Text=="Refrão"&&good.Drafts[0].NeedsReview&&!good.CanApplyAutomatically,"valid");
+            Check(keep.Seconds==t+.2&&keep.IsManual&&CueTimeline.BuildAutomaticProjectionBlock(good.Drafts,0,1)=="","guard");
+            void Reject(string family,Action<JsonObject> mutate){
+                var r=(JsonObject)root.DeepClone();mutate(r);
+                Check(!Build(r).Accepted,family);families[family]=families.GetValueOrDefault(family)+1;
+            }
+            Reject("wrong_target",r=>r["target_id"]="other");
+            Reject("wrong_hash",r=>r["target_sha256"]=new string('c',64));
+            Reject("wrong_reference_annotation",r=>r["reference_annotation_sha256"]=hash);
+            Reject("wrong_duration",r=>r["target_duration"]=599);
+            Reject("projection_escalation",r=>r["automatic_projection"]=true);
+            Reject("truth_leak",r=>r["target_truth_used"]=true);
+            Reject("wrong_count",r=>r["proposed"]=3);
+            Reject("duplicate_line",r=>r["rows"]![1]!["line_id"]="one");
+            Reject("weak_holdout",r=>r["rows"]![1]!["heldout"]=.31);
+            Reject("weak_margin",r=>r["rows"]![1]!["margin"]=.079);
+            Reject("wrong_lead",r=>r["rows"]![1]!["display_at"]=t+5);
+            Reject("crossing",r=>{r["rows"]![1]!["start"]=t+.1;r["rows"]![1]!["end"]=t+1;r["rows"]![1]!["display_at"]=t-.9;});
+            Reject("outside_duration",r=>r["rows"]![1]!["end"]=601);
+            Reject("status_escalation",r=>r["rows"]![2]!["status"]="approved");
+            var dup=root.ToJsonString().Replace("\"pair_id\":\"pair\"","\"pair_id\":\"pair\",\"pair_id\":\"pair\"");
+            Check(!B.Build(dup,binding,lines,new[]{keep}).Accepted,"duplicate_json");
+          }
+          Console.WriteLine("JABESENGINE_BLIND_BRIDGE "+JsonSerializer.Serialize(new{verified=true,checks,families,synthetic=true,productIntegrated=false,automaticProjection=false}));
+          '@ | Set-Content lab/Program.cs
+          dotnet run --project lab/lab.csproj -c Release
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
