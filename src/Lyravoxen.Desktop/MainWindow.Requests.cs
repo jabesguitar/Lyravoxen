@@ -1495,6 +1495,8 @@ private string ComputeRequestsRenderFingerprint()
     /// <summary>Importa um arquivo autorizado e o associa ao pedido e ao ID exato do vídeo quando disponível.</summary>
     private async void ImportOfflineForRequest(SongRequest request)
     {
+        // Start independent lyric/reference discovery even while the operator chooses retention.
+        StartRequestPreparation(request);
         var retention = PromptForText("Validade da cópia offline", "Por quantos dias manter esta cópia local? (5, 7, 14 ou 30)", "30");
         if (retention is null) return;
         if (!int.TryParse(retention.Trim(), out var days) || days is not (5 or 7 or 14 or 30))
@@ -1570,12 +1572,12 @@ private string ComputeRequestsRenderFingerprint()
                     VideoId = videoId,
                     Title = string.IsNullOrWhiteSpace(existing?.Title) ? title : existing.Title,
                     TrackName = string.IsNullOrWhiteSpace(existing?.TrackName) ? title : existing.TrackName,
-                    Artist = existing?.Artist ?? "",
+                    Artist = existing?.Artist ?? (request.MetadataResolved ? request.Artist : ""),
                     Composer = existing?.Composer ?? "",
                     Url = string.IsNullOrWhiteSpace(existing?.Url) ? request.Url : existing.Url,
                     IsOffline = true, LocalPath = result.FilePath, Format = result.Format,
                     FullLyrics = existing?.FullLyrics ?? "",
-                    Cues = existing?.Cues.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList() ?? new(),
+                    Cues = existing?.Cues.Select(LyricsPreviewService.CopyCue).ToList() ?? new(),
                     SavedAt = DateTime.Now, OfflineExpiresAt = expires
                 };
                 folder.Videos.Add(inFolder);
@@ -1594,6 +1596,8 @@ private string ComputeRequestsRenderFingerprint()
             RefreshFolders(folder.Id);
             StatusText.Text = "Cópia offline validada e associada ao pedido. Validade até " + expires.ToString("dd/MM/yyyy HH:mm") + ".";
             RefreshRequestsWindow();
+            // The authorized audio is now available locally: use the idle preparation window.
+            QueueOfflineRequestPreparation(request, inFolder);
         }
         catch (Exception ex)
         {
@@ -1613,6 +1617,7 @@ private string ComputeRequestsRenderFingerprint()
 
     private void PrepareRequestAsNext(SongRequest request)
     {
+        StartRequestPreparation(request);
         var requestedVideoId = YouTubeLink.TryGetVideoId(request.Url) ?? "";
         var offlineMatch = !string.IsNullOrWhiteSpace(request.OfflineLocalPath) && File.Exists(request.OfflineLocalPath) &&
             (!request.OfflineExpiresAt.HasValue || request.OfflineExpiresAt.Value > DateTime.Now)
@@ -1636,6 +1641,7 @@ private string ComputeRequestsRenderFingerprint()
             }
             _nextVideoUrl = null;
             _nextOfflineVideo = offlineMatch;
+            QueueOfflineRequestPreparation(request, offlineMatch);
             var savedOfflineNext = SaveNextVideoPreference();
             NextLyricsText.Text = "";
             NextLyricsText.Visibility = Visibility.Collapsed;
