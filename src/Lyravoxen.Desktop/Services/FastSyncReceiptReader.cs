@@ -24,11 +24,11 @@ internal static class FastSyncReceiptReader
         using var audio = new FileStream(localAudioPath, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (audio.Length <= 0 || audio.Length > 60_000_000) return Array.Empty<Proposal>();
         var hash = Convert.ToHexString(SHA256.HashData(audio)).ToLowerInvariant();
-        var local = Read("local-" + hash, hash, measuredDuration, cards);
-        return local.Count > 0 ? local : Read(videoId, hash, measuredDuration, cards);
+        var local = ReadBound("local-" + hash, hash, measuredDuration, cards);
+        return local.Count > 0 ? local : ReadBound(videoId, hash, measuredDuration, cards);
     }
 
-    private static IReadOnlyList<Proposal> Read(string videoId, string hash, double measuredDuration, IReadOnlyList<Card> cards)
+    private static IReadOnlyList<Proposal> ReadBound(string videoId, string hash, double measuredDuration, IReadOnlyList<Card> cards)
     {
         if (!FastSyncCatalogueService.IsKey(videoId) || !double.IsFinite(measuredDuration) || measuredDuration <= 0 || measuredDuration > 330 ||
             cards.Count < 1 || cards.Count > 256 || cards.Select(Id).Distinct(StringComparer.Ordinal).Count() != cards.Count)
