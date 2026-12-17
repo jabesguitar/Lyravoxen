@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "scope": "laboratory only",
+  "baseline": {
+    "run": 50120898743,
+    "positive": 188,
+    "correct": 152,
+    "wrong": 0,
+    "falseAccepts": 0
+  },
+  "hymns": {
+    "run": 50122943963,
+    "prior": 53,
+    "newCandidates": 2,
+    "total": 64,
+    "verifiedRelative": 2,
+    "absoluteTruth": false,
+    "recordingHashAllVerified": false
+  },
+  "models": [
+    {
+      "id": "hdemucs-high-musdb-plus",
+      "runtime": "torch/torchaudio 2.6.0 CPU",
+      "state": "lab_gain_verified",
+      "runs": [
+        50119711658,
+        50120898743,
+        50122943963
+      ],
+      "productionEnabled": false
+    },
+    {
+      "id": "open-unmix-umxhq-vocals",
+      "version": "1.3.0",
+      "source": "https://zenodo.org/records/3370489",
+      "weightsSha256": "b62c91cedbc7a066f1778ead5b5cecb377aa3a46a31af1cce7c5c8769339d083",
+      "runtime": "torch/torchaudio 2.6.0 CPU",
+      "runtimeQualified": true,
+      "strictLearnedWeights": true,
+      "run": 50123453120,
+      "correct": 70,
+      "positive": 188,
+      "incrementalGain": 0,
+      "wrong": 0,
+      "falseAccepts": 0,
+      "state": "runtime_verified_no_incremental_gain",
+      "productionEnabled": false,
+      "licenseReview": "verify official checkpoint terms before distribution"
+    },
+    {
+      "id": "hdemucs-high-musdb",
+      "state": "benchmark_requested",
+      "source": "https://docs.pytorch.org/audio/stable/generated/torchaudio.pipelines.HDEMUCS_HIGH_MUSDB.html",
+      "productionEnabled": false
+    },
+    {
+      "id": "bs-roformer",
+      "state": "research_only",
+      "productionEnabled": false
+    },
+    {
+      "id": "mel-band-roformer",
+      "state": "research_only",
+      "productionEnabled": false
+    }
+  ],
+  "independentLyrics": {
+    "contractRun": 50123248967,
+    "testsPassed": 10,
+    "realIndependentHumanAnnotations": 0,
+    "productionEnabled": false
+  }
+}

@@ -103,5 +103,13 @@
       "externalConsultation": "actual verified response only; no private code/audio to unverified endpoints, no paid credits",
       "evidenceRequired": "run, measured delta, negative controls and remaining gaps"
     }
+  },
+  "neuralQualification": {
+    "schema": 1,
+    "evidenceFile": "neural_qualification_v69.json",
+    "requireMeasuredIncrementalGain": true,
+    "requireFullCheckpointHash": true,
+    "allowRuntimeQualifiedButNoGainAsResearchOnly": true,
+    "productionPromotion": false
   }
 }
