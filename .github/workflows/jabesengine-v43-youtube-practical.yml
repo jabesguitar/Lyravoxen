@@ -1,0 +1,120 @@
+name: V43 YouTube practical repertoire and catalog preparation
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v43-youtube-practical.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: v43-youtube-practical
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 4abec8ce54721caeaf3d9bb24c4a03bf2c2c24f0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49977932899
+          artifact-ids: 17082405050
+          path: app
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Open actual app and use its original YouTube player on selected real links
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if(Test-Path (Join-Path $env:LOCALAPPDATA 'Lyravoxen')){throw 'Existing data'}
+          $p='tests/Lyravoxen.DesktopUiSmokeTests/YouTubeNativeLab.cs'
+          $s=Get-Content $p -Raw
+          $old='{"M7lc1UVf-VE","M0phH2a8iFw","FQMVePi6vjw","4VhaVaBa__s"}'
+          if(!$s.Contains($old)){throw 'Inventory anchor missing'}
+          $s=$s.Replace($old,'{"Yd1QaMhz6ac","DnTc_3RiVJw","P2hngnAbpbI","kHw2OYpimE4","wdFYr8oaC8U","YuWVBjJnY7k"}')
+          Set-Content $p $s -Encoding utf8
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- app/Lyravoxen.exe --youtube-lab evidence
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          $rows=Get-Content evidence/native-youtube-summary.json -Raw | ConvertFrom-Json
+          $passed=@($rows|Where-Object {$_.clockVerified}).Count
+          Write-Host "V43_NATIVE_CLOCK $passed/$($rows.Count)"
+          if($rows.Count -ne 6 -or $passed -ne 6){exit 1}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v43-native-summary
+          path: evidence/native-youtube-summary.json
+          if-no-files-found: warn
+  catalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 9d7ddf5f4e5c1ee16ee450602f3a552eca7af2fd
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Exercise actual catalog code on old and contemporary video identities
+        run: |
+          cd tests/Lyravoxen.TimelineTests
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("Program.cs");s=p.read_text();a='if (args.Length == 4 && args[0] == "--basic-pitch-client-smoke")'
+          assert s.count(a)==1
+          p.write_text(s.replace(a,'if (args.Length == 1 && args[0] == "--v43-repertoire") { Environment.ExitCode=await RepertoireLab.Run(); return; }\n\n'+a))
+          PY
+          cat > RepertoireLab.cs <<'CS'
+          using System.Text.Json;
+          using Lyravoxen.Services;
+          using Lyravoxen.Models;
+          internal static class RepertoireLab
+          {
+              public static async Task<int> Run()
+              {
+                  (string Id,string Artist,string Track,int Views)[] tracks={
+                    ("Yd1QaMhz6ac","Shirley Carvalhaes","Nossa Canção",54042),
+                    ("DnTc_3RiVJw","Cassiane","Com Muito Louvor",644456),
+                    ("P2hngnAbpbI","Cassiane","Festa na Igrejinha",7995),
+                    ("kHw2OYpimE4","Regis Danese","Faz um Milagre em Mim",5228),
+                    ("wdFYr8oaC8U","Isadora Pompeo","Bênçãos Que Não Têm Fim",445986),
+                    ("YuWVBjJnY7k","Harpa Cristã","Plena Paz",0)
+                  };
+                  var rows=new List<object>();int withMetadata=0,withText=0,violations=0;
+                  foreach(var t in tracks){
+                      var watch=System.Diagnostics.Stopwatch.StartNew();
+                      var primary=await LyricsPreviewService.CheckOnlineAsync(t.Id,Array.Empty<LibraryFolder>());
+                      bool metadata=!string.IsNullOrWhiteSpace(primary.VideoTitle);
+                      if(metadata)withMetadata++;
+                      LyricsPreview? fallback=null;
+                      if(primary.Availability is LyricsAvailability.Error or LyricsAvailability.NotFound)
+                         fallback=await LyricsPreviewService.PrepareRequestTextFallbackAsync(t.Id,t.Track,t.Artist,AiPreparationMode.Hybrid,primary);
+                      bool bad=fallback is not null&&(fallback.Cues.Count!=0||fallback.SourceVideoId.Length!=0||LyricsPreviewService.IsSafeAutomaticMatch(fallback,t.Id));
+                      if(bad)violations++;
+                      bool text=!string.IsNullOrWhiteSpace(primary.PlainText)||fallback is not null;
+                      if(text)withText++;
+                      var row=new{t.Id,t.Artist,t.Track,t.Views,metadata,primary=primary.Availability.ToString(),primaryCueCount=primary.CueCount,fallback=fallback is not null,text,bad,seconds=watch.Elapsed.TotalSeconds,acousticVerified=false};
+                      rows.Add(row);Console.WriteLine("V43_REPERTOIRE "+JsonSerializer.Serialize(row));
+                      await Task.Delay(1500);
+                  }
+                  var summary=new{tested=rows.Count,withMetadata,withText,violations,acousticVerified=false,realYouTubeAudioTested=false};
+                  Console.WriteLine("V43_REPERTOIRE_SUMMARY "+JsonSerializer.Serialize(summary));
+                  File.WriteAllText("../../v43-repertoire.json",JsonSerializer.Serialize(new{summary,rows}));
+                  return rows.Count==tracks.Length&&violations==0&&withText>0?0:1;
+              }
+          }
+          CS
+          dotnet run --project Lyravoxen.TimelineTests.csproj -c Release -- --v43-repertoire
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v43-repertoire
+          path: v43-repertoire.json
+          if-no-files-found: warn
