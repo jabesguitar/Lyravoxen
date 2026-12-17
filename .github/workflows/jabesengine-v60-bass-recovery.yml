@@ -1,0 +1,58 @@
+name: V60 remaining interval bass evidence recovery
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v60_bass_recovery.py','tools/jabesengine/candidates/v60_bass_benchmark.py','.github/workflows/jabesengine-v60-bass-recovery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v60-bass-recovery
+  cancel-in-progress: false
+jobs:
+  real:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Fetch previously available published recordings for three-pair comparison
+        id: fetch
+        continue-on-error: true
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/v56"
+          fetch() { curl --fail --location --max-time 45 --max-filesize 20000000 --output "$RUNNER_TEMP/v56/$1.mp3" "$2"; }
+          base='https://hinos-times.com.br/harpa/wp-content/uploads'
+          fetch 1-v "$base/2016/08/001..-Chuva-De-Graca.mp3"
+          fetch 1-b "$base/2022/11/1.Chuva-De-Graca-playback.mp3"
+          fetch 3-v "$base/2016/08/003..-Plena-Paz.mp3"
+          fetch 3-b "$base/2022/11/3.Plena-Paz-playback.mp3"
+          fetch 36-v "$base/2016/08/036..-O-Exilado.mp3"
+          fetch 36-b "$base/2022/11/36.O-Exilado-playback.mp3"
+          fetch unknown "$base/2016/08/305-Campeoes-da-Luz.mp3"
+          echo "5406df5b809dfae09075b5b7c8763d340bb3ab86421c36b13efcd168df06f26c  $RUNNER_TEMP/v56/3-v.mp3" | sha256sum -c -
+          echo "0797e48d40374ef91e62b2508d2ac585f355a2c98b287cb181986e18e7c59160  $RUNNER_TEMP/v56/3-b.mp3" | sha256sum -c -
+      - name: Recover only unresolved intervals with contextual evidence
+        if: steps.fetch.outcome == 'success'
+        run: python -u tools/jabesengine/candidates/v60_bass_benchmark.py "$RUNNER_TEMP/v56"
+      - name: Report source blocker
+        if: steps.fetch.outcome == 'failure'
+        run: python -c 'import json,pathlib; pathlib.Path("v60-bass-recovery.json").write_text(json.dumps(dict(status="blocked_input",realPairs=0,milestoneCertified=False)))'
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v60-bass-evidence
+          path: v60-bass-recovery.json
+          if-no-files-found: error
+      - name: Fail missing input
+        if: always() && steps.fetch.outcome == 'failure'
+        run: exit 1
