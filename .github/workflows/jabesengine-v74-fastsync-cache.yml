@@ -1,0 +1,74 @@
+name: V74 FastSync verified cache progressive four lots
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v74_fastsync_cache.py','tools/jabesengine/candidates/v74_cache_benchmark.py','.github/workflows/jabesengine-v74-fastsync-cache.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: v74-cache
+  cancel-in-progress: false
+jobs:
+  real:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lane: ['1','3','36','guards']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install imageio-ffmpeg==0.6.0
+      - name: Fetch previously available published recordings for three-pair comparison
+        id: fetch
+        continue-on-error: true
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/v56"
+          fetch() { curl --fail --location --max-time 45 --max-filesize 20000000 --output "$RUNNER_TEMP/v56/$1.mp3" "$2"; }
+          base='https://hinos-times.com.br/harpa/wp-content/uploads'
+          lane='${{ matrix.lane }}'
+          case "$lane" in
+            1) fetch 1-v "$base/2016/08/001..-Chuva-De-Graca.mp3"; fetch 1-b "$base/2022/11/1.Chuva-De-Graca-playback.mp3";;
+            3|guards) fetch 3-v "$base/2016/08/003..-Plena-Paz.mp3"; fetch 3-b "$base/2022/11/3.Plena-Paz-playback.mp3";;
+            36) fetch 36-v "$base/2016/08/036..-O-Exilado.mp3"; fetch 36-b "$base/2022/11/36.O-Exilado-playback.mp3";;
+          esac
+      - name: Verify prior receipts by digest
+        if: steps.fetch.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir evidence
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/jabesguitar/Lyravoxen/actions/artifacts/17143753544/zip -o v56.zip
+          echo '9fa44ca9111d771024e84bf9c052b04e14ac47cc4697506ea72f1806f322b02f  v56.zip' | sha256sum -c -
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/jabesguitar/Lyravoxen/actions/artifacts/17149831788/zip -o v70.zip
+          echo '2ac0a7df4debc4717f8465de87af2358cf040d1b3b206fb4e4eb657e4db32824  v70.zip' | sha256sum -c -
+          unzip -q v56.zip -d evidence
+          unzip -q v70.zip -d evidence
+      - name: FastSync comparison and timeline candidate
+        if: steps.fetch.outcome == 'success'
+        run: python -u tools/jabesengine/candidates/v74_cache_benchmark.py "$RUNNER_TEMP/v56" evidence ${{ matrix.lane }}
+      - name: Report source blocker
+        if: steps.fetch.outcome == 'failure'
+        run: python -c 'import json,pathlib; pathlib.Path("v74-${{ matrix.lane }}.json").write_text(json.dumps(dict(status="blocked_input",realPairs=0,milestoneCertified=False)))'
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v74-cache-${{ matrix.lane }}
+          path: v74-${{ matrix.lane }}.json
+          if-no-files-found: error
+      - name: Fail missing input
+        if: always() && steps.fetch.outcome == 'failure'
+        run: exit 1
