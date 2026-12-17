@@ -1,0 +1,334 @@
+name: JABESENGINE live preview isolation field candidate
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-live-preview-field-package.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-offline:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    name: full-app (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033468868
+          path: artifacts/original-app
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49870025509
+          artifact-ids: 17033178036
+          path: artifacts/original-kit
+      - name: Verify original published package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          . ./tools/windows-lab/NativeLabManifest.ps1
+          $identity=Test-NativeLabManifest artifacts/original-app artifacts/original-kit/app-manifest.json dbaf3c720b12401095ee6baee5300f50f59551df
+          if(!$identity.manifestVerified -or $identity.sourceRunId -ne '49870025509'){throw 'Wrong published package'}
+          $identity | ConvertTo-Json -Compress | Set-Content original-identity.json
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: b7009ea1501df14bb6bf564e75af56141a9644fd
+          path: candidate-tooling
+          persist-credentials: false
+      - name: Compile full application with local acoustic review entry
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $src='src/Lyravoxen.Desktop'
+          $base='candidate-tooling/tools/jabesengine/candidates'
+          foreach($file in @('BlindPhraseReviewBridge.cs','AcousticEditorStage.cs','AcousticReviewJournal.cs','AcousticPreparationWorker.cs','AcousticReferenceIntervals.cs','AcousticPairManifest.cs','AcousticCardIdentityMap.cs','AcousticRuntimeLocator.cs')){
+            Copy-Item "$base/$file" "$src/Services/"
+          }
+          Copy-Item "$base/MainWindow.AcousticReview.cs" "$src/"
+          Copy-Item "$base/MainWindow.AcousticReference.cs" "$src/"
+          Copy-Item "$base/projection-line-fix/ProjectionWindow.xaml.cs" "$src/ProjectionWindow.xaml.cs" -Force
+          Copy-Item "$base/projection-line-fix/LyricTextFit.cs" "$src/"
+          $main="$src/MainWindow.xaml.cs"
+          $mc=Get-Content $main -Raw
+          $ma="        InitializeLyricsEditor();"
+          if(!$mc.Contains($ma)){throw "Lab constructor anchor missing"}
+          [IO.File]::WriteAllText((Join-Path $PWD $main),$mc.Replace($ma,$ma+[Environment]::NewLine+"        LyricTextFit.Attach(ProjectionPreviewText,()=>30);"))
+          $xaml="$src/MainWindow.xaml"
+          $c=Get-Content $xaml -Raw
+          $anchor='<MenuItem Header="Revisar correções de tempo" Click="ReviewSavedTimelineRepair_Click"/>'
+          if(!$c.Contains($anchor)){throw 'Menu anchor missing'}
+          $c=$c.Replace($anchor,$anchor+'<MenuItem Header="Preparar revisão acústica local" Click="PrepareAcousticReview_Click"/><MenuItem Header="Preparar por referência vocal" Click="PrepareAcousticReference_Click"/>')
+          [IO.File]::WriteAllText((Join-Path $PWD $xaml),$c)
+          # Native projection is explicit and visible; migrate legacy default true
+          # without touching the user's Holyrics connection credentials.
+          $c=Get-Content $xaml -Raw
+          $c=$c.Replace('x:Name="HolyricsEnabledBox" Content="Holyrics ativo" IsChecked="True"','x:Name="HolyricsEnabledBox" AutomationProperties.AutomationId="HolyricsEnabledBox" Content="Holyrics ativo" IsChecked="False"')
+          $c=$c.Replace('x:Name="LocalProjectionToggleButton" Content="Abrir projeção própria" Click="OpenLocalProjection_Click" Visibility="Collapsed"','x:Name="LocalProjectionToggleButton" AutomationProperties.AutomationId="LocalProjectionToggleButton" Content="Abrir projeção própria" Click="OpenLocalProjection_Click" Visibility="Visible"')
+          $c=$c.Replace('A aparência do telão é controlada pelo Holyrics.','Projeção própria do Lyravoxen. Holyrics é opcional.')
+          if(!$c.Contains('Click="OpenLocalProjection_Click" Visibility="Visible"') -or !$c.Contains('Content="Holyrics ativo" IsChecked="False"')){throw 'Native projection UI patch missing'}
+          [IO.File]::WriteAllText((Join-Path $PWD $xaml),$c)
+          $mc=(Get-Content $main -Raw).Replace("`r`n","`n").Replace("`n",[Environment]::NewLine)
+          function Replace-Exact([string]$old,[string]$new){
+            if(!$script:mc.Contains($old)){throw "Native patch anchor missing: $old"}
+            $script:mc=$script:mc.Replace($old,$new)
+          }
+          Replace-Exact 'private bool _holyricsEnabled = true;' 'private bool _holyricsEnabled = false;'
+          Replace-Exact '_holyricsEnabled = preferences.HolyricsEnabled ?? true;' '_holyricsEnabled = preferences.NativeProjectionChoiceExplicit && preferences.HolyricsEnabled == true;'
+          Replace-Exact 'public bool? HolyricsEnabled { get; set; } = true;' ('public bool? HolyricsEnabled { get; set; } = false;'+[Environment]::NewLine+'        public bool NativeProjectionChoiceExplicit { get; set; }')
+          Replace-Exact 'current.HolyricsEnabled = enabled;' ('current.HolyricsEnabled = enabled;'+[Environment]::NewLine+'            current.NativeProjectionChoiceExplicit = true;')
+          Replace-Exact 'if (initializeLyric) _projection.ShowLyric(_currentProjectedLyric);' 'if (initializeLyric) _projection.ShowLyric(CurrentRecordingLyricsHeld ? "" : _currentProjectedLyric);'
+          Replace-Exact 'private Task QueueHolyricsCloseQuickAsync()' 'private Task QueueHolyricsCloseQuickAsync(bool force = false)'
+          Replace-Exact ('private Task QueueHolyricsCloseQuickAsync(bool force = false)'+[Environment]::NewLine+'    {') ('private Task QueueHolyricsCloseQuickAsync(bool force = false)'+[Environment]::NewLine+'    {'+[Environment]::NewLine+'        if ((!_holyricsEnabled && !force) || !_holyrics.IsConfigured) return Task.CompletedTask;')
+          Replace-Exact ('private Task QueueHolyricsCloseProjectionAsync()'+[Environment]::NewLine+'    {') ('private Task QueueHolyricsCloseProjectionAsync()'+[Environment]::NewLine+'    {'+[Environment]::NewLine+'        if (!_holyricsEnabled || !_holyrics.IsConfigured) return Task.CompletedTask;')
+          Replace-Exact ('if (_holyrics.IsConfigured)'+[Environment]::NewLine+'                    await QueueHolyricsCloseQuickAsync();') ('if (_holyrics.IsConfigured)'+[Environment]::NewLine+'                    await QueueHolyricsCloseQuickAsync(force: true);')
+          Replace-Exact 'if (CurrentRecordingLyricsHeld || !_holyricsEnabled) return;' 'if (CurrentRecordingLyricsHeld || !_holyricsEnabled || !_holyrics.IsConfigured) return;'
+          Replace-Exact '_ = RefreshBibleHolyricsVersionsAsync(showErrors: false);' 'if (_holyricsEnabled) _ = RefreshBibleHolyricsVersionsAsync(showErrors: false);'
+          Replace-Exact 'ProjectionPreviewText.Text = block;' 'ProjectionPreviewText.Text = CurrentRecordingLyricsHeld ? "Letra suspensa para conferência." : block;'
+          Replace-Exact ('private void RefreshCurrentProjectionBlock()'+[Environment]::NewLine+'    {') ('private void RefreshCurrentProjectionBlock()'+[Environment]::NewLine+'    {'+[Environment]::NewLine+'        if (CurrentRecordingLyricsHeld) { PublishProjectionOnly(""); return; }')
+          Replace-Exact 'StatusText.Text = "Projeção própria e apresentação do Holyrics encerradas. O Lyravoxen permanece aberto.";' 'StatusText.Text = _holyricsEnabled ? "Projeção própria e apresentação do Holyrics encerradas. O Lyravoxen permanece aberto." : "Projeção própria encerrada. O Lyravoxen permanece aberto.";'
+          [IO.File]::WriteAllText((Join-Path $PWD $main),$mc)
+          Copy-Item "$base/preview-isolation/MainWindow.LyricsEditor.cs" "$src/MainWindow.LyricsEditor.cs" -Force
+          $changed=@(git diff --name-only)
+          if($changed.Count -ne 4 -or $changed -notcontains $xaml -or $changed -notcontains $main -or $changed -notcontains "$src/ProjectionWindow.xaml.cs" -or $changed -notcontains "$src/MainWindow.LyricsEditor.cs"){throw 'Unexpected tracked product change'}
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+          dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/candidate-assembly
+          if($LASTEXITCODE -ne 0){throw 'Full candidate build failed'}
+          Copy-Item artifacts/original-app artifacts/candidate-app -Recurse
+          Copy-Item artifacts/candidate-assembly/Lyravoxen.dll artifacts/candidate-app/Lyravoxen.dll -Force
+          $old=(Get-FileHash artifacts/original-app/Lyravoxen.dll).Hash
+          $new=(Get-FileHash artifacts/candidate-app/Lyravoxen.dll).Hash
+          if($old -eq $new){throw 'Candidate DLL unchanged'}
+          @{original=$old;candidate=$new;productPublished=$false;playerChanged=$false;fieldCandidate=$true;diagnosticHook=$false} | ConvertTo-Json | Set-Content candidate-identity.json
+      - name: Reproduce held wrong lyric and editor selection in isolated diagnostic WPF
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $src='src/Lyravoxen.Desktop'
+          $main="$src/MainWindow.xaml.cs"
+          $source=Get-Content $main -Raw
+          $anchor='        InitializeLyricsEditor();'
+          if(!$source.Contains($anchor)){throw 'incident hook anchor missing'}
+          $hook="$src/MainWindow.LivePreviewIncidentLab.cs"
+          $dll='artifacts/candidate-app/Lyravoxen.dll'
+          $expected=(Get-FileHash $dll).Hash
+          $data=Join-Path $env:LOCALAPPDATA 'Lyravoxen'
+          if(Test-Path "$data/recording-lyrics-holds.json"){throw 'nonfresh CI data'}
+          try{
+            Copy-Item candidate-tooling/tools/jabesengine/candidates/preview-isolation/MainWindow.LivePreviewIncidentLab.cs $hook
+            [IO.File]::WriteAllText((Join-Path $PWD $main),$source.Replace($anchor,$anchor+[Environment]::NewLine+'        InitializeLivePreviewIncidentLab();'))
+            dotnet build "$src/Lyravoxen.Desktop.csproj" -c Release -r win-x64 -o artifacts/incident-diagnostic
+            if($LASTEXITCODE -ne 0){throw 'incident diagnostic build failed'}
+            Copy-Item artifacts/incident-diagnostic/Lyravoxen.dll $dll -Force
+            $out=Join-Path $PWD 'preview-incident-evidence'
+            New-Item -ItemType Directory -Force $out | Out-Null
+            $env:LYRAVOXEN_PREVIEW_INCIDENT_DIR=$out
+            $exe=(Resolve-Path 'artifacts/candidate-app/Lyravoxen.exe').Path
+            $proc=Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
+            try{
+              if(!$proc.WaitForExit(90000)){throw 'incident diagnostic timeout'}
+              if(Test-Path "$out/failure.txt"){Get-Content "$out/failure.txt";throw 'incident diagnostic failed'}
+              if($proc.ExitCode -ne 0){throw 'incident app failed'}
+              $report=Get-Content "$out/result.json" -Raw | ConvertFrom-Json
+              if(!$report.verified -or @(Get-ChildItem $out -Filter '*.png').Count -ne 4){throw 'incident evidence incomplete'}
+              "JABESENGINE_PREVIEW_INCIDENT " + ($report|ConvertTo-Json -Compress)
+            }finally{if(!$proc.HasExited){Stop-Process -Id $proc.Id -Force}}
+          }finally{
+            Remove-Item Env:LYRAVOXEN_PREVIEW_INCIDENT_DIR -ErrorAction SilentlyContinue
+            [IO.File]::WriteAllText((Join-Path $PWD $main),$source)
+            Remove-Item $hook -ErrorAction SilentlyContinue
+            Copy-Item artifacts/candidate-assembly/Lyravoxen.dll $dll -Force
+            if((Get-FileHash $dll).Hash -ne $expected){throw 'field DLL restoration failed'}
+          }
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: live-preview-incident-evidence
+          path: preview-incident-evidence/
+          if-no-files-found: warn
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Bundle portable Python and pinned numerical dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='candidate-tooling/tools/jabesengine/candidates'
+          $dest='artifacts/candidate-app/ai/acoustic-worker'
+          $runtime="$dest/runtime"
+          New-Item -ItemType Directory -Force $runtime | Out-Null
+          foreach($file in @('blind_phrase_draft.py','private_pair_batch.py','shared_backing_matcher.py','long_card_match.py')){
+            Copy-Item "$base/$file" $dest/
+          }
+          $zip=Join-Path $env:RUNNER_TEMP 'python-3.12.10-embed-amd64.zip'
+          Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip' -OutFile $zip
+          if((Get-FileHash $zip -Algorithm MD5).Hash -ne 'FE8EF205F2E9C3BA44D0CF9954E1ABD3'){throw 'Python release checksum mismatch'}
+          Expand-Archive $zip -DestinationPath $runtime
+          python -m pip install --only-binary=:all: --no-deps --target "$runtime/Lib/site-packages" numpy==1.26.4 scipy==1.12.0
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          @'
+          python312.zip
+          .
+          ..
+          Lib\site-packages
+          '@ | Set-Content "$runtime/python312._pth" -Encoding ascii
+          & "$runtime/python.exe" -E -s -B -c "import numpy, scipy, shared_backing_matcher; assert numpy.__version__=='1.26.4' and scipy.__version__=='1.12.0'; print('bundled runtime OK')"
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          $fixture=Join-Path $PWD 'field-test-fixture'
+          & "$runtime/python.exe" -E -s -B "$base/blind_pipeline_fixture.py" $fixture
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          @{python='3.12.10';numpy='1.26.4';scipy='1.12.0';pythonArchiveSha256=(Get-FileHash $zip).Hash;source='python.org';licenseFilesPreserved=$true} | ConvertTo-Json | Set-Content "$dest/runtime-identity.json"
+          @'
+          LYRAVOXEN - CANDIDATO EXPERIMENTAL PARA TESTE MUSICAL
+          Não substitua a instalação utilizada nos cultos.
+          Extraia todo o ZIP em uma pasta separada. Use uma conta Windows de teste
+          (ou ambiente isolado) e somente cópias do seu cadastro e dos perfis vocais.
+          A pasta separada do EXE sozinha não isola os dados de AppData.
+          O motor local acompanha este pacote e não exige instalar Python.
+          O player original não foi alterado. Use Abrir projeção própria na barra superior. Holyrics é opcional e inicia desativado nas preferências legadas. O menu IA musical oferece:
+          "Preparar por referência vocal": perfil vocal já validado + WAVs locais.
+          "Preparar revisão acústica local": manifesto local já preparado.
+          WAVs: PCM 16 bits, mono, 22050 Hz; dois arquivos da gravação correspondente.
+          Para a primeira prova, escolha a mesma sessão/arranjo vocal e instrumental.
+          Os tempos novos permanecem em revisão; não aplique automaticamente.
+          Não há análise acústica direta de URL neste candidato.
+          Não inclua áudio, letras privadas ou credenciais em relatórios públicos.
+          '@ | Set-Content 'artifacts/candidate-app/LEIA-ME-TESTE-REAL.txt' -Encoding utf8
+      - name: Verify delivered DLL invokes the bundled runtime and opens the editor draft
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          $p="$test/Program.cs"
+          $c=Get-Content $p -Raw
+          $anchor='PublishedProjectionContract.Verify(Path.GetDirectoryName(executable)!);'
+          if(!$c.Contains($anchor)){throw 'Harness anchor missing'}
+          $c=$c.Replace($anchor,$anchor+[Environment]::NewLine+'    FieldPackage.Verify(Path.GetDirectoryName(executable)!);')
+          $uiAnchor='    var aiTab = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiWorkspaceTab"));'
+          if(!$c.Contains($uiAnchor)){throw 'Native UI smoke anchor missing'}
+          $ui=@'
+              // Real native open/close from the operator toolbar, with legacy preference.
+              var localButton=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId("LocalProjectionToggleButton"));
+              var externalBox=mainWindow.FindFirstDescendant(cf=>cf.ByAutomationId("HolyricsEnabledBox"));
+              if(localButton==null||localButton.IsOffscreen||externalBox==null||externalBox.AsCheckBox().IsChecked!=false)
+                  throw new Exception("native toolbar or default preference");
+              localButton.AsButton().Invoke();
+              var nativeDeadline=DateTime.UtcNow.AddSeconds(15);
+              FlaUI.Core.AutomationElements.Window? output=null;
+              while(DateTime.UtcNow<nativeDeadline){
+                  output=app.GetAllTopLevelWindows(automation).FirstOrDefault(x=>x.Title=="Lyravoxen — Projeção");
+                  if(output!=null)break;
+                  Thread.Sleep(250);
+              }
+              if(output==null)throw new Exception("native output did not open");
+              localButton.AsButton().Invoke();
+              nativeDeadline=DateTime.UtcNow.AddSeconds(15);
+              while(DateTime.UtcNow<nativeDeadline&&app.GetAllTopLevelWindows(automation).Any(x=>x.Title=="Lyravoxen — Projeção"))Thread.Sleep(250);
+              if(app.GetAllTopLevelWindows(automation).Any(x=>x.Title=="Lyravoxen — Projeção")||app.HasExited)throw new Exception("native output did not close independently");
+              Console.WriteLine("JABESENGINE_NATIVE_UI {\"verified\":true,\"legacyPreferenceMigrated\":true,\"nativeButtonVisible\":true,\"nativeWindowOpened\":true,\"nativeWindowClosed\":true,\"holyricsEnabled\":false,\"realPlayback\":false}");
+          '@
+          $c=$c.Replace($uiAnchor,$ui+[Environment]::NewLine+$uiAnchor)
+          Set-Content $p $c -Encoding utf8
+          @'
+          using System.Reflection;
+          using System.Text.Json;
+          internal static class FieldPackage
+          {
+              internal static void Verify(string dir)
+              {
+                  var assembly=Assembly.LoadFrom(Path.Combine(dir,"Lyravoxen.dll"));
+                  Type TypeOf(string name)=>assembly.GetType(name,true)!;
+                  const BindingFlags Static=BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
+                  object? Call(Type t,string name,params object?[] args)=>t.GetMethod(name,Static)!.Invoke(null,args);
+                  object? Prop(object obj,string name)=>obj.GetType().GetProperty(name,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic)!.GetValue(obj);
+                  void Check(bool ok,string detail){if(!ok)throw new Exception(detail);}
+                  var w=TypeOf("Lyravoxen.MainWindow");
+                  Check(w.GetMethod("InitializeProjectionEvidenceLab",BindingFlags.Instance|BindingFlags.NonPublic)==null&&w.GetMethod("InitializeLivePreviewIncidentLab",BindingFlags.Instance|BindingFlags.NonPublic)==null,"diagnostic hook shipped");
+                  Check(w.GetMethod("PrepareAcousticReference_Click",BindingFlags.Instance|BindingFlags.NonPublic)!=null,"reference entry missing");
+                  var worker=TypeOf("Lyravoxen.Services.AcousticPreparationWorker");
+                  var stage=TypeOf("Lyravoxen.Services.AcousticEditorStage");
+                  var bridge=TypeOf("Lyravoxen.Services.BlindPhraseReviewBridge");
+                  var locator=TypeOf("Lyravoxen.Services.AcousticRuntimeLocator");
+                  var journal=TypeOf("Lyravoxen.Services.AcousticReviewJournal");
+                  string root=Path.GetFullPath("field-test-fixture");
+                  string data=Path.Combine(root,"data");Directory.CreateDirectory(data);
+                  string python=(string)Call(locator,"Resolve",data,dir)!;
+                  Check(python==Path.Combine(dir,"ai","acoustic-worker","runtime","python.exe"),"bundled locator");
+                  string config=Path.Combine(data,"acoustic-worker.json");File.WriteAllText(config,"{\"enabled\":false}");
+                  Check(Call(locator,"Resolve",data,dir)==null,"explicit disable");File.Delete(config);
+                  using var manifest=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"manifest.json")));
+                  var pair=manifest.RootElement.GetProperty("pairs")[0];
+                  var target=pair.GetProperty("target");var reference=pair.GetProperty("reference");
+                  string Get(JsonElement el,string key)=>el.GetProperty(key).GetString()!;
+                  var videoType=TypeOf("Lyravoxen.Models.LibraryVideo");
+                  object video=JsonSerializer.Deserialize(JsonSerializer.Serialize(new{
+                      VideoId=Get(target,"video_id"),TrackName="Fixture",Artist="Fixture",LyricsRevision="rev1",FullLyrics="A\nB\nC\nD",
+                      Sections=new[]{new{SectionId="verse",Label="Verse",Lines=new[]{"A","B","C","D"}}},
+                      ExecutionOrder=new[]{new{SectionId="verse",OccurrenceIndex=1}}}),videoType)!;
+                  string before=JsonSerializer.Serialize(video,videoType);
+                  var btype=bridge.GetNestedType("Binding",BindingFlags.Public|BindingFlags.NonPublic)!;
+                  var binding=Activator.CreateInstance(btype,Get(pair,"pair_id"),Get(reference,"video_id"),Get(target,"video_id"),
+                    Get(target,"sha256"),Get(reference,"annotations_sha256"),36d)!;
+                  var rtype=stage.GetNestedType("Request",BindingFlags.Public|BindingFlags.NonPublic)!;
+                  var request=Activator.CreateInstance(rtype,Call(stage,"Revision",video),1,binding)!;
+                  string input=Path.Combine(root,"one-pair.json");
+                  File.WriteAllText(input,JsonSerializer.Serialize(new{authorized_local_inputs=true,pairs=new[]{pair}}));
+                  string script=Path.Combine(dir,"ai","acoustic-worker","blind_phrase_draft.py");
+                  var task=(Task)Call(worker,"RunAsync",python,script,input,Path.Combine(data,"journal"),video,request,CancellationToken.None)!;
+                  task.GetAwaiter().GetResult();
+                  var result=Prop(task,"Result")!;
+                  Check((bool)Prop(result,"Ready")!,"actual packaged worker: "+Prop(result,"Reason"));
+                  var opened=Call(journal,"Open",Prop(result,"JournalPath"),video,request)!;
+                  Check((bool)Prop(opened,"Ready")!,"journal reopen");
+                  var draft=Prop(opened,"Draft")!;
+                  var cues=((System.Collections.IEnumerable)Prop(draft,"Cues")!).Cast<object>().ToArray();
+                  Check(cues.Length==4,"draft coverage");
+                  var expected=new[]{3d,11d,19d,27d};
+                  for(int i=0;i<4;i++){
+                      Check(Math.Abs((double)Prop(cues[i],"Seconds")!-expected[i])<.002,"time");
+                      Check((bool)Prop(cues[i],"NeedsReview")!,"review gate");
+                  }
+                  Check(JsonSerializer.Serialize(video,videoType)==before,"catalogue mutation");
+                  var report=JsonSerializer.Serialize(new{verified=true,deliveredDll=true,bundledPython=true,actualWorkerProcess=true,draftCues=4,explicitDisable=true,diagnosticHook=false,realSong=false,fullDialogInteraction=false,productionPublished=false});
+                  File.WriteAllText("field-package-report.json",report);
+                  Console.WriteLine("JABESENGINE_FIELD_PACKAGE "+report);
+              }
+          }
+          '@ | Set-Content "$test/FieldPackage.cs"
+          $prefs=Join-Path $env:LOCALAPPDATA 'Lyravoxen/preferences.json'
+          New-Item -ItemType Directory -Force (Split-Path $prefs) | Out-Null
+          '{"HolyricsEnabled":true,"MaxLines":3}' | Set-Content $prefs -Encoding utf8
+          dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- artifacts/candidate-app/Lyravoxen.exe
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: field-package-evidence
+          path: |
+            field-package-report.json
+            candidate-identity.json
+            artifacts/candidate-app/ai/acoustic-worker/runtime-identity.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7.0.2
+        if: success()
+        with:
+          name: Lyravoxen-Teste-Musical-Previa-Corrigida
+          path: artifacts/candidate-app/
+          retention-days: 7
+          if-no-files-found: error
