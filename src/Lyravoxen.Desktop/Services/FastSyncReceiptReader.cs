@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 namespace Lyravoxen.Services;
 
 /// <summary>Reads only review candidates bound to a real local recording and exact current cards.
- No automatic application or promotion; no playback modification.</summary>
+/// No automatic application or promotion; no playback modification.</summary>
 internal static class FastSyncReceiptReader
 {
     internal sealed record Card(string SectionId, int OccurrenceIndex, int SourceLineIndex, string Text);
