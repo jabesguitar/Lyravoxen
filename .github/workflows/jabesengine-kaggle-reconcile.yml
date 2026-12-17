@@ -1,4 +1,4 @@
-name: JABESENGINE reconcile existing Kaggle notebook receipts
+name: V45 reconcile existing Kaggle notebook receipts
 on:
   push:
     branches: [lab/kaggle-bootstrap-v1]
@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: kaggle-reconcile-readonly
+  cancel-in-progress: false
 jobs:
   reconcile:
     if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
