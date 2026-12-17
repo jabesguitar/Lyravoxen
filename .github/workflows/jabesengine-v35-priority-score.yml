@@ -1,0 +1,119 @@
+name: V35 priority repertoire score and catalogue laboratory
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v35-priority-score.yml','tools/jabesengine/candidates/score_arrangement_matcher.py','tools/jabesengine/corpus/priority_repertoire_v35.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v35-priority-score
+  cancel-in-progress: false
+jobs:
+  score:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 pretty-midi==0.2.10
+      - name: Fetch documented hymn MIDI and test score against controlled alternate audio renderings
+        run: |
+          curl --fail --location --max-time 45 --max-filesize 500000 --output "$RUNNER_TEMP/plena.mid" https://hymnary.org/media/fetch/111340/hymnary/audio/CYBER/mid/h/a/l/the_hallelujah_side.mid
+          python - <<'PY'
+          import os,pathlib,hashlib,json,sys,time
+          import numpy as np
+          import pretty_midi
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from score_arrangement_matcher import score_features,audio_features,compare,RATE
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"plena.mid"
+          raw=p.read_bytes();assert raw[:4]==b"MThd"
+          # Compatibility with NumPy 2 for this pinned MIDI parser.
+          if not hasattr(np,"int"):np.int=int
+          midi=pretty_midi.PrettyMIDI(str(p))
+          notes=[(n.start,n.end,n.pitch) for inst in midi.instruments if not inst.is_drum for n in inst.notes]
+          duration=midi.get_end_time()
+          assert len(notes)>40 and 5<duration<300
+          source=score_features(notes,duration)
+          def render(shift,scale,offset,style):
+              length=int((duration*scale+offset+1)*RATE)
+              x=np.zeros(length)
+              for a,b,pitch in notes:
+                  lo=int((a*scale+offset)*RATE);hi=int((b*scale+offset)*RATE)
+                  t=np.arange(hi-lo)/RATE
+                  if len(t)<1:continue
+                  f=440*2**((pitch+shift-69)/12);theta=2*np.pi*f*t
+                  # Controlled timbre variation with the original score notes.
+                  y=np.sin(theta) if style==0 else .92*np.sin(theta)+.08*np.sin(2*theta)
+                  envelope=np.minimum(1,t/.015)*np.minimum(1,(len(t)-np.arange(len(t)))/RATE/.025)
+                  x[lo:hi]+=y*envelope
+              return x/max(1,np.max(np.abs(x)))
+          cases=[("score_render",render(0,1,1,0),0,1,1),("half_step_down",render(-1,1.1,2,1),11,1.1,2),("faster_other_timbre",render(2,.8,1,1),2,.8,1)]
+          cases += [("reversed",cases[0][1][::-1].copy(),None,None,None),("silence",np.zeros_like(cases[0][1]),None,None,None)]
+          reports=[]
+          for name,x,shift,scale,offset in cases:
+              t=time.perf_counter();res=compare(source,audio_features(x));res.update(lane=name,seconds=time.perf_counter()-t)
+              res["expectedMatch"]=shift is not None
+              res["correct"]=bool(res["candidate"] and res["shift"]==shift and abs(res["scale"]-scale)<.001 and abs(res["startSeconds"]-offset)<=.25) if shift is not None else not res["candidate"]
+              reports.append(res);print("V35_SCORE",json.dumps(res))
+          doc=dict(title="Plena Paz",sourceScoreSha256=hashlib.sha256(raw).hexdigest(),scoreNotes=len(notes),sourceDuration=duration,controlledRenderings=True,independentRealRecordings=False,automaticProjection=False,reports=reports)
+          pathlib.Path("v35-score.json").write_text(json.dumps(doc,allow_nan=False))
+          assert all(r["correct"] for r in reports)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v35-score
+          path: v35-score.json
+          if-no-files-found: warn
+  catalogue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Query actual repertoire metadata without accessing audio
+        run: |
+          python - <<'PY'
+          import json,pathlib,urllib.request,urllib.parse,urllib.error,unicodedata,re,time,random
+          doc=json.loads(pathlib.Path("tools/jabesengine/corpus/priority_repertoire_v35.json").read_text())
+          def norm(x):return re.sub(r"[^a-z0-9]","",unicodedata.normalize("NFKD",str(x)).encode("ascii","ignore").decode().lower())
+          tracks=doc["tracks"];assert len(tracks)==23
+          random.Random(doc["seed"]).shuffle(tracks)
+          rows=[]
+          for t in tracks:
+              try:
+                  url="https://lrclib.net/api/search?"+urllib.parse.urlencode(dict(track_name=t["title"],artist_name=t["artist"]))
+                  req=urllib.request.Request(url,headers={"User-Agent":"Lyravoxen-RepertoireLab/35.0"})
+                  with urllib.request.urlopen(req,timeout=12) as response:
+                      data=json.load(response)
+                  exact=[x for x in data if norm(x.get("trackName"))==norm(t["title"]) and norm(x.get("artistName"))==norm(t["artist"])]
+                  row=dict(artist=t["artist"],title=t["title"],era=t["era"],selection=t["selection"],exact=len(exact),timedCandidates=sum(bool(x.get("syncedLyrics")) for x in exact),plainCandidates=sum(bool(x.get("plainLyrics")) for x in exact))
+                  rows.append(row);print("V35_CATALOGUE",json.dumps(row,ensure_ascii=True))
+              except urllib.error.HTTPError as e:
+                  rows.append(dict(artist=t["artist"],title=t["title"],error=e.code))
+                  if e.code in (401,403,429):break
+              except Exception as e:rows.append(dict(artist=t["artist"],title=t["title"],error=type(e).__name__))
+              time.sleep(1.5)
+          summary=dict(planned=len(tracks),queried=len(rows),exact=sum(r.get("exact",0)>0 for r in rows),timed=sum(r.get("timedCandidates",0)>0 for r in rows),errors=sum("error" in r for r in rows),audioTested=False,automaticProjection=False)
+          print("V35_CATALOGUE_SUMMARY",json.dumps(summary))
+          pathlib.Path("v35-catalogue.json").write_text(json.dumps(dict(summary=summary,rows=rows)))
+          assert len(rows)==len(tracks) and not summary["errors"]
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v35-catalogue
+          path: v35-catalogue.json
+          if-no-files-found: warn

@@ -1,0 +1,345 @@
+{
+  "schema": 1,
+  "seed": 20261217,
+  "policy": {
+    "instrumentalFirst": true,
+    "youtubePrimary": true,
+    "excludePriorUnapprovedFixture": true,
+    "noPaidServices": true,
+    "randomizeWithinEraAndArtist": true,
+    "popularityNeedsEvidence": true,
+    "neverInferTimingFromMetadata": true
+  },
+  "tracks": [
+    {
+      "era": "1980s",
+      "artist": "Shirley Carvalhaes",
+      "title": "Asas do Vento",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1980s",
+      "artist": "Shirley Carvalhaes",
+      "title": "O Salário do Pecado",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1980s",
+      "artist": "Cassiane",
+      "title": "Cristo é a Força",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1980s",
+      "artist": "Álvaro Tito",
+      "title": "Não Há Barreiras",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1990s",
+      "artist": "Cassiane",
+      "title": "Para Sempre",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1990s",
+      "artist": "Cassiane",
+      "title": "Com Muito Louvor",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1990s",
+      "artist": "Cassiane",
+      "title": "Varão de Fogo",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "1990s",
+      "artist": "Shirley Carvalhaes",
+      "title": "Nossa Canção",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2000s",
+      "artist": "Regis Danese",
+      "title": "Faz um Milagre em Mim",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2000s",
+      "artist": "Regis Danese",
+      "title": "O Meu Deus é Forte",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2000s",
+      "artist": "Cassiane",
+      "title": "500 Graus",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2000s",
+      "artist": "Diante do Trono",
+      "title": "Preciso de Ti",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2010s",
+      "artist": "Anderson Freire",
+      "title": "Raridade",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2010s",
+      "artist": "Anderson Freire",
+      "title": "Imperfeito",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2010s",
+      "artist": "Gabriela Rocha",
+      "title": "Lugar Secreto",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2010s",
+      "artist": "Gabriela Rocha",
+      "title": "Atos 2",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2020s",
+      "artist": "Isadora Pompeo",
+      "title": "Bênçãos Que Não Têm Fim",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2020s",
+      "artist": "Isadora Pompeo",
+      "title": "Azeite",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2020s",
+      "artist": "Maria Marçal",
+      "title": "Deserto",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "2020s",
+      "artist": "Maria Marçal",
+      "title": "Então Profetiza",
+      "selection": "album_sample",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "hymnal",
+      "artist": "Harpa Cristã",
+      "title": "Plena Paz",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "hymnal",
+      "artist": "Harpa Cristã",
+      "title": "Campeões da Luz",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    },
+    {
+      "era": "hymnal",
+      "artist": "Harpa Cristã",
+      "title": "O Rei Está Voltando",
+      "selection": "anchor",
+      "eraAndPopularityVerified": false,
+      "requiredVariants": [
+        "instrumental",
+        "vocal_reference",
+        "independent_arrangement",
+        "key_shift",
+        "backing_vocal"
+      ]
+    }
+  ],
+  "scoreReference": {
+    "title": "Plena Paz",
+    "hymnalNumber": 3,
+    "tune": "The Hallelujah Side",
+    "source": "https://hymnary.org/hymn/CYBER/2120",
+    "midi": "https://hymnary.org/media/fetch/111340/hymnary/audio/CYBER/mid/h/a/l/the_hallelujah_side.mid",
+    "scope": "public domain melody; verify downloaded format; controlled renders are not independent recordings"
+  }
+}
