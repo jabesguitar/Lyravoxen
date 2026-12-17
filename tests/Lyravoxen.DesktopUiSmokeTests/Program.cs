@@ -181,6 +181,22 @@ try
         if (expansion.ExpandCollapseState.Value != FlaUI.Core.Definitions.ExpandCollapseState.Collapsed || Math.Abs(restored-before)>3)
             throw new InvalidOperationException("Results geometry did not restore");
         Console.WriteLine($"V45_STUDIO_GEOMETRY collapsed={before} expanded={expanded} restored={restored}");
+        foreach (var (module, action) in new[]
+        {
+            ("chat","AiChatSendAction"), ("research","AiResearchSearchAction"),
+            ("images","AiGenerationCreateAction"), ("video","AiGenerationCreateAction"),
+            ("projects","AiProjectsRefreshAction"), ("engines","AiEnginesOfflineAction")
+        })
+        {
+            var tab = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiStudioNav_" + module))?.AsButton()
+                ?? throw new InvalidOperationException("Missing module " + module);
+            tab.Invoke();
+            Thread.Sleep(300);
+            var control = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId(action));
+            if (control is null || mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiMusicPrepareAction")) is not null)
+                throw new InvalidOperationException("Contextual commands not isolated: " + module);
+            Console.WriteLine("V47_STUDIO_CONTEXT " + module);
+        }
     }
     var updatesNav = mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("AiEngineUpdatesNav"));
     if (updatesNav is null) throw new InvalidOperationException("Área de Atualizações ausente.");

@@ -125,6 +125,23 @@ public partial class MainWindow
 
         var sidebar = new StackPanel { Background = surface, Margin = new Thickness(0, 0, 0, 4) };
         var contextualActions = new StackPanel { Margin = new Thickness(2, 4, 2, 2) };
+        void AddSideActions(params Button[] buttons)
+        {
+            foreach (var button in buttons)
+            {
+                if (button.Content is string label)
+                {
+                    button.ToolTip ??= label;
+                    System.Windows.Automation.AutomationProperties.SetName(button, label);
+                    button.Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
+                }
+                button.HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch;
+                button.HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch;
+                button.Padding = new Thickness(3, 5, 3, 5);
+                button.Margin = new Thickness(0, 0, 0, 4);
+                contextualActions.Children.Add(button);
+            }
+        }
         var previewImage = new System.Windows.Shapes.Rectangle { Fill = Brushes.Black, Stretch = Stretch.Uniform };
         var previewCaption = new TextBlock { Text = "Telão fechado", FontSize = 10, Foreground = muted, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
         System.Windows.Automation.AutomationProperties.SetAutomationId(previewCaption, "AiStudioProjectionPreview");
@@ -1313,11 +1330,8 @@ public partial class MainWindow
                 Padding = new Thickness(12, 8, 12, 8),
                 IsEnabled = LocalChatRuntimeService.IsRunning
             };
-            buttons.Children.Add(install);
-            buttons.Children.Add(send);
-            buttons.Children.Add(stop);
-            Grid.SetRow(buttons, 4);
-            grid.Children.Add(buttons);
+            System.Windows.Automation.AutomationProperties.SetAutomationId(send, "AiChatSendAction");
+            AddSideActions(install, send, stop);
 
             async Task RefreshConversationAsync()
             {
@@ -1466,10 +1480,10 @@ public partial class MainWindow
             searchScopeSelector.SelectedIndex = 0;
             var search = new Button { Content = "Pesquisar na internet", Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(8, 0, 0, 0) };
             Grid.SetColumn(searchScopeSelector, 1);
-            Grid.SetColumn(search, 2);
             row.Children.Add(query);
             row.Children.Add(searchScopeSelector);
-            row.Children.Add(search);
+            System.Windows.Automation.AutomationProperties.SetAutomationId(search, "AiResearchSearchAction");
+            AddSideActions(search);
             grid.Children.Add(row);
 
             var navigationRow = new Grid { Margin = new Thickness(0, 0, 0, 8) };
@@ -1486,17 +1500,14 @@ public partial class MainWindow
             var youtubeButton = new Button { Content = "YouTube", Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(4, 0, 0, 0) };
             navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             Grid.SetColumn(youtubeButton, 5);
-            navigationRow.Children.Add(youtubeButton);
+            AddSideActions(youtubeButton);
             Grid.SetColumn(backButton, 0);
             Grid.SetColumn(forwardButton, 1);
             Grid.SetColumn(refreshButton, 2);
             Grid.SetColumn(addressBar, 3);
             Grid.SetColumn(goButton, 4);
-            navigationRow.Children.Add(backButton);
-            navigationRow.Children.Add(forwardButton);
-            navigationRow.Children.Add(refreshButton);
             navigationRow.Children.Add(addressBar);
-            navigationRow.Children.Add(goButton);
+            AddSideActions(backButton, forwardButton, refreshButton, goButton);
             Grid.SetRow(navigationRow, 1);
             grid.Children.Add(navigationRow);
 
@@ -1738,10 +1749,8 @@ public partial class MainWindow
             var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
             var detect = new Button { Content = "Verificar motor " + engine, Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 0, 8, 0) };
             var create = new Button { Content = "Gerar / enviar para fila", Padding = new Thickness(12, 7, 12, 7), Background = accent };
-            buttons.Children.Add(detect);
-            buttons.Children.Add(create);
-            Grid.SetRow(buttons, 2);
-            grid.Children.Add(buttons);
+            System.Windows.Automation.AutomationProperties.SetAutomationId(create, "AiGenerationCreateAction");
+            AddSideActions(detect, create);
             var output = new TextBlock { Text = help + Environment.NewLine + Environment.NewLine + "A execução só será habilitada quando o motor local, o modelo e o workflow real forem verificados.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
             Grid.SetRow(output, 3);
             grid.Children.Add(output);
@@ -1765,10 +1774,8 @@ public partial class MainWindow
                 Content = "Baixar / salvar arquivo",
                 Padding = new Thickness(10, 6, 10, 6), IsEnabled = false
             };
-            artifactButtons.Children.Add(retrieve);
-            artifactButtons.Children.Add(saveArtifact);
+            AddSideActions(retrieve, saveArtifact);
             var artifactPanel = new StackPanel();
-            artifactPanel.Children.Add(artifactButtons);
             artifactPanel.Children.Add(artifactList);
             Grid.SetRow(artifactPanel, 4);
             grid.Children.Add(artifactPanel);
@@ -1931,16 +1938,13 @@ public partial class MainWindow
             var retry = new Button { Content = "Repetir tarefa", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
             var cancel = new Button { Content = "Cancelar pendente", Padding = new Thickness(10, 6, 10, 6), IsEnabled = false };
             var retrieveArtifacts = new Button { Content = "Recuperar arquivos", Padding = new Thickness(10, 6, 10, 6), IsEnabled = false };
-            actions.Children.Add(refresh);
-            actions.Children.Add(retry);
-            actions.Children.Add(cancel);
-            actions.Children.Add(retrieveArtifacts);
+            System.Windows.Automation.AutomationProperties.SetAutomationId(refresh, "AiProjectsRefreshAction");
+            AddSideActions(refresh, retry, cancel, retrieveArtifacts);
             var jobs = new ListBox { Height = 180, Background = preview, Foreground = foreground, BorderBrush = border,
                 DisplayMemberPath = nameof(AiStudioProjectJob.DisplayName) };
             var details = new TextBox { MinHeight = 120, MaxHeight = 220, IsReadOnly = true, AcceptsReturn = true,
                 TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 Background = preview, Foreground = foreground, BorderBrush = border, Margin = new Thickness(0, 8, 0, 0) };
-            stack.Children.Add(actions);
             stack.Children.Add(jobs);
             stack.Children.Add(details);
 
@@ -2135,7 +2139,8 @@ public partial class MainWindow
                 }
                 finally { offlineAiButton.IsEnabled = true; }
             };
-            stack.Children.Add(offlineAiButton);
+            System.Windows.Automation.AutomationProperties.SetAutomationId(offlineAiButton, "AiEnginesOfflineAction");
+            AddSideActions(offlineAiButton);
             stack.Children.Add(offlineAiStatus);
             stack.Children.Add(new TextBlock { Text = "Diagnóstico deste computador", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 0) });
             var hardwareStatus = new TextBlock { Text = "Clique para identificar CPU, memória e instruções suportadas.", Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8) };
@@ -2151,7 +2156,7 @@ public partial class MainWindow
                     " | FMA: " + (profile.Fma ? "sim" : "não") + Environment.NewLine +
                     "Perfil recomendado: " + profile.RecommendedProfile;
             };
-            stack.Children.Add(hardwareButton);
+            AddSideActions(hardwareButton);
             stack.Children.Add(hardwareStatus);
             stack.Children.Add(new TextBlock { Text = "Motores candidatos registrados", FontSize = 16, Foreground = foreground, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
             foreach (var source in AiEngineUpdateCatalogService.Sources)
@@ -2171,11 +2176,11 @@ public partial class MainWindow
                 }
                 finally { mvtButton.IsEnabled = true; }
             };
-            stack.Children.Add(mvtButton);
+            AddSideActions(mvtButton);
             stack.Children.Add(mvtStatus);
             var run = new Button { Content = "Pesquisar versões e melhorias", Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 12, 0, 0), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
             run.Click += async (_, _) => { ShowPanel("updates"); };
-            stack.Children.Add(run);
+            AddSideActions(run);
             return stack;
         }
 
@@ -2188,7 +2193,7 @@ public partial class MainWindow
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var run = new Button { Content = "↻ Pesquisar atualizações na internet", Padding = new Thickness(14, 9, 14, 9), Background = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
-            grid.Children.Add(run);
+            AddSideActions(run);
             var progress = new TextBlock { Text = EngineUpdateSummary(), Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
             Grid.SetRow(progress, 1);
             grid.Children.Add(progress);
@@ -2205,11 +2210,7 @@ public partial class MainWindow
             System.Windows.Automation.AutomationProperties.SetAutomationId(accept, "EngineUpdateAccept");
             System.Windows.Automation.AutomationProperties.SetAutomationId(defer, "EngineUpdateDefer");
             System.Windows.Automation.AutomationProperties.SetAutomationId(download, "EngineUpdateDownload");
-            actions.Children.Add(accept);
-            actions.Children.Add(defer);
-            actions.Children.Add(download);
-            Grid.SetRow(actions, 4);
-            grid.Children.Add(actions);
+            AddSideActions(accept, defer, download);
 
             void ShowResults()
             {
@@ -2324,10 +2325,12 @@ public partial class MainWindow
                 ToolTip = item.Hint
             };
             button.Click += (_, _) => ShowPanel((string)button.Tag);
-            if (item.Id == "music")
-                System.Windows.Automation.AutomationProperties.SetAutomationId(button, "AiMusicNav");
-            if (item.Id == "updates")
-                System.Windows.Automation.AutomationProperties.SetAutomationId(button, "AiEngineUpdatesNav");
+            System.Windows.Automation.AutomationProperties.SetAutomationId(button, item.Id switch
+            {
+                "music" => "AiMusicNav",
+                "updates" => "AiEngineUpdatesNav",
+                _ => "AiStudioNav_" + item.Id
+            });
             nav[item.Id] = button;
             sidebar.Children.Add(button);
         }
