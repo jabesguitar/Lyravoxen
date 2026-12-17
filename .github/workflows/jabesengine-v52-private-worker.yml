@@ -1,0 +1,64 @@
+name: V52 private pair worker long phrase integration
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/private_pair_batch.py','tools/jabesengine/candidates/long_card_match.py','.github/workflows/jabesengine-v52-private-worker.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v52-private-worker
+  cancel-in-progress: false
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==1.26.4 scipy==1.12.0
+      - name: Run actual private batch worker over generated PCM pairs and independent fixture annotations
+        run: |
+          python - <<'PY'
+          import tempfile, pathlib, json, hashlib, sys, subprocess
+          import numpy as np
+          from scipy.io import wavfile
+          sr=22050; rng=np.random.default_rng(52)
+          x=rng.integers(-10000,10000,sr*52,dtype=np.int16)
+          z=lambda n: np.zeros(sr*n,np.int16)
+          with tempfile.TemporaryDirectory() as tmp:
+              root=pathlib.Path(tmp); pairs=[]
+              def entry(name,vid,annotator,audio,intervals):
+                  wav=root/(name+'.wav'); wavfile.write(wav,sr,audio)
+                  ann=root/(name+'.json'); ann.write_text(json.dumps(dict(recording_id=vid,annotator_id=annotator,lines=[dict(line_id=str(i),start=a,end=b) for i,(a,b) in enumerate(intervals)])))
+                  sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+                  return dict(video_id=vid,wav=wav.name,sha256=sha(wav),annotations=ann.name,annotations_sha256=sha(ann))
+              intervals=[(2,5),(8,18),(25,40)]
+              ref=entry('ref','AAAAAAAAAAA','fixture-a',x,intervals)
+              target=entry('delay','BBBBBBBBBBB','fixture-b',np.r_[z(2),x],[(a+2,b+2) for a,b in intervals])
+              pairs.append(dict(pair_id='delay',reference=ref,target=target))
+              cut=entry('cut','CCCCCCCCCCC','fixture-c',np.r_[z(2),x[:12*sr],x[15*sr:]],[(4,7),(10,17),(24,39)])
+              pairs.append(dict(pair_id='cut',reference=ref,target=cut))
+              neg=entry('unrelated','DDDDDDDDDDD','fixture-d',rng.integers(-10000,10000,sr*54,dtype=np.int16),intervals)
+              pairs.append(dict(pair_id='negative',reference=ref,target=neg))
+              mf=root/'manifest.json'; mf.write_text(json.dumps(dict(authorized_local_inputs=True,pairs=pairs)))
+              out=root/'report.json'
+              subprocess.run([sys.executable,'tools/jabesengine/candidates/private_pair_batch.py',str(mf),str(out),'--workers','2'],check=True)
+              report=json.loads(out.read_text()); rows={r['pair_id']:r for r in report['results']}
+              assert rows['delay']['mapped']==3 and rows['delay']['max_error_ms']<=1 and rows['delay']['max_end_error_ms']<=1
+              assert rows['cut']['mapped']==2 and rows['cut']['rows'][1]['status']=='unresolved' and rows['cut']['max_error_ms']<=1 and rows['cut']['max_end_error_ms']<=1
+              assert rows['negative']['mapped']==0 and report['processed']==3 and not report['automatic_projection']
+              summary=dict(pairs=3,intervals=9,mapped=5,rejected=4,priorSixSecondCoverage=2,syntheticPCM=True,realSongs=0,automaticProjection=False)
+              print('V52_PRIVATE_WORKER '+json.dumps(summary))
+              pathlib.Path('v52-private-worker.json').write_text(json.dumps(dict(summary=summary,report=report)))
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v52-private-worker
+          path: v52-private-worker.json
+          if-no-files-found: warn

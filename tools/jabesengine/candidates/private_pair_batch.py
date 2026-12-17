@@ -6,6 +6,7 @@ import argparse,concurrent.futures,hashlib,json,math,pathlib,re
 import numpy as np
 from scipy.io import wavfile
 from shared_backing_matcher import SharedBackingMatcher,prepare
+from long_card_match import match_card
 
 def local_file(root,name):
     if not isinstance(name,str) or not name:raise ValueError("file missing")
@@ -51,27 +52,22 @@ def run_pair(task):
         # Match first, then compare to independent target annotations. No target
         # timestamps are supplied to discovery or gate selection.
         for k,(s,e) in ref.items():
-            # A six-second window must contain the entire phrase.
-            if e-s>6 or len(x)/4410<6:
-                rows.append(dict(line_id=k,status="outside_window"));continue
-            start=min(s,len(x)/4410-6)
-            if e>start+6+.001:
-                rows.append(dict(line_id=k,status="outside_window"));continue
-            hit=m.match(x,start)
+            # Reuse qualified multi-window component; never extrapolate a global offset.
+            hit=match_card(m,x,s,e)
             if not hit:
                 rows.append(dict(line_id=k,status="unresolved"));continue
-            estimate=hit["playbackStart"]+s-hit["referenceStart"]
-            estimate_end=hit["playbackStart"]+e-hit["referenceStart"]
+            estimate,estimate_end=hit["start"],hit["end"]
             if estimate<=previous or estimate_end>len(y)/4410:
                 rows.append(dict(line_id=k,status="order_or_bounds_conflict"));continue
             previous=estimate
             error=abs(estimate-truth[k][0])*1000
-            rows.append(dict(line_id=k,status="mapped",estimate=estimate,estimate_end=estimate_end,error_ms=error))
+            end_error=abs(estimate_end-truth[k][1])*1000
+            rows.append(dict(line_id=k,status="mapped",estimate=estimate,estimate_end=estimate_end,error_ms=error,end_error_ms=end_error,windows=hit["windows"]))
         errors=[r["error_ms"] for r in rows if r["status"]=="mapped"]
         return dict(pair_id=p["pair_id"],reference_id=a["video_id"],target_id=b["video_id"],total=len(rows),mapped=len(errors),
                     coverage=len(errors)/len(rows),median_error_ms=float(np.median(errors)) if errors else None,
                     p95_error_ms=float(np.percentile(errors,95)) if errors else None,
-                    max_error_ms=max(errors) if errors else None,rows=rows,method="shared_backing_disjoint_holdout",
+                    max_error_ms=max(errors) if errors else None,max_end_error_ms=max((r["end_error_ms"] for r in rows if r["status"]=="mapped"),default=None),rows=rows,method="shared_backing_multiwindow_holdout",
                     real_input_processed=True,independence_declared_not_attested=True,automatic_projection=False)
     except Exception as e:
         return dict(pair_id=p.get("pair_id","unknown"),real_input_processed=False,error=type(e).__name__,detail=str(e) if isinstance(e,ValueError) else None)
