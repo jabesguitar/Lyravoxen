@@ -5,6 +5,7 @@ Uses existing shared-backing matcher; different arrangements can remain unresolv
 import argparse,hashlib,json,math,pathlib,re
 from private_pair_batch import load_audio,lines
 from shared_backing_matcher import SharedBackingMatcher
+from long_card_match import match_card
 def propose(root,p):
     a,b=p["reference"],p["target"]
     if any(not re.fullmatch(r"[A-Za-z0-9_-]{11}",i["video_id"]) for i in (a,b)) or a["video_id"]==b["video_id"]:
@@ -17,11 +18,19 @@ def propose(root,p):
     m=SharedBackingMatcher(y)
     rows=[];previous=-1
     for k,(s,e) in ref.items():
-        start=min(s,len(x)/4410-6)
-        hit=m.match(x,start) if start>=0 and e<=start+6+.001 else None
-        if hit is None:
-            rows.append({"line_id":k,"status":"unresolved"});continue
-        u=hit["playbackStart"]+s-hit["referenceStart"];v=hit["playbackStart"]+e-hit["referenceStart"]
+        # Longer projection cards require evidence covering the entire interval.
+        # Keep short-card path unchanged to preserve its qualified behavior.
+        if e-s>6:
+            hit=match_card(m,x,s,e)
+            if hit is None:
+                rows.append({"line_id":k,"status":"unresolved"});continue
+            u,v=hit["start"],hit["end"]
+        else:
+            start=min(s,len(x)/4410-6)
+            hit=m.match(x,start) if start>=0 and e<=start+6+.001 else None
+            if hit is None:
+                rows.append({"line_id":k,"status":"unresolved"});continue
+            u=hit["playbackStart"]+s-hit["referenceStart"];v=hit["playbackStart"]+e-hit["referenceStart"]
         if not 0<=u<v<=len(y)/4410 or u<=previous:
             rows.append({"line_id":k,"status":"conflict"});continue
         previous=u
