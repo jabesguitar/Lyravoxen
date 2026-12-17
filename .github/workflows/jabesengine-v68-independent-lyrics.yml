@@ -1,0 +1,20 @@
+name: V68 independent lyric annotation acceptance contract
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v68_independent_lyrics.py','.github/workflows/jabesengine-v68-independent-lyrics.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -v -s tools/jabesengine/candidates -p v68_independent_lyrics.py
