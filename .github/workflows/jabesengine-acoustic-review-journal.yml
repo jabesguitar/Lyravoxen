@@ -1,0 +1,105 @@
+name: JABESENGINE acoustic review journal recovery
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-acoustic-review-journal.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stage:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 61687b16e99bc3f34571d9fddff4f8dd49fc1d62
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Exercise staging with original editor, recording revision and rollback
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $test='tests/Lyravoxen.TimelineTests'
+          Copy-Item candidate-tooling/tools/jabesengine/candidates/AcousticEditorStage.cs $test/
+          Copy-Item candidate-tooling/tools/jabesengine/candidates/AcousticReviewJournal.cs $test/
+          Copy-Item candidate-tooling/tools/jabesengine/candidates/BlindPhraseReviewBridge.cs $test/
+          $p="$test/Program.cs"
+          $c=Get-Content $p -Raw
+          $anchor='if (args.Length == 4 && args[0] == "--basic-pitch-client-smoke")'
+          if(!$c.Contains($anchor)){throw 'anchor missing'}
+          $c=$c.Replace($anchor,'if(args.Length==1 && args[0]=="--acoustic-editor-stage"){AcousticEditorStageTests.Run();return;}'+[Environment]::NewLine+$anchor)
+          Set-Content $p $c -Encoding utf8
+          @'
+          using System.Text.Json;
+          using Lyravoxen.Models;
+          using Lyravoxen.Services;
+          using S=Lyravoxen.Services.AcousticEditorStage;
+          using B=Lyravoxen.Services.BlindPhraseReviewBridge;
+          internal static class AcousticEditorStageTests
+          {
+              internal static void Run()
+              {
+                  int checks=0;
+                  void Check(bool x,string name){if(!x)throw new Exception(name);checks++;}
+                  for(int n=1;n<=10;n++)
+                  {
+                      var video=new LibraryVideo{VideoId="TARGET00001",TrackName="Fixture",Artist="Autor",LyricsRevision="rev-1",FullLyrics="Linha A\nLinha B",
+                          Sections=new(){new LyricsSectionBlock{SectionId="v",Label="Verso",Lines=new(){"Linha A","Linha B"}}},
+                          ExecutionOrder=new(){new LyricsExecutionOccurrence{SectionId="v",OccurrenceIndex=1},new LyricsExecutionOccurrence{SectionId="v",OccurrenceIndex=2}}};
+                      var lines=S.Canonical(video,n);
+                      if(lines.Count<2)throw new Exception("card coverage");
+                      var first=lines[0];
+                      video.Cues.Add(new LyricCue{SectionId=first.SectionId,OccurrenceIndex=first.OccurrenceIndex,SourceLineIndex=first.SourceLineIndex,Text=first.Text,Seconds=3.1,IsManual=true,NeedsReview=false});
+                      var binding=new B.Binding("pair","REFERENCE01",video.VideoId,new string('a',64),new string('b',64),120);
+                      var req=new S.Request(S.Revision(video),n,binding);
+                      string Receipt(bool incomplete=false)=>JsonSerializer.Serialize(new{
+                          schema="jabesengine-blind-phrase-draft-v1",pair_id=binding.PairId,reference_id=binding.ReferenceId,target_id=binding.TargetId,
+                          target_sha256=binding.AudioSha256,reference_annotation_sha256=binding.AnnotationSha256,target_duration=binding.Duration,
+                          total=lines.Count,proposed=lines.Count-(incomplete?1:0),requires_review=true,automatic_projection=false,target_truth_used=false,
+                          rows=lines.Select((l,i)=>incomplete&&i==lines.Count-1?(object)new{line_id=l.Id,status="unresolved"}:
+                              new{line_id=l.Id,status="review",start=3d+i*5,end=4d+i*5,display_at=2d+i*5,discovery=.8,heldout=.8,margin=.2}).ToArray()});
+                      var original=JsonSerializer.Serialize(video);
+                      var dir=Path.Combine(Path.GetTempPath(),"lyra-acoustic-"+Guid.NewGuid().ToString("N"));
+                      try
+                      {
+                          var path=AcousticReviewJournal.Preserve(dir,video,req,Receipt());
+                          Check(File.Exists(path),"created");
+                          Check(AcousticReviewJournal.Preserve(dir,video,req,Receipt())==path,"idempotent");
+                          Check(Directory.GetFiles(dir).Length==1,"one immutable receipt");
+                          Check(AcousticReviewJournal.Open(path,video,req).Ready,"reopen");
+                          Check(JsonSerializer.Serialize(video)==original,"no catalogue write");
+                          Check(!AcousticReviewJournal.Open(path,video,req with {LinesPerSlide=n==10?9:n+1}).Ready,"wrong slide size");
+                          video.LyricsRevision="rev-2";
+                          Check(!AcousticReviewJournal.Open(path,video,req).Ready,"stale revision");
+                          video.LyricsRevision="rev-1";
+                          var draft=AcousticReviewJournal.Open(path,video,req).Draft!;
+                          draft.Cues[0].Seconds=99;
+                          Check(AcousticReviewJournal.Open(path,video,req).Draft!.Cues[0].Seconds==3.1,"fresh clone");
+                          try { AcousticReviewJournal.Preserve(dir,video,req,Receipt(true));throw new Exception("partial persisted"); }
+                          catch(InvalidDataException) { checks++; }
+                          File.AppendAllText(path," ");
+                          Check(!AcousticReviewJournal.Open(path,video,req).Ready,"tampered receipt rejected");
+                          try { AcousticReviewJournal.Preserve(dir,video,req,Receipt());throw new Exception("tampered overwritten"); }
+                          catch(InvalidDataException) { checks++; }
+                          Check(File.ReadAllText(path).EndsWith(" "),"tamper not overwritten");
+                      }
+                      finally { if(Directory.Exists(dir))Directory.Delete(dir,true); }
+                  }
+                  Console.WriteLine("JABESENGINE_ACOUSTIC_JOURNAL "+JsonSerializer.Serialize(new{verified=true,checks,slideSizes=10,originalEditor=true,immutableJournal=true,synthetic=true,productionIntegrated=false,automaticSave=false}));
+              }
+          }
+          '@ | Set-Content "$test/AcousticEditorStageTests.cs"
+          dotnet run --project "$test/Lyravoxen.TimelineTests.csproj" -c Release -- --acoustic-editor-stage
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
