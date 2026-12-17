@@ -7,7 +7,7 @@ def normalize(text):
 def route(request,project="",functional_accepted=False):
     s=normalize(request);p=normalize(project)
     # Explicit exclusions override lexical matches.
-    excluded=bool(re.search(r"\b(?:sem (?:alterar|mudar|mexer n[oa]) (?:o |a )?(?:layout|design|interface)|nao (?:alterar|mudar|redesenhar) (?:o |a )?(?:layout|design|interface)|nao (?:ativar|usar) (?:o |as )?design)\b",s))
+    excluded=bool(re.search(r"\b(?:sem (?:alterar|mudar|mexer n[oa]) (?:o |a )?(?:layout|design|interface)|nao (?:alter\w*|mud\w*|redesenh\w*) (?:o |a )?(?:layout|design|interface)|nao (?:ativar|usar) (?:o |as )?design)\b",s))
     design=bool(re.search(r"\b(design|redesign|redesenh\w*|layout|tipografia|paleta|identidade visual|interface visual|aparencia|visual|site|landing page|frontend|front-end|cartaz|banner|logo|ux|ui)\b",s))
     action=bool(re.search(r"\b(cri\w*|faz\w*|fac\w*|desenvolv\w*|melhor\w*|corrig\w*|correc\w*|mud\w*|alter\w*|redesenh\w*|redesign|audit\w*|refin\w*|ajust\w*|design|projet\w*)\b",s))
     sync=bool(re.search(r"\b(sincron\w*|playback\w*|instrumental\w*|melodia|harmonia|letras|acustic\w*)\b",s))
