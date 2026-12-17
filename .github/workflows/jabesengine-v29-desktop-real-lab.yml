@@ -1,0 +1,154 @@
+name: V29 practical Windows executable and real recording lab
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v29-desktop-real-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: v29-desktop-real-lab
+  cancel-in-progress: false
+jobs:
+  windows:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: windows-2025
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [published-v21, current-candidate]
+    env:
+      LYRAVOXEN_VARIANT: Principal
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 4ca7ab2f4cbdf6a8fcd10d58c31c0e96811031c1
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8.0.2
+        if: matrix.variant == 'published-v21'
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49977932899
+          artifact-ids: 17082405050
+          path: lab-app
+      - name: Publish current WPF candidate in isolated runner, not a release
+        if: matrix.variant == 'current-candidate'
+        shell: pwsh
+        run: |
+          ./tools/New-AppIcon.ps1
+          ./tools/New-Splash.ps1
+          dotnet publish src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64 --self-contained true -o lab-app
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - name: Record actual executable and DLL identities
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if(!(Test-Path lab-app/Lyravoxen.exe) -or !(Test-Path lab-app/Lyravoxen.dll)){throw 'Application package missing'}
+          $data=Join-Path $env:LOCALAPPDATA 'Lyravoxen'
+          if(Test-Path $data){throw 'Expected a clean Windows runner; refusing to use existing data'}
+          @{variant='${{ matrix.variant }}';exe=(Get-FileHash lab-app/Lyravoxen.exe).Hash;dll=(Get-FileHash lab-app/Lyravoxen.dll).Hash;source='${{ matrix.variant == 'current-candidate' && '4ca7ab2f4cbdf6a8fcd10d58c31c0e96811031c1' || 'run-49977932899-artifact-17082405050' }}'} | ConvertTo-Json | Set-Content v29-identity.json
+      - name: Open unmodified actual app, test Studio and Live UI plus shipped DLL contracts
+        id: ui
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          dotnet run --project tests/Lyravoxen.DesktopUiSmokeTests/Lyravoxen.DesktopUiSmokeTests.csproj -c Release -- lab-app/Lyravoxen.exe
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install imageio-ffmpeg==0.6.0
+      - name: Prepare published vocal and instrumental recording
+        shell: pwsh
+        run: |
+          python tests/gospel_ptbr_pair.py "$env:RUNNER_TEMP/v29-pair"
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - name: Call the exact shipped DLL with real WAVs and published phrase boundaries
+        id: acoustic
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $test='tests/Lyravoxen.DesktopUiSmokeTests'
+          $p="$test/Program.cs"
+          $s=Get-Content $p -Raw
+          $anchor='if (args.Length == 1 && args[0] == "--projection-evidence-selftest")'
+          if(!$s.Contains($anchor)){throw 'Harness anchor absent'}
+          $s=$s.Replace($anchor,'if (args.Length == 3 && args[0] == "--real-dll") { return PublishedRealAudio.Run(args[1],args[2]); }'+[Environment]::NewLine+$anchor)
+          Set-Content $p $s -Encoding utf8
+          @'
+          using System.Collections;
+          using System.Diagnostics;
+          using System.Linq.Expressions;
+          using System.Reflection;
+          using System.Runtime.Loader;
+          using System.Text.Json;
+          internal static class PublishedRealAudio
+          {
+              internal static int Run(string dir,string pair)
+              {
+                  dir=Path.GetFullPath(dir);pair=Path.GetFullPath(pair);
+                  Assembly? Resolve(AssemblyLoadContext context,AssemblyName name)
+                  {
+                      if(name.Name is null||!(name.Name.StartsWith("NAudio",StringComparison.Ordinal)||name.Name=="Lyravoxen.Offline"))return null;
+                      var p=Path.Combine(dir,name.Name+".dll");
+                      return File.Exists(p)?context.LoadFromAssemblyPath(p):null;
+                  }
+                  AssemblyLoadContext.Default.Resolving+=Resolve;
+                  try {
+                      var app=Assembly.LoadFrom(Path.Combine(dir,"Lyravoxen.dll"));
+                      var extractor=app.GetType("Lyravoxen.Services.LocalAudioFingerprintService",true)!.GetMethod("ExtractTemporalChromaFrames",BindingFlags.Public|BindingFlags.Static)!;
+                      var producer=app.GetType("Lyravoxen.Services.AcousticAnchorCandidateProducer",true)!.GetMethod("ProduceFromAudioFilesWithCancellation",BindingFlags.Public|BindingFlags.Static)!;
+                      var segmentType=app.GetType("Lyravoxen.Services.VocalReferenceSegment",true)!;
+                      var file=Expression.Parameter(typeof(string),"file");var token=Expression.Parameter(typeof(CancellationToken),"token");
+                      var extract=Expression.Lambda(producer.GetParameters()[4].ParameterType,Expression.Call(extractor,file,Expression.Constant(.25),Expression.Constant(24000),token),file,token).Compile();
+                      using var timing=JsonDocument.Parse(File.ReadAllText(Path.Combine(pair,"timing.json")));
+                      var lines=timing.RootElement.GetProperty("stanzas").EnumerateArray().SelectMany(s=>s.GetProperty("lines").EnumerateArray()).Where(l=>l.GetArrayLength()>0).Take(6).Select(l=>new{
+                          Start=l.EnumerateArray().Min(w=>w.GetProperty("t").GetDouble()),
+                          End=l.EnumerateArray().Max(w=>w.GetProperty("t").GetDouble()+w.GetProperty("d").GetDouble())
+                      }).ToArray();
+                      if(lines.Length!=6)throw new Exception("reference count");
+                      var segments=Array.CreateInstance(segmentType,lines.Length);
+                      var ctor=segmentType.GetConstructors().Single(c=>c.GetParameters().Length==6);
+                      for(int i=0;i<lines.Length;i++){
+                          // Two internal reference events; use distinct occurrence IDs.
+                          var a=lines[i].Start;var b=lines[i].End;
+                          segments.SetValue(ctor.Invoke(new object?[]{"section-"+i,"occurrence-"+i,a,b,a+(b-a)*.25,a+(b-a)*.75}),i);
+                      }
+                      T Read<T>(object o,string k)=>(T)o.GetType().GetProperty(k)!.GetValue(o)!;
+                      var watch=Stopwatch.StartNew();
+                      var result=producer.Invoke(null,new object?[]{"v29-real-dll",Path.Combine(pair,"vocal.wav"),Path.Combine(pair,"instrumental.wav"),segments,extract,.78d,.06d,6,CancellationToken.None})!;
+                      var anchors=((IEnumerable)Read<object>(result,"Candidates")).Cast<object>().Select(a=>new{
+                          source=Read<double>(a,"SourceTimeSeconds"),target=Read<double>(a,"TargetTimeSeconds"),occurrence=Read<string>(a,"OccurrenceId")
+                      }).ToArray();
+                      var summary=new{verifiedActualDll=app.Location==Path.Combine(dir,"Lyravoxen.dll"),realAudio=true,sourcePhrases=lines.Length,comparable=Read<bool>(result,"IsComparable"),needsReview=Read<bool>(result,"NeedsReview"),reason=Read<string>(result,"ReasonCode"),anchorCount=anchors.Length,elapsedSeconds=watch.Elapsed.TotalSeconds,independentGroundTruth=false,automaticProjection=false};
+                      File.WriteAllText("v29-real-dll.json",JsonSerializer.Serialize(new{summary,anchors}));
+                      Console.WriteLine("V29_REAL_DLL "+JsonSerializer.Serialize(summary));
+                      // Report diagnostic result rather than inventing acceptance.
+                      return summary.verifiedActualDll&&summary.comparable&&summary.anchorCount>0&&summary.needsReview?0:1;
+                  } finally {AssemblyLoadContext.Default.Resolving-=Resolve;}
+              }
+          }
+          '@ | Set-Content "$test/PublishedRealAudio.cs" -Encoding utf8
+          dotnet run --project "$test/Lyravoxen.DesktopUiSmokeTests.csproj" -c Release -- --real-dll lab-app "$env:RUNNER_TEMP/v29-pair"
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v29-desktop-evidence-${{ matrix.variant }}
+          path: |
+            v29-identity.json
+            v29-real-dll.json
+          if-no-files-found: warn
+      - name: Preserve both outcomes
+        if: always()
+        shell: pwsh
+        run: |
+          Write-Host 'V29_UI_OUTCOME=${{ steps.ui.outcome }}'
+          Write-Host 'V29_ACOUSTIC_OUTCOME=${{ steps.acoustic.outcome }}'
+          if('${{ steps.ui.outcome }}' -ne 'success' -or '${{ steps.acoustic.outcome }}' -ne 'success'){exit 1}
