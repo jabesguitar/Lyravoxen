@@ -217,7 +217,7 @@
  <TabControl x:Name="WorkspaceTabs" AutomationProperties.AutomationId="WorkspaceTabs" Background="{DynamicResource Bg}" BorderThickness="0" TabStripPlacement="Left" SelectionChanged="WorkspaceTabs_SelectionChanged">
    <TabControl.Template><ControlTemplate TargetType="{x:Type TabControl}">
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-     <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,52" Width="148" Focusable="False">
+     <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,108,0,52" Width="148" Focusable="False">
       <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1"/>
      </ScrollViewer>
      <ContentPresenter Grid.Column="1" x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
@@ -983,14 +983,15 @@
   </TabControl>
  </Grid>
  </TabItem>
- <TabItem x:Name="AiWorkspaceTab" AutomationProperties.AutomationId="AiWorkspaceTab" Header="✨ Assistente IA">
+ <TabItem x:Name="AiWorkspaceTab" AutomationProperties.AutomationId="AiWorkspaceTab" Header="Estúdio IA">
   <Grid x:Name="AiWorkspaceHost" AutomationProperties.AutomationId="AiWorkspaceHost" Margin="8"/>
  </TabItem>
 </TabControl>
-  <Border x:Name="SidebarBrandingBand" AutomationProperties.AutomationId="SidebarBrandingBand" Height="52" Width="148" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="0,1,0,0" IsHitTestVisible="False" Panel.ZIndex="5"/>
-  <Image x:Name="SidebarBrandLogo" AutomationProperties.AutomationId="SidebarBrandLogo" AutomationProperties.Name="Logotipo Lyravoxen" Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="38" Height="38" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="58,0,0,14" Stretch="Uniform" Opacity="0.92" IsHitTestVisible="False" Panel.ZIndex="10">
+  <Border x:Name="SidebarBrandingBand" AutomationProperties.AutomationId="SidebarBrandingBand" Height="104" Width="148" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="0,0,0,1" IsHitTestVisible="False" Panel.ZIndex="5"/>
+  <Image x:Name="SidebarBrandLogo" AutomationProperties.AutomationId="SidebarBrandLogo" AutomationProperties.Name="Logotipo Lyravoxen" Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="42,8,0,0" Stretch="Uniform" Opacity="1" IsHitTestVisible="False" Panel.ZIndex="10">
    <Image.Effect><DropShadowEffect Color="{DynamicResource Color_13C8E4}" BlurRadius="18" ShadowDepth="0" Opacity="0.62"/></Image.Effect>
   </Image>
+  <TextBlock Text="Lyravoxen" Width="148" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,76,0,0" TextAlignment="Center" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush_F2F6F8}" IsHitTestVisible="False" Panel.ZIndex="10"/>
    <Border x:Name="OfflinePlaybackBar" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,0,12,8" Padding="8,5" Background="#E9081B36" BorderBrush="#00D9F5" BorderThickness="1" CornerRadius="14" Panel.ZIndex="20" Visibility="Collapsed">
    <DockPanel LastChildFill="True">
     <TextBlock x:Name="OfflinePlaybackTitle" DockPanel.Dock="Left" Text="Reprodução offline" Foreground="#FFFFFF" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,12,0" MaxWidth="190" TextTrimming="CharacterEllipsis"/>
@@ -1001,6 +1002,6 @@
     <Slider x:Name="OfflinePositionSlider" Minimum="0" Maximum="100" Value="0" Width="190" Margin="8,0,4,0" VerticalAlignment="Center" ValueChanged="OfflinePositionSlider_Changed"/>
    </DockPanel>
   </Border>
-  <Button x:Name="ThemeToggleButton" Content="☀" Width="42" Height="36" Padding="4" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14,0,0,14" Click="ThemeToggle_Click" ToolTip="Alternar entre modo claro e modo escuro" Panel.ZIndex="11"/>
+  <Button x:Name="ThemeToggleButton" Content="☀" Width="112" Height="36" Padding="4" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="18,0,0,8" Click="ThemeToggle_Click" ToolTip="Alternar entre modo claro e modo escuro" Panel.ZIndex="11"/>
  </Grid>
 </Window>
