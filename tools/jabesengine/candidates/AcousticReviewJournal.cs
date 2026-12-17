@@ -46,7 +46,7 @@ internal static class AcousticReviewJournal
             var e=JsonSerializer.Deserialize<Evidence>(Read(path));
             if(e is null||e.Version!=1||e.Request!=expected)return new(false,"journal_binding",null);
             return AcousticEditorStage.Prepare(current,expected,e.Receipt);
-        }catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+        }catch(Exception ex) when(ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException)
         {return new(false,"journal_unavailable_or_invalid",null);}
     }
 }
