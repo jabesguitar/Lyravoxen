@@ -1,0 +1,127 @@
+name: JABESENGINE V28 instrumental and backing voice stress test
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v28-backing-voice.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jabesengine-v28-backing-voice
+  cancel-in-progress: false
+jobs:
+  transfer:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: c6681aa070700da8d8a7fd85310226233a222c0d
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50071917260
+          artifact-ids: 17124911858
+          path: prior
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Prepare real same-session stems and published Portuguese pairs
+        run: |
+          python tests/gospel_real_pair.py "$RUNNER_TEMP/stems"
+          python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/balada"
+      - name: Measure instrumental and controlled backing-voice mixtures using actual recordings
+        run: |
+          python - <<'PY'
+          import os,sys,pathlib,hashlib,subprocess,json,wave,time,concurrent.futures,math
+          import numpy as np
+          import imageio_ffmpeg
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from shared_backing_matcher import prepare,SharedBackingMatcher
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);rate=4410
+          todo=root/"todo";todo.mkdir()
+          base="https://raw.githubusercontent.com/ChurchApps/WorshipCommonsContent/40a93ab6bfc8c6f2e7d5a2a3930804454cad0539/songs/pt/todo-meu-ser-Vc3XWFvZ8Oc/sources/"
+          for role,src,size,sha in [("vocal","master/song.mp3",6316134,"a2bb49ff5bd7cf81da37517135dce22077f334f66ec2d03070706582a5fe6649"),("backing","extra/TodoMeuSer_acc.mp3",6298933,"c1245ee51b8fb9d733b56cbd2a04edc555e38a93c313c2e481ba09ac9b78f0ae")]:
+              p=todo/(role+".mp3")
+              subprocess.run(["curl","--fail","--location","--max-time","60","--max-filesize","12000000","--output",str(p),base+src],check=True)
+              data=p.read_bytes();assert len(data)==size and hashlib.sha256(data).hexdigest()==sha
+              subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(p),"-ac","1","-ar","22050","-c:a","pcm_s16le",str(p.with_suffix(".wav"))],check=True)
+          def read(p):
+              with wave.open(str(p),"rb") as f:
+                  assert f.getframerate()==22050 and f.getnchannels()==1 and f.getsampwidth()==2
+                  return prepare(np.frombuffer(f.readframes(f.getnframes()),dtype="<i2"),22050)
+          g=read(root/"stems/guitar.wav");v=read(root/"stems/vocal.wav")
+          n=min(len(g),len(v));g,v=g[:n],v[:n]
+          assert n>rate*150
+          mix=g+v
+          v=v*np.sqrt(np.mean(g*g)/max(np.mean(v*v),1e-9))
+          # These are controlled mixtures with real vocal stems, not
+          # independently published backing-vocal recordings. The source stem
+          # is never used as a lyric timing ground truth.
+          def bg(db):return g+10**(db/20)*v
+          todo_v=read(todo/"vocal.wav");todo_b=read(todo/"backing.wav")
+          bal=read(root/"balada/instrumental.wav")
+          oldfiles=list(pathlib.Path("prior").rglob("v26-three-view.json"));assert len(oldfiles)==1
+          old=json.loads(oldfiles[0].read_text())
+          assert old["relativePairs"]==5 and old["automaticProjection"] is False
+          old_original=next(r for r in old["reports"] if r["lane"]=="original")["rows"]
+          old_delay=next(r for r in old["reports"] if r["lane"]=="delay")["rows"]
+          assert len(old_original)==len(old_delay)==5
+          # Freeze evaluation intervals from existing acoustic phrase evidence.
+          # Only compare relative transport; absolute lyric correctness unknown.
+          phrases=[(r["start"],r["end"]) for r in old_original]
+          starts=list(range(12,int(n/rate)-12,6))
+          def anchors(name,source,target,offset,negative=False):
+              clock=time.perf_counter();matcher=SharedBackingMatcher(target)
+              rows=[]
+              for a in starts:
+                  m=matcher.match(source,float(a))
+                  wrong=bool(m and (negative or abs(m["playbackStart"]-a-offset)>.025))
+                  rows.append(dict(start=a,match=m,wrong=wrong))
+              result=dict(lane=name,windows=len(rows),matched=sum(r["match"] is not None for r in rows),wrong=sum(r["wrong"] for r in rows),seconds=time.perf_counter()-clock)
+              print("V28_STEMS",json.dumps(result))
+              return result
+          def transfer(name,target,expected,negative=False):
+              clock=time.perf_counter();matcher=SharedBackingMatcher(target);rows=[]
+              for i,(a,b) in enumerate(phrases,1):
+                  begin=max(0,min(a,len(todo_b)/rate-6));end=max(begin,min(len(todo_b)/rate-6,b-6))
+                  windows=sorted(set([begin,end]+list(np.arange(begin,end,3.))))
+                  hits=[matcher.match(todo_b,float(s)) for s in windows]
+                  offsets=[h["playbackStart"]-h["referenceStart"] for h in hits if h]
+                  mapped=None
+                  if offsets and len(offsets)==len(hits) and max(offsets)-min(offsets)<=.025 and windows[-1]+6>=b:
+                      off=float(np.median(offsets));mapped=[a+off,b+off]
+                  wrong=bool(mapped and (negative or max(abs(mapped[0]-a-expected),abs(mapped[1]-b-expected))>.025))
+                  rows.append(dict(ordinal=i,mapped=mapped,wrong=wrong))
+              result=dict(lane=name,phrases=len(rows),matched=sum(r["mapped"] is not None for r in rows),wrong=sum(r["wrong"] for r in rows),seconds=time.perf_counter()-clock,rows=rows)
+              print("V28_PHRASES",json.dumps({k:v for k,v in result.items() if k!="rows"}))
+              return result
+          delay=2*rate
+          # The stem mix is the discovery reference; target has no lead voice
+          # or only a deliberately reduced vocal layer. Offset is evaluation only.
+          jobs=[("instrumental",mix,g,0,False),("voice_minus_18db",mix,np.r_[np.zeros(delay),bg(-18)],2,False),("voice_minus_9db",mix,np.r_[np.zeros(delay),bg(-9)],2,False),("voice_minus_6db",mix,np.r_[np.zeros(delay),bg(-6)],2,False),("cross_song",mix,bal,0,True),("reversed",mix,g[::-1].copy(),0,True)]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:stem=list(pool.map(lambda x:anchors(*x),jobs))
+          # Playback-reference-to-playback transfer: realistic reuse of an
+          # already identified arrangement with five diagnostic phrases.
+          spec=[("gain_low",todo_b*.20,0,False),("gain_high",todo_b*2,0,False),("delay",np.r_[np.zeros(delay),todo_b],2,False),("reverse",todo_b[::-1].copy(),0,True),("cross_song",bal,0,True),("silence",np.zeros_like(todo_b),0,True)]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:phr=list(pool.map(lambda x:transfer(*x),spec))
+          doc=dict(realCompositions=3,controlledVocalMixtures=True,independentBackingVocalRecording=False,absoluteLyricTruth=False,automaticProjection=False,stemReports=stem,phraseReports=phr)
+          pathlib.Path("v28-backing-voice.json").write_text(json.dumps(doc,allow_nan=False))
+          # A wrong timing or any negative acceptance is a failure, never
+          # traded off against speed or coverage.
+          passed=all(x["wrong"]==0 for x in stem+phr) and all(x["matched"]>=math.ceil(.8*x["windows"]) for x in stem[:4]) and all(x["matched"]==5 for x in phr[:3])
+          raise SystemExit(0 if passed else 1)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v28-backing-voice
+          path: v28-backing-voice.json
+          if-no-files-found: warn
