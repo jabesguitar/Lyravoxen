@@ -1,0 +1,86 @@
+name: JABESENGINE exact acoustic card occurrence mapping
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-acoustic-card-identity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  identity:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 2bec893eb7282ed7e8cf153b10deabe18c39391a
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Repeated refrains and exact occurrence identity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $test='tests/Lyravoxen.TimelineTests'
+          Copy-Item candidate-tooling/tools/jabesengine/candidates/AcousticCardIdentityMap.cs $test/
+          $p="$test/Program.cs"
+          $c=Get-Content $p -Raw
+          $anchor='if (args.Length == 4 && args[0] == "--basic-pitch-client-smoke")'
+          if(!$c.Contains($anchor)){throw 'anchor missing'}
+          $c=$c.Replace($anchor,'if(args.Length==1 && args[0]=="--card-identity"){AcousticCardIdentityTests.Run();return;}'+[Environment]::NewLine+$anchor)
+          Set-Content $p $c -Encoding utf8
+          @'
+          using System.Text.Json;
+          using Lyravoxen.Models;
+          using Lyravoxen.Services;
+          using M=Lyravoxen.Services.AcousticCardIdentityMap;
+          internal static class AcousticCardIdentityTests
+          {
+              internal static void Run()
+              {
+                  int checks=0;
+                  void Check(bool ok,string name){if(!ok)throw new Exception(name);checks++;}
+                  for(int n=1;n<=10;n++)
+                  for(int repetitions=2;repetitions<=9;repetitions++)
+                  {
+                      string text=string.Join("\n",Enumerable.Range(1,n).Select(i=>"Refrão "+i));
+                      var cards=Enumerable.Range(1,repetitions).Select(i=>new M.Card("refrain",i,0,text)).ToArray();
+                      var cues=cards.Select((x,i)=>new LyricCue{SectionId=x.SectionId,OccurrenceIndex=x.OccurrenceIndex,SourceLineIndex=x.SourceLineIndex,
+                          Text=text.Replace("\n","\r\n"),Seconds=3+i*12,NeedsReview=i>0,IsManual=i==0}).Reverse().ToArray();
+                      Check(M.TryMap(cards,cues,out var map),"shuffled input");
+                      Check(map.Select(c=>c.OccurrenceIndex).SequenceEqual(Enumerable.Range(1,repetitions)),"occurrences");
+                      Check(map.Select(c=>c.Seconds).SequenceEqual(Enumerable.Range(0,repetitions).Select(i=>3d+i*12)),"times");
+                      Check(map[0].IsManual&&map.Skip(1).All(c=>c.NeedsReview),"review state");
+                      map[0].Seconds=777;Check(cues[^1].Seconds==3,"clone");
+                      Check(!M.TryMap(cards.Reverse().ToArray(),cues,out _),"reordered chronology");
+                      Check(!M.TryMap(cards,cues.Skip(1).ToArray(),out _),"missing");
+                      var wrong=cues.Select(LyricsPreviewService.CopyCue).ToArray();wrong[0].OccurrenceIndex=999;
+                      Check(!M.TryMap(cards,wrong,out _),"unknown occurrence");
+                      wrong=cues.Select(LyricsPreviewService.CopyCue).ToArray();wrong[0].SourceLineIndex=1;
+                      Check(!M.TryMap(cards,wrong,out _),"wrong line");
+                      wrong=cues.Select(LyricsPreviewService.CopyCue).ToArray();wrong[0].SectionId="other";
+                      Check(!M.TryMap(cards,wrong,out _),"wrong section");
+                      wrong=cues.Select(LyricsPreviewService.CopyCue).ToArray();wrong[0].Text="Different";
+                      Check(!M.TryMap(cards,wrong,out _),"wrong lyric");
+                      wrong=cues.Select(LyricsPreviewService.CopyCue).ToArray();wrong[0].OccurrenceIndex=wrong[1].OccurrenceIndex;
+                      Check(!M.TryMap(cards,wrong,out _),"duplicate cue");
+                      wrong=cues.Select(LyricsPreviewService.CopyCue).ToArray();wrong[0].Seconds=double.NaN;
+                      Check(!M.TryMap(cards,wrong,out _),"invalid time");
+                      Check(!M.TryMap(cards.Select(x=>x with{OccurrenceIndex=1}).ToArray(),cues,out _),"duplicate card");
+                  }
+                  Console.WriteLine("JABESENGINE_CARD_IDENTITY "+JsonSerializer.Serialize(new{verified=true,checks,slideSizes=10,repetitionVariants=8,synthetic=true,automaticProjection=false,productionIntegrated=false}));
+              }
+          }
+          '@ | Set-Content "$test/AcousticCardIdentityTests.cs"
+          dotnet run --project "$test/Lyravoxen.TimelineTests.csproj" -c Release -- --card-identity
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
