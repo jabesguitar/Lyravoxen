@@ -1,0 +1,85 @@
+name: JABESENGINE derive validated vocal reference intervals
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-acoustic-reference-intervals.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 034234a164545fb219114ff6a0aa81baa4253220
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Exercise original validated profiles and canonical cards without target timing
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $test='tests/Lyravoxen.TimelineTests'
+          foreach($file in @('AcousticReferenceIntervals.cs','AcousticEditorStage.cs','BlindPhraseReviewBridge.cs')){
+            Copy-Item "candidate-tooling/tools/jabesengine/candidates/$file" $test/
+          }
+          $p="$test/Program.cs"
+          $c=Get-Content $p -Raw
+          $anchor='if (args.Length == 4 && args[0] == "--basic-pitch-client-smoke")'
+          if(!$c.Contains($anchor)){throw 'anchor missing'}
+          $c=$c.Replace($anchor,'if(args.Length==1 && args[0]=="--reference-intervals"){ReferenceIntervalTests.Run();return;}'+[Environment]::NewLine+$anchor)
+          Set-Content $p $c -Encoding utf8
+          @'
+          using System.Text.Json;
+          using Lyravoxen.Models;
+          using Lyravoxen.Services;
+          using R=Lyravoxen.Services.AcousticReferenceIntervals;
+          internal static class ReferenceIntervalTests
+          {
+              internal static void Run()
+              {
+                  int checks=0;
+                  void Check(bool ok,string name){if(!ok)throw new Exception(name);checks++;}
+                  LibraryVideo Video(string id)=>new(){VideoId=id,TrackName="Fixture",Artist="Autor",FullLyrics="Linha A\nLinha B",
+                      Sections=new(){new LyricsSectionBlock{SectionId="v",Label="Verse",Lines=new(){"Linha A","Linha B"}}},
+                      ExecutionOrder=new(){new LyricsExecutionOccurrence{SectionId="v",OccurrenceIndex=1},new LyricsExecutionOccurrence{SectionId="v",OccurrenceIndex=2}}};
+                  for(int n=1;n<=10;n++){
+                      var source=Video("REFERENCE01");var target=Video("TARGET00001");
+                      var profile=new SyncProfile{CompositionKey=SyncProfileStore.BuildCompositionKey(source.TrackName,source.Artist,source.Composer),
+                          SourceVideoId=source.VideoId,SourceDurationSeconds=40,LyricsRevision=SyncProfileStore.ComputeLyricsRevision(source.FullLyrics),
+                          Status=SyncProfileStatus.Validated,Confidence=1,ExpectedWordCount=8,
+                          Words="Linha A Linha B Linha A Linha B".Split(' ').Select((word,i)=>new WordCue{Text=word,StartSeconds=1+i*2,EndSeconds=1.5+i*2,Confidence=1}).ToList()};
+                      var before=JsonSerializer.Serialize(target);
+                      var valid=R.Build(source,target,profile,40,n);
+                      Check(valid.Count==(n==1?4:2),"coverage");
+                      Check(valid[0].start==1&&valid[0].end==(n==1?3.5:7.5),"interval");
+                      Check(valid[^1].end==15.5,"last word");
+                      Check(JsonSerializer.Serialize(target)==before&&target.Cues.Count==0,"no target timing");
+                      using var encoded=JsonDocument.Parse(R.Encode(source.VideoId,valid));
+                      Check(encoded.RootElement.GetProperty("lines").GetArrayLength()==valid.Count,"encoded");
+                      target.Artist="Different";Check(R.Build(source,target,profile,40,n).Count==0,"composition");target.Artist="Autor";
+                      profile.Status=SyncProfileStatus.NeedsReview;Check(R.Build(source,target,profile,40,n).Count==0,"unvalidated");profile.Status=SyncProfileStatus.Validated;
+                      Check(R.Build(source,target,profile,39,n).Count==0,"duration");
+                      profile.LyricsRevision="wrong";Check(R.Build(source,target,profile,40,n).Count==0,"revision");profile.LyricsRevision=SyncProfileStore.ComputeLyricsRevision(source.FullLyrics);
+                      profile.Words[0].Text="Outra";Check(R.Build(source,target,profile,40,n).Count==0,"word mismatch");profile.Words[0].Text="Linha";
+                      target.ExecutionOrder.RemoveAt(1);Check(R.Build(source,target,profile,40,n).Count==0,"missing occurrence");
+                      target=Video("TARGET00001");profile.SourceVideoId="OTHER";Check(R.Build(source,target,profile,40,n).Count==0,"wrong reference");
+                  }
+                  Console.WriteLine("JABESENGINE_REFERENCE_INTERVALS "+JsonSerializer.Serialize(new{verified=true,checks,slideSizes=10,existingValidatedProfile=true,targetTimingUsed=false,synthetic=true,productionIntegrated=false}));
+              }
+          }
+          '@ | Set-Content "$test/ReferenceIntervalTests.cs"
+          dotnet run --project "$test/Lyravoxen.TimelineTests.csproj" -c Release -- --reference-intervals
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
