@@ -1,0 +1,37 @@
+name: V84 official neural model inventory and strict CPU load
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v84_neural_inventory.py','.github/workflows/jabesengine-v84-neural-inventory.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Obtain official files and record observed SHA-256; do not publish weights
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/v84-models"
+          for name in hdemucs_high_trained.pt hdemucs_high_musdbhq_only.pt; do
+            curl --fail --proto '=https' --connect-timeout 15 --max-time 180 --max-filesize 500000000 "https://download.pytorch.org/torchaudio/models/$name" -o "$RUNNER_TEMP/v84-models/$name"
+          done
+          python -u tools/jabesengine/candidates/v84_neural_inventory.py "$RUNNER_TEMP/v84-models"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v84-neural-inventory
+          path: v84-neural-inventory.json
+          if-no-files-found: warn
