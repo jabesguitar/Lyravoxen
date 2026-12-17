@@ -1,0 +1,83 @@
+name: JABESENGINE OpenVINO end to end note extraction
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-openvino-note-extraction.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: c7bb1c5b255508bd793bbbf7be9410b1d905e869
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.10'
+      - name: Install isolated verified model runtime and OpenVINO
+        run: python -m pip install -r tools/basic-pitch-runtime/requirements-bootstrap.txt openvino==2025.4.1
+      - run: python tools/basic-pitch-runtime/verify_model.py
+      - name: Exercise complete original note decoding with alternative backend
+        shell: bash
+        run: |
+          python - <<'PY'
+          import sys,time,json,tempfile,pathlib
+          import numpy as np
+          from scipy.io import wavfile
+          sys.path.insert(0,"tools/basic-pitch-runtime")
+          sys.path.insert(0,"candidate-tooling/tools/jabesengine/candidates")
+          from infer_notes import resolve_pinned_model_path,build_note_csv,verify_model_sha256
+          from basic_pitch.inference import Model,predict
+          from openvino_pitch_model import OpenVinoPitchModel
+          path=resolve_pinned_model_path()
+          sha=verify_model_sha256(path)
+          reference=Model(pathlib.Path(path))
+          candidate=OpenVinoPitchModel(path)
+          records=[]
+          def run(model,audio):
+              start=time.perf_counter()
+              _,_,notes=predict(str(audio),model,onset_threshold=.5,frame_threshold=.3,minimum_note_length=50,melodia_trick=True)
+              return notes,time.perf_counter()-start
+          with tempfile.TemporaryDirectory() as folder:
+              sr=22050
+              t=np.arange(sr*8)/sr
+              signals=[.35*np.sin(2*np.pi*440*t), .30*np.sin(2*np.pi*261.63*t)+.2*np.sin(2*np.pi*392*t),
+                       .3*np.sin(2*np.pi*np.where(t<4,330,440)*t)]
+              for i,x in enumerate(signals):
+                  # Fade edges to avoid clipping; generated musical notes, not songs.
+                  x=x*np.minimum(1,t/.03)*np.minimum(1,(8-t)/.03)
+                  audio=pathlib.Path(folder)/f"fixture-{i}.wav"
+                  wavfile.write(audio,sr,(x*32767).astype(np.int16))
+                  a,ta=run(reference,audio);b,tb=run(candidate,audio)
+                  ca=build_note_csv(a,8.0);cb=build_note_csv(b,8.0)
+                  def normalized(csv):
+                      return sorted((int(p[2]),float(p[0]),float(p[1])) for p in (r.split(",") for r in csv.splitlines()[1:]))
+                  a2,b2=normalized(ca),normalized(cb)
+                  same=len(a2)==len(b2) and all(u[0]==v[0] and abs(u[1]-v[1])<=.012 and abs(u[2]-v[2])<=.012 for u,v in zip(a2,b2))
+                  records.append(dict(fixture=i,baseline_notes=len(a2),candidate_notes=len(b2),same_pitch_and_timing=same,onnx_seconds=ta,openvino_seconds=tb))
+          ok=all(r["same_pitch_and_timing"] for r in records)
+          report=dict(verified=ok,model_sha256=sha,fixtures=records,synthetic_audio=True,actual_note_decoding=True,lyrics_verified=False,product_integrated=False)
+          print("JABESENGINE_OPENVINO_NOTES "+json.dumps(report))
+          pathlib.Path("openvino-notes.json").write_text(json.dumps(report))
+          if not ok:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: openvino-notes-${{ matrix.os }}
+          path: openvino-notes.json
+          if-no-files-found: warn
