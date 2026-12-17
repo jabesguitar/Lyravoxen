@@ -1,0 +1,53 @@
+name: V90 Windows transfer to existing projection window
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/v90/**','.github/workflows/jabesengine-v90-windows-projection.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transfer_projection:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 3f8242d32c22c24c8404ad3658b80a4c80748042
+          path: equipe-pinned
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - run: python -m pip install -r tools/jabesengine/candidates/fastsync-runtime-base.txt
+      - name: Run actual transfer engine with controlled fixture
+        run: python -u tools/jabesengine/candidates/v81_integrated_benchmark.py "$env:RUNNER_TEMP/v90-media" controlled
+      - name: Compile original Equipe projection sources and verify output
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $src = 'equipe-pinned/src/Lyravoxen.Desktop'
+          $test = Join-Path $env:RUNNER_TEMP 'v90-projection'
+          New-Item -ItemType Directory -Path $test -Force | Out-Null
+          Copy-Item tools/jabesengine/v90/* $test
+          foreach ($file in @('ProjectionWindow.xaml','ProjectionWindow.xaml.cs','Models/LyricCue.cs','Models/CueTimeline.cs','Services/FastSyncProjectionPrefix.cs')) {
+            Copy-Item (Join-Path $src $file) $test
+          }
+          $report = Join-Path $PWD 'v81-controlled.json'
+          dotnet run --project (Join-Path $test 'V90.csproj') -c Release -- $report
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v90-controlled-transfer
+          path: v81-controlled.json
+          if-no-files-found: warn
