@@ -31,6 +31,10 @@ public partial class MainWindow
     {
         Directory.CreateDirectory(dir);
         _holyricsEnabled=false;
+        _loadingPreferences=true;
+        HolyricsEnabledBox.IsChecked=false;
+        SelectComboItem(LineCountBox,"3");
+        _loadingPreferences=false;
         _manualProjectionMode=false;
         _manualDraftProjectionActive=false;
         _maxProjectionLines=3;
@@ -60,7 +64,7 @@ public partial class MainWindow
             string desired=expected<0||expected==2?"":lyrics[expected];
             string preview=ProjectionPreviewText.Text;
             string tel=display.Text;
-            if(Flat(tel)!=Flat(desired)||(!string.IsNullOrEmpty(desired)&&Flat(preview)!=Flat(desired))||
+            if(!string.Equals(tel,desired.Replace("\n",Environment.NewLine),StringComparison.Ordinal)||Flat(tel)!=Flat(desired)||(!string.IsNullOrEmpty(desired)&&Flat(preview)!=Flat(desired))||
                (string.IsNullOrEmpty(desired)&&preview!="Aguardando a próxima frase..."))
                 throw new InvalidOperationException(label+": visual mismatch");
             // Render actual WPF content (WebView2 native surface is not part of this bitmap).
@@ -78,8 +82,24 @@ public partial class MainWindow
         await Sample("06-final",42,3);
         await Sample("07-backward-seek",2,0);
         if(!_cues.Select(c=>c.Seconds).SequenceEqual(starts))throw new InvalidOperationException("canonical times changed");
-        var report=new{verified=true,syntheticClock=true,realPlayback=false,actualWpfRendering=true,physicalDualDisplayVerified=false,
-            actualDisplayCount=System.Windows.Forms.Screen.AllScreens.Length,frames=samples.Count,menuNoRecordSafe=true,
+        int lineSizeChecks=0;
+        for(int n=1;n<=10;n++){
+            _cues.Clear();
+            string text=string.Join(Environment.NewLine,Enumerable.Range(1,n).Select(i=>"Frase de teste "+i));
+            _cues.Add(new LyricCue{Seconds=3,Text=text,SectionId="lab-lines",OccurrenceIndex=1,SourceLineIndex=0});
+            _loadingPreferences=true;
+            SelectComboItem(LineCountBox,n.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            _loadingPreferences=false;
+            if(_maxProjectionLines!=n)throw new InvalidOperationException("line control mismatch");
+            _lastAutomaticCue=FindActiveCue(2);PublishCueBlock(_lastAutomaticCue);
+            await Dispatcher.InvokeAsync(()=>{UpdateLayout();_projection.UpdateLayout();},System.Windows.Threading.DispatcherPriority.Render);
+            if(ProjectionPreviewText.Text!=text||display.Text!=text)throw new InvalidOperationException("line preservation "+n);
+            Capture((Wpf.FrameworkElement)Content,Path.Combine(dir,$"lines-{n:00}-operator.png"));
+            Capture((Wpf.FrameworkElement)_projection.Content,Path.Combine(dir,$"lines-{n:00}-projection.png"));
+            lineSizeChecks++;
+        }
+        var report=new{verified=true,lineSizeChecks,syntheticClock=true,realPlayback=false,actualWpfRendering=true,physicalDualDisplayVerified=false,
+            actualDisplayCount=System.Windows.Forms.Screen.AllScreens.Length,frames=samples.Count+lineSizeChecks,menuNoRecordSafe=true,
             samples,productionIntegrated=false};
         File.WriteAllText(Path.Combine(dir,"projection-evidence.json"),JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));
         _projection.Close();
