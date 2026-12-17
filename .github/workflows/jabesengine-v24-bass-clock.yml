@@ -1,0 +1,172 @@
+name: JABESENGINE V24 bass progression and harmonic verification
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v24-bass-clock.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jabesengine-v24-bass-clock
+  cancel-in-progress: false
+jobs:
+  search:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49883512048
+          artifact-ids: 17039266689
+          path: prior
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Prepare authorized real pairs
+        run: |
+          python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/ptbr"
+          python tests/gospel_real_pair.py "$RUNNER_TEMP/guitar"
+      - name: Extract bass and upper harmony once and test held-out phrase evidence
+        run: |
+          python - <<'PY'
+          import os,json,pathlib,wave,math,time,concurrent.futures
+          import numpy as np
+          from scipy import signal,ndimage
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          priorfiles=list(pathlib.Path("prior").rglob("ptbr-coverage-report.json"))
+          assert len(priorfiles)==1
+          prior=json.loads(priorfiles[0].read_text())
+          assert prior["variant"]=="published-pair" and prior["lines"]==39 and prior["mapped"]==20
+          assert [r["line"] for r in prior["rows"]]==list(range(1,40))
+          rate=22050; hop=2205; dt=.1
+          def read(path):
+              with wave.open(str(path),"rb") as f:
+                  assert f.getframerate()==rate and f.getnchannels()==1 and f.getsampwidth()==2
+                  assert 0<f.getnframes()<=rate*600
+                  return np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").astype(np.float32)/32768
+          def features(x):
+              freq,_,z=signal.stft(x,fs=rate,nperseg=8192,noverlap=8192-hop,nfft=16384,boundary="zeros",padded=True)
+              mag=np.abs(z).astype(np.float32);del z
+              # Local spectral peaks with a persistent harmonic component.
+              harmonic=ndimage.median_filter(mag,size=(1,5))
+              peak=np.zeros_like(harmonic,dtype=bool)
+              peak[1:-1]=(harmonic[1:-1]>=harmonic[:-2])&(harmonic[1:-1]>=harmonic[2:])
+              pc=np.rint(69+12*np.log2(np.maximum(freq,1)/440)).astype(int)%12
+              out=[]
+              for low,high in ((45,220),(220,1760)):
+                  c=np.stack([np.sum(np.sqrt(harmonic[(freq>=low)&(freq<high)&(pc==k)])*peak[(freq>=low)&(freq<high)&(pc==k)],axis=0) for k in range(12)],axis=1)
+                  c=ndimage.gaussian_filter1d(c,1.,axis=0)
+                  norm=np.linalg.norm(c,axis=1,keepdims=True)
+                  c=np.divide(c,norm,out=np.zeros_like(c),where=norm>1e-6)
+                  # Remove persistent pitch-class bias, keep chord movement.
+                  c=c-c.mean(axis=0)
+                  norm=np.linalg.norm(c,axis=1,keepdims=True)
+                  c=np.divide(c,norm,out=np.zeros_like(c),where=norm>1e-6).astype(np.float32)
+                  c.flags.writeable=False;out.append(c)
+              return out
+          p=root/"ptbr";g=root/"guitar"
+          vocal=read(p/"vocal.wav");back=read(p/"instrumental.wav")
+          guitar=read(g/"guitar.wav");mix=read(g/"mix.wav")
+          inputs={"vocal":vocal,"backing":back,"delay":np.r_[np.zeros(2*rate,np.float32),back],"reverse":back[::-1].copy(),"guitar":guitar,"mix":mix,"gdelay":np.r_[np.zeros(2*rate,np.float32),guitar]}
+          workers=min(4,len(os.sched_getaffinity(0)))
+          t=time.perf_counter()
+          with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+              cache=dict(zip(inputs,pool.map(features,inputs.values())))
+          feature_seconds=time.perf_counter()-t
+          def find(src,dst,a,b):
+              lo=int(math.ceil(a/dt));hi=int(math.floor(b/dt))
+              if hi-lo<8 or hi>len(src[0]):return None,"short"
+              # Use context surrounding the lyric, not the lyric itself, for discovery.
+              train=np.r_[np.arange(max(0,lo-100),max(0,lo-5),2),np.arange(min(len(src[0]),hi+5),min(len(src[0]),hi+100),2)]
+              held=np.arange(lo,hi)
+              if len(train)<30:return None,"context"
+              winners=[]
+              # Fixed search over tempo ratios and all 12 semitone shifts.
+              for scale in (.95,.975,1.,1.025,1.05):
+                  delta=np.rint((train-lo)*scale).astype(int)
+                  hdelta=np.rint((held-lo)*scale).astype(int)
+                  begin=max(0,-int(delta.min()));end=min(len(dst[0])-1-int(delta.max()),len(dst[0])-1-int(hdelta.max()))
+                  if begin>end:continue
+                  for k in range(12):
+                      ref=np.roll(src[0][train],k,axis=1)
+                      for s in range(begin,end+1,256):
+                          pos=np.arange(s,min(s+256,end+1))
+                          scores=np.einsum("ij,kij->ki",ref,dst[0][pos[:,None]+delta]).mean(axis=1)
+                          # Keep all strong local candidates; second-best outside a 1s neighborhood.
+                          best=np.argsort(scores)[-3:]
+                          winners.extend((float(scores[j]),int(pos[j]),scale,k) for j in best)
+              if not winners:return None,"search"
+              winners.sort(reverse=True)
+              score,pos,scale,k=winners[0]
+              rival=next((x for x in winners[1:] if abs(x[1]-pos)>=10 or x[3]!=k),None)
+              margin=score-(rival[0] if rival else -1.)
+              idx=pos+np.rint((held-lo)*scale).astype(int)
+              # Separate upper-harmony band, never used in choosing the winning clock.
+              h=float(np.mean(np.sum(np.roll(src[1][held],k,axis=1)*dst[1][idx],axis=1)))
+              bass=float(np.mean(np.sum(np.roll(src[0][held],k,axis=1)*dst[0][idx],axis=1)))
+              evidence=dict(discovery=score,margin=margin,heldBass=bass,heldHarmony=h,scale=scale,keyShift=k)
+              # Centered-chroma gates specific to this experimental representation,
+              # frozen before running; not used for automatic projection.
+              if score<.48 or margin<.06 or bass<.42 or h<.38:return evidence,"rejected"
+              start=pos*dt+(a-lo*dt)*scale;end=start+(b-a)*scale
+              if not 0<=start<end<=len(dst[0])*dt:return evidence,"range"
+              return dict(evidence,start=start,end=end),"candidate"
+          controls=[(i,i+3) for i in (24,48,64,88,112,136)]
+          phrases=[(r["sourceStart"],r["sourceEnd"]) for r in prior["rows"]]
+          specs=[("original","vocal","backing",phrases,None,False),("delay","vocal","delay",phrases,None,False),("backing_control","backing","delay",phrases,2.,False),("reverse","vocal","reverse",phrases,None,True),("cross","vocal","guitar",phrases,None,True),("second_control","mix","gdelay",controls,2.,False)]
+          jobs=[(lane,i,src,dst,a,b) for lane,src,dst,intervals,_,_ in specs for i,(a,b) in enumerate(intervals,1)]
+          assert len(jobs)==201 and len({(j[0],j[1]) for j in jobs})==201
+          def one(j):
+              lane,i,src,dst,a,b=j
+              m,reason=find(cache[src],cache[dst],a,b)
+              return lane,i,a,b,m,reason
+          started=time.perf_counter()
+          with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+              rows=list(pool.map(one,jobs))
+          reports=[]
+          for lane,_,_,intervals,expected,negative in specs:
+              accepted={};wrong=0;last=-1;reasons={};detail=[]
+              for _,i,a,b,m,reason in (x for x in rows if x[0]==lane):
+                  if reason=="candidate":
+                      if negative or (expected is not None and max(abs(m["start"]-a-expected),abs(m["end"]-b-expected))>.25):wrong+=1
+                      if m["start"]<last:wrong+=1;reason="order_conflict"
+                      else:accepted[i]=m;last=m["end"]
+                  reasons[reason]=reasons.get(reason,0)+1
+                  detail.append(dict(line=i,reason=reason,evidence=m))
+              prefix=0
+              for i in range(1,len(intervals)+1):
+                  if i not in accepted:break
+                  prefix=i
+              report=dict(lane=lane,attempted=len(intervals),mapped=len(accepted),prefix=prefix,wrong=wrong,reasons=reasons,rows=detail)
+              reports.append(report)
+              print("V24_BASS_CLOCK",json.dumps({k:v for k,v in report.items() if k!="rows"}))
+          original,delay=reports[:2]
+          a={r["line"]:r["evidence"] for r in original["rows"] if r["reason"]=="candidate"}
+          b={r["line"]:r["evidence"] for r in delay["rows"] if r["reason"]=="candidate"}
+          residuals=[max(abs(b[i]["start"]-a[i]["start"]-2),abs(b[i]["end"]-a[i]["end"]-2)) for i in a.keys()&b.keys()]
+          result=dict(workers=workers,featureSeconds=feature_seconds,searchSeconds=time.perf_counter()-started,windows=len(jobs),relativeDelayPairs=len(residuals),maxRelativeErrorSeconds=max(residuals) if residuals else None,automaticProjection=False,independentLyricGroundTruth=False,reports=reports)
+          pathlib.Path("bass-clock.json").write_text(json.dumps(result,allow_nan=False))
+          print("V24_BASS_SUMMARY",json.dumps({k:v for k,v in result.items() if k!="reports"}))
+          passed=original["prefix"]>0 and delay["prefix"]>0 and len(residuals)>0 and max(residuals)<=.25 and reports[2]["mapped"]>0 and reports[5]["mapped"]>0 and all(r["wrong"]==0 for r in reports)
+          raise SystemExit(0 if passed else 1)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v24-bass-clock
+          path: |
+            bass-clock.json
+            ${{ runner.temp }}/ptbr/provenance.json
+            ${{ runner.temp }}/guitar/provenance.json
+          if-no-files-found: warn
