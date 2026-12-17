@@ -242,7 +242,9 @@ public partial class MainWindow
     private bool IsGeminiPreparationRelevant(string videoId) =>
         string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal) ||
         string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), videoId, StringComparison.Ordinal) ||
-        _requests.Any(request => string.Equals(YouTubeLink.TryGetVideoId(request.Url), videoId, StringComparison.Ordinal));
+        _requests.Any(request => string.Equals(YouTubeLink.TryGetVideoId(request.Url), videoId, StringComparison.Ordinal)) ||
+        string.Equals(YouTubeLink.TryGetVideoId(YoutubeUrlBox.Text), videoId, StringComparison.Ordinal) ||
+        (_isLoadingVideo && string.Equals(_geminiPreparationVideoId, videoId, StringComparison.Ordinal));
 
     private bool CanRunGeminiPreparation(string videoId, bool automatic) =>
         !RecordingLyricsHoldStore.Shared.IsHeld(videoId) &&
