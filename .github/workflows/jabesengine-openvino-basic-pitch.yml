@@ -1,0 +1,89 @@
+name: JABESENGINE OpenVINO Basic Pitch model equivalence
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-openvino-basic-pitch.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.10'
+      - name: Install isolated verified model runtime and OpenVINO
+        run: python -m pip install -r tools/basic-pitch-runtime/requirements-bootstrap.txt openvino==2025.4.1
+      - run: python tools/basic-pitch-runtime/verify_model.py
+      - name: Compare same pinned model on controlled audio windows
+        shell: bash
+        run: |
+          python - <<'PY'
+          import sys,time,json,statistics
+          import numpy as np
+          import onnxruntime as ort
+          import openvino as ov
+          sys.path.insert(0,"tools/basic-pitch-runtime")
+          from infer_notes import resolve_pinned_model_path,verify_model_sha256
+          path=resolve_pinned_model_path()
+          sha=verify_model_sha256(path)
+          opts=ort.SessionOptions()
+          opts.intra_op_num_threads=2
+          opts.inter_op_num_threads=1
+          baseline=ort.InferenceSession(path,sess_options=opts,providers=["CPUExecutionProvider"])
+          core=ov.Core()
+          model=core.read_model(path)
+          start=time.perf_counter()
+          compiled=core.compile_model(model,"CPU",{"INFERENCE_NUM_THREADS":2,"INFERENCE_PRECISION_HINT":"f32"})
+          compile_seconds=time.perf_counter()-start
+          inp=baseline.get_inputs()[0]
+          shape=[v if isinstance(v,int) and v>0 else 1 for v in inp.shape]
+          assert len(shape)==3 and shape[-1]==1 and shape[1]>1000,shape
+          t=np.arange(shape[1],dtype=np.float32)/22050
+          signals=[np.zeros_like(t),.3*np.sin(2*np.pi*440*t),.3*np.sin(2*np.pi*261.63*t)+.2*np.sin(2*np.pi*392*t),.3*np.sin(2*np.pi*(220*t+30*t*t))]
+          inputs=[np.tile(x.reshape(1,-1,1),(shape[0],1,1)).astype(np.float32) for x in signals]
+          names=[x.name for x in baseline.get_outputs()]
+          ovports={name:next(p for p in compiled.outputs if name in p.get_names()) for name in names}
+          def cpu(x):return baseline.run(names,{inp.name:x})
+          def vino(x):
+              out=compiled([x])
+              return [np.array(out[ovports[n]],copy=True) for n in names]
+          deltas=[]
+          for x in inputs:
+              a,b=cpu(x),vino(x)
+              for name,u,v in zip(names,a,b):
+                  assert u.shape==v.shape and np.isfinite(v).all()
+                  err=float(np.max(np.abs(u-v)))
+                  deltas.append({"output":name,"max_abs":err,"agreement":bool(np.allclose(u,v,rtol=.002,atol=.001))})
+          times={}
+          for name,fn in [("onnx_cpu",cpu),("openvino_cpu",vino)]:
+              vals=[]
+              for _ in range(5):
+                  start=time.perf_counter()
+                  for x in inputs:fn(x)
+                  vals.append(time.perf_counter()-start)
+              times[name]=statistics.median(vals)
+          ok=all(x["agreement"] for x in deltas)
+          report=dict(verified=ok,model_sha256=sha,windows=len(inputs),output_checks=len(deltas),max_abs=max(x["max_abs"] for x in deltas),median_seconds=times,speedup=times["onnx_cpu"]/times["openvino_cpu"],openvino_compile_seconds=compile_seconds,devices=core.available_devices,synthetic_audio=True,real_model_inference=True,notes_or_lyrics_verified=False,product_integrated=False)
+          text=json.dumps(report)
+          open("openvino-report.json","w").write(text)
+          print("JABESENGINE_OPENVINO "+text)
+          if not ok:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: openvino-${{ matrix.os }}
+          path: openvino-report.json
+          if-no-files-found: warn
