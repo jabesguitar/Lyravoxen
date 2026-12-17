@@ -1,0 +1,89 @@
+name: JABESENGINE dormant design core installation
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-design-core-install.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 1f73a61745564378c7dd6a53bdb6f0d52fac19e9
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: Nutlope/hallmark
+          ref: 04977e15f3dfd6ee4b74c887dac3eb52665d6c92
+          path: upstream/hallmark
+          persist-credentials: false
+          sparse-checkout: |
+            skills/hallmark
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: pbakaus/impeccable
+          ref: e3f7ad851177ad61d699dfcb036a9337c5ba16f6
+          path: upstream/impeccable
+          persist-credentials: false
+          sparse-checkout: |
+            .agents/skills/impeccable
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: anthropics/skills
+          ref: c82f95bc9d46711013adb11f692bcd915f559ce0
+          path: upstream/frontend-design
+          persist-credentials: false
+          sparse-checkout: |
+            skills/frontend-design
+      - name: Stage pinned skills outside active agent discovery; verify inventory
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, pathlib, shutil, subprocess, hashlib
+          lock=pathlib.Path("tools/jabesengine/design-core/skills.lock.json")
+          cfg=json.loads(lock.read_text())
+          assert cfg["activation"]=="explicit_design_request_only" and not cfg["auto_execute"] and not cfg["production_dependency"]
+          dest=pathlib.Path("design-core-dormant")
+          dest.mkdir()
+          shutil.copy2(lock,dest/"skills.lock.json")
+          evidence=[]
+          for s in cfg["skills"]:
+              src=pathlib.Path("upstream")/s["id"]
+              actual=subprocess.check_output(["git","-C",str(src),"rev-parse","HEAD"],text=True).strip()
+              assert actual==s["revision"]
+              base=src/s["path"]
+              target=dest/"skills"/s["id"]
+              target.mkdir(parents=True)
+              copied=0
+              for p in sorted(base.rglob("*")):
+                  if p.is_symlink():continue
+                  if not p.is_file() or p.suffix.lower() in {".ttf",".otf",".woff",".woff2",".eot",".ttc"}:continue
+                  out=target/p.relative_to(base)
+                  out.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copy2(p,out);copied+=1
+              for filename in ["LICENSE","NOTICE.md"]:
+                  p=src/filename
+                  if p.is_file() and not (target/filename).exists():
+                      shutil.copy2(p,target/filename);copied+=1
+              assert (target/"SKILL.md").is_file()
+              assert any((target/n).is_file() for n in ["LICENSE","LICENSE.txt"])
+              evidence.append({"id":s["id"],"revision":actual,"files":copied,"installed_as_data":True,"executed":False})
+          (dest/"LEIA_PRIMEIRO.txt").write_text("Nucleo de design em reserva. Nao copiar para diretorios ativos de agentes nem executar scripts automaticamente. Ativar apenas por pedido de design. Redesign Lyravoxen somente apos aceite funcional e pedido do operador. Sem servicos pagos.\n",encoding="utf-8")
+          report={"verified":True,"skills":evidence,"auto_execute":False,"product_modified":False,"third_party_scripts_executed":False,"font_files_included":False}
+          (dest/"installation.json").write_text(json.dumps(report,indent=2))
+          hashes=[]
+          for p in sorted(dest.rglob("*")):
+              if p.is_file():hashes.append(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+str(p.relative_to(dest)))
+          (dest/"SHA256SUMS").write_text("\n".join(hashes)+"\n")
+          print("JABESENGINE_DESIGN_CORE "+json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: JABESENGINE-Design-Core-Dormant
+          path: design-core-dormant/
+          if-no-files-found: error
