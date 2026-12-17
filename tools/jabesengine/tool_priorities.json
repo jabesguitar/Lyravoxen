@@ -5,7 +5,8 @@
       "ffmpeg-whisper",
       "ffmpeg-skill",
       "agent-browser",
-      "everything-claude-code"
+      "everything-claude-code",
+      "qwen4"
     ],
     "future": [
       "hyperframes",
@@ -30,7 +31,9 @@
       "sylla-600m",
       "mms-forced-aligner",
       "parangonar",
-      "matchmaker-score-following"
+      "matchmaker-score-following",
+      "qwen3-8-omni",
+      "qwen-audio-3-1"
     ]
   },
   "unresolved": {
