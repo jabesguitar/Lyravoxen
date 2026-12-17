@@ -26,7 +26,11 @@
       "semgrep",
       "music-lyrics-ctc",
       "ctc-segmentation",
-      "turbo-lyrics"
+      "turbo-lyrics",
+      "sylla-600m",
+      "mms-forced-aligner",
+      "parangonar",
+      "matchmaker-score-following"
     ]
   },
   "unresolved": {

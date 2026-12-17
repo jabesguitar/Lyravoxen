@@ -13,6 +13,7 @@ TOOL_CATALOG += [["ffmpeg-whisper","audio","qualify","https://ffmpeg.org/ffmpeg-
 # Normalize explicit user labels without inferring ambiguous project identity.
 ALIASES={"wisper ffmpeg":"ffmpeg-whisper","whisper ffmpeg":"ffmpeg-whisper","ffmpeg 8.0":"ffmpeg-whisper","ffmpegskill":"ffmpeg-skill","agentbrowser":"agent-browser","evarything claude code":"everything-claude-code","everything claude code":"everything-claude-code","secury audit":"security-audit","security audit":"security-audit","claude bughunter":"claude-bughunter","inpeccable":"impeccable","taste skill":"taste-skill"}
 TOOL_CATALOG += [["music-lyrics-ctc","audio","qualify","https://huggingface.co/mrfakename/w2v-bert-2.0-music-lyrics-ctc","MIT declared; actual Portuguese singing benchmark required"],["ctc-segmentation","audio","research","https://github.com/lumaku/ctc-segmentation","Align known words; reject unsupported forced matches"],["turbo-lyrics","audio","research","https://github.com/LoggeL/turbo-lyrics","Local CPU alignment patterns; verify code and model licenses"]]
+TOOL_CATALOG += [["sylla-600m","audio","research","https://huggingface.co/radiant-lyrics/sylla-600m-v1","GPL-3.0 isolated evaluation only; 600M and Lockstep aligner; Portuguese unverified"],["mms-forced-aligner","audio","qualify","https://huggingface.co/MahmoudAshraf/mms-300m-1130-forced-aligner","Verify model license and Portuguese singing; local CPU/GPU only"],["parangonar","audio","qualify","https://github.com/sildater/parangonar","Review offline alignment and repeat-aware methods, distinguish score and audio domains"],["matchmaker-score-following","audio","qualify","https://github.com/pymatchmaker/matchmaker","Local score following; test symbolic reference, repeats/skips; not lyric certification"]]
 PRIORITIES=json.loads(Path(__file__).with_name('tool_priorities.json').read_text(encoding='utf-8'))
 def classification(k):
     for tier,ids in PRIORITIES['operator'].items():
@@ -100,7 +101,7 @@ if __name__=="__main__":
         assert expected <= {x["id"] for x in c},(prompt,c)
         assert all(not x["execution_authorized"] and not x["installed"] and not x["paid_fallback"] for x in c)
         assert not r["paid_fallback"] and not r["auto_schedule"] and not r["automatic_registration"]
-    assert len({x[0] for x in TOOL_CATALOG})==46
+    assert len({x[0] for x in TOOL_CATALOG})==50
     assert not route("olá","Lyravoxen")["research_candidates"]
     assert not set(x[0] for x in TOOL_CATALOG)&set(route("agentes paralelos","Lyravoxen")["capabilities"])
     for prompt,expected in [("extrair letras do video",{"tesseract","ffmpeg","videocr","paddleocr","subtitleyc"}),("herk-edit-kit openfilm openmontage hyperframes",{"herk-edit-kit","openfilm","openmontage","hyperframes"}),("transcricao vocal",{"parakeet-v3"})]:
@@ -118,4 +119,6 @@ if __name__=="__main__":
     assert all(x["origin"]=="proactive" and x["priority"]=="qualification" for x in p if x["id"] in {"music-lyrics-ctc","ctc-segmentation","turbo-lyrics"})
     assert all(not x["execution_authorized"] and not x["paid_fallback"] for x in p)
     assert "anatomy" in PRIORITIES["unresolved"] and all(x[0]!="anatomy" for x in TOOL_CATALOG)
-    print("JABESENGINE_INTENT_ROUTER 39/39 PASS; research only, no execution")
+    new=route("sincronismo instrumental","Lyravoxen")["research_candidates"]
+    assert {"sylla-600m","mms-forced-aligner","parangonar","matchmaker-score-following"} <= {x["id"] for x in new if x["origin"]=="proactive" and x["priority"]=="qualification" and not x["execution_authorized"]}
+    print("JABESENGINE_INTENT_ROUTER 40/40 PASS; research only, no execution")
