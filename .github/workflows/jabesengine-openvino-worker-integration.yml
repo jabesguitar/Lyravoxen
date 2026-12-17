@@ -63,7 +63,7 @@ jobs:
           python "$env:RUNNER_TEMP/patch-worker.py"
           if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
           $audio=Join-Path $env:RUNNER_TEMP 'audio de teste.wav'
-          python -c "import sys;sys.path.insert(0,'tools/basic-pitch-runtime');from test_basic_pitch_runtime import write_wav;write_wav(sys.argv[1],seconds=4.0)" "$audio"
+          python -c "import sys;sys.path.insert(0,'tools/basic-pitch-runtime');from test_basic_pitch_runtime import write_wav;write_wav(sys.argv[1],seconds=1.0)" "$audio"
           $python=(Get-Command python).Source
           $worker=(Resolve-Path tools/basic-pitch-runtime/infer_notes.py).Path
           foreach($backend in @('onnx','openvino')){
@@ -72,7 +72,7 @@ jobs:
             $output=$json | & $python $worker
             if($LASTEXITCODE -ne 0){throw "Worker failed: $backend"}
             $doc=$output | ConvertFrom-Json
-            if($doc.backend -ne $backend -or $doc.noteCount -lt 1){throw "Invalid backend receipt"}
+            if($doc.backend -ne $backend -or $doc.noteCount -lt 1 -or [math]::Abs($doc.durationSeconds-1.0) -gt 0.01){throw "Invalid backend receipt"}
             dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release -- --basic-pitch-client-smoke "$python" "$worker" "$audio"
             if($LASTEXITCODE -ne 0){throw "Original C# client failed: $backend"}
             Write-Host "JABESENGINE_WORKER_CLIENT_PASS $backend"
