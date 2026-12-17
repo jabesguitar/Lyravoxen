@@ -60,14 +60,14 @@ jobs:
           import os,pathlib,sys,json,math,re,unicodedata,time,subprocess
           import numpy as np
           import torch
-          from transformers import AutoProcessor,AutoModelForCTC
+          from transformers import Wav2Vec2Processor,AutoModelForCTC
           import imageio_ffmpeg
           sys.path.insert(0,"tools/jabesengine/candidates")
           from shared_backing_matcher import prepare,SharedBackingMatcher
           root=pathlib.Path(os.environ["RUNNER_TEMP"]);sr=16000
           torch.set_num_threads(4);torch.set_num_interop_threads(1)
           modeldir=str(root/"ctc-model")
-          processor=AutoProcessor.from_pretrained(modeldir,local_files_only=True,trust_remote_code=False)
+          processor=Wav2Vec2Processor.from_pretrained(modeldir,local_files_only=True)
           model=AutoModelForCTC.from_pretrained(modeldir,local_files_only=True,trust_remote_code=False,use_safetensors=True).eval()
           vocab=processor.tokenizer.get_vocab();blank=model.config.pad_token_id;delimiter=processor.tokenizer.word_delimiter_token_id
           stride=model.config.inputs_to_logits_ratio/sr
