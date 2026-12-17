@@ -3,3 +3,6 @@ Requisito permanente: preparar Pedidos e Próxima Música antes de Ao Vivo, mant
 
 ## V75 — Complementaridade e retomada
 FastSync coordena, não substitui, os motores qualificados. Consultar primeiro índice privado JABESMEMORY/MEMORIA.md, identificar projeto e recuperar checkpoint, protocolos, erros, evidências e anexos disponíveis; confrontar GitHub e CI. Sem reiniciar nem alegar captura integral. Proatividade e anti-estagnação: após barreira documentar causa e testar hipótese nova; informar dificuldade concreta. Economia: evitar custo e duplicação, manter ferramentas gratuitas úteis. V75 melodia monofônica e mudança estrutural como evidência auxiliar, sem promover a letra. Separar testes de guarda da rede.
+
+## V78 — Construção integrada
+Worker local coordena catálogo autorizado, FFmpeg, FastSync V72, novidade estrutural V75, anotações vinculadas ou alinhador WhisperX existente, transferência progressiva V73. Não é prova de fonética aprovada: worker exige texto e modelo local, recusa alinhamento incompleto. Busca online, análise melódica de mix, recuperação neural seletiva integrada, cache V74 integrado, adaptador Estúdio e validação real ainda pendentes. B3 permite integração de revisão em paralelo a B2, sem promoção automática.

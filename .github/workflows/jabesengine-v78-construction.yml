@@ -1,0 +1,20 @@
+name: V78 integrated FastSync construction check
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['tools/jabesengine/candidates/v78_fastsync_integrated.py','.github/workflows/jabesengine-v78-construction.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  construction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile tools/jabesengine/candidates/v78_fastsync_integrated.py

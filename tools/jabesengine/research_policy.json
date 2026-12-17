@@ -8,6 +8,7 @@
   ],
   "priorities": [
     "reuse_qualified_existing",
+    "connect_end_to_end_review_flow",
     "public_research",
     "bounded_free_benchmark",
     "selective_integration",
@@ -71,10 +72,11 @@
       },
       {
         "id": "B3",
-        "deliverable": "additive Studio IA integration and regression in Equipe then Principal",
+        "deliverable": "Additive review-only Studio integration in Equipe, then Principal; projection of approved timelines separately from new candidate promotion",
         "executor": "Windows CI; existing review bridge",
-        "state": "blocked_on_qualified_evidence",
-        "dependsOn": [
+        "state": "active_review_integration",
+        "dependsOn": [],
+        "promotionDependsOn": [
           "B2"
         ]
       },

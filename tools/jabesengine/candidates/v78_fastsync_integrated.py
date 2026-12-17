@@ -1,0 +1,109 @@
+"""FastSync integrated local preparation worker, V78.
+No platform audio extraction, model downloads, or approval of new lyric timings.
+Official YouTube discovery returns metadata only; local authorized media resolves IDs.
+"""
+import argparse,copy,hashlib,json,math,os,pathlib,re,subprocess,sys,time,unicodedata
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+import imageio_ffmpeg
+from v72_fastsync import FastSync,RATE,digest
+from v73_fastsync_stream import stream
+from v75_musical_evidence import structure,pitch
+from v61_short_recovery import ShortBackingMatcher,prepare
+ROOT=pathlib.Path(__file__).resolve().parents[3]
+def words(s):
+    return re.findall(r"[^\W_]+",unicodedata.normalize("NFC",str(s)).casefold(),re.UNICODE)
+def file_bytes(root,rel):
+    p=(root/rel).resolve(strict=True)
+    if not p.is_relative_to(root) or not p.is_file() or not 0<p.stat().st_size<=60_000_000:raise ValueError("local input")
+    return p,p.read_bytes()
+def decode(root,e):
+    if e.get("authorized") is not True:raise ValueError("authorized media required")
+    p,b=file_bytes(root,e["path"])
+    h=hashlib.sha256(b).hexdigest()
+    if h!=e["sha256"]:raise ValueError("media hash mismatch")
+    raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(p),"-ac","1","-ar",str(RATE),"-t","331","-f","f32le","-"],timeout=45)
+    x=np.frombuffer(raw,dtype="<f4").copy()
+    if not 54*RATE<=len(x)<=330*RATE or not np.isfinite(x).all() or hashlib.sha256(p.read_bytes()).hexdigest()!=h:raise ValueError("PCM or changed media")
+    return p,x
+def metadata(e):
+    return " ".join(str(e.get(k,"")) for k in ("title","artist","composer","description","version","channel"))
+def discover(entries,target):
+    # All bounded authorized candidates compete; metadata orders, never excludes covers.
+    hint=set(words(metadata(target)))
+    return sorted(entries,key=lambda e:(-len(hint&set(words(metadata(e)))),abs(float(e.get("duration",0))-float(target.get("duration",0))),e["id"]))
+def align_known_text(path,entry,model_dir,lines):
+    text=" ".join(c["text"] for c in lines)
+    if not model_dir or not pathlib.Path(model_dir).is_dir():raise ValueError("local phonetic model unavailable")
+    script=ROOT/"tools/whisperx-aligner/align.py"
+    request=dict(protocolVersion=1,audioPath=str(path),modelDirectory=str(model_dir),lyricsText=text,languageCode="pt")
+    p=subprocess.run([sys.executable,str(script)],input=json.dumps(request),text=True,capture_output=True,timeout=240,check=False)
+    if p.returncode!=0:raise ValueError("phonetic alignment failed")
+    d=json.loads(p.stdout)
+    if d.get("status")!="ok" or d.get("engine")!="whisperx":raise ValueError("alignment response")
+    # Conservative all-word correspondence. Do not fill absent syllables or repeated lyrics by guess.
+    expected=[w for c in lines for w in words(c["text"])]
+    actual=d["words"]
+    if not expected or len(expected)!=len(actual) or any(words(q["word"])!=[w] for q,w in zip(actual,expected)):raise ValueError("incomplete lexical alignment")
+    prev=0.
+    for q in actual:
+        a,b,score=float(q["start"]),float(q["end"]),float(q.get("score",0))
+        if not math.isfinite(a+b+score) or not prev<=a<b<=float(d["duration_seconds"]) or not .55<=score<=1:raise ValueError("weak phonetic evidence")
+        prev=b
+    out=[];i=0
+    for c in lines:
+        n=len(words(c["text"]))
+        if not n:raise ValueError("empty occurrence")
+        out.append(dict(id=c["id"],start=actual[i]["start"],end=actual[i+n-1]["end"]))
+        i+=n
+    return out
+def validate_lines(lines):
+    if not 1<=len(lines)<=256 or len({c["id"] for c in lines})!=len(lines):raise ValueError("canonical occurrences")
+    if any(not isinstance(c["id"],str) or not c["id"] or not isinstance(c["text"],str) or not words(c["text"]) for c in lines):raise ValueError("canonical text")
+def run(manifest,emit):
+    root=manifest.parent.resolve();m=json.loads(manifest.read_text())
+    if m.get("authorized_local_inputs") is not True:raise ValueError("manifest authorization")
+    generation=m["generation"]
+    if not isinstance(generation,str) or not 1<=len(generation)<=128:raise ValueError("generation")
+    entries=m["references"];target=m["target"]
+    if not 2<=len(entries)<=12 or len({e["id"] for e in entries})!=len(entries) or target["id"] in {e["id"] for e in entries}:raise ValueError("catalogue")
+    if any(k in target for k in ("annotations","words","timings","lines")):raise ValueError("target truth not allowed")
+    start=time.perf_counter();seq=0
+    def send(stage,**d):
+        nonlocal seq
+        seq+=1;emit(dict(schema="fastsync-integrated-v78",generation=generation,targetId=target["id"],targetSha256=target["sha256"],sequence=seq,stage=stage,elapsedSeconds=time.perf_counter()-start,automaticProjection=False,**d))
+    ordered=discover(entries,target);send("search_completed",candidateIds=[e["id"] for e in ordered],source="authorized_local_catalogue")
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        data=list(pool.map(lambda e:decode(root,e),[target]+ordered))
+    _,y=data[0];refs={e["id"]:z for e,(_,z) in zip(ordered,data[1:])};paths={e["id"]:p for e,(p,_) in zip(ordered,data[1:])}
+    engine=FastSync(refs,{e["id"]:metadata(e) for e in ordered})
+    s=engine.select(y,metadata(target))
+    if not s.get("candidate"):
+        send("needs_review",reason=s["route"]);return
+    k=s["winner"];entry=next(e for e in ordered if e["id"]==k)
+    send("identity_candidate",referenceId=k,route=s["route"],probeCounts=s.get("probeCounts",{}))
+    lines=entry["lyrics"];validate_lines(lines)
+    # Musical novelty and vocal contour are supporting evidence; do not approve from them.
+    send("structural_evidence",referenceId=k,referenceBoundaries=structure(refs[k]),targetBoundaries=structure(y))
+    # Existing approved reference timestamps are preferred; otherwise invoke existing phonetic worker.
+    if entry.get("reference_annotations"):
+        ap,ab=file_bytes(root,entry["reference_annotations"])
+        if hashlib.sha256(ab).hexdigest()!=entry["annotations_sha256"]:raise ValueError("reference annotation identity")
+        a=json.loads(ab)
+        if a["reference_sha256"]!=entry["sha256"] or a["lyrics_sha256"]!=hashlib.sha256(json.dumps(lines,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest():raise ValueError("reference annotation binding")
+        cards=a["rows"];source="bound_reference_annotations"
+    else:
+        cards=align_known_text(paths[k],entry,m.get("model_directory"),lines);source="whisperx_candidate"
+    if [q["id"] for q in cards]!=[q["id"] for q in lines]:raise ValueError("occurrence mismatch")
+    send("reference_timing_candidate",referenceId=k,source=source,count=len(cards))
+    # The existing selection is cached in FastSync; stream evaluates each occurrence.
+    for e in stream(engine,y,generation,{k:cards},metadata(target)):
+        e={key:v for key,v in e.items() if key not in ("schema","generation","sequence","stage","elapsedSeconds","targetSha256","automaticProjection")}
+        send("transfer_"+("audit" if "rows" in e else "progress"),**e)
+    # No change to playback or approved profile. Consumer must validate the candidates.
+def main():
+    ap=argparse.ArgumentParser();ap.add_argument("manifest");args=ap.parse_args()
+    p=pathlib.Path(args.manifest).resolve(strict=True)
+    if p.stat().st_size>2_000_000:raise ValueError("manifest size")
+    run(p,lambda e:print(json.dumps(e,allow_nan=False,ensure_ascii=False),flush=True))
+if __name__=="__main__":main()
