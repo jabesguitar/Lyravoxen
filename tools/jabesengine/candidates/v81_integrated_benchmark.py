@@ -47,14 +47,20 @@ for i,p in enumerate(files,1):
     entries.append(dict(id=k,role="sung",authorized=True,path=p.name,sha256=sha(p),title=("wrong title" if k==winner else "plena paz matching metadata"),lyrics=lines,reference_annotations=ann.name,annotations_sha256=sha(ann)))
 entries.append(dict(id="target",role="playback",authorized=True,path=target.name,sha256=sha(target),title="plena paz matching metadata"))
 write(root/"index.json",dict(authorized_local_inputs=True,entries=entries))
-manifest=root/"manifest.json";write(manifest,dict(authorized_local_inputs=True,generation="v81-"+lane,target_id="target",catalogue_file="index.json",online_metadata=False,allow_direct_media=False))
+manifest=root/"manifest.json";write(manifest,dict(authorized_local_inputs=True,generation="v81-"+lane,target_id="target",catalogue_file="index.json",online_metadata=os.environ.get('V89_LOCAL_FIRST')=='1',allow_direct_media=False))
 worker=pathlib.Path(__file__).with_name("v78_fastsync_integrated.py")
-proc=subprocess.run([sys.executable,str(worker),str(manifest)],capture_output=True,text=True,timeout=240)
+command=[sys.executable,str(worker),str(manifest)]
+if os.environ.get("V89_LOCAL_FIRST")=="1":
+    command=[sys.executable,"-c","import sys;from unittest.mock import patch;sys.path.insert(0,sys.argv[1]);import v78_fastsync_integrated as v;sys.argv=[sys.argv[0],sys.argv[2]];p=patch.object(v,'online_metadata',side_effect=AssertionError('unexpected network'));p.start();v.main()",str(worker.parent),str(manifest)]
+proc=subprocess.run(command,capture_output=True,text=True,timeout=240)
 if proc.returncode:
     print(proc.stderr[-5000:],flush=True);raise RuntimeError("integrated worker exit "+str(proc.returncode))
 events=[json.loads(l) for l in proc.stdout.splitlines() if l.strip()]
 assert all(e["sequence"]==i+1 and e["generation"]=="v81-"+lane and e["targetSha256"]==sha(target) and e["automaticProjection"] is False for i,e in enumerate(events))
 assert events[-1]["stage"]=="audit_finished", events[-1]
+if os.environ.get("V89_LOCAL_FIRST")=="1":
+    search=next(e for e in events if e["stage"]=="search_completed")
+    assert search["localComplete"] is True and search["onlineStatus"]=="deferred_local_complete"
 final=events[-1];assert final["referenceId"]==winner and final["bindingVersion"]==1
 assert final["requiresReview"] is True and final["independentLyrics"] is False
 assert final["total"]==len(spans)
@@ -78,7 +84,7 @@ result=dict(lane=lane,winner=winner,candidates=3,proposed=final["proposed"],tota
 # Reuse complete local review receipts only; do not promote them.
 if final["proposed"]==final["total"]:
     m=json.loads(manifest.read_text());m["generation"]="v83-warm-"+lane;write(manifest,m)
-    warm=subprocess.run([sys.executable,str(worker),str(manifest)],capture_output=True,text=True,timeout=90,check=True)
+    warm=subprocess.run(command,capture_output=True,text=True,timeout=90,check=True)
     replay=[json.loads(l) for l in warm.stdout.splitlines() if l.strip()]
     assert any(e["stage"]=="cache_hit" for e in replay)
     assert replay[-1]["rows"]==final["rows"] and replay[-1]["generation"]==m["generation"] and replay[-1]["automaticProjection"] is False

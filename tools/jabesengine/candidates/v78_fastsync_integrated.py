@@ -160,6 +160,30 @@ def save_review_cache(root,key,result):
         for p in files[128:]:p.unlink(missing_ok=True)
     except (OSError,ValueError,TypeError):pass
 
+def prepare_search(root,m,target,entries,catalogue_count,hosts):
+    # A complete locally verified catalogue needs neither remote metadata nor media.
+    # Missing rivals and truncated catalogues must retain the conservative fallback.
+    local_order=discover(entries,target)
+    try:
+        local_target,local_refs,missing=resolve_candidates(root,target,local_order,hosts,False)
+    except (ValueError,OSError,TimeoutError):
+        local_target,local_refs,missing=None,[],[e["id"] for e in local_order]
+    if local_target is not None and not missing and len(local_refs)==catalogue_count:
+        return local_target,local_refs,[],("deferred_local_complete" if m.get("online_metadata") is True else "disabled"),{},True
+    online,status=online_metadata(target,root) if m.get("online_metadata") is True else ([],"disabled")
+    remote={e["video_id"]:e for e in online}
+    enriched=[]
+    for e in entries:
+        item=dict(e)
+        remote_item=remote.get(e.get("video_id"))
+        if remote_item:
+            for field in ("title","description","channel"):
+                if not item.get(field):item[field]=remote_item[field]
+        enriched.append(item)
+    ordered=discover(enriched,target)
+    target,ordered,unavailable=resolve_candidates(root,target,ordered,hosts,m.get("allow_direct_media") is True)
+    return target,ordered,unavailable,status,remote,False
+
 def run(manifest,emit):
     root=manifest.parent.resolve();m=json.loads(manifest.read_text())
     if m.get("authorized_local_inputs") is not True:raise ValueError("manifest authorization")
@@ -172,23 +196,12 @@ def run(manifest,emit):
     def send(stage,**d):
         nonlocal seq
         seq+=1;emit(dict(schema="fastsync-integrated-v78",generation=generation,targetId=target["id"],targetSha256=target["sha256"],sequence=seq,stage=stage,elapsedSeconds=time.perf_counter()-start,automaticProjection=False,**d))
-    online,status=online_metadata(target,root) if m.get("online_metadata") is True else ([],"disabled")
-    remote={e["video_id"]:e for e in online}
-    # Map remote results to explicitly authorized local assets by video ID, not guessed title.
-    enriched=[]
-    for e in entries:
-        item=dict(e)
-        remote_item=remote.get(e.get("video_id"))
-        if remote_item:
-            for field in ("title","description","channel"):
-                if not item.get(field):item[field]=remote_item[field]
-        enriched.append(item)
-    ordered=discover(enriched,target)
-    send("search_completed",candidateIds=[e["id"] for e in ordered],source="authorized_catalogue",onlineStatus=status,onlineCandidateIds=list(remote),onlineResolvable=sum(e.get("video_id") in remote for e in ordered),catalogueCandidates=catalogue_count,shortlistTruncated=catalogue_count>len(ordered))
-    target,ordered,unavailable=resolve_candidates(root,target,ordered,hosts,m.get("allow_direct_media") is True)
+    target,ordered,unavailable,status,remote,local_complete=prepare_search(root,m,target,entries,catalogue_count,hosts)
+    send("search_completed",candidateIds=[e["id"] for e in ordered],source="authorized_catalogue",onlineStatus=status,onlineCandidateIds=list(remote),onlineResolvable=sum(e.get("video_id") in remote for e in ordered),catalogueCandidates=catalogue_count,shortlistTruncated=catalogue_count>len(entries),localComplete=local_complete)
     send("media_resolution",resolved=len(ordered),unavailable=unavailable)
     if len(ordered)<2:send("needs_review",reason="insufficient_authorized_audio");return
-    key=review_cache_key(root,m,target,ordered,unavailable) if catalogue_count==len(ordered) else None
+    cache_manifest=dict(m,online_metadata=False,allow_direct_media=False) if local_complete else m
+    key=review_cache_key(root,cache_manifest,target,ordered,unavailable) if catalogue_count==len(ordered) else None
     hit=cached_result(root,key,target,ordered)
     if hit is not None:
         send("cache_hit",referenceId=hit["referenceId"],proposed=hit["proposed"],total=hit["total"],reviewOnly=True)
@@ -200,6 +213,9 @@ def run(manifest,emit):
     engine=FastSync(refs,{e["id"]:metadata(e) for e in ordered})
     s=engine.select(y,metadata(target))
     if not s.get("candidate"):
+        if status=="deferred_local_complete":
+            hints,hint_status=online_metadata(target,root)
+            send("needs_review",reason=s["route"],onlineStatus=hint_status,onlineCandidateIds=[q["video_id"] for q in hints]);return
         send("needs_review",reason=s["route"]);return
     k=s["winner"];entry=next(e for e in ordered if e["id"]==k)
     send("identity_candidate",referenceId=k,route=s["route"],probeCounts=s.get("probeCounts",{}))
