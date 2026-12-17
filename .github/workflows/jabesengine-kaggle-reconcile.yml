@@ -63,7 +63,21 @@ jobs:
                   if http==429:
                       rows.append(row);break
               rows.append(row)
-          report={"schema":"jabesengine-reconcile-v1","rows":rows,"read_only":True,"submitted":0}
+          quota={}
+          if not any(r.get("http")==429 for r in rows):
+              try:
+                  with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+                      q=api.quota_view()
+                  for kind in ("gpu","tpu"):
+                      obj=getattr(q,kind+"_quota",None)
+                      used=getattr(obj,"time_used",None);total=getattr(obj,"total_time_allowed",None)
+                      if hasattr(used,"total_seconds") and hasattr(total,"total_seconds"):
+                          u=used.total_seconds()/3600;t=total.total_seconds()/3600
+                          quota[kind]={"used_hours":round(u,2),"total_hours":round(t,2),"remaining_hours":round(max(0,t-u),2)}
+                      else:quota[kind]={"status":"unknown"}
+              except Exception as exc:
+                  quota={"status":"unverified","error_type":type(exc).__name__}
+          report={"schema":"jabesengine-reconcile-v1","rows":rows,"accelerator_quota":quota,"read_only":True,"submitted":0}
           print("JABESENGINE_KAGGLE_RECONCILE "+json.dumps(report))
           pathlib.Path("kaggle-reconciliation.json").write_text(json.dumps(report))
           PY
