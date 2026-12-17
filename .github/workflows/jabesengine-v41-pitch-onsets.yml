@@ -1,0 +1,83 @@
+name: V41 MIT pitch onset and bass complement for hard instrumental pair
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v41-pitch-onsets.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v41-pitch-onsets
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    if: github.repository == 'jabesguitar/Lyravoxen' && github.ref == 'refs/heads/lab/kaggle-bootstrap-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 synctoolbox==1.4.2 imageio-ffmpeg==0.6.0
+      - name: Fetch hard real pair and separate composition control
+        run: |
+          fetch() { local rc=0; curl --fail --location --max-time 45 --max-filesize 20000000 "$@" || rc=$?; if [ "$rc" = 28 ]; then sleep 2; curl --fail --location --max-time 45 --max-filesize 20000000 "$@"; else return "$rc"; fi; }
+          fetch --output "$RUNNER_TEMP/vocal.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/039..-Alvo-Mais-Que-Neve.mp3'
+          fetch --output "$RUNNER_TEMP/playback.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2022/11/39.Alvo-Mais-Que-a-Neve.mp3'
+          fetch --output "$RUNNER_TEMP/other.mp3" 'https://hinos-times.com.br/harpa/wp-content/uploads/2016/08/305-Campeoes-da-Luz.mp3'
+      - name: Measure chroma only and chroma plus DLNCO note attacks with bass checks
+        run: |
+          python - <<'PY'
+          import os,pathlib,sys,hashlib,subprocess,json,time
+          import numpy as np
+          import imageio_ffmpeg
+          from scipy.signal import resample_poly
+          sys.path.insert(0,"tools/jabesengine/candidates")
+          from pitch_onset_alignment import extract,compare,SR
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);hashes={}
+          def read(k):
+              path=root/(k+".mp3");hashes[k]=hashlib.sha256(path.read_bytes()).hexdigest()
+              raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-v","error","-i",str(path),"-ac","1","-ar",str(SR),"-t","300","-f","f32le","-"])
+              y=np.frombuffer(raw,dtype="<f4").copy()
+              assert 20*SR<len(y)<=300*SR and np.isfinite(y).all()
+              return y
+          a,b,c=[read(k) for k in ("vocal","playback","other")]
+          assert hashes["other"]=="70dc55db6208d5027cea3354671418a2b5c283d22e562e06272c829c71780ed5"
+          started=time.perf_counter();ref=extract(a);rows=[]
+          cases=[("original",b,None,None),("delay",np.r_[np.zeros(SR*2),b],1.,2.),("lower",resample_poly(b,1000,944),1000/944,0.),("cross_song",c,None,None),("reverse",b[::-1].copy(),None,None),("silence",np.zeros_like(b),None,None)]
+          clocks={};errors=[]
+          for name,target,scale,offset in cases:
+              t=time.perf_counter();feat=extract(target)
+              for use in (False,True):
+                  result=compare(ref,feat,use)
+                  row=dict(lane=name,withOnset=use,result=result,seconds=time.perf_counter()-t)
+                  if result and len(result["regions"])==5:
+                      mapped=[r["target"] for r in result["regions"]]
+                      if name=="original":clocks[use]=mapped
+                      if scale is not None and use in clocks:
+                          err=max(abs(v-u*scale-offset) for u,v in zip(clocks[use],mapped))
+                          row["maxRelativeError"]=err;errors.append(dict(lane=name,withOnset=use,error=err))
+                  rows.append(row)
+                  print("V41_PITCH_ONSET",json.dumps(row,allow_nan=False))
+          # Relative-clock quality is separate from composition discrimination.
+          positive=[r["result"] for r in rows if r["lane"] in ("original","delay","lower") and r["withOnset"] and r["result"]]
+          negative=[r["result"] for r in rows if r["lane"] in ("cross_song","reverse") and r["withOnset"] and r["result"]]
+          ranked=len(positive)==3 and len(negative)==2 and all(x["bassMedian"] is not None and x["onsetMedian"] is not None for x in positive+negative) and min(x["bassMedian"] for x in positive)>max(x["bassMedian"] for x in negative) and min(x["onsetMedian"] for x in positive)>max(x["onsetMedian"] for x in negative)
+          relative=[r["error"] for r in errors if r["withOnset"]]
+          report=dict(title="Alvo Mais que a Neve",hashes=hashes,actualAudio=True,independentArrangementVerified=False,independentLyricTruth=False,automaticProjection=False,relativeErrors=errors,complementaryRankingPassed=bool(ranked),elapsedSeconds=time.perf_counter()-started,rows=rows)
+          pathlib.Path("v41-pitch-onset.json").write_text(json.dumps(report,allow_nan=False))
+          print("V41_SUMMARY",json.dumps({k:v for k,v in report.items() if k!="rows"}))
+          assert ranked and len(relative)==2 and max(relative)<=.35 and all(r["result"] is None for r in rows if r["lane"]=="silence")
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: v41-pitch-onset
+          path: v41-pitch-onset.json
+          if-no-files-found: warn
