@@ -1,0 +1,98 @@
+name: JABESENGINE end to end acoustic review and lead
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-blind-pipeline.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pipeline:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ccc988c35207715b4e13df0aee9d319a67450d4f
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==1.26.4 scipy==1.12.0
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Generate actual PCM controls and run blind acoustic process on four workers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='candidate-tooling/tools/jabesengine/candidates'
+          python "$base/blind_pipeline_fixture.py" lab-audio
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          python "$base/blind_phrase_draft.py" lab-audio/manifest.json lab-audio/receipts.json
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - name: Import actual Python receipts into original lyric timeline and check independent clock
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path lab | Out-Null
+          Copy-Item src/Lyravoxen.Desktop/Models/LyricCue.cs lab/
+          Copy-Item src/Lyravoxen.Desktop/Models/CueTimeline.cs lab/
+          Copy-Item candidate-tooling/tools/jabesengine/candidates/BlindPhraseReviewBridge.cs lab/
+          @'
+          <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>
+          '@ | Set-Content lab/lab.csproj
+          @'
+          using System.Text.Json;
+          using Lyravoxen.Models;
+          using B=Lyravoxen.Services.BlindPhraseReviewBridge;
+          using var truth=JsonDocument.Parse(File.ReadAllText("lab-audio/truth.json"));
+          using var receipts=JsonDocument.Parse(File.ReadAllText("lab-audio/receipts.json"));
+          var rows=receipts.RootElement.EnumerateArray().ToDictionary(x=>x.GetProperty("pair_id").GetString()!);
+          int mapped=0,missing=0,guarded=0,leadChecks=0;double maxMs=0;
+          var results=new List<object>();
+          foreach(var e in truth.RootElement.EnumerateArray()){
+            string S(string name)=>e.GetProperty(name).GetString()!;
+            var id=S("pair_id");var expected=e.GetProperty("expected").EnumerateArray().ToArray();
+            var binding=new B.Binding(id,S("reference_id"),S("target_id"),S("target_sha256"),S("annotation_sha256"),e.GetProperty("duration").GetDouble());
+            var lines=Enumerable.Range(0,4).Select(i=>new B.Line(i.ToString(),"verse",i,0,"Frase de teste "+i)).ToArray();
+            var result=B.Build(rows[id].GetRawText(),binding,lines,Array.Empty<LyricCue>());
+            if(!result.Accepted||result.CanApplyAutomatically)throw new Exception(id+":"+result.Reason);
+            var drafts=result.Drafts;
+            if(drafts.Count!=expected.Count(x=>x.ValueKind!=JsonValueKind.Null))throw new Exception(id+":coverage");
+            foreach(var line in lines){
+              int i=int.Parse(line.Id);var cue=drafts.SingleOrDefault(x=>x.OccurrenceIndex==i);
+              if(expected[i].ValueKind==JsonValueKind.Null){if(cue!=null)throw new Exception(id+":false_match");missing++;continue;}
+              if(cue==null||!cue.NeedsReview||cue.Text!=line.Text)throw new Exception(id+":missing_or_identity");
+              double error=Math.Abs(cue.Seconds-expected[i].GetDouble())*1000;
+              maxMs=Math.Max(maxMs,error);if(error>2)throw new Exception(id+":timing");mapped++;
+              int idx=CueTimeline.FindActiveIndex(drafts,cue.Seconds-1+1e-7,1);
+              int before=CueTimeline.FindActiveIndex(drafts,cue.Seconds-1-.02,1);
+              if(idx<0||drafts[idx].OccurrenceIndex!=i||before==idx)throw new Exception(id+":lead");leadChecks++;
+              if(CueTimeline.BuildAutomaticProjectionBlock(drafts,idx,3)!="")throw new Exception(id+":unsafe_projection");
+              guarded++;
+            }
+            results.Add(new{id,proposed=drafts.Count,missing=result.Missing});
+          }
+          if(mapped!=19||missing!=5||guarded!=19||leadChecks!=19)throw new Exception("totals");
+          var report=new{verified=true,pairs=6,mapped,missing,guarded,leadChecks,maxMs,results,synthetic=true,productIntegrated=false,realPlayback=false};
+          Console.WriteLine("JABESENGINE_BLIND_PIPELINE "+JsonSerializer.Serialize(report));
+          File.WriteAllText("pipeline-report.json",JsonSerializer.Serialize(report));
+          '@ | Set-Content lab/Program.cs
+          dotnet run --project lab/lab.csproj -c Release
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: blind-pipeline-${{ matrix.os }}
+          path: pipeline-report.json
+          if-no-files-found: warn
