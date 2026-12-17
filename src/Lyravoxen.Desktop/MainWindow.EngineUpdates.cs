@@ -129,8 +129,7 @@ public partial class MainWindow
 
     private void PublishEngineUpdateNotice()
     {
-        var pending = _engineUpdateReview.PendingCount;
-        AiWorkspaceTab.Header = pending > 0 ? "✨ Assistente IA (" + pending + ")" : "✨ Assistente IA";
+        AiWorkspaceTab.Header = "Estúdio IA";
         AiWorkspaceTab.ToolTip = EngineUpdateSummary();
         EngineUpdatesChanged?.Invoke();
     }
