@@ -1,0 +1,100 @@
+name: JABESENGINE V22 real-audio progressive deadline measurement
+on:
+  push:
+    branches: [lab/kaggle-bootstrap-v1]
+    paths: ['.github/workflows/jabesengine-v22-progressive-deadlines.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        lane: [original, delayed, negative]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      LANE: ${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: dbaf3c720b12401095ee6baee5300f50f59551df
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: f471a8a88fd66dd70264149226cfabee96623ecc
+          path: candidate-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+      - name: Prepare existing published real Portuguese recording
+        run: python tests/gospel_ptbr_pair.py "$RUNNER_TEMP/ptbr"
+      - name: Measure first contiguous cue and block deadlines for 1 to 10 lines
+        run: |
+          python - <<'PY'
+          import os,sys,json,time,wave,pathlib,math
+          import numpy as np
+          sys.path.insert(0,"candidate-tooling/tools/jabesengine/candidates")
+          from shared_backing_matcher import prepare, SharedBackingMatcher
+          from long_card_match import match_card
+          folder=pathlib.Path(os.environ["RUNNER_TEMP"])/"ptbr"
+          lane=os.environ["LANE"]
+          clock=time.perf_counter
+          started=clock()
+          def read(p):
+              with wave.open(str(p),"rb") as f:
+                  assert f.getnchannels()==1 and f.getsampwidth()==2
+                  return prepare(np.frombuffer(f.readframes(f.getnframes()),dtype="<i2"),f.getframerate())
+          reference=read(folder/"vocal.wav")
+          target=read(folder/"instrumental.wav")
+          if lane=="delayed":target=np.r_[np.zeros(2*4410),target]
+          elif lane=="negative":target=target[::-1].copy()
+          matcher=SharedBackingMatcher(target)
+          rows=[]
+          lines=[line for stanza in json.loads((folder/"timing.json").read_text())["stanzas"] for line in stanza["lines"] if line]
+          prefix=True
+          previous=-1.
+          for i,line in enumerate(lines):
+              a=min(w["t"] for w in line);b=max(w["t"]+w["d"] for w in line)
+              m=match_card(matcher,reference,a,b)
+              ordered=bool(m and m["start"]>previous)
+              prefix=prefix and ordered
+              row={"index":i,"source_start":a,"source_end":b,"match":m,"contiguous_candidate":prefix,"ready_wall_seconds":clock()-started}
+              if prefix:previous=m["start"]
+              rows.append(row)
+          ready=[r for r in rows if r["contiguous_candidate"]]
+          scenarios=[]
+          for lines_per_block in range(1,11):
+              for preload in (0,5,15,30,60,120):
+                  groups=[]
+                  for k in range(0,len(rows),lines_per_block):
+                      block=rows[k:k+lines_per_block]
+                      if not all(r["contiguous_candidate"] for r in block):
+                          groups.append({"first_line":k,"available":False});continue
+                      deadline=max(0.,block[0]["match"]["start"]-1.)
+                      ready_at=max(r["ready_wall_seconds"] for r in block)-preload
+                      groups.append({"first_line":k,"available":True,"deadline":deadline,"ready_at":ready_at,"on_time":ready_at<=deadline,"margin_seconds":deadline-ready_at})
+                  scenarios.append({"lines_per_block":lines_per_block,"preload_seconds":preload,"groups":len(groups),"available":sum(g["available"] for g in groups),"on_time":sum(g.get("on_time",False) for g in groups),"first_block_on_time":bool(groups and groups[0].get("on_time",False))})
+          report={"lane":lane,"real_recording":True,"reference_timing":"publisher-generated, not independently annotated","total_lines":len(rows),"acoustically_mapped":sum(r["match"] is not None for r in rows),"contiguous_prefix_lines":len(ready),"first_candidate_wall_seconds":ready[0]["ready_wall_seconds"] if ready else None,"processing_wall_seconds":clock()-started,"scenario_count":len(scenarios),"automatic_projection_authorized":False,"actual_player_test":False,"rows":rows,"scenarios":scenarios}
+          pathlib.Path("progressive-deadlines.json").write_text(json.dumps(report,indent=2))
+          print("V22_DEADLINE_RESULT",json.dumps({k:v for k,v in report.items() if k not in ("rows","scenarios")}))
+          print("V22_GROUPS_PRELOAD_30",json.dumps([s for s in scenarios if s["preload_seconds"]==30]))
+          # Negative acceptance is a failure. Positive no-coverage is reported as
+          # failed evidence, not hidden by a green compilation.
+          if lane=="negative" and report["acoustically_mapped"]:raise SystemExit("negative accepted")
+          if lane!="negative" and not ready:raise SystemExit("first prefix not available")
+          PY
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: real-progressive-deadlines-${{ matrix.lane }}
+          path: |
+            progressive-deadlines.json
+            ${{ runner.temp }}/ptbr/provenance.json
+          if-no-files-found: warn
