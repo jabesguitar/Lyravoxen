@@ -40,5 +40,55 @@
     "independent_truth",
     "real_application"
   ],
-  "retainApprovedUI": true
+  "retainApprovedUI": true,
+  "antiBarriers": {
+    "milestone": "6/9",
+    "dispatch": "all relevant available verified runtimes; bounded parallel independent work; no claim of external agents without receipt",
+    "onFailure": [
+      "record exact cause",
+      "preserve completed evidence",
+      "route alternative method",
+      "verify changed hypothesis",
+      "measure real outcome"
+    ],
+    "maxParallel": 3,
+    "paidFallback": false,
+    "barriers": [
+      {
+        "id": "B1",
+        "deliverable": "three real authorized playback pairs and harmony-only verification",
+        "executor": "real acoustic CI",
+        "state": "active"
+      },
+      {
+        "id": "B2",
+        "deliverable": "complete ordered occurrence timing against independent annotations",
+        "executor": "local acoustic worker and independent review",
+        "state": "active_partial",
+        "dependsOn": [
+          "B1"
+        ]
+      },
+      {
+        "id": "B3",
+        "deliverable": "additive Studio IA integration and regression in Equipe then Principal",
+        "executor": "Windows CI; existing review bridge",
+        "state": "blocked_on_qualified_evidence",
+        "dependsOn": [
+          "B2"
+        ]
+      },
+      {
+        "id": "B4",
+        "deliverable": "actual playback clock and full lyric projection approx 1s early",
+        "executor": "native Windows operator or verified runtime",
+        "state": "blocked_on_qualified_evidence",
+        "dependsOn": [
+          "B2",
+          "B3"
+        ]
+      }
+    ],
+    "noAutomaticPromotion": true
+  }
 }
